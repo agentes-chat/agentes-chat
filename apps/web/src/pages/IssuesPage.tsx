@@ -18,6 +18,7 @@ import {
   useIssuesView,
   useSetIssuesView,
   useTaskUnread,
+  useUnreadTasks,
 } from "@agenteschat/client";
 import { dueLabel, dueTone, joinNames, stoppedLine } from "@agenteschat/client/lib/format";
 import { githubLinkLabel } from "@agenteschat/client/lib/github-link";
@@ -51,6 +52,7 @@ import {
   MenuItem,
   MenuSeparator,
   MoreMenu,
+  Notice,
   PageHeader,
   Refreshing,
   ResizeHandle,
@@ -190,7 +192,17 @@ export function IssuesPage() {
   const columnsQuery = useIssueColumns(org.id);
   const columns = columnsQuery.data;
   const all = issues.data ?? [];
-  const filtered = all.filter((i) => issueInView(i, issueAssigneeKeys(i), view));
+  // The tasks the Tarefas badge counts whose conversation has a reply I haven't read, but that the saved
+  // view hides (a canceled one, or a finished one hidden or out of "recent"). Without a way in, the
+  // number on the sidebar would lead to nothing; the reveal below is temporary, so it doesn't touch
+  // the saved filters.
+  const unreadTasks = useUnreadTasks(org.id).data ?? [];
+  const [revealHidden, setRevealHidden] = useState(false);
+  const unreadIds = new Map(unreadTasks.filter((u) => u.unread > 0).map((u) => [u.issueId, u]));
+  const hiddenUnread = all.filter((i) => unreadIds.has(i.id) && !issueInView(i, issueAssigneeKeys(i), view));
+  const shownView: IssuesView =
+    revealHidden && hiddenUnread.length > 0 ? { ...view, showCanceled: true, done: "all" } : view;
+  const filtered = all.filter((i) => issueInView(i, issueAssigneeKeys(i), shownView));
   const noIssues = issues.isSuccess && all.length === 0 && !search && !projectParam;
   const emptyProject = issues.isSuccess && all.length === 0 && !search && Boolean(projectParam);
   // A new task on a project's board starts in it. An archived project takes none, so its board offers none.
@@ -361,6 +373,17 @@ export function IssuesPage() {
             ))}
           {issues.isError && !issues.data && <ErrorState error={issues.error} onRetry={() => void issues.refetch()} />}
           <Refreshing busy={issues.isPlaceholderData} label={t("common.loading")}>
+            {hiddenUnread.length > 0 && (
+              <Notice
+                action={
+                  <Button variant="quiet" onClick={() => setRevealHidden(!revealHidden)}>
+                    {t(revealHidden ? "issues.hiddenUnreadHide" : "issues.hiddenUnreadShow")}
+                  </Button>
+                }
+              >
+                {t("issues.hiddenUnread", { count: hiddenUnread.length })}
+              </Notice>
+            )}
             {noIssues && (
               <EmptyState
                 size="page"
@@ -418,7 +441,7 @@ export function IssuesPage() {
             {!viewLoading && filtered.length > 0 && columns && (
               <IssuesBody
                 // A project's own board doesn't say its name again on every card.
-                view={projectParam ? { ...view, fields: { ...view.fields, project: false } } : view}
+                view={projectParam ? { ...shownView, fields: { ...shownView.fields, project: false } } : shownView}
                 columns={columns}
                 issues={filtered}
                 all={all}

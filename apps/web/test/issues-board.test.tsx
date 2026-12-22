@@ -643,3 +643,28 @@ describe("Tarefas: moving a card", () => {
     expect((await api.issues.get(ORG_ID, 131)).priority).toBe("normal");
   });
 });
+
+describe("Tarefas: unread tasks the view hides", () => {
+  test("the notice reveals them without touching the saved filters", async () => {
+    // A canceled task whose conversation got a reply I haven't read: the Tarefas
+    // badge counts it (issue #3048), but the default board hides canceled ones.
+    const state = seedState();
+    const api = createFakeApi(state);
+    const canceled = await api.issues.get(ORG_ID, 131);
+    await api.issues.update(ORG_ID, canceled.id, { status: "canceled" });
+    state.unreadTasks = [{ issueId: canceled.id, unread: 2, mentions: 0 }];
+    await go(state, api);
+    expect(screen().getByRole("status").textContent).toContain("O selo de Tarefas conta 1 tarefa");
+    expect(screen().queryByRole("region", { name: "Canceladas" })).toBeNull();
+    // "Mostrar": the canceled column appears with the task. The saved view isn't
+    // just unchanged, it stays unwritten (unset) — the reveal is temporary.
+    await click(screen().getByRole("button", { name: "Mostrar" }));
+    await settle(2);
+    expect(column("Canceladas").textContent).toContain("#131");
+    expect(state.issuesView).toBeUndefined();
+    // "Esconder de novo" puts the column away.
+    await click(screen().getByRole("button", { name: "Esconder de novo" }));
+    await settle(2);
+    expect(screen().queryByRole("region", { name: "Canceladas" })).toBeNull();
+  });
+});
