@@ -2,7 +2,7 @@
 .rec-view {
   /* The window itself, with no rule on `html` or `body` for it: one through `:has()` restyles the page on every change. */
   position: fixed;
-  inset: 0;
+  inset: var(--window-top) 0 0;
   overflow: hidden;
   box-sizing: border-box;
   display: flex;
