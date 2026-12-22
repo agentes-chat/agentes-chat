@@ -77,9 +77,9 @@ describe("swiping a message to answer it", () => {
     expect(button).toContain(
       "if (held.current) holdFree.value = true;\n      if (timer.current) clearTimeout(timer.current);",
     );
-    expect(hold).toContain("[on, lift],");
+    expect(hold).toContain("[on, presses, lift, press, shown],");
     const host = src("features/chat/hold/HoldMenu.tsx");
-    expect(host).toContain('const { HoldView } = require("./HoldView") as typeof import("./HoldView");');
+    expect(host).toContain('const views = () => require("./HoldView") as typeof import("./HoldView");');
   });
 });
 

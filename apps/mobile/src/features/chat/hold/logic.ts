@@ -8,6 +8,11 @@ import { type FileRef, mediaViewOf } from "../../files/logic";
 
 /** A finger resting this long on a message lifts it (the row's own press waited as long). */
 export const HOLD_DELAY = 380;
+/** Resting this long, it starts to press the message in: a tap and the start of a scroll never do. */
+export const PRESS_AFTER = 120;
+/** How much shorter a message's longer side gets under the finger, and the smallest a short one goes. */
+const PRESS_BY = 10;
+const PRESS_LEAST = 0.95;
 /**
  * Lifting the finger picks what it is over only once it moved this far after the lift: the menu can open under a
  * finger that never moved, and lifting it there picks nothing.
@@ -123,6 +128,51 @@ export function unionBox(a: HoldBox | null, b: HoldBox | null): HoldBox | null {
     y,
     width: Math.max(a.x + a.width, b.x + b.width) - x,
     height: Math.max(a.y + a.height, b.y + b.height) - y,
+  };
+}
+
+/** A message pressed in under the finger: how small it goes, around the point that stays where it is. */
+export interface HoldPress {
+  scale: number;
+  x: number;
+  y: number;
+}
+
+/**
+ * How a message gives way under a finger about to lift it: its edges come in by the same few points whatever its size
+ * (a short one's by less), around the finger, so the words under it never slide. A finger beside a bubble, on its row's
+ * empty part, presses the bubble's nearest edge.
+ */
+export function pressOf(message: HoldBox, finger: { x: number; y: number }): HoldPress {
+  return {
+    scale: Math.max(PRESS_LEAST, 1 - PRESS_BY / Math.max(message.width, message.height)),
+    x: Math.min(Math.max(finger.x, message.x), message.x + message.width),
+    y: Math.min(Math.max(finger.y, message.y), message.y + message.height),
+  };
+}
+
+/** How far a view scaled around its own middle moves for the pressed point to stay where it is. */
+export function pressShift(box: HoldBox, press: HoldPress): { x: number; y: number } {
+  return {
+    x: (1 - press.scale) * (press.x - (box.x + box.width / 2)),
+    y: (1 - press.scale) * (press.y - (box.y + box.height / 2)),
+  };
+}
+
+/**
+ * A box measured in a row pressed in, as it is at rest. The system measures the row as it is drawn or as it is laid
+ * out, by how its moves reach the screen: its width `now` beside the one it had tells which, and by how much. `at` is
+ * the pressed point from the row's corner.
+ */
+export function atRest(box: HoldBox, now: HoldBox, width: number, at: { x: number; y: number }): HoldBox {
+  const seen = now.width / width;
+  const x = now.x + seen * at.x;
+  const y = now.y + seen * at.y;
+  return {
+    x: x + (box.x - x) / seen,
+    y: y + (box.y - y) / seen,
+    width: box.width / seen,
+    height: box.height / seen,
   };
 }
 

@@ -13,7 +13,7 @@ import { makeMutable } from "react-native-reanimated";
 import type { FileRef } from "../../files/logic";
 import type { Directory } from "../../shared/hooks";
 import type { MessageActionsContext } from "../sheets";
-import type { HoldBox, HoldTarget } from "./logic";
+import type { HoldBox, HoldPress, HoldTarget } from "./logic";
 
 /** A native view, as its ref holds it. */
 export type NativeView = ComponentRef<typeof View>;
@@ -36,6 +36,8 @@ export interface Held {
   frame: HoldBox;
   /** The row's picture, the very pixels it drew; null when it is too tall to lift whole (`preview` shows instead). */
   image: SkImage | null;
+  /** How the row is under the finger, pressed in, in the window: the lifted copy starts there. Null: at rest. */
+  press: HoldPress | null;
   /** Who wrote it and its first words, for a message too tall to lift whole. */
   preview: { name: string; words: string } | null;
   /** Where its bubble and its files start and end across, in the window. */
@@ -60,6 +62,14 @@ export interface Held {
  * it moved past the dead zone since (`movedPast`). Written by the held row's gesture on the UI thread.
  */
 export const holdFinger = makeMutable({ x: 0, y: 0, startX: 0, startY: 0, down: false, moved: false });
+/**
+ * The touch that may still press a message in, by when it began (0: none, it left, moved or lifted the message), and
+ * the wait until it does. One at a time, for every row.
+ */
+export const pressTurn = makeMutable(0);
+export const pressRest = makeMutable(0);
+/** How small the message under the finger goes, and how far it moves for the finger's point to stay where it is. */
+export const pressTo = makeMutable({ scale: 1, x: 0, y: 0 });
 /** The open menu's reactions and rows, in the window's coordinates. */
 export const holdTargets = makeMutable<HoldTarget[]>([]);
 /** What the finger is over now (a reaction's emoji or an action's key), lit in the menu. */

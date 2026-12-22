@@ -79,3 +79,11 @@ held by `test/features/message-hold.test.ts`.
 - The sheet takes the height the words measure as it opens. On Android `@lodev09/react-native-true-sheet` 4.1.0 lost
   a content height that arrived while the sheet slid in, and opened short; a patch reads it again once presented, as
   4.2 does (`patches/@lodev09%2Freact-native-true-sheet@4.1.0.patch`). Drop it when the app moves to 4.2.
+
+## Addendum (2026-12-22): a message answers the finger before it lifts
+
+- For 380 ms nothing said the hold was on its way. From 120 ms the message gives way under the finger: its edges come in
+  by ten points across its longer side (a short one goes to 95% at most), around the finger, so the words under it never
+  slide. A tap and the start of a scroll are over before that, and a finger that moves or leaves lets it back at once.
+- The lifted copy starts from there and grows to its size as it rises, one motion with its reactions and its menu.
+- The menu's views are read while the message gives way, the first time. Reduce Motion lifts it as before.

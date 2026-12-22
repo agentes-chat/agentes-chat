@@ -2,15 +2,22 @@ import { describe, expect, test } from "bun:test";
 import {
   albumActionsOf,
   albumWordOf,
+  atRest,
   HOLD_DEAD,
+  HOLD_DELAY,
   HOLD_FEWEST,
   HOLD_FIRST,
+  type HoldBox,
+  type HoldPress,
   holdLiftOf,
   holdMenuOf,
   holdRowsFor,
   movedPast,
+  PRESS_AFTER,
   placeHold,
   placeMore,
+  pressOf,
+  pressShift,
   targetAt,
   unionBox,
 } from "../../src/features/chat/hold/logic";
@@ -75,6 +82,77 @@ describe("a held message's menu", () => {
     expect(albumWordOf([photo, photo])).toBe("seePhotos");
     expect(albumWordOf([video, video])).toBe("seeVideos");
     expect(albumWordOf([photo, video])).toBe("seeAll");
+  });
+});
+
+describe("a message pressed in before it lifts", () => {
+  /** Where a point of `box` is drawn once pressed: scaled around the box's middle, then moved. */
+  const drawn = (box: HoldBox, press: HoldPress, p: { x: number; y: number }) => {
+    const by = pressShift(box, press);
+    const mid = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    return { x: mid.x + press.scale * (p.x - mid.x) + by.x, y: mid.y + press.scale * (p.y - mid.y) + by.y };
+  };
+  /** The same box as drawn, where the system measures it with its scale. */
+  const seen = (box: HoldBox, row: HoldBox, press: HoldPress): HoldBox => ({
+    ...drawn(row, press, box),
+    width: box.width * press.scale,
+    height: box.height * press.scale,
+  });
+  const row = { x: 0, y: 200, width: 402, height: 120 };
+
+  test("only under a finger that rests: past a tap, well before it lifts", () => {
+    expect(PRESS_AFTER).toBeGreaterThanOrEqual(100);
+    expect(HOLD_DELAY - PRESS_AFTER).toBeGreaterThanOrEqual(200);
+  });
+
+  test("its edges come in by the same few points whatever its size, a short one's by less", () => {
+    const at = { x: 200, y: 250 };
+    const comesIn = (box: HoldBox) => (1 - pressOf(box, at).scale) * Math.max(box.width, box.height);
+    expect(comesIn(row)).toBeCloseTo(10);
+    expect(comesIn({ ...row, height: 900 })).toBeCloseTo(10);
+    expect(comesIn({ x: 300, y: 200, width: 82, height: 46 })).toBeCloseTo(4.1);
+  });
+
+  test("the words under the finger stay where they are, wherever it rests on a tall one", () => {
+    const tall = { x: 0, y: -300, width: 402, height: 1400 };
+    for (const finger of [
+      { x: 30, y: -290 },
+      { x: 380, y: 400 },
+      { x: 200, y: 1090 },
+    ]) {
+      const p = drawn(tall, pressOf(tall, finger), finger);
+      expect(p.x).toBeCloseTo(finger.x);
+      expect(p.y).toBeCloseTo(finger.y);
+    }
+  });
+
+  test("a finger on the row beside my bubble presses the bubble's edge, so it never slides toward it", () => {
+    const bubble = { x: 300, y: 210, width: 82, height: 46 };
+    expect(pressOf(bubble, { x: 20, y: 230 })).toEqual({ scale: 0.95, x: 300, y: 230 });
+    expect(pressOf(bubble, { x: 340, y: 205 })).toEqual({ scale: 0.95, x: 340, y: 210 });
+  });
+
+  test("measured as it is drawn or as it is laid out, its boxes come back as they were at rest", () => {
+    const bubble = { x: 96, y: 212, width: 286, height: 96 };
+    const press = pressOf(bubble, { x: 250, y: 240 });
+    const at = { x: press.x - row.x, y: press.y - row.y };
+    for (const box of [row, bubble]) {
+      const back = atRest(seen(box, row, press), seen(row, row, press), row.width, at);
+      expect(back.x).toBeCloseTo(box.x);
+      expect(back.y).toBeCloseTo(box.y);
+      expect(back.width).toBeCloseTo(box.width);
+      expect(back.height).toBeCloseTo(box.height);
+      expect(atRest(box, row, row.width, at)).toEqual(box);
+    }
+    // The list moved under the finger meanwhile (a new message): where it is now, at rest.
+    const moved = { ...row, y: row.y - 40 };
+    const now = atRest(
+      seen(moved, moved, { ...press, y: press.y - 40 }),
+      seen(moved, moved, { ...press, y: press.y - 40 }),
+      row.width,
+      at,
+    );
+    expect(now.y).toBeCloseTo(160);
   });
 });
 

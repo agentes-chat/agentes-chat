@@ -40,12 +40,14 @@ import {
   albumActionsOf,
   albumWordOf,
   type HoldBox,
+  type HoldPress,
   type HoldTarget,
   holdMenuOf,
   holdMostOf,
   holdRowsFor,
   placeHold,
   placeMore,
+  pressShift,
 } from "./logic";
 import { snapshotOf } from "./snapshot";
 import { endHold, type Held, holdHover, holdTargets, type NativeView, setHoldPicker } from "./store";
@@ -121,6 +123,8 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
   const [more, setMore] = useState(false);
   const [backdrop, setBackdrop] = useState<SkImage | null>(null);
   const progress = useSharedValue(0);
+  /** How far pressed in it still is: it starts as its row is under the finger and grows to its size as it rises. */
+  const pressed = useSharedValue(held.press ? 1 : 0);
   /** Where the lifted message lands as it closes: the row's place then. */
   const landing = useSharedValue<number | null>(null);
   const closing = useRef(false);
@@ -312,7 +316,8 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
     if (!placed) return;
     held.hide();
     progress.value = reducedMotion ? withTiming(1, QUIET) : withSpring(1, SPRING_IN);
-  }, [placed, held, progress, reducedMotion]);
+    pressed.value = reducedMotion ? 0 : withSpring(0, SPRING_IN);
+  }, [placed, held, progress, pressed, reducedMotion]);
 
   // Back, a tap outside and the screen reader's escape close it (or close "More" first).
   const back = useLatestCallback(() => {
@@ -373,15 +378,25 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
   const fromY = lifted?.y ?? 0;
   const toY = place?.rowY ?? 0;
   const preview = !held.image;
+  const scale = held.press?.scale ?? 1;
+  const shift =
+    held.press && frame && lifted
+      ? pressShift({ ...lifted, height: place?.shown ?? lifted.height }, inHost(held.press, origin))
+      : { x: 0, y: 0 };
   const strength = BLURRED[scheme];
   const veil = useAnimatedStyle(() => ({ opacity: progress.value }));
   const blurProps = useAnimatedProps(() => ({ intensity: progress.value * strength }));
   const lift = useAnimatedStyle(() => {
     // A long message's start comes in where it shows; a message lifted whole rises from its row and lands back there.
     const from = preview ? toY : (landing.value ?? fromY);
+    const still = preview ? 0 : pressed.value;
     return {
       opacity: preview ? progress.value : 1,
-      transform: [{ translateY: from + (toY - from) * progress.value }],
+      transform: [
+        { translateX: shift.x * still },
+        { translateY: from + (toY - from) * progress.value + shift.y * still },
+        { scale: 1 - (1 - scale) * still },
+      ],
     };
   });
   const reactionsIn = useAnimatedStyle(() => ({
@@ -600,6 +615,13 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
     </View>
   );
 }
+
+/** A pressed point of the window, in the host's own coordinates. */
+const inHost = (press: HoldPress, origin: { x: number; y: number } | null): HoldPress => ({
+  ...press,
+  x: press.x - (origin?.x ?? 0),
+  y: press.y - (origin?.y ?? 0),
+});
 
 /** A function that keeps its identity and runs what the latest render made. */
 function useLatestCallback<A extends unknown[], R>(fn: (...args: A) => R) {
