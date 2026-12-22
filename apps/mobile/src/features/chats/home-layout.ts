@@ -20,7 +20,10 @@ export interface HomeLayout {
   field: boolean;
 }
 
-export const DEFAULT_LAYOUT: HomeLayout = { order: [...HOME_PARTS], hidden: [], field: true };
+/** "Continuar de onde parou" starts turned off: the place I was last is already the first row or near it. */
+const OFF_AT_FIRST: readonly HidablePart[] = ["continue"];
+
+export const DEFAULT_LAYOUT: HomeLayout = { order: [...HOME_PARTS], hidden: [...OFF_AT_FIRST], field: true };
 
 const HIDABLE: readonly string[] = [...HOME_PARTS.filter((p) => p !== "recent"), LAST_PART];
 const isPart = (v: unknown): v is HomePart => HOME_PARTS.includes(v as HomePart);
@@ -38,7 +41,7 @@ export function parseLayout(raw: string | null): HomeLayout {
     HOME_PARTS.forEach((p, i) => {
       if (!order.includes(p)) order.splice(Math.min(i, order.length), 0, p);
     });
-    const hidden = (Array.isArray(v.hidden) ? v.hidden : [])
+    const hidden = (Array.isArray(v.hidden) ? v.hidden : OFF_AT_FIRST)
       .filter(isHidable)
       .filter((p, i, all) => all.indexOf(p) === i);
     return { order, hidden, field: v.field !== false };
@@ -55,7 +58,8 @@ export function serializeLayout(layout: HomeLayout): string | null {
 export function isDefaultLayout(layout: HomeLayout): boolean {
   return (
     layout.field &&
-    layout.hidden.length === 0 &&
+    layout.hidden.length === OFF_AT_FIRST.length &&
+    layout.hidden.every((p) => OFF_AT_FIRST.includes(p)) &&
     layout.order.length === HOME_PARTS.length &&
     layout.order.every((p, i) => p === HOME_PARTS[i])
   );

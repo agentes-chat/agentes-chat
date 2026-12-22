@@ -52,10 +52,8 @@ describe("Android's tab roots", () => {
     expect(header).toContain('router.push("/workspaces-sheet");');
   });
 
-  test("Conversas shows Material's filter and keeps the iOS peek", () => {
+  test("Conversas keeps the iOS peek", () => {
     const chats = src("features/chats/ChatsScreen.tsx");
-    expect(chats).toContain('const VIEW_ICON = Platform.OS === "android" ? "filter" : "list";');
-    expect(chats).toContain("icon: VIEW_ICON,");
     // iOS keeps the team peeking past the list's end.
     expect(chats).toContain("? { pastEnd: (scroll) => <TeamPeek scroll={scroll} agents={peekers} /> }");
   });

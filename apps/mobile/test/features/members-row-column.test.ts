@@ -57,8 +57,8 @@ describe("a person's row on Members", () => {
     expect(menu).toContain("<swift.Menu");
     expect(menu).toContain('menuStyle("button"), buttonStyle("plain"), menuIndicator("hidden")');
     // A quiet filled circle of 32, never the 44-point glass bubble iOS 26 drew: glass only over a picture.
-    const rowStart = menu.indexOf("    : [\n        font({ size: SYMBOL.size");
-    const rowFace = menu.slice(rowStart, menu.indexOf("      ];\n", rowStart));
+    const rowStart = menu.indexOf("font({ size: SYMBOL.size");
+    const rowFace = menu.slice(rowStart, menu.indexOf("];\n", rowStart));
     expect(rowFace).toContain("background(withAlpha(colors.ink, FILL_ALPHA), shapes.circle()),");
     expect(rowFace).not.toContain("glassEffect(");
     expect(menu).toContain("const CIRCLE = 32;");

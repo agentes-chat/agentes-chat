@@ -98,6 +98,27 @@ export interface RowFacts {
   time: string | null;
 }
 
+/**
+ * What an agent does for me, workspace-wide (ADR 0084 addendum), as its DM's row says it: whom it helps, where, what
+ * waits on me, how long. What it waits on me for in another conversation of the list is said on that conversation's
+ * row, not here too. Null: nothing, or not an agent's DM.
+ */
+function workInDm(r: ConversationRow, ctx: Pick<RowContext, "presence" | "joined">) {
+  if (r.kind !== "dm" || r.with.type !== "agent") return null;
+  const job = workForConversation(ctx.presence.agent(r.with.id)?.work, r.channelId);
+  return job?.state === "you" && job.channelId !== r.channelId && ctx.joined?.(job.channelId ?? "") ? null : job;
+}
+
+/**
+ * Whether something in a channel or a DM waits on me: what its row says as "Waiting for your ok" (`rowFacts`), read
+ * with none of the words, so a list can ask it of every conversation (`filterRows`).
+ */
+export const waitsOnMe = (
+  r: ConversationRow,
+  state: RowState | undefined,
+  ctx: Pick<RowContext, "presence" | "joined">,
+): boolean => state?.kind === "waiting" || workInDm(r, ctx)?.state === "you";
+
 /** One row's facts (`state`: what it says instead of its last message, from `indexRowStates`). */
 export function rowFacts(r: ConversationRow, state: RowState | undefined, ctx: RowContext): RowFacts {
   const { t, locale, now, dir, presence, org } = ctx;
@@ -113,20 +134,13 @@ export function rowFacts(r: ConversationRow, state: RowState | undefined, ctx: R
     : personShown
       ? t(`presence.${personShown.presence}`)
       : null;
-  // Its work for me, workspace-wide (ADR 0084 addendum): whom it helps, where, what waits on me, how long. What it
-  // waits on me for in another conversation of the list is said on that conversation's row, not here too.
-  const job = r.kind === "dm" ? workForConversation(agentShown?.work, r.channelId) : null;
-  const elsewhere = job?.state === "you" && job.channelId !== r.channelId && ctx.joined?.(job.channelId ?? "");
-  const work =
-    r.kind === "dm" && agentDm && !elsewhere
-      ? workLine(
-          t,
-          locale,
-          job,
-          { agentName: (id) => dir.agentById.get(id)?.name, channelName: ctx.channelName, here: null },
-          now,
-        )
-      : null;
+  const work = workLine(
+    t,
+    locale,
+    workInDm(r, ctx),
+    { agentName: (id) => dir.agentById.get(id)?.name, channelName: ctx.channelName, here: null },
+    now,
+  );
   // In a call, that is what it does: said over its work, as the web's lists.
   // A channel with a call going on says so, with how many are in it: found from the list, not only from inside it.
   const inChannel = r.kind === "channel" ? (ctx.callIn?.(r.channelId) ?? 0) : 0;

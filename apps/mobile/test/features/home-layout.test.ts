@@ -11,10 +11,19 @@ import {
 } from "../../src/features/chats/home-layout";
 
 describe("Conversas as the person arranged it (Você › Personalizar Conversas)", () => {
-  test("nothing remembered, or anything unreadable, is the default: every part, in its order, with the field", () => {
+  test("nothing remembered, or anything unreadable, is the default: the parts in their order, with the field", () => {
     for (const raw of [null, "", "nope", "[]", "42"]) expect(parseLayout(raw)).toEqual(DEFAULT_LAYOUT);
     expect(DEFAULT_LAYOUT.order).toEqual([...HOME_PARTS]);
     expect(serializeLayout(DEFAULT_LAYOUT)).toBeNull();
+  });
+
+  test("the place I was last starts turned off; turned on it is remembered, and what was arranged before stays", () => {
+    expect(HOME_PARTS.filter((part) => !shows(DEFAULT_LAYOUT, part))).toEqual(["continue"]);
+    const on = setShown(DEFAULT_LAYOUT, "continue", true);
+    expect(isDefaultLayout(on)).toBe(false);
+    expect(shows(parseLayout(serializeLayout(on)), "continue")).toBe(true);
+    // Arranged before it was turned off for everyone: it said it showed, so it shows.
+    expect(shows(parseLayout(JSON.stringify({ order: ["pinned"], hidden: [], field: true })), "continue")).toBe(true);
   });
 
   test("hiding a part, and showing it again, comes back to the default; Recentes can't be hidden", () => {
@@ -25,7 +34,7 @@ describe("Conversas as the person arranged it (Você › Personalizar Conversas)
     expect(parseLayout(serializeLayout(off))).toEqual(off);
     expect(isDefaultLayout(setShown(off, "widgets", true))).toBe(true);
     // Hiding twice keeps one entry.
-    expect(setShown(off, "widgets", false).hidden).toEqual(["widgets"]);
+    expect(setShown(off, "widgets", false).hidden).toEqual(["continue", "widgets"]);
     expect(parseLayout(JSON.stringify({ hidden: ["recent", "pinned"] })).hidden).toEqual(["pinned"]);
   });
 

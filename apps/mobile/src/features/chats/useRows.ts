@@ -10,7 +10,7 @@ import { useConversations, useWorkingNow } from "../shared/queries";
 import { usePresenceOf } from "../status/hooks";
 import type { ConversationRow } from "./logic";
 import type { RowState } from "./now";
-import { createRowReader, type RowContext, type RowFacts, reuseByKey } from "./rowFacts";
+import { createRowReader, type RowContext, type RowFacts, reuseByKey, waitsOnMe } from "./rowFacts";
 
 /**
  * The lists of conversations as their screens draw them: rows kept by key while nothing in them changes, and what each
@@ -37,12 +37,21 @@ export function useConversationRows() {
   return { ...list, rows };
 }
 
+/** What a screen asks of a row: what it says, and whether something in it waits on me (`waitsOnMe`, no words built). */
+interface RowReader {
+  factsOf: (row: ConversationRow, state?: RowState) => RowFacts;
+  waitsOf: (row: ConversationRow, state?: RowState) => boolean;
+}
+
+/** What each row says (`useRowReader`), for a screen that asks nothing else of them. */
+export const useRowFacts = (): RowReader["factsOf"] => useRowReader().factsOf;
+
 /**
  * What each row says (`rowFacts`), from what the screen reads once for all of them: who everyone is, their presence and
  * work, the channels' names and one clock ticking once a minute for the whole list. A row's facts are the same object
  * while nothing in them changes.
  */
-export function useRowFacts(): (row: ConversationRow, state?: RowState) => RowFacts {
+export function useRowReader(): RowReader {
   const { t, i18n } = useTranslation();
   const dir = useDirectory();
   const presence = usePresenceOf();
@@ -88,5 +97,8 @@ export function useRowFacts(): (row: ConversationRow, state?: RowState) => RowFa
     };
   }, [t, i18n.language, now, dir, presence, channels, roles, work, org, when, inCalls]);
   const [read] = useState(createRowReader);
-  return useMemo(() => read(ctx), [read, ctx]);
+  return useMemo(
+    () => ({ factsOf: read(ctx), waitsOf: (row: ConversationRow, state?: RowState) => waitsOnMe(row, state, ctx) }),
+    [read, ctx],
+  );
 }

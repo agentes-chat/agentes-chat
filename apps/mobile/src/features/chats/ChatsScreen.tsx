@@ -1,39 +1,40 @@
-import {
-  keys,
-  RECENT_PREFETCH,
-  useAgentGroups,
-  useChannels,
-  useMuteChannel,
-  useRecents,
-  useSetChatPrefs,
-  useSidebarView,
-} from "@agenteschat/client";
+import { keys, RECENT_PREFETCH, useChannels, useMuteChannel, useRecents, useSidebarView } from "@agenteschat/client";
 import { canTalk, listsAgent } from "@agenteschat/client/lib/audience";
-import { agentListOf } from "@agenteschat/client/lib/chat-look";
 import { waitingComputerByAgent } from "@agenteschat/client/lib/machine-outages";
 import { isRightHand, rightHandOf } from "@agenteschat/client/lib/right-hand";
 import { WORKING_POLL_MS } from "@agenteschat/client/lib/working";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { Stack, useIsFocused, useNavigation } from "expo-router";
-import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Fragment,
+  type ReactNode,
+  startTransition,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, View } from "react-native";
+import { BackHandler, Platform, View } from "react-native";
+import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
 import { frameClock } from "@/agent/clock";
 import { afterLaunch } from "@/lib/after-launch";
 import { markFirstRows } from "@/lib/perf";
 import { hydrateSavedChat } from "@/lib/snapshot";
-import { readValueSync, STORED, writeValue } from "@/lib/storage";
+import { STORED } from "@/lib/storage";
 import { useOrg } from "@/providers/org";
 import { useRealtime } from "@/providers/realtime";
 import {
-  type HeaderAction,
+  FADE_IN,
   LargeTitleScreen,
   ListRow,
   ROOMY_ROW,
   SkeletonList,
   SkeletonOver,
   useFirstLoad,
+  useTheme,
   useToast,
   useWide,
 } from "@/ui";
@@ -53,7 +54,6 @@ import { RightHandAsk } from "../right-hand/Pin";
 import { teamArrivals } from "../right-hand/team-arrivals";
 import { FirstUse } from "../shared/FirstUse";
 import { useDirectory, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
-import { pickOne } from "../shared/PickerSheet";
 import { ChannelTile } from "../shared/parts";
 import { useHiddenAgents, useWorkingNow } from "../shared/queries";
 import { SheetHostProvider } from "../shared/SheetHost";
@@ -64,6 +64,7 @@ import { useSwipeToYouFrame } from "../you-sky/SwipeToYou";
 import { ChatsSplit, OpenFirstChat, SplitHandoff } from "./ChatsSplit";
 import { ConfirmEmailNotice } from "./ConfirmEmailNotice";
 import { DeletingNotice } from "./DeletingNotice";
+import { filterCounts, filterRows, type ListFilter } from "./filter";
 import { FirstAgentEmpty, Greeting, GreetingSky } from "./Greeting";
 import { useHomeEntrance, useWake } from "./HomeEntrance";
 import { HomeRow } from "./HomeRow";
@@ -80,6 +81,7 @@ import { HomeWidgets } from "./HomeWidgets";
 import { type HidablePart, type HomePart, LAST_PART, setShown, shows } from "./home-layout";
 import { holdChatsHome } from "./home-push";
 import { InvitedNotice } from "./InvitedNotice";
+import { ListFilters, NoneLeft } from "./ListFilters";
 import {
   agentStarters,
   type ConversationRow,
@@ -87,17 +89,12 @@ import {
   favoriteKeyOf,
   favoritesFirst,
   type HomeSectorSection,
-  type HomeView,
-  type HomeViewChoice,
-  homeViewChoiceOf,
-  homeViewChoices,
-  homeViewOf,
   keptWhenClosed,
+  LIST_FIRST,
+  LIST_MAX,
   type ListKind,
-  listedSectors,
-  pickHomeView,
+  moreRows,
   pinnedRows,
-  RECENT_MAX,
   recentRows,
   rightHandPin,
   sectorSections,
@@ -111,7 +108,8 @@ import { TeamPeek } from "./TeamPeek";
 import { teamPeekers } from "./team-peek";
 import { getHomeLayout, setHomeLayout, useHomeLayout } from "./useHomeLayout";
 import { useRowStates } from "./useHomeNow";
-import { useConversationRows, useRowFacts } from "./useRows";
+import { openArrange, useHomeViews } from "./useHomeViews";
+import { useConversationRows, useRowReader } from "./useRows";
 import { useWaitingItems } from "./useWaitingItems";
 
 /** Faces of the home that move, the pinned ones at work first, then the first rows (a long list stays light). */
@@ -128,29 +126,10 @@ const MOVING_ROWS = 30;
 const PEEK = Platform.OS === "ios";
 /** iOS 26 holds the work-along line in the tab bar's accessory, over the bar: the faces would rise behind it. */
 const ACCESSORY = alongInAccessory(Platform.OS, Platform.Version);
-/**
- * The view's menu in the bar: Material's filter mark on Android (the bulleted list read as "show as a list"), the
- * list's own glyph where iOS draws it in a pane (its bar's button is the system's symbol).
- */
-const VIEW_ICON = Platform.OS === "android" ? "filter" : "list";
+/** No favorite of the person's own choosing. */
+const NO_FAVORITES: readonly string[] = [];
 
-/**
- * How Conversas lists a team's conversations (`HomeView`), remembered on this phone: Recentes, or Seções, the person's
- * own sections as the web's sidebar has them (ADR 0260). A personal workspace has none: always Recentes.
- */
-function useHomeView(personal: boolean): [HomeView, (next: HomeView) => void] {
-  const [view, setView] = useState<HomeView>(() => homeViewOf(readValueSync(STORED.homeView)));
-  const choose = useCallback((next: HomeView) => {
-    setView(next);
-    void writeValue(STORED.homeView, next === "recent" ? null : next);
-  }, []);
-  return [personal ? "recent" : view, choose];
-}
-
-/** Você › Personalizar Conversas, pushed from a section's hold or the view's menu. */
-const openArrange = () => router.push("/me/home-layout");
-
-/** A section's "See all", pushed: Recentes in full. */
+/** The list's "See all", pushed: every conversation. */
 export const openKindList = (kind: ListKind) => router.push(`/conversations/${kind}`);
 
 /**
@@ -165,15 +144,16 @@ export function useHidesQuietGeneral(): boolean {
 }
 
 /**
- * Conversas, the home: the large title with Você and "+" (Novo) in the bar, over a light sky, and the right hand's own field under it (no greeting: the home stays
- * clean). Under the field, the workspace's own computer while it is being prepared, and a notice per computer that went
- * offline with agents waiting for it. Then Início's widgets (the way to
- * Dashboards, ADR 0135 §15), what is pinned on a strip that scrolls sideways (`PinnedStrip`), and Recentes: every
- * conversation by its latest activity with no grouping, the first ones and "See all". Each part is collapsible
- * (remembered); which parts show, in what order, and whether the right hand's field stands under the title are the
- * person's (Você › Personalizar Conversas, `useHomeLayout`), and a part's header held offers to hide it. An agent's
- * row and face say it waits on your ok, waits for its computer, or what it is doing. A row swiped left pins it (or
- * takes it off), the long press's menu has the rest. While the list loads, rows of its own
+ * Conversas, the home: the large title with Você and "+" (Novo) in the bar, over a light sky, and the right hand's own
+ * field under it (no greeting: the home stays clean). Under the field, the workspace's own computer while it is being
+ * prepared, and a notice per computer that went offline with agents waiting for it. Then Início's widgets (the way to
+ * Dashboards, ADR 0135 §15) and the favorites the person chose, each a strip that scrolls sideways and says by itself
+ * what it is, and the conversations: under three words that choose which of them show (`ListFilters`: all, unread,
+ * waiting on me), every one by its latest activity with no grouping, or by the person's sections or sectors (the menu
+ * at the words' end). The list opens with a screen of rows and grows as its end comes near. Which parts show, in what
+ * order, and whether the right hand's field stands under the title are the person's (Você › Personalizar Conversas,
+ * `useHomeLayout`). An agent's row and face say it waits on your ok, waits for its computer, or what it is doing. A row
+ * swiped left pins it (or takes it off), the long press's menu has the rest. While the list loads, rows of its own
  * shape stand in (no spinner); when it lands they fade away over the rows, which come in one after the other, and from
  * then on a row that changes place travels there. Search is a tab, Threads in You › Work. Empty, it invites the first
  * agent. Nothing opens over it on its own: the offer to turn on notifications comes as a line in the right hand's
@@ -212,7 +192,19 @@ const SPLIT_OPTIONS = { headerShown: false };
 const LIST_OPTIONS = { headerShown: true };
 
 /** Losing focus stops the poll and idle preparation without redrawing Home's rows. */
-function HomeFocus({ onFresh, recent }: { onFresh: (keys: ReadonlySet<string>) => void; recent: string }) {
+function HomeFocus({
+  onFresh,
+  recent,
+  filtered,
+  onWhole,
+}: {
+  onFresh: (keys: ReadonlySet<string>) => void;
+  recent: string;
+  /** The list shows only some of the conversations. */
+  filtered: boolean;
+  /** Shows them all again. */
+  onWhole: () => void;
+}) {
   const orgId = useOrgId();
   const qc = useQueryClient();
   const focused = useIsFocused();
@@ -251,6 +243,15 @@ function HomeFocus({ onFresh, recent }: { onFresh: (keys: ReadonlySet<string>) =
       cancel();
     };
   }, [focused, recent, orgId, qc, t, language, myHandle, names]);
+  // Android's back takes the whole list back before it leaves the app, as messaging apps there do.
+  useEffect(() => {
+    if (!focused || !filtered) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      onWhole();
+      return true;
+    });
+    return () => sub.remove();
+  }, [focused, filtered, onWhole]);
   // What the person chose to open when the app starts goes over Conversas, once (ADR 0108).
   useOpenStart(focused);
   // A team just made from Lodi's card: its conversations come in once, the next time Conversas shows.
@@ -275,91 +276,30 @@ function Home() {
   const { org } = useOrg();
   const hideGeneral = useHidesQuietGeneral();
   const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
-  const tabHeader = useTabHeader();
+  const header = useTabHeader();
   // A swipe to the right opens You through the workspace's sky (ADR 0035); the bar's mark plays the same.
   const swipeToYou = useSwipeToYouFrame();
   const dir = useDirectory();
-  // A team's Conversas lists its conversations by latest activity, by the person's sections, or by sector too: the
-  // choice is a glass button beside "+" that opens the system's menu (Android: the app's picker). Its icon stays
-  // the same whichever view is on (one that changed with the choice read as a different button each time); the menu's
-  // check says which.
-  const personal = isPersonal(org);
-  const [view, setView] = useHomeView(personal);
   const toast = useToast();
-  // Setores lists the agents apart, as the web does with "Agentes na lista: Separados" (the person's own, on every
-  // device): in Agentes and a part per sector of the workspace's, out of Mensagens diretas.
-  const agentsApart = agentListOf(org?.chatPrefs) === "sections";
-  const workspaceSectors = useAgentGroups(orgId).data;
-  const hasSectors = (workspaceSectors?.length ?? 0) > 0;
-  const { mutate: saveChatPrefs } = useSetChatPrefs(orgId);
-  const saveFailed = t("settings.account.activityFailed");
-  const viewTitle = t("mobile.chats.view.title");
-  const recentLabel = t("mobile.chats.recent");
-  const sectionsLabel = t("mobile.chats.view.sections");
-  const bySectorLabel = t("mobile.chats.view.sectors");
-  const arrangeLabel = t("mobile.homeLayout.title");
-  const header = useMemo(() => {
-    if (personal) return tabHeader;
-    const choose = (choice: HomeViewChoice) => {
-      const next = pickHomeView(choice, agentsApart, hasSectors);
-      setView(next.view);
-      if (next.agentList)
-        saveChatPrefs({ agentList: next.agentList }, { onError: () => toast({ title: saveFailed, icon: "x" }) });
-    };
-    const choices = homeViewChoices(hasSectors);
-    const current = homeViewChoiceOf(view, agentsApart, hasSectors);
-    const looks = {
-      recent: { label: recentLabel, icon: "clock", sf: "clock" },
-      sections: { label: sectionsLabel, icon: "members", sf: "person.2" },
-      bySector: { label: bySectorLabel, icon: "apps", sf: "square.grid.2x2" },
-    } as const;
-    const viewAction: HeaderAction = {
-      icon: VIEW_ICON,
-      sf: "line.3.horizontal.decrease",
-      label: viewTitle,
-      menuTitle: viewTitle,
-      onPress: () => {
-        void pickOne({
-          title: viewTitle,
-          value: current,
-          options: choices.map((key) => ({ key, label: looks[key].label })),
-        }).then((key) => {
-          const picked = choices.find((choice) => choice === key);
-          if (picked) choose(picked);
-        });
-      },
-      menu: [
-        ...choices.map((key) => ({
-          ...looks[key],
-          checked: current === key,
-          section: "view",
-          onPress: () => choose(key),
-        })),
-        // What Conversas shows and in what order, under the views (Você › Personalizar Conversas).
-        { label: arrangeLabel, icon: "filter", sf: "slider.horizontal.3", section: "arrange", onPress: openArrange },
-      ],
-    };
-    return { ...tabHeader, actions: [viewAction, ...tabHeader.actions] };
-  }, [
-    personal,
-    tabHeader,
-    view,
-    agentsApart,
-    hasSectors,
-    saveChatPrefs,
-    toast,
-    saveFailed,
-    viewTitle,
-    recentLabel,
-    sectionsLabel,
-    bySectorLabel,
-    arrangeLabel,
-    setView,
-  ]);
+  // A team's conversations by latest activity, by the person's sections, or by sector: the menu at the end of the words
+  // over the list.
+  const views = useHomeViews();
+  // Which conversations show, all of them each time the app opens. The word answers the finger at once and the list
+  // follows, so a long one never holds it.
+  const [filter, setFilter] = useState<ListFilter>("all");
+  const listed = useDeferredValue(filter);
+  // How many rows the list holds: it grows as its end comes near.
+  const [held, setHeld] = useState(LIST_FIRST);
+  const choose = useCallback((next: ListFilter) => {
+    setFilter(next);
+    startTransition(() => setHeld(LIST_FIRST));
+  }, []);
+  const showAll = useCallback(() => choose("all"), [choose]);
+  const { reducedMotion } = useTheme();
   // Each row kept while nothing in it changes, and what it says worked out here once for all of them: a row redraws
   // only when its own changed.
   const list = useConversationRows();
-  const factsOf = useRowFacts();
+  const { factsOf, waitsOf } = useRowReader();
   // What the person shows here and in what order (Você › Personalizar Conversas), kept on this phone.
   const layout = useHomeLayout();
   const pinsShown = shows(layout, "pinned");
@@ -411,19 +351,24 @@ function Home() {
   // on the strip).
   const stateOf = useRowStates({ rows: list.rows, work, waiting: waiting.items, offline });
   const pins = usePins();
-  // Recentes: every conversation by its latest activity, the pinned ones in their place (the strip holds the pins);
-  // with the strip turned off, Favoritos lead it, each with a small pin.
+  // The favorites the person chose. Day one's (the agents they made, ADR 0260) are rows of the list already.
+  const favorites = pins.chosen ? pins.favorites : NO_FAVORITES;
+  // Every conversation by its latest activity, the pinned ones in their place (the strip holds the pins); with the strip
+  // turned off, Favoritos lead it, each with a small pin.
   const byActivity = recentRows(withoutQuietGeneral(pinned.rows, hideGeneral));
-  const recent = pinsShown ? byActivity : favoritesFirst(byActivity, pins.favorites);
-  const favorite = useMemo(() => new Set(pins.favorites), [pins.favorites]);
+  const recent = pinsShown ? byActivity : favoritesFirst(byActivity, favorites);
+  const favorite = useMemo(() => new Set(favorites), [favorites]);
   const pinMark = (r: ConversationRow) => !pinsShown && favorite.has(favoriteKeyOf(r) ?? "");
+  // What the words over the list keep of it, and how many each would.
+  const waits = (r: ConversationRow) => waitsOf(r, stateOf(r));
+  const counts = filterCounts(recent, waits);
+  const rows = filterRows(recent, listed, waits);
   // Seções: the same conversations in the person's own sections, then the channels in none, then the DMs (in Setores,
   // Agentes and each sector's before the people's).
   const sectors = useMemo(() => {
-    if (view !== "sectors") return [];
-    const apart = listedSectors(agentsApart, workspaceSectors);
-    return sectorSections(withoutQuietGeneral(pinned.rows, hideGeneral), ownSections ?? [], apart);
-  }, [view, pinned.rows, hideGeneral, ownSections, agentsApart, workspaceSectors]);
+    if (views.view !== "sectors") return [];
+    return sectorSections(withoutQuietGeneral(pinned.rows, hideGeneral), ownSections ?? [], views.sectors);
+  }, [views.view, views.sectors, pinned.rows, hideGeneral, ownSections]);
   // In the split with nothing open yet, the most recent conversation opens beside the list (the right hand's after
   // every row of Recentes: it is never one of them).
   const first = opener ? firstChatOf(pinned.pin ? [...recent, pinned.pin] : recent) : null;
@@ -459,9 +404,9 @@ function Home() {
     ) : null;
 
   const holdLabel = t("sidebarFavorites.add");
-  // A part's header, held: hide it (with the way back in the toast) or arrange them all. Recentes is never hidden.
+  // A part's header, held: hide it (with the way back in the toast) or arrange them all.
   const holdFor = useCallback(
-    (part: HidablePart | null, title: string): SectionHold => {
+    (part: HidablePart, title: string): SectionHold => {
       const arrange: SectionAction = {
         key: "arrange",
         label: t("mobile.homeLayout.title"),
@@ -469,7 +414,6 @@ function Home() {
         symbol: "slider.horizontal.3",
         onPress: openArrange,
       };
-      if (!part) return { label: t("mobile.homeLayout.options", { name: title }), actions: [arrange] };
       const hide: SectionAction = {
         key: "hide",
         label: t("mobile.homeLayout.hide"),
@@ -504,12 +448,60 @@ function Home() {
   // The faces that move: the pinned ones at work first (the strip leads the list), then the first rows; none of a
   // closed section.
   let live = 0;
-  const strip = (pinsShown ? pinnedRows(pinned.rows, starters, pins.favorites) : []).map((r): PinnedItem => {
+  const strip = (pinsShown ? pinnedRows(pinned.rows, starters, favorites) : []).map((r): PinnedItem => {
     const facts = factsOf(r, stateOf(r));
     const moves = !collapsed.includes("pinned") && facts.face === "run" && live < LIVE_ROWS;
     if (moves) live++;
     return { row: r, facts, live: moves };
   });
+  // Swiped left: Fixar no topo (or Tirar do topo) and a channel's Silenciar; held: the menu (`HomeRow`). The row's key is
+  // on the box that travels: a conversation that goes to the top with a new message moves there, and the ones it passes
+  // move down.
+  const rowOf = (r: ConversationRow, index: number, { closed = false, moves = true } = {}) => (
+    <LandRow key={r.key} land={load.landing} fresh={fresh.has(r.key)} index={2 + index} moves={moves}>
+      <HomeRow
+        row={r}
+        facts={factsOf(r, stateOf(r))}
+        live={!closed && live++ < LIVE_ROWS}
+        pinLabel={menus.pinLabelOf(r)}
+        onHold={menus.openRowMenu}
+        holdLabel={holdLabel}
+        holdActions={menus.rowActionsOf}
+        onMute={muteRow}
+        pinned={pinMark(r)}
+      />
+    </LandRow>
+  );
+  // One part of Seções, under its name.
+  const sectorOf = (section: HomeSectorSection) => {
+    const closed = sectorsFold.collapsed.includes(section.key);
+    const place = { closed, moves: section.rows.length <= MOVING_ROWS };
+    return (
+      <CollapsibleSection
+        key={section.key}
+        title={sectionTitle(section)}
+        roomy
+        {...(section.group
+          ? {
+              // Closed, a section keeps what calls on me in sight, and one count for its channels.
+              kept: section.rows.filter(keptWhenClosed).map((r, i) => rowOf(r, i, place)),
+              unread: {
+                count: closedUnread(section.rows),
+                hot: section.rows.some(
+                  (r) => (r.kind === "dm" && r.unread > 0) || (r.kind === "channel" && r.mentions > 0),
+                ),
+              },
+            }
+          : {})}
+        collapsed={closed}
+        onToggle={() => sectorsFold.toggle(section.key)}
+      >
+        {section.rows.map((r, i) => rowOf(r, i, place))}
+      </CollapsibleSection>
+    );
+  };
+  // The list by the person's sections, or by sector: only whole, a few of the conversations need no grouping.
+  const grouped = listed === "all" && views.view === "sectors";
   // Conversas' parts, each keyed, in the order the person chose (Você › Personalizar Conversas); a part turned off
   // isn't drawn at all (collapsing only folds it under its title).
   const parts: Record<HomePart, ReactNode> = {
@@ -547,101 +539,41 @@ function Home() {
         />
       </LandRow>
     ),
-    recent:
-      view === "sectors" ? (
-        <Fragment key="recent">
-          {sectors.map((section) => {
-            const closed = sectorsFold.collapsed.includes(section.key);
-            const rowOf = (r: ConversationRow, i: number) => (
-              <LandRow
-                key={r.key}
-                land={load.landing}
-                fresh={fresh.has(r.key)}
-                index={2 + i}
-                moves={section.rows.length <= MOVING_ROWS}
-              >
-                <HomeRow
-                  row={r}
-                  facts={factsOf(r, stateOf(r))}
-                  live={!closed && live++ < LIVE_ROWS}
-                  pinLabel={menus.pinLabelOf(r)}
-                  onHold={menus.openRowMenu}
-                  holdLabel={holdLabel}
-                  holdActions={menus.rowActionsOf}
-                  onMute={muteRow}
-                />
-              </LandRow>
-            );
-            const unread = closedUnread(section.rows);
-            return (
-              <CollapsibleSection
-                key={section.key}
-                title={sectionTitle(section)}
-                roomy
-                {...(section.group
-                  ? {
-                      // Closed, a section keeps what calls on me in sight, and one count for its channels.
-                      kept: section.rows.filter(keptWhenClosed).map(rowOf),
-                      unread: {
-                        count: unread,
-                        hot: section.rows.some(
-                          (r) => (r.kind === "dm" && r.unread > 0) || (r.kind === "channel" && r.mentions > 0),
-                        ),
-                      },
-                    }
-                  : {})}
-                collapsed={closed}
-                onToggle={() => sectorsFold.toggle(section.key)}
-              >
-                {section.rows.map(rowOf)}
-              </CollapsibleSection>
-            );
-          })}
-        </Fragment>
-      ) : (
-        <CollapsibleSection
-          key="recent"
-          title={t("mobile.chats.recent")}
-          roomy
-          collapsed={collapsed.includes("recent")}
-          onToggle={() => toggle("recent")}
-          hold={holdFor(null, t("mobile.chats.recent"))}
-        >
-          {recent.length === 0 ? (
-            // The team's agents are in Agentes and on the strip, never talked to yet: the first conversation.
-            <FirstUse
-              place="chats"
-              size="panel"
-              acts
-              label={t("mobile.empty.chats.action")}
-              icon="chat"
-              onPress={() => router.push("/new-chat")}
-            />
-          ) : (
-            recent.slice(0, RECENT_MAX).map((r, i) => (
-              // Swiped left: Fixar no topo (or Tirar do topo) and a channel's Silenciar; held: the menu
-              // (`HomeRow`). The row's key is on the box that travels: a conversation that goes to the top with
-              // a new message moves there, and the ones it passes move down.
-              <LandRow key={r.key} land={load.landing} fresh={fresh.has(r.key)} index={2 + i} moves>
-                <HomeRow
-                  row={r}
-                  facts={factsOf(r, stateOf(r))}
-                  live={!collapsed.includes("recent") && live++ < LIVE_ROWS}
-                  pinLabel={menus.pinLabelOf(r)}
-                  onHold={menus.openRowMenu}
-                  holdLabel={holdLabel}
-                  holdActions={menus.rowActionsOf}
-                  onMute={muteRow}
-                  pinned={pinMark(r)}
-                />
-              </LandRow>
-            ))
-          )}
-          {recent.length > RECENT_MAX ? (
-            <SeeAllRow label={t("mobile.chats.seeAll")} onPress={() => openKindList("recent")} />
-          ) : null}
-        </CollapsibleSection>
-      ),
+    recent: (
+      <Fragment key="recent">
+        {recent.length > 0 ? (
+          <LandRow land={load.landing} index={1} moves>
+            <ListFilters value={filter} onChange={choose} counts={counts} views={views.menu} />
+          </LandRow>
+        ) : null}
+        {/* Another choice of conversations is another list: it comes in whole, fading, rather than rows crossing each
+            other on their way to new places. */}
+        <LayoutAnimationConfig skipEntering>
+          <Animated.View key={listed} entering={reducedMotion ? undefined : FADE_IN}>
+            {recent.length === 0 ? (
+              // The team's agents are in Agentes and on the strip, never talked to yet: the first conversation.
+              <FirstUse
+                place="chats"
+                size="panel"
+                acts
+                label={t("mobile.empty.chats.action")}
+                icon="chat"
+                onPress={() => router.push("/new-chat")}
+              />
+            ) : listed !== "all" && rows.length === 0 ? (
+              <NoneLeft filter={listed} />
+            ) : grouped ? (
+              sectors.map(sectorOf)
+            ) : (
+              rows.slice(0, held).map((r, i) => rowOf(r, i))
+            )}
+            {!grouped && held >= LIST_MAX && rows.length > LIST_MAX ? (
+              <SeeAllRow label={t("mobile.chats.seeAll")} onPress={() => openKindList("recent")} />
+            ) : null}
+          </Animated.View>
+        </LayoutAnimationConfig>
+      </Fragment>
+    ),
   };
   return (
     <LargeTitleScreen
@@ -653,10 +585,13 @@ function Home() {
       below={empty || failed ? undefined : <Greeting after={ask} />}
       pull={pull}
       frame={swipeToYou}
+      onNearEnd={() => startTransition(() => setHeld(moreRows))}
       {...(peekers ? { pastEnd: (scroll) => <TeamPeek scroll={scroll} agents={peekers} /> } : {})}
     >
       <HomeFocus
         onFresh={setFresh}
+        filtered={filter !== "all"}
+        onWhole={showAll}
         recent={
           !opener
             ? recent
@@ -689,16 +624,8 @@ function Home() {
         <View collapsable={false}>
           {load.skeleton ? (
             <SkeletonOver leaving={load.landing}>
-              {/* Recentes as it will stand (closed if the person closed it, no count until it is known): a header
-                  tapped meanwhile still opens or closes it. */}
-              <CollapsibleSection
-                title={t("mobile.chats.recent")}
-                roomy
-                collapsed={collapsed.includes("recent")}
-                onToggle={() => toggle("recent")}
-              >
-                <SkeletonList rows={6} roomy />
-              </CollapsibleSection>
+              <ListFilters value={filter} onChange={choose} views={views.menu} />
+              <SkeletonList rows={6} roomy />
             </SkeletonOver>
           ) : null}
           {list.loading ? null : layout.order.filter((part) => shows(layout, part)).map((part) => parts[part])}

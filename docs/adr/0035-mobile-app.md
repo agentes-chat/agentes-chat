@@ -466,3 +466,32 @@ Web: its sidebar is one line per conversation, a different list with its own den
 
 Code: `src/ui/list-row.ts`, `ListRow.tsx`, `Count.tsx` (`inRow`), `src/features/chats/HomeSection.tsx`; tests
 `apps/mobile/test/list-row.test.ts`, `features/home-rows.test.ts`.
+
+## Addendum (2026-12-22): three words over the list, and a list that grows
+
+Conversas opened on four headings (the board's name, "Favoritos", "Continuar de onde parou", "Recentes"), each with its
+chevron, before the first conversation. "Recentes" showed 24 rows and then a link to another screen with the rest, and
+there was no way to see only what is unread. Slack, WhatsApp and Telegram head their list with a filter instead of a
+name, and let it scroll.
+
+- **Words where the heading was.** Todas, Não lidas and Esperando (`ListFilters`, `filter.ts`) stand right over the
+  list, with how many the last two hold, on the kit's new `QuietTabs`: quiet words, and one plate a step off the page
+  that slides to the one in effect. A row counts as unread by its own badge's rule and as waiting by ADR 0084 §40's, so
+  a number never disagrees with the rows under it. Nothing left is good news, said as that, with no button: the words
+  over it are the way back. On Android the system's back shows the whole list first.
+- **The list grows as it is read.** Twelve rows first (`LIST_FIRST`), twelve more each time its end comes within a
+  screen and a half (`onNearEnd` of `LargeTitleScreen`, read on the UI thread), up to 60. Only past those does a row
+  lead to the whole list, which is virtualised. "Recentes" isn't a part that opens and closes any more: it is the
+  screen.
+- **Strips say what they are.** The widgets and the favorites lost their titles. A part closed on this phone before
+  keeps its name, the way to open it. Personalizar Conversas still hides or moves each.
+- **"Continuar de onde parou" is off at first.** The unread and waiting words answer it better. A phone where someone
+  arranged Conversas keeps what they chose.
+- **The ways to see the list** (Recentes, Seções, Setores) and Personalizar Conversas moved from the bar to a menu at the
+  end of those words (`useHomeViews`): they change the list, so they stand by it, and the bar keeps to where I am.
+
+Web: its sidebar lists sections of its own (ADR 0260) and has Não lidas as a page.
+
+Code: `src/ui/QuietTabs.tsx`, `src/ui/RowMenu.tsx` (`look: "bare"`, `checked`), `src/features/chats/filter.ts`,
+`ListFilters.tsx`, `useHomeViews.ts`, `ChatsScreen.tsx`; tests `apps/mobile/test/features/list-filters.test.ts`,
+`home-layout.test.ts`.

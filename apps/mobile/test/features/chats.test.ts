@@ -455,11 +455,12 @@ describe("the home's Recentes", () => {
     expect(parseCollapsed(null)).toEqual([]);
     expect(parseCollapsed("{oops")).toEqual([]);
     expect(parseCollapsed('{"a":1}')).toEqual([]);
-    // The home's own keys, in its order; the sections it no longer has (Agentes, a category) are dropped.
-    expect(parseCollapsed('["recent","x","agents","category:mkt","widgets"]')).toEqual(["widgets", "recent"]);
+    // The home's own keys, in its order; the sections it no longer has (Agentes, a category) are dropped, and the list
+    // of conversations, which no longer closes, comes back open for who had closed it.
+    expect(parseCollapsed('["pinned","recent","x","agents","category:mkt","widgets"]')).toEqual(["widgets", "pinned"]);
     expect(toggleCollapsed([], "pinned")).toEqual(["pinned"]);
-    expect(toggleCollapsed(["recent"], "widgets")).toEqual(["widgets", "recent"]);
-    expect(toggleCollapsed(["widgets", "recent"], "widgets")).toEqual(["recent"]);
+    expect(toggleCollapsed(["pinned"], "widgets")).toEqual(["widgets", "pinned"]);
+    expect(toggleCollapsed(["widgets", "pinned"], "widgets")).toEqual(["pinned"]);
   });
 
   test("collapsed groups of agents take any ids: one workspace's stay when another's change", () => {
@@ -885,11 +886,7 @@ describe("Conversas by my own sections (a team's Seções, ADR 0260)", () => {
     expect(listedSectors(false, [eng])).toBeNull();
   });
 
-  test("the view is a bar button with the system's menu, only in a team; an agent's row says its role", () => {
-    const home = readFileSync(join(import.meta.dir, "../../src/features/chats/ChatsScreen.tsx"), "utf8");
-    expect(home).toContain('return [personal ? "recent" : view, choose];');
-    expect(home).toContain("return { ...tabHeader, actions: [viewAction, ...tabHeader.actions] };");
-    expect(home).toContain("checked: current === key");
+  test("an agent's row says its role", () => {
     const row = readFileSync(join(import.meta.dir, "../../src/features/chats/ConversationRowView.tsx"), "utf8");
     expect(row).toContain("const role = facts.role;");
     expect(readFileSync(join(import.meta.dir, "../../src/features/chats/rowFacts.ts"), "utf8")).toContain(

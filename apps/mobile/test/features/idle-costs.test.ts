@@ -26,7 +26,7 @@ test("Você counts its tasks without the 10 s look that the task screens keep wh
 test("a long Setores section's rows jump to their places; a short one's glide", () => {
   const home = src("features/chats/ChatsScreen.tsx");
   expect(home).toContain("const MOVING_ROWS = 30;");
-  expect(home).toContain("moves={section.rows.length <= MOVING_ROWS}");
+  expect(home).toContain("moves: section.rows.length <= MOVING_ROWS");
 });
 
 test("the conversations snapshot is saved at most every minute while the app is in use", () => {
