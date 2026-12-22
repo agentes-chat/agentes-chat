@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   stubRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: SPACE[1],
+    gap: SPACE[2],
     minHeight: TOUCH,
     paddingVertical: SPACE[3],
   },

@@ -6,8 +6,8 @@ import { SPACE } from "@/ui/rhythm";
 import { OnGlass, useFieldGlass, useFieldSurface } from "@/ui/useFieldSurface";
 import { DOCK_PILL_END } from "./screen/constants";
 
-/** Whether the pill is here to stay, or on its way out (`DockPillRow`): its glass goes by itself. */
-const Stays = createContext(true);
+/** Whether the pill is here to stay, or on its way out (`DockPillRow`, the dock's): its glass goes by itself. */
+export const PillStays = createContext(true);
 
 /**
  * One line over the message field, for what waits out of view: a pill on the field's own surface, as tall as a finger's
@@ -37,7 +37,7 @@ export function DockPill({
   children: ReactNode;
 }) {
   const { colors } = useTheme();
-  const stays = useContext(Stays);
+  const stays = useContext(PillStays);
   const { glass, surface, back } = useFieldSurface(TOUCH / 2, stays);
   const up = toward === "up";
   const press = {
@@ -103,7 +103,7 @@ export function DockPillRow({ leaving, children }: { leaving: boolean; children:
   const reduced = useReducedMotion();
   const glass = useFieldGlass();
   return (
-    <Stays.Provider value={!leaving}>
+    <PillStays.Provider value={!leaving}>
       <Animated.View
         pointerEvents={leaving ? "none" : "box-none"}
         style={[styles.row, glass ? null : LEAVE, glass ? null : { opacity: leaving ? 0 : 1 }]}
@@ -112,7 +112,7 @@ export function DockPillRow({ leaving, children }: { leaving: boolean; children:
           {children}
         </Animated.View>
       </Animated.View>
-    </Stays.Provider>
+    </PillStays.Provider>
   );
 }
 

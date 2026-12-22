@@ -14,11 +14,12 @@ import Animated, {
   type SharedValue,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { haptics, Icon, motion, PressScale, Text, useReducedMotion, useTheme } from "@/ui";
+import { haptics, Icon, motion, PressScale, Text, useLeaving, useReducedMotion, useTheme } from "@/ui";
 import { composerSurface } from "@/ui/field-surface";
 import { SPACE, TOUCH } from "@/ui/rhythm";
 import { holdFrom } from "@/ui/swipe";
@@ -36,7 +37,7 @@ import { type InDock, InDockContext, useDockState } from "./ask-dock-parts";
 import { secretRequestOf } from "./ask-store";
 import { useAskStore } from "./asks";
 import { ApprovalAsk, ApprovalInline, QuestionCard } from "./cards";
-import { DockPill, PILL_MARK } from "./DockPill";
+import { DockPill, PILL_MARK, PillStays } from "./DockPill";
 import { type DockMove, dockArmed, dockFolds, dockGrip, dockMove, dockPull, dockRoom } from "./dock-motion";
 import { LocationCard } from "./LocationCard";
 import { approvalIdOf, questionOf } from "./logic";
@@ -48,11 +49,38 @@ const DRAG = 8;
 /** Past the line that folds it, then back over it: the finger feels both (Android's own tick for each). */
 const crossed = (armed: boolean) => (armed && Platform.OS !== "android" ? haptics.light() : haptics.selection());
 
-/** How long a move takes and its curve, for the UI thread. */
-const timing = (move: DockMove) => {
-  const { duration, curve } = dockMove(move);
-  return { duration, easing: Easing.bezier(...curve) };
-};
+/** A part of the dock on the move (`dockMove`): how far it is from its place, how whole it is and what it says is. */
+function useDockMotion(from: { y: number; scale: number; opacity: number; words?: unknown }) {
+  const reduced = useReducedMotion();
+  const y = useSharedValue(reduced ? 0 : from.y);
+  const scale = useSharedValue(reduced ? 1 : from.scale);
+  const seen = useSharedValue(from.opacity);
+  const said = useSharedValue(from.words && !reduced ? 0 : 1);
+  const play = (move: DockMove) => {
+    const m = dockMove(move);
+    const whole = Number(m.comes);
+    if (reduced) {
+      y.set(0);
+      scale.set(1);
+      said.set(1);
+      seen.set(withTiming(whole, { duration: 160 }));
+      return;
+    }
+    if (m.comes) {
+      y.set(m.y);
+      scale.set(m.scale);
+      seen.set(m.opacity);
+      said.set(m.words ? 0 : 1);
+    }
+    const easing = Easing.bezier(...m.curve);
+    const wait = m.after ?? 0;
+    y.set(withDelay(wait, withTiming(m.comes ? 0 : m.y, { duration: m.duration, easing })));
+    scale.set(withDelay(wait, withTiming(m.comes ? 1 : m.scale, { duration: m.duration, easing })));
+    seen.set(withDelay(wait, withTiming(whole, { duration: m.fade, easing })));
+    if (m.words) said.set(withDelay(m.words.after, withTiming(whole, { duration: m.words.takes })));
+  };
+  return { y, scale, seen, said, play };
+}
 
 /** One card of the dock: the one in front, or one on its way out while the next is already there. */
 interface Docked {
@@ -65,8 +93,8 @@ interface Docked {
  * 2026-12-22; the web's `RequestDock`): the field's own surface, floating 8 over it, the front request whole and, when
  * more wait, the edge of the next one behind it. Its card is the message's own (the same component the row draws,
  * `InDockContext` telling it where it is); the message keeps a stub that brings it forward (`AskStub`). Answered, its
- * key says how it went, the card drops away and the one behind comes forward; its message then shows it as the record
- * of how it ended.
+ * key says how it went, the card drops away and the one behind comes forward, its words after the other's are gone; its
+ * message then shows it as the record of how it ended.
  *
  * Pulled down (by its grabber, or anywhere on its words while they don't scroll), it folds into a pill over the field
  * that says how many wait; a touch on the pill brings it back, and so does a new request.
@@ -119,15 +147,21 @@ export function AskDock({
     open.set(reduced || still ? Number(shown) : withTiming(Number(shown), FIELD_OPENS));
   }, [shown, reduced, still, open]);
   // The card that just left is drawn while it goes, over the one that takes its place.
-  const leaving = useLeaving(card, reduced ? 0 : dockMove("leave").duration);
+  const leaving = useLeavingCard(card, reduced ? 0 : dockMove("leave").duration);
+  const pill = useLeaving(
+    folded ? { agentId: front?.author.id ?? away?.review.agentId ?? null, count: dock.entries.length } : null,
+    reduced ? 0 : dockMove("unpill").duration,
+  );
   // One comes from behind another; with none there, from under the field's line.
   const stood = useRef(false);
   useLayoutEffect(() => {
     stood.current = card !== null;
   });
   const fold = useCallback(() => store?.fold(true), [store]);
-  if (!store || (!card && !leaving)) return null;
+  if (!store || (!card && !leaving && !pill.shown)) return null;
   const cards = [...(leaving ? [{ ...leaving, leaves: true }] : []), ...(card ? [{ ...card, leaves: false }] : [])];
+  // The last one leaves from where it stood, the dock's own room under it gone with it.
+  const foot = card ? 0 : SPACE[2];
   return (
     <View style={card ? styles.dock : null}>
       {shown ? <Behind on={dock.entries.length > 1} still={still} /> : null}
@@ -136,27 +170,23 @@ export function AskDock({
           key={key}
           state={leaves ? "leaving" : folded ? "folded" : "front"}
           enters={still ? null : stood.current ? "next" : "arrive"}
-          // The last one leaves from where it stood, the dock's own room under it gone with it.
-          foot={card ? 0 : SPACE[2]}
+          leaves={card ? "pass" : "leave"}
+          foot={foot}
           own={own}
           onFold={fold}
         >
           {node}
         </DockCard>
       ))}
-      {folded ? (
-        <FoldedPill
-          agentId={front?.author.id ?? away?.review.agentId ?? null}
-          count={dock.entries.length}
-          onPress={() => store.fold(false)}
-        />
+      {pill.shown ? (
+        <FoldedPill {...pill.shown} leaving={pill.leaving} foot={foot} onPress={() => store.fold(false)} />
       ) : null}
     </View>
   );
 }
 
 /** The card that was in front until now, for `ms` after another takes its place or none does. */
-function useLeaving(card: Docked | null, ms: number): Docked | null {
+function useLeavingCard(card: Docked | null, ms: number): Docked | null {
   const last = useRef<Docked | null>(card);
   const [leaving, setLeaving] = useState<Docked | null>(null);
   const before = last.current;
@@ -207,6 +237,7 @@ function Behind({ on, still }: { on: boolean; still: boolean }) {
 function DockCard({
   state,
   enters,
+  leaves,
   foot,
   own,
   onFold,
@@ -214,6 +245,8 @@ function DockCard({
 }: {
   state: "front" | "folded" | "leaving";
   enters: "arrive" | "next" | null;
+  /** Alone, or another taking its place. */
+  leaves: "leave" | "pass";
   /** How far over the dock's foot it leaves from. */
   foot: number;
   own: string | null;
@@ -226,35 +259,11 @@ function DockCard({
   // The keyboard's height while it is up: the card's room changes once as it comes and goes.
   const keyboard = useKeyboardState((k) => (k.isVisible ? k.height : 0));
   const start = enters ? dockMove(enters) : AT_REST;
-  const y = useSharedValue(reducedMotion ? 0 : start.y);
-  const scale = useSharedValue(reducedMotion ? 1 : start.scale);
-  const seen = useSharedValue(state === "folded" ? 0 : start.opacity);
+  const { y, scale, seen, said, play } = useDockMotion(state === "folded" ? { ...start, opacity: 0 } : start);
   const pull = useSharedValue(0);
   const down = useSharedValue(0);
   const from = useSharedValue(0);
   const armed = useSharedValue(false);
-  const play = (move: DockMove) => {
-    const m = dockMove(move);
-    const t = timing(move);
-    const comes = move === "arrive" || move === "next" || move === "unfold";
-    if (reducedMotion) {
-      y.set(0);
-      scale.set(1);
-      if (comes) pull.set(0);
-      seen.set(withTiming(Number(comes), { duration: 160 }));
-      return;
-    }
-    if (comes) {
-      pull.set(0);
-      y.set(m.y);
-      scale.set(m.scale);
-      seen.set(m.opacity);
-    }
-    y.set(withTiming(comes ? 0 : m.y, t));
-    scale.set(withTiming(comes ? 1 : m.scale, t));
-    // Whole a little before it stops moving; gone as it does.
-    seen.set(withTiming(Number(comes), comes ? { ...t, duration: m.duration * 0.7 } : t));
-  };
   const was = useRef<typeof state | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: played once as its state changes
   useLayoutEffect(() => {
@@ -262,15 +271,17 @@ function DockCard({
     was.current = state;
     if (before === state) return;
     if (state === "front") {
+      pull.set(0);
       const move = before === null ? enters : "unfold";
       if (move) play(move);
-    } else if (state === "leaving") play("leave");
+    } else if (state === "leaving") play(leaves);
     else if (before !== null) play("fold");
   }, [state]);
   const moving = useAnimatedStyle(() => ({
     opacity: seen.get(),
     transform: [{ translateY: y.get() + pull.get() }, { scale: scale.get() }],
   }));
+  const speaking = useAnimatedStyle(() => ({ opacity: said.get() }));
 
   // How tall the words are and how much of them shows: while they scroll, only the card's top takes the pull.
   const [words, setWords] = useState({ shown: 0, full: 0 });
@@ -354,7 +365,9 @@ function DockCard({
             { maxHeight: dockRoom(windowHeight, keyboard) },
           ]}
         >
-          <InDockContext.Provider value={told}>{children}</InDockContext.Provider>
+          <Animated.View style={[styles.words, speaking]}>
+            <InDockContext.Provider value={told}>{children}</InDockContext.Provider>
+          </Animated.View>
           {/* The grabber, over the words that scroll under it; pressed, it folds the card too. */}
           <PressScale
             onPress={onFold}
@@ -372,38 +385,60 @@ function DockCard({
   );
 }
 
-/** Folded: whose request waits (the front one's face) and how many, one pill in the middle over the field. */
-function FoldedPill({ agentId, count, onPress }: { agentId: string | null; count: number; onPress: () => void }) {
+/**
+ * Folded: whose request waits (the front one's face) and how many, one pill in the middle over the field, once the card
+ * it stands for has gone quiet. As the card comes back out of it (`leaving`) it goes from where it stands, taking none
+ * of the dock's room.
+ */
+function FoldedPill({
+  agentId,
+  count,
+  leaving,
+  foot,
+  onPress,
+}: {
+  agentId: string | null;
+  count: number;
+  leaving: boolean;
+  /** How far over the dock's foot it leaves from. */
+  foot: number;
+  onPress: () => void;
+}) {
   const { t } = useTranslation();
   const { reducedMotion } = useTheme();
-  const at = useSharedValue(0);
-  useLayoutEffect(() => {
-    at.set(withTiming(1, reducedMotion ? { duration: 160 } : timing("pill")));
-  }, [at, reducedMotion]);
-  const { y, scale } = dockMove("pill");
-  // On glass the pill comes in by itself (`DockPill`): no opacity over it.
+  const { y, scale, seen, play } = useDockMotion(dockMove("pill"));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: played once as it comes, and once as it goes
+  useLayoutEffect(() => play(leaving ? "unpill" : "pill"), [leaving]);
+  // On glass the pill comes in and goes by itself (`DockPill`), no opacity over it: it comes when its move would start.
   const glass = useFieldGlass();
-  const style = useAnimatedStyle(() => {
-    const left = 1 - at.get();
-    return {
-      opacity: glass ? 1 : at.get(),
-      transform: reducedMotion ? [] : [{ translateY: y * left }, { scale: 1 - (1 - scale) * left }],
-    };
-  });
+  const [here, setHere] = useState(!glass || reducedMotion);
+  useEffect(() => {
+    const timer = setTimeout(() => setHere(true), dockMove("pill").after);
+    return () => clearTimeout(timer);
+  }, []);
+  const style = useAnimatedStyle(() => ({
+    opacity: glass ? 1 : seen.get(),
+    transform: [{ translateY: y.get() }, { scale: scale.get() }],
+  }));
   const words = t("ask.dock.label", { count });
   return (
-    <Animated.View style={[styles.pillPlace, style]}>
-      <DockPill
-        mark={<AgentFace agentId={agentId} size={PILL_MARK} live={false} />}
-        label={words}
-        hint={t("ask.dock.unfold")}
-        toward="up"
-        onPress={onPress}
-      >
-        <Text variant="subhead" tone="ink" numberOfLines={1} style={styles.pillWords}>
-          {words}
-        </Text>
-      </DockPill>
+    <Animated.View
+      pointerEvents={leaving ? "none" : "box-none"}
+      style={[styles.pillPlace, leaving ? [styles.out, { bottom: foot }] : null, style]}
+    >
+      <PillStays.Provider value={here && !leaving}>
+        <DockPill
+          mark={<AgentFace agentId={agentId} size={PILL_MARK} live={false} />}
+          label={words}
+          hint={t("ask.dock.unfold")}
+          toward="up"
+          onPress={onPress}
+        >
+          <Text variant="subhead" tone="ink" numberOfLines={1} style={styles.pillWords}>
+            {words}
+          </Text>
+        </DockPill>
+      </PillStays.Provider>
     </Animated.View>
   );
 }
@@ -483,7 +518,7 @@ function DockedAsks({ message: m }: { message: Message }) {
 /** A card in its place. */
 const AT_REST = { y: 0, scale: 1, opacity: 1 };
 /** The field reaching the card's sides as one comes, and the edge of the next one coming up behind it. */
-const FIELD_OPENS = { ...timing("arrive"), duration: 320 };
+const FIELD_OPENS = { duration: 320, easing: Easing.bezier(...dockMove("arrive").curve) };
 const BEHIND_OPACITY = 0.7;
 const GRABBER = { width: 32, height: 4, top: 6 };
 
@@ -495,6 +530,8 @@ const styles = StyleSheet.create({
   out: { position: "absolute", left: 0, right: 0 },
   leaving: { zIndex: 1 },
   card: { borderRadius: REQUEST_RADIUS, borderCurve: "continuous", overflow: "hidden" },
+  // Gives way with every view down to the words (`AskCard`), so a tall request scrolls inside its surface.
+  words: { flexShrink: 1, minHeight: 0 },
   // The next one's edge: narrower, its top a little over the front one's.
   behind: {
     position: "absolute",
@@ -509,7 +546,7 @@ const styles = StyleSheet.create({
   grabber: { position: "absolute", top: 0, alignSelf: "center" },
   grabberPress: { width: TOUCH * 2, height: SPACE[4], alignItems: "center", paddingTop: GRABBER.top },
   grabberMark: { width: GRABBER.width, height: GRABBER.height, borderRadius: GRABBER.height / 2 },
-  pillPlace: { alignSelf: "center", maxWidth: "100%" },
+  pillPlace: { alignItems: "center" },
   pillWords: { fontWeight: weights.medium, flexShrink: 1 },
   origin: { alignSelf: "flex-start", maxWidth: "100%" },
   place: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },

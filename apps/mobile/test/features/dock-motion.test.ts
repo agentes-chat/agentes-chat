@@ -42,16 +42,34 @@ describe("pulling the card down", () => {
 
 test("nothing pops in or out: what comes starts out of place, what goes ends there, and it is quicker to go", () => {
   const comes: DockMove[] = ["arrive", "next", "unfold", "pill"];
-  const goes: DockMove[] = ["leave", "fold"];
+  const goes: DockMove[] = ["leave", "pass", "fold", "unpill"];
   for (const move of [...comes, ...goes]) {
-    const { y, opacity, duration } = dockMove(move);
-    expect([move, y === 0, opacity < 1, duration <= 420]).toEqual([move, false, true, true]);
+    const { y, opacity, after = 0, duration, fade } = dockMove(move);
+    expect([move, y === 0, opacity, after + duration <= 420, fade <= duration]).toEqual([move, false, 0, true, true]);
+    expect([move, dockMove(move).comes]).toEqual([move, comes.includes(move)]);
   }
   const slowest = Math.max(...goes.map((m) => dockMove(m).duration));
   for (const move of comes) expect([move, dockMove(move).duration > slowest]).toEqual([move, true]);
   // From behind the one that left, not from under the field.
   expect(dockMove("next").y).toBeLessThan(0);
   expect(dockMove("arrive").y).toBeGreaterThan(0);
+});
+
+test("where one thing is said in another's place, the first falls silent before the second speaks", () => {
+  // Answered, the next request's words come on the surface the answered one's left.
+  const pass = dockMove("pass").words;
+  const next = dockMove("next").words;
+  expect(pass && next && pass.after + pass.takes <= next.after).toBe(true);
+  // The next one's surface is there by then, so what shows under the one that leaves is never the conversation.
+  expect(dockMove("next").fade).toBeLessThanOrEqual(dockMove("pass").duration / 2);
+  // Folding, the card's words and then the pill; unfolding, the pill and then the card's words.
+  const fold = dockMove("fold").words;
+  const pill = dockMove("pill");
+  expect(fold && fold.after + fold.takes <= (pill.after ?? 0)).toBe(true);
+  const unfold = dockMove("unfold").words;
+  expect(unfold && dockMove("unpill").duration <= unfold.after).toBe(true);
+  // Alone, a card comes and goes with its words.
+  expect([dockMove("arrive").words, dockMove("leave").words]).toEqual([undefined, undefined]);
 });
 
 test("the card takes at most 45% of what the keyboard leaves, and never less than its title and its keys need", () => {
