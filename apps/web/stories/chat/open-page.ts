@@ -1,7 +1,7 @@
 import type { Message } from "@agenteschat/client";
 import { type FakeState, LODI_ID, NOW, seedDm, withRightHand } from "../../test/fake-api";
 
-/** Made-up reasons for Lodi's offers to open a screen, in the web's stories and the phone's pictures. */
+/** Made-up reasons for Lodi's offers to open a screen. */
 export const OPEN_PAGE_WHY = {
   vault: "Share the GitHub token with Ada in the Vault, so she can open pull requests while you're away.",
   roles: "Let the Reviewers role merge pull requests, so Ada's changes can ship.",
