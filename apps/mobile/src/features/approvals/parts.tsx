@@ -160,26 +160,25 @@ export function useApproveNow(a: Approval, onApproved?: () => void, told = false
   const high = approvalRisk(a) === "high";
   const approve = (always = false) => {
     if (always || !high) decisionHaptic("approve");
-    decide.mutate(
-      { id: a.id, decision: "approve", always },
-      {
-        onSuccess: () => {
-          onApproved?.();
-          if (told && !always) return;
-          toast({
-            ...(always
-              ? approveAlwaysToast(t, name, alwaysRoutineName(t, a))
-              : {
-                  title: t("mobile.approval.approved"),
-                  subtitle: a.runAt
-                    ? t("mobile.approval.approvedAhead", { when: nextLabel(i18n.language, a.runAt, zone) })
-                    : t(`mobile.approval.approvedSub${g}`, { name }),
-                }),
-            agentId: a.agentId,
-          });
-        },
-        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+    // Not `mutate`'s own callbacks, here and in `useRefuseApproval`: the card may have left by the reply (the dock goes
+    // on to the next request), and one that failed must still say so.
+    decide.mutateAsync({ id: a.id, decision: "approve", always }).then(
+      () => {
+        onApproved?.();
+        if (told && !always) return;
+        toast({
+          ...(always
+            ? approveAlwaysToast(t, name, alwaysRoutineName(t, a))
+            : {
+                title: t("mobile.approval.approved"),
+                subtitle: a.runAt
+                  ? t("mobile.approval.approvedAhead", { when: nextLabel(i18n.language, a.runAt, zone) })
+                  : t(`mobile.approval.approvedSub${g}`, { name }),
+              }),
+          agentId: a.agentId,
+        });
       },
+      () => toast({ title: t("mobile.app.failed"), icon: "x" }),
     );
   };
   return { approve, pending: decide.isPending, high };
@@ -229,20 +228,17 @@ export function useRefuseApproval(a: Approval, onRefused?: () => void, told = fa
   const g = genderOf(name);
   const send = (reason: string) => {
     decisionHaptic("refuse");
-    decide.mutate(
-      { id: a.id, decision: "refuse", ...(reason.trim() ? { reason: reason.trim() } : {}) },
-      {
-        onSuccess: () => {
-          onRefused?.();
-          if (told) return;
-          toast({
-            title: t("mobile.approval.refused"),
-            subtitle: t(`mobile.approval.refusedSub${g}`, { name }),
-            agentId: a.agentId,
-          });
-        },
-        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+    decide.mutateAsync({ id: a.id, decision: "refuse", ...(reason.trim() ? { reason: reason.trim() } : {}) }).then(
+      () => {
+        onRefused?.();
+        if (told) return;
+        toast({
+          title: t("mobile.approval.refused"),
+          subtitle: t(`mobile.approval.refusedSub${g}`, { name }),
+          agentId: a.agentId,
+        });
       },
+      () => toast({ title: t("mobile.app.failed"), icon: "x" }),
     );
   };
   const refuse = () => {

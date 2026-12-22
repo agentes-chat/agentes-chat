@@ -318,15 +318,13 @@ function WaitingGroup({
   const ownerOf = approvalOwnerOf(first, dir.agentById.get(first.agentId));
   const owner = approvalGroupWaitsFor(items, ownerNameIn(ownerOf, dir.memberById, roles));
   const line = approvalLine(items, known);
-  // The card says how it went, on its key: no toast says it again.
+  // The card says how it went, on its key: no toast says it again. Not `mutate`'s own callbacks: the card may have left
+  // the dock by the reply, and one that failed must still say so.
   const decideMany = (decision: "approve" | "refuse") => {
     decisionHaptic(decision);
-    all.mutate(
-      { ids, decision },
-      {
-        onSuccess: () => settle(ids),
-        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
-      },
+    all.mutateAsync({ ids, decision }).then(
+      () => settle(ids),
+      () => toast({ title: t("mobile.app.failed"), icon: "x" }),
     );
   };
   // How many asked, while its last key says how they went.
@@ -668,12 +666,9 @@ function PlanAskButtons({ approval: a, ask }: { approval: Approval; ask: PlanAsk
   const person = firstName(ask.personName);
   const go = (decision: "approve" | "refuse", always?: true | "everyone") => {
     decisionHaptic(decision);
-    decide.mutate(
-      { id: a.id, decision, ...(always ? { always } : {}) },
-      {
-        onSuccess: () => asks?.settle(a.id),
-        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
-      },
+    decide.mutateAsync({ id: a.id, decision, ...(always ? { always } : {}) }).then(
+      () => asks?.settle(a.id),
+      () => toast({ title: t("mobile.app.failed"), icon: "x" }),
     );
   };
   const off = decide.isPending;
@@ -728,22 +723,30 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
   const choices = q.choices ?? [];
   // Refused because it ended (someone answered, its run stopped): the card closes here, even if no event came.
   const [ended, setEnded] = useState(false);
-  const refused = (err: unknown, failed: string) => {
-    if ((err as { status?: number }).status !== 409) return toast({ title: failed, icon: "x" });
+  const refused = (err: unknown, failed: string): boolean => {
+    if ((err as { status?: number }).status !== 409) {
+      toast({ title: failed, icon: "x" });
+      return false;
+    }
     asks?.settle(q.id);
     setEnded(true);
     setAnswered({ ...q, status: "answered", answer: null, answeredByUserId: null });
+    return true;
   };
 
-  const answer = (input: { choice: string } | { text: string }) => {
+  /** Whether the question is over with: answered now, or ended before this answer came. */
+  const answer = (input: { choice: string } | { text: string }): Promise<boolean> => {
     setPicking("choice" in input ? input.choice : null);
     return api.questions
       .answer(orgId, q.id, input)
-      .then((res) => {
-        asks?.settle(q.id);
-        setAnswered({ ...res, answer: res.answer ?? ("choice" in input ? input.choice : input.text) });
-      })
-      .catch((err: unknown) => refused(err, t("mobile.app.failed")))
+      .then(
+        (res) => {
+          asks?.settle(q.id);
+          setAnswered({ ...res, answer: res.answer ?? ("choice" in input ? input.choice : input.text) });
+          return true;
+        },
+        (err: unknown) => refused(err, t("mobile.app.failed")),
+      )
       .finally(() => setPicking(null));
   };
   const [skipping, setSkipping] = useState(false);
@@ -790,7 +793,8 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
       />
     );
   }
-  // A free answer in a sheet: "Another answer" under the choices, or the question's main button.
+  // A free answer in a sheet: "Another answer" under the choices, or the question's main button. One that didn't go
+  // stays in its field, to send again.
   const write = () =>
     sheet.open(
       <PromptForm
@@ -798,7 +802,9 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
         placeholder={t("mobile.chat.question.placeholder")}
         submitLabel={t("mobile.app.send")}
         limit={{ max: MAX_MESSAGE_LENGTH, fix: t("mobile.choices.tooLongFix") }}
-        onSubmit={(text) => answer({ text }).then(() => sheet.close())}
+        onSubmit={async (text) => {
+          if (await answer({ text })) sheet.close();
+        }}
       />,
     );
   if (!questionWaitsOn(q, meId)) {

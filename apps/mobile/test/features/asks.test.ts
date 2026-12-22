@@ -8,6 +8,7 @@ import {
   approvalMayWait,
   askEndedAt,
   cardShows,
+  cardsWaiting,
   changeCardsOf,
   lastDecidedAt,
   MAX_TIMER_MS,
@@ -438,6 +439,26 @@ describe("an approval's age", () => {
 
   test("a time it can't read never hides a request", () => {
     expect(approvalMayWait("not a date", now)).toBe(true);
+  });
+
+  test("a request that joined the card of an older message waits there, until its own deadline", () => {
+    const at = (messageId: string | null, over: { status?: "pending" | "approved"; expiresAt?: string } = {}) => ({
+      messageId,
+      status: over.status ?? ("pending" as const),
+      expiresAt: over.expiresAt ?? "2026-11-01T09:00:00.000Z",
+    });
+    const waiting = cardsWaiting(
+      [
+        at("days-ago", { status: "approved" }),
+        at("days-ago"),
+        at("decided", { status: "approved" }),
+        at("run-out", { expiresAt: "2026-10-31T12:00:00.000Z" }),
+        at(null),
+      ],
+      now,
+    );
+    expect([...waiting]).toEqual(["days-ago"]);
+    expect(cardsWaiting(undefined, now).size).toBe(0);
   });
 });
 

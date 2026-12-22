@@ -1,4 +1,4 @@
-import type { Message } from "@agenteschat/client";
+import type { Approval, Message } from "@agenteschat/client";
 import { actionCardOf } from "@agenteschat/client/lib/action-cards";
 import { messageProposalCards } from "@agenteschat/client/lib/proposals";
 
@@ -424,6 +424,20 @@ export function approvalMayWait(createdAt: string, now: number): boolean {
   const age = now - Date.parse(createdAt);
   // A time it can't read never hides a request.
   return Number.isNaN(age) || age < APPROVAL_TTL_MS;
+}
+
+/**
+ * The messages whose card holds a request that waits, by the workspace's list: an agent's later requests join the card
+ * of its first, so one asked just now may stand on a message of days ago, past what its own time says.
+ */
+export function cardsWaiting(
+  list: readonly Pick<Approval, "messageId" | "status" | "expiresAt">[] | undefined,
+  now: number,
+): ReadonlySet<string> {
+  const waiting = new Set<string>();
+  for (const a of list ?? [])
+    if (a.messageId && a.status === "pending" && Date.parse(a.expiresAt) > now) waiting.add(a.messageId);
+  return waiting;
 }
 
 // ── Times and the screen ─────────────────────────────────────────────────────

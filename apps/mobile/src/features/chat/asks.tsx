@@ -8,12 +8,14 @@ import {
   type LiveRun,
   type Message,
   type SecretRequest,
+  useApprovals,
   useBrowserHandoff,
   useCardProposals,
-  useChatApproval,
+  useChatApprovalCard,
 } from "@agenteschat/client";
 import { agentProposalOf, proposalStatus } from "@agenteschat/client/lib/action-cards";
 import { questionWaitsOn } from "@agenteschat/client/lib/agent-questions";
+import { approveAllScope, asOfNow, cardDeadline } from "@agenteschat/client/lib/approval-card";
 import { askKindWords } from "@agenteschat/client/lib/approval-words";
 import { useWaitOrigin, useWaitSelection } from "@agenteschat/client/lib/conversation-waits";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -97,6 +99,7 @@ import {
   type AwayAsk,
   approvalMayWait,
   cardShows,
+  cardsWaiting,
   changeCardsOf,
   type Measurable,
   mayAsk,
@@ -213,16 +216,27 @@ export function useExpired(at: string | null | undefined): boolean {
  */
 export function AskProbes({ messages }: { messages: Message[] }) {
   const asking = useMemo(() => messages.flatMap((m, order) => (mayAsk(m) ? [{ m, order }] : [])), [messages]);
+  const approvals = useApprovals(useOrgId()).data;
+  const waiting = useMemo(() => cardsWaiting(approvals, Date.now()), [approvals]);
   return (
     <>
       {asking.map(({ m, order }) => (
-        <AskProbe key={m.id} message={m} order={order} />
+        <AskProbe key={m.id} message={m} order={order} waits={waiting.has(m.id)} />
       ))}
     </>
   );
 }
 
-const AskProbe = memo(function AskProbe({ message: m, order }: { message: Message; order: number }) {
+const AskProbe = memo(function AskProbe({
+  message: m,
+  order,
+  waits,
+}: {
+  message: Message;
+  order: number;
+  /** Its card holds an approval that waits, whenever the message was sent (`cardsWaiting`). */
+  waits: boolean;
+}) {
   const meId = useMeId();
   const approvalId = approvalIdOf(m.meta);
   const question = questionOf(m.meta);
@@ -242,8 +256,8 @@ const AskProbe = memo(function AskProbe({ message: m, order }: { message: Messag
       : null;
   return (
     <>
-      {/* An approval expires in a day: an older message's can't wait any more, so it isn't asked for. */}
-      {approvalId && approvalMayWait(m.createdAt, Date.now()) ? (
+      {/* An approval expires in a day: an older message's aren't asked for, unless one that joined its card waits. */}
+      {approvalId && (waits || approvalMayWait(m.createdAt, Date.now())) ? (
         <ApprovalProbe id={approvalId} messageId={m.id} order={order} />
       ) : null}
       {question ? <Report id={question.id} ask={asked} /> : null}
@@ -277,16 +291,23 @@ function Report({ id, ask }: { id: string; ask: PendingAsk | null }) {
   return null;
 }
 
+/** Every request on a message's card, not only the one it was posted with: each waits by itself, to its own deadline. */
 function ApprovalProbe({ id, messageId, order }: { id: string; messageId: string; order: number }) {
   const { t } = useTranslation();
-  const orgId = useOrgId();
-  const { approval: a } = useChatApproval(orgId, id);
-  const expired = useExpired(a?.expiresAt);
-  const ask =
-    a && a.status === "pending" && a.canDecide && !expired
-      ? { id, kind: "approval" as const, agentId: a.agentId, what: approvalTitleText(t, a), messageId, order }
-      : null;
-  return <Report id={id} ask={ask} />;
+  const { items } = useChatApprovalCard(useOrgId(), id, messageId);
+  useExpired(cardDeadline(items.map((a) => asOfNow(a))));
+  const { ids } = approveAllScope(items);
+  return items.map((a) => (
+    <Report
+      key={a.id}
+      id={a.id}
+      ask={
+        ids.includes(a.id)
+          ? { id: a.id, kind: "approval", agentId: a.agentId, what: approvalTitleText(t, a), messageId, order }
+          : null
+      }
+    />
+  ));
 }
 
 function SecretProbe({ request: s, messageId, order }: { request: SecretRequest; messageId: string; order: number }) {
@@ -713,12 +734,16 @@ export function AskCard({
   const dockedHere = useDockedHere(store, dockIds ?? [id], !inDock);
   const stacked = useDockState(inDock ? store : null).entries.length > 1;
   const dir = useRowDirectory();
-  // Only a request still waiting tells the conversation where it is.
+  // Only a request still waiting tells the conversation where it is, by every id its card holds.
+  const held = (dockIds ?? [id]).join(" ");
   useLayoutEffect(() => {
     const card = slot.current;
     if (!store || !card || ended) return;
-    return store.register(id, card);
-  }, [store, id, ended]);
+    const takesBack = held.split(" ").map((one) => store.register(one, card));
+    return () => {
+      for (const back of takesBack) back();
+    };
+  }, [store, held, ended]);
   // What its other buttons stand on, and its room: a bubble's, a page's card's or the dock's (`REQUEST_EDGES`).
   const keys = useMemo(() => askKey(place, c, scheme, os), [place, c, scheme]);
   const edges = told ? REQUEST_EDGES[place === "bubbles" ? "bubbles" : "lines"] : null;

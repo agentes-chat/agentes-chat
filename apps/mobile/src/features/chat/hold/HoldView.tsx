@@ -281,6 +281,8 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
     setMoreSize(null);
   };
   const run = useLatestCallback((key: string) => {
+    // On its way out it takes no second tap: a double one did the action twice.
+    if (closing.current) return;
     if (key.startsWith("react:")) {
       const emoji = key.slice("react:".length);
       if (emoji !== "+") {
