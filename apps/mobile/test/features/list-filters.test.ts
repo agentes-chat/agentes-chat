@@ -1,7 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentWork } from "@agenteschat/client";
-import { filterCounts, filterRows, LIST_FILTERS, unreadIds } from "../../src/features/chats/filter";
-import { type ConversationRow, LIST_FIRST, LIST_MAX, moreRows } from "../../src/features/chats/logic";
+import {
+  filterCounts,
+  filterRows,
+  LIST_FILTERS,
+  showing,
+  showingMore,
+  unreadIds,
+  wholeList,
+} from "../../src/features/chats/filter";
+import { type ConversationRow, LIST_FIRST, LIST_MAX, moreRows, starred } from "../../src/features/chats/logic";
 import type { RowState } from "../../src/features/chats/now";
 import { faceMark, type RowContext, rowFacts, waitsOnMe } from "../../src/features/chats/rowFacts";
 import { agent, at, translator } from "./fixtures";
@@ -67,6 +75,41 @@ describe("the list opens with a screen of rows and grows as its end comes near",
     while (steps.length < 10) steps.push(moreRows(steps.at(-1) ?? 0));
     expect(steps.slice(0, 5)).toEqual([12, 24, 36, 48, 60]);
     expect(steps.at(-1)).toBe(LIST_MAX);
+  });
+
+  test("each word's list grows on its own, from the first rows each time it is chosen", () => {
+    const grown = showingMore(showingMore(wholeList("studio"), "all"), "all");
+    expect(grown.held.all).toBe(36);
+    // Chosen, the next one starts short, and the one on screen until it comes keeps its rows.
+    const unread = showing(grown, "unread");
+    expect(unread).toEqual({ of: "studio", filter: "unread", held: { all: 36, unread: 12, waiting: 12 } });
+    expect(showing(unread, "all").held.all).toBe(LIST_FIRST);
+    // The same word again changes nothing under the finger.
+    expect(showing(grown, "all")).toBe(grown);
+  });
+
+  test("a list at its most stays as it is, however often its end is near", () => {
+    let view = wholeList("studio");
+    for (let i = 0; i < 4; i++) view = showingMore(view, "all");
+    expect(view.held.all).toBe(LIST_MAX);
+    expect(showingMore(view, "all")).toBe(view);
+  });
+});
+
+describe("a star on a row", () => {
+  test("adds it at the end, or takes off one the person had chosen", () => {
+    expect(starred(["agent:ada"], "channel:c1", true)).toEqual(["agent:ada", "channel:c1"]);
+    expect(starred(["agent:ada", "channel:c1"], "agent:ada", true)).toEqual(["channel:c1"]);
+  });
+
+  test("before any was chosen, an agent of mine becomes a favorite instead of leaving", () => {
+    expect(starred(["agent:ada", "agent:otto"], "agent:ada", false)).toEqual(["agent:ada", "agent:otto"]);
+    expect(starred(["agent:ada"], "agent:iris", false)).toEqual(["agent:ada", "agent:iris"]);
+  });
+
+  test("Favoritos full, nothing is added", () => {
+    const full = Array.from({ length: 200 }, (_, i) => `agent:${i}`);
+    expect(starred(full, "agent:ada", true)).toBeNull();
   });
 });
 

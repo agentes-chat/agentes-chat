@@ -6,16 +6,7 @@ import { WORKING_POLL_MS } from "@agenteschat/client/lib/working";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { Stack, useIsFocused, useNavigation } from "expo-router";
-import {
-  Fragment,
-  type ReactNode,
-  startTransition,
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BackHandler, Platform, View } from "react-native";
 import Animated, { LayoutAnimationConfig, type SharedValue } from "react-native-reanimated";
@@ -68,7 +59,7 @@ import { useHasWorkAlong } from "../work-along/WorkAlong";
 import { ChatsSplit, OpenFirstChat, SplitHandoff } from "./ChatsSplit";
 import { ConfirmEmailNotice } from "./ConfirmEmailNotice";
 import { DeletingNotice } from "./DeletingNotice";
-import { filterCounts, filterRows, type ListFilter } from "./filter";
+import { filterCounts, filterRows } from "./filter";
 import { FirstAgentEmpty, Greeting, GreetingSky } from "./Greeting";
 import { useHomeEntrance, useWake } from "./HomeEntrance";
 import { HomeRow } from "./HomeRow";
@@ -94,10 +85,8 @@ import {
   favoritesFirst,
   type HomeSectorSection,
   keptWhenClosed,
-  LIST_FIRST,
   LIST_MAX,
   type ListKind,
-  moreRows,
   pinnedRows,
   recentRows,
   rightHandPin,
@@ -113,6 +102,7 @@ import { teamPeekers } from "./team-peek";
 import { getHomeLayout, setHomeLayout, useHomeLayout } from "./useHomeLayout";
 import { useRowStates } from "./useHomeNow";
 import { openArrange, useHomeViews } from "./useHomeViews";
+import { useListView } from "./useListView";
 import { useReadAll } from "./useReadAll";
 import { useConversationRows, useRowReader } from "./useRows";
 import { useWaitingItems } from "./useWaitingItems";
@@ -120,8 +110,8 @@ import { useWaitingItems } from "./useWaitingItems";
 /** Faces of the home that move, the pinned ones at work first, then the first rows (a long list stays light). */
 const LIVE_ROWS = 6;
 /**
- * A section of Setores up to this long glides its rows to their new places as they reorder; a longer one (a workspace
- * with hundreds of channels) jumps, or each new message would start a native transition on every row.
+ * A list, or a section of Setores, up to this long glides its rows to their new places as they reorder; a longer one (a
+ * workspace with hundreds of channels) jumps, or each new message would start a native transition on every row.
  */
 const MOVING_ROWS = 30;
 /**
@@ -291,16 +281,8 @@ function Home() {
   // A team's conversations by latest activity, by the person's sections, or by sector: the menu at the end of the words
   // over the list.
   const views = useHomeViews();
-  // Which conversations show, all of them each time the app opens. The word answers the finger at once and the list
-  // follows, so a long one never holds it.
-  const [filter, setFilter] = useState<ListFilter>("all");
-  const listed = useDeferredValue(filter);
-  // How many rows the list holds: it grows as its end comes near.
-  const [held, setHeld] = useState(LIST_FIRST);
-  const choose = useCallback((next: ListFilter) => {
-    setFilter(next);
-    startTransition(() => setHeld(LIST_FIRST));
-  }, []);
+  // Which conversations show, by the words over them, and how many rows of them so far.
+  const { filter, listed, held, choose, more } = useListView(orgId);
   const showAll = useCallback(() => choose("all"), [choose]);
   const { reducedMotion } = useTheme();
   // Each row kept while nothing in it changes, and what it says worked out here once for all of them: a row redraws
@@ -359,12 +341,14 @@ function Home() {
   const recent = pinsShown ? byActivity : favoritesFirst(byActivity, favorites);
   const favorite = useMemo(() => new Set(favorites), [favorites]);
   const pinMark = (r: ConversationRow) => !pinsShown && favorite.has(favoriteKeyOf(r) ?? "");
-  // What the words over the list keep of it, and how many each would.
+  // What the words over the list look for is looked for in every conversation, the ones the whole list leaves out too:
+  // the right hand's, whose place is its own field, and a quiet #general.
+  const every = recentRows(list.rows);
   const waits = (r: ConversationRow) => waitsOf(r, stateOf(r));
-  const counts = filterCounts(recent, waits);
-  const rows = filterRows(recent, listed, waits);
+  const counts = filterCounts(every, waits);
+  const rows = listed === "all" ? recent : filterRows(every, listed, waits);
   // Reading all of it at once, and the ways to see it.
-  const readAll = useReadAll(pinned.pin ? [...recent, pinned.pin] : recent);
+  const readAll = useReadAll(every);
   const listMenu = useMemo(() => [...readAll, ...views.menu], [readAll, views.menu]);
   // Seções: the same conversations in the person's own sections, then the channels in none, then the DMs (in Setores,
   // Agentes and each sector's before the people's).
@@ -505,6 +489,11 @@ function Home() {
   };
   // The list by the person's sections, or by sector: only whole, a few of the conversations need no grouping.
   const grouped = listed === "all" && views.view === "sectors";
+  // The rows it holds so far. A long list jumps where a short one glides its rows to their new places.
+  const inList = rows.slice(0, held);
+  const glide = { moves: inList.length <= MOVING_ROWS };
+  // It holds all it will: only then does anything come after it, or its end would never be near.
+  const whole = grouped || inList.length >= Math.min(rows.length, LIST_MAX);
   // Conversas' parts, each keyed, in the order the person chose (Você › Personalizar Conversas); a part turned off
   // isn't drawn at all (collapsing only folds it under its title).
   const parts: Record<HomePart, ReactNode> = {
@@ -568,9 +557,9 @@ function Home() {
             ) : grouped ? (
               sectors.map(sectorOf)
             ) : (
-              rows.slice(0, held).map((r, i) => rowOf(r, i))
+              inList.map((r, i) => rowOf(r, i, glide))
             )}
-            {!grouped && held >= LIST_MAX && rows.length > LIST_MAX ? (
+            {!grouped && whole && rows.length > LIST_MAX ? (
               <SeeAllRow label={t("mobile.chats.seeAll")} onPress={() => openKindList("recent")} />
             ) : null}
           </Animated.View>
@@ -589,7 +578,8 @@ function Home() {
       below={empty || failed ? undefined : <Greeting after={ask} />}
       pull={pull}
       frame={pullToMenu}
-      onNearEnd={() => startTransition(() => setHeld(moreRows))}
+      of={orgId}
+      grows={{ of: `${orgId} ${listed}`, more }}
       {...(peekers ? { pastEnd: (scroll) => <TeamPeek scroll={scroll} agents={peekers} /> } : {})}
     >
       <HomeFocus
@@ -636,7 +626,7 @@ function Home() {
           {list.loading ? null : layout.order.filter((part) => shows(layout, part)).map((part) => parts[part])}
         </View>
       )}
-      {others.length > 0 && shows(layout, LAST_PART) ? (
+      {whole && others.length > 0 && shows(layout, LAST_PART) ? (
         <CollapsibleSection
           title={t(modeKey(org, "shell.otherChannels"))}
           roomy

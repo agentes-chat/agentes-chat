@@ -1,4 +1,4 @@
-import { type ConversationRow, rowBadge } from "./logic";
+import { type ConversationRow, LIST_FIRST, moreRows, rowBadge } from "./logic";
 
 /*
  * Which conversations the home's list shows, chosen by the words over it (`ListFilters`). Pure.
@@ -28,3 +28,27 @@ export const filterCounts = (rows: readonly ConversationRow[], waits: Waits): Re
   unread: rows.filter(unread).length,
   waiting: rows.filter(waits).length,
 });
+
+/** What the list is showing: whose it is (a workspace's), which conversations, and how many rows each choice holds. */
+export interface ListView {
+  of: string;
+  filter: ListFilter;
+  held: Record<ListFilter, number>;
+}
+
+/** A workspace's list as it opens: all of the conversations, from the first rows. */
+export const wholeList = (of: string): ListView => ({
+  of,
+  filter: "all",
+  held: { all: LIST_FIRST, unread: LIST_FIRST, waiting: LIST_FIRST },
+});
+
+/** Another word chosen: its conversations, from the first rows. The ones on screen until they come keep theirs. */
+export const showing = (view: ListView, filter: ListFilter): ListView =>
+  view.filter === filter ? view : { ...view, filter, held: { ...view.held, [filter]: LIST_FIRST } };
+
+/** The end of a choice's rows came near: some more of them. */
+export function showingMore(view: ListView, filter: ListFilter): ListView {
+  const held = moreRows(view.held[filter]);
+  return held === view.held[filter] ? view : { ...view, held: { ...view.held, [filter]: held } };
+}

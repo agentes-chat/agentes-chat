@@ -1,6 +1,6 @@
 import { type NativeStackNavigationOptions, Stack, useIsFocused } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
-import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type LayoutChangeEvent, Platform, type ScrollEvent, StyleSheet, View } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
@@ -78,11 +78,13 @@ export interface LargeTitleScreenProps {
   onScrollBeginDrag?: () => void;
   /** The list came to rest after a scroll (let go without a glide, or at the glide's end): the Drive's cards look. */
   onScrollEnd?: () => void;
+  /** Whose list it is (Conversas: the workspace): another one's starts at its top. Used with `drawnTitle`. */
+  of?: string;
   /**
-   * The end of what the list holds comes near (`NEAR_END`): told once for each length it has, so a list that grows by a
-   * few rows there (Conversas) is asked again at its new end. Used with `drawnTitle`.
+   * A list that holds a few rows and takes some more (`more`) each time its end comes near (`NEAR_END`): asked once for
+   * each length it has, and again when it is another list (`of`). Used with `drawnTitle`.
    */
-  onNearEnd?: () => void;
+  grows?: { of: string; more: () => void };
   /**
    * Drawn fixed over the screen's foot, under the bar's band and the tab foot, never scrolling: what shows as the list
    * is pulled past its end (Conversas: the team peeking up from behind the tab bar), handed the list's scroll view to
@@ -283,7 +285,8 @@ function DrawnTitleScreen({
   onScrollEnd,
   grouped = false,
   collapsed = false,
-  onNearEnd,
+  of,
+  grows,
   pastEnd,
 }: LargeTitleScreenProps) {
   const { colors } = useTheme();
@@ -310,7 +313,8 @@ function DrawnTitleScreen({
   });
   const scroll = { ...titled, ...still };
   const { y } = scroll;
-  const nearEnd = useNearEnd(y, onNearEnd);
+  const nearEnd = useNearEnd(y, grows);
+  useStartsOver(scroll.ref, IOS ? headerHeight : 0, of);
   const lead = barTitle ? barTitle(y) : left;
   const actionOptions = useHeaderActionOptions({ right: actions, tail, left: lead, leftActions });
   // Stable options: `setOptions` runs when the title or the actions change, not on every render.
@@ -454,17 +458,30 @@ function BarGround({ y, bar, color }: { y: SharedValue<number>; bar: number; col
 /** How much of the list is left under the screen when its end counts as near, in screens: read ahead of a fling. */
 const NEAR_END = 1.5;
 
+/** Another list in the same place (`of`) starts at its top, `rest` over it, with nothing seen to scroll. */
+function useStartsOver(list: AnimatedRef<Animated.ScrollView>, rest: number, of: string | undefined) {
+  const shown = useRef(of);
+  useLayoutEffect(() => {
+    if (shown.current === of) return;
+    shown.current = of;
+    list.current?.scrollTo({ y: -rest, animated: false });
+  }, [list, rest, of]);
+}
+
 /**
- * Tells when the end of what a list holds comes within reach (`onNearEnd`), read from its scroll on the UI thread and
- * told once for each length its content has.
+ * Asks a list for more rows as the end of the ones it holds comes within reach (`grows`), read from its scroll on the
+ * UI thread and asked once for each length its content has.
  */
-function useNearEnd(y: SharedValue<number>, onNearEnd: (() => void) | undefined) {
+function useNearEnd(y: SharedValue<number>, grows: LargeTitleScreenProps["grows"]) {
   const screen = useSharedValue(0);
   const content = useSharedValue(0);
   const told = useSharedValue(0);
-  const latest = useRef(onNearEnd);
-  latest.current = onNearEnd;
-  const [tell] = useState(() => () => latest.current?.());
+  const latest = useRef(grows);
+  latest.current = grows;
+  const [tell] = useState(() => () => latest.current?.more());
+  const of = grows?.of;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another list may be just as long as the one asked before it
+  useEffect(() => told.set(0), [of, told]);
   useAnimatedReaction(
     () => {
       const length = content.get();
