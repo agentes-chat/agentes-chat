@@ -622,7 +622,14 @@ async function main() {
           const cut = raw.indexOf("-->");
           const { screen } = JSON.parse(raw.slice(4, cut)) as { screen: string };
           const load = `geometry.load(${JSON.stringify(raw.slice(cut + 4))})`;
-          await Promise.all([tab.run(load), reverse.run(load)]);
+          // At its first width and text size from the start: loaded as the last screen left the tab, it was laid out twice.
+          await Promise.all(
+            [tab, reverse].map(async (t) => {
+              await t.run("document.body.innerHTML = ''; delete document.documentElement.dataset.textSize");
+              await t.resize(WIDTHS[0] as number);
+              await t.run(load);
+            }),
+          );
           for (const width of WIDTHS) {
             for (const size of ["", ...(raw.includes("ac-msg") ? textSizes : [])]) {
               await tab.run(

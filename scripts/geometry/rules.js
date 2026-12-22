@@ -676,8 +676,8 @@
       return { box, room: sides.filter(([side, clips, px]) => clips && !scrolls[side] && px >= -0.5) };
     });
   };
-  /** More than any ring reaches past its box (the kit's reach 6px at most): a control with this room is never cut. */
-  const RING_ROOM = 16;
+  /** More than any ring reaches past its box (the kit's, 6px at most; `focusring` throws on a longer one). */
+  const RING_ROOM = 8;
   /**
    * The boxes a focus inside them can draw a ring on, read from the sheets: a rule with `:focus-within`, or with a focus
    * in its `:has()`, that sets an outline or a shadow on the box, or on it or a box around it a custom property some ring
@@ -3975,7 +3975,9 @@
             if (ringLook(s) !== at) add(el, s);
           }
           for (const [n, reach] of rings) {
-            if (!Object.values(reach).some((v) => v > 0.5)) continue;
+            const longest = Math.max(...Object.values(reach));
+            if (longest > RING_ROOM) throw new Error(`${sig(n)} has a ${longest}px focus ring: raise RING_ROOM to it`);
+            if (longest <= 0.5) continue;
             for (const { box, room } of roomOf(n)) {
               const cuts = room.map(([side, , px]) => [side, reach[side] - px]).filter(([, px]) => px > 0.5);
               if (!cuts.length) continue;
