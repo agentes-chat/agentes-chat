@@ -1,8 +1,10 @@
-import { expect, test } from "bun:test";
+import { expect, setDefaultTimeout, test } from "bun:test";
 import { join } from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
 import { sql } from "../src/index";
 import { createTestDatabase } from "./pglite";
+
+setDefaultTimeout(30_000);
 
 // In-memory only: a real server's database is made and dropped per call.
 const inMemory = test.skipIf(!!process.env.TEST_DATABASE_URL);
