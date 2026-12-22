@@ -200,9 +200,19 @@ try {
   assert(t.traffic.status - initial.status < 6, "Routine actions must not each require a status refresh");
   console.log("No extension prompts for the task");
 
+  // The person is in the app: a screenshot doesn't take the front from them (ADR 0304).
+  const behind = "A aba está atrás da sua, então li a página.";
+  model.plan([{ action: "tabs" }, { action: "screenshot" }], behind);
+  await tell("Capture a aba enquanto continuo no app.", true);
+  await dm.locator(".channel__messages .ac-msg").filter({ hasText: behind }).last().waitFor();
+  assert(await dm.evaluate("document.visibilityState==='visible'"));
+  assert(model.results.at(-1)?.isError);
+  assert(!model.results.at(-1)?.images?.length);
+  console.log("A screenshot of a tab behind the person's own left theirs in front");
+
   const received = "Capturei a lista de hoje.";
   model.plan([{ action: "tabs" }, { action: "screenshot" }], received);
-  await tell("Mostre uma captura da aba compartilhada.", true);
+  await tell("Mostre uma captura da aba compartilhada.");
   await until(async () => model.results.length === 2, "screenshot delivery");
   await answer(received);
   assert.equal(model.results.at(-1)?.images?.length, 1);
