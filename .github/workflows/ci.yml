@@ -582,6 +582,39 @@ jobs:
           path: /tmp/react-compiler
           key: ${{ steps.kept.outputs.cache-primary-key }}
 
+  # Temporary: a build without the cache, one that fills it and one that reads it give the same files.
+  cache-proof:
+    name: Cache proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *setup-bun
+      - *install
+      - run: |
+          build() {
+            rm -rf apps/web/dist
+            start=$(date +%s)
+            bun run --filter '@agenteschat/web' build > build.log 2>&1 || { cat build.log; exit 1; }
+            echo "$1: $(( $(date +%s) - start )) s, $(find apps/web/dist -type f | wc -l) files"
+            grep -E 'built in|compressed' build.log
+            (cd apps/web/dist && find . -type f ! -name '*.html' -print0 | sort -z | xargs -0 sha256sum) > "$1.txt"
+          }
+          build none
+          export REACT_COMPILER_CACHE=/tmp/react-compiler
+          build cold
+          du -sh --apparent-size /tmp/react-compiler; find /tmp/react-compiler -type f | wc -l
+          tar -C /tmp -c react-compiler | zstd -T0 | wc -c
+          build warm
+          wc -l none.txt cold.txt warm.txt
+          cmp none.txt cold.txt
+          cmp cold.txt warm.txt
+          sha256sum none.txt cold.txt warm.txt
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/react-compiler
+          key: react-compiler-${{ hashFiles('bun.lock', 'apps/web/vite.config.ts') }}-pull-request
+
   # The backend suite (PGlite, servers) on sixteen runners at once, each spreading its files over its cores. On twenty
   # the Test step took 2 to 4.5 minutes (62 over all of them, 2026-12-22) while the browser checks beside it took 7.5:
   # more shards would not end a run sooner, and ten merge queue runs at once must fit the organization's 500 jobs.
