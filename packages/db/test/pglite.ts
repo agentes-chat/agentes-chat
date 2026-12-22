@@ -104,7 +104,7 @@ function lend(from: Resettable): PGlite {
  * file modules of its own, so without the file each one would migrate again.
  */
 let template: Promise<Blob> | undefined;
-function migratedTemplate(): Promise<Blob> {
+export function migratedTemplate(): Promise<Blob> {
   template ??= loadTemplate().catch((error) => {
     // A failed build is not kept: the next database tries again.
     template = undefined;
