@@ -672,7 +672,7 @@ standIn("react-native-reanimated", () => ({
   useEvent: () => noop,
   useFrameCallback: () => ({ setActive: noop, isActive: false }),
   useScrollOffset: () => useShared(0),
-  useReducedMotion: () => true,
+  useReducedMotion: () => motion.less,
   LayoutAnimationConfig: ({ children }: Props) => <>{children}</>,
   withTiming: ends,
   withSpring: ends,
