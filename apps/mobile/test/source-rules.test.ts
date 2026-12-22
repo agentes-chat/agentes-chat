@@ -59,6 +59,8 @@ test("the iPhone's widgets are loaded by the iPhone's files alone: Android has n
   // A file that loads them and isn't an iPhone's own is itself loaded only by one that is.
   const shared = loads.filter((path) => !path.includes(".ios."));
   const loaders = shared.flatMap((path) => {
+    // A route is loaded by the router, with no import to find.
+    if (path.startsWith("apps/mobile/app/")) return [path];
     const name = path.replace(/^.*\//, "/").replace(/\.tsx?$/, "");
     return [...sources.keys()].filter((from) => imports(from, name) && !from.includes(".ios."));
   });
