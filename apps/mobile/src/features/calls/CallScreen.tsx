@@ -3,7 +3,6 @@ import { captionWaiting } from "@agenteschat/client/lib/call-faces";
 import { fitSquares, raisedHands } from "@agenteschat/client/lib/call-grid";
 import { callInvitees } from "@agenteschat/client/lib/call-invite";
 import { RING_EVERY_MS } from "@agenteschat/client/lib/call-sounds";
-import { nearBottom } from "@agenteschat/client/lib/chat";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import { playSound } from "@agenteschat/client/lib/sounds";
@@ -49,6 +48,7 @@ import {
   callClock,
   callDropOf,
   callerOf,
+  captionsFollow,
   identityOf,
   inCall,
   officeViewsOf,
@@ -286,11 +286,11 @@ function Ended({ session }: { session: CallSession | null }) {
                     ? t("mobile.phoneCall.endedLength", { time: length })
                     : t("mobile.phoneCall.endedOther")}
         </Text>
-        {moved && session && (
+        {(moved || failed) && session && (
           <Button
             variant="primary"
             wide
-            label={t("mobile.phoneCall.joinHere")}
+            label={t(moved ? "mobile.phoneCall.joinHere" : "call.problem.tryAgain")}
             loading={pending}
             onPress={() => void join(session.callId, session.channelId)}
           />
@@ -343,13 +343,15 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
   const tileWidth = box.width > 0 ? fitSquares(box, shown.length + (more.length ? 1 : 0), SPACE[2]).width : 0;
   const hasAgent = tiles.some((x) => x.kind === "agent");
   const { org } = useOrg();
+  /** Nothing to turn on or off until the call connects: only leaving works. */
+  const joining = session.status === "connecting";
   const captions = session.captions ? session.captionLines : [];
   const captionBox = useRef<ScrollViewInstance>(null);
-  const captionsPinned = useRef(true);
+  const captionsAt = useRef({ follows: true, top: 0 });
   const captionsShown = captions.length > 0;
   // A caption box that just appeared (captions turned back on) opens on the newest line, whatever was scrolled before.
   useLayoutEffect(() => {
-    if (captionsShown) captionsPinned.current = true;
+    if (captionsShown) captionsAt.current = { follows: true, top: 0 };
   }, [captionsShown]);
   // The clock in the bar.
   const [, tick] = useState(0);
@@ -581,7 +583,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
             </Text>
             <View style={styles.subline}>
               <Text variant="footnote" tone="muted" style={styles.centred}>
-                {session.status === "connecting"
+                {joining
                   ? t("mobile.phoneCall.connecting")
                   : session.status === "reconnecting"
                     ? t("mobile.phoneCall.reconnecting")
@@ -682,14 +684,14 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
             accessibilityLiveRegion="polite"
             scrollEventThrottle={100}
             onScroll={({ nativeEvent: e }) => {
-              captionsPinned.current = nearBottom({
+              captionsAt.current = captionsFollow(captionsAt.current, {
                 scrollHeight: e.contentSize.height,
                 scrollTop: e.contentOffset.y,
                 clientHeight: e.layoutMeasurement.height,
               });
             }}
             onContentSizeChange={() => {
-              if (captionsPinned.current) captionBox.current?.scrollToEnd({ animated: !reduced });
+              if (captionsAt.current.follows) captionBox.current?.scrollToEnd({ animated: !reduced });
             }}
           >
             {captions.map((c) => {
@@ -753,19 +755,21 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
             icon={session.mic ? "mic" : "micOff"}
             label={t(session.mic ? "mobile.phoneCall.mute" : "mobile.phoneCall.unmute")}
             on={!session.mic}
-            disabled={session.micBlocked}
+            disabled={session.micBlocked || joining}
             onPress={() => void setMic(!session.mic)}
           />
           <RoundControl
             icon={session.camera ? "video" : "videoOff"}
             label={t(session.camera ? "mobile.phoneCall.cameraOff" : "mobile.phoneCall.cameraOn")}
             on={session.camera}
+            disabled={joining}
             onPress={() => void camera()}
           />
           <RoundControl
             icon="sound"
             label={t("mobile.phoneCall.speaker")}
             on={session.speaker}
+            disabled={joining}
             onPress={() => void setSpeaker(!session.speaker)}
           />
           <RoundControl icon="more" label={t("mobile.phoneCall.more")} onPress={() => void moreActions()} />

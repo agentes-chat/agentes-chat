@@ -3,6 +3,7 @@ import { parseFaceEvent } from "@agenteschat/client/lib/call-faces";
 import { capTiles, raisedHands } from "@agenteschat/client/lib/call-grid";
 import { agentKeepsCallAwake } from "@agenteschat/client/lib/call-idle";
 import { activityOf, type CallMarks, isAtWork, marksOf, NO_MARKS } from "@agenteschat/client/lib/call-room";
+import { nearBottom } from "@agenteschat/client/lib/chat";
 import { workAuraColors } from "@agenteschat/ui/agent/aura";
 import { type AgentColorName, gradientOf } from "@agenteschat/ui/agent/engine";
 import { isCameraReaction } from "@agenteschat/ui/camera/catalog";
@@ -394,6 +395,21 @@ export function captionOf(text: string): Caption | null {
     final: c.final === true,
     lang: typeof c.lang === "string" ? c.lang : null,
   };
+}
+
+/** The captions' box is about four lines tall: only at its very end does it follow the newest. */
+const CAPTIONS_END = 8;
+
+/**
+ * Whether the captions follow the newest line after a scroll: from its very end, until the person scrolls up. On the
+ * way down to a new line it still does, or a line growing meanwhile would stop it halfway.
+ */
+export function captionsFollow(
+  was: { follows: boolean; top: number },
+  box: { scrollHeight: number; scrollTop: number; clientHeight: number },
+): { follows: boolean; top: number } {
+  const top = box.scrollTop;
+  return { follows: nearBottom(box, CAPTIONS_END) || (was.follows && top >= was.top), top };
 }
 
 /** A call's running time as a clock: "4:07", "1:02:09". */

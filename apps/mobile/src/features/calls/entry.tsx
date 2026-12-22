@@ -19,7 +19,7 @@ import { homeCalls, inCall, inElsewhere, liveCallIn, offersCall, ringEventOf, st
 import { callKeys, useCallPresence, useCalls, useCallsAvailable, useLiveCalls } from "./queries";
 import { RecordingDotSaid } from "./RecordingMark";
 import { isCapturing, liveRecordingOf } from "./recording";
-import { callNow, joinCall, useCallSession } from "./session";
+import { callLeft, callNow, joinCall, useCallSession } from "./session";
 import type { CallView } from "./types";
 
 /** Where a call happens, in words: a channel's name, or who a DM is with. */
@@ -67,6 +67,7 @@ export function useStartCall() {
       if (pending || !meId) return;
       setPending(true);
       try {
+        await callLeft();
         const answer = await calls.start(orgId, channelId, `phone-${Date.now().toString(36)}`);
         qc.setQueryData(callKeys.call(orgId, answer.call.id), answer.call);
         void qc.invalidateQueries({ queryKey: callKeys.live(orgId) });
@@ -106,6 +107,7 @@ export function useJoinCall() {
       if (pending || !meId) return;
       setPending(true);
       try {
+        await callLeft();
         const answer = await calls.token(orgId, callId);
         await joinCall({ calls, orgId, callId, channelId, meId, join: answer, realtime: connection });
       } catch (error) {
