@@ -7,10 +7,11 @@ import { recordAudit } from "./audit";
 import { accountablePerson, runAuthorityById } from "./authority";
 import { autonomyNoteFor, proposalCardOf } from "./brakes";
 import { peopleInLiveCall } from "./calls/calls";
-import { readableChannelIds } from "./channels";
+import { readableChannelIds, readsOrMayJoin } from "./channels";
 import { codeSessionOfChannel } from "./code-sessions";
 import { confidentialThreadSql, isConfidential } from "./confidential";
 import { followThread, threadFollowChoices } from "./follows";
+import { cutMarked } from "./format";
 import { type Assignee, assigneesOfIssue } from "./issue-assignees";
 import { fileOfConversation } from "./live/conversation";
 import { type TaskEnd, taskEndLine } from "./machine-task-text";
@@ -461,30 +462,36 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
     .select({ kind: channels.kind, name: channels.name })
     .from(channels)
     .where(eq(channels.id, q.channelId));
-  await notify(deps, {
-    orgId: q.orgId,
-    userIds: to,
-    kind: "agent_question",
-    groupKey: `agent_question:${q.id}`,
-    waiting: true,
-    actor: agent(q.agentId),
-    source: {
-      channelId: q.channelId,
-      ...(q.threadId ? { threadId: q.threadId } : {}),
-      ...(q.messageId ? { messageId: q.messageId } : {}),
-      ...(channel?.kind === "dm" ? { dmId: q.channelId } : {}),
-      ...(channel?.kind === "channel" ? { label: channel.name } : {}),
-      questionId: q.id,
-    },
-    // Asked in a confidential thread (ADR 0190): what the agent typed stays on its card there.
-    latest: (await sealedPlace(deps, q.orgId, q.threadId ?? q.messageId, q.runId))
-      ? { text: "" }
-      : {
-          text: notificationSnippet(q.text),
-          suggestions: q.choices ?? undefined,
-          context: (await questionContext(deps, q)) || undefined,
-        },
-  });
+  // Asked in a confidential thread (ADR 0190): what the agent typed stays on its card there.
+  const sealed = await sealedPlace(deps, q.orgId, q.threadId ?? q.messageId, q.runId);
+  const latest = sealed ? { text: "" } : { text: notificationSnippet(q.text), suggestions: q.choices ?? undefined };
+  const context = sealed ? "" : await questionContext(deps, q);
+  // The message before it only for who reads its channel: an owner it falls back to may not.
+  const readers = new Set<string>();
+  if (context)
+    for (const userId of to)
+      if ((await readsOrMayJoin(deps.db, q.orgId, userId, [q.channelId])).has(q.channelId)) readers.add(userId);
+  const send = (userIds: string[], withContext: boolean) =>
+    notify(deps, {
+      orgId: q.orgId,
+      userIds,
+      kind: "agent_question",
+      groupKey: `agent_question:${q.id}`,
+      waiting: true,
+      actor: agent(q.agentId),
+      source: {
+        channelId: q.channelId,
+        ...(q.threadId ? { threadId: q.threadId } : {}),
+        ...(q.messageId ? { messageId: q.messageId } : {}),
+        ...(channel?.kind === "dm" ? { dmId: q.channelId } : {}),
+        ...(channel?.kind === "channel" ? { label: channel.name } : {}),
+        questionId: q.id,
+      },
+      latest: withContext ? { ...latest, context } : latest,
+    });
+  if (readers.size > 0) await send([...readers], true);
+  const others = to.filter((u) => !readers.has(u));
+  if (others.length > 0) await send(others, false);
 }
 
 /** How much of the message before a question its inbox entry carries, line breaks kept. */
@@ -508,6 +515,8 @@ async function questionContext(deps: Pick<NotificationDeps, "db">, q: QuestionRo
         q.threadId ? eq(messages.threadId, q.threadId) : isNull(messages.threadId),
         ne(messages.id, q.messageId),
         isNull(messages.deletedAt),
+        // An earlier question card of the same run is not what this one refers to.
+        sql`${messages.meta}->'question' is null`,
         lte(messages.createdAt, q.createdAt),
         // Bounds the scan to recent partitions (ADR 0009): a run's reply and its question are seconds apart.
         gte(messages.createdAt, new Date(q.createdAt.getTime() - 86_400_000)),
@@ -517,7 +526,7 @@ async function questionContext(deps: Pick<NotificationDeps, "db">, q: QuestionRo
     .limit(1);
   if (!before || isConfidential(before.meta)) return "";
   const text = readableBody(before.body, before.meta).trim();
-  return text.length <= QUESTION_CONTEXT_LENGTH ? text : `${text.slice(0, QUESTION_CONTEXT_LENGTH - 1).trimEnd()}…`;
+  return cutMarked(text, QUESTION_CONTEXT_LENGTH);
 }
 
 /**

@@ -1345,7 +1345,7 @@ html:not([data-pointer]) .ib-row:focus-visible {
 /* What a question refers to: on the page's edge, at the page's reading size. */
 .ib .ib-read .rq-said {
   padding-inline: 0;
-  font-size: 15px;
+  font-size: var(--text-base);
   line-height: 22px;
 }
 .ib .ib-read .rq__well {
