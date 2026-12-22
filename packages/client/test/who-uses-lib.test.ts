@@ -125,9 +125,15 @@ test("the team's right hand says whose choice it is: the viewer's on an account,
   const into = new Map([["lodi", takes("lodi")]]);
   const [row] = whoRows(input({ agents: [hand], on: new Set(), into, out: new Map() }));
   if (!row) throw new Error("no row");
-  expect(whoLine(t, row, { now: "now" })).toBe("aiFlow.onlyYou");
-  expect(whoLine(t, row, { now: "now", key: true })).toBe("aiFlow.onKey");
-  expect(whoLine(t, { ...row, on: true, checked: true }, { now: "now" })).toBe("aiFlow.uses");
+  const on = { ...row, on: true, checked: true };
+  // Checked says it uses it; whose it is stays in words.
+  for (const r of [row, on]) {
+    expect(whoLine(t, r, { now: "now", hand: "mine" })).toBe("aiFlow.onlyYou");
+    expect(whoLine(t, r, { now: "now", hand: "rest" })).toBe("aiFlow.onKey");
+  }
+  expect(whoLine(t, { ...on, checked: false }, { now: "now", hand: "mine" })).toBe("aiHub.detail.leaves");
+  // The workspace's AI for it on this account: any agent's line.
+  expect(whoLine(t, on, { now: "now" })).toBe("aiFlow.uses");
 });
 
 test("the button says what it saves, and saving says what it did", () => {

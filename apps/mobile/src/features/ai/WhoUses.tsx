@@ -159,7 +159,7 @@ export function WhoList({ who }: { who: WhoListState }) {
     const now = aiOf(t, r.agent);
     return whoLine(t, r, {
       now: now.none ? now.name : t("agentPage.work.brain.copy.now", { brain: now.text }),
-      key: who.ai !== null && "key" in who.ai,
+      hand: who.hand,
       owner: owner ? firstName(owner) : undefined,
     });
   };

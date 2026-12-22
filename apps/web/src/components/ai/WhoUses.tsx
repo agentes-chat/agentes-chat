@@ -106,7 +106,7 @@ export function WhoList({ who, uses }: { who: WhoListState; uses?: (agentId: str
     const now = aiOf(t, a);
     return whoLine(t, r, {
       now: now.none ? now.name : t("agentPage.work.brain.copy.now", { brain: now.text }),
-      key: who.ai !== null && "key" in who.ai,
+      hand: who.hand,
       owner: owner ? firstName(owner) : undefined,
       uses: uses?.(a.id),
     });

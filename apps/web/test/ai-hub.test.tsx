@@ -6,7 +6,17 @@ setupDom();
 
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { aiRows, rowSub, rowTitle, rowUses } from "./ai-rows";
-import { ADA_ID, ATLAS_ID, createFakeApi, fakeMachinesOf, LODI_ID, ORG_ID, seedState, withRightHand } from "./fake-api";
+import {
+  ADA_ID,
+  ATLAS_ID,
+  createFakeApi,
+  fakeAgentBrain,
+  fakeMachinesOf,
+  LODI_ID,
+  ORG_ID,
+  seedState,
+  withRightHand,
+} from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
 /*
@@ -81,12 +91,13 @@ async function hub({
 }: {
   accounts?: Account[];
   idle?: string[];
-  hand?: boolean;
+  /** The team's right hand too: the accounts its AIs are, the viewer's own and the workspace's. */
+  hand?: boolean | { mine?: string; workspace?: string };
   /** Who reads and talks, and manages no key. */
   member?: boolean;
   tab?: "agents";
 } = {}) {
-  const state = hand ? withRightHand(seedState()) : seedState();
+  const state = hand ? withRightHand(seedState(), { canManage: true }) : seedState();
   if (member) for (const org of state.me?.organizations ?? []) org.permissions = ["read", "post", "talk_to_agents"];
   const waits = new Set(idle);
   for (const a of state.agents) {
@@ -116,6 +127,14 @@ async function hub({
       const id = state.agents.find((x) => x.name === name)?.id ?? "";
       await api.agents.setBrain(ORG_ID, id, { brain: "claude_code", account: a.id });
     }
+  if (typeof hand === "object") {
+    const { brain } = api.agents;
+    api.agents.brain = async (orgId, id, scope = "mine") => {
+      if (id !== LODI_ID) return brain(orgId, id, scope);
+      const account = hand[scope] ?? null;
+      return fakeAgentBrain(id, { scope, brain: account ? "claude_code" : "model", account });
+    };
+  }
   state.calls.length = 0;
   await renderApp(`/org/${ORG_ID}/settings/usage${tab ? `?tab=${tab}` : ""}`, { api });
   await settle(8);
@@ -209,6 +228,55 @@ describe("Contas: who uses each AI is its row's button", () => {
     expect(calls(state, "agents.setBrain").map((c) => c.args)).toEqual([
       [ORG_ID, LODI_ID, { scope: "mine", brain: "claude_code", account: "acct_home" }],
     ]);
+  });
+
+  test("the right hand on an account its viewer chose for it: theirs to take off, not someone else's choice", async () => {
+    // The server lists it on an account for anyone's own choice alike.
+    const on = [WORK, { ...HOME, usedBy: ["Lodi"] }];
+    const { state } = await hub({ accounts: on, hand: { mine: "acct_home" } });
+    await click(rowUses(row("Pessoal")));
+    let box = dialog();
+    expect(who(box)[0]).toEqual(["Lodi", "Só na sua conversa", true]);
+    await check(box, /^Lodi/);
+    await click(button(box, "Salvar 1 mudança"));
+    expect(calls(state, "agents.setBrain").map((c) => c.args)).toEqual([
+      [ORG_ID, LODI_ID, { scope: "mine", brain: "model" }],
+    ]);
+    expect(calls(state, "machines.releaseAccountAgents")).toEqual([]);
+    cleanup();
+
+    await hub({ accounts: on, hand: {} });
+    await click(rowUses(row("Pessoal")));
+    box = dialog();
+    expect(who(box).find((r) => r[0] === "Lodi")).toEqual(["Lodi", "Só na sua conversa", false]);
+    expect(within(box).getByRole("checkbox", { name: /^Lodi/ }).hasAttribute("disabled")).toBe(false);
+  });
+
+  test("the workspace's AI for the right hand on an account: for whoever has none, taken off as any agent's", async () => {
+    const on = [WORK, { ...HOME, usedBy: ["Lodi"] }];
+    const { state } = await hub({ accounts: on, hand: { workspace: "acct_home" } });
+    await click(rowUses(row("Pessoal")));
+    let box = dialog();
+    expect(who(box)[0]).toEqual(["Lodi", "Para quem não tem a própria IA", true]);
+    await check(box, /^Lodi/);
+    expect(who(box)[0]).toEqual(["Lodi", "Passa para Trabalho", false]);
+    await click(button(box, "Salvar 1 mudança"));
+    expect(calls(state, "machines.releaseAccountAgents").map((c) => c.args)).toEqual([
+      [ORG_ID, "acct_home", [LODI_ID]],
+    ]);
+    expect(calls(state, "agents.setBrain")).toEqual([]);
+    cleanup();
+
+    // The viewer's own choice too: off means off, for both.
+    const both = await hub({ accounts: on, hand: { workspace: "acct_home", mine: "acct_home" } });
+    await click(rowUses(row("Pessoal")));
+    box = dialog();
+    expect(who(box)[0]).toEqual(["Lodi", "Já usa", true]);
+    await check(box, /^Lodi/);
+    await click(button(box, "Salvar 1 mudança"));
+    expect(calls(both.state, "machines.releaseAccountAgents")).toHaveLength(1);
+    expect(calls(both.state, "agents.setBrain").map((c) => c.args[2])).toEqual([{ scope: "mine", brain: "model" }]);
+    expect(screen().getByText("1 agente mudou.")).toBeTruthy();
   });
 
   test("the agents with no AI are a row of their own, and Escolher IA gives them one that is here", async () => {

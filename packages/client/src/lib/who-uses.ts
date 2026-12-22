@@ -270,15 +270,17 @@ export const whoSaid = (
 
 /**
  * The line under an agent: what it thinks with now, that it already uses this AI, where it goes, or why it can't. The
- * team's right hand thinks with each person's own AI: on an account it is the viewer's choice alone, on a key (`key`)
- * it is for whoever has none.
+ * team's right hand thinks with each person's own AI, checked or not (`hand`): on an account it is the viewer's choice
+ * alone (`mine`), on a key it is for whoever has none (`rest`). On an account that is the workspace's for it, any
+ * agent's line.
  */
 export function whoLine(
   t: TFunction,
   row: WhoRow,
-  o: { now: string; key?: boolean; owner?: string | undefined; uses?: string | undefined },
+  o: { now: string; hand?: "mine" | "rest" | undefined; owner?: string | undefined; uses?: string | undefined },
 ): string {
-  if (isRightHand(row.agent) && !row.on && !row.fixed) return t(o.key ? "aiFlow.onKey" : "aiFlow.onlyYou");
+  if (isRightHand(row.agent) && o.hand && (row.on ? row.checked : !row.fixed))
+    return t(o.hand === "rest" ? "aiFlow.onKey" : "aiFlow.onlyYou");
   if (row.on) {
     if (row.fixed && row.out) return t("aiHub.detail.cantMove");
     if (row.checked) return o.uses ?? t("aiFlow.uses");

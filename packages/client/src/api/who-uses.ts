@@ -104,18 +104,29 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
         ? own.agents.filter((a) => a.now).map((a) => a.agentId)
         : (key?.usedBy ?? []).map((u) => u.id),
   );
-  // Its workspace AI on this account shows as any agent's; else the row is the person's own choice for it.
-  const handMine = !!hand && !!account && !theirs.has(hand.id);
+  // An account lists it for anyone's own choice as for its workspace AI, which only who manages it is told.
+  const handHere = !!hand && !!account && theirs.has(hand.id);
   const handKey = hand?.canManage === true && key !== null;
-  const mine = useAgentBrain(orgId, hand?.id ?? "", handMine || handKey);
-  const shared = useAgentBrain(orgId, hand?.id ?? "", handKey, false, "workspace");
+  const mine = useAgentBrain(orgId, hand?.id ?? "", !!hand && (account !== null || handKey));
+  const shared = useAgentBrain(
+    orgId,
+    hand?.id ?? "",
+    hand?.canManage === true && (handHere || handKey),
+    false,
+    "workspace",
+  );
   const models = useModels();
-  const handOn = handMine && !!mine.data?.account && logins.some((l) => l.id === mine.data?.account);
+  const onLogin = (b: AgentBrain | undefined) => !!b?.account && logins.some((l) => l.id === b.account);
+  // Its workspace AI on this account shows as any agent's; else the row is the person's own choice for it.
+  const handShared = handHere && onLogin(shared.data);
+  const handMine = !!hand && !!account && !handShared;
+  const handOn = onLogin(mine.data);
   const handOnKey = handKey && shared.data?.brain === "model" && shared.data.keyId === key.id;
-  const onIt = new Set([...theirs, ...(hand && (handOn || handOnKey) ? [hand.id] : [])]);
+  const onIt = new Set(theirs);
+  if (hand && (handOn || handOnKey)) onIt.add(hand.id);
+  else if (hand && handMine) onIt.delete(hand.id);
   const shown = listed.filter(
-    (a) =>
-      a !== hand || theirs.has(a.id) || (handMine && account?.rights.canUse === true) || (handKey && !!shared.data),
+    (a) => a !== hand || onIt.has(a.id) || (handMine && account?.rights.canUse === true) || (handKey && !!shared.data),
   );
 
   const setup = ai ? whoSetup(ai) : null;
@@ -144,8 +155,8 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
       (!ai && fetching) ||
       agents.isPending ||
       status.isPending ||
-      ((handMine || handKey) && mine.isLoading) ||
-      (handKey && shared.isLoading) ||
+      mine.isLoading ||
+      shared.isLoading ||
       (off.length > 0 && preview.isPending) ||
       (onIds.length > 0 && release.isPending));
   const rows = whoRows({
@@ -174,7 +185,9 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
       const isMine = (id: string) => (handMine || handKey) && id === hand?.id;
       const adds = added.filter((id) => !isMine(id));
       const outs = removed.filter((id) => !isMine(id));
-      const handTurns = [...added, ...removed].some(isMine);
+      // Off its workspace AI's account, the viewer's own choice of it goes too.
+      const handTurns =
+        [...added, ...removed].some(isMine) || (handShared && handOn && !!hand && removed.includes(hand.id));
       const done = adds.length ? await api.agents.applySetup(orgId, { setup, agentIds: adds }) : [];
       const gone =
         account && outs.length ? (await api.machines.releaseAccountAgents(orgId, account.id, outs)).results : [];
@@ -196,7 +209,11 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
         );
       }
       const moved = gone.filter((r) => r.status === "moved");
-      const changed = done.filter((r) => r.status !== "skipped" && !r.keeps).length + moved.length + (handDone ? 1 : 0);
+      const changed = new Set([
+        ...done.filter((r) => r.status !== "skipped" && !r.keeps).map((r) => r.agentId),
+        ...moved.map((r) => r.agentId),
+        ...(handDone && hand ? [hand.id] : []),
+      ]).size;
       const back = setupsBefore([...done, ...moved]);
       // An older server says no `before` for those it took off: they go back onto the account.
       const older = moved.filter((r) => !r.before).map((r) => r.agentId);
@@ -273,6 +290,8 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
       else next.delete(id);
       setPicked(next);
     },
+    /** Whose AI this is for the team's right hand (`whoLine`): the viewer's own, or whoever has none. Both: any's. */
+    hand: handMine ? ("mine" as const) : key || (handShared && !handOn) ? ("rest" as const) : undefined,
     all: (visible: readonly WhoRow[]) => whoAll(visible),
     setAll: (visible: readonly WhoRow[], checked: boolean) => setPicked(whoSetAll(rows, visible, checked)),
     save,
