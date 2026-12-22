@@ -433,8 +433,8 @@ jobs:
           for f in $refs; do test -f "$f"; done
           if grep -l mermaidAPI $(ls assets/*.js | grep -vxF "$refs"); then exit 1; fi
 
-  # What the stories show or the picture scripts read changed (catalog.yml and phone.yml picture a pull request only
-  # when it has the label "pictures"): the catalog's own checks run here.
+  # What the stories show or the picture scripts read changed: the stories compile and are all in the catalog, and the
+  # scripts' own tests pass.
   catalog:
     name: Catalog and picture scripts
     needs: changes
@@ -469,11 +469,10 @@ jobs:
       - name: Every story file is in the catalog's index
         if: (success() || failure()) && steps.catalog-build.outcome == 'success'
         run: scripts/catalog/stories-indexed.sh
-      # Not the fonts' test: it checks the picture jobs' machine, which installs a Chinese, Japanese and Korean font.
       - name: Picture scripts' own tests
         if: success() || failure()
-        run: bun test scripts/catalog --path-ignore-patterns=scripts/catalog/fonts.test.ts --path-ignore-patterns=scripts/catalog/capture.test.ts
-      # The picture jobs' Chrome: the capture tests' timings hold on it, not on the runner's own.
+        run: bun test scripts/catalog --path-ignore-patterns=scripts/catalog/capture.test.ts
+      # A fixed Chrome: the capture tests' timings hold on it, not on the runner's own.
       - name: Chrome for the capture tests
         if: (success() || failure()) && needs.changes.outputs.capture == 'true'
         uses: ./.github/actions/chrome-for-testing
@@ -760,7 +759,7 @@ jobs:
         with:
           node-version: 24
       # The phone's made-up workspace (apps/mobile/pictures and the web tests' fakes) is for its picture builds only
-      # (phone.yml): the flag that switches it in is refused in a store build and in any EAS build, and the store
+      # (phone-timing.yml): the flag that switches it in is refused in a store build and in any EAS build, and the store
       # bundle holds none of its files, even one an app file imported by mistake.
       - name: No made-up data in a phone store build
         if: (success() || failure()) && (env.SHARED == 'true' || env.MOBILE == 'true')
