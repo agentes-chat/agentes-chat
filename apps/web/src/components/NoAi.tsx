@@ -477,7 +477,10 @@ function PlanLineCard({
             {t("rightHand.settings.connectMine")}
           </EventPillAction>
         ) : connect && fix === "useKey" ? (
-          <EventPillAction primary onClick={() => connect.open({ agentId, intent: "api_key", from: message.id })}>
+          <EventPillAction
+            primary
+            onClick={() => connect.open({ account: true, start: "key", agentIds: [agentId], from: message.id })}
+          >
             {t("noAi.rightHand.useKey")}
           </EventPillAction>
         ) : undefined
@@ -530,7 +533,7 @@ export function FailedRunFix({
   const brainOf = useAgentBrainOpener();
   const fix = useFailedRunFix(code, agentId);
   if (fix === "useKey" && connect) {
-    const open = brainOf(agentId, "key") ?? (() => connect.open({ agentId, intent: "api_key" }));
+    const open = brainOf(agentId, "key") ?? (() => connect.open({ account: true, start: "key", agentIds: [agentId] }));
     return className ? (
       <Button variant="link" className={className} onClick={open}>
         {t("noAi.rightHand.useKey")}
@@ -713,7 +716,7 @@ export function KeyGuardDialog({
               onClick={() => {
                 if (!ask) return;
                 onEdit(withoutApiKeys(ask.text));
-                connect.open({ intent: "api_key", apiKey: ask.found.key });
+                connect.open({ account: true, start: "key", apiKey: ask.found.key });
               }}
             >
               {t("keyGuard.useAsAi")}

@@ -1,5 +1,6 @@
 import type { ConnectIntent } from "@agenteschat/client";
 import { useApi } from "@agenteschat/client";
+import type { AiChoice as AgentAiChoice } from "@agenteschat/client/lib/ai-choice";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
 import { stepPermissions } from "@agenteschat/client/lib/home";
 import { type AiChoice, mayConnectAi, type PlanChoice } from "@agenteschat/client/lib/no-ai";
@@ -17,7 +18,8 @@ import { useToast } from "@/lib/toast";
 
 /*
  * "Conectar uma IA" (ADR 0061) as the workspace's shell holds it: who may connect, the request and its provider. The
- * dialog itself (`ConnectAi.tsx`, with every plan's steps and the phone and computer pairing) comes when it opens.
+ * dialog itself (`ConnectAi.tsx`, with every plan's steps and the phone and computer pairing) comes when it opens. For
+ * agents that wait for an AI it is Connect, which knows whom; anything else is "Adicionar IA", which asks who uses it.
  */
 
 const LazyConnectAiDialog = lazyDialog(() => import("./ConnectAi").then((m) => m.ConnectAiDialog));
@@ -43,12 +45,12 @@ export interface ConnectAiRequest {
   /** Opened because the workspace's computer just got ready (its email, its notification): a plan's panel says so. */
   ready?: boolean;
   /**
-   * Opened from the create-agent step for an agent of the person's own still being made: a plan signs in for the
-   * agents they create (as with no agent yet), never for one they have.
+   * Opened over the form of an agent still being made: "Adicionar IA" for that agent, so nothing asks who uses it. The
+   * form under it stays as it was, and starts the agent on what was added (`onAdded`).
    */
   forNewAgent?: boolean;
-  /** Opened over a form still being filled in (Criar agente's steps): a Settings page opens in a new tab. */
-  overDraft?: boolean;
+  /** With `forNewAgent`: the AI just added. */
+  onAdded?: (ai: AgentAiChoice) => void;
   /**
    * Opened right after the onboarding (ADR 0160): the team stands asleep beside the choices, which are cards in
    * words, and wakes as the sky turns to day once an AI is connected. The plans' own steps are the same.
@@ -62,8 +64,7 @@ export interface ConnectAiRequest {
   chat?: boolean;
   /**
    * The card already picked (the onboarding's AI step, ADR 0162): the narrow dialog, for the team or for one agent,
-   * opens on that choice's steps, a key's too. Unlike `plan` (sign in again) and `intent: "api_key"` (a key asked
-   * for), which keep the plain dialog.
+   * opens on that choice's steps, a key's too. Unlike `plan` (sign in again), which keeps the plain dialog.
    */
   start?: AiChoice;
   /**
@@ -75,7 +76,8 @@ export interface ConnectAiRequest {
   onBack?: () => void;
   /**
    * "Adicionar IA" (`AddAccountDialog`): which AI, its sign-in or key, then who uses it. With `start`, on that maker's
-   * sign-in, or on the API key (with `provider` picked); with `agentIds`, those agents start checked.
+   * sign-in, or on the API key (with `provider` picked); with `agentIds`, those agents start checked. A key asked for
+   * or pasted and an agent being made are this too, whatever opened them (`addsAi`).
    */
   account?: boolean;
   /** With `account`: one more for when another reaches its limit, so nobody starts checked ("Deixar de reserva"). */

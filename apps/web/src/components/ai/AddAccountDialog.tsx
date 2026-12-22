@@ -9,6 +9,7 @@ import {
   useModels,
 } from "@agenteschat/client";
 import { accountTitle } from "@agenteschat/client/lib/ai-accounts";
+import type { AiChoice as AgentAiChoice } from "@agenteschat/client/lib/ai-choice";
 import { CUSTOM_PROVIDER } from "@agenteschat/client/lib/endpoints";
 import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
 import {
@@ -22,7 +23,7 @@ import {
   planTitle,
 } from "@agenteschat/client/lib/no-ai";
 import { can, makesAgents } from "@agenteschat/client/lib/permissions";
-import { keyThinks, providerGuess, providerLabel } from "@agenteschat/client/lib/providers";
+import { AUTO, keyThinks, providerGuess, providerLabel } from "@agenteschat/client/lib/providers";
 import { isRightHand, keyResult, type SavedKey, sceneTeam, settleSavedKey } from "@agenteschat/client/lib/right-hand";
 import type { AiSource } from "@agenteschat/client/lib/who-uses";
 import { Button, DialogFooter, SettingNote } from "@agenteschat/ui";
@@ -46,6 +47,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 import { BandDialog } from "./BandDialog";
 import { RefusedKey } from "./ConnectResult";
+import { PlanAnswers } from "./PlanReplies";
 import { useWhoList, WhoList, whoAction } from "./WhoUses";
 
 /**
@@ -53,16 +55,19 @@ import { useWhoList, WhoList, whoAction } from "./WhoUses";
  * dialog under the sky: which AI, its sign-in (always a new one) or its API key, then "Quem usa {conta}?" with every
  * agent. Where it was opened only picks its first step and who starts checked: Settings, the agents with no AI; an
  * agent, that agent; one more account for another's limit, nobody. `who`: straight to the last step for an AI already
- * there.
+ * there. `onAdded`: no last step, the agent being made under it uses the AI.
  */
 export function AddAccountDialog({
   start,
   provider,
+  apiKey,
   who: opened,
   agentIds,
   spare = false,
   poll,
   onClose,
+  onConnected,
+  onAdded,
   onBack,
   onPairComputer,
   onMakeAgent,
@@ -71,6 +76,8 @@ export function AddAccountDialog({
   start?: PlanChoice | "key";
   /** With `start` "key": the provider to pick. */
   provider?: string;
+  /** With `start` "key": a key pasted in a message, already in its field. */
+  apiKey?: string;
   /** An AI already there: only who uses it. */
   who?: AiSource;
   /** The agents it was opened for: they start checked, and a plan signs in on their computer. */
@@ -79,6 +86,10 @@ export function AddAccountDialog({
   spare?: boolean;
   poll: number | false;
   onClose: () => void;
+  /** It ended with an AI in place: what waited for one goes on (a message to answer, the onboarding's step). */
+  onConnected?: (choice: AiChoice) => void;
+  /** Opened over the form of an agent still being made: the AI just added, for that agent to start on. */
+  onAdded?: (ai: AgentAiChoice) => void;
   /** Back from the step it opened on: the dialog that closed for this one opens again. */
   onBack?: () => void;
   /** Connect a computer, over this dialog; none on the onboarding. */
@@ -91,7 +102,9 @@ export function AddAccountDialog({
   const dir = useDirectory(org.id);
   const qc = useQueryClient();
   const toast = useToast();
-  const hold = usePlanHold();
+  // On a billing hold nothing is added: its notice is the whole dialog, whichever step it was opened on.
+  const held = usePlanHold();
+  const hold = opened ? null : held;
   const status = useAiStatus(org.id, true, poll);
   const machines = useMachines(org.id, agentIds !== undefined, poll);
   const computers = useAiAccounts(org.id, agentIds !== undefined, poll).data?.computers;
@@ -101,14 +114,27 @@ export function AddAccountDialog({
   const gates = useGatesWithoutAgent(org.id, true, poll, at);
   // A key is the workspace's: only who manages keys adds one, anyone else starts on the choices.
   const mayAddKey = can(org, "manage_credentials");
-  const [choice, setChoice] = useState<PlanChoice | null>(start && start !== "key" ? start : null);
-  const [keyOn, setKeyOn] = useState(start === "key" && mayAddKey);
+  const [choice, setChoice] = useState<PlanChoice | null>(hold || start === "key" ? null : (start ?? null));
+  const [keyOn, setKeyOn] = useState(!hold && start === "key" && mayAddKey);
   // The AI whose agents are asked: the one it was opened for, else the one added here.
   const [added, setAdded] = useState<AiSource | null>(null);
   const [account, setAccount] = useState<MachineAccount | null>(null);
   const source = opened ?? added;
   const who = useWhoList(source, spare ? "none" : agentIds?.length ? agentIds : opened ? "none" : "idle");
-  const key = useKeyStep(provider, (id) => setAdded({ key: id }));
+  const forDraft = (ai: AgentAiChoice, label: string) => {
+    toast.show(t("aiFlow.connected", { name: label }));
+    onClose();
+    onAdded?.(ai);
+  };
+  const key = useKeyStep(provider, apiKey, (saved, outcome) =>
+    onAdded
+      ? // The workspace's default by now, unless another one still answers for it.
+        forDraft(
+          { brain: "model", model: AUTO, key: outcome && outcome.kind !== "other" ? null : saved.id },
+          saved.label,
+        )
+      : setAdded({ key: saved.id }),
+  );
   const failed = keyOn && !source ? key.refused : null;
   const [footAt, setFootAt] = useState<HTMLElement | null>(null);
   const day = useDawn(source !== null);
@@ -117,6 +143,11 @@ export function AddAccountDialog({
   const done = (signedIn: MachineAccount) => {
     const said = [keys.aiAccounts(org.id), keys.planUsage(org.id), keys.brainMachines(org.id), keys.agentPages(org.id)];
     for (const k of said) void qc.invalidateQueries({ queryKey: k });
+    if (onAdded && choice) {
+      const machineId = gates.at(choice).computer?.machineId ?? null;
+      const ai = { brain: signedIn.kind, machineId, account: signedIn.id, model: null };
+      return forDraft(ai, accountTitle(t, signedIn));
+    }
     setAccount(signedIn);
     setAdded({ account: signedIn.id });
   };
@@ -169,13 +200,16 @@ export function AddAccountDialog({
   };
   const back =
     source || failed ? undefined : keyOn || choice ? ((keyOn ? "key" : choice) === start && leave) || picks : leave;
+  const end = () => {
+    onClose();
+    if (mark) onConnected?.(mark);
+  };
   const finish = async () => {
     if (who.count === 0) {
       const used = who.rows.some((r) => r.on);
       toast.show(t(used ? "aiFlow.connected" : "aiFlow.spareSaved", { name }));
-      return onClose();
-    }
-    if (await who.finish()) onClose();
+    } else if (!(await who.finish())) return;
+    end();
   };
   // What saving a key came to: that it was there already, that its maker didn't answer, and who thinks with it where
   // there is nobody to ask about.
@@ -205,14 +239,14 @@ export function AddAccountDialog({
           </DialogFooter>
         ) : screen === "done" ? (
           <DialogFooter>
-            <Button variant={forNew ? "default" : "primary"} onClick={onClose}>
+            <Button variant={forNew ? "default" : "primary"} onClick={end}>
               {t("connectAi.done")}
             </Button>
             {forNew && (
               <Button
                 variant="primary"
                 onClick={() => {
-                  onClose();
+                  end();
                   onMakeAgent?.(forNew.id);
                 }}
               >
@@ -245,7 +279,7 @@ export function AddAccountDialog({
         )
       }
     >
-      {hold && !opened ? (
+      {hold ? (
         <PlanHold hold={hold} />
       ) : failed ? (
         <RefusedKey refusal={failed} />
@@ -257,7 +291,12 @@ export function AddAccountDialog({
             </SettingNote>
           ))}
           {!nobody ? (
-            <WhoList who={who} />
+            <>
+              {!who.loading && who.ai && !("key" in who.ai) && (
+                <PlanAnswers ai={who.ai} agents={picked} busy={who.saving} />
+              )}
+              <WhoList who={who} />
+            </>
           ) : (
             !key.saved && (
               <SettingNote icon="check" live>
@@ -298,7 +337,11 @@ export function AddAccountDialog({
  * it (`onReady`). An endpoint none of whose models passed a test yet stays on its step. A refused key keeps nothing:
  * `retry` empties the field, the maker stays.
  */
-function useKeyStep(provider: string | undefined, onReady: (keyId: string) => void) {
+function useKeyStep(
+  provider: string | undefined,
+  pasted: string | undefined,
+  onReady: (key: Credential, outcome: SavedKey | null) => void,
+) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const api = useApi();
@@ -306,7 +349,10 @@ function useKeyStep(provider: string | undefined, onReady: (keyId: string) => vo
   const toast = useToast();
   const models = useModels();
   const add = useAddCredential(org.id, true);
-  const [draft, setDraft] = useState<KeyDraft>(() => ({ provider: providerGuess(undefined, provider), apiKey: "" }));
+  const [draft, setDraft] = useState<KeyDraft>(() => ({
+    provider: provider === CUSTOM_PROVIDER ? CUSTOM_PROVIDER : providerGuess(pasted, provider),
+    apiKey: pasted ?? "",
+  }));
   const [refused, setRefused] = useState<ReturnType<typeof keyRefusal>>(null);
   const [saved, setSaved] = useState<Credential>();
   // Whom it reaches by itself; null until then, and where that failed, which said why.
@@ -316,15 +362,17 @@ function useKeyStep(provider: string | undefined, onReady: (keyId: string) => vo
     setSaved(key);
     if (!keyThinks(key)) return;
     setSettling(true);
+    let came: SavedKey | null = null;
     try {
-      setOutcome(await settleSavedKey(api, org.id, key, undefined, models.data?.models ?? []));
+      came = await settleSavedKey(api, org.id, key, undefined, models.data?.models ?? []);
     } catch (error) {
       toast.show(errorText(t, error), "error");
     }
+    setOutcome(came);
     for (const k of [keys.settings(org.id), keys.aiStatus(org.id), keys.aiAccounts(org.id)])
       void qc.invalidateQueries({ queryKey: k });
     setSettling(false);
-    onReady(key.id);
+    onReady(key, came);
   };
   const save = () => {
     if (draft.provider === CUSTOM_PROVIDER) return;

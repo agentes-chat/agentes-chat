@@ -506,7 +506,7 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
   const connectHere = () => {
     if (!connect) return;
     setOptionsBefore(ownerId === me.user.id ? new Set(brainOptions.map((o) => o.value)) : null);
-    connect.open(ownerId === me.user.id ? { forNewAgent: true } : { intent: "api_key", overDraft: true });
+    connect.open({ forNewAgent: true, ...(ownerId === me.user.id ? {} : { start: "key" as const }) });
   };
   const connectedHere = optionsBefore ? newPlanAccountOption(brainOptions, optionsBefore) : undefined;
   // A plan account of mine that can think for it (one connected in place from the model step, or before I had any

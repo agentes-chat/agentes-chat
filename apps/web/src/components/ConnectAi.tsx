@@ -167,19 +167,64 @@ const makeAgentWith = (accountId: string) => {
   window.dispatchEvent(new CustomEvent(NEW_AGENT_EVENT, { detail }));
 };
 
-/** Connect an AI, or "Adicionar IA" and who uses it (`request.account`, `request.who`) in the same dialog's look. */
+/** A request for the person's team, not for one agent of theirs nor for a sign-in of one: whoever has no AI. */
+const asksTeam = (r: ConnectAiRequest) =>
+  !r.arrival &&
+  !r.chat &&
+  r.plan === undefined &&
+  (r.agentIds?.length ? r.agentIds.length >= 2 : r.agentId === undefined);
+
+/** Whether it is "Adicionar IA" whoever waits: asked for as such, an API key, an agent still being made. */
+const addsAi = (r: ConnectAiRequest) =>
+  r.account === true ||
+  r.who !== undefined ||
+  r.forNewAgent === true ||
+  r.apiKey !== undefined ||
+  r.intent === "api_key";
+
+/**
+ * Connect an AI, for the agents that wait for one: it knows whom, so nothing asks who uses it. Else "Adicionar IA" and
+ * who uses it (ADR 0061, addendum of 2026-12-21), in the same look: asked for as such (`addsAi`), or nobody of the
+ * person's waiting. Decided once, as the agents and their AI load: connecting changes who waits.
+ */
 export function ConnectAiDialog(props: ConnectAiDialogProps) {
   const { request } = props;
-  if (!request.account && !request.who) return <ConnectAiFlow {...props} />;
+  const { org, me } = useOrg();
+  const dir = useDirectory(org.id);
+  const status = useAiStatus(org.id);
+  const waits = dir.agents.some(
+    (a) =>
+      (ownsAgentMe(a, me.user.id) || isRightHand(a)) &&
+      (request.agentIds?.length ? request.agentIds.includes(a.id) : true) &&
+      (aiStateOf(status.data, a.id) ?? "no_ai") === "no_ai",
+  );
+  const asks = asksTeam(request) && !addsAi(request);
+  const known = !asks || !(dir.loading || status.isPending);
+  const [kept, setKept] = useState<boolean>();
+  const adds = kept ?? (addsAi(request) || (asks && !waits));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as they load
+  useEffect(() => {
+    if (known) setKept(adds);
+  }, [known]);
+  if (!known) return null;
+  if (!adds) return <ConnectAiFlow {...props} />;
+  const { intent } = request;
+  const start =
+    request.start ??
+    (intent === "api_key" || request.apiKey ? "key" : intent === "claude" || intent === "chatgpt" ? intent : undefined);
+  const agentIds = request.agentIds ?? (request.agentId ? [request.agentId] : undefined);
   return (
     <AddAccountDialog
-      {...(request.start ? { start: request.start } : {})}
+      {...(start ? { start } : {})}
       {...(request.provider ? { provider: request.provider } : {})}
+      {...(request.apiKey ? { apiKey: request.apiKey } : {})}
       {...(request.who ? { who: request.who } : {})}
-      {...(request.agentIds ? { agentIds: request.agentIds } : {})}
+      {...(agentIds ? { agentIds } : {})}
+      {...(request.forNewAgent ? { onAdded: request.onAdded ?? (() => {}) } : {})}
       spare={request.spare === true}
       poll={props.poll}
       onClose={props.onClose}
+      onConnected={props.onConnected}
       {...(request.onBack ? { onBack: request.onBack } : {})}
       {...(props.settingUp ? {} : { onPairComputer: props.onPairComputer, onMakeAgent: makeAgentWith })}
     />
@@ -216,14 +261,8 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
   // made) asks for that agent, as `agentId` does. A card that asks for a step (`intent`) keeps the plain dialog, which
   // opens on it.
   const sole = named?.length === 1 && request.intent === undefined ? named[0] : undefined;
-  // Any way in that names several agents to choose from, or a step (a key, a plan to sign in to again), keeps the
-  // plain dialog.
-  const plain =
-    (request.agentIds !== undefined && sole === undefined) ||
-    request.plan !== undefined ||
-    request.apiKey !== undefined ||
-    request.forNewAgent === true ||
-    request.intent === "api_key";
+  // Any way in that names several agents to choose from, or a plan to sign in to again, keeps the plain dialog.
+  const plain = (request.agentIds !== undefined && sole === undefined) || request.plan !== undefined;
   const askedId = request.agentId ?? sole;
   const askedFor = askedId && (request.chat || !plain) ? dir.agentById.get(askedId) : undefined;
   const asleep = (id: string) => (aiStateOf(status.data, id) ?? "no_ai") === "no_ai";
@@ -237,19 +276,9 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
   // Opened for several agents or none (the channel's notice, Settings › AI accounts, the first-run list, a team just
   // made, a receipt or a card for several agents, the onboarding's AI step): the narrow dialog under the sky, for every
   // agent of the person's that can't think, on the computer of the first of them since a plan signs in on one computer
-  // (ADR 0160, addendum). The plain dialog stays for every way in that names one thing or has its own: someone else's
-  // agent (locked), a plan to sign in to again (`plan`), a key asked for or pasted, an agent still being made
-  // (`forNewAgent`), a billing hold (its notice is the whole dialog), and nobody to wake (no agent of theirs yet, or
-  // every one of them already thinks).
-  const teamAsk =
-    hold === null &&
-    !request.arrival &&
-    !request.chat &&
-    request.plan === undefined &&
-    request.apiKey === undefined &&
-    !request.forNewAgent &&
-    request.intent !== "api_key" &&
-    (named ? named.length >= 2 : request.agentId === undefined);
+  // (ADR 0160, addendum). The plain dialog stays for someone else's agent (locked), a plan to sign in to again (`plan`)
+  // and a billing hold (its notice is the whole dialog); with nobody to wake it is "Adicionar IA" (`ConnectAiDialog`).
+  const teamAsk = hold === null && asksTeam(request);
   // The right hand never has a computer (ADR 0137), so it never picks the one a plan signs in on: that is the first
   // other agent's. It wakes with the others and comes last, so neither whom a plan's panel is for nor whose computer
   // it reads is ever the right hand. With nobody else to wake it is one agent alone: the narrow dialog for it.
@@ -326,7 +355,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
     : (handAlone ?? (wide ? undefined : named ? (named.length === 1 ? named[0] : undefined) : request.agentId));
   const one = only ? dir.agentById.get(only) : undefined;
   const rightHand = isRightHand(one);
-  const pool = request.forNewAgent ? [] : one ? [one.id] : team ? forTeam : wide ? chat.set : named;
+  const pool = one ? [one.id] : team ? forTeam : wide ? chat.set : named;
   // In the order asked for: the conversation's agent leads "All agents", so its computer is the one a plan signs in on.
   const pooled = pool
     ? pool.flatMap((id) => {
@@ -406,7 +435,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
   const opening = defaultChoice({
     intent: request.intent,
     // With no agent in the workspace, a plan helps as much as a key: Claude first, as everywhere.
-    ownsAgents: agents.length > 0 || dir.agents.length === 0 || request.forNewAgent === true,
+    ownsAgents: agents.length > 0 || dir.agents.length === 0,
     mayAddKey,
     claudeGate: gateOf("claude"),
     plan: ownPlan,
@@ -431,8 +460,8 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
   const all = setOf(choice).map((a) => ({ ...a, done: aiOf(a.id) === choice }));
   const target = defaultTarget({ ...aimed, set: all });
   const [draft, setDraft] = useState<KeyDraft>(() => ({
-    provider: request.provider === CUSTOM_PROVIDER ? CUSTOM_PROVIDER : providerGuess(request.apiKey, request.provider),
-    apiKey: request.apiKey ?? "",
+    provider: request.provider === CUSTOM_PROVIDER ? CUSTOM_PROVIDER : providerGuess(undefined, request.provider),
+    apiKey: "",
   }));
   // Anything connected shows Done; only a saved key closes the key's field (after a plan, it's for the other agents).
   const [connected, setConnected] = useState(false);
@@ -590,12 +619,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
       : named && agents.length === 0
         ? t("noAi.lockedAdmins")
         : undefined;
-  // Over a draft a Settings page opens in a new tab: the draft behind this dialog stays.
   const toSettings = (section: "usage") => {
-    if (request.forNewAgent || request.overDraft) {
-      window.open(`/org/${org.id}/settings/${section}?tab=accounts`, "_blank", "noopener");
-      return;
-    }
     onClose();
     void navigate({
       to: "/org/$orgId/settings/$section",
@@ -694,8 +718,8 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
       />
     );
   const freeDone = bare && choice !== "key" && freePlanAccount(bareGates.accounts, choice);
-  // That plan's next step is an agent that thinks with it, for whoever may make one (never over one being made).
-  const makeWith = freeDone && !request.forNewAgent && !settingUp && makesAgents(org) ? freeDone : undefined;
+  // That plan's next step is an agent that thinks with it, for whoever may make one.
+  const makeWith = freeDone && !settingUp && makesAgents(org) ? freeDone : undefined;
   // What was connected or picked here, for who else uses it: "Quem usa?" (`AddAccountDialog`), over the agents this
   // dialog wasn't for. Without them, more accounts of the same maker: straight to its next sign-in.
   const now: AiSource | null = thought
@@ -708,7 +732,6 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
   const more =
     now !== null &&
     !settingUp &&
-    !request.forNewAgent &&
     dir.agents.some((a) => !linked[a.id] && !isRightHand(a) && maySetAgentAi(a, me.user.id, org));
   const goOn =
     connect &&
