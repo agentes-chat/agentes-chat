@@ -105,7 +105,7 @@ describe("the approval card in a conversation", () => {
         expect([name, kept, fn(cards, name).includes(kept)]).toEqual([name, kept, true]);
     const entries = src("approvals/ApprovalDecision.tsx");
     expect(entries).toContain("const when = useWhenAsks(a);");
-    expect(entries).toContain('label: t("approvalsLevel.change"), value: when.value');
+    expect(entries).toContain('label: t("approvalsLevel.change"), sub: when.value');
   });
 
   test("when its agent asks is in the request's details: its group, the choice and what it does, for the next ones", async () => {

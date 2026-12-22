@@ -12,7 +12,6 @@ import { useWhenAsks } from "./when-asks";
 export interface DecisionEntry {
   label: string;
   sub?: string | undefined;
-  value?: string | undefined;
   icon: "check" | "shield";
   /** Listed but not pickable, faint: `sub` says why ("Aprovar sempre" off for this person). */
   disabled?: boolean | undefined;
@@ -45,7 +44,7 @@ export function useApprovalEntries(
       onPress: always.offered ? onAlways : () => {},
     });
   if (when.shown)
-    entries.push({ label: t("approvalsLevel.change"), value: when.value, icon: "shield", onPress: when.open });
+    entries.push({ label: t("approvalsLevel.change"), sub: when.value, icon: "shield", onPress: when.open });
   return entries;
 }
 

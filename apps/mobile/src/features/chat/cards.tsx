@@ -490,7 +490,7 @@ function useGroupEntries(list: Approval[], name: string, onApproved: (ids: strin
     onPress: kind.offered ? () => always.run(kind.approval, kind.also) : () => {},
   }));
   if (when.shown)
-    entries.push({ label: t("approvalsLevel.change"), value: when.value, icon: "shield", onPress: when.open });
+    entries.push({ label: t("approvalsLevel.change"), sub: when.value, icon: "shield", onPress: when.open });
   return { entries, pending: always.pending };
 }
 

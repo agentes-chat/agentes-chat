@@ -126,10 +126,8 @@ export function showActionSheet(
   title: string,
   actions: readonly {
     label: string;
-    /** What it does, under its name, read whole. */
+    /** What it does, or the choice it changes as it is now, under its name, read whole. */
     sub?: string | undefined;
-    /** The choice it changes, as it is now, faint on the right. */
-    value?: string | undefined;
     icon?: IconName | undefined;
     destructive?: boolean | undefined;
     checked?: boolean | undefined;
@@ -143,7 +141,6 @@ export function showActionSheet(
     key: String(i),
     label: a.label,
     sub: a.sub,
-    value: a.value,
     destructive: a.destructive,
     ...(a.disabled ? { disabled: true } : {}),
     ...(a.icon ? { leading: { kind: "icon" as const, name: a.icon } } : {}),
@@ -267,18 +264,10 @@ export function PickerHost() {
               ...(o.destructive ? { danger: true } : {}),
               ...(o.disabled ? { disabled: true } : {}),
               ...(o.sub ? { hint: o.sub } : {}),
-              // The one in use, in a menu that is a short choice (a template, a level); else the value it changes.
+              // The one in use, in a menu that is a short choice (a template, a level).
               ...(ask.value != null && o.key === ask.value
                 ? { trailing: <Icon name="check" size={CHECK} color={c.ink} /> }
-                : o.value
-                  ? {
-                      trailing: (
-                        <Text variant="body" tone="muted">
-                          {o.value}
-                        </Text>
-                      ),
-                    }
-                  : {}),
+                : {}),
               onPress: () => {
                 pickTick();
                 finish(o.key);
