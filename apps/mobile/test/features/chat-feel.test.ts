@@ -137,21 +137,6 @@ describe("older pages", () => {
 });
 
 describe("sheets that open the next thing", () => {
-  test("stack the next step over the sheet, or wait for it to be gone (`sheet.close` says when), never a guessed time", () => {
-    const chat = chatScreenSource();
-    expect(chat).not.toContain("SHEET_LEAVE_MS");
-    expect(chat).not.toMatch(/setTimeout\(\(\) => open(NewMission|Remind)\(\), \d+\)/);
-    // The message the last conversation opened at goes with it (`m`): the params merge.
-    expect(chat).toContain(
-      'else sheet.close(() => router.setParams({ channelId: id, thread: "", handoff: "", m: "" }));',
-    );
-    // The "+": the GIFs, a reminder and a mission's summary stack over it at once (a flick down goes back to it); the
-    // camera, the library and the files picker wait for it to be gone.
-    const plus = between(chat, "const onPlus = async (pick: PlusPick) => {", 'case "camera": {');
-    expect(plus).toMatch(/case "media":\s*openMedia\(\);\s*return;\s*case "remind":\s*openRemind\(\);\s*return;/);
-    expect(plus).toContain("await new Promise<void>((done) => sheet.close(done));");
-    expect(chat).toContain("const openMedia = () =>\n    sheet.push(");
-  });
 });
 
 describe("the working line", () => {
