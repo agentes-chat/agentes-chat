@@ -159,6 +159,7 @@ AI each one thinks with. This supersedes "Usage is the first tab of AI and usage
 3. **Usage** (Consumo): this record's overview, unchanged.
 4. **People** (Pessoas), or one's own month for whoever doesn't see money, as before.
 
-"Add AI" is on every tab, for whoever has one to add. The phone has the same four, in a segmented control over the page.
-Each has its address: `?tab=` on the web (`accounts`, `agents`, `usage`, `people`); on the phone `/ai-accounts` opens the
-accounts and `/usage` the usage, or `?view=agents` and `?view=people`.
+"Add AI" is on every tab, for whoever has one to add, and once on the screen: on the page's bar, or, with no AI at all
+(no account, no computer's own sign-in, no key), as the one button of the accounts' empty state. The phone has the same
+four, in a segmented control over the page. Each has its address: `?tab=` on the web (`accounts`, `agents`, `usage`,
+`people`); on the phone `/ai-accounts` opens the accounts and `/usage` the usage, or `?view=agents` and `?view=people`.

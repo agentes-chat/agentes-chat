@@ -438,8 +438,8 @@ export function AiAccountsTab({ keys, notes }: { keys?: ReactNode; notes?: React
   // A computer's own sign-in ("Conta deste computador") is no account of the hub's: a line of its own, its use alone.
   const own = (planUsage.data?.accounts ?? []).filter((u) => u.accountId === null);
   const ownShown = own.find((u) => u.key === ownOpen);
-  // No plan yet: the empty state invites one (over the keys, if any), its button the way in.
-  const nothing = blocks.length === 0 && own.length === 0;
+  // No AI at all: the empty state is the way in. With one here, a key too, it is the header's button, never both.
+  const nothing = blocks.length === 0 && own.length === 0 && hub.keys.length === 0;
   const row = (logins: AiHubAccount[]) => {
     const a = leadLogin(logins);
     const name = whoName(t, { account: a });
@@ -501,7 +501,7 @@ export function AiAccountsTab({ keys, notes }: { keys?: ReactNode; notes?: React
           {t(mayConnect ? "usageViews.accounts.empty" : "aiAccounts.page.emptyViewer")}
         </EmptyState>
       )}
-      {(!nothing || hub.keys.length > 0) && (
+      {!nothing && (
         <List className="ai-rows">
           {blocks.map(row)}
           {own.map(ownRow)}

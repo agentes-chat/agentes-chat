@@ -88,7 +88,9 @@ async function open(
     accounts,
     ...(paired ? { options: EVERY_PROGRAM, accountsSupported: true, canManageAccounts: true } : NO_COMPUTER),
   });
+  // Nothing connected at all, a key neither: where the page invites one, but on a hold.
   if (/\/usage(\?|$)/.test(path)) {
+    state.credentials = [];
     const usageOf = api.orgs.planUsage;
     api.orgs.planUsage = async (orgId) => ({ ...(await usageOf(orgId)), accounts: [] });
   }

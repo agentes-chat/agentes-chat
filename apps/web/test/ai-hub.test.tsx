@@ -87,6 +87,7 @@ async function hub({
   idle = [],
   hand = false,
   member = false,
+  bare = false,
   tab,
 }: {
   accounts?: Account[];
@@ -95,9 +96,12 @@ async function hub({
   hand?: boolean | { mine?: string; workspace?: string };
   /** Who reads and talks, and manages no key. */
   member?: boolean;
+  /** With no API key and no computer's own sign-in either. */
+  bare?: boolean;
   tab?: "agents";
 } = {}) {
   const state = hand ? withRightHand(seedState(), { canManage: true }) : seedState();
+  if (bare) state.credentials = [];
   if (member) for (const org of state.me?.organizations ?? []) org.permissions = ["read", "post", "talk_to_agents"];
   const waits = new Set(idle);
   for (const a of state.agents) {
@@ -134,6 +138,10 @@ async function hub({
       const account = hand[scope] ?? null;
       return fakeAgentBrain(id, { scope, brain: account ? "claude_code" : "model", account });
     };
+  }
+  if (bare) {
+    const { planUsage } = api.orgs;
+    api.orgs.planUsage = async (orgId) => ({ ...(await planUsage(orgId)), accounts: [] });
   }
   state.calls.length = 0;
   await renderApp(`/org/${ORG_ID}/settings/usage${tab ? `?tab=${tab}` : ""}`, { api });
@@ -219,6 +227,20 @@ describe("Contas: who uses each AI is its row's button", () => {
     expect(rowUses(row("Claude da Acme"))?.textContent).toBe("1 agente");
     // One agent alone is said by its name.
     expect(screen().getByText("Atlas agora pensa com Claude da Acme.")).toBeTruthy();
+  });
+
+  test("Adicionar IA is on the page once: in the empty state with no AI at all, else on the header, a key alone too", async () => {
+    const adds = () => screen().getAllByRole("button", { name: "Adicionar IA" });
+    const invite = () => screen().queryByText("Use o plano de IA que você já paga");
+    await hub({ accounts: [] });
+    expect(adds().map((b) => b.closest(".settings__head-acts") !== null)).toEqual([true]);
+    expect(invite()).toBeNull();
+    expect(aiRows().map(rowTitle)).toContain("Claude da Acme");
+    cleanup();
+    await hub({ accounts: [], bare: true });
+    expect(adds().map((b) => b.closest(".ac-empty") !== null)).toEqual([true]);
+    expect(invite()).not.toBeNull();
+    expect(aiRows()).toEqual([]);
   });
 
   test("who doesn't manage the keys sees which there are, with nothing to press on them", async () => {

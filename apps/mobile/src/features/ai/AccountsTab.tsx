@@ -102,8 +102,9 @@ function Accounts({
   const text = planMeterText(t, i18n.language);
   const blocks = hubBlocks(hub.accounts, meId);
   const { idle, asked } = idleAgents(dir.agents, status.data, meId);
-  // No plan yet: the empty place invites one, over the keys if there are any.
-  const nothing = blocks.length === 0 && own.length === 0;
+  const listed = blocks.length + own.length + keyRows.rows.length > 0;
+  // No AI at all: the empty place's button is the way in. With one here, a key too, it is the bar's "+", never both.
+  const nothing = !listed && hub.keys.length === 0;
   const meter = (usage: PlanUsage | null) =>
     usage && planLine(usage, text) ? (
       <View style={styles.meter}>
@@ -183,7 +184,7 @@ function Accounts({
           {...(may ? {} : { copy: { title: "aiAccounts.page.emptyTitle", text: "aiAccounts.page.emptyViewer" } })}
         />
       ) : null}
-      {!nothing || keyRows.rows.length > 0 ? (
+      {listed ? (
         <GroupedList>
           {blocks.map(accountRow)}
           {own.map(ownRow)}
