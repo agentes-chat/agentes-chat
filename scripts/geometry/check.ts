@@ -626,10 +626,13 @@ async function main() {
           const cut = raw.indexOf("-->");
           const { screen } = JSON.parse(raw.slice(4, cut)) as { screen: string };
           const load = `geometry.load(${JSON.stringify(raw.slice(cut + 4))})`;
-          // At its width and the default text size before it loads, so the load waits for the faces it shows there.
           await tab.run("delete document.documentElement.dataset.textSize");
-          await Promise.all([tab.resize(width), reverse.resize(width)]);
+          // Loaded at the width before its own, then resized: with no resize after the load, a few words' boxes came out
+          // wider in one of the two tabs, a different few each run.
+          const before = WIDTHS[(WIDTHS.indexOf(width) + WIDTHS.length - 1) % WIDTHS.length] ?? width;
+          await Promise.all([tab.resize(before), reverse.resize(before)]);
           await Promise.all([tab.run(load), reverse.run(load)]);
+          await Promise.all([tab.resize(width), reverse.resize(width)]);
           // The two CSS orders first: `findingsAt` may leave the tab taller than its twin.
           for (const finding of await orderFindings(tab, reverse)) hits.push({ width, screen, finding });
           for (const size of ["", ...(raw.includes("ac-msg") ? textSizes : [])]) {
