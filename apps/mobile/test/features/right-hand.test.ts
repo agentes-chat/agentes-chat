@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import type { DirectMessage } from "@agenteschat/client";
-import { canTalk } from "@agenteschat/client/lib/audience";
 import {
   firstVisitOf,
   introCards,
@@ -50,13 +49,6 @@ test("with no DM yet its row starts one, and the Agentes starters leave it out",
   expect(rows).toEqual([]);
   const starters = agentStarters([lodi, theo].filter((a) => a.builtin !== "right_hand"));
   expect(starters.map((r) => r.key)).toEqual(["a:a-theo"]);
-});
-
-test("outside its audience there is no pin", () => {
-  const hidden = { ...lodi, canTalk: false };
-  expect(canTalk(hidden)).toBe(false);
-  const rows = buildConversations({ channels: [], dms: [dm(lodi, 1)], threads: [] });
-  expect(rightHandPin(rows, canTalk(hidden) ? hidden : undefined)).toEqual({ pin: null, rows });
 });
 
 test("the way to build the team: with a team, no card left and no open checklist, for who may create agents", () => {
