@@ -202,7 +202,8 @@ describe("a conversation of bubbles breathes", () => {
     expect(LIST_END_AIR).toBe(22);
     // 16 more on each side with no keyboard, 0 with it open: on its progress, frame by frame.
     expect(chat).toContain("const DOCK_REST = 16;");
-    expect(chat).toContain("const restSide = useDerivedValue(() => DOCK_REST * (1 - keyboardAt.progress.get()));");
+    // A request over the field opens it as the keyboard does: the card and the field share the dock's sides.
+    expect(chat).toContain("DOCK_REST * (1 - keyboardAt.progress.get()) * (1 - askOpen.get())");
     expect(chat).toContain("<Animated.View style={capsuleRest}>");
     // The picker over it and the way back to the latest messages (over its last button) move with it.
     expect(chat).toContain("<Animated.View style={[styles.float, floatRest]}");

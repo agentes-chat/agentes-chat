@@ -50,7 +50,7 @@ import { useColors, useDirectory, useMeId, useMyHandle, useOrgId, useWhen } from
 import { FocusLive } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { MAX_PENDING } from "./AttachmentStrip";
-import { AskStore } from "./ask-store";
+import { AskStore, DOCK_STAYS } from "./ask-store";
 import { AskProbes, AskStoreProvider, useAwayAsk } from "./asks";
 import { AttachPanel } from "./attach/AttachPanel";
 import { ChannelHello } from "./ChannelHello";
@@ -219,9 +219,11 @@ function Chat({
   const insets = useSafeAreaInsets();
   // Where the keyboard is, as the keyboard library says: the composer rides it, and nothing else writes it.
   const keyboardAt = useReanimatedKeyboardAnimation();
-  // The capsule at rest floats narrower and opens to the dock's sides with the keyboard (`DOCK_REST`); the picker over
-  // it and the way back to the latest messages (over its last button) move with it.
-  const restSide = useDerivedValue(() => DOCK_REST * (1 - keyboardAt.progress.get()));
+  // The capsule at rest floats narrower and opens to the dock's sides with the keyboard (`DOCK_REST`), and under a
+  // request's card, as wide as it (`AskDock`); the picker over it and the way back to the latest messages (over its last
+  // button) move with it.
+  const askOpen = useSharedValue(0);
+  const restSide = useDerivedValue(() => DOCK_REST * (1 - keyboardAt.progress.get()) * (1 - askOpen.get()));
   const capsuleRest = useAnimatedStyle(() => ({ marginHorizontal: restSide.get() }));
   const floatRest = useAnimatedStyle(() => ({ paddingHorizontal: DOCK_SIDE + restSide.get() }));
   const jumpRest = useAnimatedStyle(() => ({ marginRight: DOCK_SIDE + JUMP_END + restSide.get() }));
@@ -232,7 +234,7 @@ function Chat({
   // waits out of view (waiting beats working).
   // They dock over the composer (`AskDock`), none ever out of view, unless the person keeps them in their messages.
   const dockOn = dockRequestsOf(useOrg().org?.chatPrefs);
-  const asks = useMemo(() => new AskStore(dockOn), [dockOn]);
+  const asks = useMemo(() => new AskStore(dockOn, DOCK_STAYS), [dockOn]);
   const outOfView = useAwayAsk(asks);
 
   const data = useChatData({ channelId, threadId, orgId, meId, api, dir });
@@ -1145,6 +1147,7 @@ function Chat({
                   rowLook={rowLook}
                   unseen={unseen}
                   jumpRest={jumpRest}
+                  askOpen={askOpen}
                   toEnd={toEnd}
                   floatRest={floatRest}
                   composerFloat={composerFloat}

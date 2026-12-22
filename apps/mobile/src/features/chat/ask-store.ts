@@ -61,6 +61,24 @@ export interface AwayAsk {
   workTitle?: string;
 }
 
+/**
+ * How long the front request stays in the dock once it stops waiting, its card saying how it went, before the next one
+ * comes: a little over what its key takes to say it (`DECISION_STAYS`).
+ */
+export const DOCK_STAYS = 900;
+
+/** The kinds whose card says how it went; a change's leaves only its question in the dock, nothing once it is made. */
+const SAYS_HOW: Readonly<Partial<Record<AskKind, true>>> = {
+  approval: true,
+  secret: true,
+  question: true,
+  location: true,
+  browser: true,
+  desktop: true,
+  agent: true,
+  code: true,
+};
+
 /** What the screen measures of a request's card: where it sits in the window (a React Native view has it). */
 export interface Measurable {
   measureInWindow(callback: (x: number, y: number, width: number, height: number) => void): void;
@@ -87,12 +105,20 @@ export class AskStore {
   private folded = false;
   private flash = 0;
   private dockListeners = new Set<() => void>();
+  /** The front request that stopped waiting and stays a moment (`stays`), where it stood. */
+  private kept: { entry: DockState["entries"][number]; at: number; timer: ReturnType<typeof setTimeout> } | null = null;
+  /** The requests just taken out, for the words of the one `kept` (its message's stub). */
+  private left = new Map<string, PendingAsk>();
 
   /**
    * `docks`: the conversation draws its waiting requests over the composer (`AskDock`), so none of them is ever out of
-   * view: the line that says one is never shows.
+   * view: the line that says one is never shows. `stays`: how long the front one stays there once it stops waiting
+   * (`DOCK_STAYS`; at once by default).
    */
-  constructor(private readonly docks = false) {}
+  constructor(
+    private readonly docks = false,
+    private readonly stays = 0,
+  ) {}
 
   /** Hears when the dock's entries, its front or its fold change. */
   subscribeDock = (listener: () => void) => {
@@ -112,13 +138,13 @@ export class AskStore {
 
   /** Whether a card of these requests is drawn in the dock, so its message keeps a stub in its place. */
   docked(ids: readonly string[]): boolean {
-    return this.docks && ids.some((id) => this.asks.has(id));
+    return this.docks && this.dock.entries.some((e) => e.ids.some((id) => ids.includes(id)));
   }
 
-  /** The first of these requests that waits here, as the probes said it (its stub's words). */
+  /** The first of these requests that waits here, or just did, as the probes said it (its stub's words). */
   waitingOf(ids: readonly string[]): PendingAsk | null {
     for (const id of ids) {
-      const ask = this.asks.get(id);
+      const ask = this.asks.get(id) ?? this.left.get(id);
       if (ask) return ask;
     }
     return null;
@@ -152,7 +178,8 @@ export class AskStore {
     this.publishDock();
   }
 
-  private publishDock() {
+  /** `leaves`: the one that was kept a moment goes now. */
+  private publishDock(leaves = false) {
     if (!this.docks && !this.elsewhere.length && !this.dock.entries.length) return;
     const byMessage = new Map<string, { order: number; ids: string[] }>();
     if (this.docks) {
@@ -171,6 +198,7 @@ export class AskStore {
       if (!byMessage.has(messageId) && !this.settled.has(id)) entries.push({ messageId, ids: [id] });
     }
     const before = this.dock;
+    this.keepFront(before, entries, leaves);
     // A new message asks: the dock opens to show it. The one in front was answered: the one after it comes forward.
     if (entries.some((e) => !before.entries.some((b) => b.messageId === e.messageId && b.ids[0] === e.ids[0])))
       this.folded = false;
@@ -195,6 +223,38 @@ export class AskStore {
     if (same) return;
     this.dock = { entries, front, folded, flash: this.flash };
     for (const listener of this.dockListeners) listener();
+  }
+
+  /**
+   * The front request just stopped waiting (answered here or by someone else, run out): it stays in its place for
+   * `stays`, its card saying how it went. Folded it is not on screen to say it.
+   */
+  private keepFront(before: DockState, entries: { messageId: string; ids: readonly string[] }[], leaves: boolean) {
+    const waits = (messageId: string) => entries.some((e) => e.messageId === messageId);
+    if (this.kept && waits(this.kept.entry.messageId)) this.letGo();
+    const at = before.entries.findIndex((e) => e.messageId === before.front);
+    const entry = before.entries[at];
+    const goes = entry !== undefined && !waits(entry.messageId) && !before.folded && this.saysHow(entry.ids);
+    if (goes && this.stays > 0 && !this.kept && !leaves) {
+      const timer = setTimeout(() => {
+        this.letGo();
+        this.publishDock(true);
+      }, this.stays);
+      this.kept = { entry, at, timer };
+    }
+    if (this.kept) entries.splice(this.kept.at, 0, this.kept.entry);
+  }
+
+  /** One of another conversation is an approval: only this one's asks are known by their kind. */
+  private saysHow(ids: readonly string[]) {
+    const kinds = ids.flatMap((id) => this.left.get(id)?.kind ?? []);
+    return kinds.length === 0 || kinds.some((kind) => SAYS_HOW[kind]);
+  }
+
+  private letGo() {
+    if (this.kept) clearTimeout(this.kept.timer);
+    this.kept = null;
+    this.left.clear();
   }
 
   /** Hears when the first request out of view, or how many more, changes. */
@@ -240,16 +300,21 @@ export class AskStore {
     )
       return;
     this.asks.set(ask.id, ask);
+    this.left.delete(ask.id);
     this.update();
     this.publishDock();
     this.changed();
   }
 
   drop(id: string) {
-    if (!this.asks.delete(id)) return;
+    const ask = this.asks.get(id);
+    if (!ask) return;
+    this.asks.delete(id);
+    if (this.stays > 0) this.left.set(id, ask);
     this.hidden.delete(id);
     this.update();
     this.publishDock();
+    if (!this.kept) this.left.clear();
   }
 
   /** Answered here: gone at once, before the server's own update arrives. */

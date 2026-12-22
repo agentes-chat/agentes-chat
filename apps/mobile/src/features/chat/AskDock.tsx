@@ -1,156 +1,403 @@
-import { browserHandoffOf, type Message } from "@agenteschat/client";
+import { browserHandoffOf, type Message, useChatApproval } from "@agenteschat/client";
 import { actionCardOf, agentProposalOf } from "@agenteschat/client/lib/action-cards";
+import { asOfNow } from "@agenteschat/client/lib/approval-card";
 import { useWaitOrigin } from "@agenteschat/client/lib/conversation-waits";
 import { messageProposalCards } from "@agenteschat/client/lib/proposals";
 import type { ConversationApproval } from "@agenteschat/client/lib/waiting";
-import { useLayoutEffect, useMemo } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
+import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { GestureDetector, type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import Animated, {
-  FadeIn,
-  FadeOut,
-  LinearTransition,
+  Easing,
   type SharedValue,
   useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
 } from "react-native-reanimated";
-import { Icon, motion, PressScale, Text, useReducedMotion, useTheme } from "@/ui";
-import { COMPOSER_FIELD } from "@/ui/Composer";
-import { composerSurface, type FieldEdges } from "@/ui/field-surface";
-import type { AppColors, Scheme } from "@/ui/palette";
-import { SPACE } from "@/ui/rhythm";
+import { scheduleOnRN } from "react-native-worklets";
+import { haptics, Icon, motion, PressScale, Text, useReducedMotion, useTheme } from "@/ui";
+import { composerSurface } from "@/ui/field-surface";
+import { SPACE, TOUCH } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
+import { CHROME_MAX_SCALE, weights } from "@/ui/type-scale";
 import { InstructionProposals } from "../agents/InstructionProposalCard";
 import { ProposalCard } from "../agents/ProposalCard";
 import { HandoffCard } from "../browser/HandoffCard";
 import { SettingsProposals } from "../right-hand/SettingsCard";
+import { REQUEST_RADIUS } from "../shared/bubble-part";
+import { AgentFace } from "../shared/Face";
 import { useOrgId } from "../shared/hooks";
-import { AskDockControls, dockFill, InDockContext, useDockState } from "./ask-dock-parts";
+import { type InDock, InDockContext, useDockState } from "./ask-dock-parts";
 import { secretRequestOf } from "./ask-store";
-import { CardSky, useAskStore } from "./asks";
+import { useAskStore } from "./asks";
 import { ApprovalAsk, ApprovalInline, QuestionCard } from "./cards";
+import { type DockMove, dockArmed, dockFolds, dockGrip, dockMove, dockPull, dockRoom } from "./dock-motion";
 import { LocationCard } from "./LocationCard";
 import { approvalIdOf, questionOf } from "./logic";
 import { SecretCard } from "./SecretCard";
 import { SecretItemsCard } from "./SecretItemsCard";
 
-/** The dock's corner: the composer's capsule's, so the two read as one place to answer in. */
-const DOCK_R = COMPOSER_FIELD / 2;
-/**
- * Another request in front, or the front one folded: the tray's height glides from the last one to the new one, the dock
- * and its tray together so its foot stays on the field, never shut and open again.
- */
-const TRAY_GLIDE = LinearTransition.duration(260).easing(motion.easeOut);
-/** Each card stacked behind the front one shows this much of its top edge. */
-const PEEK = SPACE[2];
-/**
- * The dock never takes more than this share of the window the keyboard leaves, so the conversation's header stays in
- * sight over it, the keyboard up too; nor less than `DOCK_FLOOR`, where its first line and its decision still fit.
- */
-const DOCK_SHARE = 0.45;
-const DOCK_FLOOR = 200;
+/** Past the line that folds it, then back over it: the finger feels both (Android's own tick for each). */
+const crossed = (armed: boolean) => (armed && Platform.OS !== "android" ? haptics.light() : haptics.selection());
 
-/** The tray's surface: the field's outline, its fill `dockFill`. */
-const traySurface = (colors: AppColors, edges: FieldEdges, scheme: Scheme): ViewStyle => ({
-  ...composerSurface(colors, edges, os),
-  backgroundColor: dockFill(colors, scheme),
-});
+/** How long a move takes and its curve, for the UI thread. */
+const timing = (move: DockMove) => {
+  const { duration, curve } = dockMove(move);
+  return { duration, easing: Easing.bezier(...curve) };
+};
+
+/** One card of the dock: the one in front, or one on its way out while the next is already there. */
+interface Docked {
+  key: string;
+  node: ReactNode;
+}
 
 /**
- * The requests waiting for the person here, as a tray that comes out from behind the composer (the web's
- * `RequestDock`): its top corners the field's, the field's outline on a step under its fill, so the two read as one
- * place to answer in. Wider than the field, as wide as its parent lets it (`ChatDock`: the screen's), it runs on down
- * behind the field (`under`, as the field lays out) and the box's bottom padding (`pad`): a sheet the field stands in,
- * never a corner of it showing beside the field. The front request whole, up to two edges of the others stacked behind
- * its top, oldest first. Its card is the message's own (the same component the row draws, `InDockContext` telling it
- * where it is); the message keeps a stub that brings it forward (`AskStub`). Answered, it leaves the dock and its
- * message shows it as the record of how it ended. It never grows past 45% of what the keyboard leaves of the window
- * (`DOCK_SHARE`): the card's first line and its decision stay, and its words scroll between them (`AskCard`). Empty,
- * it draws nothing.
+ * The requests waiting for the person here, one card over the field and as wide as it (ADR 0273, addendum of
+ * 2026-12-22; the web's `RequestDock`): the field's own surface, floating 8 over it, the front request whole and, when
+ * more wait, the edge of the next one behind it. Its card is the message's own (the same component the row draws,
+ * `InDockContext` telling it where it is); the message keeps a stub that brings it forward (`AskStub`). Answered, its
+ * key says how it went, the card drops away and the one behind comes forward; its message then shows it as the record
+ * of how it ended.
+ *
+ * Pulled down (by its grabber, or anywhere on its words while they don't scroll), it folds into a pill over the field
+ * that says how many wait; a touch on the pill brings it back, and so does a new request.
+ *
+ * It never grows past 45% of what the keyboard leaves of the window (`dockRoom`), so the conversation's header stays in
+ * sight over it: the card's decision stays, and its words scroll over it (`AskCard`). Empty, it draws nothing and
+ * takes no room.
  */
 export function AskDock({
   messages,
   approvals,
   onSee,
-  under,
-  pad,
+  own,
+  open,
 }: {
   messages: readonly Message[];
   approvals: readonly ConversationApproval[];
   onSee: (item: ConversationApproval) => void;
-  under: SharedValue<number>;
-  pad: number;
+  /** The agent this conversation is with (a DM's), whose requests need no face of its own. */
+  own: string | null;
+  /** 1 while a card stands over the field, which opens to the card's sides under it; 0 with none, or folded. */
+  open: SharedValue<number>;
 }) {
   const store = useAskStore();
   const dock = useDockState(store);
   useLayoutEffect(() => {
     store?.setElsewhere(approvals.map(({ source, review }) => ({ messageId: source.messageId, id: review.id })));
   }, [store, approvals]);
-  const { colors, fieldEdges, scheme } = useTheme();
   const reduced = useReducedMotion();
-  const { height } = useWindowDimensions();
-  // The keyboard's height while it is up: the dock's room changes once as it comes and goes, and the tray glides to it.
-  const keyboard = useKeyboardState((k) => (k.isVisible ? k.height : 0));
-  const room = Math.max(DOCK_FLOOR, (height - keyboard) * DOCK_SHARE);
-  // Its foot follows the field's height on the UI thread: a field growing a line never draws the dock again.
-  const sheetFoot = useAnimatedStyle(() => ({ marginBottom: -(under.get() + pad) }));
-  const trayFoot = useAnimatedStyle(() => {
-    const foot = under.get() + pad;
-    return { paddingBottom: foot, maxHeight: room + foot };
-  });
   const byId = useMemo(() => new Map(messages.map((m) => [m.id, m])), [messages]);
   const front = dock.front ? byId.get(dock.front) : undefined;
-  const away = !front ? approvals.find((a) => a.source.messageId === dock.front) : undefined;
-  if (!store || (!front && !away)) return null;
-  const agentId = front?.author.id ?? away?.review.agentId;
-  const behind = Math.min(dock.entries.length - 1, 2);
-  const stacked = dock.entries.length > 1;
+  // One from another conversation leaves that list as it is decided: it stays here while it says how it went.
+  const lastAway = useRef<ConversationApproval | null>(null);
+  const waits = front ? undefined : approvals.find((a) => a.source.messageId === dock.front);
+  if (waits) lastAway.current = waits;
+  const away = front
+    ? null
+    : (waits ?? (lastAway.current?.source.messageId === dock.front ? lastAway.current : null) ?? null);
+  const card: Docked | null = front
+    ? { key: front.id, node: <DockedAsks message={front} /> }
+    : away
+      ? { key: away.review.id, node: <DockedElsewhere item={away} onSee={onSee} /> }
+      : null;
+  const folded = dock.folded && card !== null;
+  const shown = card !== null && !folded;
+  useEffect(() => {
+    open.set(reduced ? Number(shown) : withTiming(Number(shown), FIELD_OPENS));
+  }, [shown, reduced, open]);
+  // The card that just left is drawn while it goes, over the one that takes its place.
+  const leaving = useLeaving(card, reduced ? 0 : dockMove("leave").duration);
+  // One comes from behind another; with none there, from under the field's line.
+  const stood = useRef(false);
+  useLayoutEffect(() => {
+    stood.current = card !== null;
+  });
+  const fold = useCallback(() => store?.fold(true), [store]);
+  if (!store || (!card && !leaving)) return null;
+  const cards = [...(leaving ? [{ ...leaving, leaves: true }] : []), ...(card ? [{ ...card, leaves: false }] : [])];
+  return (
+    <View style={card ? styles.dock : null}>
+      {shown ? <Behind on={dock.entries.length > 1} /> : null}
+      {cards.map(({ key, node, leaves }) => (
+        <DockCard
+          key={key}
+          state={leaves ? "leaving" : folded ? "folded" : "front"}
+          enters={stood.current ? "next" : "arrive"}
+          // The last one leaves from where it stood, the dock's own room under it gone with it.
+          foot={card ? 0 : SPACE[2]}
+          own={own}
+          onFold={fold}
+        >
+          {node}
+        </DockCard>
+      ))}
+      {folded ? (
+        <DockPill
+          agentId={front?.author.id ?? away?.review.agentId ?? null}
+          count={dock.entries.length}
+          onPress={() => store.fold(false)}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** The card that was in front until now, for `ms` after another takes its place or none does. */
+function useLeaving(card: Docked | null, ms: number): Docked | null {
+  const last = useRef<Docked | null>(card);
+  const [leaving, setLeaving] = useState<Docked | null>(null);
+  const before = last.current;
+  const gone = before !== null && before.key !== card?.key ? before : null;
+  useLayoutEffect(() => {
+    last.current = card;
+  });
+  const key = card?.key ?? null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the card that left is read as another takes its place
+  useLayoutEffect(() => {
+    if (!gone || ms === 0) return;
+    setLeaving(gone);
+    const timer = setTimeout(() => setLeaving(null), ms);
+    return () => clearTimeout(timer);
+  }, [key]);
+  const drawn = gone && ms > 0 ? gone : leaving;
+  return drawn && drawn.key !== key ? drawn : null;
+}
+
+/** The edge of the next request, behind the one in front: it comes up a little after the card it stands behind. */
+function Behind({ on }: { on: boolean }) {
+  const { colors, fieldEdges } = useTheme();
+  const reduced = useReducedMotion();
+  const at = useSharedValue(0);
+  useEffect(() => {
+    at.set(reduced ? Number(on) : withTiming(Number(on), FIELD_OPENS));
+  }, [on, reduced, at]);
+  const style = useAnimatedStyle(() => ({
+    opacity: BEHIND_OPACITY * at.get(),
+    transform: [{ translateY: SPACE[2] * (1 - at.get()) }],
+  }));
   return (
     <Animated.View
-      entering={reduced ? undefined : FadeIn.duration(220)}
-      exiting={reduced ? undefined : FadeOut.duration(160)}
-      layout={reduced ? undefined : TRAY_GLIDE}
-      style={[{ paddingTop: behind * PEEK }, sheetFoot]}
+      pointerEvents="none"
+      style={[styles.behind, composerSurface(colors, fieldEdges, os), style]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    />
+  );
+}
+
+/**
+ * A request's card over the field: it comes up from under the field's line (`arrive`), or forward from behind the one
+ * that left (`next`); it drops away once answered, sinks into the pill as it folds and rises out of it again. Leaving
+ * or folded it keeps its place at the dock's foot but takes no room, and folded it stays mounted, so nothing typed in
+ * it is lost.
+ */
+function DockCard({
+  state,
+  enters,
+  foot,
+  own,
+  onFold,
+  children,
+}: {
+  state: "front" | "folded" | "leaving";
+  enters: "arrive" | "next";
+  /** How far over the dock's foot it leaves from. */
+  foot: number;
+  own: string | null;
+  onFold: () => void;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const { colors, fieldEdges, reducedMotion } = useTheme();
+  const { height: windowHeight } = useWindowDimensions();
+  // The keyboard's height while it is up: the card's room changes once as it comes and goes.
+  const keyboard = useKeyboardState((k) => (k.isVisible ? k.height : 0));
+  const start = dockMove(enters);
+  const y = useSharedValue(reducedMotion ? 0 : start.y);
+  const scale = useSharedValue(reducedMotion ? 1 : start.scale);
+  const seen = useSharedValue(state === "folded" ? 0 : start.opacity);
+  const pull = useSharedValue(0);
+  const armed = useSharedValue(false);
+  const play = (move: DockMove) => {
+    const m = dockMove(move);
+    const t = timing(move);
+    const comes = move === "arrive" || move === "next" || move === "unfold";
+    if (reducedMotion) {
+      y.set(0);
+      scale.set(1);
+      if (comes) pull.set(0);
+      seen.set(withTiming(Number(comes), { duration: 160 }));
+      return;
+    }
+    if (comes) {
+      pull.set(0);
+      y.set(m.y);
+      scale.set(m.scale);
+      seen.set(m.opacity);
+    }
+    y.set(withTiming(comes ? 0 : m.y, t));
+    scale.set(withTiming(comes ? 1 : m.scale, t));
+    // Whole a little before it stops moving; gone as it does.
+    seen.set(withTiming(Number(comes), comes ? { ...t, duration: m.duration * 0.7 } : t));
+  };
+  const was = useRef<typeof state | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: played once as its state changes
+  useLayoutEffect(() => {
+    const before = was.current;
+    was.current = state;
+    if (before === state) return;
+    if (state === "front") play(before === null ? enters : "unfold");
+    else if (state === "leaving") play("leave");
+    else if (before !== null) play("fold");
+  }, [state]);
+  const moving = useAnimatedStyle(() => ({
+    opacity: seen.get(),
+    transform: [{ translateY: y.get() + pull.get() }, { scale: scale.get() }],
+  }));
+
+  // How tall the words are and how much of them shows: while they scroll, only the card's top takes the pull.
+  const [words, setWords] = useState({ shown: 0, full: 0 });
+  const told = useMemo<InDock>(
+    () => ({
+      own,
+      scroll: {
+        onLayout: (e) => {
+          const shown = Math.round(e.nativeEvent.layout.height);
+          setWords((w) => (w.shown === shown ? w : { ...w, shown }));
+        },
+        onContentSizeChange: (_, h) => {
+          const full = Math.round(h);
+          setWords((w) => (w.full === full ? w : { ...w, full }));
+        },
+      },
+    }),
+    [own],
+  );
+  const grip = dockGrip(words);
+  const config = useMemo((): PanGestureConfig => {
+    return {
+      enabled: state === "front",
+      // Down first: up and sideways stay the words' and the system's. At Android's touch slop, so it takes a drag on
+      // the card's top before the words' own scroll does.
+      activeOffsetY: [-1e6, 8],
+      failOffsetY: [-8, 1e6],
+      failOffsetX: [-16, 16],
+      maxPointers: 1,
+      // Never from its keys: a finger holding one to approve may drift.
+      hitSlop: { top: 0, height: grip },
+      onUpdate: (e) => {
+        "worklet";
+        pull.set(dockPull(e.translationY));
+        const now = dockArmed(e.translationY, armed.get());
+        if (now === armed.get()) return;
+        armed.set(now);
+        scheduleOnRN(crossed, now);
+      },
+      onDeactivate: (e) => {
+        "worklet";
+        const past = armed.get();
+        armed.set(false);
+        if (e.canceled || !dockFolds(past, e.velocityY)) {
+          pull.set(withSpring(0, { ...motion.snap, velocity: e.velocityY }));
+          return;
+        }
+        if (!past) scheduleOnRN(crossed, true);
+        scheduleOnRN(onFold);
+      },
+    };
+  }, [state, grip, onFold, pull, armed]);
+  const pan = usePanGesture(config);
+  const out = state !== "front";
+  return (
+    <Animated.View
+      pointerEvents={out ? "none" : "auto"}
+      accessibilityElementsHidden={out}
+      importantForAccessibility={out ? "no-hide-descendants" : "auto"}
+      style={[
+        styles.moving,
+        out ? [styles.out, { bottom: foot }] : null,
+        state === "leaving" ? styles.leaving : null,
+        moving,
+      ]}
     >
-      {behind > 1 ? <View style={[styles.peek, styles.far, traySurface(colors, fieldEdges, scheme)]} /> : null}
-      {behind > 0 ? (
-        <View style={[styles.peek, { top: (behind - 1) * PEEK }, traySurface(colors, fieldEdges, scheme)]} />
-      ) : null}
-      <Animated.View
-        layout={reduced ? undefined : TRAY_GLIDE}
-        style={[styles.box, traySurface(colors, fieldEdges, scheme), trayFoot]}
-      >
-        {/* One header across the tray's top: the agent's pixel sky behind the steps and the card's first line alike,
-            the card's words on the tray's own surface under it, no line between. */}
-        {agentId ? (
-          <CardSky
-            agentId={agentId}
-            fill={dockFill(colors, scheme)}
-            ended={false}
-            style={stacked ? styles.skyStacked : styles.sky}
-          />
-        ) : null}
-        {stacked ? <AskDockControls store={store} bar /> : null}
-        <InDockContext.Provider value>
-          {/* Another request in front: its words fade in on the tray's surface, which stays. */}
-          <Animated.View
-            key={away?.review.id ?? dock.front}
-            entering={reduced ? undefined : FadeIn.duration(160)}
-            style={styles.front}
+      <GestureDetector gesture={pan}>
+        <View
+          collapsable={false}
+          style={[
+            styles.card,
+            composerSurface(colors, fieldEdges, os),
+            { maxHeight: dockRoom(windowHeight, keyboard) },
+          ]}
+        >
+          <InDockContext.Provider value={told}>{children}</InDockContext.Provider>
+          {/* The grabber, over the words that scroll under it; pressed, it folds the card too. */}
+          <PressScale
+            onPress={onFold}
+            accessibilityRole="button"
+            accessibilityLabel={t("ask.dock.fold")}
+            fill={false}
+            style={styles.grabber}
+            contentStyle={styles.grabberPress}
           >
-            {front ? (
-              <DockedAsks message={front} />
-            ) : away ? (
-              <ApprovalAsk
-                approval={away.review}
-                neutral={away.neutral}
-                origin={<ApprovalOrigin item={away} onSee={onSee} />}
-              />
-            ) : null}
-          </Animated.View>
-        </InDockContext.Provider>
-      </Animated.View>
+            <View style={[styles.grabberMark, { backgroundColor: colors.line2 }]} />
+          </PressScale>
+        </View>
+      </GestureDetector>
     </Animated.View>
+  );
+}
+
+/** Folded: whose request waits (the front one's face) and how many, one pill in the middle over the field. */
+function DockPill({ agentId, count, onPress }: { agentId: string | null; count: number; onPress: () => void }) {
+  const { t } = useTranslation();
+  const { colors, fieldEdges, reducedMotion } = useTheme();
+  const at = useSharedValue(0);
+  useLayoutEffect(() => {
+    at.set(withTiming(1, reducedMotion ? { duration: 160 } : timing("pill")));
+  }, [at, reducedMotion]);
+  const { y, scale } = dockMove("pill");
+  const style = useAnimatedStyle(() => {
+    const left = 1 - at.get();
+    return {
+      opacity: at.get(),
+      transform: reducedMotion ? [] : [{ translateY: y * left }, { scale: 1 - (1 - scale) * left }],
+    };
+  });
+  return (
+    <Animated.View style={[styles.pillPlace, style]}>
+      <PressScale
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityHint={t("ask.dock.unfold")}
+        fill={false}
+        style={[styles.pill, composerSurface(colors, fieldEdges, os)]}
+        contentStyle={styles.pillRow}
+      >
+        <AgentFace agentId={agentId} size={PILL_FACE} live={false} />
+        <Text variant="subhead" tone="ink" maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.pillWords}>
+          {t("ask.dock.label", { count })}
+        </Text>
+        <Icon name="up" size={18} color={colors.muted} />
+      </PressScale>
+    </Animated.View>
+  );
+}
+
+/** A request waiting in another conversation (a thread of this one, a task's): its card, and the way to its message. */
+function DockedElsewhere({ item, onSee }: { item: ConversationApproval; onSee: (item: ConversationApproval) => void }) {
+  // Its own read, not the list's: decided here it leaves that list at once, and its card says how it went first.
+  const { approval } = useChatApproval(useOrgId(), item.review.id);
+  return (
+    <ApprovalAsk
+      approval={asOfNow(approval ?? item.review)}
+      neutral={item.neutral}
+      origin={<ApprovalOrigin item={item} onSee={onSee} />}
+    />
   );
 }
 
@@ -171,14 +418,10 @@ function ApprovalOrigin({ item, onSee }: { item: ConversationApproval; onSee: (i
       contentStyle={styles.place}
     >
       {item.fromThread ? <Icon name="reply" size={14} color={colors.muted} /> : null}
-      <Text
-        variant="footnote"
-        tone="muted"
-        numberOfLines={1}
-        style={[styles.name, { textDecorationColor: colors.line2 }]}
-      >
+      <Text variant="footnote" tone="muted" numberOfLines={1} style={styles.name}>
         {origin || label}
       </Text>
+      <Icon name="right" size={12} color={colors.faint} />
     </PressScale>
   );
 }
@@ -217,34 +460,46 @@ function DockedAsks({ message: m }: { message: Message }) {
   );
 }
 
+/** The field reaching the card's sides as one comes, and the edge of the next one coming up behind it. */
+const FIELD_OPENS = { ...timing("arrive"), duration: 320 };
+const BEHIND_OPACITY = 0.7;
+const PILL_FACE = 22;
+const GRABBER = { width: 32, height: 4, top: 6 };
+
 const styles = StyleSheet.create({
-  origin: { flexShrink: 1 },
-  place: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },
-  name: { flexShrink: 1, textDecorationLine: "underline" },
-  // Its foot (`under` and `pad`, under the field and drawn before it) takes no room: the field stands right under the
-  // card.
-  box: {
-    borderTopLeftRadius: DOCK_R,
-    borderTopRightRadius: DOCK_R,
-    borderCurve: "continuous",
-    overflow: "hidden",
-  },
-  // The front card gives way to the tray's height, so only its words scroll.
-  front: { flexShrink: 1, minHeight: 0 },
-  // The header's sky: the card's first line, and the steps' bar over it when requests stack.
-  sky: { height: 56 },
-  skyStacked: { height: 96 },
-  // An edge of a card behind: the tray's surface, narrower and fainter the further back.
-  peek: {
+  dock: { marginBottom: SPACE[2] },
+  // It grows out of the field's line, so its foot is what stays put.
+  moving: { transformOrigin: "bottom" },
+  // Leaving or folded: over the dock's foot, taking none of its room.
+  out: { position: "absolute", left: 0, right: 0 },
+  leaving: { zIndex: 1 },
+  card: { borderRadius: REQUEST_RADIUS, borderCurve: "continuous", overflow: "hidden" },
+  // The next one's edge: narrower, its top a little over the front one's.
+  behind: {
     position: "absolute",
-    top: 0,
+    top: -7,
     left: SPACE[4],
     right: SPACE[4],
-    height: SPACE[8],
-    borderTopLeftRadius: DOCK_R,
-    borderTopRightRadius: DOCK_R,
+    height: TOUCH,
+    borderRadius: SPACE[6],
     borderCurve: "continuous",
-    opacity: 0.8,
   },
-  far: { left: SPACE[8], right: SPACE[8], opacity: 0.5 },
+  // A finger's width in the middle of the card's top, only as tall as the room over the title, which is its own press.
+  grabber: { position: "absolute", top: 0, alignSelf: "center" },
+  grabberPress: { width: TOUCH * 2, height: SPACE[4], alignItems: "center", paddingTop: GRABBER.top },
+  grabberMark: { width: GRABBER.width, height: GRABBER.height, borderRadius: GRABBER.height / 2 },
+  pillPlace: { alignSelf: "center", maxWidth: "100%" },
+  pill: { borderRadius: 22 },
+  pillRow: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACE[2],
+    paddingLeft: SPACE[3],
+    paddingRight: SPACE[4],
+  },
+  pillWords: { fontWeight: weights.medium, flexShrink: 1 },
+  origin: { alignSelf: "flex-start", maxWidth: "100%" },
+  place: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },
+  name: { flexShrink: 1 },
 });

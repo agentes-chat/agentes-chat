@@ -265,6 +265,63 @@ describe("the request dock over the composer", () => {
     expect(store.getDock().folded).toBe(false);
   });
 
+  describe("answered, the front one stays a moment while its card says how it went", () => {
+    const STAYS = 20;
+    const stack = (...list: string[]) => {
+      const store = new AskStore(true, STAYS);
+      for (const [i, id] of list.entries()) store.put(ask(id, i + 1));
+      return store;
+    };
+
+    test("in its place, its message still a stub, then the next one comes forward", async () => {
+      const store = stack("a", "b");
+      store.settle("a");
+      expect(ids(store)).toEqual(["m-a", "m-b"]);
+      expect(store.getDock().front).toBe("m-a");
+      expect(store.docked(["a"])).toBe(true);
+      expect(store.waitingOf(["a"])?.what).toBe("Enviar o relatório a");
+      // It asks for nothing any more: only the one after it waits.
+      expect(store.waiting().map((a) => a.id)).toEqual(["b"]);
+      await Bun.sleep(STAYS * 2);
+      expect(ids(store)).toEqual(["m-b"]);
+      expect(store.getDock().front).toBe("m-b");
+      expect(store.docked(["a"])).toBe(false);
+      expect(store.waitingOf(["a"])).toBeNull();
+    });
+
+    test("one from another conversation too, which leaves its list as it is decided", async () => {
+      const store = new AskStore(false, STAYS);
+      store.setElsewhere([{ messageId: "other", id: "o" }]);
+      store.setElsewhere([]);
+      expect(store.getDock().front).toBe("other");
+      await Bun.sleep(STAYS * 2);
+      expect(store.getDock().front).toBeNull();
+    });
+
+    test("taken back (the server refused the decision), it waits again and nothing takes it away", async () => {
+      const store = stack("a", "b");
+      store.drop("a");
+      store.put(ask("a", 1));
+      await Bun.sleep(STAYS * 2);
+      expect(ids(store)).toEqual(["m-a", "m-b"]);
+      expect(store.getDock().front).toBe("m-a");
+    });
+
+    test("one behind it, one folded away and a change that is made leave at once: no card says how they went", () => {
+      const behind = stack("a", "b");
+      behind.settle("b");
+      expect(ids(behind)).toEqual(["m-a"]);
+      const folded = stack("a", "b");
+      folded.fold(true);
+      folded.settle("a");
+      expect(ids(folded)).toEqual(["m-b"]);
+      const change = new AskStore(true, STAYS);
+      change.put(ask("p", 1, { kind: "proposal" }));
+      change.settle("p");
+      expect(ids(change)).toEqual([]);
+    });
+  });
+
   test("its listeners hear only a change", () => {
     const store = new AskStore(true);
     let heard = 0;
