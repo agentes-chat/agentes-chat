@@ -36,6 +36,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import {
   CHROME_MAX_SCALE,
+  FADE_IN,
   Glass,
   haptics,
   Icon,
@@ -179,6 +180,8 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
   const progress = useSharedValue(0);
   /** How far pressed in it still is: it starts as its row is under the finger and grows to its size as it rises. */
   const pressed = useSharedValue(held.press ? 1 : 0);
+  /** 1 once the lifted message stands for its row, on the very frame the row's own copy goes. */
+  const taken = useSharedValue(0);
   /** Where the lifted message lands as it closes: the row's place then. */
   const landing = useSharedValue<number | null>(null);
   const closing = useRef(false);
@@ -401,9 +404,10 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
   useEffect(() => {
     if (!placed) return;
     held.hide();
+    taken.value = 1;
     progress.value = reducedMotion ? withTiming(1, QUIET) : withSpring(1, SPRING_IN);
     pressed.value = reducedMotion ? 0 : withSpring(0, SPRING_IN);
-  }, [placed, held, progress, pressed, reducedMotion]);
+  }, [placed, held, taken, progress, pressed, reducedMotion]);
 
   // Back, a tap outside and the screen reader's escape close it (or close "More" first).
   const back = useLatestCallback(() => {
@@ -472,6 +476,8 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
   const shift = press && lifted ? pressShift({ ...lifted, height: place?.shown ?? lifted.height }, press) : still;
   const headShift = press && headAt ? pressShift(headAt, press) : still;
   const strength = BLURRED[scheme];
+  // Each part wears its animated style from the start, unseen by its opacity: one given to a view already there comes
+  // on without its values, and the menu showed whole, the message at the top of the screen, for a frame.
   const veil = useAnimatedStyle(() => ({ opacity: progress.value }));
   const blurProps = useAnimatedProps(() => ({ intensity: progress.value * strength }));
   const lift = useAnimatedStyle(() => {
@@ -479,7 +485,7 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
     const from = preview ? toY : (landing.value ?? fromY);
     const p = preview ? 0 : pressed.value;
     return {
-      opacity: preview ? progress.value : 1,
+      opacity: preview ? progress.value : taken.value,
       transform: [
         { translateX: shift.x * p },
         { translateY: from + (toY - from) * progress.value + shift.y * p },
@@ -491,7 +497,7 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
     const p = pressed.value;
     const moved = landing.value === null ? 0 : landing.value - fromY;
     return {
-      opacity: 1 - progress.value,
+      opacity: taken.value * (1 - progress.value),
       transform: [
         { translateX: headShift.x * p },
         { translateY: moved + headShift.y * p },
@@ -539,11 +545,13 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
         >
           {ANDROID ? (
             backdrop && area ? (
-              <Canvas style={StyleSheet.absoluteFill}>
-                <SkiaImage image={backdrop} x={0} y={0} width={area.width} height={area.height} fit="cover">
-                  <Blur blur={BLUR} mode="clamp" />
-                </SkiaImage>
-              </Canvas>
+              <Animated.View style={StyleSheet.absoluteFill} {...(reducedMotion ? {} : { entering: FADE_IN })}>
+                <Canvas style={StyleSheet.absoluteFill}>
+                  <SkiaImage image={backdrop} x={0} y={0} width={area.width} height={area.height} fit="cover">
+                    <Blur blur={BLUR} mode="clamp" />
+                  </SkiaImage>
+                </Canvas>
+              </Animated.View>
             ) : null
           ) : (
             <AnimatedBlur
@@ -589,7 +597,7 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
           style={[
             styles.at,
             { left: lifted.x, top: 0, width: lifted.width, height: place?.shown ?? lifted.height },
-            place ? lift : styles.unseen,
+            lift,
           ]}
         >
           {held.lift.reach > 0 ? (
@@ -621,7 +629,7 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
             styles.at,
             styles.preview,
             { left: previewX, top: 0, width: previewWidth, backgroundColor: colors.raised },
-            place ? lift : styles.unseen,
+            lift,
           ]}
         >
           <Text variant="footnote" tone="ink2" numberOfLines={1}>
@@ -711,7 +719,7 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
               maxWidth: widest,
               transformOrigin: `${side} top`,
             },
-            place ? menuIn : styles.unseen,
+            menuIn,
           ]}
         >
           <MenuCard dim={more} shadow={shadow}>
@@ -953,7 +961,7 @@ function MoreCard({
       style={[
         styles.at,
         { left: at?.x ?? 0, top: at?.y ?? 0, minWidth: MENU.min, maxWidth: widest, maxHeight: tallest },
-        placed ? style : styles.unseen,
+        style,
       ]}
     >
       <MenuCard dim={false} frosted shadow={shadow}>
@@ -1091,7 +1099,6 @@ const PREVIEW_PAD = { x: 16, y: 12, lines: 4 };
 
 const styles = StyleSheet.create({
   at: { position: "absolute" },
-  unseen: { opacity: 0 },
   capsule: { flexDirection: "row", alignItems: "center" },
   emoji: { textAlign: "center" },
   flown: { opacity: 0 },
