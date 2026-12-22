@@ -174,7 +174,6 @@ export function AgentFace({
   nodKey,
   nodAmp,
   author = false,
-  backed = false,
 }: {
   agentId: string | null | undefined;
   size: number;
@@ -208,8 +207,6 @@ export function AgentFace({
   nodAmp?: number | undefined;
   /** It stands for who wrote what follows (see `AgentAvatar`). */
   author?: boolean;
-  /** Its still picture under the living one (see `AgentAvatar`). */
-  backed?: boolean;
 }) {
   const dir = useRowDirectory();
   const look = agentLook(agentId ? dir.anyAgent(agentId) : undefined);
@@ -227,7 +224,6 @@ export function AgentFace({
         moment={moment}
         aura={aura}
         auraSize={auraSize}
-        backed={backed}
       />
     );
   const face = (
@@ -237,7 +233,6 @@ export function AgentFace({
       mode={mode}
       live={live}
       framed={framed}
-      backed={backed}
       {...(gaze ? { gaze } : {})}
       {...(expression ? { expression } : {})}
       {...(bodyless ? { bodyless } : {})}
@@ -261,7 +256,6 @@ function PresentAgentFace({
   moment,
   aura,
   auraSize,
-  backed,
 }: {
   agentId: string;
   look: AgentLookInput;
@@ -272,7 +266,6 @@ function PresentAgentFace({
   ring: string | undefined;
   aura: boolean;
   auraSize: number | undefined;
-  backed: boolean;
   moment: {
     gaze?: Gaze | undefined;
     expression?: Expression | undefined;
@@ -291,7 +284,6 @@ function PresentAgentFace({
       mode={asleep ? "sleep" : mode}
       live={live}
       framed={framed}
-      backed={backed}
       {...(moment.gaze ? { gaze: moment.gaze } : {})}
       {...(moment.expression ? { expression: moment.expression } : {})}
       {...(moment.bodyless ? { bodyless: true } : {})}

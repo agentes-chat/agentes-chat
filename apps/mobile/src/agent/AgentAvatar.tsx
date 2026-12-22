@@ -70,12 +70,6 @@ export interface AgentAvatarProps {
    * agent's zz. Left out: the screen's theme (the web's `Avatar` `ground`).
    */
   ground?: "light" | "dark";
-  /**
-   * Its still picture stands under the living one (framed only). A canvas draws nothing until its surface is up: where
-   * the face comes in with its screen, or starts living again as the screen over it goes (a conversation's header), it
-   * was a hole for a moment.
-   */
-  backed?: boolean;
   /** A new value on each nod its call sends (when it came): each plays one nod on the living face. */
   nodKey?: number;
   nodAmp?: number;
@@ -360,7 +354,6 @@ function LiveAgentAvatar({
   bodyless = false,
   radius,
   ground,
-  backed = false,
   nodKey = 0,
   nodAmp = 0.15,
 }: AgentAvatarProps) {
@@ -457,18 +450,19 @@ function LiveAgentAvatar({
   const faceKey = `${shape}|${nodAt}`;
   // A still face is the same picture wherever it shows: kept, never recorded again on the next mount.
   const still = useMemo(() => kept(stills, faceKey, () => draw(STILL_T)), [faceKey, draw]);
-  // The still under the canvas (`backed`), one with the still face of the same look elsewhere.
+  // In a tile, its still stands under the living one, the same picture as the still face of that look elsewhere. A
+  // canvas draws nothing until its surface is up, and Android takes the surface away with every tab one leaves: the
+  // face was a hole for a moment as its screen came in, as it left, and as a row's face started living.
   const under = nativeKeyOf(tile, shape);
   const behind = useMemo(
     () =>
-      backed &&
       sky !== null &&
       StaticAvatarView !== null &&
       keepStill(under, size, size, px, (canvas) => {
         canvas.drawPicture(sky);
         canvas.drawPicture(still);
       }),
-    [backed, sky, still, under, size, px],
+    [sky, still, under, size, px],
   );
   // A living face's frame, put on its canvas by the clock with no render of its own (25 a second, several faces on
   // a screen): the frame is recorded, or taken from another face of the same agent at the same moment, and handed to
@@ -541,7 +535,6 @@ export const AgentAvatar = memo(
     a.bodyless === b.bodyless &&
     a.radius === b.radius &&
     a.ground === b.ground &&
-    a.backed === b.backed &&
     a.nodKey === b.nodKey &&
     a.agent.color === b.agent.color &&
     a.agent.eyes === b.agent.eyes &&

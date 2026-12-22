@@ -212,7 +212,6 @@ export const DmPill = memo(function DmPill({
         presence
         ring={ring}
         live={inView}
-        backed
         aura={glowing}
         auraSize={LEAD_SIZE}
       />
