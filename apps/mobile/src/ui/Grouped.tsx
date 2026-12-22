@@ -847,14 +847,8 @@ function Row({
   const guideX = ANDROID
     ? M3_ROW.padX + (leadingChoice ? M3_ROW.icon + M3_ROW.gap : 0) + (plainIcon ? M3_ROW.icon : LEAD_COLUMN) / 2
     : TREE_X;
-  const lead = (
+  const leadIn = (
     <>
-      {leadingChoice ? (
-        // At the top of a three-line row, on its tile's middle: on the label's line it stood over the tile's.
-        <View style={[m3.icon, tall && icon && !centered && !plainIcon ? m3.onTile : null, dim]}>
-          {choice.role === "checkbox" ? <CheckboxMark on={Boolean(checked)} /> : <RadioMark on={Boolean(checked)} />}
-        </View>
-      ) : null}
       {/* One column for whatever leads (an icon's tile, a 24 to 36 face, a mark): the text, and the hairline above,
           start at 64 in every row, so a list mixing tiles and faces reads as one column (Android: the 40 column, the
           text at 68). */}
@@ -876,6 +870,18 @@ function Row({
       ) : null}
       {leading ? <View style={[styles.lead, dim]}>{leading}</View> : null}
     </>
+  );
+  // Android's mark of a choice, on the middle of the tile or the face after it, else of the label's first line: at the
+  // top of a three-line row it stood over both.
+  const lead = leadingChoice ? (
+    <View style={m3.choice}>
+      <View style={[m3.icon, { minHeight: textLineOf("body", fontScale).height }, dim]}>
+        {choice.role === "checkbox" ? <CheckboxMark on={Boolean(checked)} /> : <RadioMark on={Boolean(checked)} />}
+      </View>
+      {leadIn}
+    </View>
+  ) : (
+    leadIn
   );
   // An address alone beside a button took its last letters to a second line ("marina@exampl" over "e.com").
   const words = isEmail(label) ? breaksAfterAt(label) : label;
@@ -1549,9 +1555,10 @@ const m3 = StyleSheet.create({
   mediaHead: { gap: M3_ROW.gap },
   // An icon or a radio's column (the list's 24dp leading icon).
   icon: { width: M3_ROW.icon, alignItems: "center", justifyContent: "center" },
+  // A radio or checkbox and what leads the row after it, on one middle.
+  choice: { flexDirection: "row", alignItems: "center", gap: M3_ROW.gap },
   // A media row's lines under its head start past the radio or checkbox, where its face does.
   underMark: { paddingLeft: M3_ROW.icon + M3_ROW.gap },
-  onTile: { height: M3_ROW.lead },
   selected: { borderRadius: SELECTED_CORNER },
   // A row's icon buttons side by side, each a finger's target, pulled in by as much as each overhangs its 24 glyph: the
   // glyphs sit where a list's trailing icons do (the row's 12 after the words, 16 from the row's end) and the row keeps
