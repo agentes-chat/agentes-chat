@@ -203,8 +203,9 @@ export const MIC_SENSE_START: MicSense = {
 /**
  * One reading of my microphone while it is on: `rms` as it is, its smoothed `level` and its noise `floor` (both from
  * the raw samples: bytes are too coarse for a faint voice), and whether someone else is talking, whose voice may come
- * back from my speakers. A person who is only quiet never gets a trouble: a working microphone always brings some noise, unless something cuts its silences
- * out (a headset's gate, the system's voice isolation), and one that did that once is never judged by them again.
+ * back from my speakers. A person who is only quiet never gets a trouble: a working microphone always brings some
+ * noise, unless something cuts its silences out (a headset's gate, the system's voice isolation), and one that did that
+ * once is never judged by them again.
  */
 export function micSenseStep(
   s: MicSense,
