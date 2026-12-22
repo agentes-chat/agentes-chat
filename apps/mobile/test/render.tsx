@@ -15,10 +15,10 @@
 import { afterEach, beforeAll } from "bun:test";
 import type { ApiClient } from "@agenteschat/client";
 import { setupDom } from "@agenteschat/ui/testing/dom";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import * as testing from "../../../packages/ui/node_modules/@testing-library/react";
 import { createFakeApi, createFakeHttpApi, type FakeState, ORG_ID, seedState } from "../../web/test/fake-api";
-import { back, phone, pullDown, resetPhone, ScreenBar, SystemAlerts, session, spokenActions } from "./native";
+import { back, phone, pullDown, resetPhone, ScreenBar, Stacked, SystemAlerts, session, spokenActions } from "./native";
 
 export {
   ADA_ID,
@@ -31,7 +31,7 @@ export {
   ORG_ID,
   seedState,
 } from "../../web/test/fake-api";
-export { phone };
+export { phone, Stacked, session };
 
 setupDom();
 
@@ -40,8 +40,9 @@ const { ApiProvider } = await import("@agenteschat/client");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 const { I18nextProvider } = await import("react-i18next");
 const { setupI18n } = await import("../src/providers/i18n");
-const { SessionProvider } = await import("../src/providers/session");
+const { SessionProvider, useSession } = await import("../src/providers/session");
 const { OrgProvider, useOrgGate } = await import("../src/providers/org");
+const { router } = await import("../src/ui/navigation");
 const { authClient } = await import("../src/lib/auth");
 const { WorkspaceRowData } = await import("../src/features/chat/row-data");
 const { RowEnvProvider } = await import("../src/features/chat/row-env");
@@ -66,6 +67,8 @@ beforeAll(() => {
 });
 afterEach(() => {
   cleanup();
+  // The app takes the same push twice in a moment as one double tap: the last test's is not this one's.
+  router.push("/");
   resetPhone();
 });
 
@@ -84,9 +87,16 @@ export async function settle(times = 4) {
 /** Waits for `check` to pass: for what takes real time (sealing a secret). */
 export const until = (check: () => void) => testing.waitFor(check, { timeout: 10_000 });
 
-/** As the app's gate: a screen draws once its workspace is known. */
+/** As the app's gate: a screen draws once its workspace is known, those before the sign-in at once, and stays. */
 function InWorkspace({ children }: { children: ReactNode }) {
-  return useOrgGate().state ? children : null;
+  const [open, setOpen] = useState(false);
+  const { state } = useOrgGate();
+  const { signedIn } = useSession();
+  // After the session's own effects, which empty what an earlier session left in the cache.
+  useEffect(() => {
+    if (state || !signedIn) setOpen(true);
+  }, [state, signedIn]);
+  return open ? children : null;
 }
 
 /**
@@ -106,6 +116,8 @@ export async function show(
   const api = createFakeApi(state, { seed: options.seed ?? true });
   server?.(api);
   cleanup();
+  // The app takes the same push twice in a moment as one double tap: the last test's is not this one's.
+  router.push("/");
   resetPhone();
   phone.params = params;
   session.user = state.me?.user ?? null;

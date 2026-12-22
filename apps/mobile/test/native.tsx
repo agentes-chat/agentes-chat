@@ -31,7 +31,7 @@ plugin({
   },
 });
 
-const { createElement: h, useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore } = React;
+const { createElement: h, useCallback, useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore } = React;
 
 /** The names the app takes from each module, by its own imports: `{ X }`, a default, and each `X.y` of a `* as X`. */
 const taken = new Map<string, Set<string>>();
@@ -141,6 +141,7 @@ export function SystemAlerts() {
 
 export function resetPhone() {
   Object.assign(phone, { opened: [], links: [], copied: [], said: [], back: 0, params: {} });
+  Object.assign(session, { asked: [], answer: null });
   setAlert(null);
 }
 
@@ -417,16 +418,55 @@ standIn("react-native", () => ({
 /** What holds a screen with something not saved (`usePreventRemove`): it is asked before the screen is left. */
 let holds: ((leaving: { repeat: () => void }) => void) | null = null;
 const leaving = (go: () => void) => (holds ? holds({ repeat: go }) : go());
+
+type Href = string | { pathname: string; params?: Record<string, string> };
+/** What `Stacked` holds over its first screen. */
+let stack: ((move: (over: Href[]) => Href[]) => void) | null = null;
+const open = (to: Href, under: (over: Href[]) => Href[]) => {
+  phone.opened.push(to);
+  stack?.((over) => [...under(over), to]);
+};
 /** Back, by the bar's button or the edge's swipe. */
-export const back = () => leaving(() => void phone.back++);
+export const back = (screens = 1) =>
+  leaving(() => {
+    phone.back++;
+    stack?.((over) => over.slice(0, -screens));
+  });
+
+/** A screen in `Stacked`: whether it is the one on top, and its own address parameters. */
+const Placed = React.createContext<{ top: boolean; params?: Record<string, string> | undefined } | null>(null);
+const useOnTop = () => React.useContext(Placed)?.top ?? true;
+const useParams = () => React.useContext(Placed)?.params ?? phone.params;
+/**
+ * A flow's screens as the phone stacks them: what one pushes covers it, its state kept, and back uncovers it. `screens`:
+ * each by its route's path; one that isn't there is only told (`phone.opened`).
+ */
+export function Stacked({ first, screens }: { first: ReactNode; screens: Record<string, React.ComponentType> }) {
+  const [over, setOver] = useState<Href[]>([]);
+  useEffect(() => {
+    stack = setOver;
+    return () => {
+      stack = null;
+    };
+  }, []);
+  const path = (to: Href) => (typeof to === "string" ? to : to.pathname);
+  const drawn = over.filter((to) => screens[path(to)]);
+  return [null, ...drawn].map((to, i) => (
+    <Placed key={to ? `${i} ${path(to)}` : "first"} value={{ top: i === drawn.length, params: paramsOf(to) }}>
+      <div hidden={i < drawn.length}>{to ? h(screens[path(to)] as React.ComponentType) : first}</div>
+    </Placed>
+  ));
+}
+const paramsOf = (to: Href | null) => (to && typeof to === "object" ? to.params : undefined);
+
 const router = only("router", {
-  push: (to: unknown) => void phone.opened.push(to),
-  navigate: (to: unknown) => void phone.opened.push(to),
-  replace: (to: unknown) => leaving(() => void phone.opened.push(to)),
-  dismissTo: (to: unknown) => void phone.opened.push(to),
+  push: (to: Href) => open(to, (over) => over),
+  navigate: (to: Href) => open(to, (over) => over),
+  replace: (to: Href) => leaving(() => open(to, (over) => over.slice(0, -1))),
+  dismissTo: (to: Href) => open(to, () => []),
   back,
-  dismiss: back,
-  dismissAll: back,
+  dismiss: (screens = 1) => back(screens),
+  dismissAll: () => back(),
   canGoBack: () => true,
   canDismiss: () => true,
   setParams: (params: Record<string, string>) => void Object.assign(phone.params, params),
@@ -524,24 +564,26 @@ const navigation = only("navigation", {
 standIn("expo-router", () => ({
   router,
   useRouter: () => router,
-  useLocalSearchParams: () => phone.params,
-  useGlobalSearchParams: () => phone.params,
+  useLocalSearchParams: useParams,
+  useGlobalSearchParams: useParams,
   usePathname: () => "/",
   useSegments: () => [],
   useRoute: () => ({ key: "screen", name: "screen", params: phone.params }),
   useNavigation: () => navigation,
   useRootNavigationState: () => ({ routes: [], index: 0 }),
-  useIsFocused: () => true,
+  useIsFocused: useOnTop,
   useIsPreview: () => false,
   useFocusEffect: (effect: () => (() => void) | undefined) => useEffect(effect, [effect]),
-  usePreventRemove: (on: boolean, ask: NonNullable<typeof holds>) =>
+  usePreventRemove: (on: boolean, ask: NonNullable<typeof holds>) => {
+    const top = useOnTop();
     useEffect(() => {
-      if (!on) return;
+      if (!on || !top) return;
       holds = ask;
       return () => {
         holds = null;
       };
-    }),
+    });
+  },
   Redirect: ({ href }: Props) => {
     useEffect(() => router.replace(href), [href]);
     return null;
@@ -854,16 +896,42 @@ standIn("expo-secure-store", () => ({
   setItemAsync: async (key: string, value: string) => void kept.set(key, value),
   deleteItemAsync: async (key: string) => void kept.delete(key),
 }));
-/** Signed in as the made-up workspace's person (`render.tsx` says who). */
-export const session = { user: null as { id: string; name: string; email: string } | null };
+type Refusal = { status: number; code?: string } | null;
+/**
+ * Signed in as the made-up workspace's person (`render.tsx` says who); another one is there once the app reads its
+ * session again (`read`: a session that came by itself). `asked`: what the app asked of the sign-in's server, and `answer`, its refusal of one (null: done).
+ */
+export const session = {
+  user: null as { id: string; name: string; email: string } | null,
+  asked: [] as [what: string, input: unknown][],
+  answer: null as ((what: string) => Refusal | Promise<Refusal>) | null,
+  read: async () => {},
+};
+const signInRequest = (what: string) => async (input: unknown) => {
+  session.asked.push([what, input]);
+  const error = (await session.answer?.(what)) ?? null;
+  return { data: error ? null : {}, error };
+};
+standIn("expo-apple-authentication", () => ({ isAvailableAsync: async () => false }));
 standIn("@better-auth/expo/client", () => ({ expoClient: nothing }));
 standIn("better-auth/react", () => ({
-  createAuthClient: () => ({
-    useSession: () => ({ data: session.user && { user: session.user }, isPending: false, refetch: async () => {} }),
-    $store: { listen: noop },
-    getCookie: () => "",
-    signOut: async () => {},
-  }),
+  createAuthClient: () =>
+    only("authClient", {
+      useSession: () => {
+        const [, setReads] = useState(0);
+        const refetch = useCallback(async () => setReads((n) => n + 1), []);
+        session.read = refetch;
+        return { data: session.user && { user: session.user }, isPending: false, refetch };
+      },
+      $store: { listen: noop },
+      $fetch: (path: string, { body }: { body: unknown }) => signInRequest(path)(body),
+      getCookie: () => "",
+      signOut: async () => {},
+      signIn: only("authClient.signIn", { email: signInRequest("signIn") }),
+      signUp: only("authClient.signUp", { email: signInRequest("signUp") }),
+      requestPasswordReset: signInRequest("requestPasswordReset"),
+      resetPassword: signInRequest("resetPassword"),
+    }),
 }));
 
 standIn("@legendapp/list/react-native", () => ({ useSyncLayout: () => noop }));
