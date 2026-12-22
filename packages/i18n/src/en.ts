@@ -4403,6 +4403,18 @@ export const en = {
       noSmall:
         "{{provider}} has no small model for this. Agents answer mentions, replies and follow-ups. A channel's responsible agent also answers what is said to the room.",
     },
+    checks: {
+      /** The reply check's name, for its ⓘ ("About Reply check"). */
+      label: "Reply check",
+      jev: "Jev checks each reply before an agent finishes.",
+      model: "{{model}} checks each reply before an agent finishes.",
+      /** `plan`: the viewer's own plan, "Claude" or "ChatGPT". */
+      plan: "Your {{plan}} plan checks each reply to you before an agent finishes.",
+      agentPlan: "The plan each agent thinks with checks its replies before it finishes.",
+      off: "Replies aren't checked before an agent finishes: add a Jev key or a provider key.",
+      /** The ⓘ beside the line, for people who don't know what a check is: plain sentences, no jargon. */
+      hint: "Before an agent finishes, a quick second look reads its reply: did it really do what was asked, or did it stop halfway, say it would carry on later with nothing running, or ask you to approve something it never showed you? Then the agent goes back and finishes first. You get complete answers and rarely need to ask twice. Each check uses a little of the plan or key that runs it.",
+    },
   },
   noAi: {
     banner: {
@@ -4762,9 +4774,6 @@ export const en = {
       ready: "The computer is ready.",
       useKey: "Use an API key now",
       connecting: "This server's computer connects within a minute. You sign in here as soon as it does.",
-      /** On the onboarding with no computer: one is connected only once the workspace opens. */
-      computerLater:
-        "Accounts need a computer, and this workspace has none yet. You can add one once the workspace opens.",
     },
     /** The Cloud's one computer in a plan's sign-in, unnamed: "Send to the computer". */
     theComputer: "the computer",
@@ -13976,7 +13985,7 @@ export const en = {
     connectionLost: "Connection lost. Work may still be running in {{app}}.",
     checkConnection: "Check connection",
     retiring: "Code mode is being retired.",
-    chat: "Use T3 Code or Orca in chat.",
+    chat: "Use a coding app in chat.",
     project: "Default project",
     automatic: "Let the agent choose",
     autoApp: "Automatic",
@@ -13984,6 +13993,26 @@ export const en = {
     preference: "Preferred app",
     storeT3: "Ask an agent to work on your T3 Code projects from chat.",
     storeOrca: "Work on local repositories in Orca from chat.",
+    storeMaestri: "Ask agents in your Maestri workspaces to code from chat.",
+    storeCanMaestri: "List Maestri workspaces",
+    maestriSetup: "Connect Maestri in the app store using a computer you paired with commands enabled.",
+    maestriCode: "Pairing code",
+    maestriPair:
+      "In Maestri, open Settings → Wire. Turn on Wire and enter the six digits shown in Pairing. Choose Full control without screen access.",
+    maestriAccess: "Computer sharing and code execution permissions determine who can use this connection.",
+    maestriHost: "Tailscale IPv4 address (optional)",
+    maestriKey: "Security key",
+    maestriKeyHint:
+      "For another computer, enter its Tailscale IP and copy the security key from Settings → Wire → Manual in Maestri.",
+    maestriDisconnect:
+      "Disconnect Maestri on {{computer}}? New messages will stop syncing. Tasks already running may continue. You can also revoke access in Maestri under Settings → Wire → Devices.",
+    maestriInvalidCode: "Check the six digits or get a new code from Wire → Pairing in Maestri.",
+    maestriUntrusted:
+      "Check the Tailscale IP and the security key in Maestri. Copy the full key, including the colons.",
+    maestriReadOnly: "Maestri only granted read access. Pair again with Full control to send instructions.",
+    maestriUnsupported: "Update Maestri and the agentes.chat app on the paired computer, then try again.",
+    maestriUnavailable: "Check that the computer is online and Wire is on in Maestri. Check the address and port.",
+    maestriFailed: "We couldn't connect to Maestri. Check the Wire settings and try again.",
     storeOrcaSetup:
       "Open the repository in Orca on a Mac or Linux computer. Connect that computer here and allow commands. The Orca CLI must support Orchestration.",
     storeAfter: "Ask for a change in chat. Your agent will open a thread for questions and results.",
@@ -19828,24 +19857,33 @@ export const en = {
       /** Online while it is done (a move's copy): it works. */
       slower: "it may be slower meanwhile",
       slowerFor: "it may be slower for about {{time}}",
-      /** The tip's first line: why, in plain words. */
-      why: {
-        moving: "We're moving it to a new server.",
-        copying: "We're copying its files to a new server while it works.",
-        handover: "We're handing its last changes over to the new server.",
-        restarting: "We're restarting it.",
-        unresponsive: "It stopped answering, so we restarted it automatically.",
-        updating: "We're updating its software.",
-        converting: "We're moving its disk to faster storage.",
-        host_maintenance: "The server it runs on is getting maintenance.",
-        reconnecting: "Its connection dropped for a moment. It comes back by itself.",
-        other: "We're doing some work on it.",
+      /**
+       * The ⓘ beside "back in about 2 min": what is happening and that the agents wait (or keep working), then, after a
+       * blank line, about when it is done. `unresponsive`: it stopped answering and is restarting by itself.
+       */
+      tip: {
+        away: {
+          moving:
+            "The computer is currently moving to a new server, agents wait and go on by themselves when it's back",
+          restarting: "The computer is currently restarting, agents wait and go on by themselves when it's back",
+          unresponsive:
+            "The computer stopped answering and is restarting, agents wait and go on by themselves when it's back",
+          updating: "The computer is currently updating, agents wait and go on by themselves when it's back",
+          converting:
+            "The computer is currently upgrading its disk, agents wait and go on by themselves when it's back",
+          host_maintenance:
+            "The computer's server is currently under maintenance, agents wait and go on by themselves when it's back",
+          reconnecting: "The computer is currently reconnecting, agents wait and go on by themselves when it's back",
+          other: "The computer is currently being worked on, agents wait and go on by themselves when it's back",
+        },
+        working: {
+          copying: "The computer is currently being copied to a new server, agents keep working meanwhile",
+          other: "The computer is currently being worked on, agents keep working meanwhile",
+        },
+        /** `time`: "2 min", "1 h". */
+        eta: "ETA: {{time}}",
+        late: "Taking a little longer than expected",
       },
-      since: "Since {{time}}",
-      expectedBack: "Expected back around {{time}}",
-      expectedDone: "Expected done around {{time}}",
-      meanwhile: "Messages to its agents wait and go on by themselves when it's back.",
-      working: "Its agents keep working meanwhile.",
       /** The ⓘ's name beside the chip. */
       about: "What's happening",
     },

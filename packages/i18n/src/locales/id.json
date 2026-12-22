@@ -3665,6 +3665,15 @@
       "rules": "Agen menjawab sebutan, balasan, dan tindak lanjut. Agen penanggung jawab kanal juga menjawab hal yang disampaikan ke semua orang.",
       "off": "Agen hanya menjawab saat disebut.",
       "noSmall": "{{provider}} tidak punya model kecil untuk ini. Agen menjawab sebutan, balasan, dan tindak lanjut. Agen penanggung jawab kanal juga menjawab hal yang disampaikan ke semua orang."
+    },
+    "checks": {
+      "label": "Pemeriksaan balasan",
+      "jev": "Jev memeriksa setiap balasan sebelum agen selesai.",
+      "model": "{{model}} memeriksa setiap balasan sebelum agen selesai.",
+      "plan": "Paket {{plan}} milik Anda memeriksa setiap balasan untuk Anda sebelum agen selesai.",
+      "agentPlan": "Paket yang dipakai tiap agen untuk berpikir memeriksa balasannya sebelum ia selesai.",
+      "off": "Balasan tidak diperiksa sebelum agen selesai: tambahkan kunci Jev atau kunci penyedia.",
+      "hint": "Sebelum agen selesai, satu tinjauan kedua yang cepat membaca balasannya: apakah ia benar-benar melakukan yang diminta, atau berhenti di tengah jalan, bilang akan lanjut nanti padahal tidak ada yang berjalan, atau meminta Anda menyetujui sesuatu yang tidak pernah ia tunjukkan? Jika begitu, agen kembali dan menyelesaikannya dulu. Anda mendapat jawaban yang lengkap dan jarang perlu bertanya dua kali. Setiap pemeriksaan memakai sedikit dari paket atau kunci yang menjalankannya."
     }
   },
   "noAi": {
@@ -3966,8 +3975,7 @@
       "email": "Kami akan mengirim email saat komputernya siap. Kamu boleh menutup halaman ini.",
       "ready": "Komputernya sudah siap.",
       "useKey": "Pakai kunci API sekarang",
-      "connecting": "Komputer server ini terhubung dalam semenit. Kamu bisa masuk di sini begitu terhubung.",
-      "computerLater": "Akun butuh komputer, dan ruang kerja ini belum punya. Kamu bisa menambahkannya begitu ruang kerja terbuka."
+      "connecting": "Komputer server ini terhubung dalam semenit. Kamu bisa masuk di sini begitu terhubung."
     },
     "theComputer": "komputer",
     "own": {
@@ -12382,7 +12390,7 @@
     "connectionLost": "Koneksi terputus. Pekerjaan mungkin masih berjalan di {{app}}.",
     "checkConnection": "Periksa koneksi",
     "retiring": "Mode Kode akan dihentikan.",
-    "chat": "Gunakan T3 Code atau Orca di obrolan.",
+    "chat": "Gunakan aplikasi pemrograman di chat.",
     "project": "Proyek bawaan",
     "automatic": "Biarkan agen memilih",
     "autoApp": "Otomatis",
@@ -12390,6 +12398,22 @@
     "preference": "Aplikasi pilihan",
     "storeT3": "Minta agen mengerjakan proyek T3 Code kamu lewat chat.",
     "storeOrca": "Kerjakan repositori lokal di Orca lewat chat.",
+    "storeMaestri": "Minta agen di ruang kerja Maestri kamu menulis kode lewat chat.",
+    "storeCanMaestri": "Menampilkan daftar ruang kerja Maestri",
+    "maestriSetup": "Di toko aplikasi, hubungkan Maestri lewat komputer yang sudah dipasangkan dan diizinkan menjalankan perintah.",
+    "maestriCode": "Kode penyambungan",
+    "maestriPair": "Di Maestri, buka Settings → Wire. Aktifkan Wire, lalu masukkan enam angka yang muncul di Pairing. Pilih Full control tanpa akses ke layar.",
+    "maestriAccess": "Pengaturan berbagi komputer dan izin menjalankan kode menentukan siapa yang bisa memakai koneksi ini.",
+    "maestriHost": "Alamat IPv4 Tailscale (opsional)",
+    "maestriKey": "Kunci keamanan",
+    "maestriKeyHint": "Untuk memakai komputer lain, masukkan alamat IP Tailscale komputer tersebut dan salin kunci keamanan dari Settings → Wire → Manual di Maestri.",
+    "maestriDisconnect": "Putuskan koneksi Maestri di {{computer}}? Pesan baru tidak akan disinkronkan lagi. Tugas yang sedang berjalan mungkin tetap berlanjut. Kamu juga bisa mencabut akses di Maestri lewat Settings → Wire → Devices.",
+    "maestriInvalidCode": "Periksa enam angka tadi atau minta kode baru di Wire → Pairing di Maestri.",
+    "maestriUntrusted": "Periksa alamat IP Tailscale dan kunci keamanan di Maestri. Salin seluruh kunci, termasuk tanda titik dua.",
+    "maestriReadOnly": "Maestri hanya memberikan akses baca. Untuk mengirim instruksi, pasangkan lagi dan pilih Full control.",
+    "maestriUnsupported": "Perbarui Maestri dan aplikasi agentes.chat di komputer yang sudah dipasangkan, lalu coba lagi.",
+    "maestriUnavailable": "Pastikan komputer sedang online dan Wire sudah aktif di Maestri. Periksa juga alamat dan port.",
+    "maestriFailed": "Tidak bisa terhubung ke Maestri. Periksa pengaturan Wire dan coba lagi.",
     "storeOrcaSetup": "Buka repositori di Orca pada Mac atau komputer Linux. Hubungkan komputer itu di sini dan izinkan eksekusi perintah. CLI Orca harus mendukung Orchestration.",
     "storeAfter": "Minta perubahan lewat chat. Agen kamu akan membuka utas untuk pertanyaan dan hasilnya.",
     "storeManage": "Kelola koneksi",
@@ -17945,23 +17969,24 @@
       "late": "sedikit lebih lama dari perkiraan",
       "slower": "mungkin lebih lambat untuk sementara",
       "slowerFor": "mungkin lebih lambat selama sekitar {{time}}",
-      "why": {
-        "moving": "Kami sedang memindahkannya ke server baru.",
-        "copying": "Kami sedang menyalin filenya ke server baru sambil ia bekerja.",
-        "handover": "Kami sedang menyerahkan perubahan terakhirnya ke server baru.",
-        "restarting": "Kami sedang memulai ulangnya.",
-        "unresponsive": "Ia berhenti merespons, jadi kami memulai ulangnya secara otomatis.",
-        "updating": "Kami sedang memperbarui perangkat lunaknya.",
-        "converting": "Kami sedang memindahkan disknya ke penyimpanan yang lebih cepat.",
-        "host_maintenance": "Server tempat ia berjalan sedang dalam pemeliharaan.",
-        "reconnecting": "Koneksinya terputus sebentar. Akan tersambung lagi dengan sendirinya.",
-        "other": "Kami sedang melakukan pekerjaan padanya."
+      "tip": {
+        "away": {
+          "moving": "Komputer sedang pindah ke server baru, agen menunggu dan lanjut sendiri saat komputer kembali",
+          "restarting": "Komputer sedang dimulai ulang, agen menunggu dan lanjut sendiri saat komputer kembali",
+          "unresponsive": "Komputer berhenti merespons dan sedang dimulai ulang, agen menunggu dan lanjut sendiri saat komputer kembali",
+          "updating": "Komputer sedang diperbarui, agen menunggu dan lanjut sendiri saat komputer kembali",
+          "converting": "Disk komputer sedang ditingkatkan, agen menunggu dan lanjut sendiri saat komputer kembali",
+          "host_maintenance": "Server komputer sedang dalam pemeliharaan, agen menunggu dan lanjut sendiri saat komputer kembali",
+          "reconnecting": "Komputer sedang tersambung ulang, agen menunggu dan lanjut sendiri saat komputer kembali",
+          "other": "Komputer sedang dalam pemeliharaan, agen menunggu dan lanjut sendiri saat komputer kembali"
+        },
+        "working": {
+          "copying": "Komputer sedang disalin ke server baru, agen tetap bekerja sementara itu",
+          "other": "Komputer sedang dalam pemeliharaan, agen tetap bekerja sementara itu"
+        },
+        "eta": "Perkiraan: {{time}}",
+        "late": "Butuh sedikit lebih lama dari perkiraan"
       },
-      "since": "Sejak {{time}}",
-      "expectedBack": "Diperkirakan kembali sekitar {{time}}",
-      "expectedDone": "Diperkirakan selesai sekitar {{time}}",
-      "meanwhile": "Pesan untuk agennya menunggu dan berlanjut sendiri saat ia kembali.",
-      "working": "Agennya tetap bekerja sementara itu.",
       "about": "Apa yang terjadi"
     },
     "online": "Online",
