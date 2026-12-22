@@ -34,6 +34,7 @@ const RESET_MS = 400;
 export const MenuPanel = memo(function MenuPanel({
   x,
   width,
+  under,
   awake,
   open,
   live,
@@ -41,6 +42,8 @@ export const MenuPanel = memo(function MenuPanel({
   onPick,
   close,
 }: Way & {
+  /** How far the home's rounded corners let this be seen past its own width: what is drawn edge to edge goes on there. */
+  under: number;
   awake: SharedValue<boolean>;
   open: boolean;
   /** A finger may open it: it reads what it shows. Before that nothing is asked and no sky is drawn. */
@@ -88,7 +91,7 @@ export const MenuPanel = memo(function MenuPanel({
   const top = insets.top + SPACE[2];
   return (
     <View style={[styles.panel, { width, backgroundColor: colors.bg }]}>
-      <Animated.View pointerEvents="none" style={[styles.sky, sky]}>
+      <Animated.View pointerEvents="none" style={[styles.sky, { right: -under }, sky]}>
         {live ? (
           <LivePause paused={!open}>
             <WorkspaceSky fade={SKY.fade} style={StyleSheet.absoluteFill} />
@@ -145,7 +148,7 @@ export const MenuPanel = memo(function MenuPanel({
           }}
         />
       </Animated.ScrollView>
-      <Animated.View pointerEvents="none" style={[styles.cover, { height: top + COVER_IN }, cover]}>
+      <Animated.View pointerEvents="none" style={[styles.cover, { right: -under, height: top + COVER_IN }, cover]}>
         <LinearGradient
           colors={[colors.bg, colors.bg, withAlpha(colors.bg, 0)]}
           locations={[0, insets.top / (top + COVER_IN), 1]}
@@ -173,8 +176,8 @@ function Head() {
 const styles = StyleSheet.create({
   panel: { flex: 1 },
   fill: { flex: 1 },
-  sky: { position: "absolute", left: 0, right: 0, top: 0, height: SKY.height },
-  cover: { position: "absolute", left: 0, right: 0, top: 0 },
+  sky: { position: "absolute", left: 0, top: 0, height: SKY.height },
+  cover: { position: "absolute", left: 0, top: 0 },
   between: { height: SPACE[4] },
   // Its word starts where the marks do, its "+" ends where the rows' own marks end.
   head: {

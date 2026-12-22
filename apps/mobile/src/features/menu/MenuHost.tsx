@@ -188,6 +188,7 @@ export function MenuHost({ docked, children }: { docked: boolean; children: Reac
               <MenuPanel
                 x={x}
                 width={width}
+                under={corner}
                 awake={awake}
                 open={open}
                 live={live}
