@@ -4,15 +4,19 @@ import {
   catalogToolClass,
   inputFromAccess,
   inputWithLevels,
+  type Level,
   levelIn,
+  levelsOf,
   resourcesOf,
   saveLevelsUndoable,
+  undoLevels,
 } from "@agenteschat/client/lib/access-levels";
 import { connectedIds, connectedItems } from "@agenteschat/client/lib/connected";
 import { exposedTools, humanize, toolsToReview } from "@agenteschat/client/lib/custom-tools";
 import { connectorName } from "@agenteschat/client/lib/scopes";
 import { createI18n } from "@/i18n";
 import { CATALOG } from "./fake-api";
+import { createFakeAccess } from "./fakes/access";
 
 const server = (reviewedAt: string | null, accesses: (ToolDecision | null)[]): CustomServer => ({
   id: "s",
@@ -266,15 +270,83 @@ describe("one level per agent and connection", () => {
     const { before } = await saveLevelsUndoable(api, "org", "agent", { "connector:conn-gh": "write" });
     expect(sent[0]?.connectors).toEqual({ s1: true, "conn-gh": true });
     // Undo puts back the one tool, not a level.
-    expect(before).toEqual(inputFromAccess(access, raw));
-    expect(before.connectors).toEqual({ s1: true });
-    expect(before.tools.allow).toEqual([{ connectionId: "conn-gh", name: "github_merge" }]);
+    expect(before.input).toEqual(inputFromAccess(access, raw));
+    expect(before.input.connectors).toEqual({ s1: true });
+    expect(before.input.tools.allow).toEqual([{ connectionId: "conn-gh", name: "github_merge" }]);
+    expect(before.changed).toEqual(["connector:conn-gh"]);
   });
 
   test("our tools by scope: sensitive ones always ask, *.read only reads", () => {
     expect(catalogToolClass({ scope: "github:pr.merge", sensitive: true })).toBe("approval");
     expect(catalogToolClass({ scope: "github:repo.read", sensitive: false })).toBe("read");
     expect(catalogToolClass({ scope: "github:pr.write", sensitive: false })).toBe("write");
+  });
+});
+
+/** Levels saved one after another over the tests' server, each with its own Undo. */
+describe("Undo of a level saved at once", () => {
+  const start = async (over: Partial<AccessInput> = {}) => {
+    const access = createFakeAccess(
+      async () => [conn("conn-gh", "github")],
+      () => {},
+    );
+    const api = { access, scopes: { get: async () => [] } } as unknown as Parameters<typeof undoLevels>[0];
+    const input: AccessInput = {
+      all: false,
+      connectors: {},
+      scopes: [{ connectionId: null, scope: "memory:write" }],
+      tools: { allow: [], deny: [] },
+      ...over,
+    };
+    await access.set("org", "ada", input);
+    return {
+      input,
+      save: async (id: string, level: Level) => (await saveLevelsUndoable(api, "org", "ada", { [id]: level })).before,
+      undo: (before: Parameters<typeof undoLevels>[3]) => undoLevels(api, "org", "ada", before),
+      now: () => access.get("org", "ada"),
+    };
+  };
+  const GITHUB = "connector:conn-gh";
+
+  test("only its own change goes back: a level saved after it stays, whichever is undone first", async () => {
+    const { save, undo, now } = await start();
+    const github = await save(GITHUB, "read");
+    const drive = await save("area:drive", "write");
+    expect(levelsOf(await undo(github))).toMatchObject({ [GITHUB]: "none", "area:drive": "write" });
+    expect(levelsOf(await undo(drive))).toMatchObject({ [GITHUB]: "none", "area:drive": "none" });
+    // What neither touched is as it was.
+    expect((await now()).builtins.find((s) => s.scope === "memory:write")?.state).toBe("granted");
+  });
+
+  test("with nothing saved since, the grants come back exactly as they were, 'all tools' included", async () => {
+    const { input, save, undo, now } = await start({ all: true });
+    const drive = await save("area:drive", "none");
+    expect((await now()).all).toBe(false);
+    const back = await undo(drive);
+    expect(back.all).toBe(true);
+    expect(inputFromAccess(back)).toEqual(input);
+  });
+
+  test("tools picked one by one come back as they were, with another level saved in between", async () => {
+    const merge = { connectionId: "conn-gh", name: "github_merge_pull_request" };
+    const { save, undo } = await start({ tools: { allow: [merge], deny: [] } });
+    const github = await save(GITHUB, "write");
+    await save("area:issues", "write");
+    const back = await undo(github);
+    expect(levelsOf(back)).toMatchObject({ [GITHUB]: "custom", "area:issues": "write" });
+    expect(inputFromAccess(back).tools.allow).toEqual([merge]);
+    expect(inputFromAccess(back).connectors).toEqual({});
+  });
+
+  test("what 'all tools' gave comes back whole, but for what was denied, and later saves stay", async () => {
+    const merge = { connectionId: "conn-gh", name: "github_merge_pull_request" };
+    const { save, undo } = await start({ all: true, tools: { allow: [], deny: [merge] } });
+    const github = await save(GITHUB, "none");
+    await save("area:drive", "none");
+    const back = await undo(github);
+    expect(levelsOf(back)).toMatchObject({ [GITHUB]: "custom", "area:drive": "none", "area:issues": "write" });
+    expect(inputFromAccess(back).connectors).toEqual({ "conn-gh": true });
+    expect(inputFromAccess(back).tools.deny).toEqual([merge]);
   });
 });
 
