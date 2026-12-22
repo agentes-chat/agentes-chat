@@ -1,5 +1,6 @@
 import {
   type Agent,
+  type AgentSetup,
   type AgentSetupResult,
   aiLists,
   currentOf,
@@ -39,7 +40,7 @@ import { useBulkToast } from "../agents/bulk-toast";
 import { confirmQuestion } from "../chat/ReachLines";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed, NoResults } from "../shared/FirstUse";
-import { useDirectory, useMeId } from "../shared/hooks";
+import { useDirectory, useEndOnce, useMeId } from "../shared/hooks";
 import { advancedOf } from "./AgentAdvancedScreen";
 import { AiChoiceFields, addAiExtra } from "./AiChoice";
 import { choiceInLine, withPicks } from "./hub";
@@ -131,7 +132,7 @@ export function AgentSetupScreen({
   // null: as it opens (a plan account's: every agent that can take it), again after another AI is picked.
   const [agentsPicked, setPicked] = useState<ReadonlySet<string> | null>(null);
   const [q, setQ] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { ending, end } = useEndOnce();
   const results = sortedResults(preview.data ?? []);
   const can = takers(results);
   const chosenSet = agentsPicked ?? new Set(account || agentIds ? can : []);
@@ -172,7 +173,12 @@ export function AgentSetupScreen({
       : (view?.accounts.find((a) => a.id === view.account)?.provider ?? null);
     const kind = setup.brain;
     if (!(await confirmQuestion(t, setupPlanQuestion(t, { kind, provider }, opens)))) return;
-    setBusy(true);
+    await end(
+      () => apply(setup),
+      () => router.back(),
+    );
+  };
+  const apply = async (setup: AgentSetup) => {
     try {
       const results = await api.agents.applySetup(orgId, { setup, agentIds: chosen });
       const { done, autonomyOnly, missed } = setupOutcome(results, chosen.length);
@@ -193,12 +199,12 @@ export function AgentSetupScreen({
             ? { action: bulkToast.undo(() => bulk.mutateAsync({ type: "setups", changes: back })) }
             : {}),
         });
-      router.back();
+      return true;
     } catch {
       toast({ title: t("agentPage.work.failed"), icon: "x" });
+      return false;
     } finally {
       for (const key of [...aiLists(orgId), keys.newAgentSetup(orgId)]) void qc.invalidateQueries({ queryKey: key });
-      setBusy(false);
     }
   };
 
@@ -206,7 +212,7 @@ export function AgentSetupScreen({
   return (
     <SettingsPage
       title={agentIds ? t("agentsBulk.aiFor", { count: others.length }) : t("agentPage.work.brain.copy.title")}
-      locked={busy}
+      locked={ending}
       bottom={
         <Button
           variant="primary"
@@ -220,7 +226,7 @@ export function AgentSetupScreen({
                 ? t("agentPage.work.brain.copy.pick")
                 : t("agentPage.work.brain.copy.use", { count: chosen.length })
           }
-          loading={busy}
+          loading={ending}
           disabled={chosen.length === 0 || preview.isPlaceholderData}
           onPress={() => void use()}
         />
@@ -260,7 +266,7 @@ export function AgentSetupScreen({
               key={plan.id}
               ai={{ account: plan }}
               agents={(agentIds ? can : chosen).flatMap((id) => dir.agentById.get(id) ?? [])}
-              busy={busy}
+              busy={ending}
               inset
             />
           ) : null}

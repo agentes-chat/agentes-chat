@@ -41,7 +41,7 @@ import { SPACE } from "@/ui/rhythm";
 import { useBulkToast } from "../agents/bulk-toast";
 import { usePersonalView } from "../settings/hooks";
 import { LoadFailed, NoResults } from "../shared/FirstUse";
-import { useDirectory, useMeId } from "../shared/hooks";
+import { useDirectory, useEndOnce, useMeId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { ConnectScene } from "./ConnectScene";
 import { CoverStep } from "./CoverStep";
@@ -140,9 +140,9 @@ export function SelectAllRow({
  * The agents with a check each, "Selecionar todos" over them with how many are checked: those that use the AI first,
  * then those that start checked, the others that can and, dimmed with why, those that can't (`whoRows`). Under each name
  * what it thinks with now, or where it goes once unchecked. Many agents get a search, and "Selecionar todos" is then for
- * the ones it shows.
+ * the ones it shows. `locked`: from the press that saves it.
  */
-export function WhoList({ who }: { who: WhoListState }) {
+export function WhoList({ who, locked }: { who: WhoListState; locked: boolean }) {
   const { t } = useTranslation();
   const { orgId } = useOrg();
   const dir = useDirectory();
@@ -164,7 +164,7 @@ export function WhoList({ who }: { who: WhoListState }) {
     });
   };
   return (
-    <Locked when={who.saving} style={styles.list}>
+    <Locked when={locked} style={styles.list}>
       {who.rows.length >= WHO_SEARCH_FROM ? (
         <SearchField raised value={q} onChangeText={setQ} placeholder={t("agentPage.work.brain.copy.search")} />
       ) : null}
@@ -274,15 +274,15 @@ function WhoUsesStep({
 }) {
   const { t } = useTranslation();
   const toast = useToast();
+  const { ending, end } = useEndOnce();
   const picked = who.rows.filter((r) => r.checked).map((r) => r.agent);
   const cast = picked.length > 0 ? picked : who.rows.map((r) => r.agent);
   const called = who.name || name;
   const used = who.rows.some((r) => r.on);
-  const finish = async () => {
-    if (who.count === 0)
-      toast({ title: t(used ? "aiFlow.connected" : "aiFlow.spareSaved", { name: called }), icon: "check" });
-    else if (!(await who.finish())) return;
-    onEnd();
+  const save = () => {
+    if (who.count > 0) return who.finish();
+    toast({ title: t(used ? "aiFlow.connected" : "aiFlow.spareSaved", { name: called }), icon: "check" });
+    return true;
   };
   const failed = Boolean(who.error) || who.missing;
   return (
@@ -290,9 +290,7 @@ function WhoUsesStep({
       scene={(y, height) => <ConnectScene y={y} height={height} agents={cast} mark={whoMark(who.ai)} day />}
       title={called ? t("aiFlow.who", { name: called }) : t("mobile.ai.whoUses")}
       line={
-        !who.loading && who.ai && !("key" in who.ai) ? (
-          <PlanAnswers ai={who.ai} agents={picked} busy={who.saving} />
-        ) : null
+        !who.loading && who.ai && !("key" in who.ai) ? <PlanAnswers ai={who.ai} agents={picked} busy={ending} /> : null
       }
       fields
       day
@@ -306,15 +304,15 @@ function WhoUsesStep({
                 label={
                   !added || who.loading || who.count > 0 ? who.action : t(used ? "connectAi.done" : "aiFlow.spare")
                 }
-                loading={who.saving}
-                disabled={who.loading || who.saving || (!added && who.count === 0)}
-                onPress={() => void finish()}
+                loading={ending}
+                disabled={who.loading || ending || (!added && who.count === 0)}
+                onPress={() => void end(save, onEnd)}
               />
             ),
           })}
     >
       {over}
-      <WhoList who={who} />
+      <WhoList who={who} locked={ending} />
     </CoverStep>
   );
 }

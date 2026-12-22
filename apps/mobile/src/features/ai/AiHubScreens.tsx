@@ -46,7 +46,7 @@ import { CargoMark } from "../roles/parts";
 import { chooseAction, SettingsPage } from "../settings/parts";
 import { AgentFace, Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory } from "../shared/hooks";
+import { useColors, useDirectory, useEndOnce } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { errorHaptic, successHaptic } from "../shared/parts";
 import { PlanMeter } from "../usage/parts";
@@ -374,6 +374,7 @@ export function AccountAudienceScreen({
   const roles = useRoles(orgId);
   const members = useMembers(orgId);
   const set = useSetAccountPermissions(orgId);
+  const { ending, end } = useEndOnce();
   const a = hub?.accounts.find((x) => x.id === accountId || x.sameAs === accountId);
   const now = a?.permissions[permission];
   const saved = now?.mode === mode ? (mode === "roles" ? now.roleIds : now.userIds) : [];
@@ -393,34 +394,34 @@ export function AccountAudienceScreen({
             lead: <Face who={{ type: "person", id: m.userId }} size={rowFace(30)} live={false} />,
           }));
   const loading = ai.isPending || (mode === "roles" ? roles.isPending : members.isPending);
-  const save = () => {
-    if (!a || !now || chosen.size === 0) return;
+  const save = async () => {
+    if (!a || chosen.size === 0) return false;
     const ids = [...chosen];
-    set.mutate(
-      {
+    try {
+      await set.mutateAsync({
         accountId: a.id,
         permissions: {
           [permission]: { mode, userIds: mode === "people" ? ids : [], roleIds: mode === "roles" ? ids : [] },
         },
-      },
-      {
-        onSuccess: () => {
-          successHaptic();
-          router.back();
-        },
-        onError: (e) => {
-          errorHaptic();
-          toast({ title: errorText(t, e), icon: "x" });
-        },
-      },
-    );
+      });
+      successHaptic();
+      return true;
+    } catch (e) {
+      errorHaptic();
+      toast({ title: errorText(t, e), icon: "x" });
+      return false;
+    }
   };
   return (
     <SettingsPage
       title={t(mode === "roles" ? "mobile.aiHub.pickRoles" : "mobile.aiHub.pickPeople")}
       subtitle={t(`mobile.aiHub.${permission}`)}
-      action={{ label: t("common.save"), disabled: chosen.size === 0 || !a, onPress: save }}
-      busy={set.isPending}
+      action={{
+        label: t("common.save"),
+        disabled: chosen.size === 0 || !a,
+        onPress: () => void end(save, () => router.back()),
+      }}
+      busy={ending}
     >
       {loading ? (
         <SkeletonList rows={4} />
