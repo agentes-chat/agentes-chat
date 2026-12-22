@@ -294,21 +294,21 @@ describe("what waits on a plan's limit: Não rodar", () => {
     },
   });
 
-  test("under the note for who may: it cancels the run; once canceled the note says so and offers nothing", async () => {
+  test("one waiting pill under the note: who waits and until when, Ver fila quietly; canceled, it offers nothing", async () => {
     const state = seedState();
-    state.messages.push(note("w-open", {}), note("w-done", { canceled: true }, 1));
+    const at = new Date(NOW.getTime() + 3 * 3600_000).toISOString();
+    state.messages.push(note("w-open", {}), note("w-at", { resetsAt: at }, 1), note("w-done", { canceled: true }, 2));
     await open(state);
-    const rows = screen().getAllByRole("article");
-    const open_ = rows.find(
-      (a) => a.textContent?.includes("Respondo assim que ele renovar") && !a.textContent.includes("Cancelado"),
-    ) as HTMLElement;
-    await click(within(open_).getByRole("button", { name: "Não rodar" }));
-    expect(state.calls.some((c) => c.method === "agents.cancelRun" && c.args[1] === "r-w-open")).toBe(true);
-    const done = rows.find((a) =>
-      a.textContent?.includes("Cancelado. Não vai rodar quando o limite voltar."),
-    ) as HTMLElement;
+    const pill = screen().getByRole("group", { name: "Atlas volta quando o plano renovar" });
+    expect(within(pill).getByRole("button", { name: "Ver fila" })).toBeTruthy();
+    // Não rodar lives in the line, one per waiting turn: the note itself keeps one way out.
+    expect(within(pill).queryByRole("button", { name: "Não rodar" })).toBeNull();
+    expect(screen().getByRole("group", { name: /^Atlas volta às \d{2}:\d{2}$/ })).toBeTruthy();
+    const done = screen()
+      .getAllByRole("article")
+      .find((a) => a.textContent?.includes("Cancelado. Não vai rodar quando o limite voltar.")) as HTMLElement;
     expect(done).toBeTruthy();
-    expect(within(done).queryByRole("button", { name: "Não rodar" })).toBeNull();
+    expect(within(done).queryByRole("group", { name: /^Atlas volta/ })).toBeNull();
   });
 
   test("for who may change its AI: Adicionar outra conta opens its Quem pensa in place, never another page", async () => {
@@ -321,17 +321,6 @@ describe("what waits on a plan's limit: Não rodar", () => {
     await click(within(row).getByRole("button", { name: "Adicionar outra conta" }));
     await settle(8);
     expect(screen().getByRole("dialog", { name: /^Quem pensa pel[oa] Atlas$/ })).toBeTruthy();
-  });
-
-  test("a note that speaks for later turns in its conversation says how many it stops", async () => {
-    const state = seedState();
-    state.messages.push(note("w-three", { runIds: ["r-2", "r-3"] }));
-    await open(state);
-    const row = screen()
-      .getAllByRole("article")
-      .find((a) => a.textContent?.includes("Respondo assim que ele renovar")) as HTMLElement;
-    await click(within(row).getByRole("button", { name: "Não rodar estas 3" }));
-    expect(state.calls.some((c) => c.method === "agents.cancelRun" && c.args[1] === "r-w-three")).toBe(true);
   });
 
   test("Ver fila: one short row each in order, Não rodar only where the viewer may, Não rodar nenhuma for all", async () => {
@@ -617,16 +606,19 @@ describe("what waits on a plan's limit: Não rodar", () => {
     expect(within(row).queryByRole("button", { name: "Não rodar" })).toBeNull();
   });
 
-  test("a member who didn't ask and doesn't own the agent sees it greyed", async () => {
+  test("a member who doesn't own the agent sees who waits and Ver fila, no way out to press", async () => {
     const state = seedState();
     const org = state.me?.organizations[0];
     if (org) org.role = "member";
     state.messages.push(note("w-theirs", {}));
     await open(state);
-    const row = screen()
-      .getAllByRole("article")
-      .find((a) => a.textContent?.includes("Respondo assim que ele renovar")) as HTMLElement;
-    expect((within(row).getByRole("button", { name: "Não rodar" }) as HTMLButtonElement).disabled).toBe(true);
+    const pill = screen().getByRole("group", { name: "Atlas volta quando o plano renovar" });
+    expect(within(pill).queryByRole("button", { name: "Adicionar outra conta" })).toBeNull();
+    expect(
+      within(pill)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Ver fila"]);
   });
 
   test("a long-work pause's card: Não rodar beside Continuar agora; canceled, it says so", async () => {

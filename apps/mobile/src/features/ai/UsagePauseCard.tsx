@@ -1,4 +1,4 @@
-import { type CatchUpClosed, keys, type Message, useApi, useUsageQueue } from "@agenteschat/client";
+import { type CatchUpClosed, keys, type Message, useApi } from "@agenteschat/client";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { clockAt } from "@agenteschat/client/lib/format";
 import { planOfKind } from "@agenteschat/client/lib/no-ai";
@@ -6,12 +6,11 @@ import {
   answerAnywayOpen,
   mayAnswerAnyway,
   mayContinueUsage,
-  planLimitNote,
-  usageCheckedText,
   usagePauseCardOf,
   usagePauseText,
   usageWaitFix,
   usageWaitOf,
+  usageWaitTitle,
 } from "@agenteschat/client/lib/usage-pause";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -132,76 +131,62 @@ export function AnswerAnywayButton({
 }
 
 /**
- * Under an agent's "I'll answer when the plan resets" (the web's): "Don't run it" while the run still waits; once the
- * catch-up was skipped as already handled, "Responder mesmo assim" until someone presses it.
+ * Under an agent's "I'll answer when the plan resets" (the web's): one waiting pill, who waits and until when, the way
+ * out as its one primary action for whoever may take it, and "Ver fila" after it, where each waiting turn has its
+ * "Não rodar". Once the catch-up was skipped as already handled, "Responder mesmo assim" until someone presses it.
  */
 export function UsageWaitCancel({ message: m }: { message: Message }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const sheet = useSheetIfAny();
-  const { orgId } = useOrg();
   const dir = useDirectory();
   const meId = useMeId();
+  const now = useNow(60_000);
   const wait = m.author.type === "agent" ? usageWaitOf(m.meta) : null;
   const skipped = wait?.closed && !wait.continuedByUserId ? wait.closed : null;
-  const live = Boolean(wait && !skipped && !wait.canceled && !wait.ended);
-  const now = useNow(60_000);
-  const queue = useUsageQueue(orgId, m.author.id ?? "", live && planLimitNote(m.meta));
-  const checked = live ? usageCheckedText(t, m.meta, queue.data?.checkedAt, now) : null;
   if (!wait || (!skipped && (wait.canceled || wait.ended))) return null;
-  const author = dir.agentById.get(m.author.id ?? "");
+  const agentId = m.author.id ?? "";
+  const author = dir.agentById.get(agentId);
   const owner = author?.ownerUserId;
   // Who manages the agent (the server's `canManage`), as on its page.
   const admin = managesAgent(author);
-  const mayStop = mayContinueUsage(wait, meId, owner, admin);
-  // Who may press it, under the row, for anyone it is greyed for.
-  const forbidden = skipped
-    ? answerAnywayOpen(skipped) && !mayAnswerAnyway(skipped, meId, owner, admin)
-      ? "usageCard.answerAnywayForbidden"
-      : null
-    : wait.runId && !mayStop
-      ? "usageCard.dontRunForbidden"
+  const openQueue =
+    agentId && sheet
+      ? () => sheet.open(<UsageQueueSheet agentId={agentId} tab={skipped ? "skipped" : undefined} />)
       : null;
-  const fix = !skipped && m.author.id ? usageWaitFix(m.meta, { admin, owner: owner === meId }) : null;
+  if (skipped) {
+    const forbidden = answerAnywayOpen(skipped) && !mayAnswerAnyway(skipped, meId, owner, admin);
+    return (
+      <View style={styles.acts}>
+        <View style={styles.textActs}>
+          <AnswerAnywayButton runId={wait.runId} agentId={agentId || null} closed={skipped} />
+          {openQueue ? <Button variant="text" size="sm" label={t("queue.see")} onPress={openQueue} /> : null}
+        </View>
+        {forbidden ? (
+          <Text variant="footnote" tone="faint">
+            {t("usageCard.answerAnywayForbidden")}
+          </Text>
+        ) : null}
+      </View>
+    );
+  }
+  const fix = agentId ? usageWaitFix(m.meta, { admin, owner: owner === meId }) : null;
   // At a plan's limit, one more account of its AI for it, on that plan's page when it is Claude's or ChatGPT's.
   const brain = author?.brain;
   const plan = !brain?.provider && (brain?.kind === "claude_code" || brain?.kind === "codex") ? brain.kind : null;
   const openFix = () => {
-    const agentId = m.author.id ?? "";
     if (fix === "addAccount") openConnectAi({ agentId, ...(plan ? { plan: planOfKind(plan) } : {}) });
     else (fix === "raiseBudget" ? openAgentEdit : openAgentAi)(agentId);
   };
   return (
-    <View style={styles.acts}>
-      {checked ? (
-        <Text variant="footnote" tone="faint">
-          {checked}
-        </Text>
-      ) : null}
-      {/* The fix on a line of its own, the words-only actions together under it: three in one line wrapped one alone. */}
-      {fix ? <Button variant="secondary" size="sm" label={t(`usageCard.${fix}`)} onPress={openFix} /> : null}
-      <View style={styles.textActs}>
-        {skipped ? (
-          <AnswerAnywayButton runId={wait.runId} agentId={m.author.id ?? null} closed={skipped} />
-        ) : (
-          <DontRunButton runId={wait.runId} may={mayStop} count={wait.count} />
-        )}
-        {m.author.id && sheet ? (
-          <Button
-            variant="text"
-            size="sm"
-            label={t("queue.see")}
-            onPress={() =>
-              sheet.open(<UsageQueueSheet agentId={m.author.id ?? ""} tab={skipped ? "skipped" : undefined} />)
-            }
-          />
-        ) : null}
-      </View>
-      {forbidden ? (
-        <Text variant="footnote" tone="faint">
-          {t(forbidden)}
-        </Text>
-      ) : null}
-    </View>
+    <AskWaiting
+      forMe={!!fix}
+      mark="clock"
+      words={usageWaitTitle(t, i18n.language, m.meta, wait, author?.name ?? t("channel.unknownAgent"), new Date(now))}
+      actions={[
+        fix ? <EventPillAction key="fix" primary label={t(`usageCard.${fix}`)} onPress={openFix} /> : null,
+        openQueue ? <EventPillAction key="queue" label={t("queue.see")} onPress={openQueue} /> : null,
+      ]}
+    />
   );
 }
 
