@@ -1,6 +1,6 @@
 import type { MachineAccount } from "@agenteschat/client";
 import { keys, useAiAccounts, useMachines } from "@agenteschat/client";
-import { accountInLine, accountTitle, againLogin, groupPlans } from "@agenteschat/client/lib/ai-accounts";
+import { accountInLine, againLogin, groupPlans } from "@agenteschat/client/lib/ai-accounts";
 import { firstName } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { noAiLockedLine, PLAN_CHOICES, planLabel, planOfAccount } from "@agenteschat/client/lib/no-ai";
@@ -218,7 +218,7 @@ function AgainStep({ f, accountId, gone }: { f: Flow; accountId: string; gone: R
           onAdded={() => {
             for (const k of [keys.aiAccounts(orgId), keys.planUsage(orgId), keys.agents(orgId), keys.agentPages(orgId)])
               void qc.invalidateQueries({ queryKey: k });
-            toast({ title: t("aiFlow.connected", { name: accountTitle(t, a) }), icon: "check" });
+            toast({ title: t("aiFlow.connected", { name: accountInLine(t, a) }), icon: "check" });
             f.leave();
             f.answer();
           }}

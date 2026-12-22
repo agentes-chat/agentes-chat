@@ -79,6 +79,10 @@ describe("IA e uso › Contas: who may use each account", () => {
     // Only an account the viewer may use asks who uses it.
     expect(rowUses(mine).textContent).toBe("Usar");
     expect(rowUses(joao)).toBeNull();
+    // Inside a sentence the unnamed one goes by its maker.
+    await click(rowUses(mine));
+    const who = screen().getByRole("dialog", { name: "Quem usa Claude?" });
+    await click(within(who).getByRole("button", { name: "Cancelar" }));
     // João's, opened: its permissions in sight, none that opens to change.
     await click(rowMain(joao));
     const his = screen().getByRole("dialog", { name: "Claude" });

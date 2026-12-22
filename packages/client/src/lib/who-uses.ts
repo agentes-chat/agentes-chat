@@ -11,7 +11,7 @@ import type {
   PlanAccountInfo,
 } from "../api/types";
 import { changes, setupResultLine, withComputer } from "./agent-setup";
-import { ownSignInLower } from "./ai-accounts";
+import { ownSignInLower, unnamedAccount } from "./ai-accounts";
 import { accountShortName, aiChoiceSetup } from "./ai-choice";
 import { brainLine } from "./brain";
 import { planLabel, planMark, planOfAccount } from "./no-ai";
@@ -137,10 +137,18 @@ export function whoSetup(ai: WhoAi): AgentSetup {
   return { ...aiChoiceSetup({ brain, account, machineId, model: null }), accountOnly: true };
 }
 
-/** Its name, and the same name inside a sentence ("Quem usa a conta que os seus agentes dividem?"). */
+/**
+ * Its name, and the same name inside a sentence ("Quem usa a conta que os seus agentes dividem?"): an account with no
+ * name goes by its maker there ("Quem usa Claude?"), as `accountInLine` has it.
+ */
 export function whoName(t: TFunction, ai: WhoAi): { title: string; inline: string } {
-  const title = "key" in ai ? ai.key.label : "own" in ai ? accountName(t, ai.own) : accountShortName(t, ai.account);
-  return { title, inline: "own" in ai && ai.own.mine ? ownSignInLower(t, ai.own.kind) : title };
+  if ("key" in ai) return { title: ai.key.label, inline: ai.key.label };
+  if ("own" in ai) {
+    const title = accountName(t, ai.own);
+    return { title, inline: ai.own.mine ? ownSignInLower(t, ai.own.kind) : title };
+  }
+  const title = accountShortName(t, ai.account);
+  return { title, inline: unnamedAccount(ai.account) ? t(`aiAccounts.connect.${ai.account.kind}`) : title };
 }
 
 /** What an agent thinks with, as every "IA e uso" list says it. */
@@ -173,7 +181,7 @@ export function agentAi(
   if (brain && brain.kind !== "model") {
     const plan = planOfAccount({ kind: brain.kind, provider: brain.provider ?? null });
     const account = accountOfAgent(hub, agent.id);
-    const name = account ? accountShortName(t, account) : (brain.account ?? planLabel(t, plan));
+    const name = account ? whoName(t, { account }).inline : (brain.account ?? planLabel(t, plan));
     return { mark: planMark(plan), name, text: withMaker(planLabel(t, plan), name), ...(account ? { account } : {}) };
   }
   if (o.idle) return { mark: null, name: t("aiFlow.none"), text: t("aiFlow.none"), none: true };

@@ -10,6 +10,7 @@ import {
   whoAnswers,
   whoChanges,
   whoLine,
+  whoName,
   whoRows,
   whoSaid,
   whoSetAll,
@@ -157,6 +158,27 @@ test("an agent's AI by name: its account, a key with its maker, or none", () => 
     text: "aiFlow.none",
     none: true,
   });
+});
+
+test("an account with no name goes by its maker in a sentence, and an agent on it reads so too", () => {
+  const unnamed = {
+    id: "acct",
+    kind: "claude_code",
+    label: "Claude 2",
+    named: false,
+    mine: true,
+    email: null,
+    keyHint: null,
+    provider: null,
+    usedByIds: ["a"],
+  } as unknown as AiHubAccount;
+  const maker = "aiAccounts.connect.claude_code";
+  expect(whoName(t, { account: unnamed })).toEqual({ title: "aiAccounts.unnamed", inline: maker });
+  const hub = { accounts: [unnamed], keys: [], order: [], keyFallback: false, canManageKeys: true, canConfigure: true };
+  const plan = agent("a", { brain: { kind: "claude_code", model: null } });
+  expect(agentAi(t, hub, plan, { idle: false }).name).toBe(maker);
+  const mine = { ...unnamed, email: "ana@example.com" };
+  expect(whoName(t, { account: mine })).toEqual({ title: "ana@example.com", inline: "ana@example.com" });
 });
 
 describe("whom they answer on a plan", () => {

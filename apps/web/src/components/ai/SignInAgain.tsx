@@ -1,6 +1,6 @@
 import type { MachineAccount } from "@agenteschat/client";
 import { keys, useAiAccounts, useMachines } from "@agenteschat/client";
-import { accountInLine, accountTitle, againLogin, groupPlans } from "@agenteschat/client/lib/ai-accounts";
+import { accountInLine, againLogin, groupPlans } from "@agenteschat/client/lib/ai-accounts";
 import { type AiChoice, planOfAccount } from "@agenteschat/client/lib/no-ai";
 import { isPlanId, signInProviderOf } from "@agenteschat/client/lib/plans";
 import { isRightHand, sceneTeam } from "@agenteschat/client/lib/right-hand";
@@ -123,7 +123,7 @@ export function SignInAgain({
                 keys.aiStatus(org.id),
               ])
                 void qc.invalidateQueries({ queryKey: k });
-              toast.show(t("aiFlow.connected", { name: accountTitle(t, a) }));
+              toast.show(t("aiFlow.connected", { name: accountInLine(t, a) }));
               onClose();
               onDone?.(planOfAccount(a));
             }}

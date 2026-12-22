@@ -324,7 +324,7 @@ function HubNotes({ blocks }: { blocks: AiHubAccount[][] }) {
             )
           }
         >
-          <b>{accountShortName(t, out)}</b> {t("aiAccounts.useReason.signed_out")}
+          <b>{whoName(t, { account: out }).inline}</b> {t("aiAccounts.useReason.signed_out")}
         </SettingNote>
       )}
       {full && (
@@ -334,12 +334,13 @@ function HubNotes({ blocks }: { blocks: AiHubAccount[][] }) {
             free &&
             connectAi && (
               <Button size="sm" onClick={() => connectAi.open({ who: { account: free.id }, agentIds: full.agentIds })}>
-                {t("aiFlow.pass", { count: full.agentIds.length, name: accountShortName(t, free) })}
+                {t("aiFlow.pass", { count: full.agentIds.length, name: whoName(t, { account: free }).inline })}
               </Button>
             )
           }
         >
-          <b>{accountShortName(t, full.account)}</b> {planLine(full.usage, planMeterText(t, i18n.language))?.alert}
+          <b>{whoName(t, { account: full.account }).inline}</b>{" "}
+          {planLine(full.usage, planMeterText(t, i18n.language))?.alert}
         </SettingNote>
       )}
     </div>
@@ -435,20 +436,20 @@ export function AiAccountsTab({ keys, notes }: { keys?: ReactNode; notes?: React
   const nothing = blocks.length === 0 && own.length === 0;
   const row = (logins: AiHubAccount[]) => {
     const a = leadLogin(logins);
-    const title = accountShortName(t, a);
+    const name = whoName(t, { account: a });
     return (
       <AiRow
         key={a.id}
         mark={a.provider ?? a.kind}
         off={a.status !== "active"}
-        title={title}
+        title={name.title}
         sub={facts(t, a)}
         state={<AccountState a={{ ...a, usage: newestUsage(logins) }} meter />}
         onOpen={() => setOpen(a.id)}
       >
         <UsesButton
           source={{ account: a.id }}
-          name={title}
+          name={name.inline}
           agentIds={accountAgentIds(logins)}
           usable={a.status === "active" && !a.hold && a.rights.canUse}
         />
@@ -661,8 +662,8 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
     use: a.rights.canManage,
     reply: a.rights.canReplyAll,
   };
-  const title = accountShortName(t, a);
-  const more = t("aiHub.detail.more", { name: title });
+  const { title, inline } = whoName(t, { account: a });
+  const more = t("aiHub.detail.more", { name: inline });
   const connectAi = useConnectAi();
   // Signed out, the account thinks for nobody: what it needs is the way back in, never its last limits.
   const signedOut = a.status !== "active";

@@ -111,10 +111,9 @@ function Accounts({
     ) : undefined;
   const accountRow = (logins: AiHubAccount[]) => {
     const a = leadLogin(logins);
-    const name = hubTitle(t, a);
     const stop = hubStop(t, a);
     const button = usesButton(t, {
-      name,
+      name: whoName(t, { account: a }).inline,
       count: accountAgentIds(logins).length,
       usable: a.status === "active" && !a.hold && a.rights.canUse,
     });
@@ -122,7 +121,7 @@ function Accounts({
       <GroupedRow
         key={a.id}
         leading={<ProviderLogo id={a.provider ?? a.kind} size="row" off={a.status !== "active"} />}
-        label={name}
+        label={hubTitle(t, a)}
         labelLines={2}
         sub={hubLine(t, a)}
         subLines={0}
@@ -235,7 +234,7 @@ function Notes({ blocks }: { blocks: AiHubAccount[][] }) {
             onPress: () => openConnectAi({ again: out.id }),
           }}
         >
-          {words(hubTitle(t, out), t("aiAccounts.useReason.signed_out"))}
+          {words(whoName(t, { account: out }).inline, t("aiAccounts.useReason.signed_out"))}
         </Notice>
       ) : null}
       {full ? (
@@ -245,13 +244,19 @@ function Notes({ blocks }: { blocks: AiHubAccount[][] }) {
           {...(free
             ? {
                 action: {
-                  label: t("aiFlow.pass", { count: full.agentIds.length, name: hubTitle(t, free) }),
+                  label: t("aiFlow.pass", {
+                    count: full.agentIds.length,
+                    name: whoName(t, { account: free }).inline,
+                  }),
                   onPress: () => openWhoUses({ account: free.id }, full.agentIds),
                 },
               }
             : {})}
         >
-          {words(hubTitle(t, full.account), planLine(full.usage, planMeterText(t, i18n.language))?.alert)}
+          {words(
+            whoName(t, { account: full.account }).inline,
+            planLine(full.usage, planMeterText(t, i18n.language))?.alert,
+          )}
         </Notice>
       ) : null}
     </>

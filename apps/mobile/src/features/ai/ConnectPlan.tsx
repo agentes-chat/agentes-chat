@@ -1,6 +1,6 @@
 import type { Agent, MachineAccount } from "@agenteschat/client";
 import { keys, useAiAccounts, useComputerSetup, useMachines } from "@agenteschat/client";
-import { accountInLine, accountTitle } from "@agenteschat/client/lib/ai-accounts";
+import { accountInLine } from "@agenteschat/client/lib/ai-accounts";
 import { computerEdition, WORKSPACE_COMPUTER_KIND } from "@agenteschat/client/lib/computer";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { computerKind, computerState } from "@agenteschat/client/lib/machines";
@@ -165,7 +165,7 @@ function PlanForAny({ f, flow, choice }: { f: Flow; flow: ConnectAiFlow; choice:
     for (const k of [keys.aiAccounts(orgId), keys.planUsage(orgId), keys.brainMachines(orgId), keys.agentPages(orgId)])
       void qc.invalidateQueries({ queryKey: k });
     if (f.ask.forNew !== "1") return f.added({ account: a.id });
-    toast({ title: t("aiFlow.connected", { name: accountTitle(t, a) }), icon: "check" });
+    toast({ title: t("aiFlow.connected", { name: accountInLine(t, a) }), icon: "check" });
     f.leave();
   };
   const scene = useSceneComputer(computer?.machineId);

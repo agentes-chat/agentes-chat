@@ -8,7 +8,7 @@ import {
   useMachines,
   useModels,
 } from "@agenteschat/client";
-import { accountTitle } from "@agenteschat/client/lib/ai-accounts";
+import { accountInLine } from "@agenteschat/client/lib/ai-accounts";
 import type { AiChoice as AgentAiChoice } from "@agenteschat/client/lib/ai-choice";
 import { CUSTOM_PROVIDER } from "@agenteschat/client/lib/endpoints";
 import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
@@ -147,7 +147,7 @@ export function AddAccountDialog({
     if (onAdded && choice) {
       const machineId = gates.at(choice).computer?.machineId ?? null;
       const ai = { brain: signedIn.kind, machineId, account: signedIn.id, model: null };
-      return forDraft(ai, accountTitle(t, signedIn));
+      return forDraft(ai, accountInLine(t, signedIn));
     }
     setAccount(signedIn);
     setAdded({ account: signedIn.id });
@@ -156,7 +156,7 @@ export function AddAccountDialog({
     setChoice(null);
     setKeyOn(true);
   };
-  const name = who.name || (account ? accountTitle(t, account) : (key.saved?.label ?? ""));
+  const name = who.name || (account ? accountInLine(t, account) : (key.saved?.label ?? ""));
   // Nobody to ask about (no agent yet, or a server that lists no accounts): it is connected, and that's it.
   const nobody = source !== null && !who.loading && (who.missing || who.rows.length === 0);
   const screen = source ? (nobody ? "done" : "who") : keyOn ? (failed ? "failed" : "steps") : choice ? "steps" : "pick";

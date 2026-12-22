@@ -2,7 +2,7 @@ import type { AiAccounts as AiAccountsView, AiHubAccount } from "@agenteschat/cl
 import { keys, useAiAccounts, useApi, useMachines } from "@agenteschat/client";
 import { CLI_OF_BRAIN } from "@agenteschat/client/lib/activity";
 import {
-  accountTitle,
+  accountInLine,
   endsOnClaude,
   groupPlans,
   identityUnknown,
@@ -136,14 +136,14 @@ export function AccountMenu({
         <Dialog
           open
           onOpenChange={(o) => !o && !busy && setOpen(null)}
-          title={t("aiAccounts.page.disconnectTitle", { label: accountTitle(t, a) })}
+          title={t("aiAccounts.page.disconnectTitle", { label: accountInLine(t, a) })}
           description={[
             account.usedBy.length > 0
               ? t(next ? "aiAccounts.page.disconnectMoves" : "aiAccounts.page.disconnectAgents", {
                   count: account.usedBy.length,
                   agents: names(account.usedBy),
                   computer,
-                  ...(next ? { next: accountTitle(t, next) } : {}),
+                  ...(next ? { next: accountInLine(t, next) } : {}),
                 })
               : t("aiAccounts.page.disconnectNone", { computer }),
             ...(account.logins.some((l) =>
@@ -167,7 +167,7 @@ export function AccountMenu({
               loading={busy}
               disabled={busy}
               onClick={() =>
-                void remove(account.logins, t("aiAccounts.page.disconnected", { label: accountTitle(t, a) }))
+                void remove(account.logins, t("aiAccounts.page.disconnected", { label: accountInLine(t, a) }))
               }
             >
               {t("aiAccounts.page.disconnect")}
@@ -314,7 +314,7 @@ function RenameDialog({
     <Dialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={t("aiAccounts.page.renameTitle", { label: accountTitle(t, account) })}
+      title={t("aiAccounts.page.renameTitle", { label: accountInLine(t, account) })}
       closeLabel={t("common.close")}
       size="sm"
     >
