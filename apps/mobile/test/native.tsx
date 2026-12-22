@@ -92,6 +92,8 @@ export const phone = {
   refusesCopy: false,
   said: [] as string[],
   back: 0,
+  /** The window's width: a phone's held upright; a large screen's shows two panes. */
+  width: 390,
   /** The screen's address parameters (`useLocalSearchParams`). */
   params: {} as Record<string, string>,
 };
@@ -143,7 +145,16 @@ export function SystemAlerts() {
 }
 
 export function resetPhone() {
-  Object.assign(phone, { opened: [], links: [], copied: [], refusesCopy: false, said: [], back: 0, params: {} });
+  Object.assign(phone, {
+    opened: [],
+    links: [],
+    copied: [],
+    refusesCopy: false,
+    said: [],
+    back: 0,
+    width: 390,
+    params: {},
+  });
   Object.assign(session, { asked: [], answer: null });
   setAlert(null);
 }
@@ -215,6 +226,8 @@ function View({ ref, children, ...p }: Props) {
   // A part pressed by a gesture (a toast's Undo) says so to screen readers: their double tap is its press here.
   const activates = p.accessibilityActions?.some((a: { name: string }) => a.name === "activate");
   const activate = () => p.onAccessibilityAction({ nativeEvent: { actionName: "activate" } });
+  // Laid out once, as wide as the window: a part that waits to be measured draws then.
+  useEffect(() => p.onLayout?.({ nativeEvent: { layout: { x: 0, y: 0, width: phone.width, height: 0 } } }), []);
   return (
     // biome-ignore lint: the stand-in of a native view, whose role is the app's own
     <div ref={useNative(ref)} {...aria(p)} onClick={activates ? activate : undefined}>
@@ -338,7 +351,14 @@ export const pullDown = () => {
   refresh();
 };
 
-const WINDOW = { width: 390, height: 844, scale: 3, fontScale: 1 };
+const WINDOW = {
+  get width() {
+    return phone.width;
+  },
+  height: 844,
+  scale: 3,
+  fontScale: 1,
+};
 const listener = () => ({ remove: noop });
 
 standIn("react-native", () => ({

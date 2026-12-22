@@ -37,7 +37,8 @@ test("a token to copy is kept out of the system's preview of the copy, and its b
   await show(<CommandBlock command="agentes update" />);
   phone.refusesCopy = true;
   await press("Copy");
-  expect(words()).not.toContain("opied");
+  expect(words()).not.toContain("copied");
+  expect(pressable("Copied")).toBeNull();
 });
 
 test("every token or secret on screen to be copied says it is one", () => {
