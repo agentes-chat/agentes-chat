@@ -24,7 +24,7 @@ test("every kind of agents talking draws the one talk card", () => {
   expect(card).not.toMatch(/TalkCardRow|talkCard\.see|stillAnswering/);
   // A bubble on the agents' column in bubbles, the message card elsewhere; no bar at its side.
   expect(card).toContain("<BubblePartContext.Provider value={part}>");
-  expect(card).toContain("plateInset(look, quiet)");
+  expect(card).toContain("plateInset(look)");
   expect(card).not.toContain("borderLeft");
   // The whole card is the tap, the names, the question and the state in one label.
   expect(card).toContain('accessibilityLabel={[talking, question, foot?.text].filter(Boolean).join(". ")}');
