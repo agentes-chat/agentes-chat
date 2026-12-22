@@ -15342,9 +15342,6 @@ export const ptBR = {
     },
   },
   access: {
-    matrixTitle: "Acesso dos agentes",
-    matrixHint:
-      "Por padrão, ações sensíveis (merge, deploy, compartilhar, pagar) pedem aprovação. Para ajustar ferramenta por ferramenta, abra o app em Aplicativos.",
     openConnectors: "Abrir Aplicativos",
     kind: { connectors: "Aplicativos", builtin: "Nativos" },
     level: { none: "Sem acesso", read: "Ler", write: "Ler e escrever", custom: "Personalizado", files: "Só arquivos" },

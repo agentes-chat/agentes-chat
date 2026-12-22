@@ -14795,8 +14795,6 @@
     }
   },
   "access": {
-    "matrixTitle": "Acceso de los agentes",
-    "matrixHint": "Por defecto, las acciones sensibles (merge, deploy, compartir, pagar) piden aprobación. Para ajustarlo herramienta por herramienta, abre la app en Aplicaciones.",
     "openConnectors": "Abrir Aplicaciones",
     "kind": {
       "connectors": "Aplicaciones",

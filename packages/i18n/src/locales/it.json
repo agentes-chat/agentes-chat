@@ -14898,8 +14898,6 @@
     }
   },
   "access": {
-    "matrixTitle": "Accesso degli agenti",
-    "matrixHint": "Di norma le azioni sensibili (merge, deploy, condivisione, pagamento) chiedono l'approvazione. Per impostarlo strumento per strumento, apri l'app in App.",
     "openConnectors": "Apri App",
     "kind": {
       "connectors": "App",

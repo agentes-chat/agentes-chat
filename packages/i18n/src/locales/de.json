@@ -14355,8 +14355,6 @@
     }
   },
   "access": {
-    "matrixTitle": "Zugriff der Agenten",
-    "matrixHint": "Standardmäßig fragen sensible Aktionen (Merge, Deploy, Teilen, Bezahlen) nach einer Freigabe. Um es pro Tool festzulegen, öffne die App unter Apps.",
     "openConnectors": "Apps öffnen",
     "kind": {
       "connectors": "Apps",

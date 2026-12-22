@@ -13836,8 +13836,6 @@
     }
   },
   "access": {
-    "matrixTitle": "Akses agen",
-    "matrixHint": "Secara default, tindakan sensitif (merge, deploy, berbagi, bayar) meminta persetujuan. Untuk mengaturnya per alat, buka aplikasinya di Aplikasi.",
     "openConnectors": "Buka Aplikasi",
     "kind": {
       "connectors": "Aplikasi",

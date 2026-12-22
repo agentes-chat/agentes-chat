@@ -14423,8 +14423,6 @@
     }
   },
   "access": {
-    "matrixTitle": "Toegang van agents",
-    "matrixHint": "Standaard vragen gevoelige acties (merge, deploy, delen, betalen) om goedkeuring. Wil je het per tool instellen? Open dan de app bij Apps.",
     "openConnectors": "Apps openen",
     "kind": {
       "connectors": "Apps",

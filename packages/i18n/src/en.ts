@@ -15644,9 +15644,6 @@ export const en = {
     },
   },
   access: {
-    matrixTitle: "Agent access",
-    matrixHint:
-      "By default, sensitive actions (merge, deploy, share, pay) ask for approval. To set it tool by tool, open the app in Apps.",
     openConnectors: "Open Apps",
     kind: { connectors: "Apps", builtin: "Built-in" },
     level: { none: "No access", read: "Read", write: "Read and write", custom: "Custom", files: "Files only" },

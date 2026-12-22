@@ -13852,8 +13852,6 @@
     }
   },
   "access": {
-    "matrixTitle": "智能体权限",
-    "matrixHint": "默认情况下，敏感操作（合并、部署、分享、付款）需要审批。如需逐个工具设置，请在 设置 › 应用 中打开该应用。",
     "openConnectors": "打开“应用”",
     "kind": {
       "connectors": "应用",

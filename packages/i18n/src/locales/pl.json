@@ -15422,8 +15422,6 @@
     }
   },
   "access": {
-    "matrixTitle": "Dostęp agentów",
-    "matrixHint": "Domyślnie wrażliwe akcje (merge, deploy, udostępnianie, płatności) proszą o zatwierdzenie. Aby ustawić to narzędzie po narzędziu, otwórz aplikację w Aplikacjach.",
     "openConnectors": "Otwórz Aplikacje",
     "kind": {
       "connectors": "Aplikacje",

@@ -14283,8 +14283,6 @@
     }
   },
   "access": {
-    "matrixTitle": "Ajan erişimi",
-    "matrixHint": "Varsayılan olarak hassas işlemler (birleştirme, dağıtım, paylaşım, ödeme) onay ister. Araç araç ayarlamak için uygulamayı Uygulamalar bölümünde açın.",
     "openConnectors": "Uygulamalar'ı aç",
     "kind": {
       "connectors": "Uygulamalar",
