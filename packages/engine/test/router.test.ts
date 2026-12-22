@@ -798,6 +798,37 @@ describe("routeMessage", () => {
       ]);
     });
 
+    test("a step that fails still keeps the agent the message hands work to (R5)", async () => {
+      await room();
+      const broken: RouterStrategy = {
+        name: "broken",
+        decide: async () => {
+          throw new Error("step unavailable");
+        },
+      };
+      expect(await routeWith(broken, "dev, roda a migração hoje à noite. @bia, revisa amanhã")).toEqual([f.agent.id]);
+    });
+
+    test("work handed to the agent in a quick message of its own, then a person @mentioned: the agent acts", async () => {
+      await room();
+      await post("dev, roda a migração hoje à noite");
+      const then = await post("@bia, revisa amanhã");
+      const routed = await routeMessage(
+        { db: f.db, strategy: heard(0.9, 0.8, true), policy, quietMs: 60_000 },
+        { orgId: f.org.id, messageId: then.id },
+      );
+      expect(routed.selected).toEqual([f.agent.id]);
+    });
+
+    test("a mention followed by a long run of spaces is read in linear time", async () => {
+      const { ask, decide } = await room();
+      await ask(15);
+      const started = performance.now();
+      await decide((await post(`@bia${" ".repeat(99_000)}!x`)).id);
+      // The pattern that matched mentions and question together took tens of seconds here.
+      expect(performance.now() - started).toBeLessThan(3_000);
+    });
+
     test("in a channel of one agent, which the step isn't asked about, the agent's own score decides", async () => {
       f = await setup();
       const bia = await addMember(f.db, f.org.id, "member", "bia");

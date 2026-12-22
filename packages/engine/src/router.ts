@@ -1274,10 +1274,15 @@ export async function routeMessage(
   const saidText = [...run.map((m) => m.body), message.body].join(" ").trim();
   const onlyMentions = mentionsPeople && !/[\p{L}\p{N}]/u.test(saidText.replace(/@[\w.-]+/g, ""));
   const asked = saidText.replace(/https?:\/\/\S+/g, "").trim();
+  // An agent a message of the run names: one handed work in its own quick message counts too.
+  const namedAgent = (id: string | null) =>
+    [...run, message].some((m) => namesOf(m).some((n) => n.agent && n.id === id));
+  // The leading mentions come off before the question is matched: one pattern for both retries every split of a long
+  // run of spaces after a mention, quadratic in the message's length.
   const asksPeople =
     mentionsPeople &&
     ![...run, message].some((m) => namesOf(m).some((n) => n.agent)) &&
-    (/^(?:@[\w.-]+[\s,:]*)+[^.!?？؟\n]*[?？؟]+$/u.test(asked) ||
+    ((asked.startsWith("@") && /^[^.!?？؟\n]*[?？؟]+$/u.test(asked.replace(/^(?:@[\w.-]+[\s,:]*)+/u, ""))) ||
       /^[^.!?？؟\n]*[?？؟]+\s*(?:@[\w.-]+\s*)+$/u.test(asked));
   const answersAgent = onlyMentions || asksPeople ? null : askedAgentId;
   const forPeople = mentionsPeople && !answersAgent;
@@ -1613,7 +1618,9 @@ export async function routeMessage(
     ) {
       // A router failure is never silence (R5): the agent they talk with, else the best placed. When no step could
       // even try (no key, no sign-in), the room's agent above, under the same hour's cap.
-      const agentId = failures.length > 0 ? (talkingWith ?? bestPlaced(() => 0)) : roomPick;
+      // For people, the agent the message hands work to by name: no other agent's default pick gets through.
+      const handedTo = forPeople ? members.find((c) => namedAgent(c.agentId))?.agentId : undefined;
+      const agentId = failures.length > 0 ? (handedTo ?? talkingWith ?? bestPlaced(() => 0)) : roomPick;
       if (agentId) {
         fallback = failures.length > 0 && agentId === talkingWith ? "talk" : "best";
         mayPass = true;
@@ -1791,12 +1798,13 @@ export async function routeMessage(
   // A message for people may still hand work to an agent it names ("Omar, run the migration tonight. @bia, review it tomorrow"): that
   // agent acts when the step hears it speak to it (its addressee; with one agent, which the step isn't asked about, its
   // own bar). One it only talks about ("Omar did it, @bia what do you think?") doesn't, even right after it spoke.
-  const namedAgent = (id: string | null) => address.some((n) => n.agent && n.id === id);
+  // A failed step's default pick, the agent named when there is one, may pass.
   const toNamed = (id: string) =>
     namedAgent(id) &&
-    (asksAddressee({ candidates, authorUserId: message.authorUserId })
-      ? id === addressee
-      : scoreOf(id) >= policy.minScore);
+    (fallback !== null ||
+      (asksAddressee({ candidates, authorUserId: message.authorUserId })
+        ? id === addressee
+        : scoreOf(id) >= policy.minScore));
   const selected = heldBack ? [] : forPeople ? pick.filter(toNamed) : pick;
   // R5 (ADR 0074, "A message for the agents always gets one"): a person's message the policy gave nobody, that
   // is for the agents, gets one: never one for a person, one already answered, or an ack ("valeu"). The agent it
