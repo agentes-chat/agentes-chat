@@ -1562,7 +1562,7 @@ export function KeyPanel({
           {more && (
             <Disclosure summary={t("common.more")}>
               <Locked when={Boolean(saving)}>
-                <DialogBody>
+                <div className="ac-form">
                   <Field label={t("settings.keyLabel")} id={`${fieldId}-name`}>
                     <Input
                       value={draft.label ?? ""}
@@ -1587,7 +1587,7 @@ export function KeyPanel({
                       />
                     </Field>
                   )}
-                </DialogBody>
+                </div>
               </Locked>
             </Disclosure>
           )}
