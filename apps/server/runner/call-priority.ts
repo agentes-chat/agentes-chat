@@ -1,4 +1,4 @@
-import { constants, writeFileSync } from "node:fs";
+import { closeSync, constants, openSync, writeSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { AgentUser } from "./agent-users";
@@ -86,12 +86,14 @@ export class CallPriority {
   }
 
   private write(file: string, value: number) {
+    let fd: number | null = null;
     try {
-      writeFileSync(path.join(this.opts.root ?? AGENTS_CGROUP, file), String(value), {
-        flag: constants.O_WRONLY | constants.O_TRUNC,
-      });
+      fd = openSync(path.join(this.opts.root ?? AGENTS_CGROUP, file), constants.O_WRONLY | constants.O_TRUNC);
+      writeSync(fd, String(value));
     } catch {
       // not there (yet)
+    } finally {
+      if (fd !== null) closeSync(fd);
     }
   }
 }
