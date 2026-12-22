@@ -371,6 +371,20 @@ describe("Contas: who uses each AI is its row's button", () => {
     await click(button(idle, "Escolher IA"));
     expect(within(dialog()).getByRole("combobox", { name: "Conta" })).toBeTruthy();
   });
+
+  test("an account disconnected: the agents it leaves with no AI are on that row at once", async () => {
+    const { state } = await hub({ accounts: [WORK] });
+    expect(row("Sem IA")).toBeUndefined();
+    await click(within(row("Trabalho") as HTMLElement).getByRole("button", { name: /^Trabalho Max/ }));
+    const more = button(dialog(), "Mais sobre Trabalho");
+    await act(async () => fireEvent.pointerDown(more, { button: 0, pointerType: "mouse" }));
+    await click(screen().getByRole("menuitem", { name: "Desconectar" }));
+    const left = state.agents.map((a) => ({ agentId: a.id, state: "no_ai" as const, reason: "no_key" as const }));
+    state.aiStatus = { any: false, agents: left };
+    await click(button(dialog(), "Desconectar"));
+    expect(row("Trabalho")).toBeUndefined();
+    expect(row("Sem IA")?.textContent).toContain("Ada e Atlas");
+  });
 });
 
 test("the tab is in the address: a reload stays on it, and a link to the page opens its own", async () => {

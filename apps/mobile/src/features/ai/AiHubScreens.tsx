@@ -1,6 +1,6 @@
 import type { AccountAudienceMode, AccountOrderGroup, AiHub, AiHubAccount } from "@agenteschat/client";
 import {
-  keys,
+  aiLists,
   useAccountOrder,
   useAiAccounts,
   useApi,
@@ -326,8 +326,7 @@ function HeldRows({ account }: { account: AiHubAccount }) {
     setBusy(true);
     try {
       await api.machines.retryAccount(orgId, account.machineId, account.id);
-      for (const key of [keys.aiAccounts(orgId), keys.planUsage(orgId), keys.agents(orgId)])
-        void qc.invalidateQueries({ queryKey: key });
+      for (const key of aiLists(orgId)) void qc.invalidateQueries({ queryKey: key });
       successHaptic();
       toast({ title: t("aiAccounts.held.retried"), icon: "check" });
     } catch (e) {

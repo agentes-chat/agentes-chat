@@ -1,5 +1,6 @@
 import type { AccountOrderGroup, AiAccounts as AiAccountsView } from "@agenteschat/client";
 import {
+  aiLists,
   keys,
   useAccountOrder,
   useAiAccounts,
@@ -289,7 +290,9 @@ export function useAccountActions(
   const move = useMoveAccountInOrder(orgId);
   const loginsOf = (a: Account) => ownOf(a).logins;
   const ai = useAiAccounts(orgId);
-  const refetch = () => void qc.invalidateQueries({ queryKey: keys.aiAccounts(orgId) });
+  const refetch = () => {
+    for (const key of aiLists(orgId)) void qc.invalidateQueries({ queryKey: key });
+  };
   const failed = () => {
     errorHaptic();
     toast({ title: t("agentPage.work.failed"), icon: "x" });
@@ -309,8 +312,6 @@ export function useAccountActions(
         icon: "check",
       });
       refetch();
-      for (const key of [keys.agents(orgId), keys.credentials(orgId), keys.agentBrain(orgId, agent.id)])
-        void qc.invalidateQueries({ queryKey: key });
     }, failed);
   const remove = (a: Account) => {
     // Where its agents go: another account of its owner's of its kind there, else none.
@@ -339,7 +340,6 @@ export function useAccountActions(
                 successHaptic();
                 toast({ title: t("aiAccounts.page.disconnected", { label: accountInLine(t, a) }), icon: "check" });
                 refetch();
-                void qc.invalidateQueries({ queryKey: keys.agents(orgId) });
               },
               () => {
                 // Some logins may be gone already: the list is read again either way.

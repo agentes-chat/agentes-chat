@@ -1,5 +1,5 @@
 import type { AiAccounts as AiAccountsView, AiHubAccount } from "@agenteschat/client";
-import { keys, useAiAccounts, useApi, useMachines } from "@agenteschat/client";
+import { aiLists, useAiAccounts, useApi, useMachines } from "@agenteschat/client";
 import { CLI_OF_BRAIN } from "@agenteschat/client/lib/activity";
 import {
   accountInLine,
@@ -72,8 +72,7 @@ export function AccountMenu({
   if (!account || !a) return null;
   const names = (list: string[]) => joinNames(list, t);
   const refetch = () => {
-    for (const key of [keys.aiAccounts(org.id), keys.planUsage(org.id), keys.agents(org.id)])
-      void qc.invalidateQueries({ queryKey: key });
+    for (const key of aiLists(org.id)) void qc.invalidateQueries({ queryKey: key });
   };
   const computer = computerNameOf(t, org.name, a.computer, isPersonal(org));
   // Every login of the account goes; `copies`: only those that think for no agent, each a sign-in made again.
@@ -257,8 +256,7 @@ function HeldNote({ account, appealUrl }: { account: AiHubAccount; appealUrl: st
     setBusy(true);
     try {
       await api.machines.retryAccount(org.id, account.machineId, account.id);
-      for (const key of [keys.aiAccounts(org.id), keys.planUsage(org.id), keys.agents(org.id)])
-        void qc.invalidateQueries({ queryKey: key });
+      for (const key of aiLists(org.id)) void qc.invalidateQueries({ queryKey: key });
       toast.show(t("aiAccounts.held.retried"));
     } catch (e) {
       toast.show(errorText(t, e), "error");
