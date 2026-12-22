@@ -6,6 +6,7 @@ import {
   type WhoInput,
   type WhoStart,
   whoAll,
+  whoAnswers,
   whoChanges,
   whoLine,
   whoRows,
@@ -121,5 +122,58 @@ test("an agent's AI by name: its account, a key with its maker, or none", () => 
     name: "aiFlow.none",
     text: "aiFlow.none",
     none: true,
+  });
+});
+
+describe("whom they answer on a plan", () => {
+  const plan = (mode: string, over: Partial<AiHubAccount> = {}) =>
+    ({
+      id: "acct_1",
+      kind: "claude_code",
+      provider: null,
+      plan: "max",
+      mine: true,
+      permissions: { reply: { mode, userIds: [], roleIds: [] } },
+      rights: { canReplyAll: true },
+      ...over,
+    }) as unknown as AiHubAccount;
+  const mineOnly = [agent("ana", { ownerUserId: "me" })];
+  const says = (account: AiHubAccount, o: { agents?: Agent[]; opened?: boolean } = {}) =>
+    whoAnswers(t, { ai: { account }, agents: o.agents ?? mineOnly, meId: "me", opened: o.opened ?? false });
+
+  test("a new account answers only its agents' owner, and opens to the team from the line", () => {
+    expect(says(plan("owner"))).toMatchObject({
+      on: false,
+      line: "connectAi.team.audience.offAll",
+      action: "connectAi.team.audience.share",
+    });
+    expect(says(plan("everyone"), { opened: true })).toMatchObject({
+      on: true,
+      line: "connectAi.team.audience.onAll",
+      action: "connectAi.team.audience.unshare",
+    });
+  });
+
+  test("someone else's agent among them: each one its own owner; the right hand counts for nobody", () => {
+    const theirs = [...mineOnly, agent("bia", { ownerUserId: "bia-owner" })];
+    expect(says(plan("owner"), { agents: theirs })?.line).toBe("aiFlow.eachOwner");
+    const hand = [...mineOnly, agent("lodi", { ownerUserId: "admin", builtin: "right_hand" })];
+    expect(says(plan("owner"), { agents: hand })?.line).toBe("connectAi.team.audience.offAll");
+  });
+
+  test("an account already set for more people says nothing", () => {
+    expect(says(plan("everyone"))).toBeNull();
+    expect(says(plan("people"))).toBeNull();
+  });
+
+  test("someone else's account, and a computer's own sign-in, only say it", () => {
+    expect(says(plan("owner", { mine: false }))?.action).toBeNull();
+    const own = whoAnswers(t, {
+      ai: { own: { kind: "claude_code", plan: null, provider: null } },
+      agents: mineOnly,
+      meId: "me",
+      opened: false,
+    });
+    expect(own).toMatchObject({ on: false, line: "connectAi.team.audience.offAll", action: null });
   });
 });

@@ -16,7 +16,9 @@ import { accountShortName, aiChoiceSetup } from "./ai-choice";
 import { brainLine } from "./brain";
 import { planLabel, planMark, planOfAccount } from "./no-ai";
 import { accountName } from "./plan-usage";
+import { planOf, planReplies } from "./plans";
 import { AUTO, isAuto, providerLabel } from "./providers";
+import { isRightHand } from "./right-hand";
 
 /*
  * "Quem usa esta IA?", the one list that puts agents on an AI account or an API key and takes them off it (web and
@@ -177,6 +179,57 @@ export function agentAi(
     isAuto(agent.model) ? (o.maker ? providerLabel(o.maker) : t("brain.auto.label")) : (o.modelLabel ?? agent.model),
   ).text;
   return { mark: brain?.maker ?? o.maker ?? null, name, text: name };
+}
+
+/** The plan an AI is on: its account, or a computer's own sign-in by what its row says. */
+export type PlanAi = { account: AiHubAccount } | { own: Pick<PlanAccountInfo, "kind" | "plan" | "provider"> };
+
+/** Whom the agents put on a plan answer, the one line over them (`whoAnswers`). */
+export interface WhoAnswers {
+  /** They answer whoever may talk to them; else only their own owner. */
+  on: boolean;
+  line: string;
+  /** The words that change it, where the viewer may do it here. */
+  action: string | null;
+  /** What the plan's terms say about it, for the line's ⓘ (`about` names it). */
+  about: string;
+  text: string;
+}
+
+/**
+ * Whom the agents going onto a plan answer there (ADR 0059 §5), for every list that puts several on one: a new account
+ * answers only each agent's own owner until someone opens it to the team, here on the viewer's own account, else in its
+ * "Quem os agentes atendem". Null once an account is set for more people. `opened`: it was opened from this list, so
+ * the line stays, with the way back.
+ */
+export function whoAnswers(
+  t: TFunction,
+  o: { ai: PlanAi; agents: readonly Pick<Agent, "ownerUserId" | "builtin">[]; meId: string; opened: boolean },
+): WhoAnswers | null {
+  const account = "account" in o.ai ? o.ai.account : null;
+  const at = "own" in o.ai ? o.ai.own : o.ai.account;
+  const mode = account?.permissions.reply.mode ?? "owner";
+  const on = mode === "everyone";
+  if (mode !== "owner" && !(on && o.opened)) return null;
+  // The team's right hand answers each person on their own AI: it says nothing here.
+  const theirs = o.agents.some((a) => !isRightHand(a) && a.ownerUserId !== o.meId);
+  const { about, text } = planReplies(t, {
+    on,
+    agent: null,
+    brain: at.kind,
+    plan: at.plan,
+    ...(planOf(at.provider) ? { coding: planOf(at.provider) } : {}),
+  });
+  return {
+    on,
+    line: t(on ? "connectAi.team.audience.onAll" : theirs ? "aiFlow.eachOwner" : "connectAi.team.audience.offAll"),
+    action:
+      account?.mine && account.rights.canReplyAll
+        ? t(on ? "connectAi.team.audience.unshare" : "connectAi.team.audience.share")
+        : null,
+    about,
+    text,
+  };
 }
 
 /** The line under an agent: what it thinks with now, that it already uses this AI, where it goes, or why it can't. */
