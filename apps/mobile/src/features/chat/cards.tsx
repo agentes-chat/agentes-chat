@@ -1051,7 +1051,7 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
       style={[styles.tlinkBox, surface, cardCorners]}
       contentStyle={styles.tlink}
     >
-      <FacePile size={20} ground={surface.backgroundColor} style={styles.faces}>
+      <FacePile size={20} ground={surface.backgroundColor}>
         {faces.map((f) => (
           <Face
             key={`${f.type}:${f.id}`}
@@ -1063,12 +1063,12 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
         ))}
       </FacePile>
       {thread.replyCount > 0 ? (
-        <>
+        <View style={styles.tpair}>
           <Count value={thread.replyCount} size={13} />
           <Text variant="label" tone="ink2">
             {t("mobile.chat.repliesWord", { count: thread.replyCount })}
           </Text>
-        </>
+        </View>
       ) : (
         <Text variant="label" tone="ink2">
           {t("mobile.chat.thread")}
@@ -1103,10 +1103,10 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
       ) : null}
       {!state || held ? (
         <Text variant="footnote" tone="faint" numberOfLines={1} style={styles.shrink}>
-          {state ? ` · ${held}` : ` · ${when.short(thread.lastActivityAt)}`}
+          {state ? held : when.short(thread.lastActivityAt)}
         </Text>
       ) : null}
-      <Disclosure />
+      <Disclosure tight />
     </PressScale>
   );
 }
@@ -1196,15 +1196,17 @@ export function CodingThreadLink({
               </Text>
             ) : null}
           </Text>
-          <Icon
-            name={action === "question.answer" ? "replyTo" : opensThread ? "reply" : "info"}
-            size={14}
-            color={c.muted}
-          />
-          {replies ? <Count value={replies} size={13} /> : null}
+          <View style={styles.tpair}>
+            <Icon
+              name={action === "question.answer" ? "replyTo" : opensThread ? "reply" : "info"}
+              size={14}
+              color={c.muted}
+            />
+            {replies ? <Count value={replies} size={13} /> : null}
+          </View>
         </>
       )}
-      <Disclosure />
+      <Disclosure tight />
     </PressScale>
   );
 }
@@ -1239,7 +1241,7 @@ export function FileCommentsLink({
       style={[styles.tlinkBox, surface, cardCorners]}
       contentStyle={styles.tlink}
     >
-      <FacePile size={20} ground={surface.backgroundColor} style={styles.faces}>
+      <FacePile size={20} ground={surface.backgroundColor}>
         {faces.map((f) => (
           <Face key={`${f.type}:${f.id}`} who={f} size={20} live={false} />
         ))}
@@ -1249,10 +1251,10 @@ export function FileCommentsLink({
       </Text>
       {talk.lastAt ? (
         <Text variant="footnote" tone="faint" numberOfLines={1}>
-          {` · ${when.short(talk.lastAt)}`}
+          {when.short(talk.lastAt)}
         </Text>
       ) : null}
-      <Disclosure />
+      <Disclosure tight />
     </PressScale>
   );
 }
@@ -1293,7 +1295,7 @@ export function ThreadReplyingLink({
       contentStyle={styles.tlink}
     >
       {/* Each replying agent's face in its own aura (ADR 0084 §26), never one sign in the first one's colour. */}
-      <FacePile size={20} ground={surface.backgroundColor} style={styles.faces}>
+      <FacePile size={20} ground={surface.backgroundColor}>
         {agentIds.slice(0, 2).map((id) => (
           <Face key={id} who={{ type: "agent", id }} size={20} live={false} mode="run" />
         ))}
@@ -1301,7 +1303,7 @@ export function ThreadReplyingLink({
       <Text variant="label" tone="ink2" numberOfLines={1} style={styles.shrink}>
         {label}
       </Text>
-      <Disclosure />
+      <Disclosure tight />
     </PressScale>
   );
 }
@@ -1314,6 +1316,8 @@ const styles = StyleSheet.create({
   bold: { fontWeight: "600" },
   // A thread's state beside its count: the mark centred on the words' line, 4 apart.
   tstate: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 },
+  // A number and what it counts.
+  tpair: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },
   flip: { transform: [{ rotate: "180deg" }] },
   pressed: { opacity: 0.85 },
   // Requests sharing one card: a line each on the card's own words' edges, a hairline over it (never a plate in a card),
@@ -1357,9 +1361,8 @@ const styles = StyleSheet.create({
   tlink: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: SPACE[2],
     minHeight: THREAD_LINK,
     paddingHorizontal: MESSAGE_CARD_X,
   },
-  faces: { marginRight: 2 },
 });
