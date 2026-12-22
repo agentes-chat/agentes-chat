@@ -543,13 +543,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The backend suite (PGlite, servers) on twenty runners at once, each spreading its files over its cores. Every
-  # runner takes each twentieth file, so the longest file (over five minutes) and what it lands beside set the slowest
-  # shard: replaying a run's measured file times, 6 shards give a worst Test step of about 18 to 21 minutes, 12 about
-  # 11, 16 about 9, 20 under 8 and 24 a few seconds less than 20 (2026-12-21). More shards pay only once the longest
-  # files are split.
+  # The backend suite (PGlite, servers) on sixteen runners at once, each spreading its files over its cores. On twenty
+  # the Test step took 2 to 4.5 minutes (62 over all of them, 2026-12-22) while the browser checks beside it took 7.5:
+  # more shards would not end a run sooner, and ten merge queue runs at once must fit the organization's 500 jobs.
   test-backend:
-    name: Test (backend ${{ matrix.shard }}/20)
+    name: Test (backend ${{ matrix.shard }}/16)
     needs: changes
     if: >-
       needs.changes.outputs.tested != 'true' &&
@@ -560,7 +558,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     env:
       # The engine's own folder only: the suites in its subfolders are not part of this job. The phone's test reads the
       # engine's role icons, and a change to the engine alone does not run the apps' tests.
@@ -580,10 +578,10 @@ jobs:
       # their heaviest files all at once and ran 40 to 60% longer.
       - name: Test
         # Twice the slowest shard expected: a slow runner takes up to 1.5 times as long as another.
-        timeout-minutes: 16
+        timeout-minutes: 12
         # A test that fails gets one more try, so that one flaky test doesn't send a whole merge queue group back. It is
         # the last net, not the fix: "Keep errors" names each test that needed it.
-        run: bun test --parallel --retry=1 --shard=${{ matrix.shard }}/20 $PATHS 2>&1 | tee test.log
+        run: bun test --parallel --retry=1 --shard=${{ matrix.shard }}/16 $PATHS 2>&1 | tee test.log
       - &keep-test-errors
         name: Keep errors
         if: always()
@@ -668,8 +666,8 @@ jobs:
   # by word. A screen with messages also at the smallest and largest Tamanho do texto. Each screen is laid out twice,
   # in the app's CSS order and the reverse one (cascadeorder). In slices of the same pick (`--shard`), so the
   # baseline means what it meant on one runner; a test shard that failed still sends the screens it reached. Less than
-  # a minute of a slice is the same whatever their number (its browsers, reading 16,000 screens, picking 2,600); the
-  # rest, 50 minutes over all of them (2026-12-21), is shared.
+  # a minute of a slice is the same whatever their number (its browsers, reading 16,000 screens, picking 1,900); the
+  # rest, 32 minutes over all of them (2026-12-22), is shared.
   #
   # Not in the merge queue, where nearly every failure was an offender main or another branch already had: it runs on
   # the pull request and again on main, also after a commit the queue passed.
@@ -699,8 +697,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/geometry"
           for pack in "$RUNNER_TEMP"/packs/*/screens.tgz; do tar -xzf "$pack" -C "$RUNNER_TEMP/geometry"; done
       - name: Geometry (the layout rules on every screen the tests reach)
-        # In four slices, the slowest took 1.6 times the median on GitHub's runners (2026-12-20): in fourteen, 7 minutes.
-        timeout-minutes: 15
+        # Slices of 1.5 to 3.7 minutes (2026-12-22), and a slow runner takes up to 1.6 times as long as another.
+        timeout-minutes: 12
         run: GEOMETRY_BROWSERS=$(nproc) bun run check:geometry "$RUNNER_TEMP/geometry" --shard ${{ matrix.shard }}/14 --report geometry-report.md --text-size xs,xl
       - name: Upload the report
         if: always()
