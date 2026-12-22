@@ -810,10 +810,13 @@ export const MODEL_CATALOG: Record<string, ModelInfo> = {
 
 /** Models a provider lists at run time (OpenRouter's, `openrouter.ts`), beside the fixed catalog. */
 let listed = new Map<string, ModelInfo>();
+/** Bumped whenever `listedModels()` may change, so what is worked out from it (`newestClaudeModels`) is worked out again. */
+let listedGeneration = 0;
 
 /** Replaces the models listed at run time. A catalog id is never shadowed. */
 export function setListedModels(models: Record<string, ModelInfo>) {
   listed = new Map(Object.entries(models).filter(([id]) => !Object.hasOwn(MODEL_CATALOG, id)));
+  listedGeneration++;
 }
 
 /**
@@ -1093,8 +1096,13 @@ const FAMILIES: Record<string, readonly (readonly [string, ModelTier?])[]> = {
 };
 
 const nameWords = (name: string) => name.toLowerCase().split(/[^a-z0-9]+/);
-/** A catalog id's version, by its numbers in order (`gpt-6.2-sol` → 6, 2; `claude-fable-5-2` → 5, 2). */
-const versionOf = (id: string) => (id.match(/\d+/g) ?? []).map(Number);
+/** A provider's dated copy of a model (`claude-opus-5-20270101`, `gpt-4o-2024-08-06`). */
+export const DATED = /-(\d{8}|\d{4}-\d{2}-\d{2})$/;
+/**
+ * A model id's version, by its numbers in order (`gpt-6.2-sol` → 6, 2; `claude-fable-5-2` → 5, 2). A date or a variant
+ * (`[1m]`) is no version: `claude-opus-5-20270101` is 5.
+ */
+const versionOf = (id: string) => (withoutBracketSuffix(id).replace(DATED, "").match(/\d+/g) ?? []).map(Number);
 /** `a`'s version is above `b`'s, by their numbers in order (`claude-opus-5-6` over `claude-opus-5-5`). */
 export function isNewerModel(a: string, b: string) {
   const [x, y] = [versionOf(a), versionOf(b)];
@@ -1109,13 +1117,13 @@ export const newestModel = (ids: string[]) =>
 /** A Claude id's family (`claude-opus-5-6` → "opus"); undefined for any other id. */
 export const claudeFamilyOf = (id: string) => id.match(/^claude-([a-z]+)-\d/)?.[1];
 
-let newestClaude: { of: Map<string, ModelInfo>; families: Map<string, string> } | undefined;
+let newestClaude: { of: number; families: Map<string, string> } | undefined;
 /**
  * Each Claude family's newest model a person may pick, the catalog's or a listed one ("opus" → `claude-opus-5-6`).
  * Kept until the listed models change: the catalog is fixed at run time.
  */
 export function newestClaudeModels(): ReadonlyMap<string, string> {
-  if (newestClaude?.of === listed) return newestClaude.families;
+  if (newestClaude?.of === listedGeneration) return newestClaude.families;
   const families = new Map<string, string>();
   for (const [id, m] of listedModels()) {
     const family = claudeFamilyOf(id);
@@ -1123,7 +1131,7 @@ export function newestClaudeModels(): ReadonlyMap<string, string> {
     const best = families.get(family);
     if (!best || isNewerModel(id, best)) families.set(family, id);
   }
-  newestClaude = { of: listed, families };
+  newestClaude = { of: listedGeneration, families };
   return families;
 }
 

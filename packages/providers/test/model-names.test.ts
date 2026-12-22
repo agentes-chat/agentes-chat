@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { isNewerModel, modelLabelOf, newestClaudeModels, pricedModelOf } from "../src/catalog";
+import { isNewerModel, modelLabelOf, newestClaudeModels, pricedModelOf, setListedModels } from "../src/catalog";
 
 describe("modelLabelOf", () => {
   test("a catalog row's label without the maker wins", () => {
@@ -35,4 +35,30 @@ describe("new Claude models", () => {
     expect(isNewerModel("claude-opus-9", "claude-opus-5-6")).toBe(true);
     expect(isNewerModel("claude-opus-5-6", "claude-opus-5-6")).toBe(false);
   });
+
+  test("a date or a variant in an id is no version", () => {
+    expect(isNewerModel("claude-opus-5-20270101", "claude-opus-5-1")).toBe(false);
+    expect(isNewerModel("claude-opus-5-1", "claude-opus-5-20270101")).toBe(true);
+    expect(isNewerModel("gpt-6.2-sol-2027-01-01", "gpt-6.3-sol")).toBe(false);
+    expect(isNewerModel("claude-opus-5-5[1m]", "claude-opus-5-5")).toBe(false);
+  });
+
+  test("worked out again when the listed models change", () => {
+    try {
+      setListedModels({
+        "claude-opus-9": {
+          provider: "anthropic",
+          label: "Claude Opus 9",
+          prices: pricedRow(),
+          serverSideFallback: false,
+        },
+      });
+      expect(newestClaudeModels().get("opus")).toBe("claude-opus-9");
+    } finally {
+      setListedModels({});
+    }
+    expect(newestClaudeModels().get("opus")).toBe("claude-opus-5-6");
+  });
 });
+
+const pricedRow = () => ({ input: 5000, output: 25000, cacheRead: 500, cacheWrite: 6250 });
