@@ -63,6 +63,7 @@ export default function AppLayout() {
         <AppSheets />
       </View>
       <AppWork />
+      <ArrivalWork />
       {/* A message held still, lifted over the conversation with its reactions and its actions (ADR 0310). */}
       <HoldMenu behind={screens} />
       {/* A message's pictures and videos, grown out of their tiles over every screen (a sheet that shows messages has
@@ -116,9 +117,6 @@ function AppWork() {
   }, [orgId]);
   // The moment a plan turned on since this phone last looked (ADR 0079): the web's, after paying.
   usePlanTurnedOn();
-  // Someone who just arrived here, or a plan that just turned on: the welcome's sheets, one after the other (ADR 0264's
-  // addendum).
-  useArrival();
   // What I sent while the connection was down goes out once it's back, whatever screen is open: a message's photos and
   // files still on the phone go up first.
   const { t, i18n } = useTranslation();
@@ -129,6 +127,16 @@ function AppWork() {
     (error) => toast({ title: errorText(t, error, i18n.language), icon: "x" }),
     readyWaiting,
   );
+  return null;
+}
+
+/**
+ * Someone who just arrived here, or a plan that just turned on: the welcome's sheets, one after the other (ADR 0264's
+ * addendum). A leaf of its own: it follows the screen in front, and in `AppWork` each screen opened drew all of that
+ * again.
+ */
+function ArrivalWork() {
+  useArrival();
   return null;
 }
 
