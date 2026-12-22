@@ -4587,6 +4587,8 @@ export interface MachineReplies {
     /** Protocol 52: the page size its browser emulates (`agentes:viewport`) after the command; absent at its own. */
     emulated?: NonNullable<BrowserViewport>;
     tabs?: BrowserTabs;
+    /** Asked on the agent's desktop, its browser runs without a window for now: nobody who watches that desktop sees it. */
+    offDesktop?: true;
   };
   /** `false`: there was no session. */
   "browser.stop": { stopped: boolean };
@@ -4606,6 +4608,7 @@ export interface MachineReplies {
     /** As `browser.act`'s, after the batch. */
     emulated?: NonNullable<BrowserViewport>;
     tabs?: BrowserTabs;
+    offDesktop?: true;
   };
   /** `false`: nothing was started (it runs or starts already, a person has the browser, or no room). */
   "browser.warm": { started: boolean; setup?: BrowserSetup };

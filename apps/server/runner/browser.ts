@@ -5,7 +5,6 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, st
 import { chmod, mkdir, readFile, readlink, rename, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { isStartPage, NEW_TAB_URL, START_FILE } from "@agenteschat/adapters/browser-start";
 import { AGENT_BROWSER_PROFILE } from "@agenteschat/adapters/command-policy";
 import { cgroupCounters } from "@agenteschat/adapters/host-stats";
@@ -84,7 +83,7 @@ import { bootId } from "./lock";
 import { CRASH_WORDS, pageLocale } from "./page-words";
 import { agentFolderName, isInside, ownedSafely } from "./paths";
 import type { Spawn } from "./scope-gate";
-import { prepareStartPage, type StartPageData } from "./start-page";
+import { prepareStartPage, type StartPageData, writeStartPage } from "./start-page";
 import {
   BROWSER_RESTARTED,
   FIELD_REFUSAL_MARK,
@@ -710,9 +709,8 @@ function secretStoreArgs(platform: string): string[] {
 /**
  * The whole command line for the agent's Chrome (`version`: the one on disk):
  * our flags, headless or headed (on its desktop), its own port (0: Chrome
- * picks), its profile, the page it opens (`startPage`, the agent's own start
- * page file, in place of a blank one), or the tabs it opens again, the first
- * one in front.
+ * picks), its profile, and the page it opens: a blank one, where the agent's
+ * start page is written (`writeStartPage`), or the one it opens again.
  */
 export function chromeLaunchArgs(
   version: string | null,
@@ -720,9 +718,8 @@ export function chromeLaunchArgs(
   platform: string = process.platform,
   lang: string | null = osLang(),
   headed = false,
-  page: string | readonly string[] = "about:blank",
+  page = "about:blank",
   debuggingPort = 0,
-  startPage?: string,
   privateNetwork = false,
   /** ADR 0237: a borrowing computer's proxy flags (`egressProxyChromeArgs`). */
   proxy: readonly string[] = [],
@@ -738,7 +735,7 @@ export function chromeLaunchArgs(
     ...(lang ? [`--lang=${lang}`] : []),
     ...(privateNetwork && proxy.length === 0 ? ["--force-webrtc-ip-handling-policy=disable_non_proxied_udp"] : []),
     ...proxy,
-    ...(typeof page === "string" ? [startPage && page === "about:blank" ? pathToFileURL(startPage).href : page] : page),
+    page,
   ];
 }
 
@@ -2007,8 +2004,10 @@ interface Session {
   tabsRecorded?: string;
   /** When a sweep last tidied its tabs while it was kept and idle. */
   tidiedAt?: number;
-  /** The agent's start page file its running Chrome started with: where its new tabs open. */
+  /** The agent's start page file, for its new tabs and, unless `reopenedPage`, the tab its Chrome started on. */
   startPage?: string;
+  /** Its Chrome started on a page to open again. */
+  reopenedPage?: boolean;
 }
 
 /** One Chrome in `chromes.json`. */
@@ -2049,9 +2048,6 @@ const DOING: Record<string, ControlBrowserDoing> = {
 
 /** How a tidy closes tabs (`tidyTabs`). */
 type TabsClosing = "all" | "idle" | "none";
-
-/** The address of the agent's start page its Chrome started with, where its new tabs open. */
-const startPageUrl = (session: Session) => (session.startPage ? pathToFileURL(session.startPage).href : null);
 
 /** A tab with nothing in it: the agent's start page, Chrome's new tab, a blank page. */
 const isEmptyTab = (url: string) => url === "about:blank" || isStartPage(url);
@@ -2489,7 +2485,7 @@ export class BrowserManager {
     req: ActRequest,
     signal?: AbortSignal,
     actor: AgentScope = agent,
-  ): Promise<BrowserAnswer & { setup?: BrowserSetup; tabs?: BrowserTabs }> {
+  ): Promise<BrowserAnswer & { setup?: BrowserSetup; tabs?: BrowserTabs; offDesktop?: true }> {
     const allowed = allowedDomainsOf(req.allowedDomains);
     const prepared = this.checkCommand(req.command, req.args, req.timeoutSeconds, folder, allowed);
     // A person drives the browser: only their own commands reach it (`whileDriving`), before and after the queue.
@@ -2517,7 +2513,7 @@ export class BrowserManager {
     d: Deadline,
     signal?: AbortSignal,
     actor: AgentScope = agent,
-  ): Promise<BrowserAnswer & { setup?: BrowserSetup; tabs?: BrowserTabs }> {
+  ): Promise<BrowserAnswer & { setup?: BrowserSetup; tabs?: BrowserTabs; offDesktop?: true }> {
     const session = await this.timedSession(agent, folder, setup);
     const desktop = req.desktop === true;
     const queuedAt = this.now();
@@ -2561,7 +2557,12 @@ export class BrowserManager {
       session.calls.delete(call);
       if (session.deadline === d) session.deadline = undefined;
     });
-    return { ...answer, ...withSetup(setup), ...(session.viewport ? { emulated: session.viewport } : {}) };
+    return {
+      ...answer,
+      ...withSetup(setup),
+      ...(session.viewport ? { emulated: session.viewport } : {}),
+      ...this.offDesktop(session, desktop),
+    };
   }
 
   /** A person drives this session's browser now: its live view is in control. */
@@ -2723,6 +2724,7 @@ export class BrowserManager {
         ...withSetup(setup),
         ...(session.viewport ? { emulated: session.viewport } : {}),
         ...tabs,
+        ...this.offDesktop(session, desktop),
       };
     }).finally(() => {
       session.calls.delete(call);
@@ -3543,8 +3545,8 @@ export class BrowserManager {
       .sort()
       .join(" ");
     let lost = false;
-    if (!session.tab && open.length === 1) session.tab = open[0]?.id;
-    else if (!session.tab || seen !== session.tabsSeen) {
+    // The first look also connects `agent-browser` to a Chrome that only runs, which its status alone never does.
+    if (!session.tab || seen !== session.tabsSeen) {
       const listed = await this.run(session, ["tab"], {
         timeoutMs: QUICK_TIMEOUT_MS,
         notUse: true,
@@ -3963,6 +3965,7 @@ export class BrowserManager {
           ? path.join(this.opts.startPageDirectory, START_FILE)
           : prepareStartPage(this.startDir(agent), agent, this.opts.startPageData?.(agent));
         session.startPage = startPage;
+        session.reopenedPage = !!(reopened?.[0] ?? page);
         await forgetTabs(profile);
         const args = chromeLaunchArgs(
           version,
@@ -3972,7 +3975,6 @@ export class BrowserManager {
           on !== null,
           reopened?.[0] ?? page,
           this.opts.fixedPorts?.cdp ?? 0,
-          startPage,
           this.opts.privateNetwork?.(),
           egressProxyChromeArgs(),
         );
@@ -4102,7 +4104,7 @@ export class BrowserManager {
         this.opts.log(
           `the browser of ${session.name}: the runner's connection to Chrome closed (${code ?? "no code"}) while it ran, and was made again`,
         ),
-      () => startPageUrl(session),
+      (first) => this.startPageScript(session, first),
       chrome.display === undefined
         ? headlessIdentity(chromeUserAgent(session.version ?? null), session.version ?? null)
         : null,
@@ -4261,6 +4263,12 @@ export class BrowserManager {
   /** Someone may be looking at the agent's Chrome, or working in it (`watched`), or its agent holds it. */
   private inView(session: Session) {
     return this.watched(session) || this.opts.kept?.(session.agentId) === true;
+  }
+
+  /** Its Chrome runs with no window although it belongs on the agent's desktop: the server is told. */
+  private offDesktop(session: Session, desktop: boolean) {
+    const off = desktop && session.chrome?.display === undefined && !!session.chrome && !isProfileKey(session.agentId);
+    return off ? { offDesktop: true as const } : {};
   }
 
   /** Its live view, a person's turn, its desktop's viewers. */
@@ -5171,7 +5179,7 @@ export class BrowserManager {
       const shown = await this.ensureOwnChrome(agent, session, true, [], true);
       session.lastUsed = this.now();
       if (shown === before) {
-        return (await this.activate(shown, startPageUrl(session) ?? NEW_TAB_URL))
+        return (await this.activate(shown, NEW_TAB_URL))
           ? "already open: brought to the front"
           : "already open; it didn't come to the front";
       }
@@ -5533,6 +5541,16 @@ export class BrowserManager {
   /** The folder of the agent's start page, under the runner's home. */
   private startDir(agent: AgentScope): string {
     return path.join(this.opts.home, "start", agentFolderName(agent).suffix);
+  }
+
+  /** What shows the start page in a blank tab, as its file says now; null for a tab that has a page to open. */
+  private startPageScript(session: Session, first: boolean): string | null {
+    if (!session.startPage || (first && session.reopenedPage)) return null;
+    try {
+      return writeStartPage(readFileSync(session.startPage, "utf8"));
+    } catch {
+      return null;
+    }
   }
 
   updateStartPages() {

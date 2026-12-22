@@ -298,7 +298,7 @@ function single(command, args) {
 }
 
 // In a batch these answer as they do on their own.
-const AS_ALONE = new Set(["open", "goto", "back", "scroll", "select", "snapshot", "tab", "wait"]);
+const AS_ALONE = new Set(["open", "goto", "back", "press", "scroll", "select", "snapshot", "tab", "wait"]);
 if (rest[0] === "batch") {
   const list = JSON.parse(stdin || "[]");
   if (state.typingMs && list.some((c) => c[0] === "press" || c[1] === "move")) {

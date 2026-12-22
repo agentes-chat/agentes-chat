@@ -83,6 +83,7 @@ const FAKE = path.join(import.meta.dir, "fake-agent-browser.mjs");
 /** The computer's Google Chrome in these tests, and the version on disk. */
 const CHROME_EXE = "/opt/google/chrome/chrome";
 const CHROME_VERSION = "156.0.8078.79";
+type MachineBatch = Extract<MachineRequest, { op: "browser.batch" }>;
 const dev = { id: "01a142cb-489d-7000-87a3-efb5adb382ca", handle: "dev" };
 const ops = { id: "9f00aa11-0000-7000-8000-000000000000", handle: "ops" };
 
@@ -535,7 +536,7 @@ test.if(posix)("the runner starts the agent's Chrome itself and every command co
   expect(ua).toContain("Chrome/156.0.0.0");
   expect(ua).not.toContain("Headless");
   // The agent's start page file, no extension.
-  expect(chrome.args.at(-1)).toMatch(/^file:\/\/.+\/agentes-start\.html$/);
+  expect(chrome.args.at(-1)).toBe("about:blank");
   expect(chrome.args.some((a) => a.startsWith("--load-extension"))).toBe(false);
 
   const [call] = t.logged();
@@ -706,6 +707,36 @@ test.if(posix)(
     }
   },
 );
+
+test.if(posix)("an action, what it waits for and the look after it start one process", async () => {
+  const t = withTabs(["GAME"]);
+  try {
+    await t.act("open", ["https://game.example/"]);
+    await t.opens("OTHER");
+    await t.act("snapshot");
+    const folder = await t.folder();
+    const batch = async (commands: MachineBatch["commands"]) => {
+      const before = t.everyCall().length;
+      const { answers } = await t.manager.batch(dev, folder, { op: "browser.batch", commands });
+      expect(answers.map((a) => a.success)).toEqual(commands.map(() => true));
+      return t.everyCall().length - before;
+    };
+    const link: BrowserLink = {
+      act: () => Promise.reject(new Error("a batch is enough")),
+      batch: async (commands) => {
+        expect(await batch(commands)).toBe(1);
+        return commands.map(() => ({ ok: true, data: null }));
+      },
+      capture: async () => null,
+    };
+    const surface = browserSurface({ link });
+    await surface.perform({ kind: "press", key: "ArrowRight", count: 5, intervalMs: 50 }, { settle: true });
+    expect(t.ran().filter((c) => c === "press GAME")).toHaveLength(5);
+    await surface.perform({ kind: "open", url: "https://game.example/2" }, { settle: true });
+  } finally {
+    t.stop();
+  }
+});
 
 test.if(posix)("an action never runs in the page that took the place of the agent's closed tab", async () => {
   const t = withTabs(["GAME"]);
@@ -1433,6 +1464,18 @@ test.if(posix)(
     expect(err.message).toBe("Chrome closed while starting (signal SIGSEGV)");
   },
 );
+
+test.if(posix)("a Chrome that runs but isn't up in time is slow; one that closed isn't", async () => {
+  const dir = tempDir("chrome-");
+  dirs.push(dir);
+  const start = async (script: string) => {
+    const exe = path.join(dir, "chrome");
+    writeFileSync(exe, `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+    return launchChrome(exe, [], dir, undefined, undefined, undefined, undefined, 300).catch((e: unknown) => e);
+  };
+  expect(await start("exec sleep 30")).toMatchObject({ slow: true, why: expect.stringContaining("still starting") });
+  expect(await start("exit 1")).toMatchObject({ slow: false });
+});
 
 test.if(posix)("a started Chrome's browser endpoint comes from the second line of its port file", async () => {
   const dir = tempDir("chrome-");
@@ -2604,7 +2647,7 @@ test.if(posix)(
     expect(t.chromes[1]?.profile).toBe(profile);
     expect(t.chromes[1]?.cookies).toEqual(["shop_session", "shop_prefs"]);
     // One page, as before: the agent's command goes on it.
-    expect(t.chromes[1]?.tabs).toEqual([expect.stringMatching(/^file:\/\/.+\/agentes-start\.html$/)]);
+    expect(t.chromes[1]?.tabs).toEqual(["about:blank"]);
   },
 );
 
@@ -2961,7 +3004,7 @@ test.if(posix)(
     expect(twice.map((w) => w.started).sort()).toEqual([false, true]);
     expect(t.chromes).toHaveLength(1);
     expect(headless(t.chromes[0])).toBe(true);
-    expect(t.chromes[0]?.args.at(-1)).toMatch(/^file:\/\/.+\/agentes-start\.html$/);
+    expect(t.chromes[0]?.args.at(-1)).toBe("about:blank");
     expect(t.logged()).toEqual([]);
     expect(t.sockets).toHaveLength(0);
     expect(t.frames).toEqual([]);
@@ -4089,7 +4132,7 @@ test.if(posix)(
 
       expect(await t.act("open", ["https://shop.example.com"])).toMatchObject({ success: true });
       expect(leftoverAtStart).toEqual([false]);
-      expect(chromes.started.map((c) => c.tabs)).toEqual([[expect.stringMatching(/\/agentes-start\.html$/)]]);
+      expect(chromes.started.map((c) => c.tabs)).toEqual([["about:blank"]]);
       const recorded = JSON.parse(readFileSync(path.join(t.home, "browser", "chromes.json"), "utf8")) as {
         pid: number;
       }[];
@@ -4161,7 +4204,7 @@ test.if(posix)(
 
       expect(await t.act("open", ["https://shop.example.com"])).toMatchObject({ success: true });
       expect(leftoverAtStart).toEqual([false]);
-      expect(chromes.started.map((c) => c.tabs)).toEqual([[expect.stringMatching(/\/agentes-start\.html$/)]]);
+      expect(chromes.started.map((c) => c.tabs)).toEqual([["about:blank"]]);
     } finally {
       leftover.kill("SIGKILL");
     }
@@ -4320,7 +4363,7 @@ test.if(posix)(
       await Bun.sleep(20);
       json.targets.splice(0);
       await t.act("open", ["https://shop.example.com/"]);
-      expect(chromes.started[2]?.args.at(-1)).toMatch(/^file:\/\/.+\/agentes-start\.html$/);
+      expect(chromes.started[2]?.args.at(-1)).toBe("about:blank");
       expect(chromes.started[2]?.args).not.toContain("https://site0.example/a?step=0");
     } finally {
       devtools.stop();
@@ -4353,7 +4396,7 @@ test.if(posix)(
       expect(chromes.started[0]?.killed || chromes.started[0]?.closed).toBe(true);
 
       await t.act("open", ["https://heavy.example/"]);
-      expect(chromes.started[1]?.args.at(-1)).toMatch(/^file:\/\/.+\/agentes-start\.html$/);
+      expect(chromes.started[1]?.args.at(-1)).toBe("about:blank");
       expect(chromes.started[1]?.args).not.toContain("https://other.example/");
 
       await waitFor(() => devtools.asked.includes("Network.enable page-1"));
@@ -4392,7 +4435,7 @@ test.if(posix)("a browser the runner closed as idle starts on its one page after
 
     boot = "boot-b";
     await t.act("open", ["https://heavy.example/"]);
-    expect(chromes.started[1]?.args.at(-1)).toMatch(/^file:\/\/.+\/agentes-start\.html$/);
+    expect(chromes.started[1]?.args.at(-1)).toBe("about:blank");
   } finally {
     devtools.stop();
   }
@@ -4423,7 +4466,7 @@ test.if(posix)(
 
       boot = "boot-b";
       await t.act("open", ["https://shop.example.com/"]);
-      expect(chromes.started[1]?.args.at(-1)).toMatch(/^file:\/\/.+\/agentes-start\.html$/);
+      expect(chromes.started[1]?.args.at(-1)).toBe("about:blank");
       await t.manager.stop(dev);
 
       const long = `https://long.example/#${"x".repeat(5000)}`;
