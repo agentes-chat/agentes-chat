@@ -2390,10 +2390,15 @@
     "unreadMark": "Okunmadı",
     "unreadMentions_one": "Sizden {{count}} bahsetme",
     "unreadMentions_other": "Sizden {{count}} bahsetme",
+    "unreadForYou_one": "Sizin için {{count}}",
+    "unreadForYou_other": "Sizin için {{count}}",
     "unreadThreads_one": "Konular: okunmamış yanıtı olan {{count}} konu",
     "unreadThreads_other": "Konular: okunmamış yanıtı olan {{count}} konu",
     "unreadNotifications_one": "{{count}} okunmamış bildirim",
-    "unreadNotifications_other": "{{count}} okunmamış bildirim"
+    "unreadNotifications_other": "{{count}} okunmamış bildirim",
+    "unreadHint": "Okunmamış",
+    "unreadHintNext": "Sonraki okunmamış sohbete git",
+    "unreadHintPrevious": "Önceki okunmamış sohbete git"
   },
   "aiChoice": {
     "autoEffort": "Seçtiğin modelde her görev için ne kadar düşüneceğini seçer."
@@ -9482,7 +9487,7 @@
       "addCriterion": "Kriter ekle",
       "removeCriterion": "Kriteri kaldır",
       "drop": "Göreve eklemek için bırakın",
-      "dropText": "Fotoğraf, video, PDF, tablo… dosya başına en fazla {{max}} MB.",
+      "dropText": "Fotoğraf, video, PDF, tablo… dosya başına en fazla {{max}}.",
       "createHint": "{{keys}} görevi oluşturur"
     },
     "back": "Görevler",
@@ -11095,7 +11100,11 @@
       "archive": "Arşivle",
       "unarchive": "Arşivden çıkar",
       "move": "Kanaldan çıkar",
-      "return": "Kanala geri döndür"
+      "return": "Kanala geri döndür",
+      "follow": "İleti dizisini takip et",
+      "unfollow": "İleti dizisini takip etmeyi bırak",
+      "followed": "Artık bu ileti dizisini takip ediyorsunuz",
+      "unfollowed": "Artık bu ileti dizisini takip etmiyorsunuz"
     },
     "notes": {
       "archivedTitle": "Salt okunur.",
@@ -14665,6 +14674,9 @@
     "uploadDone": "tamam",
     "uploadFailed": "başarısız",
     "hideUploads": "Yüklemeleri gizle",
+    "cancelUpload": "{{name}} yüklemesini iptal et",
+    "uploadsFailed_one": "{{count}} dosya yüklenemedi",
+    "uploadsFailed_other": "{{count}} dosya yüklenemedi",
     "dropText": "Görseller, PDF'ler, e-tablolar, her türlü dosya. Bir kanala göndermek için konuşmanın üzerine bırakın.",
     "trashNote": "Onu oluşturan, ajandan isteyen, ajanın sahibi veya bir yönetici geri yükleyebilir.",
     "trashEmptyText": "Drive'da silinenler 30 gün burada kalır.",
@@ -17743,7 +17755,7 @@
     "uploaded": "“{{name}}” Drive'da.",
     "uploadVersion": "Yeni sürüm yükle",
     "uploadingVersion": "Yükleniyor…",
-    "tooLarge": "“{{name}}”, dosya başına sınır olan {{max}} MB'ı aşıyor.",
+    "tooLarge": "“{{name}}”, dosya başına sınır olan {{max}} değerini aşıyor.",
     "dropHint": "Drive'a yüklemek için bırakın",
     "previewLoading": "Önizleme yükleniyor…",
     "previewFailed": "Önizleme gösterilemedi. Açmak için dosyayı indirin.",
@@ -17952,6 +17964,7 @@
       "testFirst": "Açmadan önce bağlantıyı bu ayarlarla test edin.",
       "voiceLength": "Kayıt çok uzun veya çok kısa.",
       "sendAgain": "Dosya tam olarak ulaşmadı. Yeniden gönderin.",
+      "tooManyUploads": "Aynı anda çok fazla dosya yükleniyor. Birkaçının bitmesini bekleyip tekrar dene.",
       "serverKey": "Bu anahtar sunucunun ayarlarında tanımlı.",
       "input": "Olmadı. Doldurduklarınızı kontrol edip tekrar deneyin.",
       "conflict": "Bu şu anda yapılamıyor. Yenileyip tekrar deneyin.",
@@ -18206,7 +18219,7 @@
       "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir."
     },
     "artifact": {
-      "fileTooLarge": "Dosya, dosya başına sınır olan {{max}} MB'ı aşıyor.",
+      "fileTooLarge": "Dosya, dosya başına sınır olan {{max}} değerini aşıyor.",
       "notVersioned": "Bir görselin, videonun veya kaydın sürümü olmaz. Yeni bir dosya olarak gönder.",
       "fileRequired": "Yüklenecek bir dosya seçin.",
       "fileNameRequired": "Dosyanın bir adı olmalı.",
