@@ -57,8 +57,9 @@ export interface AppColors extends ThemeColors {
   /** A tonal fill a finger presses: a secondary button's, a segmented control's track (the system's gray, stronger in dark). */
   tonal: string;
   /**
-   * Android's bars, one tone a step off the page (Material 3's SurfaceContainer): the navigation bar, the top bar
-   * once content scrolls under it, docked action bars.
+   * One tone a step off the page: Android's bars (Material 3's SurfaceContainer: the navigation bar, the top bar once
+   * content scrolls under it, docked action bars), and on both systems the plate under the word in effect over a list
+   * (`QuietTabs`).
    */
   chrome: string;
   /** Android's press (Material 3's state layer, which the system draws as a ripple at about half this strength). */

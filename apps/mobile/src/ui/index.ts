@@ -135,6 +135,7 @@ export { ProviderLogo, type ProviderLogoProps, ProviderStack } from "./ProviderL
 export { PULL_TINT, PullOrbit } from "./PullOrbit";
 export { PAGE_X } from "./page";
 export { type BadgePresence, badgeCell } from "./presence-badge";
+export { type QuietTab, QuietTabs, type QuietTabsProps } from "./QuietTabs";
 export { RefreshControl } from "./RefreshControl";
 export { RoleMark } from "./RoleMark";
 export { Row, type RowProps } from "./Row";
