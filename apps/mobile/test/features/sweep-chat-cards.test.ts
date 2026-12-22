@@ -133,14 +133,14 @@ describe("the kit's press, not one of its own", () => {
     // Its choices are the request cards' option rows (a choice card's too), each the kit's press.
     expect(question).toContain("<AskChoices");
     expect(question).not.toContain("<PressScale");
-    // "Another answer" is the choices' last line, as the web's, and "Skip" the kit's button under them.
+    // "Another answer" and "Skip" are the choices' last line, as quiet as each other.
     expect(question).toContain('other={{ label: t("ask.otherAnswer"), onPress: write }}');
-    expect(question).toContain('label={t("question.skip")}');
+    expect(question).toContain('skip={{ label: t("question.skip"), onPress: skip, busy: skipping }}');
     const rows = cards.slice(cards.indexOf("export function AskChoices("), cards.indexOf("// ── Thread link"));
     expect(rows).not.toContain("optPressed");
-    // One press for the options, one for that last line.
-    expect(rows.match(/<PressScale/g)?.length).toBe(2);
-    expect(rows.match(/contentStyle=\{\[styles\.opt, /g)?.length).toBe(2);
+    // One press for the options, two on that last line.
+    expect(rows.match(/<PressScale/g)?.length).toBe(3);
+    expect(rows.match(/contentStyle=\{\[styles\.opt, /g)?.length).toBe(3);
     // The press gives the one haptic: the answer adds none.
     expect(rows).not.toContain("tapHaptic()");
     expect(src("blocks/ChoicesCard.tsx")).toContain("<AskChoices");

@@ -589,6 +589,6 @@ describe("a question's why", () => {
       cards.indexOf("export function QuestionCard("),
       cards.indexOf("export interface AskOption"),
     );
-    expect(question.match(/notice=\{reason\}/g)?.length).toBe(2);
+    expect(question.match(/why=\{why\}/g)?.length).toBe(2);
   });
 });

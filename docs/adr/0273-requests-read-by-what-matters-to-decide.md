@@ -423,9 +423,16 @@ Prototyped beside ChatGPT, Claude, Slack and the system's own alerts, filmed and
    between the grabber and the decision, which stays in sight, up to 45% of what the keyboard leaves of the screen.
 7. **It follows the look of the conversation**: on a page the title is 17 on 23 and the quiet lines 15 on 21, in Bubbles
    16 on 21 and 15 on 20, growing with the size the person picked.
+8. **Only the title's line gives up room.** What ends it (the ⋯, "1 de 2") stands on that line alone, and the lines under
+   it, where it acts and why, run the card's whole width.
+9. **A question reads the same way.** Its why stands right under it, as a request's does. Its choices are the answer, so
+   its last line holds what isn't one, both in quiet words: "Outra resposta" where the choices' words start and "Pular"
+   at the end. With no choices "Responder" is the main action and "Pular" the key beside it.
+10. **What a docked request leaves in the conversation is one quiet line**, what kind it is and what it asks with an
+    arrow down to it. Its icon, its two weights and its "Visualizar" made it louder than the message it is in.
 
 Web: the card there keeps the kit's small buttons with the ⋯ after them, and the dock over its composer. A pointer
-needs neither the size nor the gesture.
+needs neither the size nor the gesture, and a small "Pular" is already quiet there.
 
 Code: phone `src/ui/button-sizes.ts` (`ask`, `evenHalves`), `ui/Decision.tsx` (`DecisionRow`, `useDecisionMade`),
 `ui/decision-context.ts`, `ui/HoldButton.tsx`, `ui/rhythm.ts` (`REQUEST_EDGES`), `features/shared/bubble-part.ts`

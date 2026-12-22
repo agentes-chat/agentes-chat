@@ -759,11 +759,6 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
       .finally(() => setSkipping(false));
   };
   const busy = picking !== null || skipping;
-  const reason = why?.trim() ? (
-    <Text variant="footnote" tone="muted">
-      <Spans inline={parseInline(why)} />
-    </Text>
-  ) : null;
 
   // Answered, or closed with no answer: the same card, the question still its words, and who answered what where
   // the choices were.
@@ -815,7 +810,7 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
         agentId={q.agentId}
         waitsFor={t("ask.waitingFor", { name: person })}
         lead={q.text}
-        notice={reason}
+        why={why}
       />
     );
   }
@@ -827,8 +822,8 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
       asker={asker}
       waitsFor="you"
       lead={q.text}
-      notice={reason}
-      // Its answers, then "Another answer" their last line (a free answer in a sheet), as the web's.
+      why={why}
+      // Its answers, then their last line: "Another answer" (a free answer in a sheet) and Skip at its end.
       body={
         choices.length > 0 ? (
           <AskChoices
@@ -837,33 +832,33 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
             busy={busy}
             onPick={(i) => void answer({ choice: choices[i] ?? "" })}
             other={{ label: t("ask.otherAnswer"), onPress: write }}
+            skip={{ label: t("question.skip"), onPress: skip, busy: skipping }}
           />
         ) : undefined
       }
+      // With no choices, "Answer", the card's one strong button, and Skip beside it.
       foot={
-        <AskFoot>
-          {/* The request cards' decision: with choices, Skip alone, a key across the card; with none, "Answer", the
-              card's one strong button, and Skip beside it. */}
-          <AskButtons
-            request
-            primary={
-              choices.length > 0 ? null : (
+        choices.length > 0 ? undefined : (
+          <AskFoot>
+            <AskButtons
+              request
+              primary={
                 <Button variant="primary" size="ask" label={t("question.answer")} disabled={skipping} onPress={write} />
-              )
-            }
-            secondary={
-              <Button
-                variant="ghost"
-                size="ask"
-                muted
-                label={t("question.skip")}
-                loading={skipping}
-                disabled={picking !== null}
-                onPress={skip}
-              />
-            }
-          />
-        </AskFoot>
+              }
+              secondary={
+                <Button
+                  variant="ghost"
+                  size="ask"
+                  muted
+                  label={t("question.skip")}
+                  loading={skipping}
+                  disabled={picking !== null}
+                  onPress={skip}
+                />
+              }
+            />
+          </AskFoot>
+        )
       }
     />
   );
@@ -885,7 +880,8 @@ export interface AskOption {
  * (white and lifted on the agent's bubble, the plate's gray on a white card), 8 from its edges with their corner (ADR
  * 0273, addendum of 2026-12-22). `other` ("Another answer", "Use another") is its last line, as the
  * web's: an answer of one's own, so no plate of its own, its words quiet and, beside numbered options, a pen in their
- * column; what was written there before shows under its words, filled in ink once it is the pick.
+ * column; what was written there before shows under its words, filled in ink once it is the pick. `skip` ends that line,
+ * as quiet: no answer weighs less than any of them, so it never stands as a key across the card.
  */
 export function AskChoices({
   options,
@@ -893,12 +889,14 @@ export function AskChoices({
   busy,
   onPick,
   other,
+  skip,
 }: {
   options: AskOption[];
   picked: number | null;
   busy: boolean;
   onPick: (index: number) => void;
   other?: { label: string; onPress: () => void; picked?: boolean; detail?: string | null } | null;
+  skip?: { label: string; onPress: () => void; busy: boolean } | null;
 }) {
   const c = useColors();
   // On a message's card, each option is a well of the page's color, as its other parts; on a request's, a key.
@@ -912,8 +910,10 @@ export function AskChoices({
     { backgroundColor: on ? c.ink : plate ? (keys?.fill ?? well) : "transparent" },
     keys?.lift && plate && !on ? { boxShadow: keys.lift } : null,
   ];
+  // Last in its card, its last line stands from the card's foot as from its sides.
+  const ends = edges && skip ? { marginBottom: DECISION_CLEAR - edges.y } : null;
   return (
-    <View style={[styles.opts, edges ? { marginHorizontal: DECISION_CLEAR - edges.x } : null]}>
+    <View style={[styles.opts, edges ? { marginHorizontal: DECISION_CLEAR - edges.x } : null, ends]}>
       {options.map((o, i) => {
         const on = picked === i;
         const ink = on ? c.bg : c.ink;
@@ -950,35 +950,55 @@ export function AskChoices({
           </PressScale>
         );
       })}
-      {other ? (
-        <PressScale
-          to={0.98}
-          disabled={busy}
-          onPress={other.onPress}
-          accessibilityRole="button"
-          accessibilityLabel={[other.label, other.detail].filter(Boolean).join(". ")}
-          accessibilityState={{ selected: Boolean(other.picked), disabled: busy }}
-          style={row(Boolean(other.picked), false)}
-          contentStyle={[styles.opt, edges ? styles.optIn : null]}
-        >
-          <View style={styles.optLine}>
-            {numbered ? (
-              <View style={styles.optPen}>
-                <LineIcon variant="subhead" name="pen" size={12} color={other.picked ? c.bg : c.muted} />
+      {other || skip ? (
+        <View style={styles.optLast}>
+          {other ? (
+            <PressScale
+              to={0.98}
+              disabled={busy}
+              onPress={other.onPress}
+              accessibilityRole="button"
+              accessibilityLabel={[other.label, other.detail].filter(Boolean).join(". ")}
+              accessibilityState={{ selected: Boolean(other.picked), disabled: busy }}
+              style={[row(Boolean(other.picked), false), styles.optOther]}
+              contentStyle={[styles.opt, edges ? styles.optIn : null]}
+            >
+              <View style={styles.optLine}>
+                {numbered ? (
+                  <View style={styles.optPen}>
+                    <LineIcon variant="subhead" name="pen" size={12} color={other.picked ? c.bg : c.muted} />
+                  </View>
+                ) : null}
+                <View style={styles.optWords}>
+                  <Text variant="subhead" style={[styles.optText, { color: other.picked ? c.bg : c.muted }]}>
+                    {other.label}
+                  </Text>
+                  {other.detail ? (
+                    <Text variant="footnote" style={{ color: other.picked ? c.bg : c.muted }}>
+                      {other.detail}
+                    </Text>
+                  ) : null}
+                </View>
               </View>
-            ) : null}
-            <View style={styles.optWords}>
-              <Text variant="subhead" style={[styles.optText, { color: other.picked ? c.bg : c.muted }]}>
-                {other.label}
+            </PressScale>
+          ) : null}
+          {skip ? (
+            <PressScale
+              to={0.94}
+              disabled={busy}
+              onPress={skip.onPress}
+              accessibilityRole="button"
+              accessibilityLabel={skip.label}
+              accessibilityState={{ disabled: busy, busy: skip.busy }}
+              style={row(false, false)}
+              contentStyle={[styles.opt, edges ? styles.optIn : null]}
+            >
+              <Text variant="subhead" style={[styles.optText, { color: skip.busy ? c.faint : c.muted }]}>
+                {skip.label}
               </Text>
-              {other.detail ? (
-                <Text variant="footnote" style={{ color: other.picked ? c.bg : c.muted }}>
-                  {other.detail}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-        </PressScale>
+            </PressScale>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
@@ -1305,6 +1325,9 @@ const styles = StyleSheet.create({
   // On a request in a conversation: the corner of its buttons, a key of the card, its words clear of it.
   optKey: { borderRadius: BUTTON_SIZES.ask.radius },
   optIn: { paddingHorizontal: SPACE[4] },
+  // The last line: "Another answer" as wide as the options, Skip at its end.
+  optLast: { flexDirection: "row", alignItems: "center" },
+  optOther: { flex: 1, minWidth: 0 },
   // "Another answer"'s pen beside numbered options: in their number's column, on the words' first line.
   optPen: { minWidth: 12 },
   opt: {

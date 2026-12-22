@@ -81,7 +81,7 @@ import {
   useTheme,
 } from "@/ui";
 import { controlRadius } from "@/ui/radius";
-import { REQUEST_EDGES, SPACE } from "@/ui/rhythm";
+import { REQUEST_EDGES, SPACE, TOOL_H } from "@/ui/rhythm";
 import { rippleOf } from "@/ui/ripple";
 import { SparkCheck } from "@/ui/SparkCheck";
 import { os } from "@/ui/Text";
@@ -90,7 +90,7 @@ import { approvalTitleText } from "../approvals/parts";
 import { requestCorners } from "../shared/bubble-part";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
-import { agentLook } from "../shared/logic";
+import { agentLook, previewOf } from "../shared/logic";
 import { ownsIn } from "../shared/owner";
 import { tapHaptic } from "../shared/parts";
 import { AskDockStep, AskStub, InDockContext, useDockedHere, useDockState, useInDock } from "./ask-dock-parts";
@@ -596,6 +596,7 @@ export function AskCard({
   waitsFor,
   mine: forMe,
   lead,
+  why: found,
   heading,
   notice,
   well,
@@ -637,6 +638,8 @@ export function AskCard({
   mine?: boolean;
   /** The agent's own words: what it asks (the title) or why (under the title). */
   lead: string;
+  /** Why it asks, whole under its words when they are the title themselves (a question's: what it found or weighs). */
+  why?: string | undefined;
   /** What it asks for: the action and where it acts, a secret's label and its site. */
   heading?: AskHeading | null;
   /**
@@ -686,6 +689,7 @@ export function AskCard({
   const entering = useEntrance(CARD_IN);
   const slot = useRef<ComponentRef<typeof View>>(null);
   const [openHere, setOpen] = useState(false);
+  const [stepRoom, setStepRoom] = useState(STEP_ROOM);
   const open = well?.more?.open ?? openHere;
   const toggle = () => {
     tapHaptic();
@@ -815,10 +819,12 @@ export function AskCard({
   const reasonLines = askReasonLines(kind, ended, told, Boolean(see));
   const whereLine =
     told && heading?.where ? <WhereLine where={heading.where} mark={heading.mark} text={quietSize} /> : null;
+  const whyWords = heading ? lead : found?.trim();
+  const whyLines = heading ? reasonLines : undefined;
   const why =
-    told && lead && heading ? (
-      <Text variant="footnote" tone="muted" numberOfLines={reasonLines} style={quietSize} {...sized}>
-        <Spans inline={parseInline(lead)} />
+    told && whyWords ? (
+      <Text variant="footnote" tone="muted" numberOfLines={whyLines} style={quietSize} {...sized}>
+        <Spans inline={parseInline(whyWords)} />
       </Text>
     ) : null;
   // The agent's own words, as a message's, under what it offers (a proposal's why): with "Details" there, three lines
@@ -835,40 +841,6 @@ export function AskCard({
         <Spans inline={parseInline(lead)} />
       </Text>
     ) : null;
-  const block =
-    titleLine || whereLine || why || offered ? (
-      <View style={[styles.heading, styles.grow]}>
-        {titleLine}
-        {whereLine}
-        {why}
-        {offered}
-      </View>
-    ) : null;
-  // What a touch on the words opens: said by its chevron, unless the ⋯ there holds it by name.
-  const words =
-    block && see ? (
-      <Pressable
-        onPress={see.onPress}
-        accessibilityRole="button"
-        accessibilityHint={see.label}
-        {...(faced ? { accessibilityLabel: spokenAsk(dir.anyAgent(agentId)?.name, titleWords || lead, heading) } : {})}
-        unstable_pressDelay={PRESS_DELAY}
-        style={({ pressed }) => [styles.opens, pressed && styles.pressed]}
-      >
-        {block}
-        {menu ? null : (
-          <LineIcon
-            variant="cardTitle"
-            {...(titleSize ? { text: titleSize } : {})}
-            name="right"
-            size={14}
-            color={c.faint}
-          />
-        )}
-      </Pressable>
-    ) : (
-      block
-    );
   const dots = menu ? (
     <IconButton
       icon="more"
@@ -879,31 +851,76 @@ export function AskCard({
     />
   ) : null;
   const shut = close ? <IconButton icon="x" small label={close.label} onPress={close.onPress} /> : null;
-  const step = stacked && store ? <AskDockStep store={store} /> : null;
-  const ends =
-    edges && (dots || shut || step) ? (
-      // On the title's first line, centred on it without making it taller, whatever the words below it: its last
-      // button as far from the card's edge as the decision's keys.
-      <View
-        style={[
-          styles.ends,
-          {
-            height: ICON_BUTTON_SIZE,
-            marginVertical: (titleLineHeight - ICON_BUTTON_SIZE) / 2,
-            marginRight: (dots ? DOTS_END : DECISION_CLEAR) - edges.x,
-          },
-        ]}
-      >
-        {step}
-        {dots}
-        {shut}
+  const step = stacked && store ? <AskDockStep store={store} onWidth={setStepRoom} /> : null;
+  // What ends the title's line (the dock's step, the ⋯, the ×), its last button as far from the card's edge as the
+  // decision's keys, and how much of the first line's width it takes. The lines under the first have the whole card.
+  const endsAt = edges && (dots || shut || step) ? (dots ? DOTS_END : DECISION_CLEAR) - edges.x : null;
+  const endsRoom =
+    endsAt === null
+      ? 0
+      : (step ? stepRoom : 0) + (dots ? ICON_BUTTON_SIZE : 0) + (shut ? SMALL_ICON_BUTTON : 0) + endsAt;
+  const first = titleLine ?? whereLine ?? why ?? offered;
+  const block = first ? (
+    <View style={styles.heading}>
+      <View style={[styles.firstLine, endsRoom > 0 ? { paddingRight: endsRoom } : null]}>
+        <View style={styles.grow}>{first}</View>
+        {/* What a touch on the words opens: said by its chevron, unless the ⋯ there holds it by name. */}
+        {see && !menu ? (
+          <LineIcon
+            variant="cardTitle"
+            {...(titleSize ? { text: titleSize } : {})}
+            name="right"
+            size={14}
+            color={c.faint}
+          />
+        ) : null}
       </View>
-    ) : null;
+      {first === whereLine ? null : whereLine}
+      {first === why ? null : why}
+      {first === offered ? null : offered}
+    </View>
+  ) : null;
+  const words =
+    block && see ? (
+      <Pressable
+        onPress={see.onPress}
+        accessibilityRole="button"
+        accessibilityHint={see.label}
+        {...(faced
+          ? {
+              accessibilityLabel: spokenAsk([
+                dir.anyAgent(agentId)?.name,
+                titleWords || lead,
+                heading?.where,
+                whyWords,
+              ]),
+            }
+          : {})}
+        unstable_pressDelay={PRESS_DELAY}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        {block}
+      </Pressable>
+    ) : (
+      block
+    );
   const top =
-    told && (words || ends) ? (
-      <View style={styles.titleLine}>
-        {words ?? <View style={styles.grow} />}
-        {ends}
+    told && (words || endsAt !== null) ? (
+      <View style={{ minHeight: titleLineHeight }}>
+        {words}
+        {endsAt === null ? null : (
+          // Over the room the first line leaves it, out of the words' press, centred on that line.
+          <View
+            style={[
+              styles.ends,
+              { top: (titleLineHeight - ICON_BUTTON_SIZE) / 2, right: endsAt, height: ICON_BUTTON_SIZE },
+            ]}
+          >
+            {step}
+            {dots}
+            {shut}
+          </View>
+        )}
       </View>
     ) : null;
 
@@ -938,6 +955,12 @@ export function AskCard({
           <Spans inline={parseInline(lead)} />
         </Text>
       )
+    ) : null;
+  const awayWhy =
+    !told && !heading && whyWords ? (
+      <Text variant="footnote" tone="muted" style={styles.why}>
+        <Spans inline={parseInline(whyWords)} />
+      </Text>
     ) : null;
   const awaySee =
     !told && see ? (
@@ -1002,6 +1025,7 @@ export function AskCard({
       {top}
       {awayHeading}
       {awayLead}
+      {awayWhy}
       {notice && !gone ? <View style={part}>{notice}</View> : null}
       {/* With a preview, "See …" opens the whole in its place; without one, under what it asks for. */}
       {preview && !open ? (
@@ -1089,9 +1113,12 @@ export function AskCard({
   );
 }
 
-/** What a screen reader says of a request over the field whose agent only its face names: who, what, where. */
-const spokenAsk = (name: string | undefined, title: string | undefined, heading: AskHeading | null | undefined) =>
-  [name, title, heading?.where].filter(Boolean).join(". ");
+/** What a screen reader says of a request over the field whose agent only its face names: who, what, where, why. */
+const spokenAsk = (said: readonly (string | null | undefined)[]) =>
+  said
+    .filter(Boolean)
+    .map((words) => previewOf(words ?? ""))
+    .join(". ");
 
 /**
  * The asking agent's pixel sky across a request card's top: a hint of its color rather than a band (lighter in light
@@ -1717,6 +1744,10 @@ const RESULT_GAP = 6;
  * Material's 48 target around that circle, 4 wider on each side.
  */
 const DOTS_END = ANDROID ? DECISION_CLEAR / 2 : DECISION_CLEAR;
+/** A `small` icon button's side (the ×): the toolbar's 32 on iOS, Material's target on Android. */
+const SMALL_ICON_BUTTON = ANDROID ? ICON_BUTTON_SIZE : TOOL_H;
+/** The room "1 of 2" takes on the title's line until it says its own (`AskDockStep`). */
+const STEP_ROOM = 48;
 /** The agent's face on a request card's first line, and the column a mark or a face takes under it. */
 export const ASK_FACE = 24;
 const MARK_GAP = 8;
@@ -1755,16 +1786,13 @@ const styles = StyleSheet.create({
     rowGap: 4,
     minHeight: ASK_FACE,
   },
-  // The card's words and, at the end of their first line, what can be done about it: only those fixed controls share
-  // the words' width, even when the list of approvers is long.
-  titleLine: { flexDirection: "row", alignItems: "flex-start" },
-  // The words as one press, the chevron of what it opens on their first line.
-  opens: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-start", gap: SPACE[2] },
+  // The words' first line, the chevron of what they open at its end.
+  firstLine: { flexDirection: "row", alignItems: "flex-start", gap: SPACE[2] },
   // Over the field, in a room of several agents: whose request it is, on the title's first line.
   facedTitle: { flexDirection: "row", alignItems: "flex-start", gap: MARK_GAP },
   titleFace: { justifyContent: "center" },
   // What ends the title line: centred on its first line, never making it taller. An icon button's own room is the gap.
-  ends: { flexDirection: "row", alignItems: "center" },
+  ends: { position: "absolute", flexDirection: "row", alignItems: "center" },
   // Away from a conversation, the × at the first line's end.
   awayEnd: { marginLeft: "auto" },
   // Who else asks, a card's step: quiet beside what it asks.

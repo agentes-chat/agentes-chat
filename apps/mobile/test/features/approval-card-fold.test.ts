@@ -413,11 +413,13 @@ describe("the approval card in a conversation", () => {
     const asks = src("chat/asks.tsx");
     const card = fn(asks, "AskCard");
     // In a conversation the title wraps by words, never cut, beside what ends its first line (the ⋯), centred on that
-    // line and never making it taller.
+    // line and never making it taller. Only that line leaves it room: the ones under it have the whole card.
     const title = between(card, "const titleText =", "// Over the field nothing says who asks");
     expect(title).not.toContain("numberOfLines");
-    expect(style(asks, "titleLine")).toContain('alignItems: "flex-start"');
-    expect(card).toContain("marginVertical: (titleLineHeight - ICON_BUTTON_SIZE) / 2,");
+    expect(style(asks, "firstLine")).toContain('alignItems: "flex-start"');
+    expect(card).toContain("styles.firstLine, endsRoom > 0 ? { paddingRight: endsRoom } : null");
+    expect(card.match(/endsRoom/g)).toHaveLength(3);
+    expect(card).toContain("top: (titleLineHeight - ICON_BUTTON_SIZE) / 2,");
     // Away from one the face keeps its line and the words go under it whole when they don't fit beside it.
     expect(style(asks, "head")).toContain('flexWrap: "wrap"');
     const words = between(card, '<Text variant="cardKind" tone="ink2" style={styles.shrink}>', "</Text>");

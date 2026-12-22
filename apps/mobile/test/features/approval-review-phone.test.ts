@@ -98,11 +98,13 @@ describe("the phone's request, read in the order it is decided (ADR 0273)", () =
     const card = fn(asks, "AskCard");
     // What it asks for first, then where it acts and the agent's why under it, quiet; the ⋯ after the words, on the
     // title's line; how it ended last.
-    const top = between(card, "<View style={[styles.heading, styles.grow]}>", "</View>");
-    expect(top.indexOf("{titleLine}")).toBeLessThan(top.indexOf("{whereLine}"));
-    expect(top.indexOf("{whereLine}")).toBeLessThan(top.indexOf("{why}"));
-    const line = between(card, "<View style={styles.titleLine}>", ") : null;");
-    expect(line.indexOf("{words ??")).toBeLessThan(line.indexOf("{ends}"));
+    expect(card).toContain("const first = titleLine ?? whereLine ?? why ?? offered;");
+    const block = between(card, "const block = first ? (", ") : null;\n  const words =");
+    const at = ["{first}</View>", ": whereLine}", ": why}", ": offered}"].map((part) => block.indexOf(part));
+    expect(at.every((i) => i > 0)).toBe(true);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    const line = card.slice(card.indexOf("const top ="));
+    expect(line.indexOf("{words}")).toBeLessThan(line.indexOf("{dots}"));
     expect(card.indexOf("{top}")).toBeLessThan(card.indexOf("{last}"));
     // The text is the app's markdown at the card's size, never the conversation's.
     expect(read("approvals/parts.tsx")).toContain("<MessageText body={change.text} card selectable={false} />");
