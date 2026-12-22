@@ -404,6 +404,11 @@ export interface HandlerContext {
    * nothing could close.
    */
   reclaimBrains?: (spare: string) => Promise<boolean>;
+  /**
+   * System mode on Linux: an agent's turn for a live call starts (`CallPriority.hold`); what it returns puts the agent
+   * back among the others once the turn ends.
+   */
+  callWork?: (agentId: string) => () => void;
   /** Whether the session `spare` (`brainKey`) has an open CLI: a turn on it takes no new process's memory. */
   warmBrain?: (spare: string) => Promise<boolean>;
   /**
@@ -2391,17 +2396,18 @@ export class RequestRunner {
    * The floor turned away a turn a person waits on and closing idle CLIs didn't help: one such turn at a time goes
    * ahead, down to `PERSON_TURN_MIN_FREE_BYTES`, if no person's turn was admitted in the last `TURN_SETTLE_MS` (the
    * reading doesn't show that one yet). Agents' turns keep their floor, and what this one takes counts against it.
-   * Where memory isn't known there is no floor to keep, so no slot.
+   * Where memory isn't known there is no floor to keep, so no slot. Work asked for in a live call (`inCall`) keeps the
+   * same floor and waits for neither: the turns still settling are counted against the reading.
    */
-  private reserve(id: string, person: boolean): boolean {
-    if (!person || this.reserved !== null) return false;
+  private reserve(id: string, person: boolean, inCall: boolean): boolean {
+    if (!inCall && (!person || this.reserved !== null)) return false;
     const now = (this.admission.now ?? Date.now)();
     const free = this.memAvailable();
-    if (free === null || now - this.lastPersonTurn < TURN_SETTLE_MS) return false;
+    if (free === null || (!inCall && now - this.lastPersonTurn < TURN_SETTLE_MS)) return false;
     if (free - this.admitted.length * TURN_BYTES < PERSON_TURN_MIN_FREE_BYTES) return false;
     this.admitted.push(now);
     this.lastPersonTurn = now;
-    this.reserved = id;
+    if (!inCall) this.reserved = id;
     return true;
   }
 
@@ -2496,11 +2502,12 @@ export class RequestRunner {
     }
     const locked = req.op === "brain.turn" && (req.permissions?.mode === "chat" || req.permissions?.mode === "files");
     const person = req.op === "brain.turn" && req.personWaiting === true;
+    const inCall = req.op === "brain.turn" && req.inCall === true;
     // A paused computer says so (the handler refuses new work), never that it is full.
     if (req.op === "brain.turn" && !this.ctx.paused?.() && !this.admit(locked, person)) {
       const close = this.ctx.reclaimBrains;
       if (!close || this.memAvailable() === null) {
-        if (this.reserve(id, person) || this.pastFloor(id, req.runId)) return this.run(id, req, controller);
+        if (this.reserve(id, person, inCall) || this.pastFloor(id, req.runId)) return this.run(id, req, controller);
         this.full(id);
         return Promise.resolve();
       }
@@ -2519,7 +2526,7 @@ export class RequestRunner {
         .then((room) => {
           if (
             !this.closed &&
-            (room || (!controller.signal.aborted && (this.reserve(id, person) || this.pastFloor(id, req.runId))))
+            (room || (!controller.signal.aborted && (this.reserve(id, person, inCall) || this.pastFloor(id, req.runId))))
           )
             return this.run(id, req, controller);
           this.inflight.delete(id);
@@ -2644,6 +2651,7 @@ export class RequestRunner {
     };
     if (req.op === "brain.turn" && this.pastFloorTurn === id)
       scope.emit?.({ type: "brain.event", runId: req.runId, event: { type: "note", text: PAST_FLOOR_NOTE } });
+    const endCallWork = req.op === "brain.turn" && req.inCall ? this.ctx.callWork?.(req.agent?.id ?? "") : undefined;
     return this.handler(this.ctx, req, scope)
       .then((data): RequestOutcome => {
         if (controller.signal.aborted && req.op !== "exec") {
@@ -2681,6 +2689,7 @@ export class RequestRunner {
         this.inflight.delete(id);
         this.turnsHere.delete(id);
         if (turn) this.turns--;
+        endCallWork?.();
         if (this.reserved === id) this.reserved = null;
         if (this.pastFloorTurn === id) this.pastFloorTurn = null;
         // Its CLI is idle now, so a refused turn's ask can close it for room.
