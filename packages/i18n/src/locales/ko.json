@@ -11566,6 +11566,7 @@
     "uses": "이미 사용 중",
     "none": "AI 없음",
     "onlyYou": "나와의 대화에서만",
+    "onlyAi": "사용할 다른 AI가 없음",
     "yours": "내 AI",
     "onKey": "자기 AI가 없는 사람용",
     "spare": "예비로 두기",

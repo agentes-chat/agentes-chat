@@ -117,6 +117,7 @@ async function hub({
   }
   state.aiStatus = {
     any: true,
+    apiKey: !bare,
     agents: state.agents.map((a) =>
       waits.has(a.id)
         ? { agentId: a.id, state: "no_ai" as const, reason: "no_key" as const }
@@ -142,7 +143,11 @@ async function hub({
     api.agents.brain = async (orgId, id, scope = "mine") => {
       if (id !== LODI_ID) return brain(orgId, id, scope);
       const account = hand[scope] ?? null;
-      return fakeAgentBrain(id, { scope, brain: account ? "claude_code" : "model", account });
+      const key = bare ? null : { provider: "anthropic", label: "Claude da Acme" };
+      const workspaceAi = hand.workspace
+        ? { brain: "claude_code" as const, ownerId: "u-walter", servesYou: true }
+        : { brain: "model" as const, ownerId: null, servesYou: true, key };
+      return fakeAgentBrain(id, { scope, brain: account ? "claude_code" : "model", account, workspaceAi });
     };
   }
   if (bare) {
@@ -312,6 +317,24 @@ describe("Contas: who uses each AI is its row's button", () => {
     box = dialog();
     expect(who(box).find((r) => r[0] === "Lodi")).toEqual(["Lodi", "Só na sua conversa", false]);
     expect(within(box).getByRole("checkbox", { name: /^Lodi/ }).hasAttribute("disabled")).toBe(false);
+  });
+
+  test("the right hand taken off an account says what is left for it, and stays on the only AI there is", async () => {
+    const mine = { mine: "acct_home" };
+    const home = { ...HOME, usedBy: ["Lodi"] };
+    const line = async (o: Parameters<typeof hub>[0]) => {
+      await hub({ hand: mine, ...o });
+      await click(rowUses(row("Pessoal")));
+      const lodi = within(dialog()).getByRole("checkbox", { name: /^Lodi/ });
+      const free = !lodi.hasAttribute("disabled");
+      if (free) await click(lodi);
+      const said = [free, who(dialog())[0]?.[1]];
+      cleanup();
+      return said;
+    };
+    expect(await line({ accounts: [WORK, home] })).toEqual([true, "Passa para a chave de API"]);
+    expect(await line({ accounts: [WORK, home], bare: true })).toEqual([true, "Sua IA"]);
+    expect(await line({ accounts: [home], bare: true })).toEqual([false, "Não há outra IA para usar"]);
   });
 
   test("the workspace's AI for the right hand on an account: for whoever has none, taken off as any agent's", async () => {

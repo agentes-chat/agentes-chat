@@ -29306,6 +29306,9 @@
   "aiFlow.onlyYou": {
     "value": "Only in your conversation"
   },
+  "aiFlow.onlyAi": {
+    "value": "There is no other AI to use"
+  },
   "aiFlow.yours": {
     "value": "Your AI"
   },

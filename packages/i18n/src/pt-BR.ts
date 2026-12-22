@@ -12788,6 +12788,7 @@ export const ptBR = {
     uses: "Já usa",
     none: "Sem IA",
     onlyYou: "Só na sua conversa",
+    onlyAi: "Não há outra IA para usar",
     yours: "Sua IA",
     /** The right hand on an API key: the workspace's AI for it. */
     onKey: "Para quem não tem a própria IA",

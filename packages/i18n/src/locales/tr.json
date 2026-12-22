@@ -11996,6 +11996,7 @@
     "uses": "Zaten kullanıyor",
     "none": "Yapay zeka yok",
     "onlyYou": "Yalnızca sizin sohbetinizde",
+    "onlyAi": "Kullanılacak başka yapay zeka yok",
     "yours": "Yapay zekanız",
     "onKey": "Kendi yapay zekası olmayanlar için",
     "spare": "Yedek olarak tut",

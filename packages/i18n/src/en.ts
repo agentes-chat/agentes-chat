@@ -13102,6 +13102,8 @@ export const en = {
     none: "No AI",
     /** The team's right hand on the person's own account: only their conversation with it. */
     onlyYou: "Only in your conversation",
+    /** Under it, its check on and locked: the only AI in the workspace, so it can't come off. */
+    onlyAi: "There is no other AI to use",
     /** On its button: the AI of the person's own conversation with it. */
     yours: "Your AI",
     /** The right hand on an API key: the workspace's AI for it. */

@@ -304,15 +304,17 @@ export const whoSaid = (
 /**
  * The line under an agent: what it thinks with now, that it already uses this AI, where it goes, or why it can't. The
  * team's right hand thinks with each person's own AI, checked or not (`hand`): on an account it is the viewer's choice
- * alone (`mine`), on a key it is for whoever has none (`rest`). On an account that is the workspace's for it, any
- * agent's line.
+ * alone (`mine`), on a key it is for whoever has none (`rest`). It stays on the only AI there is, and with none chosen
+ * it thinks with each person's own. On an account that is the workspace's for it, any agent's line.
  */
 export function whoLine(
   t: TFunction,
   row: WhoRow,
   o: { now: string; hand?: "mine" | "rest" | undefined; owner?: string | undefined; uses?: string | undefined },
 ): string {
-  if (isRightHand(row.agent) && o.hand && (row.on ? row.checked : !row.fixed))
+  const hand = isRightHand(row.agent);
+  if (hand && o.hand === "mine" && row.fixed && row.out) return t("aiFlow.onlyAi");
+  if (hand && o.hand && (row.on ? row.checked : !row.fixed))
     return t(o.hand === "rest" ? "aiFlow.onKey" : "aiFlow.onlyYou");
   if (row.on) {
     if (row.fixed && row.out) return t("aiHub.detail.cantMove");
@@ -324,7 +326,7 @@ export function whoLine(
         ? t("aiHub.detail.movesOwn")
         : to?.kind === "api"
           ? t("aiHub.detail.movesApi")
-          : t(to?.kind === "none" ? "aiFlow.none" : "aiHub.detail.leaves");
+          : t(to?.kind !== "none" ? "aiHub.detail.leaves" : hand ? "aiFlow.yours" : "aiFlow.none");
   }
   if (row.fixed && row.into) return setupResultLine(t, row.into, { now: o.now, owner: o.owner });
   return withComputer(t, row.into, o.now);

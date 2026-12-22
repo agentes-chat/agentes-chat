@@ -11614,6 +11614,7 @@
     "uses": "已在使用",
     "none": "没有 AI",
     "onlyYou": "仅限你的对话",
+    "onlyAi": "没有其他可用的 AI",
     "yours": "你的 AI",
     "onKey": "供没有自己 AI 的人使用",
     "spare": "留作后备",

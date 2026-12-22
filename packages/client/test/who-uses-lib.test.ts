@@ -141,7 +141,15 @@ test("the team's right hand says whose choice it is: the viewer's on an account,
     expect(whoLine(t, r, { now: "now", hand: "mine" })).toBe("aiFlow.onlyYou");
     expect(whoLine(t, r, { now: "now", hand: "rest" })).toBe("aiFlow.onKey");
   }
-  expect(whoLine(t, { ...on, checked: false }, { now: "now", hand: "mine" })).toBe("aiHub.detail.leaves");
+  const off = { ...on, checked: false };
+  expect(whoLine(t, off, { now: "now", hand: "mine" })).toBe("aiHub.detail.leaves");
+  // With none chosen for it, it thinks with the person's own AI, whichever: it is never left without one.
+  const none = { agentId: "lodi", status: "moved" as const, to: { kind: "none" as const } };
+  expect(whoLine(t, { ...off, out: none }, { now: "now", hand: "mine" })).toBe("aiFlow.yours");
+  // So the only AI there is keeps it, and says why. Someone else's say on it is another reason.
+  const stays = { ...on, fixed: true, out: { agentId: "lodi", status: "skipped" as const } };
+  expect(whoLine(t, stays, { now: "now", hand: "mine" })).toBe("aiFlow.onlyAi");
+  expect(whoLine(t, stays, { now: "now" })).toBe("aiHub.detail.cantMove");
   // The workspace's AI for it on this account: any agent's line.
   expect(whoLine(t, on, { now: "now" })).toBe("aiFlow.uses");
 });

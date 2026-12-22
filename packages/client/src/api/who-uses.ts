@@ -152,19 +152,26 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
 
   const into = new Map((preview.data ?? []).map((r) => [r.agentId, r]));
   const out = new Map((release.data?.results ?? []).map((r) => [r.agentId, r]));
-  if (hand && handMine) {
-    if (handOn) out.set(hand.id, { agentId: hand.id, status: "moved", to: { kind: "api" } });
-    else into.set(hand.id, { agentId: hand.id, status: "applied" });
-  }
-  if (hand && handKey && !onIt.has(hand.id)) into.set(hand.id, { agentId: hand.id, status: "applied" });
-  // With nothing chosen for it and no AI of the workspace's, it thinks by itself with the only plan there is, so the
-  // status calls it ready once this account signs in: it still starts checked with the others that had none.
-  const handIdle =
+  // With nothing chosen for it and no AI of the workspace's, it thinks by itself with the only plan there is
+  // (`servingPlanFor`): it can't come off this one, and the status calls it ready as soon as this one signs in, so it
+  // starts checked with the others that had none all the same.
+  const left = mine.data?.workspaceAi;
+  const handOnly =
     handMine &&
-    mine.data?.brain === "model" &&
-    mine.data.workspaceAi?.brain === "model" &&
+    left?.brain === "model" &&
     status.data?.apiKey === false &&
     !hub?.accounts.some((a) => a.status === "active" && a.rights.canUse && !logins.includes(a));
+  const handIdle = handOnly && mine.data?.brain === "model";
+  if (hand && handMine) {
+    if (!handOn) into.set(hand.id, { agentId: hand.id, status: "applied" });
+    else if (handOnly) out.set(hand.id, { agentId: hand.id, status: "skipped" });
+    else {
+      // Its choice gone, the workspace's AI thinks for it: a key, or, with none, a plan that serves the person.
+      const to = left?.brain === "model" ? { to: { kind: left.key ? ("api" as const) : ("none" as const) } } : {};
+      out.set(hand.id, { agentId: hand.id, status: "moved", ...to });
+    }
+  }
+  if (hand && handKey && !onIt.has(hand.id)) into.set(hand.id, { agentId: hand.id, status: "applied" });
   const finding = hubLoading || (asksOwn !== null && used.isPending);
   const loading =
     on &&
