@@ -54,6 +54,17 @@ export function composerContent(glass: boolean, holding: boolean, reducedMotion:
   };
 }
 
+/**
+ * A field that only leads somewhere (the right hand's on Conversas): a tap opens a conversation, nothing is typed in
+ * it. In dark its fill parts it from the page by itself, and a rim outweighed the words inside. In light, white on
+ * white, it has the edge of the cards it stands over. More contrast gives it the message field's rim.
+ */
+export function doorSurface(colors: AppColors, edges: FieldEdges, shadow: string, moreContrast: boolean) {
+  const backgroundColor = colors.raised;
+  if (!edges) return { backgroundColor, boxShadow: `0px 0px 0px 0.5px ${colors.line2}, ${shadow}` };
+  return moreContrast ? { backgroundColor, ...edges.shadow } : { backgroundColor };
+}
+
 /** The capsule and a voice take float over the chat. Light keeps each system's own edge. */
 export function composerSurface(colors: AppColors, edges: FieldEdges, os: OS) {
   const backgroundColor = colors.raised;

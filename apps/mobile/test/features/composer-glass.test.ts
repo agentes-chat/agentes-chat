@@ -3,7 +3,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { durations } from "@agenteschat/tokens";
 import { contrastRatio } from "../../src/lib/nav";
-import { composerContent, composerGlass, composerSurface, fieldEdges, voiceSurface } from "../../src/ui/field-surface";
+import {
+  composerContent,
+  composerGlass,
+  composerSurface,
+  doorSurface,
+  fieldEdges,
+  voiceSurface,
+} from "../../src/ui/field-surface";
 import { appColors, sheetColors } from "../../src/ui/palette";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
@@ -41,6 +48,22 @@ describe("the message field is one raised capsule on both systems", () => {
         expect(surface.boxShadow).toContain(floating.boxShadow);
         expect(surface.outlineWidth).toBeUndefined();
       }
+    }
+  });
+
+  test("a field that only leads somewhere has no rim in dark, the cards' edge in light, a rim with more contrast", () => {
+    const lift = "0px 1px 2px rgba(0, 0, 0, 0.05)";
+    for (const os of ["ios", "android"] as const) {
+      const light = appColors("light", os);
+      expect(doorSurface(light, fieldEdges("light"), lift, false)).toEqual({
+        backgroundColor: light.raised,
+        boxShadow: `0px 0px 0px 0.5px ${light.line2}, ${lift}`,
+      });
+      const dark = appColors("dark", os);
+      expect(doorSurface(dark, fieldEdges("dark"), lift, false)).toEqual({ backgroundColor: dark.raised });
+      const strong = fieldEdges("dark", true);
+      if (!strong) throw new Error("Missing high-contrast field edges");
+      expect(doorSurface(dark, strong, lift, true)).toEqual({ backgroundColor: dark.raised, ...strong.shadow });
     }
   });
 

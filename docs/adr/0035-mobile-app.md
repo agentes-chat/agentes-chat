@@ -496,6 +496,10 @@ name, and let it scroll.
   keeps its name, the way to open it. Personalizar Conversas still hides or moves each.
 - **"Continuar de onde parou" is off at first.** The unread and waiting words answer it better. A phone where someone
   arranged Conversas keeps what they chose.
+- **The right hand's field is slim.** It was 54 tall, with a rim and a round face of 38, a shape nothing else on the
+  screen had. It is the capsule the search and the line of who works already are: 44 tall, the app's square face at 24,
+  its words starting where the workspace's name does. In dark its fill parts it from the page by itself. In light it has
+  the widget cards' own edge (`doorSurface` in `src/ui/field-surface.ts`).
 - **The ways to see the list** (Recentes, Seções, Setores) and Personalizar Conversas moved from the bar to a menu at the
   end of those words (`useHomeViews`): they change the list, so they stand by it, and the bar keeps to where I am.
 
