@@ -1,6 +1,5 @@
-import { type ReactNode, useContext, useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { GestureDetector } from "react-native-gesture-handler";
-import { InSectionSheet } from "@/ui/inSectionSheet";
 import { usePane } from "@/ui/pane";
 import { StartPullContext } from "@/ui/start-pull";
 import { type MenuControl, useMenu } from "./control";
@@ -8,13 +7,11 @@ import { shelfPull, usePull } from "./usePull";
 
 /**
  * Conversas' frame (`LargeTitleScreen`'s `frame`): the screen inside the pull that uncovers the menu. None where there
- * is no menu under it: a wide window, a pane, a section sheet.
+ * is no menu under it: a wide window, a pane.
  */
 export function useMenuFrame(): ((screen: ReactNode) => ReactNode) | undefined {
   const menu = useMenu();
-  const pane = usePane();
-  const inSheet = useContext(InSectionSheet);
-  const under = pane === null && !inSheet ? menu : null;
+  const under = usePane() === null ? menu : null;
   return useMemo(() => (under ? (screen: ReactNode) => <Pull menu={under}>{screen}</Pull> : undefined), [under]);
 }
 

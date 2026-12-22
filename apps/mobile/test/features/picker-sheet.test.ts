@@ -122,8 +122,8 @@ describe("every sheet is the system's own (TrueSheet), and a sheet's next step s
     }
     // A question is a screen pushed among the app's own, with the system's back (ADR 0218 §6); a request to approve is
     // a sheet sized to what it holds, as its card in the system's sheet (ADR 0277, addendum of 2026-12-06).
-    expect(existsSync(join(import.meta.dir, "../../app/(app)/(main,sheet)/question/[id].tsx"))).toBe(true);
-    expect(existsSync(join(import.meta.dir, "../../app/(app)/(main,sheet)/approval/[id].tsx"))).toBe(false);
+    expect(existsSync(join(import.meta.dir, "../../app/(app)/(main)/question/[id].tsx"))).toBe(true);
+    expect(existsSync(join(import.meta.dir, "../../app/(app)/(main)/approval/[id].tsx"))).toBe(false);
     expect(root("(app)/approval/[id].tsx")).toContain(
       '<ApprovalSheet id={id} refuse={mode === "refuse"} onClose={goBack} />',
     );

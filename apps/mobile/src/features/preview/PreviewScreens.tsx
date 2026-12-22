@@ -1,7 +1,6 @@
 import { ApiProvider } from "@agenteschat/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import type Animated from "react-native-reanimated";
 import { type AnimatedRef, useScrollOffset } from "react-native-reanimated";
@@ -9,22 +8,16 @@ import { WorkspaceRowData } from "@/features/chat/row-data";
 import { Greeting, GreetingSky } from "@/features/chats/Greeting";
 import { TeamPeek } from "@/features/chats/TeamPeek";
 import { TEAM_PEEK_MAX } from "@/features/chats/team-peek";
-import { SECTION_TITLE, type SheetSection } from "@/features/dock/logic";
-import { SheetRoot } from "@/features/dock/SectionSheet";
 import { usePullRefresh } from "@/features/shared/hooks";
-import { PushedLargeTitle } from "@/features/shared/PushedLargeTitle";
 import type { BarTab } from "@/features/tabs/bar";
 import { useBarTab, useSearchLanding } from "@/features/tabs/use-bar";
-import { GroupedList, GroupedRow, LargeTitleScreen, SCREEN_X, Text } from "@/ui";
+import { LargeTitleScreen, SCREEN_X, Text } from "@/ui";
 import { useTheme } from "@/ui/theme";
 import { meStandInCache, STAND_IN_AGENT_IDS, silentApi } from "./me-stand-in";
 import { stage } from "./stage";
 
 /** The preview's rows have nothing to read again: a pull ends as soon as it starts. */
 const NOTHING_TO_READ = () => Promise.resolve();
-
-/** Measuring builds only: a screen pushed inside the preview's section sheet (`app/preview/(dock)/(sheet)/agent`). */
-export const PREVIEW_PUSHED = "/preview/agent";
 
 /** Rows that stand for a list, the last saying it is the last. */
 function StandInRows({ title, count }: { title: string; count: number }) {
@@ -96,7 +89,7 @@ const TEAM = STAND_IN_AGENT_IDS.slice(0, TEAM_PEEK_MAX).join(" ");
  * Measuring builds only: the team past Chats' end (`TeamPeek`, the app's own), in the stand-in agents' looks (a
  * cache of its own and an API that never answers, as You's preview). It gives the walk a pull past the list's end
  * (`stage.pullPastEnd`): the list held as a finger holds it (`stage.hold`) and set that far past where it ends, which
- * UIKit keeps (under the iPhone's toolbar the list may be scrolled past its content; elsewhere it stops at its end).
+ * UIKit keeps.
  */
 function PreviewTeam({ scroll }: { scroll: AnimatedRef<Animated.ScrollView> }) {
   const [cache] = useState(meStandInCache);
@@ -129,57 +122,6 @@ function PreviewTeam({ scroll }: { scroll: AnimatedRef<Animated.ScrollView> }) {
 export function PreviewSearch() {
   useSearchLanding();
   return null;
-}
-
-/** How many stand-in rows each section's sheet lists, as its tab root does. */
-const SECTION_ROWS: Record<SheetSection, number> = {
-  drive: 6,
-  agents: 30,
-  activity: 12,
-  members: 10,
-  connectors: 14,
-  store: 14,
-};
-
-/**
- * Measuring builds only: a section's first screen in its sheet, as the app's (`section/[name]`): its tab root's
- * large-title screen (Apps' and the app store's grouped one) over stand-in rows, with no toolbar, the sheet's close leading its bar
- * (`SheetRoot`).
- */
-export function PreviewSection({ name }: { name: SheetSection }) {
-  const { t } = useTranslation();
-  const title = t(SECTION_TITLE[name]);
-  return (
-    <SheetRoot>
-      {name === "connectors" || name === "store" ? (
-        <PushedLargeTitle
-          title={title}
-          grouped
-          actions={[{ icon: "plus", sf: "plus", label: "Adicionar", onPress: () => {} }]}
-        >
-          <GroupedList>
-            {Array.from({ length: SECTION_ROWS[name] }, (_, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: rows that stand for a list, in order
-              <GroupedRow key={i} icon="plug" label={`Serviço ${i + 1}`} chevron onPress={() => {}} />
-            ))}
-          </GroupedList>
-        </PushedLargeTitle>
-      ) : (
-        <LargeTitleScreen title={title}>
-          <StandInRows title={title} count={SECTION_ROWS[name]} />
-        </LargeTitleScreen>
-      )}
-    </SheetRoot>
-  );
-}
-
-/** Measuring builds only: a screen pushed inside a section sheet (an agent's page): the system's back in its bar. */
-export function PreviewPushed() {
-  return (
-    <PushedLargeTitle title="Agente 1">
-      <StandInRows title="Agente 1" count={8} />
-    </PushedLargeTitle>
-  );
 }
 
 const styles = StyleSheet.create({

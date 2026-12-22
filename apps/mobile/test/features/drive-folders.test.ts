@@ -28,7 +28,7 @@ function routePaths(): Map<string, string[]> {
 
 describe("the phone's Drive folders", () => {
   test("a folder is its own screen: the route passes it, the screen lists its folders, its path and its files", () => {
-    expect(read("app/(app)/(main,sheet)/folder/[id].tsx")).toContain("return <DriveScreen key={id} folderId={id} />;");
+    expect(read("app/(app)/(main)/folder/[id].tsx")).toContain("return <DriveScreen key={id} folderId={id} />;");
     const screen = read("src/features/drive/DriveScreen.tsx");
     expect(screen).toContain("{here ? <FolderPath trail={trail} /> : null}");
     expect(screen).toContain(
@@ -104,10 +104,8 @@ describe("the Drive is a tab (ADR 0035, addendum of 2026-11-29)", () => {
     expect(featureKeysEn.drive.title).toBe("Drive");
     expect(featureKeysPtBR.drive.title).toBe("Drive");
     // Its stack under the Drive's own large title; its root drawn once shown, with "Ver no Drive"'s file outlined.
-    expect(read("app/(app)/(main,sheet)/(tabs)/drive/_layout.tsx")).toContain(
-      '<TabStack title={t("mobile.drive.title")} />',
-    );
-    expect(read("app/(app)/(main,sheet)/(tabs)/drive/index.tsx")).toContain(
+    expect(read("app/(app)/(main)/(tabs)/drive/_layout.tsx")).toContain('<TabStack title={t("mobile.drive.title")} />');
+    expect(read("app/(app)/(main)/(tabs)/drive/index.tsx")).toContain(
       "const { artifact } = useLocalSearchParams<{ artifact?: string }>();",
     );
     expect(TAB_ROOTS).toContain("/drive");
@@ -136,8 +134,8 @@ describe("the Drive is a tab (ADR 0035, addendum of 2026-11-29)", () => {
     // Pushed as every screen is: its bar, the back button, the list scrolling under the bar.
     expect(pushedByDefault("folder/[id]")).toBe(true);
     const paths = routePaths();
-    expect(paths.get("/drive")).toEqual([join("(app)", "(main,sheet)", "(tabs)", "drive", "index.tsx")]);
-    expect(paths.get("/folder/[x]")).toEqual([join("(app)", "(main,sheet)", "folder", "[id].tsx")]);
+    expect(paths.get("/drive")).toEqual([join("(app)", "(main)", "(tabs)", "drive", "index.tsx")]);
+    expect(paths.get("/folder/[x]")).toEqual([join("(app)", "(main)", "folder", "[id].tsx")]);
     expect([...paths].filter(([, files]) => files.length > 1)).toEqual([]);
   });
 });

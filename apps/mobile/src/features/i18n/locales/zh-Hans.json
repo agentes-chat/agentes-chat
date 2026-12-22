@@ -101,7 +101,6 @@
   },
   "menu": {
     "title": "菜单",
-    "withWaiting": "{{label}}，{{waiting}}",
     "close": "关闭菜单",
     "more": "更多",
     "allWorkspaces": "查看全部",

@@ -391,7 +391,7 @@ describe("viewer", () => {
       message,
       player,
       src("features/files/ImageViewer.tsx"),
-      src("../app/(app)/(main,sheet)/_layout.tsx"),
+      src("../app/(app)/(main)/_layout.tsx"),
     ]) {
       expect(file).not.toContain("MediaLink");
       expect(file).not.toContain("ZoomTarget");

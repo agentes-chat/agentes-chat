@@ -25,7 +25,6 @@ import {
   useTheme,
   weights,
 } from "@/ui";
-import { InSectionSheet } from "@/ui/inSectionSheet";
 import { router } from "@/ui/navigation";
 import { withAlpha } from "@/ui/palette";
 import type { RowAction } from "../channel-sectors/menus";
@@ -436,10 +435,7 @@ export function OpensConversation({
   };
   const peekHref = starts && r.kind === "dm" ? (`/agent/${r.with.id}` as const) : href;
   // Beside the list (ADR 0212) the conversation opens next to it: no preview to peek at, the long press is the menu.
-  // Inside a section sheet (the iPhone's toolbar) it opens under the sheet, through the app's router: the link's own
-  // press and its preview would open it inside the sheet.
-  const inSheet = useContext(InSectionSheet);
-  const peeks = Platform.OS === "ios" && peekHref !== null && !opener && !inSheet;
+  const peeks = Platform.OS === "ios" && peekHref !== null && !opener;
   // The menu is felt as the hold takes, as the system's own long press is (iOS's preview gives its own).
   const hold: HoldProps =
     onHold && !peeks

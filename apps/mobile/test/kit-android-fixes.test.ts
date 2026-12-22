@@ -120,14 +120,11 @@ describe("the kit on Android and iOS alike", () => {
     expect(composer).toContain("formatRow: { paddingHorizontal: 10, paddingTop: 2, paddingBottom: 8 },");
   });
 
-  test("a tab root's pull on Android comes down under the clear bar, in the theme's colors", () => {
+  test("a tab root's pull on Android comes down under the clear bar", () => {
     const screen = src("ui/LargeTitleScreen.tsx");
     const drawn = screen.slice(screen.indexOf("function DrawnTitleScreen("));
-    expect(drawn).toContain(
-      "{ progressViewOffset: headerHeight, colors: [colors.ink], progressBackgroundColor: colors.raised }",
-    );
     // Only on Android: iOS keeps its inset list and its hidden wheel.
-    expect(drawn).toMatch(/\{\.\.\.\(IOS\s*\?\s*\{\}\s*:\s*\{ progressViewOffset: headerHeight/);
+    expect(drawn).toContain("{...(IOS ? {} : { progressViewOffset: headerHeight })}");
   });
 
   test("the app's Light/Dark choice reaches the system: keyboard, menus, sheets; Android's window under the screens", () => {

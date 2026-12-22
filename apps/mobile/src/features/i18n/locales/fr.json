@@ -113,7 +113,6 @@
   },
   "menu": {
     "title": "Menu",
-    "withWaiting": "{{label}}, {{waiting}}",
     "close": "Fermer le menu",
     "more": "Plus",
     "allWorkspaces": "Tout voir",

@@ -20,7 +20,6 @@ import { BAR_FADE } from "./bar-fade";
 import { CoverBarBackdrop, CoverParallax, FadingHeaderTitle, useScrollFade } from "./cover";
 import { chatScrollAnchor } from "./EdgeBlur";
 import { type HeaderAction, useHeaderActionOptions } from "./headerActions";
-import { InSectionSheet } from "./inSectionSheet";
 import { LargeTitleHead, useLargeTitleScroll } from "./LargeTitleHead";
 import { useScrollUnderPushedOptions } from "./navigation";
 import { PULL_TINT, PullOrbit } from "./PullOrbit";
@@ -70,8 +69,7 @@ export interface LargeTitleScreenProps {
   children?: ReactNode;
   /**
    * Pull to refresh. Under the system's large title, the system's wheel (as on the pushed screens); where the title is
-   * drawn, the pixel orbit in the gap a pull-down opens, the wheel hidden on iOS (`PullOrbit`). In a section sheet
-   * there is none (`RefreshControl`): a drag down from the list's top moves the sheet.
+   * drawn, the pixel orbit in the gap a pull-down opens, the wheel hidden on iOS (`PullOrbit`).
    */
   pull?: PullRefresh;
   /** Room under the content (default 24; the system already keeps content clear of the tab bar). */
@@ -195,7 +193,6 @@ function SystemTitleScreen({
 }: LargeTitleScreenProps) {
   const { colors } = useTheme();
   const focused = useIsFocused();
-  const inSheet = useContext(InSectionSheet);
   const safe = useSafeAreaInsets();
   const foot = useContext(TabFoot);
   const ownBar = foot?.bar;
@@ -236,10 +233,7 @@ function SystemTitleScreen({
           onMomentumScrollEnd={still.onMomentumScrollEnd}
           refreshControl={pull ? <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} /> : undefined}
           keyboardDismissMode="on-drag"
-          // Inside a section sheet the stack and sheet both deliver the touch. With "handled" the
-          // scroll view can take it back from the button just to blur the field. A drag still dismisses.
-          keyboardShouldPersistTaps={inSheet ? "always" : "handled"}
-          automaticallyAdjustKeyboardInsets={inSheet}
+          keyboardShouldPersistTaps="handled"
           // Our bar takes it to its top, which the insets left to the system put over what React Native counts.
           scrollToOverflowEnabled={ownBar !== undefined}
           contentContainerStyle={{ paddingBottom: bottomInset + (foot?.height ?? 0) }}
@@ -371,16 +365,14 @@ function DrawnTitleScreen({
           scrollEventThrottle={16}
           // The pixel orbit stands in for the wheel, hidden on iOS (Android keeps its own over the content). Android's
           // comes down under the clear bar (the list starts under it, at the top of the screen: from there it stopped
-          // under the status bar, behind the bar's buttons), in the theme's colors (its white disc stayed in dark).
+          // under the status bar, behind the bar's buttons).
           refreshControl={
             pull ? (
               <RefreshControl
                 refreshing={pull.refreshing}
                 onRefresh={pull.onRefresh}
                 tintColor={PULL_TINT}
-                {...(IOS
-                  ? {}
-                  : { progressViewOffset: headerHeight, colors: [colors.ink], progressBackgroundColor: colors.raised })}
+                {...(IOS ? {} : { progressViewOffset: headerHeight })}
               />
             ) : undefined
           }

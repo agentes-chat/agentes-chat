@@ -119,7 +119,6 @@
   },
   "menu": {
     "title": "Меню",
-    "withWaiting": "{{label}}, {{waiting}}",
     "close": "Закрыть меню",
     "more": "Ещё",
     "allWorkspaces": "Показать все",

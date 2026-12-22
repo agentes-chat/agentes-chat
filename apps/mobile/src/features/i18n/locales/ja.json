@@ -101,7 +101,6 @@
   },
   "menu": {
     "title": "メニュー",
-    "withWaiting": "{{label}}、{{waiting}}",
     "close": "メニューを閉じる",
     "more": "その他",
     "allWorkspaces": "すべて表示",

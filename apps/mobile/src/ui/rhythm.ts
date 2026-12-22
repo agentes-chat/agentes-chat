@@ -71,8 +71,8 @@ export const SHEET_X = SCREEN_X;
 export const SHEET_GAP = 12;
 
 /**
- * The bar of a task sheet (`SheetBar`), as the system's own bar lays it out in a sheet, so its close stands where a
- * section sheet's does and its title sits on the same middle line: on iOS 26 the bar button's row (`BAR_BUTTON`), 44
+ * The bar of a task sheet (`SheetBar`), as the system's own bar lays it out in a sheet, so its close stands where the
+ * system's does and its title sits on the same middle line: on iOS 26 the bar button's row (`BAR_BUTTON`), 44
  * tall and 16 under the sheet's top edge (clear of the grabber, 5 tall and 5 from the top); before it the navigation
  * bar's (`BAR_BEFORE_26`), 56 tall from the edge, its middle 28 under it.
  */

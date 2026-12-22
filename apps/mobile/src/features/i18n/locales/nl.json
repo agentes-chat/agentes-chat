@@ -107,7 +107,6 @@
   },
   "menu": {
     "title": "Menu",
-    "withWaiting": "{{label}}, {{waiting}}",
     "close": "Menu sluiten",
     "more": "Meer",
     "allWorkspaces": "Alles bekijken",

@@ -44,11 +44,10 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
 }
 
 /**
- * The signed-in app: its screens (`(main)`: the native tabs and the screens pushed over them), and the sheets that
- * present over whatever is on screen: requests, "New" (the "+" of the tabs) and the forms it opens, a message's code
- * or chart opened whole, and on the iPhone a section from its toolbar (`(sheet)`: the same screens, in a sheet). Every
- * sheet is the system's own through TrueSheet, as the sheets the screens open themselves (`Sheet`): routes here, so a
- * link or a notification opens one.
+ * The signed-in app: its screens (`(main)`: the tabs and the screens pushed over them), and the sheets that present
+ * over whatever is on screen: requests, "New" (the "+" of the tabs) and the forms it opens, a message's code or chart
+ * opened whole. Every sheet is the system's own through TrueSheet, as the sheets the screens open themselves (`Sheet`):
+ * routes here, so a link or a notification opens one.
  */
 export default function AppLayout() {
   const { colors } = useTheme();
@@ -207,8 +206,8 @@ function AppSheets() {
       {/* Another workspace (ADR 0154): a short sheet fitted to its rows. */}
       <Sheet.Screen name="me/add-workspace" options={auto} />
       <Sheet.Screen name="push-ask" options={auto} />
-      {/* A request to approve, sized to what it holds, over any screen or a section's sheet; its details and the whole
-          of what it changes over it, each a sheet of its own (a sheet sized to its content holds no stack). */}
+      {/* A request to approve, sized to what it holds, over any screen; its details and the whole of what it changes
+          over it, each a sheet of its own (a sheet sized to its content holds no stack). */}
       <Sheet.Screen name="approval/[id]" options={auto} />
       <Sheet.Screen name="approval-details/[id]" options={full} />
       <Sheet.Screen name="approval-text/[id]" options={full} />
@@ -230,9 +229,6 @@ function AppSheets() {
       <Sheet.Screen name="chart" options={full} />
       {/* A call (ADR 0297): the whole screen; pulled down, it goes on in the line over the tabs. */}
       <Sheet.Screen name="call/[callId]" options={full} />
-      {/* A section from the iPhone's toolbar (Drive, Agents, Inbox, Connectors): the app's screens again, inside a
-          sheet with a stack of its own, the section's first (`(main,sheet)/_layout`: the `(sheet)` copy). */}
-      <Sheet.Screen name="(sheet)" options={full} />
     </Sheet>
   );
 }

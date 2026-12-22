@@ -107,7 +107,6 @@
   },
   "menu": {
     "title": "Menü",
-    "withWaiting": "{{label}}, {{waiting}}",
     "close": "Menüyü kapat",
     "more": "Daha fazla",
     "allWorkspaces": "Tümünü gör",

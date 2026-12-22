@@ -59,6 +59,7 @@ import {
   suggestionsOf,
   tileConnected,
 } from "../../src/features/connectors/logic";
+import { connectorsHref } from "../../src/features/connectors/nav";
 import { translator } from "./fixtures";
 
 const def = (id: string, over: Partial<ConnectorDef> = {}): ConnectorDef => ({
@@ -1010,8 +1011,16 @@ describe("a service's own page", () => {
     expect(page).toContain('template="pattern"');
     // Nothing of ours in its bar: the system's back over a clear bar.
     expect(page).toContain('<PushedHeader title="" plate solid={false} grouped />');
-    const layout = readFileSync(join(import.meta.dir, "../../app/(app)/(main,sheet)/_layout.tsx"), "utf8");
+    const layout = readFileSync(join(import.meta.dir, "../../app/(app)/(main)/_layout.tsx"), "utf8");
     expect(layout).toContain('"connectors/service/[id]": cover,');
+  });
+});
+
+describe("a link to a screen of Connectors", () => {
+  test("its address with what it was given, encoded, and nothing left empty", () => {
+    expect(connectorsHref("")).toBe("/connectors");
+    expect(connectorsHref("/category", { c: "dev", personal: undefined })).toBe("/connectors/category?c=dev");
+    expect(connectorsHref("/tools", { id: "c 1" })).toBe("/connectors/tools?id=c%201");
   });
 });
 

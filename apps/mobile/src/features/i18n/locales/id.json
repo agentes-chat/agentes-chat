@@ -101,7 +101,6 @@
   },
   "menu": {
     "title": "Menu",
-    "withWaiting": "{{label}}, {{waiting}}",
     "close": "Tutup menu",
     "more": "Lainnya",
     "allWorkspaces": "Lihat semua",

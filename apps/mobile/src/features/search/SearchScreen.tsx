@@ -202,14 +202,7 @@ function BarSearch() {
           style={styles.screen}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
-          refreshControl={
-            <RefreshControl
-              refreshing={pull.refreshing}
-              onRefresh={pull.onRefresh}
-              colors={[colors.ink]}
-              progressBackgroundColor={colors.raised}
-            />
-          }
+          refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
           contentContainerStyle={{ paddingTop: 8, paddingBottom: 24 + (open ? 0 : (foot?.height ?? 0)) }}
         >
           <ReadableColumn>

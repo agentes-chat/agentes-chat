@@ -1,28 +1,19 @@
-import { type ErrorBoundaryProps, type NativeStackNavigationOptions, Stack, useLocalSearchParams } from "expo-router";
+import { type ErrorBoundaryProps, type NativeStackNavigationOptions, Stack } from "expo-router";
 import { useMemo, useRef } from "react";
 import { Platform } from "react-native";
 import { slideListeners } from "@/agent/live";
-import { conversationSlide } from "@/features/chats/home-push";
-import { BASE_GROUP, CONVERSATION_ROUTE, SECTION_ROUTE, SHEET_GROUP, sectionLanding } from "@/features/dock/logic";
-import { SectionSheetStack, useSectionOptions } from "@/features/dock/SectionSheet";
-import { noteBaseStack, type StackState } from "@/features/dock/sheets";
+import { CONVERSATION, conversationSlide } from "@/features/chats/home-push";
 import { noteScreenMove } from "@/features/lightbox/screen";
 import { isStill, STILL_PARAM } from "@/features/links/landing";
 import { ScreenError } from "@/features/shared/ScreenError";
 import { androidStackProps, type NativeStackRoute } from "@/lib/nav";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import { coverBarOptions, usePushedOptions, useScrollUnderPushedOptions, useSideInsets, useTheme } from "@/ui";
-import { AndroidTabsShown, chatBarOptions, LandOn } from "@/ui/navigation";
+import { AndroidTabsShown, chatBarOptions } from "@/ui/navigation";
 import { noteTransitionEnd } from "@/ui/transition";
 
-/**
- * Every screen here comes twice (`(main,sheet)`: expo-router's array group, one copy per group, the same files):
- * `(main)`, the app's screens under its sheets, whose first screen is the tabs (a link straight to a pushed screen
- * still has them under it, the back button works), and `(sheet)`, the same screens inside a section sheet on the
- * iPhone, whose first screen is the section's (`section/[name]`). A link without a group lands in the copy it is
- * followed from.
- */
-export const unstable_settings = { anchor: "(tabs)", sheet: { anchor: "section/[name]" } };
+/** A link straight to a pushed screen still has the tabs under it, so its back button works. */
+export const unstable_settings = { anchor: "(tabs)" };
 
 /** A screen that breaks while drawing shows what happened and a way back, instead of closing the app. */
 export function ErrorBoundary(props: ErrorBoundaryProps) {
@@ -32,9 +23,9 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
 /**
  * The stack's listeners: the slide's hold on the shared clock (`slideListeners`), the lightbox told as a screen
  * starts to come or go (`noteScreenMove`: it comes back as the screen it opened over slides back in), and a screen
- * opened in place (`stillHref`) dropping that mark once it is up, so going back slides as from any pushed screen. A conversation drops
- * it itself too (`useSettleStill`); the pages a split pushes in place when an iPhone Duo closes (ADR 0212: You's, the
- * settings' sections, an agent's) and a start screen that isn't a conversation have only this.
+ * opened in place (`stillHref`) dropping that mark once it is up, so going back slides as from any pushed screen. A
+ * conversation drops it itself too (`useSettleStill`); the pages a split pushes in place when an iPhone Duo closes
+ * (ADR 0212: You's, the settings' sections, an agent's) and a start screen that isn't a conversation have only this.
  */
 const stackListeners = ({
   navigation,
@@ -44,7 +35,7 @@ const stackListeners = ({
   route: { key: string; name?: string; params?: object | undefined };
 }) => ({
   transitionStart: (e: { data?: { closing?: boolean } }) => {
-    if (PERF_BENCH && !e.data?.closing && route.name === "chat/[channelId]") markChatOpening("transitionStart");
+    if (PERF_BENCH && !e.data?.closing && route.name === CONVERSATION) markChatOpening("transitionStart");
     slideListeners.transitionStart();
     noteScreenMove(route.key, e.data?.closing ? "disappear" : "appear");
   },
@@ -56,16 +47,6 @@ const stackListeners = ({
     if (!e.data?.closing) noteTransitionEnd(route.key);
     if (!e.data?.closing && isStill(route.params)) navigation.setParams({ [STILL_PARAM]: undefined });
   },
-});
-
-/**
- * The listeners of the screens under the sheets: the stack's own, and each new state of it told to the app's router
- * (`noteBaseStack`, whatever changed it): a conversation followed from a section sheet over another one in front here
- * is pushed over it (`placeOf`).
- */
-const mainListeners = (props: Parameters<typeof stackListeners>[0]) => ({
-  ...stackListeners(props),
-  state: (e: { data?: { state?: StackState } }) => noteBaseStack(e.data?.state),
 });
 
 /**
@@ -93,27 +74,17 @@ const CODING_GROUPED_ROUTES = [
 ];
 
 /**
- * Which copy this is: expo-router hands a layout its own segment in the navigator above it, `(main)` or `(sheet)`
- * (`../_layout.tsx` presents the latter as a sheet). The same stack in both: options and listeners, nothing kept; the
- * screens under the sheets also tell the app's router what is in front of them (`mainListeners`).
- */
-export default function AppScreens({ segment }: { segment?: string }) {
-  return segment === SHEET_GROUP ? <SheetCopy /> : <MainStack />;
-}
-
-/**
- * The app's screens under its sheets: the native tabs, and the screens pushed over them with the platform's push (the
- * tab bar hides there; the native back button and the edge swipe go back), Você and its screens among them. The
- * sheets present over all of it (`../_layout.tsx`). Header options are set here so the first frame of a push already
- * has its bar; `PushedHeader` fills in the title and actions.
+ * The app's screens: the tabs, and the screens pushed over them and over the bar at their foot with the platform's push
+ * (the native back button and the edge swipe go back), Você and its screens among them. The sheets present over all of
+ * it (`../_layout.tsx`). Header options are set here so the first frame of a push already has its bar; `PushedHeader`
+ * fills in the title and actions.
  *
  * Every screen is pushed with its bar over content that scrolls under it unless it is listed in `own`: a new route
  * never ships without a bar and a way back. A screen opened in place (`stillHref`: the start screen at launch) comes
- * in without its slide. A section's first screen (`SECTION_ROUTE`) has its tab root's bar, over a pushed screen's back
- * and slide for when it is pushed inside a sheet (`useSectionOptions`).
+ * in without its slide.
  */
-function MainStack() {
-  const defaults = useScreenOptions("main");
+export default function AppScreens() {
+  const defaults = useScreenOptions();
   const tabsShown = useRef(false);
   const screenOptions = useMemo(() => {
     if (Platform.OS !== "android") return defaults;
@@ -134,42 +105,20 @@ function MainStack() {
   }, [defaults]);
   return (
     <AndroidTabsShown.Provider value={tabsShown}>
-      <Stack screenOptions={screenOptions} screenListeners={mainListeners}>
+      <Stack screenOptions={screenOptions} screenListeners={stackListeners}>
         <Stack.Screen name="(tabs)" />
       </Stack>
     </AndroidTabsShown.Provider>
   );
 }
 
-/** Where a section opens on Android: its tab, or Apps and the app store pushed over the tabs (`sectionLanding`). */
-const androidPlace = (name: string | undefined) => `/${BASE_GROUP}${sectionLanding(name)}`;
-
-/**
- * The screens inside a section sheet, the system's stack: the section's first screen, and everything opened from it
- * pushed inside the sheet with the system's back and edge swipe (`SectionSheetStack`: the router knows a sheet is up,
- * its color follows the screen in front). Android draws no native stack inside a sheet (react-native-screens: a
- * ScreenContainer must sit under the root view, and the sheet's is not), and no bar there opens one: a link here lands
- * on the same place under the sheets instead.
- */
-function SheetCopy() {
-  const { name } = useLocalSearchParams<{ name?: string }>();
-  if (Platform.OS === "android") return <LandOn href={androidPlace(name)} />;
-  return <SheetStack />;
-}
-
-function SheetStack() {
-  const screenOptions = useScreenOptions("sheet");
-  return <SectionSheetStack screenOptions={screenOptions} screenListeners={stackListeners} />;
-}
-
 const iosVersion = Platform.OS === "ios" ? Number.parseInt(Platform.Version, 10) : 0;
 
-function useScreenOptions(stack: "main" | "sheet") {
+function useScreenOptions() {
   const { colors, reducedMotion } = useTheme();
   const pushed = usePushedOptions();
   const scrollUnder = useScrollUnderPushedOptions();
   const side = useSideInsets();
-  const section = useSectionOptions();
   return useMemo(() => {
     const base: NativeStackNavigationOptions = {
       headerShown: false,
@@ -276,14 +225,13 @@ function useScreenOptions(stack: "main" | "sheet") {
       "coding/[sessionId]/terminal": solid,
     };
     return ({ route }: { route: { name: string; params?: object } }): NativeStackNavigationOptions => {
-      if (route.name === SECTION_ROUTE) return section(route.params);
       const options = own[route.name] ?? page;
       if (isStill(route.params)) return { ...options, animation: "none" };
-      if (route.name === CONVERSATION_ROUTE) {
-        const slide = conversationSlide(stack, iosVersion, reducedMotion, route.params);
+      if (route.name === CONVERSATION) {
+        const slide = conversationSlide(iosVersion, reducedMotion, route.params);
         if (slide) return { ...options, ...slide };
       }
       return options;
     };
-  }, [colors, pushed, scrollUnder, side, section, stack, reducedMotion]);
+  }, [colors, pushed, scrollUnder, side, reducedMotion]);
 }

@@ -25,7 +25,6 @@ import {
   IconTile,
   LivePause,
   RowPressable,
-  SheetClose,
   Text,
   ToggleSwitch,
   textLineOf,
@@ -431,9 +430,7 @@ function NativeHeader({
   const wordOpens = action?.opens ?? false;
   const wordBusy = action?.busy ?? false;
   const actionOptions = useHeaderActionOptions({ right: actions, lead });
-  // A sheet's first screen has its close on the bar's leading side (`SheetClose`), set with the buttons' options.
-  const closes = useContext(SheetClose) !== null;
-  const hasActions = (actions?.length ?? 0) > 0 || lead != null || closes;
+  const hasActions = (actions?.length ?? 0) > 0 || lead != null;
   // Stable options: `setOptions` runs when the title or the presence of actions change, not on
   // every render of the screen (a conversation re-renders while agents stream).
   const options = useMemo<NativeStackNavigationOptions>(

@@ -86,7 +86,7 @@ describe("a list gives its edges back: the next screen's bar keeps the system's 
     const kit = read("app/preview/kit/_layout.tsx");
     expect(kit).toContain("...coverBarOptions,");
     expect(kit).toContain('<Stack.Screen name="me" options={cover} />');
-    expect(read("app/(app)/(main,sheet)/_layout.tsx")).toContain('"me/index": cover,');
+    expect(read("app/(app)/(main)/_layout.tsx")).toContain('"me/index": cover,');
     expect(read("app/preview/kit/me.tsx")).toContain("<MeScreen />");
   });
 });

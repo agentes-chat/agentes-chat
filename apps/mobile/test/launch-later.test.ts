@@ -21,11 +21,11 @@ describe("what a launch leaves for after its first screen", () => {
   });
 
   test("Conversas draws at once; the other tabs once shown or once the app has launched, one per idle moment", () => {
-    expect(src("app/(app)/(main,sheet)/(tabs)/(chats)/index.tsx")).not.toContain("useTabRootShown");
+    expect(src("app/(app)/(main)/(tabs)/(chats)/index.tsx")).not.toContain("useTabRootShown");
     for (const tab of ["drive", "agents", "activity", "search"])
       expect({
         tab,
-        waits: src(`app/(app)/(main,sheet)/(tabs)/${tab}/index.tsx`).includes("return useTabRootShown() ?"),
+        waits: src(`app/(app)/(main)/(tabs)/${tab}/index.tsx`).includes("return useTabRootShown() ?"),
       }).toEqual({ tab, waits: true });
     const gate = src("src/features/launch/tab-root.ts");
     expect(gate).toContain("if (focused && !shown) setShown(true);");

@@ -118,7 +118,6 @@ export const featureKeysPtBR = {
   },
   menu: {
     title: "Menu",
-    withWaiting: "{{label}}, {{waiting}}",
     close: "Fechar menu",
     more: "Mais",
     allWorkspaces: "Ver todos",

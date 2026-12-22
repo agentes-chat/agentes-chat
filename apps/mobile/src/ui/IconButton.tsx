@@ -47,7 +47,7 @@ export const ICON_BUTTON_SIZE = ANDROID ? TOUCH : CIRCLE;
  * A 40-point icon button (32 in a row, `small`): transparent, a floating circle (`plate`) or a sheet bar's button
  * (`bar`). On iOS a plate and a bar's button are the system's own bar button (`BarButton`), drawn by the system: the
  * same 44 glass circle, symbol, tint and press as a native bar's on iOS 26, so a sheet's × or a plate over the sky is
- * the one a section sheet's bar shows (a small plate keeps the toolbar's 32 in that glass); before iOS 26 a bar's
+ * the one a native bar shows (a small plate keeps the toolbar's 32 in that glass); before iOS 26 a bar's
  * button is the symbol alone, as a native bar draws it, and a plate the blur circle. Otherwise one press on every
  * system: the kit's scale on iOS. On Android it is Material 3's standard icon button: laid out in its 48 target (no slop
  * for a clipping parent to cut), a 24 glyph (20 `small`) in Material's icon color, the press a ripple circle as wide as
