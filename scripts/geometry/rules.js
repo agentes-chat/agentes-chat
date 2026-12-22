@@ -4002,17 +4002,20 @@
   };
 
   /**
-   * With everything rendered: a box skipped by `content-visibility: auto` (a conversation's rows) has its placeholder
-   * size in one layout and its own in another, which no CSS order explains.
-   */
-  /**
    * A picture's own size (an image, a video, a canvas) waits on its file decoding, so the two tabs can catch it at
    * different moments: it is never a tie between two sheets, and `cascadeorder` leaves it out.
    */
   const LOADED = "img,image,video,canvas,iframe,object,embed";
   const orderValue = (el, s, p) =>
     (p === "width" || p === "height") && el.matches(LOADED) ? "" : s.getPropertyValue(p);
+  /**
+   * With everything rendered: a box skipped by `content-visibility: auto` (a conversation's rows) has its placeholder
+   * size in one layout and its own in another, which no CSS order explains. Left as it is where nothing is skipped: the
+   * pin restyles the whole page, on and off.
+   */
   const rendered = (measure) => {
+    if ([...document.body.querySelectorAll("*")].every((el) => style(el).contentVisibility === "visible"))
+      return measure();
     const pin = document.createElement("style");
     pin.textContent = "*{content-visibility:visible!important}";
     document.head.append(pin);
