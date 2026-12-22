@@ -199,6 +199,38 @@ test("not lent: everything goes the computer's own way; the port is kept across 
   expect(again.port).toBe(first.port);
 });
 
+test("the computer's own way tries every address the name has, so a refused IPv6 address never fails a site", async () => {
+  const target = await site();
+  const closed = createServer();
+  await new Promise<void>((r) => closed.listen(0, "127.0.0.1", () => r()));
+  const refusedPort = (closed.address() as { port: number }).port;
+  await new Promise<void>((r) => closed.close(() => r()));
+  const tried: string[] = [];
+  const proxy = await startEgressProxy({
+    home: home(),
+    lent: () => false,
+    resolve: async () => ["2606:4700::1", "93.184.216.34"],
+    connect: (host) => {
+      tried.push(host);
+      return connect(host === "93.184.216.34" ? target.port : refusedPort, "127.0.0.1");
+    },
+    dial: async () => {
+      throw new Error("never");
+    },
+  });
+  cleanup.push(() => proxy.close());
+
+  const socks = connect(proxy.port, "127.0.0.1");
+  cleanup.push(() => socks.destroy());
+  const heard: Buffer[] = [];
+  socks.on("data", (d: Buffer) => heard.push(d));
+  socks.write(Buffer.from([5, 1, 0]));
+  socks.write(Buffer.from([5, 1, 0, 3, 12, ...Buffer.from("shop.example"), 1, 187]));
+  await until(() => Buffer.concat(heard).length >= 12, "the SOCKS replies");
+  expect([...Buffer.concat(heard).subarray(0, 4)]).toEqual([5, 0, 5, 0]);
+  expect(tried).toEqual(["2606:4700::1", "93.184.216.34"]);
+});
+
 test("what agents get while the computer borrows: proxy settings, the model services and private ranges direct", async () => {
   expect(egressProxyEnv()).toEqual({});
   expect(egressProxyChromeArgs()).toEqual([]);
