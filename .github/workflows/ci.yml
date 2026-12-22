@@ -572,6 +572,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - *setup-bun
       - *install
+      # The template every test database is a copy of, built once: the first files on each core built it four times over.
+      - name: Database template
+        run: bun packages/db/test/warm-template.ts
       # Test files run on every core, each in a process and with modules of its own (--parallel), and Bun splits
       # them by count. Splitting by each file's measured time was tried (2026-11-10): the shards then opened with
       # their heaviest files all at once and ran 40 to 60% longer.
