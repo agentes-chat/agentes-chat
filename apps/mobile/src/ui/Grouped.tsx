@@ -484,7 +484,10 @@ interface RowProps {
   subLines?: number;
   /** `amber`: the small line says what waits or ends soon (a link that is full, or with less than a day left). */
   subTone?: "faint" | "amber";
-  /** Under the small line, in the text column (a second line of facts). */
+  /**
+   * Under the small line, in the text column (a second line of facts). Beside a word button (`action`) it runs on under
+   * the button to the row's end: a meter in what the button left of the column was a stub.
+   */
   below?: ReactNode;
   /** A line of facts under the small line, in faint, read out with the label (a `below` node is not). */
   belowText?: string;
@@ -929,7 +932,7 @@ function Row({
       )}
     </>
   );
-  const under = (
+  const lines = (
     <>
       {summary ? (
         // A long value (a person's whole name) wraps onto a second line rather than being cut.
@@ -960,6 +963,10 @@ function Row({
           {sub}
         </Text>
       ) : null}
+    </>
+  );
+  const beneath = (
+    <>
       {below && ANDROID ? (
         <View
           onLayout={(e) => {
@@ -977,6 +984,12 @@ function Row({
           {belowText}
         </Text>
       ) : null}
+    </>
+  );
+  const under = (
+    <>
+      {lines}
+      {beneath}
     </>
   );
   const end = (
@@ -1213,6 +1226,20 @@ function Row({
           </View>
           {/* Under the face and the words, never under the choice's mark: the mark answers for the whole row. */}
           {hasUnder ? <View style={leadingChoice ? m3.underMark : null}>{under}</View> : null}
+        </>
+      ) : action && below ? (
+        <>
+          {lead}
+          <View style={styles.grow}>
+            <View style={[styles.buttonHead, tall ? styles.firstLine : null]}>
+              <View style={styles.grow}>
+                {labelText}
+                {lines}
+              </View>
+              {end}
+            </View>
+            {beneath}
+          </View>
         </>
       ) : (
         <>
@@ -1453,6 +1480,8 @@ const styles = StyleSheet.create({
   firstLine: { alignItems: "flex-start" },
   media: { flexDirection: "column", alignItems: "stretch", gap: MEDIA_ROW.under },
   mediaHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  // The label's lines and the button beside them, over what runs on under both (`below`).
+  buttonHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   separateEnd: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 16, paddingTop: 8 },
   // A control taller than the label's line (the 28-point switch) is centred on it rather than pushed below it.
   onLine: { justifyContent: "center" },
