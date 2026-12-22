@@ -125,6 +125,7 @@ export type { MachinePairing } from "./connectors/machine";
 export * from "./connectors/mcp";
 export * from "./connectors/native";
 export * from "./connectors/native/media";
+export { purgeSlackMessages, SLACK_WEBHOOK_PATH, slackAppManifest } from "./connectors/native/slack";
 export { purgeTelegramUpdates, telegramWebhookPath } from "./connectors/native/telegram";
 export * from "./connectors/oauth-mcp";
 export * from "./connectors/oauth-return";

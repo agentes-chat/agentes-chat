@@ -382,7 +382,8 @@
       "usageOverview.bar.days",
       "usageOverview.bar.daysHours",
       "routines.script.title",
-      "agentPackage.skillsOf"
+      "agentPackage.skillsOf",
+      "routines.form.bot"
     ],
     "es": [
       "approval.planAsk.no",
@@ -707,7 +708,8 @@
       "usageOverview.bar.hoursMinutes",
       "usageOverview.bar.days",
       "usageOverview.bar.daysHours",
-      "routines.script.title"
+      "routines.script.title",
+      "routines.form.bot"
     ],
     "fr": [
       "call.voice.noise.standard",
@@ -1290,7 +1292,8 @@
       "routines.script.title",
       "call.background.choice.agents",
       "agentPackage.agents",
-      "agentPackage.instructions"
+      "agentPackage.instructions",
+      "routines.form.bot"
     ],
     "de": [
       "connectors.store.apps",
@@ -1859,7 +1862,8 @@
       "wiki.scene.live",
       "usageOverview.bar.budget",
       "agentPackage.name",
-      "agentPackage.skillsOf"
+      "agentPackage.skillsOf",
+      "routines.form.bot"
     ],
     "it": [
       "call.voice.noise.standard",
@@ -2311,7 +2315,8 @@
       "usageOverview.bar.minutes",
       "usageOverview.bar.hours",
       "usageOverview.bar.hoursMinutes",
-      "routines.script.title"
+      "routines.script.title",
+      "routines.form.bot"
     ],
     "nl": [
       "call.voice.camera",
@@ -3065,7 +3070,8 @@
       "routines.script.title",
       "call.background.choice.agents",
       "agentPackage.agents",
-      "agentPackage.skillsOf"
+      "agentPackage.skillsOf",
+      "routines.form.bot"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -4001,7 +4007,8 @@
       "settings.sounds.volume",
       "settings.sounds.volumeNormal",
       "agentPage.camera.scenes.studio",
-      "agentPackage.edit"
+      "agentPackage.edit",
+      "routines.form.bot"
     ],
     "tr": [
       "artifacts.versionShort",
@@ -4236,7 +4243,8 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.heygen.name",
-      "settings.sounds.volumeNormal"
+      "settings.sounds.volumeNormal",
+      "routines.form.bot"
     ],
     "pl": [
       "call.page.agent",
@@ -4598,7 +4606,8 @@
       "live.conversation.what.element",
       "usageOverview.chart.limit",
       "agentPage.camera.scenes.studio",
-      "usageOverview.bar.minutes"
+      "usageOverview.bar.minutes",
+      "routines.form.bot"
     ],
     "ru": [
       "artifacts.versionShort",
