@@ -221,6 +221,12 @@ export async function type(name: string | RegExp, text: string) {
   await settle(1);
 }
 
+/** The keyboard's own Done or Next on the field with this name. */
+export async function submit(name: string | RegExp) {
+  await act(async () => void fireEvent.keyDown(field(name), { key: "Enter" }));
+  await settle();
+}
+
 /** The words on screen, in reading order. */
 export function words() {
   const page = document.body.cloneNode(true) as HTMLElement;
