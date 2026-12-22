@@ -222,7 +222,12 @@ function View({ ref, children, ...p }: Props) {
 function Text({ ref, children, onPress, ...p }: Props) {
   return (
     // biome-ignore lint: the stand-in of a native text, pressable or not
-    <span ref={useNative(ref)} {...aria(p)} onClick={onPress && !p.disabled ? () => onPress(press()) : undefined}>
+    <span
+      ref={useNative(ref)}
+      {...aria(p)}
+      data-selectable={p.selectable ? "" : undefined}
+      onClick={onPress && !p.disabled ? () => onPress(press()) : undefined}
+    >
       {children}
     </span>
   );
@@ -285,6 +290,7 @@ function TextInput({ ref, value, defaultValue, onChangeText, onSubmitEditing, ed
     defaultValue,
     placeholder: p.placeholder,
     maxLength: p.maxLength,
+    autoFocus: p.autoFocus,
     disabled: !editable,
     onChange: (e: Any) => onChangeText?.(e.target.value),
     onFocus: () => p.onFocus?.(press()),
@@ -593,9 +599,12 @@ standIn("@expo/ui/swift-ui", () => ({
   Menu: (p: Props) => <Menu name={modified(p).accessibilityLabel}>{p.children}</Menu>,
 }));
 
-/** A native sheet: on screen between `present` and `dismiss`. */
+/** A native sheet: on screen between `present` and `dismiss`, or from its start with `initialDetentIndex`. */
 class TrueSheet extends React.Component<Props, { up: boolean }> {
   override state = { up: false };
+  override componentDidMount() {
+    if (this.props.initialDetentIndex >= 0) void this.present();
+  }
   present = async () => {
     this.setState({ up: true }, () => this.props.onDidPresent?.({ nativeEvent: {} }));
   };
@@ -749,7 +758,14 @@ standIn("react-native-svg", () => ({
   SvgXml: nothing,
   ...Object.fromEntries(SVG.map((name) => [name, nothing])),
 }));
-const picture = (p: Props) => <div {...aria(p)} role={p.accessibilityLabel ? "img" : undefined} />;
+/** `data-picture`: what it loads and how, as no one reads it on the screen. */
+const picture = ({ source, cachePolicy, recyclingKey, transition, ...p }: Props) => (
+  <div
+    {...aria(p)}
+    role={p.accessibilityLabel ? "img" : undefined}
+    data-picture={JSON.stringify({ source, cachePolicy, recyclingKey, transition })}
+  />
+);
 standIn("expo-image", () => ({
   Image: Object.assign(picture, {
     prefetch: async () => true,
@@ -820,6 +836,7 @@ standIn("expo-crypto", () => ({
   getRandomBytes: (n: number) => crypto.getRandomValues(new Uint8Array(n)),
   getRandomValues: (a: Uint8Array<ArrayBuffer>) => crypto.getRandomValues(a),
 }));
+standIn("expo-status-bar", () => ({ StatusBar: () => null }));
 standIn("expo-system-ui", () => ({ setBackgroundColorAsync: async () => undefined }));
 standIn("expo-network", () => ({
   useNetworkState: () => ({ isConnected: true, isInternetReachable: true }),
@@ -834,14 +851,17 @@ standIn("expo-secure-store", () => ({
   setItemAsync: async (key: string, value: string) => void kept.set(key, value),
   deleteItemAsync: async (key: string) => void kept.delete(key),
 }));
-/** Signed in as the made-up workspace's person (`render.tsx` says who). */
-export const session = { user: null as { id: string; name: string; email: string } | null };
+/** Signed in as the made-up workspace's person (`render.tsx` says who), each server's cookie by its address. */
+export const session = {
+  user: null as { id: string; name: string; email: string } | null,
+  cookies: {} as Record<string, string | Promise<string>>,
+};
 standIn("@better-auth/expo/client", () => ({ expoClient: nothing }));
 standIn("better-auth/react", () => ({
-  createAuthClient: () => ({
+  createAuthClient: ({ baseURL }: { baseURL: string }) => ({
     useSession: () => ({ data: session.user && { user: session.user }, isPending: false, refetch: async () => {} }),
     $store: { listen: noop },
-    getCookie: () => "",
+    getCookie: () => session.cookies[baseURL] ?? "",
     signOut: async () => {},
   }),
 }));
