@@ -1417,6 +1417,53 @@ test.if(posix)(
   },
 );
 
+test.if(posix)(
+  "onParked: a process between turns, never one with a turn, with work of the agent's or gone",
+  async () => {
+    const said: number[][] = [];
+    /** Whether the CLI had a turn each time. */
+    const during: boolean[] = [];
+    const { m, spawns, turn } = setup({
+      onParked: (pids) => {
+        said.push(pids);
+        during.push(Boolean(m.process(AGENT.id, SESSION(1))?.turn));
+      },
+    });
+    await turn(1, "first");
+    const pid = spawns()[0]?.pid ?? 0;
+    expect(said).toEqual([[pid]]);
+    // Off the list before the turn begins on it; a dev server keeps it off after the turn.
+    await turn(2, "SERVE the app");
+    expect(said[1]).toEqual([]);
+    expect(during).toEqual([false, false]);
+    expect(m.process(AGENT.id, SESSION(1))?.holdsWork).toBe(true);
+    expect(said).toHaveLength(2);
+    await turn(3, "UNSERVE");
+    expect(said.slice(2)).toEqual([[pid]]);
+    process.kill(pid, "SIGKILL");
+    await waitFor(() => said.length === 4);
+    expect(said[3]).toEqual([]);
+    // A background turn's one-shot is never listed.
+    await turn(4, "routine", { keepAlive: false });
+    expect(said).toHaveLength(4);
+  },
+);
+
+test.if(posix)("onParked: a turn the CLI starts by itself takes it off the list until that turn ends", async () => {
+  const said: number[][] = [];
+  const { m, turn } = delegatedSetup({}, { onParked: (pids) => said.push(pids) });
+  await turn(1, "hi");
+  const proc = m.process(AGENT.id, SESSION(1));
+  const pid = proc?.child.pid ?? 0;
+  m.toolNotice(AGENT.id, shell("running"));
+  expect(said).toEqual([[pid], []]);
+  m.toolNotice(AGENT.id, shell("completed"));
+  expect(said).toHaveLength(2);
+  await waitFor(() => proc?.ownTurns === 1);
+  await waitFor(() => said.length === 3);
+  expect(said[2]).toEqual([pid]);
+});
+
 test.if(posix)("reclaimIdle: the least recently used idle process closes, and resolves once it exited", async () => {
   const { m, turn } = setup({ maxProcesses: 3 });
   for (const n of [1, 2, 3]) await turn(n, `t${n}`, { session: { id: SESSION(n), resume: false } });
