@@ -3969,26 +3969,7 @@
     }
   },
   "routing": {
-    "title": "Chi sceglie gli agenti",
-    "reflectionOff": "La memoria non impara ancora dalle conversazioni concluse: serve una chiave di un fornitore, qui sopra.",
-    "how": "Come vengono scelti gli agenti",
-    "by": {
-      "jev": "Jev sceglie chi risponde a ogni messaggio senza menzione.",
-      "model": "{{model}} sceglie chi risponde a ogni messaggio senza menzione.",
-      "plans": "Ogni piano sceglie solo per i messaggi del suo titolare.",
-      "rules": "Gli agenti rispondono a menzioni, risposte e seguiti. L'agente responsabile di un canale risponde anche a ciò che viene detto a tutti.",
-      "off": "Gli agenti rispondono solo quando vengono menzionati.",
-      "noSmall": "{{provider}} non ha un modello piccolo per questo. Gli agenti rispondono a menzioni, risposte e seguiti. L'agente responsabile di un canale risponde anche a ciò che viene detto a tutti."
-    },
-    "checks": {
-      "label": "Controllo delle risposte",
-      "jev": "Jev controlla ogni risposta prima che un agente finisca.",
-      "model": "{{model}} controlla ogni risposta prima che un agente finisca.",
-      "plan": "Il tuo piano {{plan}} controlla ogni risposta per te prima che un agente finisca.",
-      "agentPlan": "Il piano con cui ragiona ogni agente controlla le sue risposte prima che finisca.",
-      "off": "Le risposte non vengono controllate prima che un agente finisca: aggiungi una chiave Jev o una chiave di un fornitore.",
-      "hint": "Prima che un agente finisca, una rapida seconda occhiata legge la sua risposta: ha fatto davvero quello che era stato chiesto, o si è fermato a metà, ha detto che avrebbe continuato dopo senza niente in corso, o ti ha chiesto di approvare qualcosa che non ti ha mai mostrato? Allora l’agente torna indietro e finisce prima. Ricevi risposte complete e raramente devi chiedere due volte. Ogni controllo usa un po’ del piano o della chiave che lo esegue."
-    }
+    "how": "Come vengono scelti gli agenti"
   },
   "noAi": {
     "banner": {
@@ -9858,7 +9839,7 @@
       "addCriterion": "Aggiungi un criterio",
       "removeCriterion": "Togli il criterio",
       "drop": "Rilascia per allegare all'attività",
-      "dropText": "Foto, video, PDF, fogli di calcolo… fino a {{max}} MB ciascuno.",
+      "dropText": "Foto, video, PDF, fogli di calcolo… fino a {{max}} ciascuno.",
       "createHint": "{{keys}} crea l'attività"
     },
     "back": "Attività",
@@ -15310,6 +15291,10 @@
     "uploadDone": "fatto",
     "uploadFailed": "non riuscito",
     "hideUploads": "Nascondi caricamenti",
+    "cancelUpload": "Annulla il caricamento di {{name}}",
+    "uploadsFailed_one": "{{count}} file non è stato caricato",
+    "uploadsFailed_many": "{{count}} file non sono stati caricati",
+    "uploadsFailed_other": "{{count}} file non sono stati caricati",
     "dropText": "Immagini, PDF, fogli di calcolo, qualsiasi file. Per inviarlo a un canale, rilascialo sulla conversazione.",
     "trashNote": "Può ripristinarlo chi l'ha creato, chi l'ha chiesto all'agente, il responsabile dell'agente o un admin.",
     "trashEmptyText": "Ciò che viene eliminato nel Drive resta qui per 30 giorni.",
@@ -18443,7 +18428,7 @@
     "uploaded": "“{{name}}” è nel Drive.",
     "uploadVersion": "Carica nuova versione",
     "uploadingVersion": "Caricamento…",
-    "tooLarge": "“{{name}}” supera {{max}} MB, il limite per file.",
+    "tooLarge": "“{{name}}” supera {{max}}, il limite per file.",
     "dropHint": "Rilascia per caricare nel Drive",
     "previewLoading": "Caricamento dell'anteprima…",
     "previewFailed": "Impossibile mostrare l'anteprima. Scarica il file per aprirlo.",
@@ -18657,6 +18642,7 @@
       "testFirst": "Prova la connessione con queste impostazioni prima di attivarla.",
       "voiceLength": "La registrazione è troppo lunga o troppo corta.",
       "sendAgain": "Il file non è arrivato intero. Invialo di nuovo.",
+      "tooManyUploads": "Troppi file in caricamento contemporaneamente. Aspetta che alcuni finiscano e riprova.",
       "serverKey": "Questa chiave è nelle impostazioni del server.",
       "input": "Non è andata. Controlla ciò che hai compilato e riprova.",
       "conflict": "Ora non si può fare. Aggiorna e riprova.",
@@ -18911,7 +18897,7 @@
       "answerForbidden": "Solo chi l'ha chiesto, il responsabile dell'agente o un admin può farlo."
     },
     "artifact": {
-      "fileTooLarge": "Il file supera {{max}} MB, il limite per file.",
+      "fileTooLarge": "Il file supera {{max}}, il limite per file.",
       "notVersioned": "Un’immagine, un video o una registrazione non ha versioni. Invialo come un nuovo file.",
       "fileRequired": "Scegli un file da caricare.",
       "fileNameRequired": "Il file ha bisogno di un nome.",
@@ -18969,7 +18955,8 @@
     "brain": {
       "invalidModel": "Questa IA non può usare quel modello. Scegline un altro dall'elenco.",
       "invalidEffort": "Questo modello non accetta quel livello di impegno. Scegline un altro.",
-      "invalid": "Quella scelta di IA non è disponibile. Scegli di nuovo dall'elenco."
+      "invalid": "Quella scelta di IA non è disponibile. Scegli di nuovo dall'elenco.",
+      "workspaceNoAi": "L'IA dello spazio di lavoro non può ancora risponderti: non ha una chiave API né un piano che ti serva. Tieni la tua IA, oppure aggiungi prima una chiave o un piano."
     },
     "machine": {
       "forbidden": "Solo un admin, o chi ha collegato il computer, può farlo.",

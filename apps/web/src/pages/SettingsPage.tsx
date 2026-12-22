@@ -81,7 +81,7 @@ import { AuditSection } from "@/components/Audit";
 import { AutoModelsRow } from "@/components/AutoModels";
 import { AiAccountsActions, AiAccountsTab, AiRow, UsesButton } from "@/components/ai/AiHub";
 import { EndpointForm } from "@/components/ai/EndpointForm";
-import { WhoPicksSection } from "@/components/ai/Jev";
+import { JevSection } from "@/components/ai/Jev";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { CaptchaRecoverySwitch } from "@/components/CaptchaSettings";
@@ -1034,7 +1034,7 @@ function UsageTabsSection({ person, opens }: { person?: string; opens?: UsageTab
         accounts={
           <>
             <AiAccountsTab keys={<KeyRows />} notes={<KeyNotes />} />
-            <WhoPicksSection />
+            <JevSection />
           </>
         }
         {...(summary ? { summary: <UsageSection /> } : {})}

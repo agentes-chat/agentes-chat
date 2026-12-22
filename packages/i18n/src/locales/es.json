@@ -3970,26 +3970,7 @@
     }
   },
   "routing": {
-    "title": "Quién elige a los agentes",
-    "reflectionOff": "La memoria aún no aprende de las conversaciones terminadas: para eso necesita una clave de proveedor, arriba.",
-    "how": "Cómo se elige a los agentes",
-    "by": {
-      "jev": "Jev elige quién responde cada mensaje sin mención.",
-      "model": "{{model}} elige quién responde cada mensaje sin mención.",
-      "plans": "Cada plan elige solo para los mensajes de su dueño.",
-      "rules": "Los agentes responden menciones, respuestas y seguimientos. El agente responsable de un canal también responde lo que se dice a todos.",
-      "off": "Los agentes responden solo cuando se los menciona.",
-      "noSmall": "{{provider}} no tiene un modelo pequeño para esto. Los agentes responden menciones, respuestas y seguimientos. El agente responsable de un canal también responde lo que se dice a todos."
-    },
-    "checks": {
-      "label": "Revisión de respuestas",
-      "jev": "Jev revisa cada respuesta antes de que un agente termine.",
-      "model": "{{model}} revisa cada respuesta antes de que un agente termine.",
-      "plan": "Tu plan de {{plan}} revisa cada respuesta para ti antes de que un agente termine.",
-      "agentPlan": "El plan con el que piensa cada agente revisa sus respuestas antes de que termine.",
-      "off": "Las respuestas no se revisan antes de que un agente termine: añade una clave de Jev o una clave de proveedor.",
-      "hint": "Antes de que un agente termine, un segundo vistazo rápido lee su respuesta: ¿hizo de verdad lo que se pidió, o se detuvo a mitad, dijo que seguiría después sin nada en marcha, o te pidió aprobar algo que nunca te mostró? Entonces el agente vuelve y termina primero. Recibes respuestas completas y casi nunca tienes que pedir dos veces. Cada revisión usa un poco del plan o la clave que la hace."
-    }
+    "how": "Cómo se elige a los agentes"
   },
   "noAi": {
     "banner": {
@@ -9791,7 +9772,7 @@
       "addCriterion": "Agregar un criterio",
       "removeCriterion": "Quitar el criterio",
       "drop": "Suelta para adjuntar a la tarea",
-      "dropText": "Fotos, videos, PDF, hojas de cálculo… hasta {{max}} MB cada uno.",
+      "dropText": "Fotos, videos, PDF, hojas de cálculo… hasta {{max}} cada uno.",
       "createHint": "{{keys}} crea la tarea"
     },
     "back": "Tareas",
@@ -15207,6 +15188,10 @@
     "uploadDone": "listo",
     "uploadFailed": "falló",
     "hideUploads": "Ocultar subidas",
+    "cancelUpload": "Cancelar la subida de {{name}}",
+    "uploadsFailed_one": "{{count}} archivo no se subió",
+    "uploadsFailed_many": "{{count}} archivos no se subieron",
+    "uploadsFailed_other": "{{count}} archivos no se subieron",
     "dropText": "Imágenes, PDF, hojas de cálculo, cualquier archivo. Para enviarlo a un canal, suéltalo en la conversación.",
     "trashNote": "Pueden restaurarlo quien lo creó, quien se lo pidió al agente, el dueño del agente o un admin.",
     "trashEmptyText": "Lo que se elimina en el Drive se queda aquí 30 días.",
@@ -18344,7 +18329,7 @@
     "uploaded": "“{{name}}” está en el Drive.",
     "uploadVersion": "Subir nueva versión",
     "uploadingVersion": "Subiendo…",
-    "tooLarge": "“{{name}}” supera los {{max}} MB, el límite por archivo.",
+    "tooLarge": "“{{name}}” supera los {{max}}, el límite por archivo.",
     "dropHint": "Suelta para subir al Drive",
     "previewLoading": "Cargando la vista previa…",
     "previewFailed": "No se pudo mostrar la vista previa. Descarga el archivo para abrirlo.",
@@ -18558,6 +18543,7 @@
       "testFirst": "Prueba la conexión con estos datos antes de activarla.",
       "voiceLength": "La grabación es demasiado larga o demasiado corta.",
       "sendAgain": "El archivo no llegó completo. Envíalo de nuevo.",
+      "tooManyUploads": "Se están subiendo demasiados archivos a la vez. Espera a que terminen algunos e inténtalo de nuevo.",
       "serverKey": "Esta clave está en la configuración del servidor.",
       "input": "No funcionó. Revisa lo que completaste e inténtalo de nuevo.",
       "conflict": "Eso no se puede hacer ahora. Actualiza e inténtalo de nuevo.",
@@ -18812,7 +18798,7 @@
       "answerForbidden": "Solo quien lo pidió, el dueño del agente o un admin puede hacer esto."
     },
     "artifact": {
-      "fileTooLarge": "El archivo supera los {{max}} MB, el límite por archivo.",
+      "fileTooLarge": "El archivo supera los {{max}}, el límite por archivo.",
       "notVersioned": "Una imagen, un video o una grabación no tiene versiones. Envíala como un archivo nuevo.",
       "fileRequired": "Elige un archivo para subir.",
       "fileNameRequired": "El archivo necesita un nombre.",
@@ -18870,7 +18856,8 @@
     "brain": {
       "invalidModel": "Esta IA no puede usar ese modelo. Elige otro de la lista.",
       "invalidEffort": "Este modelo no acepta ese nivel de esfuerzo. Elige otro.",
-      "invalid": "Esa elección de IA no está disponible. Elige de nuevo en la lista."
+      "invalid": "Esa elección de IA no está disponible. Elige de nuevo en la lista.",
+      "workspaceNoAi": "La IA del espacio de trabajo aún no puede responderte: no tiene clave de API ni un plan que te atienda. Quédate con tu propia IA, o añade antes una clave o un plan."
     },
     "machine": {
       "forbidden": "Solo un admin, o quien conectó la computadora, puede hacer eso.",

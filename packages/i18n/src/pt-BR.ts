@@ -4114,29 +4114,7 @@ export const ptBR = {
     },
   },
   routing: {
-    title: "Quem escolhe os agentes",
-    reflectionOff:
-      "A memória ainda não aprende com as conversas encerradas: para isso, adicione uma chave de provedor acima.",
     how: "Como os agentes são escolhidos",
-    by: {
-      jev: "O Jev escolhe quem responde cada mensagem sem menção.",
-      model: "O {{model}} escolhe quem responde cada mensagem sem menção.",
-      plans: "Cada plano escolhe só nas mensagens de quem o conectou.",
-      rules:
-        "Os agentes respondem a menções, respostas e continuações. O responsável de um canal também responde ao que é dito para todos.",
-      off: "Os agentes só respondem quando mencionados.",
-      noSmall:
-        "{{provider}} não tem um modelo pequeno para isso. Os agentes respondem a menções, respostas e continuações. O responsável de um canal também responde ao que é dito para todos.",
-    },
-    checks: {
-      label: "Conferência das respostas",
-      jev: "O Jev confere cada resposta antes de um agente terminar.",
-      model: "O {{model}} confere cada resposta antes de um agente terminar.",
-      plan: "Seu plano do {{plan}} confere cada resposta para você antes de um agente terminar.",
-      agentPlan: "O plano com que cada agente pensa confere as respostas dele antes de ele terminar.",
-      off: "As respostas não são conferidas antes de um agente terminar: adicione uma chave do Jev ou de um provedor.",
-      hint: "Antes de um agente terminar, uma segunda olhada rápida lê a resposta dele: fez mesmo o que foi pedido, ou parou no meio, disse que seguiria depois sem nada rodando, ou pediu sua aprovação para algo que nunca mostrou? Aí o agente volta e termina antes. Você recebe respostas completas e quase nunca precisa pedir de novo. Cada conferência usa um pouco do plano ou da chave que a faz.",
-    },
   },
   /** No AI connected (ADR 0061): the banner, the agent's card, its chip and the receipt under a message. */
   noAi: {
@@ -10265,7 +10243,7 @@ export const ptBR = {
       addCriterion: "Adicionar critério",
       removeCriterion: "Tirar o critério",
       drop: "Solte para anexar à tarefa",
-      dropText: "Fotos, vídeos, PDFs, planilhas… até {{max}} MB cada.",
+      dropText: "Fotos, vídeos, PDFs, planilhas… até {{max}} cada.",
       createHint: "{{keys}} cria a tarefa",
     },
     back: "Tarefas",
@@ -15731,6 +15709,11 @@ export const ptBR = {
     uploadDone: "pronto",
     uploadFailed: "não foi",
     hideUploads: "Esconder envios",
+    /** The × of one file on its way up. */
+    cancelUpload: "Cancelar o envio de {{name}}",
+    /** Over the files that failed, each with "Try again". */
+    uploadsFailed_one: "{{count}} arquivo não foi enviado",
+    uploadsFailed_other: "{{count}} arquivos não foram enviados",
     dropText: "Imagens, PDFs, planilhas, qualquer arquivo. Para mandar num canal, solte na conversa.",
     trashNote: "Quem criou, quem pediu ao agente, o responsável pelo agente ou um admin pode restaurar.",
     trashEmptyText: "O que for apagado no Drive fica aqui por 30 dias.",
@@ -18579,7 +18562,7 @@ export const ptBR = {
     uploaded: "“{{name}}” está no Drive.",
     uploadVersion: "Enviar nova versão",
     uploadingVersion: "Enviando…",
-    tooLarge: "“{{name}}” passa de {{max}} MB, o limite por arquivo.",
+    tooLarge: "“{{name}}” passa de {{max}}, o limite por arquivo.",
     dropHint: "Solte para enviar ao Drive",
     previewLoading: "Carregando a prévia…",
     previewFailed: "Não deu para mostrar a prévia. Baixe o arquivo para abrir.",
@@ -18815,6 +18798,7 @@ export const ptBR = {
       testFirst: "Teste a conexão com estes dados antes de ligar.",
       voiceLength: "A gravação está longa ou curta demais.",
       sendAgain: "O arquivo não chegou inteiro. Envie de novo.",
+      tooManyUploads: "Há arquivos demais sendo enviados ao mesmo tempo. Espere alguns terminarem e tente de novo.",
       serverKey: "Esta chave está definida nas configurações do servidor.",
       input: "Não deu certo. Confira o que preencheu e tente de novo.",
       conflict: "Não dá para fazer isso agora. Atualize e tente de novo.",
@@ -19109,7 +19093,7 @@ export const ptBR = {
       answerForbidden: "Só quem pediu, o dono do agente ou um admin pode fazer isso.",
     },
     artifact: {
-      fileTooLarge: "O arquivo passa de {{max}} MB, o limite por arquivo.",
+      fileTooLarge: "O arquivo passa de {{max}}, o limite por arquivo.",
       notVersioned: "Imagem, vídeo ou gravação não tem versões. Envie como um arquivo novo.",
       fileRequired: "Escolha um arquivo para enviar.",
       fileNameRequired: "O arquivo precisa de um nome.",
@@ -19170,6 +19154,8 @@ export const ptBR = {
       invalidModel: "Essa IA não usa esse modelo. Escolha outro da lista.",
       invalidEffort: "Esse modelo não aceita esse nível de esforço. Escolha outro.",
       invalid: "Essa escolha de IA não está disponível. Escolha de novo na lista.",
+      workspaceNoAi:
+        "A IA do workspace ainda não consegue te responder: ela não tem chave de API nem um plano que te atenda. Fique com a sua IA ou adicione uma chave ou um plano antes.",
     },
     machine: {
       forbidden: "Só um admin, ou quem conectou o computador, pode fazer isso.",

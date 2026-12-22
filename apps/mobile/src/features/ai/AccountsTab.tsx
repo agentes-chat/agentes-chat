@@ -1,5 +1,5 @@
 import type { AiHub, AiHubAccount, PlanAccountUsage, PlanUsage } from "@agenteschat/client";
-import { useAiAccounts, useAiStatus, useModelLabel, usePlanUsage, useSetKeyFallback } from "@agenteschat/client";
+import { useAiAccounts, useAiStatus, usePlanUsage, useSetKeyFallback } from "@agenteschat/client";
 import { newestUsage } from "@agenteschat/client/lib/ai-accounts";
 import { accountFacts } from "@agenteschat/client/lib/ai-choice";
 import {
@@ -13,11 +13,9 @@ import {
 } from "@agenteschat/client/lib/ai-hub";
 import { joinNames } from "@agenteschat/client/lib/format";
 import { hasAiToAdd } from "@agenteschat/client/lib/no-ai";
-import { can } from "@agenteschat/client/lib/permissions";
 import { accountName, accountWhose, planMeterText } from "@agenteschat/client/lib/plan-usage";
 import { planName, planOf } from "@agenteschat/client/lib/plans";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
-import { checksLineOf, routingLineOf } from "@agenteschat/client/lib/routing";
 import { whoName } from "@agenteschat/client/lib/who-uses";
 import { planLine } from "@agenteschat/ui/plan-state";
 import { useTranslation } from "react-i18next";
@@ -43,9 +41,8 @@ import { openWhoUses } from "./WhoUses";
 /*
  * IA e uso › Contas on the phone, as the web's `AiAccountsTab`: every AI the agents think with in one list, the person's
  * accounts first, then the team's, the computers' own sign-ins and the API keys. Each row opens the AI's own page, and
- * the button at its end says how many agents use it and opens "Quem usa?". Then the agents with none, what happens at a
- * limit and, for who manages the keys, who picks the agents. An account signed out or at its limit says so on top, with
- * the one press that fixes it.
+ * the button at its end says how many agents use it and opens "Quem usa?". Then the agents with none and what happens at
+ * a limit. An account signed out or at its limit says so on top, with the one press that fixes it.
  */
 
 /** The AIs of the workspace, for the tab and for the bar's "+". */
@@ -73,7 +70,7 @@ export function useAddsAi(): boolean {
 }
 
 export function AccountsTab() {
-  const { orgId, org } = useOrg();
+  const { orgId } = useOrg();
   const status = useAiStatus(orgId);
   const { ai, planUsage, own, hold, may } = useAis();
   const hub = ai.data?.hub ?? null;
@@ -88,7 +85,6 @@ export function AccountsTab() {
       ) : (
         <OlderAccounts keyRows={keyRows} />
       )}
-      {can(org, "manage_credentials") ? <WhoPicks /> : null}
     </View>
   );
 }
@@ -307,33 +303,6 @@ function AtTheLimit({ hub }: { hub: AiHub }) {
         />
       </GroupedList>
       {hub.canConfigure ? null : <GroupedFooter>{t("mobile.aiHub.keyFallbackLocked")}</GroupedFooter>}
-    </>
-  );
-}
-
-/**
- * "Quem escolhe os agentes": who picks them for a message nobody mentioned, and what checks replies at a turn's end,
- * with an ⓘ saying what that check is for.
- */
-function WhoPicks() {
-  const { t } = useTranslation();
-  const { orgId } = useOrg();
-  const status = useAiStatus(orgId);
-  const modelLabel = useModelLabel();
-  const line = routingLineOf(status.data, modelLabel);
-  if (!line) return null;
-  const checks = checksLineOf(t, status.data, modelLabel);
-  return (
-    <>
-      <GroupedHeader>{t("routing.title")}</GroupedHeader>
-      <GroupedFooter>{t(line.key, line.params)}</GroupedFooter>
-      {checks ? (
-        <GroupedFooter
-          hint={{ name: t("common.about", { label: t("routing.checks.label") }), text: t("routing.checks.hint") }}
-        >
-          {t(checks.key, checks.params)}
-        </GroupedFooter>
-      ) : null}
     </>
   );
 }
