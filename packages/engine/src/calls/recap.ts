@@ -4,7 +4,7 @@ import { serverText } from "@agenteschat/i18n";
 import { requireChannelAccess } from "../channels";
 import { ForbiddenError, NotFoundError } from "../errors";
 import { publishChannelEvent, publishMessageCreated } from "../events";
-import { clockOf } from "../format";
+import { clockOf, clockSeconds } from "../format";
 import type { ModelGateway, ServerModel } from "../gateway";
 import { createIssue } from "../issues";
 import { insertMessage, messageView } from "../messages";
@@ -45,9 +45,10 @@ const RECAP_SYSTEM = `You write the recap of a call between people and AI agents
 Each line of the transcript is "[m:ss] <speaker id> <name>: <words>". A line that ends in "[cut off]" or "—" was cut off there by someone talking over it: what comes before was heard. "[raised a hand]" and "[lowered the hand]" are someone's raised hand, no words.
 The lines come from speech recognition, which mishears names: a word that sounds like one of the names and products listed before the transcript is that one, written as listed.
 Answer in the language most of the call was spoken in.
-- actionItems: every distinct problem, request, idea to build and to-do raised in the call, each its own item even when nobody took it, at most ${RECAP_ITEMS}, each one short and concrete. Two mentions of the same thing are one item. owner is the speaker id ("u:..." or "a:...") of who said they would do it or agreed when asked, else null: null too when the call says the people in it won't act on it themselves (feedback or reports for someone else). due is a date (YYYY-MM-DD) only when one was said, else null.
-- decisions: what was decided, at most 10, one line each.
-- sections: the call's parts in order, at most 8, each with a short title, two or three sentences, and atMs, the milliseconds of the line where it starts.
+Every action item, decision and section has "at": the time in brackets of the transcript line it comes from, copied as it is there ("4:05"). One that no line says is left out.
+- actionItems: every distinct problem, request, idea to build and to-do raised in the call, each its own item even when nobody took it, at most ${RECAP_ITEMS}, each one short and concrete. It says what its line says and no more: never a cause, a failure or a figure nobody spoke of. Something praised, or said to work, is no problem and no item. Two mentions of the same thing are one item. owner is the speaker id ("u:..." or "a:...") of who said they would do it or agreed when asked, else null: null too when the call says the people in it won't act on it themselves (feedback or reports for someone else). due is a date (YYYY-MM-DD) only when one was said, else null.
+- decisions: what was decided, at most 10, each text one line.
+- sections: the call's parts in order, at most 8, each with a short title and two or three sentences; its at is the line where it starts.
 Never invent anything that wasn't said.`;
 
 const RECAP_SCHEMA = {
@@ -58,21 +59,31 @@ const RECAP_SCHEMA = {
       items: {
         type: "object",
         properties: {
+          // First, so the line is found before the item is worded.
+          at: { type: "string" },
           text: { type: "string" },
           owner: { type: ["string", "null"] },
           due: { type: ["string", "null"] },
         },
-        required: ["text", "owner", "due"],
+        required: ["at", "text", "owner", "due"],
         additionalProperties: false,
       },
     },
-    decisions: { type: "array", items: { type: "string" } },
+    decisions: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { at: { type: "string" }, text: { type: "string" } },
+        required: ["at", "text"],
+        additionalProperties: false,
+      },
+    },
     sections: {
       type: "array",
       items: {
         type: "object",
-        properties: { title: { type: "string" }, text: { type: "string" }, atMs: { type: ["integer", "null"] } },
-        required: ["title", "text", "atMs"],
+        properties: { at: { type: "string" }, title: { type: "string" }, text: { type: "string" } },
+        required: ["at", "title", "text"],
         additionalProperties: false,
       },
     },
@@ -305,12 +316,16 @@ export async function postCallRecap(deps: RecapDeps, callId: string): Promise<st
     return who ? { kind: who.kind, id: who.id } : null;
   };
   const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
+  const starts = new Map(lines.map((l) => [Math.floor(l.startMs / 1000), l.startMs]));
+  /** When the line an entry names was said; undefined: no line was said then, so nothing in the call backs it. */
+  const saidAt = (entry: Record<string, unknown>) => starts.get(clockSeconds(str(entry?.at, 20)) ?? -1);
   const [channel] = await db.select().from(channels).where(eq(channels.id, call.channelId));
   if (!channel) return null;
   const title = await callRoomTitle(db, channel);
   const card: CallRecapCard = {
     ...emptyCard(call, title, roster, words, "posted", await recapRecordings(db, callId)),
     actionItems: list(raw.actionItems)
+      .filter((i) => saidAt(i) !== undefined)
       .slice(0, RECAP_ITEMS)
       .flatMap((i, n) => {
         const text = str(i.text, 1000);
@@ -327,17 +342,16 @@ export async function postCallRecap(deps: RecapDeps, callId: string): Promise<st
             ]
           : [];
       }),
-    decisions: (Array.isArray(raw.decisions) ? raw.decisions : [])
-      .map((d) => str(d, 1000))
+    decisions: list(raw.decisions)
+      .filter((d) => saidAt(d) !== undefined)
+      .map((d) => str(d.text, 1000))
       .filter(Boolean)
       .slice(0, 10),
     sections: list(raw.sections)
       .slice(0, 8)
       .flatMap((s) => {
         const sTitle = str(s.title, 200);
-        return sTitle
-          ? [{ title: sTitle, text: str(s.text, 4000), atMs: typeof s.atMs === "number" ? Math.round(s.atMs) : null }]
-          : [];
+        return sTitle ? [{ title: sTitle, text: str(s.text, 4000), atMs: saidAt(s) ?? null }] : [];
       }),
   };
   if (waiting && call.recapMessageId) {

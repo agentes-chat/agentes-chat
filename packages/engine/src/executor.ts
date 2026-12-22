@@ -143,7 +143,7 @@ import { BROWSER_SCOPE } from "./browser/types";
 import { tellBudgetPause } from "./budget-pause";
 import { resolveEarlierBudgetPaused } from "./budget-paused-rows";
 import { typingLogFor, waitWhileTyping } from "./burst";
-import { type CallsEngine, callHears, saidWhole, spokenRunEnded } from "./calls/bridge";
+import { type CallsEngine, callAnswer, spokenRunEnded } from "./calls/bridge";
 import {
   isShutdown,
   REROUTED,
@@ -1872,8 +1872,9 @@ async function executeRunInner(
   // So is work asked out loud in a call, from its first event: a device that missed the delivery's mark still hears it.
   let bg: { background?: true } =
     run.background || run.workId || callAskOf(claimedTrigger?.meta) ? { background: true as const } : {};
-  /** Its answer kept out of the chat for the call to say (`saidWhole`): `finished` hands it to the call. */
+  /** Its answer for the call to say (`callAnswer`), handed over by `finished`; `inChat`: the rest of it is posted. */
   let unsaid: string | null = null;
+  let inChat = false;
   if (!askingForRoom) {
     await publishChannelEvent(deps.pubsub, { type: "agent.thinking", ...where, ...bg });
     await publishChannelEvent(deps.pubsub, {
@@ -1967,7 +1968,7 @@ async function executeRunInner(
     const onPerson = status === "waiting_approval" || (status === "waiting_input" && !outage && !computer && !usage);
     if ((status !== "waiting_input" || onPerson) && deps.calls && !run.background) {
       const pause = onPerson ? transcript?.pending?.calls[0]?.toolUseId : undefined;
-      if (await spokenRunEnded(db, run, status, pause, unsaid).catch(() => false)) deps.calls.wake?.();
+      if (await spokenRunEnded(db, run, status, pause, unsaid, inChat).catch(() => false)) deps.calls.wake?.();
     }
     // Done in a thread of its own with nothing waiting there: the thread closes itself, after its last line.
     if (status === "done" && run.replyInThread) await closeDoneTurnThread(db, deps.pubsub, run.id).catch(() => null);
@@ -2805,7 +2806,7 @@ async function executeRunInner(
   /** Woken by a person's first delivery (`first-delivery.ts`): its replies carry `meta.firstDelivery`. */
   const firstDelivery = triggerNotice === "first_delivery";
   // Work asked out loud in a call: the call shows it at work (its tile) and hears its answer, so it holds no working
-  // row in the conversation, and the chat gets only what can't be said (`saidWhole`).
+  // row in the conversation, and the chat gets only what can't be said (`callAnswer`).
   const callAsk = callAskOf(triggerMessage?.meta);
   if (
     !ctx.confidential &&
@@ -8773,30 +8774,33 @@ async function executeRunInner(
         const home = workEnd(
           t.stuck?.endAt !== undefined ? "run.stuck" : t.wrapUpNoted ? "run.too_many_tool_calls" : undefined,
         );
-        // Asked out loud in a call that still hears it: an answer said whole stays out of the chat (`saidWhole`).
-        // One that made changes (their receipts), saved files or memory, or stopped short, is posted for what it shows.
-        unsaid =
-          text &&
-          callAsk &&
-          !ctx.confidential &&
-          !t.wrapUpNoted &&
-          t.stuck?.endAt === undefined &&
-          !(t.artifacts ?? []).length &&
-          !(t.memoryUpdates ?? []).length &&
-          saidWhole(text, {}) &&
-          !(await hasUnpostedReceipts(tx, run)) &&
-          (await callHears(tx, callAsk.callId, run.agentId))
-            ? text
-            : null;
-        const message =
-          text && !unsaid
-            ? await post(
-                tx,
-                await workThread(tx),
+        // Asked out loud in a call that still hears it: what is said stays out of the chat (`callAnswer`). One that
+        // made changes (their receipts), saved files or memory, or stopped short, is posted for what it shows.
+        const answer =
+          text && callAsk
+            ? await callAnswer(tx, {
+                callId: callAsk.callId,
+                agentId: run.agentId,
                 text,
-                withFallback(t, withCode({ ...takeMemoryUpdates(t), ...ended, ...home }, code)),
-              )
-            : null;
+                confidential: ctx.confidential === true,
+                keep:
+                  Boolean(t.wrapUpNoted) ||
+                  t.stuck?.endAt !== undefined ||
+                  (t.artifacts ?? []).length > 0 ||
+                  (t.memoryUpdates ?? []).length > 0 ||
+                  (await hasUnpostedReceipts(tx, run)),
+              })
+            : { say: null, post: text };
+        unsaid = answer.say;
+        inChat = Boolean(answer.say && answer.post);
+        const message = answer.post
+          ? await post(
+              tx,
+              await workThread(tx),
+              answer.post,
+              withFallback(t, withCode({ ...takeMemoryUpdates(t), ...ended, ...home }, code)),
+            )
+          : null;
         t.postedUpTo = t.messages.length;
         if (message) t.postedCount++;
         if (message) {

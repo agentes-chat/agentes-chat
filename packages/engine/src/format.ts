@@ -339,6 +339,12 @@ export function clockOf(seconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
+/** The seconds a clock like `clockOf`'s says ("4:05", "[1:02:03]"); null for anything else. */
+export function clockSeconds(clock: string): number | null {
+  const parts = /^\[?((?:\d+:)?\d+:\d{2})\]?$/.exec(clock.trim())?.[1]?.split(":");
+  return parts ? parts.reduce((total, part) => total * 60 + Number(part), 0) : null;
+}
+
 /** A coordinate as an SVG the server writes holds it: two decimals at most, no trailing zeros. */
 export const svgNumber = (v: number) => String(Math.round(v * 100) / 100);
 
