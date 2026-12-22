@@ -168,9 +168,9 @@ describe("what it stands on", () => {
           expect(ground.alphas[i]).toBeGreaterThanOrEqual(ground.alphas[i - 1] as number);
           expect(ground.locations[i]).toBeGreaterThan(ground.locations[i - 1] as number);
         }
-        // Whole by the places' own top at the latest: from the glass's foot down, so no row is cut in half under it.
+        // Whole from the glass's foot down, so no row is cut in half under it. Under a fill, from right under its top.
         const whole = ground.height * (1 - (ground.locations[ground.alphas.indexOf(1)] as number));
-        expect(whole).toBeCloseTo(glass ? parts.field : parts.places + BAR.plate.height, 6);
+        expect(whole).toBeCloseTo(glass ? parts.field : parts.top - 6, 6);
       }
     }
   });
@@ -186,6 +186,8 @@ describe("what it stands on", () => {
       return from + ((at - a) / (b - a)) * (to - from);
     };
     expect(shade(true, BAR.field - 4)).toBeLessThan(0.2);
+    // The corner of a face behind the fill's round end hardly shows.
+    expect(shade(false, BAR.field)).toBeGreaterThan(0.9);
     for (const glass of [true, false]) expect(shade(glass, BAR.field / 2)).toBeGreaterThan(0.75);
   });
 });

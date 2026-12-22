@@ -175,12 +175,13 @@ const GROUND = {
     [-28, 0.88],
     [-BAR.field, 1],
   ],
-  // A field with a fill of its own: the rows are gone by the time they reach it.
+  // A field with a fill of its own: the rows are gone by the time they reach it. Its round ends show what is behind
+  // them, and a face passing there drew a colored corner on the field.
   solid: [
-    [34, 0],
-    [16, 0.34],
-    [-10, 0.8],
-    [-BAR.field - BAR.gap, 1],
+    [40, 0],
+    [20, 0.4],
+    [4, 0.9],
+    [-6, 1],
   ],
 } as const satisfies Record<string, readonly (readonly [number, number])[]>;
 
