@@ -382,3 +382,34 @@ say which was which. The phone now has neutrals of its own, in both themes (`NAT
   opacity: it stays quiet in both themes and the words on it keep the page's ink.
 - On Android the conversation's bar is the page's color with a short fade under it, not a raised band: on a black page
   a raised bar was the brightest thing on the screen. Other screens keep Material's bar.
+
+## Addendum (2026-12-22): a conversation's bar is one row
+
+On the iPhone a conversation had two rows on top: the picture in the bar and, on a pill of its own below it, the name
+with a member count or the step an agent was on. They said what the conversation says right under them, they took the
+room of two lines of it, and the name folded away and back as the list moved. The bar is now one row, the same in every
+conversation.
+
+- **The way back says what waits there.** Beside the back arrow stands how many other conversations have something new,
+  by the badge's own rule (`useUnreadElsewhere`), as WhatsApp and Messages do. It is the system's own back button with a
+  title, so the swipe back and the hold on it stay the system's. Only over the lists (`useOverTabs`): a thread goes back
+  to its conversation and a conversation opened from a profile goes back there. Android's arrow carries no words.
+- **The pill is a face and a name.** 44 tall as the bar's buttons, the face 28 and 8 from three of its edges, the name
+  semibold beside it. A channel shows its members' tile (ADR 0159) and no `#`, a private one a small lock after its
+  name. A tap opens who is in it or the profile, a hold the other conversations, as before. It stands in the middle of
+  the screen whatever the count beside the arrow (`centredRoom`).
+- **A second line only when it adds something**: a thread says where it is and a code session its state and branch. In a
+  DM it is ADR 0084's (addendum of 2026-12-22). A channel has none: its member count is in what a screen reader hears
+  and in the sheet the pill opens.
+- **The same words on Android**, in Material's bar: the face or the tile first, then the name.
+- **The page fades right under it.** With nothing under the bar any more, the page's color stays solid to the bar's foot
+  and fades over the 24 points before the first row (`headerFade`), in every conversation as in a thread (addendum of
+  2026-12-13).
+- **What went away**: the agent that made a face when its picture was tapped, the name's pill that folded as the list
+  moved, the role and the count under the name.
+
+Web: its header is one row already, with the room for a role and a count beside the name.
+
+Code: `screen/ChatHeader.tsx`, `screen/pills.tsx`, `HeaderPill.tsx`, `pill-room.ts`, `screen/who-logic.ts`; tests
+`apps/mobile/test/pill-room.test.ts`, `conversation-bar.test.ts`, `features/chat-header-who.test.ts`,
+`stack-landing.test.ts`.

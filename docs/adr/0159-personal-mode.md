@@ -218,6 +218,5 @@ column, four fill a two-by-two grid. Further participants count towards a badge 
 The web uses the same layout for personal groups. Team channels on the web keep their `#`.
 
 On the phone, tapping the count in the list shows the participants outside the picture without opening the
-conversation. From there the full member list is one tap away. In the iPhone header, the name overlaps the bottom
-of the picture slightly, so its count moves to the upper right. The picture opens the other participants when there
-are any. The name always opens the full list.
+conversation. From there the full member list is one tap away. In the conversation's header the picture stands
+beside the name with no count on it (ADR 0035, addendum of 2026-12-22), and a tap on either opens the full list.

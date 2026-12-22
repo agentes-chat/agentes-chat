@@ -211,3 +211,18 @@ conversation for a card that was never theirs.
     only to them (`approvalWaitsOn`). Everyone else reads that it waits on an approval, without "your", and the talk
     card keeps its amber for them alone. An older server sends no list, and the line reads the person who asked as
     before.
+
+## Addendum (2026-12-22): on the phone, a DM's header is a face and a name
+
+The header said the same thing three times. Under an agent's name stood its presence and what it does, its face wore an
+aura for it, and the conversation's own working line said the step. On an iPhone it was two rows tall for that.
+
+37. **The line under the name says only what the face can't** (`agentHeaderLine`, phone). Its own line, set with
+    `set_status`, and why no answer comes now: it waits for you, it is out of office, it has no AI. Being free and being
+    at work say nothing in words there: the badge and the aura show them (§25, §26), and the step is the working line's
+    at the conversation's end. Its role is on its profile, one tap away.
+38. **A person's line shows when they wrote one**, with when it clears. Their presence is the badge on their photo.
+39. **A screen reader still hears all of it**: the presence in words, what the agent does or its role
+    (`useDmLine`'s `said`).
+
+Web: the DM's header keeps its line whole (§25, §33). It is one row there already, and the room beside the name is empty.
