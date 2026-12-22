@@ -305,6 +305,8 @@ export interface AuthConfig {
   feedback?: boolean;
   /** It goes to the agentes.chat team, not to whoever runs this server: the form says so and takes pictures only. */
   feedbackRelay?: boolean;
+  /** The largest file the server takes, in bytes (ADR 0328); absent: a server from before, which takes 256 MB. */
+  maxFileBytes?: number;
   /** Every workspace gets a computer of its own (the Cloud); absent: a server too old to say. */
   workspaceComputer?: boolean;
   /** The billing service (ADR 0079): owners and admins open a workspace's plan there; null or absent: no billing. */
@@ -1098,6 +1100,8 @@ export interface EndpointModel {
   /** Absent: unpriced (its calls cost 0, so no budget limits them). */
   prices?: EndpointPrices;
   check?: EndpointCheckResult;
+  /** Tools' pictures go to it. Absent: as the endpoint's list says (none: they don't). */
+  images?: boolean;
 }
 
 export interface EndpointCheck {
@@ -6462,6 +6466,9 @@ export interface Machine {
   /** `linux`, `darwin`, `windows` or `other` (`MachineOs`). */
   os: string;
   arch: string;
+  /** Its maker's model (`Mac mini`) and kind of box, which its portrait is drawn by. Null or absent: unknown. */
+  model?: string | null;
+  formFactor?: FormFactor | null;
   /** `system`: each agent works as its own OS user, in its own folder (ADR 0057). Absent on older servers: `single`. */
   mode?: "system" | "single";
   runnerVersion: string;
@@ -6731,6 +6738,9 @@ export type AdminAsk =
 /** A switch on a computer (`RunnerTools`' keys): `POST …/access/allow` turns one on, `…/access/reduce` off. */
 export type MachineTool = MachineToolName | "browser" | "desktop" | "terminal";
 
+/** What kind of box a computer is, as its runner read it. */
+export type FormFactor = "laptop" | "desktop" | "server";
+
 /** Approximate location of the computer that asked for a code (best effort, from its IP). */
 export type DeviceLocation = string | { city?: string | null; region?: string | null; country?: string | null };
 
@@ -6740,6 +6750,8 @@ export interface DeviceRequest {
   os: string;
   arch: string;
   hostname: string;
+  /** Its maker's model (`Mac mini`), which its portrait is drawn by. Null or absent (an older server): unknown. */
+  model?: string | null;
   version: string;
   approxLocation?: DeviceLocation | null;
   createdAt: string;
@@ -10600,6 +10612,9 @@ export interface ComputerDevice {
   cores?: number | null;
   /** The system and its version (`macOS 26.1`); null: an older runner or the workspace's own computer. */
   system?: string | null;
+  /** Its maker's model (`Mac mini`) and kind of box, which its portrait is drawn by. Null or absent: unknown. */
+  model?: string | null;
+  formFactor?: FormFactor | null;
   memoryGb: number | null;
   ownerUserId: string | null;
   belongsToWorkspace: boolean;
@@ -10662,6 +10677,13 @@ export interface PersonalBrowser {
   paused: boolean;
   online: boolean;
   lastSeenAt: string | null;
+}
+
+/** What a browser's code is made with: the agents it connects for, and whether the desktop app made it. */
+export interface BrowserPairingInput {
+  agentIds?: string[];
+  /** The extension then opens the desktop app, where its person is signed in, instead of the web app. */
+  desktopApp?: boolean;
 }
 
 export interface BrowserPairing {

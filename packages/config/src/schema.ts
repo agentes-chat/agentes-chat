@@ -558,12 +558,6 @@ export const envVars = {
       "An optional cap on how many agent runs one Claude plan sign-in (a subscription, never an API key) works on at once. Past it, the next run waits in line like any other and starts as soon as one ends. Unset or 0: no cap.",
     section: "Agents",
   },
-  AGENT_MAX_TOOL_TURNS: {
-    schema: z.coerce.number().int().min(1).max(200).default(200),
-    description:
-      "Maximum model calls in one agent run (each tool round trip is one, browser and desktop steps included). A backstop for runaway runs: a run that goes in circles stops long before it. Near it a run whose last steps still bring something new goes on by itself with a fresh count, up to twice; otherwise the agent wraps up, and a conversation run ends with Continuar.",
-    section: "Agents",
-  },
   AGENT_WORK_MAX_PER_ORG: {
     schema: z.coerce.number().int().min(1).max(1000).default(10),
     description:
@@ -578,7 +572,7 @@ export const envVars = {
   AGENT_MAX_HOPS: {
     schema: z.coerce.number().int().min(1).max(500).default(100),
     description:
-      "Depth backstop: the most agent replies in a row along one chain without a person. The per-stretch limit (50 runs agents start on their own since a person last acted) stops them long before; reaching this means some path lost its stretch.",
+      "Depth backstop: the most agent replies in a row along one chain without a person. Past it the chain stops silently (the operator hears of it); a person's next message starts a fresh chain.",
     section: "Agents",
   },
   PLATFORM_ANTHROPIC_API_KEY: {
@@ -1368,6 +1362,13 @@ export const envVars = {
     section: "Storage",
     example: "/data/files",
   },
+  MAX_FILE_MB: {
+    schema: z.coerce.number().int().min(1).max(102_400).optional(),
+    description:
+      "The largest file people and agents may add, in MB. Files over 8 MB go up in parts, straight to the bucket where browsers reach it, so this server never holds one whole. Unset: 10240 (10 GB) with a bucket or `FILES_DIR`, 1024 when files are stored in Postgres.",
+    section: "Storage",
+    example: "10240",
+  },
   S3_ENDPOINT: {
     schema: z.url().optional(),
     description:
@@ -1405,7 +1406,7 @@ export const envVars = {
   S3_PRESIGNED_URLS: {
     schema: z.stringbool().default(true),
     description:
-      "Browsers and the apps download files of the platform bucket straight from it, by short-lived presigned links the server hands out after its own checks (videos and downloads; previews still come through the server). Only for an `https` `S3_ENDPOINT`: an `http` one is never linked to. Set to `false` when browsers can't reach `S3_ENDPOINT` (a bucket on a private network): the server then sends every file itself.",
+      "Browsers and the apps download files of the platform bucket straight from it, by short-lived presigned links the server hands out after its own checks (videos and downloads; previews still come through the server), and send it big files in parts the same way (the bucket's CORS must allow `PUT` from this server's address, else the parts come through the server). Only for an `https` `S3_ENDPOINT`: an `http` one is never linked to. Set to `false` when browsers can't reach `S3_ENDPOINT` (a bucket on a private network): the server then sends every file itself.",
     section: "Storage",
   },
   HOST_COMPUTER_TOKEN: {

@@ -14,7 +14,6 @@ import {
   createAgent,
   createChannel,
   createIssue,
-  createJobHandlers,
   drainOutbox,
   endWork,
   insertMessage,
@@ -148,7 +147,8 @@ test("work_in_background: progress on the anchor, one report quoting its request
     assignees: [{ type: "agent", id: f.agent.id }],
     blocked: null,
   });
-  expect(issues[0]?.backgroundWork?.plan.map((p) => p.state)).toEqual(["done", "doing", "todo"]);
+  // Its last update left step 2 in progress; the work has ended, so that step is open again (not done, not spinning).
+  expect(issues[0]?.backgroundWork?.plan.map((p) => p.state)).toEqual(["done", "todo", "todo"]);
   const activity = await f.db.select().from(schema.issueActivity);
   expect(activity.some((a) => a.event === "work_update" && a.text === "Esquema lido; migrando as tabelas.")).toBe(true);
   // The move note told it what to do next, on its next call.
@@ -1284,41 +1284,6 @@ test("the agent's status: one work, two, three, and one that waits", async () =>
   expect((await status())?.status).toMatchObject({ kind: "work", wait: "approval", subject: "Migrar a cobrança" });
 });
 
-test("Continuar on a work stopped at its step limit carries the same work", async () => {
-  f = await setup({
-    workTools: true,
-    reply: (_req, call) =>
-      call === 1
-        ? {
-            chunks: [],
-            toolUses: [{ name: WORK_IN_BACKGROUND_TOOL, input: { title: "Migrar", say: "Vou cuidar disso." } }],
-          }
-        : {
-            chunks: ["ainda"],
-            toolUses: [{ name: POST_UPDATE_TOOL, input: { text: `passo ${call}`, important: true } }],
-          },
-  });
-  await ask("@dev migra");
-  await drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, maxToolTurns: 4 }));
-  const [stopped] = await runs();
-  const [work] = await works();
-  expect(stopped?.workId).toBe(work?.id as string);
-  // Out of steps isn't done: its line says it didn't finish and why, and the report (with Continuar) is home.
-  expect(work?.status).toBe("failed");
-  expect((await workView(f.db, f.org.id, work?.id ?? ""))?.errorCode).toBe("run.too_many_tool_calls");
-  const report = (await messages()).find((m) => m.id === work?.resultMessageId);
-  expect(report?.threadId).toBeNull();
-  expect(report?.meta.workEnd).toMatchObject({ id: work?.id, status: "failed", errorCode: "run.too_many_tool_calls" });
-  expect(report?.meta.stepLimit).toBeDefined();
-  expect((await messages()).some((m) => m.meta.workEnd && m.id !== report?.id)).toBe(false);
-  const { runId } = await continueRun(deps(), f.owner.id, f.org.id, stopped?.id ?? "");
-  const [next] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, runId));
-  expect(next?.workId).toBe(work?.id as string);
-  expect(next?.threadRootId).toBe(report?.id as string);
-  expect(next?.replyInThread).toBe(false);
-  expect((await workView(f.db, f.org.id, work?.id ?? ""))?.status).toBe("live");
-});
-
 test("Continuar on a work its AI provider cut off goes on from its end, once; other failures don't", async () => {
   f = await setup();
   const fail = async (body: string, error: string) => {
@@ -1470,4 +1435,53 @@ test("one answer of several: the run stays parked and the work's line goes on to
   expect((await runs()).find((r) => r.id === run.id)?.status).toBe("waiting_input");
   expect(seen.find((e) => e.type === "agent.work")?.work?.question?.text).toBe("E a janela?");
   expect((await workView(f.db, f.org.id, work.id))?.question?.text).toBe("E a janela?");
+});
+
+test("a finished work leaves no plan step in progress: the step it was on is open again, done steps stay done", async () => {
+  f = await setup();
+  const run = await working("@dev roda a migração");
+  const { work } = await moved(run);
+  const plan = [
+    { id: "s1", text: "Ler o esquema", state: "done" as const },
+    { id: "s2", text: "Migrar", state: "doing" as const },
+    { id: "s3", text: "Conferir", state: "todo" as const },
+  ];
+  await postWorkUpdate(deps(), run.id, { text: "Migrando.", plan });
+  // Live, the step it is on is shown in progress.
+  expect((await workView(f.db, f.org.id, work.id))?.plan.map((p) => p.state)).toEqual(["done", "doing", "todo"]);
+
+  // It ends without a last update: nothing runs any more, so nothing is in progress, and nothing is marked done.
+  await endWork(deps(), await finishRun(run.id), "done");
+  const [row] = (await works()).filter((w) => w.id === work.id);
+  expect(row?.plan).toEqual([
+    { id: "s1", text: "Ler o esquema", state: "done" },
+    { id: "s2", text: "Migrar", state: "todo" },
+    { id: "s3", text: "Conferir", state: "todo" },
+  ]);
+  const view = await workView(f.db, f.org.id, work.id);
+  expect(view?.status).toBe("done");
+  expect(view?.plan.map((p) => p.state)).toEqual(["done", "todo", "todo"]);
+  expect(view?.planStep).toEqual({ current: 2, total: 3 });
+
+  // A work that ended before this fix still has its step `doing` stored: it is read as open too.
+  await f.db.update(schema.agentWorks).set({ plan }).where(eq(schema.agentWorks.id, work.id));
+  expect((await workView(f.db, f.org.id, work.id))?.plan.map((p) => p.state)).toEqual(["done", "todo", "todo"]);
+});
+
+test("a work whose run is gone closes with no plan step in progress", async () => {
+  f = await setup();
+  const run = await working("@dev roda a migração");
+  const { work } = await moved(run);
+  await postWorkUpdate(deps(), run.id, {
+    text: "Migrando.",
+    plan: [
+      { id: "s1", text: "Migrar", state: "doing" },
+      { id: "s2", text: "Conferir", state: "todo" },
+    ],
+  });
+  await f.db.delete(schema.agentRuns).where(eq(schema.agentRuns.id, run.id));
+  await reconcileWorks(deps());
+  const [row] = (await works()).filter((w) => w.id === work.id);
+  expect(row?.status).toBe("failed");
+  expect(row?.plan.map((p) => p.state)).toEqual(["todo", "todo"]);
 });

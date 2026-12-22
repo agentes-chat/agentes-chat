@@ -97,16 +97,16 @@ describe("geometry check", () => {
     }
   });
 
-  test("a screen that adds no new pair isn't laid out again, whatever order they came in", () => {
+  test("a screen that adds no new pair isn't laid out again, whatever order they came in", async () => {
     const html: Record<string, string> = {
       a: '<div class="a"><span class="c"></span></div>',
       b: '<div class="a"><span class="c"></span></div><div class="a"></div>',
       c: '<div class="a"><em></em></div>',
     };
-    expect(coverage(["c", "b", "a"], (name) => html[name] as string)).toEqual(["a", "c"]);
+    expect(await coverage(["c", "b", "a"], (name) => html[name] as string)).toEqual(["a", "c"]);
   });
 
-  test("the screens picked are few, still show every pair, and don't change with the order they came in", () => {
+  test("the screens picked are few, still show every pair, and don't change with the order they came in", async () => {
     const html: Record<string, string> = {
       a: "<p></p>",
       b: "<i></i>",
@@ -115,8 +115,8 @@ describe("geometry check", () => {
       e: "<u></u><b></b>",
     };
     const pick = (names: string[]) => coverage(names, (name) => html[name] as string);
-    expect(pick(["a", "b", "c", "d", "e"])).toEqual(["c", "d"]);
-    expect(pick(["e", "d", "c", "b", "a"])).toEqual(["c", "d"]);
+    expect(await pick(["a", "b", "c", "d", "e"])).toEqual(["c", "d"]);
+    expect(await pick(["e", "d", "c", "b", "a"])).toEqual(["c", "d"]);
   });
 
   test("--size: one size alone, every size without it, and no other word", () => {
@@ -158,11 +158,14 @@ describe("geometry check", () => {
       "toolheight",
       "factwrap",
       "undoinline",
+      "hintalone",
       "countfill",
     ])
       expect(SELF_TESTED).toContain(rule);
     // A calendar item never covers another: what meets sits beside it.
     expect(SELF_TESTED).toContain("calstack");
+    // An ⓘ follows its label's last word, never a line of its own under a label made a block.
+    for (const twin of ["bad-hintalone", "good-hintalone--wrap"]) expect(fixture).toContain(twin);
     // A count or a dot on an icon stands on its corner, a longer count too; on a plated button it stands on the plate.
     expect(SELF_TESTED).toContain("iconmark");
     for (const twin of ["bad-iconmark", "good-iconmark--long", "bad-iconmark--dot", "good-iconmark--plated"])
@@ -291,7 +294,7 @@ describe("geometry check", () => {
       expect(rules).toContain(part);
       expect(toolbar).toContain(part);
     }
-    expect(rules).toMatch(/detect\(\) \{\s*stackToolbars\(\);/);
+    expect(rules).toMatch(/detect\(.*\) \{\s*stackToolbars\(\);/);
     expect(rules).toMatch(/styles\(\) \{\s*stackToolbars\(\);/);
   });
 
