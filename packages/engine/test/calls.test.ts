@@ -278,6 +278,34 @@ test("a second device takes the person's seat through the media server: nobody i
   expect(await seat()).toBe("in");
 });
 
+test("an open answered after the person left doesn't put them back; joining again does", async () => {
+  const room = await channel("late-open");
+  const ana = await addMember(f.db, f.org.id, "member", "ana-late-open");
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, userId: ana.id });
+  const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
+  await arrive(call.id, f.owner.id);
+  await startOrJoinCall(calls, ana.id, f.org.id, room.id);
+  const seat = async () => (await participants(call.id)).find((p) => p.userId === ana.id)?.state;
+  const open = () => callMediaStep(calls, ana.id, f.org.id, call.id, { op: "open" });
+  const real = voice.media;
+  try {
+    // Ana leaves while the media server is still answering her open.
+    voice.media = async (...step) => {
+      voice.media = real;
+      await leaveCall(calls, ana.id, f.org.id, call.id);
+      return real.apply(voice, step);
+    };
+    await open();
+  } finally {
+    voice.media = real;
+  }
+  expect(await seat()).toBe("left");
+  await startOrJoinCall(calls, ana.id, f.org.id, room.id);
+  expect(await seat()).toBe("joining");
+  await open();
+  expect(await seat()).toBe("in");
+});
+
 test("no calls where the voice service doesn't serve the workspace, or the workspace is held", async () => {
   const room = await channel("standup-b");
   voice.setConfig({ calls: "on", orgs: ["00000000-0000-4000-8000-000000000000"] });

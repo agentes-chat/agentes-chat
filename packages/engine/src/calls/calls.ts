@@ -347,6 +347,8 @@ async function takeSeat(deps: CallsDeps, call: CallRow, userId: string, now: Dat
  * The media server seated one of this person's devices (its `open` was answered): they are in, whatever events from
  * it are still on their way. Its `participant` event comes only when the person had no session there yet, so a
  * device taking the seat from their other one would otherwise stay `joining` until the sweep marked them gone.
+ * Only from `joining`: an `open` answered after the person left must not put them back, and a real rejoin takes the
+ * seat again first.
  */
 export async function personSeated(deps: Pick<CallsDeps, "db" | "pubsub" | "now">, call: CallRow, userId: string) {
   const now = nowOf(deps);
@@ -357,7 +359,7 @@ export async function personSeated(deps: Pick<CallsDeps, "db" | "pubsub" | "now"
       and(
         eq(callParticipants.callId, call.id),
         eq(callParticipants.userId, userId),
-        inArray(callParticipants.state, ["joining", "left"]),
+        eq(callParticipants.state, "joining"),
       ),
     )
     .returning({ id: callParticipants.id });
