@@ -89,14 +89,23 @@ test("a new background reaches the running worker, a restart keeps it, and stopp
 });
 
 test("a worker that can't start is a background error, and none is left running", async () => {
+  // What the processor makes around the worker, in a browser that streams a track's frames.
+  const g = globalThis as Record<string, unknown>;
+  const names = ["MediaStreamTrackProcessor", "MediaStreamTrackGenerator", "OffscreenCanvas"];
+  const real = names.map((name) => g[name]);
+  for (const name of names) g[name] = class {};
   started = { type: "failed", reason: "no WebGL" };
-  const processor = processorFor(blur);
-  const failure = await processor
-    .init({ kind: "video" as never, track: {} as MediaStreamTrack, element: document.createElement("video") })
+  const track = { getSettings: () => ({ width: 1280, height: 720 }) } as MediaStreamTrack;
+  const failure = await processorFor(blur)
+    .init({ kind: "video" as never, track, element: document.createElement("video") })
     .then(
       () => null,
       (error) => error,
     );
+  names.forEach((name, i) => {
+    g[name] = real[i];
+  });
   expect(failure).toBeInstanceOf(BackgroundError);
-  expect(workers.every((w) => w.terminated)).toBe(true);
+  expect(String(failure.cause)).toContain("no WebGL");
+  expect(workers.map((w) => w.terminated)).toEqual([true]);
 });

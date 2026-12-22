@@ -488,7 +488,8 @@ describe("call media through the forwarding unit (web)", () => {
       const stats = [
         { type: "candidate-pair", id: "cp", bytesReceived: arrived },
         voice(ids[0], packets),
-        voice(ids[1], 5),
+        // An agent sends nothing while it is silent, after it spoke.
+        voice(ids[1], packets),
       ];
       return new Map(stats.map((s, i) => [String(i), s]));
     };
@@ -811,6 +812,10 @@ describe("my microphone brings nothing", () => {
   test("a live microphone in silence is told, its sound takes that back, and muted it says nothing", async () => {
     meters("running");
     const { seen, media } = await join([mic(ME)]);
+    await media.setMic(false);
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(seen.micTrouble).toEqual([]);
+    await media.setMic(true);
     await until(() => seen.micTrouble.length > 0);
     expect(seen.micTrouble).toEqual(["silent"]);
     heard = 0.001;
