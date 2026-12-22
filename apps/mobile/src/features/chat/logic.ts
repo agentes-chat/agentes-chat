@@ -350,6 +350,12 @@ export const chatCellOf = (cell: { fontSize?: number; lineHeight?: number }, tex
   };
 };
 
+/**
+ * Whether a message that mentions me is tinted in the amber: not a reminder, whose head ("For you") or tag already says
+ * it, nor on a page, where nothing said stands on a plate and my own name in the words says it.
+ */
+export const tintsMention = (reminder: boolean, page: boolean) => !reminder && !page;
+
 /** How far a mention's plate stands in from the screen's edges (`mentionPlateFrame`). */
 export const MENTION_INSET = 6;
 

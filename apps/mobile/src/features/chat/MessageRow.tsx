@@ -207,6 +207,7 @@ import {
   rowFrame,
   rowGapOf,
   showBubbleAuthor,
+  tintsMention,
   workPlaceOf,
   workStepsOf,
 } from "./logic";
@@ -698,8 +699,7 @@ function RowBody({
   const resolved = liveRef && !m.local && isPinnedSelection(liveRef.selection) ? resolvedOf(meta) : null;
   const myHandle = useRowMyHandle();
   const mentionsMe = !mine && rowMentionsMe(m, t, language, names, myHandle);
-  // The amber that marks a mention of me: never on a reminder, whose head ("For you") or tag already says it.
-  const tintsMe = mentionsMe && !reminder;
+  const tintsMe = mentionsMe && tintsMention(reminder, page);
 
   // The cards it carries: above an agent's tools, which come last.
   const cards = (
@@ -1419,8 +1419,9 @@ function RowBody({
           pressed && press && { backgroundColor: c.sunken },
         ]}
       >
-        {/* A mention of me: a plate in the amber tint says it, with round corners, off the screen's edges and clear of
-            the words (`mentionPlateFrame`); no accent bar on its left edge. In bubbles the bubble says it. */}
+        {/* A mention of me in a compact row: a plate in the amber tint says it, with round corners, off the screen's
+            edges and clear of the words (`mentionPlateFrame`); no accent bar on its left edge. In bubbles the bubble
+            says it. */}
         {tintsMe && !inBubble ? (
           <View
             pointerEvents="none"

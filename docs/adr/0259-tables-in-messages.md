@@ -174,7 +174,8 @@ compared both on a film of the same conversations and chose the page.
 
 - **What others say stands on the page.** No bubble, no plate, the words across the whole width between margins of 20.
   In a channel or a group a line names who speaks: a face of 28, the name and a quiet time, 8 above the words. In a DM
-  the header already says who it is, so nothing stands over the words.
+  the header already says who it is, so nothing stands over the words. A message that mentions the reader has no tint
+  under it either: their own name, set apart in the words, says it.
 - **What I say stays in a bubble** on the right, the light tone of the conversation's color (addendum of 2026-12-17),
   round at a line's height, never wider than what leaves 19% of the row free. Nothing is written over it.
 - **Room does the grouping.** 32 between speakers, 12 between messages of the same one, 16 before a card, 40 over a new
