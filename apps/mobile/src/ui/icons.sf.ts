@@ -86,6 +86,8 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   share: { sf: "square.and.arrow.up", fill: "square.and.arrow.up.fill" },
   photos: { sf: "photo.on.rectangle", fill: "photo.fill.on.rectangle.fill" },
   drive: { sf: "folder", fill: "folder.fill" },
+  inbox: { sf: "tray", fill: "tray.fill" },
+  cog: { sf: "gearshape", fill: "gearshape.fill" },
   undo: { sf: "arrow.uturn.backward" },
   issue: { sf: "smallcircle.filled.circle", fill: "smallcircle.filled.circle.fill" },
   record: { sf: "record.circle", fill: "record.circle.fill" },

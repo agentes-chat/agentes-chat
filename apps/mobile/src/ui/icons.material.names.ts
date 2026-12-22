@@ -83,6 +83,8 @@ export const MATERIAL_NAMES: Record<IconName, string | null> = {
   share: "share",
   photos: "photo_library",
   drive: "folder",
+  inbox: "inbox",
+  cog: "settings",
   undo: "undo",
   issue: "radio_button_checked",
   record: "radio_button_checked",

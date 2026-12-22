@@ -163,6 +163,18 @@ export const ICONS = {
   ],
   photos: [r(3.5, 5, 17, 14, 3), c(9, 10, 1.6), p("m4 17 5-4.5 4 3.5 3-2.5 4 3.5")],
   drive: [p("M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z")],
+  // Caixa: a tray, what arrives resting in it (the web's `inbox` on this grid).
+  inbox: [
+    p("M3.6 13.8 6.24 5.4h11.52l2.64 8.4V18a1.2 1.2 0 0 1-1.2 1.2H4.8A1.2 1.2 0 0 1 3.6 18Z"),
+    p("M3.6 13.8h4.8a3.6 3.6 0 0 0 7.2 0h4.8"),
+  ],
+  // Settings: the web's `cog` on this grid.
+  cog: [
+    p(
+      "M18.3 10.1L20.8 10.6L20.8 13.4L18.3 13.9L17.8 15.1L19.2 17.2L17.2 19.2L15.1 17.8L13.9 18.3L13.4 20.8L10.6 20.8L10.1 18.3L8.9 17.8L6.8 19.2L4.8 17.2L6.2 15.1L5.7 13.9L3.2 13.4L3.2 10.6L5.7 10.1L6.2 8.9L4.8 6.8L6.8 4.8L8.9 6.2L10.1 5.7L10.6 3.2L13.4 3.2L13.9 5.7L15.1 6.2L17.2 4.8L19.2 6.8L17.8 8.9Z",
+    ),
+    c(12, 12, 2.9),
+  ],
   // Recording a call: a ring round a filled dot, bigger than an issue's.
   record: [c(12, 12, 8.5), c(12, 12, 4.5, true)],
   // The receipts of what an agent did (Desfazer, issue, memory).
