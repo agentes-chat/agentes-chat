@@ -4,6 +4,7 @@ import {
   desc,
   type Executor,
   eq,
+  gte,
   inArray,
   isNotNull,
   isNull,
@@ -19,6 +20,7 @@ import { modelInfo } from "@agenteschat/providers";
 import { CAMERA_SCENES } from "@agenteschat/ui/camera/catalog";
 import { plainLine } from "@agenteschat/ui/markdown";
 import { type ArtifactDeps, createFileArtifact } from "../artifacts";
+import { cancelRun } from "../cancel";
 import { findMember, plainName } from "../chat-tools";
 import { isConfidential, stubOf } from "../confidential";
 import { nowLine, zoneOf } from "../context";
@@ -34,6 +36,7 @@ import { callAskOf } from "../notices";
 import { enqueue } from "../outbox";
 import { personLocale } from "../requester";
 import { toolMachineId } from "../right-hand-seats";
+import { ACTIVE_RUN_STATUSES } from "../run-inbox";
 import { accountInUse, assertCanWork } from "../standing";
 import {
   agentLeft,
@@ -77,6 +80,7 @@ const {
   artifacts,
   agents,
   agentQuestions,
+  agentRuns,
   users,
   organizations,
   organizationMembers,
@@ -833,13 +837,13 @@ export async function voiceHandoff(
   return { messageId: delivered.message.id };
 }
 
-export type VoiceControlAction = "record" | "stop_recording" | "invite";
+export type VoiceControlAction = "record" | "stop_recording" | "invite" | "stop_work";
 
 /**
- * A call control an agent moves when someone in the call asks it to: start or stop the recording, or ring someone into
- * the call. It acts as the person who asked (`speaker`), with that person's permissions, so an agent never does in a
- * call what the person couldn't do there themselves; everyone is told the agent did it. Starting a recording that is
- * already on, or stopping one that is off, is done already.
+ * A call control an agent moves when someone in the call asks it to: start or stop the recording, ring someone into
+ * the call, or stop the agent's own work for the call. It acts as the person who asked (`speaker`), with that person's
+ * permissions, so an agent never does in a call what the person couldn't do there themselves; everyone is told the agent
+ * did it. Starting a recording that is already on, or stopping one that is off or work that isn't there, is done already.
  */
 export async function voiceControl(
   deps: BridgeDeps,
@@ -860,9 +864,88 @@ export async function voiceControl(
     if (live) await stopRecording(deps, who.id, call.orgId, call.id, live.id, input.agentId);
     return;
   }
-  const target = await callInvitee(deps.db, call.orgId, input.name ?? "");
-  if (target.kind === "agent") await inviteAgent(deps, who.id, call.orgId, call.id, target.id);
-  else await invitePerson(deps, who.id, call.orgId, call.id, target.id);
+  if (input.action === "stop_work") return stopCallWork(deps, call, input.agentId, who.id);
+  await inviteByName(deps, who.id, call, input.name ?? "");
+}
+
+/**
+ * Rings or brings in whoever `said` names, as `userId` and with their permissions. Someone in the call already is said
+ * back as such: an agent that says it is calling them would leave people waiting.
+ */
+export async function inviteByName(deps: CallsDeps, userId: string, call: { orgId: string; id: string }, said: string) {
+  const target = await callInvitee(deps.db, call.orgId, said);
+  const [there] = await deps.db
+    .select({ id: callParticipants.id })
+    .from(callParticipants)
+    .where(
+      and(
+        eq(callParticipants.callId, call.id),
+        eq(target.kind === "agent" ? callParticipants.agentId : callParticipants.userId, target.id),
+        inArray(callParticipants.state, ["in", "joining"]),
+      ),
+    );
+  if (there) throw new ConflictError(`${target.name} is already in this call`, "call.already_in");
+  if (target.kind === "agent") await inviteAgent(deps, userId, call.orgId, call.id, target.id);
+  else await invitePerson(deps, userId, call.orgId, call.id, target.id);
+  return target;
+}
+
+/**
+ * Stops the agent's runs that work asked out loud in this call started, as `userId` would from the app: theirs, and
+ * anyone's when they may stop that agent (`cancelRun`). What they asked and it hasn't read goes too, or the stop would
+ * hand it on to a run of its own. Refused only when nothing of it was theirs to stop.
+ */
+async function stopCallWork(deps: BridgeDeps, call: CallRow, agentId: string, userId: string) {
+  const { db } = deps;
+  const askedHere = and(
+    eq(messages.orgId, call.orgId),
+    eq(messages.channelId, call.channelId),
+    gte(messages.createdAt, call.startedAt),
+    eq(messages.authorAgentId, agentId),
+    sql`${messages.meta}->'notice'->>'kind' = 'call_ask'`,
+    sql`${messages.meta}->'notice'->'refs'->>'callId' = ${call.id}`,
+  );
+  const active = and(
+    eq(agentRuns.orgId, call.orgId),
+    eq(agentRuns.agentId, agentId),
+    eq(agentRuns.channelId, call.channelId),
+    inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
+  );
+  const unread = db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(and(askedHere, sql`${messages.meta}->'notice'->'refs'->>'personId' = ${userId}`));
+  await db
+    .update(agentRuns)
+    .set({
+      pendingMessageIds: sql`array(select p from unnest(${agentRuns.pendingMessageIds}) with ordinality u(p, n)
+        where p not in (${unread}) order by n)`,
+    })
+    .where(and(active, sql`cardinality(${agentRuns.pendingMessageIds}) > 0`));
+  const runs = await db
+    .select()
+    .from(agentRuns)
+    .where(
+      and(active, inArray(agentRuns.triggerMessageId, db.select({ id: messages.id }).from(messages).where(askedHere))),
+    );
+  let stopped = 0;
+  let refused: unknown = null;
+  for (const run of runs) {
+    try {
+      // The agent stops at their word, so it isn't told it was stopped.
+      await cancelRun(deps, userId, call.orgId, run.id, { tell: false, chain: true });
+    } catch (error) {
+      if (error instanceof ForbiddenError) refused = error;
+      // It ended meanwhile: nothing left of it to stop.
+      else if (!(error instanceof ConflictError && error.code === "run_finished")) throw error;
+      continue;
+    }
+    stopped++;
+    // One waiting or queued has no worker to say it ended: the call stops showing it works, and its screen goes.
+    await spokenRunEnded(db, run, "canceled");
+  }
+  deps.wake?.();
+  if (refused && !stopped) throw refused;
 }
 
 /**

@@ -1,5 +1,5 @@
 import type { PubSub, VoiceService, VoiceServiceConfig } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, inArray, isNull, notInArray, schema, sql } from "@agenteschat/db";
 import { isFeminineName } from "@agenteschat/i18n/format";
 import { isLiveKind } from "@agenteschat/live";
 import { audienceError, canTalkTo, speakerOf } from "../audience";
@@ -745,7 +745,10 @@ async function requireAgentCaller(
   return agent;
 }
 
-/** Brings an agent into the call: the voice service answers whether it is in, or joins in a moment. */
+/**
+ * Brings an agent into the call: the voice service answers whether it is in, or joins in a moment. One in it already,
+ * or on its way, is left as it is.
+ */
 async function bringAgent(
   deps: CallsDeps,
   call: CallRow,
@@ -757,7 +760,7 @@ async function bringAgent(
   const { db } = deps;
   const agent = await requireAgentCaller(deps, channel, membership, userId, agentId);
   const now = nowOf(deps);
-  await db
+  const brought = await db
     .insert(callParticipants)
     .values({
       orgId: call.orgId,
@@ -773,7 +776,10 @@ async function bringAgent(
       target: [callParticipants.callId, callParticipants.agentId],
       targetWhere: sql`${callParticipants.kind} = 'agent'`,
       set: { state: "joining", invitedByUserId: userId, updatedAt: now, leftAt: null },
-    });
+      setWhere: notInArray(callParticipants.state, ["in", "joining"]),
+    })
+    .returning({ id: callParticipants.id });
+  if (brought.length === 0) return;
   await db.update(calls).set({ hadAgent: true }).where(eq(calls.id, call.id));
   const taken = await db
     .select({ voiceId: agents.voiceId })

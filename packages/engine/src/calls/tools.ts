@@ -1,14 +1,16 @@
-import type { VoiceService, VoiceWord } from "@agenteschat/adapters";
+import { type VoiceService, VoiceServiceError, type VoiceWord } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, inArray, isNull, ne, schema, sql } from "@agenteschat/db";
 import { getAgentCached } from "../agents";
 import { browserOnDesktop } from "../browser/handoff";
 import { runBrowserProfile } from "../browser/profiles";
 import { caches } from "../cache";
 import { clockOf } from "../format";
+import { typedPersonBehindCall } from "../requester";
 import { type RunRef, toolMachineId } from "../right-hand-seats";
 import type { ToolContext, ToolDefinition, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
-import { CALL_SCREEN_OFF_JOB, setScreenBy } from "./calls";
+import { inviteByName } from "./bridge";
+import { CALL_SCREEN_OFF_JOB, type CallsDeps, setScreenBy } from "./calls";
 import { callChannel, callTranscript, markedLine } from "./recap";
 
 const { agents, agentRuns, calls, callParticipants, messages } = schema;
@@ -180,6 +182,8 @@ export const callScreenOffJob = (
 
 export const SHARE_CALL_SCREEN_TOOL = "share_call_screen";
 
+export const INVITE_TO_CALL_TOOL = "invite_to_call";
+
 export const SET_CALL_VOICE_TOOL = "set_call_voice";
 
 const VOICE_KINDS = new Set(["feminine", "masculine"]);
@@ -189,7 +193,8 @@ const VOICE_KINDS = new Set(["feminine", "masculine"]);
  * deeper voice"), saved as chosen, so no automatic pick takes it back. Listed only in a run in a conversation whose live
  * call the agent is in: its answer is then spoken in the new voice (`sayRunAnswer`).
  */
-export function createCallVoiceToolSource(voice: Pick<VoiceService, "voices" | "shareAgent">): ToolSource {
+export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
+  const { voice } = deps;
   const tool: ToolDefinition = {
     name: SET_CALL_VOICE_TOOL,
     description:
@@ -269,10 +274,40 @@ export function createCallVoiceToolSource(voice: Pick<VoiceService, "voices" | "
       return { content: show ? "Your screen shows in the call now." : "Your screen no longer shows in the call." };
     },
   };
+  // `invite_to_call`: as whoever asked for this run in their own words, never as the agent; no such person, no tool.
+  const invite: ToolDefinition = {
+    name: INVITE_TO_CALL_TOOL,
+    description:
+      "Call a person or an agent of the workspace into this call, by name, when someone asked for it. It acts as the person who asked, with their permissions. Say you are calling them, never that they are here.",
+    scope: "",
+    inputSchema: {
+      type: "object",
+      properties: { name: { type: "string", minLength: 1, maxLength: 200 } },
+      required: ["name"],
+      additionalProperties: false,
+    },
+    describe: (input) => ({ title: `Invite ${String(input.name ?? "")} to the call` }),
+    async execute(input, ctx) {
+      const live = await liveCallOf(ctx.db, ctx.orgId, ctx.agentId, { channelId: ctx.channelId });
+      if (!live) return { content: "You aren't in a call in this conversation now.", isError: true };
+      const userId = await typedPersonBehindCall(ctx);
+      if (!userId) return { content: "Nobody asked for this in the call, so nobody was called.", isError: true };
+      try {
+        const { name } = await inviteByName(deps, userId, { orgId: ctx.orgId, id: live.id }, String(input.name ?? ""));
+        return { content: `Calling ${name} now. They aren't in the call until they answer.` };
+      } catch (error) {
+        // What the person may not do, or a name that is nobody's or already there: the agent says it.
+        if (error instanceof VoiceServiceError) return { content: "It couldn't be done right now.", isError: true };
+        if (!(error instanceof Error && "code" in error)) throw error;
+        return { content: error.message, isError: true };
+      }
+    },
+  };
   return {
     name: "call-voice",
     async tools(ctx) {
-      return (await liveCallOf(ctx.db, ctx.orgId, ctx.agentId, { channelId: ctx.channelId })) ? [tool, share] : [];
+      if (!(await liveCallOf(ctx.db, ctx.orgId, ctx.agentId, { channelId: ctx.channelId }))) return [];
+      return (await typedPersonBehindCall(ctx)) ? [tool, share, invite] : [tool, share];
     },
   };
 }
