@@ -47,7 +47,17 @@ export interface StoredEndpoint {
  */
 export interface StoredModelList {
   at: string;
-  models: { id: string; label?: string; contextWindow?: number; maxOutputTokens?: number }[];
+  models: {
+    id: string;
+    label?: string;
+    contextWindow?: number;
+    maxOutputTokens?: number;
+    efforts?: string[];
+    reasoningContent?: true;
+    leastThinking?: "off";
+    structuredOutput?: false;
+    line?: string;
+  }[];
 }
 
 export const providerCredentials = pgTable(
@@ -107,6 +117,18 @@ export const modelOutputLimits = pgTable(
   },
   (t) => [primaryKey({ columns: [t.credentialId, t.model] }), index().on(t.orgId)],
 );
+
+/**
+ * Models newer than the catalog whose prices two public price lists agreed on (`MODEL_FEEDS`), as `ModelInfo` rows
+ * from `@agenteschat/providers`: installation-wide, so every process prices them alike and a restart knows them at
+ * once. A list that later drops a model leaves its agreed price; one that gives another price, with no two agreeing,
+ * deletes the row (`refreshLearnedModels`).
+ */
+export const learnedModels = pgTable("learned_models", {
+  model: text().primaryKey(),
+  info: jsonb().$type<Record<string, unknown>>().notNull(),
+  agreedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
 
 /**
  * A named group of the workspace's agents, shared by everyone in it (ADR 0083): the sidebar's sections. Shown as a
@@ -369,8 +391,20 @@ export const agents = pgTable(
     statusAt: timestamp({ withTimezone: true }),
     /** Its voice in calls (ADR 0298), chosen by the voice service when it first joins one. Null: none yet. */
     voiceId: text(),
+    /**
+     * Who picked `voice_id`: `auto` (the voice service, which may pick again once to match the name's reading) or
+     * `chosen` (a person, never changed). Null with a voice: an older auto pick.
+     */
+    voiceSource: text().$type<"auto" | "chosen">(),
     /** How lively its face is in calls (ADR 0298): it scales how often it nods and glances. */
     callLook: text().$type<"calm" | "natural" | "expressive">().notNull().default("calm"),
+    /** The room its camera shows in calls (`CAMERA_SCENES`), as a person chose it. Null: its default room. */
+    cameraScene: text(),
+    /**
+     * In a call, it sits in one office with the other agents of its channel or team whose rooms are offices too, and
+     * they see each other on camera. Off: it keeps its own room.
+     */
+    shareOffice: boolean().notNull().default(true),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     archivedAt: timestamp({ withTimezone: true }),

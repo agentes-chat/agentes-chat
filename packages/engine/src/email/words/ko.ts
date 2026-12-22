@@ -13,6 +13,11 @@ export const words: EmailWords = {
       ? ["이 메일은 ", { nobr: host }, "의 agentes.chat 서버에서 보냈어요."]
       : "이 메일은 agentes.chat에서 보냈어요.",
   fallback: "버튼이 작동하지 않나요? 이 주소를 브라우저에 복사해 붙여넣으세요.",
+  help: {
+    replyOrApp: ["궁금한 점이 있으면 이 메일에 답장하거나 앱의 ", { b: "문의하기" }, "를 이용하세요."],
+    app: ["궁금한 점이 있으면 앱의 ", { b: "문의하기" }, "를 이용하세요."],
+    write: (email) => ["궁금한 점이 있으면 ", { mail: email }, "로 메일을 보내세요."],
+  },
   role: { owner: "소유자", member: "멤버" },
   anAgent: "에이전트",
   someone: "누군가",
@@ -155,7 +160,7 @@ export const words: EmailWords = {
       `${computer}(${org})에서 ${size} 중 ${used}를 쓰고 있어요. 다 차면 에이전트가 아무것도 저장할 수 없어요.`,
     fills:
       "주로 공간을 차지하는 것: 에이전트의 파일과 프로젝트, 패키지 관리자·브라우저·빌드 도구의 캐시, node_modules 폴더, 컨테이너 이미지. 캐시와 임시 파일을 비우고 아무도 쓰지 않는 것을 지워 달라고 에이전트에게 부탁하세요.",
-    bigger: (gb) => `다른 요금제에는 ${gb} 디스크가 있어요.`,
+    bigger: (gb) => `다른 요금제에는 ${gb} 저장 공간이 있어요.`,
     button: "공간을 차지하는 것 보기",
     why: (org) => `${org}의 소유자 또는 관리자라서 이 이메일을 받았어요.`,
   },

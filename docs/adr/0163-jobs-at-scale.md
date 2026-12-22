@@ -47,9 +47,15 @@ every other workspace's routines wait behind it.
 4. **Growth, and what stops it.** Every 30 s, a lane whose jobs waited over 2 s doubles, within its limit and the
    total's, quick first; one that waited for nothing and used half its slots or fewer halves, never below where it
    started. Nothing grows while the processor is busy (over 30 of the step's 300 timer beats late by 100 ms or more,
-   each beat a long block swallowed counted), the database is slow (a `select 1` over 100 ms, waiting for a
-   connection included) or the process holds over 70% of its memory; past 85%, the long lane halves. The runs it
-   holds go on, no new one starts until they fit, and quick jobs keep their own slots.
+   each beat a long block swallowed counted) or the database is slow (a `select 1` over 100 ms, waiting for a
+   connection included), and the lanes grow only by the slots the memory left under 80% holds (`RUN_MEMORY_BYTES`
+   each); past 85%, the long lane halves, and between the two nothing grows or halves, so memory a process keeps
+   doesn't shed at the line it just grew to. The runs it holds go on, no new one starts until they fit, and quick jobs
+   keep their own slots. While something brakes, a quiet step halves nothing: the brake would keep the lane from
+   growing back, and a process that held more memory each hour (a leak) ratcheted its long lane down to a third in
+   two hours. The limits stay those worked out at boot: worked out again from a leaking process's memory, the long
+   one fell to where the lane starts once the process held half its memory, and the lane, halved on quiet steps with
+   nothing braking, could no longer grow back.
 5. **Worker processes.** `SERVER_ROLE=worker` runs the jobs and the timers, with no app, API, sockets, operator API
    or usage report; over HTTP it answers `/api/health` alone, so its container turns healthy and a deploy that waits
    for it goes on. Every process claims from the same queue without two holding a job at once (a job whose process
@@ -142,3 +148,14 @@ slow jobs then held them, and the database connections behind them, while other 
 
 Tests: engine `outbox.test.ts` (a burst of 500 against another workspace's jobs, the pump's default cap),
 `calm-wakes.test.ts` (a busy room gate, a busy parked wake), `key-line.test.ts` (a busy line).
+
+## Addendum (2026-12-21): a workspace's own burst is no slow worker
+
+`GET /vitals`' `runClaims` says how long runs wait for a worker, and an operator's alarm reads it. It counted the runs
+a workspace's cap held back, so one workspace's burst read as every worker being slow. Those runs are now apart, in
+`runClaims.held` (`runClaimWaits`): the workspace had a run at work, and another workspace's later run was claimed
+within 10 s of its creation, in the last 5 minutes of the wait. What the workers did is read, not the cap: each process
+has its own, and it moves with the slots. When the workers stall nothing is claimed at once: runs created since count
+right away, and the held ones after those 5 minutes.
+
+Tests: engine `process-vitals.test.ts`.

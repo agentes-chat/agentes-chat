@@ -8,6 +8,7 @@ import {
   type ChatTone,
   chatLookOf,
   DEFAULT_TEXT_SIZE,
+  dockRequestsOf,
   facesShown,
   openAtOf,
   textSizeOf,
@@ -219,6 +220,13 @@ export function ChatLookSettings() {
         >
           <Switch checked={prefs?.fullMessages === true} onCheckedChange={(on) => save({ fullMessages: on })} />
         </SettingRow>
+        <SettingRow
+          id="look-dock"
+          title={t("settings.account.chat.dockRequests")}
+          hint={t("settings.account.chat.dockRequestsHelp")}
+        >
+          <Switch checked={dockRequestsOf(prefs)} onCheckedChange={(on) => save({ dockRequests: on })} />
+        </SettingRow>
         <SettingRow id="look-open-at" title={t("settings.account.chat.openAt")}>
           <Select
             size="sm"
@@ -280,9 +288,9 @@ function LookPreview({
   const faces = facesShown(style, dm);
   const look = { style, tone, mine: agentGradient(dm ? SAMPLE_AGENT.color : "sky")[1], names: !dm, faces };
   const talk: SampleLine[] = [
-    { who: "me", text: t("settings.account.chat.sample.ask"), time: "14:30" },
-    { who: "agent", text: t("settings.account.chat.sample.answer"), time: "14:31" },
-    { who: "me", text: t("settings.account.chat.sample.go"), time: "14:32" },
+    { who: "me", text: t("settings.account.chat.sample.ask") },
+    { who: "agent", text: t("settings.account.chat.sample.answer") },
+    { who: "me", text: t("settings.account.chat.sample.go") },
   ];
   return (
     <figure className="chat-look__preview">

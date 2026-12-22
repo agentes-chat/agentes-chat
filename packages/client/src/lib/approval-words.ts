@@ -1,3 +1,4 @@
+import { codingToolBaseName } from "@agenteschat/providers/coding";
 import type { TFunction } from "i18next";
 import type { Approval, ApprovalCoverView, ApprovalRule, CardDelegate } from "../api/types";
 import type { AgentOwnerLike } from "./agent-owner";
@@ -8,6 +9,7 @@ import {
   emailTitleWords,
   innerTool,
   ownToolName,
+  planAskOf,
   sqlReadsTarget,
 } from "./approval-kind";
 import { humanize } from "./custom-tools";
@@ -178,7 +180,7 @@ function githubObjectTitle(t: TFunction, own: string, p: Record<string, unknown>
 }
 
 type TitledApproval = Pick<Approval, "tool" | "title" | "params" | "email"> &
-  Partial<Pick<Approval, "connector" | "scope" | "why">>;
+  Partial<Pick<Approval, "connector" | "scope" | "why" | "origin">>;
 
 /** The strings of a list value (`artifact_ids`, `folders`). */
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -203,9 +205,26 @@ function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
     return (t as unknown as Tt)(words.key, words.values);
   }
   if (driveTrash(approval)) return trashTitle(t, approval);
+  const plan = planAskOf(approval);
+  const routine = approval.origin?.kind === "routine" ? approval.origin.routineName : "";
+  if (plan)
+    return routine
+      ? t("approval.titles.answer_with_plan_routine", {
+          routine,
+          person: plan.personName,
+          owner: plan.ownerName,
+          defaultValue: approval.title,
+        })
+      : t("approval.titles.answer_with_plan", {
+          person: plan.personName,
+          owner: plan.ownerName,
+          defaultValue: approval.title,
+        });
   const inner = innerTool(approval);
   if (inner) return toolName(t, doneParts(inner, false) ?? AS_WRITTEN, inner);
   const p = approval.params ?? {};
+  if (codingToolBaseName(approval.tool) === "import_coding_project")
+    return p.repository ? t("approval.titles.clone_coding_project") : t("toolNames.label.import_coding_project");
   if (OWN_TITLES.has(plainGitTool(approval.tool)))
     return t(`approval.titles.${plainGitTool(approval.tool)}`, {
       language: say(p.language),
@@ -430,6 +449,17 @@ export const approvalLetterTo = (t: TFunction, letter: NonNullable<ReturnType<ty
   letter.to ? t("approval.email.toList", { to: letter.to }) : letter.reply ? t("approval.email.toSender") : "";
 
 /**
+ * What an agent's own request (`request_approval`, ADR 0126) will do once approved, in its words: its `details` (a
+ * mission's `detail`). Its card says it as the request itself, under the agent's why, never as a tool's values. Null
+ * for any other tool, and when it said nothing more.
+ */
+export function ownRequestWords(approval: Pick<Approval, "tool" | "params">): string | null {
+  if (approval.tool !== "request_approval") return null;
+  const p = approval.params ?? {};
+  return sentText((say(p.details) || say(p.detail)).trim()) || null;
+}
+
+/**
  * Its values in words, label and value ("Issue id", "ACME-177"), one level into objects: a value inside one says
  * which ("Filter › Status"), except a run-by-name call's `arguments`, which are the values of the tool it runs. Lists
  * keep them short (`long: false`, at most `max`): without ids (a UUID says nothing to a person) and,
@@ -467,6 +497,9 @@ function readValues(
   // The public link's reviewed name, count, duration and replacement warning sit on the card.
   // Only the technical disclosure needs the internal ids and the digest.
   if (approval.tool === "request_public_link") return { values: [], whole: false };
+  // An agent's own request (ADR 0126) is no tool's action: its title (`summary`) and its words (`ownRequestWords`) say
+  // all it holds, never as a tool's values with their keys for labels.
+  if (approval.tool === "request_approval") return { values: [], whole: true };
   const ran = innerTool(approval);
   const letter = !long && approvalLetter(approval);
   // The Drive's trash names its files by the titles the server read when the call asked, never by their ids.
@@ -605,6 +638,47 @@ export function approveAlwaysHint(
           ? "approval.always.noteCommand"
           : "approval.always.note";
   return t(key, { ...agentGrammar(agentName), actions: approveAlwaysWords(t, approval), target: target ?? "" });
+}
+
+/** Covers its kind with any values from now on, and no narrower: what "Aprovar sempre: <request>" can say in a line. */
+const coversAnyValue = (kind: Approval["approveAlways"]) =>
+  !!kind &&
+  !kind.routineId &&
+  kind.tool !== COMMAND_RULE_TOOL &&
+  plainGitTool(kind.tool) !== BRANCH_PUSH &&
+  sqlReadsTarget(kind.actions[0]) === null;
+
+/**
+ * Under "Aprovar sempre: <request>" on the ⋯ at the foot of a card of several (ADR 0273, addendum of 2026-12-16): how
+ * many of its requests it approves now (`also` the others of that kind), and that the next run unasked with any values.
+ * A narrower kind (one branch, one project's reads, a command, a routine) says exactly what, as on a card of one.
+ */
+export function approveAlwaysSeveralHint(
+  t: TFunction,
+  approval: Pick<Approval, "approveAlways"> & Partial<Pick<Approval, "origin">>,
+  also: number,
+  agentName: string,
+) {
+  return coversAnyValue(approval.approveAlways)
+    ? t("approval.always.several", { count: also + 1 })
+    : approveAlwaysHint(t, approval, agentName);
+}
+
+/**
+ * Why "Aprovar sempre" is off on a request for this person, said beside it faint (ADR 0273, addendum of 2026-12-16); null
+ * where it is offered. A server from before the reason was kept says nothing: not offered there is this time only.
+ */
+export function approveAlwaysOffWhy(
+  t: TFunction,
+  approval: Pick<Approval, "approveAlways" | "approveAlwaysOff"> & Partial<Pick<Approval, "approvers" | "tool">>,
+  agentName: string,
+) {
+  const off = approval.approveAlwaysOff ?? (approval.approveAlways ? null : "once");
+  if (!off) return null;
+  if (off === "once" && approval.tool === "request_permission") return t("approval.permissionLasts");
+  const label = approval.approvers?.label;
+  if (off === "named") return label ? t("approval.always.off.named", { label }) : t("approval.always.off.once");
+  return t(`approval.always.off.${off}`, { name: agentName });
 }
 
 /** Where a rule applies, for its list: the connection's name, or the agent's computer for a command. */

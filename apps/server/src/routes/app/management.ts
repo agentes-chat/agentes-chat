@@ -2,6 +2,7 @@ import {
   AGENT_MEDIA_LEVELS,
   AGENT_SORTS,
   AGENT_STYLES,
+  agentCamera,
   agentDetail,
   agentRights,
   agentView,
@@ -92,6 +93,7 @@ import {
   setShowActivity,
   setStartPage,
   setWorkspaceApprovalsLevel,
+  setWorkThread,
   sidebarPlaceAllowed,
   speakerOf,
   speechOwnerIn,
@@ -137,6 +139,7 @@ import {
   StartChoice,
   Wallpaper,
   WorkState,
+  WorkView,
 } from "./schemas";
 
 const usd = (nano: number | null) => (nano === null ? null : nanoUsdToUsd(nano));
@@ -430,6 +433,9 @@ const AgentDetail = z
     }),
     callLook: z.enum(["calm", "natural", "expressive"]).openapi({
       description: "How lively its face is in calls: how often it nods and glances.",
+    }),
+    cameraScene: z.string().nullable().openapi({
+      description: "The room its camera shows in calls: the one in use (its default when nobody chose one).",
     }),
   })
   .openapi("AgentDetail");
@@ -836,8 +842,7 @@ export function managementRoutes(deps: AppDeps) {
               description: "Open proposals the viewer can see and decide (`GET …/proposals`, `canDecide`).",
             }),
             code: z.boolean().openapi({
-              description:
-                "Whether Code has anything for the viewer (ADR 0215): an agent that programs on a computer, or an open session they take part in. The apps offer Code only then.",
+              description: "Whether the viewer takes part in an open legacy code session (ADR 0320).",
             }),
           }),
         ),
@@ -1709,7 +1714,11 @@ export function managementRoutes(deps: AppDeps) {
       const userId = c.get("user").id;
       const d = await agentDetail(db, userId, orgId, agentId);
       const v = agentView(d.agent);
-      const [seesCost, viewer] = await Promise.all([canViewCost(db, userId, orgId), getMembership(db, userId, orgId)]);
+      const [seesCost, viewer, camera] = await Promise.all([
+        canViewCost(db, userId, orgId),
+        getMembership(db, userId, orgId),
+        agentCamera(db, orgId, agentId),
+      ]);
       const seesDetails = seesAgentDetails(d.agent, userId, viewer);
       // A private agent's link opens nothing for who sees neither its details nor its facts.
       if (hidesAgentPage(d.agent, userId, viewer)) throw new NotFoundError("Agent not found");
@@ -1752,6 +1761,7 @@ export function managementRoutes(deps: AppDeps) {
           mediaReplies: v.mediaReplies,
           voiceId: v.voiceId,
           callLook: v.callLook,
+          cameraScene: camera?.scene ?? null,
           channels: d.channels,
           createdAt: v.createdAt.toISOString(),
           createdByUserId: seesUsage ? d.createdByUserId : null,
@@ -2027,6 +2037,37 @@ export function managementRoutes(deps: AppDeps) {
       const out = await continuePausedRuns({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, runIds);
       if (out.continued > 0) deps.wakeWorkers?.();
       return c.json(out, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/runs/{runId}/work-thread",
+      tags: ["Usage"],
+      security,
+      summary: "Continue a live job in its progress card's thread or return it to the main conversation",
+      description:
+        "Only the requester. Open questions and approvals follow the work. Setting the same destination twice is safe.",
+      request: { params: OrgParams.extend({ runId: z.uuid() }), body: body(z.object({ inThread: z.boolean() })) },
+      responses: {
+        200: json(
+          z.object({
+            work: WorkView,
+            messageIds: z.array(z.uuid()),
+            threadAfterReturn: z.object({ replyCount: z.number().int(), idle: z.boolean() }).nullable().optional(),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, runId } = c.req.valid("param");
+      const { inThread } = c.req.valid("json");
+      return c.json(
+        await setWorkThread({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, runId, inThread),
+        200,
+      );
     },
   );
 

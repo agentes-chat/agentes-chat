@@ -186,3 +186,28 @@ In the web's members column a person who wrote no line had an empty space under 
     before, reads as none and the line takes its kind's icon. The API sends it as the line's `icon` and `emoji` as
     null, so an older app shows its own fallback and never a name as text. A person's status keeps the emoji they
     picked.
+
+## Addendum (2026-12-14): access for good asks the agent's owner first
+
+A teammate saw "Esperando você" on another person's agent, and found no card for it: the agent had asked its owner, in
+their DM, to turn on a connector it lacked (`request_permission`, ADR 0126 addendum of 2026-11-02 §1). That kind of
+approval skipped §28's "the agent's owner first": everyone who may give access on the agent's page was asked, the owner
+and every admin alike, with an inbox item and a push each.
+
+35. **Access for good asks as every other approval does** (`askedOfSql`, `approverIds` for `notifiedIds`): the agent's
+    owner, or its owner role's holders, when they may give that access on its page (they hold its `decidingKeys` on
+    that agent, `managesAgentSql`); with nobody of theirs who may, everyone who may. Who may decide doesn't change: an
+    admin still turns it on from Aprovações and its card, untold. A cover still never reaches it (ADR 0139).
+
+## Addendum (2026-12-18): a work's line says whose approval it waits on
+
+A person asked an agent for work in a channel. Its approval went to the agent's owner, as §28 asks, yet the line under
+the work said "Esperando sua aprovação" to the person who asked: the work's line (ADR 0121) read an approval as theirs
+whenever the request was theirs. Nothing waited in their inbox or over their composer, so they searched every
+conversation for a card that was never theirs.
+
+36. **The work's line reads §28 too.** A work waiting on an approval carries who it was asked of (`WorkView.approval`,
+    `notifiedIds`), and the line under its anchor, a handed work's line and the agent talk card say "your approval"
+    only to them (`approvalWaitsOn`). Everyone else reads that it waits on an approval, without "your", and the talk
+    card keeps its amber for them alone. An older server sends no list, and the line reads the person who asked as
+    before.

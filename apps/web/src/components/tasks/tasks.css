@@ -207,24 +207,22 @@
 .tm-pill__count {
   display: none;
 }
-/* The phone's one-line header (responsive.css): the counts alone, so the agent's name keeps its room. */
-@media (max-width: 760px) {
-  .tm-pill__words,
-  .tm-pill__chevron {
-    display: none;
-  }
-  .tm-pill__count {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  /* The waiting mark's box as wide as its 8px square: its 3px of air each side read as padding the number lacks. */
-  .tm-pill__mark:has(> .rq-wait),
-  .tm-pill .rq-wait {
-    width: 8px;
-  }
+/* The counts alone, so the agent's name and its line keep their room: a header short of room for the words, a phone's
+   always (`counts`, DmPage's `DmHeadLine`). */
+.tm-pill[data-form="counts"] :is(.tm-pill__words, .tm-pill__chevron) {
+  display: none;
+}
+.tm-pill[data-form="counts"] .tm-pill__count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* The waiting mark's box as wide as its 8px square: its 3px of air each side read as padding the number lacks. */
+.tm-pill[data-form="counts"] .tm-pill__mark:has(> .rq-wait),
+.tm-pill[data-form="counts"] .rq-wait {
+  width: 8px;
 }
 
 /* "Parar todas" confirmed in one line (an agent's panel's foot): the question, the reason, Cancelar and Parar. */
@@ -415,8 +413,8 @@
   gap: 0;
   overflow: hidden;
 }
-/* Everything on the title's first line (19px): the mark (14) under it by 2, the buttons (28) up by 4. The sides are
-   the kit's 16: a ghost at the end reaches out by its plate (`.ac-acts`), which keeps `--action-clear` from the edge. */
+/* The mark (14) on the title's first line (19px), 2 under it. The buttons (32) centre on the title and the line under
+   it, or take their own line under the words when the title wraps (`.ac-actline`). The sides are the kit's 16. */
 .tm-taskcard__row {
   display: flex;
   align-items: flex-start;
@@ -433,7 +431,7 @@
   flex: 1 1 0%;
 }
 .tm-taskcard__row .ac-acts {
-  margin-top: -4px;
+  align-self: center;
 }
 .tm-taskcard__label {
   display: flex;
@@ -457,6 +455,19 @@
 .tm-taskcard__label small {
   font-size: 12.5px;
   color: var(--faint);
+}
+/* The request it waits on, part of the task: under its words from their edge (the mark's 14 and the row's gap of 10
+   past the request's own 16), no hairline and no frame of its own (not a card in a card). */
+.tm-taskcard__ask {
+  padding-left: 24px;
+}
+.tm-taskcard__ask > .rq {
+  max-width: none;
+  margin: 0;
+  padding-top: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 .tm-taskcard__steps {
   padding: 8px var(--space-4) 10px;

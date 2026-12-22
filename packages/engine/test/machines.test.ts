@@ -29,6 +29,7 @@ import {
   ForbiddenError,
   getAgentComputer,
   grantScopes,
+  helloRetryAfterSeconds,
   listAgentSecrets,
   listMachines,
   listNotifications,
@@ -1190,6 +1191,49 @@ describe("hub", () => {
     expect(checking.closed()).toBeNull();
   });
 
+  test("past `maxHellos` at once a hello is turned away with a spread retry-after; it is taken once one finishes", async () => {
+    f = await setup({ machines: true });
+    const hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-h", maxHellos: 1 });
+    hubs.push(hub);
+    const [a, b] = [await pair(f.owner.id, "A"), await pair(f.owner.id, "B")];
+    const first = fakeRunner(hub);
+    const second = fakeRunner(hub);
+    const checking = first.hello(a.token);
+    await second.hello(b.token);
+    expect(second.sent).toEqual([]);
+    expect(second.closed()).toEqual({ code: 1013, reason: expect.stringMatching(/^busy; retry-after=([2-9]|10)$/) });
+    await checking;
+    expect(first.sent[0]).toMatchObject({ type: "welcome", machineId: a.machineId });
+    const again = fakeRunner(hub);
+    await again.hello(b.token);
+    expect(again.sent[0]).toMatchObject({ type: "welcome", machineId: b.machineId });
+    expect(hub.takeBusyHellos()).toBe(1);
+    expect(hub.takeBusyHellos()).toBe(0);
+  });
+
+  test("one computer holds at most one hello slot, and a bad token holds none", async () => {
+    f = await setup({ machines: true });
+    const hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-h", maxHellos: 2 });
+    hubs.push(hub);
+    const [a, b] = [await pair(f.owner.id, "A"), await pair(f.owner.id, "B")];
+    const bad = fakeRunner(hub);
+    const twin = fakeRunner(hub);
+    const first = fakeRunner(hub);
+    const other = fakeRunner(hub);
+    const checking = first.hello(a.token);
+    await Promise.all([bad.hello("not-a-token"), twin.hello(a.token), other.hello(b.token)]);
+    expect(bad.closed()).toMatchObject({ code: 4401 });
+    expect(twin.closed()).toEqual({ code: 1013, reason: expect.stringMatching(/^busy; retry-after=/) });
+    expect(other.sent[0]).toMatchObject({ type: "welcome", machineId: b.machineId });
+    await checking;
+    expect(first.sent[0]).toMatchObject({ type: "welcome", machineId: a.machineId });
+  });
+
+  test("the hello retry-after spans 2 to 10 seconds", () => {
+    expect(helloRetryAfterSeconds(() => 0)).toBe(2);
+    expect(helloRetryAfterSeconds(() => 0.999)).toBe(10);
+  });
+
   test("hello → welcome and online; bad token and outdated runners are refused", async () => {
     f = await setup({ machines: true });
     const hub = f.machineHub as MachineHub;
@@ -1320,6 +1364,42 @@ describe("hub", () => {
 
     await runner.disconnect();
     await expect(hubB.call(paired.machineId, { op: "list", path: "", depth: 1 })).rejects.toThrow(MachineOfflineError);
+  });
+
+  test("a caller whose read of its machine_rpc row fails (the database restarting) reads again, never fails the call", async () => {
+    f = await setup({ machines: true });
+    const hubA = f.machineHub as MachineHub;
+    // Its first reads of the row fail as a restarting database's do; everything else reads as usual.
+    let failing = 2;
+    const db = new Proxy(f.db, {
+      get(target, prop) {
+        const value = Reflect.get(target, prop, target);
+        if (prop !== "select") return typeof value === "function" ? value.bind(target) : value;
+        return (...args: unknown[]) => {
+          const query = value.apply(target, args);
+          return new Proxy(query, {
+            get(q, p) {
+              const from = Reflect.get(q, p, q);
+              if (p !== "from") return typeof from === "function" ? from.bind(q) : from;
+              return (table: unknown) =>
+                table === schema.machineRpc && failing-- > 0
+                  ? { where: () => Promise.reject(new Error("read ECONNRESET")) }
+                  : from.call(q, table);
+            },
+          });
+        };
+      },
+    });
+    const hubB = createMachineHub({ db, pubsub: f.pubsub, replicaId: "replica-b", rpcPollMs: 20 });
+    hubs.push(hubB);
+    const paired = await pair();
+    const runner = fakeRunner(hubA);
+    await runner.hello(paired.token);
+    runner.files.set("notes.txt", new TextEncoder().encode("hi"));
+
+    const read = await hubB.call(paired.machineId, { op: "read", path: "notes.txt", maxBytes: 100 });
+    expect(Buffer.from(read.base64 ?? "", "base64").toString()).toBe("hi");
+    expect(failing).toBeLessThan(0);
   });
 
   test("a picture of a screen sent through machine_rpc is read once and not kept there", async () => {
@@ -1505,6 +1585,8 @@ describe("tools on a connected machine", () => {
         id: f.agent.id,
         handle: "dev",
         name: "Dev",
+        // Its person's language, which its browser speaks to sites.
+        lang: "pt-BR",
         ...(r.op === "exec" ? { coAuthors: ["Co-Authored-By: Dev <noreply@agentes.chat>"] } : {}),
       });
     }
@@ -1512,7 +1594,7 @@ describe("tools on a connected machine", () => {
     await setAgentCoAuthor(f.db, f.org.id, false);
     await call(ctx, "run_code", { language: "python", code: "print(1)" });
     const last = runner.sent.filter((s) => s.type === "request" && s.op === "exec").at(-1);
-    expect(last?.agent).toEqual({ id: f.agent.id, handle: "dev", name: "Dev" });
+    expect(last?.agent).toEqual({ id: f.agent.id, handle: "dev", name: "Dev", lang: "pt-BR" });
     await setAgentCoAuthor(f.db, f.org.id, true);
 
     const status = await call(ctx, "computer_status", {});

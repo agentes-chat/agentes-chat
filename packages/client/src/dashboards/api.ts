@@ -3,6 +3,7 @@ import type {
   ConfirmWidgetInput,
   CreateDashboardInput,
   CreateWidgetInput,
+  CustomPress,
   Dashboard,
   DashboardLayoutInput,
   DashboardList,
@@ -24,8 +25,9 @@ export interface DashboardsApi {
   get(orgId: string, dashboardId: string): Promise<Dashboard>;
   /** My home board, made on first use. */
   home(orgId: string): Promise<Dashboard>;
-  /** "Use on Home": Início shows this board instead of my own home (null: my own again). */
+  /** A visible board, null for My Home, or "default" to follow the workspace. */
   setHome(orgId: string, dashboardId: string | null): Promise<{ homeDashboardId: string | null }>;
+  setDefault(orgId: string, dashboardId: string | null): Promise<{ defaultDashboardId: string | null }>;
   /** "New dashboard": an empty board (an agent builds one when asked in a chat). */
   create(orgId: string, input: CreateDashboardInput): Promise<Dashboard>;
   /** Title, about, pinned. */
@@ -56,6 +58,8 @@ export interface DashboardsApi {
   refreshWidget(orgId: string, widgetId: string, auto?: boolean): Promise<Widget>;
   /** "Ask for a change". */
   askWidgetChange(orgId: string, widgetId: string, text: string): Promise<Widget>;
+  /** A custom widget's button that changes its data, or a checklist's tick (ADR 0324 §5): whoever sees its board. */
+  pressWidget(orgId: string, widgetId: string, press: CustomPress): Promise<Widget>;
   /** What the agent reads and three things it could keep up to date. */
   widgetSuggestions(orgId: string, agentId: string): Promise<WidgetSuggestions>;
   /** "Pin from chat": charts agents sent where I read, newest first. */
@@ -75,6 +79,11 @@ export function createDashboardsApi(request: Requester): DashboardsApi {
       request<{ homeDashboardId: string | null }>(`${org(orgId)}/dashboards/home-choice`, {
         method: "PUT",
         json: { homeDashboardId: dashboardId },
+      }),
+    setDefault: (orgId, dashboardId) =>
+      request<{ defaultDashboardId: string | null }>(`${org(orgId)}/dashboards/default`, {
+        method: "PUT",
+        json: { defaultDashboardId: dashboardId },
       }),
     create: (orgId, input) => request<Dashboard>(`${org(orgId)}/dashboards`, { json: input }),
     update: (orgId, dashboardId, patch) =>
@@ -99,6 +108,7 @@ export function createDashboardsApi(request: Requester): DashboardsApi {
       request<Widget>(`${widget(orgId, widgetId)}/refresh`, { json: auto ? { auto } : {} }),
     askWidgetChange: (orgId, widgetId, text) =>
       request<Widget>(`${widget(orgId, widgetId)}/change`, { json: { text } }),
+    pressWidget: (orgId, widgetId, press) => request<Widget>(`${widget(orgId, widgetId)}/press`, { json: press }),
     widgetSuggestions: (orgId, agentId) =>
       request<WidgetSuggestions>(`${org(orgId)}/widget-suggestions/${enc(agentId)}`),
     pinnableBlocks: async (orgId, limit) =>

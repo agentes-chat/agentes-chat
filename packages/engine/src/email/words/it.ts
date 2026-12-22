@@ -9,6 +9,11 @@ import type { EmailWords } from "./index";
 export const words: EmailWords = {
   sentBy: (host) => (host ? atHost("Inviata dal server agentes.chat", "su", host) : "Inviata da agentes.chat."),
   fallback: "Il pulsante non funziona? Copia questo indirizzo nel browser:",
+  help: {
+    replyOrApp: ["Domande? Rispondi a questa email o usa ", { b: "Contattaci" }, " nell'app."],
+    app: ["Domande? Usa ", { b: "Contattaci" }, " nell'app."],
+    write: (email) => ["Domande? Scrivi a ", { mail: email }, "."],
+  },
   role: { owner: "proprietario", member: "membro" },
   anAgent: "Un agente",
   someone: "Qualcuno",
@@ -156,7 +161,7 @@ export const words: EmailWords = {
       `${used} su ${size} in uso su ${computer} (${org}). Quando è pieno, gli agenti non possono salvare più nulla.`,
     fills:
       "Di solito lo riempiono: file e progetti degli agenti, cache di gestori di pacchetti, browser e strumenti di build, cartelle node_modules e immagini di container. Chiedi a un agente di svuotare cache e file temporanei e cancellare ciò che nessuno usa più.",
-    bigger: (gb) => `Un altro piano include un disco da ${gb}.`,
+    bigger: (gb) => `Un altro piano include ${gb} di archiviazione.`,
     button: "Vedi cosa occupa spazio",
     why: (org) => `Ricevi questa email perché sei proprietario o admin di ${org}.`,
   },
