@@ -15,6 +15,7 @@ import type { ChatAgentList } from "@agenteschat/client/lib/chat-look";
 import { type GroupFaceMembers, groupFaceOf } from "@agenteschat/client/lib/group-conversations";
 import { dmActivityAt } from "@agenteschat/client/lib/recent";
 import type { ServerCheck, ServerProblem } from "@agenteschat/client/lib/server";
+import { toggleFavorite } from "@agenteschat/client/lib/sidebar-view";
 import { looksUnread, unreadTotal } from "@agenteschat/client/lib/unread";
 import { previewOf } from "../shared/logic";
 
@@ -349,6 +350,14 @@ export function favoriteKeyOf(r: ConversationRow): string | null {
   if (r.kind === "dm") return `${kindOf(r) === "agents" ? "agent" : "person"}:${r.with.id}`;
   return null;
 }
+
+/**
+ * Favoritos after a star on a row, `from` what they are now; null when they are full. Day one's (`chosen` false, the
+ * agents the person made) don't show as favorites on the phone's home, so a star on one of them makes the list theirs as
+ * it is, and never takes it off.
+ */
+export const starred = (from: readonly string[], key: string, chosen: boolean): string[] | null =>
+  chosen || !from.includes(key) ? toggleFavorite(from, key) : [...from];
 
 /**
  * Recentes while the strip of Favoritos is hidden (Você › Personalizar Conversas): the favorites lead, each in its
