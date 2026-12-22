@@ -114,7 +114,7 @@ describe("the covers' bars over their pages", () => {
     // The menu's foot opens it too: the menu is under Conversas, never in a sheet.
     const pushesYou = ALL.filter((path) => read(path).includes('router.push("/me")'));
     expect(pushesYou).toEqual(["src/features/shared/tabHeader.tsx"]);
-    expect(read("src/features/shared/tabHeader.tsx")).toContain("tail: inSheet ? undefined : <You />");
+    expect(read("src/features/shared/tabHeader.tsx")).toContain("tail: inSheet ? undefined : <You side={side} />");
   });
 });
 
