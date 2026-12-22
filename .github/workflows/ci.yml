@@ -484,9 +484,10 @@ jobs:
         run: bun test scripts/catalog/capture.test.ts
 
   # The built app in Chrome, against a local server (PGlite, the fakes), one check at one screen size per runner, and
-  # the shifts' pass with no scroll anchoring on one of its own: they took 17 minutes one after the other (2026-12-21). Each builds the web app itself, compiling only what changed since
-  # main last kept its compiled files (compiled-web); the Build job compiles every file, as a release does. Nothing the
-  # phone, the desktop app or the catalog hold is on these pages, so a change to those alone skips them.
+  # the shifts' pass with no scroll anchoring on one of its own: they took 17 minutes one after the other (2026-12-21).
+  # Each builds the web app itself, compiling only what changed since main last kept its compiled files (compiled-web);
+  # the Build job compiles every file, as a release does. Nothing the phone, the desktop app or the catalog hold is on
+  # these pages, so a change to those alone skips them.
   browser:
     name: Browser (${{ matrix.check }}, ${{ matrix.size }})
     needs: changes
@@ -743,7 +744,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/geometry"
           for pack in "$RUNNER_TEMP"/packs/*/screens.tgz; do tar -xzf "$pack" -C "$RUNNER_TEMP/geometry"; done
       - name: Geometry (the layout rules on every screen the tests reach)
-        # Slices of 1.5 to 3.7 minutes (2026-12-22), and a slow runner takes up to 1.6 times as long as another.
+        # Slices of 2 to 3 minutes (2026-12-22), and a slow runner takes up to 1.6 times as long as another.
         timeout-minutes: 12
         run: GEOMETRY_BROWSERS=$(nproc) bun run check:geometry "$RUNNER_TEMP/geometry" --shard ${{ matrix.shard }}/14 --report geometry-report.md --text-size xs,xl
       - name: Upload the report

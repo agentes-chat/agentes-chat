@@ -626,19 +626,15 @@ async function main() {
           const cut = raw.indexOf("-->");
           const { screen } = JSON.parse(raw.slice(4, cut)) as { screen: string };
           const load = `geometry.load(${JSON.stringify(raw.slice(cut + 4))})`;
+          // Loaded at its width and the default text size: laid out at the screen before's (its largest text), a
+          // paragraph kept that width when the text went back, and the two CSS orders differed by it.
+          await tab.run("delete document.documentElement.dataset.textSize");
+          await Promise.all([tab.resize(width), reverse.resize(width)]);
           await Promise.all([tab.run(load), reverse.run(load)]);
+          // The two CSS orders first: `findingsAt` may leave the tab taller than its twin.
+          for (const finding of await orderFindings(tab, reverse)) hits.push({ width, screen, finding });
           for (const size of ["", ...(raw.includes("ac-msg") ? textSizes : [])]) {
-            await tab.run(
-              size
-                ? `document.documentElement.dataset.textSize = ${JSON.stringify(size)}`
-                : "delete document.documentElement.dataset.textSize",
-            );
-            // The two CSS orders at the default text size, both tabs at this width, before `findingsAt` may leave
-            // the tab taller than its twin.
-            if (!size) {
-              await Promise.all([tab.resize(width), reverse.resize(width)]);
-              for (const finding of await orderFindings(tab, reverse)) hits.push({ width, screen, finding });
-            }
+            if (size) await tab.run(`document.documentElement.dataset.textSize = ${JSON.stringify(size)}`);
             for (const finding of await findingsAt(tab, width)) hits.push({ width, screen, finding });
           }
         }
