@@ -845,6 +845,35 @@ describe("Criar agente: what gets created", () => {
     ]);
   });
 
+  test("a key added right there is what it thinks with, whatever was picked before", async () => {
+    const state = seedState();
+    // The workspace's default is OpenAI's, and it goes on answering for everyone else.
+    state.credentials = state.credentials.map((c) => ({ ...c, provider: "openai", label: "OpenAI da Acme" }));
+    await open(state);
+    await startAs("Assistente");
+    await typeIn(screen().getByLabelText("Nome"), "Lia");
+    await proceed(4);
+    await chooseBrain(/^GPT-5 US/);
+    await click(screen().getByRole("button", { name: "Conectar uma IA" }));
+    await settle(6);
+    const box = screen().getByRole("dialog", { name: "Adicionar IA" });
+    await click(within(box).getByRole("button", { name: "Chave de API" }));
+    await act(async () =>
+      fireEvent.change(within(box).getByLabelText("Cole aqui"), {
+        target: { value: "sk-ant-api03-abcdefghijklmnop1234" },
+      }),
+    );
+    await click(within(box).getByRole("button", { name: "Salvar chave" }));
+    await settle(8);
+    expect(screen().queryAllByRole("dialog")).toHaveLength(0);
+    await proceed();
+    await click(screen().getByRole("button", { name: "Criar Lia" }));
+    await settle(8);
+    const added = state.credentials.find((c) => c.provider === "anthropic")?.id;
+    expect(added).toBeTruthy();
+    expect(createdWith(state)).toMatchObject({ name: "Lia", model: "auto", credentialId: added });
+  });
+
   test("no AI yet: the agent is created all the same, and Connect opens for it", async () => {
     const state = noAi();
     await open(state);
