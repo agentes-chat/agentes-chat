@@ -1,6 +1,6 @@
 import type { AccountLoginStart, AccountLoginStatus, MachineAccount, MachineAccountKind } from "@agenteschat/client";
 import { keys, useAccountLogin, useAiAccounts, useMachines } from "@agenteschat/client";
-import { accountInLine, accountTitle, reusableAccount, signInOf } from "@agenteschat/client/lib/ai-accounts";
+import { accountInLine, reusableAccount, signInOf } from "@agenteschat/client/lib/ai-accounts";
 import { useStalled } from "@agenteschat/client/lib/devices";
 import { errorText, loginStartErrorText } from "@agenteschat/client/lib/errors";
 import {
@@ -740,7 +740,7 @@ function AddAccountFlow({
       setKeeping(false);
     }
   };
-  const labelOf = (account: MachineAccount) => t("connectAi.useAnyway", { email: accountTitle(t, account) });
+  const labelOf = (account: MachineAccount) => t("connectAi.useAnyway", { email: accountInLine(t, account) });
   const instead = other
     ? { label: labelOf(other), use: () => onAdded(other) }
     : free && onUse

@@ -33,7 +33,7 @@ import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 import { useUndoToast } from "../team/bulk-toast";
-import { AiChoiceFields, rowName, rowOfChoice } from "./AiChoice";
+import { AiChoiceFields, rowInLine, rowOfChoice } from "./AiChoice";
 import { PlanAnswers } from "./PlanReplies";
 import { SelectAllRow } from "./WhoUses";
 
@@ -112,7 +112,7 @@ export function UseOnAgentsDialog({
   const byId = new Map(others.map((a) => [a.id, a]));
   const shown = results.filter((r) => !query || byId.get(r.agentId)?.name.toLowerCase().includes(query));
   const row = rowOfChoice(state.rows, choice);
-  const aiName = row ? rowName(t, row) : "";
+  const aiName = row ? rowInLine(t, row) : "";
   /** What an agent thinks with now and what the setup would do to it. */
   const lineOf = (a: Agent, r: AgentSetupResult) => {
     const owner = a.ownerUserId ? dir.memberById.get(a.ownerUserId)?.name : undefined;

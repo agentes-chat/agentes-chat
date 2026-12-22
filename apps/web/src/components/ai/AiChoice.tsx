@@ -7,6 +7,7 @@ import {
   type AiChoiceRow,
   type AiChoiceTarget,
   accountFacts,
+  accountShortInLine,
   accountShortName,
   aiChoiceOf,
   keyChosen,
@@ -71,6 +72,10 @@ export function rowName(t: TFunction, row: AiChoiceRow): string {
   if (row.apiKey) return row.apiKey.label;
   return row.brain === "model" ? t("aiHub.apiKey") : t(`aiAccounts.connect.${row.brain}`);
 }
+
+/** Its name inside a sentence ("11 agentes agora pensam com ChatGPT"): an account with no name goes by its maker. */
+export const rowInLine = (t: TFunction, row: AiChoiceRow) =>
+  row.account ? accountShortInLine(t, row.account) : rowName(t, row);
 
 /** The maker's mark of a row. */
 export function rowMark(row: AiChoiceRow | undefined, size: "xs" | "sm" = "xs"): ReactNode {

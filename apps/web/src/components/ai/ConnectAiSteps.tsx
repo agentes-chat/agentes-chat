@@ -689,10 +689,7 @@ export function PlanWithoutAgent({
       {steps && theirs.length > 0 && !isPlanId(choice) && (
         <SettingNote icon="info">
           {t("agentPage.work.brain.add.haveNote", {
-            accounts: joinNames(
-              theirs.map((a) => accountTitle(t, a)),
-              t,
-            ),
+            accounts: joinNames([...new Set(theirs.map((a) => accountInLine(t, a)))], t),
             brand: planLabel(t, choice),
           })}
         </SettingNote>

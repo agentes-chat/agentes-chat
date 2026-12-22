@@ -15,7 +15,7 @@ import type {
   Model,
   ModelTier,
 } from "../api/types";
-import { ACCOUNT_KINDS, accountTitle, orderAccounts, shownLabel, unnamedAccount } from "./ai-accounts";
+import { ACCOUNT_KINDS, accountInLine, accountTitle, orderAccounts, shownLabel, unnamedAccount } from "./ai-accounts";
 import { type EffortLevel, effortLevelsFor } from "./brain-advanced";
 import { type ModelRow, modelRows } from "./brain-picker";
 import { firstName } from "./format";
@@ -323,6 +323,12 @@ export const accountShortName = (
   t: TFunction,
   a: Pick<AiHubAccount, "label" | "plan" | "email" | "mine" | "named" | "keyHint" | "provider">,
 ) => (!a.mine || a.keyHint != null || isPlanId(a.provider) ? shownLabel(a) : accountTitle(t, a));
+
+/** That name inside a sentence ("Quem usa ChatGPT?"): an account with no name by its maker, as `accountInLine` has it. */
+export const accountShortInLine = (
+  t: TFunction,
+  a: Parameters<typeof accountShortName>[1] & Pick<AiHubAccount, "kind">,
+) => (unnamedAccount(a) ? accountInLine(t, a) : accountShortName(t, a));
 
 /**
  * What goes under that name: its plan and, for someone else's, whose it is ("Max · de João"). "Unnamed account" tells

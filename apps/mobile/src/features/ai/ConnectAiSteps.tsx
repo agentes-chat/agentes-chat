@@ -9,7 +9,14 @@ import {
   useComputerSetup,
   useMachines,
 } from "@agenteschat/client";
-import { accountTitle, groupPlans, planWordOf, unnamedAccount, withSub } from "@agenteschat/client/lib/ai-accounts";
+import {
+  accountInLine,
+  accountTitle,
+  groupPlans,
+  planWordOf,
+  unnamedAccount,
+  withSub,
+} from "@agenteschat/client/lib/ai-accounts";
 import { computerEdition, computerName, setupView } from "@agenteschat/client/lib/computer";
 import { errorText, holdText } from "@agenteschat/client/lib/errors";
 import { firstName, joinNames } from "@agenteschat/client/lib/format";
@@ -464,10 +471,7 @@ export function PlanWithoutAgent({
       {steps && theirs.length > 0 ? (
         <Note icon="info" inset>
           {t("agentPage.work.brain.add.haveNote", {
-            accounts: joinNames(
-              theirs.map((a) => accountTitle(t, a)),
-              t,
-            ),
+            accounts: joinNames([...new Set(theirs.map((a) => accountInLine(t, a)))], t),
             brand: planLabel(t, choice),
           })}
         </Note>
@@ -697,7 +701,7 @@ export function PlanSteps({
                       buttons: [
                         {
                           icon: "pen" as const,
-                          label: t("aiAccounts.rename.action", { label: accountTitle(t, a) }),
+                          label: t("aiAccounts.rename.action", { label: accountInLine(t, a) }),
                           onPress: () => openRenameAiAccount(machineId, a.id),
                         },
                       ],

@@ -19,7 +19,7 @@ import { Button, GroupedList, GroupedRow, ProviderLogo, Text, useToast } from "@
 import { useMeId } from "../shared/hooks";
 import { type PickOption, pickOne } from "../shared/PickerSheet";
 import { EffortRow } from "./EffortRow";
-import { choiceText, withModel } from "./hub";
+import { choiceInLine, choiceText, withModel } from "./hub";
 import { Note } from "./parts";
 
 /** An option the caller adds to the "Conta" list (the computer's own sign-in, Adicionar IA). */
@@ -247,7 +247,7 @@ export function AiChoiceFields({
           ]
             .filter(Boolean)
             .join(" ")}
-          action={t("agentPage.work.brain.v2.switchTo", { label: choiceText(t, asking, i18n.language).label })}
+          action={t("agentPage.work.brain.v2.switchTo", { label: choiceInLine(t, asking, i18n.language) })}
           disabled={locked}
           onPress={() => void take(asking, Boolean(asks.takesFrom))}
         />

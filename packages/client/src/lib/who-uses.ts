@@ -11,8 +11,8 @@ import type {
   PlanAccountInfo,
 } from "../api/types";
 import { changes, setupResultLine, withComputer } from "./agent-setup";
-import { ownSignInLower, unnamedAccount } from "./ai-accounts";
-import { accountShortName, aiChoiceSetup } from "./ai-choice";
+import { ownSignInLower } from "./ai-accounts";
+import { accountShortInLine, accountShortName, aiChoiceSetup } from "./ai-choice";
 import { brainLine } from "./brain";
 import { planLabel, planMark, planOfAccount } from "./no-ai";
 import { accountName } from "./plan-usage";
@@ -139,7 +139,7 @@ export function whoSetup(ai: WhoAi): AgentSetup {
 
 /**
  * Its name, and the same name inside a sentence ("Quem usa a conta que os seus agentes dividem?"): an account with no
- * name goes by its maker there ("Quem usa Claude?"), as `accountInLine` has it.
+ * name goes by its maker there ("Quem usa Claude?").
  */
 export function whoName(t: TFunction, ai: WhoAi): { title: string; inline: string } {
   if ("key" in ai) return { title: ai.key.label, inline: ai.key.label };
@@ -147,8 +147,7 @@ export function whoName(t: TFunction, ai: WhoAi): { title: string; inline: strin
     const title = accountName(t, ai.own);
     return { title, inline: ai.own.mine ? ownSignInLower(t, ai.own.kind) : title };
   }
-  const title = accountShortName(t, ai.account);
-  return { title, inline: unnamedAccount(ai.account) ? t(`aiAccounts.connect.${ai.account.kind}`) : title };
+  return { title: accountShortName(t, ai.account), inline: accountShortInLine(t, ai.account) };
 }
 
 /** What an agent thinks with, as every "IA e uso" list says it. */

@@ -7,6 +7,7 @@ import { nextAccounts } from "../src/lib/ai-accounts";
 import {
   type AiChoiceContext,
   accountFacts,
+  accountShortInLine,
   accountShortName,
   aiChoiceBrainInput,
   aiChoiceEfforts,
@@ -180,6 +181,12 @@ describe("an account's two lines", () => {
     // ChatGPT's sign-in never says an email: two unnamed accounts are told apart by their maker, in words.
     const unnamed = account("a2", { label: "ChatGPT", named: false, mine: true, kind: "codex", plan: "plus" });
     expect(lines(unnamed)).toEqual(["Conta sem nome", "ChatGPT · Plus"]);
+    // Inside a sentence it goes by its maker: "11 agentes agora pensam com ChatGPT".
+    expect([unnamed, mine, theirs].map((a) => accountShortInLine(pt, a))).toEqual([
+      "ChatGPT",
+      "ana@example.com",
+      "Trabalho",
+    ]);
     // In the order of use its group's heading says the maker.
     expect(lines(unnamed, false)).toEqual(["Conta sem nome", "Plus"]);
     // A coding plan by its own name, not by the program it runs on.

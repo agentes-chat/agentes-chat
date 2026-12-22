@@ -743,14 +743,14 @@ function AddAccountFlow({
             <Button
               size="sm"
               variant="secondary"
-              label={t("connectAi.useAnyway", { email: other.email ?? other.label })}
+              label={t("connectAi.useAnyway", { email: accountInLine(t, other) })}
               onPress={() => onAdded(other)}
             />
           ) : reuse && onUse ? (
             <Button
               size="sm"
               variant="secondary"
-              label={t("connectAi.useAnyway", { email: reuse.email ?? reuse.label })}
+              label={t("connectAi.useAnyway", { email: accountInLine(t, reuse) })}
               onPress={() => onUse(reuse)}
             />
           ) : keepAs ? (

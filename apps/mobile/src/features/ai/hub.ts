@@ -7,7 +7,7 @@ import type {
   MachineAccount,
 } from "@agenteschat/client";
 import { orderAccounts, runMayMoveTo, shownLabel } from "@agenteschat/client/lib/ai-accounts";
-import { type AiChoice, type AiChoiceRow, accountFacts } from "@agenteschat/client/lib/ai-choice";
+import { type AiChoice, type AiChoiceRow, accountFacts, accountShortInLine } from "@agenteschat/client/lib/ai-choice";
 import { effortWithModel } from "@agenteschat/client/lib/brain-advanced";
 import { firstName } from "@agenteschat/client/lib/format";
 import { planMeterText } from "@agenteschat/client/lib/plan-usage";
@@ -230,6 +230,10 @@ export function choiceText(t: TFunction, row: AiChoiceRow, locale: string, now =
     mark: a.provider ?? a.kind,
   };
 }
+
+/** An option's name inside a sentence ("11 agentes agora pensam com ChatGPT"): an account with no name by its maker. */
+export const choiceInLine = (t: TFunction, row: AiChoiceRow, locale: string) =>
+  row.type === "plan" && row.account ? accountShortInLine(t, row.account) : choiceText(t, row, locale).label;
 
 /** A choice with another model: Automático picks the effort too; a fixed model keeps the effort, Automático included. */
 export function withModel(choice: AiChoice, model: string): AiChoice {

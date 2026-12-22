@@ -41,7 +41,7 @@ import { LoadFailed, NoResults } from "../shared/FirstUse";
 import { useDirectory, useMeId } from "../shared/hooks";
 import { advancedOf } from "./AgentAdvancedScreen";
 import { AiChoiceFields, addAiExtra } from "./AiChoice";
-import { choiceText, withPicks } from "./hub";
+import { choiceInLine, withPicks } from "./hub";
 import { setupWords } from "./logic";
 import { openConnectAi } from "./NoAiCard";
 import { usePlanHold } from "./parts";
@@ -136,7 +136,7 @@ export function AgentSetupScreen({
   const chosenSet = agentsPicked ?? new Set(account || agentIds ? can : []);
   const chosen = can.filter((id) => chosenSet.has(id));
   const setupText = pickedRow
-    ? choiceText(t, pickedRow, i18n.language).label
+    ? choiceInLine(t, pickedRow, i18n.language)
     : view
       ? setupWords(t, i18n.language, view, { now: advancedOf(view) })
       : (accountPlan(login)?.label ?? "");

@@ -5,6 +5,7 @@ import {
   agentLine,
   audienceLabel,
   audienceOf,
+  choiceInLine,
   choiceText,
   hubState,
   hubStop,
@@ -211,6 +212,15 @@ describe("the one choice", () => {
       label: "Claude da Acme",
       sub: "Chave de API · padrão do workspace",
     });
+    // ChatGPT's sign-in never says an email: its maker under the title, and in its place inside a sentence.
+    const chatgpt = account({ kind: "codex", label: "ChatGPT", named: false, mine: true, email: null, plan: "plus" });
+    expect(choiceText(t, row({ account: chatgpt }), "pt-BR", NOW)).toMatchObject({
+      label: "Conta sem nome",
+      sub: "ChatGPT · Plus",
+    });
+    expect(choiceInLine(t, row({ account: chatgpt }), "pt-BR")).toBe("ChatGPT");
+    expect(choiceInLine(t, row({}), "pt-BR")).toBe("Trabalho");
+    expect(choiceInLine(t, key, "pt-BR")).toBe("Claude da Acme");
     // Lodi's A do workspace names the key it thinks with.
     const workspace = row({
       key: "workspace",
