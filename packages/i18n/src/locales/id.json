@@ -23763,6 +23763,8 @@
     "noPreview": "Unduh file untuk membukanya di perangkat Anda.",
     "permission": "Siapa pun bisa membuka “{{name}}” tanpa masuk selama {{minutes}} menit. File yang disertakan · {{total}}",
     "permissionPeriod": "{{duration}} · Siapa pun bisa membuka “{{name}}” tanpa masuk. File yang disertakan · {{total}}",
+    "permissionOne": "Siapa pun bisa membuka “{{name}}” tanpa masuk selama {{minutes}} menit.",
+    "permissionPeriodOne": "{{duration}} · Siapa pun bisa membuka “{{name}}” tanpa masuk.",
     "replace": "Tautan saat ini akan diganti."
   },
   "share": {

@@ -24599,6 +24599,8 @@
     "noPreview": "Download het bestand om het op je apparaat te openen.",
     "permission": "Iedereen kan ‘{{name}}’ {{minutes}} min. zonder inloggen openen. Inbegrepen bestanden · {{total}}",
     "permissionPeriod": "{{duration}} · Iedereen kan ‘{{name}}’ zonder inloggen openen. Inbegrepen bestanden · {{total}}",
+    "permissionOne": "Iedereen kan ‘{{name}}’ {{minutes}} min. zonder inloggen openen.",
+    "permissionPeriodOne": "{{duration}} · Iedereen kan ‘{{name}}’ zonder inloggen openen.",
     "replace": "Dit vervangt de huidige link."
   },
   "share": {

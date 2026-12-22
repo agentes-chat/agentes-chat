@@ -26476,6 +26476,9 @@ export const en = {
     noPreview: "Download the file to open it on your device.",
     permission: "Anyone can open “{{name}}” without signing in for {{minutes}} min. Files included · {{total}}",
     permissionPeriod: "{{duration}} · Anyone can open “{{name}}” without signing in. Files included · {{total}}",
+    /** One file: its name says everything the count would. */
+    permissionOne: "Anyone can open “{{name}}” without signing in for {{minutes}} min.",
+    permissionPeriodOne: "{{duration}} · Anyone can open “{{name}}” without signing in.",
     replace: "This replaces the current link.",
   },
   share: {

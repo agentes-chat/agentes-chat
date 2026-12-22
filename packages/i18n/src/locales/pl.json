@@ -25930,6 +25930,8 @@
     "noPreview": "Pobierz plik, aby otworzyć go na urządzeniu.",
     "permission": "Każdy może otworzyć „{{name}}” bez logowania przez {{minutes}} min. Liczba plików · {{total}}",
     "permissionPeriod": "{{duration}} · Każdy może otworzyć „{{name}}” bez logowania. Liczba plików · {{total}}",
+    "permissionOne": "Każdy może otworzyć „{{name}}” bez logowania przez {{minutes}} min.",
+    "permissionPeriodOne": "{{duration}} · Każdy może otworzyć „{{name}}” bez logowania.",
     "replace": "Obecny link zostanie zastąpiony."
   },
   "share": {

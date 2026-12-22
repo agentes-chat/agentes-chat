@@ -59384,6 +59384,12 @@
   "publicLink.permissionPeriod": {
     "value": "{{duration}} · Anyone can open “{{name}}” without signing in. Files included · {{total}}"
   },
+  "publicLink.permissionOne": {
+    "value": "Anyone can open “{{name}}” without signing in for {{minutes}} min."
+  },
+  "publicLink.permissionPeriodOne": {
+    "value": "{{duration}} · Anyone can open “{{name}}” without signing in."
+  },
   "publicLink.replace": {
     "value": "This replaces the current link."
   },

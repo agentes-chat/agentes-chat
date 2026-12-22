@@ -34,15 +34,24 @@ function askedOfJoao(canDecide = false) {
 }
 
 describe("an approval only its asker decides", () => {
-  test("someone else reads why and asks the agent, in its thread, to ask them instead", async () => {
+  test("someone else sees who decides, the why on demand, and asks the agent, in its thread, to ask them instead", async () => {
     const state = askedOfJoao();
     const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
     await settle(4);
     await act(async () => r.sockets.last().open());
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
-    expect(card.textContent).toContain("Só João pode decidir: o agente usa o acesso de quem pediu");
+    const why = "Só João pode decidir: o agente usa o acesso de quem pediu";
+    expect(card.textContent).toContain("Esperando João");
+    expect(card.textContent).not.toContain(why);
+    expect(card.textContent).not.toContain("Arquivos incluídos");
     expect(within(card).queryByRole("button", { name: /Aprovar/ })).toBeNull();
-    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Pedir para mim" })));
+    const ask = within(card).getByRole("button", { name: "Pedir para mim" });
+    // Quiet, at the end of the waiting line, its tip saying why.
+    expect(ask.closest(".rq__waits")).not.toBeNull();
+    expect(ask.getAttribute("title")).toBe(why);
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: /Ver detalhes|Detalhes/ })));
+    expect(card.textContent).toContain(why);
+    await act(async () => fireEvent.click(ask));
     await settle(2);
     const post = state.calls.find((c) => c.method === "chat.post")?.args[2] as { body: string };
     expect(post.body).toStartWith("@ada pede para mim decidir “");

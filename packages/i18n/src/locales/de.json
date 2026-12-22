@@ -24420,6 +24420,8 @@
     "noPreview": "Lade die Datei herunter, um sie auf deinem Gerät zu öffnen.",
     "permission": "Alle können „{{name}}“ für {{minutes}} Min. ohne Anmeldung öffnen. Enthaltene Dateien · {{total}}",
     "permissionPeriod": "{{duration}} · Alle können „{{name}}“ ohne Anmeldung öffnen. Enthaltene Dateien · {{total}}",
+    "permissionOne": "Alle können „{{name}}“ für {{minutes}} Min. ohne Anmeldung öffnen.",
+    "permissionPeriodOne": "{{duration}} · Alle können „{{name}}“ ohne Anmeldung öffnen.",
     "replace": "Der aktuelle Link wird ersetzt."
   },
   "share": {

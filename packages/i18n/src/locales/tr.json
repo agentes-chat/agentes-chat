@@ -24338,6 +24338,8 @@
     "noPreview": "Cihazınızda açmak için dosyayı indirin.",
     "permission": "Herkes “{{name}}” öğesini {{minutes}} dk. boyunca oturum açmadan açabilir. Dahil edilen dosyalar · {{total}}",
     "permissionPeriod": "{{duration}} · Herkes “{{name}}” öğesini oturum açmadan açabilir. Dahil edilen dosyalar · {{total}}",
+    "permissionOne": "Herkes “{{name}}” öğesini {{minutes}} dk. boyunca oturum açmadan açabilir.",
+    "permissionPeriodOne": "{{duration}} · Herkes “{{name}}” öğesini oturum açmadan açabilir.",
     "replace": "Mevcut bağlantı değiştirilecek."
   },
   "share": {

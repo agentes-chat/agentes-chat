@@ -248,7 +248,7 @@ function ApprovalGroupAsk({ items }: { items: Approval[] }) {
   const ownerOf = approvalOwnerOf(first, dir.agentById.get(first.agentId));
   const owner = approvalGroupWaitsFor(items, ownerNameIn(ownerOf, dir.memberById, roles));
   const line = approvalLine(items, known);
-  // Every request still waiting uses the asker's own access and isn't mine: why, and a way to have them asked of me.
+  // Every request still waiting uses the asker's own access and isn't mine: a quiet way to have them asked of me.
   const askForMe = waiting.every((a) => asksAnotherAsker(a, meId ?? ""));
   const failed = () => toast({ title: t("mobile.app.failed"), icon: "x" });
   const decideMany = (list: string[], decision: "approve" | "refuse") =>
@@ -285,15 +285,7 @@ function ApprovalGroupAsk({ items }: { items: Approval[] }) {
       dockIds={waiting.map((a) => a.id)}
       kind="approval"
       agentId={first.agentId}
-      waitsFor={
-        ids.length > 0
-          ? "you"
-          : askForMe
-            ? t("approval.askerOnly", { name: owner })
-            : owner
-              ? t("ask.waitingFor", { name: owner })
-              : null
-      }
+      waitsFor={ids.length > 0 ? "you" : owner ? t("ask.waitingFor", { name: owner }) : null}
       mine={ids.length > 0}
       lead=""
       heading={{ title: head }}
@@ -590,7 +582,7 @@ export function ApprovalAsk({
   const more = useApprovalEntries(a, dir.agentById.get(a.agentId)?.name ?? "", () => approve(true));
   // Decided: how it ended, in the buttons' place.
   const answer = useApprovalAnswer(a);
-  // Only its asker decides it, with their own access: why, and "Ask me instead" in the buttons' place.
+  // Only its asker decides it, with their own access: a quiet "Ask me instead" under who decides; why, in its details.
   const meId = useRowMeId();
   const askForMe = asksAnotherAsker(a, meId ?? "");
   // The waiting line already names who decides. Without a name, explain who can act here.
@@ -601,17 +593,7 @@ export function ApprovalAsk({
       id={a.id}
       kind="approval"
       agentId={a.agentId}
-      waitsFor={
-        answer
-          ? null
-          : a.canDecide
-            ? "you"
-            : askForMe
-              ? t("approval.askerOnly", { name: owner })
-              : owner
-                ? t("ask.waitingFor", { name: owner })
-                : null
-      }
+      waitsFor={answer ? null : a.canDecide ? "you" : owner ? t("ask.waitingFor", { name: owner }) : null}
       mine={approvalAsksMe(a, neutral)}
       origin={origin}
       heading={{
@@ -662,7 +644,10 @@ export function ApprovalAsk({
   );
 }
 
-/** "Pedir para mim" (the web's `AskForMe`): the agent asks again in my turn, so the new request is mine to decide. */
+/**
+ * "Pedir para mim" (the web's `AskForMe`), quiet under who decides: the agent asks again in my turn, so the new request
+ * is mine to decide. Why only its asker decides is in the request's details.
+ */
 function AskForMe({ items }: { items: Approval[] }) {
   const { t, i18n } = useTranslation();
   const a = items[0] as Approval;
@@ -679,17 +664,12 @@ function AskForMe({ items }: { items: Approval[] }) {
   const title = items.map((r) => approvalHeadline(t, r, i18n.language)).join(", ");
   const body = t("approval.askForMeBody", { handle: agent.handle, title });
   return (
-    <AskButtons
-      request
-      primary={
-        <Button
-          variant="secondary"
-          size="ask"
-          label={t("approval.askForMe")}
-          disabled={post.isPending || post.isSuccess}
-          onPress={() => sendHelpers(post).send(body, a.threadId)}
-        />
-      }
+    <Button
+      variant="text"
+      size="sm"
+      label={t("approval.askForMe")}
+      disabled={post.isPending || post.isSuccess}
+      onPress={() => sendHelpers(post).send(body, a.threadId)}
     />
   );
 }

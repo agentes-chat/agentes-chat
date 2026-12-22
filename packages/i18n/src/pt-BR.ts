@@ -25808,6 +25808,9 @@ export const ptBR = {
     permission: "Qualquer pessoa poderá abrir “{{name}}” sem login por {{minutes}} min. Arquivos incluídos · {{total}}",
     permissionPeriod:
       "{{duration}} · Qualquer pessoa poderá abrir “{{name}}” sem login. Arquivos incluídos · {{total}}",
+    /** One file: its name says everything the count would. */
+    permissionOne: "Qualquer pessoa poderá abrir “{{name}}” sem login por {{minutes}} min.",
+    permissionPeriodOne: "{{duration}} · Qualquer pessoa poderá abrir “{{name}}” sem login.",
     replace: "Isso substitui o link atual.",
   },
   share: {

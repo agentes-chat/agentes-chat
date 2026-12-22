@@ -25083,6 +25083,8 @@
     "noPreview": "Descarga el archivo para abrirlo en tu dispositivo.",
     "permission": "Cualquiera podrá abrir «{{name}}» sin iniciar sesión durante {{minutes}} min. Archivos incluidos · {{total}}",
     "permissionPeriod": "{{duration}} · Cualquiera podrá abrir «{{name}}» sin iniciar sesión. Archivos incluidos · {{total}}",
+    "permissionOne": "Cualquiera podrá abrir «{{name}}» sin iniciar sesión durante {{minutes}} min.",
+    "permissionPeriodOne": "{{duration}} · Cualquiera podrá abrir «{{name}}» sin iniciar sesión.",
     "replace": "Se sustituirá el enlace actual."
   },
   "share": {

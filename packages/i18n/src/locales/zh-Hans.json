@@ -23844,6 +23844,8 @@
     "noPreview": "请下载文件以在设备上打开。",
     "permission": "任何人均可在 {{minutes}} 分钟内免登录打开“{{name}}”。包含文件 · {{total}} 个",
     "permissionPeriod": "{{duration}} · 任何人均可免登录打开“{{name}}”。包含文件 · {{total}} 个",
+    "permissionOne": "任何人均可在 {{minutes}} 分钟内免登录打开“{{name}}”。",
+    "permissionPeriodOne": "{{duration}} · 任何人均可免登录打开“{{name}}”。",
     "replace": "这会替换现有链接。"
   },
   "share": {
