@@ -192,7 +192,7 @@ export function SwipeRow({
         const felt = armed.get();
         const past = ANDROID ? swipeActs(moved, speed, felt) : full && fullSwipe(moved, width, row.get(), felt);
         const acts = !e.canceled && past;
-        const stays = !ANDROID && !e.canceled && !acts && staysOpen(moved, speed, width);
+        const stays = !ANDROID && !e.canceled && !acts && staysOpen(moved, speed, width, open);
         x.set(
           withSpring(stays ? width * side : 0, { ...(stays ? OPENS : CLOSES), velocity: e.velocityX }, (rested) => {
             "worklet";

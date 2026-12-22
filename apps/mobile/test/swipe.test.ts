@@ -113,11 +113,22 @@ describe("the iPhone's keys under a row", () => {
     expect(fullSwipe(keysWidth(1) + 140, keysWidth(1), 900, false)).toBe(true);
   });
 
-  test("let go short of it, a flick decides, else half the way", () => {
-    expect(staysOpen(OPEN / 2 + 1, 0, OPEN)).toBe(true);
-    expect(staysOpen(OPEN / 2 - 1, 0, OPEN)).toBe(false);
-    expect(staysOpen(40, 900, OPEN)).toBe(true);
-    expect(staysOpen(OPEN, -900, OPEN)).toBe(false);
+  test("let go short of it with a whole key in view, the row waits open; as much of the way back closes it", () => {
+    expect(keyShown(KEY_W, 0)).toBe(1);
+    expect(staysOpen(KEY_W + 1, 0, OPEN, false)).toBe(true);
+    expect(staysOpen(KEY_W - 1, 0, OPEN, false)).toBe(false);
+    expect(staysOpen(OPEN - KEY_W + 1, 0, OPEN, true)).toBe(true);
+    expect(staysOpen(OPEN - KEY_W - 1, 0, OPEN, true)).toBe(false);
+    // One key alone: half the way, either way.
+    for (const was of [false, true]) expect(staysOpen(keysWidth(1) / 2 + 1, 0, keysWidth(1), was)).toBe(true);
+    for (const was of [false, true]) expect(staysOpen(keysWidth(1) / 2 - 1, 0, keysWidth(1), was)).toBe(false);
+  });
+
+  test("a flick decides by itself, wherever the row is", () => {
+    for (const was of [false, true]) {
+      expect(staysOpen(40, 900, OPEN, was)).toBe(true);
+      expect(staysOpen(OPEN, -900, OPEN, was)).toBe(false);
+    }
   });
 
   test("a row whose keys all have to be pressed gives a little past them", () => {

@@ -101,11 +101,16 @@ export function heldAt(moved: number, open: number): number {
   return moved <= open ? moved : open + (moved - open) / 3;
 }
 
-/** Let go short of that: whether the row waits open on its keys. A flick decides; else it is half the way. */
-export function staysOpen(moved: number, speed: number, open: number): boolean {
+/**
+ * Let go short of that: whether the row waits open on its keys. A flick decides; else a whole key uncovered opens it
+ * (half the way with one key alone) and as much of the way back closes it (`was`: it waited open). Whoever sees the key
+ * they came for finds it there once the finger lifts.
+ */
+export function staysOpen(moved: number, speed: number, open: number, was: boolean): boolean {
   "worklet";
   if (Math.abs(speed) > 350) return speed > 0;
-  return moved > open / 2;
+  const turns = Math.min(open / 2, KEY_W);
+  return moved > (was ? open - turns : turns);
 }
 
 /**
