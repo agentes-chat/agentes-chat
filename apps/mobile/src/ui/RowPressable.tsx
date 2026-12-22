@@ -3,8 +3,10 @@ import { type ReactNode, useCallback, useContext, useEffect, useRef, useState } 
 import { Platform, Pressable, type PressableProps, type StyleProp, StyleSheet, type ViewStyle } from "react-native";
 import Animated, { type CSSTransitionProperties, cubicBezier } from "react-native-reanimated";
 import { haptics } from "./haptics";
+import { heldTouch } from "./held-touch";
 import { ROW_PRESS_DELAY } from "./PressScale";
 import { rippleOf } from "./ripple";
+import { closeWaitingRows } from "./swipe-open";
 import { useTheme } from "./theme";
 
 /** Android presses a row with Material's ripple instead of the lit gray. */
@@ -56,7 +58,8 @@ export interface RowPressableProps extends Omit<PressableProps, "style" | "child
  * flashes it), goes out over 0.3 s when it lifts, and a quick tap still shows it lit, going out. On Android the system
  * draws Material's ripple from the finger instead (`rippleOf`, over the row's own fill), and nothing stays lit. No
  * haptic on a tap: the system's lists give none; a switch, a choice and a swipe give their own. A long press (a row's
- * menu) is felt as it takes, as the system's own hold is.
+ * menu) is felt as it takes, as the system's own hold is. While a row waits open on its swipe's keys, a tap on any row
+ * only closes it (`swipe-open`).
  */
 export function RowPressable({
   style,
@@ -122,6 +125,7 @@ export function RowPressable({
         ? {
             onLongPress: (e: Parameters<NonNullable<PressableProps["onLongPress"]>>[0]) => {
               haptics.medium();
+              heldTouch.set(true);
               onLongPress(e);
             },
           }
@@ -129,6 +133,7 @@ export function RowPressable({
       {...(onPress
         ? {
             onPress: (e: Parameters<NonNullable<PressableProps["onPress"]>>[0]) => {
+              if (closeWaitingRows()) return;
               if (hold && lights) {
                 held.current = "waiting";
                 setLit(true);

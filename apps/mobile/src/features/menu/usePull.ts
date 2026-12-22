@@ -4,7 +4,9 @@ import { type PanGestureConfig, usePanGesture } from "react-native-gesture-handl
 import { useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { haptics } from "@/ui/haptics";
-import { closeWaitingRows, useRowWaitingOpen } from "@/ui/SwipeRow";
+import { heldTouch } from "@/ui/held-touch";
+import { holdFrom } from "@/ui/swipe";
+import { closeWaitingRows, useRowWaitingOpen } from "@/ui/swipe-open";
 import type { MenuControl } from "./control";
 import { ANDROID_EDGE, armedAt, follow, goesThrough, START as START_BY_OS, START_OFF } from "./logic";
 
@@ -23,7 +25,7 @@ const back = haptics.selection;
  * the UI thread; the JS thread hears of the line being crossed (`ARM`), of a first touch, and of where it settles.
  *
  * On Conversas a row waiting open on its swipe is closed first and the menu stays where it is, as the system's lists do
- * on the next touch.
+ * on the next touch; and a finger that held a row, whose menu is over the screen, no longer moves the home.
  */
 export function usePull(menu: MenuControl, { opening, enabled }: { opening: boolean; enabled: boolean }) {
   const from = useSharedValue(0);
@@ -31,7 +33,8 @@ export function usePull(menu: MenuControl, { opening, enabled }: { opening: bool
   const touched = useSharedValue(false);
   const rowOpen = useRowWaitingOpen();
   const rowWaits = useSharedValue(false);
-  const closingRow = useSharedValue(false);
+  /** The touch is a row's, not the menu's. */
+  const refused = useSharedValue(false);
   useEffect(() => {
     rowWaits.set(opening && rowOpen);
   }, [opening, rowOpen, rowWaits]);
@@ -47,24 +50,24 @@ export function usePull(menu: MenuControl, { opening, enabled }: { opening: bool
       ...(ANDROID && opening ? { hitSlop: { left: -ANDROID_EDGE } } : {}),
       onBegin: () => {
         "worklet";
+        heldTouch.set(false);
         if (touched.get()) return;
         touched.set(true);
         scheduleOnRN(wake);
       },
       onActivate: (e) => {
         "worklet";
-        closingRow.set(rowWaits.get());
-        if (closingRow.get()) {
-          scheduleOnRN(closeWaitingRows);
-          return;
-        }
+        const closes = rowWaits.get();
+        refused.set(closes || heldTouch.get());
+        if (closes) scheduleOnRN(closeWaitingRows);
+        if (refused.get()) return;
         crossed.set(false);
-        from.set(x.get() - e.translationX);
+        from.set(holdFrom(x.get(), e.translationX, START));
         if (opening) scheduleOnRN(wake);
       },
       onUpdate: (e) => {
         "worklet";
-        if (closingRow.get()) return;
+        if (refused.get()) return;
         const at = from.get() + e.translationX;
         x.set(follow(at, width));
         const next = armedAt(opening ? at : width - at, crossed.get());
@@ -75,10 +78,7 @@ export function usePull(menu: MenuControl, { opening, enabled }: { opening: bool
       },
       onDeactivate: (e) => {
         "worklet";
-        if (closingRow.get()) {
-          closingRow.set(false);
-          return;
-        }
+        if (refused.get()) return;
         const at = from.get() + e.translationX;
         const was = crossed.get();
         crossed.set(false);
@@ -88,6 +88,6 @@ export function usePull(menu: MenuControl, { opening, enabled }: { opening: bool
         settle(goes === opening, e.velocityX);
       },
     };
-  }, [menu, opening, enabled, from, crossed, touched, rowWaits, closingRow]);
+  }, [menu, opening, enabled, from, crossed, touched, rowWaits, refused]);
   return usePanGesture(config);
 }

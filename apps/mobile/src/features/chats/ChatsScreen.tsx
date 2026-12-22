@@ -1,4 +1,4 @@
-import { keys, RECENT_PREFETCH, useChannels, useMuteChannel, useRecents, useSidebarView } from "@agenteschat/client";
+import { keys, RECENT_PREFETCH, useChannels, useRecents, useSidebarView } from "@agenteschat/client";
 import { canTalk, listsAgent } from "@agenteschat/client/lib/audience";
 import { waitingComputerByAgent } from "@agenteschat/client/lib/machine-outages";
 import { isRightHand, rightHandOf } from "@agenteschat/client/lib/right-hand";
@@ -30,6 +30,7 @@ import {
   FADE_IN,
   LargeTitleScreen,
   ListRow,
+  PAGE_X,
   ROOMY_ROW,
   SkeletonList,
   SkeletonOver,
@@ -279,7 +280,7 @@ function Home() {
   const { org } = useOrg();
   const hideGeneral = useHidesQuietGeneral();
   const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
-  const header = useTabHeader();
+  const header = useTabHeader(PAGE_X);
   // A pull to the right uncovers the menu under the home (ADR 0035); the workspace's name in the bar opens it too.
   const pullToMenu = useMenuFrame();
   const dir = useDirectory();
@@ -321,13 +322,6 @@ function Home() {
   // Beside the open conversation (ADR 0212) a conversation opens in the split's pane rather than pushed.
   const opener = useChatOpener();
   const menus = useRowMenus();
-  const { mutate: muteChannel } = useMuteChannel(orgId);
-  const muteRow = useCallback(
-    (r: ConversationRow) => {
-      if (r.kind === "channel") muteChannel({ channelId: r.channelId, muted: !r.muted });
-    },
-    [muteChannel],
-  );
 
   const outages = useMachineOutages();
   const offline = useMemo(() => waitingComputerByAgent(outages.outages), [outages.outages]);
@@ -457,20 +451,19 @@ function Home() {
     if (moves) live++;
     return { row: r, facts, live: moves };
   });
-  // Swiped left: Fixar no topo (or Tirar do topo) and a channel's Silenciar; held: the menu (`HomeRow`). The row's key is
-  // on the box that travels: a conversation that goes to the top with a new message moves there, and the ones it passes
-  // move down.
+  // Swiped left: its keys; held: the menu (`HomeRow`). The row's key is on the box that travels: a conversation that
+  // goes to the top with a new message moves there, and the ones it passes move down.
   const rowOf = (r: ConversationRow, index: number, { closed = false, moves = true } = {}) => (
     <LandRow key={r.key} land={load.landing} fresh={fresh.has(r.key)} index={2 + index} moves={moves}>
       <HomeRow
         row={r}
         facts={factsOf(r, stateOf(r))}
         live={!closed && live++ < LIVE_ROWS}
-        pinLabel={menus.pinLabelOf(r)}
+        favorite={menus.favoriteOf(r)}
+        mark={menus.markOf(r)}
         onHold={menus.openRowMenu}
         holdLabel={holdLabel}
         holdActions={menus.rowActionsOf}
-        onMute={muteRow}
         pinned={pinMark(r)}
       />
     </LandRow>

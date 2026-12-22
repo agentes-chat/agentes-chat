@@ -467,12 +467,10 @@ function AgentsList() {
                     left={{
                       label: t("team.restore"),
                       icon: "undo",
-                      color: c.agent,
-                      ink: c.onAgent,
                       onAction: () => restoreOne(a),
                     }}
                   >
-                    {/* The swipe's pane shows under the row, so the row is opaque. */}
+                    {/* The swipe's key stands under the row, so the row is opaque. */}
                     <View style={{ backgroundColor: c.bg }}>
                       <ListRow
                         onPress={() => archivedActions(a)}

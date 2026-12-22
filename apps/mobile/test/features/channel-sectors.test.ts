@@ -31,7 +31,7 @@ describe("a channel's section on the phone (ADR 0260)", () => {
     expect(mute).toBeGreaterThan(pin);
     expect(move).toBeGreaterThan(mute);
     // iOS's own menu reads the same list: the mute's symbol is the system's.
-    expect(menus).toContain('symbol: "speaker.slash" as const,');
+    expect(actions).toContain('symbol: muted ? ("speaker.wave.2" as const) : ("speaker.slash" as const),');
   });
 
   test("Seção moves the channel among my sections, makes a new one with it, and steps it inside its section", () => {
@@ -74,10 +74,11 @@ describe("Marcar como lida or não lida in a conversation's long press, as the w
 
   test("the long press reads the server's own line, not the row's, which keeps no author for a person's words", () => {
     const menus = src("features/channel-sectors/menus.tsx");
-    const actions = menus.slice(menus.indexOf("const rowActions = ("), menus.indexOf("const rowMenu = ("));
-    expect(actions).toContain(
-      'const last = r.kind === "dm" ? dmsById.get(r.channelId)?.lastMessage : channel?.lastMessage;',
+    const marks = menus.slice(menus.indexOf("const markOf = ("), menus.indexOf("const rowActions = ("));
+    expect(marks).toContain(
+      'const last = (r.kind === "dm" ? dmsById.get(r.channelId) : channelsById.get(r.channelId))?.lastMessage;',
     );
-    expect(actions).toContain("readAction(r.unread, last, meId, muted)");
+    expect(marks).toContain('return readAction(r.unread, last, meId, r.kind === "channel" && r.muted === true);');
+    expect(menus).toContain("const marks = markOf(r);");
   });
 });

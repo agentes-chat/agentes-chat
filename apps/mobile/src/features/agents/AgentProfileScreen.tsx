@@ -476,12 +476,11 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
         right={{
           label: t("mobile.intentAgents.knows.forget"),
           icon: "trash",
-          color: c.danger,
-          ink: c.bg,
+          danger: true,
           onAction: () => forgetAsk(m),
         }}
       >
-        {/* The swipe's pane shows under the row, so the row is opaque, in the list's own white. */}
+        {/* The swipe's key stands under the row, so the row is opaque, in the list's own white. */}
         <View style={{ backgroundColor: c.raised }}>{row}</View>
       </SwipeRow>
     );
@@ -1397,8 +1396,7 @@ function GivenRules({ agentId, name, rightHand }: { agentId: string; name: strin
               right={{
                 label: t("mobile.intentAgents.knows.ruleRemove"),
                 icon: "trash",
-                color: c.danger,
-                ink: c.bg,
+                danger: true,
                 onAction: () => ask(m),
               }}
             >

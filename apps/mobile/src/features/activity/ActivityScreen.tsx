@@ -784,17 +784,20 @@ export const ActivityRow = memo(function ActivityRow({
             ? undefined
             : {
                 label: unread ? t("mobile.activity.markRead") : t("mobile.activity.markUnread"),
-                icon: unread ? "check" : "bell",
-                color: c.agent,
-                ink: c.onAgent,
+                word: unread ? t("mobile.chats.swipe.read") : t("mobile.chats.swipe.unread"),
+                icon: unread ? "read" : "unread",
                 onAction: toggleRead,
               }
         }
-        // On the green, the page's color reads in both themes (white in light, near black on dark's light green).
         right={
           busy
             ? undefined
-            : { label: doneLabel, icon: isDone ? "undo" : "archive", color: c.ok, ink: c.bg, onAction: done }
+            : {
+                label: doneLabel,
+                ...(isDone ? { word: t("mobile.activity.undo") } : {}),
+                icon: isDone ? "undo" : "archive",
+                onAction: done,
+              }
         }
       >
         <View style={{ backgroundColor: c.bg }}>

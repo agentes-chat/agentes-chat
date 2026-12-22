@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { buildConversations, type ConversationRow } from "../../src/features/chats/logic";
 import type { RowState } from "../../src/features/chats/now";
 import { createRowReader, type RowContext, reuseByKey, rowFacts, samePlain } from "../../src/features/chats/rowFacts";
-import { swipeOffsets } from "../../src/ui/swipe";
 import { agent, at, thread, translator } from "./fixtures";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src/features", path), "utf8");
@@ -392,18 +391,18 @@ describe("a conversation's row says it from plain values, worked out once per sc
 });
 
 describe("a screen of rows", () => {
-  test("Conversas and its Ver todos draw the same rows: a swipe to pin or silence, the long press's menu", () => {
+  test("Conversas and its Ver todos draw the same rows: the swipe's keys, the long press's menu", () => {
     const home = src("chats/ChatsScreen.tsx");
     const all = src("chats/ConversationListScreen.tsx");
     for (const screen of [home, all]) {
       expect(screen).toContain("<HomeRow");
       expect(screen).toContain("facts={factsOf(r, stateOf(r))}");
-      expect(screen).toContain("onMute={muteRow}");
+      expect(screen).toMatch(/favorite=\{(menus\.)?favoriteOf\(r\)\}\s*mark=\{(menus\.)?markOf\(r\)\}/);
       expect(screen).toContain("useConversationRows()");
     }
     expect(home).toContain("onHold={menus.openRowMenu}");
     expect(home).toContain("holdActions={menus.rowActionsOf}");
-    expect(all).toContain("const { openRowMenu, rowActionsOf, pinLabelOf } = useRowMenus();");
+    expect(all).toContain("const { openRowMenu, rowActionsOf, favoriteOf, markOf } = useRowMenus();");
     expect(all).toContain("onHold={openRowMenu}");
     expect(all).toContain("holdActions={rowActionsOf}");
     // Ver todos: the home's large title, rows of its shape while it loads (never "Loading…"), the sheet its menu needs.
@@ -412,7 +411,7 @@ describe("a screen of rows", () => {
     expect(all).toContain("<SheetHostProvider>");
     const row = src("chats/HomeRow.tsx");
     expect(row).toContain("export const HomeRow = memo(");
-    expect(row).toContain("<SwipeRow right={panes}>");
+    expect(row).toContain("<SwipeRow right={keys} full={mark !== null}>");
   });
 
   test("the long press offers Duplicar canal to who manages the channel, as the web's menu, and opens the copy", () => {
@@ -464,27 +463,6 @@ describe("a screen of rows", () => {
     expect(row).toContain("working={facts.working}");
     // The rows' one list of who works now tells which channel each works in.
     expect(src("chats/useRows.ts")).toContain("workingIn: (id) => atWork.get(id) ?? NOBODY,");
-  });
-
-  test("a scroll that drifts sideways stays a scroll: a row slides only once the drag is clearly sideways", () => {
-    const both = { dragOffsetFromLeft: 24, dragOffsetFromRight: -24 };
-    expect(swipeOffsets(true, true, 0)).toEqual(both);
-    // The opposite direction must still close the open pane on iOS.
-    expect(swipeOffsets(false, true, -1)).toEqual(both);
-    expect(swipeOffsets(true, false, 1)).toEqual(both);
-  });
-
-  test("a closed row on either system leaves a drag toward an empty side to the screen, including a fast swipe to You", () => {
-    const row = swipeOffsets(false, true, 0);
-    expect(row.dragOffsetFromLeft).toBeGreaterThan(4096);
-    expect(row.dragOffsetFromRight).toBe(-24);
-    const reverse = swipeOffsets(true, false, 0);
-    expect(reverse.dragOffsetFromLeft).toBe(24);
-    expect(reverse.dragOffsetFromRight).toBeLessThan(-4096);
-    expect(swipeOffsets(false, false, 0)).toEqual({
-      dragOffsetFromLeft: row.dragOffsetFromLeft,
-      dragOffsetFromRight: reverse.dragOffsetFromRight,
-    });
   });
 
   test("the home never sways: lists glide to a new place in a set time, rows fade in where they stand, no hop", () => {

@@ -1,4 +1,3 @@
-import { useMuteChannel } from "@agenteschat/client";
 import { rightHandOf } from "@agenteschat/client/lib/right-hand";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +8,7 @@ import { NavBarScrim, router, useScrolledBar } from "@/ui/navigation";
 import { usePane, useReadableSide } from "@/ui/pane";
 import { useRowMenus } from "../channel-sectors/menus";
 import { FirstUse, LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, useOrgId, usePullRefresh } from "../shared/hooks";
+import { useColors, useDirectory, usePullRefresh } from "../shared/hooks";
 import { FocusLive, PushedHeader } from "../shared/parts";
 import { useWorkingNow } from "../shared/queries";
 import { SheetHostProvider } from "../shared/SheetHost";
@@ -66,7 +65,6 @@ function ConversationList() {
   const list = useConversationRows();
   const factsOf = useRowFacts();
   const dir = useDirectory();
-  const orgId = useOrgId();
   const hideGeneral = useHidesQuietGeneral();
   // The right hand has its own field on Conversas, never a row here (ADR 0137).
   const all = withoutQuietGeneral(rightHandPin(list.rows, rightHandOf(dir.agents)).rows, hideGeneral);
@@ -75,15 +73,8 @@ function ConversationList() {
   const waiting = useWaitingItems();
   const stateOf = useRowStates({ rows: list.rows, work, waiting: waiting.items });
   const pull = usePullRefresh(list.refetch);
-  // The home's own handlers for its rows: the long press's menu, the swipe's pin and a channel's silence.
-  const { openRowMenu, rowActionsOf, pinLabelOf } = useRowMenus();
-  const { mutate: muteChannel } = useMuteChannel(orgId);
-  const muteRow = useCallback(
-    (r: ConversationRow) => {
-      if (r.kind === "channel") muteChannel({ channelId: r.channelId, muted: !r.muted });
-    },
-    [muteChannel],
-  );
+  // The home's own handlers for its rows: the long press's menu, and what the swipe's keys say.
+  const { openRowMenu, rowActionsOf, favoriteOf, markOf } = useRowMenus();
   const holdLabel = t("sidebarFavorites.add");
   const renderRow = useCallback(
     ({ item: r, index: i }: ListRenderItemInfo<ConversationRow>) => (
@@ -91,14 +82,14 @@ function ConversationList() {
         row={r}
         facts={factsOf(r, stateOf(r))}
         live={i < LIVE_ROWS}
-        pinLabel={pinLabelOf(r)}
+        favorite={favoriteOf(r)}
+        mark={markOf(r)}
         onHold={openRowMenu}
         holdLabel={holdLabel}
         holdActions={rowActionsOf}
-        onMute={muteRow}
       />
     ),
-    [factsOf, stateOf, pinLabelOf, openRowMenu, holdLabel, rowActionsOf, muteRow],
+    [factsOf, stateOf, favoriteOf, markOf, openRowMenu, holdLabel, rowActionsOf],
   );
   const firstStep = {
     place: "chats" as const,

@@ -22,8 +22,8 @@ const WIDEST = 340;
 export const menuWidth = (screen: number) => Math.max(0, Math.min(WIDEST, screen - STRIP));
 
 /**
- * The pull takes a move this far to the side, less up or down (`START_OFF`): a scroll stays the list's, and it starts
- * well before a row's own swipe (24, `SwipeRow`).
+ * The pull takes a move this far to the side, less up or down (`START_OFF`): a scroll stays the list's, and a row that
+ * waits open on its swipe's keys takes the finger first (9, `ui/swipe`).
  */
 export const START = { ios: 12, android: 16 } as const;
 export const START_OFF = 8;

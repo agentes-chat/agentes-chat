@@ -156,18 +156,6 @@ describe("the kit's controls on Android are Material 3's", () => {
     expect(skeleton).toContain('sweep: { position: "absolute", top: 0, left: 0, right: 0, height: SWEEP_THICK },');
   });
 
-  test("a swipe on Android acts past Material's 56 on letting go, with its 24dp icon and no panes", () => {
-    const swipe = src("ui/SwipeRow.tsx");
-    expect(swipe).toContain("const ACT_AT = 56;");
-    expect(swipe).toContain("const ACT_ICON = 24;");
-    expect(swipe).toContain("leftThreshold={ANDROID ? ACT_AT : (PANE * Math.max(1, lefts.length)) / 2}");
-    expect(swipe).toContain("run((direction === SwipeDirection.RIGHT ? lefts : rights)[0], true)");
-    const behind = body(swipe, "function Behind(", "\n/** The action's color");
-    expect(behind).toContain("<Icon name={action.icon} size={ACT_ICON} color={action.ink} />");
-    expect(behind).not.toContain("<Text");
-    expect(behind).not.toContain("<Pressable");
-  });
-
   test("an empty state's icon stands bare and its start-aligned title on Android is medium", () => {
     const empty = src("ui/EmptyState.tsx");
     expect(empty).toContain("<View style={styles.tile}>");
