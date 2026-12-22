@@ -378,11 +378,10 @@ function AgentsList() {
       left={
         contextual ? (
           <IconButton icon="x" label={t("mobile.common.close")} onPress={() => setPicked(null)} />
-        ) : (
-          header.left
-        )
+        ) : undefined
       }
       actions={actions}
+      tail={contextual ? undefined : header.tail}
       pull={pull}
     >
       {/* The rows' shape while the team loads, fading away over the rows as they come in one after the other; a team

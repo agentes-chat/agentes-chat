@@ -42,14 +42,9 @@ describe("Android's tab roots", () => {
     }
   });
 
-  test("the workspace's mark is Material's 32 bar avatar with a 16 photo, in a 48 target with a ripple", () => {
-    expect(header).toContain("const ORG = ANDROID ? 32 : 34;");
-    expect(header).toContain("const ME = ANDROID ? 16 : 18;");
-    expect(header).toContain("const TARGET = 48;");
-    expect(header).toContain("android_ripple: rippleOf(c.ripple, { borderless: true, radius: RIPPLE_RADIUS })");
-    // Held, it still opens the workspaces, felt as Android's own long press.
-    expect(header).toContain("if (ANDROID) haptics.medium();");
-    expect(header).toContain('router.push("/workspaces-sheet");');
+  test("your photo is Material's 32 bar avatar, in the system's target with a ripple", () => {
+    expect(header).toContain("const PHOTO = ANDROID ? 32 : 36;");
+    expect(header).toContain("android_ripple={rippleOf(c.ripple, { borderless: true, radius: RIPPLE_RADIUS })}");
   });
 
   test("Conversas keeps the iOS peek", () => {
@@ -76,10 +71,11 @@ describe("choosing is Material 3's contextual bar on Android", () => {
     expect(agents).toContain(
       '<IconButton icon="x" label={t("mobile.common.close")} onPress={() => setPicked(null)} />',
     );
-    // The close button takes the avatar's place at the start of the bar.
+    // The close button starts the bar, and your photo leaves its end.
     expect(flat(agents)).toContain(
-      'left={ contextual ? ( <IconButton icon="x" label={t("mobile.common.close")} onPress={() => setPicked(null)} /> ) : ( header.left ) }',
+      'left={ contextual ? ( <IconButton icon="x" label={t("mobile.common.close")} onPress={() => setPicked(null)} /> ) : undefined }',
     );
+    expect(agents).toContain("tail={contextual ? undefined : header.tail}");
     expect(agents).toContain('BackHandler.addEventListener("hardwareBackPress", () => {');
     // iOS keeps its "Pronto".
     expect(flat(agents)).toContain(

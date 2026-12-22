@@ -18,7 +18,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { BackHandler, Platform, View } from "react-native";
-import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
+import Animated, { LayoutAnimationConfig, type SharedValue } from "react-native-reanimated";
 import { frameClock } from "@/agent/clock";
 import { afterLaunch } from "@/lib/after-launch";
 import { markFirstRows } from "@/lib/perf";
@@ -47,6 +47,8 @@ import { whenIdle } from "../chat/screen/reach";
 import { SetupNotice } from "../computer/SetupWait";
 import { chatHref } from "../links/logic";
 import { useOpenStart } from "../me/useStart";
+import { useMenuFrame } from "../menu/PullToMenu";
+import { WorkspaceTitle } from "../menu/WorkspaceTitle";
 import { useOpenDm } from "../new/useOpenDm";
 import { OutageNotices } from "../outages/OutageNotice";
 import { useMachineOutages } from "../outages/queries";
@@ -60,7 +62,6 @@ import { SheetHostProvider } from "../shared/SheetHost";
 import { useTabHeader } from "../shared/tabHeader";
 import { alongInAccessory } from "../work-along/logic";
 import { useHasWorkAlong } from "../work-along/WorkAlong";
-import { useSwipeToYouFrame } from "../you-sky/SwipeToYou";
 import { ChatsSplit, OpenFirstChat, SplitHandoff } from "./ChatsSplit";
 import { ConfirmEmailNotice } from "./ConfirmEmailNotice";
 import { DeletingNotice } from "./DeletingNotice";
@@ -128,6 +129,8 @@ const PEEK = Platform.OS === "ios";
 const ACCESSORY = alongInAccessory(Platform.OS, Platform.Version);
 /** No favorite of the person's own choosing. */
 const NO_FAVORITES: readonly string[] = [];
+/** The bar's title: the workspace you are in, which the list's scroll folds (one function, so the bar stays as it is). */
+const workspaceTitle = (y: SharedValue<number>) => <WorkspaceTitle y={y} />;
 
 /** The list's "See all", pushed: every conversation. */
 export const openKindList = (kind: ListKind) => router.push(`/conversations/${kind}`);
@@ -277,8 +280,8 @@ function Home() {
   const hideGeneral = useHidesQuietGeneral();
   const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
   const header = useTabHeader();
-  // A swipe to the right opens You through the workspace's sky (ADR 0035); the bar's mark plays the same.
-  const swipeToYou = useSwipeToYouFrame();
+  // A pull to the right uncovers the menu under the home (ADR 0035); the workspace's name in the bar opens it too.
+  const pullToMenu = useMenuFrame();
   const dir = useDirectory();
   const toast = useToast();
   // A team's conversations by latest activity, by the person's sections, or by sector: the menu at the end of the words
@@ -579,12 +582,13 @@ function Home() {
     <LargeTitleScreen
       title={t("mobile.chats.title")}
       {...header}
-      // The sky stands behind the bar and the large title and scrolls with them: the title is drawn with it.
+      barTitle={workspaceTitle}
+      // The sky stands behind the bar and scrolls with the list: the title is drawn with it.
       drawnTitle
       backdrop={empty || failed ? undefined : <GreetingSky />}
       below={empty || failed ? undefined : <Greeting after={ask} />}
       pull={pull}
-      frame={swipeToYou}
+      frame={pullToMenu}
       onNearEnd={() => startTransition(() => setHeld(moreRows))}
       {...(peekers ? { pastEnd: (scroll) => <TeamPeek scroll={scroll} agents={peekers} /> } : {})}
     >

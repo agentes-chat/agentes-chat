@@ -110,12 +110,11 @@ describe("the covers' bars over their pages", () => {
     );
   });
 
-  test("You opens only from the tab roots' mark, which a section sheet doesn't draw: never inside a sheet", () => {
+  test("You opens from your photo at the tab roots' end, which a section sheet doesn't draw: never inside a sheet", () => {
+    // The menu's foot opens it too: the menu is under Conversas, never in a sheet.
     const pushesYou = ALL.filter((path) => read(path).includes('router.push("/me")'));
     expect(pushesYou).toEqual(["src/features/shared/tabHeader.tsx"]);
-    expect(read("src/features/shared/tabHeader.tsx")).toContain(
-      "return { left: inSheet ? undefined : button, actions };",
-    );
+    expect(read("src/features/shared/tabHeader.tsx")).toContain("tail: inSheet ? undefined : <You />");
   });
 });
 

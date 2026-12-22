@@ -1,9 +1,10 @@
 import { previewBody } from "@agenteschat/client/lib/message-body";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import type { AgentMode } from "@/agent/poses";
-import { Text } from "@/ui";
+import { PressScale, Text } from "@/ui";
 import { router } from "@/ui/navigation";
+import { SPACE } from "@/ui/rhythm";
 import type { ConversationRow } from "../chats/logic";
 import { useChatOpener } from "../chats/split";
 import { chatHref } from "../links/logic";
@@ -11,8 +12,8 @@ import { AgentFace } from "../shared/Face";
 import { useSurface } from "../shared/parts";
 
 /**
- * The right hand on Conversas (ADR 0137): one place to ask anything, under the greeting on the sky, shaped as the
- * conversation's composer ("Mensagem para Atlas", its face before it), the app's card with its cut corner. It opens
+ * The right hand on Conversas (ADR 0137): one place to ask anything, under the bar on the sky, shaped as the
+ * conversation's field ("Mensagem para Atlas", its face before it), fully round as that field is. It opens
  * its DM (starting one when there is none yet). It never carries a count or a dot: when the right hand answered and
  * you haven't read it, its last line takes the invitation's place, in the text's own color ("Atlas: deixei o
  * resumo na sua conversa"). It is never a row of Recentes nor a face on the pinned strip.
@@ -45,37 +46,37 @@ export function RightHandAsk({
     else router.push(chatHref(row.channelId));
   };
   return (
-    <Pressable
+    <PressScale
+      to={0.985}
+      haptic={false}
       onPress={open}
       accessibilityRole="button"
       accessibilityLabel={words}
       accessibilityHint={theirs ? invite : undefined}
-      style={({ pressed }) => [styles.field, surface, pressed && styles.pressed]}
+      style={[styles.field, surface]}
+      contentStyle={styles.inside}
     >
-      <AgentFace agentId={row.with.id} size={FACE} mode={faceMode} />
-      <Text variant="body" tone={theirs ? "ink" : "faint"} numberOfLines={1} style={styles.grow}>
+      <AgentFace agentId={row.with.id} size={FACE} radius={FACE / 2} mode={faceMode} />
+      <Text variant="body" tone={theirs ? "ink" : "muted"} numberOfLines={1} style={styles.grow}>
         {words}
       </Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
-/** The field's height and its face (framed in its sky at 36): the face sits as far from the left edge as from the top and bottom. */
-const HEIGHT = 52;
-const FACE = 36;
+/** The field's height and its face (framed in its sky): it sits as far from the left edge as from the top and bottom. */
+const HEIGHT = 54;
+const FACE = 38;
 
 const styles = StyleSheet.create({
-  field: {
+  field: { minHeight: HEIGHT, borderRadius: HEIGHT / 2 },
+  inside: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    minHeight: HEIGHT,
+    gap: SPACE[3],
     paddingLeft: (HEIGHT - FACE) / 2,
-    paddingRight: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderTopLeftRadius: 6,
+    paddingRight: SPACE[4],
+    paddingVertical: SPACE[2],
   },
   grow: { flex: 1, minWidth: 0 },
-  pressed: { opacity: 0.85 },
 });

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { featureKeysEn } from "../../src/features/i18n/keys.en";
 import { featureKeysPtBR } from "../../src/features/i18n/keys.pt-BR";
 import { workRows } from "../../src/features/me/logic";
+import { menuPlaces } from "../../src/features/menu/logic";
 
 // A personal workspace on the phone (ADR 0159): the same screens and data, only what is in sight and its words change.
 const ROOT = join(import.meta.dir, "..", "..");
@@ -26,10 +27,17 @@ describe("the tabs of a personal workspace", () => {
     expect(me).toContain("{...(threadMarks.waiting > 0");
   });
 
-  test("the bar's mark is the person's own photo, and its label names no workspace", () => {
-    const header = read("src/features/shared/tabHeader.tsx");
-    expect(header).toContain('<PersonAvatar name={face.name || "?"} size={ORG} photo={face.photo} />');
-    expect(header).toContain("accessibilityLabel={org?.name && !personal ? ");
+  test("the menu under Conversas lists the same places in both, but for its people: a team's members, your agents' team", () => {
+    const places = (personal: boolean, docked: boolean) => {
+      const { first, more } = menuPlaces({ docked, personal, gone: new Set() });
+      return [...first, ...more];
+    };
+    for (const docked of [true, false]) {
+      const [team, own] = [places(false, docked), places(true, docked)];
+      expect(own).not.toContain("members");
+      expect(own).toContain("team");
+      expect(own.filter((place) => place !== "team").sort()).toEqual(team.filter((p) => p !== "members").sort());
+    }
   });
 });
 
@@ -108,10 +116,9 @@ describe("You in a personal workspace", () => {
 
   test("a personal workspace in the lists wears your face and says whose it is", () => {
     const pages = read("src/features/me/WorkspacesPages.tsx");
-    expect(pages).toContain('if (isPersonal(org) && org.role === "owner")');
-    // From the place it is listed under: a server, or one of its accounts (ADR 0183).
+    // From the place it is listed under: a server, or one of its accounts (ADR 0183). Whose name and face it has is
+    // `workspaceLabel` and `isMine` (`test/workspaces.test.ts`).
     expect(pages).toContain("<WorkspaceMark org={o} server={g.place} />");
-    expect(pages).toContain("label={mine(o) && !several && face.name ? face.name : o.name}");
     expect(pages).toContain("sub={notes.get(o.id) ?? t(modeKey(o, `mobile.me.role.");
     for (const tree of [featureKeysEn, featureKeysPtBR]) {
       expect(typeof tree.me.role.ownerPersonal).toBe("string");

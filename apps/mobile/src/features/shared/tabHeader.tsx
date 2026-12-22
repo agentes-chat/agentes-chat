@@ -1,36 +1,25 @@
 import { useMe } from "@agenteschat/client";
-import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { type ReactNode, useContext } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
-import { useOrg } from "@/providers/org";
-import { type HeaderAction, haptics, PersonAvatar } from "@/ui";
+import { Platform, Pressable, StyleSheet } from "react-native";
+import { type HeaderAction, PersonAvatar } from "@/ui";
 import { InSectionSheet } from "@/ui/inSectionSheet";
 import { router } from "@/ui/navigation";
+import { SPACE, TOUCH } from "@/ui/rhythm";
 import { rippleOf } from "@/ui/ripple";
+import { useDocked } from "../dock/here";
 import { tabCreateAction } from "../tabs/logic";
-import { playYouSky } from "../you-sky/opener";
 import { useColors, useDirectory, useMeId } from "./hooks";
-import { OrgAvatar } from "./OrgAvatar";
 import { usePersonPhoto } from "./photo";
 
 const ANDROID = Platform.OS === "android";
-
-/**
- * The workspace's logo in the bar, and your photo on its corner. Android's is Material 3's bar avatar
- * (AppBarTokens.AvatarSize 32), with a 16 photo. The swipe to You forms the same mark in its sky (`features/you-sky`).
- */
-export const ORG = ANDROID ? 32 : 34;
-export const ME = ANDROID ? 16 : 18;
-/** The ring around your photo, in the page's color, lifting it off the logo. */
-export const RING = 2;
-/** The mark's box past the logo: room for the photo on its corner. */
-export const MARK_ROOM = 6;
-/** Android: the mark centred in Material's 48 target, pressed with an icon button's 40 ripple (its 20 radius). */
-const TARGET = 48;
+/** Your photo at the bar's end: Material 3's bar avatar on Android (AppBarTokens.AvatarSize). */
+const PHOTO = ANDROID ? 32 : 36;
+/** Android's ripple around it, an icon button's. */
 const RIPPLE_RADIUS = 20;
+const NOTHING: HeaderAction[] = [];
 
-/** The tabs' "New" (start a conversation or create something): the bar's "+" on both systems. */
+/** The tabs' "New" (start a conversation or create something): the bar's "+", or the iPhone's toolbar's. */
 export const openNew = () => router.push("/new");
 
 /**
@@ -47,69 +36,43 @@ export function useMyFace(): { name: string; photo: ReturnType<typeof usePersonP
 }
 
 /**
- * The avatar opens You from the left. Creation stays at the far right, after the tab's filter or selection action.
- * A personal workspace (ADR 0159) shows your photo alone. In a section sheet the avatar gives way to the system's
- * close or back button. You opens from Chats under the sheet.
+ * What ends a tab root's bar: the tab's own filter or selection first, "New", then you, whose photo opens Você. In a
+ * section sheet the bar has the system's close and "New" alone (You is on the home under it); on the iPhone's home
+ * "New" is in the toolbar at its foot (`SectionBar`), and you are what the bar ends with.
  */
-export function useTabHeader(): { left: ReactNode; actions: HeaderAction[] } {
+export function useTabHeader(): { actions: HeaderAction[]; tail: ReactNode } {
   const { t } = useTranslation();
-  const { org } = useOrg();
-  const personal = isPersonal(org);
+  const inSheet = useContext(InSectionSheet);
+  const docked = useDocked();
+  const create = tabCreateAction({ label: t("mobile.new.title"), onPress: openNew });
+  return { actions: docked && !inSheet ? NOTHING : [create], tail: inSheet ? undefined : <You /> };
+}
+
+function You() {
+  const { t } = useTranslation();
   const c = useColors();
   const face = useMyFace();
-  const inSheet = useContext(InSectionSheet);
-  const actions = [tabCreateAction({ label: t("mobile.new.title"), onPress: openNew })];
-  const mark = personal ? (
-    <PersonAvatar name={face.name || "?"} size={ORG} photo={face.photo} />
-  ) : (
-    <>
-      <OrgAvatar logo={org?.logo} size={ORG} />
-      <View style={[styles.me, { borderColor: c.bg, backgroundColor: c.bg }]}>
-        <PersonAvatar name={face.name || "?"} size={ME} photo={face.photo} />
-      </View>
-    </>
-  );
-  const button = (
+  return (
     <Pressable
-      // On Chats the swipe's sky plays (`playYouSky`, ADR 0035); anywhere else, or with reduced motion, the push.
-      onPress={() => {
-        if (!playYouSky()) router.push("/me");
-      }}
-      // Holding the mark opens the workspaces as a sheet (ADR 0154), felt as it commits (a light tap on iOS, the
-      // system's long-press feedback on Android); the sheet is the system's form sheet. A tap still opens Você.
-      onLongPress={() => {
-        if (ANDROID) haptics.medium();
-        else haptics.light();
-        router.push("/workspaces-sheet");
-      }}
-      delayLongPress={350}
+      onPress={() => router.push("/me")}
       accessibilityRole="button"
-      accessibilityLabel={org?.name && !personal ? `${t("mobile.me.title")}, ${org.name}` : t("mobile.me.title")}
-      accessibilityHint={t("mobile.me.workspacesHoldHint")}
-      // Android: Material's 48 target around the mark, with the bar's ripple; iOS: the mark itself, its target
-      // grown past it and a fade under the finger.
-      {...(ANDROID
-        ? { android_ripple: rippleOf(c.ripple, { borderless: true, radius: RIPPLE_RADIUS }), style: styles.target }
-        : {
-            hitSlop: 6,
-            style: ({ pressed }: { pressed: boolean }) => [
-              personal ? styles.solo : styles.box,
-              pressed ? styles.pressed : null,
-            ],
-          })}
+      accessibilityLabel={t("mobile.me.title")}
+      android_ripple={rippleOf(c.ripple, { borderless: true, radius: RIPPLE_RADIUS })}
+      style={({ pressed }) => [styles.you, pressed && !ANDROID ? styles.pressed : null]}
     >
-      {ANDROID ? <View style={personal ? styles.solo : styles.box}>{mark}</View> : mark}
+      <PersonAvatar name={face.name || "?"} size={PHOTO} photo={face.photo} />
     </Pressable>
   );
-  return { left: inSheet ? undefined : button, actions };
 }
 
 const styles = StyleSheet.create({
-  // Room for the photo on the logo's corner.
-  box: { width: ORG + MARK_ROOM, height: ORG + MARK_ROOM },
-  // A personal workspace: your photo alone.
-  solo: { width: ORG, height: ORG },
-  target: { width: TARGET, height: TARGET, alignItems: "center", justifyContent: "center" },
+  // The system's own target around the photo, which ends 20 from the edge, where the lists' times do.
+  you: {
+    width: TOUCH,
+    height: TOUCH,
+    alignItems: "center",
+    justifyContent: "center",
+    ...(ANDROID ? { marginEnd: SPACE[2] } : {}),
+  },
   pressed: { opacity: 0.6 },
-  me: { position: "absolute", right: 0, bottom: 0, borderRadius: (ME + RING * 2) / 2, borderWidth: RING },
 });

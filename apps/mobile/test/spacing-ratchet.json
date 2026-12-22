@@ -186,7 +186,6 @@
   "src/features/queue/parts.tsx": 4,
   "src/features/reminders/RemindSheet.tsx": 2,
   "src/features/right-hand/Intro.tsx": 6,
-  "src/features/right-hand/Pin.tsx": 1,
   "src/features/right-hand/SettingsCard.tsx": 2,
   "src/features/right-hand/TeamCard.tsx": 4,
   "src/features/right-hand/TeamTemplates.tsx": 2,

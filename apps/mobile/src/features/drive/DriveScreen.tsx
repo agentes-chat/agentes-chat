@@ -329,8 +329,8 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
   return (
     <LargeTitleScreen
       title={t("mobile.drive.title")}
-      left={header.left}
       actions={add ? [add] : header.actions}
+      tail={header.tail}
       pull={pull}
       onScrollEnd={noteCardsScrolled}
     >
