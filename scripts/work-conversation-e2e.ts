@@ -35,8 +35,8 @@ const port = recentUpdate ? 3991 : realTimer ? 3989 : 3990;
 const origin = `http://localhost:${port}`;
 /**
  * How long nothing may change before what is on screen is read. A request in flight counts as change and the server's
- * jobs are done by then, so what is left to wait out is the page's own timers, the longest of them 400 ms
- * (a draft saved).
+ * jobs are done by then, so what is left to wait out is the page's own short timers: a draft saves after 400 ms, and the
+ * conversation's next longer ones take a second or more, which is for the step that needs one to `wait` on.
  */
 const QUIET_MS = 500;
 type Fixture = Awaited<ReturnType<typeof workConversation>>;
