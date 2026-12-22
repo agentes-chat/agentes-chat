@@ -591,6 +591,7 @@ const PLAIN_LINE = new Set([
   "meeting.media",
   "meeting.not_found",
   "meeting.not_presenter",
+  "meeting.not_recorded",
   "meeting.off",
   "meeting.token",
   "meeting.voice_capped",

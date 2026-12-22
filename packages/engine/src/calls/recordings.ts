@@ -29,7 +29,7 @@ import type {
   VoiceRecordingEvent,
 } from "./types";
 
-const { agents, calls, callParticipants, callRecordings, channels, users, messages } = schema;
+const { agents, calls, callMeetings, callParticipants, callRecordings, channels, users, messages } = schema;
 
 /** The longest a recording runs: its worst-case file stays under a bucket's 5 GiB single upload. */
 export const RECORDING_MAX_MS = 3 * 3600_000;
@@ -159,6 +159,13 @@ export async function startRecording(
 ): Promise<CallRecordingView> {
   const { db } = deps;
   const call = await requireRecorder(deps, userId, orgId, callId, Boolean(input.agentId));
+  // People from outside agreed to nothing here.
+  const [outside] = await db
+    .select({ id: callMeetings.id })
+    .from(callMeetings)
+    .where(and(eq(callMeetings.orgId, orgId), eq(callMeetings.callId, call.id)))
+    .limit(1);
+  if (outside) throw new ConflictError("A meeting with people from outside isn't recorded.", "meeting.not_recorded");
   const config = await voiceConfig(deps);
   if (!deps.recordings || config.recording !== "on") {
     throw new ConflictError("Call recording isn't turned on here.", "recording.off");

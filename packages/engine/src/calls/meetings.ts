@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { type CallJoin, type KeyWrapper, recorderTopic } from "@agenteschat/adapters";
-import { and, type Database, desc, eq, inArray, ne, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, inArray, ne, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import { liveText } from "@agenteschat/live";
 import { CAMERA_SCENES } from "@agenteschat/ui/camera/catalog";
@@ -56,6 +56,8 @@ const live = ne(callMeetings.state, "ended");
 
 /** The meeting as a member of its call: what is heard in it, whoever says it. Never a person of the workspace. */
 export const meetingIdentity = (meetingId: string) => `u:meet_${meetingId}`;
+/** That member's name: the voice service seats nobody without one. */
+export const MEETING_NAME = "Someone in the meeting";
 
 /** `meta.callMeeting` of its card's message, and what every route and event gives: never its address or its brief. */
 export type CallMeetingCard = {
@@ -122,6 +124,9 @@ export async function startMeeting(
 ): Promise<CallMeetingCard> {
   const { db } = deps;
   const { channel, membership } = await requireChannelAccess(db, userId, orgId, channelId);
+  if (channel.kind !== "dm" && channel.kind !== "channel") {
+    throw new ValidationError("Calls happen in channels and direct conversations", "call.not_here");
+  }
   if (!can(membership, "bring_agents_out")) {
     throw new ForbiddenError(
       "Your role can't bring agents to outside meetings. An admin can allow it in Roles.",
@@ -149,16 +154,16 @@ export async function startMeeting(
   const fileIds = [...new Set(input.fileIds ?? [])].slice(0, MEETING_FILES);
   if (fileIds.length && !deps.files) throw new NotFoundError("File not found", "artifact.not_found");
   for (const id of fileIds) await getArtifact(deps.files as ArtifactDeps, { type: "person", userId }, orgId, id);
-  if (link) await refuseTwice(deps, settings, orgId, link.key);
 
   const now = nowOf(deps);
   const callId = crypto.randomUUID();
   const id = crypto.randomUUID();
   // The room's title is the talker's to say: an outside meeting's names nobody of the workspace.
-  await deps.voice.createCall({ callId, orgId, kind: channel.kind === "dm" ? "dm" : "channel", title: "" });
+  await deps.voice.createCall({ callId, orgId, kind: channel.kind, title: "" });
   const token = input.way === "guest" ? `${id}.${randomBytes(32).toString("base64url")}` : null;
   const made = await db
     .transaction(async (tx) => {
+      if (link) await refuseTwice(tx, settings, orgId, link.key);
       const [call] = await tx
         .insert(calls)
         .values({ id: callId, orgId, channelId, startedByUserId: userId, startedAt: now, lastActivityAt: now })
@@ -228,20 +233,24 @@ export async function startMeeting(
         throw new ConflictError("Too many agents are in meetings now. Try again in a few minutes.", "meeting.busy");
       }
     }
+    await publishCall(deps, made.call, "call.started");
+    return await postCard(deps, made.call, id, userId);
   } catch (error) {
     await endMeeting(deps, id, "lost");
     throw error;
   }
-  await publishCall(deps, made.call, "call.started");
-  return postCard(deps, made.call, id, userId);
 }
 
 export const meetingPage = (settings: MeetingSettings, meetingId: string) =>
   `${settings.appUrl.replace(/\/$/, "")}/meeting/${meetingId}`;
 
-/** One agent of a workspace per meeting: two there would speak over and to each other. */
-async function refuseTwice(deps: MeetingsEngine, settings: MeetingSettings, orgId: string, key: string) {
-  const rows = await deps.db
+/**
+ * One agent of a workspace per meeting: two there would speak over and to each other. One start at a time per
+ * workspace, until its transaction ends: stored encrypted, two equal addresses can't be told by an index.
+ */
+async function refuseTwice(tx: Executor, settings: MeetingSettings, orgId: string, key: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`call-meeting:${orgId}`}))`);
+  const rows = await tx
     .select({ meeting: callMeetings, name: agents.name })
     .from(callMeetings)
     .innerJoin(agents, eq(agents.id, callMeetings.agentId))
@@ -310,13 +319,14 @@ async function change(
   });
   if (!changed) return null;
   const meeting = meetingCard(changed.row);
+  // Stored already: a push that fails never keeps a guest in a meeting that ended.
   if (changed.message && changed.row.messageId) {
     await publishChannelEvent(deps.pubsub, {
       type: "call_meeting.updated",
       ...changed.message,
       messageId: changed.row.messageId,
       meeting,
-    });
+    }).catch(() => {});
   }
   await deps.pubsub.publish(recorderTopic(changed.row.callId), { type: MEETING_CHANGED, meeting }).catch(() => {});
   return changed.row;
@@ -433,7 +443,7 @@ export async function meetingSession(deps: MeetingsEngine, token: string) {
   const { meeting, call } = await meetingAuth(deps, token);
   const join: CallJoin = await deps.voice.token(call.orgId, call.id, {
     identity: meetingIdentity(meeting.id),
-    name: "",
+    name: MEETING_NAME,
     kind: "person",
     publish: MEETING_PUBLISH,
   });
@@ -488,7 +498,7 @@ export async function applySeatEvent(deps: MeetingsEngine, event: SeatEvent) {
 
 /**
  * Before each `call.sweep`: ends the meetings nobody will end (the call is over, nobody let the guest in, nothing was
- * heard from it, the longest stay passed) and marks the others' calls as active. A meeting may be quiet, with nobody of
+ * heard from it, the longest stay passed, its agent or who brought it is gone) and marks the others' calls as active. A meeting may be quiet, with nobody of
  * the workspace in its call, for as long as it lasts; the call's own rules would end it within a minute.
  */
 export async function sweepMeetings(deps: MeetingsEngine): Promise<number> {
@@ -500,19 +510,31 @@ export async function sweepMeetings(deps: MeetingsEngine): Promise<number> {
       call: calls,
       presenting: sql<boolean>`exists (select 1 from call_participants p where p.call_id = ${calls.id}
         and p.user_id = ${callMeetings.byUserId} and p.state in ('in', 'joining'))`,
+      agentGone: sql<boolean>`exists (select 1 from call_participants p where p.call_id = ${calls.id}
+        and p.agent_id = ${callMeetings.agentId} and p.state = 'left')`,
+      bringerGone: sql<boolean>`not exists (select 1 from organization_members m where m.org_id = ${calls.orgId}
+        and m.user_id = ${callMeetings.byUserId})`,
     })
     .from(callMeetings)
     .innerJoin(calls, eq(calls.id, callMeetings.callId))
     .where(live);
   let ended = 0;
-  for (const { meeting, call, presenting } of rows) {
-    const reason = await overdue(deps, meeting, call, now);
-    if (reason) {
-      if (await endMeeting(deps, meeting.id, reason)) ended++;
-    } else if (meeting.way === "guest" || meeting.state === "starting" || presenting) {
-      await deps.db.update(calls).set({ lastActivityAt: now }).where(eq(calls.id, call.id));
+  const failed: unknown[] = [];
+  for (const { meeting, call, presenting, agentGone, bringerGone } of rows) {
+    try {
+      const over = await overdue(deps, meeting, call, now);
+      const reason = over ?? (agentGone ? "lost" : bringerGone ? "left" : null);
+      if (reason) {
+        if (await endMeeting(deps, meeting.id, reason)) ended++;
+      } else if (meeting.way === "guest" || meeting.state === "starting" || presenting) {
+        await deps.db.update(calls).set({ lastActivityAt: now }).where(eq(calls.id, call.id));
+      }
+    } catch (error) {
+      // One that fails never leaves the others unmarked, which would end them.
+      failed.push(error);
     }
   }
+  if (failed.length) throw failed[0];
   return ended;
 }
 
@@ -550,10 +572,11 @@ export async function outsideContext(deps: MeetingsEngine, callId: string, agent
   const [row] = await db
     .select({ meeting: callMeetings, call: calls, agent: agents, kind: channels.kind })
     .from(callMeetings)
-    .innerJoin(calls, eq(calls.id, callMeetings.callId))
+    // Both columns, for the index: every agent's context in any call asks this.
+    .innerJoin(calls, and(eq(calls.orgId, callMeetings.orgId), eq(calls.id, callMeetings.callId)))
     .innerJoin(channels, eq(channels.id, calls.channelId))
     .innerJoin(agents, eq(agents.id, callMeetings.agentId))
-    .where(eq(callMeetings.callId, callId))
+    .where(eq(calls.id, callId))
     .orderBy(desc(callMeetings.startedAt))
     .limit(1);
   if (!row) return null;
@@ -562,7 +585,10 @@ export async function outsideContext(deps: MeetingsEngine, callId: string, agent
   if (agent.id !== agentId) throw new ForbiddenError("This agent isn't in the call", "call.agent_not_in");
   const name = agent.name.slice(0, 200);
   const camera = await agentCamera(db, call.orgId, agentId);
-  const others = [meetingIdentity(meeting.id), ...(meeting.way === "browser" ? [`u:${meeting.byUserId}`] : [])];
+  const others = [
+    { identity: meetingIdentity(meeting.id), name: MEETING_NAME },
+    ...(meeting.way === "browser" ? [{ identity: `u:${meeting.byUserId}`, name: "" }] : []),
+  ];
   return {
     call: {
       orgId: call.orgId,
@@ -583,7 +609,7 @@ export async function outsideContext(deps: MeetingsEngine, callId: string, agent
     cameraRooms: CAMERA_SCENES.map(({ id, name, line, kind }) => ({ id, name, line, office: kind === "offices" })),
     roster: [
       { identity: `a:${agentId}`, name, kind: "agent" as const },
-      ...others.map((identity) => ({ identity, name: "", kind: "person" as const })),
+      ...others.map((who) => ({ ...who, kind: "person" as const })),
     ],
     names: [name],
     recentChat: [],

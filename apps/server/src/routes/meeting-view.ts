@@ -62,7 +62,7 @@ export function registerMeetingRoutes(api: OpenAPIHono, deps: AppDeps) {
   api.get("/meeting/v1/events", async (c) => {
     const token = bearer(c);
     if (!(await allowed("session", token, SESSIONS))) return apiError(c, 429, "rate_limited", "Slow down");
-    const { meeting, call } = await meetingAuth(engine(), token);
+    const { call } = await meetingAuth(engine(), token);
     return streamSSE(c, async (stream) => {
       const ended = Promise.withResolvers<void>();
       let written = Promise.resolve();
@@ -85,7 +85,10 @@ export function registerMeetingRoutes(api: OpenAPIHono, deps: AppDeps) {
         written = written.then(() => stream.write(": ping\n\n")).then(() => {}, ended.resolve);
       }, PING_MS);
       stream.onAbort(ended.resolve);
-      send("ready", meetingCard(meeting));
+      // Read again now that it listens: a change just before that is in it, and an end just before it isn't missed.
+      const now = await meetingAuth(engine(), token).catch(() => null);
+      if (now) send("ready", meetingCard(now.meeting));
+      else end();
       await ended.promise;
       clearInterval(ping);
       offMeeting();

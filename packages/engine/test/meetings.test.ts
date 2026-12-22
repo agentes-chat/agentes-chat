@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test";
 import { createFakeVoiceService, type FakeVoiceService } from "@agenteschat/adapters";
-import { eq, schema } from "@agenteschat/db";
+import { eq, schema, sql } from "@agenteschat/db";
 import {
   applySeatEvent,
   type CallMeetingCard,
@@ -24,6 +24,7 @@ import {
   showMeetingFile,
   startMeeting,
   startOrJoinCall,
+  startRecording,
   sweepCalls,
   sweepMeetings,
 } from "../src";
@@ -169,7 +170,8 @@ test("the meeting hears agents only, and people of the workspace only watch it",
   if (opened.op !== "open") throw new Error("expected open");
   expect(sends).toEqual([
     [`u:${f.owner.id}`, expect.any(String), { audio: false, video: false, screen: false }],
-    [`u:meet_${m.meetingId}`, "", { audio: true, video: false, screen: false }],
+    // The voice service refuses a member with no name.
+    [`u:meet_${m.meetingId}`, "Someone in the meeting", { audio: true, video: false, screen: false }],
   ]);
   // The person in the call is on the media server's list, and not on the one the meeting's page gets.
   expect(voice.mediaLists.get(m.callId)?.members).toContain(`u:${f.owner.id}`);
@@ -255,6 +257,42 @@ test("one agent a meeting, one guest a workspace, and never over a call that is 
   expect(await callState(call.id)).toBe("live");
 });
 
+test("two people bringing agents to one meeting at once: one goes", async () => {
+  const [a, b] = [await room(), await room()];
+  const both = [a, b].map((c) => code(start({ way: "browser" }, c.id)));
+  expect((await Promise.all(both)).sort()).toEqual(["meeting.already_there", "ok"]);
+  expect(voice.rooms.size).toBe(1);
+});
+
+test("only a channel's or a DM's conversation holds a meeting", async () => {
+  const here = await room();
+  await f.db.update(schema.channels).set({ kind: "code" }).where(eq(schema.channels.id, here.id));
+  expect(await code(start({}, here.id))).toBe("call.not_here");
+  expect(voice.rooms.size).toBe(0);
+});
+
+test("a start that breaks after the guest was sent takes it out again", async () => {
+  // Its card can't be posted.
+  await f.db.execute(
+    sql`alter table messages add constraint no_card check (meta->>'bodyCode' <> 'call_meeting') not valid`,
+  );
+  try {
+    expect(await code(start())).not.toBe("ok");
+  } finally {
+    await f.db.execute(sql`alter table messages drop constraint no_card`);
+  }
+  expect(voice.seats.map((s) => s.ended)).toEqual([true]);
+  expect((await f.db.select().from(schema.callMeetings)).map((m) => [m.state, m.linkEnc])).toEqual([["ended", null]]);
+});
+
+test("a meeting with people from outside is never recorded", async () => {
+  const here = await room();
+  const m = await start({}, here.id);
+  await startOrJoinCall(deps, f.owner.id, f.org.id, here.id);
+  const record = startRecording(deps, f.owner.id, f.org.id, m.callId, { captions: true, theme: "dark" });
+  expect(await code(record)).toBe("meeting.not_recorded");
+});
+
 test("outside, the agent holds the card's words and files, its name and role, and nothing of the workspace", async () => {
   await f.db.update(schema.organizations).set({ context: "SECRET-ORG" }).where(eq(schema.organizations.id, f.org.id));
   await f.db.update(schema.agents).set({ instructions: "SECRET-PERSONA" }).where(eq(schema.agents.id, f.agent.id));
@@ -275,7 +313,7 @@ test("outside, the agent holds the card's words and files, its name and role, an
   for (const secret of ["SECRET-ORG", "SECRET-PERSONA", owner?.email ?? "?", "meeting-"]) {
     expect(whole).not.toContain(secret);
   }
-  expect(context?.roster.filter((r) => r.kind === "person").map((r) => r.name)).toEqual(["", ""]);
+  expect(context?.roster.filter((r) => r.kind === "person").map((r) => r.name)).toEqual(["Someone in the meeting", ""]);
   // Another agent, or the meeting over: nothing at all. A call that is no meeting keeps its own context.
   expect(await code(outsideContext(deps, m.callId, crypto.randomUUID()))).toBe("call.agent_not_in");
   await leaveMeeting(deps, f.owner.id, f.org.id, m.meetingId);
@@ -336,6 +374,42 @@ test("a quiet meeting keeps its call, and one nobody will end is ended with why"
   expect(voice.seats.every((s) => s.ended)).toBe(true);
 });
 
+test("a meeting ends with its agent's or its bringer's place in the workspace, and one that fails ends no other", async () => {
+  const bia = await addMember(f.db, f.org.id, "admin", `bringer-${rooms}`);
+  const by = async (userId: string) =>
+    startMeeting(deps, userId, f.org.id, (await room()).id, { agentId: f.agent.id, way: "browser" });
+  const kept = await by(f.owner.id);
+  const gone = await by(f.owner.id);
+  const removed = await by(bia.id);
+  await f.db
+    .update(schema.callParticipants)
+    .set({ state: "left" })
+    .where(eq(schema.callParticipants.callId, gone.callId));
+  await f.db.delete(schema.organizationMembers).where(eq(schema.organizationMembers.userId, bia.id));
+  await sweepMeetings(deps);
+  expect([(await row(gone.meetingId)).reason, (await row(removed.meetingId)).reason]).toEqual(["lost", "left"]);
+  expect((await row(kept.meetingId)).state).toBe("starting");
+
+  // The first one's end fails: the next one's call is still marked, so nothing ends it for being quiet.
+  const next = await start();
+  await seat(next, "in");
+  await f.db
+    .update(schema.callMeetings)
+    .set({ updatedAt: new Date(0) })
+    .where(eq(schema.callMeetings.id, kept.meetingId));
+  later(60_000);
+  await f.db.execute(
+    sql.raw(`alter table calls add constraint no_end check (id <> '${kept.callId}' or state = 'live')`),
+  );
+  try {
+    expect(await code(sweepMeetings(deps))).not.toBe("ok");
+  } finally {
+    await f.db.execute(sql`alter table calls drop constraint no_end`);
+  }
+  await sweepCalls(deps);
+  expect(await callState(next.callId)).toBe("live");
+});
+
 test("presented from a browser: only who brought the agent feeds it the meeting, and that puts it in", async () => {
   const m = await start({ way: "browser", link: "" });
   const bia = await addMember(f.db, f.org.id, "admin", `admin-${rooms}`);
@@ -360,6 +434,15 @@ test("the tools: a person's ask goes at once, the agent's own waits for a yes; l
   // Nobody behind it: refused, nothing started.
   expect((await alone?.execute({ link: LINK }, ctx))?.isError).toBe(true);
   expect(voice.seats).toHaveLength(0);
+  // Whoever says yes sees what it takes there, never the address.
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: here.id, agentId: f.agent.id });
+  const file = await createArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
+    title: "Price list",
+    channelId: here.id,
+    content: { kind: "document", markdown: "x" },
+  });
+  const asked = await alone?.cardDetail?.({ link: LINK, brief: BRIEF, files: [file.id, crypto.randomUUID()] }, ctx);
+  expect(asked).toBe(`${BRIEF}\n\nFiles: Price list, 1 more it can't name`);
   const joined = await alone?.execute({ link: LINK, brief: BRIEF }, { ...ctx, approvedBy: f.owner.id });
   expect(joined?.isError).toBeFalsy();
   expect(voice.seats).toHaveLength(1);

@@ -3,6 +3,7 @@ import { and, eq, schema } from "@agenteschat/db";
 import { ConflictError, ForbiddenError, ValidationError } from "../errors";
 import { type CallsDeps, callFor, PERSON_PUBLISH, personName, personSeated } from "./calls";
 import {
+  MEETING_NAME,
   MEETING_PUBLISH,
   type MeetingRow,
   type MeetingsEngine,
@@ -105,7 +106,7 @@ async function meetingStep(
   }
   const answer = await mediaStep(deps, call, {
     identity: meetingIdentity(meeting.id),
-    name: "",
+    name: MEETING_NAME,
     publish: MEETING_PUBLISH,
     request,
   });

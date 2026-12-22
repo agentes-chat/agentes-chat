@@ -18,6 +18,12 @@ test("an address that only looks like one, or isn't a meeting, is none", () => {
     "https://meet.google.com@example.com/abc-defg-hij",
     "https://user:pass@meet.google.com/abc-defg-hij",
     "https://meet.google.com:8443/abc-defg-hij",
+    "https://meet.google.com.:443/abc-defg-hij",
+    "https://example.com\\@meet.google.com/abc-defg-hij",
+    "https://142.250.0.100/abc-defg-hij",
+    "https://[::1]/abc-defg-hij",
+    "https://zoom.us/j/../launch?url=https://example.com",
+    "https://meet.g\u043eogle.com/abc-defg-hij",
     "https://meet.google.com/",
     "https://meet.google.com/linkredirect?dest=https://example.com",
     "https://teams.microsoft.com/dl/launcher/launcher.html?url=x",
@@ -35,5 +41,8 @@ test("two addresses of one meeting have one key, whatever passcode they carry", 
   const key = (raw: string) => meetingLink(raw)?.key;
   expect(key("https://us02web.zoom.us/j/81234567890?pwd=abc")).toBe(key("https://zoom.us/wc/join/81234567890"));
   expect(key("https://meet.google.com/abc-defg-hij/")).toBe(key("https://meet.google.com/ABC-defg-hij?authuser=2"));
+  expect(key("https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0?context=%7b%7d")).toBe(
+    key("https://teams.microsoft.com/l/meetup-join/19:meeting_x@thread.v2/0"),
+  );
   expect(key("https://meet.google.com/abc-defg-hij")).not.toBe(key("https://meet.google.com/abc-defg-hik"));
 });

@@ -37,7 +37,8 @@ export function meetingLink(raw: string): MeetingLink | null {
   if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
   const platform = platformOf(url.hostname);
   if (!platform || !PATHS[platform].test(url.pathname)) return null;
-  const path = url.pathname.replace(/\/$/, "").toLowerCase();
+  // Teams' own links come both with and without `%3a` for `:`.
+  const path = url.pathname.replace(/%3a/gi, ":").replace(/%40/g, "@").replace(/\/$/, "").toLowerCase();
   // Zoom opens one meeting by its number on every path and subdomain; a personal room only has its name.
   const id = platform === "zoom" ? (/\d{9,11}/.exec(path)?.[0] ?? path) : path;
   return { platform, url: url.href, key: `${platform}:${id}` };

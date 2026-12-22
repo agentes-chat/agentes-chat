@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { createFakeVoiceService } from "@agenteschat/adapters";
+import { schema } from "@agenteschat/db";
 import { forgetVoiceConfig, type MeetingsEngine } from "@agenteschat/engine";
 import { createLogger } from "../src/logger";
 import { operatorFetch } from "../src/operator/app";
@@ -74,6 +75,12 @@ test("off as the server ships, even where the voice service offers it", async ()
   expect(await (await s.owner(`${s.base}/meetings/ways`)).json()).toEqual({ browser: false, guest: [] });
   const res = await s.bring();
   expect([res.status, await code(res)]).toEqual([409, "meeting.off"]);
+  // Nor is its permission drawn in Roles, until there is something it opens.
+  const keys = async () =>
+    ((await (await s.owner(`${s.base}/roles`)).json()) as { areas: { keys: string[] }[] }).areas.flatMap((a) => a.keys);
+  expect(await keys()).not.toContain("bring_agents_out");
+  s.on();
+  expect(await keys()).toContain("bring_agents_out");
   expect(s.voice.rooms.size).toBe(0);
 });
 
@@ -124,4 +131,19 @@ test("a guest's page, the voice service's events and the end of the meeting", as
   expect((await event({ type: "seat", state: "ended", reason: "meeting_ended", at })).ok).toBe(true);
   expect(await state()).toMatchObject({ state: "ended", reason: "meeting_ended" });
   for (const path of ["session", "events"]) expect((await s.page(`/api/meeting/v1/${path}`, token)).status).toBe(401);
+});
+
+test("a guest's page that starts listening as its meeting ends is told so", async () => {
+  const s = await start();
+  s.on();
+  expect((await s.bring()).status).toBe(201);
+  const { pubsub } = s.server.adapters;
+  const real = pubsub.subscribe.bind(pubsub);
+  // Ends between the page's check and its first listen.
+  pubsub.subscribe = (topic, on) => {
+    if (topic.startsWith("recorder:")) void s.server.db.update(schema.callMeetings).set({ state: "ended" }).execute();
+    return real(topic, on);
+  };
+  const res = await s.page("/api/meeting/v1/events", s.voice.seats.at(-1)?.token ?? "");
+  expect(await res.text()).toMatch(/^event: ended/);
 });

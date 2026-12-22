@@ -1,3 +1,4 @@
+import { readableTitles } from "../artifacts";
 import { accountablePerson, runAuthorityById } from "../authority";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import type { ToolContext, ToolDefinition, ToolSource } from "../tools/types";
@@ -49,6 +50,16 @@ export function createMeetingToolSource(deps: MeetingsEngine): ToolSource {
     },
     // Never the link: it may carry the meeting's passcode, and a card is read by everyone in the conversation.
     describe: () => ({ title: "Join an outside meeting" }),
+    // Who says yes sees all that people from outside may hear.
+    async cardDetail(input, ctx) {
+      const ids = Array.isArray(input.files) ? input.files.map(String) : [];
+      const actor = { type: "agent" as const, agentId: ctx.agentId, channelId: ctx.channelId };
+      const titles = await readableTitles(ctx.db, actor, ctx.orgId, ids);
+      const unnamed = ids.length - titles.length;
+      if (unnamed > 0) titles.push(`${unnamed} more it can't name`);
+      const brief = typeof input.brief === "string" ? input.brief.trim() : "";
+      return [brief, titles.length ? `Files: ${titles.join(", ")}` : ""].filter(Boolean).join("\n\n");
+    },
     async execute(input, ctx) {
       const personId = await askedBy(ctx);
       if (!settings || !personId) {
