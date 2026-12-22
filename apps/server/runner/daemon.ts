@@ -27,6 +27,7 @@ import {
   LOAD_SAMPLE_MS,
   MACHINE_PROTOCOL_VERSION,
   type MachineAgent,
+  type MachineEgress,
   type MachineOs,
   type MachineReplies,
   type MachineRequest,
@@ -124,6 +125,8 @@ import {
   type CliCopiesOptions,
   holdCliSelfUpdates,
   isPinCli,
+  pinJitterMs,
+  systemCopy,
 } from "./cli-copies";
 import { CliInstaller, type CliInstallerOptions, gitBashPath } from "./cli-install";
 import { readCodexAccount } from "./codex-account";
@@ -180,9 +183,9 @@ import {
   desktopUsesHostNetwork,
   type NetworkConfig,
   NetworkDrain,
-  type NetworkProcess,
   networkConfig,
   networkKey,
+  PassProcesses,
   readNetworkPins,
   readNetworkProcesses,
   readNetworkTransitions,
@@ -193,6 +196,7 @@ import { type CachedLogo, logoDataUrl, readCachedLogo, removeCachedLogo, syncOrg
 import { fullDiskAccess, PERMISSION_NEEDS_FILE, PermissionNeeds, screenAllowed, screenShimDir } from "./os-permissions";
 import { type DeviceGrant, devicePair, type FetchFn, LINK_CODE, PairingError, uniqueWorkspace } from "./pairing";
 import { ackPark, takePark } from "./park";
+import { ParkedClis, parkedClis } from "./parked-clis";
 import { agentId8, agentWorkspace } from "./paths";
 import { iphonesWifiFileOf, PhoneManager, type PhoneManagerOptions } from "./phones";
 import { agentSecrets, secretValue } from "./secrets";
@@ -250,6 +254,14 @@ import { XcodeFixer, type XcodeFixOptions } from "./xcode-fix";
 const MEMORY_READ = process.platform === "linux";
 /** How often the tasks' room is read for the server (sent only when it changed). */
 const TASK_ROOM_REPORT_MS = 15_000;
+/** How often the agents' public address is looked up (a curl through an agent's whole launch). */
+const EGRESS_SAMPLE_MS = 30_000;
+/**
+ * With no turn running and the address steady, looks passed over between two lookups. Few, since a lending computer
+ * that goes offline or comes back is noticed by the lookup alone. A lookup is also what shows a lent connection in use
+ * on an idle computer, so they stay well under `EGRESS_VIA_SHOWN_MS` (`machines.ts`) apart.
+ */
+const EGRESS_IDLE_SKIPS = 1;
 const IDLE_TMP_SWEEP_MS = 60 * 60_000;
 /** How often the desktops' packages are looked at again: a person who just installed them waits on the app. */
 const SCREENS_LOOK_MS = 60_000;
@@ -553,7 +565,11 @@ export class RunnerDaemon implements RequestObserver {
   private refused: { token: string; reason: ConnectionOutcome["reason"] } | null = null;
   private agents: MachineAgent[] = [];
   private egress = new EgressObservation();
+  /** The address every start page was last written with; undefined after a write that failed. */
+  private startPagesEgress: MachineEgress | null | undefined = null;
   private probingEgress = false;
+  /** The agent and network last looked through, and the regular looks passed over since (`EGRESS_IDLE_SKIPS`). */
+  private egressLook = { through: "", skipped: 0 };
   private observeEgress = false;
   /** ADR 0237: what this computer lends (a person's), and the socket the workspace's own computer offers its guard. */
   private egressShare: EgressShare | undefined;
@@ -581,7 +597,7 @@ export class RunnerDaemon implements RequestObserver {
   private sentNetworkTransition = "";
   private readonly retiredNetworkAgents = new Set<string>();
   private readonly networkRetirementWarnings = new Set<string>();
-  private networkProcesses: NetworkProcess[] | null = null;
+  private readonly networkProcesses = new PassProcesses();
   private readonly jobs = new Map<string, ControlJob>();
   readonly activity: ActivityLog;
   private readonly requests: AccessRequests;
@@ -670,6 +686,8 @@ export class RunnerDaemon implements RequestObserver {
   private readonly permissionNeeds: PermissionNeeds;
   /** System mode under systemd: the agents' holds (ADR 0176), which outlive sessions and this process. */
   private holds: Holds | null = null;
+  /** System mode under systemd: `parked-clis.json`. */
+  private parkedClis: ParkedClis | null = null;
   /** An operator's standby is in force (ADR 0176): no link to the server, everything else runs. */
   private standby = false;
   /** The last standby ask answered (`standby-ack.json`). */
@@ -789,20 +807,26 @@ export class RunnerDaemon implements RequestObserver {
       : null;
     // Every CLI the runner starts, the person's own or its copy, stays the version it was checked at (ADR 0228 §6).
     holdCliSelfUpdates();
-    // In system mode only where the agents reach no copy at all, whatever its version: the computer's setup installs
-    // theirs (the Cloud's image), and those update themselves.
+    // In system mode the computer's setup installs the agents' copies (the Cloud's image), root's, so they stay at the
+    // image's version. The runner fetches where the agents reach no copy at all, and past an
+    // older one only for a vendor release the server moved to (`clis.pins` `released`, ADR 0327): never below the
+    // image's own version, and nothing more until the server moves one.
     this.copies = opts.cliCopies
       ? new CliCopies({
           home: system ? SYSTEM_RUNNER_DIR : opts.home,
           ...(system
             ? {
                 shared: { bin: path.dirname(SYSTEM_LAUNCHER) },
-                own: async (cli: PinCli, pinned: string) =>
-                  (await agentsCopy(CLI_COMMAND[cli], opts.home, opts.agentsRun)) === null
-                    ? null
-                    : { file: CLI_COMMAND[cli], version: pinned },
+                own: async (cli: PinCli, pinned: string, released: boolean) =>
+                  systemCopy(
+                    await agentsCopy(CLI_COMMAND[cli], opts.home, opts.agentsRun),
+                    CLI_COMMAND[cli],
+                    pinned,
+                    released,
+                  ),
               }
             : {}),
+          jitterMs: () => pinJitterMs(this.config?.machineId),
           log: opts.log,
           // Git for Windows is wanted where Claude Code is, on Windows: its bash is Claude Code's shell there.
           inUse: (cli) =>
@@ -1165,7 +1189,7 @@ export class RunnerDaemon implements RequestObserver {
     const room = setInterval(() => this.reportRoom(), TASK_ROOM_REPORT_MS);
     room.unref?.();
     this.timers.push(room);
-    const egress = setInterval(() => void this.sampleEgress(), 30_000);
+    const egress = setInterval(() => void this.sampleEgress(true), EGRESS_SAMPLE_MS);
     egress.unref?.();
     this.timers.push(egress);
     const network = setInterval(() => {
@@ -1759,7 +1783,7 @@ export class RunnerDaemon implements RequestObserver {
         if (!running) this.refreshNetworkProcesses();
         if (
           !this.uidNetworks.has(user.uid) &&
-          this.networkProcesses === null &&
+          this.networkProcesses.current === null &&
           process.platform === "linux" &&
           process.getuid?.() === 0 &&
           !this.opts.workers
@@ -1767,9 +1791,9 @@ export class RunnerDaemon implements RequestObserver {
           throw new Error(
             "Cannot determine the agent's existing network context; retry once process inspection is available",
           );
-        const desktop = this.desktops.processId(user.id);
-        const previous = this.networkProcesses?.filter((proc) => proc.uids.includes(user.uid)) ?? [];
-        if (!this.uidNetworks.has(user.uid) && (desktop !== null || previous.length > 0)) {
+        if (!this.uidNetworks.has(user.uid)) {
+          const desktop = this.desktops.processId(user.id);
+          const previous = this.networkProcesses.current?.filter((proc) => proc.uids.includes(user.uid)) ?? [];
           if (
             (desktop !== null && !desktopUsesHostNetwork(desktop)) ||
             previous.some((proc) => !desktopUsesHostNetwork(proc.pid))
@@ -1777,7 +1801,7 @@ export class RunnerDaemon implements RequestObserver {
             throw new Error(
               "The agent's existing processes have no trusted network context; stop that agent's old processes before starting new work",
             );
-          this.uidNetworks.seed(user.uid, {});
+          if (desktop !== null || previous.length > 0) this.uidNetworks.seed(user.uid, {});
         }
         const effective = this.uidNetworks.resolve(
           user.uid,
@@ -1849,6 +1873,8 @@ export class RunnerDaemon implements RequestObserver {
               ],
               log,
             });
+      if (!this.opts.workers && systemdBooted()) this.parkedClis ??= new ParkedClis({ home, log });
+      const parked = this.parkedClis;
       supervisor = new Supervisor({
         home,
         requireRootBroker: !this.opts.workers,
@@ -1898,6 +1924,7 @@ export class RunnerDaemon implements RequestObserver {
         views,
         state: () => this.workerState(),
         relayed: this.relayed,
+        ...(parked ? { parked } : {}),
         log,
       });
       // The locks need logind (systemd), and each agent its own user to take them as.
@@ -1927,6 +1954,7 @@ export class RunnerDaemon implements RequestObserver {
           recheck: () => this.recheckSharedLogin(),
           idleMs: (config.brainIdleMinutes ?? DEFAULT_LIMITS.brainIdleMinutes) * 60_000,
           maxProcesses: config.brainMaxProcesses ?? DEFAULT_LIMITS.brainMaxProcesses,
+          ...(parked ? { onParked: (pids) => parked.set("", parkedClis(pids)) } : {}),
           log,
         });
       }
@@ -2043,9 +2071,9 @@ export class RunnerDaemon implements RequestObserver {
       xcodeOpen: () => this.iphoneSetup().open("xcode"),
       reportParts: () => this.reportParts(),
       egressShare: this.egressShare,
-      egressProxy: (on) => this.borrowEgress(on),
-      chooseProxy: (url) => this.chooseProxy(url),
-      egressOnly: (on) => this.useOnlyLent(on),
+      egressProxy: (on) => this.rerouted(this.borrowEgress(on)),
+      chooseProxy: (url) => this.rerouted(this.chooseProxy(url)),
+      egressOnly: (on) => this.rerouted(this.useOnlyLent(on)),
       streamStarting: (streamId) => void this.send({ type: "stream.starting", streamId }),
     };
     // `hello` lists the accounts it already knows; a fresh look (each runs its CLI) never delays connecting:
@@ -2091,7 +2119,7 @@ export class RunnerDaemon implements RequestObserver {
       log,
       observer: this,
       onAgents: (raw, deleted) => this.setAgents(raw, deleted),
-      onPins: (pins) => void this.copies?.setPins(pins),
+      onPins: (pins, released) => void this.copies?.setPins(pins, released),
       onBrowserHandoff: (frame) =>
         supervisor ? supervisor.handoff(frame) : browser.setHandoff(frame.agentId, frame.handoff),
       onState: (state) => {
@@ -2272,17 +2300,14 @@ export class RunnerDaemon implements RequestObserver {
       this.config?.networkMark ||
       this.config?.networkRevision ||
       this.uidNetworks.snapshot().some((pin) => pin.networkLauncher || pin.networkMark || pin.networkRevision);
-    if (!configured) {
-      this.networkProcesses = [];
-      return;
-    }
-    if (process.platform === "linux" && process.getuid?.() === 0 && !this.opts.workers)
-      this.networkProcesses = readNetworkProcesses();
+    if (!configured) this.networkProcesses.begin(false);
+    else if (process.platform === "linux" && process.getuid?.() === 0 && !this.opts.workers)
+      this.networkProcesses.begin(true);
   }
 
   private networkProcessesBusy(user: AgentUser): boolean {
     if (process.platform !== "linux" || process.getuid?.() !== 0 || this.opts.workers) return false;
-    return uidHasOtherProcesses(this.networkProcesses, user.uid, this.session?.supervisor?.runningPid(user.id));
+    return uidHasOtherProcesses(this.networkProcesses.current, user.uid, this.session?.supervisor?.runningPid(user.id));
   }
 
   private persistNetworkPins(network: NetworkConfig, pending?: number[]) {
@@ -2375,7 +2400,16 @@ export class RunnerDaemon implements RequestObserver {
     }
   }
 
-  private async sampleEgress() {
+  /** The server changed the agents' way out: their address is looked up at once, and again until it is steady. */
+  private async rerouted(change: Promise<boolean>): Promise<boolean> {
+    const result = await change;
+    this.egress.doubt();
+    void this.sampleEgress();
+    return result;
+  }
+
+  /** `regular`: the timer's look, which an idle computer with a steady address mostly passes over. */
+  private async sampleEgress(regular = false) {
     const session = this.session;
     if (!session || !this.observeEgress || !session.agentUser || this.probingEgress || this.stopped) return;
     // Observe an existing agent context only: periodic probes must never create a user or prepare a desktop.
@@ -2396,6 +2430,20 @@ export class RunnerDaemon implements RequestObserver {
       user = { ...existing, ...networkConfig(pin ?? session.network) };
       break;
     }
+    const through = user ? `${user.uid} ${networkKey(user)}` : "";
+    const look = this.egressLook;
+    if (
+      regular &&
+      user &&
+      through === look.through &&
+      this.egress.steady &&
+      session.connection.turns === 0 &&
+      look.skipped < EGRESS_IDLE_SKIPS
+    ) {
+      look.skipped++;
+      return;
+    }
+    this.egressLook = { through, skipped: 0 };
     this.probingEgress = true;
     const before = this.egress.current;
     const generation = this.egressGeneration;
@@ -2410,7 +2458,7 @@ export class RunnerDaemon implements RequestObserver {
       if (this.session === session && generation === this.egressGeneration) {
         const egress = this.egress.current;
         if (egress && egress !== before) session.connection.send({ type: "pong", at: this.now(), egress });
-        this.updateStartPages();
+        if (egress !== this.startPagesEgress) this.updateStartPages();
       } else if (this.session && !this.stopped) void this.sampleEgress();
     }
   }
@@ -2429,7 +2477,9 @@ export class RunnerDaemon implements RequestObserver {
           if (agent) prepareSystemStartPage(user, agent, this.startPageData(agent.id));
         }
       } else this.session.browser.updateStartPages();
+      this.startPagesEgress = this.egress.current;
     } catch {
+      this.startPagesEgress = undefined;
       this.opts.log("Could not update the browser start page");
     }
   }
@@ -2512,6 +2562,7 @@ export class RunnerDaemon implements RequestObserver {
     s.tasks.close();
     s.brains.close();
     s.accountBrains?.brains.close();
+    this.parkedClis?.clear();
     s.codexApp.close();
     await s.browser.close().catch(() => undefined);
     await s.mcp.close().catch(() => undefined);

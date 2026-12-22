@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 121;
+export const MACHINE_PROTOCOL_VERSION = 122;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1077,6 +1077,12 @@ export const BROWSER_CAPTCHA_ERROR_PROTOCOL = 120;
 export const MAESTRI_PROTOCOL = 121;
 /** Orca requests can send a task or reply on stdin without embedding it in the shell command. */
 export const ORCA_STDIN_PROTOCOL = 121;
+/**
+ * From this protocol on (ADR 0327): `clis.pins` may carry a vendor release the server moved to, with `released`. Such
+ * a runner never takes a pin older than the copy it has and keeps `released` for good, both on disk; an older runner
+ * would take any pin it is sent, so it only ever gets the server's own code pins.
+ */
+export const CLI_RELEASES_PROTOCOL = 122;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -3066,6 +3072,12 @@ export interface BrainTurnTimings {
   warm: boolean;
   /** Not `warm`: why the turn started a new process (`BRAIN_COLD_CAUSES`). */
   cold?: BrainColdCause;
+  /**
+   * What differed, by name and never by value: the parts of its launch on `settings` and `warm_settings` (the keys of
+   * the runner's `signature`; `repo`: the repository's own agents and skills; `switch`: the open process took no other
+   * model or effort), and on `warm_mismatch` the block of its system text (the server's to name, by `warmMismatchAt`).
+   */
+  changed?: string[];
   initMs?: number;
   /**
    * Until the turn was handed to its CLI: on a process already open, the runner's own waits before it (the process's
@@ -4877,7 +4889,15 @@ export type ServerFrame =
    */
   | { type: "browser.handoff"; agentId: string; handoff: BrowserHandoffInfo | null }
   /** `CLI_COPIES_PROTOCOL`: the server's pin list (`CliPins`), after each `welcome`; the runner checks it itself. */
-  | { type: "clis.pins"; pins: Record<string, unknown> }
+  | {
+      type: "clis.pins";
+      pins: Record<string, unknown>;
+      /**
+       * The CLIs whose pin is a vendor release the server moved to (ADR 0327), not its own code's: a system-mode runner
+       * fetches past its image's copy for these alone. Absent (an older server): none.
+       */
+      released?: string[];
+    }
   /** The server closes after sending this (bad token, revoked, outdated runner). */
   | { type: "refused"; reason: "invalid_token" | "revoked" | "outdated" | "replaced"; message: string };
 
@@ -5425,11 +5445,18 @@ function turnTimingsOf(v: unknown): BrainTurnTimings | undefined {
         .slice(0, BRAIN_LIMITS.evidenceLines)
         .map((line) => line.slice(0, BRAIN_LIMITS.evidenceLine))
     : [];
+  const changed = Array.isArray(v.changed)
+    ? v.changed
+        .filter(isString)
+        .filter((k) => /^[A-Za-z]{1,20}$/.test(k))
+        .slice(0, 20)
+    : [];
   return {
     warm: v.warm,
     ...(!v.warm && (BRAIN_COLD_CAUSES as readonly unknown[]).includes(v.cold)
       ? { cold: v.cold as BrainColdCause }
       : {}),
+    ...(!v.warm && changed.length > 0 ? { changed } : {}),
     ...Object.fromEntries(measures),
     ...(evidence.length > 0 ? { evidence } : {}),
   };
@@ -5949,6 +5976,13 @@ export function parseServerFrame(raw: string): ServerFrame | null {
   if (f.type === "mcp.tools" && f.ok === true && !Array.isArray(f.tools)) return null;
   if (f.type === "agents" && !Array.isArray(f.agents)) return null;
   if (f.type === "clis.pins" && !isObject(f.pins)) return null;
+  if (
+    f.type === "clis.pins" &&
+    f.released !== undefined &&
+    !(Array.isArray(f.released) && f.released.every(isString))
+  ) {
+    return null;
+  }
   if (f.type === "browser.handoff" && (!isString(f.agentId) || (f.handoff !== null && !isObject(f.handoff)))) {
     return null;
   }

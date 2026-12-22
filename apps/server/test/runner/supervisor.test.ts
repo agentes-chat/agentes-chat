@@ -36,9 +36,11 @@ import { type DaemonOptions, RunnerDaemon } from "../../runner/daemon";
 import { DesktopSessions } from "../../runner/desktop-session";
 import { RunnerError } from "../../runner/errors";
 import { type HandlerContext, handleRequest, type RequestScope } from "../../runner/handlers";
+import { defaultSystem } from "../../runner/holds";
 import { readLines } from "../../runner/lines";
 import { runMcpRelay } from "../../runner/mcp";
 import { AgentNetworks } from "../../runner/network-state";
+import { PARKED_CLIS_FILE, ParkedClis } from "../../runner/parked-clis";
 import type { FetchLike } from "../../runner/push";
 import { agentSecrets, secretValue } from "../../runner/secrets";
 import { RelayCount } from "../../runner/streams";
@@ -997,6 +999,88 @@ test("the agents' browsers' traffic: each worker's count summed until taken, bet
     w.send({ type: "result", id: req.id, ok: true, data: execDone });
   }
   await Promise.all(runs);
+});
+
+test("brain.parked: root lists a worker's CLI only once it checked it, and takes it off before a turn goes to the worker", async () => {
+  const proc = tempDir("proc-");
+  const home = newHome();
+  dirs.push(proc);
+  const CLI = "/agents.slice/agents-21000.slice/agents-21000-cli.slice/agentes-cli-21000-4242.scope";
+  const pidAt = (pid: number, uid: number, cgroup: string, start: number) => {
+    const dir = path.join(proc, String(pid));
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, "status"), `Name:\tclaude\nUid:\t${uid}\t${uid}\t${uid}\t${uid}\n`);
+    writeFileSync(path.join(dir, "cgroup"), `0::${cgroup}\n`);
+    writeFileSync(path.join(dir, "stat"), `${pid} (a ) b) S ${"0 ".repeat(18)}${start} 0 0\n`);
+  };
+  pidAt(process.pid, 0, "/system.slice/agentes-runner.service", 77);
+  pidAt(4242, 21000, CLI, 500);
+  pidAt(4243, 21001, CLI, 500); // another user's
+  pidAt(4244, 21000, CLI, 500); // claimed with another start time
+  pidAt(4245, 21000, "/agents.slice/agents-21000.slice/run-r1.scope", 500); // the agent's, outside its CLIs' slice
+  pidAt(4246, 21000, "/agents.slice/agents-21001.slice/agents-21001-cli.slice/x.scope", 500);
+  const file = path.join(home, PARKED_CLIS_FILE);
+  writeFileSync(file, "a runner's before");
+  const parked = new ParkedClis({ home, log: () => {}, system: defaultSystem(proc), settleMs: 20 });
+  const listed = () => JSON.parse(readFileSync(file, "utf8"));
+  expect(listed()).toEqual({ version: 1, pid: process.pid, startTicks: "77", parked: [] });
+  expect(statSync(file).mode & 0o777).toBe(0o600);
+  // A home where nothing can be written or removed: a turn must not fail for it.
+  expect(() => new ParkedClis({ home: file, log: () => {}, system: defaultSystem(proc) }).clear()).not.toThrow();
+
+  const t = setup({ parked }, home);
+  t.sup.boot();
+  t.sup.attach();
+  const first = handleRequest(t.ctx, exec(ANA), scope().scope);
+  await waitFor(() => t.workers.length === 1);
+  const ana = t.last(ANA.id);
+  ana.hello();
+  ana.send({ type: "result", id: (await requestOn(ana)).id, ok: true, data: execDone });
+  await first;
+  const mine = { pid: 4242, startTicks: "500" };
+  ana.send({
+    type: "brain.parked",
+    clis: [
+      { pid: 4243, startTicks: "500" },
+      { pid: 4244, startTicks: "499" },
+      { pid: 4245, startTicks: "500" },
+      { pid: 4246, startTicks: "500" },
+      { pid: 4999, startTicks: "500" },
+      { pid: "4242", startTicks: "500" },
+      null,
+      mine,
+    ],
+  });
+  await waitFor(() => listed().parked.length > 0);
+  expect(listed().parked).toEqual([mine]);
+
+  // The turn's own request is what takes it off: nothing waits for the worker's word.
+  const turn = handleRequest(
+    t.ctx,
+    {
+      op: "brain.turn",
+      agent: ANA,
+      runId: "0193bbbb-0000-7000-8000-000000000001",
+      kind: "claude_code",
+      session: { id: "0193aaaa-0000-7000-8000-000000000001", resume: true },
+      cwd: "",
+      system: "",
+      prompt: "hi",
+      mcp: { token: "" },
+    },
+    scope().scope,
+  );
+  const req = await requestOn(ana, 2);
+  expect(req.op).toBe("brain.turn");
+  expect(listed().parked).toEqual([]);
+  await new Promise((r) => setTimeout(r, 60));
+  expect(listed().parked).toEqual([]);
+  ana.send({ type: "result", id: req.id, ok: true, data: {} });
+  await turn;
+  await waitFor(() => listed().parked.length === 1);
+  // Its worker gone, so are its CLIs.
+  ana.crash();
+  await waitFor(() => listed().parked.length === 0);
 });
 
 test("scope.enter: root moves only its agent's own process, into the agent's slice for its kind, and answers once it is there", async () => {
@@ -3998,7 +4082,8 @@ test.if(posix)("three idle samples clear the exit IP until an agent context resu
     },
   });
   // Drive the regular 30-second sampler without wall-clock waits or starting an agent for a probe.
-  const sample = () => (daemon as unknown as { sampleEgress(): Promise<void> }).sampleEgress();
+  const sample = (regular = false) =>
+    (daemon as unknown as { sampleEgress(regular: boolean): Promise<void> }).sampleEgress(regular);
   daemon.start();
   try {
     await waitFor(() => sockets.length === 1);
@@ -4008,11 +4093,14 @@ test.if(posix)("three idle samples clear the exit IP until an agent context resu
     socket.frame({ type: "agents", agents: [ANA] });
     await waitFor(() => socket.of("pong").some((frame) => JSON.stringify(frame.egress) === JSON.stringify(answer)));
     const observed = socket.of("pong").length;
+    const written = pageUpdates.mock.calls.length;
     const sampled = probes;
     context = undefined;
     await sample();
     await sample();
     expect(socket.of("pong")).toHaveLength(observed);
+    // Nothing the pages show changed: not written again.
+    expect(pageUpdates.mock.calls).toHaveLength(written);
     const updated = pageUpdates.mock.calls.length;
     await sample();
     expect(socket.of("pong").at(-1)?.egress).toEqual({ ip: null });
@@ -4028,6 +4116,43 @@ test.if(posix)("three idle samples clear the exit IP until an agent context resu
     expect(socket.of("pong").at(-1)?.egress).toEqual(answer);
     expect(probes).toBe(sampled + 1);
     expect(workers).toBe(0);
+
+    // The timer's looks, idle: each one until the address repeats twice, then every other one.
+    const looks = async (n: number) => {
+      const from = probes;
+      for (let i = 0; i < n; i++) await sample(true);
+      return probes - from;
+    };
+    expect(await looks(2)).toBe(2);
+    expect(await looks(4)).toBe(2);
+    // A lookup that fails brings back every look.
+    const known = answer;
+    answer = { ip: "", country: "" };
+    expect(await looks(2)).toBe(1);
+    answer = known;
+    expect(await looks(2)).toBe(2);
+    expect(await looks(1)).toBe(0);
+    // The server says the way out changed: looked up at once, then by each look until it is steady again.
+    const before = probes;
+    socket.frame({ type: "request", id: "r1", op: "egress.only", on: true });
+    await waitFor(() => probes === before + 1);
+    expect(await looks(1)).toBe(1);
+    expect(await looks(1)).toBe(0);
+    // Pages that could not be written are written by the next lookup, though the address is the same.
+    pageUpdates.mockImplementationOnce(() => {
+      throw new Error("ENOSPC");
+    });
+    const tries = pageUpdates.mock.calls.length;
+    socket.frame({ type: "agents", agents: [{ ...ANA, name: "Ana Clara" }] });
+    await waitFor(() => pageUpdates.mock.calls.length === tries + 1);
+    await sample();
+    expect(pageUpdates.mock.calls).toHaveLength(tries + 2);
+    await sample();
+    expect(pageUpdates.mock.calls).toHaveLength(tries + 2);
+    // No context to look through is seen by every look, as ever.
+    context = undefined;
+    await looks(3);
+    expect(socket.of("pong").at(-1)?.egress).toEqual({ ip: null });
   } finally {
     pageUpdates.mockRestore();
     await daemon.stop();
