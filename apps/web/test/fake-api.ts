@@ -6212,8 +6212,12 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
   };
   const seededAi = client.machines.aiAccounts;
   client.machines.aiAccounts = async (...args) => {
-    const view = await seededAi(...args);
-    if (view.hub) return view;
+    const answer = await seededAi(...args);
+    if (answer.hub) return answer;
+    // As the server's, who uses each account by id too (a test names them).
+    const idOf = (name: string) => state.agents.find((x) => x.name === name)?.id ?? [];
+    const accounts = answer.accounts.map((a) => ({ ...a, usedByIds: a.usedByIds ?? a.usedBy.flatMap(idOf) }));
+    const view = { ...answer, accounts };
     const nobody = { userIds: [], roleIds: [] };
     const { groups, keyFallback, canConfigure } = await client.machines.accountOrder(args[0]);
     return {
@@ -6232,8 +6236,6 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
           return {
             ...a,
             ...(a.sameAs ? {} : { sameAs: same?.id ?? a.id }),
-            // As the server's, who uses it by id too (a test names them).
-            usedByIds: a.usedByIds ?? a.usedBy.flatMap((name) => state.agents.find((x) => x.name === name)?.id ?? []),
             permissions: permissionsSaved.get(a.sameAs ?? a.id) ??
               permissionsSaved.get(a.id) ?? {
                 manage: { mode: "admins", ...nobody },

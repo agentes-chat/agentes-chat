@@ -146,7 +146,7 @@ describe("IA e uso: the viewer's own accounts", () => {
     expect(within(dialog).queryByRole("group", { name: "Qual IA eles vão usar?" })).toBeNull();
   });
 
-  test("a member sees their own accounts, one line each, never the workspace's keys; an admin sees both", async () => {
+  test("a member sees their own accounts, one line each, and which keys there are; an admin manages the keys there", async () => {
     const member = await page([WORK, MINIMAX], "member");
     // Looking at the plans asks the computers for fresh usage.
     expect(member.state.calls.some((c) => c.method === "machines.refreshAccountUsage")).toBe(true);
@@ -162,13 +162,15 @@ describe("IA e uso: the viewer's own accounts", () => {
     const detail = await opened(mm);
     expect(detail.textContent).toContain("chave …MnOp");
     expect(await action(detail, "Trocar a chave")).toBeTruthy();
+    // The workspace's key after them, with nothing to press.
     const keys = () => aiRows().filter((r) => rowSub(r)?.startsWith("Chave de API"));
-    expect(keys()).toHaveLength(0);
+    const buttons = () => keys().map((r) => r.querySelectorAll("button").length);
+    expect(buttons()).toEqual([0]);
     cleanup();
     await page([WORK]);
-    // The admin's keys are on the same list, after the accounts.
+    // The admin's is on the same list, after the accounts: who uses it and its ⋯.
     expect(screen().getByRole("region", { name: "Contas" })).toBeTruthy();
-    expect(keys()).toHaveLength(1);
+    expect(buttons()).toEqual([2]);
     expect(aiRows().indexOf(keys()[0] as HTMLElement)).toBeGreaterThan(aiRows().indexOf(rows()[0] as HTMLElement));
   });
 
