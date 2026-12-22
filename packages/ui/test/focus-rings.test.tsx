@@ -60,14 +60,16 @@ describe("focus rings only for the keys", () => {
   test("every control the keys reach draws a ring; while the pointer leads, not even the browser's own", async () => {
     const { container } = render(
       <>
-        {(["default", "primary", "agent", "danger", "ghost", "quiet", "well", "link", "bare"] as const).map(
-          (variant) => (
-            <Button key={variant} variant={variant}>
-              Salvar
-            </Button>
-          ),
-        )}
-        <Button size="sm" icon="close" aria-label="Fechar" />
+        <div style={{ display: "grid", justifyItems: "start", gap: 8 }}>
+          {(["default", "primary", "agent", "danger", "ghost", "quiet", "well", "link", "bare"] as const).map(
+            (variant) => (
+              <Button key={variant} variant={variant}>
+                Salvar
+              </Button>
+            ),
+          )}
+        </div>
+        <Button size="sm" icon="edit" aria-label="Editar" />
         <Select aria-label="Cor" value="a" onValueChange={() => {}} options={[{ value: "a", label: "Azul" }]} />
         <Checkbox aria-label="Avisar" checked={false} />
         <Switch aria-label="Ligar" checked onCheckedChange={() => {}} />

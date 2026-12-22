@@ -61,6 +61,8 @@ export function applyStyles(css: string, { width = 1280, touch = false } = {}) {
   document.head.append(sheet);
   return () => {
     sheet.remove();
+    // A part left in a flex row takes its gap.
+    for (const part of document.querySelectorAll("x-before, x-after")) part.remove();
     happyDOM.setViewport({ width: innerWidth });
     if (points) Object.defineProperty(navigator, "maxTouchPoints", points);
     else Reflect.deleteProperty(navigator, "maxTouchPoints");

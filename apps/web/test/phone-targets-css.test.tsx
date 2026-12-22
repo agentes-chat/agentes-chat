@@ -57,7 +57,7 @@ test("under a finger a small select and a small date reach it too", () => {
       <Select size="sm" aria-label="Cor" value="a" onValueChange={() => {}} options={[{ value: "a", label: "Azul" }]} />
       <DatePicker
         size="sm"
-        value={null}
+        value="2026-12-15"
         onChange={() => {}}
         locale="pt-BR"
         labels={{ previousMonth: "Mês anterior", nextMonth: "Próximo mês", choose: "Escolher data" }}
