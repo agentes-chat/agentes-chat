@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DOCK_HREF, MENU_SECTIONS } from "../src/features/dock/logic";
+import { placeOpens } from "../src/features/menu/logic";
 import { tourSteps } from "../src/lib/perf-tour";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "..", path), "utf8");
@@ -73,8 +74,8 @@ describe("the measuring walk (`-perfTour <conversation id>`)", () => {
     expect(watch).toContain(
       'const WATCH_MS: Record<TourStep["go"], number> = { chat: 2000, back: 1200, tab: 1200, sheet: 2000 };',
     );
-    // The toolbar's menu opens a sheet the same way; a root carries the toolbar while it is mounted docked.
-    expect(src("src/features/dock/SectionBar.tsx")).toContain("openSectionSheet(to, base);");
+    // The menu under the home opens a sheet the same way; a root carries the toolbar while it is mounted docked.
+    expect(placeOpens("drive", true)).toEqual({ sheet: "drive" });
     expect(src("src/features/dock/SectionSheet.tsx")).toContain("useEffect(holdDocked, []);");
   });
 });

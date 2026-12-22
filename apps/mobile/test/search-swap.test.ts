@@ -139,8 +139,9 @@ describe("the search at a tab root's foot crossfades with the root's content, in
     expect(read("src/features/dock/SectionBar.tsx")).toContain(
       "return useDocked() ? <Docked section={section}>{children}</Docked> : children;",
     );
-    // Everything that reads the slot: the tab roots' screen; the Drive, whose own field gives way to the toolbar's; and
-    // the team past Chats' end, which stands on the toolbar's glass where the toolbar is.
+    // Everything that reads the slot: the tab roots' screen; the Drive, whose own field gives way to the toolbar's; the
+    // team past Chats' end, which stands on the toolbar's glass where the toolbar is; and the pull that uncovers the
+    // menu, which is off while the search holds the list.
     const src = join(APP, "src");
     const readers = files(src)
       .filter((file) => readFileSync(file, "utf8").includes("useContext(SearchSlot)"))
@@ -149,6 +150,7 @@ describe("the search at a tab root's foot crossfades with the root's content, in
     expect(readers).toEqual([
       "features/chats/TeamPeek.tsx",
       "features/drive/DriveScreen.tsx",
+      "features/menu/PullToMenu.tsx",
       "ui/LargeTitleScreen.tsx",
     ]);
   });

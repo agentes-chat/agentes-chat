@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PEEK_AT } from "@/features/chat/peek";
 import { DockBase, DockCounts } from "@/features/dock/SectionBar";
 import { openSectionSheet } from "@/features/dock/SectionSheet";
+import { MenuHost } from "@/features/menu/MenuHost";
 import { PREVIEW_PUSHED } from "@/features/preview/PreviewScreens";
 import { stage } from "@/features/preview/stage";
 import { type TourStep, useTour } from "@/features/preview/tour";
@@ -24,7 +25,7 @@ const SYSTEM = [
   { name: "search", label: "Buscar", sf: "magnifyingglass", on: "magnifyingglass" },
 ] as const;
 
-/** The counts the toolbar's menu and the tab bar's badges say, in the preview. */
+/** The counts the menu and its button in the toolbar, and the tab bar's badges, say in the preview. */
 const COUNTS = { chats: 3, waiting: 2 };
 
 /** How far past its end the peek's walk holds Chats: past the line where the last face of the team is up. */
@@ -36,8 +37,8 @@ const PEEK_STEP_MS = 20000;
 const BASE = "/preview";
 
 /**
- * The toolbar's menu row for `name` pressed (`openSectionSheet`, what the row runs), after the sheet up is closed: its
- * first screen's close does what `back` does. The new sheet waits for the old one to be gone.
+ * The menu's row for `name` pressed (`openSectionSheet`, what the row runs), after the sheet up is closed: its first
+ * screen's close does what `back` does. The new sheet waits for the old one to be gone.
  */
 const nextSheet = (name: Parameters<typeof openSectionSheet>[0]) => {
   router.back();
@@ -87,13 +88,15 @@ const TOURS: Record<string, TourStep[]> = {
     { name: "cl-share", ms: SHEET_REST, run: () => router.push("/preview/share" as never) },
     { name: "done", ms: 0 },
   ],
-  // The system's bottom toolbar (`v=toolbar`): a section's hidden tab reached by a link (Chats, its sheet over it),
-  // the search open (the top bar its own: its title and its close), typed in and left by that close; a list's end,
-  // the search open over it and the list back at its end once the search is left; then the menu's places, each in
-  // its sheet over Chats (a screen pushed inside one, and back), and the search's own page. The menu itself has no
-  // picture: nothing opens a bar button's menu but a finger.
+  // The system's bottom toolbar (`v=toolbar`): the menu under the home, open and put away; a section's hidden tab
+  // reached by a link (Chats, its sheet over it), the search open (the top bar its own: its title and its close), typed
+  // in and left by that close; a list's end, the search open over it and the list back at its end once the search is
+  // left; then the menu's places, each in its sheet over Chats (a screen pushed inside one, and back), and the search's
+  // own page.
   toolbar: [
     { name: "tb-chats", ms: 3600 },
+    { name: "tb-menu", ms: 5000, run: () => stage.menu?.open() },
+    { name: "tb-menu-closed", ms: 3600, run: () => stage.menu?.close() },
     { name: "tb-drive", ms: 4200, run: () => router.navigate("/preview/drive" as never) },
     { name: "tb-agents", ms: 4200, run: () => router.navigate("/preview/agents" as never) },
     { name: "tb-chats-again", ms: 3600, run: () => router.navigate("/preview" as never) },
@@ -158,7 +161,9 @@ function Preview() {
       <PreviewOrg>
         <DockCounts.Provider value={COUNTS}>
           <DockBase.Provider value={BASE}>
-            <SystemTabBar chats={COUNTS.chats} waiting={COUNTS.waiting} along={false} hidden />
+            <MenuHost docked>
+              <SystemTabBar chats={COUNTS.chats} waiting={COUNTS.waiting} along={false} hidden />
+            </MenuHost>
             {note}
           </DockBase.Provider>
         </DockCounts.Provider>

@@ -1,9 +1,9 @@
 import { TAB_ROOTS } from "../links/landing";
 
 /**
- * The places the system's bottom toolbar reaches on the iPhone (`SectionBar`): the tab roots that carry it, what its
- * menu opens, each in a sheet over Chats, and how the app's links reach them there, apart from React Native so it
- * can be tested.
+ * The places the iPhone's toolbar (`SectionBar`) and the menu under the home (`features/menu`) reach: the tab roots that
+ * carry the toolbar, the sections whose tab is hidden there, each in a sheet over Chats, and how the app's links reach
+ * them there, apart from React Native so it can be tested.
  */
 
 /** The tab roots that carry the toolbar at their foot. Search is the field's own. */
@@ -14,9 +14,8 @@ export type DockSection = (typeof DOCK_SECTIONS)[number];
 export type DockPlace = DockSection | "search";
 
 /**
- * What the button's menu opens, in the order it lists them, each in a sheet over Chats (the base that is always
- * under them); the app store follows Inbox, as on the web's sidebar (ADR 0016 addendum of 2026-12-13), and the
- * workspace's members follow in a group of their own.
+ * The tabs the toolbar stands in the place of, each in a sheet over Chats (the base that is always under them), opened
+ * from the menu under the home.
  */
 export const MENU_SECTIONS = ["drive", "agents", "activity"] as const;
 export type MenuSection = (typeof MENU_SECTIONS)[number];
@@ -46,13 +45,6 @@ export const DOCK_HREF = {
   activity: "/activity",
 } as const satisfies Record<MenuSection, string>;
 
-/** Each menu row's label, the tab's own. */
-export const DOCK_LABEL = {
-  drive: "mobile.drive.title",
-  agents: "mobile.tabs.agents",
-  activity: "mobile.tabs.activity",
-} as const satisfies Record<MenuSection, string>;
-
 /**
  * The bar's title over each section sheet: the one its tab root's bar shows (the tab's stack and the screen itself
  * set it), so the screen setting its own changes nothing; Members', Apps' and the app store's for theirs.
@@ -76,13 +68,6 @@ export function sectionLanding(name: string | undefined): string {
   if (name === "store") return "/connectors/store";
   return "";
 }
-
-/**
- * The button's symbol: the places, not one of them. It shows no section since every section opens over Chats, and
- * the system's four squares read as "the places" at the bar's size beside the field, where a list or an ellipsis read
- * as a list's options.
- */
-export const PLACES_SYMBOL = "square.grid.2x2";
 
 /**
  * The two copies of the app's screens (`app/(app)/(main,sheet)`, an array group): `(main)`, the screens under the

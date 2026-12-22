@@ -7,6 +7,7 @@ import { DOCK_HERE } from "@/features/dock/here";
 import { DockCounts } from "@/features/dock/SectionBar";
 import { DRIVE_TOP } from "@/features/drive/logic";
 import { AfterLaunch } from "@/features/launch/after-launch";
+import { MenuHost } from "@/features/menu/MenuHost";
 import { useOrgId } from "@/features/shared/hooks";
 import { useUnreadConversations, useWaitingCount } from "@/features/shared/queries";
 import { ACCESSORY, SystemTabBar } from "@/features/tabs/SystemTabBar";
@@ -93,9 +94,12 @@ function TabsToastAnchor({ foot }: { foot: number }) {
  *   system's symbols on iOS and Google's on Android (Agentes: our agent), badges for unread conversations
  *   (Conversas) and what waits on you (Caixa).
  * - On the iPhone where the system has Liquid Glass the tab bar is hidden and each root has the system's bottom
- *   toolbar instead (`SectionBar`): a button for the places whose menu lists Drive, Agents and Inbox (what waits on
- *   you under its name) and Connectors, each opening in a sheet over Chats, and the system's search field. The lists
- *   the Drive and Inbox sheets open on are read once the app is in view (`SectionListsAhead`).
+ *   toolbar instead (`SectionBar`): the menu, the system's search field and "New". Drive, Agents and Inbox open from
+ *   the menu, each in a sheet over Chats. The lists the Drive and Inbox sheets open on are read once the app is in
+ *   view (`SectionListsAhead`).
+ *
+ * Under them all is the menu (`MenuHost`): the workspaces, the places of the one you are in and you, uncovered by a pull
+ * to the right on Conversas or by a tap on the workspace's name.
  *
  * The work line goes along: the tab bar's accessory on iOS 26, a strip over the bar elsewhere (Android's 56 tall, a
  * one-line list item), a capsule over the toolbar on the iPhone. On Android the snackbar keeps over the bar and the
@@ -128,7 +132,9 @@ export default function TabsLayout() {
           </AfterLaunch>
         ) : null}
         {Platform.OS === "android" ? <TabsToastAnchor foot={foot?.height ?? 0} /> : null}
-        <SystemTabBar chats={bar.chats} waiting={bar.waiting} along={along && !docked} hidden={docked} />
+        <MenuHost docked={docked}>
+          <SystemTabBar chats={bar.chats} waiting={bar.waiting} along={along && !docked} hidden={docked} />
+        </MenuHost>
       </TabFoot.Provider>
     </DockCounts.Provider>
   );

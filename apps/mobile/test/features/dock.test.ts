@@ -2,16 +2,15 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CONNECTORS, connectorsHref } from "../../src/features/connectors/nav";
+import { menuGlyph, plusGlyph } from "../../src/features/dock/glyphs";
 import {
   CONVERSATION_ROUTE,
   DOCK_HREF,
-  DOCK_LABEL,
   DOCK_SECTIONS,
   hrefConversation,
   isGroupedSection,
   isSheetSection,
   MENU_SECTIONS,
-  PLACES_SYMBOL,
   placeOf,
   routeConversation,
   SECTION_ROUTE,
@@ -39,7 +38,6 @@ import { landsOnRoot } from "../../src/features/links/landing";
 import { ALONG_LINE, ALONG_OVER_TOOLBAR, TOOLBAR_RISE } from "../../src/features/work-along/logic";
 import { mobileEn } from "../../src/i18n/keys.en";
 import { mobilePtBR } from "../../src/i18n/keys.pt-BR";
-import { SF_SYMBOLS } from "../../src/ui/icons.sf";
 import { TOOLBAR_SPACING, TOOLBAR_TOP } from "../../src/ui/toolbar-glass";
 
 const APP = join(import.meta.dir, "../..");
@@ -157,17 +155,12 @@ function recorder() {
 }
 
 describe("the iPhone's bar: the system's bottom toolbar at each tab root's foot", () => {
-  test("its menu: Drive, Agents and Inbox by the tabs' names, the app store, then Members, each in a sheet", () => {
+  test("its sections: Drive, Agents and Inbox, the app store and Members, each in a sheet over Chats", () => {
     expect([...DOCK_SECTIONS]).toEqual(["chats", "drive", "agents", "activity"]);
-    // Chats is the base under every sheet: not in the menu.
+    // Chats is the base under every sheet: no place of the menu.
     expect([...MENU_SECTIONS]).toEqual(["drive", "agents", "activity"]);
     expect([...SHEET_SECTIONS]).toEqual(["drive", "agents", "activity", "members", "connectors", "store"]);
     expect(DOCK_HREF).toEqual({ drive: "/drive", agents: "/agents", activity: "/activity" });
-    expect(DOCK_LABEL).toEqual({
-      drive: "mobile.drive.title",
-      agents: "mobile.tabs.agents",
-      activity: "mobile.tabs.activity",
-    });
     // The sheet's bar says what its tab root's bar says (the screen sets it too), Members', Apps' and the store's for
     // theirs.
     expect(SECTION_TITLE).toEqual({
@@ -221,7 +214,7 @@ describe("the iPhone's bar: the system's bottom toolbar at each tab root's foot"
     expect(root.indexOf("{children}")).toBeLessThan(root.indexOf("<Stack.SearchBar"));
   });
 
-  test("it is the system's own: the toolbar, its menu and its search field, nothing drawn by hand", () => {
+  test("it is the system's own: the toolbar, its buttons and its search field, nothing drawn by hand", () => {
     const bar = read("src/features/dock/SectionBar.tsx");
     expect(bar).toContain('<Stack.Toolbar placement="bottom">');
     expect(bar).toContain("<Stack.Toolbar.SearchBarSlot />");
@@ -229,80 +222,56 @@ describe("the iPhone's bar: the system's bottom toolbar at each tab root's foot"
     expect(bar).toContain('placement="integrated"');
     expect(bar).toContain("hideWhenScrolling={false}");
     // No glass, gesture or animation of ours.
-    for (const own of ["GestureDetector", "withSpring", "<Glass", "haptics"]) expect(bar).not.toContain(own);
+    for (const own of ["GestureDetector", "withSpring", "<Glass"]) expect(bar).not.toContain(own);
   });
 
-  test("the button is the places, not the section in view: one symbol, what waits on you said with it", () => {
-    const bar = read("src/features/dock/SectionBar.tsx");
-    expect(PLACES_SYMBOL).toBe("square.grid.2x2");
-    expect(bar).toContain("icon={PLACES_SYMBOL}");
-    // expo-router 58 builds the bottom toolbar's menu item with no badge (its `Stack.Toolbar.Badge` is ignored
-    // there): the count is in its words, and under Inbox's name in the menu.
-    expect(bar).not.toContain("Stack.Toolbar.Badge");
-    expect(bar).toContain(
-      'const waiting = counts.waiting > 0 ? t("mobile.mission.waitingYou", { count: counts.waiting }) : undefined;',
-    );
-    // Its name with what waits, in words ("Go to, 3 waiting for you"): a bare count ("Go to, 3") would not say what it
-    // counts. One string with both, never two translations joined by a comma of ours.
-    expect(bar).toContain('const goTo = t("mobile.dock.goTo");');
-    expect(bar).toContain(
-      'const placesLabel = waiting ? t("mobile.dock.goToWaiting", { label: goTo, waiting }) : goTo;',
-    );
-    expect(bar).toContain("accessibilityLabel={placesLabel}");
-    expect(bar).not.toContain('t("mobile.tabs.withCount"');
-    expect(bar).not.toMatch(/\}, \$\{/);
-    expect([featureKeysEn.dock.goTo, featureKeysEn.mission.waitingYou_other]).toEqual([
-      "Go to",
+  test("its first button is the menu: two lines, a dot on them while something waits, said in words", () => {
+    // expo-router 58 builds the bottom toolbar's items with no badge: what waits is a dot in the drawing itself, where
+    // the first line gives it its end, so both say the same glyph.
+    const [quiet, waiting] = [menuGlyph(false), menuGlyph(true)];
+    expect(quiet.match(/<path/g)).toHaveLength(2);
+    expect(waiting.match(/<path/g)).toHaveLength(2);
+    expect(quiet).not.toContain("<circle");
+    expect(waiting).toContain("<circle");
+    const ends = (svg: string) =>
+      [...svg.matchAll(/d="M([\d.]+) [\d.]+H([\d.]+)"/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    // Both start on one side; the second is the shorter; the dot stands clear of the first line's round end.
+    expect(ends(quiet)).toEqual([
+      [4, 20],
+      [4, 13.5],
+    ]);
+    const [[, first]] = ends(waiting) as [[number, number]];
+    const [, cx, r] = /cx="([\d.]+)"[^>]* r="([\d.]+)"/.exec(waiting) ?? [];
+    expect(Number(cx) - Number(r) - (first + 1)).toBeGreaterThanOrEqual(1.5);
+    // "New" is drawn in the color that reads on its ink.
+    expect(plusGlyph("#ffffff")).toContain('stroke="#ffffff"');
+  });
+
+  test("its name says what waits, in words and with each language's own separator", () => {
+    // "Menu, 3 waiting for you": a bare count ("Menu, 3") would not say what it counts.
+    expect([featureKeysEn.menu.title, featureKeysEn.mission.waitingYou_other]).toEqual([
+      "Menu",
       "{{count}} waiting for you",
     ]);
     // The separator is each language's, as the tab bar's count on a tab's name (`tabs.withCount`).
-    expect([featureKeysEn.dock.goToWaiting, featureKeysPtBR.dock.goToWaiting]).toEqual([
+    expect([featureKeysEn.menu.withWaiting, featureKeysPtBR.menu.withWaiting]).toEqual([
       "{{label}}, {{waiting}}",
       "{{label}}, {{waiting}}",
     ]);
     const locale = (code: string) =>
       JSON.parse(read(`src/features/i18n/locales/${code}.json`)) as {
         tabs: { withCount: string };
-        dock: { goToWaiting: string };
+        menu: { withWaiting: string };
       };
-    expect(locale("ja").dock.goToWaiting).toBe("{{label}}、{{waiting}}");
-    expect(locale("zh-Hans").dock.goToWaiting).toBe("{{label}}，{{waiting}}");
+    expect(locale("ja").menu.withWaiting).toBe("{{label}}、{{waiting}}");
+    expect(locale("zh-Hans").menu.withWaiting).toBe("{{label}}，{{waiting}}");
     for (const code of ["de", "es", "fr", "id", "it", "ja", "ko", "nl", "pl", "ru", "tr", "zh-Hans"])
-      expect(locale(code).dock.goToWaiting).toBe(locale(code).tabs.withCount.replace("{{count}}", "{{waiting}}"));
-    // Nothing of the section in view: no stored section, no checkmark, no section glyph on the button.
-    for (const gone of ["dockSection", "sectionOf", "isOn=", "shown", "STORED"]) expect(bar).not.toContain(gone);
-    expect(read("src/lib/storage.ts")).not.toContain("dock-section");
+      expect(locale(code).menu.withWaiting).toBe(locale(code).tabs.withCount.replace("{{count}}", "{{waiting}}"));
   });
 
-  test("the menu's rows open Drive, Agents and Inbox in sheets, the app store after Inbox, Members in a group", () => {
-    const bar = read("src/features/dock/SectionBar.tsx");
-    expect(bar).toContain("{MENU_SECTIONS.map((to) => (");
-    expect(bar).toContain('{...(to === "activity" && waiting ? { subtitle: waiting } : {})}');
-    expect(bar).toContain("onPress={() => open(to)}");
-    expect(bar).toContain("<Stack.Toolbar.Menu inline>");
-    expect(bar).toContain('<Stack.Toolbar.MenuAction icon="person.2" onPress={() => open("members")}>');
-    // The app store right after Inbox, as on the web's sidebar and with its icon, never the plug; Apps itself is
-    // Settings' (and You's through the store).
-    expect(bar).toContain('<Stack.Toolbar.MenuAction icon="square.grid.2x2" onPress={() => open("store")}>');
-    expect(SF_SYMBOLS.apps?.sf).toBe("square.grid.2x2");
-    expect(bar.indexOf("{MENU_SECTIONS.map(")).toBeLessThan(bar.indexOf('open("store")'));
-    expect(bar.indexOf('open("store")')).toBeLessThan(bar.indexOf('open("members")'));
-    expect(bar).not.toContain('open("connectors")');
-    // A personal workspace keeps its people in Settings: no Members there.
-    expect(bar).toContain("const personal = isPersonal(useOrg().org);");
-    expect(bar).toContain("{personal ? null : (");
-    // A row opens its sheet over Chats, once no sheet is still leaving; the search left on the root is over, the
-    // system's field closed with it (the bar's close, `end`).
-    expect(bar).toMatch(
-      /const open = \(to: SheetSection\) => \{\s*if \(model\.active\) end\(\);\s*openSectionSheet\(to, base\);/,
-    );
+  test("a section opens its sheet over Chats once no sheet is still leaving", () => {
     const sheet = read("src/features/dock/SectionSheet.tsx");
     expect(sheet).toContain("afterSheets(() => router.push(sectionSheetHref(name, base, query) as never));");
-    // Agents keeps our agent's glyph in its row, drawn at the screen's scale for the menu to tint.
-    expect(bar).toContain('rasterize(tabGlyphSvg("agents", false, "#000000", false), AGENT_GLYPH_PT)');
-    expect(bar).toContain(
-      'const glyph = (of: MenuSection) => (of === "agents" ? { image: agent } : { icon: SF[of] });',
-    );
   });
 
   test("the search answers in the root's own list: the root's content and its foot step aside, a pull is the search's", () => {
@@ -316,8 +285,8 @@ describe("the iPhone's bar: the system's bottom toolbar at each tab root's foot"
     expect(bar).toContain("<SearchSlot.Provider value={slot}>");
     // The field's handlers keep one identity, so its options are not registered anew on every render.
     expect(bar).toContain("onChangeText={onChangeText}");
-    // A place opened from the menu ends the search left on this root.
-    expect(bar).toContain("if (model.active) end();");
+    // The menu and "New" end the search left on this root before they open.
+    expect(bar.match(/if \(model\.active\) end\(\);/g)).toHaveLength(2);
     const shell = read("src/ui/LargeTitleScreen.tsx");
     expect(shell).toContain("const slot = useContext(SearchSlot);");
     // The search's content is never swapped in for the root's: both are in the list, the root's kept (`SearchSwap`).
@@ -364,7 +333,7 @@ describe("the iPhone's bar: the system's bottom toolbar at each tab root's foot"
     // close), none of the root's buttons nor its mark.
     const shell = read("src/ui/LargeTitleScreen.tsx");
     expect(shell).toContain("return search ? { leftActions: [search.close] } : null;");
-    expect(shell.match(/useHeaderActionOptions\(searchItems\(search\) \?\? \{/g)).toHaveLength(2);
+    expect(shell.match(/useHeaderActionOptions\(\s*searchItems\(search\) \?\? \{/g)).toHaveLength(2);
     const system = shell.slice(
       shell.indexOf("function SystemTitleScreen("),
       shell.indexOf("function DrawnTitleScreen("),
@@ -376,8 +345,8 @@ describe("the iPhone's bar: the system's bottom toolbar at each tab root's foot"
     const drawn = shell.slice(shell.indexOf("function DrawnTitleScreen("));
     // Over Conversas' drawn title the bar's plain title is the search's, never the root's fading one.
     expect(drawn).toContain("const plainTitle = search?.title ?? (collapsed || searching ? title : null);");
-    expect(drawn).toContain(
-      "headerTitle: plainTitle ?? (() => <FadingHeaderTitle y={y} from={FOLD.barFrom} to={FOLD.barTo} text={title} />),",
+    expect(drawn).toMatch(
+      /plainTitle \?\?\s*\(inBar \? NO_TITLE : \(\) => <FadingHeaderTitle y=\{y\} from=\{FOLD\.barFrom\} to=\{FOLD\.barTo\} text=\{title\} \/>\)/,
     );
     // The slot says the bar's shape: a title and one close.
     const slot = read("src/ui/searchSlot.ts");
@@ -416,8 +385,8 @@ describe("the iPhone's bar: the system's bottom toolbar at each tab root's foot"
     expect(bar).toContain("const onClose = useLatest(() => model.cancel());");
     expect(bar).toContain("onCancelButtonPress={onClose}");
     expect(bar).toContain("onClose={onClose}");
-    // The app ending it closes the system's too: the top bar's close and a place opened from the menu both go through
-    // `end`, which deactivates the system's search, then cancels the model's.
+    // The app ending it closes the system's too: the top bar's close, the menu and "New" all go through `end`, which
+    // deactivates the system's search, then cancels the model's.
     expect(bar).toMatch(/const end = useLatest\(\(\) => \{\s*bar\.current\?\.cancelSearch\(\);\s*model\.cancel\(\);/);
     expect(bar).toContain('close: { icon: "x", sf: "xmark", label: closeLabel, onPress: end }');
     expect(bar).toContain("if (model.active) end();");
@@ -613,11 +582,6 @@ describe("the app's screens twice: under the sheets, and inside a section sheet"
     // A pushed large title (Connectors) sets its bar's items when only the close is there.
     expect(read("src/features/shared/parts.tsx")).toContain(
       "const hasActions = (actions?.length ?? 0) > 0 || lead != null || closes;",
-    );
-    // The tab roots' workspace mark stays under the sheet: in one, a section's leading side is its close, or the
-    // system's back where it is pushed inside the sheet (a leading item of its own would stand in its place).
-    expect(read("src/features/shared/tabHeader.tsx")).toContain(
-      "return { left: inSheet ? undefined : button, actions };",
     );
   });
 
@@ -1063,6 +1027,8 @@ describe("the preview shows the sections' sheets as the app opens them", () => {
     const steps = [...walk.matchAll(/name: "([^"]+)"/g)].map((m) => m[1]);
     expect(steps).toEqual([
       "tb-chats",
+      "tb-menu",
+      "tb-menu-closed",
       "tb-drive",
       "tb-agents",
       "tb-chats-again",

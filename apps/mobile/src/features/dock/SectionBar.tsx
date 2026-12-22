@@ -1,70 +1,54 @@
-import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { type ImageSource, useImage } from "expo-image";
 import { Stack, useFocusEffect } from "expo-router";
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SearchBarCommands } from "react-native-screens";
 import { PERF_BENCH } from "@/lib/perf-bench";
-import { useOrg } from "@/providers/org";
-import type { SFSymbolName } from "@/ui/icons.sf";
+import { haptics } from "@/ui/haptics";
 import { SearchSlot, type SearchSlotBar } from "@/ui/searchSlot";
-import { tabGlyphSvg } from "@/ui/tabGlyphs";
 import { rasterize } from "@/ui/tabIcons";
+import { useTheme } from "@/ui/theme";
+import { useMenu } from "../menu/control";
 import { stage } from "../preview/stage";
 import { type SearchWords, useSearchModel, useSearchPull } from "../search/model";
 import { SearchBody } from "../search/SearchBody";
 import { useLatest } from "../shared/parts";
+import { openNew } from "../shared/tabHeader";
+import { menuGlyph, plusGlyph } from "./glyphs";
 import { useDocked } from "./here";
-import {
-  DOCK_LABEL,
-  type DockPlace,
-  MENU_SECTIONS,
-  type MenuSection,
-  PLACES_SYMBOL,
-  SECTION_TITLE,
-  type SheetSection,
-} from "./logic";
-import { openSectionSheet, useDockedRoot } from "./SectionSheet";
+import type { DockPlace } from "./logic";
+import { useDockedRoot } from "./SectionSheet";
 
-/** What the bar says besides the places: what waits on you (under Inbox's name in its menu, and with its button). */
+/** What waits on you: a dot on the toolbar's menu button and in its words, and the Inbox's count in the menu. */
 export const DockCounts = createContext<{ waiting: number }>({ waiting: 0 });
 
 /** Where the tabs and their sheets stand: the app's, or a measuring build's preview under `/preview`. */
 export const DockBase = createContext("");
 
-/**
- * Each menu row's symbol, outline, as the system's tab bar draws it. Agents is ours (`agentGlyph`).
- */
-const SF: Record<Exclude<MenuSection, "agents">, SFSymbolName> = {
-  drive: "folder",
-  activity: "tray",
-};
+/** A glyph of ours at the size the system's symbols have in its bars. */
+const GLYPH_PT = 24;
 
-/** Our agent, the one glyph the system has no drawing of, as an image the menu tints (drawn at the screen's scale). */
-function useAgentGlyph() {
+/** One of our drawings as an image the toolbar takes, at the screen's scale (null while it loads, and if it can't). */
+function useGlyph(svg: string) {
   const source = useMemo(() => {
     try {
-      return rasterize(tabGlyphSvg("agents", false, "#000000", false), AGENT_GLYPH_PT);
+      return rasterize(svg, GLYPH_PT);
     } catch {
       return null;
     }
-  }, []);
+  }, [svg]);
   return useImage((source ?? { uri: "" }) as ImageSource);
 }
 
-/** The agent's glyph beside the system's symbols in the menu (they draw at about this size). */
-const AGENT_GLYPH_PT = 24;
-
 /**
  * A tab root, and on the iPhone where the system has Liquid Glass (`useDocked`, compact width) the system's own bottom
- * toolbar at its foot (expo-router's `Stack.Toolbar`): a button for the places whose menu lists the sections (what
- * waits on you under Inbox's name), the app store right after Inbox, then the workspace's members (a team's: a
- * personal workspace has its people in Settings), each opening in a sheet over Chats, and the system's search field
- * beside it (`Stack.SearchBar` in the toolbar's slot). The search answers in the root's own list (`SearchSlot`): while
- * it is on, the root's content gives way to the search's (`SearchBody`) under the folded title, and leaving it gives
- * the root back. Elsewhere (a wide window, Android, iOS before 26) the system's tab bar holds the tabs and the root is
- * as it is. The toolbar comes after the root's screen: the list stays the screen's first view (the large title
- * folds with it).
+ * toolbar at its foot (expo-router's `Stack.Toolbar`), everything a thumb needs in one row, each on its own glass: the
+ * menu under the home (`features/menu`: the workspaces and the places, a dot while something waits on you), the
+ * system's search field (`Stack.SearchBar` in the toolbar's slot) and "New". The search answers in the root's own list
+ * (`SearchSlot`): while it is on, the root's content gives way to the search's (`SearchBody`) under the folded title,
+ * and leaving it gives the root back. Elsewhere (a wide window, Android, iOS before 26) the system's tab bar holds the
+ * tabs and the root is as it is. The toolbar comes after the root's screen: the list stays the screen's first view (the
+ * large title folds with it).
  */
 export function SectionRoot({ section, children }: { section: DockPlace; children: ReactNode }) {
   return useDocked() ? <Docked section={section}>{children}</Docked> : children;
@@ -72,11 +56,13 @@ export function SectionRoot({ section, children }: { section: DockPlace; childre
 
 function Docked({ section, children }: { section: DockPlace; children: ReactNode }) {
   const { t } = useTranslation();
-  const counts = useContext(DockCounts);
+  const { colors } = useTheme();
+  const { waiting } = useContext(DockCounts);
   const base = useContext(DockBase);
-  const agent = useAgentGlyph();
-  // A personal workspace keeps its people in Settings (ADR 0159 §3): no Members in its menu.
-  const personal = isPersonal(useOrg().org);
+  const menu = useMenu();
+  const lines = useGlyph(menuGlyph(false));
+  const linesWaiting = useGlyph(menuGlyph(true));
+  const plus = useGlyph(plusGlyph(colors.bg));
   // The sections' tabs are hidden here: one of their roots in focus lands on Chats with its sheet up.
   useDockedRoot(section, base);
 
@@ -106,7 +92,7 @@ function Docked({ section, children }: { section: DockPlace; children: ReactNode
   const model = useSearchModel(words);
   // The bar's close ends the search as the X beside the field does: the field's words cleared, its cancel reported,
   // the keyboard down (`cancelSearch` deactivates the system's search), and the search over at once rather than when
-  // the field's events arrive. Leaving for a place ends it the same way.
+  // the field's events arrive. The menu and "New" end it the same way.
   const end = useLatest(() => {
     bar.current?.cancelSearch();
     model.cancel();
@@ -127,17 +113,23 @@ function Docked({ section, children }: { section: DockPlace; children: ReactNode
     }, [model, end]),
   );
 
-  // Each place opens in a sheet over Chats; the search left on this root is over, the system's field closed with it.
-  const open = (to: SheetSection) => {
+  // A search left on this root is over, the system's field closed with it, before anything else opens.
+  const openMenu = () => {
     if (model.active) end();
-    openSectionSheet(to, base);
+    haptics.light();
+    menu?.open();
   };
-  const waiting = counts.waiting > 0 ? t("mobile.mission.waitingYou", { count: counts.waiting }) : undefined;
-  // The button's name with what waits, in words ("Go to, 3 waiting for you"): a bare count after "Go to" would not say
+  const create = () => {
+    if (model.active) end();
+    openNew();
+  };
+  // The button's name with what waits, in words ("Menu, 3 waiting for you"): a bare count after its name would not say
   // what it counts. The two are joined by each language's own separator.
-  const goTo = t("mobile.dock.goTo");
-  const placesLabel = waiting ? t("mobile.dock.goToWaiting", { label: goTo, waiting }) : goTo;
-  const glyph = (of: MenuSection) => (of === "agents" ? { image: agent } : { icon: SF[of] });
+  const name = t("mobile.menu.title");
+  const menuLabel =
+    waiting > 0
+      ? t("mobile.menu.withWaiting", { label: name, waiting: t("mobile.mission.waitingYou", { count: waiting }) })
+      : name;
 
   // The field's handlers keep one identity: expo-router registers the search bar's options anew whenever one changes.
   const onFocus = useCallback(() => setSearching(true), []);
@@ -196,40 +188,25 @@ function Docked({ section, children }: { section: DockPlace; children: ReactNode
         onClose={onClose}
       />
       <Stack.Toolbar placement="bottom">
-        <Stack.Toolbar.Menu
+        <Stack.Toolbar.Button
           // Its own glass beside the field's.
           separateBackground
-          // The places, not one of them: every section opens over Chats.
-          icon={PLACES_SYMBOL}
-          // What waits on you is said with it: the bottom toolbar's menu has no badge (expo-router 58 builds its item
-          // with none), and Inbox's row says it too.
-          accessibilityLabel={placesLabel}
-        >
-          {MENU_SECTIONS.map((to) => (
-            <Stack.Toolbar.MenuAction
-              key={to}
-              {...glyph(to)}
-              {...(to === "agents" ? { iconRenderingMode: "template" as const } : {})}
-              {...(to === "activity" && waiting ? { subtitle: waiting } : {})}
-              onPress={() => open(to)}
-            >
-              {t(DOCK_LABEL[to])}
-            </Stack.Toolbar.MenuAction>
-          ))}
-          {/* The app store right after Inbox, as on the web's sidebar, with its icon: the kit's `apps` on iOS (ADR 0016
-              addendum of 2026-12-13). */}
-          <Stack.Toolbar.MenuAction icon="square.grid.2x2" onPress={() => open("store")}>
-            {t(SECTION_TITLE.store)}
-          </Stack.Toolbar.MenuAction>
-          {personal ? null : (
-            <Stack.Toolbar.Menu inline>
-              <Stack.Toolbar.MenuAction icon="person.2" onPress={() => open("members")}>
-                {t(SECTION_TITLE.members)}
-              </Stack.Toolbar.MenuAction>
-            </Stack.Toolbar.Menu>
-          )}
-        </Stack.Toolbar.Menu>
+          image={waiting > 0 ? linesWaiting : lines}
+          iconRenderingMode="template"
+          accessibilityLabel={menuLabel}
+          onPress={openMenu}
+        />
         <Stack.Toolbar.SearchBarSlot />
+        {/* The one strong button of the home, in the ink the app's main actions have. */}
+        <Stack.Toolbar.Button
+          separateBackground
+          variant="prominent"
+          tintColor={colors.ink}
+          image={plus}
+          iconRenderingMode="original"
+          accessibilityLabel={t("mobile.new.title")}
+          onPress={create}
+        />
       </Stack.Toolbar>
     </SearchSlot.Provider>
   );
