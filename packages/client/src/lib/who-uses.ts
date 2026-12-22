@@ -15,6 +15,7 @@ import { changes, setupResultLine, withComputer } from "./agent-setup";
 import { ownSignInLower } from "./ai-accounts";
 import { accountShortInLine, accountShortName, aiChoiceSetup } from "./ai-choice";
 import { brainLine } from "./brain";
+import { errorText } from "./errors";
 import { planLabel, planMark, planOfAccount } from "./no-ai";
 import { accountName } from "./plan-usage";
 import { planOf, planReplies } from "./plans";
@@ -284,11 +285,18 @@ export const whoAction = (t: TFunction, o: { added: readonly string[]; removed: 
 
 /**
  * What saving it said: the agents that changed (with a way back), one alone by its name (`one`), and how many stayed
- * as they were.
+ * as they were, or why where that is the right hand alone (`refused`).
  */
 export const whoSaid = (
   t: TFunction,
-  o: { changed: number; missed: number; removed: readonly string[]; name: string; one?: string | undefined },
+  o: {
+    changed: number;
+    missed: number;
+    removed: readonly string[];
+    name: string;
+    one?: string | undefined;
+    refused?: unknown;
+  },
 ): { done: string | null; missed: string | null } => ({
   done:
     o.changed === 0
@@ -298,7 +306,12 @@ export const whoSaid = (
         : o.one
           ? t("aiAccounts.done.savedAgent", { agent: o.one, label: o.name })
           : t("agentPage.work.brain.copy.done", { count: o.changed, setup: o.name }),
-  missed: o.missed > 0 ? t("agentPage.work.brain.copy.missed", { count: o.missed }) : null,
+  missed:
+    o.missed === 0
+      ? null
+      : o.missed === 1 && o.refused
+        ? errorText(t, o.refused)
+        : t("agentPage.work.brain.copy.missed", { count: o.missed }),
 });
 
 /**

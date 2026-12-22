@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import type { AiAccounts, AiComputer, PlanUsage } from "@agenteschat/client";
+import { type AiAccounts, type AiComputer, ApiError, type PlanUsage } from "@agenteschat/client";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -94,8 +94,8 @@ async function hub({
 }: {
   accounts?: Account[];
   idle?: string[];
-  /** The team's right hand too: the accounts its AIs are, the viewer's own and the workspace's. */
-  hand?: boolean | { mine?: string; workspace?: string };
+  /** The team's right hand too: the accounts its AIs are, the viewer's own and the workspace's (`kept` to its owner). */
+  hand?: boolean | { mine?: string; workspace?: string; kept?: true };
   /** Who reads and talks, and manages no key. */
   member?: boolean;
   /** With no API key and no computer's own sign-in either. */
@@ -144,9 +144,10 @@ async function hub({
       if (id !== LODI_ID) return brain(orgId, id, scope);
       const account = hand[scope] ?? null;
       const key = bare ? null : { provider: "anthropic", label: "Claude da Acme" };
-      const workspaceAi = hand.workspace
-        ? { brain: "claude_code" as const, ownerId: "u-walter", servesYou: true }
-        : { brain: "model" as const, ownerId: null, servesYou: true, key };
+      const workspaceAi =
+        hand.workspace || hand.kept
+          ? { brain: "claude_code" as const, ownerId: "u-walter", servesYou: !hand.kept }
+          : { brain: "model" as const, ownerId: null, servesYou: true, key };
       return fakeAgentBrain(id, { scope, brain: account ? "claude_code" : "model", account, workspaceAi });
     };
   }
@@ -335,6 +336,21 @@ describe("Contas: who uses each AI is its row's button", () => {
     expect(await line({ accounts: [WORK, home] })).toEqual([true, "Passa para a chave de API"]);
     expect(await line({ accounts: [WORK, home], bare: true })).toEqual([true, "Sua IA"]);
     expect(await line({ accounts: [home], bare: true })).toEqual([false, "Não há outra IA para usar"]);
+    // The workspace's plan answers only its owner: for anyone else it is no AI.
+    const kept = { hand: { ...mine, kept: true as const }, bare: true };
+    expect(await line({ accounts: [WORK, home], ...kept })).toEqual([true, "Sua IA"]);
+    expect(await line({ accounts: [home], ...kept })).toEqual([false, "Não há outra IA para usar"]);
+  });
+
+  test("a change the server refuses for the right hand says why", async () => {
+    const { api } = await hub({ accounts: [WORK, { ...HOME, usedBy: ["Lodi"] }], hand: { mine: "acct_home" } });
+    api.agents.setBrain = async () => {
+      throw new ApiError(409, "brain.workspace_no_ai", "no AI");
+    };
+    await click(rowUses(row("Pessoal")));
+    await check(dialog(), /^Lodi/);
+    await click(button(dialog(), "Salvar 1 mudança"));
+    expect(screen().getByText(/^A IA do workspace ainda não consegue te responder/)).toBeTruthy();
   });
 
   test("the workspace's AI for the right hand on an account: for whoever has none, taken off as any agent's", async () => {

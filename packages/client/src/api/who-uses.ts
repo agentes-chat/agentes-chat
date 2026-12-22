@@ -62,6 +62,8 @@ interface WhoSaved {
   missed: number;
   /** The name of the only agent asked, put on this AI. */
   one?: string | undefined;
+  /** What the server answered where the right hand didn't change. */
+  refused?: unknown;
   undo: (() => Promise<AgentsBulkResult>) | null;
 }
 
@@ -152,22 +154,20 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
 
   const into = new Map((preview.data ?? []).map((r) => [r.agentId, r]));
   const out = new Map((release.data?.results ?? []).map((r) => [r.agentId, r]));
-  // With nothing chosen for it and no AI of the workspace's, it thinks by itself with the only plan there is
-  // (`servingPlanFor`): it can't come off this one, and the status calls it ready as soon as this one signs in, so it
-  // starts checked with the others that had none all the same.
+  // With nothing chosen for it, the workspace's AI thinks for the person: its key, or its plan where that serves them.
+  // With neither it thinks by itself with a plan that does (`servingPlanFor`): it can't come off the only one there is,
+  // and the status calls it ready as soon as this one signs in, so it starts checked with the others that had none.
   const left = mine.data?.workspaceAi;
+  const onPlan = !!left && left.brain !== "model" && left.servesYou;
+  const onNone = !!left && !onPlan && (left.brain !== "model" || status.data?.apiKey === false);
   const handOnly =
-    handMine &&
-    left?.brain === "model" &&
-    status.data?.apiKey === false &&
-    !hub?.accounts.some((a) => a.status === "active" && a.rights.canUse && !logins.includes(a));
+    handMine && onNone && !hub?.accounts.some((a) => a.status === "active" && a.rights.canUse && !logins.includes(a));
   const handIdle = handOnly && mine.data?.brain === "model";
   if (hand && handMine) {
     if (!handOn) into.set(hand.id, { agentId: hand.id, status: "applied" });
     else if (handOnly) out.set(hand.id, { agentId: hand.id, status: "skipped" });
     else {
-      // Its choice gone, the workspace's AI thinks for it: a key, or, with none, a plan that serves the person.
-      const to = left?.brain === "model" ? { to: { kind: left.key ? ("api" as const) : ("none" as const) } } : {};
+      const to = !left || onPlan ? {} : { to: { kind: left.key ? ("api" as const) : ("none" as const) } };
       out.set(hand.id, { agentId: hand.id, status: "moved", ...to });
     }
   }
@@ -222,6 +222,7 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
       const handWas = mineBefore(mine.data);
       const sharedWas = shared.data;
       let handDone = false;
+      let refused: unknown;
       if (handTurns && hand) {
         const turn = key
           ? rightHandOnKey(api, orgId, hand, key, models.data?.models ?? [])
@@ -233,7 +234,10 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
             );
         handDone = await Promise.resolve(turn).then(
           () => true,
-          () => false,
+          (e) => {
+            refused = e;
+            return false;
+          },
         );
       }
       const moved = gone.filter((r) => r.status === "moved");
@@ -287,6 +291,7 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
       return {
         changed,
         missed: added.length + removed.length - changed,
+        refused,
         one: added.length + removed.length === 1 ? rows.find((r) => r.agent.id === added[0])?.agent.name : undefined,
         undo: back.length > 0 || older.length > 0 || handDone ? undo : null,
       };
