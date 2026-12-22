@@ -2,7 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { appLinkFromUrl, ownLinkHref } from "../src/features/links/app-links";
-import { isStill, landsOnRoot, STILL_PARAM, stillHref, withConversationUnder } from "../src/features/links/landing";
+import {
+  isStill,
+  landsOnRoot,
+  overTabs,
+  STILL_PARAM,
+  stillHref,
+  withConversationUnder,
+} from "../src/features/links/landing";
 import { MAIN, mainLayout, ownOptionsOf, pushedByDefault } from "./main-stack";
 
 const ROOT = join(import.meta.dir, "..");
@@ -158,6 +165,17 @@ describe("a thread opened from anywhere else has its conversation under it", () 
     const channel = { key: "c", name: CHAT, params: { channelId: "c1", m: "x" } };
     expect(withConversationUnder([tabs, channel, thread], "t", "c1", "r1")).toBeNull();
     expect(withConversationUnder([tabs, thread], "gone", "c1", "r1")).toBeNull();
+  });
+
+  test("only a conversation right over the tabs goes back to a list", () => {
+    const channel = { key: "c", name: CHAT, params: { channelId: "c1" } };
+    expect(overTabs([tabs, channel], "c")).toBe(true);
+    // Its thread goes back to it, and one opened from a profile goes back there.
+    expect(overTabs([tabs, channel, thread], "t")).toBe(false);
+    expect(overTabs([tabs, { key: "p", name: "agent/[id]" }, channel], "c")).toBe(false);
+    // Nothing under it (a link opened cold), or no longer in the stack.
+    expect(overTabs([channel], "c")).toBe(false);
+    expect(overTabs([tabs, channel], "gone")).toBe(false);
   });
 
   test("the conversation screen puts it there for a channel's or a DM's thread only", () => {

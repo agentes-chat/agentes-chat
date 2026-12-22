@@ -40,6 +40,12 @@ export interface StackRoute {
   params?: object;
 }
 
+/** Whether the screen `key` of a stack stands right over its tabs. */
+export function overTabs(routes: readonly Pick<StackRoute, "key" | "name">[], key: string): boolean {
+  const at = routes.findIndex((r) => r.key === key);
+  return at > 0 && routes[at - 1]?.name === "(tabs)";
+}
+
 /**
  * A thread's screen opened from anywhere but its conversation (the Threads list, a notification, a link, another
  * conversation): the stack with its conversation put right under it, at the thread's root (`m`), so Back goes there as

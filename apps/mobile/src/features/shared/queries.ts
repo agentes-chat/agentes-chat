@@ -1,9 +1,13 @@
 import {
   type Approval,
+  type Channel,
+  type DirectMessage,
   MISSIONS_WAITING_COUNT,
   useApprovals,
   useChannels,
+  useChannelsPick,
   useDms,
+  useDmsPick,
   useMissionList,
   useNotificationCount,
   useTasksUnread,
@@ -13,7 +17,7 @@ import {
 } from "@agenteschat/client";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import * as Notifications from "expo-notifications";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useOrg } from "@/providers/org";
 import { busyChannels, type WorkItem, workingNow } from "../agents/logic";
 import { waitingApprovals } from "../approvals/logic";
@@ -152,6 +156,36 @@ export function useUnreadConversations() {
         : unreadConversationCount({ channels: channels.data ?? [], dms: dms.data ?? [], hiddenAgents: hidden }),
     [channels.data, dms.data, hidden, loading],
   );
+}
+
+/**
+ * How many conversations besides `channelId` have something unread, by the badge's own rule: what the way back to the
+ * list says. Read as two numbers, so a conversation's bar draws again when one of them changes, never at every message
+ * the lists move with.
+ */
+export function useUnreadElsewhere(channelId: string): number {
+  const orgId = useOrgId();
+  const { hidden, loading } = useHiddenAgents();
+  const channels = useChannelsPick(
+    orgId,
+    useCallback(
+      (list: Channel[]) => unreadConversationCount({ channels: list.filter((c) => c.id !== channelId), dms: [] }),
+      [channelId],
+    ),
+  );
+  const dms = useDmsPick(
+    orgId,
+    useCallback(
+      (list: DirectMessage[]) =>
+        unreadConversationCount({
+          channels: [],
+          dms: list.filter((d) => d.channelId !== channelId),
+          hiddenAgents: hidden,
+        }),
+      [channelId, hidden],
+    ),
+  );
+  return loading ? 0 : (channels ?? 0) + (dms ?? 0);
 }
 
 /** Keeps the app icon's number on the web tab title's total, live while the app runs; 0 once signed out. */

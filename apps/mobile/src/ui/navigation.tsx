@@ -27,7 +27,7 @@ import { Platform, type ScrollEvent, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type AnyHref, withPath } from "@/features/dock/logic";
 import { afterSheets, leaveSectionSheet, openSectionLink, placeNow, type SheetOpen } from "@/features/dock/sheets";
-import { isStill, landsOnRoot, STILL_PARAM, withConversationUnder } from "@/features/links/landing";
+import { isStill, landsOnRoot, overTabs, STILL_PARAM, withConversationUnder } from "@/features/links/landing";
 import { androidStackProps, needsHeaderBlur, pushOnce } from "@/lib/nav";
 import { withAlpha } from "./palette";
 import { useTheme } from "./theme";
@@ -341,6 +341,17 @@ export function useConversationUnder(channelId: string, threadId: string | null)
     // No `stale: false`: the navigator gives the new route its key and keeps the others as they are.
     navigation.dispatch({ type: "RESET", payload: { index: state.index + 1, routes } });
   }, [threadId]);
+}
+
+/**
+ * Whether the tabs are right under this screen, so its way back is a list's. Read as the screen opens: what stands under
+ * a pushed screen doesn't change while it is up.
+ */
+export function useOverTabs(): boolean {
+  const navigation = useNavigation();
+  const route = useRoute();
+  const [over] = useState(() => overTabs(navigation.getState()?.routes ?? [], route.key));
+  return over;
 }
 
 /**
