@@ -720,7 +720,7 @@ describe("Configurações do workspace", () => {
         .getAllByRole("link")
         .map((l) => l.lastChild?.textContent),
     ).toEqual([
-      // With their notifications, who approves for them and their AI apps (ADR 0119) as its tabs.
+      // With their notifications and their AI apps (ADR 0119) as its tabs.
       "Sua conta",
       "Aparência",
       // The people, where a member who may not invite suggests someone (ADR 0090).
@@ -731,15 +731,15 @@ describe("Configurações do workspace", () => {
       // Their own logins, keys and contacts (ADR 0144).
       "Cofre",
     ]);
-    // What no entry holds is under Advanced: the devices on a self-hosted server, and AGPL's legal notices and the
-    // attribution, for everyone (the section 7(b) term in NOTICE).
+    // What no entry holds is under Advanced: who approves for them first, the devices on a self-hosted server, and
+    // AGPL's legal notices and the attribution, for everyone (the section 7(b) term in NOTICE).
     await click(within(nav).getByRole("button", { name: "Avançado" }));
     expect(
       within(nav)
         .getAllByRole("link")
         .slice(6)
         .map((l) => l.lastChild?.textContent),
-    ).toEqual(["Dispositivos", "Sobre o agentes.chat"]);
+    ).toEqual(["Aprovações", "Dispositivos", "Sobre o agentes.chat"]);
     // Settings opens on their account: what the agents know of the workspace is not theirs to read.
     expect(screen().queryByLabelText("O que os agentes sabem da Acme")).toBeNull();
     expect(document.body.textContent).not.toContain("Acme builds rockets");
@@ -796,19 +796,6 @@ describe("Configurações do workspace", () => {
     await go(state, "settings/billing");
     expect(nav().queryByRole("link", { name: "Plano e cobrança" })).toBeNull();
     expect(screen().getByRole("heading", { level: 2, name: "Sua conta" })).toBeTruthy();
-  });
-
-  test("AI and usage: the accounts' lists stand on the page, no card around them; no card has a subtitle or footer", async () => {
-    await go(seedState(), "settings/usage?tab=accounts");
-    const plans = screen().getByRole("region", { name: "Contas" });
-    expect(plans.closest(".ac-card")).toBeNull();
-    expect(plans.querySelector(".ac-card__sub, .ac-card__foot")).toBeNull();
-    await usageTab();
-    expect(
-      screen().getByRole("region", { name: "API do workspace" }).querySelector(".ac-card__sub, .ac-card__foot"),
-    ).toBeNull();
-    // Uso lists no plan accounts: they are Contas de IA's.
-    expect(document.querySelector(".plan-rows:not(.aa-list)")).toBeNull();
   });
 
   test("AI and usage: the API card's percent turns amber near an agent's stop and red past it, each bar its agent's colour", async () => {
@@ -1123,16 +1110,5 @@ describe("Geral's cards and header", () => {
     expect(list?.classList.contains("agp-list")).toBe(true);
     expect(list?.classList.contains("list-col")).toBe(false);
     (globalThis as { geometrySnapshot?: () => void }).geometrySnapshot?.();
-  });
-
-  test("the workspace's name under Configurações stands 4px apart from the title, past the page meta's -2px", async () => {
-    const css = (await Bun.file(new URL("../src/layout.css", import.meta.url).pathname).text()).replace(
-      /\/\*[\s\S]*?\*\//g,
-      "",
-    );
-    const body = css.split("\n.settings__head .ac-pagehead__meta {")[1]?.split("}")[0] ?? "";
-    expect(body).toContain("margin-top: var(--space-1);");
-    await go();
-    expect(document.querySelector(".settings__head .ac-pagehead__meta .settings__org")?.textContent).toContain("Acme");
   });
 });

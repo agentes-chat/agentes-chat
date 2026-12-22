@@ -6,6 +6,8 @@ import { Button } from "./Button";
 export interface CallControlsWords {
   /** The microphone toggle, pressed while muted ("Mute"). */
   mute: string;
+  /** What I hear, pressed while it is off ("Mute what you hear"). */
+  deafen?: string;
   /** The camera toggle, pressed while it is off ("Turn off camera"). */
   cameraOff: string;
   /** Pressed while the screen is shared ("Share your screen"). */
@@ -26,10 +28,18 @@ export interface CallControlsProps {
   words: CallControlsWords;
   muted: boolean;
   onMute: () => void;
+  /** The microphone's chevron, the app's own control (its panel of devices, level and noise suppression). */
+  afterMic?: ReactNode;
+  /** Left out: no button for what I hear. On: the call's voices are silent on this device. */
+  deafened?: boolean;
+  onDeafen?: () => void;
   /** Left out: no camera button (a call where cameras are off). */
   cameraOff?: boolean;
   onCamera?: () => void;
-  /** Right after the camera, a control of the app's own that belongs with it (the camera's background picker). */
+  /**
+   * The camera's chevron, a control of the app's own (its panel of preview, device and background): joined to the
+   * camera button as one split control, as a desktop meeting app's camera.
+   */
   afterCamera?: ReactNode;
   /** Left out: no share button (a device that cannot share its screen). */
   sharing?: boolean;
@@ -58,13 +68,16 @@ export interface CallControlsProps {
 }
 
 /**
- * The call's bar: the microphone, the camera, share the screen, captions, record, invite an agent, and leave at the end. Each
+ * The call's bar: the microphone, what I hear, the camera, share the screen, captions, record, invite an agent, and leave at the end. Each
  * toggle's icon says its state (a crossed microphone or camera while off) and its plate stays while it is on.
  */
 export function CallControls({
   words,
   muted,
   onMute,
+  afterMic,
+  deafened,
+  onDeafen,
   cameraOff,
   onCamera,
   afterCamera,
@@ -86,33 +99,57 @@ export function CallControls({
 }: CallControlsProps) {
   const toggle = { size, iconOnly: true, disabled: leaving } as const;
   const compact = size === "sm";
+  /** A toggle and its chevron joined as one split control, as a desktop meeting app's microphone and camera. */
+  const split = (toggle: ReactNode, after: ReactNode) =>
+    after ? (
+      <div className="ac-split ac-call-controls__split">
+        {toggle}
+        {after}
+      </div>
+    ) : (
+      toggle
+    );
+  const camera = onCamera && (
+    <Button
+      {...toggle}
+      icon={cameraOff ? "cameraOff" : "camera"}
+      aria-pressed={!!cameraOff}
+      aria-label={words.cameraOff}
+      title={words.cameraOff}
+      data-off={cameraOff ? "" : undefined}
+      onClick={onCamera}
+    />
+  );
   return (
     <div className={cx("ac-call-controls", compact && "ac-call-controls--sm", className)}>
       <div className="ac-call-controls__row">
         {start !== undefined && <div className="ac-call-controls__start">{start}</div>}
         {/* biome-ignore lint/a11y/useSemanticElements: a group of the call's controls, not a form's fieldset */}
         <div className="ac-call-controls__main" role="group">
-          <Button
-            {...toggle}
-            icon={muted ? "micOff" : "mic"}
-            aria-pressed={muted}
-            aria-label={words.mute}
-            title={words.mute}
-            data-off={muted ? "" : undefined}
-            onClick={onMute}
-          />
-          {onCamera && (
+          {split(
             <Button
               {...toggle}
-              icon={cameraOff ? "cameraOff" : "camera"}
-              aria-pressed={!!cameraOff}
-              aria-label={words.cameraOff}
-              title={words.cameraOff}
-              data-off={cameraOff ? "" : undefined}
-              onClick={onCamera}
+              icon={muted ? "micOff" : "mic"}
+              aria-pressed={muted}
+              aria-label={words.mute}
+              title={words.mute}
+              data-off={muted ? "" : undefined}
+              onClick={onMute}
+            />,
+            afterMic,
+          )}
+          {onDeafen && words.deafen && (
+            <Button
+              {...toggle}
+              icon={deafened ? "headphonesOff" : "headphones"}
+              aria-pressed={!!deafened}
+              aria-label={words.deafen}
+              title={words.deafen}
+              data-off={deafened ? "" : undefined}
+              onClick={onDeafen}
             />
           )}
-          {afterCamera}
+          {camera && split(camera, afterCamera)}
           {onShare && (
             <Button
               {...toggle}

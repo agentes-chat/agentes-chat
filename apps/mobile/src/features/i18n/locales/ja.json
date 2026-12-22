@@ -204,6 +204,7 @@
     "view": {
       "title": "会話の表示",
       "sections": "セクション",
+      "sectors": "部署",
       "dms": "ダイレクトメッセージ",
       "channels": "チャンネル"
     },
@@ -889,6 +890,7 @@
       "admin_ask_voice": "{{names}} がボイスメッセージをオンにするよう求めています",
       "admin_ask_connector": "{{names}}さんが {{service}} の接続を依頼しています",
       "routine_paused_other": "ルーティンが一時停止しました",
+      "routine_script_other": "ルーティンが習慣になりました",
       "routine_stalled_other": "ルーティンがコンピューターを待っています",
       "agent_unreached_other": "ルーティンがエージェントを呼び出せませんでした",
       "routine_waiting_plan_other": "ルーティンがプランのリセットを待っています",
@@ -1020,8 +1022,11 @@
       "apps": "AIアプリ, MCP",
       "computers": "デバイス, マシン, コンピュータ, スマホ",
       "storage": "ファイル, S3, ストレージ",
+      "captcha": "captcha, 検証, ブラウザ, HTTPS, 利用枠",
       "import": "エクスポート, インポート, 移行",
-      "audit": "ログ, 履歴"
+      "audit": "ログ, 履歴",
+      "contact": "ヘルプ, サポート, お問い合わせ, 質問, チャット",
+      "feedback": "バグ, 問題, アイデア, 提案, 報告"
     }
   },
   "homeLayout": {
@@ -1089,6 +1094,9 @@
     "edit": "編集",
     "status": "ステータス",
     "workspace": "ワークスペース",
+    "help": "ヘルプ",
+    "helpCenter": "ヘルプセンター",
+    "whatsNew": "新機能",
     "workspaceMore_other": "ほか{{count}}個",
     "workspaceMoreElsewhere_other": "ほか{{count}}個（別のサーバー）",
     "workspaceMoreServers_other": "ほか{{count}}個（複数の別サーバー）",
@@ -2259,7 +2267,7 @@
       "toolsHowOwner": "ツールをタップしてオン・オフを切り替えます。",
       "agents": "エージェント",
       "seeScreen": "画面を見る",
-      "specs": "CPU {{cpus}}個 · {{memoryGb}} GB · ディスク {{diskGb}} GB",
+      "specs": "CPU {{cpus}}個 · {{memoryGb}} GB · ストレージ {{storage}}",
       "folders": "フォルダ",
       "toolsOn_other": "{{count}}個オン",
       "toolsNone": "オンなし",
@@ -2284,7 +2292,7 @@
       "browserOnly": "{{sites}}のみ",
       "browserHelping": "人が操作中",
       "version": "バージョン",
-      "disk": "ディスク"
+      "disk": "ストレージ"
     },
     "import": {
       "preparing": "ファイルを準備中…",
@@ -2700,7 +2708,10 @@
       "share1": "チーム",
       "share2": "個人",
       "share3": "企業",
-      "share4": "無料"
+      "share4": "無料",
+      "customUnit": "日",
+      "customCaption": "最高記録: {record}日",
+      "customButton": "リセット"
     },
     "formatAuto": "{{name}}が最適なものを選びます",
     "newWidget": {
@@ -3145,7 +3156,9 @@
     "on": "オン",
     "codeText": "そこで開くメッセージを送信して、ここに戻ってください。",
     "openFailed": "この端末で{{surface}}を開けませんでした。下のコードを送信してください。",
-    "orType": "またはこのコードを送信"
+    "orType": "またはこのコードを送信",
+    "appCodeText": "開いたページで{{surface}}にログインしてから、ここに戻ってください。",
+    "appOpenFailed": "このスマートフォンでページを開けませんでした。もう一度試すか、パソコンから連携してください。"
   },
   "arrival": {
     "ai": {
@@ -3205,6 +3218,9 @@
     "returnToCall": "通話に戻る",
     "returnToCallIn": "{{place}}の通話に戻る",
     "liveHere_other": "ここで{{count}}人が通話中です",
+    "liveIn_other": "{{count}}人が通話中です",
+    "inElsewhere": "別のデバイスでこの通話に参加中です",
+    "inElsewhereHome": "別のデバイスで通話に参加中です",
     "minimize": "通話を最小化",
     "openChat": "チャットを開く",
     "mute": "ミュート",
@@ -3262,6 +3278,7 @@
       "title": "通話のまとめ",
       "meta_other": "{{count}}分 · 通話に{{people}}人",
       "minutes_other": "{{count}}分",
+      "seconds_other": "{{count}}秒",
       "actionItems": "次のアクション",
       "decisions": "決定事項",
       "summary": "概要",
