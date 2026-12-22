@@ -1,6 +1,6 @@
 {
-  "id": "554077b1-0dce-4e7b-b07e-f268d22351e8",
-  "prevId": "cef27317-5d8a-456c-866c-3f2d90d5918d",
+  "id": "7a2c66ae-aba1-4eef-b6b8-fe75ec02fa69",
+  "prevId": "664a9a1a-5d6c-4239-8dc9-0a5cdcc62105",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -30013,6 +30013,18 @@
         "external_hash": {
           "name": "external_hash",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "routed_by": {
+          "name": "routed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "switched": {
+          "name": "switched",
+          "type": "boolean",
           "primaryKey": false,
           "notNull": false
         }
