@@ -2771,8 +2771,8 @@ function ChannelView({
     // One of the rows above the ones drawn (`revealAbove`): all of them, and the focus below lights it once they are.
     setDrawAll(true);
   };
-  // Opened with something unread that isn't at its end: a reply in a thread, one line under its root, maybe far
-  // above. That root comes into view, highlighted, instead of an end with nothing new. Once, with what was unread
+  // Opened with something unread that isn't at its end: a reply in a thread, one line under its root in the latest
+  // page. That root comes into view, highlighted, instead of an end with nothing new. Once, with what was unread
   // on opening (reading moves it).
   const [openedUnread] = useState(() => ({
     count: thread || focusMessageId || adjustThreadId ? 0 : (channel.unreadCount ?? dmRead?.unread ?? 0),

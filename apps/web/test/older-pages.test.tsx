@@ -302,7 +302,9 @@ describe("the round button from far up", () => {
     await settle(6);
     expect(shown()).toEqual([300, 399]);
     expect(c.reads.slice(readsBefore).filter((r) => r === "after" || r === "before")).toEqual([]);
-    expect(seen).toEqual([{ from: list.scrollHeight - 2 * 500, to: list.scrollHeight }]);
+    // The rows' effect may glide too, in the same commit (a new last row, once the page has settled): the leap's glide
+    // runs last and wins.
+    expect(seen.at(-1)).toEqual({ from: list.scrollHeight - 2 * 500, to: list.scrollHeight });
   }, 15_000);
 
   test("a little above the end: it glides from where it is", async () => {

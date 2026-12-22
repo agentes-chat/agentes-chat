@@ -536,8 +536,8 @@ export function useListPlacement({
     setReadHold,
   ]);
 
-  // Opened with something unread that isn't at its end: a reply in a thread, one link under its root, maybe far
-  // above. That root comes into view, flashed, instead of an end with nothing new (as on the web). Once, with what
+  // Opened with something unread that isn't at its end: a reply in a thread, one link under its root in the latest
+  // page. That root comes into view, flashed, instead of an end with nothing new (as on the web). Once, with what
   // was unread on opening; never over a message the screen was asked to open at, nor when asked for its end.
   const openedUnread = useRef<{ count: number; at: string | null | undefined } | undefined>(undefined);
   if (openedUnread.current === undefined && (channel || dm))
