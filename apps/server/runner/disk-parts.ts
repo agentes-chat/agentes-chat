@@ -11,8 +11,10 @@ import { SHARED_ROOT } from "./shared-folder";
 
 /**
  * What takes the workspace's disk by kind, like a computer's own storage view (system mode on Linux): one `du` over
- * known paths, at the lowest CPU and IO priority, every `DISK_PARTS_MS`, kept in `disk-parts.json` so a restart doesn't
- * walk the disk again.
+ * the agents' own folders only, at the lowest CPU and IO priority, every `DISK_PARTS_MS`, kept in `disk-parts.json` so
+ * a restart doesn't walk them again. Never `/usr`, `/var`, `/opt`, Docker's images or the other system paths: on a
+ * server that keeps them on the workspace's disk that was a walk of the whole filesystem, tens of millions of entries
+ * read every 6 hours, and what they take shows as Other (ADR 0115, addendum of 2026-12-22).
  */
 
 export const DISK_PARTS_FILE = "disk-parts.json";
@@ -27,7 +29,7 @@ const REPO_DIRS_MAX = 5000;
 
 export interface DiskLayout {
   workspace: string;
-  /** Every agent's and person's home on the computer. */
+  /** Every agent's and person's home under `/home` and the runner's agent homes (never `/root`). */
   homes: string[];
   /** Git checkouts in the workspace and the homes. */
   repos: string[];
@@ -44,11 +46,10 @@ export function diskPartPaths({ workspace, homes, repos }: DiskLayout): [DiskPar
   return [
     ...of("projects", [GIT_CACHE_DIR, ...repos]),
     ...inHomes("caches", HOME_CACHES),
-    ...of("caches", [AGENT_DISK_TMP_ROOT, AGENT_TMP_ROOT, "/var/cache", "/var/tmp", "/tmp"]),
+    ...of("caches", [AGENT_DISK_TMP_ROOT, AGENT_TMP_ROOT]),
     ...inHomes("apps", HOME_APPS),
-    ...of("apps", [SYSTEM_RUNNER_HOME, "/usr/local", "/opt", "/var/lib/docker", "/var/lib/containers", "/snap"]),
-    ...of("agents", [workspace, AGENT_WORKER_HOMES, GROK_ACCOUNT_HOMES, ACCOUNT_STORES, "/home", "/root"]),
-    ...of("system", ["/usr", "/boot", "/etc", "/var"]),
+    ...of("apps", [SYSTEM_RUNNER_HOME]),
+    ...of("agents", [workspace, AGENT_WORKER_HOMES, GROK_ACCOUNT_HOMES, ACCOUNT_STORES, "/home"]),
   ];
 }
 
@@ -84,7 +85,7 @@ export function findRepos(roots: string[]): string[] {
 /** The computer's layout as `diskPartPaths` takes it. */
 export function diskLayout(workspace: string): DiskLayout {
   const homeRoots = [AGENT_WORKER_HOMES, GROK_ACCOUNT_HOMES, "/home"];
-  const homes = [...homeRoots.flatMap((r) => dirsIn(r).map((d) => path.join(r, d.name))), "/root"];
+  const homes = homeRoots.flatMap((r) => dirsIn(r).map((d) => path.join(r, d.name)));
   return { workspace, homes, repos: findRepos([...new Set([workspace, SHARED_ROOT, ...homeRoots])]) };
 }
 
