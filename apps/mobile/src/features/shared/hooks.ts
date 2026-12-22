@@ -20,6 +20,7 @@ import { formerById } from "@agenteschat/client/lib/directory";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { clockHour, upperFirst } from "@agenteschat/client/lib/format";
 import { namesComputers } from "@agenteschat/client/lib/machines";
+import { onlineManager } from "@tanstack/react-query";
 import { NavigationContext } from "expo-router/react-navigation";
 import type { TFunction } from "i18next";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -34,6 +35,7 @@ import { useToast } from "@/ui/Toast";
 import { useTheme } from "@/ui/theme";
 import { agentLook, daysAgo, type PacedClock, pacedClock, whenKind } from "./logic";
 import { roleIdsOf } from "./owner";
+import { endsBy, pullHolds } from "./pull";
 
 /** The current organization's id, from its own context: a change of `me` doesn't draw its readers again. */
 export { useOrgId };
@@ -374,7 +376,7 @@ export function usePushEnded(): boolean {
  * Pull to refresh that spins only for the person's own pull. Driving `RefreshControl` from a query's
  * `isRefetching` made every background refetch (realtime, polling, focus) start the spinner from code,
  * and on iOS that moves the scroll view by the spinner's height without counting the native header's
- * inset: the content slid up under the large title.
+ * inset: the content slid up under the large title. A read that never ends lets the list go all the same (`pullHolds`).
  */
 export function usePullRefresh(refetch: () => Promise<unknown>): { refreshing: boolean; onRefresh: () => void } {
   const [refreshing, setRefreshing] = useState(false);
@@ -387,10 +389,8 @@ export function usePullRefresh(refetch: () => Promise<unknown>): { refreshing: b
     // is felt as well as seen.
     haptics.light();
     setRefreshing(true);
-    void Promise.resolve()
-      .then(() => latest.current())
-      .catch(() => undefined)
-      .finally(() => setRefreshing(false));
+    const reads = Promise.resolve().then(() => latest.current());
+    void endsBy(reads, pullHolds(onlineManager.isOnline())).then(() => setRefreshing(false));
   }, []);
   return { refreshing, onRefresh };
 }
