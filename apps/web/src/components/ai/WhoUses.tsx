@@ -3,6 +3,7 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { firstName } from "@agenteschat/client/lib/format";
 import {
   type AiSource,
+  WHO_SEARCH_FROM,
   type WhoRow,
   type WhoStart,
   whoAction,
@@ -20,9 +21,6 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 import { useUndoToast } from "../team/bulk-toast";
 import "./ai-choice.css";
-
-/** From this many agents the list has a search. */
-const SEARCH_FROM = 9;
 
 /**
  * "Quem usa esta IA?" on the web: the shared list (`useWhoUses`) with this screen's toasts and its button's words.
@@ -115,7 +113,7 @@ export function WhoList({ who, uses }: { who: WhoListState; uses?: (agentId: str
   return (
     <Locked when={who.saving}>
       <div className="who-list">
-        {who.rows.length >= SEARCH_FROM && (
+        {who.rows.length >= WHO_SEARCH_FROM && (
           <SearchField
             size="sm"
             aria-label={t("agentPage.work.brain.copy.search")}

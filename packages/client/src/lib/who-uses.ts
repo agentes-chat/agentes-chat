@@ -37,6 +37,9 @@ export type WhoAi = { account: AiHubAccount } | { key: AiHubKey } | { own: PlanA
  */
 export type WhoStart = "idle" | "none" | readonly string[];
 
+/** From this many agents the list has a search. */
+export const WHO_SEARCH_FROM = 9;
+
 /** One agent of the list. */
 export interface WhoRow {
   agent: Agent;

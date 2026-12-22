@@ -70,7 +70,7 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
   const qc = useQueryClient();
   const bulk = useAgentsBulk(orgId);
   const on = source !== null;
-  const { hub, loading: hubLoading, fetching } = useAiHub(orgId, on);
+  const { hub, loading: hubLoading, fetching, refetch: refetchHub } = useAiHub(orgId, on);
   const agents = useAgents(orgId, on);
   const status = useAiStatus(orgId, on);
   const asksOwn = source && "own" in source ? source.own : null;
@@ -262,6 +262,13 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
     /** It isn't there (removed meanwhile, or an older server lists none). */
     missing: on && !finding && !fetching && !ai,
     error: preview.error ?? release.error ?? agents.error ?? null,
+    /** Asks again for what the list is made of, after a failure. */
+    retry: () => {
+      void refetchHub();
+      void agents.refetch();
+      if (off.length > 0 && setup) void preview.refetch();
+      if (onIds.length > 0) void release.refetch();
+    },
     added,
     removed,
     saving,
