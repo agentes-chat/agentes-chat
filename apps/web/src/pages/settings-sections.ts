@@ -12,7 +12,7 @@ import type { TFunction } from "i18next";
 // the sections without loading the page itself.
 
 /** IA e uso's tabs, as a link opens one (`?tab=`). */
-export const USAGE_TABS = ["accounts", "agents", "usage", "people"] as const;
+const USAGE_TABS = ["accounts", "agents", "usage", "people"] as const;
 export type UsageTab = (typeof USAGE_TABS)[number];
 
 export type SettingsSection =

@@ -47,7 +47,7 @@ export function useAgentAi(orgId: string) {
 }
 
 /** How Salvar went: the agents that changed, the ones that didn't, and what puts everything back. */
-export interface WhoSaved {
+interface WhoSaved {
   changed: number;
   missed: number;
   undo: (() => Promise<AgentsBulkResult>) | null;

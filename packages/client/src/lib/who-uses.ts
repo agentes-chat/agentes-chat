@@ -154,7 +154,7 @@ export interface AgentAi {
 }
 
 /** The hub's account an agent thinks with, by its logins. */
-export const accountOfAgent = (hub: AiHub | null | undefined, agentId: string) =>
+const accountOfAgent = (hub: AiHub | null | undefined, agentId: string) =>
   hub?.accounts.find((a) => a.usedByIds?.includes(agentId));
 
 /** An agent's AI by name: its account, its computer's own sign-in, its API key, or none. */
@@ -188,7 +188,7 @@ export function agentAi(
 export type PlanAi = { account: AiHubAccount } | { own: Pick<PlanAccountInfo, "kind" | "plan" | "provider"> };
 
 /** Whom the agents put on a plan answer, the one line over them (`whoAnswers`). */
-export interface WhoAnswers {
+interface WhoAnswers {
   /** They answer whoever may talk to them; else only their own owner. */
   on: boolean;
   line: string;

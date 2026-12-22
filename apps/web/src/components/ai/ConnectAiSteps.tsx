@@ -506,9 +506,9 @@ export interface PlanAgent {
 }
 
 /** An agent of "All agents"; `done`: it already thinks with this plan. */
-export type PlanSetAgent = PlanAgent & { done?: boolean };
+type PlanSetAgent = PlanAgent & { done?: boolean };
 
-export interface PlanPanelProps {
+interface PlanPanelProps {
   choice: PlanChoice;
   gates: PlanGates;
   /** The viewer's agents a plan may think for, in the order offered. */

@@ -23,7 +23,7 @@ import { choiceText, withModel } from "./hub";
 import { Note } from "./parts";
 
 /** An option the caller adds to the "Conta" list (the computer's own sign-in, Adicionar IA). */
-export interface ChoiceExtra {
+interface ChoiceExtra {
   option: PickOption;
   /** It is what the target thinks with now: the field shows it. */
   selected?: boolean;

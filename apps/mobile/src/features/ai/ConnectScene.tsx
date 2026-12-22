@@ -22,7 +22,7 @@ const ON_NIGHT = "#ffffff";
  * What connecting came to, on the sky (the web's, ADR 0160, addendum of 2026-12-13): `day`, it thinks, the day is up
  * and so is the team; `failed`, the provider refused the key, the night stays and the trail breaks in red.
  */
-export type SceneEnd = { day?: boolean; failed?: boolean };
+type SceneEnd = { day?: boolean; failed?: boolean };
 
 /** A few pixels between two of the scene's figures, as on the web's: lit once done, broken in red when refused. */
 function Trail({ day = false, failed = false }: SceneEnd) {

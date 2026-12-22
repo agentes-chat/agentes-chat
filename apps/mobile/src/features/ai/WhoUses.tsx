@@ -257,7 +257,7 @@ export function PlanAnswers({
  * ("Concluir", or "Deixar de reserva" with nobody on it); over an AI already there it waits for a change. `name`: the AI
  * just added, until the list has it. `over`: what adding it left to say, over the list.
  */
-export function WhoUsesStep({
+function WhoUsesStep({
   who,
   added = false,
   name = "",

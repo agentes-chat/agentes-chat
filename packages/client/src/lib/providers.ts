@@ -144,7 +144,7 @@ export const keyLine = (t: TFunction, key: NamedKey & Pick<Credential, "keyHint"
     .join(" · ");
 
 /** "4 cópias iguais" on the row that stands for a key saved more than once (`copies` others), else nothing. */
-export const keyCopiesLine = (t: TFunction, key: Pick<Credential, "copies">) =>
+const keyCopiesLine = (t: TFunction, key: Pick<Credential, "copies">) =>
   key.copies ? t("settings.keyCopies", { count: key.copies + 1 }) : "";
 
 /**
@@ -193,7 +193,7 @@ export function savedKeyReach(
   return { kind: "other", other: current.label };
 }
 /** A key whose name is only its provider's ("Claude"): a line under it needn't say the provider again. */
-export const keyNamedAfterProvider = (key: Pick<Credential, "label" | "provider">) =>
+const keyNamedAfterProvider = (key: Pick<Credential, "label" | "provider">) =>
   key.label.trim().toLocaleLowerCase() === providerLabel(key.provider).toLocaleLowerCase();
 export const isProviderId = (id: string): id is ProviderId => PROVIDERS.some((p) => p.id === id);
 export const keyLooksValid = (provider: ProviderId, key: string) =>

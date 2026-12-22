@@ -938,7 +938,7 @@ export const planHoldPhoneLine = (t: TFunction, mayPay: boolean, lead: keyof typ
   });
 
 /** The longest a plan's panel shows its sign-in loading while the agent's view is asked again (`catchUp`). */
-export const CATCH_UP_MS = 8000;
+const CATCH_UP_MS = 8000;
 
 /**
  * The workspace's computer said ready while the agent's view from before has none (`behindComputer`): the reads asked

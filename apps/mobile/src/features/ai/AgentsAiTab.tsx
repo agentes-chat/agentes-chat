@@ -52,7 +52,7 @@ export function useAgentPicks() {
   };
 }
 
-export type AgentPicks = ReturnType<typeof useAgentPicks>;
+type AgentPicks = ReturnType<typeof useAgentPicks>;
 
 export function AgentsAiTab({ picks }: { picks: AgentPicks }) {
   const { t } = useTranslation();
