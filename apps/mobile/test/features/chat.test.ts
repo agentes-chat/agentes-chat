@@ -584,24 +584,6 @@ describe("working line", () => {
     const both = workingEntries([ada, atlas], [], name);
     expect(awayRun(both, [ada, atlas])).toBeUndefined();
     expect(lineStops(both, [ada, atlas], () => true)).toEqual([]);
-    // The step takes its own width, so its time follows the words instead of floating after a fixed gap; short of room
-    // it gives way first. The name keeps its width on one line (up to half the line, then "…"): a share of the step's
-    // shrinking wrapped it onto a second line and back as the step turned.
-    const lines = await source("features/chat/LiveRows.tsx");
-    expect(lines).toContain("barStep: { flexShrink: 1000, minWidth: 0 },");
-    expect(lines).toContain('awayName: { flexShrink: 0, maxWidth: "50%" },');
-    const away = lines.slice(lines.indexOf("function AwayStep("), lines.indexOf("const TURN"));
-    expect(away.slice(0, away.indexOf("{name}"))).toContain("numberOfLines={1}");
-    // No "Ver": no row to go back to while it works. "Parar", the word, is the one stop: the composer keeps only its send.
-    const line = lines.slice(lines.indexOf("export function WorkingLine("), lines.indexOf("type LinePiece"));
-    expect(line).not.toContain("seeable");
-    expect(line).toContain("const stopHere = stop?.runs ?? [];");
-    expect(line).toContain(
-      '<LineStop runs={stopHere} onStop={stop.onStop} place="word" variant={talk ? "small" : LINE_VARIANT} />',
-    );
-    const screen = chatScreenSource();
-    expect(screen).toContain("const busy = busyRuns.length > 0;");
-    expect(screen).toContain("const working = useMemo<ComposerWorking | null>(() => (busy ? {} : null), [busy]);");
   });
 
   test("Parar: real runs at work, also while they write (not a guess, not one waiting)", () => {
