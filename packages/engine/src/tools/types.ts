@@ -1,7 +1,13 @@
 import type { Database, schema } from "@agenteschat/db";
 import type { ToolImage } from "@agenteschat/providers";
+import type { RunAuthority } from "../authority";
 import type { CodeSessionContext } from "../code-sessions";
+import type { CodingModelQuestion } from "../coding/provider";
 import type { OutcomeKind } from "../context/outcomes";
+import type { RunMission } from "../mission-context";
+import type { ScriptDelivery } from "../routine-scripts/guards";
+import type { RunRow } from "../run-state";
+import type { SandboxSettings } from "../sandbox";
 import type { JsonSchema } from "./json-schema";
 
 type ApprovalRow = typeof schema.approvals.$inferSelect;
@@ -19,6 +25,18 @@ export interface AheadRequest {
 /** `scheduled`: the agent never asks (ADR 0173), so nobody approves it: what the agent reads instead of waiting. */
 export type AheadOutcome = { ok: true; approval: ApprovalRow; scheduled?: string } | { ok: false; message: string };
 
+/**
+ * The most of a read's output a routine's script gets (`ToolContext.byScript`, ADR 0317): code reads a whole JSON
+ * answer where a model reads an excerpt. The sandbox's own `ANSWER_CHARS`, which it holds to again.
+ */
+export const SCRIPT_RESULT_CHARS = 256_000;
+
+/**
+ * Why a connection listed no tools for a run: its sign-in stopped working, a GitHub App connection has no installation
+ * that gives a token, or its server failed to list them.
+ */
+export type UnlistedWhy = "sign_in" | "github_app" | "unreachable";
+
 /** Who is calling a tool: always an agent inside a run. */
 export interface ToolContext {
   db: Database;
@@ -27,6 +45,8 @@ export interface ToolContext {
   runId: string;
   /** A source of tools that took past `SLOW_TOOL_SOURCE_MS` to list them (a connected server listing its own). */
   slowSource?(source: string, ms: number): void;
+  /** A granted connection that gave the run no tools, and why (`pendingConnectors` names the switch). */
+  unlistedConnection?(connectionId: string, why: UnlistedWhy): void;
   channelId: string;
   threadRootId: string;
   triggerMessageId: string;
@@ -64,6 +84,16 @@ export interface ToolContext {
   background?: boolean;
   /** Only the executor sets this on a verified scheduled update. It never comes from tool arguments. */
   widgetReplay?: { fingerprint: string; updatedAt: Date; alerting: boolean };
+  /**
+   * Only the executor sets this, for the report of a routine's proven script (ADR 0317 §2), never from a call's input:
+   * `hand_off` posts it without its resourcefulness hold, which judges a model's turn, not code.
+   */
+  scriptDelivery?: ScriptDelivery;
+  /**
+   * Only a routine's script host sets this (ADR 0317), never a call's input: code reads the answer, not a model. A
+   * read may answer whole, up to `SCRIPT_RESULT_CHARS` (`web_fetch`: the page's whole text, without its `Page:` line).
+   */
+  byScript?: true;
   /**
    * The call runs because a person approved it (`executeApproved`): the computer runs its command even
    * when its command policy would hold it. Never set from a call's input.
@@ -109,15 +139,24 @@ export interface ToolOutput {
   images?: ToolImage[];
   /** Structured result kept in the run steps, not sent to the model. */
   data?: Record<string, unknown>;
+  /** This answer carries text from outside the org, from a tool that otherwise reads the org's own (`readsOutside`). */
+  outside?: true;
   /** What the vendor bills this server for the call (X), in nano-US$: the gateway adds it to the connector's day. */
   costNanoUsd?: number;
   /** Ground truth this call produced (tests passed, PR merged…), recorded by the gateway. */
   outcome?: { kind: OutcomeKind; subject?: string; summary?: string; details?: Record<string, unknown> };
   /**
-   * Built-in `ask_user` and `ask_location` only: suspend the run until a person answers this question (its `why` is
-   * the gateway's). `kind: "location"`: the person shares their location instead (ADR 0277).
+   * Built-in questions and managed coding launches suspend the run until a person answers.
+   * A coding continuation stays off the wire and out of step and approval results.
    */
-  waitForAnswer?: { text: string; choices: string[] | null; requestedForUserId: string | null; kind?: "location" };
+  waitForAnswer?:
+    | CodingModelQuestion
+    | {
+        text: string;
+        choices: string[] | null;
+        requestedForUserId: string | null;
+        kind?: "location" | "skill";
+      };
   /** `request_secret` only: suspend the run until the person answers this request (ADR 0027). */
   waitForSecret?: { requestId: string };
   /** `schedule_action` only: suspend the run until a person decides this approval (`prepareAhead` made it). */
@@ -148,6 +187,8 @@ export interface ToolDefinition {
    * Empty only for built-in tools every agent has (`ask_user`).
    */
   scope: string;
+  /** Raw connector tools replaced in this run. The first supplies the grant, the adapter checks any others. */
+  wraps?: readonly [string, ...string[]];
   /** Org connector connection the scope belongs to; null/undefined for built-in tools. */
   connectionId?: string | null;
   /**
@@ -311,8 +352,23 @@ export type CallCheck =
   | { ok: true; data?: Record<string, unknown> }
   | { ok: false; message: string; data?: Record<string, unknown> };
 
+/**
+ * What the Tool Gateway read of the run for this listing or call, handed to every source: a source that needs it
+ * reads it here instead of the database. `authority`: who is behind the run (`runAuthorityById`), the same promise the
+ * gateway awaits, so a source waits on nothing more.
+ */
+export interface ListedFor {
+  authority: Promise<RunAuthority | null>;
+  /** The run as its claim returned it, only in the listing its executor starts it with. */
+  claimed?: RunRow;
+  /** `missionOfRun` and `getSandboxSettings`, read when a source first asks and once for all of them. */
+  mission?(): Promise<RunMission | null>;
+  sandbox?(): Promise<SandboxSettings>;
+}
+
 /** Supplies tools for a run. The gateway filters them by the agent's scopes. */
 export interface ToolSource {
   readonly name: string;
-  tools(ctx: ToolContext): Promise<ToolDefinition[]>;
+  /** `run`: unset only where the gateway reads no authority (an approved action's call). */
+  tools(ctx: ToolContext, run?: ListedFor): Promise<ToolDefinition[]>;
 }

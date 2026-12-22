@@ -80,23 +80,13 @@ const IceServer = z.object({
 });
 
 export const CallJoin = z
-  .discriminatedUnion("kind", [
-    z.object({
-      kind: z.literal("room"),
-      url: z.string().max(500).openapi({ description: "The media room's address." }),
-      token: z.string().max(4000),
-      expiresAt: Expires,
-    }),
-    z.object({
-      kind: z.literal("sfu"),
-      iceServers: z.array(IceServer).max(20).openapi({ description: "For the device's `RTCPeerConnection`." }),
-      expiresAt: Expires,
-    }),
-  ])
+  .object({
+    kind: z.literal("sfu"),
+    iceServers: z.array(IceServer).max(20).openapi({ description: "For the device's `RTCPeerConnection`." }),
+    expiresAt: Expires,
+  })
   .openapi("CallJoin", {
-    description:
-      "`room`: connect to the media room with `url` and `token`. `sfu`: standard WebRTC, each offer and answer " +
-      "through `POST /calls/{callId}/media/steps`.",
+    description: "Standard WebRTC, each offer and answer through `POST /calls/{callId}/media/steps`.",
   });
 
 /** The voice service's own cap (48 KiB), so a description core lets through is never refused there. */
@@ -257,6 +247,10 @@ export const CallUtterance = z
     endMs: z.number().int(),
     text: z.string().max(10_000),
     lang: z.string().max(16).nullable(),
+    mark: z.enum(["cut", "hand", "hand_down"]).nullable().openapi({
+      description:
+        "`cut`: an agent's line cut short by someone talking (`text` is what played); `hand`, `hand_down`: a raised hand going up or down (`text` is empty).",
+    }),
   })
   .openapi("CallUtterance");
 

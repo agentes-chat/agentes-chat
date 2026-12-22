@@ -1,4 +1,11 @@
-export type { PackageCard, PackageDetails, PackageMcp, PackagePlugin } from "@agenteschat/tokens/agent-package";
+export type {
+  PackageAgentEdit,
+  PackageCard,
+  PackageChoices,
+  PackageDetails,
+  PackageMcp,
+  PackagePlugin,
+} from "@agenteschat/tokens/agent-package";
 
 import type { PackageCard } from "@agenteschat/tokens/agent-package";
 /** Types of the private web-app API (`/api/app/*`, apps/server/src/routes/app). */
@@ -42,6 +49,14 @@ export interface ClientVitalsReport {
   /** Reads (GETs) in the 10 s after the app came back to the front. */
   getsPerReturn?: number;
   reconnects?: number;
+  /** Each conversation opened since the last report: from the click or tap to its messages drawn. */
+  chatOpenMs?: number[];
+  /** The same, for the opens that waited for the server. */
+  chatOpenFetchMs?: number[];
+  /** Each older page of a conversation read since the last report: asked to landed. */
+  historyPageMs?: number[];
+  /** Each picture or video in a conversation shown since the last report: its request to its first frame. */
+  mediaFirstPaintMs?: number[];
 }
 
 /**
@@ -307,7 +322,7 @@ export interface AuthConfig {
   /** The same for the phone app; null or absent (a server from before it): nowhere. */
   mobileErrorReports?: ErrorReportsConfig | null;
   /**
-   * A Chatwoot-compatible support chat (`lib/support-chat.ts`): the apps offer Chat with us, signed in through
+   * A Chatwoot-compatible support chat (`lib/support-chat.ts`): the apps offer Contact us, signed in through
    * `account.supportChatIdentity`. Null or absent: none.
    */
   supportChat?: { url: string; websiteToken: string } | null;
@@ -325,7 +340,7 @@ export interface AuthConfig {
     /** The web app's extra analytics script (`ANALYTICS_WEB_SCRIPT_URL`). Null or absent: none. */
     scriptUrl?: string | null;
   } | null;
-  /** An outside chat surface is bridged (ADR 0187); whether I may link it is `surfaces.list().allowed`. */
+  /** At least one outside surface is bridged (ADRs 0187, 0322); whether I may link each: `surfaces.list().surfaces`. */
   surface?: boolean;
   /** A computer's own install at an address only that computer opens: its invitation links work nowhere else. */
   localOnly?: boolean;
@@ -459,6 +474,8 @@ export interface SurfaceLink {
   display: string | null;
   /** The sender's own name on the surface. Untrusted. */
   profileName: string | null;
+  /** The sender's picture on the surface (`https://`), loaded with no referrer. Null or absent: initials. */
+  avatarUrl?: string | null;
   /** The workspace it answers in; null when that workspace is gone. */
   orgId: string | null;
   orgName: string | null;
@@ -489,9 +506,22 @@ export interface SurfaceNudge {
   quietTo: number;
 }
 
-/** `GET /me/surface-links`: `allowed`, never `AuthConfig.surface`, decides whether the apps offer linking. */
+/**
+ * `GET /me/surface-links`: `allowed`, never `AuthConfig.surface`, decides whether the apps offer linking. The top-level
+ * fields are the chat surface's; `surfaces` lists every one (ADR 0322), absent on an older server
+ * (`surfacesOf` in lib/surface-links reads both).
+ */
 export interface SurfaceLinks {
-  /** Null when this server bridges no surface. */
+  surfaces?: {
+    id: string;
+    name: string;
+    /** Where the assistant's answers to what I send there are read: on the surface, or here alone. */
+    reply: "chat" | "app";
+    allowed: boolean;
+    links: SurfaceLink[];
+    workspaces: { orgId: string; name: string }[];
+  }[];
+  /** Null when this server bridges no chat surface. */
   surface: { name: string } | null;
   allowed: boolean;
   /** Active first, then pending. */
@@ -1557,6 +1587,8 @@ export interface TeamPlan {
   approvals: string;
   /** People named as working there, invited after. */
   invite: string[];
+  /** The connected apps each agent gets as it is made, by name; absent on older cards. */
+  apps?: string[];
   template?: string;
 }
 
@@ -1840,7 +1872,10 @@ export interface Channel {
    * thread you follow. At most 100 (show "99+"); 0 when not a member.
    */
   unreadCount?: number;
-  /** Channel list only: of `unreadCount`, the messages that mention you (counted even while muted). */
+  /**
+   * Channel list only: of `unreadCount`, the messages for you: they mention you, or reply in a thread you follow
+   * (counted even while muted). The red count.
+   */
   mentionCount?: number;
   /** Channel list only: where the unread starts (when you last read it, or joined); null when not a member. */
   lastReadAt?: string | null;
@@ -2110,6 +2145,16 @@ export interface AiRouting {
   noSmallModel: string | null;
 }
 
+/**
+ * What checks an agent's reply at the end of its turn (`ai-status`): Jev, the small model (`model`), a plan where
+ * neither is set up (`plan`: the viewer's own, null for the plan each agent thinks with), or nothing (`off`).
+ */
+export interface AiChecks {
+  by: "jev" | "model" | "plan" | "off";
+  model: string | null;
+  plan: "claude" | "chatgpt" | null;
+}
+
 /** What a person who met "no AI" asked for (Jev): a Connect dialog step; `any` and `task` open its first step. */
 export type ConnectIntent = "claude" | "chatgpt" | "api_key" | "any" | "task";
 
@@ -2119,6 +2164,8 @@ export interface AiStatus {
   any: boolean;
   /** Who picks the agents (absent from an older server). */
   routing?: AiRouting;
+  /** What checks replies (absent from an older server, null with the router off). */
+  checks?: AiChecks | null;
   /** The organization has a key of its own, or the server's own Claude key. */
   apiKey?: boolean;
   /** Memory reflects on finished conversations: there is a summary model it can call (absent from an older server). */
@@ -2287,8 +2334,20 @@ export interface ActiveRun {
   replyInThread?: boolean;
 }
 
+/** `run.continued`: "Continuar" under the stopped reply `messageId`; `newRunId` picks up where `runId` stopped. */
+export interface RunContinuedEvent {
+  type: "run.continued";
+  channelId: string;
+  threadId: string | null;
+  agentId?: string;
+  runId: string;
+  newRunId: string;
+  messageId: string;
+}
+
 /** Real-time channel events (packages/engine/src/events.ts, docs/adr/0010-realtime.md). */
 export type ChannelEvent =
+  | RunContinuedEvent
   /** `message` is left out when too big for the server's pub/sub (read it over HTTP); its thread and run still come. */
   | {
       type: "message.created";
@@ -2377,6 +2436,7 @@ export type ChannelEvent =
       state?: ThreadState;
       thread?: ThreadInfo;
       messageIds?: string[];
+      threadAfterReturn?: ThreadAfterReturn;
     }
   | ArtifactEvent
   /** From a server that still streams a reply's words: read only as "it writes" (the reply shows whole, once posted). */
@@ -2677,6 +2737,13 @@ export type ChannelEvent =
       channelId: string;
       threadId: string | null;
       handoff: BrowserHandoff;
+    }
+  /** An agent's automatic browser verification started, moved to a fallback, or ended. */
+  | {
+      type: "browser.captcha.updated";
+      channelId: string;
+      threadId: string | null;
+      captcha: CaptchaAttemptView;
     }
   /** An agent changed its memory because a person asked (with an undo), or proposed a change. */
   | {
@@ -3363,10 +3430,7 @@ export interface OrgOverview {
   approvalsWaitingForMe: number;
   /** Open proposals the viewer can see and decide. */
   proposalsWaitingForMe?: number;
-  /**
-   * Whether Code has anything for the viewer (ADR 0215 §12): an agent that programs on a computer, or an open session
-   * they take part in. Absent (a server without Code): no.
-   */
+  /** The viewer can reach a coding agent on a computer or participates in an open Code session. */
   code?: boolean;
 }
 
@@ -3472,6 +3536,15 @@ export interface AgentStatusLine {
   wait?: "approval" | "answer" | "plan" | "computer" | "line";
 }
 
+/** Null when the work left no thread to list. An idle thread has no other run or pending decision. */
+export type ThreadAfterReturn = { replyCount: number; idle: boolean } | null;
+
+export interface WorkThreadResult {
+  work: WorkView;
+  messageIds: string[];
+  threadAfterReturn?: ThreadAfterReturn;
+}
+
 /** A long work (ADR 0121): the line under its anchor, its card's block and its agent's status. */
 export interface WorkView {
   id: string;
@@ -3495,6 +3568,8 @@ export interface WorkView {
   lastUpdate: { text: string; at: string; seq: number } | null;
   /** Waiting on an answer: what its run asked, the message that holds the card, and who it is for. */
   question?: { text: string; messageId: string | null; requestedForUserId?: string | null } | null;
+  /** Waiting on an approval: who it was asked of. Absent: an older server. */
+  approval?: { askedOf: string[]; messageId?: string } | null;
   plan: { id: string; text: string; state: "todo" | "doing" | "done" }[];
   issue: { id: string; number: number } | null;
   resultMessageId: string | null;
@@ -4023,6 +4098,10 @@ export interface ReplyRef {
   media?: MediaKind;
   /** The original is gone: the server keeps nothing of it here. */
   deleted?: boolean;
+  /** An outside post's address on its surface (`outsideQuotesOf`). */
+  url?: string;
+  /** Its author's profile there, read off `url`. */
+  authorUrl?: string;
 }
 
 // ── GIFs and stickers in chat (ADR 0091) ──────────────────────────────────────
@@ -4175,6 +4254,7 @@ export const AGENT_ACTION_KINDS = [
   "thread.closed",
   "skill.created",
   "skill.updated",
+  "skill.scope_changed",
   "agent.settings_changed",
   "pr.merged",
   "workspace.changed",
@@ -4369,6 +4449,8 @@ export interface WorkspaceActionCard {
     refused?: boolean;
     /** It changes whoever applies it (their own status…): only the person it was for may. */
     self?: boolean;
+    /** Dismissed because what it changes already was that way when someone applied it: nothing was done. */
+    stale?: boolean;
   };
   state: "pending" | "applied" | "dismissed";
   decidedByUserId: string | null;
@@ -4436,6 +4518,8 @@ export interface DirectMessage {
   /** `meta`: a body the server wrote, shown in the reader's language (`previewBody`); `mediaKind`: a GIF or a sticker. */
   lastMessage: {
     id: string;
+    /** A reply in the DM's thread. Absent for the main timeline and on older servers. */
+    threadId?: string;
     body: string;
     meta?: PreviewMeta | null;
     mediaKind?: MediaKind | null;
@@ -4595,6 +4679,61 @@ export interface SecretBox {
   epk: string;
   iv: string;
   ct: string;
+}
+
+// ── Automatic browser verification (`GET/PUT …/captcha`, `POST …/captcha/{id}/cancel`) ──
+
+/** Workspace policy facts only. Provider configuration and response bodies stay on the server. */
+export interface CaptchaPolicy {
+  enabled: boolean;
+  fallback: boolean;
+  /** Empty means every HTTPS site. A non-empty list is the workspace's optional restriction. */
+  domains: string[];
+  disclosures: string[];
+  providerConfigured: boolean;
+  monthlyCapNanoUsd: number;
+  dailyCapNanoUsd: number;
+  maxAttemptsPerChallenge: number;
+  maxAttemptsPerRun: number;
+  concurrency: number;
+  minimumScore: number;
+  version: number;
+}
+
+export type CaptchaPolicyPatch = Partial<Omit<CaptchaPolicy, "providerConfigured" | "version">> & {
+  providerConfigId?: string | null;
+};
+
+export interface CaptchaUsage {
+  capNanoUsd: number;
+  spentNanoUsd: number;
+  reservedNanoUsd: number;
+  remainingNanoUsd: number;
+  attempts: number;
+  accepted: number;
+  rejected: number;
+  pending: number;
+}
+
+export interface CaptchaSettings {
+  policy: CaptchaPolicy;
+  usage: CaptchaUsage;
+}
+
+/** Where one automatic verification stands, as its run's conversation hears it. Never its provider, token or charge. */
+export interface CaptchaAttemptView {
+  attemptId: string;
+  runId: string;
+  agentId: string;
+  /** `solving` while it is open; then how it ended. */
+  phase: "solving" | "passed" | "needs_person" | "cancelled" | "failed";
+  /** Still `solving`, but its form went: the site's answer is awaited. */
+  sent?: true;
+}
+
+export interface CaptchaCancellation {
+  state: string;
+  cancellationRequested: boolean;
 }
 
 // ── File storage (expected: `GET/PUT …/storage`, `POST …/storage/test`, `…/storage/migrate`) ──
@@ -5288,6 +5427,7 @@ export type RoutineEvent =
   | "github.pr_comment"
   | "github.pr_closed"
   | "issue.created"
+  | "issue.updated"
   | "deploy.succeeded"
   | "telegram.message";
 
@@ -5560,6 +5700,58 @@ export interface Routine {
    * (its schedule and instructions are changed there). Absent for any other routine and from older servers.
    */
   widget?: { id: string; dashboardId: string; title: string } | null;
+  /**
+   * Its agent's proven script can do scheduled runs and ask a model for individual choices (ADR 0317).
+   * Null without one and absent from older servers.
+   */
+  script?: RoutineScript | null;
+  /**
+   * Whether its agent may make it a habit (off by default): off, its habit retired and its agent does every run, never
+   * asked for one. Absent from older servers.
+   */
+  scriptsAllowed?: boolean;
+  /** A habit fits it, allowed or not: its page shows the switch then. Absent from older servers. */
+  scriptable?: boolean;
+}
+
+/** Why a routine's script was retired; an unknown code reads as a plain retirement. */
+export type RoutineScriptRetired = "failing" | "disagreed" | "edited" | "agent_changed" | "replaced" | "undone" | "off";
+
+/** A routine's script (ADR 0317), as its page shows it. */
+export interface RoutineScript {
+  id: string;
+  /** `shadow`: tested beside the agent; `active`: does the scheduled runs; `retired`: runs no more (shown a week). */
+  status: "shadow" | "active" | "retired";
+  /** What it does, in its agent's words; null when you may not read the routine's prompt. */
+  summary: string | null;
+  /** Runs it matched the agent on while tested, of `needed`. */
+  agreements: number;
+  needed: number;
+  /** While active: runs it did alone, and runs it passed to the agent. */
+  finished: number;
+  escalated: number;
+  createdAt: string;
+  promotedAt: string | null;
+  lastRunAt: string | null;
+  /** Why and when it went back to the agent, and who sent it back when a person did. */
+  retired: { reason: RoutineScriptRetired | (string & {}); at: string; byUserId: string | null } | null;
+}
+
+/** The script with its code, for who reads the routine's prompt. */
+export interface RoutineScriptDetail extends RoutineScript {
+  code: string;
+  /** The reads its code names: the only tools it may call. */
+  tools: string[];
+}
+
+/** What a run's script did: alone or passed to the agent (`active`), or tested beside the agent. */
+export interface RoutineRunScript {
+  mode: "shadow" | "recheck" | "active";
+  outcome: "report" | "silent" | "escalate" | "error";
+  /** Questions this habit asked the AI while it worked. */
+  choices?: number;
+  /** Tested: whether it matched what the agent did. */
+  verdict?: "agreed" | "disagreed";
 }
 
 /** An action prepared ahead for one of a routine's runs (`schedule_action`): its approval, in short. */
@@ -5615,6 +5807,8 @@ export interface RoutineRun {
   approvalId?: string | null;
   /** A webhook routine's run: how many calls it carried (`routines.runCalls` reads them, for who manages it). */
   calls?: number;
+  /** What its script did (ADR 0317); absent when it has none. */
+  script?: RoutineRunScript;
   finishedAt: string | null;
 }
 
@@ -5660,6 +5854,8 @@ export type RoutinePatch = Partial<Omit<RoutineInput, "name">> & {
   active?: boolean;
   /** Replaces its own actions: taking one away is what undoes "Sempre nesta rotina". */
   ownActions?: string[];
+  /** "Pode virar hábito" (ADR 0317): on, its agent may be asked for one; off retires its habit at once. */
+  scriptsAllowed?: boolean;
 };
 
 /** Natural language → cron, in the workspace time zone (the backend decides). */
@@ -6938,6 +7134,53 @@ export interface WikiImportResult {
   created: WikiPageSummary[];
   skipped: string[];
   failed: { title: string; reason: "title" | "too_long" }[];
+}
+
+export type WikiGitHost = "github" | "gitlab" | "bitbucket" | "git";
+export interface WikiGitConflict {
+  id: string;
+  path: string;
+  pageId: string;
+  kind: string;
+  at: string;
+}
+export interface WikiGitConflictDetail extends WikiGitConflict {
+  revision: string;
+  wikiBody: string;
+  gitBody: string;
+  baseBody: string | null;
+}
+export type WikiGitResolution = { revision: string } & ({ choice: "wiki" | "git" } | { choice: "merge"; body: string });
+export interface WikiGitSync {
+  id: string;
+  connectionId: string;
+  host: WikiGitHost;
+  repoPath: string;
+  branch: string;
+  directory: string;
+  enabled: boolean;
+  intervalMinutes: number;
+  lastSyncedAt: string | null;
+  lastCommit: string | null;
+  lastError: string | null;
+  running: boolean;
+  pendingCount: number;
+  pending: { id: string; title: string; folder: string }[];
+  conflicts: WikiGitConflict[];
+}
+export interface WikiGitSyncInput {
+  connectionId: string;
+  repoPath: string;
+  branch: string;
+  directory?: string;
+  intervalMinutes?: number;
+  enabled?: boolean;
+}
+export interface WikiGitSyncResult {
+  pulled: number;
+  pushed: number;
+  conflicts: number;
+  lastCommit: string | null;
 }
 
 /**
@@ -8468,6 +8711,7 @@ export type NotificationKind =
   | "run_failed"
   /** The server paused a routine (`latest.reason`: its coded `pausedReason`). Opens it in Rotinas. */
   | "routine_paused"
+  | "routine_script"
   /** A routine waits for its computer (once per outage; `source.machineId`). Opens it in Rotinas. */
   | "routine_stalled"
   /**
@@ -10380,6 +10624,8 @@ export interface ComputerDevice {
   /** Tasks start on room, not on `maxTasks`; null: the count decides (an older app). Absent from an older server. */
   taskRoom?: { more: number; freeGb: number; cpuBusy: boolean; pushHarder: boolean } | null;
   toolchains: Record<string, string>;
+  /** Commands are enabled and this viewer has ongoing access. Absent on older servers. */
+  commandsAllowed?: boolean;
   /** The OS permissions its agents' work waits on there, asked in its agentes.chat app; absent from an older server. */
   permissions?: PermissionNeed[];
   /** A Mac whose app opens Xcode and looks at its iPhone again for the iPhone guide; absent from an older server. */

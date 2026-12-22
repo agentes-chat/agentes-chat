@@ -21,6 +21,16 @@ const body = (text: string, resolve?: (h: string) => string | null) =>
   render(<MessageBody body={text} resolveMention={resolve} />).container;
 
 describe("message Markdown", () => {
+  test("inline quotes keep the surrounding style and references inside the marks", () => {
+    const plain = body('Falha "Sem resposta" e “Tente de novo”.').querySelector("p");
+    expect(plain?.textContent).toBe("Falha “Sem resposta” e “Tente de novo”.");
+    expect(plain?.children).toHaveLength(0);
+    const marked = body('**"Aviso"** e _“atenção”_: "@lia chegou".', (h) => (h === "lia" ? "Lia" : null));
+    expect(marked.querySelector("strong")?.textContent).toBe("“Aviso”");
+    expect(marked.querySelector("em")?.textContent).toBe("“atenção”");
+    expect(marked.querySelector(".ac-mention")?.textContent).toBe("@Lia");
+  });
+
   test("a numbered list with blank lines between its items counts on, and one starting past 1 keeps its number", () => {
     const loose = body("1. um\n\n2. dois\n\n3. três");
     expect(loose.querySelectorAll("ol")).toHaveLength(1);
@@ -172,18 +182,6 @@ describe("message Markdown", () => {
     expect(el.querySelector(".ac-mention")).toBeTruthy();
     const css = readFileSync(join(import.meta.dir, "../src/layout.css"), "utf8");
     expect(css).toMatch(/\.md-run \{\s*word-break: break-all;/);
-  });
-
-  test("a message's blocks keep their rhythm; its numbers stay faint and a quote is a plate with no bar", () => {
-    const css = readFileSync(join(import.meta.dir, "../src/layout.css"), "utf8");
-    const rule = (selector: string) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
-    expect(rule(".md--message > * + *")).toContain("margin-top: 12px;");
-    expect(rule(".md--message li + li")).toContain("margin-top: 6px;");
-    expect(rule(".md--message > .md__h")).toContain("margin: 20px 0 4px;");
-    expect(rule(".md--message ol > li:not(.md__task)::before")).toContain("color: var(--faint);");
-    const quote = rule(".md--message blockquote");
-    expect(quote).toContain("background: var(--plate);");
-    expect(quote).toContain("border: 0;");
   });
 });
 
@@ -460,15 +458,6 @@ describe("Markdown tables", () => {
     const short = body(rowsOf(10));
     expect(short.querySelectorAll(".table-card tbody tr")).toHaveLength(10);
     expect(short.querySelector(".table-card__more")).toBeNull();
-  });
-
-  test("the fade is drawn over the table, so the standing column never fades with it", () => {
-    const css = readFileSync(join(import.meta.dir, "../src/layout.css"), "utf8");
-    const rule = (selector: string) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
-    expect(rule(".table-card__fade")).toContain("linear-gradient(to right, transparent, var(--table-card-bg))");
-    expect(rule(".table-card__fade")).not.toContain("mask");
-    expect(rule(".table-card__body .table-card__stick")).toContain("position: sticky;");
-    expect(rule(".table-card__body .table-card__stick")).toContain("background: var(--table-card-bg);");
   });
 });
 

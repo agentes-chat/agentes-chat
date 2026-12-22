@@ -30,6 +30,7 @@ import {
   setMemberRoles,
   signatureOf,
   speakerFor,
+  splitLastQuestion,
   type ToolDefinition,
   teammatesFor,
   UNREQUESTED_OPEN_PER_SLOT,
@@ -182,6 +183,17 @@ describe("asking means waiting (§1)", () => {
     expect(endsAsking("Shall I open the PR? 🙂")).toBe(true);
     expect(endsAsking("Feito: abri o PR #12.")).toBe(false);
     expect(endsAsking("Rodei isto:\n```\nwhy?\n```\nTudo certo.")).toBe(false);
+  });
+
+  test("a reply's closing question is lifted from it whole: its last sentence, without the emphasis around it", () => {
+    expect(splitLastQuestion("Conferi tudo.\n\nValores batem. **Posso enviar assim?**")).toEqual({
+      lead: "Conferi tudo.\n\nValores batem.",
+      question: "Posso enviar assim?",
+    });
+    expect(splitLastQuestion("Posso enviar?")).toEqual({ lead: "", question: "Posso enviar?" });
+    expect(splitLastQuestion("Feito: abri o PR #12.")).toBeNull();
+    // A question before a closing code block has no sentence of its own to lift.
+    expect(splitLastQuestion("Rodo isto?\n```\nbun test\n```")).toBeNull();
   });
 
   test("the controller ends the turn there: a judged promise never pushes it to go ahead", async () => {
@@ -650,6 +662,24 @@ describe("one item is worked once, noise waits for a digest, repeats stop (§4�
     expect(await postAutonomyDigests(f, new Date(Date.now() + 2 * DIGEST_AFTER_MS))).toBe(0);
   });
 
+  test("several agents holding the same items in one conversation post one digest; other items still get theirs", async () => {
+    f = await setup();
+    const ada = await agentOf("Ada", "ada");
+    const bia = await agentOf("Bia", "bia");
+    const caio = await agentOf("Caio", "caio");
+    const m = await alert(f.agent.id, "Sentry: ResizeObserver loop limit exceeded @ada @bia");
+    const held = (await brakeWakes({ db: f.db, judge: fakeJudge(0.9) }, m, [ada.id, bia.id])).held;
+    expect([held.get(ada.id), held.get(bia.id)]).toEqual(["digest", "digest"]);
+    await brakeWakes({ db: f.db, judge: fakeJudge(0.9) }, await alert(f.agent.id, "Fila lenta @caio"), [caio.id]);
+    expect(await postAutonomyDigests(f, new Date(Date.now() + DIGEST_AFTER_MS + 1000))).toBe(2);
+    const digests = (await f.db.select().from(messages)).filter(
+      (x) => (x.meta as { bodyCode?: string }).bodyCode === "autonomy_digest",
+    );
+    expect(digests.filter((d) => d.body.includes("ResizeObserver"))).toHaveLength(1);
+    expect(digests.filter((d) => d.authorAgentId === caio.id)).toHaveLength(1);
+    expect((await signalsOf("digest")).every((r) => r.doneAt)).toBe(true);
+  });
+
   test("news an agent posts (a deploy note) is held without work and never counted as an alert in the digest", async () => {
     f = await setup();
     await f.db.update(schema.users).set({ locale: "en" }).where(eq(schema.users.id, f.owner.id));
@@ -674,6 +704,22 @@ describe("one item is worked once, noise waits for a digest, repeats stop (§4�
     expect(digest?.body).toBe(
       "1 alert looked known or harmless, so I didn't work on it:\n• Sentry: ResizeObserver loop limit exceeded",
     );
+  });
+
+  test("a recovery note the judge calls news stays news; a freeze still reaches the digest", async () => {
+    f = await setup();
+    const ada = await agentOf("Ada", "ada");
+    const allNews: Judge = {
+      name: "fake",
+      ask: async () => ({ verdict: { choice: "news", probabilities: { news: 0.9 } } }),
+    };
+    const recovered = await alert(f.agent.id, "A fila de relatórios destravou e voltou a andar, @ada.");
+    expect((await brakeWakes({ db: f.db, judge: allNews }, recovered, [ada.id])).held.get(ada.id)).toBe("news");
+    expect(await signalsOf("news")).toHaveLength(1);
+    expect(await postAutonomyDigests(f, new Date(Date.now() + DIGEST_AFTER_MS + 1000))).toBe(0);
+    const stuck = await alert(f.agent.id, "A fila de relatórios travou de novo, @ada.");
+    expect((await brakeWakes({ db: f.db, judge: allNews }, stuck, [ada.id])).held.get(ada.id)).toBe("digest");
+    expect(await postAutonomyDigests(f, new Date(Date.now() + DIGEST_AFTER_MS + 1000))).toBe(1);
   });
 
   test("a failure report the judge calls news still reaches the digest", async () => {
@@ -788,6 +834,10 @@ describe("one item is worked once, noise waits for a digest, repeats stop (§4�
     expect(signatureOf("Relatório de vendas — 14h: https://dash.example.com")?.alert).toBe(false);
     expect(signatureOf("Novo erro https://sentry.example.com/issues/42/")?.alert).toBe(true);
     expect(signatureOf("TypeError: x is undefined")?.alert).toBe(true);
+    expect(signatureOf("Build travou no passo de testes")?.alert).toBe(true);
+    expect(signatureOf("O build destravou sozinho")?.alert).toBe(false);
+    expect(signatureOf("Unfreeze done: the release branch is open")?.alert).toBe(false);
+    expect(signatureOf("An exceptional week for signups")?.alert).toBe(false);
     for (let i = 0; i < LOOP_MAX + 2; i++) {
       const m = await alert(f.agent.id, `@ada Relatório de vendas — ${8 + i}h: https://dash.example.com`);
       expect((await brakeWakes({ db: f.db, judge: fakeJudge(0) }, m, [ada.id])).wake).toEqual([ada.id]);

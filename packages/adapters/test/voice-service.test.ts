@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { createVoiceService, type MediaInput, VoiceServiceError } from "../src/voice-service";
 
-/** The voice service's HTTP client: joins of either media, and media steps that are never sent twice. */
+/** The voice service's HTTP client: joins, and media steps that are never sent twice. */
 
 function service(answer: (path: string) => Response) {
   const asked: string[] = [];
@@ -31,16 +31,11 @@ const step = (request: MediaInput["request"]): MediaInput => ({
   request,
 });
 
-test("a join with no kind is a media room's; an sfu join keeps its ICE servers", async () => {
+test("an sfu join keeps its ICE servers; any other join is refused", async () => {
   const room = service(() =>
     Response.json({ url: "wss://media.example.com", token: "t", expiresAt: "2026-12-15T00:00:00Z" }),
   );
-  expect(await room.voice.token("o", "c", person)).toEqual({
-    kind: "room",
-    url: "wss://media.example.com",
-    token: "t",
-    expiresAt: "2026-12-15T00:00:00Z",
-  });
+  await expect(room.voice.token("o", "c", person)).rejects.toBeInstanceOf(VoiceServiceError);
   const iceServers = [{ urls: ["turns:turn.example.com:443?transport=tcp"], username: "u", credential: "p" }];
   const sfu = service(() => Response.json({ kind: "sfu", iceServers, expiresAt: "2026-12-15T00:00:00Z" }));
   expect(await sfu.voice.token("o", "c", person)).toEqual({
@@ -59,6 +54,23 @@ test("a step whose lost answer can't be replayed is sent once; a heartbeat is re
   ).rejects.toMatchObject({ status: 503 });
   expect(down.asked).toHaveLength(3);
 });
+
+test("a step with an offer waits out a slow media server instead of giving up on an answer it may already have", async () => {
+  const voice = createVoiceService({
+    url: "http://voice.example.com/",
+    token: "voice-test-token",
+    fetch: ((_url: string | URL | Request, init?: RequestInit) =>
+      new Promise<Response>((resolve, reject) => {
+        const answered = setTimeout(() => resolve(Response.json({ op: "open", sessionId: "s1" })), 5_600);
+        init?.signal?.addEventListener("abort", () => {
+          clearTimeout(answered);
+          reject(init.signal?.reason);
+        });
+      })) as typeof fetch,
+  });
+  const opened = await voice?.media("o", "c", step({ op: "open" }));
+  expect(opened).toMatchObject({ op: "open", sessionId: "s1" });
+}, 10_000);
 
 const ORG = "0193a3a0-0000-7000-8000-000000000001";
 

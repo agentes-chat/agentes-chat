@@ -15,16 +15,19 @@ import {
 } from "@agenteschat/engine";
 import { createLogger } from "../src/logger";
 import { operatorFetch } from "../src/operator/app";
+import { RECORDER_PROTOCOL, recorderSocketToken } from "../src/realtime/streams";
 import { VOICE_PREFIX } from "../src/voice-bridge/app";
 import {
   type Browser,
   browser,
   createTestServer,
   joinByInvitation,
+  listen,
   ORIGIN,
   seedOrg,
   signUp,
   type TestServer,
+  upgradeStatus,
 } from "./harness";
 
 /** Recording a call: who may, what everyone hears, the hidden viewer's secret, the upload and the card. */
@@ -115,6 +118,30 @@ async function start(options: { voice?: FakeVoiceService; signedBlobs?: boolean 
 
 const code = async (res: Response) => ((await res.json()) as { error: { code: string } }).error.code;
 
+test("the viewer's session carries each face: a full-size photo, and a drawn portrait with its recipe", async () => {
+  const s = await start();
+  // A photo past 64 KB (a 512 px JPEG often is) and a drawn portrait, whose address ends in its recipe.
+  const photo = new Uint8Array(100 * 1024).fill(7);
+  photo.set([0xff, 0xd8, 0xff, 0xda]);
+  const portrait = "1.f.s3";
+  const put = (b: Browser, json: Record<string, string>) =>
+    b(`/api/app/organizations/${s.orgId}/me/avatar`, { method: "PUT", json: { contentType: "image/jpeg", ...json } });
+  expect((await put(s.owner, { imageBase64: Buffer.from(photo).toString("base64") })).status).toBe(200);
+  photo[10] = 8;
+  expect((await put(s.ana, { imageBase64: Buffer.from(photo).toString("base64"), portrait })).status).toBe(200);
+  const started = await s.api(s.owner, "/recordings", { json: {} });
+  expect(started.status).toBe(202);
+  const token = s.voice.recordings[0]?.token ?? "";
+  const session = (await (await s.recorder("/session", token)).json()) as {
+    people: { id: string; image: string | null }[];
+  };
+  const image = (id: string) => session.people.find((p) => p.id === id)?.image ?? "";
+  expect(image(s.ids.owner)).toStartWith("data:image/jpeg;base64,");
+  expect(image(s.ids.owner)).not.toContain("#");
+  expect(image(s.ids.ana)).toStartWith("data:image/jpeg;base64,");
+  expect(image(s.ids.ana)).toEndWith(`#px=${portrait}`);
+});
+
 test("a recording from start to the saved video: everyone told, the viewer's secret, the upload, the card", async () => {
   const s = await start();
   const started = await s.api(s.owner, "/recordings", { json: { captions: true, theme: "light" } });
@@ -156,7 +183,11 @@ test("a recording from start to the saved video: everyone told, the viewer's sec
   await s.event(rec.id, { state: "recording", at });
   for (const who of ["owner", "ana"] as const) {
     expect(s.heard[who]).toHaveLength(1);
-    expect(s.heard[who]?.[0]).toMatchObject({ change: "started", by: { id: s.ids.owner }, reason: null });
+    expect(s.heard[who]?.[0]).toMatchObject({
+      change: "started",
+      by: { kind: "person", id: s.ids.owner },
+      reason: null,
+    });
   }
   const live = (await (await s.api(s.owner, "")).json()) as { recording: View };
   expect(live.recording).toMatchObject({ state: "recording", startedAt: at });
@@ -240,6 +271,48 @@ test("who may record: in the call, and a role that holds record_calls", async ()
   );
 });
 
+test("in the call on any device records: a second device joining keeps the seat; out of it, refused", async () => {
+  const s = await start();
+  const seat = async (userId: string) =>
+    (
+      await s.server.db
+        .select({ state: schema.callParticipants.state })
+        .from(schema.callParticipants)
+        .where(and(eq(schema.callParticipants.callId, s.callId), eq(schema.callParticipants.userId, userId)))
+    )[0]?.state;
+  // The owner's phone joins the call their laptop is in: still in, and nothing let go behind their back.
+  const phone = browser(s.server);
+  await phone("/api/auth/sign-in/email", { json: { email: "owner@example.com", password: "correct horse battery" } });
+  expect(
+    (await phone(`/api/app/organizations/${s.orgId}/channels/${s.channelId}/call`, { json: { clientId: "phone" } }))
+      .status,
+  ).toBe(200);
+  expect(await seat(s.ids.owner)).toBe("in");
+  expect(s.voice.removed).toEqual([]);
+  const started = await s.api(s.owner, "/recordings", { json: {} });
+  expect(started.status).toBe(202);
+  const { id } = (await started.json()) as { id: string };
+  await s.event(id, { state: "recording", at: new Date().toISOString() });
+  await s.api(s.ana, "/leave", { json: {} });
+  const refused = await s.api(s.ana, `/recordings/${id}`, { method: "DELETE" });
+  expect(refused.status).toBe(403);
+  expect(await code(refused)).toBe("call.not_in");
+  // An agent stops it for the person it just heard in the call, though their seat reads as gone meanwhile.
+  await s.api(s.owner, "/agents", { json: { agentId: s.agentId } });
+  await s.server.db
+    .update(schema.callParticipants)
+    .set({ state: "left" })
+    .where(and(eq(schema.callParticipants.callId, s.callId), eq(schema.callParticipants.userId, s.ids.owner)));
+  const control = await s.voiceApi("/control", {
+    callId: s.callId,
+    agentId: s.agentId,
+    speaker: `u:${s.ids.owner}`,
+    action: "stop_recording",
+  });
+  expect(control.status).toBe(200);
+  expect((await s.row(id))?.state).toBe("processing");
+});
+
 test("the call's end stops it and the recap links it; a start that never films fails for its starter only", async () => {
   const s = await start();
   const rec = (await (await s.api(s.owner, "/recordings", { json: {} })).json()) as View;
@@ -316,7 +389,6 @@ test("filming that ends by itself goes on to its card, and everyone hears why", 
 
 test("the viewer's media steps in an sfu call: its secret alone, receive-only, and none once it stops", async () => {
   const voice = createFakeVoiceService();
-  voice.joinKind = "sfu";
   const s = await start({ voice });
   const rec = (await (await s.api(s.owner, "/recordings", { json: {} })).json()) as View;
   const token = voice.recordings[0]?.token ?? "";
@@ -417,4 +489,127 @@ test("a bucket signs a PUT with its content type; an http endpoint signs none", 
   expect(url).toContain("X-Amz-Expires=3600");
   const plain = createS3BlobStore({ ...settings, endpoint: "http://minio.local:9000" });
   expect(await plain.signedPutUrl?.("k", { expiresInSeconds: 60, contentType: "video/mp4" })).toBeNull();
+});
+
+test("an agent moves the call's controls when someone asks it aloud, as that person: record, stop, invite", async () => {
+  const s = await start();
+  await s.api(s.owner, "/agents", { json: { agentId: s.agentId } });
+  const control = (speaker: string, action: string, name?: string) =>
+    s.voiceApi("/control", { callId: s.callId, agentId: s.agentId, speaker: `u:${speaker}`, action, name });
+  const recording = async () => ((await (await s.api(s.owner, "")).json()) as { recording: View | null }).recording;
+
+  // As the person who asked: a role without record_calls can't have an agent record for it either.
+  const [everyone] = await s.server.db
+    .select()
+    .from(schema.orgRoles)
+    .where(and(eq(schema.orgRoles.orgId, s.orgId), eq(schema.orgRoles.kind, "everyone")));
+  await s.server.db
+    .update(schema.orgRoles)
+    .set({ permissions: sql`array_remove(${schema.orgRoles.permissions}, 'record_calls')` })
+    .where(eq(schema.orgRoles.id, everyone?.id ?? ""));
+  const refused = await control(s.ids.ana, "record");
+  expect(refused.status).toBe(403);
+  expect(await code(refused)).toBe("recording.forbidden");
+  expect(await recording()).toBeNull();
+
+  expect((await control(s.ids.owner, "record")).status).toBe(200);
+  const rec = await recording();
+  expect(rec?.state).toBe("starting");
+  // Asked twice, or by someone after the recording began: done already.
+  expect((await control(s.ids.owner, "record")).status).toBe(200);
+  expect(s.voice.recordings).toHaveLength(1);
+  await s.event(rec?.id ?? "", { state: "recording", at: new Date().toISOString() });
+  // Everyone hears that the agent started and stopped it, and its card names the agent, never the person who asked.
+  const agent = { kind: "agent", id: s.agentId };
+  expect(s.heard.owner?.[0]).toMatchObject({ change: "started", by: agent });
+  expect((await control(s.ids.owner, "stop_recording")).status).toBe(200);
+  expect(s.heard.ana?.[1]).toMatchObject({ change: "stopped", by: agent, reason: "person" });
+  const stopped = await s.row(rec?.id ?? "");
+  expect(stopped).toMatchObject({ state: "processing", startedByUserId: s.ids.owner, startedByAgentId: s.agentId });
+  const [cardMessage] = await s.server.db
+    .select({ meta: schema.messages.meta })
+    .from(schema.messages)
+    .where(eq(schema.messages.id, stopped?.messageId ?? ""));
+  const [named] = await s.server.db
+    .select({ name: schema.agents.name })
+    .from(schema.agents)
+    .where(eq(schema.agents.id, s.agentId));
+  expect((cardMessage?.meta as { callRecording?: { by: unknown } } | undefined)?.callRecording?.by).toEqual({
+    ...agent,
+    name: named?.name,
+  });
+  expect((await control(s.ids.owner, "stop_recording")).status).toBe(200);
+
+  // Ringing someone in by the name said aloud, case and accents aside; a name nobody has is said back.
+  await s.api(s.ana, "/leave", { json: {} });
+  expect((await control(s.ids.owner, "invite", "Ána")).status).toBe(200);
+  const [rung] = await s.server.db
+    .select({ state: schema.callParticipants.state })
+    .from(schema.callParticipants)
+    .where(and(eq(schema.callParticipants.callId, s.callId), eq(schema.callParticipants.userId, s.ids.ana)));
+  expect(rung?.state).toBe("ringing");
+  // A name heard with another spelling still finds them ("Anna" for "ana").
+  expect((await control(s.ids.owner, "invite", "Anna")).status).toBe(200);
+  const nobody = await control(s.ids.owner, "invite", "Zelda");
+  expect(nobody.status).toBe(404);
+  expect(await code(nobody)).toBe("call.invitee_not_found");
+  // Only a person's ask moves them.
+  const byAgent = await s.voiceApi("/control", {
+    callId: s.callId,
+    agentId: s.agentId,
+    speaker: `a:${s.agentId}`,
+    action: "record",
+  });
+  expect(byAgent.status).toBe(400);
+});
+
+test("the viewer watches the computer of an agent in the call, as the person who started the recording", async () => {
+  const s = await start();
+  await s.api(s.owner, "/recordings", { json: {} });
+  const token = s.voice.recordings[0]?.token ?? "";
+  const listening = listen(s.server);
+  try {
+    const url = (path: string, mode: string) =>
+      `ws://127.0.0.1:${listening.port}/api/${path}?orgId=${s.orgId}&agentId=${s.agentId}&mode=${mode}&preview=1`;
+    const as = (secret: string, origin = ORIGIN) => ({
+      origin,
+      "sec-websocket-protocol": `${RECORDER_PROTOCOL}, ${secret}`,
+    });
+    expect(recorderSocketToken(new Headers(as(token)))).toBe(token);
+    // Not in the call yet: neither its state nor its screen.
+    expect((await s.recorder(`/desktop/${s.agentId}`, token)).status).toBe(403);
+    expect(await upgradeStatus(url("desktop", "watch"), as(token))).toBe(403);
+    await s.server.db.insert(schema.callParticipants).values({
+      orgId: s.orgId,
+      callId: s.callId,
+      kind: "agent",
+      agentId: s.agentId,
+      state: "in",
+      joinedAt: new Date(),
+    });
+    const status = await s.recorder(`/desktop/${s.agentId}`, token);
+    expect(status.status).toBe(200);
+    expect(await status.json()).toHaveProperty("available");
+    expect((await s.recorder("/desktop/not-an-id", token)).status).toBe(403);
+    // Watch only, its desktop alone, from the app's own origin, while the recording lives.
+    expect(await upgradeStatus(url("desktop", "control"), as(token))).toBe(403);
+    expect(await upgradeStatus(url("terminal", "watch"), as(token))).toBe(403);
+    expect(await upgradeStatus(url("desktop", "watch"), as(token, "https://elsewhere.example.com"))).toBe(403);
+    const socket = new WebSocket(url("desktop", "watch"), {
+      headers: { origin: ORIGIN },
+      protocols: [RECORDER_PROTOCOL, token],
+    } as unknown as string[]);
+    const openedAs = await new Promise<string>((resolve, reject) => {
+      socket.onopen = () => resolve(socket.protocol);
+      socket.onerror = () => reject(new Error("the socket didn't open"));
+    });
+    expect(openedAs).toBe(RECORDER_PROTOCOL);
+    socket.close();
+    const rec = s.voice.recordings[0]?.recordingId ?? "";
+    await s.api(s.owner, `/recordings/${rec}`, { method: "DELETE" });
+    expect((await s.recorder(`/desktop/${s.agentId}`, token)).status).toBe(401);
+    expect(await upgradeStatus(url("desktop", "watch"), as(token))).toBe(403);
+  } finally {
+    listening.stop(true);
+  }
 });
