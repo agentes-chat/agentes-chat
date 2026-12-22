@@ -42,7 +42,8 @@ started inside it.
    the order users came in, which no other computer repeats) through usermod, which takes the files' lock. Anyone
    else's range over the block leaves the agent with none, logged: ids are never shared. Each start of its containers
    service (`ensureContainers`: its worker, desktop or terminal) checks the block again and puts it back when another
-   tool rewrote the files, reading them only when it is there; a service that failed without it is started again.
+   tool rewrote the files, reading them only when it is there; a service that failed before the files last changed,
+   whoever wrote them, is started again.
 3. **Each agent has a containers service** (but those of §9), `agentes-containers-<uid>.service`: a systemd user
    manager of its own, which runs Podman's API (`podman.socket`), the healthcheck timers, compose's DNS helper
    (aardvark-dns) and the containers themselves. Root starts it as a transient unit of the agent's slice

@@ -866,22 +866,15 @@ export function containersCommand(
  * The agent's containers service running as `containersCommand` says now: started when it isn't, and started again
  * when what it would run changed (its network hook above all: a namespace's containers live where the agent's other
  * processes do), which stops its containers. Its description carries that command's hash, its first step as
- * `hashedRamStep` names it. One its start limit stopped
- * stays down for that same command, which would fail the same way: started again once the command changes, its
- * subordinate ids are put back, the computer restarts, or someone runs `systemctl reset-failed` on it. Returns why it
- * doesn't run, or null.
+ * `hashedRamStep` names it. One its start limit stopped stays down for that same command, which would fail the same
+ * way: started again once the command changes, the files of subordinate ids change after it failed and give it its
+ * block, the computer restarts, or someone runs `systemctl reset-failed` on it. Returns why it doesn't run, or null.
  */
 export function ensureContainers(u: AgentUser, run: RunCommand = runSync, etc = "/etc"): string | null {
-  // Its ids can go after its user was made (another tool rewrote the files): put back first, only read when they're
-  // there, and a service that failed without them is started again.
-  let usermod = false;
-  let healed = false;
+  // Its ids can go after its user was made (another tool rewrote the files): put back first, only read when they're there.
+  let block = false;
   try {
-    healed =
-      ensureSubids(u, etc, (file, args) => {
-        usermod = true;
-        return run(file, args);
-      }) === null && usermod;
+    block = ensureSubids(u, etc, run) === null;
   } catch {
     // Without them only its containers don't start, which their service then says.
   }
@@ -901,7 +894,8 @@ export function ensureContainers(u: AgentUser, run: RunCommand = runSync, etc = 
     // With Restart=always it fails only when systemd stops restarting it (its start limit, the last failure's result
     // kept) or when a stop timed out, which says nothing about its next start.
     const result = property("Result") ?? "";
-    if (same && result !== "timeout" && !healed) return containersFailure(u.uid, result, run);
+    if (same && result !== "timeout" && !(block && subidsChangedSince(failedAt(unit, run), etc)))
+      return containersFailure(u.uid, result, run);
     // A failed unit stays loaded, and a new one can't take its name.
     run("systemctl", ["reset-failed", unit]);
   } else if (["active", "activating", "reloading"].includes(state)) {
@@ -934,6 +928,26 @@ function containersFailure(uid: number, result: string, run: RunCommand) {
 /** The agent's containers stop (a network change's deadline, the agent left this computer). */
 export const stopContainers = (uid: number, run: RunCommand = runSync) =>
   run("systemctl", ["stop", "--no-block", containersUnit(uid)]);
+
+/** When the unit failed, in epoch ms, as systemd says it (whole seconds); NaN when it doesn't. */
+const failedAt = (unit: string, run: RunCommand) => {
+  // In UTC: the computer's own zone would come as an abbreviation (CET), which Date.parse doesn't know.
+  const shown = run("env", ["TZ=UTC", "systemctl", "show", "--property=StateChangeTimestamp", unit]).output;
+  return Date.parse(/^StateChangeTimestamp=\w+ (.+)$/m.exec(shown)?.[1] ?? "");
+};
+
+/**
+ * Whether the files of subordinate ids changed since then, whoever wrote them (the agent's first request of a runner
+ * process, `ensureContainers` or another tool): a service that failed before didn't start with the ids they have now.
+ */
+const subidsChangedSince = (ms: number, etc: string) =>
+  ["subuid", "subgid"].some((name) => {
+    try {
+      return statSync(path.join(etc, name)).mtimeMs >= ms;
+    } catch {
+      return false;
+    }
+  });
 
 /**
  * Its containers service as the agents frame says (`MachineAgent.containers`): kept as `ensureContainers` keeps it, or

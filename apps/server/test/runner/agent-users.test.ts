@@ -10,6 +10,7 @@ import {
   realpathSync,
   rmSync,
   statSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -1112,6 +1113,7 @@ test("ensureContainers: one its start limit stopped stays down for the same comm
   calls.length = 0;
   expect(ensureContainers(user, run, etc)).toBe("network hook: no namespace for agent 21003");
   expect(calls.slice(1)).toEqual([
+    ["env", "TZ=UTC", "systemctl", "show", "--property=StateChangeTimestamp", "agentes-containers-21003.service"],
     [
       "journalctl",
       "--no-pager",
@@ -1141,29 +1143,43 @@ test("ensureContainers: one its start limit stopped stays down for the same comm
   }
 });
 
-test("ensureContainers: ids another tool took away are put back first, and a service that failed without them starts again", () => {
+test("ensureContainers: a service that failed without its subordinate ids starts again once they're back, whoever wrote them", () => {
   const user = { id: ANA.id, user: "ag-a1b2c3d4", uid: 21003 };
   const etc = etcWithSubids(user);
+  const files = ["subuid", "subgid"].map((f) => path.join(etc, f));
+  const block = "ag-a1b2c3d4:1376452608:65536\n";
+  const failedAt = Date.parse("2026-01-05T10:00:00Z");
+  /** The files as another tool or usermod left them, this many seconds after the service failed. */
+  const written = (text: string, seconds: number) => {
+    for (const f of files) {
+      writeFileSync(f, text);
+      utimesSync(f, new Date(), new Date(failedAt + seconds * 1000));
+    }
+  };
   const calls: string[][] = [];
   let shown = "";
+  let failedLine = "StateChangeTimestamp=Mon 2026-01-05 10:00:00 UTC\n";
   const run: RunCommand = (file, args) => {
     calls.push([file, ...args]);
     if (file === "systemctl" && args[0] === "show") return { code: 0, output: shown };
+    if (file === "env") return { code: 0, output: failedLine };
+    if (file === "usermod") written(block, 60);
     return { code: 0, output: file === "journalctl" ? "newuidmap: no subordinate ids\n" : "" };
   };
   expect(ensureContainers(user, run, etc)).toBeNull();
   const description = (calls[1]?.[1] ?? "").slice("--description=".length);
   shown = `ActiveState=failed\nDescription=${description}\nResult=exit-code\n`;
-  // Both files rewritten empty: the block comes back, and the failed service is started anew.
-  for (const f of ["subuid", "subgid"]) writeFileSync(path.join(etc, f), "");
-  calls.length = 0;
-  expect(ensureContainers(user, run, etc)).toBeNull();
-  expect(calls.map((c) => c.slice(0, 2))).toEqual([
-    ["usermod", "--add-subuids"],
+  const again = [
     ["systemctl", "show"],
+    ["env", "TZ=UTC"],
     ["systemctl", "reset-failed"],
     ["/usr/bin/systemd-run", `--description=${description}`],
-  ]);
+  ];
+  const asked = () => calls.map((c) => c.slice(0, 2));
+  // Both files rewritten empty: this call puts the block back.
+  written("", -60);
+  calls.length = 0;
+  expect(ensureContainers(user, run, etc)).toBeNull();
   expect(calls[0]).toEqual([
     "usermod",
     "--add-subuids",
@@ -1172,8 +1188,22 @@ test("ensureContainers: ids another tool took away are put back first, and a ser
     "1376452608-1376518143",
     "ag-a1b2c3d4",
   ]);
-  // Ids in place, as usermod left them: only read, and a service failed for another reason stays down.
-  for (const f of ["subuid", "subgid"]) writeFileSync(path.join(etc, f), "ag-a1b2c3d4:1376452608:65536\n");
+  expect(asked().slice(1)).toEqual(again);
+  // The runner restarted: the agent's first request put it back before its containers were asked for.
+  written("", -60);
+  expect(ensureSubids(user, etc, run)).toBeNull();
+  calls.length = 0;
+  expect(ensureContainers(user, run, etc)).toBeNull();
+  expect(asked()).toEqual(again);
+  // It failed with its ids in place: another reason, so it stays down. The same without a time of its failure.
+  written(block, -60);
+  expect(ensureContainers(user, run, etc)).toBe("newuidmap: no subordinate ids");
+  written(block, 60);
+  failedLine = "StateChangeTimestamp=\n";
+  expect(ensureContainers(user, run, etc)).toBe("newuidmap: no subordinate ids");
+  // Someone else's range over its block: the files changed, but it has no ids to start with.
+  failedLine = "StateChangeTimestamp=Mon 2026-01-05 10:00:00 UTC\n";
+  written("someone:1376452608:65536\n", 60);
   calls.length = 0;
   expect(ensureContainers(user, run, etc)).toBe("newuidmap: no subordinate ids");
   expect(calls.some(([file]) => file === "usermod")).toBe(false);
