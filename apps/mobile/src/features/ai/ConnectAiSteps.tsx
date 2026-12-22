@@ -559,7 +559,7 @@ export function PlanSteps({
       keys.agents(orgId),
       keys.machines(orgId),
       keys.aiAccounts(orgId),
-      keys.aiStatus(orgId),
+      keys.credentials(orgId),
     ])
       void qc.invalidateQueries({ queryKey: key });
   };

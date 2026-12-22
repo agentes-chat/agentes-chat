@@ -21,7 +21,7 @@ import {
 } from "../lib/who-uses";
 import { useAiHub } from "./ai-hub";
 import { useApi } from "./context";
-import { keys } from "./keys";
+import { aiLists, keys } from "./keys";
 import {
   useAgentBrain,
   useAgents,
@@ -164,15 +164,7 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
   const { added, removed } = whoChanges(rows);
 
   const refetch = () => {
-    for (const k of [
-      keys.agents(orgId),
-      keys.agentPages(orgId),
-      keys.aiStatus(orgId),
-      keys.aiAccounts(orgId),
-      keys.planUsage(orgId),
-      [...keys.missions(orgId), "eligible"],
-    ])
-      void qc.invalidateQueries({ queryKey: k });
+    for (const k of aiLists(orgId)) void qc.invalidateQueries({ queryKey: k });
   };
 
   const save = async (): Promise<WhoSaved> => {

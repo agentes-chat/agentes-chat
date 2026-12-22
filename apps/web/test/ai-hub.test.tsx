@@ -181,8 +181,12 @@ describe("Contas: who uses each AI is its row's button", () => {
     const box = dialog();
     expect(within(box).getByRole("heading", { name: "Quem usa Claude da Acme?" })).toBeTruthy();
     await check(box, /^Atlas/);
+    expect(rowUses(key)?.textContent).toBe("Usar");
+    state.credentials = state.credentials.map((c) => ({ ...c, usedBy: [{ id: ATLAS_ID, name: "Atlas" }] }));
     await click(button(box, "Usar em 1 agente"));
     expect(applied(state).map((x) => [x.agentIds, x.setup.brain])).toEqual([[[ATLAS_ID], "model"]]);
+    // Its row says so at once: a key's agents come with the keys, not with the accounts.
+    expect(rowUses(row("Claude da Acme"))?.textContent).toBe("1 agente");
     // One agent alone is said by its name.
     expect(screen().getByText("Atlas agora pensa com Claude da Acme.")).toBeTruthy();
   });

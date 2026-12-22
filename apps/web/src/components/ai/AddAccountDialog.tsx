@@ -371,7 +371,7 @@ function useKeyStep(
       toast.show(errorText(t, error), "error");
     }
     setOutcome(came);
-    for (const k of [keys.settings(org.id), keys.aiStatus(org.id), keys.aiAccounts(org.id)])
+    for (const k of [keys.settings(org.id), keys.credentials(org.id), keys.aiAccounts(org.id)])
       void qc.invalidateQueries({ queryKey: k });
     setSettling(false);
     onReady(key, came);

@@ -345,7 +345,7 @@ function AgentAiPage({ agentId }: { agentId: string }) {
       how === "again" ? { again: a.id } : { agentId, plan: planOfAccount(a), ...(a.email ? { email: a.email } : {}) },
     );
   const refreshAgents = () => {
-    for (const key of [keys.agents(orgId), keys.aiAccounts(orgId), keys.aiStatus(orgId)])
+    for (const key of [keys.agents(orgId), keys.aiAccounts(orgId), keys.credentials(orgId)])
       void qc.invalidateQueries({ queryKey: key });
   };
   // The optional team action stays available after the toast leaves, as long as this account is still selected.

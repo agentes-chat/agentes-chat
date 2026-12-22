@@ -306,7 +306,7 @@ export function useAccountActions(
         icon: "check",
       });
       refetch();
-      for (const key of [keys.agents(orgId), keys.aiStatus(orgId), keys.agentBrain(orgId, agent.id)])
+      for (const key of [keys.agents(orgId), keys.credentials(orgId), keys.agentBrain(orgId, agent.id)])
         void qc.invalidateQueries({ queryKey: key });
     }, failed);
   const remove = (a: Account) => {

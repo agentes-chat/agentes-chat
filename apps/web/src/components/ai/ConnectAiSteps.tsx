@@ -313,7 +313,7 @@ export function useExistingAi({
         keys.agentBrain(org.id, agent.id),
         keys.agents(org.id),
         keys.aiAccounts(org.id),
-        keys.aiStatus(org.id),
+        keys.credentials(org.id),
       ])
         void qc.invalidateQueries({ queryKey: key });
       onUsed(agent.id, used);
@@ -910,7 +910,7 @@ function PlanSteps({
       keys.agents(org.id),
       keys.machines(org.id),
       keys.aiAccounts(org.id),
-      keys.aiStatus(org.id),
+      keys.credentials(org.id),
     ])
       void qc.invalidateQueries({ queryKey: key });
   };

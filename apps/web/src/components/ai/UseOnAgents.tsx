@@ -1,5 +1,13 @@
 import type { Agent, AgentSetup, AgentSetupResult, CommandApproval } from "@agenteschat/client";
-import { keys, useAgentAi, useAgents, useAgentsBulk, useAiChoice, useApi, useSetupPreview } from "@agenteschat/client";
+import {
+  aiLists,
+  useAgentAi,
+  useAgents,
+  useAgentsBulk,
+  useAiChoice,
+  useApi,
+  useSetupPreview,
+} from "@agenteschat/client";
 import {
   autonomyName,
   changes,
@@ -140,14 +148,7 @@ export function UseOnAgentsDialog({
           outcome.done > 0 ? null : undo,
         );
       if (outcome.missed > 0) toast.show(t("agentPage.work.brain.copy.missed", { count: outcome.missed }), "error");
-      for (const key of [
-        keys.agents(org.id),
-        keys.agentPages(org.id),
-        keys.aiStatus(org.id),
-        keys.aiAccounts(org.id),
-        [...keys.missions(org.id), "eligible"],
-      ])
-        void qc.invalidateQueries({ queryKey: key });
+      for (const key of aiLists(org.id)) void qc.invalidateQueries({ queryKey: key });
       onDone?.();
       onClose();
     } catch {

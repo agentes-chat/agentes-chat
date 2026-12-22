@@ -1,6 +1,7 @@
 import {
   type Agent,
   type AgentSetupResult,
+  aiLists,
   currentOf,
   keys,
   useAgentAi,
@@ -195,16 +196,7 @@ export function AgentSetupScreen({
     } catch {
       toast({ title: t("agentPage.work.failed"), icon: "x" });
     } finally {
-      for (const key of [
-        ...chosen.map((id) => keys.agentBrain(orgId, id)),
-        keys.agents(orgId),
-        keys.aiStatus(orgId),
-        keys.aiAccounts(orgId),
-        keys.newAgentSetup(orgId),
-        // Nova missão starts from each agent's Autonomia.
-        [...keys.missions(orgId), "eligible"],
-      ])
-        void qc.invalidateQueries({ queryKey: key });
+      for (const key of [...aiLists(orgId), keys.newAgentSetup(orgId)]) void qc.invalidateQueries({ queryKey: key });
       setBusy(false);
     }
   };

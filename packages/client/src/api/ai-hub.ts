@@ -14,7 +14,7 @@ import {
 import type { EffortLevel } from "../lib/brain-advanced";
 import type { ModelRow } from "../lib/brain-picker";
 import { useApi } from "./context";
-import { keys } from "./keys";
+import { aiLists, keys } from "./keys";
 import { useMissionBrain, useSetMissionBrain } from "./missions";
 import {
   useAgentBrain,
@@ -265,10 +265,8 @@ export function useAiChoice(orgId: string, target: AiChoiceTarget): AiChoiceStat
       }
     },
     onSuccess: () => {
-      if (brainTarget || target.kind === "agents")
-        for (const key of [keys.agentPages(orgId), keys.agents(orgId), keys.aiStatus(orgId)])
-          void qc.invalidateQueries({ queryKey: key });
-      void qc.invalidateQueries({ queryKey: keys.aiAccounts(orgId) });
+      for (const key of brainTarget || target.kind === "agents" ? aiLists(orgId) : [keys.aiAccounts(orgId)])
+        void qc.invalidateQueries({ queryKey: key });
     },
   });
 
