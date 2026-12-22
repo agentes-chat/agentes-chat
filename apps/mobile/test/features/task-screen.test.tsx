@@ -58,6 +58,8 @@ test("what it does now shows until its first step, then its last steps, and all 
   expect(shown()).toEqual([false, true, true]);
   await press("See all 5 steps");
   expect(shown()).toEqual([true, true, true]);
+  // The last one is still going: "now", not the hour it began.
+  expect(words()).toContain("Updating a task…now");
 });
 
 test("one that waits for room on its computer opens that computer's line", async () => {

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type ApiClient, ApiError, useChannels } from "@agenteschat/client";
+import { type Actor, type ApiClient, ApiError, useChannels } from "@agenteschat/client";
 import { type ReactNode, useState } from "react";
 import {
   ADA_ID,
@@ -53,7 +53,7 @@ async function pick(row: string, option: string) {
 const recorded = (ask?: () => Promise<never>) => {
   const sent: [string, ...unknown[]][] = [];
   const server = (api: ApiClient) => {
-    const { askAgent, create, setAudience } = api.issues;
+    const { askAgent, create, setAudience, update } = api.issues;
     api.issues = {
       ...api.issues,
       create: async (org, input) => {
@@ -67,6 +67,10 @@ const recorded = (ask?: () => Promise<never>) => {
       askAgent: async (org, id, agentId) => {
         sent.push(["ask", agentId]);
         return ask ? ask() : askAgent(org, id, agentId);
+      },
+      update: async (org, id, patch) => {
+        sent.push(["update", patch]);
+        return update(org, id, patch);
       },
     };
   };
@@ -113,12 +117,14 @@ test("an agent that can't start on a task says why, and is asked again: a new ta
   await pick("Nobody", "Ada");
   await press("Create");
   const ask = ["ask", ADA_ID];
-  expect(sent).toEqual([["create", "Close the month", { mode: "everyone" }, []], ask]);
+  /** The agent that couldn't start stays the task's, with whoever has it already. */
+  const kept = (...others: Actor[]) => ["update", { assignees: [{ type: "agent", id: ADA_ID }, ...others] }];
+  expect(sent).toEqual([["create", "Close the month", { mode: "everyone" }, []], ask, kept()]);
   const alert = () => on().getByRole("alertdialog").getAttribute("aria-label");
   expect(alert()).toBe("Task #133 created, but Ada didn't start.");
   expect(words()).toContain("Ada has no AI");
   await press("Ask again");
-  expect(sent.slice(1)).toEqual([ask, ask]);
+  expect(sent.slice(1)).toEqual([ask, kept(), ask, kept()]);
 
   sent.length = 0;
   const task = (
@@ -132,7 +138,8 @@ test("an agent that can't start on a task says why, and is asked again: a new ta
   await press("Ada");
   expect(alert()).toBe("Ada didn't start.");
   await press("Ask again");
-  expect(sent).toEqual([ask, ask]);
+  const joao: Actor = { type: "person", id: "u-joao" };
+  expect(sent).toEqual([ask, kept(joao), ask, kept(joao)]);
 });
 
 /** #eng opened from the list of channels, already here. */
