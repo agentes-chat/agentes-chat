@@ -191,6 +191,25 @@ export type UseCheck =
   | { ok: true; requester: string | null }
   | { ok: false; requester: string | null; message: string; requestId?: string };
 
+async function useAllowed(ctx: ToolContext, target: DeviceTarget, requester: string | null) {
+  if (target.kind === "computer" && (await homeOf(ctx)) === target.computer.id) return true;
+  const rule = targetRule(target);
+  const personal = requester
+    ? await mayUseDevice(ctx.db, ctx.orgId, requester, rule, { runId: ctx.runId })
+    : rule.audience.mode === "everyone" || (rule.ownerUserId === null && rule.belongsToWorkspace);
+  const sessionId = ctx.codeSession?.id;
+  return personal || (sessionId ? await sessionAllows(ctx.db, ctx.orgId, sessionId, rule) : false);
+}
+
+/** `checkDeviceUse` for a computer already in use, asking nobody: false once its access is gone, or it is. */
+export async function mayStillUseComputer(ctx: ToolContext, machineId: string): Promise<boolean> {
+  const [computer] = await ctx.db
+    .select(deviceComputerColumns)
+    .from(machines)
+    .where(and(eq(machines.orgId, ctx.orgId), eq(machines.id, machineId), isNull(machines.deletedAt)));
+  return computer !== undefined && (await useAllowed(ctx, { kind: "computer", computer }, await deviceRequester(ctx)));
+}
+
 /**
  * Whether the run's agent may use this device for its requester: always on its own computer (its home), else the
  * device's rule (an iPhone's is its host's) or an access the owner granted; in a code session, then the session's
@@ -204,14 +223,9 @@ export async function checkDeviceUse(
   why = "",
 ): Promise<UseCheck> {
   const requester = await deviceRequester(ctx);
-  if (target.kind === "computer" && (await homeOf(ctx)) === target.computer.id) return { ok: true, requester };
+  if (await useAllowed(ctx, target, requester)) return { ok: true, requester };
   const rule = targetRule(target);
-  const personal = requester
-    ? await mayUseDevice(ctx.db, ctx.orgId, requester, rule, { runId: ctx.runId })
-    : rule.audience.mode === "everyone" || (rule.ownerUserId === null && rule.belongsToWorkspace);
   const sessionId = ctx.codeSession?.id;
-  const allowed = personal || (sessionId ? await sessionAllows(ctx.db, ctx.orgId, sessionId, rule) : false);
-  if (allowed) return { ok: true, requester };
   const owner = rule.ownerUserId;
   const names = await firstNames(ctx.db, [owner, requester]);
   const ownerName = owner ? (names.get(owner) ?? "its owner") : null;

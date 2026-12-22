@@ -206,12 +206,6 @@ export function useApproveAlwaysWith(onApproved?: (ids: string[]) => void) {
 }
 
 /**
- * "Recusar" from a card or the request's sheet: the system's alert asks once, with the reason as an optional
- * field and Recusar in red; Cancelar leaves everything as it was (no mode of the sheet). Where the platform's
- * alerts take no text (Android), the request's sheet opens on its refusing step instead. A firm tap when it goes
- * through, then the toast saying the agent learns from it; `onRefused` lets the card's place know it is settled.
- */
-/**
  * The words of a request's two buttons: a switch the agent asks to have turned on (`request_permission`) is Allow and
  * Not now, as on the web.
  */
@@ -227,6 +221,12 @@ export function decisionLabels(t: TFunction, a: Approval, high: boolean) {
   };
 }
 
+/**
+ * "Recusar" from a card or the request's sheet: the system's alert asks once, with the reason as an optional
+ * field and Recusar in red; Cancelar leaves everything as it was (no mode of the sheet). Where the platform's
+ * alerts take no text (Android), the request's sheet opens on its refusing step instead. A firm tap when it goes
+ * through, then the toast saying the agent learns from it; `onRefused` lets the card's place know it is settled.
+ */
 export function useRefuseApproval(a: Approval, onRefused?: () => void) {
   const { t } = useTranslation();
   const orgId = useOrgId();

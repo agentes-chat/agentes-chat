@@ -1128,10 +1128,6 @@ export function deviceWaitEventOf(event: { type: string }): {
 }
 
 /**
- * The sentence under the waiting card: why it can't use the device now, and that it starts when it can. `owner`: the
- * device owner's name, for an access it asked for.
- */
-/**
  * Who alone ends a wait with a yes: the device's owner, for a wait on their answer (`asked`) or on an OS permission on
  * their computer (`permission`); null for a wait on the device itself.
  */
@@ -1149,6 +1145,10 @@ export function waitTitle(t: TFunction, w: DeviceWait): string {
     : t("devices.wait.title", { deviceName: w.deviceName });
 }
 
+/**
+ * The sentence under the waiting card: why it can't use the device now, and that it starts when it can. `owner`: the
+ * device owner's name, for an access it asked for.
+ */
 export function waitText(
   t: TFunction,
   locale: string,

@@ -617,7 +617,6 @@ export function approveAllPartial(t: TFunction, items: Approval[], who: string |
 
 const SUGGESTIONS = ["later", "review", "tests", "smaller"] as const;
 
-/** Refuse with a reason the agent reads (and keeps as a lesson). */
 /**
  * Refuse, beside Approve: opens the reason box (`onRefusing`). A switch the agent asks to have turned on
  * (`request_permission`) says Not now instead and leaves it off at once, with nothing to explain.
@@ -652,6 +651,7 @@ export function RefuseButton({
   );
 }
 
+/** Refuse with a reason the agent reads (and keeps as a lesson). */
 export function RefuseBox({ approval, agent, onCancel }: { approval: Approval; agent?: Agent; onCancel: () => void }) {
   const { t } = useTranslation();
   const { org } = useOrg();

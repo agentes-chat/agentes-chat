@@ -7,6 +7,7 @@ import {
   canThereText,
   createBrowserToolSource,
   describeCapabilities,
+  forgetMovedBrowser,
   grantScopes,
   type MachineCaller,
   type ToolDefinition,
@@ -24,6 +25,8 @@ afterEach(async () => {
 /** A hub for every paired computer: each serves the browser, and each request is kept with the computer it went to. */
 function fakeHub(orgId: string, names: Map<string, string>) {
   const calls: { machineId: string; request: MachineRequest }[] = [];
+  /** Computers whose browser is turned off. */
+  const off = new Set<string>();
   const hub: MachineCaller = {
     async status(id) {
       const name = names.get(id);
@@ -36,7 +39,7 @@ function fakeHub(orgId: string, names: Map<string, string>) {
         execAllowed: true,
         os: "darwin",
         protocol: 12,
-        executors: { browser: { available: true, version: "0.39.1" } },
+        executors: { browser: { available: !off.has(id), version: "0.39.1" } },
         paused: null,
         access: { folders: [], tools: { claude: true, codex: true, commands: true, browser: true } },
       };
@@ -46,7 +49,7 @@ function fakeHub(orgId: string, names: Map<string, string>) {
       return { success: true, data: { snapshot: '- button "Save" [ref=e1]', url: "https://shop.example/" } } as never;
     },
   };
-  return { hub, calls };
+  return { hub, calls, off };
 }
 
 async function twoComputers() {
@@ -143,4 +146,92 @@ test("computer_status says what each other computer can do: commands, its browse
       executors: { browser: { available: true } },
     }),
   ).toBe("");
+});
+
+/** Sam shares his computer with everyone, so the agent may use it for the person it works for. */
+async function shareStudio(b: Awaited<ReturnType<typeof twoComputers>>, mode: "everyone" | "owner") {
+  await f.db.update(schema.machines).set({ audienceMode: mode }).where(eq(schema.machines.id, b.samMac.machineId));
+}
+
+const runBrowser = async (runId: string) =>
+  (
+    await f.db
+      .select({ machineId: schema.agentRuns.browserMachineId })
+      .from(schema.agentRuns)
+      .where(eq(schema.agentRuns.id, runId))
+  )[0]?.machineId ?? null;
+
+test("a Vault login or a secret is never sent to someone else's computer the browser moved to", async () => {
+  const b = await twoComputers();
+  await shareStudio(b, "everyone");
+  expect((await b.call("browser_open", { url: "https://shop.example/", computer: "Studio" })).isError).toBeFalsy();
+  b.wentTo();
+
+  const login = await b.call("browser_type_secret", { target: "Password", login: crypto.randomUUID() });
+  expect(login.isError).toBe(true);
+  expect(login.content).toContain("never go to someone else's computer");
+  const asked = await b.call("request_secret", {
+    name: "SHOP_PASSWORD",
+    purpose: "Sign in",
+    site: "https://shop.example",
+  });
+  expect(asked.isError).toBe(true);
+  expect(asked.content).toContain("never go to someone else's computer");
+  expect(b.wentTo()).toEqual([]);
+});
+
+test("a computer whose browser is off is refused before the move, and a run whose browser went away can go home", async () => {
+  const b = await twoComputers();
+  b.off.add(b.laptop.machineId);
+  const refused = await b.call("browser_open", { url: "https://shop.example/", computer: "MacBook Air" });
+  expect(refused.isError).toBe(true);
+  expect(await runBrowser(b.ctx.runId)).toBeNull();
+  expect(b.wentTo()).toEqual([]);
+
+  // Moved while it worked, then turned off there: the tools stay, and naming its own computer goes back.
+  b.off.delete(b.laptop.machineId);
+  expect((await b.call("browser_open", { url: "https://shop.example/", computer: "MacBook Air" })).isError).toBeFalsy();
+  b.off.add(b.laptop.machineId);
+  const stuck = await b.call("browser_read", {});
+  expect(stuck.isError).toBe(true);
+  expect(stuck.content).toContain("Name your own computer");
+  b.wentTo();
+  const back = await b.call("browser_open", { url: "https://shop.example/", computer: "Mac mini" });
+  expect(back.isError).toBeFalsy();
+  expect(b.wentTo()).toEqual(["Mac mini"]);
+  expect(await runBrowser(b.ctx.runId)).toBeNull();
+});
+
+test("access taken back during the run stops the next browser call there, without asking the owner again", async () => {
+  const b = await twoComputers();
+  await shareStudio(b, "everyone");
+  expect((await b.call("browser_open", { url: "https://shop.example/", computer: "Studio" })).isError).toBeFalsy();
+  expect(b.wentTo()).toEqual(["Studio"]);
+
+  await shareStudio(b, "owner");
+  const read = await b.call("browser_read", {});
+  expect(read.isError).toBe(true);
+  expect(read.content).toContain("no longer use that computer's browser");
+  expect(b.wentTo()).toEqual([]);
+  expect(await runBrowser(b.ctx.runId)).toBeNull();
+  const asks = await f.db.select().from(schema.deviceAccessRequests);
+  expect(asks).toHaveLength(0);
+
+  // The next call goes to its own computer.
+  expect((await b.call("browser_read", {})).isError).toBeFalsy();
+  expect(b.wentTo()).toEqual(["Mac mini"]);
+});
+
+test("once the run ends, the agent's browser is its own computer's again", async () => {
+  const b = await twoComputers();
+  expect((await b.call("browser_open", { url: "https://shop.example/", computer: "MacBook Air" })).isError).toBeFalsy();
+  const agentBrowser = async () =>
+    (await f.db.select().from(schema.agents).where(eq(schema.agents.id, f.agent.id)))[0]?.browserMachineId;
+  expect(await agentBrowser()).toBe(b.laptop.machineId);
+  // Still going: kept for the live view.
+  await forgetMovedBrowser(f.db, b.ctx.runId);
+  expect(await agentBrowser()).toBe(b.laptop.machineId);
+  await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, b.ctx.runId));
+  await forgetMovedBrowser(f.db, b.ctx.runId);
+  expect(await agentBrowser()).toBeNull();
 });
