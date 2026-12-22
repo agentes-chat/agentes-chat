@@ -5106,6 +5106,12 @@
     "signed_out": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> abgemeldet ist",
     "not_shared": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> der Person nicht antwortet, die gefragt hat"
   },
+  "runJudgeFallback": {
+    "timeout": "Der Modell-Richter hat zu lange gebraucht, daher lief es auf {{model}} mit Aufwand {{effort}}",
+    "error": "Der Modell-Richter ist fehlgeschlagen, daher lief es auf {{model}} mit Aufwand {{effort}}",
+    "none": "Kein Modell-Richter war verfügbar, daher lief es auf {{model}} mit Aufwand {{effort}}",
+    "topTier": "dem stärksten Modell"
+  },
   "channelRefs": {
     "list": "Kanäle",
     "label": "Kanal #{{name}}",

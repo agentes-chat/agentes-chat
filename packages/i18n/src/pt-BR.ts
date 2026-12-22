@@ -5556,6 +5556,12 @@ export const ptBR = {
     signed_out: "Seguiu na conta <to/> porque o login da conta <from/> acabou",
     not_shared: "Seguiu na conta <to/> porque a conta <from/> não atende quem pediu",
   },
+  runJudgeFallback: {
+    timeout: "O juiz de modelo demorou demais, então rodou no {{model}} com esforço {{effort}}",
+    error: "O juiz de modelo falhou, então rodou no {{model}} com esforço {{effort}}",
+    none: "Nenhum juiz de modelo estava disponível, então rodou no {{model}} com esforço {{effort}}",
+    topTier: "modelo mais forte",
+  },
   channelRefs: {
     list: "Canais",
     label: "Canal #{{name}}",

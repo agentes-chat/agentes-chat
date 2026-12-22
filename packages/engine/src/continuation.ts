@@ -19,10 +19,9 @@ import {
   type RunReturn,
 } from "./follow-through";
 import { cutText, cutTextEnd } from "./format";
-import { type Judge, JudgeBudgetError, type JudgeQuestion } from "./judge";
+import { ConfidentialJudgeError, type Judge, JudgeBudgetError, type JudgeQuestion } from "./judge";
 import { isSelfWake, type NoticeKind, selfWakeSql } from "./notices";
 import { notifyRunFailed } from "./notification-producers";
-import { isPlatformCapError } from "./platform-cap";
 import { ANSWER_NUDGE } from "./reply-policy";
 import { deliverNoticeToRun } from "./run-resume";
 import type { AgentRun } from "./runs";
@@ -76,6 +75,9 @@ export interface ContinuationState {
   /** It was told once to post what it asks people to approve (`UNPOSTED_NUDGE`): the next such reply is posted. */
   unpostedNudged?: boolean;
 }
+
+/** What a turn's step says when its end check failed. */
+export const JUDGE_ERROR_WARNING = "The turn-end check failed: the agent checks its own work instead";
 
 export type ContinuationVerdict = "done" | "continue" | "ask" | "untried" | "secret" | "unbacked" | "unposted";
 
@@ -1056,11 +1058,12 @@ async function answerTurnEnd(t: TurnEnd): Promise<TurnEndDecision> {
   try {
     verdict = await t.verdict();
   } catch (error) {
-    // Refused past the platform AI for the month (by Jev, or by the workspace's own key for its small model in Jev's
-    // place, ADR 0079 amendment of 2026-12-16), the check would end every turn as done: once per run, the agent checks
-    // itself instead. Any other failure (no Jev on this server, a judge down or slow) ends as done, or every reply there
-    // would wait one more turn.
-    if (canNudge && !t.state.uncheckedNudged && isPlatformCapError(error))
+    // A confidential thread asks no judge, by design (ADR 0190): its turn ends as it always did, with no warning.
+    if (error instanceof ConfidentialJudgeError) return { outcome: "done", rule: "judge_error" };
+    // A check that couldn't run (past the platform AI for the month, no judge model, one down or slow) never ends the
+    // turn early: once per run, the agent checks itself instead, and the step says the check failed
+    // (`JUDGE_ERROR_WARNING`). The next failure ends the run as done: bounded.
+    if (canNudge && !t.state.uncheckedNudged)
       return {
         outcome: "continue",
         rule: "untried",
