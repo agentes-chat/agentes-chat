@@ -658,6 +658,65 @@
     return found;
   };
   /**
+   * How far past its box each side of `n` a ring may reach before a box cuts it for good, nearest box first. A side on
+   * the window's edge, or with more to scroll to, cuts nothing: a scroller moves the control off that edge, so no box
+   * around it cuts the ring there either (a page's column inside the window's).
+   */
+  const roomOf = (n) => {
+    const a = n.getBoundingClientRect();
+    const scrolls = { top: false, bottom: false, left: false, right: false };
+    return clipsOf(n).map(({ box, edges: e, x, y, more }) => {
+      for (const side of Object.keys(scrolls)) scrolls[side] ||= more[side];
+      const sides = [
+        ["top", y && e.top > 0.5, a.top - e.top],
+        ["bottom", y && e.bottom < innerHeight - 0.5, e.bottom - a.bottom],
+        ["left", x && e.left > 0.5, a.left - e.left],
+        ["right", x && e.right < innerWidth - 0.5, e.right - a.right],
+      ];
+      return { box, room: sides.filter(([side, clips, px]) => clips && !scrolls[side] && px >= -0.5) };
+    });
+  };
+  /** More than any ring reaches past its box (the kit's reach 6px at most): a control with this room is never cut. */
+  const RING_ROOM = 16;
+  /**
+   * The boxes a focus inside them can draw a ring on, read from the sheets: a rule with `:focus-within`, or with a focus
+   * in its `:has()`, that sets an outline or a shadow on the box, or on it or a box around it a custom property some ring
+   * is drawn with. Each is read as if every box had the focus, its `:not(…focus…)` as true: it takes in too much at most.
+   */
+  const focusRules = new WeakMap();
+  const NOT = /:not\((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*\)/g;
+  const readFocusRules = (list, found) => {
+    for (const r of list) {
+      const inner = r.styleSheet ?? r;
+      if (inner.cssRules) readFocusRules(inner.cssRules, found);
+      if (!(r instanceof CSSStyleRule)) continue;
+      const sets = r.style.cssText;
+      for (const [ring] of sets.matchAll(/(?<=^|; )(outline|box-shadow|--)[^;]*/g))
+        for (const [name] of ring.matchAll(/(?<=var\()--[\w-]+/g)) found.drawnWith.add(name);
+      if (!/:focus-within|:has\(.*:focus/s.test(r.selectorText)) continue;
+      // In a rule nested in another, `&` stands for that one: read as any box.
+      const box = r.selectorText.includes("&")
+        ? "*"
+        : r.selectorText
+            .replace(NOT, (m) => (m.includes(":focus") ? ":where(*)" : m))
+            .replace(/:focus(-within|-visible)?/g, ":where(*)");
+      if (/(^|; )(outline|box-shadow|all\b)/.test(sets)) found.rings.push(box);
+      for (const [name] of sets.matchAll(/(?<=^|; )--[\w-]+/g)) found.names.push([name, box]);
+    }
+    return found;
+  };
+  const ringHosts = () => {
+    const read = [...document.styleSheets].map((sheet) => {
+      if (!focusRules.has(sheet))
+        focusRules.set(sheet, readFocusRules(sheet.cssRules, { rings: [], names: [], drawnWith: new Set() }));
+      return focusRules.get(sheet);
+    });
+    const rings = `:is(${read.flatMap((f) => f.rings).join(",")})`;
+    const names = read.flatMap((f) => f.names).filter(([name]) => read.some((f) => f.drawnWith.has(name)));
+    const around = `:is(${names.map(([, box]) => box).join(",")})`;
+    return (p) => p.matches(rings) || p.closest(around) !== null;
+  };
+  /**
    * The pointer, read from the sheets: a page can't hover or press a box itself. Each rule that holds `:hover` or
    * `:active` is copied once, right after itself, with a class in its place (a class weighs what a pseudo-class does),
    * so a box given the class, with the boxes around it, looks as under the pointer or held down.
@@ -3866,10 +3925,23 @@
       document.activeElement?.blur?.();
       const PSEUDO = ["::before", "::after"];
       // What a person can't reach is out: a box hidden from assistive tech (a decoration, the page behind a modal).
-      const controls = [...document.body.querySelectorAll(FOCUSABLE)].filter(
+      const reachable = [...document.body.querySelectorAll(FOCUSABLE)].filter(
         (el) =>
           seen(el) && !el.closest("svg, [aria-hidden='true']") && el.checkVisibility({ contentVisibilityAuto: true }),
       );
+      // Only what a ring could reach an edge from takes the focus, each focus costing the page a style recalculation: a
+      // control near an edge itself, or in a box near one that a focus inside it can draw a ring on.
+      const near = new Map();
+      const isNear = (n) => {
+        if (!near.has(n)) {
+          const px = roomOf(n).flatMap(({ room }) => room.map(([, , left]) => left));
+          near.set(n, Math.min(...px) < RING_ROOM);
+        }
+        return near.get(n);
+      };
+      const isHost = ringHosts();
+      const inHost = (p) => p && p !== document.body && ((isNear(p) && isHost(p)) || inHost(p.parentElement));
+      const controls = reachable.filter((el) => isNear(el) || inHost(el.parentElement));
       // Each box's rings at rest, with nothing focused: a ring the focus draws is one that differs from it.
       const rest = new Map();
       for (const el of controls)
@@ -3904,26 +3976,8 @@
           }
           for (const [n, reach] of rings) {
             if (!Object.values(reach).some((v) => v > 0.5)) continue;
-            const a = n.getBoundingClientRect();
-            // A scroller with more to scroll to on a side moves the control off that edge, so no box around it cuts
-            // the ring there for good either (a page's column inside the window's).
-            const scrolls = { top: false, bottom: false, left: false, right: false };
-            for (const { box, edges: e, x, y, more } of clipsOf(n)) {
-              for (const side of Object.keys(scrolls)) scrolls[side] ||= more[side];
-              const cuts = [
-                ["top", y && e.top > 0.5 && !scrolls.top && a.top >= e.top - 0.5, e.top - a.top + reach.top],
-                [
-                  "bottom",
-                  y && e.bottom < innerHeight - 0.5 && !scrolls.bottom && a.bottom <= e.bottom + 0.5,
-                  a.bottom + reach.bottom - e.bottom,
-                ],
-                ["left", x && e.left > 0.5 && !scrolls.left && a.left >= e.left - 0.5, e.left - a.left + reach.left],
-                [
-                  "right",
-                  x && e.right < innerWidth - 0.5 && !scrolls.right && a.right <= e.right + 0.5,
-                  a.right + reach.right - e.right,
-                ],
-              ].filter(([, on, px]) => on && px > 0.5);
+            for (const { box, room } of roomOf(n)) {
+              const cuts = room.map(([side, , px]) => [side, reach[side] - px]).filter(([, px]) => px > 0.5);
               if (!cuts.length) continue;
               out.push({
                 rule: "focusring",
@@ -3931,7 +3985,7 @@
                 el: sig(n),
                 box: sig(box),
                 side: cuts.map(([side]) => side).join(" "),
-                px: +Math.max(...cuts.map(([, , px]) => px)).toFixed(1),
+                px: +Math.max(...cuts.map(([, px]) => px)).toFixed(1),
                 text: words(el),
               });
               break;
@@ -3984,11 +4038,12 @@
       }
       await document.fonts.ready;
     },
-    detect() {
+    /** What the rules find, or the rules named. */
+    detect(names = Object.keys(rules)) {
       stackToolbars();
       seenOf = new Map();
       const out = [];
-      for (const rule of Object.values(rules)) rule(out);
+      for (const name of names) rules[name](out);
       return out.map(({ node, ...f }) => (kitOnly(f.el) && kitOnly(f.box) && node ? { ...f, at: placeOf(node) } : f));
     },
     /**

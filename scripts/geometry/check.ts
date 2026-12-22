@@ -467,7 +467,7 @@ async function findingsAt(tab: Tab, width: number) {
   const found = await tab.run<Finding[]>("geometry.detect()");
   if (!found.some((f) => f.rule === "sliver")) return found;
   await tab.resize(width, HEIGHT + TALLER);
-  return lasting(found, await tab.run<Finding[]>("geometry.detect()"), width);
+  return lasting(found, await tab.run<Finding[]>('geometry.detect(["sliver"])'), width);
 }
 
 /**

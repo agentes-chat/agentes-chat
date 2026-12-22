@@ -291,7 +291,7 @@ describe("geometry check", () => {
       expect(rules).toContain(part);
       expect(toolbar).toContain(part);
     }
-    expect(rules).toMatch(/detect\(\) \{\s*stackToolbars\(\);/);
+    expect(rules).toMatch(/detect\(.*\) \{\s*stackToolbars\(\);/);
     expect(rules).toMatch(/styles\(\) \{\s*stackToolbars\(\);/);
   });
 
