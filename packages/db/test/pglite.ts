@@ -125,6 +125,8 @@ async function loadTemplate(): Promise<Blob> {
   await migrateInSteps(template, migrationsFolder);
   // Less memory to put back between tests; the default is made for a server's.
   await client.exec("alter system set shared_buffers = '16MB'");
+  // With so few buffers a scan of a 4 MB table would start where the last one stopped, not at its first row.
+  await client.exec("alter system set synchronize_seqscans = off");
   // Without a checkpoint every start replays the migrations' log; recycled, its old files would stay.
   await client.exec("set wal_recycle = off");
   // Postgres's own templates would go into every test's copy, and no test makes a database from them.
