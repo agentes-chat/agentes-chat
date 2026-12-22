@@ -1,6 +1,7 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
+import { ProviderError } from "@agenteschat/providers";
 import {
   ACCOUNT_OPENED_JOB,
   answerQuestion,
@@ -20,6 +21,7 @@ import {
   insertMessage,
   listMessages,
   listRuns,
+  loadAgentStatuses,
   type MachineStatus,
   openPersonAgentDm,
   PLAN_ANSWER_TOOL,
@@ -35,6 +37,7 @@ import {
   thinkingAgent,
   usageQueue,
   wakeAgentUsageWaits,
+  wakeParkedWithRoom,
 } from "../src";
 import { runAsker } from "../src/ai-accounts/reply";
 import { agentAiState } from "../src/ai-status";
@@ -561,6 +564,27 @@ test("every account at its limit with Continuar com a chave de API on: the works
   expect(await notes(fx, "plan_limit_all_wait")).toHaveLength(0);
   // The move is the run's: the agent keeps its own account as its first choice.
   expect((await agentRow(fx))?.brainAccountId).toBe(OWN1);
+});
+
+test("every account at its limit with Continuar com a chave de API on and the key out of credit: the run waits for the plan, never failed on that key", async () => {
+  const { fx, usage } = await world(
+    {},
+    { reply: () => new ProviderError("no prepaid credit left at the provider", false, 402) },
+  );
+  await usage(OWN1, 100);
+  await setPlanKeyFallback(fx.db, fx.owner.id, fx.org.id, true);
+  const { brain, seen } = scripted(() => answers);
+  await ask(fx);
+  await drainOutbox(fx.db, handlersWith(fx, brain));
+  expect(seen).toHaveLength(0);
+  const [run] = await runs(fx);
+  // As with the key off: the agent thinks with its plan, so the key's refusal is nobody's error to read.
+  expect(run).toMatchObject({ status: "waiting_input", error: null, brain: "claude_code" });
+  const kept = run?.transcript as { fallback?: unknown; standInRefused?: boolean; usageWait?: unknown };
+  expect(kept.fallback).toBeUndefined();
+  expect(kept.standInRefused).toBe(true);
+  expect(kept.usageWait).toBeDefined();
+  expect(await notes(fx, "plan_limit_wait")).toHaveLength(1);
 });
 
 test("an agent pinned to its account waits for it, as before", async () => {
@@ -2376,4 +2400,95 @@ test("Answer once covers the firing and the run its report wakes; a woken run on
     origin: { kind: "routine", routineId: routine.id, routineName: "Morning numbers" },
   });
   expect(again?.title).toContain("Morning numbers");
+});
+
+const presenceOf = async (fx: Fixture) => (await loadAgentStatuses(fx.db, fx.org.id, new Date(), [fx.agent.id]))[0];
+
+test("a conversation parked on its account's limit goes on with an account that has room now, not at the reset", async () => {
+  const { fx, account, usage } = await world();
+  await usage(OWN1, 100, iso(3 * 24 * 3600_000));
+  const { brain, seen } = scripted(() => answers);
+  const handlers = handlersWith(fx, brain);
+  await ask(fx);
+  await drainOutbox(fx.db, handlers);
+  expect(seen).toHaveLength(0);
+  expect((await runs(fx))[0]?.status).toBe("waiting_input");
+  expect((await presenceOf(fx))?.presence).toBe("out");
+
+  // Another account of its owner's joins the order: the agent can think again, so the parked run isn't what it is.
+  await account(OWN2, fx.owner.id);
+  expect((await presenceOf(fx))?.presence).not.toBe("out");
+  expect((await presenceOf(fx))?.status?.kind).not.toBe("waiting_plan");
+
+  // The minute's look wakes it there, three days before the old account resets.
+  const [run] = await runs(fx);
+  expect(await wakeParkedWithRoom(fx.db)).toEqual([run?.id ?? ""]);
+  await drainOutbox(fx.db, handlers);
+  expect(seen.map((t) => t.account?.id)).toEqual([OWN2]);
+  expect((await runs(fx))[0]?.status).toBe("done");
+  expect(moveOf((await runs(fx))[0])).toMatchObject({ from: OWN1, to: OWN2 });
+});
+
+test("with no account that has room, the parked run stays parked and the agent reads as out", async () => {
+  const { fx, account, usage } = await world();
+  await account(OWN2, fx.owner.id);
+  await usage(OWN1, 100);
+  await usage(OWN2, 100);
+  const { brain, seen } = scripted(() => answers);
+  await ask(fx);
+  await drainOutbox(fx.db, handlersWith(fx, brain));
+  expect((await runs(fx))[0]?.status).toBe("waiting_input");
+  expect(await wakeParkedWithRoom(fx.db)).toEqual([]);
+  expect(seen).toHaveLength(0);
+  expect((await presenceOf(fx))?.presence).toBe("out");
+});
+
+test("a pinned agent's parked run waits for its own account, whatever room another has", async () => {
+  const { fx, account, usage } = await world({ brainAccountPinned: true });
+  await usage(OWN1, 100);
+  const { brain } = scripted(() => answers);
+  await ask(fx);
+  await drainOutbox(fx.db, handlersWith(fx, brain));
+  await account(OWN2, fx.owner.id);
+  expect(await wakeParkedWithRoom(fx.db)).toEqual([]);
+  expect((await runs(fx))[0]?.status).toBe("waiting_input");
+});
+
+test("a turn of the agent going through on another account wakes its runs parked on the old one's limit", async () => {
+  const { fx, account, usage } = await world();
+  await usage(OWN1, 100, iso(3 * 24 * 3600_000));
+  const { brain, seen } = scripted(() => answers);
+  const handlers = handlersWith(fx, brain);
+  await ask(fx);
+  await drainOutbox(fx.db, handlers);
+  expect((await runs(fx))[0]?.status).toBe("waiting_input");
+
+  // Its next conversation moves to the new account at once; that turn going through wakes the parked one.
+  await account(OWN2, fx.owner.id);
+  const dm = await openPersonAgentDm(fx.db, fx.org.id, fx.owner.id, fx.agent.id);
+  await postPersonMessage({ db: fx.db, pubsub: fx.pubsub }, fx.owner.id, fx.org.id, dm.id, { body: "oi" });
+  await drainOutbox(fx.db, handlers);
+  expect(seen.map((t) => t.account?.id)).toEqual([OWN2, OWN2]);
+  expect((await runs(fx)).map((r) => r.status)).toEqual(["done", "done"]);
+});
+
+test("a turn the plan cut, parked on its account's limit, goes on with an account that has room, told what it ran", async () => {
+  const { fx, account } = await world();
+  const { brain, seen } = scripted((n) => (n === 0 ? pushThenCut : answers));
+  const handlers = handlersWith(fx, brain);
+  await ask(fx);
+  await drainOutbox(fx.db, handlers);
+  expect((await runs(fx))[0]?.status).toBe("waiting_input");
+  expect(await notes(fx, "plan_limit_cut")).toHaveLength(1);
+
+  await account(OWN2, fx.owner.id);
+  await wakeParkedWithRoom(fx.db);
+  await drainOutbox(fx.db, handlers);
+  expect(seen.map((t) => t.account?.id)).toEqual([OWN1, OWN2]);
+  expect(seen[1]?.session?.resume).toBe(false);
+  expect(await turnPrompt(fx)).toContain("do not repeat");
+  expect(await turnPrompt(fx)).toContain("git push origin main");
+  const [run] = await runs(fx);
+  expect(run?.status).toBe("done");
+  expect(moveOf(run)).toMatchObject({ from: OWN1, to: OWN2 });
 });
