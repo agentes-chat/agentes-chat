@@ -3977,6 +3977,15 @@
       "rules": "Gli agenti rispondono a menzioni, risposte e seguiti. L'agente responsabile di un canale risponde anche a ciò che viene detto a tutti.",
       "off": "Gli agenti rispondono solo quando vengono menzionati.",
       "noSmall": "{{provider}} non ha un modello piccolo per questo. Gli agenti rispondono a menzioni, risposte e seguiti. L'agente responsabile di un canale risponde anche a ciò che viene detto a tutti."
+    },
+    "checks": {
+      "label": "Controllo delle risposte",
+      "jev": "Jev controlla ogni risposta prima che un agente finisca.",
+      "model": "{{model}} controlla ogni risposta prima che un agente finisca.",
+      "plan": "Il tuo piano {{plan}} controlla ogni risposta per te prima che un agente finisca.",
+      "agentPlan": "Il piano con cui ragiona ogni agente controlla le sue risposte prima che finisca.",
+      "off": "Le risposte non vengono controllate prima che un agente finisca: aggiungi una chiave Jev o una chiave di un fornitore.",
+      "hint": "Prima che un agente finisca, una rapida seconda occhiata legge la sua risposta: ha fatto davvero quello che era stato chiesto, o si è fermato a metà, ha detto che avrebbe continuato dopo senza niente in corso, o ti ha chiesto di approvare qualcosa che non ti ha mai mostrato? Allora l’agente torna indietro e finisce prima. Ricevi risposte complete e raramente devi chiedere due volte. Ogni controllo usa un po’ del piano o della chiave che lo esegue."
     }
   },
   "noAi": {
@@ -4291,8 +4300,7 @@
       "email": "Ti scriveremo quando il computer sarà pronto. Puoi chiudere questa pagina.",
       "ready": "Il computer è pronto.",
       "useKey": "Usa una chiave API ora",
-      "connecting": "Il computer di questo server si collega entro un minuto. Accedi qui appena è collegato.",
-      "computerLater": "Gli account hanno bisogno di un computer, e questo spazio di lavoro non ne ha ancora. Puoi aggiungerne uno appena si apre lo spazio di lavoro."
+      "connecting": "Il computer di questo server si collega entro un minuto. Accedi qui appena è collegato."
     },
     "theComputer": "computer",
     "own": {
@@ -13332,7 +13340,7 @@
     "connectionLost": "Connessione interrotta. Il lavoro potrebbe essere ancora in corso in {{app}}.",
     "checkConnection": "Verifica connessione",
     "retiring": "La modalità Codice verrà dismessa.",
-    "chat": "Usa T3 Code o Orca in chat.",
+    "chat": "Usa un’app di programmazione in chat.",
     "project": "Progetto predefinito",
     "automatic": "Lascia scegliere all’agente",
     "autoApp": "Automatico",
@@ -13340,6 +13348,22 @@
     "preference": "App preferita",
     "storeT3": "Chiedi a un agente in chat di lavorare ai tuoi progetti T3 Code.",
     "storeOrca": "Lavora sui repository locali in Orca dalla chat.",
+    "storeMaestri": "Chiedi in chat agli agenti dei tuoi spazi di lavoro Maestri di scrivere codice.",
+    "storeCanMaestri": "Elencare gli spazi di lavoro Maestri",
+    "maestriSetup": "Collega Maestri nello store di app tramite un computer che hai abbinato e su cui hai autorizzato l’esecuzione dei comandi.",
+    "maestriCode": "Codice di abbinamento",
+    "maestriPair": "In Maestri, apri Settings → Wire. Attiva Wire e inserisci le sei cifre che vedi in “Pairing”. Scegli “Full control” senza accesso allo schermo.",
+    "maestriAccess": "La condivisione del computer e le autorizzazioni per l’esecuzione del codice determinano chi può usare questa connessione.",
+    "maestriHost": "Indirizzo IPv4 di Tailscale (facoltativo)",
+    "maestriKey": "Chiave di sicurezza",
+    "maestriKeyHint": "Per un altro computer, inserisci il suo indirizzo IP di Tailscale e copia la chiave di sicurezza da Settings → Wire → Manual in Maestri.",
+    "maestriDisconnect": "Scollegare Maestri su {{computer}}? I nuovi messaggi non verranno più sincronizzati. Le attività già avviate potrebbero continuare. Puoi anche revocare l’accesso in Maestri da Settings → Wire → Devices.",
+    "maestriInvalidCode": "Controlla le sei cifre oppure ottieni un nuovo codice da Wire → Pairing in Maestri.",
+    "maestriUntrusted": "Controlla l’indirizzo IP di Tailscale e la chiave di sicurezza in Maestri. Copia l’intera chiave, inclusi i due punti.",
+    "maestriReadOnly": "Maestri ha concesso l’accesso in sola lettura. Per inviare istruzioni, ripeti l’abbinamento scegliendo “Full control”.",
+    "maestriUnsupported": "Aggiorna Maestri e l’app agentes.chat sul computer abbinato, poi riprova.",
+    "maestriUnavailable": "Verifica che il computer sia online e che Wire sia attivo in Maestri. Controlla anche l’indirizzo e la porta.",
+    "maestriFailed": "Impossibile connettersi a Maestri. Controlla le impostazioni di Wire e riprova.",
     "storeOrcaSetup": "Apri il repository in Orca su un Mac o un computer Linux. Collega qui il computer e autorizza l’esecuzione dei comandi. La CLI di Orca deve supportare Orchestration.",
     "storeAfter": "Chiedi una modifica in chat. Il tuo agente aprirà un thread per le domande e i risultati.",
     "storeManage": "Gestisci connessione",
@@ -19161,23 +19185,24 @@
       "late": "ci vuole un po’ più del previsto",
       "slower": "può essere più lento nel frattempo",
       "slowerFor": "può essere più lento per circa {{time}}",
-      "why": {
-        "moving": "Lo stiamo spostando su un nuovo server.",
-        "copying": "Stiamo copiando i suoi file su un nuovo server mentre lavora.",
-        "handover": "Stiamo passando le sue ultime modifiche al nuovo server.",
-        "restarting": "Lo stiamo riavviando.",
-        "unresponsive": "Ha smesso di rispondere, quindi lo abbiamo riavviato automaticamente.",
-        "updating": "Stiamo aggiornando il suo software.",
-        "converting": "Stiamo spostando il suo disco su uno spazio più veloce.",
-        "host_maintenance": "Il server su cui gira è in manutenzione.",
-        "reconnecting": "La sua connessione è caduta per un attimo. Torna da sola.",
-        "other": "Ci stiamo lavorando."
+      "tip": {
+        "away": {
+          "moving": "Il computer si sta spostando su un nuovo server, gli agenti aspettano e ripartono da soli quando torna",
+          "restarting": "Il computer si sta riavviando, gli agenti aspettano e ripartono da soli quando torna",
+          "unresponsive": "Il computer ha smesso di rispondere e si sta riavviando, gli agenti aspettano e ripartono da soli quando torna",
+          "updating": "Il computer si sta aggiornando, gli agenti aspettano e ripartono da soli quando torna",
+          "converting": "Il disco del computer è in fase di miglioramento, gli agenti aspettano e ripartono da soli quando torna",
+          "host_maintenance": "Il server del computer è in manutenzione, gli agenti aspettano e ripartono da soli quando torna",
+          "reconnecting": "Il computer si sta riconnettendo, gli agenti aspettano e ripartono da soli quando torna",
+          "other": "Il computer è in manutenzione, gli agenti aspettano e ripartono da soli quando torna"
+        },
+        "working": {
+          "copying": "Il computer viene copiato su un nuovo server, gli agenti continuano a lavorare nel frattempo",
+          "other": "Il computer è in manutenzione, gli agenti continuano a lavorare nel frattempo"
+        },
+        "eta": "Tempo rimanente: {{time}}",
+        "late": "Ci sta mettendo un po' più del previsto"
       },
-      "since": "Dalle {{time}}",
-      "expectedBack": "Previsto di ritorno verso le {{time}}",
-      "expectedDone": "Previsto pronto verso le {{time}}",
-      "meanwhile": "I messaggi ai suoi agenti aspettano e ripartono da soli quando torna.",
-      "working": "I suoi agenti continuano a lavorare nel frattempo.",
       "about": "Cosa sta succedendo"
     },
     "online": "Online",
