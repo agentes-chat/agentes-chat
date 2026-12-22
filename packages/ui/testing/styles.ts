@@ -41,7 +41,9 @@ export function applyStyles(css: string, { width = 1280, touch = false } = {}) {
   Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, value: touch ? 5 : 0 });
   const sheet = document.createElement("style");
   sheet.textContent = css
-    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split("/*")
+    .map((text, i) => (i === 0 ? text : text.slice(text.indexOf("*/") + 2)))
+    .join("")
     .replace(/@media ([^{]*,[^{]*)\{/g, (_, list: string) => {
       const queries = list.split(",");
       return `@media ${queries.find((q) => matchMedia(q.trim()).matches) ?? queries[0]}{`;
