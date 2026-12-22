@@ -45925,6 +45925,66 @@
   "devices.browser.useCode": {
     "value": "Use a code"
   },
+  "devices.browser.go": {
+    "value": "Connect"
+  },
+  "devices.browser.inBrowser": {
+    "value": "Continue in the browser"
+  },
+  "devices.browser.inBrowserText": {
+    "value": "Confirm on the page that opened."
+  },
+  "devices.browser.again": {
+    "value": "Open again"
+  },
+  "devices.browser.confirmHere": {
+    "value": "Confirm in the extension"
+  },
+  "devices.browser.confirmText": {
+    "value": "It opened beside this page, with this server’s address."
+  },
+  "devices.browser.open": {
+    "value": "Open the extension"
+  },
+  "devices.browser.busy": {
+    "value": "This browser is already connected"
+  },
+  "devices.browser.busyText": {
+    "value": "To use it in another workspace, disconnect it in the extension’s settings."
+  },
+  "devices.browser.another": {
+    "value": "Connect another browser"
+  },
+  "devices.browser.page.title": {
+    "value": "Connect this browser"
+  },
+  "devices.browser.page.install": {
+    "value": "Add the extension to this browser"
+  },
+  "devices.browser.page.installText": {
+    "value": "Come back to this tab after installing. It goes on by itself."
+  },
+  "devices.browser.page.chrome": {
+    "value": "Open this page in Chrome"
+  },
+  "devices.browser.page.chromeText": {
+    "value": "The extension also works in Edge, Brave and other Chromium browsers."
+  },
+  "devices.browser.page.copy": {
+    "value": "Copy link"
+  },
+  "devices.browser.page.app": {
+    "value": "Go on in the app"
+  },
+  "devices.browser.page.appText": {
+    "value": "In Devices, choose which agents can use this browser."
+  },
+  "devices.browser.page.signIn": {
+    "value": "Sign in here"
+  },
+  "devices.browser.page.doneText": {
+    "value": "You can go back to the app and ask there."
+  },
   "devices.browser.private": {
     "value": "The agent works only in the tabs it opens or you share."
   },
