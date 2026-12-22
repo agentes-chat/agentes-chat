@@ -1091,7 +1091,7 @@ describe.if(ROOT)("the agents' isolation on this computer, as root", () => {
     // As the service's drop-in does (`agentLimits`): without a weight systemd leaves the CPU controller off here.
     for (const user of [A, B]) must("systemctl", ["set-property", "--runtime", agentSlice(user.uid), "CPUWeight=100"]);
     const priority = new CallPriority({ users: () => readAgentUsers(HOME) });
-    const burn = `import os, sys\nfor _ in range(${os.cpus().length} - 1):\n    if os.fork() == 0: break\nprint("burning", flush=True)\nwhile True: pass`;
+    const burn = `import os\nprint("burning", flush=True)\nfor _ in range(${os.cpus().length} - 1):\n    if os.fork() == 0: break\nwhile True: pass`;
     const weight = (user: AgentUser) => readFileSync(path.join(agentCgroup(user.uid), "cpu.weight"), "utf8").trim();
     const kept = (dir: string) => Number(readFileSync(path.join(dir, "memory.low"), "utf8"));
     const used = (user: AgentUser) =>
