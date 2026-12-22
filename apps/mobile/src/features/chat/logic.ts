@@ -280,6 +280,14 @@ export const pageTimeOf = (text: ChatText) => ({
   lineHeight: pageNameOf(text).lineHeight,
 });
 /**
+ * What stands under a routine's report's title on a page (`Report`), a point under the words: its pairs of label and
+ * value on a list's line (16 on 22 at the default), what follows them on a page's (16 on 24). An earlier report is a
+ * line a finger can press (`REPORT_LINE_H`).
+ */
+export const REPORT_LINE_H = 44;
+export const reportFactOf = (text: ChatText) => ({ fontSize: text.fontSize - 1, lineHeight: text.lineHeight - 4 });
+export const reportRestOf = (text: ChatText) => ({ fontSize: text.fontSize - 1, lineHeight: text.lineHeight - 2 });
+/**
  * The time beside the name, on its line: three points under the words (13 at the default, the size of the tags beside
  * it), never under 11, so always under the name.
  */
@@ -579,7 +587,18 @@ export type ChatRow =
       before?: readonly ConsultPairItem[];
       /** Talk rows right before it folded into its one line ("Theo and Iris ⇄ Atlas"): every one it stands for. */
       talk?: TalkNotice[];
+      /**
+       * On a page, its place among one routine's reports of the day (`stackReports`): the earlier ones are a line each
+       * under the first one's head, the latest is whole under them.
+       */
+      stack?: "first" | "line" | "last";
+      /** On the first of them: when the latest was said (ISO). */
+      headTime?: string;
     };
+
+/** The line that says a conversation picked up after a pause, never the one that opens a day (`buildRows`). */
+export const isPauseRow = (r: { kind: string; key: string }) => r.kind === "day" && r.key.startsWith(PAUSE_KEY);
+const PAUSE_KEY = "at-";
 
 /** A row's key: an optimistic message keeps it when the server copy (same `clientId`) replaces it. */
 export const messageKey = (m: Pick<Message, "id" | "clientId">) => (m.clientId ? `c:${m.clientId}` : m.id);
@@ -651,7 +670,7 @@ export function buildRows(
       lastDay = day;
       prev = null;
     } else if (times && at - lastAt >= PAUSE_MS) {
-      rows.push({ kind: "day", key: `at-${messageKey(m)}`, iso: m.createdAt, at: true });
+      rows.push({ kind: "day", key: `${PAUSE_KEY}${messageKey(m)}`, iso: m.createdAt, at: true });
       prev = null;
     }
     // A fast reply while its task works keeps its header ("enquanto trabalha"), and a reply to a message starts its
