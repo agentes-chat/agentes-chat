@@ -410,6 +410,7 @@ export const SELF_TESTED = [
   "toolheight",
   "factwrap",
   "undoinline",
+  "hintalone",
   "barend",
   "countfill",
   "iconmark",
