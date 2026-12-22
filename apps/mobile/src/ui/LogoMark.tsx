@@ -31,7 +31,7 @@ function dither(top: string, bottom: string) {
  * The agent mark, as the web's (`packages/ui` `LogoMark`): the square with the cut corner in the sky's dither, on
  * the theme's `agent` color, and the engine's white eyes. A workspace without a logo of its own wears it. `sky`: a
  * given workspace's pair (`workspaceSky`) in place of the active one's. `eyes` false: the body alone, for a mark whose
- * eyes open on their own (the swipe to You's, `features/you-sky`).
+ * eyes open on their own (the menu's, `features/menu`).
  */
 export function LogoMark({ size, sky, eyes = true }: { size: number; sky?: SkyPair; eyes?: boolean }) {
   const { colors } = useTheme();

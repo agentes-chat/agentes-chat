@@ -47,8 +47,8 @@ type Side = SwipeAction | readonly SwipeAction[] | undefined;
 const actionsOf = (side: Side): readonly SwipeAction[] => (side ? ("label" in side ? [side] : side) : []);
 
 /**
- * The rows waiting open on their panes (iOS: Android's never wait). A swipe of the screen's own that takes a right
- * move before a row does (Chats' swipe to You, `features/you-sky`) closes them instead while any waits, as the
+ * The rows waiting open on their panes (iOS: Android's never wait). A pull of the screen's own that takes a right move
+ * before a row does (Conversas' pull to the menu, `features/menu`) closes them instead while any waits, as the
  * system's lists close an open row on the next touch.
  */
 type RowRef = { readonly current: SwipeableMethods | null };
