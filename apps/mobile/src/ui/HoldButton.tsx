@@ -9,6 +9,7 @@ import Animated, {
   makeMutable,
   useAnimatedStyle,
   useSharedValue,
+  withSequence,
   withTiming,
 } from "react-native-reanimated";
 import { BUTTON_SIZES, type ButtonSize, buttonLabel, primaryLook, slopOf } from "./Button";
@@ -39,6 +40,8 @@ export interface HoldButtonProps {
 
 /** The hold's own curve: the fill starts slow and speeds up, so the end of the hold is felt coming. */
 const HOLD_EASE = Easing.bezier(0.4, 0, 1, 1);
+/** Let go too soon it shakes its head once, so a tap reads as "hold": 3 points to each side, dying out (220 ms). */
+const NUDGE = [-3, 3, -2, 0].map((x, i) => ({ x, duration: i === 0 ? 40 : 60 }));
 /** Light taps while held, closer together as the fill speeds up (shares of the hold: 190 to 620 of its 700 ms). */
 const TICKS = [190, 340, 460, 550, 620].map((ms) => ms / 700);
 /**
@@ -59,8 +62,8 @@ export const holdFree = makeMutable(true);
  * Hold to confirm (high-risk approvals): the button rests as `Button`'s primary (the ink, solid, its words padded as
  * `Button`'s) and a lighter shade of the ink sweeps in from the left while held, slowly then faster, with light taps
  * that come closer together and a success one when full. Released early it snaps back fast on an ease-out, the taps
- * stop, nothing asked. With reduced motion the fill is
- * linear (it shows time passing) with one tap at the start. No icon: the words are the button. On Android it keeps its
+ * stop, nothing asked, and it shakes its head once (never when a scroll took the finger). With reduced motion the fill
+ * is linear (it shows time passing) with one tap at the start, and nothing shakes. No icon: the words are the button. On Android it keeps its
  * size (the fill alone answers the finger), the taps are the success one alone (`haptics.light` plays nothing there),
  * and it uses the same disabled colors as a primary button.
  */
@@ -72,9 +75,11 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
   const s = BUTTON_SIZES[size];
   const fill = useSharedValue(0);
   const press = useSharedValue(0);
+  const nudge = useSharedValue(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ticks = useRef<ReturnType<typeof setTimeout>[]>([]);
   const held = useRef(false);
+  const full = useRef(false);
   const confirmRef = useRef(onConfirm);
   confirmRef.current = onConfirm;
 
@@ -95,6 +100,7 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
   const start = () => {
     held.current = true;
     holdFree.value = false;
+    full.current = false;
     haptics.light();
     stopTicks();
     if (!theme.reducedMotion) ticks.current = TICKS.map((share) => setTimeout(haptics.light, share * durationMs));
@@ -103,6 +109,7 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
     timer.current = setTimeout(() => {
       timer.current = null;
       ticks.current = [];
+      full.current = true;
       if (!ANDROID) press.value = theme.reducedMotion ? 0 : withTiming(0, PRESS_OUT);
       fill.value = withTiming(0, DRAIN);
       haptics.success();
@@ -120,13 +127,20 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
     fill.value = withTiming(0, LET_GO);
     if (!ANDROID) press.value = theme.reducedMotion ? 0 : withTiming(0, PRESS_OUT);
   }, [fill, press, stopTicks, theme.reducedMotion]);
+  const tooSoon = () => {
+    if (full.current || theme.reducedMotion) return;
+    const [first, ...rest] = NUDGE.map(({ x, duration }) => withTiming(x, { duration }));
+    if (first !== undefined) nudge.value = withSequence(first, ...rest);
+  };
   // A pending approval may become unavailable while the finger is still down.
   useEffect(() => {
     if (disabled) stop();
   }, [disabled, stop]);
 
   const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: fill.value }] }));
-  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.03 * press.value }] }));
+  const pressStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: nudge.value }, { scale: 1 - 0.03 * press.value }],
+  }));
   // What the sweep goes toward: the page.
   const bg = theme.colors.bg;
 
@@ -147,6 +161,7 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
       <Pressable
         onPressIn={start}
         onPressOut={stop}
+        onPress={tooSoon}
         testID={OWN_HOLD}
         disabled={disabled}
         accessibilityRole="button"

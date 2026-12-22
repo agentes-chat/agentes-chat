@@ -32,9 +32,9 @@ export {
   type SendHow,
 } from "./Composer";
 export { Count, type CountProps } from "./Count";
-export { DECISION_CLEAR, DecisionEdges, DecisionKeys, DecisionRow } from "./Decision";
-export { DecisionMore } from "./DecisionMore";
+export { DECISION_CLEAR, DecisionRow, useDecisionMade } from "./Decision";
 export { DiffView } from "./DiffView";
+export { DecisionEdges, DecisionKeys, DecisionMade, type DecisionOutcome } from "./decision-context";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export {
   EventPill,
@@ -123,7 +123,14 @@ export { OPTION_ROW } from "./option-row";
 export { PictureCarousel, type PictureCarouselProps } from "./PictureCarousel";
 export { PictureEdge } from "./PictureEdge";
 export { PresenceBadge, type PresenceBadgeProps, WithPresence } from "./PresenceBadge";
-export { PRESS_IN, PRESS_OUT, PressScale, type PressScaleProps, ROW_PRESS_DELAY } from "./PressScale";
+export {
+  PRESS_DELAY,
+  PRESS_IN,
+  PRESS_OUT,
+  PressScale,
+  type PressScaleProps,
+  ROW_PRESS_DELAY,
+} from "./PressScale";
 export { ProviderLogo, type ProviderLogoProps, ProviderStack } from "./ProviderLogo";
 export { PULL_TINT, PullOrbit } from "./PullOrbit";
 export { type BadgePresence, badgeCell } from "./presence-badge";
