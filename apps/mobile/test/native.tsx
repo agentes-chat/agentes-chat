@@ -251,7 +251,8 @@ function View({ ref, children, ...p }: Props) {
   const activates = p.accessibilityActions?.some((a: { name: string }) => a.name === "activate");
   const activate = () => p.onAccessibilityAction({ nativeEvent: { actionName: "activate" } });
   // Laid out once, as wide as the window: a part that waits to be measured draws then. One that fills its parent is as
-  // tall as the window too; any other has no height, so nothing that measures its own text takes it for a long one.
+  // tall as the window too (so is one that only fills a row's width: `flex` alone doesn't tell them apart); any other has
+  // no height, so nothing that measures its own text takes it for a long one.
   useEffect(() => {
     const height = flatten(p.style).flex ? WINDOW.height : 0;
     p.onLayout?.({ nativeEvent: { layout: { x: 0, y: 0, width: WINDOW.width, height } } });
