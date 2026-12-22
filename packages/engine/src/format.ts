@@ -339,9 +339,9 @@ export function clockOf(seconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
-/** The seconds a clock like `clockOf`'s says ("4:05", "[1:02:03]"); null for anything else. */
+/** The seconds the first clock like `clockOf`'s in a text says ("4:05", "[1:02:03]", "4:05-4:12"); null: it has none. */
 export function clockSeconds(clock: string): number | null {
-  const parts = /^\[?((?:\d+:)?\d+:\d{2})\]?$/.exec(clock.trim())?.[1]?.split(":");
+  const parts = /(?:\d+:)?\d+:\d{2}/.exec(clock)?.[0].split(":");
   return parts ? parts.reduce((total, part) => total * 60 + Number(part), 0) : null;
 }
 

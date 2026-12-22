@@ -1872,9 +1872,8 @@ async function executeRunInner(
   // So is work asked out loud in a call, from its first event: a device that missed the delivery's mark still hears it.
   let bg: { background?: true } =
     run.background || run.workId || callAskOf(claimedTrigger?.meta) ? { background: true as const } : {};
-  /** Its answer for the call to say (`callAnswer`), handed over by `finished`; `inChat`: the rest of it is posted. */
+  /** Its answer for the call to say (`callAnswer`), handed over by `finished`. */
   let unsaid: string | null = null;
-  let inChat = false;
   if (!askingForRoom) {
     await publishChannelEvent(deps.pubsub, { type: "agent.thinking", ...where, ...bg });
     await publishChannelEvent(deps.pubsub, {
@@ -1968,7 +1967,7 @@ async function executeRunInner(
     const onPerson = status === "waiting_approval" || (status === "waiting_input" && !outage && !computer && !usage);
     if ((status !== "waiting_input" || onPerson) && deps.calls && !run.background) {
       const pause = onPerson ? transcript?.pending?.calls[0]?.toolUseId : undefined;
-      if (await spokenRunEnded(db, run, status, pause, unsaid, inChat).catch(() => false)) deps.calls.wake?.();
+      if (await spokenRunEnded(db, run, status, pause, unsaid).catch(() => false)) deps.calls.wake?.();
     }
     // Done in a thread of its own with nothing waiting there: the thread closes itself, after its last line.
     if (status === "done" && run.replyInThread) await closeDoneTurnThread(db, deps.pubsub, run.id).catch(() => null);
@@ -8792,7 +8791,6 @@ async function executeRunInner(
               })
             : { say: null, post: text };
         unsaid = answer.say;
-        inChat = Boolean(answer.say && answer.post);
         const message = answer.post
           ? await post(
               tx,

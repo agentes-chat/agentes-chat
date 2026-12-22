@@ -861,7 +861,7 @@ test("the recap: the right hand posts the card once, and Make tasks makes them o
     actionItems: [],
     words: 51,
   });
-  RECAP.actionItems[0] = { at: "0:00", text: "Ship the login fix", owner: `u:${f.owner.id}`, due: "2027-01-08" };
+  RECAP.actionItems[0] = { at: "0:00", text: "Ship the login fix", owner: "u1", due: "2027-01-08" };
   const messageId = await postCallRecap({ ...calls, resolveModel: calls.recapModel }, call.id);
   // Filled in where it stands, never a second message.
   expect(messageId).toBe(writing?.id as string);
@@ -1066,7 +1066,7 @@ test("each thing in the recap names the line it comes from: its time is that lin
     chunks: [
       JSON.stringify({
         actionItems: [
-          { at: "4:05", text: "Fix the export button", owner: null, due: null },
+          { at: "4:05-4:09", text: "Fix the export button", owner: null, due: null },
           { at: "9:59", text: "Look into the slow sign-in", owner: null, due: null },
           { at: "", text: "Check the import", owner: null, due: null },
         ],
@@ -1093,6 +1093,33 @@ test("each thing in the recap names the line it comes from: its time is that lin
   expect(card?.sections.map((s) => s.atMs)).toEqual([2_300, 245_300, 3_723_900, null]);
   expect(card?.actionItems.map((i) => i.text)).toEqual(["Fix the export button"]);
   expect(card?.decisions).toEqual(["Release on Friday"]);
+});
+
+test("the recap reads a two-hour call to its last line, with the call's date and a short id for who speaks", async () => {
+  const room = await channel("recap-long");
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, agentId: f.agent.id });
+  const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
+  await arrive(call.id, f.owner.id);
+  await inviteAgent(calls, f.owner.id, f.org.id, call.id, f.agent.id);
+  await f.db.insert(schema.callUtterances).values(
+    Array.from({ length: 1500 }, (_, i) => ({
+      orgId: f.org.id,
+      callId: call.id,
+      speaker: `u:${f.owner.id}`,
+      userId: f.owner.id,
+      startMs: i * 5000,
+      endMs: i * 5000 + 4000,
+      text: `Line ${i + 1}: the export button does nothing and the report is empty.`,
+      lang: "en",
+    })),
+  );
+  await endCall(calls, call.id, "empty");
+  recapRead.length = 0;
+  await postCallRecap({ ...calls, resolveModel: calls.recapModel }, call.id);
+  const content = recapRead[0]?.content ?? "";
+  expect(content).toContain(`[2:04:55] u1 ${f.owner.name}: Line 1500: `);
+  expect(content).not.toContain(f.owner.id);
+  expect(content).toMatch(/\nThe call's date: \w+day, \w+ \d+, \d{4}\n/);
 });
 
 test("a short call gets no recap, a greeting an agent answered included", async () => {

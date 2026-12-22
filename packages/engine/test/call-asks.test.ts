@@ -484,17 +484,16 @@ test("words asked for in the chat go there alone, their spoken line to the call;
   await drainOutbox(f.db, handlers);
   const plan = "Freeze on Tuesday, then the release on Friday.";
   expect((await chatOf(room.id)).map((m) => m.body)).toEqual([plan]);
-  expect(voice.said.at(-1)).toMatchObject({ callId: call.id, text: "It's in the chat." });
-  expect(voice.said.at(-1)?.unposted).toBeUndefined();
-  // The agent left before its line was said: the chat has what was asked for, and gets no line about it.
+  expect(voice.said.at(-1)).toMatchObject({ callId: call.id, text: "It's in the chat.", unposted: true });
+  // The agent left before its line was said: what it says may be more than "it's there", so it is posted too.
   const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, messageId));
   await f.db
     .update(schema.callParticipants)
     .set({ state: "left" })
     .where(and(eq(schema.callParticipants.callId, call.id), eq(schema.callParticipants.agentId, f.agent.id)));
   const at = { callId: call.id, agentId: f.agent.id, runId: run?.id ?? "" };
-  await sayRunAnswer(calls, { ...at, text: "It's in the chat.", inChat: true });
-  expect(await chatOf(room.id)).toHaveLength(1);
+  await sayRunAnswer(calls, { ...at, text: "It's in the chat: two weeks in all." });
+  expect((await chatOf(room.id)).map((m) => m.body)).toEqual([plan, "It's in the chat: two weeks in all."]);
   await endCall(calls, call.id, "empty");
 
   const later = await callWithAgent("asks-write-ended");

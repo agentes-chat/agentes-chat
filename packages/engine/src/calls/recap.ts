@@ -2,6 +2,7 @@ import type { PubSub } from "@agenteschat/adapters";
 import { and, asc, type Database, eq, isNull, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import { requireChannelAccess } from "../channels";
+import { safeZone, zoneOf } from "../context";
 import { ForbiddenError, NotFoundError } from "../errors";
 import { publishChannelEvent, publishMessageCreated } from "../events";
 import { clockOf, clockSeconds } from "../format";
@@ -22,7 +23,8 @@ const { calls, callParticipants, callUtterances, channels, agents, users, messag
 export const RECAP_MIN_WORDS = 40;
 /** A question and its answer: below this, an exchange with an agent is a greeting. */
 const ANSWERED_MIN_WORDS = 8;
-const TRANSCRIPT_CHARS = 120_000;
+/** About three hours of talk, and what a model with room for 128,000 tokens can still read with its answer. */
+const TRANSCRIPT_CHARS = 200_000;
 /** Every distinct problem, ask or to-do a call raises: a long working call raises dozens. */
 const RECAP_ITEMS = 40;
 /**
@@ -42,11 +44,11 @@ export interface RecapDeps {
 }
 
 const RECAP_SYSTEM = `You write the recap of a call between people and AI agents, from its transcript.
-Each line of the transcript is "[m:ss] <speaker id> <name>: <words>". A line that ends in "[cut off]" or "—" was cut off there by someone talking over it: what comes before was heard. "[raised a hand]" and "[lowered the hand]" are someone's raised hand, no words.
+Each line of the transcript is "[m:ss] <speaker id> <name>: <words>"; a person's id starts with "u", an agent's with "a". A line that ends in "[cut off]" or "—" was cut off there by someone talking over it: what comes before was heard. "[raised a hand]" and "[lowered the hand]" are someone's raised hand, no words.
 The lines come from speech recognition, which mishears names: a word that sounds like one of the names and products listed before the transcript is that one, written as listed.
 Answer in the language most of the call was spoken in.
 Every action item, decision and section has "at": the time in brackets of the transcript line it comes from, copied as it is there ("4:05"). One that no line says is left out.
-- actionItems: every distinct problem, request, idea to build and to-do raised in the call, each its own item even when nobody took it, at most ${RECAP_ITEMS}, each one short and concrete. It says what its line says and no more: never a cause, a failure or a figure nobody spoke of. Something praised, or said to work, is no problem and no item. Two mentions of the same thing are one item. owner is the speaker id ("u:..." or "a:...") of who said they would do it or agreed when asked, else null: null too when the call says the people in it won't act on it themselves (feedback or reports for someone else). due is a date (YYYY-MM-DD) only when one was said, else null.
+- actionItems: every distinct problem, request, idea to build and to-do raised in the call, each its own item even when nobody took it, at most ${RECAP_ITEMS}, each one short and concrete. It says what its line says and no more: never a cause, a failure or a figure nobody spoke of. Something praised, or said to work, is no problem and no item. Two mentions of the same thing are one item. owner is the speaker id ("u1", "a2") of who said they would do it or agreed when asked, else null: null too when the call says the people in it won't act on it themselves (feedback or reports for someone else). due is a date (YYYY-MM-DD) only when one was said ("Friday" is the first one after the call's date), else null.
 - decisions: what was decided, at most 10, each text one line.
 - sections: the call's parts in order, at most 8, each with a short title and two or three sentences; its at is the line where it starts.
 Never invent anything that wasn't said.`;
@@ -276,15 +278,25 @@ export async function postCallRecap(deps: RecapDeps, callId: string): Promise<st
   const words = lines.reduce((n, l) => n + wordsIn(l.text), 0);
   if (!waiting && !worthARecap(lines, words)) return null;
   const roster = await rosterOf(db, callId);
-  const names = new Map(roster.map((r) => [r.speaker, r.name]));
+  // Short ids, never the uuids: on every line those take over a third of the prompt, and one the model copies wrong
+  // loses its item's owner.
+  const speakers = new Map(roster.map((r, i) => [r.speaker, { ...r, short: `${r.speaker[0]}${i + 1}` }]));
   const firstAgent = roster.find((r) => r.kind === "agent")?.id ?? null;
   const vocabulary = [...new Set([...roster.map((r) => r.name), ...(await callVocabulary(db, call.orgId))])]
     .filter(Boolean)
     .slice(0, 300);
+  const callDate = new Intl.DateTimeFormat("en-US", {
+    timeZone: safeZone(await zoneOf(db, call.orgId, call.startedByUserId)),
+    dateStyle: "full",
+  }).format(call.startedAt);
   const transcript = [
     `Names and products: ${vocabulary.join(", ")}`,
+    `The call's date: ${callDate}`,
     "",
-    ...lines.map((l) => `[${clockOf(l.startMs / 1000)}] ${l.speaker} ${names.get(l.speaker) ?? ""}: ${markedLine(l)}`),
+    ...lines.map((l) => {
+      const who = speakers.get(l.speaker);
+      return `[${clockOf(l.startMs / 1000)}] ${who?.short ?? "?"} ${who?.name ?? ""}: ${markedLine(l)}`;
+    }),
   ]
     .join("\n")
     .slice(0, TRANSCRIPT_CHARS);
@@ -312,7 +324,7 @@ export async function postCallRecap(deps: RecapDeps, callId: string): Promise<st
   // Never an empty card: the job tries again later.
   if (!raw) throw new Error("the recap's answer was not a whole card");
   const ownerOf = (v: unknown): CallOwner | null => {
-    const who = roster.find((r) => r.speaker === v);
+    const who = [...speakers.values()].find((r) => r.short === v);
     return who ? { kind: who.kind, id: who.id } : null;
   };
   const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);

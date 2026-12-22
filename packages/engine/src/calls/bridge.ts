@@ -952,7 +952,7 @@ export type SpokenEnd = "done" | "failed" | "canceled" | "waiting_approval" | "w
  * notice), the call hears its answer or why it stopped, and the agent there stops showing it works. One read of that
  * one message by id per run, never per message. `pause`: what it waits on (a run pauses more than once), so each pause
  * is told once. `unsaid`: its answer when the run kept it out of the chat (`saidWhole`): the call says it, or it is
- * posted after all where the call can't. `inChat`: what those words tell of is posted already, so they are only said.
+ * posted after all where the call can't.
  */
 export async function spokenRunEnded(
   db: CallsDeps["db"],
@@ -960,7 +960,6 @@ export async function spokenRunEnded(
   status: SpokenEnd = "done",
   pause?: string,
   unsaid?: string | null,
-  inChat = false,
 ) {
   const [m] = await db
     .select({ authorAgentId: messages.authorAgentId, meta: messages.meta })
@@ -977,7 +976,7 @@ export async function spokenRunEnded(
       runId: run.id,
       status,
       ...(ask.personId ? { personId: ask.personId } : {}),
-      ...(unsaid && status === "done" ? { text: unsaid, ...(inChat ? { inChat } : {}) } : {}),
+      ...(unsaid && status === "done" ? { text: unsaid } : {}),
     },
     dedupeKey: `${CALL_SAY_JOB}:${run.id}${status === "done" ? "" : `:${status}`}${pause ? `:${pause}` : ""}`,
     maxAttempts: 3,
@@ -1027,7 +1026,8 @@ export function saidWhole(body: string, meta: Record<string, unknown>) {
  * chat ("": nothing). The lines before a line of only `---` (`CALL_ASK_GUIDANCE`) are for the voice and what is under it
  * for the chat; with no such line, an answer said whole (`saidWhole`) is only said. All of it is posted when the call
  * can't say those lines or they are confidential, and `keep` posts one with no `---` too (it carries what people must
- * see: files, receipts, a run that stopped short).
+ * see: files, receipts, a run that stopped short). What the voice then fails to say is posted by the `call.say` job or
+ * the voice service.
  */
 export async function callAnswer(
   db: Executor,
@@ -1059,8 +1059,6 @@ export async function sayRunAnswer(
     personId?: string | null;
     /** Its answer, kept out of the chat (`saidWhole`): posted there after all when the call can't say it. */
     text?: string;
-    /** What `text` tells of is in the chat already (`callAnswer`): only said, never posted. */
-    inChat?: boolean;
   },
 ) {
   const { db } = deps;
@@ -1084,7 +1082,7 @@ export async function sayRunAnswer(
       callScreenOffJob({ orgId: call.orgId, callId: call.id, agentId: input.agentId, runId: input.runId }, nowOf(deps)),
     );
   const unsaid = input.text?.trim();
-  if (unsaid && call && !input.inChat) {
+  if (unsaid && call) {
     if (call.state === "live" && p?.state === "in") {
       const said = await deps.voice
         .say(call.orgId, call.id, input.agentId, unsaid, p.voiceId, { unposted: true })
@@ -1104,8 +1102,8 @@ export async function sayRunAnswer(
       vars,
     );
   };
-  let text = unsaid ?? "";
-  if (status === "done" && !text) {
+  let text = "";
+  if (status === "done") {
     const [answer] = await db
       .select({ body: messages.body, meta: messages.meta })
       .from(messages)
