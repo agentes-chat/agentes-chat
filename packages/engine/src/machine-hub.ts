@@ -595,7 +595,7 @@ const pauseOf = (p: RunnerPause | undefined): { until: string | null; by: string
 
 /** `machine_rpc` rows older than this are deleted (opportunistically). */
 export const MACHINE_RPC_KEEP_MS = 60 * 60_000;
-/** A reply to a `machine_rpc` row is written this many times, 2 s apart, before it is given up: about a database restart. */
+/** What another process waits to read is written this many times, 2 s apart, before it is given up: about a database restart. */
 const RPC_REPLY_TRIES = 60;
 /** Replies that are a picture of someone's screen: read once, then blanked, not kept (and backed up) for the hour. */
 const SCREEN_PICTURE_OPS: ReadonlySet<MachineOp> = new Set(["browser.picture", "desktop.capture", "browser.capture"]);
@@ -624,8 +624,10 @@ const MCP_INLINE_BYTES = MAX_NOTIFY_BYTES - 700;
 
 /** Live output of a command another replica asked for: sent this often, this much of it in all, in pieces that fit. */
 const RPC_OUTPUT_EVERY_MS = 250;
-const RPC_OUTPUT_CHARS = 64 * 1024;
-const RPC_OUTPUT_PIECE = 2_000;
+/** One past what a call shows (`LIVE_OUTPUT_CHARS` in sandbox-tools.ts): the asker sees there was more, and says so. */
+const RPC_OUTPUT_CHARS = 64 * 1024 + 1;
+/** Fits `MAX_NOTIFY_BYTES` even when every character is one JSON writes in six bytes (an escape, a NUL). */
+const RPC_OUTPUT_PIECE = 1_200;
 
 const MCP_CUT_OFF =
   "This call was cut off before it finished (the server restarted or lost the connection): it may have run in part. Check before doing it again.";
@@ -695,6 +697,11 @@ export interface MachineMissionHooks {
     machineId: string,
     frame: Extract<RunnerFrame, { type: "mcp.list" }>,
   ): Promise<{ ok: true; tools: McpToolInfo[] } | { ok: false; error: { code: string; message: string } }>;
+  /**
+   * The workspace's tools need the process that holds the computers' sockets (what they start comes back to that
+   * process's memory): its turns' calls aren't handed to the process running the turn.
+   */
+  callsStayHere?(orgId: string): Promise<boolean>;
   online?(machineId: string): Promise<void>;
   /** The phones a computer reports changed (one came, went, got ready or was let go): its phones as stored now. */
   phonesChanged?(machine: { id: string; orgId: string }, phones: MachinePhoneRow[]): Promise<void>;
@@ -1413,9 +1420,9 @@ export function createMachineHub(deps: MachineHubDeps) {
    * same id, and that copy gets the first run's answer. Run here: the copy waits on it (`once`). Run by another
    * process: the copy waits a short while for its answer to land, then hears it was cut off.
    */
-  async function answerOnce(orgId: string, machineId: string, frame: McpCall) {
+  async function answerOnce(orgId: string, machineId: string, frame: McpCall, readThere = false) {
     return (await claimCall(orgId, machineId, frame.callId))
-      ? runClaimed(orgId, machineId, frame)
+      ? runClaimed(orgId, machineId, frame, readThere)
       : storedAnswer(machineId, frame.callId, mcpRepeatWaitMs);
   }
 
@@ -1433,7 +1440,8 @@ export function createMachineHub(deps: MachineHubDeps) {
     return Boolean(first);
   }
 
-  async function runClaimed(orgId: string, machineId: string, frame: McpCall): Promise<McpOutcome> {
+  /** `readThere`: the process that asked reads the answer from its row, the only way it gets there. */
+  async function runClaimed(orgId: string, machineId: string, frame: McpCall, readThere = false): Promise<McpOutcome> {
     const run = async (): Promise<McpOutcome> =>
       (await refused(orgId)) ??
       (hooks.mcp
@@ -1444,13 +1452,12 @@ export function createMachineHub(deps: MachineHubDeps) {
           });
     const out: McpOutcome = await run().catch(bridgeFailed);
     const kept: McpOutcome = out.ok ? { ...out, text: cutText(out.text, 50_000) } : out;
-    const store = async (result: McpOutcome) => {
+    const write = async (result: McpOutcome) => {
       await db.update(machineMcpCalls).set({ result }).where(callKey(machineId, frame.callId));
     };
     // Text Postgres refuses (a NUL in a command's output) must not lose the answer to a process that reads it there.
-    await store(kept)
-      .catch(() => store(pgSafeJson(kept)))
-      .catch(() => undefined);
+    const store = () => write(kept).catch(() => write(pgSafeJson(kept)));
+    await (readThere ? untilWritten(store) : store()).catch(() => undefined);
     return kept;
   }
 
@@ -1458,7 +1465,15 @@ export function createMachineHub(deps: MachineHubDeps) {
    * The answer stored by the process that ran a call, waiting up to `waitMs` for it; none: the call was cut off. A read
    * that fails (the database restarting) is tried again: thrown, it would pass for a call that never ran.
    */
-  async function storedAnswer(machineId: string, callId: string, waitMs: number): Promise<McpOutcome> {
+  function storedAnswer(machineId: string, callId: string, waitMs: number): Promise<McpOutcome>;
+  /** Null as soon as `stop` says so: that process was heard of again. */
+  function storedAnswer(
+    machineId: string,
+    callId: string,
+    waitMs: number,
+    stop: () => boolean,
+  ): Promise<McpOutcome | null>;
+  async function storedAnswer(machineId: string, callId: string, waitMs: number, stop?: () => boolean) {
     for (const since = Date.now(); ; ) {
       const rows = await db
         .select({ result: machineMcpCalls.result })
@@ -1470,6 +1485,7 @@ export function createMachineHub(deps: MachineHubDeps) {
         return { ok: false, error: { code: "bridge.cut_off", message: MCP_CUT_OFF } };
       }
       await Bun.sleep(rpcPollMs);
+      if (stop?.()) return null;
     }
   }
 
@@ -1516,8 +1532,8 @@ export function createMachineHub(deps: MachineHubDeps) {
 
   /**
    * Hands a frame to the process running its turn; throws only when nothing went out. `wait`: what it said at the
-   * end, or null once it says nothing for `ms` (from its first word on, for three times `mcpTakeMs`). `heard`: it said
-   * something, so it has the frame.
+   * end, or null once it says nothing for `ms` (from its first word on, for three times `mcpTakeMs`). `words`: how many
+   * times it was heard; once is enough to know it has the frame.
    */
   async function handOver(orgId: string, machineId: string, to: string, frame: McpCall | McpList) {
     const ask: McpAsk = { askId: crypto.randomUUID(), from: replicaId, orgId, machineId };
@@ -1537,7 +1553,16 @@ export function createMachineHub(deps: MachineHubDeps) {
       words++;
       if (told.over) end(told);
     });
-    const done = () => handed.delete(ask.askId);
+    const done = () => {
+      handed.delete(ask.askId);
+      // Never read there: the arguments and the token don't stay in the table until its rows are pruned.
+      if (ask.frameId && words === 0) {
+        void db
+          .delete(machineRpc)
+          .where(eq(machineRpc.id, ask.frameId))
+          .catch(() => undefined);
+      }
+    };
     try {
       await pubsub.publish(machineRpcTopic(to), { type: "mcp.ask", ...ask });
     } catch (error) {
@@ -1545,7 +1570,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       throw error;
     }
     return {
-      heard: () => words > 0,
+      words: () => words,
       async wait(ms: number) {
         for (let limit = ms; ; limit = 3 * mcpTakeMs) {
           const before = words;
@@ -1560,21 +1585,28 @@ export function createMachineHub(deps: MachineHubDeps) {
   }
 
   async function callElsewhere(orgId: string, machineId: string, to: string, frame: McpCall): Promise<McpOutcome> {
-    const here = (answer: () => Promise<McpOutcome>) => once(mcpCalls, `${machineId}:${frame.callId}`, answer);
-    const ask = await handOver(orgId, machineId, to, frame).catch(() => null);
+    const { callId } = frame;
+    const here = (answer: () => Promise<McpOutcome>) => once(mcpCalls, `${machineId}:${callId}`, answer);
+    const stays = await hooks.callsStayHere?.(orgId).catch(() => true);
+    const ask = stays ? null : await handOver(orgId, machineId, to, frame).catch(() => null);
     if (!ask) return here(() => answerOnce(orgId, machineId, frame));
+    const asked = Date.now();
     try {
-      let told = await ask.wait(mcpTakeMs);
-      if (!told && !ask.heard()) {
-        // Not a word: only this claim says it didn't start there, and once won, a late taker finds the call taken.
-        if (!stopping && (await claimCall(orgId, machineId, frame.callId).catch(() => false))) {
+      for (let limit = mcpTakeMs; ; limit = 3 * mcpTakeMs) {
+        const told = await ask.wait(limit);
+        const words = ask.words();
+        // Silent: only this claim says it didn't start there, and once won, a late taker finds the call taken. Not
+        // long after the call came, when a missing row may be one already pruned.
+        const claims = !told && !stopping && Date.now() - asked < MCP_CALL_KEEP_MS / 2;
+        if (claims && (await claimCall(orgId, machineId, callId).catch(() => false))) {
           passedOver.set(to, true);
           return await here(() => runClaimed(orgId, machineId, frame));
         }
-        told = await ask.wait(3 * mcpTakeMs);
+        // It may have lost only its last word, be stopping and about to store the answer, or be out of hearing for a
+        // moment: heard again, it is waited for as before.
+        const out = await storedAnswer(machineId, callId, told ? 0 : mcpRepeatWaitMs, () => ask.words() > words);
+        if (out) return out;
       }
-      // Fallen silent, it may have lost only its last word, or be stopping and about to store the answer.
-      return await storedAnswer(machineId, frame.callId, told ? 0 : mcpRepeatWaitMs);
     } finally {
       ask.done();
     }
@@ -1585,7 +1617,7 @@ export function createMachineHub(deps: MachineHubDeps) {
     const ask = await handOver(orgId, machineId, to, frame);
     try {
       const told = await ask.wait(mcpTakeMs);
-      if (!told && !ask.heard()) passedOver.set(to, true);
+      if (!told && ask.words() === 0) passedOver.set(to, true);
       if (told?.error) return { ok: false as const, error: told.error };
       if (!told?.tools) return null;
       const kept = toolLists.get(told.tools);
@@ -1620,7 +1652,7 @@ export function createMachineHub(deps: MachineHubDeps) {
     try {
       if (frame.type === "mcp.call") {
         const call = frame;
-        await once(mcpCalls, `${machineId}:${call.callId}`, () => answerOnce(orgId, machineId, call));
+        await once(mcpCalls, `${machineId}:${call.callId}`, () => answerOnce(orgId, machineId, call, true));
         await tell({ over: true });
       } else {
         const out = await listTools(orgId, machineId, frame);
@@ -2021,6 +2053,18 @@ export function createMachineHub(deps: MachineHubDeps) {
     return { add, flush };
   }
 
+  /** A write another process waits to read, tried again: a database restart must not lose it to that process. */
+  async function untilWritten(write: () => PromiseLike<unknown>) {
+    for (let tries = 1; ; tries++) {
+      try {
+        return void (await write());
+      } catch (error) {
+        if (tries >= RPC_REPLY_TRIES) throw error;
+        await Bun.sleep(rpcReplyRetryMs);
+      }
+    }
+  }
+
   /**
    * Runs a request another replica wrote for a machine whose socket is here. `from`: that replica, when it takes the
    * tool frames of the turn it asks for; `output`: it wants the command's live output.
@@ -2075,23 +2119,17 @@ export function createMachineHub(deps: MachineHubDeps) {
         running.delete(rpcId);
       }
     }
-    // The only record of a turn that may have run for an hour: a database restart must not lose it to the caller.
-    for (let tries = 1; ; tries++) {
-      try {
-        await db
-          .update(machineRpc)
-          .set({
-            status: reply.ok ? "done" : "failed",
-            reply: reply as unknown as Record<string, unknown>,
-            repliedAt: new Date(),
-          })
-          .where(eq(machineRpc.id, rpcId));
-        break;
-      } catch (error) {
-        if (tries >= RPC_REPLY_TRIES) throw error;
-        await Bun.sleep(rpcReplyRetryMs);
-      }
-    }
+    // The only record of a turn that may have run for an hour.
+    await untilWritten(() =>
+      db
+        .update(machineRpc)
+        .set({
+          status: reply.ok ? "done" : "failed",
+          reply: reply as unknown as Record<string, unknown>,
+          repliedAt: new Date(),
+        })
+        .where(eq(machineRpc.id, rpcId)),
+    );
     await pubsub.publish(machineRpcReplyTopic(rpcId), { type: "machine.rpc.reply", rpcId }).catch(() => undefined);
   }
 

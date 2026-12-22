@@ -1,18 +1,28 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { MAX_NOTIFY_BYTES, type McpToolInfo, type PubSub, type RealtimeEvent } from "@agenteschat/adapters";
-import { type Database, schema } from "@agenteschat/db";
 import {
+  EGRESS_ONLY_PROTOCOL,
+  MAX_NOTIFY_BYTES,
+  type MachineRequest,
+  type McpToolInfo,
+  type PubSub,
+  type RealtimeEvent,
+} from "@agenteschat/adapters";
+import { type Database, eq, schema } from "@agenteschat/db";
+import {
+  createEgressFetch,
+  createEgressRelay,
   createMachineHub,
   createMissionHooks,
   grantScopes,
   issueRunToolToken,
+  LIVE_OUTPUT_CHARS,
   type MachineHub,
   type MachineMissionHooks,
   postPersonMessage,
 } from "../src";
 import { type Fixture, setup } from "./fixtures";
 import { type FakeRunnerOptions, fakeRunner, pairMachine, RUNNER } from "./machine-fixtures";
-import { until } from "./stream-fixtures";
+import { fakeSocket, until } from "./stream-fixtures";
 import { fakeGithub } from "./tool-fixtures";
 
 let f: Fixture;
@@ -65,6 +75,33 @@ function counted(db: Database) {
   return { db: proxy, count };
 }
 
+/** `db`, whose `insert` or `update` of the bridge calls' table goes through `how` first. */
+function callsDb(prop: "insert" | "update", how: () => Promise<void>) {
+  const real = Reflect.get(f.db, prop, f.db) as (table: unknown) => object;
+  /** The builder as it is, awaited only after `how`. */
+  const held = (builder: object): object =>
+    new Proxy(builder, {
+      get(target, key) {
+        if (key === "then")
+          return (ok: (v: unknown) => unknown, bad: (e: unknown) => unknown) =>
+            how()
+              .then(() => target as PromiseLike<unknown>)
+              .then(ok, bad);
+        const value = Reflect.get(target, key, target);
+        return typeof value === "function" ? (...args: unknown[]) => held(value.apply(target, args)) : value;
+      },
+    });
+  return new Proxy(f.db, {
+    get(target, key) {
+      if (key !== prop) return Reflect.get(target, key, target);
+      return (table: unknown) => {
+        const builder = real.call(target, table);
+        return table === schema.machineMcpCalls ? held(builder) : builder;
+      };
+    },
+  });
+}
+
 type Hook = NonNullable<MachineMissionHooks["mcp"]>;
 
 /** Hooks that say which process served what. */
@@ -81,8 +118,14 @@ function served(name: string, seen: string[], mcp?: Hook): MachineMissionHooks {
   };
 }
 
-function hubOn(replicaId: string, hooks: MachineMissionHooks, pubsub: PubSub = wire(), db: Database = f.db) {
-  const hub = createMachineHub({ db, pubsub, replicaId, rpcPollMs: 10, mcpTakeMs: 200, mcpRepeatWaitMs: 100 });
+function hubOn(
+  replicaId: string,
+  hooks: MachineMissionHooks,
+  pubsub: PubSub = wire(),
+  db: Database = f.db,
+  mcpRepeatWaitMs = 100,
+) {
+  const hub = createMachineHub({ db, pubsub, replicaId, rpcPollMs: 10, mcpTakeMs: 200, mcpRepeatWaitMs });
   hub.setMissionHooks(hooks);
   hubs.push(hub);
   return hub;
@@ -307,6 +350,142 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
     expect(seen).toEqual(["worker:call-1"]);
   });
 
+  test("out of hearing for a moment, a call still at work there is waited for once it is heard again", async () => {
+    f = await setup({ machines: true });
+    const seen: string[] = [];
+    let deaf = false;
+    const listening = wire({ heard: (e) => !(deaf && e.type === "mcp.told") });
+    const socket = hubOn("socket", served("socket", seen), listening, f.db, 1_000);
+    const slow: Hook = async () => {
+      await Bun.sleep(3_000);
+      return { ok: true, text: "done" };
+    };
+    const worker = hubOn("worker", served("worker", seen, slow));
+    const paired = await pair();
+    const runner = bridge(socket);
+    await runner.hello(paired.token);
+    await turnFrom(worker, paired.machineId, runner);
+    await runner.callFrame("call-1");
+    await until(() => seen.length === 1, "the call there");
+    await Bun.sleep(200);
+    deaf = true;
+    await Bun.sleep(900);
+    deaf = false;
+    expect(await runner.answer("call-1")).toMatchObject({ ok: true, text: "done" });
+    expect(seen).toEqual(["worker:call-1"]);
+  });
+
+  test("the database gone just as a call ends there: its answer is stored once it is back", async () => {
+    f = await setup({ machines: true });
+    const seen: string[] = [];
+    const socket = hubOn("socket", served("socket", seen));
+    let back = 0;
+    const db = callsDb("update", async () => {
+      back ||= Date.now() + 50;
+      if (Date.now() < back) throw new Error("connection terminated");
+    });
+    const worker = hubOn("worker", served("worker", seen), wire(), db);
+    const paired = await pair();
+    const runner = bridge(socket);
+    await runner.hello(paired.token);
+    await turnFrom(worker, paired.machineId, runner);
+    expect(await runner.call("call-1")).toMatchObject({ ok: true, text: "from worker" });
+    expect(seen).toEqual(["worker:call-1"]);
+  });
+
+  test("a process that says it works on a call and dies before claiming it: the call runs where the socket is", async () => {
+    f = await setup({ machines: true });
+    const seen: string[] = [];
+    const socket = hubOn("socket", served("socket", seen));
+    let dead = false;
+    let said = 0;
+    const pubsub = wire({ out: (e) => !dead && (e.type !== "mcp.told" || ++said > 0), heard: () => !dead });
+    const db = callsDb("insert", () => new Promise(() => {}));
+    const worker = hubOn("worker", served("worker", seen), pubsub, db);
+    const paired = await pair();
+    const runner = bridge(socket);
+    await runner.hello(paired.token);
+    await turnFrom(worker, paired.machineId, runner);
+    await runner.callFrame("call-1");
+    await until(() => said > 0, "a word of it");
+    dead = true;
+    expect(await runner.answer("call-1")).toMatchObject({ ok: true, text: "from socket" });
+    expect(seen).toEqual(["socket:call-1"]);
+  });
+
+  test("a large call nobody there read leaves nothing of itself in the table", async () => {
+    f = await setup({ machines: true });
+    const seen: string[] = [];
+    const socket = hubOn("socket", served("socket", seen));
+    const worker = hubOn("worker", served("worker", seen), wire({ heard: (e) => e.type !== "mcp.ask" }));
+    const paired = await pair();
+    const runner = bridge(socket);
+    await runner.hello(paired.token);
+    await turnFrom(worker, paired.machineId, runner);
+    expect(await runner.call("call-1", { body: "b".repeat(9_000) })).toMatchObject({ ok: true, text: "from socket" });
+    const ops = async () => (await f.db.select().from(schema.machineRpc)).map((r) => r.request.op);
+    await until(async () => (await ops()).length === 1, "the row gone");
+    expect(await ops()).toEqual(["brain.turn"]);
+  });
+
+  test("a workspace on a lent computer's internet: its pages are read where that computer's sockets arrive", async () => {
+    f = await setup({ machines: true });
+    const laptop = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
+      name: "Laptop",
+      ...RUNNER,
+      protocol: EGRESS_ONLY_PROTOCOL,
+    });
+    const only = (egressOnly: boolean) =>
+      f.db.update(schema.machines).set({ egressOnly }).where(eq(schema.machines.id, laptop.machineId));
+    await only(true);
+    let at = Date.now();
+    const lent = fakeSocket();
+    const relayOf = () =>
+      createEgressRelay({
+        db: f.db,
+        now: () => at,
+        hub: {
+          status: async () => ({ online: true }) as never,
+          // Its data socket always reaches the process with the computers' sockets.
+          call: async (_id, request: MachineRequest) => {
+            if (request.op !== "egress.dial") throw new Error(`unexpected ${request.op}`);
+            const hello = { type: "stream.hello" as const, token: "agm_unused", streamId: request.streamId };
+            const stream = relay.claim(hello, laptop.machineId, lent.socket);
+            // The site hangs up once it was spoken to.
+            if (stream) void until(() => lent.sent.length > 0, "bytes").then(() => stream.closed());
+            return { connected: true } as never;
+          },
+        },
+      });
+    const relay = relayOf();
+    const seen: string[] = [];
+    const reads = (name: string, of: typeof relay): MachineMissionHooks => {
+      const fetches = createEgressFetch(of);
+      return {
+        ...served(name, seen, async () => {
+          const through = await fetches.lentFetch(f.org.id);
+          await through?.fetch("https://shop.example/").catch(() => undefined);
+          return { ok: true, text: through ? "through the laptop" : "the usual way" };
+        }),
+        callsStayHere: of.carriesReads,
+      };
+    };
+    const socket = hubOn("socket", reads("socket", relay));
+    const worker = hubOn("worker", reads("worker", relayOf()));
+    const paired = await pair();
+    const runner = bridge(socket);
+    await runner.hello(paired.token);
+    await turnFrom(worker, paired.machineId, runner);
+
+    expect(await runner.call("call-1")).toMatchObject({ ok: true, text: "through the laptop" });
+    expect(lent.sent.length).toBeGreaterThan(0);
+    expect(seen).toEqual(["socket:call-1"]);
+    await only(false);
+    at += 10_000;
+    expect(await runner.call("call-2")).toMatchObject({ ok: true, text: "the usual way" });
+    expect(seen).toEqual(["socket:call-1", "worker:call-2"]);
+  });
+
   test("a process that dies half way: the call is cut off, and neither it nor its copy runs again", async () => {
     f = await setup({ machines: true });
     const seen: string[] = [];
@@ -403,8 +582,9 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
     const paired = await pair();
     const runner = bridge(socket, {
       exec: (_req, out) => {
-        out("stdout", "a".repeat(5_000));
-        out("stderr", "warning");
+        // Characters JSON writes in six bytes, then more than a call shows.
+        out("stderr", `${"\u001b".repeat(2_000)}warning`);
+        out("stdout", "a".repeat(LIVE_OUTPUT_CHARS + 5_000));
         return { exitCode: 0, stdout: "all", stderr: "" };
       },
     });
@@ -419,6 +599,8 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
         },
       },
     );
-    expect(heard).toEqual({ stdout: "a".repeat(5_000), stderr: "warning" });
+    expect(heard.stderr).toBe(`${"\u001b".repeat(2_000)}warning`);
+    // Past what a call shows by the time it is cut: whoever shows it says there was more.
+    expect(heard.stderr.length + heard.stdout.length).toBeGreaterThan(LIVE_OUTPUT_CHARS);
   });
 });
