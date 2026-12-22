@@ -4,12 +4,14 @@ document.documentElement.lang = pt ? "pt-BR" : "en";
 const words = {
   pair: ["Connect this browser", "Conecte este navegador"],
   setup: [
-    "In the app, go to Devices in Settings and choose Connect a device.",
-    "No app, abra Dispositivos nas configurações e escolha Conectar um dispositivo.",
+    "In the app, open Settings › Devices › Connect a device › Browser extension.",
+    "No app, abra Configurações › Dispositivos › Conectar um dispositivo › Extensão do navegador.",
   ],
-  pairing: ["Code from the app", "Código do app"],
+  // The app gives both together: its server's address, then a one-time code.
+  pairing: ["Address and code from the app", "Endereço e código do app"],
+  anyServer: ["From agentes.chat Cloud or your own server.", "Do agentes.chat Cloud ou do seu próprio servidor."],
   manualCode: ["Use another code", "Usar outro código"],
-  placeholder: ["Paste the code here", "Cole o código aqui"],
+  placeholder: ["Paste here", "Cole aqui"],
   browser: ["My browser", "Meu navegador"],
   connect: ["Connect", "Conectar"],
   server: ["App address", "Endereço do app"],
@@ -32,7 +34,10 @@ const words = {
   ],
   cancel: ["Cancel", "Cancelar"],
   ready: ["Browser connected", "Navegador conectado"],
-  pick: ["Choose who can help you in the app.", "Escolha no app quem vai ajudar você."],
+  pick: [
+    "In the app, choose who can help you in Settings › Devices.",
+    "No app, escolha em Configurações › Dispositivos quem vai ajudar você.",
+  ],
   refresh: ["Try again", "Tentar de novo"],
   agent: ["Choose an agent", "Escolher agente"],
   chat: ["Ask in the app", "Conversar no app"],
@@ -80,7 +85,19 @@ const words = {
   press: ["Press a key", "Pressionar uma tecla"],
   screenshot: ["Capture the visible area", "Capturar a área visível"],
   close: ["Close the tab", "Fechar a aba"],
-  code: ["Copy the full code from Devices.", "Copie o código completo em Dispositivos."],
+  code: [
+    "Copy the address and the code in Settings › Devices.",
+    "Copie o endereço e o código em Configurações › Dispositivos.",
+  ],
+  // What people bring from "Open on another device", which signs them in to their account.
+  signIn: [
+    "This code signs you in on another device. The extension’s is in Settings › Devices.",
+    "Este código é para entrar na sua conta em outro dispositivo. O da extensão fica em Configurações › Dispositivos.",
+  ],
+  https: [
+    "The extension needs your server on an https address.",
+    "A extensão precisa do seu servidor num endereço https.",
+  ],
   invalid: [
     "This code has expired or was already used. Generate a new one in Devices.",
     "Este código expirou ou já foi usado. Gere outro em Dispositivos.",

@@ -27,12 +27,14 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserSky } from "./BrowserSky";
 import {
+  appAddress,
   ask,
   currentTab,
   type Issue,
   type Message,
   Problem,
   type Profile,
+  pairingIssue,
   pairingPage,
   parsePairing,
   permissionPattern,
@@ -136,8 +138,8 @@ function Pair({ run, busy }: Controls) {
         <Field
           label={t("pairing")}
           id="pairing"
-          example={pair ? <bdi>{pair.server}</bdi> : undefined}
-          error={!pair && pairing.trim() ? t("code") : undefined}
+          example={pair ? <bdi>{pair.server}</bdi> : t("anyServer")}
+          error={!pair && pairing.trim() ? t(pairingIssue(pairing)) : undefined}
         >
           <Input
             autoComplete="off"
@@ -162,10 +164,9 @@ function Pair({ run, busy }: Controls) {
   );
 }
 
-/** Open the signed-in app. The browser device token is never put in a URL or used as an app session. */
-async function openApp(server: string, orgId: string, agentId?: string) {
-  const page = agentId ? `dm/agent/${encodeURIComponent(agentId)}` : "settings/devices";
-  const url = `${server}/org/${encodeURIComponent(orgId)}/${page}`;
+/** Open the app where its owner is signed in. The browser device token is never put in a URL or used as an app session. */
+async function openApp(server: string, profile: Profile, agentId?: string) {
+  const url = appAddress(server, profile, agentId);
   const existing = (await chrome.tabs.query({ url: permissionPattern(server), windowType: "normal" })).find(
     (tab) => !tab.incognito && tab.url === url,
   );
@@ -263,7 +264,7 @@ function DeviceSettings({
       <SettingRows>
         {profile && <SettingRow title={<bdi>{profile.name}</bdi>} status={<bdi>{profile.workspace}</bdi>} />}
         <SettingRow title={t("server")} status={<bdi>{server}</bdi>} />
-        {profile && <SettingRow title={t("manage")} onOpen={() => void openApp(server, profile.orgId)} />}
+        {profile && <SettingRow title={t("manage")} onOpen={() => void openApp(server, profile)} />}
       </SettingRows>
       {confirm ? (
         <Stack gap={3}>
@@ -390,7 +391,7 @@ function Home({
             <h1>{t("ready")}</h1>
             <p>{t("pick")}</p>
             <div className="actions">
-              <Button variant="primary" onClick={() => void openApp(server, profile.orgId)}>
+              <Button variant="primary" onClick={() => void openApp(server, profile)}>
                 {t("agent")}
               </Button>
             </div>
@@ -417,7 +418,7 @@ function Home({
             select={setSelected}
             busy={busy}
             run={run}
-            openApp={() => void openApp(server, profile.orgId, agent.id)}
+            openApp={() => void openApp(server, profile, agent.id)}
             settings={settings}
           />
         )}

@@ -89,13 +89,48 @@ export async function ask(message: Message): Promise<View> {
   return result.value;
 }
 
-export function parsePairing(input: string) {
+function pairingParts(input: string) {
   const [server, code, ...extra] = input.trim().split(/\s+/);
   if (!server || !code || extra.length || !/^acbp_[A-Za-z0-9_-]{32}$/.test(code)) return null;
   const url = browserSite(server);
-  if (!url || server.replace(/\/$/, "") !== url.origin) return null;
+  return url && server.replace(/\/$/, "") === url.origin ? { url, code } : null;
+}
+
+export function parsePairing(input: string) {
+  const parts = pairingParts(input);
+  if (!parts) return null;
+  const { url, code } = parts;
   if (url.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(url.hostname)) return null;
   return { server: url.origin, code };
+}
+
+/**
+ * Why pasted text connects nothing. `https`: the app's own text, of a server at a plain http address. `signIn`: what
+ * "Open on another device" copies, a sign-in to the account (`ABCD-EFGH` or its link), which is no browser's code.
+ */
+export function pairingIssue(input: string): "code" | "https" | "signIn" {
+  if (pairingParts(input)) return "https";
+  const text = input.trim();
+  const link = text.startsWith("agenteschat://connect") || /^https?:\/\/[^/\s]+\/desktop\/handover\b/.test(text);
+  return link || /^[A-Za-z0-9]{4}[-\s]?[A-Za-z0-9]{4}$/.test(text) ? "signIn" : "code";
+}
+
+/**
+ * Where the app opens for this person: a conversation, or their Devices. A code made in the desktop app says so
+ * (`desktopApp`): they are signed in there and maybe not in this browser, so the server's own page hands its link to
+ * that app. The browser's token is never part of an address.
+ */
+export function appAddress(
+  server: string,
+  { orgId, desktopApp }: Pick<Profile, "orgId" | "desktopApp">,
+  agent?: string,
+) {
+  if (!desktopApp) {
+    const page = agent ? `dm/agent/${encodeURIComponent(agent)}` : "settings/devices";
+    return `${server}/org/${encodeURIComponent(orgId)}/${page}`;
+  }
+  const query = new URLSearchParams({ server, org: orgId, ...(agent ? { agent } : {}) });
+  return `${server}/desktop/back#${encodeURIComponent(`agenteschat://desktop/signed-in?${query}`)}`;
 }
 
 /** Only a user invocation on the web app's Devices page can suggest a one-time code.

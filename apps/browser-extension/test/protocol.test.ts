@@ -2,9 +2,11 @@ import { expect, test } from "bun:test";
 import type { BrowserCommand, BrowserOffer } from "@agenteschat/adapters/browser-device";
 import {
   allowedSite,
+  appAddress,
   FOLLOW_MS,
   followedSite,
   type Profile,
+  pairingIssue,
   parsePairing,
   permissionPattern,
   reviewReason,
@@ -49,6 +51,39 @@ test("only the app's two-part pairing text can select the server", () => {
     `${server} acbd_${"x".repeat(43)}`,
   ])
     expect(parsePairing(input)).toBeNull();
+});
+
+test("pasted text that connects nothing says what it is", () => {
+  for (const signIn of [
+    "ABCD-EFGH",
+    " abcd 2345 ",
+    "ABCD2345",
+    `${server}/desktop/handover#token=one`,
+    "http://192.0.2.10:3000/desktop/handover#token=one",
+    `agenteschat://connect?server=${encodeURIComponent(server)}&token=one`,
+  ])
+    expect(pairingIssue(signIn)).toBe("signIn");
+  expect(pairingIssue(`http://192.0.2.10:3000 ${code}`)).toBe("https");
+  for (const other of [code, server, `${server} ${code}x`, `${server}/path ${code}`, "hello"])
+    expect(pairingIssue(other)).toBe("code");
+});
+
+test("the app opens where its owner is signed in", () => {
+  const orgId = "0197f0a2-5b1c-7c3e-9a10-2f4b6c8d0e12";
+  const agent = "0197f0a2-6d2e-7f41-8b20-3a5c7d9e1f34";
+  expect(appAddress(server, { orgId }, agent)).toBe(`${server}/org/${orgId}/dm/agent/${agent}`);
+  expect(appAddress(server, { orgId })).toBe(`${server}/org/${orgId}/settings/devices`);
+  // The page takes the whole link from its fragment, decoded once.
+  const link = (address: string) => {
+    const url = new URL(address);
+    expect(`${url.origin}${url.pathname}`).toBe(`${server}/desktop/back`);
+    return new URL(decodeURIComponent(url.hash.slice(1)));
+  };
+  const chat = link(appAddress(server, { orgId, desktopApp: true }, agent));
+  expect(chat.href).toStartWith("agenteschat://desktop/signed-in?");
+  expect(Object.fromEntries(chat.searchParams)).toEqual({ server, org: orgId, agent });
+  const devices = link(appAddress(server, { orgId, desktopApp: true }));
+  expect(Object.fromEntries(devices.searchParams)).toEqual({ server, org: orgId });
 });
 
 test("the in-page suggestion can only connect back to the Devices page's own origin", () => {
