@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, isNull, rowsOf, schema, sql } from "@agenteschat/db";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, rowsOf, schema, sql } from "@agenteschat/db";
 import { appLocale } from "@agenteschat/i18n/locale";
 import type { PlanModel } from "@agenteschat/providers/plans";
 import { approvalCardThreads, approvalOriginOf, notifiedIds } from "./approvals";
@@ -479,8 +479,45 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
     // Asked in a confidential thread (ADR 0190): what the agent typed stays on its card there.
     latest: (await sealedPlace(deps, q.orgId, q.threadId ?? q.messageId, q.runId))
       ? { text: "" }
-      : { text: notificationSnippet(q.text), suggestions: q.choices ?? undefined },
+      : {
+          text: notificationSnippet(q.text),
+          suggestions: q.choices ?? undefined,
+          context: (await questionContext(deps, q)) || undefined,
+        },
   });
+}
+
+/** How much of the message before a question its inbox entry carries, line breaks kept. */
+const QUESTION_CONTEXT_LENGTH = 1500;
+
+/**
+ * What a question refers to: `ask_user` posts the turn's own reply and the question as two messages, so a short
+ * question ("ship it now?") leans on what only the message just before it says. That message, by the
+ * same run in the same place, as written (markdown, lines kept), up to `QUESTION_CONTEXT_LENGTH`.
+ */
+async function questionContext(deps: Pick<NotificationDeps, "db">, q: QuestionRow) {
+  if (!q.runId || !q.messageId) return "";
+  const [before] = await deps.db
+    .select({ body: messages.body, meta: messages.meta })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, q.orgId),
+        eq(messages.channelId, q.channelId),
+        eq(messages.agentRunId, q.runId),
+        q.threadId ? eq(messages.threadId, q.threadId) : isNull(messages.threadId),
+        ne(messages.id, q.messageId),
+        isNull(messages.deletedAt),
+        lte(messages.createdAt, q.createdAt),
+        // Bounds the scan to recent partitions (ADR 0009): a run's reply and its question are seconds apart.
+        gte(messages.createdAt, new Date(q.createdAt.getTime() - 86_400_000)),
+      ),
+    )
+    .orderBy(desc(messages.createdAt), desc(messages.id))
+    .limit(1);
+  if (!before || isConfidential(before.meta)) return "";
+  const text = readableBody(before.body, before.meta).trim();
+  return text.length <= QUESTION_CONTEXT_LENGTH ? text : `${text.slice(0, QUESTION_CONTEXT_LENGTH - 1).trimEnd()}…`;
 }
 
 /**

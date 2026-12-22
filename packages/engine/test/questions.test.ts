@@ -297,6 +297,35 @@ describe("ask_user", () => {
     ]);
   });
 
+  test("the inbox entry carries the message the question refers to, lines kept", async () => {
+    const plan = "**Plano de lançamento:**\n\n1. Revisar o changelog.\n2. Gerar o build.\n3. Avisar o suporte.";
+    f = await setup({
+      askUser: true,
+      reply: (req) =>
+        lastText(req).includes("tool_result")
+          ? { chunks: ["Ok."] }
+          : {
+              chunks: [plan],
+              toolUses: [
+                {
+                  name: "ask_user",
+                  input: {
+                    why: "Publicar a versão nova muda o app de todo mundo: a pessoa decide quando.",
+                    question: "Posso publicar a versão nova?",
+                  },
+                },
+              ],
+            },
+    });
+    await post("@dev o que você faria?");
+    await drainOutbox(f.db, f.handlers);
+    const waiting = await listNotifications({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
+      filter: "waiting",
+    });
+    const asked = waiting.items.find((n) => n.kind === "agent_question");
+    expect(asked?.latest).toMatchObject({ text: "Posso publicar a versão nova?", context: plan });
+  });
+
   test("a why longer than a card shows is refused, never cut", async () => {
     f = await setup({
       askUser: true,
