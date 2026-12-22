@@ -1,3 +1,4 @@
+import { EXTENSION_BROWSER, EXTENSION_STATE, type ExtensionState } from "@agenteschat/client/lib/browser-extension";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { fakeDevicesOf, fakeMachinesOf, NOW } from "../../test/fake-api";
@@ -173,9 +174,10 @@ export const ConnectBrowser: StoryObj = withDevices(devices, async () => {
 });
 
 /** Connect a browser, with agents to choose: they go with the code, and the extension uses it at once here. */
-const pairing = (play: () => Promise<void>) =>
-  screen(devices, {
+const pairing = (play: () => Promise<void>, options: Parameters<typeof screen>[1] = {}, path = devices) =>
+  screen(path, {
     state,
+    ...options,
     prepare: (api) => {
       const fake = fakeDevicesOf.get(api);
       const list = {
@@ -195,17 +197,37 @@ const pairing = (play: () => Promise<void>) =>
         const agentIds = input?.agentIds ?? [];
         // Only the whole flow's story uses the code. The other one keeps it on screen.
         if (agentIds.length > 1) fake?.set({ ...list, browsers: [{ ...browser, agentIds }] });
-        return pair;
+        // The extension reads the code on a page of the server it is for alone.
+        return document.documentElement.hasAttribute(EXTENSION_STATE)
+          ? { ...pair, server: window.location.origin }
+          : pair;
       };
     },
     play: async () => {
-      await press("Connect a device");
-      await press(/^Browser/);
-      await press("I’ve installed it");
-      await press("Guide", "switch");
+      if (path === devices) {
+        await press("Connect a device");
+        await press(/^Browser/);
+      }
+      const { dataset } = document.documentElement;
+      if (!options.desktop && !dataset.agentesExtension) await press("I’ve installed it");
+      if (dataset.agentesExtension !== "connected") await press("Guide", "switch");
       await play();
     },
   });
+
+/** With the browser extension in this browser, as it says on the page itself. */
+const withExtension = (here: ExtensionState, story: StoryObj): StoryObj => ({
+  ...story,
+  beforeEach: () => {
+    const root = document.documentElement;
+    root.setAttribute(EXTENSION_STATE, here.state);
+    if (here.browser) root.setAttribute(EXTENSION_BROWSER, here.browser);
+    return () => {
+      root.removeAttribute(EXTENSION_STATE);
+      root.removeAttribute(EXTENSION_BROWSER);
+    };
+  },
+});
 
 export const BrowserAgents: StoryObj = pairing(async () => {
   await expect(page().getByRole("button", { name: "Continue" })).toBeEnabled();
@@ -222,6 +244,49 @@ export const BrowserReady: StoryObj = pairing(async () => {
   await press("Continue");
   await expect(await page().findByRole("status", {}, { timeout: 5000 })).toHaveTextContent("Browser connected");
 });
+
+/** Where the extension sends its person, with it in this browser: the agents, then one button that opens it. */
+export const BrowserOneClick: StoryObj = {
+  ...withExtension(
+    { state: "ready" },
+    pairing(
+      async () => {
+        await expect(page().getByRole("button", { name: "Connect" })).toBeEnabled();
+        await expect(page().queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
+      },
+      {},
+      `${devices}/browser-setup`,
+    ),
+  ),
+  parameters: { covers: { route: "/org/$orgId/settings/devices/browser-setup" } },
+};
+
+export const BrowserConfirm: StoryObj = withExtension(
+  { state: "ready" },
+  pairing(async () => {
+    await press("Connect");
+    await expect(await page().findByRole("button", { name: "Open the extension" }, { timeout: 5000 })).toBeVisible();
+  }),
+);
+
+/** Connected to another workspace: this browser works for one at a time. */
+export const BrowserBusy: StoryObj = withExtension(
+  { state: "connected" },
+  pairing(async () => {
+    await expect(page().getByRole("button", { name: "Connect another browser" })).toBeVisible();
+  }),
+);
+
+/** From the desktop app: a page of this server opens in the person's browser, which this story keeps closed. */
+export const BrowserFromApp: StoryObj = pairing(
+  async () => {
+    const { navigation } = window as unknown as { navigation?: EventTarget };
+    navigation?.addEventListener("navigate", (event) => event.preventDefault(), { once: true });
+    await press("Continue in the browser");
+    await expect(await page().findByRole("button", { name: "Open again" }, { timeout: 5000 })).toBeVisible();
+  },
+  { desktop: {} },
+);
 
 export const BrowserAccess: StoryObj = screen(devices, {
   state,
