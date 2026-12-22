@@ -152,6 +152,26 @@ describe("the agents with no AI", () => {
     expect(idleAgents(agents, status("lodi"), "ana").asked.map((a) => a.id)).toEqual(["lodi"]);
   });
 
+  test("one whose account the viewer can sign in to again waits for that; a held one or someone else's needs another", () => {
+    const agents = [agent("ada"), agent("bia"), agent("caio"), agent("davi")];
+    const out = (agentId: string, over: object) => ({
+      agentId,
+      state: "no_ai",
+      reason: "not_signed_in",
+      signedOut: { accountId: "work", label: "Trabalho", machineId: "mac", ownerUserId: "ana", ...over },
+    });
+    const waiting = {
+      any: false,
+      agents: [
+        out("ada", {}),
+        out("bia", { hold: {} }),
+        out("caio", { ownerUserId: "joao" }),
+        { agentId: "davi", state: "no_ai", reason: "no_key" },
+      ],
+    } as AiStatus;
+    expect(idleAgents(agents, waiting, "ana").idle.map((a) => a.id)).toEqual(["bia", "caio", "davi"]);
+  });
+
   test("one of what is here can think for them, or nothing can", () => {
     const hub = (over: Partial<AiHub>) => ({ accounts: [], keys: [], ...over }) as unknown as AiHub;
     expect(hubHasAi(hub({}))).toBe(false);

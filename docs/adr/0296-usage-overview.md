@@ -151,9 +151,10 @@ AI each one thinks with. This supersedes "Usage is the first tab of AI and usage
    the computers' own sign-ins, the API keys. A row has its limits as the compact meter and a button that says how many
    agents use it, which opens "Who uses it?" (ADR 0061, addendum of the same day). The row itself opens the account:
    its limits, its agents, its use and its three permissions (ADR 0059 §3). At the list's end, the person's agents with
-   no AI and one button to choose theirs. On top, only what needs a press: an account signed out with agents waiting for
-   it ("Sign in again"), and one at its limit, with its agents offered to the person's account on that computer that has
-   the most room. Below, what happens when an account reaches its limit: the order of use and the API key's switch.
+   no AI and one button to choose theirs, without the ones that only wait for the person to sign in again to their
+   account. On top, only what needs a press: an account signed out with agents waiting for it ("Sign in again"), and one
+   at its limit, with its agents offered to the person's account on that computer that has the most room. Below, what
+   happens when an account reaches its limit: the order of use and the API key's switch.
 2. **Agents** (Agentes): each agent with what it thinks with, which opens where that changes. Checked, one by one or all
    at once, they change together ("Change AI", ADR 0094).
 3. **Usage** (Consumo): this record's overview. Who uses an account now counts as the accounts' tab does: the team's

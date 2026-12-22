@@ -98,14 +98,22 @@ export function hubNotes(blocks: readonly (readonly AiHubAccount[])[], now = Dat
 
 /**
  * The viewer's agents with no AI, and whom choosing one is for: the team's right hand thinks with each person's own
- * AI, so it is asked alone, once the others have theirs.
+ * AI, so it is asked alone, once the others have theirs. Those whose account is signed out and the viewer's to sign in
+ * again wait for that: the account's own row has them, with its way back (`hubNotes`).
  */
 export function idleAgents(
   agents: readonly Agent[],
   status: AiStatus | undefined,
   viewerId: string,
 ): { idle: Agent[]; asked: Agent[] } {
-  const idle = agents.filter((a) => connectsPlanFor(a, viewerId) && aiStateOf(status, a.id) === "no_ai");
+  const back = new Set(
+    (status?.agents ?? []).flatMap(({ agentId, signedOut: out }) =>
+      out && !out.hold && out.ownerUserId === viewerId ? [agentId] : [],
+    ),
+  );
+  const idle = agents.filter(
+    (a) => connectsPlanFor(a, viewerId) && aiStateOf(status, a.id) === "no_ai" && !back.has(a.id),
+  );
   const others = idle.filter((a) => !isRightHand(a));
   return { idle, asked: others.length > 0 ? others : idle };
 }
