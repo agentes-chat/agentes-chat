@@ -2458,6 +2458,8 @@ export const featureKeysPtBR = {
     keyRow: "Uma chave",
     keyRowSub: "Você paga pelo uso, direto ao provedor",
     stepOf: "{{step}} de {{total}}",
+    /** "Who uses X?" until the AI's name is in. */
+    whoUses: "Quem usa esta IA?",
     /** The key screen's one button: saves the key and puts the agent on it. */
     useOn: "Usar no {{name}}",
     useOn_female: "Usar na {{name}}",

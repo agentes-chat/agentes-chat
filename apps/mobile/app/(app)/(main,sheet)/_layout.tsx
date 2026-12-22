@@ -238,6 +238,8 @@ function useScreenOptions(stack: "main" | "sheet") {
       "connect-ai/plan": connectAi,
       "connect-ai/key": connectAi,
       "connect-ai/makers": connectAi,
+      // "Who uses X?": the day over its list, on the same gray.
+      "who-uses": connectAi,
       // An agent's own sign-in and API key: a night cover under a clear bar, on the grouped gray.
       "agent-sign-in/[id]": connectAi,
       "agent-key/[id]": connectAi,

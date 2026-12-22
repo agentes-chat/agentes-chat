@@ -2614,6 +2614,8 @@ export const featureKeysEn = {
     keyRow: "A key",
     keyRowSub: "You pay per use, straight to the maker",
     stepOf: "{{step}} of {{total}}",
+    /** "Who uses X?" until the AI's name is in. */
+    whoUses: "Who uses this AI?",
     /** The key screen's one button: saves the key and puts the agent on it. */
     useOn: "Use on {{name}}",
     useOn_female: "Use on {{name}}",

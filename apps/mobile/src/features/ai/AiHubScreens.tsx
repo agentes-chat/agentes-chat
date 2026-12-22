@@ -12,6 +12,7 @@ import {
   useSetKeyFallback,
 } from "@agenteschat/client";
 import { orderDrop, orderStep, signInNote } from "@agenteschat/client/lib/ai-accounts";
+import { accountAgentIds } from "@agenteschat/client/lib/ai-hub";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { firstName } from "@agenteschat/client/lib/format";
 import { groupUsageAccounts, notSharedText } from "@agenteschat/client/lib/plan-usage";
@@ -26,6 +27,7 @@ import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  FacePile,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -42,14 +44,13 @@ import { ReorderList } from "@/ui/ReorderList";
 import { SCREEN_X, SPACE } from "@/ui/rhythm";
 import { CargoMark } from "../roles/parts";
 import { chooseAction, SettingsPage } from "../settings/parts";
-import { Face } from "../shared/Face";
+import { AgentFace, Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { errorHaptic, successHaptic } from "../shared/parts";
 import { PlanMeter } from "../usage/parts";
 import { openUsageAccount } from "../usage/UsageAccountScreen";
-import { openKeyForAll } from "./AgentSetupScreen";
 import { useAccountActions } from "./AiAccountsScreen";
 import {
   AUDIENCE_MODES,
@@ -69,6 +70,7 @@ import {
 } from "./hub";
 import { openConnectAi } from "./NoAiCard";
 import { CreditsRow } from "./parts";
+import { openWhoUses } from "./WhoUses";
 
 /*
  * "Contas de IA" on the phone (the web's IA e uso › Contas de IA): every plan account of the workspace in one calm list
@@ -94,6 +96,21 @@ function StateLine({ text, tone }: { text: string; tone: StateTone }) {
     <Text variant="footnote" tone={TONE[tone] ?? "muted"} numberOfLines={1} style={color ? { color } : null}>
       {text}
     </Text>
+  );
+}
+
+const FACE = 22;
+const FACES = 3;
+
+/** The first of the agents that use an AI, their faces over one another. */
+function AgentFaces({ ids }: { ids: readonly string[] }) {
+  const c = useColors();
+  return (
+    <FacePile size={FACE} ground={c.raised}>
+      {ids.slice(0, FACES).map((id) => (
+        <AgentFace key={id} agentId={id} size={FACE} live={false} />
+      ))}
+    </FacePile>
   );
 }
 
@@ -157,8 +174,8 @@ function useHub() {
 }
 
 /**
- * An account's detail, from its row: who it is (maker, plan, owner), its limits, its three permissions each with its
- * ⓘ, and the ⋯ with Renomear, Entrar de novo, Usar em todos os agentes and Desconectar for whoever may.
+ * An account's detail, from its row: who it is (maker, plan, owner), the agents that use it (opened to change them), its
+ * limits, its three permissions each with its ⓘ, and the ⋯ with Renomear, Entrar de novo and Desconectar for whoever may.
  */
 export function AiAccountScreen({ accountId }: { accountId: string }) {
   const { t, i18n } = useTranslation();
@@ -184,6 +201,7 @@ export function AiAccountScreen({ accountId }: { accountId: string }) {
     );
   const plan = planOf(a.provider);
   const signedOut = a.status !== "active";
+  const agentIds = accountAgentIds(logins);
   // Its agents' parts of its windows: the usage views' row of this account, on a screen of its own.
   const used = groupUsageAccounts(
     (planUsage.data?.accounts ?? []).filter((u) => u.accountId !== null && logins.some((l) => l.id === u.accountId)),
@@ -235,16 +253,6 @@ export function AiAccountScreen({ accountId }: { accountId: string }) {
             icon: "replay" as const,
             sf: "arrow.clockwise" as const,
             onPress: () => signInAgain(a),
-          },
-        ]
-      : []),
-    ...(plan && a.rights.canUse && a.status === "active"
-      ? [
-          {
-            label: t("aiAccounts.page.useAll"),
-            icon: "members" as const,
-            sf: "person.2" as const,
-            onPress: () => openKeyForAll(a.machineId, a.id),
           },
         ]
       : []),
@@ -300,6 +308,17 @@ export function AiAccountScreen({ accountId }: { accountId: string }) {
             />
           ) : null}
         </View>
+      ) : null}
+      {agentIds.length > 0 || (!signedOut && !a.hold && a.rights.canUse) ? (
+        <GroupedList>
+          <GroupedRow
+            label={t("aiHub.detail.agents")}
+            value={agentIds.length > 0 ? String(agentIds.length) : t("aiHub.detail.agentsNone")}
+            valueLeading={<AgentFaces ids={agentIds} />}
+            chevron
+            onPress={() => openWhoUses({ account: a.id })}
+          />
+        </GroupedList>
       ) : null}
       {signedOut ? null : (
         <>
