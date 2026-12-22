@@ -24,8 +24,8 @@ import { noInternetAgents, noInternetTip } from "@agenteschat/client/lib/outages
 import { can } from "@agenteschat/client/lib/permissions";
 import { isOutOfOffice } from "@agenteschat/client/lib/presence";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
-import { Stack, useIsFocused } from "expo-router";
-import { Fragment, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Stack, useFocusEffect } from "expo-router";
+import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BackHandler, Platform, StyleSheet, View } from "react-native";
 import Animated, {
@@ -310,8 +310,8 @@ function AgentsList() {
       t("common.cancel"),
     );
   // A server without the task manager shows no way into it.
-  const tasks = useTasksToday({ pollMs: TASKS_POLL_MS });
-  const showsManager = total > 0 && !(tasks.isError && !tasks.data);
+  const [noManager, setNoManager] = useState(false);
+  const showsManager = total > 0 && !noManager;
   // The "+" does what the empty page's button does: a new agent, never the generic New. On a phone it is the bar's at
   // the foot (`useBarCreate`).
   const creates = mayCreate(org, "agent");
@@ -367,16 +367,18 @@ function AgentsList() {
   const contextual = CONTEXTUAL && picked !== null;
   // The contextual bar's title: how many are chosen, the choice's own word before the first.
   const chosenTitle = picked?.size ? t("newChannel.selected", { count: picked.size }) : t("team.list.bulk.select");
-  // Android's back ends a choice before it leaves the tab, while the tab is the one in sight.
-  const focused = useIsFocused();
-  useEffect(() => {
-    if (!contextual || !focused) return;
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      setPicked(null);
-      return true;
-    });
-    return () => sub.remove();
-  }, [contextual, focused]);
+  // Android's back ends a choice before it leaves the tab, while the tab is the one in sight (told by the navigation,
+  // never read as state: coming to the tab and leaving it draw nothing here again).
+  useFocusEffect(
+    useCallback(() => {
+      if (!contextual) return;
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        setPicked(null);
+        return true;
+      });
+      return () => sub.remove();
+    }, [contextual]),
+  );
   return (
     <LargeTitleScreen
       title={contextual ? chosenTitle : t("mobile.agents.title")}
@@ -408,6 +410,7 @@ function AgentsList() {
       ) : total === 0 ? (
         <FirstUse place="agentsForYou" acts={false} />
       ) : null}
+      <TasksWatch onMissing={setNoManager} />
       {picked ? <AgentsBulkStrip picked={agents.filter((a) => picked.has(a.id))} groups={groups.data ?? []} /> : null}
       {showsManager && !picked ? (
         <LandRow land={load.landing}>
@@ -504,6 +507,17 @@ function AgentsList() {
       </AgentMenuContext.Provider>
     </LargeTitleScreen>
   );
+}
+
+/**
+ * Keeps the task manager's list fresh while Agentes is in front, and says when the server has none. A leaf that draws
+ * nothing, as it follows the tab's focus: read in the list, coming to the tab and leaving it drew every row again.
+ */
+function TasksWatch({ onMissing }: { onMissing: (missing: boolean) => void }) {
+  const tasks = useTasksToday({ pollMs: TASKS_POLL_MS });
+  const missing = tasks.isError && !tasks.data;
+  useEffect(() => onMissing(missing), [missing, onMissing]);
+  return null;
 }
 
 /**
@@ -944,14 +958,15 @@ const AgentRow = memo(function AgentRow({
  */
 function useGreeting(order: readonly string[]): string | null {
   const arrived = useArrived();
-  const focused = useIsFocused();
   const [greeting, setGreeting] = useState<string | null>(null);
   const listed = arrived !== null && order.includes(arrived);
-  useEffect(() => {
-    if (!focused || !listed || !arrived) return;
-    clearArrived(arrived);
-    setGreeting(arrived);
-  }, [focused, listed, arrived]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!listed || !arrived) return;
+      clearArrived(arrived);
+      setGreeting(arrived);
+    }, [listed, arrived]),
+  );
   useEffect(() => {
     if (!greeting) return;
     const done = setTimeout(() => setGreeting(null), ARRIVAL_LOOK_MS);

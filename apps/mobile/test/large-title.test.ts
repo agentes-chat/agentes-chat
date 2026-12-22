@@ -85,7 +85,7 @@ describe("large titles settle", () => {
     // The scroll view is the screen's first view, insets left to the system; the system's wheel on a pull. Reanimated's,
     // for the bar at the tabs' foot, which reads how it moves on the UI thread (`FootFollow`).
     expect(system).toMatch(
-      /<LivePause paused=\{!focused \|\| covered\}>\s*<Animated\.ScrollView\s+ref=\{list\}\s+contentInsetAdjustmentBehavior="automatic"/,
+      /<TitleFocus covered=\{covered\}>\s*<Animated\.ScrollView\s+ref=\{list\}\s+contentInsetAdjustmentBehavior="automatic"/,
     );
     expect(system).not.toContain("<View style={[styles.screen");
     expect(system).toContain("<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />");

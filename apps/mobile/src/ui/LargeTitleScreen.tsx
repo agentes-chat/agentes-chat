@@ -205,7 +205,6 @@ function SystemTitleScreen({
   collapsed = false,
 }: LargeTitleScreenProps) {
   const { colors } = useTheme();
-  const focused = useIsFocused();
   const safe = useSafeAreaInsets();
   const foot = useContext(TabFoot);
   const ownBar = foot?.bar;
@@ -233,7 +232,7 @@ function SystemTitleScreen({
   return (
     <>
       <Stack.Screen options={options} />
-      <LivePause paused={!focused || covered}>
+      <TitleFocus covered={covered}>
         <Animated.ScrollView
           ref={list}
           contentInsetAdjustmentBehavior="automatic"
@@ -260,7 +259,7 @@ function SystemTitleScreen({
           {/* On a large screen the content keeps to the readable column (ADR 0212). */}
           <ReadableColumn>{children}</ReadableColumn>
         </Animated.ScrollView>
-      </LivePause>
+      </TitleFocus>
       {ownBar ? (
         <>
           <FootFollow bar={ownBar} list={list} header={headerHeight} under={safe.bottom} />
