@@ -2823,7 +2823,7 @@ test("a name is the automatic one only as the server gives it; any other is its 
   expect(isDefaultAccountLabel("claude_code", "ana@acme.com")).toBe(false);
 });
 
-test("an account that signs out has its people looked at once, at once; signing in again dates it", async () => {
+test("an account that signs out has its people told at once; signing in again dates it and takes the notice away at once", async () => {
   f = await setup();
   const { machineId } = await ownedMachine();
   await addAccount(machineId, CLAUDE_ID, "claude_code");
@@ -2840,5 +2840,8 @@ test("an account that signs out has its people looked at once, at once; signing 
   expect((await accountRow(CLAUDE_ID))?.signedInAt).toBeNull();
   await report(true);
   expect((await accountRow(CLAUDE_ID))?.signedInAt).toBeInstanceOf(Date);
-  expect(await looks()).toBe(1);
+  expect(await looks()).toBe(2);
+  // Still signed in: nothing to look at.
+  await report(true);
+  expect(await looks()).toBe(2);
 });

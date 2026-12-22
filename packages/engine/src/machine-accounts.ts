@@ -1021,9 +1021,8 @@ async function settleAccount(
     })
     .where(and(eq(machineAccounts.orgId, orgId), eq(machineAccounts.id, row.id)))
     .returning();
-  // Its people hear it at once, not at the sweep's next look.
-  if (row.status === "active" && status === "signed_out")
-    await queueTeamWatch(db, orgId, `signed_out:${row.id}:${now.getTime()}`);
+  // Its people hear it at once, not at the sweep's next look, and signed in again what told them leaves as fast.
+  if (status !== row.status) await queueTeamWatch(db, orgId, `${status}:${row.id}:${now.getTime()}`);
   const released = await unshare(db, orgId, row, shared, now);
   const moved = usageMoved(row.usage, usage.usage);
   // No reading is room: what paused on the old plan's reading goes on.
