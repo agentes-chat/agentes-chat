@@ -20,11 +20,10 @@ describe("a field on a pushed page clears Android's keyboard", () => {
     expect(src("activity/QuestionScreen.tsx")).toContain('<PushedLargeTitle title="" collapsed grouped keyboard');
   });
 
-  test("the AI connection's steps (a key, an address, a sign-in's code) scroll clear of the keyboard on both systems", () => {
-    const flow = src("ai/ConnectAi.tsx");
-    const steps = flow.slice(flow.indexOf("<PushedHeader title={title} solid={false} grouped />"));
-    expect(steps).toContain("<KeyboardAwareScrollView");
-    expect(steps).toContain("bottomOffset={FIELD_CLEARANCE}");
+  test("the AI connection's steps (a key, an address, a sign-in's code) scroll clear of the keyboard and of the action over it, on both systems", () => {
+    const cover = src("ai/CoverStep.tsx");
+    const steps = cover.slice(cover.indexOf("{fields ? ("), cover.indexOf("</KeyboardAwareScrollView>"));
+    expect(steps).toContain("bottomOffset={room + FIELD_CLEARANCE}");
     expect(steps).not.toContain("automaticallyAdjustKeyboardInsets");
   });
 });

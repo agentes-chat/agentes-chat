@@ -11,10 +11,10 @@ describe("a screen the app has opens in the app", () => {
       expect([file, src(file).includes("openWebPath")]).toEqual([file, true]);
     }
     // The AI step's computer has its own screen in the app now.
-    expect(src("features/ai/ConnectAi.tsx")).toContain('router.push("/computer-setup" as never)');
+    expect(src("features/ai/ConnectPlan.tsx")).toContain('router.push("/computer-setup" as never)');
     for (const file of [
       "features/ai/OfferCard.tsx",
-      "features/ai/ConnectAi.tsx",
+      "features/ai/ConnectPlan.tsx",
       "features/me/DeleteAccountScreen.tsx",
     ]) {
       expect([file, /openPage\(`\$\{serverUrl\(\)\}\/org\//.test(src(file))]).toEqual([file, false]);

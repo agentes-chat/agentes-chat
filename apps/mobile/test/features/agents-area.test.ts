@@ -201,19 +201,7 @@ describe("members", () => {
   });
 });
 
-describe("Connect an AI and the right hand's cards", () => {
-  test("a new page of Connect an AI is a screen pushed over the last, never one swapped in place", () => {
-    const sheet = src("ai/ConnectAi.tsx");
-    // Each page its own screen: it starts at its top and slides in with the system's push.
-    expect(sheet).not.toContain("scrollTo(");
-    expect(sheet).toContain(
-      "const go = (next: PushedPage) => router.push(connectAiHref(flowId, depth + 1, next) as never);",
-    );
-    const steps = src("ai/ConnectAiSteps.tsx");
-    expect(steps).not.toContain("<Animated.View key={pageKey}");
-    expect(steps).not.toContain("PAGE_IN");
-  });
-
+describe("the right hand's cards", () => {
   test("the team card's chips take a finger's 44 points", () => {
     const card = src("right-hand/TeamCard.tsx");
     expect(card).toContain('chipHit: { minHeight: 44, marginVertical: -4, justifyContent: "center" },');

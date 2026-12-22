@@ -25,14 +25,6 @@ test("a guard's stop: Tentar de novo for who may answer, pressing it starts the 
   expect(card).toContain('below={action || fix === "retry" ? null : locked}');
 });
 
-test("Connect for it offers every plan the phone offers, ChatGPT's too, and its key moves it off the plan", () => {
-  const sheet = source("ConnectAi.tsx");
-  expect(sheet).not.toContain("claudeCodeOnly");
-  expect(sheet).toContain("rightHandOnKey(api, orgId, one, key");
-  const steps = source("ConnectAiSteps.tsx");
-  expect(steps).toContain("options={PLAN_CHOICES.map((c) => ({");
-});
-
 test("Sua IA is the one choice, or the call to connect a plan; Lodi's settings open with it", () => {
   const screen = readFileSync(join(import.meta.dir, "../../src/features/right-hand/SettingsScreen.tsx"), "utf8");
   const profile = readFileSync(join(import.meta.dir, "../../src/features/agents/AgentProfileScreen.tsx"), "utf8");
@@ -43,7 +35,7 @@ test("Sua IA is the one choice, or the call to connect a plan; Lodi's settings o
   // think for me, and Conectar uma IA last.
   expect(screen).toContain('target={{ kind: "lodi", agentId: agent.id, scope: "mine" }}');
   expect(screen).toContain('label: t("agentPage.work.brain.connectPlan"),');
-  expect(screen).toContain("onPick: connect,");
+  expect(screen).toContain('onPick: () => openConnectAi({ add: "1", agentId: agent.id }),');
   // Nobody answers me: the call to connect my plan, and why it is mine alone behind the ⓘ, not a paragraph under it.
   expect(screen).toContain('status={t("rightHand.settings.mineNobody")}');
   expect(screen).toContain('text: t("rightHand.settings.mineHelp", agentGrammar(agent.name)),');
@@ -93,14 +85,6 @@ test("Lodi's settings: the workspace's plan has no lending switch, since a plan 
   expect(screen).not.toContain("workspacePlan");
 });
 
-test("Connect is everyone's for Lodi, and its own AI has no Atende outras pessoas", () => {
-  const sheet = source("ConnectAi.tsx");
-  expect(sheet).toContain("ownsAgentMe(a, meId) || isRightHand(a)");
-  const steps = source("ConnectAiSteps.tsx");
-  expect(steps).toContain('gates.view?.scope === "mine" ? null : (');
-  expect(steps).toContain('t("noAi.lockedOwner")');
-});
-
 test("another AI answered for its plan: a quiet pill with See accounts, and its dimmed plans with why (ADR 0137 §7, amended)", () => {
   const card = source("NoAiCard.tsx");
   // The stand-in line: neutral (never `waiting`), its words in the reader's language, See accounts opens the accounts.
@@ -122,13 +106,6 @@ test("another AI answered for its plan: a quiet pill with See accounts, and its 
 test("the workspace's plans it can't think with now list each account once, as on the web", () => {
   const screen = readFileSync(join(import.meta.dir, "../../src/features/right-hand/SettingsScreen.tsx"), "utf8");
   expect(screen).toContain("const cant = rightHandUnusable(aiAccounts, view?.account);");
-});
-
-test("Connect for someone else's agent that the person manages signs a plan in for it, as on the web", () => {
-  const sheet = source("ConnectAi.tsx");
-  expect(sheet).toContain("named.includes(a.id) && connectsPlanFor(a, meId)");
-  // `locked` (who connects it) is only for an agent that left the list: one they neither own nor manage.
-  expect(sheet).toContain("noAiLockedLine(t, one, ownerNameIn(one, dir.memberById, roles))");
 });
 
 test("Lodi's instructions are any agent's: a row on its profile for who may change them, the same field on Editar", () => {

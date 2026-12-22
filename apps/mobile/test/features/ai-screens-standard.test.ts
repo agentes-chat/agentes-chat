@@ -17,6 +17,9 @@ describe("loading is the list's shape, a failure asks again", () => {
       "ai/AgentSetupScreen.tsx",
       "ai/AiAccountsScreen.tsx",
       "ai/ConnectAi.tsx",
+      "ai/ConnectHome.tsx",
+      "ai/ConnectPlan.tsx",
+      "ai/WhoUses.tsx",
       "usage/UsageScreen.tsx",
       "usage/AgentUsageScreen.tsx",
       "usage/people.tsx",
@@ -57,15 +60,10 @@ describe("headers: the native bar's, never one drawn in the content", () => {
     expect(screen).toContain("update.mutate({ defaultCredentialId: k.id }, { onError: failed })");
   });
 
-  test("Conectar uma IA: the system's own title in the bar, the question under the team's cover, the step in the page", () => {
-    const sheet = source("ai/ConnectAi.tsx");
-    expect(sheet).toContain('t("mobile.ai.question", agentGrammar(one.name))');
-    // The bar's title is the system's own words on every page, never a view of ours with a line under it.
-    expect(sheet).not.toContain("subtitle=");
-    expect(sheet).toContain("<PushedHeader title={title} solid={false} grouped />");
-    // The first page: the night edge to edge behind the clear bar, stretching on a pull; its question in the page, which
-    // the bar takes as its title once it has gone under it. The cover is one (`CoverStep`), an agent's sign-in and key
-    // under it too.
+  test("Conectar uma IA and Quem usa: every page under one cover, its question in the page until the bar takes it", () => {
+    for (const page of ["ConnectAi", "ConnectHome", "ConnectPlan", "ConnectKey", "ConnectEnd", "WhoUses"])
+      expect([page, source(`ai/${page}.tsx`).includes("<CoverStep")]).toEqual([page, true]);
+    // The night edge to edge behind the clear bar, stretching on a pull.
     const cover = source("ai/CoverStep.tsx");
     expect(cover).toContain("{scene(y, barBottom + COVER_SCENE)}");
     // Under the bar the navigator reports on Android (its 64-point bar), iOS's 44 under the clock there.
@@ -75,16 +73,6 @@ describe("headers: the native bar's, never one drawn in the content", () => {
     expect(source("ai/ConnectScene.tsx")).toContain("<CoverParallax y={y} style={StyleSheet.absoluteFill}>");
     // What the question leaves open sits under it, 24 clear of the list, never glued to the list's top.
     expect(cover).toContain("intro: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24, gap: 8 },");
-    // Past it, where the flow stands and for whom, as a line at the top of the page.
-    expect(sheet).toContain('style={[styles.step, view.page === "plan" ? styles.center : null]}');
-    const steps = source("ai/ConnectAiSteps.tsx");
-    const hero = steps.slice(steps.indexOf("function Hero("), steps.indexOf("function CliMissingCard("));
-    expect(hero).not.toContain("title2");
-    expect(hero).not.toContain('accessibilityRole="header"');
-    expect(sheet).toContain("return planTitle(t, view.choice);");
-    // The flow lives on its screen only: no sheet head, no back row of its own.
-    expect(steps).not.toContain("SheetHeader");
-    expect(steps).not.toContain("backRow");
   });
 
   test("the right hand's settings: its groups by the standard section header", () => {
@@ -112,9 +100,9 @@ describe("pickers are the screen, never a list opening in place", () => {
   });
 
   test("a screen's one action is the shared bar pinned under it", () => {
-    for (const file of ["ai/AgentSetupScreen.tsx", "ai/ConnectAi.tsx"]) {
+    for (const file of ["ai/AgentSetupScreen.tsx", "ai/CoverStep.tsx"]) {
       const screen = source(file);
-      expect([file, screen.includes("<BottomBar bottom={insets.bottom}>")]).toEqual([file, true]);
+      expect([file, screen.includes("<BottomBar bottom={insets.bottom}")]).toEqual([file, true]);
       expect([file, screen.includes("borderTopWidth")]).toEqual([file, false]);
     }
   });
@@ -129,8 +117,6 @@ test("a row that opens a choice in place wears the up-down mark, never a chevron
   // Esforço, the same row everywhere it is set.
   expect(choice).toContain("<EffortRow");
   expect(source("ai/EffortRow.tsx")).toMatch(/\bmenu\n/);
-  // A plan's agent is picked on the agent picker's pushed screen: its row wears the chevron.
-  expect(source("ai/ConnectAiSteps.tsx")).toContain("{...(agents.length > 1 ? { chevron: true, onPress: pick } : {})}");
 });
 
 describe("rows and notes on the groups' edges", () => {
@@ -182,12 +168,6 @@ test("Answer now that fails says why when the person pressed it", () => {
   expect(card).toContain("if (tapped) failed(error);");
 });
 
-test("the plans' list says which plans don't run on the computer's system, before one is picked, and nothing else", () => {
-  const steps = source("ai/ConnectAiSteps.tsx");
-  expect(steps).toContain("offSystem={(choice) => planOffSystem(t, gateAt(choice))}");
-  expect(steps).toContain('description: t("connectAi.offSystem", { system: offSystem(c) })');
-});
-
 describe("a plan whose usage isn't shown says whose it is", () => {
   test("every account and usage screen words it with the client's line, so a Gemini account names Google and its app", () => {
     for (const file of ["ai/AiAccountsScreen.tsx", "ai/AiHubScreens.tsx"])
@@ -208,11 +188,4 @@ test("a signed-out account's screen leads with signing in again, full width, and
   // Its agents' parts of its windows open from the account, as on the web: Uso lists no accounts.
   expect(screen).toContain("openUsageAccount(used.key)");
   expect(source("usage/UsageScreen.tsx")).not.toContain("usageViews.accounts.title");
-});
-
-test("Add another after a plan's sign-in: a new flow on that plan, for one more account", () => {
-  const flow = source("ai/ConnectAi.tsx");
-  expect(flow).toContain('openConnectAi({ plan: anotherOf, more: "1" })');
-  expect(source("ai/AiHubScreens.tsx")).toContain('openConnectAi({ more: "1" })');
-  expect(source("ai/ConnectAiSteps.tsx")).toContain("{...(more ? { fresh: true } : {})}");
 });

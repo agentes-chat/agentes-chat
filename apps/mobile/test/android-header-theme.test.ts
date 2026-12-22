@@ -51,7 +51,7 @@ describe("the bar once content scrolls under it", () => {
     // No caller hands it a tone any more where the screens are this sweep's.
     for (const file of [
       "ui/LargeTitleScreen.tsx",
-      "features/ai/ConnectAi.tsx",
+      "features/ai/CoverStep.tsx",
       "features/connectors/ConnectionCover.tsx",
     ])
       expect({ file, tone: /<CoverBarBackdrop[^>]*\btone=/.test(src(file)) }).toEqual({ file, tone: false });
@@ -68,7 +68,6 @@ describe("the bar once content scrolls under it", () => {
       "features/shared/PushedLargeTitle.tsx",
       "features/settings/parts.tsx",
       "features/usage/UsageScreen.tsx",
-      "features/ai/ConnectAi.tsx",
     ])
       expect({ file, hook: src(file).includes("useScrolledBar(usePane() === null)") }).toEqual({ file, hook: true });
     expect(src("features/shared/PushedLargeTitle.tsx")).toContain(
@@ -94,7 +93,9 @@ describe("three-button navigation over a page that scrolls under it", () => {
     expect(src("features/settings/parts.tsx")).toMatch(
       /<\/KeyboardStickyView>\s*\) : \(\s*<NavBarScrim color=\{c\.grouped\} \/>\s*\)\}/,
     );
-    expect(src("features/ai/ConnectAi.tsx")).toMatch(/<\/BottomBar>\s*\) : \(\s*<NavBarScrim color=\{c\.grouped\} \/>/);
+    expect(src("features/ai/CoverStep.tsx")).toMatch(
+      /<\/KeyboardStickyView>\s*\) : \(\s*<NavBarScrim color=\{c\.grouped\} \/>\s*\)\}/,
+    );
     for (const file of ["features/usage/UsageScreen.tsx", "features/connectors/ConnectionCover.tsx"])
       expect({ file, scrim: src(file).includes("<NavBarScrim color={c.grouped} />") }).toEqual({ file, scrim: true });
   });
@@ -155,8 +156,8 @@ test("Android 13 and later confirm a copy themselves: a command's toast is copyT
 });
 
 describe("over art, on Android", () => {
-  test("Conectar uma IA's first page and an agent's sign-in and key: white back arrow and clock over the night, the theme's once the band is in or over a light day", () => {
-    // One cover for all three (`CoverStep`), which sets its own tint.
+  test("Conectar uma IA and Quem usa: white back arrow and clock over the night, the theme's once the band is in or over a light day", () => {
+    // One cover for every page of theirs (`CoverStep`), which sets its own tint.
     const cover = src("features/ai/CoverStep.tsx");
     expect(cover).toContain("() => y.value < COVER_SCENE,");
     // A key's result under the day (ADR 0160, addendum of 2026-12-13): in the light theme the sky is light.
@@ -169,12 +170,6 @@ describe("over art, on Android", () => {
       '{focused && night && (ANDROID ? overNight : !titled) ? <StatusBar style="light" /> : null}',
     );
     expect(cover).toContain("{ANDROID ? <Stack.Screen options={tint} /> : null}");
-    // The flow's other pages set the theme's: the bar keeps the last one set.
-    const flow = src("features/ai/ConnectAi.tsx");
-    expect(flow).toContain("const tint = useMemo(() => ({ headerTintColor: c.ink }), [c.ink]);");
-    expect(flow.match(/\{barTint\}/g)).toHaveLength(1);
-    for (const screen of ["AgentSignInScreen", "AgentKeyScreen"])
-      expect(src(`features/ai/${screen}.tsx`)).toContain("<CoverStep");
   });
 
   test("a connection's head starts under the bar the navigator reports on Android", () => {

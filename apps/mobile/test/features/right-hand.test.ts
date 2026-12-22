@@ -199,9 +199,9 @@ test("the phone's greeting draws the checklist, and Conversas holds only convers
   const card = src("right-hand/FirstRun.tsx");
   expect(card).toContain("apps: appNames,");
   expect(card).toContain("invited: run.invited.length ? joinNames(run.invited, t) : null,");
-  // As on the web: the AI row connects the whole team, the apps row is its own screen of suggested apps, a skip says
-  // nothing, and an invitation only sent says so, the welcome kept for someone joining (ADR 0162).
-  expect(card).toContain("openConnectAi(team.length > 0 ? {} : { agentId: agent.id })");
+  // As on the web: the AI row connects whoever of the team waits for one, the apps row is its own screen of suggested
+  // apps, a skip says nothing, and an invitation only sent says so, the welcome kept for someone joining (ADR 0162).
+  expect(card).toContain("ai: () => openConnectAi(),");
   expect(card).toContain('apps: () => openSetupStep(agent.id, "apps")');
   expect(card).toContain("firstRunBeats(doneHere, { members: run.members, invited: run.invited.length })");
   expect(card).toContain('? t("agentSetup.firstRun.say.invited")');
