@@ -84,6 +84,23 @@ export function createVoiceBridgeApp(calls: CallsEngine, token: string, version:
     async (c) => {
       const { events } = c.req.valid("json");
       await applyVoiceEvents(calls, events as VoiceEvent[]);
+      // A line's numbers (an agent's voice, model, first audio and playout gaps; the media path's packets, loss,
+      // jitter and round trip), for reading a glitch back by call and speaker: never its words.
+      for (const event of events) {
+        if (event.type !== "utterances") continue;
+        for (const item of event.items) {
+          if (!item.stats) continue;
+          log?.info("voice line", {
+            ...item.stats,
+            callId: event.callId,
+            speaker: item.speaker,
+            startMs: item.startMs,
+            ms: item.endMs - item.startMs,
+            lang: item.lang,
+            mark: item.mark ?? null,
+          });
+        }
+      }
       return c.json({ ok: true as const }, 200);
     },
   );
@@ -198,7 +215,20 @@ export function createVoiceBridgeApp(calls: CallsEngine, token: string, version:
       request: { body: body(VoiceWho) },
       responses: { 200: json(VoiceWhoAnswer), ...errors },
     }),
-    async (c) => c.json(await voiceWho(calls, { ...c.req.valid("json"), signal: c.req.raw.signal }), 200),
+    async (c) => {
+      const input = c.req.valid("json");
+      const asked = performance.now();
+      const result = await voiceWho(calls, { ...input, signal: c.req.raw.signal });
+      // The pick behind a turn no agent answered: the judge's "nobody" from here, or a drop on the service's side.
+      log?.info("voice who", {
+        callId: input.callId,
+        answer: result.answer,
+        aside: "aside" in result ? result.aside : undefined,
+        reason: result.reason,
+        ms: Math.round(performance.now() - asked),
+      });
+      return c.json(result, 200);
+    },
   );
 
   api.openapi(

@@ -54,7 +54,34 @@ export function endsAsking(text: string): boolean {
     .filter(Boolean);
   const last = lines.at(-1);
   if (!last) return false;
-  return /\?[\s"'»”’)*_~\p{Extended_Pictographic}]*$/u.test(last.replace(/\uFE0F/g, ""));
+  return ASKS_AT_END.test(last.replace(/\uFE0F/g, ""));
+}
+const ASKS_AT_END = /\?[\s"'»”’)*_~\p{Extended_Pictographic}]*$/u;
+
+/**
+ * A reply that ends asking (`endsAsking`), split into what leads to its question and the question: the last sentence
+ * of its last line, without the emphasis around it. Null when it doesn't end asking.
+ */
+export function splitLastQuestion(text: string): { lead: string; question: string } | null {
+  if (!endsAsking(text)) return null;
+  const body = text.trimEnd();
+  const lineStart = body.lastIndexOf("\n") + 1;
+  const line = body.slice(lineStart);
+  // Its last sentence starts after the last ". ", "! " or "? " before the line's final question mark.
+  const breaks = [...line.slice(0, line.lastIndexOf("?")).matchAll(/[.!?…]["'»”’)*_]*\s+/g)];
+  const last = breaks.at(-1);
+  const at = lineStart + (last ? (last.index ?? 0) + last[0].length : 0);
+  const lifted = body
+    .slice(at)
+    .trim()
+    .replace(/^[*_~]+/, "");
+  // A loop, not `[*_~]+$`: that regex goes quadratic on a long run of marks that isn't at the end.
+  let end = lifted.length;
+  while (end > 0 && "*_~".includes(lifted[end - 1] ?? "")) end--;
+  const question = lifted.slice(0, end).trim();
+  // Its question sits before a closing code block: no sentence of its own to lift.
+  if (!ASKS_AT_END.test(question)) return null;
+  return { lead: body.slice(0, at).trim(), question };
 }
 
 // --- 3. Costly unrequested work needs a go ------------------------------------------------------------------
@@ -408,9 +435,13 @@ export async function decideCostlyProposal(
 
 // --- 4–7. One item is worked once, noise waits for a digest, repeats stop, caps -----------------------------
 
-/** A first line that reports a failure: an error, an exception, a crash, a timeout, a freeze. */
+/**
+ * A first line that reports a failure: an error, an exception, a crash, a timeout, a freeze. `error` and `exception`
+ * stay unbounded on the left for names like TypeError; a word that reports the opposite (destravou, unfreeze,
+ * exceptional) is not a failure.
+ */
 const FAILURE_LINE =
-  /error|exception|traceback|panic|fatal|crash|timeout|timed out|\bANR\b|freeze|\bfail|\bfalh|\berro\b|travou/i;
+  /error|exception(?!al)|traceback|panic|fatal|crash|timeout|timed out|\bANR\b|(?<!un)freeze|\bfail|\bfalh|\berro\b|\btravou/i;
 /** A link to one item (an issue, an event, a run, a PR): some segment of its path carries a number. */
 const ITEM_PATH = /\/[^/]*\d[^/]*(?:\/|$)/;
 
@@ -816,7 +847,8 @@ export const DIGEST_AFTER_MS = 3600_000;
 
 /**
  * The noise digest (§5): per agent and conversation, the items held as noise for at least `DIGEST_AFTER_MS` go out as
- * one summary line, for the agent's owner. Returns how many digests were posted.
+ * one summary line, for the agent's owner. Several agents of one owner holding the same items in one conversation post
+ * it once. Returns how many digests were posted.
  */
 export async function postAutonomyDigests(deps: { db: Database; pubsub?: PubSub }, now = new Date()) {
   const { db } = deps;
@@ -833,6 +865,7 @@ export async function postAutonomyDigests(deps: { db: Database; pubsub?: PubSub 
       sql`min(${autonomySignals.createdAt}) <= ${new Date(now.getTime() - DIGEST_AFTER_MS).toISOString()}::timestamptz`,
     );
   let posted = 0;
+  const said = new Set<string>();
   for (const d of due) {
     if (!d.channelId) continue;
     const forUserId = await ownerOfAgent(db, d.orgId, d.agentId);
@@ -864,11 +897,15 @@ export async function postAutonomyDigests(deps: { db: Database; pubsub?: PubSub 
         .slice(0, 15)
         .map((g) => `• ${g.title}${g.n > 1 ? ` ×${g.n}` : ""}`)
         .join("\n");
+      const body = `${serverText(locale, "chat.body.autonomy_digest", { count: String(items.length) })}\n${lines}`;
+      const once = JSON.stringify([d.orgId, d.channelId, forUserId, body]);
+      if (said.has(once)) return null;
+      said.add(once);
       const m = await insertMessage(tx, {
         orgId: d.orgId,
         channelId: d.channelId as string,
         author: { type: "agent", agentId: d.agentId, runId: null, hop: 1, stretchId: null },
-        body: `${serverText(locale, "chat.body.autonomy_digest", { count: String(items.length) })}\n${lines}`,
+        body,
         meta: {
           autonomyNote: { kind: "digest", forUserId },
           bodyCode: "autonomy_digest",

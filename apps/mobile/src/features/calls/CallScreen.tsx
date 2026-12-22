@@ -1,7 +1,7 @@
 import { useChannelMembers, useChannels, useStageLinger } from "@agenteschat/client";
-import { fitTiles, raisedHands } from "@agenteschat/client/lib/call-grid";
+import { captionWaiting } from "@agenteschat/client/lib/call-faces";
+import { fitSquares, raisedHands } from "@agenteschat/client/lib/call-grid";
 import { callInvitees } from "@agenteschat/client/lib/call-invite";
-import { myCaptionPending } from "@agenteschat/client/lib/call-room";
 import { RING_EVERY_MS } from "@agenteschat/client/lib/call-sounds";
 import { nearBottom } from "@agenteschat/client/lib/chat";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -19,6 +19,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LivePause } from "@/agent/live";
 import { useOrg } from "@/providers/org";
 import {
   Button,
@@ -41,6 +42,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { pickOne, showActionSheet } from "../shared/PickerSheet";
+import { usePickerShown } from "../shared/sheet-up";
 import { CallWorkView, useStageWork } from "./CallWork";
 import { useCallPlace, useJoinCall } from "./entry";
 import {
@@ -65,6 +67,7 @@ import { RecordingMark, useRecordingControl, useRecordingJoinNotice } from "./Re
 import { isCapturing, liveRecordingOf } from "./recording";
 import {
   type CallSession,
+  flipCamera,
   forgetCall,
   leaveCall,
   markActive,
@@ -73,6 +76,7 @@ import {
   setAgentCamera,
   setCamera,
   setCaptions,
+  setDeafened,
   setHand,
   setMic,
   setSpeaker,
@@ -98,8 +102,15 @@ export function CallScreen({ callId, answer = false }: { callId: string; answer?
   const mine = session?.callId === callId ? session : null;
   const call = useCall(callId);
   const meId = useMeId() ?? "";
+  // A menu or a list over the call: the stage's faces and skies hold still under it, so the sheet slides in smoothly.
+  const sheetUp = usePickerShown();
   useEffect(() => () => forgetCall(), []);
-  if (mine && mine.status !== "ended") return <Stage session={mine} call={call.data} />;
+  if (mine && mine.status !== "ended")
+    return (
+      <LivePause paused={sheetUp}>
+        <Stage session={mine} call={call.data} />
+      </LivePause>
+    );
   if (mine) return <Ended session={mine} />;
   if (call.isPending) return <SheetSurface>{null}</SheetSurface>;
   if (!call.data) return <SheetSurface>{<LoadFailed onRetry={() => void call.refetch()} />}</SheetSurface>;
@@ -329,16 +340,13 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
   const work = useStageWork(useStageLinger(call));
   // The tiles as big as the stage allows, six at most: a "+N" tile stands for the rest.
   const { shown, more } = useMemo(() => stageTiles(tiles), [tiles]);
-  const tileWidth =
-    box.width > 0 ? fitTiles(box, shown.length + (more.length ? 1 : 0), { ratio: 1, gap: SPACE[2] }).width : 0;
+  const tileWidth = box.width > 0 ? fitSquares(box, shown.length + (more.length ? 1 : 0), SPACE[2]).width : 0;
   const hasAgent = tiles.some((x) => x.kind === "agent");
   const { org } = useOrg();
   const captions = session.captions ? session.captionLines : [];
-  // My own words on their way: my face and the loader while I speak, until the hearing writes them (agents hear).
-  const pending = session.captions && hasAgent && myCaptionPending(session.mySpeech, Date.now());
   const captionBox = useRef<ScrollViewInstance>(null);
   const captionsPinned = useRef(true);
-  const captionsShown = captions.length > 0 || pending;
+  const captionsShown = captions.length > 0;
   // A caption box that just appeared (captions turned back on) opens on the newest line, whatever was scrolled before.
   useLayoutEffect(() => {
     if (captionsShown) captionsPinned.current = true;
@@ -494,7 +502,16 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
           label: handUp ? t("call.tile.lowerHand") : t("call.raiseHand"),
           leading: { kind: "icon", name: "hand" },
         },
+        {
+          key: "deafen",
+          label: session.deafened ? t("call.voice.undeafen") : t("call.voice.deafen"),
+          leading: { kind: "icon", name: session.deafened ? "sound" : "mute" },
+        },
         { key: "invite", label: t("mobile.phoneCall.inviteAgent"), leading: { kind: "icon", name: "plus" } },
+        // The phone's side of the web's camera panel: which camera, while it is on (its own tile is the preview).
+        ...(session.camera
+          ? [{ key: "flip", label: t("mobile.plus.flip"), leading: { kind: "icon" as const, name: "replay" as const } }]
+          : []),
         ...(hasAgent
           ? [
               {
@@ -518,8 +535,10 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
       ],
     });
     if (key === "hand") void setHand(!handUp);
+    if (key === "deafen") void setDeafened(!session.deafened);
     if (key === "record") record.toggle();
     if (key === "invite") void invite();
+    if (key === "flip") void flipCamera();
     if (key === "captions") setCaptions(!session.captions);
     if (key === "chat") openChat();
   };
@@ -535,8 +554,9 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
       width={size}
       face={session.faces[tile.identity]}
       viewer={session.me}
+      backCamera={session.facing === "environment"}
       still={reduced}
-      dropped={callDropOf(session.status)}
+      dropped={tile.identity === session.me ? callDropOf(session.status) : undefined}
       silenced={session.silenced.includes(tile.identity)}
       onCapped={setTipFor}
       onMenu={() => tileMenu(tile)}
@@ -592,6 +612,13 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
               {`  ${t("call.drop.lostBody")}`}
             </Text>
           </Notice>
+        ) : null}
+        {session.cameraStuck && session.camera ? (
+          <Notice tone="danger" icon="videoOff">
+            {t("call.tile.cameraStuck")}
+          </Notice>
+        ) : session.poorLink && session.status === "connected" ? (
+          <Notice icon="wifi">{t("call.tile.poorLink")}</Notice>
         ) : null}
         {session.micBlocked ? (
           <Notice
@@ -667,14 +694,29 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
           >
             {captions.map((c) => {
               const who = identityOf(c.speaker);
-              const name = !who
-                ? ""
-                : who.kind === "person" && who.id === meId
-                  ? t("mobile.phoneCall.you")
-                  : dir.nameOf({ type: who.kind, id: who.id });
+              const mine = who?.kind === "person" && who.id === meId;
+              const name = !who ? "" : mine ? t("mobile.phoneCall.you") : dir.nameOf({ type: who.kind, id: who.id });
+              const face = <Face who={who ? { type: who.kind, id: who.id } : null} size={CAPTION_FACE} live={false} />;
+              // The voice's bars until the first words, not a loader: nothing loads, someone is speaking.
+              if (captionWaiting(c))
+                return (
+                  <View
+                    key={c.id}
+                    style={styles.captionLine}
+                    accessibilityLabel={mine ? t("call.captionPending") : t("call.captionPendingOf", { name })}
+                  >
+                    {face}
+                    <View style={styles.captionPending}>
+                      <Text variant="subhead" style={styles.captionName}>
+                        {name}
+                      </Text>
+                      <RecordingBars color={colors.muted} />
+                    </View>
+                  </View>
+                );
               return (
                 <View key={c.id} style={styles.captionLine}>
-                  <Face who={who ? { type: who.kind, id: who.id } : null} size={CAPTION_FACE} live={false} />
+                  {face}
                   <Text variant="subhead" style={styles.captionWords}>
                     <Text variant="subhead" style={styles.captionName}>
                       {name ? `${name}  ` : ""}
@@ -684,18 +726,6 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
                 </View>
               );
             })}
-            {pending ? (
-              <View style={styles.captionLine} accessibilityLabel={t("call.captionPending")}>
-                <Face who={{ type: "person", id: meId }} size={CAPTION_FACE} live={false} />
-                <View style={styles.captionPending}>
-                  <Text variant="subhead" style={styles.captionName}>
-                    {t("mobile.phoneCall.you")}
-                  </Text>
-                  {/* The voice's bars, not a loader: nothing loads, I am speaking. */}
-                  <RecordingBars color={colors.muted} />
-                </View>
-              </View>
-            ) : null}
           </ScrollView>
         ) : null}
         {tipFor ? (

@@ -1,14 +1,10 @@
+import { isHandMark } from "@agenteschat/client/lib/call-card";
 import { parseFaceEvent } from "@agenteschat/client/lib/call-faces";
 import { capTiles, raisedHands } from "@agenteschat/client/lib/call-grid";
-import {
-  activityOf,
-  type CallMarks,
-  isAtWork,
-  marksOf,
-  marksOfAttributes,
-  NO_MARKS,
-} from "@agenteschat/client/lib/call-room";
-import type { AgentColorName } from "@agenteschat/ui/agent/engine";
+import { agentKeepsCallAwake } from "@agenteschat/client/lib/call-idle";
+import { activityOf, type CallMarks, isAtWork, marksOf, NO_MARKS } from "@agenteschat/client/lib/call-room";
+import { workAuraColors } from "@agenteschat/ui/agent/aura";
+import { type AgentColorName, gradientOf } from "@agenteschat/ui/agent/engine";
 import { isCameraReaction } from "@agenteschat/ui/camera/catalog";
 import { callOffices, type OfficeView, officeWalks, type Walk } from "@agenteschat/ui/camera/office";
 import type { RippleMode } from "@agenteschat/ui/sky/ripples";
@@ -40,8 +36,6 @@ export const IDLE_PROMPT_MS = 4 * 60_000;
 export const IDLE_LEAVE_MS = 5 * 60_000;
 /** The server hears this device's activity at most this often. */
 export const ACTIVITY_EVERY_MS = 30_000;
-/** Caption lines kept: the call's recent lines, scrolled back in their box; older ones are in the recap. */
-export const CAPTION_LINES = 50;
 
 export const personIdentity = (userId: string) => `u:${userId}`;
 export const agentIdentity = (agentId: string) => `a:${agentId}`;
@@ -84,25 +78,9 @@ export interface RoomMember {
   camera: boolean;
   /** An agent's slow state (`state`, `voice`), set by the voice service. */
   attributes: Readonly<Record<string, string>>;
-  /** A raised hand, an agent quieted or showing its screen, whichever media carries the call. */
+  /** A raised hand, an agent quieted or showing its screen. */
   marks: CallMarks;
 }
-
-/** A room participant as the screens take it. */
-export const roomMemberOf = (p: {
-  identity: string;
-  isSpeaking: boolean;
-  isMicrophoneEnabled: boolean;
-  isCameraEnabled: boolean;
-  attributes: Readonly<Record<string, string>>;
-}): RoomMember => ({
-  identity: p.identity,
-  speaking: p.isSpeaking,
-  mic: p.isMicrophoneEnabled,
-  camera: p.isCameraEnabled,
-  attributes: p.attributes,
-  marks: marksOfAttributes(p.attributes),
-});
 
 export type TileChip = "thinking" | "working" | "joining" | "ringing" | "sharing";
 
@@ -235,6 +213,14 @@ export function tileActions(
 /** People connected to the room (agents never count toward "alone"). */
 export const peopleIn = (room: readonly RoomMember[]) => room.filter((m) => m.identity.startsWith("u:")).length;
 
+/** An agent in the room speaking, thinking or at work for the call: as good as this person's own activity for idle. */
+export const agentsBusy = (room: readonly RoomMember[]) =>
+  room.some(
+    (m) =>
+      identityOf(m.identity)?.kind === "agent" &&
+      agentKeepsCallAwake({ activity: activityOf(m.attributes.state), speaking: m.speaking }),
+  );
+
 /** A phone's stage shows this many tiles at most: past it, the last place is a "+N" tile that opens who is in it. */
 export const STAGE_CAP = 6;
 
@@ -269,6 +255,28 @@ export const STRIP_FACES = 5;
 export function stripFaces(call: CallView): { shown: { kind: "person" | "agent"; id: string }[]; more: number } {
   const all = call.participants.filter(inCall).map((p) => ({ kind: p.kind, id: p.id }));
   return { shown: all.slice(0, STRIP_FACES), more: Math.max(0, all.length - STRIP_FACES) };
+}
+
+/** I am in this call from another device (a computer, another phone): this phone isn't in it. */
+export const inElsewhere = (call: CallView, meId: string, hereCallId: string | null) =>
+  call.id !== hereCallId && call.participants.some((p) => p.kind === "person" && p.id === meId && inCall(p));
+
+/**
+ * The home's live calls: the ones I'm in on another device first, then the other channels' calls with someone in; never
+ * this phone's, nor a DM's I'm not in (it rang me).
+ */
+export const HOME_CALLS = 3;
+export function homeCalls(
+  calls: readonly CallView[] | undefined,
+  meId: string,
+  hereCallId: string | null,
+): { call: CallView; elsewhere: boolean }[] {
+  const live = (calls ?? []).filter((c) => c.state === "live" && c.id !== hereCallId && c.participants.some(inCall));
+  return live
+    .map((call) => ({ call, elsewhere: inElsewhere(call, meId, hereCallId) }))
+    .filter((c) => c.elsewhere || c.call.kind !== "dm")
+    .sort((a, b) => Number(b.elsewhere) - Number(a.elsewhere))
+    .slice(0, HOME_CALLS);
 }
 
 /** The live call in a conversation, if any. */
@@ -346,7 +354,7 @@ export function faceGaze(handUp: boolean, speaking: boolean, gaze: Gaze | undefi
   return handUp && !speaking ? "hand" : gaze;
 }
 
-/** A face event read from a data packet's bytes as text; null for anything else. */
+/** A face event read from its JSON text; null for anything else. */
 export function faceEventOf(text: string): FaceEvent | null {
   let v: unknown;
   try {
@@ -368,7 +376,7 @@ export function faceEventOf(text: string): FaceEvent | null {
   return null;
 }
 
-/** A caption read from a data packet's bytes as text; null for anything else. */
+/** A caption read from its JSON text; null for anything else. */
 export function captionOf(text: string): Caption | null {
   let v: unknown;
   try {
@@ -388,17 +396,6 @@ export function captionOf(text: string): Caption | null {
   };
 }
 
-export interface CaptionLine extends Caption {
-  at: number;
-}
-
-/** The captions after `caption` arrives: a line replaced by its own id, the newest `CAPTION_LINES` kept. */
-export function captionsAfter(lines: readonly CaptionLine[], caption: Caption, now: number): CaptionLine[] {
-  const next = lines.filter((l) => l.id !== caption.id);
-  if (caption.text.trim()) next.push({ ...caption, at: now });
-  return next.slice(-CAPTION_LINES);
-}
-
 /** A call's running time as a clock: "4:07", "1:02:09". */
 export const callClock = (ms: number) => videoClock(ms / 1000);
 
@@ -407,11 +404,17 @@ export const callDropOf = (status: string): "trying" | "lost" | undefined =>
   status === "reconnecting" ? "trying" : status === "lost" ? "lost" : undefined;
 
 /**
- * What the line over the tabs and the stage's title say instead of the clock: a dropped call never reads as one going
- * on as usual. The words' key, or null for the clock.
+ * What the line over the tabs says instead of the clock: a call still joining or dropped never reads as one going on as
+ * usual. The words' key, or null for the clock.
  */
-export const callDropWords = (status: string): "call.drop.title" | "call.drop.lost" | null =>
-  status === "reconnecting" ? "call.drop.title" : status === "lost" ? "call.drop.lost" : null;
+export const callDropWords = (status: string): "call.voice.connecting" | "call.drop.title" | "call.drop.lost" | null =>
+  status === "connecting"
+    ? "call.voice.connecting"
+    : status === "reconnecting"
+      ? "call.drop.title"
+      : status === "lost"
+        ? "call.drop.lost"
+        : null;
 
 /** Minutes a call lasted, at least one. */
 export const callMinutes = (ms: number) => Math.max(1, Math.round(ms / 60_000));
@@ -475,12 +478,29 @@ export function callRecapOf(meta: unknown): CallRecapCard | null {
 /** "Make tasks" shows while the recap's items have none yet, and only when it has items. */
 export const mayMakeTasks = (card: CallRecapCard) => card.state === "posted" && card.actionItems.length > 0;
 
+/**
+ * A tile's 2-wide edge: the speaker's own tone while speaking (an agent's colour, a person's ink), a raised hand's
+ * tones while a hand is up (an agent's own, a person's amber, as on the web's tile), else the line.
+ */
+export function tileRing(
+  speaking: boolean,
+  hand: boolean,
+  color: AgentColorName | undefined,
+  dark: boolean,
+  colors: { ink: string; line: string },
+): string {
+  if (speaking) return color ? gradientOf(color)[0] : colors.ink;
+  if (!hand) return colors.line;
+  const tones = workAuraColors(color ?? "amber", dark);
+  return dark ? tones.mid : tones.glow;
+}
+
 /** The transcript's lines merged by speaker: one speaker's consecutive pieces read as one paragraph. */
 export function transcriptParagraphs(items: readonly TranscriptItem[]): TranscriptItem[] {
   const out: TranscriptItem[] = [];
   for (const it of [...items].sort((a, b) => a.startMs - b.startMs)) {
     const last = out.at(-1);
-    if (last && last.speaker === it.speaker && it.startMs - last.endMs < 4000)
+    if (last && !isHandMark(last) && !isHandMark(it) && last.speaker === it.speaker && it.startMs - last.endMs < 4000)
       out[out.length - 1] = { ...last, endMs: it.endMs, text: `${last.text} ${it.text}` };
     else out.push({ ...it });
   }

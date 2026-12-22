@@ -5,6 +5,7 @@ import { Button } from "../src/components/Button";
 import { Dialog, DialogBody, DialogFooter, DialogSearchList, DialogSections } from "../src/components/Dialog";
 import { Field, Input } from "../src/components/Field";
 import { OptionList } from "../src/components/OptionList";
+import { CalmHorizon } from "../src/components/PixelSky";
 import { SearchSuggest } from "../src/components/SearchSuggest";
 import { Row, Stack } from "../src/components/Stack";
 
@@ -46,6 +47,11 @@ export const Medium: Story = { args: { size: "md" } };
 export const Large: Story = { args: { size: "lg" } };
 export const ExtraLarge: Story = { name: "Extra large", args: { size: "xl" } };
 export const Full: Story = { args: { size: "full" } };
+/** A place of its own (a computer's settings): the page's ground in place of the dark scrim, a calm horizon under it. */
+export const OnItsOwnGround: Story = {
+  name: "On its own ground",
+  args: { size: "lg", backdrop: <CalmHorizon /> },
+};
 export const FooterNote: Story = {
   name: "Footer with a note",
   args: {
@@ -262,6 +268,10 @@ export const Sections: Story = {
       </DialogSections>
     ),
   },
+};
+/** The dialog's name stays over its sections and the open page keeps its heading while scrolling. */
+export const SectionsWithHeading: Story = {
+  args: { ...Sections.args, sectionTitle: "General" },
 };
 /** A search on top of the sections (the app store's): beside the page on a wide screen, over the sections on a phone. */
 export const SectionsWithSearch: Story = {
