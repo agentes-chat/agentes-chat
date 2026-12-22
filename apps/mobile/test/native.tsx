@@ -86,7 +86,10 @@ const noop = () => {};
 export const phone = {
   opened: [] as unknown[],
   links: [] as string[],
-  copied: [] as string[],
+  /** A text the system may show in its preview of the copy, or `secret`, one it may not. */
+  copied: [] as (string | { secret: string })[],
+  /** The system refuses to copy. */
+  refusesCopy: false,
   said: [] as string[],
   back: 0,
   /** The screen's address parameters (`useLocalSearchParams`). */
@@ -140,7 +143,7 @@ export function SystemAlerts() {
 }
 
 export function resetPhone() {
-  Object.assign(phone, { opened: [], links: [], copied: [], said: [], back: 0, params: {} });
+  Object.assign(phone, { opened: [], links: [], copied: [], refusesCopy: false, said: [], back: 0, params: {} });
   Object.assign(session, { asked: [], answer: null });
   setAlert(null);
 }
@@ -287,6 +290,7 @@ function TextInput({ ref, value, defaultValue, onChangeText, onSubmitEditing, ed
     placeholder: p.placeholder,
     maxLength: p.maxLength,
     disabled: !editable,
+    autoFocus: p.autoFocus,
     onChange: (e: Any) => onChangeText?.(e.target.value),
     onFocus: () => p.onFocus?.(press()),
     onBlur: () => p.onBlur?.(press()),
@@ -388,7 +392,12 @@ standIn("react-native", () => ({
     addEventListener: listener,
   }),
   Share: { share: async (what: unknown) => void phone.opened.push(what) },
-  Keyboard: only("Keyboard", { dismiss: noop, addListener: listener, isVisible: () => false }),
+  // Closing it leaves the field it was open on.
+  Keyboard: only("Keyboard", {
+    dismiss: () => (document.activeElement as HTMLElement | null)?.blur(),
+    addListener: listener,
+    isVisible: () => false,
+  }),
   AppState: { currentState: "active", addEventListener: listener },
   AccessibilityInfo: only("AccessibilityInfo", {
     announceForAccessibility: (text: string) => void phone.said.push(text),
@@ -867,7 +876,13 @@ standIn("expo-haptics", () => ({
   notificationAsync: async () => {},
   performAndroidHapticsAsync: async () => {},
 }));
-standIn("expo-clipboard", () => ({ setStringAsync: async (text: string) => void phone.copied.push(text) }));
+standIn("expo-clipboard", () => ({
+  setStringAsync: async (text: string, options?: { android?: { isSensitive?: boolean } }) => {
+    if (phone.refusesCopy) return false;
+    phone.copied.push(options?.android?.isSensitive ? { secret: text } : text);
+    return true;
+  },
+}));
 const openBrowserAsync = async (url: string) => {
   phone.links.push(url);
   return { type: "cancel" };
