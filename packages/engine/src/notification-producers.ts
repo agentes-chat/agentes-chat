@@ -6,6 +6,7 @@ import { agentManagerIds, agentOwnerIds, OWNER_COLUMNS } from "./audience";
 import { recordAudit } from "./audit";
 import { accountablePerson, runAuthorityById } from "./authority";
 import { autonomyNoteFor, proposalCardOf } from "./brakes";
+import { peopleInLiveCall } from "./calls/calls";
 import { readableChannelIds } from "./channels";
 import { codeSessionOfChannel } from "./code-sessions";
 import { confidentialThreadSql, isConfidential } from "./confidential";
@@ -215,7 +216,9 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
     ...(file ? { artifactId: file.id } : {}),
     ...(codeSession ? { codeSessionId: codeSession.id } : {}),
   };
-  const done = new Set<string>(authorUser ? [authorUser] : []);
+  // Who is in this conversation's live call follows it there: nothing of it rings them until they leave.
+  const inCall = await peopleInLiveCall(db, message.channelId);
+  const done = new Set<string>([...(authorUser ? [authorUser] : []), ...inCall]);
 
   // An agent's answer: the person behind its run hears it (ADR 0071), once per conversation until read, so they
   // can close the tab while it works. Not a routine's (its creator hears `routine_finished`), not a run that
@@ -248,6 +251,7 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
       channel.visibility === "public" &&
       (await isOrgMember(deps, orgId, asker));
     if (
+      done.has(asker) ||
       message.mentionedUserIds.includes(asker) ||
       // A work the person stopped themselves tells them nothing new.
       (meta.workEnd as { byUserId?: unknown } | undefined)?.byUserId === asker ||
@@ -280,7 +284,7 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
       .select({ userId: channelMembers.userId })
       .from(channelMembers)
       .where(and(eq(channelMembers.channelId, message.channelId), isNotNull(channelMembers.userId)));
-    const to = others.flatMap((o) => (o.userId && o.userId !== authorUser ? [o.userId] : []));
+    const to = others.flatMap((o) => (o.userId && !done.has(o.userId) ? [o.userId] : []));
     // Sent for someone else: the inbox and the push name them, as the chat does, so it never reads as the agent's own.
     const byUserId = (meta.agentDm as { byUserId?: unknown } | undefined)?.byUserId;
     const [by] =
@@ -1218,6 +1222,28 @@ export async function notifyRoutineFinished(
       label: r.name,
     },
     latest: { title: r.name, ...(input.text ? { text: notificationSnippet(input.text) } : {}) },
+  });
+}
+
+/**
+ * A routine's script, written and proved by its agent (ADR 0317 §3), now does its scheduled firings: its creator (else
+ * the agent's owner) hears it once per script, with what it does (`latest.text`); the routine's page says it with
+ * "Voltar ao agente". Inbox only.
+ */
+export async function notifyRoutineScriptActive(
+  deps: NotificationDeps,
+  input: { orgId: string; routineId: string; scriptId: string; summary: string },
+) {
+  const r = await routineAudience(deps, input.orgId, input.routineId);
+  if (!r) return;
+  await notify(deps, {
+    orgId: input.orgId,
+    userIds: r.creator ? [r.creator] : r.owners,
+    kind: "routine_script",
+    groupKey: `routine_script:${input.routineId}:${input.scriptId}`,
+    actor: agent(r.agentId),
+    source: { routineId: input.routineId, label: r.name },
+    latest: { title: r.name, text: notificationSnippet(input.summary) },
   });
 }
 

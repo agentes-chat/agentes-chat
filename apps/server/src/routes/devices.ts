@@ -206,6 +206,9 @@ const Computer = z
     }),
     lastSeenAt: z.string().nullable(),
     mayUse: z.boolean(),
+    commandsAllowed: z.boolean().optional().openapi({
+      description: "Commands are enabled on this computer and you have ongoing access to it.",
+    }),
     mayManage: z.boolean(),
     phones: z.array(Phone),
   })

@@ -216,6 +216,7 @@
     "view": {
       "title": "Mostra le conversazioni",
       "sections": "Sezioni",
+      "sectors": "Reparti",
       "dms": "Messaggi diretti",
       "channels": "Canali"
     },
@@ -985,6 +986,9 @@
       "routine_paused_one": "Routine in pausa",
       "routine_paused_many": "Routine in pausa",
       "routine_paused_other": "Routine in pausa",
+      "routine_script_one": "Routine diventata un'abitudine",
+      "routine_script_many": "Routine diventate abitudini",
+      "routine_script_other": "Routine diventate abitudini",
       "routine_stalled_one": "Routine in attesa del computer",
       "routine_stalled_many": "Routine in attesa del computer",
       "routine_stalled_other": "Routine in attesa del computer",
@@ -1182,8 +1186,11 @@
       "apps": "app di IA, MCP",
       "computers": "dispositivi, macchine, computer, telefono",
       "storage": "file, S3, archiviazione",
+      "captcha": "captcha, verifica, browser, HTTPS, franchigia",
       "import": "esporta, importa, migra",
-      "audit": "registro, cronologia"
+      "audit": "registro, cronologia",
+      "contact": "aiuto, assistenza, contatto, domanda, chat",
+      "feedback": "bug, problema, idea, suggerimento, segnalare"
     }
   },
   "homeLayout": {
@@ -1253,6 +1260,9 @@
     "edit": "Modifica",
     "status": "Stato",
     "workspace": "Spazio di lavoro",
+    "help": "Aiuto",
+    "helpCenter": "Centro assistenza",
+    "whatsNew": "Novità",
     "workspaceMore_one": "{{count}} in più",
     "workspaceMore_other": "{{count}} in più",
     "workspaceMoreElsewhere_one": "{{count}} in più, su un altro server",
@@ -2477,7 +2487,7 @@
       "toolsHowOwner": "Tocca uno strumento per attivarlo o disattivarlo.",
       "agents": "Agenti",
       "seeScreen": "Vedi schermo",
-      "specs": "{{cpus}} CPU · {{memoryGb}} GB · {{diskGb}} GB di disco",
+      "specs": "{{cpus}} CPU · {{memoryGb}} GB · {{storage}} di archiviazione",
       "folders": "Cartelle",
       "toolsOn_one": "{{count}} attivo",
       "toolsOn_many": "{{count}} attivi",
@@ -2504,7 +2514,7 @@
       "browserOnly": "Solo {{sites}}",
       "browserHelping": "Una persona ha il controllo",
       "version": "Versione",
-      "disk": "Disco"
+      "disk": "Archiviazione"
     },
     "import": {
       "preparing": "Preparazione del file…",
@@ -2938,7 +2948,10 @@
       "share1": "Team",
       "share2": "Personale",
       "share3": "Azienda",
-      "share4": "Gratis"
+      "share4": "Gratis",
+      "customUnit": "giorni",
+      "customCaption": "Record: {record} giorni",
+      "customButton": "Azzera"
     },
     "formatAuto": "{{name}} sceglie il migliore",
     "newWidget": {
@@ -3415,7 +3428,9 @@
     "on": "Attivo",
     "codeText": "Invia il messaggio che si apre lì, poi torna qui.",
     "openFailed": "Impossibile aprire {{surface}} su questo telefono. Invia lì il codice qui sotto.",
-    "orType": "Oppure invia questo codice lì"
+    "orType": "Oppure invia questo codice lì",
+    "appCodeText": "Accedi con {{surface}} nella pagina che si apre, poi torna qui.",
+    "appOpenFailed": "Impossibile aprire la pagina su questo telefono. Riprova, oppure collegalo da un computer."
   },
   "arrival": {
     "ai": {
@@ -3477,6 +3492,11 @@
     "liveHere_one": "C'è una chiamata in corso qui con {{count}} persona",
     "liveHere_many": "C'è una chiamata in corso qui con {{count}} persone",
     "liveHere_other": "C'è una chiamata in corso qui con {{count}} persone",
+    "liveIn_one": "C'è una chiamata in corso con {{count}} persona",
+    "liveIn_many": "C'è una chiamata in corso con {{count}} persone",
+    "liveIn_other": "C'è una chiamata in corso con {{count}} persone",
+    "inElsewhere": "Sei in questa chiamata da un altro dispositivo",
+    "inElsewhereHome": "Sei in una chiamata da un altro dispositivo",
     "minimize": "Riduci la chiamata",
     "openChat": "Apri la chat",
     "mute": "Disattiva audio",
@@ -3538,6 +3558,9 @@
       "minutes_one": "{{count}} minuto",
       "minutes_many": "{{count}} minuti",
       "minutes_other": "{{count}} minuti",
+      "seconds_one": "{{count}} secondo",
+      "seconds_many": "{{count}} secondi",
+      "seconds_other": "{{count}} secondi",
       "actionItems": "Prossimi passi",
       "decisions": "Decisioni",
       "summary": "Sintesi",

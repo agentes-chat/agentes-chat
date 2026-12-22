@@ -489,6 +489,11 @@ export const thisMac = {
   /** The Mac's Go menu: the person's organizations (⌘⌥1–9). */
   orgs: (orgs: { id: string; name: string }[]) => invoke<unknown>({ kind: "orgs", orgs }),
   /**
+   * The language the site shows: the app's own windows (This {{device}}, the menu bar's) follow it while no language
+   * is picked in the app's settings. Only apps that say `locale`.
+   */
+  locale: (locale: string) => invoke<unknown>({ kind: "locale", locale }),
+  /**
    * A notification while the app is in the background (the app limits how many); `path` opens on a click. With
    * `phoneId` (a phone of the person's that someone's agent uses), it has a Stop button, the same stop as the web's.
    * `ring`: a call ringing the person, whose icon keeps calling until they come (an app from before shows it once).
@@ -512,6 +517,11 @@ export const thisMac = {
    */
   openWorkspace: (server: string, orgId: string, account?: string) =>
     invoke<unknown>({ kind: "openWorkspace", server, orgId, ...(account ? { account } : {}) }),
+  /**
+   * The server's support chat may load in this window's frame: the app asks the server where it is (never this page)
+   * and answers its origin. Only apps that say `supportChat`; refused where the server has none.
+   */
+  supportChat: () => invoke<{ url: string }>({ kind: "supportChat" }),
   /** The app's own speed numbers (`DesktopVitals`); an older app refuses. */
   vitals: () => invoke<DesktopVitals>({ kind: "vitals" }),
   /** The app's own window to add a workspace: a new one on agentes.chat, or the team's server. */
@@ -554,6 +564,14 @@ export function openThisDeviceSettings(section?: ThisDeviceSection, focus?: This
   if (desktopHasSettingsLayer()) return thisMac.openSettings(section, focus);
   return thisMac.openPrefs(prefsTabFor(section, focus) ?? "folders");
 }
+
+/** The app's own windows follow the site's language (`locale` in `window.__agentesDesktop`); older apps refuse it. */
+export const desktopFollowsLocale = () =>
+  inDesktopApp() && (window as { __agentesDesktop?: { locale?: unknown } }).__agentesDesktop?.locale === true;
+
+/** The app frames the server's support chat once asked (`supportChat` in `window.__agentesDesktop`); older apps don't. */
+export const desktopFramesSupportChat = () =>
+  inDesktopApp() && (window as { __agentesDesktop?: { supportChat?: unknown } }).__agentesDesktop?.supportChat === true;
 
 /** The app lists every server's workspaces (`workspaces` in `window.__agentesDesktop`, ADR 0154); older apps don't. */
 export const desktopListsWorkspaces = () =>

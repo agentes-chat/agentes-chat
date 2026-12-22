@@ -34,6 +34,8 @@ export interface CallTileProps extends HTMLAttributes<HTMLDivElement> {
   color?: AgentColorName | string;
   /** Muted: the mark beside the name, with these words as its tip (why, when the voice time is used up). */
   muted?: string;
+  /** The camera is on (a person's own, an agent's drawn one): a camera mark beside the name, these words its tip. */
+  camera?: string;
   /**
    * This device lost the call's connection: the tile dims under a mark with these words, the kit's loader while it
    * reconnects (`trying`), the alert once it gave up.
@@ -41,7 +43,10 @@ export interface CallTileProps extends HTMLAttributes<HTMLDivElement> {
   dropped?: { words: string; trying: boolean };
   /** Turned down on this device only ("Mute for me"): a speaker-off mark beside the name, these words its tip. */
   silenced?: string;
-  /** A raised hand: the hand's mark at the tile's top, these words its name ("Hand raised, first"). */
+  /**
+   * A raised hand: the hand's mark at the tile's top and a ring round the tile in the hand's tones, these words its
+   * name ("Hand raised, first"). Speaking, the speaking ring shows instead.
+   */
   hand?: string;
   /** The raised hand's place in line, on its mark. */
   handPlace?: number;
@@ -49,6 +54,11 @@ export interface CallTileProps extends HTMLAttributes<HTMLDivElement> {
   handColor?: AgentColorName;
   /** What sits in the tile's top corner: its ⋯ (shown on hover and focus, always on a touch screen). */
   actions?: ReactNode;
+  /**
+   * The whole tile pressed pins it to the stage's main place, or lets it go (`pressed`): a button under the tile's
+   * marks and ⋯, over its face or video. `label` names what pressing it does, with whose tile it is.
+   */
+  pick?: { label: string; pressed: boolean; onPick: () => void };
 }
 
 /**
@@ -67,12 +77,14 @@ export function CallTile({
   speaking,
   color,
   muted,
+  camera,
   dropped,
   silenced,
   hand,
   handPlace,
   handColor,
   actions,
+  pick,
   className,
   style,
   ...rest
@@ -81,12 +93,15 @@ export function CallTile({
   const ring = {
     "--call-ring-l": workAuraColors(color).glow,
     "--call-ring-d": workAuraColors(color, true).mid,
+    "--call-hand-l": workAuraColors(handColor ?? "amber").glow,
+    "--call-hand-d": workAuraColors(handColor ?? "amber", true).mid,
   } as CSSProperties;
   return (
     <div
       className={cx("ac-call-tile", className)}
       data-state={state}
       data-speaking={speaking ? "" : undefined}
+      data-hand={hand ? "" : undefined}
       data-video={video && !videoHidden ? "" : undefined}
       data-dropped={dropped ? "" : undefined}
       style={{ ...ring, ...style }}
@@ -99,6 +114,16 @@ export function CallTile({
         </div>
       )}
       {(!video || videoHidden) && <div className="ac-call-tile__face">{face}</div>}
+      {pick && (
+        <button
+          type="button"
+          className="ac-call-tile__pick"
+          aria-label={pick.label}
+          title={pick.label}
+          aria-pressed={pick.pressed}
+          onClick={pick.onPick}
+        />
+      )}
       {dropped && (
         <span className="ac-call-tile__dropped" role="img" aria-label={dropped.words} title={dropped.words}>
           {dropped.trying ? <PixelSpinner size={24} /> : <Icon name="alert" size={20} />}
@@ -129,6 +154,11 @@ export function CallTile({
             // biome-ignore lint/a11y/noNoninteractiveTabindex: a mark whose tip says why it is there
             <span className="ac-call-tile__muted" role="img" aria-label={muted} title={muted} tabIndex={0}>
               <Icon name="micOff" size={16} />
+            </span>
+          )}
+          {camera && (
+            <span className="ac-call-tile__camera" role="img" aria-label={camera} title={camera}>
+              <Icon name="camera" size={16} />
             </span>
           )}
           <span className="ac-call-tile__who">{name}</span>

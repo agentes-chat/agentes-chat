@@ -1,9 +1,11 @@
 {
   "app": {
     "pt-BR": [
+      "connectors.store.apps",
       "call.page.chat",
       "agentPage.voice.looks.natural",
       "artifacts.versionShort",
+      "coding.branch",
       "surface.approval.branch",
       "surface.approval.pullRequest",
       "rightHand.place.online",
@@ -45,6 +47,7 @@
       "apps.consent.workspace",
       "apps.created.skill",
       "apps.via",
+      "coding.via",
       "surface.via",
       "artifacts.formatDocx",
       "artifacts.formatOriginal",
@@ -377,9 +380,17 @@
       "usageOverview.bar.hours",
       "usageOverview.bar.hoursMinutes",
       "usageOverview.bar.days",
-      "usageOverview.bar.daysHours"
+      "usageOverview.bar.daysHours",
+      "routines.script.title",
+      "agentPackage.skillsOf",
+      "widgets.kindWords.leftMinutes",
+      "widgets.look.layout",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono"
     ],
     "es": [
+      "approval.planAsk.no",
       "call.page.chat",
       "agentPage.voice.looks.natural",
       "artifacts.versionShort",
@@ -700,9 +711,17 @@
       "usageOverview.bar.hours",
       "usageOverview.bar.hoursMinutes",
       "usageOverview.bar.days",
-      "usageOverview.bar.daysHours"
+      "usageOverview.bar.daysHours",
+      "routines.script.title",
+      "widgets.kindWords.leftMinutes",
+      "widgets.look.layouts.simple",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono"
     ],
     "fr": [
+      "call.voice.noise.standard",
+      "connectors.store.suggestions",
       "call.page.chat",
       "call.page.agent",
       "agentPage.archive.groups.routines",
@@ -742,7 +761,6 @@
       "deleteAccount.agentCount",
       "deleteAccount.messageCount",
       "queue.fill.routine",
-      "access.agentCol",
       "agent.handleLabel",
       "agent.instructions",
       "agentPage.activity.filters.routines",
@@ -771,6 +789,7 @@
       "apps.created.agent",
       "apps.created.routine",
       "apps.via",
+      "coding.via",
       "surface.via",
       "artifacts.formatDocx",
       "artifacts.formatOriginal",
@@ -1278,9 +1297,22 @@
       "usageOverview.bar.minutes",
       "usageOverview.bar.hours",
       "usageOverview.bar.hoursMinutes",
-      "call.background.choice.agents"
+      "routines.script.title",
+      "call.background.choice.agents",
+      "agentPackage.agents",
+      "agentPackage.instructions",
+      "widgets.kindWords.leftMinutes",
+      "widgets.look.standard",
+      "widgets.look.texture",
+      "widgets.look.grounds.graphite",
+      "widgets.look.layouts.agent",
+      "widgets.look.layouts.simple",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono"
     ],
     "de": [
+      "connectors.store.apps",
       "call.page.chat",
       "call.page.agent",
       "call.voiceWords.warm",
@@ -1288,6 +1320,8 @@
       "artifacts.sentIn",
       "surface.approval.text",
       "surface.approval.name",
+      "coding.branch",
+      "coding.computer",
       "surface.approval.branch",
       "surface.approval.repository",
       "rightHand.place.online",
@@ -1337,11 +1371,10 @@
       "devices.iphone.xcodeDone",
       "devices.iphone.connectedDone",
       "settings.about.version",
-      "access.agentCol",
       "access.area.browser",
       "access.area.desktop",
       "access.area.skills",
-      "access.cell",
+      "access.levelNow",
       "agent.nameLabel",
       "agentComputer.button",
       "agentComputer.phone.trackpad",
@@ -1375,6 +1408,7 @@
       "apps.consent.workspace",
       "apps.tokens.name",
       "apps.via",
+      "coding.via",
       "surface.via",
       "artifacts.formatDocx",
       "artifacts.formatOriginal",
@@ -1841,12 +1875,25 @@
       "agentPage.camera.scenes.cafe",
       "wiki.scene.graph",
       "wiki.scene.live",
-      "usageOverview.bar.budget"
+      "usageOverview.bar.budget",
+      "agentPackage.name",
+      "agentPackage.skillsOf",
+      "widgets.look.standard",
+      "widgets.look.grounds.sand",
+      "widgets.look.layout",
+      "widgets.look.layouts.agent",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono"
     ],
     "it": [
+      "call.voice.noise.standard",
+      "approval.planAsk.no",
       "call.page.chat",
       "artifacts.versionShort",
       "artifacts.sentIn",
+      "coding.branch",
+      "coding.computer",
       "surface.approval.branch",
       "surface.approval.repository",
       "surface.approval.pullRequest",
@@ -1897,7 +1944,7 @@
       "queue.fill.routine",
       "access.area.browser",
       "access.area.desktop",
-      "access.cell",
+      "access.levelNow",
       "agent.chat",
       "agentComputer.button",
       "agentComputer.phone.trackpad",
@@ -2288,9 +2335,20 @@
       "usageOverview.bar.budget",
       "usageOverview.bar.minutes",
       "usageOverview.bar.hours",
-      "usageOverview.bar.hoursMinutes"
+      "usageOverview.bar.hoursMinutes",
+      "routines.script.title",
+      "widgets.kindWords.leftMinutes",
+      "widgets.look.standard",
+      "widgets.look.grounds.lime",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono"
     ],
     "nl": [
+      "call.voice.camera",
+      "call.camera.device",
+      "call.camera.numbered",
+      "connectors.store.apps",
       "call.page.chat",
       "call.page.agent",
       "agentPage.archive.groups.routines",
@@ -2299,6 +2357,10 @@
       "aiHub.detail.agents",
       "artifacts.versionShort",
       "artifacts.sentIn",
+      "coding.branch",
+      "coding.computer",
+      "coding.projectName",
+      "coding.openThreads",
       "surface.approval.branch",
       "surface.approval.repository",
       "surface.approval.pullRequest",
@@ -2342,10 +2404,9 @@
       "wiki.bulk.agents",
       "deleteAccount.agentCount",
       "queue.fill.routine",
-      "access.agentCol",
       "access.area.browser",
       "access.area.skills",
-      "access.cell",
+      "access.levelNow",
       "access.kind.connectors",
       "agent.runsCount",
       "agent.tokensCount",
@@ -2395,6 +2456,7 @@
       "apps.created.skill",
       "apps.dialog.step.open",
       "apps.via",
+      "coding.via",
       "surface.via",
       "artifacts.diagramLabel",
       "artifacts.formatCsv",
@@ -3030,7 +3092,16 @@
       "usageOverview.bar.budget",
       "usageOverview.bar.minutes",
       "usageOverview.bar.days",
-      "call.background.choice.agents"
+      "routines.script.title",
+      "call.background.choice.agents",
+      "agentPackage.agents",
+      "agentPackage.skillsOf",
+      "widgets.kindWords.leftMinutes",
+      "widgets.kindWords.leftSeconds",
+      "widgets.look.layouts.agent",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -3601,6 +3672,7 @@
     "id": [
       "call.page.chat",
       "artifacts.versionShort",
+      "coding.branch",
       "surface.approval.branch",
       "surface.approval.pullRequest",
       "rightHand.place.online",
@@ -3669,6 +3741,7 @@
       "approvals.filters",
       "approvals.panel.admin",
       "apps.via",
+      "coding.via",
       "surface.via",
       "artifacts.diagramLabel",
       "artifacts.formatDocx",
@@ -3963,7 +4036,11 @@
       "codeSessions.summary.offline",
       "settings.sounds.volume",
       "settings.sounds.volumeNormal",
-      "agentPage.camera.scenes.studio"
+      "agentPage.camera.scenes.studio",
+      "agentPackage.edit",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono"
     ],
     "tr": [
       "artifacts.versionShort",
@@ -4198,7 +4275,10 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.heygen.name",
-      "settings.sounds.volumeNormal"
+      "settings.sounds.volumeNormal",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono"
     ],
     "pl": [
       "call.page.agent",
@@ -4235,7 +4315,6 @@
       "devices.iphone.steps.xcode",
       "devices.iphone.connectedDone",
       "deleteAccount.agentCount",
-      "access.agentCol",
       "agentPage.fields.model",
       "agentPage.work.brain.planModel",
       "aiAccounts.connect.cursor",
@@ -4560,7 +4639,12 @@
       "live.conversation.what.element",
       "usageOverview.chart.limit",
       "agentPage.camera.scenes.studio",
-      "usageOverview.bar.minutes"
+      "usageOverview.bar.minutes",
+      "widgets.kindWords.leftMinutes",
+      "widgets.look.layouts.agent",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono"
     ],
     "ru": [
       "artifacts.versionShort",
@@ -4748,7 +4832,10 @@
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
-      "plugins.heygen.name"
+      "plugins.heygen.name",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono"
     ]
   },
   "mobile-base": {
@@ -5102,6 +5189,7 @@
       "files.album.videos"
     ],
     "nl": [
+      "me.help",
       "arrival.tour.live",
       "dashboards.example.rank1",
       "dashboards.example.rank3",
@@ -5386,7 +5474,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "es": [
       "common.hours",
@@ -5407,7 +5497,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "fr": [
       "common.hours",
@@ -5432,9 +5524,12 @@
       "tools.claudeName",
       "tools.codexName",
       "tools.cursorName",
+      "tools.installation",
       "tools.grokName",
       "tools.opencodeName",
-      "settings.app.version"
+      "settings.app.version",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "de": [
       "connect.placeholder",
@@ -5461,10 +5556,13 @@
       "tools.claudeName",
       "tools.codexName",
       "tools.cursorName",
+      "tools.installation",
       "tools.grokName",
       "tools.opencodeName",
       "settings.app.version",
-      "permissionAsk.panes.automation"
+      "permissionAsk.panes.automation",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "it": [
       "common.hours",
@@ -5488,7 +5586,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "nl": [
       "common.minutes",
@@ -5521,7 +5621,9 @@
       "tools.cursorName",
       "tools.grokName",
       "tools.opencodeName",
-      "permissionAsk.panes.camera"
+      "permissionAsk.panes.camera",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "ja": [
       "connect.placeholder",
@@ -5537,7 +5639,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "ko": [
       "connect.placeholder",
@@ -5552,7 +5656,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "zh-Hans": [
       "connect.placeholder",
@@ -5567,7 +5673,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "id": [
       "connect.placeholder",
@@ -5588,7 +5696,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "tr": [
       "connect.placeholder",
@@ -5603,7 +5713,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "pl": [
       "common.minutes",
@@ -5621,7 +5733,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "ru": [
       "connect.placeholder",
@@ -5635,7 +5749,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ]
   }
 }

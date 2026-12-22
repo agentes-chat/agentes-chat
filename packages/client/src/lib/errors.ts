@@ -16,6 +16,36 @@ export const REAUTH_SIGN_IN = "reauth.sign_in";
 /** No password, or a wrong one, where it proves it's the person (deleting on a server that sends no email). */
 export const REAUTH_PASSWORD = "reauth.password";
 
+// Scheduled wiki runs store only the code. Use the same words as the API without needing request parameters.
+const WIKI_GIT_ERRORS = {
+  "wiki.git_auth_required": "wiki.gitSync.noConnection",
+  "wiki.git_conflict_changed": "wiki.gitSync.changed",
+  "wiki.git_conflict_missing": "errors.said.gone",
+  "wiki.git_connection_unavailable": "wiki.gitSync.noConnection",
+  "wiki.git_file_too_large": "wiki.gitSync.sizeError",
+  "wiki.git_folder_limited": "errors.wiki.audienceWiderThanFolder",
+  "wiki.git_invalid_branch": "wiki.gitSync.branchError",
+  "wiki.git_invalid_directory": "wiki.gitSync.folderError",
+  "wiki.git_invalid_interval": "errors.said.input",
+  "wiki.git_invalid_markdown": "wiki.gitSync.invalidMarkdown",
+  "wiki.git_invalid_path": "wiki.gitSync.folderError",
+  "wiki.git_invalid_repository": "wiki.gitSync.invalidRepository",
+  "wiki.git_operation_failed": "wiki.gitSync.syncFailed",
+  "wiki.git_page_changed": "wiki.gitSync.changed",
+  "wiki.git_push_failed": "wiki.gitSync.pushError",
+  "wiki.git_sync_failed": "wiki.gitSync.syncFailed",
+  "wiki.git_sync_missing": "errors.said.gone",
+  "wiki.git_sync_reconfigure": "errors.said.changed",
+  "wiki.git_sync_running": "wiki.gitSync.running",
+  "wiki.git_too_large": "wiki.gitSync.sizeError",
+} as const;
+
+export function wikiGitError(t: TFunction, code: string) {
+  return Object.hasOwn(WIKI_GIT_ERRORS, code)
+    ? t(WIKI_GIT_ERRORS[code as keyof typeof WIKI_GIT_ERRORS])
+    : t("wiki.gitSync.syncFailed");
+}
+
 /**
  * Server error codes the app says in the person's language (the server's own message is English). Anything else
  * takes `untranslatedText`; a guard test (`error-words.test.ts`) fails on a new code that isn't here or on its list.
@@ -31,6 +61,8 @@ const KNOWN = {
   // Calls with agents (ADR 0298).
   "call.ended": "errors.call.ended",
   "call.unavailable": "errors.call.unavailable",
+  // A phone app too old to join calls (its version, `joinsCalls` on the server).
+  "app.update_required": "errors.call.updateApp",
   "call.agent_not_here": "errors.call.agentNotHere",
   "call.agent_not_member": "errors.call.agentNotMember",
   "call.agent_not_in_call": "errors.said.gone",
@@ -224,6 +256,14 @@ const KNOWN = {
   "machine.timeout": "errors.machine.timeout",
   "machine.exec_disabled": "errors.mission.execDisabled",
   budget_exceeded: "agentPage.activity.errors.budget_exceeded",
+  captcha_budget_mismatch: "agentPage.activity.errors.captcha_budget_mismatch",
+  captcha_cancellation_unsupported: "agentPage.activity.errors.captcha_cancellation_unsupported",
+  captcha_fallback_not_allowed: "agentPage.activity.errors.captcha_fallback_not_allowed",
+  captcha_no_fallback: "agentPage.activity.errors.captcha_no_fallback",
+  captcha_provider_unavailable: "agentPage.activity.errors.captcha_provider_unavailable",
+  captcha_reconciliation_required: "agentPage.activity.errors.captcha_reconciliation_required",
+  captcha_submission_in_flight: "agentPage.activity.errors.captcha_submission_in_flight",
+  invalid_captcha_charge: "agentPage.activity.errors.invalid_captcha_charge",
   "agent_group.not_found": "errors.agentGroup.notFound",
   "agent_group.ambiguous": "errors.agentGroup.ambiguous",
   "agent_group.too_many": "errors.agentGroup.tooMany",
@@ -298,6 +338,7 @@ const KNOWN = {
   "mission.unavailable": "errors.mission.unavailable",
   "mission.machine_changed": "errors.mission.machineChanged",
   "run.not_continuable": "errors.run.notContinuable",
+  "work.cannot_move": "work.moveFailed",
   "run.agent_busy": "errors.run.agentBusy",
   "run.continue_forbidden": "errors.run.continueForbidden",
   "run.cancel_forbidden": "errors.run.cancelForbidden",
@@ -412,6 +453,7 @@ const KNOWN = {
   "org.create_invite_only": "errors.org.createInviteOnly",
   "org.create_unconfirmed": "errors.org.createUnconfirmed",
   "org.not_restorable": "errors.org.notRestorable",
+  "org.resetting": "resetOrg.resetting",
   "account.not_restorable": "errors.account.notRestorable",
   "issue.assignee_outside": "errors.issue.assigneeOutside",
   "issue_column.stage_full": "errors.issue.stageFull",
@@ -460,6 +502,7 @@ const KNOWN = {
   "github.unreachable": "errors.github.unreachable",
   "wiki.github_no_notes": "errors.wiki.githubNoNotes",
   "wiki.github_too_large": "errors.wiki.githubTooLarge",
+  ...WIKI_GIT_ERRORS,
   "skill.no_skill_md": "errors.skill.noSkillMd",
   "skill.too_many_skills": "errors.skill.tooManySkills",
   "skill.zip_too_many_skills": "errors.skill.zipTooManySkills",
@@ -526,6 +569,10 @@ const KNOWN = {
   "widget.prompt_required": "dashboards.errors.promptRequired",
   "widget.not_tested": "dashboards.errors.notTested",
   "widget.needs_ai": "dashboards.errors.needsAi",
+  // Looks and a custom widget's presses (ADR 0324).
+  "widget.invalid_look": "dashboards.errors.invalidLook",
+  "widget.press_invalid": "dashboards.errors.pressInvalid",
+  "widget.press_not_ready": "dashboards.errors.pressNotReady",
   // Worded with its wait by `knownErrorText` (`widgetWaitText`); this line only names its family.
   "widget.waiting": "widgets.wait.planUnknown",
   // The Vault (ADR 0144): what a person typed, who may see or use an item, an import, a card's "Save to the Vault".
@@ -726,6 +773,12 @@ const KNOWN = {
   "url.https_required": "errors.said.checkAddress",
   "url.internal": "errors.said.privateNetwork",
   "url.invalid": "errors.said.checkAddress",
+  "maestri.invalid_code": "coding.maestriInvalidCode",
+  "maestri.untrusted": "coding.maestriUntrusted",
+  "maestri.read_only": "coding.maestriReadOnly",
+  "maestri.unsupported": "coding.maestriUnsupported",
+  "maestri.unavailable": "coding.maestriUnavailable",
+  "maestri.failed": "coding.maestriFailed",
   "url.not_found": "errors.said.hostNotFound",
   "database.too_long": "errors.said.tooLong",
   "device.description_too_long": "errors.said.tooLong",
@@ -763,11 +816,19 @@ const KNOWN = {
   "browser_profile.tool_off": "browser.profiles.toolOff",
   "browser_profile.unavailable": "browser.profiles.notOpened",
   "channel.delete_name": "errors.said.deleteName",
+  "channel.dm_fixed": "errors.said.dmFixed",
   "channel.general": "errors.said.generalKept",
+  "channel.general_rename": "errors.said.generalRename",
   "channel.general_stays": "errors.said.generalStays",
   "channel.lead_channel_only": "errors.said.leadChannelOnly",
   "channel.lead_not_member": "errors.said.leadNotMember",
   "channel.name_invalid": "errors.said.groupNameInvalid",
+  "channel.overrides_max": "errors.said.overridesMax",
+  "channel.permission_both": "errors.said.permissionBoth",
+  "channel.person_unknown": "errors.said.personUnknown",
+  "channel.roles_max": "errors.said.rolesMax",
+  "channel.roles_private": "errors.said.rolesPrivate",
+  "channel.roles_unknown": "errors.said.rolesUnknown",
   "connector.mcp_status": "errors.said.mcpUnreachable",
   "connector.mcp_unreachable": "errors.said.mcpUnreachable",
   "connector.not_approved": "errors.said.notApproved",
@@ -1161,6 +1222,7 @@ export function knownErrorText(t: TFunction, error: unknown, locale = "en"): str
   // Own keys only: a code from an address (`/login?error=toString`) names no line of Object's.
   const key = Object.hasOwn(KNOWN, error.code) ? KNOWN[error.code as keyof typeof KNOWN] : undefined;
   if (key) return t(key, { max: MAX_UPLOAD_MB, ...error.params });
+  if (error.code.startsWith("wiki.git_")) return t("wiki.gitSync.syncFailed");
   // The server's validator refused a field: its English is for developers, never shown in any language.
   const issue = error.code === "invalid_request" ? error.params?.issue : undefined;
   if (typeof issue === "string")
@@ -1485,6 +1547,18 @@ const CHANGE_MODEL_FAILURES = new Set([
 ]);
 
 /**
+ * A plan sign-in its provider refused (a Gemini, ChatGPT or Claude plan on a computer): the provider's own page and
+ * another account fix it, never an API key.
+ */
+export const PLAN_NO_ACCESS = "run.provider_plan_no_access";
+
+/** The provider's page a refused plan sign-in names (`params.link`, only the provider's own sites), else null. */
+export const planLinkOf = (failure: { code?: string | null; params?: Record<string, unknown> } | undefined) => {
+  const link = failure?.code === PLAN_NO_ACCESS ? failure.params?.link : undefined;
+  return typeof link === "string" && link.startsWith("https://") ? link : null;
+};
+
+/**
  * The one thing to do about a failed run, by its code, for someone who can: another key (`keys`: who manages them),
  * another model or another account (the agent's owner or who manages agents). Null when nothing fixes it or it's
  * someone else's to do.
@@ -1494,7 +1568,7 @@ export function failedRunFix(
   who: { keys: boolean; admin: boolean; owner: boolean },
 ): "useKey" | "changeModel" | "changeAccount" | null {
   if (CHANGE_MODEL_FAILURES.has(code ?? "")) return who.admin || who.owner ? "changeModel" : null;
-  if (code === "run.account_missing" || code === "run.plan_not_shared")
+  if (code === "run.account_missing" || code === "run.plan_not_shared" || code === PLAN_NO_ACCESS)
     return who.admin || who.owner ? "changeAccount" : null;
   return code && KEY_FAILURES.has(code) && who.keys ? "useKey" : null;
 }
@@ -1536,7 +1610,13 @@ export function runFailureLine(
   const refusal = restrictionLine(t, failure.code, failure.params);
   if (refusal) return t("channel.runRefused", { agent, reason: refusal });
   if (failure.code === "run.computer_busy") return t("channel.runBusy", { agent });
-  const why = runErrorText(t, failure.code, failure.params);
+  // A refused plan's words carry the provider's link, which goes on its own button: the line says the short reason.
+  const say = t as unknown as (key: string, options: Record<string, unknown>) => string;
+  const short =
+    failure.code === PLAN_NO_ACCESS
+      ? say("receipts.why.provider_plan_no_access", { ...failure.params, defaultValue: "" })
+      : "";
+  const why = short || runErrorText(t, failure.code, failure.params);
   return why ? t("channel.runFailed", { agent, reason: lowerFirst(why.replace(/\.$/, ""), locale) }) : null;
 }
 
