@@ -4,6 +4,8 @@ import { eq, schema } from "@agenteschat/db";
 import { systemText } from "@agenteschat/providers";
 import {
   type AgentRun,
+  agentSystemPartAt,
+  agentSystemParts,
   agentSystemText,
   buildRunContext,
   CONTINUE_THE_CONVERSATION,
@@ -27,6 +29,7 @@ import {
   SAY_NOW_LINE,
   sessionPartsKey,
   toTurns,
+  turnRecorder,
   WORK_IN_BACKGROUND_LINE,
   zonesElsewhere,
 } from "../src";
@@ -638,6 +641,28 @@ test("a computer brain's system text is the agent's: what a run gets by its tool
   expect(systemText(asked.system)).toContain(`\n${SAY_NOW_LINE}\n${WORK_IN_BACKGROUND_LINE}`);
   // Nor does the session's key follow them: the same session goes on, and reads them again (`changedForSession`).
   expect(asked.sessionPrompt).toEqual(handed.sessionPrompt);
+});
+
+test("where a warm start's system text parted from the turn's names the block, by its heading or its place", () => {
+  const system = [
+    { text: `# How you work\n- Be brief.\n${SAY_NOW_LINE}` },
+    { text: 'You work in "Ada Labs".' },
+    { conversation: true, refresh: true, text: "# Team memory\n- Reports go out on Mondays." },
+    { text: "# Your folders\n- /work" },
+  ];
+  const text = agentSystemText(system);
+  expect(Object.keys(agentSystemParts(system))).toEqual(["how_you_work", "block1", "your_folders"]);
+  const at = (words: string) => agentSystemPartAt(system, text.indexOf(words));
+  expect([at("Be brief"), at("Ada Labs"), at("/work")]).toEqual(["how_you_work", "block1", "your_folders"]);
+  expect(agentSystemPartAt(system, text.length + 40)).toBe("notes");
+  // As a turn's trace keeps it, beside what the runner said.
+  const recorder = turnRecorder("claude_code", 0);
+  const timings = { warm: false, cold: "warm_mismatch" as const, warmMismatchAt: text.indexOf("Ada Labs") };
+  recorder.event({ type: "done", text: "ok", timings });
+  expect(recorder.finish("done", { partAt: (n) => agentSystemPartAt(system, n) }).runner).toEqual({
+    ...timings,
+    changed: ["block1"],
+  });
 });
 
 test("a resumed session reads what it can do and how it works here again only when they changed", () => {

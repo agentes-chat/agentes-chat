@@ -1992,7 +1992,7 @@ const orgHasMemory = async (db: Database, orgId: string) =>
   })) as boolean;
 
 /**
- * "# Team memory" for every run's cached prompt, under the org's context (ADR 0167): the team's rules and preferences
+ * "# Team memory" for every run's cached prompt, a block of its own (ADR 0167): the team's rules and preferences
  * for the whole workspace, in their givers' words with who and when, the oldest first so a new one only adds to the
  * end; past `TEAM_PROMPT_CHARS` the rest by title. "" when the team keeps none.
  */

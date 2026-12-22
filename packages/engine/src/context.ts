@@ -522,8 +522,8 @@ export interface ContextBlock extends SystemBlock {
    */
   conversation?: boolean;
   /**
-   * A conversation block that follows the run's tools (what it can do here, writing to the wiki): a resumed computer
-   * session reads it again when it changed (`changedForSession`), instead of a new session starting.
+   * A conversation block that can change under a session (what it can do here, writing to the wiki, the team's memory):
+   * a resumed computer session reads it again when it changed (`changedForSession`), instead of a new session starting.
    */
   refresh?: boolean;
 }
@@ -551,19 +551,32 @@ export function agentSystemText(system: readonly SystemBlock[]): string {
 }
 
 /**
- * `agentSystemText` by its blocks, each a short hash under its heading's words (`your_folders`), else its place
- * (`block2`): two turns whose texts differ show which block did, with no word of either. A heading that names
- * anything (a computer, a person) holds a quote and goes by its place.
+ * `agentSystemText` by its blocks, each under its heading's words (`your_folders`), else its place (`block2`). A
+ * heading that names anything (a computer, a person) holds a quote and goes by its place.
  */
-export function agentSystemParts(system: readonly SystemBlock[]): Record<string, string> {
-  const parts: Record<string, string> = {};
+function namedAgentBlocks(system: readonly SystemBlock[]): Map<string, string> {
+  const parts = new Map<string, string>();
   agentBlocks(system).forEach((b, i) => {
     const text = withoutRunLines(b.text);
     const head = /^# ([A-Za-z][A-Za-z ]{0,38})$/.exec(headingOf(text))?.[1];
     const name = head ? head.trim().toLowerCase().replaceAll(" ", "_") : `block${i}`;
-    parts[name in parts ? `${name}_${i}` : name] = sha256(text).slice(0, 8);
+    parts.set(parts.has(name) ? `${name}_${i}` : name, text);
   });
   return parts;
+}
+
+/** `namedAgentBlocks`, each a short hash: two turns whose texts differ show which block did, with no word of either. */
+export const agentSystemParts = (system: readonly SystemBlock[]): Record<string, string> =>
+  Object.fromEntries([...namedAgentBlocks(system)].map(([name, text]) => [name, sha256(text).slice(0, 8)]));
+
+/** The block (`namedAgentBlocks`) that holds the character `at` of a turn's system text; `notes`: what follows them. */
+export function agentSystemPartAt(system: readonly SystemBlock[], at: number): string {
+  let end = 0;
+  for (const [name, text] of namedAgentBlocks(system)) {
+    end += text.length + "\n\n".length;
+    if (at < end) return name;
+  }
+  return "notes";
 }
 
 /** A block of the agent's as its computer session's system text holds it (`agentSystemText`). */
@@ -574,7 +587,7 @@ const runLinesOf = (system: readonly SystemBlock[]) =>
 
 const HOW_HERE = "# How you work here";
 
-/** What a resumed session reads again when it changed: how it works here and what it can do here. */
+/** What a resumed session reads again when it changed: how it works here, and the blocks that `refresh`. */
 const sessionParts = (system: readonly SystemBlock[]) => [
   `${HOW_HERE}${runLinesOf(system).join("")}`,
   ...system.filter((b) => (b as ContextBlock).refresh && b.text.trim()).map((b) => b.text),
@@ -626,7 +639,7 @@ export function changedForSession(
     .map((b) => `${headingOf(b)}\nNo longer holds here.`);
   return [
     "# This conversation, now",
-    'What you can do here and how you work here changed since this session read "# This conversation". A part below replaces what it said of it; a part marked "(changed lines)" lists only its lines that are new or no longer hold.',
+    'What holds here changed since this session read "# This conversation". A part below replaces what it said of it; a part marked "(changed lines)" lists only its lines that are new or no longer hold.',
     how === HOW_HERE ? `${HOW_HERE}\nNo lines of its own now: what it listed earlier no longer holds.` : how,
     ...parts,
     ...gone,
@@ -814,6 +827,8 @@ export interface RunContext {
    * picked up again.
    */
   sessionPrompt: string[];
+  /** "# Team memory" as the run reads it (`teamMemoryForPrompt`), a block of its own; "" when the team keeps none. */
+  teamMemory: string;
   /** A personal workspace (ADR 0159): the blocks the executor adds speak of one person and their agents too. */
   personal: boolean;
   /** The app language of the person the run is for (English for nobody): how the executor names the app's places. */
@@ -937,7 +952,7 @@ export async function buildRunContext(
     run.threadRootId === run.triggerMessageId ? null : threadRunInfo(db, run.orgId, run.threadRootId),
     // A personal workspace (ADR 0159): the rules and the workspace's block speak of one person and their agents.
     workspaceMode(db, run.orgId),
-    // What people asked every agent to keep (ADR 0167): with the org's context, in the cached prompt.
+    // What people asked every agent to keep (ADR 0167): in every run, in the cached prompt.
     teamMemoryForPrompt(db, run.orgId).catch(() => ""),
     // Its notebook (ADR 0167, addendum of 2026-12-02): the shared page, and in a person's own DM theirs.
     notebookPrompt(db, { orgId: run.orgId, agentId: agent.id, channelId: run.channelId }).catch(() => null),
@@ -1613,7 +1628,6 @@ export async function buildRunContext(
           ? `You work in "${org.name}" on agentes.chat, a personal workspace: one person, and maybe their family, with the AI agents that help them with their life and work. The app shows its channels to them as group conversations. ${PRODUCT_TOUR}`
           : `You work in "${org.name}" on agentes.chat, a workspace where people and AI agents work together. ${PRODUCT_TOUR}`,
         org.context.trim() ? `# About ${personal ? "the person" : "the organization"}\n${org.context.trim()}` : "",
-        teamMemory,
         options.workspaceComputer ? workspaceComputerText(options.workspaceComputer) : "",
         options.voice ? voiceStatusText(options.voice) : "",
       ]
@@ -1631,6 +1645,9 @@ export async function buildRunContext(
           .filter(Boolean)
           .join("\n\n"),
     },
+    // Changes as people work, and it is every agent's: in a computer brain's system text, one edit would throw away
+    // each CLI started ahead of its turn.
+    ...(teamMemory ? [{ conversation: true, refresh: true, text: teamMemory }] : []),
     // Changes as the agent writes it: a computer brain reads it on each run's first turn, not in its cached prefix.
     ...(notebook ? [{ found: true, text: notebook }] : []),
     // Follows the run's tools (the groups loaded for its message, what it may use there): for a computer brain, read
@@ -1857,7 +1874,7 @@ export async function buildRunContext(
   ];
   // Breakpoints: after the organization's block (shared by its agents), and after the last block that changes only
   // with settings (the agent's, what it can do, its team, its skills); what follows changes from run to run.
-  const settled = system[2 + [capabilities, team, options.skills?.length].filter(Boolean).length];
+  const settled = system[2 + [teamMemory, capabilities, team, options.skills?.length].filter(Boolean).length];
   if (settled) settled.cache = true;
   const systemChars = system.reduce((n, b) => n + b.text.length, 0);
 
@@ -1895,6 +1912,7 @@ export async function buildRunContext(
       ),
       JSON.stringify(options.skills ?? []),
     ],
+    teamMemory,
     personal,
     appLocale,
     confidential: sealedHere,

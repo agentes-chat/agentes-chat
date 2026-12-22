@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import {
   ACCOUNTS_PROTOCOL,
   CODEX_WINDOWS_PROTOCOL,
@@ -4218,6 +4218,107 @@ test("a resumed session reads what it can do here again when it changed, and goe
   await reply("@dev e agora?");
   expect(seen[3]?.session).toMatchObject({ id: seen[0]?.session?.id, resume: true });
   expect(prompts[3]).not.toContain("# This conversation, now");
+});
+
+describe("the team's memory edited while a conversation goes on", () => {
+  const teamRule = (content: string) => ({
+    orgId: f.org.id,
+    kind: "rule" as const,
+    scopeType: "org" as const,
+    createdByKind: "person" as const,
+    createdById: f.owner.id,
+    content,
+  });
+  const usage: BrainEvent = { type: "usage", input: 40, output: 5, source: "plan", model: "claude-sonnet-5-5" };
+  /** A conversation the agent answers on its computer: what each turn read, and `reply` to go on in it. */
+  async function conversationOn(kind: "claude_code" | "codex", script: (n: number) => BrainEvent[]) {
+    f = await setup();
+    await computerAgent(f, { brain: kind });
+    const [rule] = await f.db.insert(schema.contextItems).values(teamRule("Reports go out on Mondays.")).returning();
+    const read: { system: string; conversation: string; prompt: string }[] = [];
+    const { brain, seen } = scriptedComputerBrain((n, turn) => {
+      read.push({ system: turn.system, conversation: turn.conversation ?? "", prompt: computerPrompt(turn) });
+      return script(n);
+    });
+    const handlers = createJobHandlers({
+      ...f.jobDeps,
+      brains: { [kind]: () => ({ ...brain, kind }) },
+      machines: {
+        status: async (id) =>
+          statusOf(id, {
+            executors: {
+              claude: { version: "2.1.300", loggedIn: true },
+              codex: { version: "0.171.0", loggedIn: true },
+              detectedAt: new Date().toISOString(),
+            },
+          }),
+      },
+    });
+    const question = await post(f, "@dev any news?");
+    await drainOutbox(f.db, handlers);
+    const reply = async (body: string) => {
+      await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+        body,
+        threadId: question.id,
+      });
+      await drainOutbox(f.db, handlers);
+    };
+    const edit = (content: string) =>
+      f.db
+        .update(schema.contextItems)
+        .set({ content })
+        .where(eq(schema.contextItems.id, rule?.id ?? ""));
+    /** The job waiting to try again is due now. */
+    const again = async () => {
+      await f.db
+        .update(schema.outbox)
+        .set({ nextAttemptAt: new Date(0) })
+        .where(eq(schema.outbox.status, "pending"));
+      await drainOutbox(f.db, handlers);
+    };
+    return { read, seen, reply, again, edit };
+  }
+
+  test("Claude Code's session goes on with the same system text and reads the edit once, even when a turn never reached its computer", async () => {
+    const { read, seen, reply, again, edit } = await conversationOn("claude_code", (n) =>
+      n === 1
+        ? [{ type: "error", code: "claude_failed", message: "Boom.", retryable: false }]
+        : [usage, { type: "done", text: "ok" }],
+    );
+    expect(read[0]?.system).not.toContain("Reports go out");
+    expect(read[0]?.conversation).toContain("## Team memory");
+    expect(read[0]?.conversation).toContain("Reports go out on Mondays.");
+    expect(read[0]?.prompt).not.toContain("Reports go out");
+
+    await edit("Reports go out on Fridays.");
+    await reply("@dev and now?");
+    // Its computer failed the turn, which told the session nothing: the run's next try reads the edit too.
+    await again();
+    for (const n of [1, 2]) {
+      expect(seen[n]?.session).toMatchObject({ id: seen[0]?.session?.id, resume: true });
+      expect(read[n]?.system).toBe(read[0]?.system ?? "");
+      expect(read[n]?.prompt).toContain("### Team memory (changed lines)");
+      expect(read[n]?.prompt.split("Reports go out on Fridays.")).toHaveLength(2);
+      // What its session reads again if it compacted meanwhile.
+      expect(read[n]?.conversation).toContain("Reports go out on Fridays.");
+    }
+
+    await reply("@dev thanks, anything else?");
+    expect(seen[3]?.session).toMatchObject({ id: seen[0]?.session?.id, resume: true });
+    expect(read[3]?.prompt).not.toContain("Reports go out");
+  });
+
+  test("a brain that never reads its conversation's part again starts a new session with it", async () => {
+    const { read, seen, reply, edit } = await conversationOn("codex", () => [usage, { type: "done", text: "ok" }]);
+    await reply("@dev and now?");
+    expect(seen[1]?.session).toMatchObject({ id: seen[0]?.session?.id, resume: true });
+    await edit("Reports go out on Fridays.");
+    await reply("@dev and after that?");
+    expect(seen[2]?.session?.resume).toBe(false);
+    expect(seen[2]?.session?.id).not.toBe(seen[0]?.session?.id as string);
+    expect(read[2]?.conversation).toContain("Reports go out on Fridays.");
+    expect(read[2]?.prompt).not.toContain("Reports go out");
+  });
 });
 
 test("bridged side effects reach the engine: artifacts and memory cards on the reply, memory.updated published", async () => {

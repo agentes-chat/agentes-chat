@@ -809,23 +809,49 @@ export const SESSION_IDLE_MS = 60 * 60_000;
  */
 export const SESSION_MAX_INPUT_TOKENS = 150_000;
 
-/** Whether a session already ran on the machine (plan usage recorded for one of its runs): resume it. A hint: the runner checks its own disk. */
-async function sessionUsed(db: Executor, run: AgentRun, kind: BrainKind, sessionId: string) {
+/**
+ * Whether a session already ran on the machine (plan usage recorded for one of its runs): resume it. A hint: the
+ * runner checks its own disk. With what the last run that thought in it said of what holds there
+ * (`BrainSession.partsRead`): one whose computer never took its turn told the session nothing. Not when that is this
+ * very run, which read its own.
+ */
+async function sessionRead(
+  db: Executor,
+  run: AgentRun,
+  kind: BrainKind,
+  sessionId: string,
+): Promise<Pick<BrainSession, "resume" | "partsRead" | "refreshRead">> {
   const { agentRuns, usageRecords } = schema;
-  const [row] = await db
-    .select({ id: usageRecords.id })
-    .from(usageRecords)
-    .innerJoin(agentRuns, eq(agentRuns.id, usageRecords.runId))
+  // Picked first, so only that run's transcript is read.
+  const lastUse = db
+    .select({ id: agentRuns.id })
+    .from(agentRuns)
     .where(
       and(
-        eq(usageRecords.orgId, run.orgId),
-        eq(usageRecords.agentId, run.agentId),
-        eq(usageRecords.provider, kind),
+        eq(agentRuns.orgId, run.orgId),
+        eq(agentRuns.agentId, run.agentId),
         eq(agentRuns.brainSessionId, sessionId),
+        sql`exists (select 1 from ${usageRecords} u where u.org_id = "agent_runs"."org_id"
+          and u.run_id = "agent_runs"."id" and u.provider = ${kind})`,
       ),
     )
+    .orderBy(desc(agentRuns.createdAt))
     .limit(1);
-  return Boolean(row);
+  const [row] = await db
+    .select({
+      id: agentRuns.id,
+      // Not in `state`: read on this one row only.
+      partsRead: sql<string | null>`${agentRuns.transcript}->>'sessionParts'`,
+      refreshRead: sql<
+        string[]
+      >`jsonb_path_query_array(${agentRuns.transcript}->'system', '$[*] ? (@.refresh == true).text')::text`.mapWith(
+        (v: string | null) => (v ? (JSON.parse(v) as string[]) : []),
+      ),
+    })
+    .from(agentRuns)
+    .where(and(eq(agentRuns.orgId, run.orgId), inArray(agentRuns.id, lastUse)));
+  if (!row || row.id === run.id) return { resume: Boolean(row) };
+  return { resume: true, partsRead: row.partsRead, refreshRead: row.refreshRead };
 }
 
 /**
@@ -853,11 +879,9 @@ async function sessionFor(
   notPickedUp?: string[];
 }> {
   if (run.brainSessionId) {
-    return { id: run.brainSessionId, resume: await sessionUsed(db, run, kind, run.brainSessionId) };
+    return { id: run.brainSessionId, ...(await sessionRead(db, run, kind, run.brainSessionId)) };
   }
   let id: string | null = null;
-  let partsRead: string | null = null;
-  let refreshRead: string[] = [];
   let notPickedUp: string[] | undefined;
   if (!options.fresh && !run.background) {
     const { agentRuns, agentRunSteps, usageRecords, messages } = schema;
@@ -883,13 +907,7 @@ async function sessionFor(
             from ${usageRecords} u where u.run_id = "agent_runs"."id" and u.provider = ${kind}), 0)`.mapWith(Number),
         promptKey: sql<string | null>`${runState}->>'promptKey'`,
         // Not in `state`: read on this one row only.
-        partsRead: sql<string | null>`${agentRuns.transcript}->>'sessionParts'`,
         promptParts: sql<Record<string, string> | null>`${agentRuns.transcript}->'promptParts'`,
-        refreshRead: sql<
-          string[]
-        >`jsonb_path_query_array(${agentRuns.transcript}->'system', '$[*] ? (@.refresh == true).text')::text`.mapWith(
-          (v: string | null) => (v ? (JSON.parse(v) as string[]) : []),
-        ),
       })
       .from(agentRuns)
       .where(
@@ -933,8 +951,6 @@ async function sessionFor(
     const samePrompt = options.promptKey === undefined || last?.promptKey === options.promptKey;
     if (recent && last.input < SESSION_MAX_INPUT_TOKENS && samePrompt) {
       id = last.sessionId;
-      partsRead = last.partsRead;
-      refreshRead = last.refreshRead;
     } else if (recent) {
       const was = last.promptParts ?? {};
       const parts = Object.entries(options.promptParts ?? {}).flatMap(([k, v]) => (was[k] === v ? [] : [k]));
@@ -948,7 +964,7 @@ async function sessionFor(
   if (!options.peek)
     await db.update(schema.agentRuns).set({ brainSessionId: sessionId }).where(eq(schema.agentRuns.id, run.id));
   return id
-    ? { id: sessionId, resume: await sessionUsed(db, run, kind, sessionId), partsRead, refreshRead }
+    ? { id: sessionId, ...(await sessionRead(db, run, kind, sessionId)) }
     : { id: sessionId, resume: false, ...(notPickedUp ? { notPickedUp } : {}) };
 }
 
