@@ -137,6 +137,7 @@ import type {
   BrainScope,
   BrowserHandoff,
   BrowserPairing,
+  BrowserPairingInput,
   BrowserProfile,
   CalendarEvent,
   CalendarEventInput,
@@ -1521,7 +1522,8 @@ export interface ApiClient {
   /** Bring your own devices: computers people connect and the phones they reach, as agents' targets. */
   devices: {
     list(orgId: string): Promise<DevicesList>;
-    pairBrowser(orgId: string): Promise<BrowserPairing>;
+    /** A server older than `input` ignores it: the browser then joins with no agent. */
+    pairBrowser(orgId: string, input?: BrowserPairingInput): Promise<BrowserPairing>;
     updateBrowser(orgId: string, id: string, input: { name?: string; agentIds?: string[] }): Promise<void>;
     removeBrowser(orgId: string, id: string): Promise<void>;
     updateComputer(orgId: string, machineId: string, input: ComputerDeviceInput): Promise<ComputerDevice>;
@@ -2410,15 +2412,24 @@ export interface ApiClient {
       orgId: string,
       input: { title: string; channelId?: string | null; folderId?: string | null; content: ArtifactContent },
     ): Promise<ArtifactDetail>;
-    /** Uploads a file as is (multipart, ≤ 256 MB) to the Drive or to a channel; `upload` reports the share sent. */
+    /**
+     * Uploads a file as is to the Drive or to a channel, up to the server's limit (`AuthConfig.maxFileBytes`): in parts
+     * past 8 MB (ADR 0328), where the same `File` sent again goes on from what arrived. `upload` reports the share sent.
+     */
     upload(
       orgId: string,
       file: File,
       options?: { title?: string; channelId?: string | null; threadId?: string | null; folderId?: string | null },
       upload?: UploadOptions,
     ): Promise<ArtifactDetail>;
-    /** A new version of an uploaded file (multipart, ≤ 256 MB). */
-    uploadVersion(orgId: string, id: string, file: File, options?: { note?: string }): Promise<ArtifactDetail>;
+    /** A new version of an uploaded file, sent as `upload` sends one. */
+    uploadVersion(
+      orgId: string,
+      id: string,
+      file: File,
+      options?: { note?: string },
+      upload?: UploadOptions,
+    ): Promise<ArtifactDetail>;
     /** The bytes of a file version (inline previews of images and PDFs). */
     fileBlob(orgId: string, id: string, version?: number): Promise<Blob>;
     /** Always a new version. `baseVersion` stale → 409. */

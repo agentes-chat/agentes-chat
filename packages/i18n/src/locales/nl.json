@@ -674,6 +674,7 @@
       "doneLead": "Je bent ingelogd in de agentes.chat-app. Je kunt dit tabblad sluiten.",
       "back": "Terug naar de app.",
       "openApp": "App openen",
+      "openHere": "Openen in deze browser",
       "expired": "Dit verzoek is verlopen.",
       "expiredLead": "Ga terug naar de app en kies opnieuw {{provider}}.",
       "handover": "Inloggen met je account van het andere apparaat…",
@@ -2391,10 +2392,15 @@
     "unreadMark": "Ongelezen",
     "unreadMentions_one": "{{count}} vermelding van jou",
     "unreadMentions_other": "{{count}} vermeldingen van jou",
+    "unreadForYou_one": "{{count}} voor jou",
+    "unreadForYou_other": "{{count}} voor jou",
     "unreadThreads_one": "Threads: {{count}} met ongelezen antwoorden",
     "unreadThreads_other": "Threads: {{count}} met ongelezen antwoorden",
     "unreadNotifications_one": "{{count}} ongelezen melding",
-    "unreadNotifications_other": "{{count}} ongelezen meldingen"
+    "unreadNotifications_other": "{{count}} ongelezen meldingen",
+    "unreadHint": "Ongelezen",
+    "unreadHintNext": "Naar het volgende ongelezen gesprek",
+    "unreadHintPrevious": "Naar het vorige ongelezen gesprek"
   },
   "aiChoice": {
     "autoEffort": "Kiest per taak hoeveel er wordt nagedacht, met het model dat je koos."
@@ -2505,6 +2511,8 @@
     "howTo": "Zo installeer je hem",
     "phone": "Telefoon",
     "phoneText": "Meldingen op zak, om overal te antwoorden.",
+    "browser": "Webbrowser",
+    "browserText": "De Chrome-extensie. Je agenten werken in de tabbladen die je met ze deelt.",
     "testFlight": "TestFlight",
     "googlePlay": "Google Play"
   },
@@ -3812,26 +3820,7 @@
     }
   },
   "routing": {
-    "title": "Wie de agents kiest",
-    "reflectionOff": "Het geheugen leert nog niet van afgeronde gesprekken: daarvoor is een sleutel van een aanbieder nodig, hierboven.",
-    "how": "Hoe agents worden gekozen",
-    "by": {
-      "jev": "Jev kiest wie elk bericht zonder vermelding beantwoordt.",
-      "model": "{{model}} kiest wie elk bericht zonder vermelding beantwoordt.",
-      "plans": "Elk abonnement kiest alleen voor de berichten van zijn eigenaar.",
-      "rules": "Agents beantwoorden vermeldingen, antwoorden en vervolgvragen. De verantwoordelijke agent van een kanaal beantwoordt ook wat tegen iedereen wordt gezegd.",
-      "off": "Agents antwoorden alleen als ze worden genoemd.",
-      "noSmall": "{{provider}} heeft hiervoor geen klein model. Agents beantwoorden vermeldingen, antwoorden en vervolgvragen. De verantwoordelijke agent van een kanaal beantwoordt ook wat tegen iedereen wordt gezegd."
-    },
-    "checks": {
-      "label": "Antwoordcontrole",
-      "jev": "Jev controleert elk antwoord voordat een agent klaar is.",
-      "model": "{{model}} controleert elk antwoord voordat een agent klaar is.",
-      "plan": "Jouw {{plan}}-abonnement controleert elk antwoord aan jou voordat een agent klaar is.",
-      "agentPlan": "Het abonnement waarmee elke agent denkt, controleert zijn antwoorden voordat hij klaar is.",
-      "off": "Antwoorden worden niet gecontroleerd voordat een agent klaar is: voeg een Jev-sleutel of een sleutel van een aanbieder toe.",
-      "hint": "Voordat een agent klaar is, leest een snelle tweede blik zijn antwoord: heeft hij echt gedaan wat gevraagd was, of stopte hij halverwege, zei hij dat hij later verdergaat terwijl er niets loopt, of vroeg hij je iets goed te keuren dat hij je nooit liet zien? Dan gaat de agent terug en maakt het eerst af. Je krijgt volledige antwoorden en hoeft zelden twee keer te vragen. Elke controle gebruikt een beetje van het abonnement of de sleutel die hem uitvoert."
-    }
+    "how": "Hoe agents worden gekozen"
   },
   "noAi": {
     "banner": {
@@ -9571,7 +9560,7 @@
       "addCriterion": "Criterium toevoegen",
       "removeCriterion": "Criterium weghalen",
       "drop": "Loslaten om aan de taak toe te voegen",
-      "dropText": "Foto's, video's, pdf's, spreadsheets… tot {{max}} MB per bestand.",
+      "dropText": "Foto's, video's, pdf's, spreadsheets… tot {{max}} per bestand.",
       "createHint": "{{keys}} maakt de taak"
     },
     "back": "Taken",
@@ -11198,7 +11187,11 @@
       "archive": "Archiveren",
       "unarchive": "Uit archief halen",
       "move": "Uit het kanaal halen",
-      "return": "Terugzetten in het kanaal"
+      "return": "Terugzetten in het kanaal",
+      "follow": "Thread volgen",
+      "unfollow": "Thread niet meer volgen",
+      "followed": "Je volgt deze thread nu",
+      "unfollowed": "Je volgt deze thread niet meer"
     },
     "notes": {
       "archivedTitle": "Alleen lezen.",
@@ -12854,6 +12847,7 @@
     "settingsKeywords": "instellingen voorkeuren opties settings",
     "keysKeywords": "model ai sleutel api abonnement aanbieder claude codex chatgpt key",
     "vaultKeywords": "wachtwoord inlog sleutel geheim vault cofre password login key senha",
+    "extensionKeywords": "browser extensie browser extension chrome edge brave chromium",
     "themeOption": "Thema: {{theme}}",
     "themeKeywords": "thema uiterlijk licht donker nachtmodus theme dark light",
     "accountKeywords": "thema uiterlijk licht donker nachtmodus taal theme language",
@@ -14801,6 +14795,9 @@
     "uploadDone": "klaar",
     "uploadFailed": "mislukt",
     "hideUploads": "Uploads verbergen",
+    "cancelUpload": "Uploaden van {{name}} annuleren",
+    "uploadsFailed_one": "{{count}} bestand is niet geüpload",
+    "uploadsFailed_other": "{{count}} bestanden zijn niet geüpload",
     "dropText": "Afbeeldingen, pdf's, spreadsheets, elk bestand. Wil je het naar een kanaal sturen, sleep het dan naar het gesprek.",
     "trashNote": "Wie het heeft gemaakt, de agent erom heeft gevraagd, eigenaar van de agent is, of een beheerder kan het herstellen.",
     "trashEmptyText": "Wat in de Drive verwijderd wordt, blijft hier 30 dagen staan.",
@@ -17879,7 +17876,7 @@
     "uploaded": "“{{name}}” staat in de Drive.",
     "uploadVersion": "Nieuwe versie uploaden",
     "uploadingVersion": "Uploaden…",
-    "tooLarge": "“{{name}}” is groter dan {{max}} MB, de limiet per bestand.",
+    "tooLarge": "“{{name}}” is groter dan {{max}}, de limiet per bestand.",
     "dropHint": "Loslaten om te uploaden naar de Drive",
     "previewLoading": "Het voorbeeld laden…",
     "previewFailed": "Kon het voorbeeld niet tonen. Download het bestand om het te openen.",
@@ -18088,6 +18085,7 @@
       "testFirst": "Test de verbinding met deze gegevens voordat je hem aanzet.",
       "voiceLength": "De opname is te lang of te kort.",
       "sendAgain": "Het bestand is niet heel aangekomen. Stuur het opnieuw.",
+      "tooManyUploads": "Er worden te veel bestanden tegelijk geüpload. Wacht tot er een paar klaar zijn en probeer het opnieuw.",
       "serverKey": "Deze sleutel staat in de instellingen van de server.",
       "input": "Dat lukte niet. Controleer wat je hebt ingevuld en probeer het opnieuw.",
       "conflict": "Dat kan nu niet. Vernieuw en probeer het opnieuw.",
@@ -18342,7 +18340,7 @@
       "answerForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan dit doen."
     },
     "artifact": {
-      "fileTooLarge": "Het bestand is groter dan {{max}} MB, de limiet per bestand.",
+      "fileTooLarge": "Het bestand is groter dan {{max}}, de limiet per bestand.",
       "notVersioned": "Een afbeelding, video of opname heeft geen versies. Stuur het als een nieuw bestand.",
       "fileRequired": "Kies een bestand om te uploaden.",
       "fileNameRequired": "Het bestand heeft een naam nodig.",
@@ -18400,7 +18398,8 @@
     "brain": {
       "invalidModel": "Deze AI kan dat model niet gebruiken. Kies een ander model uit de lijst.",
       "invalidEffort": "Dit model ondersteunt dat inspanningsniveau niet. Kies een ander.",
-      "invalid": "Die AI-keuze is niet beschikbaar. Kies opnieuw uit de lijst."
+      "invalid": "Die AI-keuze is niet beschikbaar. Kies opnieuw uit de lijst.",
+      "workspaceNoAi": "De AI van de werkruimte kan je nog niet antwoorden: er is geen API-sleutel en geen abonnement dat jou bedient. Houd je eigen AI, of voeg eerst een sleutel of abonnement toe."
     },
     "machine": {
       "forbidden": "Alleen een beheerder, of wie de computer heeft gekoppeld, kan dat doen.",
@@ -18886,6 +18885,7 @@
   "devices": {
     "browser": {
       "title": "Webbrowser",
+      "extension": "Browserextensie",
       "line": "Deel tabbladen met je agenten in Chrome of een andere Chromium-browser.",
       "connect": "Browser verbinden",
       "store": "Toevoegen aan Chrome",
@@ -18894,12 +18894,37 @@
       "confirm": "Open de extensie agentes.chat",
       "toolbar": "Kies agentes.chat in het extensiemenu van de browser en klik op Verbinden.",
       "useCode": "Code gebruiken",
+      "go": "Verbinden",
+      "inBrowser": "Doorgaan in de browser",
+      "inBrowserText": "Bevestig op de pagina die is geopend.",
+      "again": "Opnieuw openen",
+      "confirmHere": "Bevestig in de extensie",
+      "confirmText": "Die is ernaast geopend, met het adres van deze server.",
+      "open": "Extensie openen",
+      "busy": "Deze browser is al verbonden",
+      "busyText": "Om hem in een andere workspace te gebruiken, verbreek je de verbinding in de instellingen van de extensie.",
+      "another": "Andere browser verbinden",
+      "page": {
+        "title": "Deze browser verbinden",
+        "install": "Voeg de extensie toe aan deze browser",
+        "installText": "Kom na het installeren terug naar dit tabblad. Het gaat vanzelf verder.",
+        "chrome": "Open deze pagina in Chrome",
+        "chromeText": "De extensie werkt ook in Edge, Brave en andere Chromium-browsers.",
+        "copy": "Link kopiëren",
+        "app": "Ga verder in de app",
+        "appText": "Kies bij Apparaten welke agents deze browser mogen gebruiken.",
+        "signIn": "Hier inloggen",
+        "doneText": "Ga terug naar de app en vraag het daar."
+      },
       "private": "De agent werkt alleen in tabbladen die hij zelf opent of die jij deelt.",
       "generate": "Code genereren",
       "setup": "Open de extensie agentes.chat in het browserprofiel dat je wilt verbinden.",
-      "paste": "Plak deze code binnen 5 minuten in de extensie. Je kunt hem één keer gebruiken. Deel hem met niemand.",
+      "paste": "Open agentes.chat in het extensiemenu van de browser en plak dit binnen 5 minuten. Het is het adres van deze server met een eenmalige code. Deel het met niemand.",
+      "https": "De extensie heeft deze server op een https-adres nodig.",
       "expired": "Deze code is verlopen. Maak een nieuwe.",
       "choose": "Kies je agenten",
+      "ready": "Browser verbonden",
+      "talk": "Met {{name}} praten",
       "agents": "Toegestane agenten",
       "access": "Vraag het in een privébericht. De agent opent de sites die hij nodig heeft en je kunt de bediening op elk moment overnemen.",
       "none": "Geen agenten toegestaan",
@@ -19264,6 +19289,7 @@
       "noApp": "Kun je de app er niet op zetten? Gebruik een regel in de terminal"
     },
     "thisApp": {
+      "already": "Al gekoppeld: {{name}}.",
       "text": "De agentes.chat-app koppelt hem met één klik, en vraagt het je eerst.",
       "open": "Open de agentes.chat-app",
       "browserAsks": "Je browser vraagt of hij hem mag openen: kies Openen, en Altijd toestaan als hij dat aanbiedt.",
