@@ -93,7 +93,7 @@ import { useToast } from "@/lib/toast";
 import { AgentsAiDialog } from "../team/AgentsBulk";
 import { useOrderMoves } from "./AccountOrder";
 import { AccountMenu, AccountNotes } from "./AiAccounts";
-import { useWhoList, WhoList, whoAction } from "./WhoUses";
+import { useWhoList, WhoList } from "./WhoUses";
 import "@/components/plan-usage.css";
 import "./ai-hub.css";
 
@@ -970,7 +970,7 @@ function AccountAgentsPage({
           loading={who.saving}
           onClick={() => void who.finish().then((ok) => ok && onDone())}
         >
-          {whoAction(t, who)}
+          {who.action}
         </Button>
       </DialogFooter>
     </>

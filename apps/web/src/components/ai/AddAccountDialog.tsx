@@ -49,7 +49,7 @@ import { useToast } from "@/lib/toast";
 import { BandDialog } from "./BandDialog";
 import { RefusedKey } from "./ConnectResult";
 import { PlanAnswers } from "./PlanReplies";
-import { useWhoList, WhoList, whoAction } from "./WhoUses";
+import { useWhoList, WhoList } from "./WhoUses";
 
 /**
  * "Adicionar IA" (ADR 0061, addendum of 2026-12-21): the one flow that adds an AI and says who uses it, in one narrow
@@ -270,7 +270,7 @@ export function AddAccountDialog({
                 onClick={() => void finish()}
               >
                 {opened || who.loading || who.count > 0
-                  ? whoAction(t, who)
+                  ? who.action
                   : who.rows.some((r) => r.on)
                     ? t("connectAi.done")
                     : t("aiFlow.spare")}

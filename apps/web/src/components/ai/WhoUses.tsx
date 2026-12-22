@@ -1,13 +1,16 @@
-import type { Agent, AiHub } from "@agenteschat/client";
-import { useAiHub, useAiStatus, useModels, useWhoUses } from "@agenteschat/client";
+import { useAgentAi, useWhoUses } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { firstName } from "@agenteschat/client/lib/format";
-import { aiStateOf } from "@agenteschat/client/lib/no-ai";
-import { autoMakerOf } from "@agenteschat/client/lib/providers";
-import { isRightHand } from "@agenteschat/client/lib/right-hand";
-import { type AiSource, agentAi, type WhoRow, type WhoStart, whoLine, whoName } from "@agenteschat/client/lib/who-uses";
+import {
+  type AiSource,
+  type WhoRow,
+  type WhoStart,
+  whoAction,
+  whoLine,
+  whoName,
+  whoSaid,
+} from "@agenteschat/client/lib/who-uses";
 import { Checkbox, Locked, SearchField, SettingNote } from "@agenteschat/ui";
-import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
@@ -21,24 +24,9 @@ import "./ai-choice.css";
 /** From this many agents the list has a search. */
 const SEARCH_FROM = 9;
 
-/** What each agent thinks with, by name ("Claude · Trabalho", "Sem IA"), for every list that says it. */
-export function useAgentAi() {
-  const { t } = useTranslation();
-  const { org } = useOrg();
-  const { hub } = useAiHub(org.id);
-  const status = useAiStatus(org.id);
-  const models = useModels();
-  return (agent: Agent, from: AiHub | null = hub) =>
-    agentAi(t, from, agent, {
-      idle: aiStateOf(status.data, agent.id) === "no_ai",
-      modelLabel: models.data?.models.find((m) => m.id === agent.model)?.label,
-      maker: autoMakerOf(status.data, agent.id),
-    });
-}
-
 /**
- * "Quem usa esta IA?" on the web: the shared list (`useWhoUses`) with this screen's toasts. `finish` saves and says how
- * it went with one Desfazer; false: it failed, which it said.
+ * "Quem usa esta IA?" on the web: the shared list (`useWhoUses`) with this screen's toasts and its button's words.
+ * `finish` saves and says how it went with one Desfazer; false: it failed, which it said.
  */
 export function useWhoList(source: AiSource | null, start: WhoStart = "none") {
   const { t } = useTranslation();
@@ -52,32 +40,19 @@ export function useWhoList(source: AiSource | null, start: WhoStart = "none") {
     const { removed } = who;
     try {
       const r = await who.save();
-      if (r.changed > 0)
-        undoToast(
-          removed.length > 0
-            ? t("aiHub.detail.agentsSaved", { count: r.changed })
-            : t("agentPage.work.brain.copy.done", { count: r.changed, setup: name }),
-          r.undo,
-        );
-      if (r.missed > 0) toast.show(t("agentPage.work.brain.copy.missed", { count: r.missed }), "error");
+      const said = whoSaid(t, { ...r, removed, name });
+      if (said.done) undoToast(said.done, r.undo);
+      if (said.missed) toast.show(said.missed, "error");
       return true;
     } catch (e) {
       toast.show(errorText(t, e), "error");
       return false;
     }
   };
-  return { ...who, name, count, finish };
+  return { ...who, name, count, action: whoAction(t, who), finish };
 }
 
 export type WhoListState = ReturnType<typeof useWhoList>;
-
-/** The primary button's words: how many it goes to, or how many changes it saves. */
-export function whoAction(t: TFunction, who: WhoListState): string {
-  if (who.count === 0) return t("common.save");
-  return who.removed.length > 0
-    ? t("aiHub.detail.saveChanges", { count: who.count })
-    : t("agentPage.work.brain.copy.use", { count: who.added.length });
-}
 
 /** "Selecionar todos" over a list with a check per agent: its own check and how many of those it reaches are checked. */
 export function SelectAllRow({
@@ -113,7 +88,7 @@ export function WhoList({ who, uses }: { who: WhoListState; uses?: (agentId: str
   const { t } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
-  const aiOf = useAgentAi();
+  const aiOf = useAgentAi(org.id);
   const [q, setQ] = useState("");
   if (who.loading)
     return (
@@ -128,10 +103,11 @@ export function WhoList({ who, uses }: { who: WhoListState; uses?: (agentId: str
   const all = who.all(shown);
   const line = (r: WhoRow) => {
     const a = r.agent;
-    if (isRightHand(a) && !r.on && !r.fixed) return t(who.ai && "key" in who.ai ? "aiFlow.onKey" : "aiFlow.onlyYou");
     const owner = a.ownerUserId ? dir.memberById.get(a.ownerUserId)?.name : undefined;
+    const now = aiOf(t, a);
     return whoLine(t, r, {
-      now: aiOf(a).none ? t("aiFlow.none") : t("agentPage.work.brain.copy.now", { brain: aiOf(a).text }),
+      now: now.none ? now.name : t("agentPage.work.brain.copy.now", { brain: now.text }),
+      key: who.ai !== null && "key" in who.ai,
       owner: owner ? firstName(owner) : undefined,
       uses: uses?.(a.id),
     });

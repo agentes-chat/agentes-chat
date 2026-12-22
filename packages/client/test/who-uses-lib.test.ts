@@ -5,11 +5,13 @@ import {
   agentAi,
   type WhoInput,
   type WhoStart,
+  whoAction,
   whoAll,
   whoAnswers,
   whoChanges,
   whoLine,
   whoRows,
+  whoSaid,
   whoSetAll,
   whoSetup,
 } from "../src/lib/who-uses";
@@ -109,6 +111,32 @@ test("an agent's line: uses it, where it goes, why it can't, or what it thinks w
   expect(lines({ out: new Map([["ana", { agentId: "ana", status: "skipped", reason: "not_allowed" }]]) }).ana).toBe(
     "aiHub.detail.cantMove",
   );
+});
+
+test("the team's right hand says whose choice it is: the viewer's on an account, everyone's with none on a key", () => {
+  const hand = agent("lodi", { builtin: "right_hand" });
+  const into = new Map([["lodi", takes("lodi")]]);
+  const [row] = whoRows(input({ agents: [hand], on: new Set(), into, out: new Map() }));
+  if (!row) throw new Error("no row");
+  expect(whoLine(t, row, { now: "now" })).toBe("aiFlow.onlyYou");
+  expect(whoLine(t, row, { now: "now", key: true })).toBe("aiFlow.onKey");
+  expect(whoLine(t, { ...row, on: true, checked: true }, { now: "now" })).toBe("aiFlow.uses");
+});
+
+test("the button says what it saves, and saving says what it did", () => {
+  expect(whoAction(t, { added: [], removed: [] })).toBe("common.save");
+  expect(whoAction(t, { added: ["bia", "caio"], removed: [] })).toBe('agentPage.work.brain.copy.use {"count":2}');
+  expect(whoAction(t, { added: ["bia"], removed: ["ana"] })).toBe('aiHub.detail.saveChanges {"count":2}');
+  const said = { missed: 0, removed: [], name: "Trabalho" };
+  expect(whoSaid(t, { ...said, changed: 2 })).toEqual({
+    done: 'agentPage.work.brain.copy.done {"count":2,"setup":"Trabalho"}',
+    missed: null,
+  });
+  expect(whoSaid(t, { ...said, changed: 1, removed: ["ana"] }).done).toBe('aiHub.detail.agentsSaved {"count":1}');
+  expect(whoSaid(t, { ...said, changed: 0, missed: 1 })).toEqual({
+    done: null,
+    missed: 'agentPage.work.brain.copy.missed {"count":1}',
+  });
 });
 
 test("an agent's AI by name: its account, a key with its maker, or none", () => {

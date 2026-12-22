@@ -1,5 +1,5 @@
 import type { Agent } from "@agenteschat/client";
-import { useAgents, useAiHub, useAiStatus } from "@agenteschat/client";
+import { useAgentAi, useAgents, useAiStatus } from "@agenteschat/client";
 import { joinNames } from "@agenteschat/client/lib/format";
 import { aiStateOf, maySetAgentAi } from "@agenteschat/client/lib/no-ai";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
@@ -22,7 +22,6 @@ import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { workArea } from "@/lib/work-area";
 import { AgentsAiDialog } from "../team/AgentsBulk";
-import { useAgentAi } from "./WhoUses";
 import "./ai-hub.css";
 
 /** From this many agents the list has a search. */
@@ -36,9 +35,8 @@ export function AgentsAiTab() {
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const agents = useAgents(org.id);
-  const { hub } = useAiHub(org.id);
   const status = useAiStatus(org.id);
-  const aiOf = useAgentAi();
+  const aiOf = useAgentAi(org.id);
   const [q, setQ] = useState("");
   const [changing, setChanging] = useState<readonly Agent[] | null>(null);
   const all = (agents.data ?? []).filter((a) => a.listed !== false);
@@ -63,7 +61,7 @@ export function AgentsAiTab() {
   const row = (a: Agent) => {
     const hand = isRightHand(a);
     const idle = aiStateOf(status.data, a.id) === "no_ai";
-    const ai = aiOf(a, hub);
+    const ai = aiOf(t, a);
     const label = idle ? t("aiFlow.choose") : hand ? t("aiFlow.yours") : ai.name;
     const can = hand || may(a);
     const mark = !idle && !hand && ai.mark && <ProviderLogo id={ai.mark} size="xs" />;

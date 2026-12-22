@@ -1,11 +1,15 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { type AgentsBulkResult, setupsBefore } from "../lib/agents-bulk";
 import { hubAccountsInOrder } from "../lib/ai-choice";
 import { aiStateOf } from "../lib/no-ai";
+import { autoMakerOf } from "../lib/providers";
 import { isRightHand, rightHandOnKey } from "../lib/right-hand";
 import {
+  type AgentAi,
   type AiSource,
+  agentAi,
   type WhoAi,
   type WhoRow,
   type WhoStart,
@@ -27,7 +31,20 @@ import {
   usePlanUsage,
   useSetupPreview,
 } from "./queries";
-import type { AgentBrain, AgentBrainInput, AiHubAccount, AiHubKey } from "./types";
+import type { Agent, AgentBrain, AgentBrainInput, AiHub, AiHubAccount, AiHubKey } from "./types";
+
+/** What each agent thinks with, by name ("Claude · Trabalho", "Sem IA"), for every list that says it. */
+export function useAgentAi(orgId: string) {
+  const { hub } = useAiHub(orgId);
+  const status = useAiStatus(orgId);
+  const models = useModels();
+  return (t: TFunction, agent: Agent, from: AiHub | null = hub): AgentAi =>
+    agentAi(t, from, agent, {
+      idle: aiStateOf(status.data, agent.id) === "no_ai",
+      modelLabel: models.data?.models.find((m) => m.id === agent.model)?.label,
+      maker: autoMakerOf(status.data, agent.id),
+    });
+}
 
 /** How Salvar went: the agents that changed, the ones that didn't, and what puts everything back. */
 export interface WhoSaved {

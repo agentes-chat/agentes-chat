@@ -232,12 +232,39 @@ export function whoAnswers(
   };
 }
 
-/** The line under an agent: what it thinks with now, that it already uses this AI, where it goes, or why it can't. */
+/** The one button's words: how many agents it goes to, or how many changes it saves once some come off. */
+export const whoAction = (t: TFunction, o: { added: readonly string[]; removed: readonly string[] }): string =>
+  o.removed.length > 0
+    ? t("aiHub.detail.saveChanges", { count: o.added.length + o.removed.length })
+    : o.added.length > 0
+      ? t("agentPage.work.brain.copy.use", { count: o.added.length })
+      : t("common.save");
+
+/** What saving it said: the agents that changed (with a way back), and how many stayed as they were. */
+export const whoSaid = (
+  t: TFunction,
+  o: { changed: number; missed: number; removed: readonly string[]; name: string },
+): { done: string | null; missed: string | null } => ({
+  done:
+    o.changed === 0
+      ? null
+      : o.removed.length > 0
+        ? t("aiHub.detail.agentsSaved", { count: o.changed })
+        : t("agentPage.work.brain.copy.done", { count: o.changed, setup: o.name }),
+  missed: o.missed > 0 ? t("agentPage.work.brain.copy.missed", { count: o.missed }) : null,
+});
+
+/**
+ * The line under an agent: what it thinks with now, that it already uses this AI, where it goes, or why it can't. The
+ * team's right hand thinks with each person's own AI: on an account it is the viewer's choice alone, on a key (`key`)
+ * it is for whoever has none.
+ */
 export function whoLine(
   t: TFunction,
   row: WhoRow,
-  o: { now: string; owner?: string | undefined; uses?: string | undefined },
+  o: { now: string; key?: boolean; owner?: string | undefined; uses?: string | undefined },
 ): string {
+  if (isRightHand(row.agent) && !row.on && !row.fixed) return t(o.key ? "aiFlow.onKey" : "aiFlow.onlyYou");
   if (row.on) {
     if (row.fixed && row.out) return t("aiHub.detail.cantMove");
     if (row.checked) return o.uses ?? t("aiFlow.uses");
