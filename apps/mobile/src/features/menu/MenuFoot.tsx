@@ -2,7 +2,18 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { IconButton, PersonAvatar, PressScale, Text, useTheme, WithPresence } from "@/ui";
+import {
+  CHROME_MAX_SCALE,
+  IconButton,
+  PersonAvatar,
+  PressScale,
+  Text,
+  TextCap,
+  textLineOf,
+  useFontScale,
+  useTheme,
+  WithPresence,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { withAlpha } from "@/ui/palette";
 import { RowMenu } from "@/ui/RowMenu";
@@ -21,8 +32,13 @@ const FADE_TO = 0.36;
 
 /** How far the foot stands off the phone's own: over the home indicator, or over Android's bar. */
 const under = (bottom: number) => (ANDROID ? bottom + SPACE[2] : Math.max(SPACE[4], bottom - SPACE[1]));
-/** What the foot takes of the panel, for the list to end over it. */
-export const menuFootHeight = (bottom: number) => SPACE[6] + TOUCH + under(bottom);
+/** What the foot takes of the panel, for the list to end over it: your two lines, once they are taller than your face. */
+export function useMenuFootHeight(): number {
+  const { bottom } = useSafeAreaInsets();
+  const scale = Math.min(useFontScale(), CHROME_MAX_SCALE);
+  const lines = textLineOf("title", scale).height + textLineOf("small", scale).height;
+  return SPACE[6] + Math.max(TOUCH, lines) + under(bottom);
+}
 
 /** You, at the menu's foot, over the list: your face with how you appear, Help and Settings. */
 export function MenuFoot({ x, width, lag, close }: Way & { lag: number; close: () => void }) {
@@ -61,12 +77,14 @@ export function MenuFoot({ x, width, lag, close }: Way & { lag: number; close: (
             <PersonAvatar name={face.name || "?"} size={FACE} photo={face.photo} />
           </WithPresence>
           <View style={styles.words}>
-            <Text variant="title" numberOfLines={1}>
-              {face.name}
-            </Text>
-            <Text variant="small" numberOfLines={1}>
-              {status}
-            </Text>
+            <TextCap max={CHROME_MAX_SCALE}>
+              <Text variant="title" numberOfLines={1}>
+                {face.name}
+              </Text>
+              <Text variant="small" numberOfLines={1}>
+                {status}
+              </Text>
+            </TextCap>
           </View>
         </PressScale>
         <View style={styles.ends}>

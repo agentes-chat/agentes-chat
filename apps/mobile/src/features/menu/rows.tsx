@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { type AccessibilityState, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { Keyframe, type SharedValue, useAnimatedStyle } from "react-native-reanimated";
-import { Icon, type IconName, RowPressable, Text, useTheme } from "@/ui";
+import { CHROME_MAX_SCALE, Icon, type IconName, RowPressable, Text, useFontScale, useTheme } from "@/ui";
 import { ROOMY_ROW } from "@/ui/list-row";
 import { GROUPED_ROW, SPACE } from "@/ui/rhythm";
 import { motion } from "@/ui/theme";
-import { weights } from "@/ui/type-scale";
+import { listTextLayout, weights } from "@/ui/type-scale";
 import { progress, rowShift, rowShows } from "./logic";
 
 /** The menu's side: what its rows' own corners stand in from the panel's edge. */
@@ -76,6 +76,8 @@ export function MenuRow({
   accessibilityState?: AccessibilityState;
 }) {
   const { minHeight, radius } = ROWS[look];
+  // At the largest text sizes a word takes the lines it needs, as a settings row's.
+  const { labelLines, subLines } = listTextLayout("ios", useFontScale());
   return (
     <RowPressable
       onPress={onPress}
@@ -86,11 +88,11 @@ export function MenuRow({
     >
       <View style={[styles.lead, faint ? styles.faint : null]}>{lead}</View>
       <View style={[styles.words, faint ? styles.faint : null]}>
-        <Text variant={strong ? "title" : "body"} numberOfLines={1} style={strong ? null : styles.medium}>
+        <Text variant={strong ? "title" : "body"} numberOfLines={labelLines} style={strong ? null : styles.medium}>
           {label}
         </Text>
         {note ? (
-          <Text variant="footnote" numberOfLines={1}>
+          <Text variant="footnote" numberOfLines={subLines}>
             {note}
           </Text>
         ) : null}
@@ -109,7 +111,7 @@ export function PlaceIcon({ name }: { name: IconName }) {
 /** What a place holds now, in quiet words at its row's end ("2 at work"). */
 export function EndWords({ children }: { children: string }) {
   return (
-    <Text variant="small" numberOfLines={1} style={styles.end}>
+    <Text variant="small" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.end}>
       {children}
     </Text>
   );

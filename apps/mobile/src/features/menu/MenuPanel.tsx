@@ -11,7 +11,7 @@ import { withAlpha } from "@/ui/palette";
 import { SPACE } from "@/ui/rhythm";
 import { weights } from "@/ui/type-scale";
 import { progress } from "./logic";
-import { MenuFoot, menuFootHeight } from "./MenuFoot";
+import { MenuFoot, useMenuFootHeight } from "./MenuFoot";
 import { FOLD_MS, PlaceRows, type Unfold } from "./PlaceRows";
 import { Lagged, PANEL_X, type Way } from "./rows";
 import { WorkspaceRows } from "./WorkspaceRows";
@@ -54,6 +54,7 @@ export const MenuPanel = memo(function MenuPanel({
 }) {
   const { colors, reducedMotion } = useTheme();
   const insets = useSafeAreaInsets();
+  const foot = useMenuFootHeight();
   const list = useAnimatedRef<Animated.ScrollView>();
   const y = useScrollOffset(list);
   const [unfold, setUnfold] = useState<Unfold>("closed");
@@ -103,7 +104,7 @@ export const MenuPanel = memo(function MenuPanel({
         style={styles.fill}
         contentContainerStyle={{
           paddingTop: top,
-          paddingBottom: menuFootHeight(insets.bottom) + SPACE[2],
+          paddingBottom: foot + SPACE[2],
           paddingHorizontal: PANEL_X,
         }}
         contentInsetAdjustmentBehavior="never"
