@@ -275,7 +275,8 @@
       "unmute": "Réactiver",
       "favorite": "Favori",
       "read": "Lu",
-      "unread": "Non lu"
+      "unread": "Non lu",
+      "restore": "Restaurer"
     },
     "mutedMark": "en sourdine",
     "filter": {

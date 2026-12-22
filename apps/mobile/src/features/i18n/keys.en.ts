@@ -304,6 +304,8 @@ export const featureKeysEn = {
       favorite: "Favorite",
       read: "Read",
       unread: "Unread",
+      /** An archived agent back to work, a done notice back in the inbox: the key's one short word (10 letters). */
+      restore: "Restore",
     },
     /** Read aloud after the name of a channel you muted (the crossed speaker beside it). */
     mutedMark: "muted",

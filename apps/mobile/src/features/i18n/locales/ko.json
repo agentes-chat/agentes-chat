@@ -259,7 +259,8 @@
       "unmute": "알림 켜기",
       "favorite": "즐겨찾기",
       "read": "읽음",
-      "unread": "안 읽음"
+      "unread": "안 읽음",
+      "restore": "되돌리기"
     },
     "mutedMark": "알림 꺼짐",
     "filter": {

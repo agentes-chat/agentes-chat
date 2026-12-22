@@ -638,6 +638,9 @@
   "chats.swipe.unread": {
     "value": "Unread"
   },
+  "chats.swipe.restore": {
+    "value": "Restore"
+  },
   "chats.mutedMark": {
     "value": "muted"
   },

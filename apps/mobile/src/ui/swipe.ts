@@ -54,6 +54,8 @@ export const PLATE = { width: 44, height: 38, radius: 19 } as const;
 export const LEAD_END = KEYS_END + (KEY_W - PLATE.width) / 2;
 /** A key's word needs a row this tall; a shorter one shows the plates alone. */
 export const WORD_FROM = 64;
+/** The letters that fit under a plate, at the one size the words have. */
+export const WORD_MAX = 10;
 /** The row uncovers this much of a key before the key starts to come in. */
 const COMES_IN = 14;
 /** Past its keys the outermost plate follows the row at half its pace, up to this much wider. */

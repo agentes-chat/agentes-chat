@@ -259,7 +259,8 @@
       "unmute": "ミュート解除",
       "favorite": "お気に入り",
       "read": "既読",
-      "unread": "未読"
+      "unread": "未読",
+      "restore": "戻す"
     },
     "mutedMark": "ミュート中",
     "filter": {

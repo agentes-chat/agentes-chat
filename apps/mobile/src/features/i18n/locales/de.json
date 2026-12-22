@@ -267,7 +267,8 @@
       "unmute": "Ton an",
       "favorite": "Favorit",
       "read": "Gelesen",
-      "unread": "Ungelesen"
+      "unread": "Ungelesen",
+      "restore": "Zurück"
     },
     "mutedMark": "stummgeschaltet",
     "filter": {

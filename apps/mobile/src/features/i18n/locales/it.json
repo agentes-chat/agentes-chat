@@ -275,7 +275,8 @@
       "unmute": "Riattiva",
       "favorite": "Preferito",
       "read": "Letto",
-      "unread": "Non letto"
+      "unread": "Non letto",
+      "restore": "Ripristina"
     },
     "mutedMark": "silenziato",
     "filter": {

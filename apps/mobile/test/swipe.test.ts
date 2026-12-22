@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import type { RowAction } from "../src/features/channel-sectors/menus";
 import { ROW_KEYS, type RowKey, rowKeys } from "../src/features/chats/row-keys";
+import { featureKeysEn } from "../src/features/i18n/keys.en";
+import { featureKeysPtBR } from "../src/features/i18n/keys.pt-BR";
+import { FEATURES } from "../src/features/i18n/locales";
 import {
   ACT_AT,
   fullSwipe,
@@ -18,6 +21,7 @@ import {
   swipeArmed,
   swipeOffsets,
   swipeSlop,
+  WORD_MAX,
 } from "../src/ui/swipe";
 import { closeWaitingRows, noteWaitingRow } from "../src/ui/swipe-open";
 
@@ -177,6 +181,17 @@ describe("what a conversation's swipe offers", () => {
   test("on Android the one action is the same on every row: the favorite", () => {
     expect(rowKeys(channel, false, "read", true)).toEqual(["favorite"]);
     expect(rowKeys(dm, true, null, true)).toEqual(["unfavorite"]);
+  });
+
+  test("every key's word stands under its plate whole, at its one size, in every language", () => {
+    const long: string[] = [];
+    for (const [code, words] of Object.entries({ ...FEATURES, en: featureKeysEn, "pt-BR": featureKeysPtBR })) {
+      const said = words as typeof featureKeysEn;
+      const { forget, ruleRemove } = said.intentAgents.knows;
+      for (const word of [...Object.values(said.chats.swipe), said.activity.done, forget, ruleRemove])
+        if ([...word].length > WORD_MAX) long.push(`${code}: ${word}`);
+    }
+    expect(long).toEqual([]);
   });
 
   test("each key does an action of the long press's menu", () => {

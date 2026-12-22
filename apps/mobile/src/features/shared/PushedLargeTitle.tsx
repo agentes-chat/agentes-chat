@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { HeaderAction } from "@/ui";
 import { NavBarScrim, useScrolledBar } from "@/ui/navigation";
 import { ReadableColumn, usePane } from "@/ui/pane";
+import { closeWaitingRows } from "@/ui/swipe-open";
 import { useColors } from "./hooks";
 import { FocusLive, type HeaderWordAction, PushedHeader } from "./parts";
 
@@ -86,7 +87,10 @@ function SystemLargeTitle({
           aware={keyboard && !IOS}
           contentInsetAdjustmentBehavior="automatic"
           style={[styles.screen, { backgroundColor: page }]}
-          onScrollBeginDrag={onScrollBeginDrag}
+          onScrollBeginDrag={() => {
+            closeWaitingRows();
+            onScrollBeginDrag?.();
+          }}
           onScrollEndDrag={onScrollEnd}
           onMomentumScrollEnd={onScrollEnd}
           {...(onScroll ? { onScroll, scrollEventThrottle: 16 } : {})}

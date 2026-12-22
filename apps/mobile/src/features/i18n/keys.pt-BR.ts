@@ -297,6 +297,8 @@ export const featureKeysPtBR = {
       favorite: "Favorito",
       read: "Lida",
       unread: "Não lida",
+      /** Um agente arquivado de volta ao trabalho, um aviso feito de volta na caixa: uma palavra curta (10 letras). */
+      restore: "Restaurar",
     },
     /** Lido em voz alta depois do nome de um canal que você silenciou (o alto-falante cortado ao lado dele). */
     mutedMark: "silenciado",

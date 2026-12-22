@@ -1,4 +1,5 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NavigationContext } from "expo-router/react-navigation";
+import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Dimensions, Platform, Pressable, StyleSheet, View } from "react-native";
 import { GestureDetector, type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
@@ -28,7 +29,7 @@ import { closeWaitingRows, noteWaitingRow } from "./swipe-open";
 export interface SwipeAction {
   /** Said whole, to a screen reader. */
   label: string;
-  /** What the iPhone's key shows under its plate where the label is too long for it. */
+  /** What the iPhone's key shows under its plate where the label is too long for it (past `WORD_MAX` letters). */
   word?: string;
   icon: IconName;
   /** The filled symbol: what is on, and a press turns off. */
@@ -113,6 +114,12 @@ export function SwipeRow({
     );
   }, [x]);
   useEffect(() => () => noteWaitingRow(close, false), [close]);
+  // Its screen goes behind another while it waits: it closes there, or the first tap over here would be taken for it.
+  const navigation = useContext(NavigationContext);
+  useEffect(() => {
+    if (!open || !navigation) return;
+    return navigation.addListener("blur", close);
+  }, [open, navigation, close]);
 
   const starts = useCallback(
     (side: 1 | -1) => {
@@ -152,7 +159,8 @@ export function SwipeRow({
         held.set(heldTouch.get());
         if (held.get()) return;
         const at = x.get();
-        const went = e.absoluteX - down.get();
+        // An iPad's trackpad scrolls the row under a pointer that stays where it is: only the gesture's own count moves.
+        const went = e.absoluteX - down.get() || e.translationX;
         const side = (at === 0 ? went : at) > 0 ? 1 : -1;
         toward.set(side);
         // From where the row is: neither the drag's own first points nor a row caught on its way back make it jump.

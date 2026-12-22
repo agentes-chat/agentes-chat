@@ -10,6 +10,7 @@ import { FADE_IN, FADE_OUT, PAGE_X, RefreshControl, Text, useTheme } from "@/ui"
 import { BarFade } from "@/ui/BarFade";
 import { SPACE } from "@/ui/rhythm";
 import { StartPullContext } from "@/ui/start-pull";
+import { closeWaitingRows } from "@/ui/swipe-open";
 import { FootGround } from "@/ui/TabFoot";
 import { type SearchWords, useSearchModel, useSearchPull } from "../search/model";
 import { SearchBody } from "../search/SearchBody";
@@ -51,6 +52,8 @@ export function SearchLayer({ control, motion, parts }: { control: BarControl; m
   const change = useLatest(model.change);
   const remember = useLatest(model.remember);
   useEffect(() => control.search.hand({ change, remember }), [control, change, remember]);
+  // A row left open under it would take the first tap on what is found.
+  useEffect(() => void closeWaitingRows(), []);
   useEffect(() => {
     if (!focused) return;
     const back = BackHandler.addEventListener("hardwareBackPress", () => {

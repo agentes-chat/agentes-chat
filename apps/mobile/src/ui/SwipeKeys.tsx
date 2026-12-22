@@ -173,10 +173,10 @@ function LeadKey({
   );
 }
 
-/** A key's word, centred under its plate and wider than it where it has to be. */
+/** A key's word, centred under its plate and wider than it where it has to be: one size, whatever the word. */
 function Word({ children }: { children: string }) {
   return (
-    <Text variant="caption" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.word}>
+    <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} style={styles.word}>
       {children}
     </Text>
   );

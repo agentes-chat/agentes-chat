@@ -267,7 +267,8 @@
       "unmute": "Ontdempen",
       "favorite": "Favoriet",
       "read": "Gelezen",
-      "unread": "Ongelezen"
+      "unread": "Ongelezen",
+      "restore": "Herstel"
     },
     "mutedMark": "gedempt",
     "filter": {

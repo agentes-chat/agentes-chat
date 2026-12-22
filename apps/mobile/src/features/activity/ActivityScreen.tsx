@@ -791,7 +791,7 @@ export const ActivityRow = memo(function ActivityRow({
             ? undefined
             : {
                 label: doneLabel,
-                ...(isDone ? { word: t("mobile.activity.undo") } : {}),
+                ...(isDone ? { word: t("mobile.chats.swipe.restore") } : {}),
                 icon: isDone ? "undo" : "archive",
                 onAction: done,
               }

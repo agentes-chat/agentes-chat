@@ -470,6 +470,7 @@ function AgentsList() {
                     key={a.id}
                     left={{
                       label: t("team.restore"),
+                      word: t("mobile.chats.swipe.restore"),
                       icon: "undo",
                       onAction: () => restoreOne(a),
                     }}

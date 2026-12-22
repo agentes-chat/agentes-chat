@@ -259,7 +259,8 @@
       "unmute": "Bunyikan",
       "favorite": "Favorit",
       "read": "Dibaca",
-      "unread": "Belum dibaca"
+      "unread": "Blm dibaca",
+      "restore": "Pulihkan"
     },
     "mutedMark": "dibisukan",
     "filter": {

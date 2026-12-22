@@ -267,7 +267,8 @@
       "unmute": "Sesi aç",
       "favorite": "Favori",
       "read": "Okundu",
-      "unread": "Okunmadı"
+      "unread": "Okunmadı",
+      "restore": "Geri al"
     },
     "mutedMark": "sessize alındı",
     "filter": {

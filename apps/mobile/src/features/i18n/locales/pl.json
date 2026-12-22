@@ -280,10 +280,11 @@
     "waitIn": "w {{where}}",
     "swipe": {
       "mute": "Wycisz",
-      "unmute": "Włącz dźwięk",
+      "unmute": "Odcisz",
       "favorite": "Ulubione",
       "read": "Czytane",
-      "unread": "Nieczytane"
+      "unread": "Nieczytane",
+      "restore": "Przywróć"
     },
     "mutedMark": "wyciszony",
     "filter": {

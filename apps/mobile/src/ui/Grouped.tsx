@@ -576,6 +576,8 @@ interface RowProps {
   onPress?: () => void;
   /** An × at the row's end that takes it off the list; VoiceOver merges it into the row, so it is the row's action too. */
   remove?: { label: string; onPress: () => void };
+  /** What a swipe on the row does (`SwipeRow` around it): VoiceOver, which can't swipe it, has it as the row's action. */
+  swiped?: { label: string; onPress: () => void };
   /**
    * Buttons at the row's end in place of its value (a cargo's ▲ ▼ while the order changes), each a finger's target;
    * VoiceOver merges them into the row too, as its actions.
@@ -659,6 +661,7 @@ function Row({
   disabled = false,
   onPress,
   remove,
+  swiped,
   buttons,
   media = false,
   tree,
@@ -1128,6 +1131,7 @@ function Row({
     ? []
     : [
         ...(remove ? [{ name: "delete", label: remove.label, run: remove.onPress }] : []),
+        ...(swiped ? [{ name: "swiped", label: swiped.label, run: swiped.onPress }] : []),
         ...(action && !action.disabled
           ? [{ name: "action", label: action.said ?? action.label, run: action.onPress }]
           : []),
