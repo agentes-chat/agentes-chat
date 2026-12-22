@@ -96,16 +96,26 @@ function desktopAction(action: Exclude<ScreenAction, { kind: "launch" | "pause" 
       return BROWSER_HINT;
     case "back":
       return "a desktop has no back: press the app's own keys (alt+Left) or click its Back button";
+    case "focus_selector":
+      return SELECTOR_ONLY_IN_BROWSER;
     case "type_secret":
       return "passwords aren't typed into desktop apps: a person signs in (desktop_ask_person)";
     case "select":
+      if ("selector" in action.at) return SELECTOR_ONLY_IN_BROWSER;
       return "ref" in action.at
         ? { kind: "select", at: action.at, value: action.value }
         : "a list is picked by its element, not a point on the screen";
+    case "drag":
+      return "selector" in action.from || "selector" in action.to
+        ? SELECTOR_ONLY_IN_BROWSER
+        : { kind: "drag", from: action.from, to: action.to };
     default:
-      return action;
+      if ("at" in action && action.at && "selector" in action.at) return SELECTOR_ONLY_IN_BROWSER;
+      return action as DesktopAction;
   }
 }
+
+const SELECTOR_ONLY_IN_BROWSER = "CSS selectors are only available in the browser";
 
 export interface DesktopSurfaceOptions {
   link: DesktopLink;
