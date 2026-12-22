@@ -1397,4 +1397,8 @@ async function main() {
   }
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  await main();
+  // As `check.ts`: a closed Chrome sometimes keeps the process waiting on macOS.
+  process.exit();
+}
