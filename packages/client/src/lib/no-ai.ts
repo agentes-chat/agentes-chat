@@ -928,32 +928,6 @@ export const behindComputer = (s: {
 export const choiceOfIntent = (intent: ConnectIntent | undefined): AiChoice | null =>
   intent === "claude" || intent === "chatgpt" ? intent : intent === "api_key" ? "key" : null;
 
-/**
- * The option chosen when the picker opens: what was asked for; the API key for someone who owns no agent but may
- * add keys, or where Claude can't sign in at all (no computer); else the plan the agent it's for thinks
- * with (`plan`, `agentPlan`), else Claude. Null while Claude's gate, which decides it, still loads: the picker waits
- * for it rather than open on a plan and flip to the key once it comes.
- */
-export function defaultChoice({
-  intent,
-  ownsAgents,
-  mayAddKey,
-  claudeGate,
-  plan,
-}: {
-  intent?: ConnectIntent;
-  ownsAgents: boolean;
-  mayAddKey: boolean;
-  claudeGate: PlanGate;
-  plan?: PlanChoice | null;
-}): AiChoice | null {
-  const asked = choiceOfIntent(intent);
-  if (asked) return asked;
-  if (!ownsAgents && mayAddKey) return "key";
-  if (claudeGate.state === "loading") return null;
-  return claudeGate.state === "missing" ? "key" : (plan ?? "claude");
-}
-
 /** "For which agent": the one asked for, else the first with no AI, else the first. */
 export const firstAgent = <A extends { id: string }>(
   agents: readonly A[],

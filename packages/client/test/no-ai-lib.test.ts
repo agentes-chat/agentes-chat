@@ -15,7 +15,6 @@ import { setupView } from "../src/lib/computer";
 import { latestText, serverBody } from "../src/lib/message-body";
 import {
   type AgentAi,
-  type AiChoice,
   ALL_AGENTS,
   agentAi,
   agentPlan,
@@ -25,8 +24,8 @@ import {
   CLOUD_AWAY_MS,
   CLOUD_INSTALL_WAIT_MS,
   catchUp,
+  choiceOfIntent,
   connectsPlanFor,
-  defaultChoice,
   defaultTarget,
   dimmedLine,
   firstAgent,
@@ -541,43 +540,19 @@ describe("freePlanAccount: a plan account of theirs that thinks for one more age
   });
 });
 
-describe("defaultChoice: what the picker opens on", () => {
-  const ready: PlanGate = { state: "ready" };
-  test("an intent picks its option", () => {
-    const picks: [Parameters<typeof defaultChoice>[0]["intent"], AiChoice][] = [
-      ["claude", "claude"],
-      ["chatgpt", "chatgpt"],
-      ["api_key", "key"],
-      ["any", "claude"],
-      ["task", "claude"],
-    ];
-    for (const [intent, choice] of picks) {
-      expect(defaultChoice({ intent, ownsAgents: true, mayAddKey: true, claudeGate: ready })).toBe(choice);
-    }
+describe("choiceOfIntent and agentPlan: the AI a dialog opens on", () => {
+  test("what a message asked for, and nothing for any or a task", () => {
+    expect((["claude", "chatgpt", "api_key", "any", "task", undefined] as const).map(choiceOfIntent)).toEqual([
+      "claude",
+      "chatgpt",
+      "key",
+      null,
+      null,
+      null,
+    ]);
   });
 
-  test("the key for someone who owns no agent but may add keys, and where Claude can't sign in at all", () => {
-    expect(defaultChoice({ ownsAgents: false, mayAddKey: true, claudeGate: ready })).toBe("key");
-    expect(defaultChoice({ ownsAgents: true, mayAddKey: true, claudeGate: { state: "missing" } })).toBe("key");
-  });
-
-  test("undecided while Claude's gate loads, where the gate decides it: the picker waits instead of flipping", () => {
-    const loading: PlanGate = { state: "loading" };
-    expect(defaultChoice({ ownsAgents: true, mayAddKey: true, claudeGate: loading })).toBeNull();
-    expect(defaultChoice({ ownsAgents: true, mayAddKey: true, claudeGate: loading, plan: "chatgpt" })).toBeNull();
-    // Decided without the gate: an intent, or a key for someone with no agent.
-    expect(defaultChoice({ intent: "claude", ownsAgents: true, mayAddKey: true, claudeGate: loading })).toBe("claude");
-    expect(defaultChoice({ ownsAgents: false, mayAddKey: true, claudeGate: loading })).toBe("key");
-  });
-
-  test("Claude otherwise, even while its computer is prepared or the person may not add keys", () => {
-    expect(defaultChoice({ ownsAgents: false, mayAddKey: false, claudeGate: ready })).toBe("claude");
-    expect(
-      defaultChoice({ ownsAgents: true, mayAddKey: true, claudeGate: { state: "preparing", view: setup() } }),
-    ).toBe("claude");
-  });
-
-  test("for one agent on a plan brain, its own plan (`agentPlan`) instead of Claude; what was asked still wins", () => {
+  test("an agent on a plan brain, its own plan; on the workspace's model, none", () => {
     const on = (kind: "claude_code" | "codex" | "model", provider?: string): Pick<Agent, "brain"> => ({
       brain: { kind, model: null, ...(provider ? { provider } : {}) },
     });
@@ -588,12 +563,6 @@ describe("defaultChoice: what the picker opens on", () => {
       null,
       null,
     ]);
-    const plan = agentPlan(on("codex"));
-    expect(defaultChoice({ ownsAgents: true, mayAddKey: true, claudeGate: ready, plan })).toBe("chatgpt");
-    expect(defaultChoice({ intent: "api_key", ownsAgents: true, mayAddKey: true, claudeGate: ready, plan })).toBe(
-      "key",
-    );
-    expect(defaultChoice({ ownsAgents: true, mayAddKey: true, claudeGate: { state: "missing" }, plan })).toBe("key");
   });
 });
 
