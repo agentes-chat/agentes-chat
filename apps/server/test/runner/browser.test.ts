@@ -673,7 +673,9 @@ function withTabs(ids: string[], over: Partial<BrowserManagerOptions> = {}) {
   };
   /** Which tab each command of the agent's ran in. */
   const ran = () => (JSON.parse(readFileSync(path.join(t.home, "ab-state.json"), "utf8")).ran ?? []) as string[];
-  return { ...t, json, opens, ran, stop: () => devtools.stop() };
+  /** Its Chrome tells of a tab it had all along, which no page opened. */
+  const tells = (id: string) => devtools.attach(0, { targetId: id });
+  return { ...t, json, opens, tells, ran, stop: () => devtools.stop() };
 }
 
 test.if(posix)(
@@ -707,6 +709,84 @@ test.if(posix)(
     }
   },
 );
+
+test.if(posix)(
+  "what moves `agent-browser` between two commands, with the same tabs open after it, never moves the agent",
+  async () => {
+    let now = 1_000_000;
+    const t = withTabs(["OLD", "GAME"], { now: () => now, kept: () => true });
+    try {
+      await t.act("open", ["https://game.example/"]);
+      t.tells("OLD");
+      // A tab that opened and closed by itself: `agent-browser` is left on another one.
+      await t.opens("AD");
+      t.json.targets.shift();
+      t.page({ opens: undefined, active: "OLD" });
+      await t.act("press", ["ArrowLeft"]);
+      // Its daemon stopped while nobody used it, and starts again on the first tab Chrome names.
+      now += 60 * 60_000;
+      t.page({ active: "OLD" });
+      await t.act("press", ["ArrowRight"]);
+      // A look that shares the process of a wait is one of the agent's tab too.
+      await t.opens("OTHER");
+      await t.manager.batch(dev, await t.folder(), {
+        op: "browser.batch",
+        commands: [
+          { command: "wait", args: ["1"], timeoutSeconds: 5 },
+          { command: "snapshot", args: [], timeoutSeconds: 5 },
+        ],
+      });
+      expect(t.ran()).toEqual(["open GAME", "press GAME", "press GAME", "wait GAME", "eval GAME", "snapshot GAME"]);
+    } finally {
+      t.stop();
+    }
+  },
+);
+
+test.if(posix)("a tab that opens while keys are being pressed is left at once, for the ones still to come", async () => {
+  const t = withTabs(["GAME"]);
+  try {
+    await t.act("open", ["https://game.example/"]);
+    t.page({ typingMs: 1_500 });
+    const started = () => t.everyCall().map((l) => l.args.slice(l.args.indexOf("--screenshot-dir") + 2).join(" "));
+    const press = { command: "press", args: ["ArrowRight"], timeoutSeconds: 5 };
+    let done = false;
+    const pressing = t.manager
+      .batch(dev, await t.folder(), { op: "browser.batch", commands: [press, press, press] })
+      .finally(() => {
+        done = true;
+      });
+    await waitFor(() => started().some((c) => c.startsWith("batch")));
+    // Its own page's popup is where the agent goes; another's isn't.
+    await t.opens("SIGNIN", "GAME");
+    expect(started()).not.toContain("tab t1");
+    await t.opens("OTHER");
+    await waitFor(() => started().includes("tab t1"));
+    expect(done).toBe(false);
+    await pressing;
+  } finally {
+    t.stop();
+  }
+});
+
+test.if(posix)("when a window its page opened closes, the agent is back in the tab that opened it", async () => {
+  const t = withTabs(["OLD", "GAME"]);
+  try {
+    await t.act("open", ["https://game.example/"]);
+    await t.opens("SIGNIN", "GAME");
+    await t.act("press", ["Tab"]);
+    expect(t.ran().at(-1)).toBe("press SIGNIN");
+    const { tabs } = JSON.parse(readFileSync(path.join(t.home, "ab-state.json"), "utf8")) as {
+      tabs: { targetId: string }[];
+    };
+    t.json.targets.splice(0, 1);
+    t.page({ tabs: tabs.filter((x) => x.targetId !== "SIGNIN"), active: "OLD" });
+    expect(await t.act("snapshot")).toMatchObject({ success: true });
+    expect(t.ran().at(-1)).toBe("snapshot GAME");
+  } finally {
+    t.stop();
+  }
+});
 
 test.if(posix)("an action, what it waits for and the look after it start one process", async () => {
   const t = withTabs(["GAME"]);

@@ -1949,8 +1949,12 @@ interface Session {
   pointerCorner?: Point;
   /** The tab the agent works in, by target id (`workTab`); unknown until its first look, and after a person's turn. */
   tab?: string;
-  /** The tabs open when `tab` was last checked: while they are the same, no other tab took its place. */
+  /** `agent-browser`'s own name for that tab (`t3`), to send it back there at once (`goBack`). */
+  tabName?: { id: string; name: string };
+  /** The tabs open when `tab` was last checked: while they are the same, and none came or went, no other took its place. */
   tabsSeen?: string;
+  /** What runs now is meant for `tab`: a tab nobody of the agent's opened meanwhile is left at once. */
+  holding?: boolean;
   /** Which tab opened each one (null: none did), as its Chrome told. */
   openers: Map<string, string | null>;
   /** Where its `hover` left it. While that is still `pointer` (the same object), a menu it opened is taken to be open. */
@@ -3326,7 +3330,8 @@ export class BrowserManager {
     }
     if (!READS.has(command)) await this.ensureOwnChrome(agent, session, desktop, allowed, false, setup);
     if (session.deadline) session.deadline.step = command;
-    if (!NO_PAGE.has(command)) {
+    // A wait needs no page showing, but the look that shares its process does.
+    if (group.some((g) => !NO_PAGE.has(g.command))) {
       const gone = await elsewhere();
       if (gone) return [gone];
     }
@@ -3345,6 +3350,7 @@ export class BrowserManager {
         if (left) return [{ success: false, data: null, error: left }];
       }
     }
+    session.holding = command !== "tab" && !args.includes("--new-tab");
     const human =
       (HUMAN_COMMANDS.has(command) ? await this.humanly(session, command, args, timeoutMs, stops) : null) ??
       (await this.humanAtPoint(session, command, args, timeoutMs, stops));
@@ -3360,6 +3366,7 @@ export class BrowserManager {
     const ran = (human ? [human] : await this.runTogether(session, group, stops)).map((answer) =>
       taken?.aborted && !answer.success ? TOOK_OVER : answer,
     );
+    session.holding = false;
     const last = ran.length - 1;
     const held = ran[last] as BrowserAnswer;
     if (!held.success && !group[last]?.tolerate && DAEMON_HELD.test(held.error ?? "")) {
@@ -3516,7 +3523,9 @@ export class BrowserManager {
    * `agent-browser` (measured on 0.42.0) starts on the first tab Chrome names, not the one in front, and moves to any
    * tab that opens later, whoever opened it: a program on the desktop, a person, a page restored late. The next key
    * would go to that page. So only a tab the agent's own opened (a link, a sign-in window) is followed; from any other
-   * `agent-browser` is switched back. While Chrome's tabs are the ones last seen, this costs one HTTP call.
+   * `agent-browser` is switched back, and when one of those closes, to the tab that opened it. A tab that came and went
+   * between two commands moves it too, and so does its daemon starting again (it stops when idle). While none of that
+   * happened and Chrome's tabs are the ones last seen, this costs one HTTP call.
    *
    * `person`: for the live view of whoever takes the browser, during their turn too, when tabs are otherwise theirs.
    *
@@ -3546,30 +3555,48 @@ export class BrowserManager {
       .join(" ");
     let lost = false;
     // The first look also connects `agent-browser` to a Chrome that only runs, which its status alone never does.
-    if (!session.tab || seen !== session.tabsSeen) {
+    if (!session.tab || seen !== session.tabsSeen || (!pages && !this.answering(session))) {
+      // Before asking: a tab that comes or goes meanwhile clears it again (`countTraffic`).
+      session.tabsSeen = seen;
       const listed = await this.run(session, ["tab"], {
         timeoutMs: QUICK_TIMEOUT_MS,
         notUse: true,
         ...(signal ? { signal } : {}),
       });
       const tabs = (isRecord(listed.data) && Array.isArray(listed.data.tabs) ? listed.data.tabs : []).filter(isRecord);
-      const at = tabs.find((t) => t.active === true)?.targetId;
-      if (typeof at !== "string") return false;
-      const own = tabs.find((t) => t.targetId === session.tab);
-      lost = session.tab !== undefined && !own;
-      if (own && at !== session.tab && !this.openedFrom(session, at)) {
-        if (
-          !(await this.run(session, ["tab", String(own.tabId)], { timeoutMs: QUICK_TIMEOUT_MS, notUse: true })).success
-        )
-          return false;
-        this.opts.log(`the browser of ${session.agent.handle} went back to the agent's tab from one it didn't open`);
-      } else session.tab = at;
+      const at = tabs.find((t) => t.active === true);
+      const known = (id: string) => tabs.find((t) => t.targetId === id);
+      if (typeof at?.targetId !== "string") {
+        session.tabsSeen = undefined;
+        return false;
+      }
+      session.aliveAt = this.now();
+      // It hears of a new tab on its own connection, maybe later than Chrome lists it, and moves there then.
+      if (open.some((p) => isWebPage(p.url) && !known(p.id))) session.tabsSeen = undefined;
+      let own = session.tab;
+      while (own && !known(own)) own = session.openers.get(own) ?? undefined;
+      lost = session.tab !== undefined && own !== session.tab;
+      const back = own && at.targetId !== own && (lost || !this.openedFrom(session, at.targetId)) ? known(own) : null;
+      session.tab = back ? own : at.targetId;
+      session.tabName = { id: session.tab as string, name: String((back ?? at).tabId) };
+      if (back && !(await this.goBack(session))) {
+        session.tabsSeen = undefined;
+        return lost;
+      }
     }
-    session.tabsSeen = seen;
     if (session.tab && (raise || open[0]?.id !== session.tab)) {
       await this.chromeCall(chrome, `activate/${session.tab}`, signal).catch(() => undefined);
     }
     return lost;
+  }
+
+  /** `agent-browser` to the agent's tab, from one it moved to. */
+  private async goBack(session: Session): Promise<boolean> {
+    const { id, name } = session.tabName ?? {};
+    if (!name || id !== session.tab) return false;
+    const { success } = await this.run(session, ["tab", name], { timeoutMs: QUICK_TIMEOUT_MS, notUse: true });
+    if (success) this.opts.log(`the browser of ${session.agent.handle} went back to the agent's tab from another one`);
+    return success;
   }
 
   /** The agent's tab opened `tab`, or opened the one that did. One Chrome never told of counts as opened by it. */
@@ -4093,12 +4120,18 @@ export class BrowserManager {
       (page) => this.pageCrashed(session, chrome, page),
       (targetId, popup, openerId) => {
         session.openers.set(targetId, openerId);
+        session.tabsSeen = undefined;
+        // Between two commands of the process running now, so the next one is in the agent's tab again.
+        if (session.holding && session.running && session.tab && !this.openedFrom(session, targetId)) void this.goBack(session);
         this.followTab(session, targetId, true);
         if (!popup && !this.personsTurn(session.agentId)) return;
         session.keptTabs ??= new Set();
         session.keptTabs.add(targetId);
       },
-      (targetId) => this.followTab(session, targetId, false),
+      (targetId) => {
+        session.tabsSeen = undefined;
+        this.followTab(session, targetId, false);
+      },
       (contextId) => this.layoutContexts.has(contextId),
       (code) =>
         this.opts.log(
@@ -4605,6 +4638,11 @@ export class BrowserManager {
     return parseAnswer(out.stdout, out.stderr, out.exitCode);
   }
 
+  /** Its `agent-browser` just answered, and hasn't been idle long enough to stop since. */
+  private answering(session: Session) {
+    return session.aliveAt !== null && this.now() - session.aliveAt < this.idleMs - ALIVE_MARGIN_MS;
+  }
+
   /**
    * Whether the session's Chrome is up and reachable (`stream status` never
    * launches one). No Chrome of ours running: not open. The reachability check
@@ -4612,7 +4650,7 @@ export class BrowserManager {
    */
   private async browserOpen(session: Session, signal?: AbortSignal): Promise<boolean> {
     if (!session.chrome) return false;
-    if (session.aliveAt !== null && this.now() - session.aliveAt < this.idleMs - ALIVE_MARGIN_MS) return true;
+    if (this.answering(session)) return true;
     const status = await this.run(session, ["stream", "status"], {
       timeoutMs: QUICK_TIMEOUT_MS,
       ...(signal ? { signal } : {}),
@@ -5263,7 +5301,8 @@ export class BrowserManager {
   setHandoff(agentId: string, handoff: BrowserHandoffInfo | null) {
     if (handoff?.status === "active") this.stopInput(agentId);
     const session = this.sessions.get(agentId);
-    if (session) session.tab = undefined;
+    // Not on the server only saying again that nobody has it, as after each reconnect.
+    if (session && (handoff || this.personsTurn(agentId))) session.tab = undefined;
     this.heldUntil.delete(agentId);
     if (handoff && (handoff.status === "pending" || handoff.status === "active")) {
       this.handoffs.set(agentId, {
