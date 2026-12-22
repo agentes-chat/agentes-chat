@@ -13855,6 +13855,14 @@ html:not([data-pointer]) .store-item__open:focus-visible {
   content: "";
   position: absolute;
   inset: 0;
+  border-radius: var(--radius-md);
+}
+/* The ring is the row's, as its click is: round the button alone it ran into the words at the row's end. */
+html:not([data-pointer]) .store-item--link .store-item__open:focus-visible {
+  box-shadow: none;
+}
+html:not([data-pointer]) .store-item--link .store-item__open:focus-visible::after {
+  box-shadow: var(--focus-ring);
 }
 .store-item--link > .store-state {
   min-width: 0;
