@@ -126,6 +126,8 @@ place it is one tap away from anywhere in the app, and Threads moves to You › 
 
 ## Addendum (2026-12-01): the iPhone's tabs are the system's bottom toolbar
 
+Replaced on 2026-12-22 by the bar at the foot of the tabs (the last addendum), on the iPhone and on Android alike.
+
 On an iPhone where the system has Liquid Glass (iOS 26 on) at compact width, the tab bar is hidden and each tab root
 has the system's own bottom toolbar instead: a round button for the section in view and the system's search field
 beside it. Everywhere else the system's tab bar stays as it was: Material's navigation bar on Android, UIKit's tab bar
@@ -165,6 +167,9 @@ before iOS 26, and the system's tab bar on a wide window (an iPad, an unfolded i
   gesture and spring) is gone: its strip was laid out by the app and broke on the phone.
 
 ## Addendum (2026-12-02): the toolbar's places open in sheets over Chats
+
+Replaced on 2026-12-22 by the bar at the foot of the tabs (the last addendum): the places are tabs, and
+the second copy of the app's screens went with the sheets.
 
 On the same iPhone (Liquid Glass, compact width) the toolbar's button no longer stands for the section in view: every
 place it lists opens in a sheet over Chats. This replaces the 2026-12-01 addendum's button (the section in view's
@@ -242,6 +247,9 @@ expo-router puts it.
   Drive, Agents and Inbox sheets (`sheet.*`) where it used to switch tabs. It never opens Connectors' sheet.
 
 ## Addendum (2026-12-05): Members in the places, a menu that only closes, the work line closer
+
+Its first three points went with the iPhone's toolbar on 2026-12-22 (the last addendum). The conversation's round face
+and what Search finds stand.
 
 - **Members.** The places menu lists the workspace's members after Inbox, in the group with Connectors (a fifth
   section sheet, `section/members`, on the grouped gray as Connectors is); a personal workspace keeps its people in
@@ -545,16 +553,15 @@ Code: `src/ui/QuietTabs.tsx`, `src/ui/RowMenu.tsx` (`look: "bare"`, `checked`), 
 ## Addendum (2026-12-22): the workspaces and the places are a menu under Conversas
 
 Changing workspace took four steps: the small mark in the bar, Você, a row halfway down it, then the list. Nothing on
-the home said which workspace it was. The places were in two different spots, a menu in the iPhone's toolbar and a group
-in Você on Android. And the one gesture Conversas had, a swipe right, opened a single screen. ChatGPT, Claude, Slack and
-Discord all keep what you switch between under the same pull from the left.
+the home said which workspace it was. What isn't a tab was in two different spots, a menu in the iPhone's toolbar and a
+group in Você on Android. And the one gesture Conversas had, a swipe right, opened a single screen. ChatGPT, Claude,
+Slack and Discord all keep what you switch between under the same pull from the left.
 
 - **One menu, under the home** (`features/menu`): the workspaces, the places of the one you are in, and you at the foot.
   The home lies over it and slides off to the right. A strip of 78 stays in sight, the column its rows' faces stand in,
   and a tap on it, a pull to the left or Android's back brings the home over again.
-- **Three doors**: a pull to the right anywhere on Conversas, a tap on the workspace's name, and the first button of the
-  iPhone's toolbar. Holding the name opens the workspaces as a sheet, which is also what a tap does in a wide window,
-  where there is no menu.
+- **Two doors**: a pull to the right anywhere on Conversas and a tap on the workspace's name. Holding the name opens the
+  workspaces as a sheet, which is also what a tap does in a wide window, where there is no menu.
 - **The pull.** The home is under the finger point for point, takes the screen's own corners over its first 20 points,
   and gives a little past its place. What is in the menu follows it, each row a little behind the one above. Past 104
   points letting go carries it through, said by one light tap (Android's segment tick) and by the mark of the workspace
@@ -565,23 +572,16 @@ Discord all keep what you switch between under the same pull from the left.
   words) keeps its drags, less the one to the right at its start, where it would only stretch: that one is the pull too
   (`StartPull` in `src/ui`). On Android it never starts in the 32 points at the left edge, where the system's back
   gesture lives. A row waiting open on its swipe is closed first, and a finger that held a row, whose menu is open by
-  then, moves nothing (`src/ui/held-touch.ts`). There is none in a pane, in a section sheet, nor while the search holds
-  the list.
-- **What it lists.** Where the toolbar stands (the iPhone's) the sections are here, first what is opened the most: Caixa,
-  Agentes, Tarefas, Drive, Calendário, Painéis, Aplicativos. Where the tab bar stands it has the sections, and the menu
-  brings up what it doesn't have. Você's other work rows unfold under "Mais", so nothing is more than a pull and a tap
-  away. A place says what it holds now in quiet words ("2 trabalhando"), and has a count only for what calls for you.
+  then, moves nothing (`src/ui/held-touch.ts`). There is none in a pane, nor while the search is open.
+- **What it lists.** What the bar at the foot doesn't have, first what is opened the most: Tarefas, Conversas em
+  andamento, Calendário, Painéis, Aplicativos, Membros. Você's other work rows unfold under "Mais", so nothing is more
+  than a pull and a tap away, and each opens as an ordinary screen. A place says what it holds now in quiet words, and
+  has a count only for what calls for you.
 - **Conversas' bar says where you are.** The workspace's mark and name are its title, in the bar itself, with no large
   title under it (`LargeTitleScreen`'s `barTitle`); it folds to the size of a bar's title as the list goes under it. A
-  personal workspace is your name alone. Your photo ends the bar of every tab and opens Você. A section sheet draws
-  neither, as before. On the iPhone the rows dissolve under it as a conversation's do (`BarFade`, in over the first 16
-  points of scroll): iOS 26's own edge there is a gray box on a black page and ends in a hairline that cut them.
-- **The iPhone's toolbar** is the menu, the system's search field and "New", which is the app's main action and so in
-  ink. The menu's two lines are our drawing; the first gives its end to a dot while something waits on you, since the
-  system's bottom toolbar takes no badge, and the button's words say how much ("Menu, 3 esperando você"). This replaces
-  the places button and its native menu of the addenda of 2026-12-01, 2026-12-02 and 2026-12-05. The sheets those
-  places open in, and where a link goes, stay as they say. Our patch of expo-router's toolbar menu stays in the native
-  build with no menu using it.
+  personal workspace is your name alone. Your photo ends the bar of every tab and opens Você. On the iPhone the rows
+  dissolve under it as a conversation's do (`BarFade`, in over the first 16 points of scroll): iOS 26's own edge there is
+  a gray box on a black page and ends in a hairline that cut them.
 - **Something unread in another workspace is a dot over the title's arrow**, in the ink: that arrow leads to them. The
   counts are asked once the launch is over and again, when they are old, as a finger comes near the menu.
 - **It costs the home nothing.** The tabs keep their elements while the menu opens and closes: only the panel draws, and
@@ -591,8 +591,8 @@ Discord all keep what you switch between under the same pull from the left.
 
 Web: its sidebar is always in sight, with the workspaces at its head (ADR 0154) and the places in it.
 
-Code: `src/features/menu/*`, `src/features/shared/tabHeader.tsx`, `src/features/dock/SectionBar.tsx`, `glyphs.ts`,
-`src/ui/LargeTitleScreen.tsx` (`barTitle`, `tail`); tests `apps/mobile/test/features/menu.test.ts`, `dock.test.ts`.
+Code: `src/features/menu/*`, `src/features/shared/tabHeader.tsx`, `src/ui/LargeTitleScreen.tsx` (`barTitle`, `tail`);
+tests `apps/mobile/test/features/menu.test.ts`.
 
 ## Addendum (2026-12-22): a swiped row stands off its keys
 
@@ -626,3 +626,45 @@ Web: a conversation's row has its actions on hover and in the right click, which
 
 Code: `src/ui/swipe.ts`, `swipe-open.ts`, `SwipeRow.tsx`, `SwipeKeys.tsx`, `SwipeBehind.tsx`,
 `src/features/chats/HomeRow.tsx`; tests `apps/mobile/test/swipe.test.ts`; the preview page `preview/kit/rows`.
+
+## Addendum (2026-12-22): one bar at the foot, the search over the places
+
+The two systems had two different bars. The iPhone's toolbar held a menu, the search and "New", and three of the four
+places opened in a sheet. Android's held the places with a word under each, and its search was a place of its own, far
+from the thumb once open. ChatGPT and Claude end their apps on the same two lines: the field you use the most, and the
+places under it as icons alone. Here that field is the search.
+
+- **One bar on every phone** (`features/tabs`). The search's field, on the page's 20 from the sides and 48 tall like a
+  conversation's, over four icons: Conversas, Drive, Agentes, Caixa. It replaces the iPhone's toolbar with its sheets,
+  UIKit's tab bar before iOS 26 and Material's bar on Android. A wide window (an iPad, an unfolded iPhone Duo) keeps the
+  system's own tab bar. Every place is a tab again, with a stack of its own and where it was left, and what opens from
+  the menu is an ordinary pushed screen. So every screen of the app has one route, where the sheets needed two, and
+  expo-router sorts half as many for each link.
+- **The field** is Liquid Glass on iOS 26, the rows passing behind its upper edge, and elsewhere the message field's own
+  fill, edge and shadow. At its end stands the face of who is at work, in the aura that says so (it opens that work, or
+  the task manager when there are several), then "+", the one mark in the ink. The "+" does what the place in front
+  makes: a file in the Drive, an agent in Agentes, the app's "New" in the others.
+- **The search opens where the thumb is.** A tap on the field opens it over whatever place is in front: the field rides
+  the keyboard point for point and the page comes in as it goes. The place under it is never drawn again, and is there
+  as it was when the search closes. The "+" turns into the one ×: it empties the words while they are being typed, and
+  closes the search otherwise. A link to the search opens it over Conversas.
+- **The places have no words**, and a dot in the ink instead of a count: how many is in the list a tap away, and a
+  screen reader hears the name with it ("Caixa, 3 esperando você"). The Inbox's icon is its tray. A plate says which one
+  is in front. It goes with a tap, stretching on its way, or under a finger that slides across them, with a tick at each
+  place. A tap on the one in front takes its list to the top.
+- **They step aside for a list being read**: 24 points down, back after 12 up, and always whole near the list's top and
+  end. The field comes down onto their line, so reading loses the least. Never with Reduce Motion or a screen reader on.
+- **A place is on screen on the next frame**, as with the system's bar, which changes tabs without JavaScript. Ours asks
+  the tabs' native view first (`showTab`) and the navigation follows in a transition, which gives way to the next touch.
+  Sent as a link (`router.navigate`), the change went through a queue, a match against every route of the app and one
+  more render before the native side heard of it, and the plate got there up to half a second before the screen did. Our
+  patch of expo-router drops that last render where the system's bar is hidden.
+- **Changing tabs draws no screen again.** A tab's screen used to be drawn whole as it came to the front and once more
+  as it left. What follows the focus is now a leaf (`TabRoot`, `TitleFocus`), and the clocks ("2 min ago") beat together,
+  one timer for each pace, and don't read the time again for a glance at another tab (`beats.ts`).
+
+Web: its sidebar holds the places and the search is in its header, both always in sight.
+
+Code: `src/features/tabs/*`, `src/ui/tab-foot.ts`, `TabFoot.tsx`, `src/features/launch/tab-root.tsx`,
+`src/features/shared/beats.ts`; tests `apps/mobile/test/features/bottom-bar.test.ts`, `bar-control.test.ts`,
+`beats.test.ts`.
