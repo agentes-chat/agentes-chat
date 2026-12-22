@@ -2580,7 +2580,8 @@
     /**
      * A call tile's camera or sky (a canvas, a video) is the tile's size: a canvas drawn for another shape (a square on
      * a narrow stage) that sizes its box by its own pixels keeps that shape in a wider tile, its picture cropped. An
-     * agent's screen keeps its own shape and covers the tile: smaller than it, it leaves dark bars.
+     * agent's screen keeps its own shape and covers the tile: smaller than it, it leaves dark bars. The stage's main
+     * tile gives a shared screen its whole shape, whatever the name under it, and room to be seen over tall captions.
      */
     tilefill(out) {
       for (const box of document.querySelectorAll(".ac-call-tile__video, .ac-call-tile__backdrop")) {
@@ -2599,6 +2600,14 @@
         const r = el.getBoundingClientRect();
         const px = Math.min(r.width - b.width, r.height - b.height);
         if (px < -1) out.push({ rule: "tilefill", node: el, el: sig(el), box: sig(box), px: +px.toFixed(1) });
+      }
+      for (const slot of document.querySelectorAll(".call-tile-slot[data-main][data-sharing]")) {
+        const box = slot.querySelector(".ac-call-tile__video");
+        const shape = Number.parseFloat(slot.style.getPropertyValue("--screen-shape"));
+        if (!box || !shape || !seen(slot)) continue;
+        const r = box.getBoundingClientRect();
+        const px = Math.min(r.height - r.width / shape, r.height - 48);
+        if (px < -2) out.push({ rule: "tilefill", node: slot, el: sig(slot), box: sig(box), px: +px.toFixed(1) });
       }
     },
     /**

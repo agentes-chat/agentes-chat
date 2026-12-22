@@ -17808,8 +17808,18 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
   inset: auto;
   grid-area: 2 / 1;
   place-self: stretch;
+  flex-wrap: nowrap;
+  height: var(--space-8);
   padding-inline: var(--space-1);
   background: var(--sunken);
+}
+/* One line whatever the name, the rest in its tip: a taller band would cut the screen over it. */
+.ac-call-tile[data-foot="under"] .ac-call-tile__chip {
+  flex: none;
+}
+.ac-call-tile[data-foot="under"] .ac-call-tile__who {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
 }
 .ac-call-tile[data-foot="under"] :is(.ac-call-tile__name, .ac-call-tile__chip) {
   background: none;
@@ -17820,11 +17830,6 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
 }
 .ac-call-tile[data-foot="under"] .ac-call-tile__muted {
   color: var(--danger);
-}
-@container (min-width: 280px) {
-  .ac-call-tile[data-foot="under"] > .ac-call-tile__foot {
-    padding-block: var(--space-1);
-  }
 }
 /* A narrow tile (the phone-sized grid, a mini window) keeps the name: the chip's words would cover the face. The
    joining face still shows it waiting. */

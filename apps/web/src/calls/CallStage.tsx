@@ -230,6 +230,16 @@ export function CallCaptions({ stage }: { stage: HTMLElement | null }) {
     const el = box.current;
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
   }, [captions, shown]);
+  // Dragged shorter, or its lines wrapped again, a box keeps its first line and loses its last with no scroll told of.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!shown || !el || typeof ResizeObserver !== "function") return;
+    const watch = new ResizeObserver(() => {
+      if (pinned.current) el.scrollTop = el.scrollHeight;
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [shown]);
   if (!shown) return null;
   return (
     <div className="call-captions-box">

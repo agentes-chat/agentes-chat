@@ -290,6 +290,11 @@
   container-type: size;
   justify-content: flex-end;
 }
+/* Captions dragged tall in a bigger window give way: what the stage is for is never squeezed out by them. */
+.call-stage__room[data-main],
+.call-stage[data-work] > .call-stage__room {
+  min-height: min(calc(var(--space-8) * 9), 50%);
+}
 .call-stage__strip > .call-tile-slot[data-main] {
   --shape: 16 / 9;
   --band: 0px;

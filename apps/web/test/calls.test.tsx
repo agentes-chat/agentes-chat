@@ -647,6 +647,17 @@ describe("calls in a conversation", () => {
           return this.classList.contains("call-captions") ? size : 0;
         },
       });
+    const native = globalThis.ResizeObserver;
+    const sized = new Map<Element, () => void>();
+    globalThis.ResizeObserver = class {
+      constructor(private readonly told: ResizeObserverCallback) {}
+      observe(target: Element) {
+        if (target.matches(".call-captions"))
+          sized.set(target, () => this.told([], this as unknown as ResizeObserver));
+      }
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
     try {
       await open(withCall(seedState(), { captions: [line(0), line(1)] }));
       await click(screen().getByRole("button", { name: "Entrar" }));
@@ -663,10 +674,17 @@ describe("calls in a conversation", () => {
       await scrollTo(440);
       await say(2);
       expect(box.scrollTop).toBe(440);
+      sized.get(box)?.();
+      expect(box.scrollTop).toBe(440);
       await scrollTo(480);
       await say(3);
       expect(box.scrollTop).toBe(600);
+      // The box dragged shorter: no scroll is told of, and the newest line stays in sight.
+      box.scrollTop = 300;
+      sized.get(box)?.();
+      expect(box.scrollTop).toBe(600);
     } finally {
+      globalThis.ResizeObserver = native;
       for (const [name, was] of own)
         if (was) Object.defineProperty(HTMLElement.prototype, name, was);
         else Reflect.deleteProperty(HTMLElement.prototype, name);

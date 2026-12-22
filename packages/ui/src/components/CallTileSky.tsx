@@ -85,7 +85,9 @@ export function CallTileSky({
   const since = () => {
     const now = performance.now();
     if (turned.current.speaking !== speaking) turned.current = { speaking, at: now };
-    return reduced() ? Number.POSITIVE_INFINITY : now - turned.current.at;
+    const ago = now - turned.current.at;
+    // Asked only while a fade could run: this is read on every frame.
+    return ago < SETTLE_MS && reduced() ? Number.POSITIVE_INFINITY : ago;
   };
   const aspect = () => {
     const el = box.current;
