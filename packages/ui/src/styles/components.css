@@ -18081,8 +18081,8 @@ html:not([data-pointer]) .ac-voice-conn__place:focus-visible {
   background: var(--call-end-hover);
 }
 
-/* A call being recorded (RecordingMark): a red dot breathing every 2 s, the word, the time in a box that keeps its
-   width. On a call's stage it sits on a dark glass so it reads over any camera or sky. */
+/* A call being recorded (RecordingMark): a red dot breathing every 2 s, the word, the time in digits of one width.
+   On a call's stage it sits on a dark glass so it reads over any camera or sky. */
 .ac-rec-mark {
   display: inline-flex;
   align-items: center;
@@ -18107,16 +18107,21 @@ html:not([data-pointer]) .ac-voice-conn__place:focus-visible {
   padding: 0;
   background: none;
 }
+/* Its halo is a shadow, which takes no room: the margin gives it some, so the pill's two ends stand as far from what
+   is seen in it. */
 .ac-rec-mark__dot {
   flex: none;
   width: var(--space-2);
   height: var(--space-2);
+  margin-inline: var(--space-1);
   border-radius: 50%;
   background: var(--danger);
   box-shadow: 0 0 0 var(--space-1) color-mix(in srgb, var(--danger) 22%, transparent);
 }
+.ac-rec-mark--dot > .ac-rec-mark__dot {
+  margin-inline: 0;
+}
 .ac-rec-mark__time {
-  min-width: 4ch;
   color: var(--ink-muted);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
