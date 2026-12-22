@@ -33,6 +33,7 @@ const slow: [number, string][] = [];
 try {
   const css = await bundleCss(out);
   const frames = writeFrame(out, css, await bundleCss(out, "reverse"));
+  if (process.env.CSS) for (const f of ["frame.html", "frame-rev.html"]) writeFileSync(join(out, f), readFileSync(join(out, f), "utf8").replace("<style>", `<style>${process.env.CSS}`));
   writeFileSync(join(out, "rules.js"), `${mine(readFileSync(join(import.meta.dir, "rules.js"), "utf8"))}\n${other(readFileSync(base, "utf8"))}`);
   const read = (n: string) => readFileSync(join(dir, n), "utf8");
   const covering = performance.now();
