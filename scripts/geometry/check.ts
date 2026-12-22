@@ -609,13 +609,14 @@ async function main() {
     const captured = readdirSync(dir).filter((f) => f.endsWith(".html"));
     if (captured.length < MIN_STATES) throw new Error(`Only ${captured.length} screens captured: the capture broke`);
     const read = (name: string) => readFileSync(join(dir, name), "utf8");
-    const queue = sliceOf(coverage(captured, read), shard);
+    // The largest first: a slow screen left for last kept one browser going a minute after the others.
+    const bytes = (name: string) => Bun.file(join(dir, name)).size;
+    const queue = sliceOf(coverage(captured, read), shard).sort((a, b) => bytes(b) - bytes(a));
     const measured = queue.length;
     const hits: Hit[] = [];
     await Promise.all(
       pairs.map(async ([tab, reverse], i) => {
         if (i === 0) await tested;
-        // The largest first, as the pick orders them: left for last, one kept a browser going a minute after the others.
         for (let name = queue.shift(); name; name = queue.shift()) {
           const raw = read(name);
           const cut = raw.indexOf("-->");
