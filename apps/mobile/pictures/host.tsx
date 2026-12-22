@@ -7,6 +7,7 @@ import { File, Paths } from "expo-file-system";
 import { Platform, Settings } from "react-native";
 import { STORED, writeValueSync } from "@/lib/storage";
 import { timingReport } from "./timing";
+import { current } from "./world";
 
 // Only the timing walk asks for a report. Keep the device log as a fallback and for
 // the native slide samples. A manual launch never saves a trace, even in a build made to measure.
@@ -26,6 +27,9 @@ if (process.env.EXPO_PUBLIC_PERF_LOG === "1" && Platform.OS === "ios") {
       record(args[0]);
     };
 }
+
+// Built before any module of the app asks for its part: the sign-in stand-in reads who is signed in as it loads.
+current();
 
 /** mulberry32 with a fixed seed: the same faces and skies on every run. */
 let seed = 1;
