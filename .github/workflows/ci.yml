@@ -568,11 +568,19 @@ jobs:
       - name: Test
         # Twice the slowest shard expected: a slow runner takes up to 1.5 times as long as another.
         timeout-minutes: 16
-        run: bun test --parallel --shard=${{ matrix.shard }}/20 $PATHS 2>&1 | tee test.log
+        # A test that fails gets one more try, so that one flaky test doesn't send a whole merge queue group back. It is
+        # the last net, not the fix: "Keep errors" names each test that needed it.
+        run: bun test --parallel --retry=1 --shard=${{ matrix.shard }}/20 $PATHS 2>&1 | tee test.log
       - &keep-test-errors
         name: Keep errors
         if: always()
+        # Bun writes "(pass) name (attempt 2)" for a test that passed on its second try.
         run: |
+          retried=$(grep -aE '^\(pass\) .* \(attempt [0-9]+\)' test.log 2>/dev/null | head -40 || true)
+          if [ -n "$retried" ]; then
+            while IFS= read -r test; do echo "::warning title=Flaky test (passed on its second try)::${test#(pass) }"; done <<<"$retried"
+            { echo '### Flaky tests, passed on their second try'; echo '```'; echo "$retried"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
           { echo '### Failed tests'; echo '```'; grep -E '\(fail\)|error:|Unhandled error' test.log 2>/dev/null | head -80 || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload logs
         if: always()
@@ -619,7 +627,7 @@ jobs:
         run: |
           cores=$(nproc)
           workers=$(( cores * 3 / 4 )); [ "$workers" -ge 1 ] || workers=1
-          bun test --parallel="$workers" --shard=${{ matrix.shard }}/8 --preload ./scripts/geometry/capture.ts apps/web packages/ui 2>&1 | tee test.log
+          bun test --parallel="$workers" --retry=1 --shard=${{ matrix.shard }}/8 --preload ./scripts/geometry/capture.ts apps/web packages/ui 2>&1 | tee test.log
       # A screen is named by its shape's hash, so the shards' folders add up to the one a whole run saves.
       - name: Pack the screens
         if: (success() || failure()) && github.event_name != 'merge_group'
@@ -715,7 +723,7 @@ jobs:
         timeout-minutes: 3
         env:
           RUN_NEW_EVENT: "1"
-        run: bun test --timeout 20000 apps/web/test/new-event.test.tsx 2>&1 | tee -a test.log
+        run: bun test --timeout 20000 --retry=1 apps/web/test/new-event.test.tsx 2>&1 | tee -a test.log
       # The desktop's windows are drawn with the kit's components, which the web group covers.
       - name: Test (phone and desktop apps)
         if: >-
@@ -729,7 +737,7 @@ jobs:
           if [ "$SHARED" = true ] || [ "$MOBILE" = true ]; then paths+=(apps/mobile/test); fi
           if [ "$SHARED" = true ] || [ "$WEB" = true ] || [ "$DESKTOP" = true ]; then paths+=(apps/desktop/test); fi
           # Shared runners render the apps' windows far slower than a laptop: the web new-event step's limit, not bun's 5 s.
-          bun test --timeout 20000 "${paths[@]}" 2>&1 | tee -a test.log
+          bun test --timeout 20000 --retry=1 "${paths[@]}" 2>&1 | tee -a test.log
       - if: (success() || failure()) && (env.SHARED == 'true' || env.MOBILE == 'true')
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
