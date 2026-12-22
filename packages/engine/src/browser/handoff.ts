@@ -54,6 +54,7 @@ import {
 } from "../notification-producers";
 import { can, getMembership } from "../organizations";
 import { enqueue } from "../outbox";
+import { place } from "../places";
 import { isRightHand, isRightHandId } from "../right-hand";
 import {
   machineScope,
@@ -275,8 +276,8 @@ const siteRefusesText = (personal: boolean | null) =>
   personal === true
     ? `The site refuses your browser, so don't ask a person again: do this step in the person's own browser (${PERSONAL_BROWSER}), the one they use every day.`
     : personal === false
-      ? "The site refuses your browser, so don't ask a person again: say in one reply that they can do it in their own Chrome, which they connect to you under Settings › Devices, then ask you again."
-      : `If the site's check comes back (it refuses your browser), don't ask a person again: do the step in the person's own browser (${PERSONAL_BROWSER}) when you have it, else say in one reply that they can connect their Chrome under Settings › Devices.`;
+      ? `The site refuses your browser, so don't ask a person again: say in one reply that they can do it in their own Chrome, which they connect to you under ${place("devices")}, then ask you again.`
+      : `If the site's check comes back (it refuses your browser), don't ask a person again: do the step in the person's own browser (${PERSONAL_BROWSER}) when you have it, else say in one reply that they can connect their Chrome under ${place("devices")}.`;
 
 function outcomeText(result: BrowserHandoffResult, kind: "ask" | "takeover", screen: ScreenKind): string {
   const { what, thing, read } = SCREENS[screen];
