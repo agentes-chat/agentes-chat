@@ -15,8 +15,6 @@ import {
   runMenuItems,
   workAlong,
 } from "../../src/features/work-along/logic";
-import { contrastRatio } from "../../src/lib/nav";
-import { appColors } from "../../src/ui/palette";
 import { translator } from "./fixtures";
 
 const NOW = Date.parse("2026-11-14T12:00:00.000Z");
@@ -180,15 +178,9 @@ describe("the work-along line, the phone's Agora (ADR 0128 addendum)", () => {
     expect(line).toMatch(/if \(ANDROID\) haptics\.medium\(\);\s*else haptics\.selection\(\);/);
   });
 
-  test("'esperando você' keeps 4.5:1 on the light bars: the amber's darker ink, at Medium on Android", () => {
+  test("'esperando você' is a weight heavier in the ink, Medium on Android: no amber over Conversas", () => {
     const line = readFileSync(join(import.meta.dir, "../../src/features/work-along/WorkAlong.tsx"), "utf8");
-    expect(line).toContain("lead.waiting ? { color: colors.amberInk, fontWeight: WAITING_WEIGHT } : null");
-    expect(line).toContain("const WAITING_WEIGHT = ANDROID ? weights.medium : weights.semibold;");
-    const light = appColors("light");
-    // iOS's raised strip and Android's bar tone.
-    expect(contrastRatio(light.amberInk, light.raised)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(light.amberInk, light.chrome)).toBeGreaterThanOrEqual(4.5);
-    const dark = appColors("dark");
-    expect(contrastRatio(dark.amberInk, dark.chrome)).toBeGreaterThanOrEqual(4.5);
+    expect(line).toContain("waits: { fontWeight: ANDROID ? weights.medium : weights.semibold },");
+    expect(line).not.toContain("colors.amber");
   });
 });

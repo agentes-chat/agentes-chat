@@ -51,9 +51,6 @@ export const STRIP_HEIGHT = alongStrip(Platform.OS);
 const STRIP_IN = SlideInDown.duration(300).easing(Easing.bezier(0.05, 0.7, 0.1, 1));
 const STRIP_OUT = SlideOutDown.duration(200).easing(Easing.bezier(0.3, 0, 0.8, 0.15));
 
-/** "esperando você" in the line: Material's strongest label weight on Android (Medium), semibold on iOS. */
-const WAITING_WEIGHT = ANDROID ? weights.medium : weights.semibold;
-
 /**
  * One clock for the line and for whether there is one: the tabs' layout and the line read the same moment, so the
  * layout never holds a place for a line that isn't there yet. It ticks only while something listens and the app is in
@@ -125,8 +122,8 @@ export function useHasWorkAlong(): boolean {
 
 /**
  * The line that goes with you, the phone's Agora: who works and on what ("Atlas · ajudando a Ada"), with the orbit in
- * their tones, or "Theo · esperando você" in amber (its darker ink, which keeps 4.5:1 on the light bars); "+2" when more
- * are at it. A tap opens that work's place, or the task manager when there are several. A long press offers "Ver
+ * their tones, or "Theo · esperando você" a weight heavier, in the ink as Conversas' own rows (ADR 0084 §40);
+ * "+2" when more are at it. A tap opens that work's place, or the task manager when there are several. A long press offers "Ver
  * passos" and "Parar" for a run the task manager shows the reader, else opens its place. `inline`: the short copy
  * beside iOS 26's folded tab bar. On Android it is Material's list item: 16 between the face and the words, the
  * system's ripple when pressed.
@@ -166,10 +163,7 @@ export function WorkAlongLine({ lead, others, inline = false }: { lead: WorkItem
               key={i}
               variant="subhead"
               numberOfLines={1}
-              style={[
-                givesWay(p) ? styles.give : styles.keep,
-                lead.waiting ? { color: colors.amberInk, fontWeight: WAITING_WEIGHT } : null,
-              ]}
+              style={[givesWay(p) ? styles.give : styles.keep, lead.waiting && styles.waits]}
             >
               {p.text}
             </Text>
@@ -305,6 +299,7 @@ const styles = StyleSheet.create({
   words: { flex: 1, minWidth: 0, flexDirection: "row" },
   give: { flexShrink: 1 },
   keep: { flexShrink: 0 },
+  waits: { fontWeight: ANDROID ? weights.medium : weights.semibold },
   count: { fontVariant: ["tabular-nums"] },
   // Clips the strip while it slides up from behind the tab bar.
   room: { position: "absolute", left: 0, right: 0, height: STRIP_HEIGHT, overflow: "hidden" },
