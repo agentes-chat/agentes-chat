@@ -117,6 +117,7 @@ test("titles and names in lists, panels and the inbox wrap whole; only a preview
     "src/pages/threads.css",
     "src/components/threads/threads.css",
     "src/pages/drive.css",
+    "src/components/drive/uploads.css",
     "src/pages/issues.css",
     "src/pages/notifications.css",
     "src/pages/routines.css",
