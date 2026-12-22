@@ -648,6 +648,8 @@ places under it as icons alone. Here that field is the search.
   the keyboard point for point and the page comes in as it goes. The place under it is never drawn again, and is there
   as it was when the search closes. The "+" turns into the one ×: it empties the words while they are being typed, and
   closes the search otherwise. A link to the search opens it over Conversas.
+- **Every place's title is set as the workspace's name** on Conversas: bold on both systems. Android's large titles were
+  Material 3's regular, and side by side in one bar the places read as two apps.
 - **The places have no words**, and a dot in the ink instead of a count: how many is in the list a tap away, and a
   screen reader hears the name with it ("Caixa, 3 esperando você"). The Inbox's icon is its tray. A plate says which one
   is in front. It goes with a tap, stretching on its way, or under a finger that slides across them, with a tick at each

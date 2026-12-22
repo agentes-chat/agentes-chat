@@ -87,7 +87,7 @@ export function useFieldText(style: TypeStyle, fontWeight?: Weight): TextStyle {
  * Variants (`variantMetrics`): display 34 bold (the large titles), display2 28 bold (a question or a heading inside a
  * screen, an empty state), title2 22 semibold, title3 20 semibold (a list's section, a day's heading), title 17
  * semibold (headline), body 17/22, callout 16/21, subhead/small 15/20, footnote 13/18, label 13 semibold, caption 12/16
- * (iOS HIG sizes). On Android each is one of Material 3's roles: headline medium 28/36 for the large titles, title
+ * (iOS HIG sizes). On Android each is one of Material 3's roles: headline medium 28/36 bold for the large titles, title
  * large 22/28, title medium 16/24 for a section's or a day's heading, body large 16/24, body medium 14/20, body small
  * 12/16, label large 14/20 for an action word. All in the system font, so titles sit with the rest of the OS.
  *

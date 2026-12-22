@@ -221,10 +221,10 @@ describe("the text variants", () => {
     });
   });
 
-  test("Android: each variant one of Material 3's roles, the titles regular and the labels medium", () => {
+  test("Android: each variant one of Material 3's roles, the large titles bold as the iPhone's and the labels medium", () => {
     expect(metrics("android")).toEqual({
-      display: M3.headlineMedium,
-      display2: M3.headlineMedium,
+      display: { ...M3.headlineMedium, fontWeight: weights.bold },
+      display2: { ...M3.headlineMedium, fontWeight: weights.bold },
       title2: M3.titleLarge,
       // A list's section and a day's heading: Material 3 has nothing between the 22 of the bar's title and 16.
       title3: M3.titleMedium,

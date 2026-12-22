@@ -239,11 +239,11 @@ export type TextVariant =
  * `cardKind` what it is, over its title (13 semibold, muted: "Mission", "Approval"); `cardTitle` its title (15
  * semibold, ink); `small` its own text (15); `footnote` what supports it (13); `label` an action said as a word.
  *
- * Android: each variant one Material 3 role, its headlines and title large in regular as Material 3 sets them. display
- * and display2 are headline medium (28/36), title2 title large (22/28); a list's section and a day's heading (title3)
- * title medium (16/24 medium, as title): Material 3 has nothing between 22 and 16, and the 22 is the bar's title. An
- * action said as a word is label large (14/20 medium), a card's title title small (14/20 medium) and what it is label
- * medium (12/16 medium).
+ * Android: each variant one Material 3 role. display and display2 are headline medium (28/36), bold as on the iPhone:
+ * a tab's title stands where the workspace's name does on the one beside it, and Material 3's regular read as another
+ * app's. title2 is title large (22/28, regular); a list's section and a day's heading (title3) title medium (16/24
+ * medium, as title): Material 3 has nothing between 22 and 16, and the 22 is the bar's title. An action said as a word
+ * is label large (14/20 medium), a card's title title small (14/20 medium) and what it is label medium (12/16 medium).
  */
 const VARIANT_STYLE: Record<OS, Record<TextVariant, readonly [TypeStyle, Weight?]>> = {
   ios: {
@@ -263,8 +263,8 @@ const VARIANT_STYLE: Record<OS, Record<TextVariant, readonly [TypeStyle, Weight?
     cardKind: ["footnote", weights.semibold],
   },
   android: {
-    display: ["largeTitle"],
-    display2: ["title1"],
+    display: ["largeTitle", weights.bold],
+    display2: ["title1", weights.bold],
     title2: ["title2"],
     title3: ["headline"],
     title: ["headline"],

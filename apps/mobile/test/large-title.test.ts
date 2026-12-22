@@ -29,7 +29,7 @@ describe("large titles settle", () => {
     expect(titleSnap(25, 500, gone)).toBe(gone);
     for (const at of [0, 47.6, 48, -10]) expect({ at, to: titleSnap(at, 500, gone) }).toEqual({ at, to: null });
     expect(titleSnap(25, 40, gone)).toBeNull();
-    // The head: Headline Medium (28/36 regular) on Android, its line from the bar's foot with 12 under it.
+    // The head: Headline Medium (28/36, bold) on Android, its line from the bar's foot with 12 under it.
     const head = src("ui/LargeTitleHead.tsx");
     expect(head).toContain(
       '<Text variant={ANDROID ? "display2" : "display"} accessibilityRole="header" numberOfLines={1}>',
