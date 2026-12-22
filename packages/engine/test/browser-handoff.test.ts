@@ -253,7 +253,7 @@ describe("browser_ask_person", () => {
     expect(await handoffs()).toHaveLength(1);
     const said = lastText(f.provider.calls.at(-1)?.request as ModelRequest);
     expect(said).toContain("Nothing was asked: a person already couldn't do it in your browser.");
-    expect(said).toContain("Settings › Devices");
+    expect(said).toContain("/settings/devices)");
   });
 
   test("Couldn't from someone who never took control releases the browser: the agent acts at once, told who answered", async () => {
