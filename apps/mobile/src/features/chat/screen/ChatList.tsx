@@ -88,7 +88,7 @@ import { JumpToMessageContext } from "../WorkLine";
 import { ChatMessage, type RowHands } from "./ChatMessage";
 import { ENTER } from "./constants";
 import { createValueStore, useLatest, useValueOf, type ValueStore } from "./hooks";
-import { type ListBox, placingEnd, REACH_LAST, REACH_SETTLED, reachOf, whenIdle } from "./reach";
+import { type ListBox, placingEnd, REACH_LAST, REACH_SETTLED, reachOf, showsBar, whenIdle } from "./reach";
 import {
   DIVIDER_KEY,
   dividerInPlace,
@@ -124,6 +124,11 @@ const PEEK = Platform.OS === "ios";
 const WAITING_FOR_SLIDE = createValueStore(false);
 /** The list shows by itself after this even if it never said it was placed (ms). */
 const SHOW_LIST_MS = 700;
+/**
+ * And after this where it is still laying out its rows or on its way to the "Novas" line by then: a slow phone. Shown
+ * sooner, it stood empty, or jumped to the line under the person's eyes. Its skeleton stands until then.
+ */
+const SHOW_LIST_LATE_MS = 2500;
 /**
  * How long the threads' links and the agents' questions (rows the list waits for, `rowsComplete`) may hold the
  * conversation once its messages are in (ms): past it, it shows and a late one grows its row.
@@ -372,9 +377,14 @@ export function useListPlacement({
     if (PERF_BENCH && !revealing.current) markChatOpening("revealLate");
     revealList();
   }, [revealList]);
+  const listReady = useRef(false);
+  const goingToLine = useRef(false);
   useEffect(() => {
     if (!showList) return;
-    const timer = setTimeout(revealLate, SHOW_LIST_MS);
+    let timer = setTimeout(() => {
+      if (listReady.current && !goingToLine.current) revealLate();
+      else timer = setTimeout(revealLate, SHOW_LIST_LATE_MS - SHOW_LIST_MS);
+    }, SHOW_LIST_MS);
     return () => clearTimeout(timer);
   }, [showList, revealLate]);
 
@@ -397,11 +407,9 @@ export function useListPlacement({
   const openingLine = initial.current ?? null;
   opensAtEnd.current = openFrom === null && !focusId;
   // The list laid out (`onReady`) shows only once where it opens is settled: placed at its end and taken to the line
-  // after, it showed its end and then jumped. `SHOW_LIST_MS` still shows it whatever happens.
-  const listReady = useRef(false);
+  // after, it showed its end and then jumped. `SHOW_LIST_LATE_MS` still shows it whatever happens.
   const checkInitialLine = useRef<(() => void) | null>(null);
   const atReadDone = useRef(false);
-  const goingToLine = useRef(false);
   // The rows' own reads (`rowsComplete`) hold it no longer than `ROWS_WAIT_MS` once the messages are in.
   const rowsWaitOver = useRef(false);
   const revealOpened = useCallback(() => {
@@ -1230,6 +1238,7 @@ export function ChatList({
                               contentInsetAdjustmentBehavior="never"
                               automaticallyAdjustContentInsets={false}
                               scrollIndicatorInsets={listIndicator}
+                              showsVerticalScrollIndicator={showsBar(Platform.OS, reachStep)}
                               // Still while a sheet or the agent's computer covers the conversation.
                               freeze={freeze}
                               onReady={onListReady}

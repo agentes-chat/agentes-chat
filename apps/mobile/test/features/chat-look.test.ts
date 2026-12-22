@@ -175,7 +175,10 @@ describe("the rows follow the same choice as the web", () => {
     expect(chat).toMatch(
       /const rowsComplete =\s*openedOnPhone \|\| \(\(isThread \|\| !readable \|\| channelThreads\.isFetched\) && consultations\.isFetched\);/,
     );
-    expect(chat).toContain("const timer = setTimeout(revealLate, SHOW_LIST_MS);");
+    // Not before its rows are laid out and it is on the line, on a phone slower than that: it stood empty, or jumped.
+    expect(chat).toMatch(
+      /if \(listReady\.current && !goingToLine\.current\) revealLate\(\);\s*else timer = setTimeout\(revealLate, SHOW_LIST_LATE_MS - SHOW_LIST_MS\);\s*\}, SHOW_LIST_MS\);/,
+    );
     expect(chat).toMatch(/const revealLate = useCallback\(\(\) => \{[^}]*revealList\(\);\s*\}, \[revealList\]\);/);
     // Never over a message the screen was asked to open at, nor when asked for its end (`unreadOnOpening`).
     expect(chat).toContain("readFrom.current = opensAtLastRead(org?.chatPrefs, unreadAtOpening)");

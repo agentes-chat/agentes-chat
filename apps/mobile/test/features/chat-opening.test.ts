@@ -2,12 +2,19 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PAGE_AHEAD_SCREENS } from "@agenteschat/client";
-import { firstListFrame, initialListFrame, whenIdle } from "../../src/features/chat/screen/reach";
+import { firstListFrame, initialListFrame, showsBar, whenIdle } from "../../src/features/chat/screen/reach";
 import { chatScreenPiece, chatScreenSource } from "./chat-screen-source";
 
 const chatFile = readFileSync(join(import.meta.dir, "../../src/features/chat/ChatScreen.tsx"), "utf8");
 
 describe("a conversation opening", () => {
+  test("Android's scroll bar doesn't stand beside it: none until the push has ended or the first drag", () => {
+    expect(showsBar("android", 0)).toBe(false);
+    expect(showsBar("android", 1)).toBe(true);
+    // The iPhone's shows only as a person scrolls.
+    expect(showsBar("ios", 0)).toBe(true);
+  });
+
   test("it settles when its push ends, at once with no slide (a peek, a conversation swapped in place), 900 ms at most", () => {
     const opening = chatScreenPiece("opening.ts");
     expect(opening).toContain('navigation?.addListener("transitionEnd", end)');
