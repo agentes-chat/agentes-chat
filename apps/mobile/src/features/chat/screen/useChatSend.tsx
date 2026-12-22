@@ -9,6 +9,7 @@ import {
   sendHelpers,
   type useApi,
   useCreateMission,
+  useMaxFileBytes,
   useMissionControl,
   usePostMessage,
   useSettings,
@@ -18,7 +19,7 @@ import { canTalk } from "@agenteschat/client/lib/audience";
 import { draftKeyOf } from "@agenteschat/client/lib/composer-drafts";
 import { errorText, sendFailureOf, sendNeedsEdit, sendWaits } from "@agenteschat/client/lib/errors";
 import { offersEveryone } from "@agenteschat/client/lib/everyone";
-import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@agenteschat/client/lib/files";
+import { formatBytes, MAX_UPLOAD_MB } from "@agenteschat/client/lib/files";
 import { isMediaAlone, mediaTabsOf } from "@agenteschat/client/lib/media";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
@@ -566,6 +567,7 @@ export function useChatSend({
   // Picked, they wait in the field (`AttachmentStrip`): × takes one out, the words typed are their caption, and
   // send uploads them and sends everything as one message. A thumbnail dims while its upload runs; one that fails
   // stays, marked, and the caption comes back to the field, so nothing typed is lost.
+  const maxFileBytes = useMaxFileBytes();
   const [pending, setPending] = useState<PendingFile[]>([]);
   // The "+"'s panel (iOS, `AttachPanel`): its photos fly into the field's thumbnails.
   const attachLink = useAttachLink();
@@ -604,9 +606,9 @@ export function useChatSend({
   /** Puts files above the field; answers the ones that went in (none past the size limit, none past `MAX_PENDING`). */
   const addPending = (all: Omit<PendingFile, "id" | "state">[]): PendingFile[] => {
     // Past the upload limit a file never goes: said as it is picked, not after a wait at send.
-    const files = all.filter((f) => f.size === undefined || f.size <= MAX_UPLOAD_BYTES);
+    const files = all.filter((f) => f.size === undefined || f.size <= maxFileBytes);
     if (files.length < all.length)
-      toast({ title: t("errors.artifact.fileTooLarge", { max: MAX_UPLOAD_MB }), icon: "x" });
+      toast({ title: t("errors.artifact.fileTooLarge", { max: formatBytes(i18n.language, maxFileBytes) }), icon: "x" });
     if (files.length === 0) return [];
     const at = Date.now();
     const picked = files.map((f, i): PendingFile => ({ ...f, id: `${at}-${i}-${f.uri}`, state: "waiting" }));
