@@ -38,7 +38,7 @@ try {
   const covering = performance.now();
   const picks: string[] = process.env.PICKS
     ? JSON.parse(readFileSync(process.env.PICKS, "utf8"))
-    : coverage(readdirSync(dir).filter((f) => f.endsWith(".html")), read);
+    : await coverage(readdirSync(dir).filter((f) => f.endsWith(".html")), read);
   spend("coverage", performance.now() - covering);
   const queue = sliceOf(picks, parseShard(slice)).sort((a, b) => read(b).length - read(a).length);
   if (process.env.FIRST) queue.unshift(process.env.FIRST);

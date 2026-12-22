@@ -6,49 +6,14 @@ permissions:
   contents: read
   actions: read
 jobs:
-  compare:
-    name: Compare ${{ matrix.shard }}/14, rings +${{ matrix.longer }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
-        longer: [0, 2]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: package.json
-      - run: bun install --frozen-lockfile
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          path: ${{ runner.temp }}/packs
-          pattern: geometry-screens-*
-          run-id: 51100263864
-          github-token: ${{ github.token }}
-      - run: |
-          mkdir -p "$RUNNER_TEMP/geometry"
-          for pack in "$RUNNER_TEMP"/packs/*/screens.tgz; do tar -xzf "$pack" -C "$RUNNER_TEMP/geometry"; done
-          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/72762bf841ae519e8e93990b9e55f6622e24f1e5/scripts/geometry/rules.js" -o "$RUNNER_TEMP/base-rules.js"
-      - run: GEOMETRY_BROWSERS=$(nproc) bun scripts/geometry/tmp-compare.ts "$RUNNER_TEMP/geometry" "$RUNNER_TEMP/base-rules.js" ${{ matrix.shard }}/14 compare.json
-        env:
-          LONGER: ${{ matrix.longer }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: compare-${{ matrix.longer }}-${{ matrix.shard }}
-          path: compare.json
-          retention-days: 2
   check:
-    name: Whole check, ${{ matrix.side }} ${{ matrix.shard }}/8
+    name: Slice ${{ matrix.slice }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
-        side: [main, branch]
+        slice: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8, 1/10, 2/10, 3/10, 4/10, 5/10, 6/10, 7/10, 8/10, 9/10, 10/10]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -67,10 +32,12 @@ jobs:
           for f in check.ts rules.js fixture.html fixture-a.css fixture-b.css baseline.json; do
             curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/72762bf841ae519e8e93990b9e55f6622e24f1e5/scripts/geometry/$f" -o "scripts/geometry-main/$f"
           done
-      - run: GEOMETRY_BROWSERS=$(nproc) bun scripts/${{ matrix.side == 'main' && 'geometry-main' || 'geometry' }}/check.ts "$RUNNER_TEMP/geometry" --shard ${{ matrix.shard }}/8 --text-size xs,xl --report report.md
+      - run: GEOMETRY_BROWSERS=$(nproc) bun scripts/geometry/check.ts "$RUNNER_TEMP/geometry" --shard ${{ matrix.slice }} --text-size xs,xl --report report.md
+      - run: echo "NAME=$(echo '${{ matrix.slice }}' | sed 's|\(.*\)/\(.*\)|\2-\1|')" >> "$GITHUB_ENV"
+        if: always()
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: report-${{ matrix.side }}-${{ matrix.shard }}
+          name: report-branch-${{ env.NAME }}
           path: report.md
           retention-days: 2

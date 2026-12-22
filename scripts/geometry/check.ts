@@ -595,6 +595,7 @@ async function main() {
 
   const captured = readdirSync(dir).filter((f) => f.endsWith(".html"));
   if (captured.length < MIN_STATES) throw new Error(`Only ${captured.length} screens captured: the capture broke`);
+  const T0 = performance.now(); const lap = (k: string) => console.log("LAP", k, Math.round(performance.now() - T0));
   const picking = coverage(captured, (name) => Bun.file(join(dir, name)).text());
 
   const out = mkdtempSync(join(tmpdir(), "geometry-"));
@@ -608,7 +609,7 @@ async function main() {
       browsers.map(async (b) => [await openTab(b.send, frames.url), await openTab(b.send, frames.reverse)] as const),
     );
     // The first browser's work begins with it, while the others already lay screens out.
-    const tested = selfTest(...(pairs[0] as (typeof pairs)[number]));
+    lap("tabs open"); const tested = selfTest(...(pairs[0] as (typeof pairs)[number])).then(() => lap("self-tested"));
 
     const read = (name: string) => readFileSync(join(dir, name), "utf8");
     const sizesOf = (html: string) => ["", ...(html.includes("ac-msg") ? textSizes : [])];
@@ -622,13 +623,13 @@ async function main() {
       weights.sort((a, b) => b.weight - a.weight).map(({ name }) => name),
       shard,
     );
-    const measured = queue.length;
+    lap("picked"); const measured = queue.length;
     const hits: Hit[] = [];
     await Promise.all(
       pairs.map(async ([tab, reverse], i) => {
         if (i === 0) await tested;
         for (let name = queue.shift(); name; name = queue.shift()) {
-          const raw = read(name);
+          const S0 = performance.now(); const raw = read(name);
           const cut = raw.indexOf("-->");
           const { screen } = JSON.parse(raw.slice(4, cut)) as { screen: string };
           const load = `geometry.load(${JSON.stringify(raw.slice(cut + 4))})`;
@@ -656,7 +657,9 @@ async function main() {
               for (const finding of await findingsAt(tab, width)) hits.push({ width, screen, finding });
             }
           }
+          console.log("SCREEN", name, raw.length, sizesOf(raw).length, Math.round(performance.now() - S0));
         }
+        lap(`browser ${i} done`);
       }),
     );
 
