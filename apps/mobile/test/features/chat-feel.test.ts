@@ -328,13 +328,13 @@ describe("the working line", () => {
     expect(aura).toContain("const next = Math.floor(exact.value / AURA_STEP_MS) * AURA_STEP_MS;");
     // One value for the aura, recorded in one picture, what it is drawn with made once on the JS thread.
     expect(aura.match(/useDerivedValue\(/g)).toHaveLength(1);
-    expect(aura).toContain("return createPicture((canvas) => drawAura(canvas, aura, phase, reduced, ms), bounds);");
+    expect(aura).toContain("for (const aura of auras) drawAura(canvas, aura, reduced, ms);");
     expect(aura).not.toMatch(/<(Path|Circle|Oval|Group)\b/);
     // Drawn under the face: a crisp line right outside it (the tile and the tile grown by the line's width, no blur),
     // the light a sweep turned round the face on it (the web's conic); with Reduce Motion the line alone, stronger.
     expect(aura).toContain("Skia.Shader.MakeSweepGradient(");
     expect(aura).toContain("canvas.drawDRRect(a.outer, a.inner, light);");
-    expect(aura).toContain("outer: tile(width),");
+    expect(aura).toContain("{ outer: tile(width), inner: tile(0) }");
     expect(aura).not.toContain("MaskFilter");
     expect(aura).toContain("glow.setAlphaf(WORK_AURA.stillGlow);");
     expect(aura.indexOf("<Canvas")).toBeLessThan(aura.indexOf("{children}"));

@@ -155,7 +155,7 @@ describe("Conversas with the strip and one list", () => {
     expect(strip).toContain("<AgentFace agentId={r.with.id} size={FACE} mode={facts.face} live={live} presence />");
     // A channel: who is in it, never a "#" (ADR 0159, amendment of 2026-11-29), each agent at work in its aura.
     expect(strip).toMatch(
-      /<GroupFace\s+agentIds=\{r\.face\.agentIds\}\s+personIds=\{r\.face\.personIds\}\s+count=\{r\.face\.count\}\s+size=\{FACE\}\s+working=\{facts\.working\}\s+\/>/,
+      /<GroupFace\s+agentIds=\{r\.face\.agentIds\}\s+personIds=\{r\.face\.personIds\}\s+size=\{FACE\}\s+working=\{facts\.working\}\s+\/>/,
     );
     expect(strip).toMatch(/<PressScale\s+haptic=\{false\}/);
     expect(strip).toContain("<Count");

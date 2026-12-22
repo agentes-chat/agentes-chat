@@ -267,7 +267,7 @@ export const ChannelPill = memo(function ChannelPill({
     () =>
       members ? (
         <LivePause paused={!inView}>
-          <GroupFace {...members} size={LEAD_SIZE} working={working} counted={false} />
+          <GroupFace agentIds={members.agentIds} personIds={members.personIds} size={LEAD_SIZE} working={working} />
         </LivePause>
       ) : (
         <Icon name={locked ? "lock" : "hash"} size={18} color={c.muted} />

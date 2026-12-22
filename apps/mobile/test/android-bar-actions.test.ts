@@ -234,12 +234,9 @@ describe("the conversation's and a computer's title on Android is Material 3's a
     expect(title).not.toContain("haptics.light");
   });
 
-  test("a group's empty tile stands off the bar and the count has its own opaque ground over the faces", () => {
+  test("a group's empty tile stands off the bar", () => {
     const face = src("features/shared/GroupFace.tsx");
     expect(face).toContain('backgroundColor: Platform.OS === "android" ? c.tonal : c.sunken');
-    const badge = body(face, "{badge ? (", "</Text>");
-    expect(badge).toContain("backgroundColor: c.bg");
-    expect(badge).toContain("StyleSheet.absoluteFill, { backgroundColor: c.tonal");
   });
 });
 

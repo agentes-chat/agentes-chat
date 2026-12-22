@@ -127,13 +127,7 @@ const PinnedFace = memo(function PinnedFace({
         <Face who={{ type: r.with.type, id: r.with.id }} size={FACE} live={false} presence />
       )
     ) : r.kind === "channel" && r.face ? (
-      <GroupFace
-        agentIds={r.face.agentIds}
-        personIds={r.face.personIds}
-        count={r.face.count}
-        size={FACE}
-        working={facts.working}
-      />
+      <GroupFace agentIds={r.face.agentIds} personIds={r.face.personIds} size={FACE} working={facts.working} />
     ) : (
       <ChannelTile size={FACE} />
     );

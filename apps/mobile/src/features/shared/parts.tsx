@@ -82,7 +82,7 @@ export function ChannelTile({ channelId, icon, size = 36 }: { channelId?: string
     const channel = channelId ? list.find((ch) => ch.id === channelId) : undefined;
     return channel ? groupFaceOf(channel) : null;
   });
-  if (face) return <GroupFace agentIds={face.agentIds} personIds={face.personIds} count={face.count} size={size} />;
+  if (face) return <GroupFace agentIds={face.agentIds} personIds={face.personIds} size={size} />;
   return (
     <View
       style={[

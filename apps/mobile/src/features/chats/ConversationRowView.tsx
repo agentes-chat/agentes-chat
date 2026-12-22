@@ -14,13 +14,10 @@ import {
   LIST_TITLE_VARIANT,
   LineIcon,
   ListRow,
-  PressScale,
   ROOMY_ROW,
-  SCREEN_X,
   Tag,
   Text,
   type TextTone,
-  TOUCH,
   weights,
 } from "@/ui";
 import { InSectionSheet } from "@/ui/inSectionSheet";
@@ -31,7 +28,6 @@ import { chatHref } from "../links/logic";
 import { AgentFace, Face } from "../shared/Face";
 import { GroupFace } from "../shared/GroupFace";
 import { useColors, useOrgId } from "../shared/hooks";
-import { useMoreMembers } from "../shared/MoreMembers";
 import { ChannelTile, PickMark } from "../shared/parts";
 import type { ConversationRow } from "./logic";
 import type { RowState } from "./now";
@@ -138,19 +134,12 @@ export const ConversationItem = memo(function ConversationItem({
       <Face who={r.face} size={avatar} live={live} />
     ) : r.kind === "channel" && r.face ? (
       // Who is in it, agents first, in place of a # (ADR 0159, amendment of 2026-11-29).
-      <GroupFace
-        agentIds={r.face.agentIds}
-        personIds={r.face.personIds}
-        count={r.face.count}
-        size={avatar}
-        working={facts.working}
-      />
+      <GroupFace agentIds={r.face.agentIds} personIds={r.face.personIds} size={avatar} working={facts.working} />
     ) : (
       <ChannelTile size={avatar} />
     );
   // A thread on a GIF or a sticker has no words of its own to title it (ADR 0091).
   const name = r.kind === "channel" ? r.name : r.kind === "dm" ? r.with.name : r.title || t("mobile.chat.thread");
-  const more = useMoreMembers(r.channelId, name, !onPick && r.kind === "channel" ? (r.face ?? null) : null);
   const muted = r.kind === "channel" && r.muted === true;
   const { badge, mention } = facts;
   const a11y = [
@@ -173,7 +162,7 @@ export const ConversationItem = memo(function ConversationItem({
     .filter(Boolean)
     .join(", ");
 
-  const row = (
+  return (
     <OpensConversation
       row={r}
       label={a11y}
@@ -237,24 +226,6 @@ export const ConversationItem = memo(function ConversationItem({
         />
       )}
     </OpensConversation>
-  );
-  if (!more) return row;
-  // The native iOS preview owns its trigger, including long presses. Give the count a sibling touch target
-  // and a separate screen-reader action so inspecting it never opens or marks the conversation as read.
-  return (
-    <View>
-      {row}
-      <PressScale
-        accessibilityRole="button"
-        accessibilityLabel={more.label}
-        onPress={more.open}
-        style={[
-          styles.moreTarget,
-          { start: (roomy ? ROOMY_ROW.row.paddingHorizontal : SCREEN_X) + (avatar - TOUCH) / 2, top: avatar / 2 },
-        ]}
-        ripple={{ borderless: true }}
-      />
-    </View>
   );
 });
 
@@ -518,11 +489,6 @@ function RowTrigger({
 }
 
 const styles = StyleSheet.create({
-  moreTarget: {
-    position: "absolute",
-    width: TOUCH,
-    height: TOUCH,
-  },
   // The line of the name aligns its parts by their words; a mark has none, so it stands at that line's top.
   muted: { alignSelf: "flex-start" },
   shrink: { flexShrink: 1 },
