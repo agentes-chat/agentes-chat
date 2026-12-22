@@ -18,6 +18,7 @@ import { useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { ArchiveAgentSheet } from "../agents/ArchiveAgentSheet";
 import { openAgentDelete } from "../agents/DeleteAgentScreen";
+import { channelMembersHrefs } from "../chat/members";
 import type { ConversationRow } from "../chats/logic";
 import { usePins } from "../chats/pins";
 import { chatHref } from "../links/logic";
@@ -32,8 +33,8 @@ const NO_DMS: never[] = [];
 
 /** One of a row's long press actions: the app's sheet shows `icon`, iOS's own menu the SF Symbol `symbol`. */
 export interface RowAction {
-  key: "read" | "pin" | "mute" | "move" | "duplicate" | "archive" | "delete";
-  icon: "read" | "unread" | "star" | "mute" | "sound" | "list" | "copy" | "archive" | "trash";
+  key: "read" | "pin" | "mute" | "members" | "move" | "duplicate" | "archive" | "delete";
+  icon: "read" | "unread" | "star" | "mute" | "sound" | "members" | "list" | "copy" | "archive" | "trash";
   symbol:
     | "checkmark.message"
     | "message.badge"
@@ -41,6 +42,7 @@ export interface RowAction {
     | "star.slash"
     | "speaker.slash"
     | "speaker.wave.2"
+    | "person.2"
     | "folder"
     | "plus.square.on.square"
     | "archivebox"
@@ -55,9 +57,10 @@ export interface RowAction {
  * The long press of a conversation on the home (its row, or its face on the strip of Favoritos), as a short sheet:
  * "Marcar como lida" while unread, "Marcar como não lida" once read when someone else wrote last, as the web's right
  * click; "Adicionar aos favoritos" or "Tirar dos favoritos" (a channel, an agent's or a person's DM), a channel's
- * "Mute" or "Unmute", a channel's "Mover para a seção", the person's own sections (ADR 0260), "Duplicar canal" for who
- * manages it, and an agent's "Arquivar agente" (with Desfazer) and "Apagar agente" for who manages it, never the right
- * hand, as the web's right click. The same actions fill iOS's own menu under the conversation's preview.
+ * "Mute" or "Unmute", who is in it ("Membros": its picture holds only four), its "Mover para a seção", the person's own
+ * sections (ADR 0260), "Duplicar canal" for who manages it, and an agent's "Arquivar agente" (with Desfazer) and "Apagar
+ * agente" for who manages it, never the right hand, as the web's right click. The same actions fill iOS's own menu under
+ * the conversation's preview.
  */
 export function useRowMenus() {
   const { t } = useTranslation();
@@ -147,10 +150,13 @@ export function useRowMenus() {
               label: t(muted ? "mobile.chats.swipe.unmute" : "mobile.chats.swipe.mute"),
               run: () => muteChannel({ channelId: channel.id, muted: !muted }),
             },
-          ]
-        : []),
-      ...(channel
-        ? [
+            {
+              key: "members" as const,
+              icon: "members" as const,
+              symbol: "person.2" as const,
+              label: t("members.title"),
+              run: () => router.push(channelMembersHrefs.list(channel.id)),
+            },
             {
               key: "move" as const,
               icon: "list" as const,
