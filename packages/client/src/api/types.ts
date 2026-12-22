@@ -11,6 +11,7 @@ import type { PackageCard } from "@agenteschat/tokens/agent-package";
 /** Types of the private web-app API (`/api/app/*`, apps/server/src/routes/app). */
 
 import type { CanvasPreview, DocumentPreview, SheetPreview, SlidesPreview } from "@agenteschat/live";
+import type { CustomEmojiView } from "@agenteschat/ui/custom-emoji";
 import type { CodeSuggestion } from "../code/types";
 import type { ChatPrefs } from "../lib/chat-look";
 import type { RoleId } from "../lib/new-agent";
@@ -4203,6 +4204,27 @@ export interface Gif {
 export interface GifPage {
   gifs: Gif[];
   next: number | null;
+}
+
+/** One of the workspace's own emoji (ADR 0329); an alias carries its target's picture. */
+export type CustomEmoji = CustomEmojiView;
+
+/** Adding one: a picture (base64 PNG, GIF, JPEG or WebP) or an alias of another's name. */
+export type CustomEmojiInput = { name: string; imageBase64: string } | { name: string; aliasOf: string };
+
+/** A zip import's answer: what became of each file and alias line. */
+export interface CustomEmojiImport {
+  items: {
+    file: string;
+    name: string | null;
+    status: "created" | "skipped" | "error";
+    /** Why (`custom_emoji.name_taken`, `custom_emoji.type`…). */
+    code?: string;
+    alias?: true;
+  }[];
+  created: number;
+  skipped: number;
+  failed: number;
 }
 
 /**

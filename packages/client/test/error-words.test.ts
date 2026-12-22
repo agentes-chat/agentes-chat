@@ -544,6 +544,11 @@ test("a provider refused this server's own OAuth app: what's wrong and who fixes
  * hit goes in `KNOWN` instead.
  */
 const PLAIN_LINE = new Set([
+  // A workspace's own emoji (ADR 0329): the settings always send an image as base64 and never a bare request, and a
+  // removal names an emoji the grid just listed; only an API client meets these.
+  "custom_emoji.image_or_alias",
+  "custom_emoji.not_base64",
+  "custom_emoji.not_found",
   // A right hand's catalog action on a server that didn't pass it what its screen needs: only the agent reads it, and
   // the app's own routes always pass it (`actionServices`).
   "action.no_service",

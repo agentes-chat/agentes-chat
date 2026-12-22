@@ -693,6 +693,11 @@ export function applyWorkspaceEvent(qc: QueryClient, orgId: string, event: { typ
     });
     return true;
   }
+  // The workspace's own emoji were added, renamed or deleted (ADR 0329): the picker, reactions and words follow.
+  if (event.type === "emoji.changed") {
+    void qc.invalidateQueries({ queryKey: keys.customEmoji(orgId) });
+    return true;
+  }
   if (event.type === "wiki.page.updated") {
     readList(qc, `${orgId}:wiki`, { queryKey: keys.wiki(orgId) });
     return true;

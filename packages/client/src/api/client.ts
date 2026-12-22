@@ -173,6 +173,9 @@ import type {
   CreatedPersonalToken,
   Credential,
   CustomConnectStart,
+  CustomEmoji,
+  CustomEmojiImport,
+  CustomEmojiInput,
   CustomServer,
   DatabaseActionName,
   DatabaseConnection,
@@ -2838,6 +2841,19 @@ export interface ApiClient {
   gifs?: {
     /** Free text (`q`), a category, or neither (what is trending), at the workspace's rating. */
     search(orgId: string, query: GifQuery): Promise<GifPage>;
+  };
+  /**
+   * The workspace's own emoji (ADR 0329): the list for every member; adding, renaming, deleting and a zip import for
+   * admins (`configure`, else 403). An event `emoji.changed` says the list changed.
+   */
+  customEmoji?: {
+    list(orgId: string): Promise<CustomEmoji[]>;
+    /** 409 `custom_emoji.name_taken`; 400 `custom_emoji.type`, `.too_large`, `.too_big`, `.bad_name`, `.full`. */
+    create(orgId: string, input: CustomEmojiInput): Promise<CustomEmoji>;
+    /** A zip (base64), Slack export style, with an optional `_aliases.txt`. */
+    importZip(orgId: string, zipBase64: string): Promise<CustomEmojiImport>;
+    rename(orgId: string, emojiId: string, name: string): Promise<CustomEmoji>;
+    remove(orgId: string, emojiId: string): Promise<void>;
   };
   /**
    * Link previews (ADR 0278): what a page says about itself, read by our server for the card under an address in a

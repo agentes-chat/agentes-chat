@@ -1,6 +1,7 @@
 import type { PackageCard, PackageChoices } from "@agenteschat/tokens/agent-package";
 import { DRIVE_LINK_DEFAULT_MINUTES, type DriveLinkMinutes } from "@agenteschat/tokens/files";
 import { BoundedMap } from "@agenteschat/ui/bounded-map";
+import { customEmojiIndex } from "@agenteschat/ui/custom-emoji";
 import {
   hashKey,
   type InfiniteData,
@@ -171,6 +172,8 @@ import type {
   ChannelOverride,
   ComputerSetup,
   Connection,
+  CustomEmoji,
+  CustomEmojiInput,
   CustomServer,
   DatabaseActionName,
   DatabaseConnectionInput,
@@ -9652,6 +9655,7 @@ function part<
     | "actionCards"
     | "agentForYou"
     | "gifs"
+    | "customEmoji"
     | "links",
 >(api: ApiClient, name: K): NonNullable<ApiClient[K]> {
   const value = api[name];
@@ -10554,6 +10558,47 @@ export function useGifSearch(
     placeholderData: (prev) => prev,
   });
 }
+
+const NO_CUSTOM_EMOJI: CustomEmoji[] = [];
+
+/**
+ * The workspace's own emoji (ADR 0329), aliases included; empty where this client has none. Read again on
+ * `emoji.changed`, so it is kept as long as the app runs.
+ */
+export function useCustomEmoji(orgId: string) {
+  const api = useApi();
+  const query = useQuery({
+    queryKey: keys.customEmoji(orgId),
+    queryFn: () => part(api, "customEmoji").list(orgId),
+    enabled: Boolean(api.customEmoji) && Boolean(orgId),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+  const list = query.data ?? NO_CUSTOM_EMOJI;
+  const byName = useMemo(() => customEmojiIndex(list), [list]);
+  return { list, byName, isLoading: query.isLoading, error: query.error, refetch: query.refetch };
+}
+
+/** A change to the workspace's emoji (admins): the list is read again, here and, through the event, everywhere. */
+function useCustomEmojiChange<T, R>(
+  orgId: string,
+  change: (api: NonNullable<ApiClient["customEmoji"]>, input: T) => Promise<R>,
+) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: T) => change(part(api, "customEmoji"), input),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.customEmoji(orgId) }),
+  });
+}
+
+export const useAddCustomEmoji = (orgId: string) =>
+  useCustomEmojiChange(orgId, (api, input: CustomEmojiInput) => api.create(orgId, input));
+export const useImportCustomEmoji = (orgId: string) =>
+  useCustomEmojiChange(orgId, (api, zipBase64: string) => api.importZip(orgId, zipBase64));
+export const useRenameCustomEmoji = (orgId: string) =>
+  useCustomEmojiChange(orgId, (api, input: { id: string; name: string }) => api.rename(orgId, input.id, input.name));
+export const useRemoveCustomEmoji = (orgId: string) =>
+  useCustomEmojiChange(orgId, (api, emojiId: string) => api.remove(orgId, emojiId));
 
 /** How long a link's card is kept by the app: the server keeps it a day, and a page's words rarely change. */
 const LINK_PREVIEW_KEPT_MS = 60 * 60_000;

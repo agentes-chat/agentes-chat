@@ -132,6 +132,8 @@ import type {
   CreatedPersonalToken,
   Credential,
   CustomConnectStart,
+  CustomEmoji,
+  CustomEmojiImport,
   CustomServer,
   DatabaseConnection,
   DatabaseTable,
@@ -696,6 +698,21 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
             lang: query.lang,
           },
         }),
+    },
+    customEmoji: {
+      list: async (orgId) => (await request<{ emoji: CustomEmoji[] }>(`${org(orgId)}/custom-emoji`)).emoji,
+      create: async (orgId, input) =>
+        (await request<{ emoji: CustomEmoji }>(`${org(orgId)}/custom-emoji`, { json: input })).emoji,
+      importZip: (orgId, zipBase64) =>
+        request<CustomEmojiImport>(`${org(orgId)}/custom-emoji/import`, { json: { zipBase64 } }),
+      rename: async (orgId, emojiId, name) =>
+        (
+          await request<{ emoji: CustomEmoji }>(`${org(orgId)}/custom-emoji/${enc(emojiId)}`, {
+            method: "PATCH",
+            json: { name },
+          })
+        ).emoji,
+      remove: (orgId, emojiId) => request<void>(`${org(orgId)}/custom-emoji/${enc(emojiId)}`, { method: "DELETE" }),
     },
     links: {
       preview: (orgId, url, messageId) =>
