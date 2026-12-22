@@ -323,6 +323,19 @@ export const mayConnectAi = (
 ) => (!!meId && isRightHand(agent)) || maySetAgentAi(agent, meId, org);
 
 /**
+ * Whether this person has an AI to add, whoever for: the workspace's key, a plan for an agent they have or may make, or
+ * their own for the right hand. Nobody else is shown a way in that leads nowhere.
+ */
+export const hasAiToAdd = (
+  org: Parameters<typeof can>[0],
+  meId: string | null | undefined,
+  agents: readonly ConnectingAgent[],
+) =>
+  can(org, "manage_credentials") ||
+  can(org, "create_agents") ||
+  agents.some((a) => ownsAgentMe(a, meId) || (!!meId && isRightHand(a)));
+
+/**
  * Whom Connect signs a plan in for, of the agents it was opened for: the person's own, the right hand (everyone's, ADR
  * 0137 §11) and one they manage, with a plan of their own lent to it. Someone else's agent they don't manage gets who
  * connects it instead (`noAiLockedLine`).

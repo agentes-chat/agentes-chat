@@ -2,10 +2,7 @@ import type { ConnectIntent } from "@agenteschat/client";
 import { useApi } from "@agenteschat/client";
 import type { AiChoice as AgentAiChoice } from "@agenteschat/client/lib/ai-choice";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
-import { stepPermissions } from "@agenteschat/client/lib/home";
-import { type AiChoice, mayConnectAi } from "@agenteschat/client/lib/no-ai";
-import { can } from "@agenteschat/client/lib/permissions";
-import { rightHandOf } from "@agenteschat/client/lib/right-hand";
+import { type AiChoice, hasAiToAdd } from "@agenteschat/client/lib/no-ai";
 import type { AiSource } from "@agenteschat/client/lib/who-uses";
 import { createContext, type ReactNode, Suspense, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -98,18 +95,13 @@ const ConnectAiContext = createContext<ConnectAi | null>(null);
 export const useConnectAi = () => useContext(ConnectAiContext);
 
 /**
- * Whether this person has an AI to connect: the workspace's key, a plan for an agent they have or may make, or their
- * own for the right hand. Yes until the agents are known, so nobody reads "who connects it" for a moment.
+ * Whether this person has an AI to add (`hasAiToAdd`). Yes until the agents are known, so nobody reads "who connects
+ * it" for a moment.
  */
 export function useMayConnectAi() {
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
-  return (
-    dir.loading ||
-    stepPermissions(org, me.user.id, dir.agents).connectAi ||
-    can(org, "create_agents") ||
-    mayConnectAi(rightHandOf(dir.agents), me.user.id, org)
-  );
+  return dir.loading || hasAiToAdd(org, me.user.id, dir.agents);
 }
 
 export function ConnectAiProvider({

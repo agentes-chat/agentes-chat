@@ -26,6 +26,7 @@ import {
   gateLine,
   gateRechecks,
   HOST_CONNECT_WAIT_MS,
+  hasAiToAdd,
   hostConnecting,
   isStandInLine,
   keptCardState,
@@ -1014,6 +1015,13 @@ describe("a card says the real cause, not that the agent has no AI", () => {
     const lodi = { ownerUserId: "u1", builtin: "right_hand" as const };
     expect(mayConnectAi(lodi, "u2", { permissions: [] })).toBe(true);
     expect(mayConnectAi(lodi, null, { permissions: [] })).toBe(false);
+    // Adding one, whoever for: a key, an agent to make, an agent of theirs, or the right hand on their own plan.
+    const plain = { permissions: ["read", "post"] };
+    expect(hasAiToAdd(plain, "u2", [agent])).toBe(false);
+    expect(hasAiToAdd(plain, "u1", [agent])).toBe(true);
+    expect(hasAiToAdd(plain, "u2", [agent, lodi])).toBe(true);
+    expect(hasAiToAdd({ permissions: ["create_agents"] }, "u2", [])).toBe(true);
+    expect(hasAiToAdd({ permissions: ["manage_credentials"] }, "u2", [])).toBe(true);
     expect(planLineFix("plan_not_shared", lodi, "u1", { permissions: [] })).toBe("connectMine");
     expect(planLineFix("plan_limit", lodi, "u1", { permissions: [] })).toBe("useKey");
     expect(planLineFix("plan_limit", { ...lodi, canManage: true }, "u2", { permissions: ["manage_agents"] })).toBe(
