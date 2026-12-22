@@ -28,6 +28,7 @@ export const CONNECTOR_BRANDS: Record<string, { file: string; color: string | nu
   "google-calendar": { file: "googlecalendar", color: "#4285F4" },
   onedrive: { file: "onedrive", color: null, own: true },
   slack: { file: "slack", color: null, own: true },
+  "slack-app": { file: "slack", color: null, own: true },
   "microsoft-teams": { file: "microsoftteams", color: null, own: true },
   hubspot: { file: "hubspot", color: "#FF7A59" },
   salesforce: { file: "salesforce", color: null, own: true },
