@@ -440,6 +440,31 @@ Code: `src/ui/Composer.tsx`, `src/features/chat/QuoteLine.tsx` (`ComposerQuote`,
 `src/features/live-files/talk/AboutLine.tsx` (`LiveQuote`), `src/features/voice/useVoiceComposer.tsx`; tests
 `apps/mobile/test/composer-layout.test.ts`, `features/composer-capsule.test.ts`, `features/composer-glass.test.ts`.
 
+## Addendum (2026-12-22): what waits over the field is a pill
+
+A request further up the conversation, or one waiting somewhere else, was a band the width of the screen over the field,
+in a solid color that cut the message behind it, with a link at its end. The way back to the latest messages stood in the
+conversation above that band, and moved each time it came and went.
+
+- **A pill on the field's own edge** (`DockPill`): the agent's face, what it waits for and a chevron, as wide as its
+  words and as tall as a finger needs. It is made of what the field is made of (`useFieldSurface`): Liquid Glass on iOS
+  26, elsewhere the same fill and edge. The conversation goes on behind it.
+- **The way back is on its row**, over the field's last button, and never moves: it is as far over the field with a pill
+  as without one (`jumpRise`).
+- **More than one says so at its end** ("+2"), a second target that leads to the next. An agent still at work in the
+  same turn keeps its stop there.
+- **It leaves as it came**: it rises 6 points in, and fades before the dock closes over its place (`useLeaving`).
+- **No band under what else stands over the field** (no AI, an agent that can't answer, the first message's working
+  line): each has a surface of its own.
+
+With the requests kept over the field (ADR 0273) there is no pill: the card is there.
+
+Web: its line over the composer is as wide as the composer, which is a bar there.
+
+Code: `src/features/chat/DockPill.tsx`, `asks.tsx`, `dock-height.ts`, `screen/ChatDock.tsx`, `src/ui/useFieldSurface.tsx`,
+`src/ui/useLeaving.ts`; tests `apps/mobile/test/features/chat-fades.test.ts`, `asks.test.ts`; the preview page
+`preview/kit/dock`.
+
 ## Addendum (2026-12-22): Android's words are set closer than Material's
 
 Material 3 gives each of its roles a room between letters (0.5 at 16, 0.25 at 14, 0.4 and 0.5 at 12 and 11). A

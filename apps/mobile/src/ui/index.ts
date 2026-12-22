@@ -218,3 +218,4 @@ export {
 } from "./transition";
 export { CHROME_MAX_SCALE, countStyle, type TypeStyle, typeScale } from "./type-scale";
 export { useChanges } from "./useChanges";
+export { useLeaving } from "./useLeaving";

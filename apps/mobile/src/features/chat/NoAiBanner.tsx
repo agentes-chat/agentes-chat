@@ -16,7 +16,7 @@ import type { NoAiBannerView } from "./no-ai-banner";
  * with agents in a workspace with no AI at all says the agents don't have one yet, each with "Connect"
  * (./no-ai-banner.ts decides which, and when the agent's no-AI card right above says it already): the DM's agent's
  * own "Thinks with" for who may change its AI, else Connect an AI. Who may do neither reads who can behind the ⓘ
- * (`noAiLockedLine`), never a notice with no way out. Above the glass field, `DockNotices` backs the notice.
+ * (`noAiLockedLine`), never a notice with no way out.
  */
 export function NoAiBanner({ banner }: { banner: NoAiBannerView }) {
   const { t } = useTranslation();
@@ -42,7 +42,7 @@ export function NoAiBanner({ banner }: { banner: NoAiBannerView }) {
       </Text>
     ) : null;
   return (
-    <Notice icon="bolt" action={acts ? { label: action, onPress: connect } : undefined}>
+    <Notice floats icon="bolt" action={acts ? { label: action, onPress: connect } : undefined}>
       {banner.kind === "agent" ? (
         acts || !agent ? (
           line

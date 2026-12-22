@@ -207,7 +207,6 @@ describe("a conversation of bubbles breathes", () => {
     expect(chat).toContain("<Animated.View style={capsuleRest}>");
     // The picker over it and the way back to the latest messages (over its last button) move with it.
     expect(chat).toContain("<Animated.View style={[styles.float, floatRest]}");
-    expect(chat).toContain("<Animated.View style={[styles.jumpAt, jumpRest]}");
     expect(chat).toContain(
       "const jumpRest = useAnimatedStyle(() => ({ marginRight: DOCK_SIDE + JUMP_END + restSide.get() }));",
     );

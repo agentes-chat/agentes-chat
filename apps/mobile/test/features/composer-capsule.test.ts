@@ -101,7 +101,6 @@ test("the capsule sits 16 from the screen's sides, and what lines up with it fol
   expect(chat).toContain("composer: { paddingHorizontal: DOCK_SIDE, paddingTop: BOX_TOP },");
   expect(chat).toContain("float: { paddingHorizontal: DOCK_SIDE },");
   // The way back to the latest messages, centered over the capsule's last button: 6 in on iOS (8 + (36 − 40) / 2),
-  // 6 on Android (6 + (40 − 40) / 2).
-  expect(chat).toContain('jumpAt: { alignSelf: "flex-end", marginRight: DOCK_SIDE + JUMP_END, marginBottom: 10 },');
+  // 6 on Android (6 + (40 − 40) / 2). How far over the field it stands: `chat-fades.test.ts`.
   expect(chat).toContain("export const JUMP_END = FIELD_COLUMNS.inset + (FIELD_COLUMNS.button - JUMP) / 2;");
 });

@@ -1,6 +1,6 @@
 import { RISE_IN } from "@/ui";
 import { FIELD_COLUMNS } from "@/ui/Composer";
-import { SPACE } from "@/ui/rhythm";
+import { SPACE, TOUCH } from "@/ui/rhythm";
 
 /**
  * A row that just arrived at the bottom rises 6pt into place (`RISE_IN`: `--dur-base`, as on the web, on the strong
@@ -15,9 +15,15 @@ export const DOCK_SIDE = 16;
  * frame by frame on its progress (so dragging the keyboard down closes it back too).
  */
 export const DOCK_REST = SPACE[2];
+/** The composer's box over the field: its room at the top. */
+export const BOX_TOP = 6;
 /** The way back to the latest messages: its circle (`ToLatest`). */
 export const JUMP = 40;
+/** That circle over the field, alone on its row or beside a pill (`jumpRise`). */
+export const JUMP_AT = { touch: TOUCH, jump: JUMP, boxTop: BOX_TOP, gap: SPACE[2] };
 /** How long the way back has to be wanted before it comes in (`FarGate`), ms: a list settling asks for it and lets go. */
 export const JUMP_AFTER_MS = 160;
 /** From the capsule's end to the way back's: its circle centered over the field's last button (`FIELD_COLUMNS`). */
 export const JUMP_END = FIELD_COLUMNS.inset + (FIELD_COLUMNS.button - JUMP) / 2;
+/** What a pill over the field leaves at its row's end: the way back's circle beside it, and the room between them. */
+export const DOCK_PILL_END = JUMP + JUMP_END + SPACE[2];

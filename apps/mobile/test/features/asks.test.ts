@@ -476,6 +476,10 @@ describe("a request beside the working line", () => {
     expect(awayAskNotice(t, local, "Ada").label).toBe(`Ada espera uma resposta. ${t("ask.bar.see")}`);
     const approval = { ask: ask("a1", 1), more: 0, workTitle: "Outra tarefa" };
     expect(awayAskNotice(t, approval, "Ada").label).toBe(`Ada espera sua aprovação. ${t("ask.bar.see")}`);
+    // With more waiting behind it, a screen reader hears how many, as the pill shows.
+    expect(awayAskNotice(t, { ...approval, more: 2 }, "Ada").label).toBe(
+      `Ada espera sua aprovação, +2. ${t("ask.bar.see")}`,
+    );
   });
 
   test("a thread gets one short link from the first render, with the full question for a screen reader", async () => {

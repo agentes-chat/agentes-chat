@@ -15,6 +15,16 @@ export function dockFade({ lead, glass }: { lead: boolean; glass: boolean }) {
 }
 
 /**
+ * Where the way back's circle stands: its bottom edge over the composer's box, whose field starts `boxTop` down. With a
+ * pill on the field (`DockPill`, `touch` tall and `gap` over it) the circle is on the pill's row, beside it (so the
+ * number goes below zero). It is as far over the field either way: a pill coming or going never moves it.
+ */
+export function jumpRise(at: { pill: boolean; touch: number; jump: number; boxTop: number; gap: number }): number {
+  const overField = at.gap + (at.touch - at.jump) / 2;
+  return overField - at.boxTop - (at.pill ? at.touch + at.gap : 0);
+}
+
+/**
  * The conversation's dock height (the composer's box with the lines over it), kept outside the screen's state: what is
  * drawn from it (the keyboard's gesture area, an empty conversation's greeting, the skeleton) redraws alone when it
  * changes, never the whole conversation, which a field growing a line or the working line coming and going redrew each

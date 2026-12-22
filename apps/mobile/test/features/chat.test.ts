@@ -714,8 +714,6 @@ describe("working line", () => {
     const screen = chatScreenSource();
     expect(screen).not.toContain('kind: "run"');
     expect(screen).toContain("entering={isFresh(item.key) ? ENTER : undefined}");
-    // 24 points drawn, 44 to the finger.
-    expect(lines).toContain("hitSlop={10}");
   });
 
   test("Parar: real runs at work, also while they write (not a guess, not one waiting)", () => {

@@ -392,9 +392,9 @@ const FACE_POP: EntryExitAnimationFunction = () => {
 };
 
 /**
- * "Parar": last in the requests' line's pill after a thin rule (while it takes the working line's place), or written
- * out at the end of the working line (`place="word"`). One tap stops the agent, nothing asked, and "Parando…" while it
- * stops. 24 points drawn, 44 to the finger.
+ * "Parar": the square in the round end of the pill over the field (`DockPill`, while the working line is out of view),
+ * or written out at the end of the working line (`place="word"`). One tap stops the agent, nothing asked, and "Parando…"
+ * while it stops. 32 points drawn, a finger's target to the touch.
  */
 export function LineStop({
   runs,
@@ -463,9 +463,14 @@ export function LineStop({
       {rule ? <View style={[styles.sep, { backgroundColor: c.line }]} /> : null}
       {runs.map((r) =>
         r.stopping ? (
-          <View key={r.runId} style={styles.stopping} accessible accessibilityLabel={t("run.stopping")}>
+          <View
+            key={r.runId}
+            style={[styles.stopping, styles.stoppingInPill]}
+            accessible
+            accessibilityLabel={t("run.stopping")}
+          >
             <ActivityIndicator size="small" color={c.muted} />
-            <Text variant="caption" tone="muted">
+            <Text variant="subhead" tone="muted" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
               {t("run.stopping")}
             </Text>
           </View>
@@ -475,10 +480,10 @@ export function LineStop({
             onPress={() => stopNow(r)}
             accessibilityRole="button"
             accessibilityLabel={`${t("run.stop")} · ${nameOf(r)}`}
-            hitSlop={10}
+            hitSlop={STOP_ROOM}
             style={({ pressed }) => [styles.stop, pressed && { backgroundColor: `${c.danger}1F` }]}
           >
-            {({ pressed }) => <PixelStop size={11} color={pressed ? c.danger : c.muted} />}
+            {({ pressed }) => <PixelStop size={13} color={pressed ? c.danger : c.ink2} />}
           </Pressable>
         ),
       )}
@@ -835,6 +840,10 @@ function TypingDots({ color }: { color: string }) {
   );
 }
 
+/** The stop's circle at the end of the pill over the field, and the room around it that makes the finger's target. */
+const STOP = 32;
+const STOP_ROOM = (TOUCH - STOP) / 2;
+
 const styles = StyleSheet.create({
   // As wide as the box under it, its edges on the box's, whatever it says: a turning phrase or a face coming and going
   // never moves its edge. Bare, as the return that rests in it (`Returns` `line`). On Android a finger's 48-point row
@@ -921,7 +930,15 @@ const styles = StyleSheet.create({
   clock: { fontWeight: "600", fontVariant: ["tabular-nums"] },
   pressed: { opacity: 0.6 },
   sep: { width: StyleSheet.hairlineWidth * 2, height: 16, marginLeft: 4, marginRight: 2 },
-  // Last in the pill, in its round end: 2px from the edge all around.
-  stop: { width: 24, height: 24, marginRight: -6, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  // In the pill's round end, as far from it as from the top and the bottom.
+  stop: {
+    width: STOP,
+    height: STOP,
+    margin: STOP_ROOM,
+    borderRadius: STOP / 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   stopping: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4 },
+  stoppingInPill: { paddingHorizontal: SPACE[3] },
 });

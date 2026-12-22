@@ -1288,7 +1288,7 @@ export function askWaitingLine(waitsFor: string | null, ended: boolean) {
 }
 
 /** An offscreen card here scrolls into view. Its spoken action matches the one on the button. */
-export function awayAskNotice(t: TFunction, { ask, workTitle }: AwayAsk, name: string) {
+export function awayAskNotice(t: TFunction, { ask, more, workTitle }: AwayAsk, name: string) {
   const title = ask.kind === "question" && workTitle;
   const parts = title
     ? [
@@ -1303,7 +1303,8 @@ export function awayAskNotice(t: TFunction, { ask, workTitle }: AwayAsk, name: s
         }).replace(/<\/?b>/g, ""),
       );
   const action = title ? t("work.viewQuestion") : t("ask.bar.see");
-  return { parts, action, label: `${parts.map((part) => part.text).join("")}. ${action}` };
+  const words = parts.map((part) => part.text).join("");
+  return { parts, action, label: `${more > 0 ? `${words}, ${t("ask.bar.more", { count: more })}` : words}. ${action}` };
 }
 
 /**

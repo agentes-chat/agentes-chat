@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
-import { type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentProps, type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, ScrollView, StyleSheet, View } from "react-native";
 import { KeyboardStickyView, useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
@@ -13,9 +13,10 @@ import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanima
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AttachmentStrip, type PendingFile } from "@/features/chat/AttachmentStrip";
 import { AskStore } from "@/features/chat/ask-store";
-import { AskStoreProvider } from "@/features/chat/asks";
+import { AskBar, AskStoreProvider } from "@/features/chat/asks";
 import { ChatWallpaper, WallpaperBand } from "@/features/chat/ChatWallpaper";
-import { LIST_END_AIR } from "@/features/chat/dock-height";
+import { DockPillRow } from "@/features/chat/DockPill";
+import { jumpRise, LIST_END_AIR } from "@/features/chat/dock-height";
 import { TypingLine } from "@/features/chat/LiveRows";
 import { groupsWith } from "@/features/chat/logic";
 import { RowLookContext, useConversationLook } from "@/features/chat/look";
@@ -26,8 +27,8 @@ import { NoAiBanner } from "@/features/chat/NoAiBanner";
 import { ReplyQuote } from "@/features/chat/QuoteLine";
 import { AgentLocked } from "@/features/chat/ReachLines";
 import { ConversationRowData, WorkspaceRowData } from "@/features/chat/row-data";
-import { DockBox, DockNotices } from "@/features/chat/screen/ChatDock";
-import { DOCK_REST, DOCK_SIDE, JUMP_END } from "@/features/chat/screen/constants";
+import { DockBox } from "@/features/chat/screen/ChatDock";
+import { DOCK_REST, DOCK_SIDE, JUMP_AT, JUMP_END } from "@/features/chat/screen/constants";
 import { ChatComposer, ToLatest } from "@/features/chat/screen/parts";
 import { withOpacity } from "@/features/chat/turn";
 import {
@@ -143,9 +144,22 @@ const WAITING: PendingFile[] = [
   },
 ];
 
-type Step = "end" | "under" | "text" | "reply" | "mention" | "working" | "noai" | "locked";
+/** A request further down than what is read, with one more after it. */
+const AWAY: ComponentProps<typeof AskBar>["away"] = {
+  ask: {
+    id: "preview-ask",
+    kind: "approval",
+    agentId: PREVIEW_AGENT,
+    what: "",
+    messageId: "preview-dock-10",
+    order: 10,
+  },
+  more: 1,
+};
+
+type Step = "end" | "under" | "text" | "reply" | "mention" | "waiting" | "working" | "noai" | "locked";
 /** The walk, in order (the DM's ends on `locked`). */
-const WALK: readonly Step[] = ["end", "under", "text", "reply", "mention", "working", "noai"];
+const WALK: readonly Step[] = ["end", "under", "text", "reply", "mention", "waiting", "working", "noai"];
 /** What a step types in the field: words enough for three lines, the rows passing behind every one; the "@" picker. */
 const TYPES: Partial<Record<Step, string>> = { text: TYPED, mention: "Combinado, @a" };
 
@@ -155,8 +169,8 @@ const TYPES: Partial<Record<Step, string>> = { text: TYPED, mention: "Combinado,
  * (`DockBox`, the conversation's own, its ground included) with the conversation's field (`ChatComposer`: the "+",
  * the stickers, the mic, send) and the way back to the latest messages. `?v=sky`: a channel over its sky; `?v=dm`: a
  * DM with an agent, no background. It walks itself: at the end, then scrolled up so rows pass under the dock, then
- * the field's states over them (words typed, a reply with a file and someone typing, the "@" picker, an agent at work,
- * no AI) and, in the DM, the line that stands in the field's place for an agent that doesn't answer the reader.
+ * the field's states over them (words typed, a reply with a file and someone typing, the "@" picker, a request waiting
+ * out of view beside the way back, an agent at work, no AI) and, in the DM, the line that stands in the field's place for an agent that doesn't answer the reader.
  * `?only=reply,mention` walks those steps alone, each as the whole walk shows it: a Simulator slow to picture a step
  * holds each one longer within the time the pictures give a walk.
  */
@@ -323,7 +337,7 @@ function Dock({ dm, step: stepMs, only }: { dm: boolean; step: number; only: str
           )}
           <KeyboardStickyView offset={{ opened: lift }} style={styles.dock} pointerEvents="box-none">
             {scrolled ? (
-              <View style={styles.jumpAt} pointerEvents="box-none">
+              <View style={[styles.jumpAt, s === "waiting" && styles.jumpBeside]} pointerEvents="box-none">
                 <ToLatest
                   unseen={{
                     messages: 2,
@@ -348,9 +362,14 @@ function Dock({ dm, step: stepMs, only }: { dm: boolean; step: number; only: str
               keyboardAt={keyboardAt}
               lift={lift}
             >
-              <DockNotices>
-                {s === "noai" ? <NoAiBanner banner={{ kind: "agent", agentId: PREVIEW_AGENT }} /> : null}
-              </DockNotices>
+              {s === "waiting" ? (
+                <Animated.View style={capsuleRest}>
+                  <DockPillRow leaving={false}>
+                    <AskBar away={AWAY} onSee={noop} runs={[]} consults={[]} canStop={notNow} onStop={noop} />
+                  </DockPillRow>
+                </Animated.View>
+              ) : null}
+              {s === "noai" ? <NoAiBanner banner={{ kind: "agent", agentId: PREVIEW_AGENT }} /> : null}
               {s === "reply" && !dm ? (
                 <TypingLine typing={[{ id: PREVIEW_OTHER_MEMBER.userId, kind: "typing" }]} />
               ) : null}
@@ -416,5 +435,10 @@ const styles = StyleSheet.create({
   top: { position: "absolute", top: 0, left: 0, right: 0 },
   dock: { position: "absolute", left: 0, right: 0, bottom: 0 },
   // Over the capsule's last button, as the conversation's (`ChatDock`'s `jumpAt`, at rest).
-  jumpAt: { alignSelf: "flex-end", marginRight: DOCK_SIDE + JUMP_END + DOCK_REST, marginBottom: 10 },
+  jumpAt: {
+    alignSelf: "flex-end",
+    marginRight: DOCK_SIDE + JUMP_END + DOCK_REST,
+    marginBottom: jumpRise({ ...JUMP_AT, pill: false }),
+  },
+  jumpBeside: { marginBottom: jumpRise({ ...JUMP_AT, pill: true }), zIndex: 1 },
 });

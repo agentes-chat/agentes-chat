@@ -73,14 +73,12 @@ import {
   MESSAGE_CARD_X,
   motion,
   PRESS_DELAY,
-  PressScale,
   Text,
   TOUCH,
   useDecisionMade,
   useReducedMotion,
   useTheme,
 } from "@/ui";
-import { controlRadius } from "@/ui/radius";
 import { REQUEST_EDGES, SPACE, TOOL_H } from "@/ui/rhythm";
 import { rippleOf } from "@/ui/ripple";
 import { SparkCheck } from "@/ui/SparkCheck";
@@ -107,6 +105,7 @@ import {
   secretRequestOf,
   timerDelay,
 } from "./ask-store";
+import { DockPill, PILL_MARK } from "./DockPill";
 import { LineStop } from "./LiveRows";
 import {
   approvalIdOf,
@@ -1469,13 +1468,12 @@ function pillWords(words: string, color: string) {
   );
 }
 
-// ── The bar ──────────────────────────────────────────────────────────────────
+// ── What waits out of view ──────────────────────────────────────────────────
 
 /**
- * The line above the composer while a request waits out of view: the agent's face, the breathing square, "Ada espera
- * sua aprovação · Enviar e-mail", "+1" when more wait, and Ver, which scrolls to it. While one agent works here, the
- * working line's "Parar" stays at its end: that line is the conversation's last, out of view with it (a row on screen
- * carries its own).
+ * Over the field while a request waits out of view: a pill with the agent's face and "Ada espera sua aprovação", "+1"
+ * when more wait, which scrolls to it. While one agent works here, the working line's stop is the pill's end: that line
+ * is the conversation's last, out of view with it (a row on screen carries its own).
  */
 export function AskBar({
   away,
@@ -1495,22 +1493,41 @@ export function AskBar({
 }) {
   const { t } = useTranslation();
   const dir = useDirectory();
-  const { colors: c } = useTheme();
-  const reduced = useReducedMotion();
   const { ask, more } = away;
-  const agent = dir.agentById.get(ask.agentId);
-  const name = agent?.name ?? t("channel.unknownAgent");
-  const { parts, action, label } = awayAskNotice(t, away, name);
+  const { parts, label } = awayAskNotice(t, away, dir.agentById.get(ask.agentId)?.name ?? t("channel.unknownAgent"));
   const stops = lineStops(
     workingEntries(runs, consults, (id) => dir.agentById.get(id)?.name ?? ""),
     runs,
     canStop,
   );
-  // "See" scrolls to the card: no haptic.
-  const see = onSee;
-  // The name leads. The rest reads like the waiting line in the card.
-  const words = (
-    <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE} tone="muted">
+  return (
+    <DockPill
+      mark={<AgentFace agentId={ask.agentId} size={PILL_MARK} mode="idle" />}
+      label={label}
+      onPress={onSee}
+      end={stops.length > 0 ? <LineStop runs={stops} onStop={onStop} rule={false} /> : undefined}
+    >
+      <PillWords parts={parts} />
+      {more > 0 ? (
+        <Text variant="subhead" tone="muted" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+          {t("ask.bar.more", { count: more })}
+        </Text>
+      ) : null}
+    </DockPill>
+  );
+}
+
+/** A pill's words on one line, who asks a weight heavier and in the ink. */
+function PillWords({ parts }: { parts: readonly { bold: boolean; text: string }[] }) {
+  const c = useColors();
+  return (
+    <Text
+      variant="subhead"
+      tone="ink2"
+      numberOfLines={1}
+      maxFontSizeMultiplier={CHROME_MAX_SCALE}
+      style={styles.shrink}
+    >
       {parts.map((p, i) =>
         p.bold ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: the pieces of one sentence, in order
@@ -1523,96 +1540,12 @@ export function AskBar({
       )}
     </Text>
   );
-  const pill = (
-    <Animated.View entering={reduced ? undefined : FadeIn.duration(160)} style={styles.pill}>
-      <View style={[styles.tok, { backgroundColor: c.bg }]}>
-        <AgentFace agentId={ask.agentId} size={18} mode="idle" />
-      </View>
-      {ANDROID ? (
-        <View style={styles.words}>{words}</View>
-      ) : (
-        <Pressable
-          onPress={see}
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          // The 28-point pill: the slop gives its words the 44 a finger needs.
-          hitSlop={BAR_SLOP}
-          style={({ pressed }) => [styles.words, pressed && styles.pressed]}
-        >
-          {words}
-        </Pressable>
-      )}
-      {more > 0 ? (
-        <Text variant="caption" tone="faint" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
-          {t("ask.bar.more", { count: more })}
-        </Text>
-      ) : null}
-      <View style={[styles.sep, { backgroundColor: c.line }]} />
-      <SeeWord onSee={see} label={action} />
-      <LineStop runs={stops} onStop={onStop} />
-    </Animated.View>
-  );
-  return ANDROID ? (
-    <BarRow onPress={see} label={label}>
-      {pill}
-    </BarRow>
-  ) : (
-    <View style={styles.dock}>{pill}</View>
-  );
 }
 
 /**
- * "Ver" at the bar's end, underlined. On iOS a press of its own (its slop the 44 a finger needs), which a screen reader
- * skips: the words before it say it. On Android only the word: the whole row opens it (`BarRow`).
+ * Requests that have no card to answer on here (another conversation's, a thread's, an older one's): the same pill, a
+ * link to the message that asks. With several, its end says how many more and goes on to the next.
  */
-function SeeWord({ onSee, label }: { onSee: () => void; label: string }) {
-  const c = useColors();
-  const word = (
-    <Text
-      variant="caption"
-      tone="ink"
-      maxFontSizeMultiplier={CHROME_MAX_SCALE}
-      style={[styles.semibold, styles.see, { textDecorationColor: c.line2 }]}
-    >
-      {label}
-    </Text>
-  );
-  if (ANDROID) return word;
-  return (
-    <Pressable
-      onPress={onSee}
-      accessibilityElementsHidden
-      importantForAccessibility="no"
-      hitSlop={8}
-      style={({ pressed }) => pressed && styles.pressed}
-    >
-      {word}
-    </Pressable>
-  );
-}
-
-/**
- * Android: the bar as one row a finger's target tall (`TOUCH`, the pill in its middle) that opens what waits, as
- * Material's list item: a touch anywhere on it, the system's ripple across it. A touch outside a view's box never
- * reaches what is inside it there, so the pill's words and "Ver" had only its 28; the pill keeps its own clip inside,
- * and "Parar" stays a button of its own.
- */
-function BarRow({ onPress, label, children }: { onPress: () => void; label: string; children: ReactNode }) {
-  const c = useColors();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      android_ripple={rippleOf(c.ripple)}
-      style={styles.barRow}
-    >
-      {children}
-    </Pressable>
-  );
-}
-
-/** Requests without an actionable card still link to their original message. */
 export function WaitingHereBar({
   items,
   onOpen,
@@ -1626,113 +1559,47 @@ export function WaitingHereBar({
   const dir = useDirectory();
   const { orgId } = useOrg();
   const c = useColors();
-  const reduced = useReducedMotion();
   const origin = useWaitOrigin(orgId, item, t("threads.dm"));
   if (!item) return null;
-  const onSee = () => onOpen(item);
   const notice = waitingNotice(t, item, count, origin, (id) => dir.agentById.get(id)?.name);
-  const { title, label } = notice;
-  const entering = reduced ? undefined : FadeIn.duration(160);
-  const more = t("ask.bar.more", { count: count - 1 });
-  const nextButton = next && (
-    <PressScale
-      fill={false}
-      onPress={next}
-      accessibilityRole="button"
-      accessibilityLabel={t("ask.dock.next")}
-      contentStyle={styles.waitNext}
-    >
-      <Text variant="caption" tone="ink2" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
-        {more}
-      </Text>
-      <Icon name="right" size={14} color={c.muted} />
-    </PressScale>
-  );
-  const withNext = (link: ReactNode) =>
-    nextButton ? (
-      <View style={styles.waitRow}>
-        <View style={styles.words}>{link}</View>
-        {nextButton}
-      </View>
-    ) : (
-      link
-    );
-  if (notice.kind === "link") {
-    return withNext(
-      <PressScale
-        fill={false}
-        onPress={onSee}
-        accessibilityRole="link"
-        accessibilityLabel={label}
-        style={[styles.waitLink, { backgroundColor: c.chip }]}
-      >
-        <Animated.View entering={entering} style={styles.waitContent}>
-          <Icon name={notice.icon} size={16} color={c.muted} />
-          <Text
-            variant="footnote"
-            tone="muted"
-            numberOfLines={1}
-            maxFontSizeMultiplier={CHROME_MAX_SCALE}
-            style={styles.words}
+  const link = notice.kind === "link";
+  return (
+    <DockPill
+      mark={
+        link ? (
+          <Icon name={notice.icon} size={18} color={c.ink2} />
+        ) : notice.avatar ? (
+          <AgentFace agentId={notice.avatar} size={PILL_MARK} mode="idle" />
+        ) : null
+      }
+      label={notice.label}
+      role={link ? "link" : "button"}
+      onPress={() => onOpen(item)}
+      end={
+        next ? (
+          <Pressable
+            onPress={next}
+            accessibilityRole="button"
+            accessibilityLabel={t("ask.dock.next")}
+            android_ripple={rippleOf(c.ripple, { borderless: true, radius: TOUCH / 2 })}
+            style={({ pressed }) => [styles.pillNext, pressed && !ANDROID && styles.pressed]}
           >
-            <RNText style={[styles.semibold, { color: c.ink }]}>{title}</RNText>
-            {origin ? ` · ${origin}` : null}
-          </Text>
-          <Icon name="right" size={16} color={c.muted} />
-        </Animated.View>
-      </PressScale>,
-    );
-  }
-  const wordsText = (
-    <Text
-      variant="caption"
-      tone="ink"
-      numberOfLines={1}
-      maxFontSizeMultiplier={CHROME_MAX_SCALE}
-      style={styles.semibold}
+            <Text variant="subhead" tone="muted" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+              {t("ask.bar.more", { count: count - 1 })}
+            </Text>
+          </Pressable>
+        ) : undefined
+      }
     >
-      {title}
-    </Text>
-  );
-  const pill = (
-    <Animated.View entering={entering} style={styles.pill}>
-      {notice.avatar ? (
-        <View style={[styles.tok, { backgroundColor: c.bg }]}>
-          <AgentFace agentId={notice.avatar} size={18} mode="idle" />
-        </View>
-      ) : null}
-      {ANDROID ? (
-        <View style={styles.words}>{wordsText}</View>
-      ) : (
-        <Pressable
-          onPress={onSee}
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          hitSlop={BAR_SLOP}
-          style={({ pressed }) => [styles.words, pressed && styles.pressed]}
-        >
-          {wordsText}
-        </Pressable>
-      )}
-      <SeeWord onSee={onSee} label={t("ask.bar.see")} />
-    </Animated.View>
-  );
-  return withNext(
-    ANDROID ? (
-      <BarRow onPress={onSee} label={label}>
-        {pill}
-      </BarRow>
-    ) : (
-      <View style={styles.dock}>{pill}</View>
-    ),
+      <PillWords
+        parts={[{ bold: true, text: notice.title }, ...(link && origin ? [{ bold: false, text: ` · ${origin}` }] : [])]}
+      />
+    </DockPill>
   );
 }
 
 /** A request's title line where no conversation sets its size: the card title's (`cardTitle`, 20). */
 const TITLE_LINE = 20;
-/** The bar's pill is 28 tall: 8 above and below reach the 44-point target (iOS; Android's row is `BarRow`). */
-const PILL = 28;
-const BAR_SLOP = { top: 8, bottom: 8 };
 /** "See the whole request" is an 18-point line: 13 above and below reach the 44-point target. */
 const SEE_SLOP = { top: 13, bottom: 13 };
 /** A decided card's check or ×, a step over its letters (a footnote's, a conversation's quiet line's), and the room between it and the words. */
@@ -1877,32 +1744,6 @@ const styles = StyleSheet.create({
   done: { alignSelf: "stretch" },
   // The breathing square centered in the pill's 14-point mark.
   waitMark: { width: 14, height: 14, alignItems: "center", justifyContent: "center" },
-  // The bar: the working line's shape and width (WorkingLine, the composer's edges), bare as it is, so one replaces
-  // the other without moving.
-  dock: { paddingBottom: 6 },
-  // Android: the pill in the middle of a finger's target, which the row is.
-  barRow: { paddingVertical: (TOUCH - PILL) / 2 },
-  pill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    height: PILL,
-    paddingHorizontal: 8,
-    borderRadius: 999,
-    overflow: "hidden",
-  },
-  waitLink: { marginVertical: SPACE[2], borderRadius: controlRadius(TOUCH) },
-  waitContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: TOUCH,
-    paddingHorizontal: SPACE[3],
-    gap: SPACE[2],
-  },
-  waitRow: { flexDirection: "row", alignItems: "center" },
-  waitNext: { flexDirection: "row", alignItems: "center", justifyContent: "center", minWidth: TOUCH, minHeight: TOUCH },
-  tok: { padding: 1.5, borderRadius: 7 },
-  words: { flex: 1, minWidth: 0 },
-  sep: { width: StyleSheet.hairlineWidth * 2, height: 16, marginHorizontal: 2 },
-  see: { paddingHorizontal: 4, textDecorationLine: "underline" },
+  // "+1" at a pill's end, the next request: a finger's target of its own.
+  pillNext: { minWidth: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center" },
 });

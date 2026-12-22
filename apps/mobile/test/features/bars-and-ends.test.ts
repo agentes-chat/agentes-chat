@@ -190,7 +190,7 @@ test("who is working is the conversation's last line, scrolling with it: above t
   expect(chat).toContain("<WorkLineContext.Provider value={workLine}>");
   expect(chat).toMatch(/member && showList\s*\? \{\s*runs,/);
   // Over the composer only while the conversation has nothing to end with.
-  expect(chat).toContain("{member && !awayAsk && !waitingFirst && !showList ? (");
+  expect(chat).toContain("{member && !pill.shown && !showList ? (");
   // People typing are always the line right above the composer, never in the agents' line at the conversation's end.
   expect(chat).toContain("<LiveTypingLine typing={live.typing} meId={meId} threadId={threadId} />");
   expect(chat).not.toContain("typing: live.typing");
@@ -204,9 +204,8 @@ test("who is working is the conversation's last line, scrolling with it: above t
     /const lineInList = useMemo\(\s*\(\) => \(\{\s*paddingHorizontal: page \? PAGE_X : DOCK_SIDE,\s*paddingTop: rhythm\.turn,\s*paddingBottom: 0,\s*marginBottom: page \? 0 : rhythm\.turn - LIST_END_AIR - DOCK_TOP,\s*\}\),\s*\[page, rhythm\.turn\],\s*\);/,
   );
   expect(chat).toContain("const DOCK_TOP = 6;");
-  const dock = src("features/chat/screen/ChatDock.tsx");
-  expect(dock).toContain("const BOX_TOP = 6;");
-  expect(dock).toContain("composer: { paddingHorizontal: DOCK_SIDE, paddingTop: BOX_TOP },");
+  expect(chat).toContain("const BOX_TOP = 6;");
+  expect(chat).toContain("composer: { paddingHorizontal: DOCK_SIDE, paddingTop: BOX_TOP },");
   expect(chat).toContain("onOpen={openReturns} style={lineInList} />");
   // Someone at work: the line docks over the field, its sides the field's as the keyboard moves them, its own 8 the
   // only gap between it, and the box's soft edge starting at the box's top while it shows there.
@@ -216,7 +215,7 @@ test("who is working is the conversation's last line, scrolling with it: above t
   expect(chat).toContain(": [{ paddingTop: rhythm.turn, marginBottom: -(LIST_END_AIR + DOCK_TOP) }, lineRest],");
   expect(chat).toContain("? { paddingTop: rhythm.turn, paddingHorizontal: PAGE_X }");
   expect(chat).toContain("style: lineDocked,");
-  expect(dock).toContain("lead={!lineAtEnd}");
+  expect(chat).toContain("lead={!lineAtEnd}");
   expect(src("features/chat/LiveRows.tsx")).toContain("style={[page ? null : styles.dock, style]}>");
   expect(src("features/chat/Returns.tsx")).toContain("<View style={[styles.dock, style]}>");
 });

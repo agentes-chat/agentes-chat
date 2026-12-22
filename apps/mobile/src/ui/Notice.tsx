@@ -8,6 +8,7 @@ import { LineIcon } from "./LineIcon";
 import { withAlpha } from "./palette";
 import { useWide } from "./TwoPane";
 import { useReducedMotion, useTheme } from "./theme";
+import { useFieldSurface } from "./useFieldSurface";
 
 /**
  * A notice and its way out (an agent with no AI and Connect above the box, a session that failed and Try again), as
@@ -15,24 +16,30 @@ import { useReducedMotion, useTheme } from "./theme";
  * button's, on the content's edge. On a phone the action goes under the words, as wide as the notice, the primary:
  * the tonal fill vanished into the notice's own. On a wide screen it sits beside them while they fit on one line
  * (`ACT_LINE`), the icon and their first line on the button's middle. A quiet one has no fill, a hairline on the page
- * (a gray box read heavier than its one sentence), a failure stands on its tint.
+ * (a gray box read heavier than its one sentence), a failure stands on its tint. Over a conversation (`floats`) it
+ * stands on the message field's glass, where the iPhone has it: the messages pass under it and never through its words.
  */
 export function Notice({
   tone = "neutral",
   icon,
   action,
+  floats = false,
   style,
   children,
 }: {
   tone?: "neutral" | "danger";
   icon: IconName;
   action?: { label: string; onPress: () => void; loading?: boolean };
+  /** By the message field, over what scrolls under it. */
+  floats?: boolean;
   /** Where it stands: above the box by default. */
   style?: StyleProp<ViewStyle>;
   /** The words, in the small type. */
   children: ReactNode;
 }) {
   const { colors } = useTheme();
+  const field = useFieldSurface(RADIUS);
+  const glass = floats && field.glass;
   const reduced = useReducedMotion();
   const beside = useWide() && action !== undefined;
   const danger = tone === "danger";
@@ -58,9 +65,11 @@ export function Notice({
         danger
           ? { backgroundColor: withAlpha(colors.danger, 0.09) }
           : { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line2 },
+        glass && styles.onGlass,
         style,
       ]}
     >
+      {glass ? field.back : null}
       {beside ? (
         <View style={styles.row}>
           <View style={styles.atButton}>
@@ -86,14 +95,17 @@ export function Notice({
 
 /** The notice's room around its button: its corner is the button's and this much more (rounded inside rounded). */
 const PAD = 8;
+const RADIUS = BUTTON_SIZES.sm.radius + PAD;
 
 const styles = StyleSheet.create({
   notice: {
     gap: 8,
     marginBottom: 8,
     padding: PAD,
-    borderRadius: BUTTON_SIZES.sm.radius + PAD,
+    borderRadius: RADIUS,
   },
+  // The glass has an edge of its own.
+  onGlass: { borderWidth: 0 },
   // The words 12 in from the edge, as the web's: the button keeps the notice's 8.
   row: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingLeft: 4 },
   words: { flex: 1, minWidth: 0 },

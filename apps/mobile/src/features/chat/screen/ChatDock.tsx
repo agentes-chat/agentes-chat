@@ -9,7 +9,17 @@ import { type LayoutChangeEvent, type StyleProp, StyleSheet, View, type ViewStyl
 import { KeyboardStickyView, type useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, { type SharedValue } from "react-native-reanimated";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
-import { Button, liquidHere, padPastFold, Text, useFoldRoom, useTheme } from "@/ui";
+import {
+  Button,
+  liquidHere,
+  motion,
+  padPastFold,
+  Text,
+  useFoldRoom,
+  useLeaving,
+  useReducedMotion,
+  useTheme,
+} from "@/ui";
 import { ComposerFloat, type ComposerFloatSlot } from "@/ui/Composer";
 import { chatDockAnchor, EDGE_BLUR, EdgeBlur } from "@/ui/EdgeBlur";
 import { composerGlass } from "@/ui/field-surface";
@@ -18,7 +28,8 @@ import { type useAwayAsk, WaitingHereBar } from "../asks";
 import { ChatPeek } from "../ChatPeek";
 import { WallpaperUnder } from "../ChatWallpaper";
 import type { useComposerRequest } from "../composer-request";
-import { dockFade } from "../dock-height";
+import { DockPillRow } from "../DockPill";
+import { dockFade, jumpRise } from "../dock-height";
 import type { KeyboardValues } from "../list-end";
 import { isPage } from "../logic";
 import { RowLookContext } from "../look";
@@ -30,7 +41,7 @@ import { AgentLocked, AgentNoDm, UnavailableLines } from "../ReachLines";
 import { TeamStalledLine } from "../TeamStalledLine";
 import { withOpacity } from "../turn";
 import type { ListPlacement } from "./ChatList";
-import { DOCK_SIDE, JUMP_END } from "./constants";
+import { BOX_TOP, DOCK_SIDE, JUMP_AT, JUMP_END } from "./constants";
 import { ChatComposer, FarGate, ToLatest } from "./parts";
 import type { ChatData } from "./useChatData";
 import type { ChatRows } from "./useChatRows";
@@ -40,8 +51,6 @@ import type { FollowEnd } from "./useFollowEnd";
 import { LineAskBar, LiveTypingLine, LiveWorkingLine } from "./work-line";
 
 const COMPOSER_INPUT_ID = "chat-composer";
-/** The box's room over the field (its top padding). */
-const BOX_TOP = 6;
 /** A style handed to an animated view (the capsule's and its neighbours' rest at the dock's sides). */
 type AnimatedViewStyle = ComponentProps<typeof Animated.View>["style"];
 
@@ -233,6 +242,24 @@ export function ChatDock({
   if (PERF_BENCH) markChatOpening("dock");
   const { t } = useTranslation();
   const room = useFoldRoom();
+  // A request waiting out of view, or one that waits elsewhere: a pill over the field, which fades before the dock
+  // closes over its place.
+  const pill = useLeaving(
+    !member ? null : awayAsk ? (
+      <LineAskBar
+        away={waitingHere.length ? { ...awayAsk, more: awayAsk.more + waitingHere.length } : awayAsk}
+        onSee={seeAsk}
+        runs={runs}
+        consults={lineBase}
+        consultData={consultData}
+        canStop={canStop}
+        onStop={stopRun}
+      />
+    ) : waitingFirst ? (
+      <WaitingHereBar items={waitingHere} onOpen={seeWaiting} />
+    ) : null,
+    useReducedMotion() ? 0 : motion.fast,
+  );
   // Someone works here and the conversation ends with its line, docked right over the box (`ChatScreen`'s
   // `lineDocked`), the end in view: the box's soft edge starts at its top, so the line over it reads sharp. Read
   // further up, the rows passing under the box soften past its top as ever. On a page the line stands clear of the
@@ -287,7 +314,10 @@ export function ChatDock({
           away={!atEnd}
           shown={gap || readHold || (!atEnd && (unseen.messages > 0 || unseen.working.length > 0))}
         >
-          <Animated.View style={[styles.jumpAt, jumpRest]} pointerEvents="box-none">
+          <Animated.View
+            style={[styles.jumpAt, pill.shown && !greeting ? styles.jumpBeside : null, jumpRest]}
+            pointerEvents="box-none"
+          >
             <ToLatest unseen={unseen} onPress={toEnd} />
           </Animated.View>
         </FarGate>
@@ -317,48 +347,29 @@ export function ChatDock({
       >
         {/* In front of the dock's fade and wallpaper blur, behind the field and its controls. */}
         {peekAgentId && showList && settled ? <ChatPeek agentId={peekAgentId} pull={pull} /> : null}
-        <DockNotices>
+        {/* As wide as the field under them. Each stands on a surface of its own over the conversation. */}
+        <Animated.View style={capsuleRest}>
+          {/* First, on the row the way back to the latest messages shares. */}
+          {pill.shown ? <DockPillRow leaving={pill.leaving}>{pill.shown}</DockPillRow> : null}
           {banner && !org?.deletion ? <NoAiBanner banner={banner} /> : null}
           {channel?.name === "general" && !threadId && !dmAgentId && !org?.deletion ? <TeamStalledLine /> : null}
           <UnavailableLines notices={notices} />
-          {/* A request waiting out of view, with "Ver" (and the working line's stop while one agent works).
-            Who is working sits here only while there is no conversation yet: once there is one, it is the
-            conversation's last line (`WORK_FOOTER`), scrolling with it. */}
-          {member && awayAsk ? (
-            <LineAskBar
-              away={waitingHere.length ? { ...awayAsk, more: awayAsk.more + waitingHere.length } : awayAsk}
-              onSee={seeAsk}
+          {/* Who is working sits here only while there is no conversation yet: once there is one, it is the
+              conversation's last line (`WORK_FOOTER`), scrolling with it. */}
+          {member && !pill.shown && !showList ? (
+            <LiveWorkingLine
               runs={runs}
               consults={lineBase}
               consultData={consultData}
-              canStop={canStop}
-              onStop={stopRun}
+              onSeeConsult={seeConsult}
+              onOpenBrowser={openBrowserLine}
+              stop={lineStop}
+              rest={returnLine}
             />
           ) : null}
-          {member && waitingFirst ? (
-            <Animated.View style={capsuleRest}>
-              <WaitingHereBar items={waitingHere} onOpen={seeWaiting} />
-            </Animated.View>
-          ) : null}
-          {member && !awayAsk && !waitingFirst && !showList ? (
-            // As wide as the field under it, its columns the field's.
-            <Animated.View style={capsuleRest}>
-              <LiveWorkingLine
-                runs={runs}
-                consults={lineBase}
-                consultData={consultData}
-                onSeeConsult={seeConsult}
-                onOpenBrowser={openBrowserLine}
-                stop={lineStop}
-                rest={returnLine}
-              />
-            </Animated.View>
-          ) : null}
-        </DockNotices>
-        {/* People typing or recording, right above the composer: never inside the agents' working line. */}
-        {member && !awayAsk && !waitingFirst ? (
-          <LiveTypingLine typing={live.typing} meId={meId} threadId={threadId} />
-        ) : null}
+          {/* People typing or recording, right above the composer: never inside the agents' working line. */}
+          {member && !pill.shown ? <LiveTypingLine typing={live.typing} meId={meId} threadId={threadId} /> : null}
+        </Animated.View>
         {/* The requests waiting for me here, one card over the field and as wide as it opens to (`askOpen`), told at the
             conversation's text size as in its messages. */}
         {member ? (
@@ -410,16 +421,6 @@ export function ChatDock({
         )}
       </DockBox>
     </KeyboardStickyView>
-  );
-}
-
-/** Keep notices readable over scrolling messages. With no lines this view has zero height. */
-export function DockNotices({ children }: { children: ReactNode }) {
-  const theme = useTheme();
-  return (
-    <View style={composerGlass(liquidHere, theme) && { backgroundColor: theme.colors.bg, borderRadius: 12 }}>
-      {children}
-    </View>
   );
 }
 
@@ -508,7 +509,13 @@ const styles = StyleSheet.create({
   composerDock: { position: "absolute", left: 0, right: 0, bottom: 0 },
   // Over the list, at the dock's top right, centered over the capsule's last button under it (`JUMP_END`); the list
   // under the rest of its row still takes the touches.
-  jumpAt: { alignSelf: "flex-end", marginRight: DOCK_SIDE + JUMP_END, marginBottom: 10 },
+  jumpAt: {
+    alignSelf: "flex-end",
+    marginRight: DOCK_SIDE + JUMP_END,
+    marginBottom: jumpRise({ ...JUMP_AT, pill: false }),
+  },
+  // Down on the pill's row, over the box it now stands on.
+  jumpBeside: { marginBottom: jumpRise({ ...JUMP_AT, pill: true }), zIndex: 1 },
   // The composer's side inset, so the picker and the pills line up with the field under them.
   overDock: { zIndex: 1 },
   float: { paddingHorizontal: DOCK_SIDE },
