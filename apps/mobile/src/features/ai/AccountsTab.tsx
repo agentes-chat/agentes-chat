@@ -80,15 +80,16 @@ export function AccountsTab() {
   const keyRows = useKeyRows({ theirs: hub?.keys ?? [], uses: hub !== null });
   if (ai.isPending || planUsage.isPending || status.isPending || keyRows.loading) return <SkeletonList rows={4} />;
   if (!ai.data) return <LoadFailed onRetry={() => void ai.refetch()} />;
+  // One box: its groups keep the headers' own space, never the page's gap over it.
   return (
-    <>
+    <View>
       {hub ? (
         <Accounts hub={hub} own={own} keyRows={keyRows} held={hold !== null} may={may} />
       ) : (
         <OlderAccounts keyRows={keyRows} />
       )}
       {can(org, "manage_credentials") ? <WhoPicks /> : null}
-    </>
+    </View>
   );
 }
 
