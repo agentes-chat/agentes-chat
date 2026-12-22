@@ -103,10 +103,12 @@ async function connect(who: Who, accounts: AiAccounts["accounts"] = []) {
   return { ...opened, dialog: screen().getByRole("dialog", { name: /^(Conectar uma|Adicionar) IA/ }) };
 }
 
-/** An AI's card, from the dialog's first screen ("Other plan" opens the rest). */
+/** An AI's card, past what the person already has ("Other plan" opens the rest). */
 async function pickCard(dialog: HTMLElement, title: string) {
-  const back = within(dialog).queryByRole("button", { name: "Voltar" });
-  if (back) await click(back);
+  for (const past of ["Voltar", "Conectar outra IA"]) {
+    const button = within(dialog).queryByRole("button", { name: past });
+    if (button) await click(button);
+  }
   const card = () => within(dialog).queryByRole("button", { name: new RegExp(`^${title}`) });
   if (!card()) await click(within(dialog).getByRole("button", { name: /^Outro plano/ }));
   await click(card() as Element);
