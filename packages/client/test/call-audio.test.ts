@@ -147,7 +147,13 @@ test("a steady loud room never reads as muted speech; talking over the room's ow
 });
 
 /** My microphone read every 50 ms for `ms`, its raw level at each moment given by `rms`; every trouble it showed. */
-function micHeard(rms: (ms: number) => number, ms: number, from: MicSense = MIC_SENSE_START, start = 0) {
+function micHeard(
+  rms: (ms: number) => number,
+  ms: number,
+  from: MicSense = MIC_SENSE_START,
+  start = 0,
+  othersTalk = false,
+) {
   let s = from;
   let level = 0;
   let floor = 1;
@@ -156,7 +162,7 @@ function micHeard(rms: (ms: number) => number, ms: number, from: MicSense = MIC_
     const next = Math.min(1, rms(t) * 3);
     level += (next - level) * (1 - Math.exp(-50 / (next > level ? 30 : 120)));
     floor = followFloor(floor, level, 50);
-    s = micSenseStep(s, { rms: rms(t), level, floor }, start + t);
+    s = micSenseStep(s, { rms: rms(t), level, floor, othersTalk }, start + t);
     if (s.trouble) seen.add(s.trouble);
   }
   return { s, seen: [...seen] };
@@ -190,8 +196,12 @@ test("a person who is muted, quiet, or whose headset cuts its silences out never
 });
 
 test("speech too faint to follow, never once at a speaking level, says the microphone is faint until it is heard well", () => {
-  const faint = micHeard(words(0.003, 0.0002), 12_000);
+  const faint = micHeard(words(0.003, 0.0002), 15_000);
   expect(faint.s.trouble).toBe("faint");
+  // The same while others talk may be their voices back from my speakers: a person who only listens isn't told.
+  expect(micHeard(words(0.003, 0.0002), 60_000, MIC_SENSE_START, 0, true).seen).toEqual([]);
+  // Put away and muted for a moment, it isn't said again at the first word.
+  expect(micHeard(words(0.003, 0.0002), 5000, micSensePaused(faint.s), 20_000).seen).toEqual([]);
   // A single faint remark isn't enough.
   expect(micHeard((t) => (t < 3500 ? words(0.003, 0.0002)(t) : 0.0002), 30_000).seen).toEqual([]);
   expect(micHeard(words(0.05, 0.0002), 3000, faint.s, 20_000).s.trouble).toBeNull();

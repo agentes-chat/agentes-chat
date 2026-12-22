@@ -36,7 +36,7 @@ import {
   voicesGoneStep,
 } from "@agenteschat/client/lib/call-audio";
 import { parseCallIdentity } from "@agenteschat/client/lib/call-card";
-import { parseCaption, parseFaceEvent, rmsOf, rmsOfBytes } from "@agenteschat/client/lib/call-faces";
+import { levelOfRms, parseCaption, parseFaceEvent, rmsOf, rmsOfBytes } from "@agenteschat/client/lib/call-faces";
 import { activityOf, type CallAgentActivity, marksOf } from "@agenteschat/client/lib/call-room";
 import type { CallMember } from "@agenteschat/client/lib/call-store";
 import { followLevel } from "@agenteschat/ui/agent/engine";
@@ -189,8 +189,9 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     }
   };
   let muted = MUTED_SPEECH_START;
-  /** Whether my microphone brings anything, read finer than the levels are: a quiet room's noise is under their step. */
+  /** Whether my microphone brings anything, with a level and a floor of its own: bytes read a faint voice as noise. */
   let sense = MIC_SENSE_START;
+  let fine = { level: 0, floor: 1 };
   const micSamples = new Float32Array(METER_FFT);
   const senseMic = (next: MicSense) => {
     const was = sense.trouble;
@@ -215,9 +216,14 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
         if (who === identity) {
           muted = MUTED_SPEECH_START;
           // Suspended (the page not touched yet), the meter reads silence whatever the microphone says.
-          if (ctx?.state === "running") {
+          if (ctx?.state !== "running") senseMic(micSensePaused(sense));
+          else {
             m.analyser.getFloatTimeDomainData(micSamples);
-            senseMic(micSenseStep(sense, { rms: rmsOf(micSamples), level: ref.current, floor: m.floor }, now));
+            const rms = rmsOf(micSamples);
+            const level = followLevel(fine.level, levelOfRms(rms), LEVEL_EVERY_MS);
+            fine = { level, floor: followFloor(fine.floor, level, LEVEL_EVERY_MS) };
+            const othersTalk = speaking.size > (speaking.has(identity) ? 1 : 0);
+            senseMic(micSenseStep(sense, { rms, ...fine, othersTalk }, now));
           }
         }
         if (ref.current > speakingThreshold(m.floor)) m.loudAt = now;
@@ -344,6 +350,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     micCopy = m.raw.clone();
     micCopy.enabled = true;
     meter(identity, micCopy);
+    fine = { level: 0, floor: 1 };
     senseMic(MIC_SENSE_START);
     // Unplugged (or taken by the system): the call moves to another microphone by itself.
     m.raw.addEventListener("ended", () => {

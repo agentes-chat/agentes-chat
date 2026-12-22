@@ -770,9 +770,12 @@ async function memberOf(s: (typeof MARK_SCENARIOS)[number]): Promise<CallMember 
 }
 
 describe("my microphone brings nothing", () => {
-  /** What every meter reads: the raw level my microphone gives now. */
+  /** What every meter reads: the raw level my microphone gives now, and how long (ms) each reading counts as. */
   let heard = 0;
   let clock = 0;
+  let step = 1000;
+  /** The raw level of each reading in turn, where one level for all isn't enough. */
+  let next: (() => number) | null = null;
   const g = globalThis as Record<string, unknown>;
   const RealDate = Date.now;
   afterEach(() => {
@@ -783,6 +786,8 @@ describe("my microphone brings nothing", () => {
     heard = 0;
     clock = 1_000_000;
     // Each reading counts as a second, so ten of silence pass in half of one.
+    step = 1000;
+    next = null;
     Date.now = () => clock;
     g.AudioContext = class {
       state = state;
@@ -792,10 +797,13 @@ describe("my microphone brings nothing", () => {
       createAnalyser = () => ({
         fftSize: 0,
         getByteTimeDomainData: (b: Uint8Array) => {
-          clock += 1000;
-          b.fill(128 + Math.round(heard * 128));
+          clock += step;
+          if (next) heard = next();
+          for (let i = 0; i < b.length; i++) b[i] = Math.floor(128 * (1 + (i % 2 ? heard : -heard)));
         },
-        getFloatTimeDomainData: (f: Float32Array) => void f.fill(heard),
+        getFloatTimeDomainData: (f: Float32Array) => {
+          for (let i = 0; i < f.length; i++) f[i] = i % 2 ? heard : -heard;
+        },
       });
     };
   };
@@ -814,6 +822,19 @@ describe("my microphone brings nothing", () => {
     expect(seen.micTrouble).toEqual(["silent", null]);
     media.disconnect();
   });
+
+  test("speech too faint for the browser's 8-bit samples to tell from the room's noise is still told as faint", async () => {
+    meters("running");
+    step = 200;
+    // A second of the room, then words of five readings with three of the room between them.
+    let readings = 0;
+    next = () => (++readings > 20 && readings % 8 < 5 ? 0.004 : 0.0002);
+    const { seen, media } = await join([mic(ME)]);
+    for (let waited = 0; !seen.micTrouble.length && waited < 8000; waited += 50)
+      await new Promise((r) => setTimeout(r, 50));
+    expect(seen.micTrouble).toEqual(["faint"]);
+    media.disconnect();
+  }, 10_000);
 
   test("no warning while the browser hasn't let the page's audio run: that silence is the meter's", async () => {
     meters("suspended");

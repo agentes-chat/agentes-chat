@@ -169,9 +169,9 @@ export const MIC_SILENT_MS = 10_000;
 /** A microphone whose room is heard for this long (ms) between words doesn't cut its own silences out. */
 const MIC_ROOM_MS = 3_000;
 /** A level (0..1) under this is never faint speech. */
-const FAINT_MIN = 0.002;
+const FAINT_MIN = 0.006;
 /** Stretches of faint speech (`MUTED_SPEECH_MS` each), with not one word at a speaking level, before it is said. */
-const FAINT_TIMES = 4;
+const FAINT_TIMES = 6;
 
 /** What my microphone has shown since it opened (`MIC_SENSE_START`), for `micSenseStep`. */
 export type MicSense = {
@@ -201,11 +201,16 @@ export const MIC_SENSE_START: MicSense = {
 };
 
 /**
- * One reading of my microphone while it is on: `rms` as it is, its smoothed `level` and its noise `floor`. A person who
- * is only quiet never gets a trouble: a working microphone always brings some noise, unless something cuts its silences
+ * One reading of my microphone while it is on: `rms` as it is, its smoothed `level` and its noise `floor` (both from
+ * the raw samples: bytes are too coarse for a faint voice), and whether someone else is talking, whose voice may come
+ * back from my speakers. A person who is only quiet never gets a trouble: a working microphone always brings some noise, unless something cuts its silences
  * out (a headset's gate, the system's voice isolation), and one that did that once is never judged by them again.
  */
-export function micSenseStep(s: MicSense, r: { rms: number; level: number; floor: number }, now: number): MicSense {
+export function micSenseStep(
+  s: MicSense,
+  r: { rms: number; level: number; floor: number; othersTalk: boolean },
+  now: number,
+): MicSense {
   if (r.rms < MIC_NOTHING) {
     const since = s.nothingSince ?? now;
     const dead = (!s.heard || s.room) && now - since >= MIC_SILENT_MS;
@@ -223,6 +228,7 @@ export function micSenseStep(s: MicSense, r: { rms: number; level: number; floor
     trouble: speaks || s.trouble === "silent" ? null : s.trouble,
   };
   if (next.spoke) return next;
+  if (r.othersTalk) return { ...next, faint: MUTED_SPEECH_START };
   const step = mutedSpeechStep(s.faint, r.level > Math.max(FAINT_MIN, r.floor * OVER_FLOOR), now);
   if (!step.say) return { ...next, faint: step.next };
   const times = s.times + 1;
@@ -236,6 +242,7 @@ export const micSensePaused = (s: MicSense): MicSense => ({
   nothingSince: null,
   roomSince: null,
   faint: MUTED_SPEECH_START,
+  times: 0,
 });
 
 /** Packets lost, or a round trip slower than this (ms), over a stretch: a connection the call suffers on. */
