@@ -67,7 +67,10 @@ export interface ListRowProps extends Omit<PressableProps, "style" | "children">
    * line 2 stays the preview's height and an unread row's face sits where a read one's does.
    */
   trailing?: ReactNode;
-  /** A hairline above, inset to the text column (every row but the first; none on Android, whose lists have none). */
+  /**
+   * Not the first of its list: at the iPhone's largest text it has a hairline above, inset to the text column
+   * (`listRowAccessories`).
+   */
   divider?: boolean;
   /**
    * A red dot on the right (unread), as messaging apps do: under the time, where a count badge stands (`trailing`), so
@@ -93,9 +96,9 @@ export interface ListRowProps extends Omit<PressableProps, "style" | "children">
 /**
  * One full-width row of a list: no card, the
  * 40pt avatar, the semibold 17 name and the time (13) on line 1, the preview (15/20, up to two lines) with a badge or
- * state on line 2, hairlines inset to the text column at 68, 72pt tall with a one-line preview. Unread: bold name,
+ * state on line 2, 72pt tall with a one-line preview, the air between two faces parting the rows. Unread: bold name,
  * darker time and preview. Conversas, Atividade and Agentes use it. On Android Material 3's list item: the name in body
- * large (bold when unread), the time in a label, no hairlines, a small badge's 6dp dot in the error color.
+ * large (bold when unread), the time in a label, a small badge's 6dp dot in the error color.
  *
  * The face, the dot and the chevron stand on the words' first lines (`listRowBand`): centred on a row of one line,
  * their top with the name's line beside more (a place's three lines, a preview that wraps), never in the middle of the

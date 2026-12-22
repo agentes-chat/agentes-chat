@@ -29,14 +29,6 @@ describe("a field on a pushed page clears Android's keyboard", () => {
   });
 });
 
-test("Atividade's rows draw the lists' own hairline, as strong as every other list's", () => {
-  const activity = src("activity/ActivityScreen.tsx");
-  expect(activity.match(/<View style=\{\[styles\.divider, \{ backgroundColor: c\.separator \}\]\} \/>/g)).toHaveLength(
-    2,
-  );
-  expect(activity).not.toContain("styles.divider, { backgroundColor: c.line2 }");
-});
-
 describe("the agent's screen in control on Android", () => {
   const screen = src("computer/AgentScreen.tsx");
 

@@ -456,7 +456,9 @@ heading a step larger than the names over each group. What it needs to say is wh
 
 - **One edge with the conversation.** A row's sides are the page's 20 (`PAGE_X`, `src/ui/page.ts`), the face 50 and 14
   from the words (`ROOMY_ROW`), so a conversation opens on the edge its row stood on. A row is 76 tall, 26 from one face
-  to the next: that air is what parts the rows, with no hairline.
+  to the next: that air is what parts the rows, with no hairline. The other full-width lists (Agents, the Inbox, Wiki,
+  Tasks) lost theirs too, as Android's never had one: the iPhone's comes back only at the largest text, where a row's
+  words take many lines (`listRowAccessories`).
 - **Two lines, each with one job.** The name and the time; the last message, or what matters more (ADR 0084 §40), cut
   where it runs out. The name has one weight and the time one gray, read or not. What is new is the preview in the ink
   and its count, an ink pill (red for a mention). A pin and a muted channel are a small faint mark each.

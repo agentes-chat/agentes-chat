@@ -73,7 +73,11 @@ export function listRowBand(os: OS, lead: number, words: ListRowWords): number {
   return os === "android" && words.lines < 3 ? Math.max(first, words.twoLine) : first;
 }
 
-/** A full-title link can give all its width to the words. Keep conversation faces next to their previews. */
+/**
+ * A full-title link can give all its width to the words. Keep conversation faces next to their previews. The air
+ * between two faces parts the rows on both systems: the iPhone's hairline comes back only at the largest text
+ * (`fullWidth`), where a row's words take many lines.
+ */
 export function listRowAccessories(
   os: OS,
   {
@@ -86,7 +90,7 @@ export function listRowAccessories(
   const separate = fullWidth && titleLines === 0 && chevron;
   return {
     separate,
-    showDivider: os === "ios" && divider,
+    showDivider: os === "ios" && divider && fullWidth,
     showChevron: os === "ios" && chevron,
   };
 }

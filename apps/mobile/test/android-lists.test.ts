@@ -207,7 +207,8 @@ describe("Android's other lists and cards", () => {
     for (const os of ["android", "ios"] as const) {
       for (const fullWidth of [false, true]) {
         const link = { fullWidth, titleLines: 0, chevron: true, divider: true };
-        const marks = { showChevron: os === "ios", showDivider: os === "ios" };
+        // The air between two faces parts the rows: a hairline comes back only at the iPhone's largest text.
+        const marks = { showChevron: os === "ios", showDivider: os === "ios" && fullWidth };
         expect(listRowAccessories(os, link)).toEqual({ ...marks, separate: fullWidth });
         expect(listRowAccessories(os, { ...link, titleLines: 1 })).toEqual({ ...marks, separate: false });
         expect(listRowAccessories(os, { ...link, chevron: false, divider: false })).toEqual({
@@ -270,20 +271,13 @@ describe("Android's other lists and cards", () => {
     );
   });
 
-  test("a list that reorders and Activity's rows draw no hairline between rows, as Material's lists", () => {
+  test("a list that reorders draws no hairline between rows, as Material's lists; Activity's rows are the kit's", () => {
     const reorder = src("ui/ReorderList.tsx");
     expect(reorder).toContain('const ANDROID = Platform.OS === "android";');
     expect(reorder).toContain(
       "{divider && !ANDROID ? <View style={[styles.divider, { backgroundColor: colors.separator }]} /> : null}",
     );
-    const activity = src("features/activity/ActivityScreen.tsx");
-    expect(activity).toContain('const ANDROID = Platform.OS === "android";');
-    expect(
-      activity.match(
-        /\{divider && !ANDROID \? <View style=\{\[styles\.divider, \{ backgroundColor: c\.separator \}\]\} \/> : null\}/g,
-      ),
-    ).toHaveLength(2);
-    expect(activity).not.toContain("{divider ? <View");
+    expect(src("features/activity/ActivityScreen.tsx")).not.toContain("hairlineWidth");
   });
 
   test("a list that reorders is Material 3's segmented list: each row its own container, 2 apart, cornered where it shows", () => {
