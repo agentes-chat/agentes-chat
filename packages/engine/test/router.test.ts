@@ -728,6 +728,44 @@ describe("routeMessage", () => {
       expect(await route((await post("@bia")).id)).toEqual([]);
     });
 
+    test("an answer that also asks someone, asks the agent back or has a ? only in a link still reaches the agent", async () => {
+      const { ask, route } = await room();
+      await ask(15);
+      for (const body of [
+        "pode sim! @bia, você confere depois?",
+        "yes, send it. cc @bia ok?",
+        "pode sim, @bia veja https://example.com/notes?v=2",
+        "which list do you mean? @bia has two",
+        "can you check with @bia first?",
+      ])
+        expect(await route((await post(body)).id), body).toEqual([f.agent.id]);
+    });
+
+    test("an answer that names the agent, then a quick question to someone with @: decided together, it is the agent's", async () => {
+      const { ask, decide } = await room();
+      await ask(15);
+      await post("sim Dev, pode mandar");
+      const then = await post("@bia você confere depois?");
+      const routed = await routeMessage(
+        {
+          db: f.db,
+          strategy: {
+            name: "fixed",
+            decide: async (input) => ({
+              agents: input.candidates.map((c) => ({ agentId: c.agentId, score: 0.2 })),
+              needsAgent: 0.2,
+            }),
+          },
+          policy,
+          quietMs: 60_000,
+        },
+        { orgId: f.org.id, messageId: then.id },
+      );
+      expect(routed.selected).toEqual([f.agent.id]);
+      // Alone, the same question is Bia's.
+      expect((await decide((await post("@bia você confere os números antes?")).id)).selected).toEqual([]);
+    });
+
     test("a question put to someone with @ passes the agent's question on to them: no agent answers it", async () => {
       const { ask, decide } = await room();
       await ask(15);

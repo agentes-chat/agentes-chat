@@ -1266,13 +1266,19 @@ export async function routeMessage(
       ? lastOther.authorAgentId
       : null;
   // A message that @mentions people (and no agent) is for them: no reply rule gives it to an agent. Only an answer to
-  // an agent's own question to this person still goes to it: not one that is nothing but the mentions, nor one that
-  // asks those people something itself ("@bia, could you double-check the figures?") while naming no agent: that
-  // hands the question on.
+  // an agent's own question to this person still goes to it: not one that is nothing but the mentions, nor one that is
+  // a single question put to those people, opening or ending with their mentions ("@bia, could you double-check the
+  // figures?"), while no message of the run names an agent: that hands the question on. "pode sim! @bia, você confere
+  // depois?", "can you check with @bia first?" or a "?" inside a link still answer the agent.
   const mentionsPeople = !byAgent && [...run, message].some((m) => m.mentionedUserIds.length > 0);
   const saidText = [...run.map((m) => m.body), message.body].join(" ").trim();
   const onlyMentions = mentionsPeople && !/[\p{L}\p{N}]/u.test(saidText.replace(/@[\w.-]+/g, ""));
-  const asksPeople = mentionsPeople && hasQuestionMark(saidText) && !address.some((n) => n.agent);
+  const asked = saidText.replace(/https?:\/\/\S+/g, "").trim();
+  const asksPeople =
+    mentionsPeople &&
+    ![...run, message].some((m) => namesOf(m).some((n) => n.agent)) &&
+    (/^(?:@[\w.-]+[\s,:]*)+[^.!?？؟\n]*[?？؟]+$/u.test(asked) ||
+      /^[^.!?？؟\n]*[?？؟]+\s*(?:@[\w.-]+\s*)+$/u.test(asked));
   const answersAgent = onlyMentions || asksPeople ? null : askedAgentId;
   const forPeople = mentionsPeople && !answersAgent;
   const repliedAgentId = mentionsPeople ? answersAgent : (quotedAgentId ?? rootAgentId ?? askedAgentId);
