@@ -1,4 +1,4 @@
-# 0323. Recover a routine script after a failed read or widget comparison
+# 0324. Recover a routine script after a failed read or widget comparison
 
 - Status: Proposed
 - Date: 2026-12-21
