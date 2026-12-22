@@ -76,10 +76,21 @@ export function effectivePins(
   orgId: string | null | undefined,
   settings: CliReleaseSettings | undefined,
 ): { pins: CliPins; released: PinCli[] } {
+  return pinsOf(rows, settings, !!settings && isCanaryOrg(settings, orgId));
+}
+
+/** The pins every computer is sent, no canary's: what a machine image installs (`GET /api/machines/cli-pins`). */
+export const fleetPins = (rows: readonly CliReleaseRow[], settings: CliReleaseSettings | undefined) =>
+  pinsOf(rows, settings, false).pins;
+
+function pinsOf(
+  rows: readonly CliReleaseRow[],
+  settings: CliReleaseSettings | undefined,
+  canary: boolean,
+): { pins: CliPins; released: PinCli[] } {
   const pins: CliPins = { ...CLI_PINS };
   const released = new Set<PinCli>();
   if (!settings?.on) return { pins, released: [] };
-  const canary = isCanaryOrg(settings, orgId);
   for (const row of rows) {
     const cli = row.cli as PinCli;
     const sent = row.state === "fleet" || (canary && row.state !== "held");
@@ -327,8 +338,9 @@ export async function checkCliReleases(
 }
 
 /**
- * A person's hold or promotion of one release, as the job's own: `held` sends it to no computer that doesn't have it,
- * `fleet` to every computer at once. A release whose hash never held can't go to every computer.
+ * A person's hold or promotion of one release, as the job's own: `held` sends it to no computer that doesn't have it
+ * (one that has it keeps it: its runner never takes an older pin), `fleet` to every computer at once, watched for a
+ * rise as the job's own promotions are. A release whose hash never held can't go to every computer.
  */
 export async function setCliReleaseState(
   deps: { db: Database; pubsub: PubSub; now?: () => number },
@@ -346,7 +358,7 @@ export async function setCliReleaseState(
   const at = new Date(deps.now?.() ?? Date.now());
   const [updated] = await deps.db
     .update(schema.cliReleases)
-    .set({ state, stateAt: at, reason: state === "held" ? "held by an operator" : null })
+    .set({ state, stateAt: at, reason: state === "held" ? "held by an operator" : null, alertedAt: null })
     .where(where)
     .returning();
   await deps.pubsub.publish(MACHINE_CONTROL_TOPIC, { type: CLI_RELEASES_EVENT }).catch(() => undefined);

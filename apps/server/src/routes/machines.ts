@@ -23,7 +23,7 @@ import {
   DeviceCodeLimitError,
   deleteMachine,
   denyDeviceCode,
-  effectivePins,
+  fleetPins,
   getDeviceCode,
   hostComputerState,
   hostKey,
@@ -1729,8 +1729,12 @@ export function registerMachinePublicRoutes(api: OpenAPIHono, deps: AppDeps) {
         windowMs: 60_000,
       });
       if (!limit.allowed) return apiError(c, 429, "rate_limited", "Try again in a minute.");
-      const rows = await db.select().from(schema.cliReleases);
-      return c.json({ pins: effectivePins(rows, null, cliReleaseSettingsOf(config)).pins }, 200);
+      const hub = deps.extras?.sandbox?.machines?.hub;
+      const settings = cliReleaseSettingsOf(config);
+      const pins = hub?.fleetPins
+        ? await hub.fleetPins()
+        : fleetPins(settings.on ? await db.select().from(schema.cliReleases) : [], settings);
+      return c.json({ pins }, 200);
     },
   );
 

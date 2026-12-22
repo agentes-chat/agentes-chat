@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { createMemoryPubSub } from "@agenteschat/adapters";
+import type { PubSub } from "@agenteschat/adapters";
 import { schema } from "@agenteschat/db";
 import { CLI_RELEASES_EVENT, MACHINE_CONTROL_TOPIC } from "@agenteschat/engine";
 import { CLI_PINS } from "@agenteschat/providers/cli-pins";
@@ -11,7 +11,7 @@ import { createTestServer, type TestServer } from "./harness";
 
 const TOKEN = "operator-test-token-".padEnd(48, "x");
 const READ = "operator-read-token-".padEnd(48, "x");
-const pubsub = createMemoryPubSub();
+let pubsub: PubSub;
 const CODEX_BUILDS = {
   "linux-x64": {
     url: "https://github.com/openai/codex/releases/download/rust-v9.1.0/codex-package-x86_64-unknown-linux-musl.tar.gz",
@@ -27,6 +27,8 @@ let app: ReturnType<typeof createOperatorApp>;
 
 beforeAll(async () => {
   t = await createTestServer({ env: { OPERATOR_API_TOKEN: TOKEN } });
+  // The server's own: its machine hub hears a change and reads the releases again.
+  pubsub = t.adapters.pubsub;
   app = createOperatorApp(
     { db: t.db, config: t.config, version: "test", log: createLogger("error"), pubsub },
     TOKEN,
@@ -45,6 +47,16 @@ beforeAll(async () => {
       confirmedAt: at,
     },
     { cli: "cursor", version: "9.2.0", channel: "stable", builds: {}, foundAt: at, stateAt: at },
+    {
+      cli: "codex",
+      version: "9.0.0",
+      channel: "stable",
+      builds: CODEX_BUILDS,
+      foundAt: at,
+      state: "replaced",
+      stateAt: at,
+      confirmedAt: at,
+    },
   ]);
 });
 afterAll(async () => {
@@ -70,6 +82,9 @@ test("the read token lists the releases with the server's settings and each cana
     confirmedAt: "2026-12-20T10:00:00.000Z",
     turns: { runs: 0, failed: 0, baseRuns: 0, baseFailed: 0 },
   });
+  // Only live canaries are counted: a replaced one and an unconfirmed one aren't.
+  expect(body.releases.find((r) => r.version === "9.0.0")).toMatchObject({ state: "replaced", turns: null });
+  expect(body.releases.find((r) => r.cli === "cursor")).toMatchObject({ state: "canary", turns: null });
   expect((await put("codex", "9.1.0", "held", READ)).status).toBe(403);
 });
 
@@ -94,7 +109,7 @@ test("the public pins: the code's own, or a newer release that went to every com
   const pins = async () => {
     const res = await t.app.request("/api/machines/cli-pins");
     expect(res.status).toBe(200);
-    return ((await res.json()) as { pins: Record<string, { version: string }> }).pins;
+    return ((await res.json()) as { pins: Record<string, { version: string; builds?: unknown }> }).pins;
   };
   await t.db.insert(schema.cliReleases).values({
     cli: "grok",
@@ -108,4 +123,9 @@ test("the public pins: the code's own, or a newer release that went to every com
   expect(listed.claude?.version).toBe(CLI_PINS.claude.version);
   // codex 9.1.0 went to every computer above.
   expect(listed.codex).toEqual({ version: "9.1.0", builds: CODEX_BUILDS });
+
+  // Held after it went to every computer: no computer new is sent it (those that have it keep it, by their runner).
+  expect((await put("codex", "9.1.0", "held")).status).toBe(200);
+  await Bun.sleep(0);
+  expect((await pins()).codex?.version).toBe(CLI_PINS.codex.version);
 });
