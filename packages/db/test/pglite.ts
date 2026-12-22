@@ -44,6 +44,8 @@ const idle: Resettable[] = [];
 const reusing = process.env.NODE_ENV === "test";
 
 async function takeIdle(): Promise<Resettable | undefined> {
+  // A Postgres started per test made Bun collect often. Without that, a file's tests pile up gigabytes of garbage.
+  Bun.gc(false);
   for (let used = idle.pop(); used; used = idle.pop()) {
     if (await used.reset().catch(() => false)) return used;
     await used.pg.close().catch(() => undefined);
