@@ -44,9 +44,9 @@ export const SIDE_COLUMN_DOCK: GripDock = {
 /**
  * The handle on a docked panel's left edge, or its top one (`dock.axis` "y") (ADR 0199), the kit's `ResizeHandle`:
  * dragged, the panel takes that size and what is beside it follows as it moves; the arrows change it a step, Home and
- * End go to its least and its most, a double click or a double tap gives back the default. The size is the person's, kept per person and
- * workspace, and set on `work` as `dock.prop`. `label` names it for a screen reader, `hint` is its tip. `className`
- * places it.
+ * End go to its least and its most, a double click or a double tap gives back the default. The size is the person's,
+ * kept per person and workspace, and set on `work` as `dock.prop`. `label` names it for a screen reader, `hint` is its
+ * tip. `className` places it.
  */
 export function PanelGrip({
   work,

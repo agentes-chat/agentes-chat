@@ -652,8 +652,7 @@ describe("calls in a conversation", () => {
     globalThis.ResizeObserver = class {
       constructor(private readonly told: ResizeObserverCallback) {}
       observe(target: Element) {
-        if (target.matches(".call-captions"))
-          sized.set(target, () => this.told([], this as unknown as ResizeObserver));
+        if (target.matches(".call-captions")) sized.set(target, () => this.told([], this as unknown as ResizeObserver));
       }
       unobserve() {}
       disconnect() {}
