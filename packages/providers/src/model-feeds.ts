@@ -1,4 +1,5 @@
 import {
+  DATED,
   familyPriceRow,
   isNewerModel,
   isOlderModelLine,
@@ -7,13 +8,11 @@ import {
   MODEL_CATALOG,
   type ModelInfo,
   REASONING_EFFORTS,
-  setLearnedModels,
-  setLearnedModelsPending,
   type TokenPrices,
 } from "./catalog";
 import { cappedJson } from "./custom";
 import { ensureOpenRouterModels } from "./openrouter";
-import { DATED, type ListedProvider, listedProviderOf } from "./provider-models";
+import { type ListedProvider, listedProviderOf } from "./provider-models";
 
 /**
  * Public price lists read with no key, so a model released after this version runs on the platform key once its prices
@@ -47,18 +46,43 @@ type Raw = Record<string, unknown>;
 const obj = (v: unknown): Raw | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Raw) : null);
 const positive = (v: unknown) => (typeof v === "number" && Number.isSafeInteger(v) && v > 0 ? v : undefined);
 
-/** A price in nano-USD per token from `v` in USD per `per` tokens; undefined unless it is exact and sane. */
-function nanoOf(v: unknown, per: number): number | undefined {
-  if (typeof v !== "number" || !Number.isFinite(v) || v < 0) return undefined;
-  // Rounded to a thousandth of a nano-USD first, so float noise in a decimal doesn't make it inexact.
-  const nano = Math.round((v * 1e12) / per) / 1000;
-  return Number.isInteger(nano) && nano <= MAX_NANO ? nano : undefined;
+/**
+ * A price in nano-USD per token from `v` in USD per `per` tokens, to the nearest nano-USD (prices are whole nano-USD
+ * here, as in the catalog); undefined when the list gives none, null when what it gives is no sane price.
+ */
+function nanoOf(v: unknown, per: number): number | null | undefined {
+  if (v === undefined || v === null) return undefined;
+  if (typeof v !== "number" || !Number.isFinite(v) || v < 0) return null;
+  // Rounded to a thousandth of a nano-USD first, so float noise in a decimal doesn't tip a half the wrong way.
+  const nano = Math.round(Math.round((v * 1e12) / per) / 1000);
+  return nano <= MAX_NANO ? nano : null;
 }
 
-/** Input and output must be priced (and not free); cache prices default to input's, as OpenRouter's parse does. */
-function pricesOf(input?: number, output?: number, cacheRead?: number, cacheWrite?: number): TokenPrices | undefined {
-  if (!input || !output) return undefined;
-  return { input, output, cacheRead: cacheRead ?? input, cacheWrite: cacheWrite ?? input };
+/**
+ * Whether every catalog row of `provider` charges `price` at the input's rate: only then is a list that gives no such
+ * price read as input's, the way the catalog prices it. Anthropic's cache writes, for one, never are.
+ */
+const atInputRate = (provider: ListedProvider, price: "cacheRead" | "cacheWrite") => {
+  const rows = Object.values(MODEL_CATALOG).filter((m) => m.provider === provider);
+  return rows.length > 0 && rows.every((m) => m.prices[price] === m.prices.input);
+};
+
+/**
+ * Input and output must be priced (and not free). A cache price the list lacks is input's only where `atInputRate`;
+ * else, or when any price it gives is no sane one, the list doesn't price the model at all.
+ */
+function pricesOf(
+  provider: ListedProvider,
+  input: number | null | undefined,
+  output: number | null | undefined,
+  cacheRead: number | null | undefined,
+  cacheWrite: number | null | undefined,
+): TokenPrices | undefined {
+  if (!input || !output || cacheRead === null || cacheWrite === null) return undefined;
+  const read = cacheRead ?? (atInputRate(provider, "cacheRead") ? input : undefined);
+  const write = cacheWrite ?? (atInputRate(provider, "cacheWrite") ? input : undefined);
+  if (read === undefined || write === undefined) return undefined;
+  return { input, output, cacheRead: read, cacheWrite: write };
 }
 
 /** Whether `id` is one of `provider`'s chat models of a current line (`listedProviderOf`), not a dated copy. */
@@ -84,6 +108,7 @@ export function parseModelsDev(body: unknown): Feed {
       const cost = obj(m?.cost);
       if (!m || !cost || !ownId(provider, id)) continue;
       const prices = pricesOf(
+        provider,
         nanoOf(cost.input, 1e6),
         nanoOf(cost.output, 1e6),
         nanoOf(cost.cache_read, 1e6),
@@ -125,6 +150,7 @@ export function parseLiteLLM(body: unknown): Feed {
     const id = key.startsWith(`${provider}/`) ? key.slice(provider.length + 1) : key;
     if (!ownId(provider as ListedProvider, id) || out.has(id)) continue;
     const prices = pricesOf(
+      provider as ListedProvider,
       nanoOf(m.input_cost_per_token, 1),
       nanoOf(m.output_cost_per_token, 1),
       nanoOf(m.cache_read_input_token_cost, 1),
@@ -158,7 +184,8 @@ const OPENROUTER_VENDORS: Record<string, ListedProvider> = {
 /**
  * OpenRouter's list as this process last read it (`parseOpenRouterModels`), under the providers' own ids: its Claude
  * ids are dotted (`anthropic/claude-opus-9.1` is `claude-opus-9-1`). Its parse folds timed prices into the highest, so
- * a model with any is counted as tiered too, through its `longContext`.
+ * a model with any is counted as tiered too, through its `longContext`. Its parse also reads a missing cache price as
+ * input's, so a cache price at input's rate where the provider never charges one so (`atInputRate`) counts as none.
  */
 export function openRouterFeed(models: readonly [string, ModelInfo][] = listedModels()): Feed {
   const out: Feed = new Map();
@@ -169,7 +196,10 @@ export function openRouterFeed(models: readonly [string, ModelInfo][] = listedMo
     if (!provider || !name) continue;
     const own = provider === "anthropic" ? name.replaceAll(".", "-") : name;
     if (!ownId(provider, own)) continue;
-    out.set(own, { prices: info.prices, ...(info.longContext ? { tiered: true as const } : {}) });
+    const p = info.prices;
+    const unpriced = (price: "cacheRead" | "cacheWrite") => p[price] === p.input && !atInputRate(provider, price);
+    if (unpriced("cacheRead") || unpriced("cacheWrite")) continue;
+    out.set(own, { prices: p, ...(info.longContext ? { tiered: true as const } : {}) });
   }
   return out;
 }
@@ -178,16 +208,15 @@ const samePrices = (a: TokenPrices, b: TokenPrices) =>
   a.input === b.input && a.output === b.output && a.cacheRead === b.cacheRead && a.cacheWrite === b.cacheWrite;
 
 /**
- * The prices of a model the catalog lacks, when two independent sources give exactly the same four (input, output,
- * cache read, cache write): two lists, or one list and its family's newest catalog row (one with flat prices). Null
- * when none agree, or when any list prices it by tiers one row can't hold.
+ * The prices of a model the catalog lacks, when two of the lists give exactly the same four (input, output, cache
+ * read, cache write). The family's catalog row never counts as a source: a list that copied the previous model's
+ * price is the commonest error, and that row would agree with it. Null when no two agree, or when any list prices it
+ * by tiers one row can't hold.
  */
 export function agreedPrice(id: string, feeds: readonly Feed[]): TokenPrices | null {
   const said = feeds.flatMap((f) => f.get(id) ?? []);
   if (said.some((m) => m.tiered)) return null;
   const sources = said.map((m) => m.prices);
-  const family = MODEL_CATALOG[familyPriceRow(id) ?? ""];
-  if (family && !family.longContext && !family.intro && !family.offPeak) sources.push(family.prices);
   for (let i = 0; i < sources.length; i++)
     for (let j = i + 1; j < sources.length; j++) {
       const [a, b] = [sources[i], sources[j]];
@@ -243,8 +272,10 @@ let http: typeof fetch | null = null;
 /** Lets this process read the lists (the server, at boot); null turns reading off. */
 export function enableModelFeeds(f: typeof fetch | null) {
   http = f;
-  setLearnedModelsPending(f !== null);
 }
+
+/** Whether learned models are read and used at all (`MODEL_FEEDS=on`). */
+export const modelFeedsOn = () => http !== null;
 
 async function readFeed(url: string, f: typeof fetch): Promise<unknown> {
   try {
@@ -260,17 +291,17 @@ async function readFeed(url: string, f: typeof fetch): Promise<unknown> {
 }
 
 /**
- * Reads the lists and adds what they agree on (`setLearnedModels`), hourly on each replica and at boot. A list that is
- * down, slow, too big or unreadable only leaves its models unagreed; nothing ever throws, and what was learned stays.
+ * Reads the lists and gives what they agree on (`learnedModels`); null when reading is off or neither list could be
+ * read. A list that is down, slow, too big or unreadable only leaves its models unagreed; nothing ever throws.
  */
-export async function refreshModelFeeds(): Promise<void> {
+export async function readModelFeeds(): Promise<Record<string, ModelInfo> | null> {
   const f = http;
-  if (!f) return;
+  if (!f) return null;
   const [dev, lite] = await Promise.all([
     readFeed(MODELS_DEV_URL, f),
     readFeed(LITELLM_PRICES_URL, f),
     ensureOpenRouterModels().catch(() => {}),
   ]);
-  if (dev === null && lite === null) return;
-  setLearnedModels(learnedModels([parseModelsDev(dev), parseLiteLLM(lite), openRouterFeed()]));
+  if (dev === null && lite === null) return null;
+  return learnedModels([parseModelsDev(dev), parseLiteLLM(lite), openRouterFeed()]);
 }

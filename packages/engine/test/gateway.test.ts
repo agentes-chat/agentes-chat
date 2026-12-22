@@ -4,11 +4,12 @@ import { eq, schema } from "@agenteschat/db";
 import {
   clearLearnedModels,
   costNanoUsd,
+  enableModelFeeds,
+  MODELS_DEV_URL,
   maxCostNanoUsd,
   ProviderError,
   promptChars,
   setLearnedModels,
-  setLearnedModelsPending,
 } from "@agenteschat/providers";
 import {
   agentBudgetState,
@@ -23,6 +24,7 @@ import {
   listCredentials,
   MissingCredentialError,
   postPersonMessage,
+  refreshLearnedModels,
   revokeCredential,
   rotateCredential,
   runErrorDetail,
@@ -35,6 +37,7 @@ import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
 afterEach(() => {
+  enableModelFeeds(null);
   clearLearnedModels();
   return f?.close();
 });
@@ -743,15 +746,58 @@ test("a model the lists don't agree on is still refused on the platform key, and
   expect(await f.db.select().from(schema.usageRecords)).toHaveLength(0);
 });
 
-test("before the lists are first read, a new model on the platform key waits as for an outage, then runs", async () => {
+/** The public lists as a fake fetch: both giving ZEPHYR's prices, or neither answering. */
+const lists = (up: boolean) =>
+  (async (url: string) => {
+    if (!up) throw new Error("unreachable");
+    const usd = (nano: number) => nano / 1e9;
+    return Response.json(
+      url === MODELS_DEV_URL
+        ? {
+            anthropic: {
+              models: {
+                "claude-zephyr-9": {
+                  name: "Claude Zephyr 9",
+                  cost: { input: 3, output: 15, cache_read: 0.3, cache_write: 3.75 },
+                },
+              },
+            },
+          }
+        : {
+            "claude-zephyr-9": {
+              litellm_provider: "anthropic",
+              mode: "chat",
+              input_cost_per_token: usd(ZEPHYR.input),
+              output_cost_per_token: usd(ZEPHYR.output),
+              cache_read_input_token_cost: usd(ZEPHYR.cacheRead),
+              cache_creation_input_token_cost: usd(ZEPHYR.cacheWrite),
+            },
+          },
+    );
+  }) as unknown as typeof fetch;
+
+test("what two lists agree on is kept for every process: another one, or a restart, runs it at once at that price", async () => {
   const agent = await onPlatformKey("claude-zephyr-9");
-  setLearnedModelsPending(true);
+  enableModelFeeds(lists(true));
+  await refreshLearnedModels(f.db);
+  expect((await f.db.select().from(schema.learnedModels)).map((r) => r.model)).toEqual(["claude-zephyr-9"]);
+  // Another process: nothing in its memory, and no read of its own.
+  clearLearnedModels();
+  enableModelFeeds(lists(false));
   expect(await f.gateway.hasModelCredential(agent)).toBe(true);
+  const result = await call(f);
+  expect(f.provider.calls[0]?.apiKey).toBe("platform-key");
+  expect(result.costNanoUsd).toBe(1000 * ZEPHYR.input + 100 * ZEPHYR.output + 10 * ZEPHYR.cacheRead);
+  expect((await f.db.select().from(schema.usageRecords))[0]?.costEstimated).toBe(false);
+});
+
+test("lists unreachable (an air-gapped server): a model no two lists priced is refused on the platform key at once", async () => {
+  const agent = await onPlatformKey("claude-zephyr-9");
+  enableModelFeeds(lists(false));
+  await refreshLearnedModels(f.db);
+  expect(await f.gateway.hasModelCredential(agent)).toBe(false);
   const error = await call(f).catch((e: unknown) => e);
   expect(error).toBeInstanceOf(ProviderError);
-  expect((error as ProviderError).retryable).toBe(true);
+  expect((error as ProviderError).retryable).toBe(false);
   expect(f.provider.calls).toHaveLength(0);
-  learnZephyr();
-  await call(f);
-  expect(f.provider.calls[0]?.apiKey).toBe("platform-key");
 });

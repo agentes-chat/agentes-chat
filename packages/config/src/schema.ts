@@ -614,7 +614,7 @@ export const envVars = {
       .transform((on) => (on ? "on" : "off") as "on" | "off")
       .default("on"),
     description:
-      "Reads two public model price lists hourly (models.dev and LiteLLM's, beside OpenRouter's), with no key: a model released after this version runs on the platform keys as soon as both lists, or one list and its family's newest model here, give it the same prices. Its usage is recorded at those prices. `off`: only the models this version knows run on the platform keys.",
+      "Reads two public model price lists hourly (models.dev and LiteLLM's, beside OpenRouter's), with no key: a model released after this version runs on the platform keys as soon as two of the lists give it exactly the same prices, kept in the database for every replica. Its usage is recorded at those prices. `off`: only the models this version knows run on the platform keys.",
     section: "Agents",
   },
   MODEL_ENDPOINTS_PRIVATE: {

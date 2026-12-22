@@ -1,7 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import {
   agreedPrice,
-  awaitingLearnedPrice,
   clearLearnedModels,
   costNanoUsd,
   enableModelFeeds,
@@ -14,11 +13,11 @@ import {
   MODELS_DEV_URL,
   type ModelInfo,
   modelInfo,
+  newestClaudeModels,
   openRouterFeed,
   parseLiteLLM,
   parseModelsDev,
-  platformRunnable,
-  refreshModelFeeds,
+  readModelFeeds,
   setLearnedModels,
   type TokenPrices,
 } from "../src";
@@ -99,8 +98,59 @@ test("both lists parse to exact nano-USD prices under the provider's own ids", (
     ...litellm("claude-zephyr-embed", perToken(ZEPHYR), { mode: "embedding" }),
   });
   expect([...more.keys()]).toEqual(["claude-zephyr-10"]);
-  // A price no integer nano-USD holds can't be exact: left out.
-  expect(parseModelsDev(modelsDev("claude-zephyr-9", { ...perMillion(ZEPHYR), input: 0.0375 })).size).toBe(0);
+});
+
+test("a price between two nano-USD is rounded to the nearer, in both lists alike, never read as missing", () => {
+  // US$ 0.0375 a million tokens is 37.5 nano-USD a token.
+  const read = { ...ZEPHYR, cacheRead: 37.5 };
+  const feeds = [
+    parseModelsDev(modelsDev("claude-zephyr-9", perMillion(read))),
+    parseLiteLLM(litellm("claude-zephyr-9", perToken(read))),
+  ];
+  expect(feeds.map((f) => f.get("claude-zephyr-9")?.prices.cacheRead)).toEqual([38, 38]);
+  expect(agreedPrice("claude-zephyr-9", feeds)).toEqual({ ...ZEPHYR, cacheRead: 38 });
+  // A price given but not a sane number leaves the model unpriced by that list.
+  expect(
+    parseModelsDev(modelsDev("claude-zephyr-9", { ...perMillion(ZEPHYR), cache_write: "1.25" as never })).size,
+  ).toBe(0);
+});
+
+test("a cache write no list gives is never input's where the maker charges writes apart: the model stays unpriced", () => {
+  const { cache_write: _, ...noWrite } = perMillion(ZEPHYR);
+  const lite = litellm("claude-zephyr-9", perToken(ZEPHYR));
+  delete (lite["claude-zephyr-9"] as Record<string, unknown>).cache_creation_input_token_cost;
+  const feeds = [parseModelsDev(modelsDev("claude-zephyr-9", noWrite as never)), parseLiteLLM(lite)];
+  expect(feeds.map((f) => f.size)).toEqual([0, 0]);
+  expect(learnedModels(feeds)).toEqual({});
+  // OpenRouter's parse reads a missing write as input's: that counts as none for such a maker.
+  const openrouter = openRouterFeed([
+    [
+      "anthropic/claude-zephyr-9",
+      {
+        provider: "openrouter",
+        label: "Claude Zephyr 9",
+        prices: { ...ZEPHYR, cacheWrite: ZEPHYR.input },
+        serverSideFallback: false,
+      },
+    ],
+  ]);
+  expect(openrouter.size).toBe(0);
+  // A maker whose catalog rows all charge writes at input's rate: a missing write is input's, as there.
+  const gemini = parseLiteLLM({
+    "gemini-zephyr-9-pro": {
+      litellm_provider: "gemini",
+      mode: "chat",
+      input_cost_per_token: 2e-6,
+      output_cost_per_token: 1.2e-5,
+      cache_read_input_token_cost: 2e-7,
+    },
+  });
+  expect(gemini.get("gemini-zephyr-9-pro")?.prices).toEqual({
+    input: 2000,
+    output: 12000,
+    cacheRead: 200,
+    cacheWrite: 2000,
+  });
 });
 
 test("two lists that give the same four prices agree; the learned row runs on the platform key at them", () => {
@@ -120,10 +170,8 @@ test("two lists that give the same four prices agree; the learned row runs on th
   });
 
   expect(isKnownModel("claude-zephyr-9")).toBe(false);
-  expect(platformRunnable("claude-zephyr-9")).toBe(false);
   setLearnedModels(learnedModels(feeds));
   expect(isKnownModel("claude-zephyr-9")).toBe(true);
-  expect(platformRunnable("claude-zephyr-9")).toBe(true);
   expect(modelInfo("claude-zephyr-9")?.estimated).toBeUndefined();
   expect(listedModels().some(([id]) => id === "claude-zephyr-9")).toBe(true);
   const usage = { inputTokens: 1000, outputTokens: 100, cacheReadTokens: 10, cacheWriteTokens: 20 };
@@ -139,14 +187,16 @@ test("lists that differ in any one price don't agree", () => {
   expect(learnedModels(feeds)).toEqual({});
 });
 
-test("one list and its family's newest catalog row agree; one list alone at other prices doesn't", () => {
+test("one list at its family's newest catalog row's prices is no agreement: the row never counts", () => {
   const family = familyPriceRow("claude-opus-9-1");
   const prices = MODEL_CATALOG[family ?? ""]?.prices as TokenPrices;
   expect(family).not.toBeNull();
-  const same = [parseLiteLLM(litellm("claude-opus-9-1", perToken(prices)))];
-  expect(agreedPrice("claude-opus-9-1", same)).toEqual(prices);
-  const other = [parseLiteLLM(litellm("claude-opus-9-1", perToken({ ...prices, output: prices.output + 1000 })))];
-  expect(agreedPrice("claude-opus-9-1", other)).toBeNull();
+  // A list that copied the previous model's price, as a new model's first entry often is.
+  const copied = [parseLiteLLM(litellm("claude-opus-9-1", perToken(prices)))];
+  expect(agreedPrice("claude-opus-9-1", copied)).toBeNull();
+  expect(learnedModels(copied)).toEqual({});
+  const both = [...copied, parseModelsDev(modelsDev("claude-opus-9-1", perMillion(prices)))];
+  expect(agreedPrice("claude-opus-9-1", both)).toEqual(prices);
 });
 
 test("OpenRouter's dotted Claude ids count as the same model", () => {
@@ -214,51 +264,60 @@ test("a learned row never picks itself and never shadows the catalog", () => {
   expect(modelInfo(catalogId)).toBe(before);
 });
 
-test("before the first read, a known maker's new model waits as for an outage; reads go only to the two lists", async () => {
+test("reads go only to the two lists; one down leaves its models unagreed", async () => {
   const asked: string[] = [];
-  const opus = MODEL_CATALOG[familyPriceRow("claude-opus-9-1") ?? ""]?.prices as TokenPrices;
   enableModelFeeds((async (input: string) => {
     asked.push(input);
     if (input === MODELS_DEV_URL) throw new Error("down");
-    return Response.json(litellm("claude-opus-9-1", perToken(opus)));
+    return Response.json(litellm("claude-zephyr-9", perToken(ZEPHYR)));
   }) as unknown as typeof fetch);
-  expect(awaitingLearnedPrice("claude-opus-9-1")).toBe(true);
-  expect(awaitingLearnedPrice("not-a-model")).toBe(false);
-  await refreshModelFeeds();
+  expect(await readModelFeeds()).toEqual({});
   expect(asked.sort()).toEqual([LITELLM_PRICES_URL, MODELS_DEV_URL].sort());
-  // One list down: the other and the family's row still agree, and the window is over.
-  expect(isKnownModel("claude-opus-9-1")).toBe(true);
-  expect(awaitingLearnedPrice("claude-opus-9-2")).toBe(false);
 });
 
-test("both lists down: nothing throws, nothing is learned, and the window stays open", async () => {
+test("both lists agree through a read; both down: nothing throws and nothing is read", async () => {
+  enableModelFeeds((async (input: string) =>
+    Response.json(
+      input === MODELS_DEV_URL
+        ? modelsDev("claude-zephyr-9", perMillion(ZEPHYR))
+        : litellm("claude-zephyr-9", perToken(ZEPHYR)),
+    )) as unknown as typeof fetch);
+  expect((await readModelFeeds())?.["claude-zephyr-9"]?.prices).toEqual(ZEPHYR);
   enableModelFeeds((async () => new Response("nope", { status: 503 })) as unknown as typeof fetch);
-  await refreshModelFeeds();
-  expect(isKnownModel("claude-opus-9-1")).toBe(false);
-  expect(awaitingLearnedPrice("claude-opus-9-1")).toBe(true);
+  expect(await readModelFeeds()).toBeNull();
 });
 
-test("MODEL_FEEDS=off: no window, no read", async () => {
+test("MODEL_FEEDS=off: no read", async () => {
   let asked = 0;
   enableModelFeeds((async () => {
     asked++;
     return new Response("{}");
   }) as unknown as typeof fetch);
   enableModelFeeds(null);
-  expect(awaitingLearnedPrice("claude-opus-9-1")).toBe(false);
-  await refreshModelFeeds();
+  expect(await readModelFeeds()).toBeNull();
   expect(asked).toBe(0);
 });
 
 test("an older line than its family's newest row and a moving -latest alias are never learned", () => {
   const family = familyPriceRow("claude-opus-1-1") ?? "";
   const prices = MODEL_CATALOG[family]?.prices as TokenPrices;
+  const ids = ["claude-opus-1-1", "claude-opus-latest", "claude-opus-99"];
   const feeds = [
-    parseLiteLLM({
-      ...litellm("claude-opus-1-1", perToken(prices)),
-      ...litellm("claude-opus-latest", perToken(prices)),
-      ...litellm("claude-opus-99", perToken(prices)),
+    parseLiteLLM(Object.assign({}, ...ids.map((id) => litellm(id, perToken(prices))))),
+    parseModelsDev({
+      anthropic: { models: Object.fromEntries(ids.map((id) => [id, { id, cost: perMillion(prices) }])) },
     }),
   ];
   expect(Object.keys(learnedModels(feeds))).toEqual(["claude-opus-99"]);
+});
+
+test("a learned Claude model is each family's newest at once, for Claude Code's choices", () => {
+  const before = newestClaudeModels().get("zephyr");
+  setLearnedModels({
+    "claude-zephyr-9": { provider: "anthropic", label: "Claude Zephyr 9", prices: ZEPHYR, serverSideFallback: false },
+  });
+  expect(before).toBeUndefined();
+  expect(newestClaudeModels().get("zephyr")).toBe("claude-zephyr-9");
+  clearLearnedModels();
+  expect(newestClaudeModels().get("zephyr")).toBeUndefined();
 });

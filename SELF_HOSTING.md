@@ -1413,9 +1413,11 @@ newer than the instance: those computers keep working, and what's new in them co
 
 **Model prices.** Every hour the instance reads two public price lists, models.dev's
 (`https://models.dev/api.json`) and LiteLLM's (on `raw.githubusercontent.com`), with no key and nothing about your
-server but its IP. A model newer than your version then runs on the server's own keys once both lists, or one list and
-its family's newest model here, give it the same prices, and its usage is recorded at those prices. A list that is
-down changes nothing. `MODEL_FEEDS=off` stops the reads: only the models your version knows run on the server's keys.
+server but its IP. A model newer than your version then runs on the server's own keys once two of the lists (these two
+and OpenRouter's) give it exactly the same prices, and its usage is recorded at those prices; the agreed prices are kept
+in the database, so every replica and restart uses them. A list that is down changes nothing: a model no two lists
+priced is refused on the server's keys, as without the lists. `MODEL_FEEDS=off` stops the reads: only the models your
+version knows run on the server's keys.
 
 **Help pages.** The app's help links ("How computers work", "About this computer") open the public docs at
 `https://agentes.chat/docs`, in the reader's language (`/pt/docs`, `/zh/docs`, `/fr/docs`…), the same pages for

@@ -119,6 +119,17 @@ export const modelOutputLimits = pgTable(
 );
 
 /**
+ * Models newer than the catalog whose prices two public price lists agreed on (`MODEL_FEEDS`), as `ModelInfo` rows
+ * from `@agenteschat/providers`: installation-wide, so every process prices them alike and a restart knows them at
+ * once. Never deleted: a list that later drops a model leaves its agreed price.
+ */
+export const learnedModels = pgTable("learned_models", {
+  model: text().primaryKey(),
+  info: jsonb().$type<Record<string, unknown>>().notNull(),
+  agreedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
  * A named group of the workspace's agents, shared by everyone in it (ADR 0083): the sidebar's sections. Shown as a
  * setor (department, ADR 0148) with its color, icon, the person who leads it and their substitute.
  * An agent is in at most one (`agents.group_id`).

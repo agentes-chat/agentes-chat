@@ -826,32 +826,28 @@ export function setListedModels(models: Record<string, ModelInfo>) {
 }
 
 /**
- * Models newer than the catalog whose prices the public lists agree on (`refreshModelFeeds`). Never forgotten in the
- * process, so a call still running settles at the price it started with; a newer agreement replaces it.
+ * Models newer than the catalog whose prices two public lists agree on, as the server keeps them (`learned_models`,
+ * loaded by the engine's `loadLearnedModels`), so every process prices them alike. A call is priced when its usage is
+ * recorded, at the row in memory then; a newer agreement replaces a row.
  */
 const learned = new Map<string, ModelInfo>();
-/** `MODEL_FEEDS` is on and no read has given its models yet: the restart window (`platformRunnable`). */
-let learnedPending = false;
 
 /** Adds what the lists agree on. A catalog id is never shadowed, and a learned row never picks itself for anything. */
 export function setLearnedModels(models: Record<string, ModelInfo>) {
   for (const [id, info] of Object.entries(models)) {
     if (Object.hasOwn(MODEL_CATALOG, id)) continue;
     const { tier: _t, recommended: _r, router: _o, cheap: _c, estimated: _e, ...rest } = info;
-    learned.set(id, { ...rest, serverSideFallback: false, learned: true });
+    const row: ModelInfo = { ...rest, serverSideFallback: false, learned: true };
+    if (JSON.stringify(learned.get(id)) === JSON.stringify(row)) continue;
+    learned.set(id, row);
+    listedGeneration++;
   }
-  learnedPending = false;
-}
-
-/** On while the lists are expected but not read yet (the server, at boot); tests and `MODEL_FEEDS=off` leave it off. */
-export function setLearnedModelsPending(pending: boolean) {
-  learnedPending = pending;
 }
 
 /** Forgets every learned model (tests). */
 export function clearLearnedModels() {
   learned.clear();
-  learnedPending = false;
+  listedGeneration++;
 }
 
 /**
@@ -1071,22 +1067,11 @@ export function modelForTier(provider: string, tier: ModelTier): string | null {
 /** The model's context window in tokens (`DEFAULT_CONTEXT_WINDOW` when the catalog doesn't say). */
 export const contextWindowOf = (model: string) => modelInfo(model)?.contextWindow ?? DEFAULT_CONTEXT_WINDOW;
 
-/** A model with real prices: the catalog's, a list's or an endpoint's, never an estimated one. */
+/** A model with real prices: the catalog's, a list's, a learned one or an endpoint's, never an estimated one. */
 export const isKnownModel = (model: string) => {
   const info = modelInfo(model);
   return info !== undefined && !info.estimated;
 };
-
-/**
- * Whether the platform's key may run a model: one with exact prices (`isKnownModel`: the catalog's, a list's, a
- * learned one), never one priced by estimate. In the restart window (`setLearnedModelsPending`), a known maker's model
- * counts too: the call then waits as for an outage until the lists are read, rather than being refused.
- */
-export const platformRunnable = (model: string) =>
-  isKnownModel(model) || (learnedPending && !isCustomModel(model) && MAKER_NAMES.some(([names]) => names.test(model)));
-
-/** Whether a model passes `platformRunnable` only because the lists aren't read yet. */
-export const awaitingLearnedPrice = (model: string) => !isKnownModel(model) && platformRunnable(model);
 
 /**
  * `name` without a closing `[…]` (`claude-opus-5-5[1m]` → `claude-opus-5-5`), as `/\[[^\]]*\]$/` would cut it: from
