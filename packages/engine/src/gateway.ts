@@ -67,7 +67,13 @@ import {
 import { type Agent, getAgent } from "./agents";
 import { agentOwnerIds } from "./audience";
 import { caches } from "./cache";
-import { decryptCredential, loadListedModels, modelInfoFor, usableCredentialRow } from "./credentials";
+import {
+  decryptCredential,
+  loadLearnedModels,
+  loadListedModels,
+  modelInfoFor,
+  usableCredentialRow,
+} from "./credentials";
 import { loadEndpointModels } from "./endpoints";
 import { BudgetExceededError, MissingCredentialError, NotFoundError, ValidationError } from "./errors";
 import { publishUserEvent } from "./events";
@@ -542,6 +548,15 @@ export function createModelGateway(deps: ModelGatewayDeps) {
   }
 
   /**
+   * A model's entry, a learned one as `learned_models` holds it now: another process may have withdrawn it, and its
+   * cache entry is cleared on every process at once (30 s at most when that notice is lost).
+   */
+  async function freshInfo(model: string) {
+    if (modelInfo(model)?.learned) await loadLearnedModels(db);
+    return modelInfo(model);
+  }
+
+  /**
    * A model's entry from the catalog, OpenRouter's list (read first when due) or the workspace's keys' lists, or why
    * there is none. Called once its key resolved: no key, no read of OpenRouter's list. A model priced by estimate runs
    * only on the workspace's own key: the platform's is never billed on a guess.
@@ -555,7 +570,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       );
     }
     if (isOpenRouterModel(model)) await ensureOpenRouterModels(model);
-    const info = modelInfo(model);
+    const info = await freshInfo(model);
     if (info && !info.estimated) return info;
     if (!isOpenRouterModel(model)) {
       await loadListedModels(db, orgId);
@@ -1113,7 +1128,8 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         if (own) return await usable(own);
         const defaultId = await orgDefaultCredentialId(agent.orgId, provider);
         if (defaultId && (await usable(defaultId))) return true;
-        // An estimated model never runs on the platform's key (`infoFor`).
+        // An estimated model never runs on the platform's key (`infoFor`), nor a learned one since withdrawn.
+        await freshInfo(agent.model);
         if (!isKnownModel(agent.model) && !isOpenRouterModel(agent.model)) return false;
         const platform = deps.platformCredentials;
         return platform.available

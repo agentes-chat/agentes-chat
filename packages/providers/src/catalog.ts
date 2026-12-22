@@ -100,6 +100,11 @@ export interface ModelInfo {
   offPeak?: { prices: TokenPrices; peakHoursUtc: readonly (readonly [number, number])[] };
   /** Prices for the whole request when its prompt exceeds `aboveInputTokens`. */
   longContext?: { aboveInputTokens: number; prices: TokenPrices };
+  /**
+   * OpenRouter's list: other prices at some hours, days or another condition than the prompt's length, folded into
+   * `prices` at their highest. Never one flat price, so no list agreement counts it (`model-feeds.ts`).
+   */
+  variablePrices?: true;
   /** Ask the API to retry a refused request on a fallback model (Anthropic `fallbacks: "default"`). */
   serverSideFallback: boolean;
   /** Takes a reasoning `effort` (OpenAI reasoning models). */

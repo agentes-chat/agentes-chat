@@ -99,6 +99,14 @@ const MODELS_DEV_PROVIDERS: Record<string, ListedProvider> = {
   minimax: "minimax",
 };
 
+/** models.dev's cost keys that are one flat price each; `reasoning` is one only at output's (we bill it as output). */
+const MODELS_DEV_FLAT = new Set(["input", "output", "cache_read", "cache_write", "input_audio", "output_audio"]);
+/** Whether a models.dev `cost` is one flat number per price: tiers, a long-context price or any other key isn't. */
+const flatCost = (cost: Raw) =>
+  Object.entries(cost).every(
+    ([k, v]) => typeof v === "number" && (MODELS_DEV_FLAT.has(k) || (k === "reasoning" && v === cost.output)),
+  );
+
 /** models.dev's `api.json`: `{ [provider]: { models: { [id]: { name, cost (USD per million), limit, … } } } }`. */
 export function parseModelsDev(body: unknown): Feed {
   const out: Feed = new Map();
@@ -122,7 +130,7 @@ export function parseModelsDev(body: unknown): Feed {
       const listed = Array.isArray(efforts) ? REASONING_EFFORTS.filter((e) => efforts.includes(e)) : [];
       out.set(id, {
         prices,
-        ...("tiers" in cost || "context_over_200k" in cost ? { tiered: true as const } : {}),
+        ...(flatCost(cost) ? {} : { tiered: true as const }),
         ...(typeof m.name === "string" && m.name.trim() && m.name.length <= 120 ? { label: m.name.trim() } : {}),
         ...(positive(limit?.context) ? { contextWindow: positive(limit?.context) } : {}),
         ...(positive(limit?.output) ? { maxOutputTokens: positive(limit?.output) } : {}),
@@ -136,7 +144,11 @@ export function parseModelsDev(body: unknown): Feed {
 }
 
 const LITELLM_PROVIDERS = new Set<string>(["anthropic", "openai", "gemini", "deepseek", "moonshot", "minimax"]);
-/** A price for long prompts (`…_above_200k_tokens`) or a long cache (`…_above_12hr`) one row can't hold. */
+/**
+ * A price for long prompts (`…_above_200k_tokens`) or a long cache (`…_above_12hr`) one row can't hold. A key ending
+ * in `_pricing` (`scheduled_pricing`, a price from a date on; `off_peak_pricing`, hours at another price) is never one
+ * flat price either.
+ */
 const LITELLM_TIER = /_above_(\d+k_tokens|\d+hr)/;
 const HOUR_WRITE = "cache_creation_input_token_cost_above_1hr";
 
@@ -160,7 +172,9 @@ export function parseLiteLLM(body: unknown): Feed {
     // A 1-hour cache write is charged at `LONG_CACHE_WRITE` × input here (`tokensCost`); any other rate can't be held.
     const hour = m[HOUR_WRITE];
     const tiered =
-      Object.keys(m).some((k) => k !== HOUR_WRITE && k.includes("cost") && LITELLM_TIER.test(k)) ||
+      Object.keys(m).some(
+        (k) => (k !== HOUR_WRITE && k.includes("cost") && LITELLM_TIER.test(k)) || k.endsWith("_pricing"),
+      ) ||
       (hour !== undefined && nanoOf(hour, 1) !== LONG_CACHE_WRITE * prices.input);
     out.set(id, {
       prices,
@@ -183,8 +197,8 @@ const OPENROUTER_VENDORS: Record<string, ListedProvider> = {
 
 /**
  * OpenRouter's list as this process last read it (`parseOpenRouterModels`), under the providers' own ids: its Claude
- * ids are dotted (`anthropic/claude-opus-9.1` is `claude-opus-9-1`). Its parse folds timed prices into the highest, so
- * a model with any is counted as tiered too, through its `longContext`. Its parse also reads a missing cache price as
+ * ids are dotted (`anthropic/claude-opus-9.1` is `claude-opus-9-1`). Its parse folds timed prices into the highest
+ * (`variablePrices`) and keeps long-prompt ones apart (`longContext`): a model with either is counted as tiered. Its parse also reads a missing cache price as
  * input's, so a cache price at input's rate where the provider never charges one so (`atInputRate`) counts as none.
  */
 export function openRouterFeed(models: readonly [string, ModelInfo][] = listedModels()): Feed {
@@ -199,7 +213,7 @@ export function openRouterFeed(models: readonly [string, ModelInfo][] = listedMo
     const p = info.prices;
     const unpriced = (price: "cacheRead" | "cacheWrite") => p[price] === p.input && !atInputRate(provider, price);
     if (unpriced("cacheRead") || unpriced("cacheWrite")) continue;
-    out.set(own, { prices: p, ...(info.longContext ? { tiered: true as const } : {}) });
+    out.set(own, { prices: p, ...(info.longContext || info.variablePrices ? { tiered: true as const } : {}) });
   }
   return out;
 }
@@ -228,11 +242,12 @@ export function agreedPrice(id: string, feeds: readonly Feed[]): TokenPrices | n
 /**
  * Of the learned rows kept (`kept`, id to price), those no two lists back any more while a list read now gives another
  * price: a list corrected a price they had agreed on. A list that is down, or no longer names the model, disputes
- * nothing.
+ * nothing. A limited-access one (`isLimitedAccessModel`) is always withdrawn.
  */
 export function disputedModels(feeds: readonly Feed[], kept: Record<string, TokenPrices>): string[] {
   return Object.entries(kept)
     .filter(([id, prices]) => {
+      if (isLimitedAccessModel(id)) return true;
       const agreed = agreedPrice(id, feeds);
       if (agreed && samePrices(agreed, prices)) return false;
       return feeds.some((f) => {
@@ -243,6 +258,18 @@ export function disputedModels(feeds: readonly Feed[], kept: Record<string, Toke
     .map(([id]) => id);
 }
 
+/**
+ * Words of a model id a provider offers only to organizations it verified (Claude Mythos). No list marks such a model
+ * in a field (OpenRouter says so only in its prose), so they are told by name, erring wide: the platform key may not
+ * reach one, and a workspace's own key lists it where it may.
+ */
+const LIMITED_ACCESS = new Set(["mythos", "restricted", "limited", "verified", "trusted", "private", "internal"]);
+const isLimitedAccessModel = (id: string) =>
+  id
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .some((w) => LIMITED_ACCESS.has(w));
+
 const smallest = (values: (number | undefined)[]) => {
   const known = values.filter((v): v is number => v !== undefined);
   return known.length > 0 ? Math.min(...known) : undefined;
@@ -250,15 +277,17 @@ const smallest = (values: (number | undefined)[]) => {
 
 /**
  * The models the lists agree on, as catalog rows (`setLearnedModels` strips any pick). Catalog ids are left out, and so
- * are a moving `-latest` alias and a model no newer than its family's newest row: an older line the catalog left out.
+ * are a moving `-latest` alias, a model no newer than its family's newest row (an older line the catalog left out), a
+ * limited-access one (`isLimitedAccessModel`) and a Claude model of a family with no row yet: Anthropic has opened a
+ * new line to verified organizations only, so a new family waits for its catalog row.
  */
 export function learnedModels(feeds: readonly Feed[]): Record<string, ModelInfo> {
   const out: Record<string, ModelInfo> = {};
   for (const id of new Set(feeds.flatMap((f) => [...f.keys()]))) {
     const provider = listedProviderOf(id);
-    if (!provider || Object.hasOwn(MODEL_CATALOG, id) || id.endsWith("-latest")) continue;
+    if (!provider || Object.hasOwn(MODEL_CATALOG, id) || id.endsWith("-latest") || isLimitedAccessModel(id)) continue;
     const family = familyPriceRow(id);
-    if (family && !isNewerModel(id, family)) continue;
+    if (family ? !isNewerModel(id, family) : provider === "anthropic") continue;
     const prices = agreedPrice(id, feeds);
     if (!prices) continue;
     const said = feeds.flatMap((f) => f.get(id) ?? []);
