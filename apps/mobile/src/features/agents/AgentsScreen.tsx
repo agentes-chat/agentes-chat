@@ -280,6 +280,7 @@ function AgentsList() {
     ]),
   );
   const total = agents.length;
+  const noTeam = total === 0 && dir.agents.length === 0;
   // The team's first load: its rows arrive over the stand-ins (a refetch plays nothing).
   const load = useFirstLoad(dir.loading);
   // Archived agents have no profile: who manages each one brings it back, or deletes it for good (ADR 0082), from here;
@@ -357,7 +358,7 @@ function AgentsList() {
             ]
           : []),
         ...(creates
-          ? Platform.OS === "android" && !dir.loading && dir.agents.length === 0
+          ? Platform.OS === "android" && !dir.loading && noTeam
             ? [] // The first-use screen already has its own create button.
             : [tabCreateAction({ label: t("mobile.agents.create"), onPress: () => router.push("/new-agent") })]
           : header.actions),
@@ -397,7 +398,7 @@ function AgentsList() {
       ) : null}
       {dir.loading ? null : directory.isError && !directory.data ? (
         <LoadFailed onRetry={() => void directory.refetch()} size="page" />
-      ) : dir.agents.length === 0 ? (
+      ) : noTeam ? (
         <FirstUse
           place="agents"
           acts={mayCreate(org, "agent")}

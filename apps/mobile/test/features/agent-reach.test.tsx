@@ -39,6 +39,19 @@ describe("a teammate's private agent", () => {
     expect(offers("Ask João")).toBe(true);
   });
 
+  test("alone in the list, it is a team: nothing says there are no agents yet", async () => {
+    const state = withAtlas([], { ...PRIVATE, factsOnly: true });
+    state.approvals = [];
+    state.agents = state.agents.filter((a) => a.id === ATLAS_ID);
+    const none = "Your team of agents lives here";
+    await show(<AgentsScreen />, { state });
+    expect(offers("Atlas")).toBe(true);
+    expect(words()).not.toContain(none);
+    state.agents = [];
+    await show(<AgentsScreen />, { state });
+    expect(words()).toContain(none);
+  });
+
   test("anyone else: it is in no list, and its link finds nothing, not even its name", async () => {
     const state = withAtlas([], PRIVATE);
     await show(<AgentsScreen />, { state });
