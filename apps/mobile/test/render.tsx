@@ -51,6 +51,7 @@ const { ThemeProvider } = await import("../src/ui/theme");
 const i18n = setupI18n();
 /** What a failed search says: what it looked for, and what is there instead of the page's whole markup. */
 configure({
+  defaultIgnore: "script, style, [hidden], [hidden] *",
   getElementError: (message) =>
     new Error(`${message?.split("\n")[0]}\nOn screen: ${words()}\nTo press: ${controls().join(" | ")}`),
 });
@@ -162,7 +163,11 @@ export function pressable(name: string | RegExp, part = inFront()): HTMLElement 
   if (found.length > 1) throw new Error(`${found.length} controls are named ${name}`);
   return found[0] && !isOff(found[0]) ? found[0] : null;
 }
-const isOff = (el: HTMLElement) => el.getAttribute("aria-disabled") === "true" || el.hasAttribute("disabled");
+/** Off, or in a part no finger reaches: folded away, or `pointerEvents="none"` (what `Locked` holds). */
+const isOff = (el: HTMLElement) =>
+  el.getAttribute("aria-disabled") === "true" ||
+  el.hasAttribute("disabled") ||
+  el.closest("[data-untouchable], [hidden]") !== null;
 
 /**
  * Presses what has this name (or this element), as a finger does; one that is missing or off fails. `hold`: the finger
@@ -201,16 +206,27 @@ export async function pressAction(name: string, action: string) {
 }
 
 /** The text field with this name. */
-export const field = (name: string | RegExp) => on(inFront()).getByLabelText(name, { selector: "input, textarea" });
+export function field(name: string | RegExp) {
+  const all = on(inFront()).getAllByLabelText<HTMLInputElement>(name, { selector: "input, textarea" });
+  const [only, ...more] = all.filter((el) => !el.closest("[hidden]"));
+  if (!only || more.length) throw new Error(`${only ? "several fields are" : "no field on screen is"} named ${name}`);
+  return only;
+}
 
-/** Types `text` in the field with this name, over what it held. */
+/** Types `text` in the field with this name, over what it held; one that takes no typing fails. */
 export async function type(name: string | RegExp, text: string) {
-  await act(async () => void fireEvent.change(field(name), { target: { value: text } }));
+  const el = field(name);
+  if (isOff(el)) throw new Error(`the field named ${name} is off`);
+  await act(async () => void fireEvent.change(el, { target: { value: text } }));
   await settle(1);
 }
 
 /** The words on screen, in reading order. */
-export const words = () => document.body.textContent ?? "";
+export function words() {
+  const page = document.body.cloneNode(true) as HTMLElement;
+  for (const el of page.querySelectorAll("[hidden]")) el.remove();
+  return page.textContent ?? "";
+}
 
 /** What the screen asked the server to do through `method` ("agents.update"), as sent. */
 export const asked = (state: FakeState, method: string) =>

@@ -140,7 +140,12 @@ const ROLES: Record<string, string> = { header: "heading", image: "img", adjusta
 function aria(p: Props): Props {
   const state = { ...p.accessibilityState };
   const role = p.role ?? p.accessibilityRole;
+  const style = flatten(p.style);
   return {
+    // Not drawn, its state kept: `words`, `field` and Testing Library's queries pass over it.
+    ...(style.display === "none" ? { hidden: true, style: { display: "none" } } : {}),
+    // No finger reaches it, nor anything in it (`isOff`, render.tsx).
+    "data-untouchable": (p.pointerEvents ?? style.pointerEvents) === "none" ? "" : undefined,
     role: role && (ROLES[role] ?? role),
     id: p.nativeID ?? p.id,
     "data-testid": p.testID,
@@ -152,7 +157,8 @@ function aria(p: Props): Props {
       p["aria-hidden"] || p.accessibilityElementsHidden || p.importantForAccessibility === "no-hide-descendants"
         ? true
         : undefined,
-    "aria-disabled": p["aria-disabled"] ?? (p.disabled || state.disabled ? true : undefined),
+    // As React Native says it: the `disabled` prop over the state.
+    "aria-disabled": (p.disabled ?? p["aria-disabled"] ?? state.disabled) ? true : undefined,
     "aria-checked": p["aria-checked"] ?? state.checked,
     "aria-selected": p["aria-selected"] ?? state.selected,
     "aria-expanded": p["aria-expanded"] ?? state.expanded,
@@ -190,8 +196,12 @@ function useNative(ref: Any) {
 }
 
 function View({ ref, children, ...p }: Props) {
+  // A part pressed by a gesture (a toast's Undo) says so to screen readers: their double tap is its press here.
+  const activates = p.accessibilityActions?.some((a: { name: string }) => a.name === "activate");
+  const activate = () => p.onAccessibilityAction({ nativeEvent: { actionName: "activate" } });
   return (
-    <div ref={useNative(ref)} {...aria(p)}>
+    // biome-ignore lint: the stand-in of a native view, whose role is the app's own
+    <div ref={useNative(ref)} {...aria(p)} onClick={activates ? activate : undefined}>
       {children}
     </div>
   );
@@ -209,9 +219,15 @@ function Text({ ref, children, onPress, ...p }: Props) {
 /** The actions a screen reader offers on an element (`accessibilityActions`): its rotor on iOS. */
 export const spokenActions = new WeakMap<Element, { labels: string[]; run: (label: string) => void }>();
 
-/** The finger's landing, lifting, press and long press, each as the page's own event. Off, none of them runs. */
+/**
+ * The finger's landing, lifting, press and long press, each as the page's own event. Off, none of them runs: that is the
+ * `disabled` prop alone, so one only said to be off (`accessibilityState`) throws, named: a finger still presses it.
+ */
 function Pressable({ ref, children, onPress, onPressIn, onPressOut, onLongPress, ...p }: Props) {
   const own = useNative(ref);
+  const saidOff = p["aria-disabled"] ?? p.accessibilityState?.disabled;
+  if (saidOff && p.disabled == null && (onPress || onPressIn || onLongPress))
+    throw new Error(`"${p["aria-label"] ?? p.accessibilityLabel}" is said to be off and can be pressed: set disabled`);
   const finger = (run?: (e: unknown) => void) => (e: { stopPropagation: () => void }) => {
     e.stopPropagation();
     if (!p.disabled) run?.(press());
@@ -230,7 +246,7 @@ function Pressable({ ref, children, onPress, onPressIn, onPressOut, onLongPress,
     // biome-ignore lint: the stand-in of a native button, whose role is the app's own
     <div
       ref={own}
-      {...aria(p)}
+      {...aria(typeof p.style === "function" ? { ...p, style: p.style({ pressed: false }) } : p)}
       onMouseDown={finger(onPressIn)}
       onMouseUp={finger(onPressOut)}
       onClick={finger(onPress)}
@@ -590,7 +606,10 @@ class TrueSheet extends React.Component<Props, { up: boolean }> {
     );
   }
 }
-mock.module("@lodev09/react-native-true-sheet", () => ({ TrueSheet, TrueSheetOverlay: nothing }));
+mock.module("@lodev09/react-native-true-sheet", () => ({
+  TrueSheet,
+  TrueSheetOverlay: ({ children }: Props) => <>{children}</>,
+}));
 mock.module("@lodev09/react-native-true-sheet/navigation/expo-router", () => ({
   useTrueSheetNavigation: () => navigation,
   ...lacking("@lodev09/react-native-true-sheet/navigation/expo-router", ["Sheet"]),
