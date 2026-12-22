@@ -31,6 +31,7 @@ import {
   unaskedGroup,
 } from "./notifications";
 import { maySql, type RolePermission } from "./permissions";
+import { runState } from "./run-state";
 import { replyThreadOf } from "./runs";
 import { secretLabelOf } from "./secrets";
 import { stretchCardOf, stretchPausedGroup } from "./stretch";
@@ -1067,6 +1068,27 @@ export async function notifyRoutineWaitingPlan(
 /** A plan answered a turn again: the routines that waited on it go on, and their row is done. */
 export async function resolveRoutinePlanWait(deps: NotificationDeps, orgId: string, waitKey: string) {
   await resolveNotifications(deps, orgId, { groupKey: routinePlanWaitGroup(waitKey), kind: "routine_waiting_plan" });
+}
+
+/** A routine's run ended, wherever it ran: the rows of the plans no other routine's run still waits on are done. */
+export async function resolveIdlePlanWaits(deps: NotificationDeps, orgId: string, endedRunId: string | null) {
+  const { agentRuns, notifications } = schema;
+  const idle = await deps.db
+    .selectDistinct({ groupKey: notifications.groupKey })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.orgId, orgId),
+        eq(notifications.kind, "routine_waiting_plan"),
+        isNull(notifications.doneAt),
+        sql`not exists (select 1 from ${agentRuns} where ${agentRuns.orgId} = ${orgId} and ${agentRuns.background}
+          and ${agentRuns.id} is distinct from ${endedRunId}::uuid
+          and ((${agentRuns.status} = 'waiting_input'
+              and 'routine_waiting_plan:' || (${runState}->'waitingForBrain'->>'waitKey') = ${notifications.groupKey})
+            or (${agentRuns.status} in ('queued', 'running') and ${runState} ? 'usageWait')))`,
+      ),
+    );
+  for (const { groupKey } of idle) await resolveNotifications(deps, orgId, { groupKey, kind: "routine_waiting_plan" });
 }
 
 /**

@@ -12,6 +12,7 @@ import {
   notifyRoutineFailed,
   notifyRoutineFinished,
   notifyRoutineScriptActive,
+  resolveIdlePlanWaits,
   resolveRoutineTrouble,
 } from "./notification-producers";
 import { enqueue } from "./outbox";
@@ -444,6 +445,7 @@ export async function afterRoutineRunEnded(
       await releaseHookCalls(deps, ended.routineRunId, ended);
     }
   } finally {
+    await resolveIdlePlanWaits(deps, ended.orgId, ended.line?.agentRunId ?? null).catch(() => {});
     await startGatheredRun(deps, ended.routineId).catch(() => false);
     await publishRoutineRuns(deps.pubsub, ended.orgId, ended.routineId);
   }
