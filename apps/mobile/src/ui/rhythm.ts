@@ -57,6 +57,11 @@ export const GROUPED_ROW_OF = {
 } as const;
 /** The running system's `GROUPED_ROW_OF`. */
 export const GROUPED_ROW = GROUPED_ROW_OF[Platform.OS === "android" ? "android" : "ios"];
+/**
+ * An Android menu's corners: Material 3's current menus (its "large" shape). Compose still draws the older 4 by itself,
+ * which read as another app's beside our cards and fields.
+ */
+export const ANDROID_MENU_CORNER = 16;
 
 /**
  * A sheet's content sits as far from its sides as a screen's (every sheet: the ones a screen opens, their steps and the

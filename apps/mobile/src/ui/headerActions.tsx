@@ -11,6 +11,7 @@ import type { IconName } from "./icons.data";
 import type { SFSymbolName } from "./icons.sf";
 import { HeaderSlot, useHeaderSlot } from "./navigation";
 import { PressScale } from "./PressScale";
+import { ANDROID_MENU_CORNER } from "./rhythm";
 import { Text } from "./Text";
 import { useTheme } from "./theme";
 import { CHROME_MAX_SCALE } from "./type-scale";
@@ -459,8 +460,8 @@ const MENU_ICON = 24;
 /**
  * A bar button with a menu on Android: Material 3's menu from the button itself (Jetpack Compose's `DropdownMenu`
  * through Expo UI), as the system's opens from it on iOS. It drops under the button and stays on the screen (at the
- * bar's end, its end on the button's), in the bars' tone (SurfaceContainer), with the rest Compose's own (MenuDefaults:
- * 4-point corners, its shadow, rows 112 to 280 wide); each row a 24-point icon and the choice in Label Large. The choice
+ * bar's end, its end on the button's), in the bars' tone (SurfaceContainer), its corners `ANDROID_MENU_CORNER`, with the
+ * rest Compose's own (its shadow, rows 112 to 280 wide); each row a 24-point icon and the choice in Label Large. The choice
  * in effect is a selectable row (the check in place of its icon, a tonal fill, read as selected), a destructive one is
  * in the danger color. A pick closes the menu, then does its thing; a tap outside it or back only closes it. The menu's
  * Compose view lies under the button, the button's size, and takes no touch: the button presses as every other one.
@@ -513,6 +514,7 @@ export function BarMenu({ action, onPick }: { action: Described; onPick: (index:
             expanded={open}
             onDismissRequest={() => setOpen(false)}
             color={colors.chrome}
+            cornerRadius={ANDROID_MENU_CORNER}
             modifiers={ANCHOR}
           >
             <DropdownMenu.Items>

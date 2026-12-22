@@ -49,6 +49,7 @@ import {
 } from "@/ui";
 import { withAlpha } from "@/ui/palette";
 import { RowPressable } from "@/ui/RowPressable";
+import { ANDROID_MENU_CORNER } from "@/ui/rhythm";
 import { useSaveAll } from "../../files/actions";
 import { useOrgId } from "../../shared/hooks";
 import { QUICK_REACTIONS } from "../logic";
@@ -94,11 +95,23 @@ const REACTIONS = ANDROID
   : { height: 52, pad: 6, size: 42, apart: 2, plus: 36, plusApart: 4, plusIcon: 22 };
 /**
  * The menu as each system draws its own: iOS's (24 corners, 7 above and under its rows of 44, the icon 18 in and 13
- * from its words, a hairline 18 in with 6 around it) and Material 3's (4 corners, 8 above and under its rows of 48,
+ * from its words, a hairline 18 in with 6 around it) and Material 3's (16 corners, 8 above and under its rows of 48,
  * 12 in and between, a full-width divider with 8 around it).
  */
 const MENU = ANDROID
-  ? { radius: 4, pad: 8, row: 48, start: 12, end: 12, apart: 12, icon: 24, rule: 8, ruleSide: 0, min: 248, max: 280 }
+  ? {
+      radius: ANDROID_MENU_CORNER,
+      pad: 8,
+      row: 48,
+      start: 12,
+      end: 12,
+      apart: 12,
+      icon: 24,
+      rule: 8,
+      ruleSide: 0,
+      min: 248,
+      max: 280,
+    }
   : { radius: 24, pad: 7, row: 44, start: 18, end: 20, apart: 13, icon: 22, rule: 6, ruleSide: 18, min: 250, max: 300 };
 const RULE = ANDROID ? 1 : StyleSheet.hairlineWidth;
 /** Between the reactions, the message and the menu, and from the screen's sides and its bars. */
