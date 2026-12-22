@@ -92,7 +92,7 @@ export const WorkspaceTitle = memo(function WorkspaceTitle({ y }: { y: SharedVal
           </Animated.View>
         )}
         <Animated.View key={`name ${orgId}`} style={styles.words} {...(comes ? { entering: NAME_IN } : {})}>
-          <Text variant="display2" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={NAME}>
+          <Text variant="display2" numberOfLines={1} style={NAME}>
             {name}
           </Text>
         </Animated.View>
@@ -110,7 +110,15 @@ export const WorkspaceTitle = memo(function WorkspaceTitle({ y }: { y: SharedVal
 const styles = StyleSheet.create({
   // The bar holds a view 16 in: 4 more, and the mark stands over the list's pictures.
   press: { marginLeft: PAGE_X - SCREEN_X, borderRadius: SPACE[3] },
-  row: { minHeight: TOUCH, flexDirection: "row", alignItems: "center", gap: SPACE[3], transformOrigin: "left center" },
+  row: {
+    minHeight: TOUCH,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACE[3],
+    // The dot's half past the arrow: Android's press cuts what stands out of it.
+    paddingRight: DOT / 2,
+    transformOrigin: "left center",
+  },
   words: { flexShrink: 1 },
   // The arrow belongs to the name: 4 from its last letter.
   arrow: { marginLeft: -SPACE[2] },
