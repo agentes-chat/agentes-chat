@@ -124,7 +124,7 @@ describe("the event pill", () => {
     const row = src("features/chat/MessageRow.tsx");
     // The row asks only for the stopped line, never in Compacta, nor under a part drawn before it.
     expect(row).toContain("value={stopUnderName ? (bubbled ? 0 : rhythm.part - PAGE_UNDER_NAME) : null}");
-    expect(row).toContain("const stopUnderName = nameLine && stopFirst;");
+    expect(row).toContain("const stopUnderName = headed && stopFirst;");
     const when = row.slice(row.indexOf("const stopFirst ="), row.indexOf("const stopUnderName ="));
     for (const not of ["!compact", "!words", "!pinLine", "!media", "!captioned", "!workFold", "!spilled", "!inBubble"])
       expect(when).toContain(not);

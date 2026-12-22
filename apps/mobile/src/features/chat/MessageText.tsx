@@ -10,7 +10,16 @@ import { tapHaptic } from "../shared/parts";
 import { ChartCard } from "./ChartCard";
 import { CodeCard } from "./CodeCard";
 import { keepOpen, keptOpen } from "./kept-sizes";
-import { blockGap, blocksOf, CHAT_TEXT_MAX_SCALE, chatHeadingOf, type Inline, isPage, stampRoom } from "./logic";
+import {
+  blockGap,
+  blocksOf,
+  CHAT_TEXT_MAX_SCALE,
+  chatHeadingOf,
+  type Inline,
+  isPage,
+  reportRestOf,
+  stampRoom,
+} from "./logic";
 import { chipLineOf, useRowLook, WordsSurfaceContext } from "./look";
 import { Spans } from "./MessageSpans";
 import { TableCard } from "./TableCard";
@@ -29,6 +38,7 @@ export const MessageText = memo(function MessageText({
   ink,
   small = false,
   card = false,
+  rest = false,
   stamp,
 }: {
   body: string;
@@ -54,6 +64,11 @@ export const MessageText = memo(function MessageText({
    */
   card?: boolean;
   /**
+   * What follows a report's title on a page (`ReportWords`): a point smaller and a step quieter, so the title and its
+   * facts read first; its headings only bolder.
+   */
+  rest?: boolean;
+  /**
    * The bubble's time, which stands at its end after the words (`MessageRow`): its words, unseen, end the last line
    * (with room for a receipt's mark when `marks`), so that line breaks before the time rather than under it.
    */
@@ -66,7 +81,7 @@ export const MessageText = memo(function MessageText({
   const inked = ink ? { color: ink } : undefined;
   const variant = card ? "small" : small ? "footnote" : "body";
   // In a conversation, the person's Tamanho do texto, which the system's text size grows up to its cap.
-  const sized = small || card ? null : look.text;
+  const sized = small || card ? null : rest && look.text ? reportRestOf(look.text) : look.text;
   // Words that stand on the page itself (`isPage`): their own rhythm, and full ink.
   const page = sized !== null && isPage(look.style);
   const line = card ? styles.lineCard : small ? undefined : (sized ?? styles.line);
@@ -74,8 +89,9 @@ export const MessageText = memo(function MessageText({
   const textScale = useTextScale();
   // The line a block's words stand in, for a chip in them (a message's link): a heading's own.
   const chipLine = chipLineOf(sized, variant, line?.lineHeight, textScale);
-  const chipHead = sized
-    ? chipLineOf(chatHeadingOf(sized, page), variant, undefined, textScale)
+  const heading = !sized ? null : rest ? look.text : chatHeadingOf(sized, page);
+  const chipHead = heading
+    ? chipLineOf(heading, variant, undefined, textScale)
     : card
       ? chipLine
       : small
@@ -86,13 +102,10 @@ export const MessageText = memo(function MessageText({
   );
   // In a bubble a conversation's words take the near-black ink: the pure one read harsh on its gray, and left the name
   // no darker than what it heads. On a page they are the page's own.
-  const tone = muted ? "muted" : sized && !page ? "ink2" : "ink";
+  const tone = muted ? "muted" : sized && (!page || rest) ? "ink2" : "ink";
   // A list's marker stands in the middle of its first line.
   const lineHeight = sized?.lineHeight ?? (card ? CARD_LINE : small ? SMALL_LINE : styles.line.lineHeight);
-  const headed = [
-    sized ? chatHeadingOf(sized, page) : card ? null : small ? styles.headingSmall : styles.headingBody,
-    styles.heading,
-  ];
+  const headed = [heading ?? (card ? null : small ? styles.headingSmall : styles.headingBody), styles.heading];
   // Nested Text is part of its parent's spoken text (accessibility props on it are ignored): the room is what a screen
   // reader reads as the time, and the time drawn over it is hidden from them (`MessageRow`'s `stampOf`).
   const room = (i: number) =>

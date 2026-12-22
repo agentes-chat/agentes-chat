@@ -58,7 +58,7 @@ import { isMediaAfterReply, messageMediaOf } from "@agenteschat/client/lib/media
 import { memberRoleColor } from "@agenteschat/client/lib/member-groups";
 import { missionSetupOf } from "@agenteschat/client/lib/missions";
 import { noAiCardOf } from "@agenteschat/client/lib/no-ai";
-import { isTalkerReply, routineReportText, talkerWaited } from "@agenteschat/client/lib/notices";
+import { isTalkerReply, talkerWaited } from "@agenteschat/client/lib/notices";
 import { modelStandInText } from "@agenteschat/client/lib/plan-usage";
 import { messageProposalCards } from "@agenteschat/client/lib/proposals";
 import { reachHandoffs, reachOf } from "@agenteschat/client/lib/reach";
@@ -214,6 +214,8 @@ import { PageHead } from "./PageHead";
 import { aboveInset, QuoteAbove, QuoteLine, QuotePlate } from "./QuoteLine";
 import { ReachLines } from "./ReachLines";
 import { Receipts } from "./Receipts";
+import { ReportLine, type ReportSays, ReportWords, RoutineName } from "./RoutineReport";
+import { answeredReport, reportOf, reportPartsOf } from "./routine-report";
 import {
   useRowConsultsPart,
   useRowDirectory,
@@ -265,11 +267,14 @@ const HTTPS_LINK_RE = /https:\/\//i;
  * empty block under the last line that pushed what follows away (seen on a phone).
  */
 export const MessageRow = memo(function MessageRow(props: RowProps) {
-  const opened = useContext(OpenedMessagesContext)?.has(props.message.id) === true;
+  const { id } = props.message;
+  const opened = useContext(OpenedMessagesContext)?.has(id) === true;
+  // The routine's own report, opened from the message's menu on a page (`ChatMessage`'s `onReport`).
+  const reported = opened && keptOpen(`report:${id}`);
   const reduced = useReducedMotion();
   const entering = useLandingEntrance(reduced);
   const body = (
-    <LayoutAnimationConfig key={opened ? "opened" : "row"} skipEntering>
+    <LayoutAnimationConfig key={reported ? "reported" : opened ? "opened" : "row"} skipEntering>
       <RowBody {...props} />
     </LayoutAnimationConfig>
   );
@@ -407,15 +412,7 @@ function RowBody({
   const org = useRowOrgSummary();
   const spilled = isAgent ? spilledText(t, meta, org) : null;
   const shows = useShowsWork(org);
-  // Found again only when the cached lists it reads change, not on every draw of the row.
-  const noticeId = routine?.noticeId;
-  const listed = noticeId ? qc.getQueryData<Message[]>(keys.messages(orgId, m.channelId)) : undefined;
-  const threaded =
-    noticeId && m.threadId ? qc.getQueryData<Message[]>(keys.thread(orgId, m.channelId, m.threadId)) : undefined;
-  const report = useMemo(
-    () => (noticeId ? routineReportText([...(listed ?? []), ...(threaded ?? [])], noticeId) : null),
-    [noticeId, listed, threaded],
-  );
+  const report = answeredReport(qc, orgId, m);
   // A plain reminder: the agent's own message (the server's prefix dropped), "Lembrete" and whom it is for on its name's
   // line (`ReminderNote`).
   const reminder = isReminderMessage(meta);
@@ -650,6 +647,12 @@ function RowBody({
   const timeSize = look.text ? (page ? pageTimeOf(look.text) : chatTimeOf(look.text)) : undefined;
   const compact = look.style === "compact";
   const { scheme } = useTheme();
+  // On a page a routine's report reads at a glance (`ReportWords`), and what it added to it the same day each on its
+  // own: the earlier ones a line each, the latest open under them. Null where its words show as any message's.
+  const reports = routine && page && body ? reportPartsOf(m, body) : null;
+  const latest = reports?.at(-1) ?? null;
+  const news = latest ? reportOf(latest.body) : null;
+  const earlier = reports ? reports.slice(0, -1) : [];
   // Over a background: someone else's bubble lifted off it, every bubble with the cards' light edge (`liftedEdge`).
   const lifted = look.wallpaper === true;
   const bubbleEdge = lifted ? liftedEdge(scheme) : null;
@@ -1039,9 +1042,12 @@ function RowBody({
       style={[styles.clock, timeSize]}
       maxFontSizeMultiplier={timeSize ? CHAT_TEXT_MAX_SCALE : undefined}
     >
-      {when.time(m.createdAt)}
+      {when.time(latest?.at ?? m.createdAt)}
     </Text>
   );
+  // On a page the routine is a quiet word between the name and the time (`RoutineName`), and the report it answers is
+  // in its menu; in the other looks both are the tag after them (`RoutineNote`).
+  const routineName = routine && page ? <RoutineName id={routine.id} name={routine.name} /> : null;
   // Keep the face with the author's name when a long source wraps onto a second line.
   const relayFace = source !== null && !look.faces ? <Face who={m.author} size={HEADING_FACE} live={false} /> : null;
   // In channels each turn gets one byline: the name, then its time. DMs keep just the tags that carry information.
@@ -1059,9 +1065,16 @@ function RowBody({
         <View style={[styles.byline, source !== null && styles.relayRow]}>
           {relayFace}
           {authorName}
+          {routineName}
           {/* A done reply's work, right after the name (`workPlaceOf`). */}
           {workAt === "name" ? workLine : null}
           {look.names && !faceLane ? clock : null}
+        </View>
+      ) : routineName ? (
+        // A DM names nobody: the routine heads its words, with the time only its latest report has.
+        <View style={styles.byline}>
+          {routineName}
+          {earlier.length > 0 ? clock : null}
         </View>
       ) : workAt === "name" ? (
         workLine
@@ -1100,7 +1113,7 @@ function RowBody({
           hint={t("chat.notice.askedByTip", { person: asker, agent: name })}
         />
       ) : null}
-      {routine ? (
+      {routine && !routineName ? (
         <RoutineNote
           name={routine.name}
           onOpen={() => router.push(routineHref(routine.id))}
@@ -1158,6 +1171,7 @@ function RowBody({
       everyone={everyone}
     />
   );
+  const says: ReportSays = { accent, channelRefs, everyone };
   const waitFallback = () =>
     body ? (
       <MessageText body={body} selectable={false} accent={accent} channelRefs={channelRefs} everyone={everyone} />
@@ -1174,6 +1188,21 @@ function RowBody({
     </View>
   ) : choiceReply ? (
     choiceReply
+  ) : latest ? (
+    <>
+      {earlier.map((part, i) => (
+        <ReportLine key={part.at} id={`${m.id}:${i}`} at={part.at} body={part.body} says={says} onLongPress={press} />
+      ))}
+      <View style={earlier.length > 0 ? styles.latest : null}>
+        <ClippedMessage
+          id={m.id}
+          behind={behindWords}
+          lead={news?.start ? <ReportWords report={news} folded says={says} /> : undefined}
+        >
+          {news ? <ReportWords report={news} says={says} /> : saying(latest.body)}
+        </ClippedMessage>
+      </View>
+    </>
   ) : body ? (
     <ClippedMessage
       id={m.id}
@@ -1210,6 +1239,19 @@ function RowBody({
         ]}
       >
         <MessageText body={report} />
+        {routineName ? (
+          // Opened from its menu: closed from here.
+          <Pressable
+            onPress={toggleReport}
+            accessibilityRole="button"
+            hitSlop={NAME_LINE_SLOP}
+            style={({ pressed }) => [styles.reportHide, pressed && styles.pressedDim]}
+          >
+            <Text variant="footnote" tone="muted">
+              {t("channel.routineReportHide")}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     ) : null;
 
@@ -1303,12 +1345,22 @@ function RowBody({
     !(voiceOf(meta) && !voiced) &&
     !(isAgent && (meta?.speedFallback === true || standIn)) &&
     !spilled;
-  const stopUnderName = nameLine && stopFirst;
+  // On a page a DM's row says nothing over its words but what they need (a routine, the work done): with none of it
+  // there is no line, not an empty one.
+  const headed =
+    nameLine &&
+    (!page || look.names || tagged || workLine !== null || brainWait || Boolean((receipt || seenBy) && !m.local));
+  const stopUnderName = headed && stopFirst;
   const pageHead =
-    page && nameLine ? (
+    page && headed ? (
       <PageHead
         face={look.faces ? face(PAGE_FACE) : null}
-        over={Boolean(words || opener || reportOpened || quoteUnder) && !foldUnderName}
+        // A report's first line has its own room under the name.
+        over={
+          Boolean(words || opener || reportOpened || quoteUnder) &&
+          !foldUnderName &&
+          (earlier.length === 0 || Boolean(opener || reportOpened || quoteUnder))
+        }
       >
         {who()}
       </PageHead>
@@ -1316,7 +1368,7 @@ function RowBody({
   // In Bolhas that line, with no bubble behind it, starts where the name does (a grouped row's where its turn's words do).
   const stopInset = bubbled && stopFirst ? bareLineInset(placement, nameLine, BUBBLE_X) : 0;
   const nameOrWords = Boolean(
-    inBubble || (nameLine && !bubbled) || pinLine || reportOpened || opener || quoteUnder || words,
+    inBubble || (headed && !bubbled) || pinLine || reportOpened || opener || quoteUnder || words,
   );
   return (
     <>
@@ -2228,6 +2280,9 @@ const styles = StyleSheet.create({
   // The routine report a message answers, unfolded under its name (like the notice line's text).
   // A plate in the words, as a quote's: the scale's item corner, the plates' room.
   report: { marginTop: 2, paddingHorizontal: 12, paddingVertical: 10, borderRadius: RADIUS.md },
+  reportHide: { alignSelf: "flex-start", marginTop: SPACE[2] },
+  // A routine's latest report under the lines of its earlier ones.
+  latest: { marginTop: SPACE[4] },
   // A note on the name's line, with no plate: its words on the name's baseline (the line's own alignment, read off
   // them: `tagWords`), its icon or mark on their line's middle.
   tag: { flexDirection: "row", alignItems: "center", gap: SPACE[1], flexShrink: 1 },

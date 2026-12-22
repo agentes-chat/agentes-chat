@@ -38,11 +38,12 @@ describe("long messages on the phone", () => {
     // A fade, never an ellipsis: no line count cuts the words.
     expect(clip).not.toContain("numberOfLines");
     const row = src("features/chat/MessageRow.tsx");
-    expect(row.match(/<ClippedMessage\s/g)?.length).toBe(2);
+    // A page's message, a routine's report on one, and a bubble's.
+    expect(row.match(/<ClippedMessage\s/g)?.length).toBe(3);
     // Opened, its row mounts again at its whole height, no entrance played again: grown in place, the bubble's frame
     // stayed taller than its words, an empty block under the last line.
-    expect(row).toContain("const opened = useContext(OpenedMessagesContext)?.has(props.message.id) === true;");
-    expect(row).toContain('<LayoutAnimationConfig key={opened ? "opened" : "row"} skipEntering>');
+    expect(row).toContain("const opened = useContext(OpenedMessagesContext)?.has(id) === true;");
+    expect(row).toMatch(/<LayoutAnimationConfig key=\{[^}]*opened \? "opened" : "row"\} skipEntering>/);
     expect(clip).toContain("focusOnOpen = id;");
   });
 

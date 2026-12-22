@@ -26,15 +26,21 @@ export function PageHead({ face, over = false, children }: { face?: ReactNode; o
   );
 }
 
-/** Who speaks on that line and when, for what is drawn as a message without being one (a first message, a preview). */
-export function PageName({ name, time }: { name: string; time?: string }) {
+/**
+ * Who speaks on that line and when, for what is drawn as a message without being one (a first message, a preview, a
+ * routine's earlier reports). `about`: what it speaks for, between the two; with no `name` (a DM) it leads the line.
+ */
+export function PageName({ name, about, time }: { name: string | null; about?: ReactNode; time?: string }) {
   const { text } = useRowLook();
   const cap = text ? { maxFontSizeMultiplier: CHAT_TEXT_MAX_SCALE } : {};
   return (
     <View style={styles.line}>
-      <Text variant="small" tone="ink" numberOfLines={1} style={[styles.name, text && pageNameOf(text)]} {...cap}>
-        {name}
-      </Text>
+      {name === null ? null : (
+        <Text variant="small" tone="ink" numberOfLines={1} style={[styles.name, text && pageNameOf(text)]} {...cap}>
+          {name}
+        </Text>
+      )}
+      {about}
       {time ? (
         <Text
           variant="footnote"
