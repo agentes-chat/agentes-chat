@@ -2346,7 +2346,7 @@ export class RequestRunner {
   private turns = 0;
   /** When brain turns were admitted, over the last `TURN_SETTLE_MS`. */
   private admitted: number[] = [];
-  /** When a person's turn was last admitted, by the floor or the slot. */
+  /** When a person's turn was last admitted, by the floor or the slot (a live call's isn't counted, `reserve`). */
   private lastPersonTurn = Number.NEGATIVE_INFINITY;
   /** The request in the slot held for a person's turn (`reserve`). */
   private reserved: string | null = null;
@@ -2397,7 +2397,8 @@ export class RequestRunner {
    * ahead, down to `PERSON_TURN_MIN_FREE_BYTES`, if no person's turn was admitted in the last `TURN_SETTLE_MS` (the
    * reading doesn't show that one yet). Agents' turns keep their floor, and what this one takes counts against it.
    * Where memory isn't known there is no floor to keep, so no slot. Work asked for in a live call (`inCall`) keeps the
-   * same floor and waits for neither: the turns still settling are counted against the reading.
+   * same floor, waits for neither and holds neither: a call's turns come close together, and would keep every other
+   * person's out. The turns still settling are counted against the reading.
    */
   private reserve(id: string, person: boolean, inCall: boolean): boolean {
     if (!inCall && (!person || this.reserved !== null)) return false;
@@ -2406,8 +2407,10 @@ export class RequestRunner {
     if (free === null || (!inCall && now - this.lastPersonTurn < TURN_SETTLE_MS)) return false;
     if (free - this.admitted.length * TURN_BYTES < PERSON_TURN_MIN_FREE_BYTES) return false;
     this.admitted.push(now);
-    this.lastPersonTurn = now;
-    if (!inCall) this.reserved = id;
+    if (!inCall) {
+      this.lastPersonTurn = now;
+      this.reserved = id;
+    }
     return true;
   }
 
@@ -2501,8 +2504,8 @@ export class RequestRunner {
       });
     }
     const locked = req.op === "brain.turn" && (req.permissions?.mode === "chat" || req.permissions?.mode === "files");
-    const person = req.op === "brain.turn" && req.personWaiting === true;
     const inCall = req.op === "brain.turn" && req.inCall === true;
+    const person = req.op === "brain.turn" && req.personWaiting === true && !inCall;
     // A paused computer says so (the handler refuses new work), never that it is full.
     if (req.op === "brain.turn" && !this.ctx.paused?.() && !this.admit(locked, person)) {
       const close = this.ctx.reclaimBrains;

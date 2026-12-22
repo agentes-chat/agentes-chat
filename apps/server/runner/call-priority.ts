@@ -63,9 +63,13 @@ export class CallPriority {
     for (const [key, h] of this.holds) if (h.until <= this.now()) this.holds.delete(key);
     const held = new Set([...this.holds.values()].map((h) => h.agentId));
     const uids = held.size > 0 ? this.opts.users().flatMap((u) => (held.has(u.id) ? [u.uid] : [])) : [];
-    const low = Math.min(2 * 2 ** 30, Math.floor((this.opts.totalBytes ?? os.totalmem()) / 8));
+    const total = this.opts.totalBytes ?? os.totalmem();
+    const all = Math.min(2 * 2 ** 30, Math.floor(total / 8));
+    // At the agents' own limit (`MemoryMax`) each one's counts whole: together at most a quarter of the RAM, or the
+    // others would have next to nothing left to work in.
+    const low = Math.min(all, Math.floor(total / 4 / Math.max(1, uids.length)));
     // A slice's protection from the rest of the computer is bounded by its parent's.
-    this.write("memory.low", uids.length > 0 ? low : 0);
+    this.write("memory.low", uids.length > 0 ? all : 0);
     for (const uid of new Set([...this.raised, ...uids])) {
       const on = uids.includes(uid);
       const slice = agentSlice(uid);

@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import type { AgentUser } from "../../runner/agent-users";
 import { CALL_HOLD_MAX_MS, CallPriority } from "../../runner/call-priority";
 import { tempDir, waitFor } from "./helpers";
 
@@ -27,12 +28,9 @@ function cgroups() {
   for (const slice of [".", ada, bob]) set(`${slice}/memory.low`, "0");
   const read = (name: string) => readFileSync(file(name), "utf8");
   const s = { now: 1_000 };
-  const start = () => {
+  const start = (more: AgentUser[] = []) => {
     priority = new CallPriority({
-      users: () => [
-        { id: "ada", user: "ag-ada", uid: 900 },
-        { id: "bob", user: "ag-bob", uid: 901 },
-      ],
+      users: () => [{ id: "ada", user: "ag-ada", uid: 900 }, { id: "bob", user: "ag-bob", uid: 901 }, ...more],
       root,
       totalBytes: 8 * GIB,
       now: () => s.now,
@@ -63,6 +61,19 @@ test("an agent at work for a call goes first, until its last turn for it ends", 
   expect(now()).toEqual(FIRST);
   two();
   expect(now()).toEqual(USUAL);
+});
+
+test("many agents at work for calls split a quarter of the memory: the others keep room to work in", () => {
+  const { start, now } = cgroups();
+  const p = start(["cy", "dee"].map((id, i) => ({ id, user: `ag-${id}`, uid: 902 + i })));
+  const ends = ["ada", "bob", "cy", "dee"].map((id) => p.hold(id));
+  expect(now()).toEqual({
+    ada: ["1000", "1000", String(GIB / 2)],
+    bob: ["1000", String(GIB / 2)],
+    all: String(GIB),
+  });
+  for (const end of ends.slice(1)) end();
+  expect(now()).toEqual(FIRST);
 });
 
 test("what systemd puts back is written again, and a browser that opens mid-turn is covered; nothing is made", async () => {

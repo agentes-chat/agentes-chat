@@ -789,6 +789,18 @@ describe("the slot held for a person's turn", () => {
     runner.close();
   });
 
+  test("work for a live call never keeps an ordinary person's turn out, by the floor or below it", async () => {
+    const { s, runner, person, turn, refused, started } = room({ free: MIN_FREE_BYTES + 2 * TURN_BYTES });
+    const call = (id: string) => turn(id, { personWaiting: true, inCall: true });
+    void call("floor");
+    s.free = PERSON_TURN_MIN_FREE_BYTES + 2 * TURN_BYTES;
+    void call("below");
+    void person("ana");
+    expect([started("floor"), started("below"), started("ana")]).toEqual([true, true, true]);
+    expect(refused()).toEqual([]);
+    runner.close();
+  });
+
   test("the computer puts an agent first only while its turn for a live call runs", async () => {
     const held: string[] = [];
     const { runner, turn, end } = room({

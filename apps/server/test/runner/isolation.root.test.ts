@@ -42,6 +42,7 @@ import {
   AGENT_TMP_CLEANUP,
   AGENT_TMP_POOL,
   AGENT_TMP_ROOT,
+  AGENTS_CGROUP,
   agentCgroup,
   agentSlice,
   agentTmp,
@@ -1092,6 +1093,7 @@ describe.if(ROOT)("the agents' isolation on this computer, as root", () => {
     const priority = new CallPriority({ users: () => readAgentUsers(HOME) });
     const burn = `import os, sys\nfor _ in range(${os.cpus().length} - 1):\n    if os.fork() == 0: break\nprint("burning", flush=True)\nwhile True: pass`;
     const weight = (user: AgentUser) => readFileSync(path.join(agentCgroup(user.uid), "cpu.weight"), "utf8").trim();
+    const kept = (dir: string) => Number(readFileSync(path.join(dir, "memory.low"), "utf8"));
     const used = (user: AgentUser) =>
       Number(/^usage_usec (\d+)/m.exec(readFileSync(path.join(agentCgroup(user.uid), "cpu.stat"), "utf8"))?.[1]);
     /** How many times B's CPU time A got over 5 seconds. */
@@ -1106,6 +1108,8 @@ describe.if(ROOT)("the agents' isolation on this computer, as root", () => {
       // Started after the hold: they are in the agent's slice, so they are covered.
       for (const user of [A, B]) await hold(user, [PYTHON, "-u", "-c", burn], (l) => l.includes("burning"));
       await until(() => weight(A) === "1000", 5_000);
+      await until(() => kept(AGENTS_CGROUP) > 0 && kept(agentCgroup(A.uid)) === kept(AGENTS_CGROUP), 5_000);
+      expect(kept(agentCgroup(B.uid))).toBe(0);
       const during = await share();
       must("systemctl", ["daemon-reload"]);
       await until(() => weight(A) === "1000", 5_000);
@@ -1115,6 +1119,7 @@ describe.if(ROOT)("the agents' isolation on this computer, as root", () => {
       expect(bindPrograms(A)).toBe(programs);
       release();
       expect(weight(A)).toBe("100");
+      expect([kept(AGENTS_CGROUP), kept(agentCgroup(A.uid))]).toEqual([0, 0]);
       const after = await share();
       console.log(`CPU of the agent in a call against another's: ${during.toFixed(1)}x, then ${after.toFixed(1)}x`);
       expect(during).toBeGreaterThan(4);
