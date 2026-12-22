@@ -429,6 +429,11 @@
   font-size: var(--text-sm);
 }
 
+/* Fewer lines than the box holds stand at its foot: the newest never moves as it fills. */
+.call-captions > :first-child {
+  margin-block-start: auto;
+}
+
 .call-captions__line {
   margin: 0;
   color: var(--ink2);

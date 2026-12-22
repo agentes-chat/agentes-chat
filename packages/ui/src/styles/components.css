@@ -17809,6 +17809,7 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
   grid-area: 2 / 1;
   place-self: stretch;
   padding-inline: var(--space-1);
+  background: var(--sunken);
 }
 .ac-call-tile[data-foot="under"] :is(.ac-call-tile__name, .ac-call-tile__chip) {
   background: none;

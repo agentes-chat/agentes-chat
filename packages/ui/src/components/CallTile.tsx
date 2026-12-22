@@ -71,8 +71,8 @@ export interface CallTileProps extends HTMLAttributes<HTMLDivElement> {
 
 /**
  * One person or agent in a call: a tile the size its grid gives, with the face (or a camera) in the middle and the
- * name, a muted mark and the agent's state chip at its foot (`foot`). Speaking, a ring in the speaker's own tones goes round it.
- * The face moves by itself (`Avatar`'s `level` and `gaze`); with reduced motion the ring just shows.
+ * name, a muted mark and the agent's state chip at its foot (`foot`). Speaking, a ring in the speaker's own tones goes
+ * round it. The face moves by itself (`Avatar`'s `level` and `gaze`); with reduced motion the ring just shows.
  */
 export function CallTile({
   name,

@@ -539,7 +539,7 @@ export function CallTile({
               />
             </HandFace>
           ) : (
-            <PersonAvatar id={member.id} name={naming ? "" : name} size="fill" />
+            <PersonAvatar id={member.id} name={name} size="fill" {...(naming ? { initials: "" } : {})} />
           )
         }
       />

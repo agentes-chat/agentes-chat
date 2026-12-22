@@ -752,12 +752,17 @@ describe("calls in a conversation", () => {
   test("someone the workspace's lists don't have yet: a bar where the name goes, never a made-up name", async () => {
     const state = withCall(seedState());
     const id = "0190f000-0000-7000-8000-0000000000ff";
-    state.voiceCalls?.live[0]?.participants.push({ kind: "agent", id, state: "in", voice: "on" });
+    state.voiceCalls?.live[0]?.participants.push(
+      { kind: "agent", id, state: "in", voice: "on" },
+      { kind: "person", id: "u-new", state: "in", voice: null },
+    );
     await open(state);
     await click(screen().getByRole("button", { name: "Entrar" }));
-    const name = stage().querySelector(`[data-call-identity="a:${id}"] .ac-call-tile__name`);
-    expect(name?.querySelector(".ac-skeleton")).not.toBeNull();
-    expect(name?.textContent).toBe("");
+    for (const identity of [`a:${id}`, "u:u-new"]) {
+      const tile = stage().querySelector(`[data-call-identity="${identity}"] .ac-call-tile`);
+      expect(tile?.querySelector(".ac-call-tile__name .ac-skeleton")).not.toBeNull();
+      expect(tile?.textContent).toBe("");
+    }
   });
 
   test("the sidebar's roster: before I join, each one's marks as their device told the server; in the call, the room's and who speaks", async () => {
