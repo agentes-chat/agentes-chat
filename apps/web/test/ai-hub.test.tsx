@@ -89,6 +89,7 @@ async function hub({
   hand = false,
   member = false,
   bare = false,
+  keyed = [],
   tab,
 }: {
   accounts?: Account[];
@@ -99,10 +100,14 @@ async function hub({
   member?: boolean;
   /** With no API key and no computer's own sign-in either. */
   bare?: boolean;
+  /** The agents that hold the API key too, as the server lists them on it. */
+  keyed?: string[];
   tab?: "agents";
 } = {}) {
   const state = hand ? withRightHand(seedState(), { canManage: true }) : seedState();
   if (bare) state.credentials = [];
+  const held = state.agents.filter((a) => keyed.includes(a.name)).map(({ id, name }) => ({ id, name }));
+  if (held.length > 0) state.credentials = state.credentials.map((c) => ({ ...c, usedBy: held }));
   if (member) for (const org of state.me?.organizations ?? []) org.permissions = ["read", "post", "talk_to_agents"];
   const waits = new Set(idle);
   for (const a of state.agents) {
@@ -222,12 +227,35 @@ describe("Contas: who uses each AI is its row's button", () => {
     await check(box, /^Atlas/);
     expect(rowUses(key)?.textContent).toBe("Usar");
     state.credentials = state.credentials.map((c) => ({ ...c, usedBy: [{ id: ATLAS_ID, name: "Atlas" }] }));
+    for (const a of state.agents) if (a.id === ATLAS_ID) a.brain = { kind: "model", model: null };
     await click(button(box, "Usar em 1 agente"));
     expect(applied(state).map((x) => [x.agentIds, x.setup.brain])).toEqual([[[ATLAS_ID], "model"]]);
     // Its row says so at once: a key's agents come with the keys, not with the accounts.
     expect(rowUses(row("Claude da Acme"))?.textContent).toBe("1 agente");
     // One agent alone is said by its name.
     expect(screen().getByText("Atlas agora pensa com Claude da Acme.")).toBeTruthy();
+  });
+
+  test("an agent moved from a key to a plan is off the key, and the list can bring it back", async () => {
+    const { state } = await hub({ keyed: ["Ada", "Atlas"] });
+    const key = () => row("Claude da Acme");
+    // Both still hold it, for when the plan ends: it is the plan they think with.
+    expect(rowUses(key())?.textContent).toBe("Usar");
+    expect(rowUses(row("Trabalho")).textContent).toContain("2 agentes");
+    const more = within(key() as HTMLElement).getByRole("button", { name: "Ações de Claude da Acme" });
+    await act(async () => fireEvent.pointerDown(more, { button: 0, pointerType: "mouse" }));
+    await click(screen().getByRole("menuitem", { name: "Apagar" }));
+    expect(dialog().textContent).toContain("Nenhum agente pensa com ela.");
+    await click(button(dialog(), "Cancelar"));
+    await click(rowUses(key()));
+    const box = dialog();
+    expect(who(box)).toEqual([
+      ["Ada", "Hoje: Claude · Trabalho", false],
+      ["Atlas", "Hoje: Claude · Trabalho", false],
+    ]);
+    await check(box, /^Atlas/);
+    await click(button(box, "Usar em 1 agente"));
+    expect(applied(state).map((x) => [x.agentIds, x.setup.brain])).toEqual([[[ATLAS_ID], "model"]]);
   });
 
   test("Adicionar IA is on the page once: in the empty state with no AI at all, else on the header, a key alone too", async () => {

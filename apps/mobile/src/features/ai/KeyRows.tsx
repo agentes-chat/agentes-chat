@@ -1,7 +1,7 @@
 import type { AiHubKey, Credential } from "@agenteschat/client";
 import { keys, useApi, useCredentials, usePlatformKey, useSettings, useUpdateSettings } from "@agenteschat/client";
 import { keyRemovalText } from "@agenteschat/client/lib/ai-accounts";
-import { usesButton } from "@agenteschat/client/lib/ai-hub";
+import { keyAgents, usesButton } from "@agenteschat/client/lib/ai-hub";
 import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import { keyFacts, keyName, shownKeys } from "@agenteschat/client/lib/providers";
@@ -12,6 +12,7 @@ import { Alert } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Button, GroupedRow, Locked, ProviderLogo, Text, useToast } from "@/ui";
 import { chooseAction } from "../settings/parts";
+import { useDirectory } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
 import { errorHaptic, successHaptic } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
@@ -48,6 +49,7 @@ export function useKeyRows({ theirs, uses }: { theirs: readonly AiHubKey[]; uses
   const qc = useQueryClient();
   const toast = useToast();
   const sheet = useSheet();
+  const dir = useDirectory();
   const credentials = useCredentials(orgId, manages);
   const settings = useSettings(orgId);
   const platform = usePlatformKey(orgId);
@@ -66,6 +68,7 @@ export function useKeyRows({ theirs, uses }: { theirs: readonly AiHubKey[]; uses
     return { rows, loading: false, retry: null };
   }
   const all = (credentials.data ?? []).filter((k) => !k.revokedAt);
+  const usersOf = (k: Credential) => keyAgents(k, dir.agents);
   const refetch = () => {
     void qc.invalidateQueries({ queryKey: keys.credentials(orgId) });
     void qc.invalidateQueries({ queryKey: keys.aiAccounts(orgId) });
@@ -106,19 +109,23 @@ export function useKeyRows({ theirs, uses }: { theirs: readonly AiHubKey[]; uses
       />,
     );
   const remove = (k: Credential) =>
-    Alert.alert(t("settings.removeTitle", { label: k.label }), keyRemovalText(t, k, all, platform.data === true), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("settings.remove"),
-        style: "destructive",
-        onPress: () =>
-          api.agents.removeCredential(orgId, k.id, true, true).then(() => {
-            successHaptic();
-            refetch();
-            refetchAgents();
-          }, failed),
-      },
-    ]);
+    Alert.alert(
+      t("settings.removeTitle", { label: k.label }),
+      keyRemovalText(t, { ...k, usedBy: usersOf(k) }, all, platform.data === true),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("settings.remove"),
+          style: "destructive",
+          onPress: () =>
+            api.agents.removeCredential(orgId, k.id, true, true).then(() => {
+              successHaptic();
+              refetch();
+              refetchAgents();
+            }, failed),
+        },
+      ],
+    );
   const removeCopies = (k: Credential) =>
     Alert.alert(t("settings.removeCopiesTitle", { label: k.label }), t("settings.removeCopiesText"), [
       { text: t("common.cancel"), style: "cancel" },
@@ -155,7 +162,7 @@ export function useKeyRows({ theirs, uses }: { theirs: readonly AiHubKey[]; uses
     );
   const rows = shownKeys(credentials.data ?? []).map((k) => {
     const isDefault = settings.data?.defaultCredentialId === k.id;
-    const button = uses ? usesButton(t, { name: k.label, count: k.usedBy?.length ?? 0, usable: true }) : null;
+    const button = uses ? usesButton(t, { name: k.label, count: usersOf(k).length, usable: true }) : null;
     return (
       <GroupedRow
         key={k.id}

@@ -1,6 +1,6 @@
 import { planState } from "@agenteschat/ui/plan-state";
 import type { TFunction } from "i18next";
-import type { Agent, AiHub, AiHubAccount, AiStatus, MachineAccount, PlanUsage } from "../api/types";
+import type { Agent, AiHub, AiHubAccount, AiHubKey, AiStatus, MachineAccount, PlanUsage } from "../api/types";
 import { newestUsage, offersSignInAgain } from "./ai-accounts";
 import { hubAccountsInOrder } from "./ai-choice";
 import { aiStateOf, connectsPlanFor } from "./no-ai";
@@ -18,6 +18,18 @@ export const leadLogin = <A extends MachineAccount>(logins: readonly A[]): A =>
 export const accountAgentIds = (logins: readonly Pick<AiHubAccount, "usedByIds">[]): string[] => [
   ...new Set(logins.flatMap((l) => l.usedByIds ?? [])),
 ];
+
+/**
+ * Who thinks with a key now. The server lists on it every agent that holds it, and one moved to a plan keeps its key for
+ * when the plan ends: it thinks with the plan, so it isn't here. One not among `agents` is as the server has it.
+ */
+export function keyAgents(
+  key: Pick<AiHubKey, "usedBy">,
+  agents: readonly Pick<Agent, "id" | "brain">[],
+): { id: string; name: string }[] {
+  const onPlan = new Set(agents.flatMap((a) => (a.brain && a.brain.kind !== "model" ? [a.id] : [])));
+  return (key.usedBy ?? []).filter((a) => !onPlan.has(a.id));
+}
 
 /** Every account's logins, the viewer's own first, each side by maker and then in the order of use. */
 export const hubBlocks = (accounts: readonly AiHubAccount[], viewerId: string): AiHubAccount[][] =>

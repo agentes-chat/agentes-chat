@@ -1,7 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import type { TFunction } from "i18next";
 import type { Agent, AiHub, AiHubAccount, AiStatus } from "../src/api/types";
-import { accountAgentIds, hubBlocks, hubHasAi, hubNotes, idleAgents, leadLogin, usesButton } from "../src/lib/ai-hub";
+import {
+  accountAgentIds,
+  hubBlocks,
+  hubHasAi,
+  hubNotes,
+  idleAgents,
+  keyAgents,
+  leadLogin,
+  usesButton,
+} from "../src/lib/ai-hub";
 
 const NOW = Date.parse("2026-12-21T12:00:00.000Z");
 const AT = new Date(NOW).toISOString();
@@ -67,6 +76,16 @@ test("a row's button says who uses it, offers it to nobody it can't take, and it
     label: "aiFlow.use",
     said: 'aiFlow.useIt {"name":"Work"}',
   });
+});
+
+test("a key's agents are the ones that think with it now: one moved to a plan keeps its key and doesn't count", () => {
+  const on = (id: string, kind?: string) =>
+    ({ id, name: id, ...(kind ? { brain: { kind, model: null } } : {}) }) as Agent;
+  const key = { usedBy: ["ada", "caio", "lodi", "old", "hidden"].map((id) => ({ id, name: id })) };
+  const agents = [on("ada", "model"), on("caio", "claude_code"), on("lodi", "model"), on("old")];
+  // One the viewer isn't shown, or an older server says nothing of, is as the key's list has it.
+  expect(keyAgents(key, agents).map((a) => a.id)).toEqual(["ada", "lodi", "old", "hidden"]);
+  expect(keyAgents({}, agents)).toEqual([]);
 });
 
 describe("what needs a press", () => {

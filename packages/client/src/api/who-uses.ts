@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import { useState } from "react";
 import { type AgentsBulkResult, setupsBefore } from "../lib/agents-bulk";
 import { hubAccountsInOrder } from "../lib/ai-choice";
+import { keyAgents } from "../lib/ai-hub";
 import { aiStateOf } from "../lib/no-ai";
 import { autoMakerOf } from "../lib/providers";
 import { isRightHand, rightHandOnKey } from "../lib/right-hand";
@@ -111,7 +112,7 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
       ? logins.flatMap((l) => l.usedByIds ?? [])
       : own
         ? own.agents.filter((a) => a.now).map((a) => a.agentId)
-        : (key?.usedBy ?? []).map((u) => u.id),
+        : keyAgents(key ?? {}, agents.data ?? []).map((a) => a.id),
   );
   // An account lists it for anyone's own choice as for its workspace AI, which only who manages it is told.
   const handHere = !!hand && !!account && theirs.has(hand.id);

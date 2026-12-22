@@ -19,6 +19,7 @@ import {
 } from "@agenteschat/client";
 import { selfHosted, showsAbout } from "@agenteschat/client/lib/about";
 import { keyRemovalText } from "@agenteschat/client/lib/ai-accounts";
+import { keyAgents } from "@agenteschat/client/lib/ai-hub";
 import { composioUsageText, showsComposioUsage } from "@agenteschat/client/lib/composio";
 import { settingsFrozen } from "@agenteschat/client/lib/deletion";
 import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
@@ -113,6 +114,7 @@ import { AccentRow } from "@/components/WorkspaceAccent";
 import { WorkspaceDangerCard } from "@/components/WorkspaceDanger";
 import { WorkspaceModeDialog } from "@/components/WorkspaceModeDialog";
 import { ZoneSelect } from "@/components/ZoneSelect";
+import { useDirectory } from "@/hooks/useDirectory";
 import { usePersonalView } from "@/hooks/usePersonalView";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import { usePageTitle } from "@/lib/page-title";
@@ -765,6 +767,7 @@ function KeyRows() {
   const { org } = useOrg();
   const allowed = can(org, "manage_credentials");
   const { hub } = useAiHub(org.id);
+  const dir = useDirectory(org.id);
   const credentials = useCredentials(org.id, allowed);
   const settings = useSettings(org.id);
   const platform = usePlatformKey(org.id);
@@ -791,13 +794,14 @@ function KeyRows() {
   const all = (credentials.data ?? []).filter((c) => !c.revokedAt);
   const live = shownKeys(credentials.data ?? []);
   if (live.length === 0) return null;
+  const usersOf = (c: Credential) => keyAgents(c, dir.agents);
   return (
     <>
       {live.map((c) => {
         const isDefault = settings.data?.defaultCredentialId === c.id;
         return (
           <AiRow key={c.id} mark={c.provider} title={c.label} sub={keyFacts(t, c, isDefault)}>
-            <UsesButton source={{ key: c.id }} name={c.label} agentIds={(c.usedBy ?? []).map((u) => u.id)} />
+            <UsesButton source={{ key: c.id }} name={c.label} agentIds={usersOf(c).map((a) => a.id)} />
             <MoreMenu label={t("settings.keyMore", { label: c.label })}>
               {c.endpoint && (
                 <MenuItem icon="layers" onSelect={() => setDialog({ type: "models", cred: c })}>
@@ -850,7 +854,11 @@ function KeyRows() {
         open={dialog?.type === "remove"}
         onOpenChange={(o) => !o && setDialog(null)}
         title={t("settings.removeTitle", { label: dialog?.type === "remove" ? dialog.cred.label : "" })}
-        description={dialog?.type === "remove" ? keyRemovalText(t, dialog.cred, all, platform.data === true) : ""}
+        description={
+          dialog?.type === "remove"
+            ? keyRemovalText(t, { ...dialog.cred, usedBy: usersOf(dialog.cred) }, all, platform.data === true)
+            : ""
+        }
         closeLabel={t("common.close")}
         size="sm"
       >
