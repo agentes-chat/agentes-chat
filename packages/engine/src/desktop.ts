@@ -15,7 +15,6 @@ import {
 import { and, type Database, eq, gt, inArray, isNull, schema } from "@agenteschat/db";
 import { recordAudit } from "./audit";
 import {
-  agentUsesScreen,
   BROWSER_HANDOFF_TOPIC,
   type BrowserHandoffView,
   browserOnDesktop,
@@ -26,6 +25,7 @@ import {
   requireBrowserAccess,
   screenAccess,
   setControlDeadline,
+  showsDesktop,
   touchControl,
 } from "./browser/handoff";
 import { HANDOFF_KEEPALIVE_MS } from "./browser/live";
@@ -93,7 +93,7 @@ export async function desktopTarget(
   // computer too: off with its commands (its grant, the workspace's switch).
   const off =
     kind === "desktop"
-      ? !(await agentUsesScreen(db, orgId, agentId, "desktop"))
+      ? !(await showsDesktop(db, orgId, agentId))
       : (await isRightHandId(db, orgId, agentId)) && !(await runsCommands(db, orgId, agentId));
   const agent = await viewerScope(db, orgId, agentId, viewerId, told, make && !off, shared);
   if (!agent) return refused(STREAM_CLOSE.notFound, "no_agent");

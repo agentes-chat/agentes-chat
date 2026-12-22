@@ -47,7 +47,9 @@ import {
   endCall,
   inviteAgent,
   invitePerson,
+  JOIN_GRACE_MS,
   personLeft,
+  present,
   publishCall,
   setCallMedia,
   setScreenBy,
@@ -55,7 +57,7 @@ import {
 import { agentCamera, officeLinks } from "./camera";
 import { markedLine } from "./recap";
 import { applyRecordingEvent, liveRecordingOf, startRecording, stopRecording } from "./recordings";
-import { callScreenOffJob, callScreenShows } from "./tools";
+import { CALL_SCREEN_OFF_NOTE, callScreenOff, callScreenOffJob, callScreenShows } from "./tools";
 import type { CallRoomEvent, VoiceEvent } from "./types";
 import {
   parseAside,
@@ -535,11 +537,15 @@ export async function voiceReply(
   const screen = input.screen ? await screenSeen(deps, call, input.screen) : null;
   const camera =
     input.camera && input.camera.speaker === input.speaker ? await screenSeen(deps, call, input.camera) : null;
-  const stage = await stageNote(deps, call, input.agentId);
+  const [stage, off] = await Promise.all([
+    stageNote(deps, call, input.agentId),
+    callScreenOff({ db: deps.db, orgId: call.orgId, agentId: input.agentId, channelId: call.channelId }),
+  ]);
+  const screenOff = off?.why === "permission" || off?.why === "switch" ? CALL_SCREEN_OFF_NOTE[off.why] : null;
   const speaker = input.speaker?.startsWith("u:") ? input.speaker.slice(2) : null;
   // Every turn, after the cached conversation: the date, weekday and time stay right however long the call runs.
   const now = nowLine(await zoneOf(deps.db, call.orgId, speaker), null, null);
-  const notes = [input.notes, stage, now].filter(Boolean).join("\n\n");
+  const notes = [input.notes, stage, screenOff, now].filter(Boolean).join("\n\n");
   // Next turn sends this same conversation with the reply and new words after it: a cache point on its end.
   const spoken: ModelMessage[] = input.messages.map((m, i, all) =>
     i < all.length - 1
@@ -881,7 +887,7 @@ export async function inviteByName(deps: CallsDeps, userId: string, call: { orgI
       and(
         eq(callParticipants.callId, call.id),
         eq(target.kind === "agent" ? callParticipants.agentId : callParticipants.userId, target.id),
-        inArray(callParticipants.state, ["in", "joining"]),
+        present(deps.now?.() ?? new Date(), JOIN_GRACE_MS),
       ),
     );
   if (there) throw new ConflictError(`${target.name} is already in this call`, "call.already_in");

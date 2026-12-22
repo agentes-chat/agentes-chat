@@ -1,13 +1,15 @@
 import { type VoiceService, VoiceServiceError, type VoiceWord } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, inArray, isNull, ne, schema, sql } from "@agenteschat/db";
 import { getAgentCached } from "../agents";
-import { browserOnDesktop } from "../browser/handoff";
+import { agentUsesScreen, browserOnDesktop } from "../browser/handoff";
 import { runBrowserProfile } from "../browser/profiles";
 import { caches } from "../cache";
 import { clockOf } from "../format";
+import { getMachine } from "../machines";
 import { typedPersonBehindCall } from "../requester";
 import { type RunRef, toolMachineId } from "../right-hand-seats";
-import type { ToolContext, ToolDefinition, ToolSource } from "../tools/types";
+import { REQUEST_PERMISSION_TOOL } from "../tools/permission";
+import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
 import { inviteByName } from "./bridge";
 import { CALL_SCREEN_OFF_JOB, type CallsDeps, setScreenBy } from "./calls";
@@ -102,12 +104,66 @@ async function liveCallOf(db: Executor, orgId: string, agentId: string, where: {
  * there. Asked of the computer its work in the call goes to, not the one its browser last ran on (a mission's, or one
  * it left), and never of a shared profile's browser, which no desktop shows.
  */
-export async function callScreenShows(at: { db: Database; orgId: string; agentId: string } & RunRef) {
+export const callScreenShows = async (at: CallScreenAt) => (await callScreenOff(at)) === null;
+
+type CallScreenAt = { db: Database; orgId: string; agentId: string } & RunRef;
+
+/** Why the agent's screen can't show in a call (`callScreenShows`), null when it can. */
+export async function callScreenOff(at: CallScreenAt): Promise<CallScreenOff | null> {
   const { db, orgId, agentId, runId } = at;
   const agent = await getAgentCached(db, orgId, agentId);
   const machineId = await toolMachineId(db, agent, at);
-  if (!machineId || !(await browserOnDesktop(db, orgId, agentId, machineId))) return false;
-  return !(runId ? await runBrowserProfile(db, { orgId, agentId, runId }) : agent?.browserProfileId);
+  if (!machineId) return { why: "computer" };
+  if (await browserOnDesktop(db, orgId, agentId, machineId)) {
+    const profile = runId ? await runBrowserProfile(db, { orgId, agentId, runId }) : agent?.browserProfileId;
+    return profile ? { why: "out_of_sight" } : null;
+  }
+  const machine = await getMachine(db, orgId, machineId);
+  if (!machine?.executors?.desktop?.available) return { why: "out_of_sight" };
+  if (!(await agentUsesScreen(db, orgId, agentId)) && !(await agentUsesScreen(db, orgId, agentId, "desktop"))) {
+    return { why: "permission" };
+  }
+  return machine.access?.tools.desktop ? { why: "out_of_sight" } : { why: "switch", machineId };
+}
+
+/**
+ * `permission`: it may use neither its browser nor its desktop, and its browser is enough (`showsDesktop`). `switch`:
+ * the desktop is off on its computer. A person turns either on from a card in the chat. `computer`: it has none.
+ * `out_of_sight`: a shared profile's browser, or a computer with no desktop to show.
+ */
+type CallScreenOff = { why: "permission" | "computer" | "out_of_sight" } | { why: "switch"; machineId: string };
+
+/** What the talker is told while a card could turn its screen on: its work is what posts one. */
+export const CALL_SCREEN_OFF_NOTE = {
+  permission:
+    "Your screen can't show in this call yet: you don't have the permission to use your browser. If someone asks to see it, never say it's impossible: say that permission is off, and pass it on as work to do. Your work puts a card in this call's chat that turns it on in one click, then shows your screen.",
+  switch:
+    "Your screen can't show in this call yet: the desktop is switched off on your computer. If someone asks to see it, never say it's impossible: say that switch is off, and pass it on as work to do. Your work puts a card in this call's chat that turns it on in one click.",
+};
+
+/** What the agent's own work reads when its screen can't show, with the switch its reply's card turns on. */
+function screenOffAnswer(off: CallScreenOff): ToolOutput {
+  if (off.why === "permission") {
+    return {
+      content: `Your screen can't show yet: you lack the permission browser:use, which is all it takes. Call ${REQUEST_PERMISSION_TOOL} now with permission "browser:use": a card in this conversation asks a person, and your work goes on once they decide; then call ${SHARE_CALL_SCREEN_TOOL} again. Never ask the person to try again.`,
+      isError: true,
+    };
+  }
+  if (off.why === "switch") {
+    return {
+      content:
+        "Your screen can't show yet: the desktop is switched off on your computer. Say in one short sentence that it is off and that the card in this conversation turns it on.",
+      isError: true,
+      data: { toolOff: { machineId: off.machineId, tool: "desktop" } },
+    };
+  }
+  return {
+    content:
+      off.why === "computer"
+        ? "You have no computer, so there is no screen to show in calls. Say so in a few words."
+        : "Your browser works out of sight, so your screen can't show in calls. Say so in a few words.",
+    isError: true,
+  };
 }
 
 /** Runs whose screen went on already, so the next tool call reads nothing. */
@@ -263,15 +319,15 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
           isError: true,
         };
       }
-      if (show && !(await callScreenShows(ctx))) {
-        return {
-          content: "Your browser works out of sight, so your screen can't show in calls. Say so in a few words.",
-          isError: true,
-        };
-      }
+      const off = show ? await callScreenOff(ctx) : null;
+      if (off) return screenOffAnswer(off);
       await voice.shareAgent(ctx.orgId, live.id, ctx.agentId, show);
       await setScreenBy(ctx.db, live.id, ctx.agentId, show ? "ask" : "stopped");
-      return { content: show ? "Your screen shows in the call now." : "Your screen no longer shows in the call." };
+      return {
+        content: show
+          ? "Your screen shows in the call now. Your browser's page appears on it from your next browser step."
+          : "Your screen no longer shows in the call.",
+      };
     },
   };
   // `invite_to_call`: as whoever asked for this run in their own words, never as the agent; no such person, no tool.

@@ -2,7 +2,9 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { channelTopic, createFakeVoiceService, type FakeVoiceService, type RealtimeEvent } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import {
+  agentUsesScreen,
   applyVoiceEvents,
+  browserOnDesktop,
   CALL_ASK_GUIDANCE,
   type CallsEngine,
   callScreenIdle,
@@ -11,6 +13,7 @@ import {
   createCallVoiceToolSource,
   createChannel,
   createJobHandlers,
+  desktopTarget,
   drainOutbox,
   endCall,
   forgetVoiceConfig,
@@ -24,14 +27,17 @@ import {
   startOrJoinCall,
   type ToolContext,
   voiceContext,
+  voiceControl,
   voiceHandoff,
+  voiceReply,
   workEligible,
 } from "../src";
 import { saidWhole, voiceChat } from "../src/calls/bridge";
+import { CALL_SCREEN_OFF_NOTE } from "../src/calls/tools";
 import { isAgentOnlyNotice } from "../src/notices";
 import { activeRunsIn } from "../src/recovery";
 import { sayNowApplies } from "../src/say-now";
-import { type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
 let voice: FakeVoiceService;
@@ -295,7 +301,7 @@ test("what is said out loud: the lines before a list, without bare links; a list
 
 test("an agent in a call changes its own voice when asked, kept as chosen", async () => {
   const { room, call } = await callWithAgent("asks-voice");
-  const source = createCallVoiceToolSource(voice);
+  const source = createCallVoiceToolSource(calls);
   const ctx = { db: f.db, orgId: f.org.id, agentId: f.agent.id, channelId: room.id, runId: "" } as ToolContext;
   const [tool] = await source.tools(ctx);
   if (!tool) throw new Error("not listed in the call");
@@ -387,7 +393,7 @@ test("the agent's tile shows its computer while its work for the call uses it, a
 test("an agent in a call stops sharing its screen when asked, and can't show one that runs out of sight", async () => {
   const { room, call } = await callWithAgent("asks-share");
   const ctx = { db: f.db, orgId: f.org.id, agentId: f.agent.id, channelId: room.id, runId: "" } as ToolContext;
-  const share = (await createCallVoiceToolSource(voice).tools(ctx)).find((t) => t.name === "share_call_screen");
+  const share = (await createCallVoiceToolSource(calls).tools(ctx)).find((t) => t.name === "share_call_screen");
   if (!share) throw new Error("not listed in the call");
   expect((await share.execute({ show: false }, ctx)).isError).toBeFalsy();
   expect(voice.shared.at(-1)).toEqual({ callId: call.id, agentId: f.agent.id, on: false });
@@ -432,7 +438,7 @@ test("a screen someone asked for stays when the agent's work ends; one only its 
   await onDesktopComputer();
   const { room, call } = await callWithAgent("asks-keeps-screen");
   const ctx = { db: f.db, orgId: f.org.id, agentId: f.agent.id, channelId: room.id, runId: "" } as ToolContext;
-  const share = (await createCallVoiceToolSource(voice).tools(ctx)).find((t) => t.name === "share_call_screen");
+  const share = (await createCallVoiceToolSource(calls).tools(ctx)).find((t) => t.name === "share_call_screen");
   if (!share) throw new Error("not listed in the call");
   let work = 0;
   /** Whether its screen still shows after a piece of work on its desktop for the call, and the minute after it. */
@@ -453,10 +459,6 @@ test("a screen someone asked for stays when the agent's work ends; one only its 
     if (!on) await applyVoiceEvents(calls, [screenEvent(`off-${work}`, call.id, false)]);
     return on;
   };
-  const stop = async () => {
-    await share.execute({ show: false }, ctx);
-    await applyVoiceEvents(calls, [screenEvent(`stop-${work}`, call.id, false)]);
-  };
   expect(await staysAfterWork()).toBe(false);
   // Asked for before the work, through as many pieces of work as follow.
   expect((await share.execute({ show: true }, ctx)).isError).toBeFalsy();
@@ -468,7 +470,7 @@ test("a screen someone asked for stays when the agent's work ends; one only its 
   await applyVoiceEvents(calls, [screenEvent("talker-off", call.id, false)]);
   // Asked for while its work already had it open: by the agent's tool, or said by the voice service.
   expect(await staysAfterWork(() => share.execute({ show: true }, ctx))).toBe(true);
-  await stop();
+  await applyVoiceEvents(calls, [screenEvent("gone", call.id, false)]);
   expect(await staysAfterWork(() => applyVoiceEvents(calls, [screenEvent("said", call.id, true, true)]))).toBe(true);
   await endCall(calls, call.id, "empty");
 });
@@ -477,7 +479,7 @@ test("a screen someone asked off stays off through the agent's work, until someo
   await onDesktopComputer();
   const { room, call } = await callWithAgent("asks-stop-sticks");
   const ctx = { db: f.db, orgId: f.org.id, agentId: f.agent.id, channelId: room.id, runId: "" } as ToolContext;
-  const share = (await createCallVoiceToolSource(voice).tools(ctx)).find((t) => t.name === "share_call_screen");
+  const share = (await createCallVoiceToolSource(calls).tools(ctx)).find((t) => t.name === "share_call_screen");
   if (!share) throw new Error("not listed in the call");
   /** A new piece of work asked out loud uses its desktop: how many times its screen was turned on or off by then. */
   const work = async () => {
@@ -531,6 +533,130 @@ test("whether its browser shows in a call is asked of the browser its work there
   await set({ browserProfileId: profile?.id ?? null });
   expect(await callScreenShows(at)).toBe(false);
   await set({ browserMachineId: null, browserProfileId: null });
+  await endCall(calls, call.id, "empty");
+});
+
+test("an agent that may use its browser alone shows it in a call; what's off is said, with the card that turns it on", async () => {
+  const machine = await onDesktopComputer();
+  await f.db.delete(schema.agentScopes).where(eq(schema.agentScopes.agentId, f.agent.id));
+  const at = { db: f.db, orgId: f.org.id, agentId: f.agent.id };
+  const { room, call } = await callWithAgent("asks-browser-alone");
+  const ctx = { ...at, channelId: room.id, runId: "" } as ToolContext;
+  const share = (await createCallVoiceToolSource(calls).tools(ctx)).find((t) => t.name === "share_call_screen");
+  if (!share) throw new Error("not listed in the call");
+  const reply = async () => {
+    await voiceReply(
+      calls,
+      {
+        callId: call.id,
+        agentId: f.agent.id,
+        system: "In a call.",
+        messages: [{ role: "user", content: "Can you show us your screen?" }],
+        maxTokens: 50,
+      },
+      () => {},
+    );
+    return JSON.stringify(f.provider.calls.at(-1)?.request.messages.at(-1)?.content);
+  };
+  // Everything of its computer is off for it: the browser is asked for, by the card a person decides.
+  const asked = await share.execute({ show: true }, ctx);
+  expect(asked.isError).toBe(true);
+  expect(asked.content).toContain('permission "browser:use"');
+  expect(await reply()).toContain(CALL_SCREEN_OFF_NOTE.permission.slice(0, 60));
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  // Granted: it goes on, with no permission to use the desktop itself.
+  expect((await share.execute({ show: true }, ctx)).isError).toBeFalsy();
+  expect(voice.shared.at(-1)).toMatchObject({ on: true });
+  expect(await reply()).not.toContain("Your screen can't show");
+  const watched = () => desktopTarget(f.db, { isLocal: () => true }, f.org.id, f.agent.id, "desktop", f.owner.id);
+  expect(await watched()).toMatchObject({ machineId: machine.id });
+  expect(await agentUsesScreen(f.db, f.org.id, f.agent.id, "desktop")).toBe(false);
+  // The desktop switched off on the computer: its reply carries the card that turns it on.
+  const access = machine.access as NonNullable<typeof machine.access>;
+  await f.db
+    .update(schema.machines)
+    .set({ access: { ...access, tools: { ...access.tools, desktop: false } } })
+    .where(eq(schema.machines.id, machine.id));
+  expect((await share.execute({ show: true }, ctx)).data).toEqual({
+    toolOff: { machineId: machine.id, tool: "desktop" },
+  });
+  await f.db.update(schema.machines).set({ access }).where(eq(schema.machines.id, machine.id));
+  await endCall(calls, call.id, "empty");
+  // Out of the call its browser is out of sight again, and nobody watches a desktop it may not use.
+  expect(await browserOnDesktop(f.db, f.org.id, f.agent.id)).toBe(false);
+  expect(await watched()).toMatchObject({ reason: "no_desktop" });
+});
+
+test("told to stop, an agent stops what it was asked in the call: nothing else of its, and only for who may", async () => {
+  const { room, call } = await callWithAgent("asks-stop-work");
+  const bia = await addMember(f.db, f.org.id, "member", "bia-stops");
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, userId: bia.id });
+  await startOrJoinCall(calls, bia.id, f.org.id, room.id);
+  const ask = (text: string) =>
+    voiceHandoff(calls, { callId: call.id, agentId: f.agent.id, speaker: `u:${f.owner.id}`, text });
+  const runs = async () => f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.channelId, room.id));
+  const stop = (userId: string) =>
+    voiceControl(calls, { callId: call.id, agentId: f.agent.id, speaker: `u:${userId}`, action: "stop_work" });
+  // Nothing of it runs: done already.
+  await stop(f.owner.id);
+  const { messageId } = await ask("Compare the two reports");
+  const [run] = await runs();
+  if (!run) throw new Error("no run");
+  expect(run.triggerMessageId).toBe(messageId);
+  await f.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, run.id));
+  // Said while it works, and not read yet.
+  await ask("And the third one");
+  // Bia didn't ask for it and may not stop this agent.
+  await expect(stop(bia.id)).rejects.toMatchObject({ code: "run.cancel_forbidden" });
+  await stop(f.owner.id);
+  const after = await runs();
+  expect(after).toHaveLength(1);
+  expect(after[0]?.status).toBe("canceled");
+  expect(after[0]?.pendingMessageIds).toEqual([]);
+  await endCall(calls, call.id, "empty");
+});
+
+test("an agent's work calls someone into the call as who asked, and one already there is left as they are", async () => {
+  const { room, call } = await callWithAgent("asks-invite");
+  const bia = await addMember(f.db, f.org.id, "member", "bia-invited");
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, userId: bia.id });
+  const invited = async () =>
+    (await f.db.select().from(schema.callParticipants).where(eq(schema.callParticipants.callId, call.id))).find(
+      (p) => p.userId === bia.id,
+    );
+  const at = { db: f.db, orgId: f.org.id, agentId: f.agent.id, channelId: room.id } as ToolContext;
+  const source = createCallVoiceToolSource(calls);
+  const names = async (ctx: ToolContext) => (await source.tools(ctx)).map((t) => t.name);
+  // Nobody asked for this run in their own words: no tool.
+  expect(await names({ ...at, runId: "" })).not.toContain("invite_to_call");
+  const { messageId } = await voiceHandoff(calls, {
+    callId: call.id,
+    agentId: f.agent.id,
+    speaker: `u:${f.owner.id}`,
+    text: "Call them in",
+  });
+  const ctx = { ...at, runId: "", triggerMessageId: messageId };
+  const invite = (await source.tools(ctx)).find((t) => t.name === "invite_to_call");
+  if (!invite) throw new Error("not listed for the person's own ask");
+  const [person] = await f.db.select().from(schema.users).where(eq(schema.users.id, bia.id));
+  const [agent] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, f.agent.id));
+  expect((await invite.execute({ name: person?.name }, ctx)).isError).toBeFalsy();
+  expect(await invited()).toMatchObject({ state: "ringing", invitedByUserId: f.owner.id });
+  // The agent itself is in the call: asked by voice or from the app, it stays in.
+  const again = await invite.execute({ name: agent?.name }, ctx);
+  expect([again.isError, again.content]).toEqual([true, `${agent?.name} is already in this call`]);
+  let sent = 0;
+  const add = voice.addAgent;
+  voice.addAgent = (...args) => {
+    sent++;
+    return add(...args);
+  };
+  await inviteAgent(calls, f.owner.id, f.org.id, call.id, f.agent.id);
+  expect(sent).toBe(0);
+  const seats = await f.db.select().from(schema.callParticipants).where(eq(schema.callParticipants.callId, call.id));
+  expect(seats.find((p) => p.agentId === f.agent.id)?.state).toBe("in");
+  // A name that is nobody's is said back.
+  expect((await invite.execute({ name: "Zyx Nobody" }, ctx)).isError).toBe(true);
   await endCall(calls, call.id, "empty");
 });
 
