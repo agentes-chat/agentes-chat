@@ -483,6 +483,23 @@ export const extraIcons = {
     ["path", { d: "M2.5 7.17h15" }],
     ["path", { d: "m6 10 2.17 1.75-2.17 1.75M10 13.58h3.83" }],
   ],
+  /** Computers: a Mac's display with a small box in front of it (a Mac mini, a Mac Studio). */
+  computerMacMini: [
+    ["rect", { x: "5", y: "2.92", width: "12.5", height: "8.75", rx: "1.67" }],
+    ["path", { d: "M11.25 11.67v3.33M9.17 15h4.17" }],
+    ["rect", { x: "2.08", y: "13.33", width: "6.25", height: "3.33", rx: "1" }],
+  ],
+  /** Computers: an all-in-one, its chin and slim stand (an iMac). */
+  computerImac: [
+    ["rect", { x: "2.92", y: "2.5", width: "14.17", height: "10.83", rx: "1.67" }],
+    ["path", { d: "M2.92 10.42h14.17" }],
+    ["path", { d: "M8.75 13.33 8.33 17.08h3.33L11.25 13.33" }],
+  ],
+  /** Computers: a PC laptop (no notch). */
+  computerLaptop: [
+    ["rect", { x: "3.33", y: "3.75", width: "13.33", height: "9.17", rx: "1.67" }],
+    ["path", { d: "M2.08 15.17h15.83l-.75 .92a1.33 1.33 0 0 1-1 .5H3.83a1.33 1.33 0 0 1-1-.5Z" }],
+  ],
   /** "Reagir" and the composer's emoji button (our face, never an emoji glyph). */
   smile: [
     ["circle", { cx: "10", cy: "10", r: "7" }],
