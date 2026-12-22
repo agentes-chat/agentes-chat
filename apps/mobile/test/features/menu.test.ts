@@ -21,6 +21,8 @@ import {
   progress,
   rowShift,
   rowShows,
+  SHELF_START,
+  START,
   STRIP,
   TITLE,
   titleScale,
@@ -62,6 +64,13 @@ describe("the home sliding off the menu", () => {
     expect(past).toBeGreaterThan(324);
     expect(past).toBeLessThan(324 + 50);
     expect(follow(524, 324)).toBeGreaterThan(past);
+  });
+
+  test("on a shelf at its start the pull is taken no later than Android's scroll view takes a drag", () => {
+    // ViewConfiguration's touch slop, 8: a tie is the gesture's, which hears the touch first.
+    expect(SHELF_START.android).toBeLessThanOrEqual(8);
+    // The iPhone's scroll view waits for the pull instead, so it starts there as anywhere on the home.
+    expect(SHELF_START.ios).toBe(START.ios);
   });
 
   test("one line each way, with room to change one's mind", () => {

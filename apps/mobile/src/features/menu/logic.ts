@@ -26,6 +26,11 @@ export const menuWidth = (screen: number) => Math.max(0, Math.min(WIDEST, screen
  * waits open on its swipe's keys takes the finger first (9, `ui/swipe`).
  */
 export const START = { ios: 12, android: 16 } as const;
+/**
+ * The same pull on a shelf of the home that stands at its start (the favorites, the widgets): there Android's scroll view
+ * takes a drag at the system's own 8, either way, so the pull does first.
+ */
+export const SHELF_START = { ios: 12, android: 8 } as const;
 export const START_OFF = 8;
 /** Android: not from the screen's left edge, where the system's back gesture lives (on a tab's root it leaves the app). */
 export const ANDROID_EDGE = 32;

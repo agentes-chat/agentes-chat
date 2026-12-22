@@ -1,17 +1,18 @@
 import { useEffect, useMemo } from "react";
 import { Platform } from "react-native";
 import { type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
-import { useSharedValue } from "react-native-reanimated";
+import { type SharedValue, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { haptics } from "@/ui/haptics";
 import { heldTouch } from "@/ui/held-touch";
+import type { StartPull } from "@/ui/start-pull";
 import { holdFrom } from "@/ui/swipe";
 import { closeWaitingRows, useRowWaitingOpen } from "@/ui/swipe-open";
 import type { MenuControl } from "./control";
-import { ANDROID_EDGE, armedAt, follow, goesThrough, START as START_BY_OS, START_OFF } from "./logic";
+import { ANDROID_EDGE, armedAt, follow, goesThrough, SHELF_START, START, START_OFF } from "./logic";
 
 const ANDROID = Platform.OS === "android";
-const START = ANDROID ? START_BY_OS.android : START_BY_OS.ios;
+const SYSTEM = ANDROID ? "android" : "ios";
 const FAR = 1e6;
 
 /** The line crossed on the way through, and back over it: a tap going in, a tick changing one's mind. */
@@ -25,9 +26,14 @@ const back = haptics.selection;
  * the UI thread; the JS thread hears of the line being crossed (`ARM`), of a first touch, and of where it settles.
  *
  * On Conversas a row waiting open on its swipe is closed first and the menu stays where it is, as the system's lists do
- * on the next touch; and a finger that held a row, whose menu is over the screen, no longer moves the home.
+ * on the next touch; and a finger that held a row, whose menu is over the screen, no longer moves the home. `shelf`: the
+ * pull is one of its shelves', at its start (`shelfPull`).
  */
-export function usePull(menu: MenuControl, { opening, enabled }: { opening: boolean; enabled: boolean }) {
+export function usePull(
+  menu: MenuControl,
+  { opening, enabled, shelf = false }: { opening: boolean; enabled: boolean | SharedValue<boolean>; shelf?: boolean },
+) {
+  const start = (shelf ? SHELF_START : START)[SYSTEM];
   /** Where the finger came down, and where the home stands less what the gesture counts. */
   const down = useSharedValue(0);
   const from = useSharedValue(0);
@@ -46,7 +52,7 @@ export function usePull(menu: MenuControl, { opening, enabled }: { opening: bool
     return {
       enabled,
       // Offsets are [to the left, to the right]: only a move its own way starts it.
-      activeOffsetX: opening ? [-FAR, START] : [-START, FAR],
+      activeOffsetX: opening ? [-FAR, start] : [-start, FAR],
       failOffsetX: opening ? [-START_OFF, FAR] : [-FAR, START_OFF],
       failOffsetY: [-START_OFF, START_OFF],
       ...(ANDROID && opening ? { hitSlop: { left: -ANDROID_EDGE } } : {}),
@@ -65,7 +71,7 @@ export function usePull(menu: MenuControl, { opening, enabled }: { opening: bool
         if (closes) scheduleOnRN(closeWaitingRows);
         if (refused.get()) return;
         crossed.set(false);
-        from.set(holdFrom(x.get(), e.absoluteX - down.get(), e.translationX, START));
+        from.set(holdFrom(x.get(), e.absoluteX - down.get(), e.translationX, start));
         if (opening) scheduleOnRN(wake);
       },
       onUpdate: (e) => {
@@ -91,6 +97,12 @@ export function usePull(menu: MenuControl, { opening, enabled }: { opening: bool
         settle(goes === opening, e.velocityX);
       },
     };
-  }, [menu, opening, enabled, down, from, crossed, touched, rowWaits, refused]);
+  }, [menu, opening, enabled, start, down, from, crossed, touched, rowWaits, refused]);
   return usePanGesture(config);
 }
+
+/** The pull that opens the menu, for the shelves of the home that stand at their start (`SideScroll`). */
+export const shelfPull = (menu: MenuControl): StartPull =>
+  function useShelfPull(atStart) {
+    return usePull(menu, { opening: true, enabled: atStart, shelf: true });
+  };

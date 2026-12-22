@@ -518,10 +518,12 @@ Discord all keep what you switch between under the same pull from the left.
   you are in, which opens its eyes; back under 80 it no longer does, with a tick. A short flick goes through too. Let go,
   it settles at the finger's own speed.
 - **What it yields to.** It takes 12 points to the right (16 on Android) with less than 8 up or down, so a scroll stays
-  the list's, a row keeps its left swipe and the horizontal strips keep their drags. On Android it never starts in the
-  32 points at the left edge, where the system's back gesture lives. A row waiting open on its swipe is closed first,
-  and a finger that held a row, whose menu is open by then, moves nothing (`src/ui/held-touch.ts`). There is none in a
-  pane, in a section sheet, nor while the search holds the list.
+  the list's and a row keeps its left swipe. A shelf that scrolls sideways (the favorites, the widgets, the list's
+  words) keeps its drags, less the one to the right at its start, where it would only stretch: that one is the pull too
+  (`StartPull` in `src/ui`). On Android it never starts in the 32 points at the left edge, where the system's back
+  gesture lives. A row waiting open on its swipe is closed first, and a finger that held a row, whose menu is open by
+  then, moves nothing (`src/ui/held-touch.ts`). There is none in a pane, in a section sheet, nor while the search holds
+  the list.
 - **What it lists.** Where the toolbar stands (the iPhone's) the sections are here, first what is opened the most: Caixa,
   Agentes, Tarefas, Drive, Calendário, Painéis, Aplicativos. Where the tab bar stands it has the sections, and the menu
   brings up what it doesn't have. Você's other work rows unfold under "Mais", so nothing is more than a pull and a tap

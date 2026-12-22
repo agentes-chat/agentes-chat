@@ -6,6 +6,7 @@ import type { SearchBarCommands } from "react-native-screens";
 import { PERF_BENCH } from "@/lib/perf-bench";
 import { haptics } from "@/ui/haptics";
 import { SearchSlot, type SearchSlotBar } from "@/ui/searchSlot";
+import { StartPullContext } from "@/ui/start-pull";
 import { rasterize } from "@/ui/tabIcons";
 import { useTheme } from "@/ui/theme";
 import { useMenu } from "../menu/control";
@@ -150,7 +151,15 @@ function Docked({ section, children }: { section: DockPlace; children: ReactNode
   // with it, words or none.
   const onClose = useLatest(() => model.cancel());
   // The search's own page always shows it; a root, while it is on.
-  const body = useMemo(() => <SearchBody model={model} />, [model]);
+  // Its shelves keep every drag: a pull there is nobody's (`features/menu`).
+  const body = useMemo(
+    () => (
+      <StartPullContext value={null}>
+        <SearchBody model={model} />
+      </StartPullContext>
+    ),
+    [model],
+  );
   // While it is in view a pull asks for its results again, in place of the root's (the list keeps its refresh control).
   const pull = useSearchPull(model);
   // While the search is on, the top bar is the search's (`LargeTitleScreen`): the tab's own name as its title and one
