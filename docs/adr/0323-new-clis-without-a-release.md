@@ -38,7 +38,9 @@ the way `scripts/cli-pins.ts` does, from the same module (`readCliRelease`):
 - **Channel.** `CLI_CHANNEL` picks Claude Code's `stable` (default) or `latest`; the other CLIs have one.
 - Git for Windows stays on the code's pin: it thinks for no agent, so no turn could prove a release of it.
 
-A release newer than every pin known is kept in `cli_releases` as `canary`.
+A release newer than every pin known, with a build for every system the code's pin has, is kept in `cli_releases` as
+`canary`; one still missing a system is read again the next hour. A canary the code's pin caught up with goes to no
+computer, so it is neither judged nor alerted on.
 
 ### 2. Canary, soak, then every computer
 
@@ -66,14 +68,16 @@ code's pins alone.
 What a computer is sent can go down: a release held after it went out, `CLI_RELEASES=off`, a workspace taken out of
 `CLI_CANARY_ORGS`. What it runs never does, and the runner is where that holds (`CLI_RELEASES_PROTOCOL`):
 
-- **A lower pin is ignored** for a CLI whose copy at the current pin is on the disk; it is taken where that copy never
-  came (sent, then held before the computer's moment to download it), so a hold stops a release from spreading and
-  takes nothing back. There is no rollback, as a rollback is a downgrade.
+- **A lower pin is ignored** for a CLI whose copy at the current pin is on the disk, or below the pin whose copy last
+  ran while a newer one still downloads; it is taken where no copy ran above it (sent, then held before the computer's
+  moment to download it), so a hold stops a release from spreading and takes nothing back. A download that lands after
+  its pin was taken back isn't used. There is no rollback, as a rollback is a downgrade.
 - **`released` is kept for good.** Once a CLI was named released, a system-mode runner keeps reading its image's copy
   by its real version, so a code pin that catches up with a release (and so names it no longer) doesn't send turns
   back to the image's older copy.
-- **Both are on disk** (`cli-pins.json`, `cli-released.json`), so a restart runs on them before the server's list
-  comes. The pins kept there and the runner's built-in ones meet at the newer of each.
+- **All three are on disk** (`cli-pins.json`, `cli-released.json`, and the pin that last ran in `cli-ran.json`), so a
+  restart runs on them before the server's list comes, and a turn right after one runs the copy that last ran while
+  the new pin's copy downloads. The pins kept there and the runner's built-in ones meet at the newer of each.
 - **An older runner** would take any pin it is sent: below `CLI_RELEASES_PROTOCOL` it gets the code's pins alone, as
   before.
 - **Earlier copies stay** while a turn may still start them by their path (`copiesToRemove`, ADR 0228 §6), so a pin
@@ -84,7 +88,8 @@ What a computer is sent can go down: a release held after it went out, `CLI_RELE
 - **Jitter.** After a new pin, a runner's background fetches wait for its own moment within 30 minutes (a hash of the
   computer's id), so a host's computers don't download at once after a deploy's reconnects. A copy already on disk is
   used at once, and a turn or a sign-in asking for the CLI never waits for the jitter. In system mode it never waits
-  for the download either: the agents' copy runs that turn while the release downloads in the background.
+  for the download either: the runner's copy that last ran, else the agents' own, runs that turn while the release
+  downloads in the background.
 - **System mode.** The image's copy (`/usr/local/bin`, installed by the computer's setup) was always read as the pin,
   so those computers never fetched one. The frame now names the CLIs whose pin is a release the server moved to
   (`clis.pins` `released`); for those alone the runner reads the image's copy by its real `--version` and, where it is

@@ -52,6 +52,14 @@ test("a release without a well-formed hash for every build is refused whole", as
   await expect(readCliRelease("claude", { fetch: none.get })).rejects.toThrow();
 });
 
+test("a release lacking a system the code's pin has is refused until the vendor has them all", async () => {
+  const site = vendor({
+    [`${CLAUDE}/stable`]: "9.1.2",
+    [`${CLAUDE}/9.1.2/manifest.json`]: { platforms: { "linux-x64": { checksum: HEX } } },
+  });
+  await expect(readCliRelease("claude", { fetch: site.get })).rejects.toThrow("has no darwin-arm64 build yet");
+});
+
 test("a build anywhere but the vendor's own address is refused", async () => {
   const manifest = {
     version: "3001.0.0",
@@ -88,7 +96,7 @@ test("a vendor that can't be read throws, so nothing half-read is kept", async (
   await expect(readCliRelease("claude", { fetch: vendor({}).get })).rejects.toThrow("HTTP 404");
 });
 
-test("Cursor: hashed here on a new version, not downloaded again for the one already known", async () => {
+test("Cursor: hashed here on a newer version, not downloaded for the one already known or an older one", async () => {
   const version = "2099.01.01-abcdef0";
   const bytes = new TextEncoder().encode("cursor build");
   const routes: Record<string, unknown> = {
@@ -110,6 +118,11 @@ test("Cursor: hashed here on a new version, not downloaded again for the one alr
   const again = vendor(routes);
   expect(await readCliRelease("cursor", { fetch: again.get, known: pin })).toBe(pin);
   expect(again.asked).toEqual(["https://cursor.com/install"]);
+  // A vendor version that differs but isn't newer than the one known: nothing downloaded either.
+  const ahead = { ...pin, version: "2100.01.01-abcdef0" };
+  const behind = vendor(routes);
+  expect(await readCliRelease("cursor", { fetch: behind.get, known: ahead })).toBe(ahead);
+  expect(behind.asked).toEqual(["https://cursor.com/install"]);
 
   // The second download: the same bytes hold; other bytes at the same address don't.
   expect(await hashesHold(pin, vendor(routes).get)).toBe(true);

@@ -693,3 +693,161 @@ test("system mode: the first turn after a release runs the image's copy while th
   await until(() => pickedCli("agy") !== undefined);
   expect(pickedCli("agy")).toBe(cli.file("antigravity") as string);
 });
+
+test("a pin moved past the runner's copy: a turn runs that copy while the new one downloads, never waiting", async () => {
+  const older = tarball("antigravity", "9.9.9");
+  const newer = tarball("antigravity", "10.0.0");
+  let land = () => {};
+  const landed = new Promise<void>((done) => {
+    land = done;
+  });
+  const urls: string[] = [];
+  const { cli } = copies({
+    jitterMs: () => PIN_JITTER_MS - 1,
+    fetch: (async (url: string) => {
+      urls.push(url);
+      if (urls.length > 1) await landed;
+      return new Response(urls.length > 1 ? newer.bytes : older.bytes);
+    }) as unknown as typeof fetch,
+    bytes: older.bytes,
+    sha256: older.sha256,
+  });
+  await cli.check();
+  const running = cli.file("antigravity") as string;
+  expect(pickedCli("agy")).toBe(running);
+
+  await cli.setPins(pinsFor(newer, "10.0.0"));
+  await cli.ensure("antigravity");
+  expect(pickedCli("agy")).toBe(running);
+  const until = async (ok: () => boolean) => {
+    for (let i = 0; i < 200 && !ok(); i++) await new Promise((done) => setTimeout(done, 10));
+  };
+  await until(() => urls.length > 1);
+  expect(urls).toHaveLength(2);
+  land();
+  await until(() => pickedCli("agy") !== running);
+  expect(pickedCli("agy")).toBe(cli.file("antigravity") as string);
+  expect(pickedCli("agy")).toContain("antigravity-10.0.0");
+});
+
+test("a pin moved back while a newer copy downloads never goes below the copy that ran, across a restart", async () => {
+  const older = tarball("antigravity", "9.9.9");
+  const newer = tarball("antigravity", "10.0.0");
+  let land = () => {};
+  const landed = new Promise<void>((done) => {
+    land = done;
+  });
+  const urls: string[] = [];
+  const first = copies({
+    jitterMs: () => PIN_JITTER_MS - 1,
+    fetch: (async (url: string) => {
+      urls.push(url);
+      if (urls.length > 1) await landed;
+      return new Response(urls.length > 1 ? newer.bytes : older.bytes);
+    }) as unknown as typeof fetch,
+    bytes: older.bytes,
+    sha256: older.sha256,
+  });
+  await first.cli.check();
+  const running = first.cli.file("antigravity") as string;
+  await first.cli.setPins(pinsFor(newer, "10.0.0"));
+  await first.cli.ensure("antigravity");
+  const until = async (ok: () => boolean) => {
+    for (let i = 0; i < 200 && !ok(); i++) await new Promise((done) => setTimeout(done, 10));
+  };
+  await until(() => urls.length > 1);
+
+  // Back to the code's 1.0.0 before 10.0.0 landed: 9.9.9 stays, and the late 10.0.0 doesn't take over.
+  await first.cli.setPins(pinsFor(tarball("antigravity", "1.0.0"), "1.0.0"));
+  expect(first.cli.file("antigravity")).toBe(running);
+  land();
+  await new Promise((done) => setTimeout(done, 50));
+  await first.cli.check();
+  expect(pickedCli("agy")).toBe(running);
+  expect(urls).toHaveLength(2);
+
+  // A restart while 10.0.0 is the kept pin and the vendor can't be reached: the turn runs 9.9.9.
+  rmSync(path.join(first.home, "clis", "antigravity-10.0.0"), { recursive: true, force: true });
+  await first.cli.setPins(pinsFor(newer, "10.0.0"));
+  setCliPick("agy", undefined);
+  const again = copies({
+    home: first.home,
+    pins: undefined,
+    fetch: (async () => {
+      throw Object.assign(new Error("offline"), { code: "ENOTFOUND" });
+    }) as unknown as typeof fetch,
+  });
+  await again.cli.ensure("antigravity");
+  expect(pickedCli("agy")).toBe(running);
+  await again.cli.setPins(pinsFor(tarball("antigravity", "1.0.0"), "1.0.0"));
+  expect(again.cli.file("antigravity")).toBe(running);
+});
+
+test("system mode: a later release runs the runner's earlier copy while it downloads, not the image's", async () => {
+  const bin = tempDir("bin-");
+  dirs.push(bin);
+  // The image's own command at the bin path: the runner's link never replaces it.
+  writeFileSync(path.join(bin, "agy"), "#!/bin/sh\necho agy 1.0.0\n", { mode: 0o755 });
+  const image = async (c: PinCli, pinned: string, released: boolean) =>
+    systemCopy(c === "antigravity" ? "agy 1.0.0" : null, CLI_COMMAND[c], pinned, released);
+  const older = tarball("antigravity", "9.9.9");
+  const newer = tarball("antigravity", "10.0.0");
+  let calls = 0;
+  const { cli } = copies({
+    shared: { bin },
+    own: image,
+    jitterMs: () => PIN_JITTER_MS - 1,
+    fetch: (async () => {
+      calls++;
+      if (calls > 1) await new Promise(() => {});
+      return new Response(older.bytes);
+    }) as unknown as typeof fetch,
+    bytes: older.bytes,
+    sha256: older.sha256,
+  });
+  await cli.setPins(pinsFor(older), ["antigravity"]);
+  await cli.ensure("antigravity");
+  const running = cli.file("antigravity") as string;
+  for (let i = 0; i < 200 && pickedCli("agy") !== running; i++) await new Promise((done) => setTimeout(done, 10));
+  expect(pickedCli("agy")).toBe(running);
+
+  await cli.setPins(pinsFor(newer, "10.0.0"), ["antigravity"]);
+  await cli.ensure("antigravity");
+  expect(pickedCli("agy")).toBe(running);
+});
+
+test("a background fetch that failed waits RETRY_MS before a turn starts another; Try again doesn't", async () => {
+  const older = tarball("antigravity", "9.9.9");
+  let now = 1_000_000;
+  let calls = 0;
+  const { cli } = copies({
+    now: () => now,
+    jitterMs: () => PIN_JITTER_MS - 1,
+    fetch: (async () => {
+      calls++;
+      return calls === 1 ? new Response(older.bytes) : new Response("not the build");
+    }) as unknown as typeof fetch,
+    bytes: older.bytes,
+    sha256: older.sha256,
+  });
+  await cli.check();
+  const running = cli.file("antigravity") as string;
+  await cli.setPins(pinsFor(tarball("antigravity", "10.0.0"), "10.0.0"));
+  const settle = () => new Promise((done) => setTimeout(done, 50));
+
+  await cli.ensure("antigravity");
+  await settle();
+  expect(calls).toBe(2);
+  await cli.ensure("antigravity");
+  await settle();
+  expect(calls).toBe(2);
+  expect(pickedCli("agy")).toBe(running);
+  now += RETRY_MS;
+  await cli.ensure("antigravity");
+  await settle();
+  expect(calls).toBe(3);
+  cli.retry("antigravity");
+  await settle();
+  expect(calls).toBe(4);
+  expect(pickedCli("agy")).toBe(running);
+});

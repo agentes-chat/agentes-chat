@@ -175,6 +175,25 @@ test("still unproven after two days: one alert, and it keeps waiting", async () 
   expect(await release()).toMatchObject({ state: "canary" });
 });
 
+test("a canary the code's pin caught up with is not judged: no alert after two days", async () => {
+  f = await setup();
+  const t0 = Date.parse("2026-12-01T00:00:00Z");
+  const pin = CLI_PINS.claude;
+  await f.db.insert(schema.cliReleases).values({
+    cli: "claude",
+    version: pin.version,
+    channel: "stable",
+    builds: pin.builds as Record<string, unknown>,
+    foundAt: new Date(t0),
+    state: "canary",
+    stateAt: new Date(t0),
+    confirmedAt: new Date(t0),
+  });
+  const late = await check(t0 + 49 * HOUR, {}, { [`${CLAUDE}/stable`]: undefined });
+  expect(late.alerts).toEqual([]);
+  expect(await release("claude", pin.version)).toMatchObject({ state: "canary", alertedAt: null, reason: null });
+});
+
 test("no canary workspaces: every computer is a canary, and age alone never promotes", async () => {
   f = await setup();
   const none = { canaryOrgs: [] };

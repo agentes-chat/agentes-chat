@@ -261,7 +261,11 @@ export async function checkCliReleases(
       await set(row, { state: "replaced", stateAt: at });
     }
   }
-  for (const row of all.filter((r) => r.state === "canary")) {
+  // A canary the code's pin caught up with goes to no computer (`effectivePins`): nothing to prove, nothing to alert.
+  const judged = all.filter(
+    (r) => r.state === "canary" && isNewerVersion(r.version, CLI_PINS[r.cli as PinCli]?.version ?? ""),
+  );
+  for (const row of judged) {
     const name = `${row.cli} ${row.version}`;
     if (!row.confirmedAt) {
       const pin = pinOf(row);

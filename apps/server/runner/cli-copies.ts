@@ -190,6 +190,8 @@ export class CliCopies {
   private readonly states = new Map<PinCli, CliFetchState>();
   /** Once named released, for good (kept in `cli-released.json`): see `setPins`. */
   private released: Set<PinCli>;
+  /** The pin whose runner copy last ran, per CLI (kept in `cli-ran.json`): no pin goes below it (`setPins`). */
+  private readonly ran: Partial<CliPins>;
   /** Background fetches start no earlier than this (`jitterMs` after a new pin). */
   private fetchFrom = 0;
 
@@ -201,6 +203,7 @@ export class CliCopies {
     this.platform = opts.platform === undefined ? thisPlatform() : opts.platform;
     this.pins = opts.pins ?? (opts.preparedHome ? CLI_PINS : withKept(CLI_PINS, path.join(opts.home, "cli-pins.json")));
     this.released = new Set(opts.preparedHome ? [] : keptReleased(path.join(opts.home, RELEASED_FILE)));
+    this.ran = (!opts.preparedHome && keptPins(path.join(opts.home, RAN_FILE))) || {};
   }
 
   /** The CLIs fetched here on this system, and where each fetch stands (`hello.clis`). */
@@ -213,8 +216,9 @@ export class CliCopies {
    * The server's pin list (`clis.pins`): each CLI it names replaces the built-in one, kept for the next start.
    * `released`: the CLIs whose pin is a vendor release the server moved to (ADR 0323).
    *
-   * Never a downgrade (ADR 0323): a pin older than the one whose copy is here already is ignored (a release held,
-   * `CLI_RELEASES` turned off, a workspace out of the canary, a code pin catching up), and a CLI once named released
+   * Never a downgrade (ADR 0323): a pin older than the one whose copy is here, or whose copy last ran while a newer
+   * one still downloads, is ignored (a release held, `CLI_RELEASES` turned off, a workspace out of the canary, a code
+   * pin catching up), and a CLI once named released
    * stays so, or a system-mode runner would read its image's older copy as the pin again. Both are kept on disk for a
    * restart, which runs on them before the server's list comes.
    */
@@ -226,9 +230,10 @@ export class CliCopies {
     const next = { ...CLI_PINS, ...given };
     const kept: Partial<CliPins> = {};
     for (const cli of PIN_CLIS) {
-      if (isNewerVersion(this.pins[cli].version, next[cli].version) && this.hasCopy(cli)) {
-        next[cli] = this.pins[cli];
-        kept[cli] = this.pins[cli];
+      const had = this.hasCopy(cli) ? this.pins[cli] : this.ran[cli];
+      if (had && isNewerVersion(had.version, next[cli].version)) {
+        next[cli] = had;
+        kept[cli] = had;
       }
     }
     const follow = new Set([...this.released, ...(Array.isArray(released) ? released.filter(isPinCli) : [])]);
@@ -316,12 +321,13 @@ export class CliCopies {
     const failed = this.failedAt.get(cli);
     if (failed && this.now() - failed < RETRY_MS) return;
     if (this.now() < this.fetchFrom) return;
-    await this.use(cli, await this.fetchOnce(cli));
+    await this.useFetched(cli, await this.fetchOnce(cli));
   }
 
   /**
    * `cli` ready to run now, for a turn or a sign-in: the person's own when it serves, else the runner's copy, fetched
-   * at once if it isn't here (no waiting out an earlier failure). Throws, in words for the person, when it can't be.
+   * at once if it isn't here (no waiting out an earlier failure), unless the copy that ran before the pin moved can run
+   * meanwhile. Throws, in words for the person, when it can't be.
    */
   async ensure(cli: PinCli, repair = false): Promise<void> {
     const own = await this.ownOf(cli);
@@ -331,13 +337,16 @@ export class CliCopies {
       if (own) return;
       throw new RunnerError("not_found", `${cliName(cli)} isn't on this computer, and ${FAILURE_WORDS.no_build}.`);
     }
-    // System mode: the agents' copy ran every turn until a release moved the pin past it, so this turn runs it while
-    // the release downloads; the next turn after it lands runs the release.
-    if (own && this.opts.shared && !repair && !isExecutable(file)) {
-      void this.fetchOnce(cli)
-        .then((fetched) => this.use(cli, fetched))
-        .catch(() => undefined);
-      return this.use(cli, undefined);
+    // A pin moved past the copy every turn ran until now (the runner's earlier copy, still picked or, after a restart,
+    // the one that last ran; system mode without one: the agents' own), so this turn runs it while the new one
+    // downloads; the next turn after it lands runs the new one.
+    if (!repair && !isExecutable(file)) {
+      const before = this.picked.has(cli) ? this.picked.get(cli) : this.ranCopy(cli);
+      const earlier = !!before && this.runnerLink(before) && isExecutable(before);
+      if (earlier || (this.opts.shared && own)) {
+        this.fetchBehind(cli);
+        return earlier ? this.use(cli, before, this.ran[cli]) : this.use(cli, undefined);
+      }
     }
     try {
       // Only an explicit install in the app can replace its own copy after a failed --version.
@@ -347,6 +356,20 @@ export class CliCopies {
       const why = FAILURE_WORDS[failureOf(err)];
       throw new RunnerError("internal", `Couldn't get ${cliName(cli)} ready on this computer: ${why}.`);
     }
+  }
+
+  /** A fetch no turn waits on: after a failure, the next one waits out `RETRY_MS` ("Try again" clears it). */
+  private fetchBehind(cli: PinCli) {
+    const failed = this.failedAt.get(cli);
+    if (failed && this.now() - failed < RETRY_MS) return;
+    void this.fetchOnce(cli)
+      .then((fetched) => this.useFetched(cli, fetched))
+      .catch(() => undefined);
+  }
+
+  /** A copy no turn waited on, used only while it is still the pin's: a pin moved back meanwhile keeps the earlier. */
+  private useFetched(cli: PinCli, file: string) {
+    return file === this.file(cli) ? this.use(cli, file) : undefined;
   }
 
   /** The apps' "Try again": a fetch starts now, whatever an earlier failure said; answers where it stands. */
@@ -361,8 +384,17 @@ export class CliCopies {
     return this.platform ? this.pins[cli].builds[this.platform] : undefined;
   }
 
-  private folder(cli: PinCli, home = this.opts.home) {
-    return path.join(home, "clis", `${cli}-${safeVersion(this.pins[cli].version)}`);
+  private folder(cli: PinCli, home = this.opts.home, version = this.pins[cli].version) {
+    return path.join(home, "clis", `${cli}-${safeVersion(version)}`);
+  }
+
+  /** The runner's copy of the pin that last ran, when it isn't this pin's and is still on disk. */
+  private ranCopy(cli: PinCli): string | undefined {
+    const pin = this.ran[cli];
+    const build = pin && this.platform ? pin.builds[this.platform] : undefined;
+    if (!pin || !build || pin.version === this.pins[cli].version) return undefined;
+    const file = path.join(this.folder(cli, this.opts.home, pin.version), build.executable);
+    return isExecutable(file) ? file : undefined;
   }
 
   private now() {
@@ -418,7 +450,8 @@ export class CliCopies {
     } catch {}
   }
 
-  private async use(cli: PinCli, file: string | undefined) {
+  /** `file`: a copy of `pin`, this CLI's pin unless an earlier copy runs while the new one downloads. */
+  private async use(cli: PinCli, file: string | undefined, pin: CliPin = this.pins[cli]) {
     if (this.picked.has(cli) && this.picked.get(cli) === file) return;
     const was = this.picked.get(cli);
     this.picked.set(cli, file);
@@ -429,14 +462,20 @@ export class CliCopies {
     }
     // Its own files to start with, relative to the copy's folder (Cursor's Windows `index.js`).
     const prepared = file && this.preparedFolder(cli);
-    const launch = file ? (this.buildOf(cli)?.launch ?? []).map((f) => path.join(prepared || this.folder(cli), f)) : [];
+    const folder = prepared || this.folder(cli, this.opts.home, pin.version);
+    const build = this.platform ? pin.builds[this.platform] : undefined;
+    const launch = file ? (build?.launch ?? []).map((f) => path.join(folder, f)) : [];
     setCliPick(CLI_COMMAND[cli], file, launch);
     if (file && this.opts.shared) await this.link(cli, file);
-    this.opts.log(
-      file ? `${cli}: running the runner's own ${this.pins[cli].version}` : `${cli}: running the computer's own`,
-    );
+    this.opts.log(file ? `${cli}: running the runner's own ${pin.version}` : `${cli}: running the computer's own`);
+    if (file && !this.opts.preparedHome && this.ran[cli]?.version !== pin.version) {
+      this.ran[cli] = pin;
+      await writeFile(path.join(this.opts.home, RAN_FILE), JSON.stringify(this.ran), { mode: 0o600 }).catch(
+        () => undefined,
+      );
+    }
     this.opts.onChange();
-    if (file && !prepared) await this.prune(cli, this.folder(cli));
+    if (file && !prepared) await this.prune(cli, folder);
   }
 
   /**
@@ -668,22 +707,26 @@ function thisPlatform(): PinPlatform | null {
 
 /** The CLIs once named released (`setPins`), kept for the next start. */
 const RELEASED_FILE = "cli-released.json";
+/** The pin whose runner copy last ran, per CLI (`setPins`, `ensure`), kept for the next start. */
+const RAN_FILE = "cli-ran.json";
 
 /**
  * The built-in list with the server's last one over it (`cli-pins.json`), each CLI at the newer of the two: a runner
  * update never moves a pin back, and neither does a restart. The built-in alone when there is none.
  */
 function withKept(builtIn: CliPins, file: string): CliPins {
+  const out = { ...builtIn };
+  for (const [cli, pin] of Object.entries(keptPins(file) ?? {}) as [PinCli, CliPin][]) {
+    if (!isNewerVersion(builtIn[cli].version, pin.version)) out[cli] = pin;
+  }
+  return out;
+}
+
+function keptPins(file: string): Partial<CliPins> | null {
   try {
-    const kept = parseCliPins(JSON.parse(readFileSync(file, "utf8")));
-    if (!kept) return builtIn;
-    const out = { ...builtIn };
-    for (const [cli, pin] of Object.entries(kept) as [PinCli, CliPin][]) {
-      if (!isNewerVersion(builtIn[cli].version, pin.version)) out[cli] = pin;
-    }
-    return out;
+    return parseCliPins(JSON.parse(readFileSync(file, "utf8")));
   } catch {
-    return builtIn;
+    return null;
   }
 }
 
