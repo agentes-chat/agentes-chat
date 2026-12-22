@@ -321,7 +321,8 @@ export class CliCopies {
 
   /**
    * `cli` ready to run now, for a turn or a sign-in: the person's own when it serves, else the runner's copy, fetched
-   * at once if it isn't here (no waiting out an earlier failure). Throws, in words for the person, when it can't be.
+   * at once if it isn't here (no waiting out an earlier failure), unless the copy that ran before the pin moved can run
+   * meanwhile. Throws, in words for the person, when it can't be.
    */
   async ensure(cli: PinCli, repair = false): Promise<void> {
     const own = await this.ownOf(cli);
@@ -331,13 +332,17 @@ export class CliCopies {
       if (own) return;
       throw new RunnerError("not_found", `${cliName(cli)} isn't on this computer, and ${FAILURE_WORDS.no_build}.`);
     }
-    // System mode: the agents' copy ran every turn until a release moved the pin past it, so this turn runs it while
-    // the release downloads; the next turn after it lands runs the release.
-    if (own && this.opts.shared && !repair && !isExecutable(file)) {
-      void this.fetchOnce(cli)
-        .then((fetched) => this.use(cli, fetched))
-        .catch(() => undefined);
-      return this.use(cli, undefined);
+    // A pin moved past the copy every turn ran until now (system mode: the agents' own; elsewhere: the runner's
+    // earlier copy, still picked), so this turn runs it while the new one downloads; the next turn after it lands runs
+    // the new one.
+    if (!repair && !isExecutable(file)) {
+      const before = this.picked.get(cli);
+      const previous = this.opts.shared ? !!own : !!before && this.runnerLink(before) && isExecutable(before);
+      if (previous) {
+        this.fetchBehind(cli);
+        if (this.opts.shared) return this.use(cli, undefined);
+        return;
+      }
     }
     try {
       // Only an explicit install in the app can replace its own copy after a failed --version.
@@ -347,6 +352,15 @@ export class CliCopies {
       const why = FAILURE_WORDS[failureOf(err)];
       throw new RunnerError("internal", `Couldn't get ${cliName(cli)} ready on this computer: ${why}.`);
     }
+  }
+
+  /** A fetch no turn waits on: after a failure, the next one waits out `RETRY_MS` ("Try again" clears it). */
+  private fetchBehind(cli: PinCli) {
+    const failed = this.failedAt.get(cli);
+    if (failed && this.now() - failed < RETRY_MS) return;
+    void this.fetchOnce(cli)
+      .then((fetched) => this.use(cli, fetched))
+      .catch(() => undefined);
   }
 
   /** The apps' "Try again": a fetch starts now, whatever an earlier failure said; answers where it stands. */
