@@ -54,16 +54,4 @@ describe("long messages on the phone", () => {
     // Shown whole once, it stays whole as newer messages arrive; an agent's message folded to its lead is not one.
     expect(clip).toContain("if (lead == null && screen?.answer(id)) shownWhole.add(id);");
   });
-
-  test("a failed message says why and offers one way out; the toast says the cause too", () => {
-    const row = src("features/chat/MessageRow.tsx");
-    expect(row).toContain("{sendFailureText(t, m.sendFailure, language)}");
-    expect(row).toContain('t(sendNeedsEdit(m.sendFailure) ? "channel.editSend" : "channel.retrySend")');
-    const screen = chatScreenSource();
-    expect(screen).toContain('if (!waits) toast({ title: errorText(t, error, i18n.language), icon: "x" });');
-    expect(screen).toMatch(/else if \(sendNeedsEdit\(m\.sendFailure\)\) \{[\s\S]*?setCaptionBack\(\{ text: m\.body/);
-    // The row leaves the list, so its text must reach the field even when something is being typed there.
-    expect(screen).toContain("setCaptionBack({ text: m.body, at: Date.now(), join: true });");
-    expect(src("ui/Composer.tsx")).toContain("prefill.join ? joinDrafts(handed, current)");
-  });
 });

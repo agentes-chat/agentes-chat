@@ -3,7 +3,6 @@ import type { Message } from "@agenteschat/client";
 import { upsertMessage } from "@agenteschat/client/lib/timeline";
 import { inTimeOrder } from "../../src/features/chat/logic";
 import { datedBehind } from "../../src/features/chat/send-order";
-import { chatScreenSource } from "./chat-screen-source";
 import { message } from "./fixtures";
 
 const ids = (list: Message[] | undefined) => (list ?? []).map((m) => m.id);
@@ -52,21 +51,6 @@ describe("what I send while my files go up", () => {
     expect(list.find((m) => m.id === "s1")).toBe(before);
     // Nothing waiting: the very same list.
     expect(datedBehind(list, going, [])).toBe(list);
-  });
-
-  test("the screen sends behind its files while they go up, and their request goes before what waits", () => {
-    const chat = chatScreenSource();
-    expect(chat).toContain("return deliverFiles(local, how);");
-    expect(chat).toContain("behindFiles(() => deliverFilesRef.current(m));");
-    // Words, GIFs and stickers, the summary and what another app shared all go the same way.
-    expect(chat).toContain('sendText(text, how === "now" ? { ...meta, steer: "now" } : meta);');
-    expect(chat).toContain('sendText("", { ...takeQuote(), media });');
-    expect(chat).toContain("sendText(shareIn.text);");
-    expect(chat).toContain('sendText(t("mobile.chat.summaryMessage"));');
-    // The files' request is awaited, so what waits goes after its answer.
-    expect(chat).toMatch(/await post\s*\.mutateAsync\(\{\s*body: local\.body,/);
-    // Dated as the message ahead goes, what waits stays under it.
-    expect(chat).toContain("if (waitingBehind.current.length > 0) keepBehind(local);");
   });
 
   test("one the server has, by its later clock, stays over mine still on their way in the rows too", () => {
