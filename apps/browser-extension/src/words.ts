@@ -1,11 +1,12 @@
 const pt = navigator.language.toLowerCase().startsWith("pt");
 document.documentElement.lang = pt ? "pt-BR" : "en";
 
+// A place in the app reads "Settings › Devices": the space before each › never ends a line.
 const words = {
   pair: ["Connect this browser", "Conecte este navegador"],
   setup: [
-    "In the app, open Settings › Devices › Connect a device › Browser extension.",
-    "No app, abra Configurações › Dispositivos › Conectar um dispositivo › Extensão do navegador.",
+    "In the app, open Settings\u00a0› Devices\u00a0› Connect a device\u00a0› Browser extension.",
+    "No app, abra Configurações\u00a0› Dispositivos\u00a0› Conectar um dispositivo\u00a0› Extensão do navegador.",
   ],
   // The app gives both together: its server's address, then a one-time code.
   pairing: ["Address and code from the app", "Endereço e código do app"],
@@ -35,8 +36,8 @@ const words = {
   cancel: ["Cancel", "Cancelar"],
   ready: ["Browser connected", "Navegador conectado"],
   pick: [
-    "In the app, choose who can help you in Settings › Devices.",
-    "No app, escolha em Configurações › Dispositivos quem vai ajudar você.",
+    "In the app, choose who can help you in Settings\u00a0› Devices.",
+    "No app, escolha em Configurações\u00a0› Dispositivos quem vai ajudar você.",
   ],
   refresh: ["Try again", "Tentar de novo"],
   agent: ["Choose an agent", "Escolher agente"],
@@ -86,13 +87,13 @@ const words = {
   screenshot: ["Capture the visible area", "Capturar a área visível"],
   close: ["Close the tab", "Fechar a aba"],
   code: [
-    "Copy the address and the code in Settings › Devices.",
-    "Copie o endereço e o código em Configurações › Dispositivos.",
+    "Copy the address and the code in Settings\u00a0› Devices.",
+    "Copie o endereço e o código em Configurações\u00a0› Dispositivos.",
   ],
   // What people bring from "Open on another device", which signs them in to their account.
   signIn: [
-    "This code signs you in on another device. The extension’s is in Settings › Devices.",
-    "Este código é para entrar na sua conta em outro dispositivo. O da extensão fica em Configurações › Dispositivos.",
+    "This code signs you in on another device. The extension’s is in Settings\u00a0› Devices.",
+    "Este código é para entrar na sua conta em outro dispositivo. O da extensão fica em Configurações\u00a0› Dispositivos.",
   ],
   https: [
     "The extension needs your server on an https address.",

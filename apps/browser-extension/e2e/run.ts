@@ -1,44 +1,14 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { resolve, sep } from "node:path";
 import { BROWSER_EXTENSION_STORE_URL } from "@agenteschat/client/lib/browser-extension";
-import { chromium } from "playwright-core";
-import { readZip } from "../../../packages/engine/src/zip";
 import { fixture } from "./fixture";
+import { dark, launch, sessionCookies } from "./launch";
 import { allowHost, picture, sidePanel, toolbar, until } from "./panel";
 import { addPersonalTab, agentGroup, groups, openFromChat, personalLayout } from "./tab-groups";
 
-// Chromium loads unpacked folders at startup. Use this build's ZIP, the one a release sends to the Chrome Web Store.
-const archive = await Bun.file(resolve(import.meta.dir, "../.data/agentes-chat-chromium.zip")).bytes();
-const dist = mkdtempSync(resolve(tmpdir(), "agentes-browser-"));
-process.once("exit", () => rmSync(dist, { recursive: true, force: true }));
-for (const { path, data } of readZip(archive, { maxFiles: 200, maxBytes: 12_000_000 })) {
-  const file = resolve(dist, path);
-  assert(file.startsWith(dist + sep));
-  await Bun.write(file, data);
-}
-assert(await Bun.file(resolve(dist, "manifest.json")).exists());
 const manual = process.env.EXTENSION_MANUAL === "1";
-const dark = process.env.EXTENSION_DARK === "1";
 const t = await fixture();
 const { origin, orgId, model, site, other } = t;
-const ctx = await chromium.launchPersistentContext("", {
-  executablePath: process.env.CHROME_BIN,
-  channel: "chromium",
-  headless: false,
-  locale: "pt-BR",
-  colorScheme: dark ? "dark" : "light",
-  viewport: null,
-  args: [
-    `--disable-extensions-except=${dist}`,
-    `--load-extension=${dist}`,
-    "--window-size=1440,970",
-    "--window-position=0,0",
-    "--lang=pt-BR",
-    ...(dark ? ["--force-dark-mode"] : []),
-  ],
-});
+const ctx = await launch();
 const log: string[] = [];
 ctx.on("weberror", (err) => log.push(`${err.page()?.url() ?? "worker"} ${err.error().message}`));
 const page = ctx.pages()[0] ?? (await ctx.newPage());
@@ -49,12 +19,7 @@ try {
   await ctx.route(/^https?:\/\//, (route) =>
     [origin, site, other].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort(),
   );
-  await ctx.addCookies(
-    t.owner
-      .cookie()
-      .split("; ")
-      .map((x) => ({ name: x.slice(0, x.indexOf("=")), value: x.slice(x.indexOf("=") + 1), url: origin })),
-  );
+  await ctx.addCookies(sessionCookies(t.owner.cookie(), origin));
   await page.goto(`${origin}/org/${orgId}/settings/devices`);
   const button = (name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
   await button("Conectar um dispositivo").click();
