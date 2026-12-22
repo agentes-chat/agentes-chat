@@ -18,7 +18,6 @@ install and build never pay for it.
 | Desktop window stories | `apps/desktop/stories/<Window>.stories.tsx`, title `Desktop/<Window>` |
 | The harness screens mount in | `apps/web/stories/app.tsx` (`screen()`), `apps/web/stories/english.ts` |
 | Picture, compare, coverage | `scripts/catalog/*.ts` (each file starts with its usage) |
-| Web and phone twins | `scripts/catalog/parity.ts`, `scripts/catalog/twins.json` |
 
 Stories live outside `src/`, so no app build, test or boundary check sees them.
 
@@ -264,13 +263,9 @@ hold still. What it has been so far:
   capture's Chrome runs with switches that make it raster every frame the same way (`launch` in
   `scripts/geometry/check.ts`).
 
-## Coverage and twins
+## Coverage
 
 `scripts/catalog/coverage.ts` lists what exists in code with no story: kit components, the web app's routes, its
 files that open a dialog, a menu, a popover or a sheet, its looks inside the desktop app, and the desktop app's own
 windows and their states. `bun run check:catalog` prints the five counts, and fails on a story whose `covers` names a
 route, a file or a state that does not exist.
-
-`scripts/catalog/parity.ts` knows which components the phone app re-implements from the web (`twins.json` holds the
-pairs a shared name cannot find). `bun scripts/catalog/parity.ts check --files <file of changed paths>` names the
-twins changed on one side only.
