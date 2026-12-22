@@ -10299,7 +10299,7 @@ export const ptBR = {
       addCriterion: "Adicionar critério",
       removeCriterion: "Tirar o critério",
       drop: "Solte para anexar à tarefa",
-      dropText: "Fotos, vídeos, PDFs, planilhas… até {{max}} MB cada.",
+      dropText: "Fotos, vídeos, PDFs, planilhas… até {{max}} cada.",
       createHint: "{{keys}} cria a tarefa",
     },
     back: "Tarefas",
@@ -15734,6 +15734,11 @@ export const ptBR = {
     uploadDone: "pronto",
     uploadFailed: "não foi",
     hideUploads: "Esconder envios",
+    /** The × of one file on its way up. */
+    cancelUpload: "Cancelar o envio de {{name}}",
+    /** Over the files that failed, each with "Try again". */
+    uploadsFailed_one: "{{count}} arquivo não foi enviado",
+    uploadsFailed_other: "{{count}} arquivos não foram enviados",
     dropText: "Imagens, PDFs, planilhas, qualquer arquivo. Para mandar num canal, solte na conversa.",
     trashNote: "Quem criou, quem pediu ao agente, o responsável pelo agente ou um admin pode restaurar.",
     trashEmptyText: "O que for apagado no Drive fica aqui por 30 dias.",
@@ -18582,7 +18587,7 @@ export const ptBR = {
     uploaded: "“{{name}}” está no Drive.",
     uploadVersion: "Enviar nova versão",
     uploadingVersion: "Enviando…",
-    tooLarge: "“{{name}}” passa de {{max}} MB, o limite por arquivo.",
+    tooLarge: "“{{name}}” passa de {{max}}, o limite por arquivo.",
     dropHint: "Solte para enviar ao Drive",
     previewLoading: "Carregando a prévia…",
     previewFailed: "Não deu para mostrar a prévia. Baixe o arquivo para abrir.",
@@ -18818,6 +18823,7 @@ export const ptBR = {
       testFirst: "Teste a conexão com estes dados antes de ligar.",
       voiceLength: "A gravação está longa ou curta demais.",
       sendAgain: "O arquivo não chegou inteiro. Envie de novo.",
+      tooManyUploads: "Há arquivos demais sendo enviados ao mesmo tempo. Espere alguns terminarem e tente de novo.",
       serverKey: "Esta chave está definida nas configurações do servidor.",
       input: "Não deu certo. Confira o que preencheu e tente de novo.",
       conflict: "Não dá para fazer isso agora. Atualize e tente de novo.",
@@ -19112,7 +19118,7 @@ export const ptBR = {
       answerForbidden: "Só quem pediu, o dono do agente ou um admin pode fazer isso.",
     },
     artifact: {
-      fileTooLarge: "O arquivo passa de {{max}} MB, o limite por arquivo.",
+      fileTooLarge: "O arquivo passa de {{max}}, o limite por arquivo.",
       notVersioned: "Imagem, vídeo ou gravação não tem versões. Envie como um arquivo novo.",
       fileRequired: "Escolha um arquivo para enviar.",
       fileNameRequired: "O arquivo precisa de um nome.",
@@ -19173,6 +19179,8 @@ export const ptBR = {
       invalidModel: "Essa IA não usa esse modelo. Escolha outro da lista.",
       invalidEffort: "Esse modelo não aceita esse nível de esforço. Escolha outro.",
       invalid: "Essa escolha de IA não está disponível. Escolha de novo na lista.",
+      workspaceNoAi:
+        "A IA do workspace ainda não consegue te responder: ela não tem chave de API nem um plano que te atenda. Fique com a sua IA ou adicione uma chave ou um plano antes.",
     },
     machine: {
       forbidden: "Só um admin, ou quem conectou o computador, pode fazer isso.",

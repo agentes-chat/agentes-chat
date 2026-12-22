@@ -1063,6 +1063,7 @@ describe("someone else's plan left an agent and only its owner talks to it now (
       "Só você fala com Ada agora: o plano de outra pessoa saiu, e o seu só responde a você.",
     );
     expect(row("n-narrowed").querySelector(".ib-row__sub")?.textContent).toBe("Quem pode falar");
+    await open("n-narrowed");
     await click(within(read()).getByRole("button", { name: "Abrir" }));
     await settle(8);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/agents/${ADA_ID}`);

@@ -9867,7 +9867,7 @@
       "addCriterion": "Ajouter un critère",
       "removeCriterion": "Retirer le critère",
       "drop": "Déposez pour joindre à la tâche",
-      "dropText": "Photos, vidéos, PDF, tableurs… jusqu'à {{max}} Mo chacun.",
+      "dropText": "Photos, vidéos, PDF, tableurs… jusqu'à {{max}} chacun.",
       "createHint": "{{keys}} crée la tâche"
     },
     "back": "Tâches",
@@ -15277,6 +15277,10 @@
     "uploadDone": "terminé",
     "uploadFailed": "échec",
     "hideUploads": "Masquer les importations",
+    "cancelUpload": "Annuler l'envoi de {{name}}",
+    "uploadsFailed_one": "{{count}} fichier n'a pas été envoyé",
+    "uploadsFailed_many": "{{count}} fichiers n'ont pas été envoyés",
+    "uploadsFailed_other": "{{count}} fichiers n'ont pas été envoyés",
     "dropText": "Images, PDF, feuilles de calcul, tout type de fichier. Pour l'envoyer dans un canal, déposez-le sur la conversation.",
     "trashNote": "La personne qui l'a créé, qui l'a demandé à l'agent, à qui appartient l'agent, ou un admin peut le restaurer.",
     "trashEmptyText": "Ce qui est supprimé dans le Drive reste ici pendant 30 jours.",
@@ -18414,7 +18418,7 @@
     "uploaded": "« {{name}} » est dans le Drive.",
     "uploadVersion": "Importer une nouvelle version",
     "uploadingVersion": "Importation…",
-    "tooLarge": "« {{name}} » dépasse {{max}} Mo, la limite par fichier.",
+    "tooLarge": "« {{name}} » dépasse {{max}}, la limite par fichier.",
     "dropHint": "Déposez pour importer dans le Drive",
     "previewLoading": "Chargement de l'aperçu…",
     "previewFailed": "Impossible d'afficher l'aperçu. Téléchargez le fichier pour l'ouvrir.",
@@ -18628,6 +18632,7 @@
       "testFirst": "Testez la connexion avec ces réglages avant de l'activer.",
       "voiceLength": "L'enregistrement est trop long ou trop court.",
       "sendAgain": "Le fichier n'est pas arrivé entier. Renvoyez-le.",
+      "tooManyUploads": "Trop de fichiers sont envoyés en même temps. Attends que certains soient terminés, puis réessaie.",
       "serverKey": "Cette clé est définie dans les réglages du serveur.",
       "input": "Cela n'a pas abouti. Vérifiez ce que vous avez rempli et réessayez.",
       "conflict": "Ce n'est pas possible pour le moment. Actualisez et réessayez.",
@@ -18882,7 +18887,7 @@
       "answerForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent faire cela."
     },
     "artifact": {
-      "fileTooLarge": "Le fichier dépasse {{max}} Mo, la limite par fichier.",
+      "fileTooLarge": "Le fichier dépasse {{max}}, la limite par fichier.",
       "notVersioned": "Une image, une vidéo ou un enregistrement n’a pas de versions. Envoie-le comme un nouveau fichier.",
       "fileRequired": "Choisissez un fichier à importer.",
       "fileNameRequired": "Le fichier doit avoir un nom.",
@@ -18940,7 +18945,8 @@
     "brain": {
       "invalidModel": "Cette IA ne peut pas utiliser ce modèle. Choisis-en un autre dans la liste.",
       "invalidEffort": "Ce modèle n'accepte pas ce niveau d'effort. Choisis-en un autre.",
-      "invalid": "Ce choix d'IA n'est pas disponible. Choisis à nouveau dans la liste."
+      "invalid": "Ce choix d'IA n'est pas disponible. Choisis à nouveau dans la liste.",
+      "workspaceNoAi": "L'IA de l'espace de travail ne peut pas encore te répondre : elle n'a ni clé d'API ni forfait qui te serve. Garde ta propre IA, ou ajoute d'abord une clé ou un forfait."
     },
     "machine": {
       "forbidden": "Seul un admin, ou la personne qui a connecté l'ordinateur, peut faire cela.",
