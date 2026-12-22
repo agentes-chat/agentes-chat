@@ -4,8 +4,13 @@ import type { SfuSession } from "../../src/features/calls/sfu";
 import type { CallJoin, CallMediaList, MediaRequest } from "../../src/features/calls/types";
 
 const audio: string[] = [];
+/** How long the phone takes to start its audio session. */
+let audioTakes = 0;
 mock.module("../../src/features/calls/audio-route", () => ({
-  startCallAudioSession: async () => void audio.push("start"),
+  startCallAudioSession: async () => {
+    if (audioTakes) await Bun.sleep(audioTakes);
+    audio.push("start");
+  },
   stopCallAudioSession: async () => void audio.push("stop"),
   routeToSpeaker: async (on: boolean) => void audio.push(on ? "speaker" : "earpiece"),
 }));
@@ -294,6 +299,20 @@ describe("the phone's call over our own media signaling", () => {
     answer();
     await Bun.sleep(5);
     expect(engine.calls).toEqual([["close"]]);
+  });
+
+  test("left while the audio session is still starting: it stops after, never left on", async () => {
+    audio.length = 0;
+    audioTakes = 10;
+    const left = new AbortController();
+    const engine = fakeEngine();
+    const joining = connect({ engine, signal: left.signal });
+    left.abort();
+    await expect(joining).rejects.toThrow("Left");
+    audioTakes = 0;
+    expect(audio).toEqual(["start", "stop"]);
+    await Bun.sleep(5);
+    expect(engine.first()).toBeUndefined();
   });
 
   test("listen-only without the microphone", async () => {

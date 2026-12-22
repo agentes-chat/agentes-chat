@@ -14,6 +14,7 @@ import {
   callEndedIn,
   callIsOver,
   callMediaListOf,
+  JOIN_LIMIT_MS,
   LEVEL_EVERY_MS,
   type RoomMember,
   roomSignalsOf,
@@ -98,12 +99,6 @@ export interface SfuRoomInput {
   limitMs?: number;
 }
 
-/**
- * Joining gets this long, from the microphone to the media connected: the signaling's requests have no deadline of their
- * own, and a network that lets no media through would leave the person in a silent call.
- */
-export const JOIN_LIMIT_MS = 30_000;
-
 /** A phone's camera goes out at half and a quarter of its size: tiles never need more. */
 const CAMERA_LAYERS: { rid: Layer; scaleResolutionDownBy: number }[] = [
   { rid: "h", scaleResolutionDownBy: 2 },
@@ -144,8 +139,9 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
   let micTrack = null as Track | null;
   let sfu: Awaited<ReturnType<OpenSfu>>;
   const refresh = o.refresh;
+  const audioUp = startCallAudioSession();
   const start = async () => {
-    await startCallAudioSession();
+    await audioUp;
     // The phone's own voice processing (echo cancellation, noise suppression, gain) is always on in its call audio,
     // with nothing to ask for: the library's constraints have no such keys.
     if (o.mic)
@@ -188,6 +184,8 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
       .then((late) => late.close())
       .catch(() => undefined)
       .finally(() => micTrack?.stop());
+    // Left while the session was still starting: stopped only after, or it would stay on with no call.
+    await audioUp.catch(() => undefined);
     await stopCallAudioSession();
     throw error;
   }

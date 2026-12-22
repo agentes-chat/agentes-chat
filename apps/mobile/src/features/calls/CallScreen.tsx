@@ -43,7 +43,7 @@ import { agentLook } from "../shared/logic";
 import { pickOne, showActionSheet } from "../shared/PickerSheet";
 import { usePickerShown } from "../shared/sheet-up";
 import { CallWorkView, useStageWork } from "./CallWork";
-import { useCallPlace, useJoinCall } from "./entry";
+import { useCallPlace, useJoinCall, useStartCall } from "./entry";
 import {
   callClock,
   callDropOf,
@@ -257,7 +257,8 @@ function Join({ call }: { call: CallView }) {
 
 function Ended({ session }: { session: CallSession | null }) {
   const { t } = useTranslation();
-  const { join, pending } = useJoinCall();
+  const { join, pending: joining } = useJoinCall();
+  const { start, pending: starting } = useStartCall();
   const failed = session?.end === "failed";
   const moved = session?.end === "moved";
   const length = session ? callClock(Date.now() - session.startedAt) : null;
@@ -291,8 +292,13 @@ function Ended({ session }: { session: CallSession | null }) {
             variant="primary"
             wide
             label={t(moved ? "mobile.phoneCall.joinHere" : "call.problem.tryAgain")}
-            loading={pending}
-            onPress={() => void join(session.callId, session.channelId)}
+            loading={joining || starting}
+            // The one I started ended as I left it, alone in it: trying again starts it again.
+            onPress={() =>
+              void (failed && session.started
+                ? start(session.channelId, true)
+                : join(session.callId, session.channelId))
+            }
           />
         )}
         <Button variant="secondary" wide label={t("mobile.phoneCall.close")} onPress={() => goBack()} />
@@ -772,7 +778,12 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
             disabled={joining}
             onPress={() => void setSpeaker(!session.speaker)}
           />
-          <RoundControl icon="more" label={t("mobile.phoneCall.more")} onPress={() => void moreActions()} />
+          <RoundControl
+            icon="more"
+            label={t("mobile.phoneCall.more")}
+            disabled={joining}
+            onPress={() => void moreActions()}
+          />
           <RoundControl
             icon="callEnd"
             label={t("mobile.phoneCall.leave")}

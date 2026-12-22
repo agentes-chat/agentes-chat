@@ -50,6 +50,13 @@ export function identityOf(identity: string): { kind: "person" | "agent"; id: st
 
 export type IdlePhase = "awake" | "prompt" | "leave";
 
+/**
+ * How long joining may take before it fails, with a way to try again: the server's answer, then from the microphone to
+ * the media connected. The requests have no deadline of their own, and a network that lets no media through would
+ * leave the person in a silent call.
+ */
+export const JOIN_LIMIT_MS = 30_000;
+
 /** How this phone's call ended. `moved`: the person joined from another device, which took the seat. */
 export type CallEnd = "left" | "idle" | "ended" | "failed" | "moved" | "removed";
 

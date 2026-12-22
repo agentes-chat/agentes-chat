@@ -87,6 +87,8 @@ export interface CallSession {
   /** This person's own identity in the room (`u:<id>`). */
   me: string;
   startedAt: number;
+  /** Joined with the conversation's Call button, which starts one when none is live: Try again does the same. */
+  started: boolean;
   status: CallStatus;
   /** When the connection dropped (ms since the epoch), while it reconnects. */
   droppedAt: number | null;
@@ -120,8 +122,11 @@ let current: CallSession | null = null;
 let room: RoomControl | null = null;
 /** The tiles' cameras, watched again on each room: one drawn before the room connected, or kept over a rejoin, shows. */
 const watched = mediaViews<RoomControl, { identity: string; width: number }>((r, v) => r.watch(v.identity, v.width));
-/** The room being joined, to stop on leaving: `done` settles once it let go of the microphone and the audio session. */
-let connecting: { stop(): void; done: Promise<unknown> } | null = null;
+/**
+ * The room being joined, to stop on leaving: `done` settles once it let go of the microphone and the audio session.
+ * `seated`: the media server gave this phone the person's seat.
+ */
+let connecting: { stop(): void; done: Promise<unknown>; seated: boolean } | null = null;
 let api: CallsApi | null = null;
 let lastPosted: number | null = null;
 let idleTimer: ReturnType<typeof setInterval> | null = null;
@@ -280,6 +285,7 @@ export async function joinCall(input: {
   lastPosted = null;
   startedKind = input.kind ?? null;
   met = false;
+  connecting = null;
   const now = Date.now();
   current = {
     orgId: input.orgId,
@@ -287,6 +293,7 @@ export async function joinCall(input: {
     channelId: input.channelId,
     me: `u:${input.meId}`,
     startedAt: now,
+    started: input.kind !== undefined,
     status: "connecting",
     droppedAt: null,
     end: null,
@@ -315,6 +322,9 @@ export async function joinCall(input: {
   if (stale()) return;
   if (!mic.granted) set({ micBlocked: true, mic: false });
   callAudio(stopPlayback);
+  // Before it connects: Android refuses a microphone service started from the background, and the person may lock the
+  // phone meanwhile.
+  startCallService(i18n.t("mobile.phoneCall.ongoing"), mic.granted, false);
   try {
     const joined = await connectMedia(input.join, mic.granted);
     if (stale()) {
@@ -325,7 +335,6 @@ export async function joinCall(input: {
     watched.set(joined);
     mediaDown = false;
     watchOffline();
-    startCallService(i18n.t("mobile.phoneCall.ongoing"), mic.granted, false);
     idleTimer = setInterval(tick, 5_000);
   } catch (error) {
     if (stale()) return;
@@ -377,6 +386,7 @@ function connectMedia(join: CallJoin, mic: boolean): Promise<RoomControl> {
   if (!call || !calls) return Promise.reject(new Error("no call to connect"));
   const { connectSfuRoom } = require("./room-sfu") as typeof import("./room-sfu");
   const abort = new AbortController();
+  const attempt = { stop: () => abort.abort(), done: Promise.resolve() as Promise<unknown>, seated: false };
   const opened = connectSfuRoom(
     {
       join,
@@ -384,20 +394,19 @@ function connectMedia(join: CallJoin, mic: boolean): Promise<RoomControl> {
       channelId: call.channelId,
       me: call.me,
       mic,
-      media: (req) => calls.media(call.orgId, call.callId, req),
+      media: async (req) => {
+        const answer = await calls.media(call.orgId, call.callId, req);
+        if (answer.op === "open") attempt.seated = true;
+        return answer;
+      },
       refresh: () => calls.token(call.orgId, call.callId),
       realtime,
       signal: abort.signal,
     },
     handlers,
   );
-  connecting = {
-    stop: () => abort.abort(),
-    done: opened.then(
-      () => undefined,
-      () => undefined,
-    ),
-  };
+  attempt.done = opened.catch(() => undefined);
+  connecting = attempt;
   return opened;
 }
 
@@ -548,17 +557,19 @@ async function letGo(was: CallSession, reason: CallEnd) {
   set({ status: "ended", end: reason, idle: "awake", droppedAt: null });
   const r = room;
   const calls = api;
+  const attempt = connecting;
   room = null;
   watched.set(null);
-  connecting?.stop();
-  await connecting?.done;
+  attempt?.stop();
+  await attempt?.done;
   await r?.disconnect().catch(() => undefined);
   stopCallService();
   await endCallAudio();
   if (calls && endTellsServer(reason)) {
-    // Left before it connected, the seat may still be my other device's: a leave would take the call from that one.
+    // Left before this phone had its seat, it may be my other device's: a leave would take the call from that one.
     const seatElsewhere =
       was.status === "connecting" &&
+      !attempt?.seated &&
       (await calls.get(was.orgId, was.callId).then(
         (call) => seatHeld(call, was.me),
         () => false,
