@@ -183,6 +183,8 @@ describe("Contas: who uses each AI is its row's button", () => {
     await check(box, /^Atlas/);
     await click(button(box, "Usar em 1 agente"));
     expect(applied(state).map((x) => [x.agentIds, x.setup.brain])).toEqual([[[ATLAS_ID], "model"]]);
+    // One agent alone is said by its name.
+    expect(screen().getByText("Atlas agora pensa com Claude da Acme.")).toBeTruthy();
   });
 
   test("who doesn't manage the keys sees which there are, with nothing to press on them", async () => {

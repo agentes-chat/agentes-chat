@@ -253,17 +253,22 @@ export const whoAction = (t: TFunction, o: { added: readonly string[]; removed: 
       ? t("agentPage.work.brain.copy.use", { count: o.added.length })
       : t("common.save");
 
-/** What saving it said: the agents that changed (with a way back), and how many stayed as they were. */
+/**
+ * What saving it said: the agents that changed (with a way back), one alone by its name (`one`), and how many stayed
+ * as they were.
+ */
 export const whoSaid = (
   t: TFunction,
-  o: { changed: number; missed: number; removed: readonly string[]; name: string },
+  o: { changed: number; missed: number; removed: readonly string[]; name: string; one?: string | undefined },
 ): { done: string | null; missed: string | null } => ({
   done:
     o.changed === 0
       ? null
       : o.removed.length > 0
         ? t("aiHub.detail.agentsSaved", { count: o.changed })
-        : t("agentPage.work.brain.copy.done", { count: o.changed, setup: o.name }),
+        : o.one
+          ? t("aiAccounts.done.savedAgent", { agent: o.one, label: o.name })
+          : t("agentPage.work.brain.copy.done", { count: o.changed, setup: o.name }),
   missed: o.missed > 0 ? t("agentPage.work.brain.copy.missed", { count: o.missed }) : null,
 });
 

@@ -139,6 +139,10 @@ test("the button says what it saves, and saving says what it did", () => {
     done: 'agentPage.work.brain.copy.done {"count":2,"setup":"Trabalho"}',
     missed: null,
   });
+  // One agent alone by its name, never "1 agente".
+  expect(whoSaid(t, { ...said, changed: 1, one: "Bia" }).done).toBe(
+    'aiAccounts.done.savedAgent {"agent":"Bia","label":"Trabalho"}',
+  );
   expect(whoSaid(t, { ...said, changed: 1, removed: ["ana"] }).done).toBe('aiHub.detail.agentsSaved {"count":1}');
   expect(whoSaid(t, { ...said, changed: 0, missed: 1 })).toEqual({
     done: null,

@@ -50,6 +50,8 @@ export function useAgentAi(orgId: string) {
 interface WhoSaved {
   changed: number;
   missed: number;
+  /** The name of the only agent asked, put on this AI. */
+  one?: string | undefined;
   undo: (() => Promise<AgentsBulkResult>) | null;
 }
 
@@ -248,6 +250,7 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
       return {
         changed,
         missed: added.length + removed.length - changed,
+        one: added.length + removed.length === 1 ? rows.find((r) => r.agent.id === added[0])?.agent.name : undefined,
         undo: back.length > 0 || older.length > 0 || handDone ? undo : null,
       };
     } finally {
