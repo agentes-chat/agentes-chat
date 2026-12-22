@@ -63,7 +63,7 @@ describe("compare", () => {
   });
 
   test.each([
-    ["no base", null, "no pictures from main"],
+    ["no base", null, "No base was given"],
     [
       "another Chrome",
       manifest({ "Button--Primary": { "light-1280": h("a1") } }, { ...ENV, chrome: "HeadlessChrome/141" }),
@@ -77,7 +77,7 @@ describe("compare", () => {
     expect(d.state).toBe("none");
     const text = summary(d, head, incomparable(head, other));
     expect(text).toContain(why);
-    expect(text).not.toContain("Compared with main at");
+    expect(text).not.toContain("Compared with the base at");
   });
 
   test("with no base: nothing changed, and the summary says there is nothing to compare with", () => {
@@ -85,7 +85,7 @@ describe("compare", () => {
     expect(d.state).toBe("none");
     const text = summary(d, head, incomparable(head, null));
     expect(text).toContain("No picture changed.");
-    expect(text).toContain("There are no pictures from main to compare with yet");
+    expect(text).toContain("No base was given, so every picture counts as added.");
   });
 
   test("the summary: the changed stories by their titles", () => {
@@ -93,7 +93,7 @@ describe("compare", () => {
     const text = summary(d, head, null);
     expect(text).toContain("3 changed since `c0ffee`.");
     expect(text).toContain(
-      "3 pictures changed, 1 added, 1 removed, 1 unstable, 1 broken, 0 blank.\n\nCompared with main at `c0ffee`.",
+      "3 pictures changed, 1 added, 1 removed, 1 unstable, 1 broken, 0 blank.\n\nCompared with the base at `c0ffee`.",
     );
     expect(text).not.toContain("Blank");
     expect(text).toContain("- Kit/Button/Primary\n- Kit/Button/Loading\n- Kit/Menu/Open");
@@ -157,7 +157,7 @@ describe("a second take of what seems to have changed", () => {
     "Pixels--Broken": { m: { error: "Capture failed: timeout" } },
   });
 
-  test("changed only when it repeats; main's look again, another look, unstable, broken or missing: unstable", () => {
+  test("changed only when it repeats; the base's look again, another look, unstable, broken or missing: unstable", () => {
     const d = compare(first, main, again);
     expect(d.changed).toEqual([{ story: "Pixels--Same", mode: "m", before: "s1", after: "S1" }]);
     expect(d.unstable.map((x) => x.story).sort()).toEqual([
@@ -172,7 +172,7 @@ describe("a second take of what seems to have changed", () => {
     expect(d.removed).toEqual([]);
   });
 
-  test("a picture unstable on main is never compared, with or without a second take", () => {
+  test("a picture unstable in the base is never compared, with or without a second take", () => {
     const d = compare(first, main);
     expect(d.unstable).toEqual([{ story: "Pixels--Restless", mode: "m" }]);
     expect(d.changed).toHaveLength(6);
@@ -196,12 +196,12 @@ describe("a second take of what seems to have changed", () => {
     const text = summary(d, head, null, { base: main, again });
     expect(text).toContain("1 pictures changed, 0 added, 0 removed, 7 unstable");
     expect(text).toContain("Unstable (not counted as changed):");
-    expect(text).toContain("- Kit/Pixels/Main (m): the second take drew main's picture, the first another");
+    expect(text).toContain("- Kit/Pixels/Main (m): the second take drew the base's picture, the first another");
     expect(text).toContain("- Kit/Pixels/Third (m): differs from one take to the next");
     expect(text).toContain("- Kit/Pixels/Shaky (m): two pictures in a row differ in the second take");
     expect(text).toContain("- Kit/Pixels/Broken (m): broken in the second take: Capture failed: timeout");
     expect(text).toContain("- Kit/Pixels/Gone (m): missing from the second take");
-    expect(text).toContain("- Kit/Pixels/Restless (m): unstable on main, not compared");
+    expect(text).toContain("- Kit/Pixels/Restless (m): unstable in the base, not compared");
     expect(text).toContain("- Kit/Spin/It (m): two pictures in a row differ");
   });
 
@@ -220,7 +220,7 @@ describe("a second take of what seems to have changed", () => {
     const d = compare(head, main, second);
     const text = summary(d, head, null, { base: main, again: second });
     expect(text).toContain(
-      "- Kit/Pixels/Main (m): the second take drew main's picture, the first another: 16 pixels differ, in 4×4 at 243,8",
+      "- Kit/Pixels/Main (m): the second take drew the base's picture, the first another: 16 pixels differ, in 4×4 at 243,8",
     );
     expect(text).toContain(
       "- Kit/Pixels/Third (m): differs from one take to the next: 16 pixels differ, in 4×4 at 243,8",

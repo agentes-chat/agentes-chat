@@ -517,7 +517,7 @@ export async function capture(opts: {
       await emulateMedia(tab.call, mode.theme);
       const key = `${story.id} ${mode.id}`;
       const before = firstShots.get(key);
-      // Only the first take's picture is a repeat: a story that races may draw main's on one take and another on the
+      // Only the first take's picture is a repeat: a story that races may draw the base's on one take and another on the
       // next, and must stay unstable.
       const repeat = before && "hash" in before ? before.hash : null;
       let taken: Awaited<ReturnType<typeof stablePicture>> | undefined;

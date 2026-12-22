@@ -1,11 +1,11 @@
 /**
- * Compares two captures' pictures, by hash: a build with main's.
+ * Compares two captures' pictures, by hash: the head's with the base's.
  *
  *   bun scripts/catalog/compare.ts --head <manifest> [--base <manifest>] [--again <manifest>] --out <dir>
  *
- * `--again` is a second take of the stories whose pictures differed from main's: a picture counts as changed only when
- * the second take repeats it. Writes `<out>/diff.json` and `<out>/summary.md` (text only). Changed pictures never fail
- * it.
+ * `--again` is a second take of the stories whose pictures differed from the base's: a picture counts as changed only
+ * when the second take repeats it. Writes `<out>/diff.json` and `<out>/summary.md` (text only). Changed pictures
+ * never fail it.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -27,14 +27,14 @@ const inlineCode = (text: string) => `\`${text.replaceAll("`", "'")}\``;
 
 /** Why the base can't be compared with, or null when it can. */
 export function incomparable(head: Manifest, base: Manifest | null) {
-  if (!base) return "There are no pictures from main to compare with yet, so every picture counts as added.";
+  if (!base) return "No base was given, so every picture counts as added.";
   const a = base.environment;
   const b = head.environment;
   if (JSON.stringify(a) === JSON.stringify(b)) return null;
   const what = (["chrome", "os", "fonts"] as const)
     .filter((k) => a[k] !== b[k])
     .map((k) => `${k} ${inlineCode(a[k])} → ${inlineCode(b[k])}`);
-  return `Main's pictures were taken in another environment (${what.join(", ")}), so every picture counts as added.`;
+  return `The base's pictures were taken in another environment (${what.join(", ")}), so every picture counts as added.`;
 }
 
 const shotsOf = (manifest: Manifest | null) =>
@@ -43,9 +43,9 @@ const shotsOf = (manifest: Manifest | null) =>
 const hashOf = (shot: Shot | undefined) => (shot && "hash" in shot ? shot.hash : null);
 
 /**
- * By hash. With `again`, a picture that differs from main's is changed only when the second take has the same hash: a
- * picture that does not repeat is unstable, main's look in the second take too, as is one that is unstable on main,
- * which is never compared.
+ * By hash. With `again`, a picture that differs from the base's is changed only when the second take has the same hash:
+ * a picture that does not repeat is unstable, the base's look in the second take too, as is one that is unstable in the
+ * base, which is never compared.
  */
 export function compare(head: Manifest, base: Manifest | null, again?: Manifest): Diff {
   if (again && JSON.stringify(again.environment) !== JSON.stringify(head.environment)) {
@@ -94,25 +94,25 @@ const whereOf = (d: Difference | undefined) =>
   d ? `: ${d.pixels} pixels differ, in ${d.width}×${d.height} at ${d.x},${d.y}` : "";
 
 /**
- * Why a picture of the diff is unstable, in words, from the first take (`head`), main's pictures and the second take,
- * and where its two takes differ when both were kept.
+ * Why a picture of the diff is unstable, in words, from the first take (`head`), the base's pictures and the second
+ * take, and where its two takes differ when both were kept.
  */
 function unstableReason(head: Manifest, base: Manifest | null, again?: Manifest) {
   const first = shotsOf(head);
-  const main = shotsOf(base);
+  const before = shotsOf(base);
   const second = shotsOf(again ?? null);
   return (x: { story: string; mode: string }) => {
     const key = `${x.story} ${x.mode}`;
     const shot = first.get(key);
-    const was = main.get(key);
-    if (was && "unstable" in was) return "unstable on main, not compared";
+    const was = before.get(key);
+    if (was && "unstable" in was) return "unstable in the base, not compared";
     if (!shot || "unstable" in shot) return `two pictures in a row differ${whereOf(shot?.differs)}`;
     const retake = second.get(key);
     if (!retake) return "missing from the second take";
     if ("error" in retake) return `broken in the second take: ${retake.error.split("\n")[0]}`;
     if ("unstable" in retake) return `two pictures in a row differ in the second take${whereOf(retake.differs)}`;
     if (was && "hash" in was && retake.hash === was.hash) {
-      return `the second take drew main's picture, the first another${whereOf(retake.differs)}`;
+      return `the second take drew the base's picture, the first another${whereOf(retake.differs)}`;
     }
     return `differs from one take to the next${whereOf(retake.differs)}`;
   };
@@ -185,7 +185,11 @@ export function summary(
     headline,
     "",
     `${diff.changed.length} pictures changed, ${diff.added.length} added, ${diff.removed.length} removed, ${diff.unstable.length} unstable, ${diff.errors.length} broken, ${blankOf(head).length} blank.`,
-    ...(why ? ["", why] : diff.base_commit ? ["", `Compared with main at \`${diff.base_commit.slice(0, 7)}\`.`] : []),
+    ...(why
+      ? ["", why]
+      : diff.base_commit
+        ? ["", `Compared with the base at \`${diff.base_commit.slice(0, 7)}\`.`]
+        : []),
     ...details(diff, head, unstableReason(head, base, again)),
     "",
   ].join("\n");
