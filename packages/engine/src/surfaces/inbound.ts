@@ -82,6 +82,8 @@ export interface SurfaceContextItem {
   text: string;
   url?: string | null;
   createdAt?: string | null;
+  /** Set by core (`contextItem`): `text` is only the start of the post. */
+  cut?: true;
 }
 
 /** At most this many posts beside a message, each cut to `SURFACE_CONTEXT_CHARS`. */
@@ -378,5 +380,8 @@ function contextItem(item: SurfaceContextItem): SurfaceContextItem {
     text: looksLikeApiKey(text) ? withoutApiKeys(text, HIDDEN_KEY) : text,
     ...(item.url ? { url: cut(item.url, 512) } : {}),
     ...(item.createdAt ? { createdAt: item.createdAt } : {}),
+    // Cut here or by the service, which may stop a character short to keep one whole. Told before a key is hidden,
+    // which shortens the text.
+    ...(text.length >= SURFACE_CONTEXT_CHARS - 1 && text.endsWith("…") ? { cut: true as const } : {}),
   };
 }

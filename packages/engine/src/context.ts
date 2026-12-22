@@ -3467,7 +3467,7 @@ export function toTurns(
     const notes = [
       undoNotes(m.meta),
       own ? "" : hiddenKeyNote(m.meta),
-      own ? "" : outsideContextNote(m.meta, oldIds.has(m.id) ? m.id : undefined),
+      own ? "" : outsideContextNote(m.meta, oldIds.has(m.id) ? { cutFor: m.id } : {}),
     ]
       .filter(Boolean)
       .join("\n");

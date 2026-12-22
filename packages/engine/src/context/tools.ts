@@ -498,7 +498,8 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         additionalProperties: false,
       },
       async execute(input, ctx) {
-        const id = str(input.item_id);
+        // `<message id>#<n>`: one post beside a message, whole (`outsideContextNote`).
+        const [, id = "", post] = /^(.*?)(?:#([1-9]))?$/s.exec(str(input.item_id)) ?? [];
         // A call its history shows cut short (`cutOldToolSteps`): whole, from this run's transcript, or an earlier
         // run's of the same computer session (a session started mid-run read the cut in its first message).
         if (ctx.runId && expandableId(id)) {
@@ -557,10 +558,13 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           ) {
             return { content: "Not found.", isError: true };
           }
+          const only = post ? outsideContextNote(message.meta, { only: Number(post) }) : null;
+          if (only === "") return { content: "Not found.", isError: true };
           const body = message.meta?.readOutside === true ? neutralizeUntrusted(message.body) : message.body;
-          const posts = outsideContextNote(message.meta);
+          // The posts first, cut to their starts: the result's own limit then falls on the body, never inside one.
+          const content = only ?? [outsideContextNote(message.meta, { cutFor: id }), body].filter(Boolean).join("\n");
           return {
-            content: `${from([message.channelId])}${[body, posts].filter(Boolean).join("\n")}`,
+            content: `${from([message.channelId])}${content}`,
             ...(carriesOutside(message.meta) ? { outside: true as const } : {}),
           };
         }

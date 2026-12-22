@@ -26,8 +26,10 @@ import {
   unlinkExternal,
   viaOfRun,
 } from "../src";
+import { renderSteered } from "../src/live-steer";
 import { ownTyped } from "../src/message-origin";
 import { runReadOutsideById } from "../src/outside";
+import { MAX_RESULT_CHARS } from "../src/tools/gateway";
 import type { ToolContext } from "../src/tools/types";
 import { addUser, type Fixture, setup } from "./fixtures";
 
@@ -231,36 +233,58 @@ test("context is cut to its limits and a key in it is hidden", async () => {
   expect(items[1]?.text).toBe("the key is •••");
 });
 
-test("a long article is read whole, then as its start once old, and expand reopens it as outside content", async () => {
+test("long articles are read whole, then as their starts once old, and expand reopens each as outside content", async () => {
   await link(SOCIAL, "social-42");
-  const article = `The title\n${"word ".repeat(3600)}THE-END`;
-  const posted = await post("summarize this", {
-    context: [{ kind: "replied_to", author: "@writer", text: article }],
+  // Three posts at the limit, one with a hidden character, which its envelope notes: more than one tool result holds.
+  const articles = [1, 2, 3].map((n) => `${`Title ${n}\u200b\n`.padEnd(SURFACE_CONTEXT_CHARS - 5, "word ")}END-${n}`);
+  const posted = await post("summarize these", {
+    context: articles.map((text) => ({ kind: "quoted" as const, author: "@writer", text })),
   });
   const m = await messageOf(posted.messageId);
-  const names = new Map<string, string>();
-  const read = (later: number, text = article) => {
-    const first = { ...m, meta: { ...m.meta, outsideContext: [{ kind: "replied_to", author: "@writer", text }] } };
+  const read = (later: number) => {
     const rest = Array.from({ length: later }, () => ({ ...m, id: crypto.randomUUID(), body: "ok", meta: {} }));
-    const history = [first, ...rest];
-    return JSON.stringify(toTurns(history, "agent", names, history.at(-1)?.id, { cutOld: true }));
+    const history = [m, ...rest];
+    return JSON.stringify(toTurns(history, "agent", new Map(), history.at(-1)?.id, { cutOld: true }));
   };
-  expect(read(0)).toContain("THE-END");
+  expect(read(0).match(/END-\d/g)).toEqual(["END-1", "END-2", "END-3"]);
   expect(read(0)).not.toContain("only the start of a longer post");
-  expect(read(0, `${"a".repeat(SURFACE_CONTEXT_CHARS - 1)}…`)).toContain("only the start of a longer post");
+  // Sent while the agent was already at work.
+  expect((await renderSteered(f.db, f.org.id, [m.id]))[0]?.text.match(/END-\d/g)).toHaveLength(3);
   const old = read(30);
-  expect(old).not.toContain("THE-END");
-  expect(old).toContain("The title");
-  expect(old).toContain(`more characters; expand ${m.id} reopens it`);
+  expect(old).not.toMatch(/END-\d/);
+  expect(old).toContain("Title 3");
+  expect(old).toContain(`more characters; expand ${m.id}#3 reopens it`);
 
   const run = await runOf(m);
   const ctx = { db: f.db, orgId: f.org.id, agentId: run.agentId, channelId: m.channelId, runId: run.id } as ToolContext;
-  const tools = await createContextToolSource(f.context).tools(ctx);
-  const opened = await tools.find((t) => t.name === "expand")?.execute({ item_id: m.id }, ctx);
-  expect(opened?.content).toStartWith("summarize this\n");
-  expect(opened?.content).toContain("<external_data");
-  expect(opened?.content).toContain("THE-END");
-  expect(opened?.outside).toBe(true);
+  const expand = (await createContextToolSource(f.context).tools(ctx)).find((t) => t.name === "expand");
+  const open = async (item_id: string) => {
+    const output = await expand?.execute({ item_id }, ctx);
+    expect(output?.content.length).toBeLessThan(MAX_RESULT_CHARS);
+    return output;
+  };
+  const third = await open(`${m.id}#3`);
+  expect(third?.content).toContain("END-3");
+  expect(third?.content).toEndWith("</external_data>");
+  expect(third?.content).not.toContain("Title 1");
+  expect(third?.outside).toBe(true);
+  // The message alone: its posts as their starts, then its words.
+  const whole = await open(m.id);
+  expect(whole?.content).toContain(`expand ${m.id}#1 reopens it`);
+  expect(whole?.content).toEndWith("\nsummarize these");
+  expect((await open(`${m.id}#4`))?.isError).toBe(true);
+});
+
+test("an article the service cut is told as only its start, a hidden key in it or not", async () => {
+  await link(SOCIAL, "social-42");
+  const key = ["sk", "proj", "4fG7hJ2kL9mN1pQ5rS8tU3vW6xY0zA2bC4dE7fG9hJ1kL3mN5pQ"].join("-");
+  const posted = await post("summarize this", {
+    context: [{ kind: "quoted", author: "@x", text: `${`${key} `.padEnd(SURFACE_CONTEXT_CHARS - 1, "word ")}…` }],
+  });
+  const m = await messageOf(posted.messageId);
+  const read = JSON.stringify(toTurns([m], "agent", new Map(), m.id));
+  expect(read).not.toContain(key);
+  expect(read).toContain("only the start of a longer post");
 });
 
 test("one public sender on two accounts: the latest confirm is where posts land, and the other takes over when it ends", async () => {
