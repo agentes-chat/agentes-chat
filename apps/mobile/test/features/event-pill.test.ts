@@ -85,5 +85,3 @@ describe("one stop, one pill", () => {
     expect(row).toContain("<StopPill");
   });
 });
-
-describe("the event pill", () => {});

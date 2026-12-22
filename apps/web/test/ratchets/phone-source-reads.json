@@ -16,7 +16,7 @@
   "apps/mobile/test/features/ai-screens-standard.test.ts": 1,
   "apps/mobile/test/features/approval-card-fold.test.ts": 2,
   "apps/mobile/test/features/approval-review-phone.test.ts": 1,
-  "apps/mobile/test/features/approvals-missions.test.ts": 2,
+  "apps/mobile/test/features/approvals-missions.test.ts": 1,
   "apps/mobile/test/features/bars-and-ends.test.ts": 2,
   "apps/mobile/test/features/browser.test.ts": 1,
   "apps/mobile/test/features/bubbles-air.test.ts": 1,

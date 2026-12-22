@@ -521,18 +521,6 @@ describe("several requests on one card", () => {
   });
 });
 
-describe("a request's screen on the phone", () => {
-  const _read = (path: string) => readFileSync(join(import.meta.dir, "../../src/features", path), "utf8");
-  /** The request's screen cut between two of its own lines, both of which must be there. */
-  const _between = (sheet: string, from: string, to: string) => {
-    const start = sheet.indexOf(from);
-    const end = sheet.indexOf(to, start);
-    expect({ from, found: start >= 0 }).toEqual({ from, found: true });
-    expect({ to, found: end > start }).toEqual({ to, found: true });
-    return sheet.slice(start, end);
-  };
-});
-
 describe("hold to approve inside a message", () => {
   const root = join(import.meta.dir, "../../../..");
   const read = (path: string) => readFileSync(join(root, path), "utf8");
