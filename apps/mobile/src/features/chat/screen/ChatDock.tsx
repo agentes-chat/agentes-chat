@@ -29,7 +29,7 @@ import { ChatPeek } from "../ChatPeek";
 import { WallpaperUnder } from "../ChatWallpaper";
 import type { useComposerRequest } from "../composer-request";
 import { DockPillRow } from "../DockPill";
-import { dockFade, jumpRise } from "../dock-height";
+import { dockFade } from "../dock-height";
 import type { KeyboardValues } from "../list-end";
 import { isPage } from "../logic";
 import { RowLookContext } from "../look";
@@ -41,8 +41,9 @@ import { AgentLocked, AgentNoDm, UnavailableLines } from "../ReachLines";
 import { TeamStalledLine } from "../TeamStalledLine";
 import { withOpacity } from "../turn";
 import type { ListPlacement } from "./ChatList";
-import { BOX_TOP, DOCK_SIDE, JUMP_AT, JUMP_END } from "./constants";
-import { ChatComposer, FarGate, ToLatest } from "./parts";
+import { BOX_TOP, DOCK_SIDE } from "./constants";
+import type { ValueStore } from "./hooks";
+import { ChatComposer, FarGate, ToLatest, ToLatestSpot } from "./parts";
 import type { ChatData } from "./useChatData";
 import type { ChatRows } from "./useChatRows";
 import type { ChatSend } from "./useChatSend";
@@ -88,6 +89,7 @@ export function ChatDock({
   backdrop,
   keyboardAt,
   greeting,
+  greeted,
   banner,
   org,
   notices,
@@ -227,6 +229,8 @@ export function ChatDock({
     keyboardAt: ReturnType<typeof useReanimatedKeyboardAnimation>;
     /** The day's greeting (`ChannelWelcome` on the composer): over the box, the way to the end over it. */
     greeting?: ReactNode;
+    /** Whether that greeting is on the screen now: it says so itself (most channels have none to show). */
+    greeted: ValueStore<boolean>;
     banner: ReturnType<typeof noAiBanner>;
     awayAsk: ReturnType<typeof useAwayAsk>;
     /** The conversation's messages, whose waiting requests the dock over the composer draws (`AskDock`). */
@@ -314,12 +318,9 @@ export function ChatDock({
           away={!atEnd}
           shown={gap || readHold || (!atEnd && (unseen.messages > 0 || unseen.working.length > 0))}
         >
-          <Animated.View
-            style={[styles.jumpAt, pill.shown && !greeting ? styles.jumpBeside : null, jumpRest]}
-            pointerEvents="box-none"
-          >
+          <ToLatestSpot pill={pill.shown !== null} greeted={greeted} rest={jumpRest}>
             <ToLatest unseen={unseen} onPress={toEnd} />
-          </Animated.View>
+          </ToLatestSpot>
         </FarGate>
       ) : null}
       {/* The day's greeting stands on the box, under the way to the end. The "@" picker, when open, comes between
@@ -507,15 +508,6 @@ const styles = StyleSheet.create({
   composer: { paddingHorizontal: DOCK_SIDE, paddingTop: BOX_TOP },
   readOnly: { textAlign: "center", paddingHorizontal: 16, paddingVertical: 12 },
   composerDock: { position: "absolute", left: 0, right: 0, bottom: 0 },
-  // Over the list, at the dock's top right, centered over the capsule's last button under it (`JUMP_END`); the list
-  // under the rest of its row still takes the touches.
-  jumpAt: {
-    alignSelf: "flex-end",
-    marginRight: DOCK_SIDE + JUMP_END,
-    marginBottom: jumpRise({ ...JUMP_AT, pill: false }),
-  },
-  // Down on the pill's row, over the box it now stands on.
-  jumpBeside: { marginBottom: jumpRise({ ...JUMP_AT, pill: true }), zIndex: 1 },
   // The composer's side inset, so the picker and the pills line up with the field under them.
   overDock: { zIndex: 1 },
   float: { paddingHorizontal: DOCK_SIDE },

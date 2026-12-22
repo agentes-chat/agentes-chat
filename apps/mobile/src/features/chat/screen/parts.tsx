@@ -22,10 +22,10 @@ import { useDirectory } from "../../shared/hooks";
 import { useVoiceComposer } from "../../voice/useVoiceComposer";
 import type { VoiceTarget } from "../../voice/useVoiceTake";
 import { ChannelWelcome } from "../ChannelWelcome";
-import type { DockHeight } from "../dock-height";
+import { type DockHeight, jumpRise } from "../dock-height";
 import { readMark } from "../logic";
 import type { Unseen } from "../scroll";
-import { JUMP, JUMP_AFTER_MS } from "./constants";
+import { DOCK_SIDE, JUMP, JUMP_AFTER_MS, JUMP_AT, JUMP_END } from "./constants";
 import { useValueOf, type ValueStore } from "./hooks";
 
 /** The dock's height where it is drawn (`DockHeight`): what reads it redraws, not the conversation around it. */
@@ -221,6 +221,31 @@ export function ToLatest({ unseen, onPress }: { unseen: Unseen; onPress: () => v
 }
 
 /**
+ * Where the way back stands: over the list at the dock's right, on the row of the pill over the field while there is one
+ * (`jumpRise`), or on a row of its own over the day's greeting, which comes between the two (`greeted`, read here: the
+ * greeting going redraws this alone). The list under the rest of its row still takes the touches.
+ */
+export function ToLatestSpot({
+  pill,
+  greeted,
+  rest,
+  children,
+}: {
+  pill: boolean;
+  greeted: ValueStore<boolean>;
+  /** Its side, as the capsule under it narrows at rest. */
+  rest: ComponentProps<typeof Animated.View>["style"];
+  children: ReactNode;
+}) {
+  const over = useValueOf(greeted);
+  return (
+    <Animated.View style={[styles.jumpAt, pill && !over ? styles.jumpBeside : null, rest]} pointerEvents="box-none">
+      {children}
+    </Animated.View>
+  );
+}
+
+/**
  * The round button's place (`ToLatest`): shown when the screen says so (`shown`), or away from the end and more than a
  * screen up (`far`, read here: crossing that line redraws this alone). A moment after it is wanted (`JUMP_AFTER_MS`): a
  * conversation that opens at what is new, and fits the screen, asks for it and takes it back as its list is placed.
@@ -275,6 +300,14 @@ export function ChannelGreeting({
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
+  // Centered over the capsule's last button under it (`JUMP_END`).
+  jumpAt: {
+    alignSelf: "flex-end",
+    marginRight: DOCK_SIDE + JUMP_END,
+    marginBottom: jumpRise({ ...JUMP_AT, pill: false }),
+  },
+  // Down on the pill's row, over the box it now stands on.
+  jumpBeside: { marginBottom: jumpRise({ ...JUMP_AT, pill: true }), zIndex: 1 },
   jump: { width: JUMP, height: JUMP, borderRadius: JUMP / 2 },
   // Android: the circle and its slop as the box, which takes the circle's 40 in the layout.
   jumpBox: {

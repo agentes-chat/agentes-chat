@@ -71,7 +71,7 @@ import { ChatHeader, useChatTitle } from "./screen/ChatHeader";
 import { ChatList, useListPlacement } from "./screen/ChatList";
 import type { RowHands } from "./screen/ChatMessage";
 import { DOCK_REST, DOCK_SIDE, JUMP_END } from "./screen/constants";
-import { useLatest, useTurnEndTap } from "./screen/hooks";
+import { createValueStore, useLatest, useTurnEndTap } from "./screen/hooks";
 import { useSettled } from "./screen/opening";
 import { ChannelGreeting, DockGestureArea, DockRoom, OpeningMark, ReadMark } from "./screen/parts";
 import { firstListFrame, initialListFrame } from "./screen/reach";
@@ -221,6 +221,8 @@ function Chat({
   const capsuleRest = useAnimatedStyle(() => ({ marginHorizontal: restSide.get() }));
   const floatRest = useAnimatedStyle(() => ({ paddingHorizontal: DOCK_SIDE + restSide.get() }));
   const jumpRest = useAnimatedStyle(() => ({ marginRight: DOCK_SIDE + JUMP_END + restSide.get() }));
+  // The day's greeting is on the composer: whether it has anything to say, and until when, only it knows.
+  const [greeted] = useState(() => createValueStore(false));
   // The working line docked over the field: the field's sides, at rest narrower with it.
   const lineRest = useAnimatedStyle(() => ({ paddingHorizontal: DOCK_SIDE + restSide.get() }));
   const when = useWhen();
@@ -1147,9 +1149,11 @@ function Chat({
                         messages={top.data}
                         touched={touched}
                         onRead={readFrom}
+                        onShown={greeted.set}
                       />
                     ) : null
                   }
+                  greeted={greeted}
                   banner={banner}
                   org={org}
                   notices={notices}
