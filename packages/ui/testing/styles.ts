@@ -44,7 +44,7 @@ export function applyStyles(css: string, { width = 1280, touch = false } = {}) {
     .split("/*")
     .map((text, i) => (i === 0 ? text : text.slice(text.indexOf("*/") + 2)))
     .join("")
-    .replace(/@media ([^{]*,[^{]*)\{/g, (_, list: string) => {
+    .replace(/@media ([^@{]*)\{/g, (_, list: string) => {
       const queries = list.split(",");
       return `@media ${queries.find((q) => matchMedia(q.trim()).matches) ?? queries[0]}{`;
     })
@@ -52,14 +52,16 @@ export function applyStyles(css: string, { width = 1280, touch = false } = {}) {
     .replace(/(?<!\(hover):hover\b/g, "[data-hover]")
     .replace(/:focus-within\b/g, ":is(:focus,:has(:focus))")
     .replace(/:read-write\b/g, ":is(input,textarea)")
-    .replace(/([^{};]+)(\{[^{}]*\})/g, (rule, list: string, body: string) =>
-      list.trim().startsWith("@")
-        ? rule
-        : parts(list)
-            .flatMap(written)
-            .map((selector) => selector + body)
-            .join("\n"),
-    );
+    .split("}")
+    .map((block) => {
+      const open = block.lastIndexOf("{");
+      const start = Math.max(block.lastIndexOf("{", open - 1), block.lastIndexOf(";", open - 1)) + 1;
+      const list = block.slice(start, open);
+      if (open < 0 || list.trim().startsWith("@")) return block;
+      const rules = parts(list).flatMap(written);
+      return block.slice(0, start) + rules.map((selector) => selector + block.slice(open)).join("}\n");
+    })
+    .join("}");
   document.head.append(sheet);
   return () => {
     sheet.remove();
