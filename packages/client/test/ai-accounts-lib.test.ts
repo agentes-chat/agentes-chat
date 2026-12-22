@@ -385,6 +385,13 @@ describe("one account signed in once per agent is one row, whoever looks", () =>
     // Made for all of Walter's agents, Atlas on it: its title is its email, so the line says the plan, then one more agent.
     expect(haveAbout(t, own, "Lia")).toBe("Team · agentPage.work.brain.accountAlso(format.list(Atlas))");
     expect(haveAbout(t, own, "Atlas")).toBe("Team");
+    // One account for the whole team names four of its agents, then says how many more.
+    const team12 = ["Ada", "Atlas", "Bea", "Caio", ...Array.from({ length: 8 }, (_, i) => `Agente ${i + 1}`)];
+    const all = { ...own.choice, login: { ...own.choice.login, usedBy: team12 }, usedBy: team12 };
+    for (const also of [true, false])
+      expect(accountAbout(t, { ...all, also }, "Lia")).toBe(
+        "Team · agentPage.work.brain.accountAlso(format.list(Ada,Atlas,Bea,Caio,notifications.namesMore(8)))",
+      );
     const named = { ...own, choice: { ...own.choice, login: { ...own.choice.login, named: true, label: "Trabalho" } } };
     expect(haveAbout(t, named, "Atlas")).toBe("walter.ops@example.com · Team");
     expect(haveAbout(t, theirs, "Lia")).toBe("agentPage.work.brain.accountOf(Walter)");

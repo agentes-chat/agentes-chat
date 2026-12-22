@@ -19,7 +19,7 @@ import {
 } from "@agenteschat/client/lib/ai-accounts";
 import { computerEdition, computerName, setupView } from "@agenteschat/client/lib/computer";
 import { errorText, holdText } from "@agenteschat/client/lib/errors";
-import { firstName, joinNames } from "@agenteschat/client/lib/format";
+import { firstName, joinNames, NAMES_SHOWN, namesText } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
   brainTool,
@@ -686,7 +686,9 @@ export function PlanSteps({
             // opens its name.
             const sub = withSub(
               a,
-              a.usedBy.length > 0 ? t("agentPage.work.brain.accountAlso", { agents: joinNames(a.usedBy, t) }) : null,
+              a.usedBy.length > 0
+                ? t("agentPage.work.brain.accountAlso", { agents: namesText(t, a.usedBy, NAMES_SHOWN) })
+                : null,
             );
             const machineId = view?.computer?.machineId;
             return (

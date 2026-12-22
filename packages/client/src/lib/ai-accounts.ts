@@ -12,7 +12,7 @@ import type {
   MachineAccountKind,
   PlanUsage,
 } from "../api/types";
-import { firstName, joinNames, namesText, whenAt } from "./format";
+import { firstName, joinNames, NAMES_SHOWN, namesText, whenAt } from "./format";
 import { isPlanId, loginPerAgent, planName, withPlan } from "./plans";
 import { shownKeys } from "./providers";
 
@@ -376,7 +376,7 @@ function aboutRest(
   agentName: string,
 ): string | undefined {
   if (!a.mine) return t("agentPage.work.brain.accountOf", { name: a.ownerName?.split(" ")[0] ?? "" });
-  if (also) return t("agentPage.work.brain.accountAlso", { agents: joinNames(usedBy, t) });
+  if (also) return t("agentPage.work.brain.accountAlso", { agents: namesText(t, usedBy, NAMES_SHOWN) });
   if (signInOf(a) === "unknown") return t("agentPage.work.brain.accountUnknown");
   // A coding plan's key never signs out: it reads signed out once its endpoint refused it.
   if (a.status === "signed_out") {
@@ -385,7 +385,7 @@ function aboutRest(
   const others = a.usedBy.filter((n) => n !== agentName);
   // One made for all of its owner's agents there thinks for this one too: nothing moves.
   if (others.length && a.shared === true) {
-    return t("agentPage.work.brain.accountAlso", { agents: joinNames(others, t) });
+    return t("agentPage.work.brain.accountAlso", { agents: namesText(t, others, NAMES_SHOWN) });
   }
   if (others.length) return t("agentPage.work.brain.accountMove", { agents: others.join(", ") });
   return a.keyHint ? t("aiAccounts.page.keyEnds", { hint: a.keyHint }) : undefined;
