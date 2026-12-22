@@ -4,7 +4,7 @@ import { keyRemovalText } from "@agenteschat/client/lib/ai-accounts";
 import { keyAgents, usesButton } from "@agenteschat/client/lib/ai-hub";
 import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
-import { keyFacts, keyName, shownKeys } from "@agenteschat/client/lib/providers";
+import { keyDetails, keyFacts, keyName, shownKeys } from "@agenteschat/client/lib/providers";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -60,7 +60,7 @@ export function useKeyRows({ theirs, uses }: { theirs: readonly AiHubKey[]; uses
         key={k.id}
         leading={<ProviderLogo id={k.provider} size="row" />}
         label={k.label}
-        labelLines={2}
+        labelLines={0}
         sub={keyFacts(t, k, k.isDefault)}
         subLines={0}
       />
@@ -168,8 +168,10 @@ export function useKeyRows({ theirs, uses }: { theirs: readonly AiHubKey[]; uses
         key={k.id}
         leading={<ProviderLogo id={k.provider} size="row" />}
         label={k.label}
-        labelLines={2}
-        sub={keyFacts(t, k, isDefault)}
+        labelLines={0}
+        // Beside the button there is room for what it is; the rest runs on under both.
+        sub={t("aiHub.apiKey")}
+        belowText={keyDetails(t, k, isDefault)}
         subLines={0}
         {...(button ? { action: { ...button, onPress: () => openWhoUses({ key: k.id }) } } : {})}
         more
