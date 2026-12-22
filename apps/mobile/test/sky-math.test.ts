@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { AGENT_GRADIENTS, mixHex } from "@agenteschat/ui/agent/engine";
 import { FORMING_LOOP_S, formingField } from "@agenteschat/ui/sky/forming";
 import { ripplesField } from "@agenteschat/ui/sky/ripples";
-import { phoneField } from "@agenteschat/ui/sky/workspace";
+import { phoneField, workspaceTones } from "@agenteschat/ui/sky/workspace";
 import {
   BAYER,
   barField,
@@ -12,6 +12,7 @@ import {
   COMPUTER_SPRITES,
   computerSpriteAt,
   computerSpriteBlinks,
+  darkClouds,
   type Field,
   fromSurface,
   fuseField,
@@ -221,6 +222,15 @@ test("the computer's sky: its agents rise past the top and start again, at the s
   }
   expect(computerSpriteBlinks(sprite, 4 - sprite.blink)).toBe(true);
   expect(computerSpriteBlinks(sprite, 2)).toBe(false);
+});
+
+test("on the black ground a cloud is lighter than the sky around it, its top the lightest", () => {
+  const light = (color: string) => rgba(color).reduce((sum, c, i) => sum + c * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
+  const tones = workspaceTones("day", "#000000");
+  const deepest = tones[tones.length - 1] ?? "";
+  const clouds = darkClouds(deepest);
+  for (const tone of tones) expect(light(clouds.dim)).toBeGreaterThan(light(tone));
+  expect(light(clouds.bright)).toBeGreaterThan(light(clouds.dim));
 });
 
 test("a drawing's uniforms hold while its tones and extras say the same: a parent drawn again rebuilds nothing", () => {

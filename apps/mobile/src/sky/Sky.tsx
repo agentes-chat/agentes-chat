@@ -1,11 +1,11 @@
 import { type AgentColorName, gradientOf } from "@agenteschat/ui/agent/engine";
 import type { RippleMode } from "@agenteschat/ui/sky/ripples";
-import { type SkyHour, skyHourOf, workspaceInk, workspaceTones } from "@agenteschat/ui/sky/workspace";
+import { isDarkSurface, type SkyHour, skyHourOf, workspaceInk, workspaceTones } from "@agenteschat/ui/sky/workspace";
 import type { StyleProp, ViewStyle } from "react-native";
 import { useServer } from "@/lib/server";
 import { useTheme } from "@/ui/theme";
 import { Dither } from "./Dither";
-import { callTones, fromSurface } from "./math";
+import { callTones, darkClouds, fromSurface } from "./math";
 
 export interface SkyProps {
   color?: AgentColorName;
@@ -93,8 +93,8 @@ export function useWorkspaceTones(host?: string): { hour: SkyHour; top: number; 
   const current = useServer();
   const hour = skyHourOf(host ?? hostOf(current));
   const tones = workspaceTones(hour, colors.bg);
-  const ink = workspaceInk(hour, colors.bg);
   const deepest = tones[tones.length - 1] ?? colors.bg;
+  const ink = hour === "day" && isDarkSurface(colors.bg) ? darkClouds(deepest) : workspaceInk(hour, colors.bg);
   return { hour, top: tones.length - 1, tones: [...tones, deepest, deepest, ink.dim, ink.bright] };
 }
 
