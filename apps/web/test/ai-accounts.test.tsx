@@ -155,7 +155,7 @@ describe("IA e uso: the viewer's own accounts", () => {
     expect(rowTitle(work)).toBe("Trabalho");
     expect(rowSub(work)).toBe("Team");
     expect(rowState(work)).toContain("5h 84%");
-    expect(within(rowMain(work)).getAllByRole("meter")).toHaveLength(1);
+    expect(within(work as HTMLElement).getAllByRole("meter")).toHaveLength(1);
     expect(rowUses(work).textContent).toContain("1 agente");
     // A coding plan's key: its maker's mark; opened, its key's end and the way to a new key.
     expect(mm?.querySelector('[data-mark="minimax"]')).not.toBeNull();

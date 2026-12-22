@@ -81,7 +81,7 @@ import {
   SettingRows,
   Switch,
 } from "@agenteschat/ui";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { PlanHold, usePlanHold } from "@/components/ai/plan-hold";
@@ -95,6 +95,7 @@ import { colorOf } from "@/components/Sky";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
 import { splitUsage } from "@/lib/plan-usage";
+import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
 import { AgentsAiDialog } from "../team/AgentsBulk";
 import { useOrderMoves } from "./AccountOrder";
@@ -229,7 +230,7 @@ export function UsesButton({
       onClick={() => connectAi.open({ who: source })}
     >
       {agentIds.length > 0 && (
-        <AvatarStack>
+        <AvatarStack className="ai-uses__faces">
           {agentIds.slice(0, USES_FACES).map((id) => (
             <AgentAvatar key={id} agentId={id} name={dir.agentById.get(id)?.name ?? ""} size="xs" />
           ))}
@@ -257,16 +258,15 @@ function IdleRow({ hub }: { hub: AiHub }) {
   const choose = () =>
     hubHasAi(hub) ? setPicking(true) : connectAi.open({ account: true, agentIds: idle.map((x) => x.id) });
   return (
-    <div className="ac-list__row ai-row">
-      <span className="ai-row__main">
+    <AiRow
+      mark={
         <span className="ac-brand ac-brand--sm ac-brand--mono" aria-hidden="true">
           <Icon name="plug" size={16} />
         </span>
-        <span className="ai-row__text">
-          <b>{t("aiFlow.none")}</b>
-          <span className="small muted">{names}</span>
-        </span>
-      </span>
+      }
+      title={t("aiFlow.none")}
+      sub={names}
+    >
       <Button size="sm" className="ai-uses" onClick={choose}>
         {t("aiFlow.choose")}
       </Button>
@@ -281,7 +281,7 @@ function IdleRow({ hub }: { hub: AiHub }) {
           onReopen={() => setPicking(true)}
         />
       )}
-    </div>
+    </AiRow>
   );
 }
 
@@ -331,7 +331,11 @@ function HubNotes({ blocks }: { blocks: AiHubAccount[][] }) {
   );
 }
 
-/** One AI on the list: its maker's mark, its name, its plan and whose it is, its state, then who uses it. */
+/**
+ * One AI on the list: its maker's mark, its name, its plan and whose it is, its state, then who uses it. On a phone the
+ * name has the whole line, its state and its button share the last one. The name opens the row's detail and answers for
+ * the whole row, its state too (its label, over the press so its tip still opens), its buttons on top.
+ */
 export function AiRow({
   mark,
   off = false,
@@ -341,36 +345,53 @@ export function AiRow({
   onOpen,
   children,
 }: {
-  mark: string;
+  /** Its maker (a logo), or a mark of its own. */
+  mark: ReactNode;
   off?: boolean;
   title: string;
-  sub?: ReactNode;
+  /** Its facts, a dot between them (never the first thing on a line). */
+  sub?: string;
   state?: ReactNode;
   /** Its detail (an account's limits, use and permissions). */
   onOpen?: () => void;
   /** Its buttons, at the row's end. */
   children?: ReactNode;
 }) {
-  const main = (
-    <>
-      <ProviderLogo id={mark} size="sm" off={off} />
-      <span className="ai-row__text">
-        <b>{title}</b>
-        {sub && <span className="small muted">{sub}</span>}
-      </span>
-      {state && <span className="ai-row__state">{state}</span>}
-    </>
-  );
+  const id = useId();
+  const name = softBreaks(title, "@.");
   return (
-    <div className="ac-list__row ai-row">
-      {onOpen ? (
-        <button type="button" className="ai-row__main" aria-haspopup="dialog" onClick={onOpen}>
-          {main}
-        </button>
-      ) : (
-        <span className="ai-row__main">{main}</span>
-      )}
-      {children && <span className="ai-row__end">{children}</span>}
+    <div className="ac-list__row ai-row ai-row--ai">
+      <span className="ai-row__mark">
+        {typeof mark === "string" ? <ProviderLogo id={mark} size="sm" off={off} /> : mark}
+      </span>
+      <span className="ai-row__text" id={`${id}-words`}>
+        <b>
+          {onOpen ? (
+            <button
+              type="button"
+              id={id}
+              className="ai-row__open"
+              aria-haspopup="dialog"
+              aria-labelledby={`${id}-words ${id}-state`}
+              onClick={onOpen}
+            >
+              {name}
+            </button>
+          ) : (
+            name
+          )}
+        </b>
+        {sub && <span className="small muted">{sub.replaceAll(" · ", "\u00a0· ")}</span>}
+      </span>
+      {state &&
+        (onOpen ? (
+          <label htmlFor={id} className="ai-row__state" id={`${id}-state`}>
+            {state}
+          </label>
+        ) : (
+          <span className="ai-row__state">{state}</span>
+        ))}
+      {children && <span className="ai-row__end ac-acts">{children}</span>}
     </div>
   );
 }

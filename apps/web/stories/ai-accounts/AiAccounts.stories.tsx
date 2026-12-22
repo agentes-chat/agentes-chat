@@ -202,7 +202,7 @@ export const ManyAccounts: StoryObj = list({
 
 const openAccount = async () => {
   const page = within(document.body);
-  await userEvent.click(await onPage(".ai-rows button.ai-row__main"));
+  await userEvent.click(await onPage(".ai-rows button.ai-row__open"));
   const dialogs = await page.findAllByRole("dialog", {}, { timeout: 5000 });
   return dialogs.at(-1) as HTMLElement;
 };

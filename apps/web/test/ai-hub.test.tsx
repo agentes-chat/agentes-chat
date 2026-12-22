@@ -180,6 +180,17 @@ describe("Contas: who uses each AI is its row's button", () => {
     expect(rowUses(row("Trabalho")).textContent).toContain("2 agentes");
   });
 
+  test("its name and its state open the same detail: the row is one press", async () => {
+    await hub();
+    const name = within(row("Trabalho") as HTMLElement).getByRole("button", { name: /^Trabalho Max 5h 40%/ });
+    await click(name);
+    expect(within(dialog()).getByRole("heading", { name: /Trabalho/ })).toBeTruthy();
+    await click(button(dialog(), "Fechar"));
+    expect(screen().queryAllByRole("dialog")).toHaveLength(0);
+    await click(row("Trabalho")?.querySelector(".ai-row__state [title]"));
+    expect(within(dialog()).getByRole("heading", { name: /Trabalho/ })).toBeTruthy();
+  });
+
   test("taking one off says where it goes before it is saved", async () => {
     const { state } = await hub();
     await click(rowUses(row("Trabalho")));

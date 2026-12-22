@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { softBreaks } from "@/lib/soft-breaks";
 import { workArea } from "@/lib/work-area";
 import { AgentsAiDialog } from "../team/AgentsBulk";
 import "./ai-hub.css";
@@ -63,41 +64,55 @@ export function AgentsAiTab() {
     const label = idle ? t("aiFlow.choose") : ai.name;
     const can = hand || may(a);
     const mark = !idle && ai.mark && <ProviderLogo id={ai.mark} size="xs" />;
+    const id = `aa-${a.id}`;
+    const words = (
+      <>
+        <b>{a.name}</b>
+        {hand && <span className="small muted">{t("aiFlow.onlyYou")}</span>}
+      </>
+    );
     return (
       <div key={a.id} className="ac-list__row ai-row">
-        {free.length > 1 && (
-          <Checkbox
-            aria-label={t("team.list.bulk.pick", { name: a.name })}
-            checked={selection.has(a.id)}
-            disabled={!may(a)}
-            onCheckedChange={(on) => selection.toggle(a.id, on === true)}
-          />
-        )}
-        <span className="ai-row__main">
+        <span className="ai-row__lead">
+          {free.length > 1 && (
+            <Checkbox
+              id={id}
+              aria-label={t("team.list.bulk.pick", { name: a.name })}
+              checked={selection.has(a.id)}
+              disabled={!may(a)}
+              onCheckedChange={(on) => selection.toggle(a.id, on === true)}
+            />
+          )}
           <AgentAvatar agentId={a.id} name={a.name} size="sm" />
-          <span className="ai-row__text">
-            <b>{a.name}</b>
-            {hand && <span className="small muted">{t("aiFlow.onlyYou")}</span>}
-          </span>
         </span>
-        {can ? (
-          <Button
-            size="sm"
-            className="ai-uses"
-            aria-haspopup="dialog"
-            aria-label={t("aiFlow.changeOf", { name: a.name, ai: idle ? t("aiFlow.none") : label })}
-            onClick={() => setChanging([a])}
-          >
-            {mark}
-            {idle && <Icon name="plug" size={14} />}
-            {label}
-          </Button>
-        ) : (
-          <span className="ai-row__ai small muted">
-            {mark}
-            {idle ? t("aiFlow.none") : ai.name}
-          </span>
-        )}
+        <span className="ai-row__line ac-actline ac-actline--middle">
+          {free.length > 1 && may(a) ? (
+            <label htmlFor={id} className="ai-row__text">
+              {words}
+            </label>
+          ) : (
+            <span className="ai-row__text">{words}</span>
+          )}
+          {can ? (
+            <Button
+              size="sm"
+              wrap
+              className="ai-uses"
+              aria-haspopup="dialog"
+              aria-label={t("aiFlow.changeOf", { name: a.name, ai: idle ? t("aiFlow.none") : label })}
+              onClick={() => setChanging([a])}
+            >
+              {mark}
+              {idle && <Icon name="plug" size={14} />}
+              <span>{softBreaks(label, "@.")}</span>
+            </Button>
+          ) : (
+            <span className="ai-row__ai small muted">
+              {mark}
+              <span>{softBreaks(idle ? t("aiFlow.none") : ai.name, "@.")}</span>
+            </span>
+          )}
+        </span>
       </div>
     );
   };
@@ -124,7 +139,7 @@ export function AgentsAiTab() {
           {free.length > 1 && (
             <label htmlFor="aa-all" className="ac-list__row ai-row ai-row--all">
               <Checkbox id="aa-all" checked={selection.all} onCheckedChange={selection.toggleAll} />
-              <span className="ai-row__main">{t("aiFlow.selectAll")}</span>
+              <span className="ai-row__text">{t("aiFlow.selectAll")}</span>
               <span className="who-list__count">{t("aiFlow.of", { count: selection.count, total: free.length })}</span>
             </label>
           )}

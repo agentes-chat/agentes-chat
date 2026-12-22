@@ -9,7 +9,7 @@ import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { detectedLocale } from "@/i18n";
 import { setNavigateAway } from "@/lib/navigate";
 import { addKey, chooseAi } from "./ai-picker";
-import { aiRows, rowSub, rowTitle } from "./ai-rows";
+import { aiRows, rowState, rowSub, rowTitle } from "./ai-rows";
 import {
   connectedNames,
   connectionLine,
@@ -562,8 +562,13 @@ describe("Configurações do workspace", () => {
     // part (ADR 0063); Uso holds the API per agent.
     const head = screen().getByRole("button", { name: /^A conta que os seus agentes dividem/ });
     // Its name, plan and one meter, the fullest window. One computer: it isn't named.
-    expect(head.textContent).toBe("A conta que os seus agentes dividemMax5h 62%");
-    expect(within(head).getAllByRole("meter")).toHaveLength(1);
+    const own = head.closest<HTMLElement>(".ai-row") as HTMLElement;
+    expect([rowTitle(own), rowSub(own), rowState(own)]).toEqual([
+      "A conta que os seus agentes dividem",
+      "Max",
+      "5h 62%",
+    ]);
+    expect(within(own).getAllByRole("meter")).toHaveLength(1);
     await click(head);
     const plans = screen().getAllByRole("dialog").at(-1) as HTMLElement;
     expect(plans.textContent).not.toContain("MacBook");
