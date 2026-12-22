@@ -1128,6 +1128,7 @@ function Chat({
                   lift={lift}
                   peekAgentId={peekAgentId}
                   showList={showList}
+                  placed={placed}
                   settled={settled}
                   pull={pull}
                   boxHeight={boxHeight}

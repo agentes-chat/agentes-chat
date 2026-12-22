@@ -17,5 +17,7 @@ export const DOCK_SIDE = 16;
 export const DOCK_REST = SPACE[2];
 /** The way back to the latest messages: its circle (`ToLatest`). */
 export const JUMP = 40;
+/** How long the way back has to be wanted before it comes in (`FarGate`), ms: a list settling asks for it and lets go. */
+export const JUMP_AFTER_MS = 160;
 /** From the capsule's end to the way back's: its circle centered over the field's last button (`FIELD_COLUMNS`). */
 export const JUMP_END = FIELD_COLUMNS.inset + (FIELD_COLUMNS.button - JUMP) / 2;

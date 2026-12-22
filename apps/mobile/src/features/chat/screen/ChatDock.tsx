@@ -56,6 +56,7 @@ export function ChatDock({
   lift,
   peekAgentId,
   showList,
+  placed,
   settled,
   pull,
   boxHeight,
@@ -200,6 +201,8 @@ export function ChatDock({
   > & {
     lift: number;
     showList: boolean;
+    /** The list is where it opens (at its end, or at what is new): before that there is no way back to offer. */
+    placed: boolean;
     settled: boolean;
     boxHeight: SharedValue<number>;
     jumpRest: AnimatedViewStyle;
@@ -277,7 +280,7 @@ export function ChatDock({
       {/* Right above the composer and its working line, in the same dock: it rides the keyboard with them and
           moves with the box in the same frame when the field grows a line (placed from the box's measured
           height it came a render later). */}
-      {showList ? (
+      {showList && placed ? (
         // Far up with nothing new below shows it too: the line's crossing (`far`) redraws the gate alone.
         <FarGate
           far={far}

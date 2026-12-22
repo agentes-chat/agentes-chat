@@ -25,7 +25,7 @@ import { ChannelWelcome } from "../ChannelWelcome";
 import type { DockHeight } from "../dock-height";
 import { readMark } from "../logic";
 import type { Unseen } from "../scroll";
-import { JUMP } from "./constants";
+import { JUMP, JUMP_AFTER_MS } from "./constants";
 import { useValueOf, type ValueStore } from "./hooks";
 
 /** The dock's height where it is drawn (`DockHeight`): what reads it redraws, not the conversation around it. */
@@ -222,7 +222,8 @@ export function ToLatest({ unseen, onPress }: { unseen: Unseen; onPress: () => v
 
 /**
  * The round button's place (`ToLatest`): shown when the screen says so (`shown`), or away from the end and more than a
- * screen up (`far`, read here: crossing that line redraws this alone).
+ * screen up (`far`, read here: crossing that line redraws this alone). A moment after it is wanted (`JUMP_AFTER_MS`): a
+ * conversation that opens at what is new, and fits the screen, asks for it and takes it back as its list is placed.
  */
 export function FarGate({
   far,
@@ -236,7 +237,17 @@ export function FarGate({
   children: ReactNode;
 }) {
   const isFar = useValueOf(far);
-  return shown || (away && isFar) ? children : null;
+  const wanted = shown || (away && isFar);
+  const [stays, setStays] = useState(false);
+  useEffect(() => {
+    if (!wanted) return;
+    const timer = setTimeout(() => setStays(true), JUMP_AFTER_MS);
+    return () => {
+      clearTimeout(timer);
+      setStays(false);
+    };
+  }, [wanted]);
+  return wanted && stays ? children : null;
 }
 
 /**
