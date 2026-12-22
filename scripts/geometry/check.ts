@@ -98,12 +98,12 @@ export function edgesOf(html: string) {
 /**
  * Few screens that still show every parent and child pair (a greedy set cover): the tests pass through thousands of near
  * copies of a page. Each pick is the screen with the most pairs none before it had, the first by name of those that tie:
- * the name is a hash of the screen's shape, so the same screens always pick the same ones. Given back by name, so
- * a slice (`sliceOf`) takes its share of the big ones, which are picked first.
+ * the name is a hash of the screen's shape, so the same screens always pick the same ones. Given back by name.
+ * The files are read off the thread that talks to the browsers, which start and test themselves meanwhile.
  * ponytail: a pair seen once counts as covered, so the same row under a longer title isn't laid out again. Measure every
  * screen if a wrap that needs a particular word count ever slips through.
  */
-export function coverage(names: string[], read: (name: string) => string) {
+export async function coverage(names: string[], read: (name: string) => string | Promise<string>) {
   // Pairs by number: a run's screens hold millions of them, and a few thousand are different.
   const pairs = new Map<string, number>();
   const left = new Set<number>();
@@ -115,7 +115,7 @@ export function coverage(names: string[], read: (name: string) => string) {
     byLeft[edges.length]?.push({ name, edges });
   };
   for (const name of names) {
-    const edges = [...edgesOf(read(name))].map((edge) => {
+    const edges = [...edgesOf(await read(name))].map((edge) => {
       const known = pairs.get(edge) ?? pairs.size;
       pairs.set(edge, known);
       left.add(known);
@@ -150,8 +150,8 @@ export function parseShard(spec?: string): { index: number; count: number } | nu
 }
 
 /**
- * The screens one slice measures: every `count`-th from its own, so each slice gets as many as the others and its share
- * of the heavy ones (the names are hashes, in no order of size). Together the slices are the whole list, once.
+ * The screens one slice measures: every `count`-th from its own, so each slice gets as many as the others and, of a list
+ * in order of weight, its share of the heavy ones. Together the slices are the whole list, once.
  */
 export function sliceOf<T>(items: T[], shard: { index: number; count: number } | null) {
   return shard ? items.filter((_, i) => i % shard.count === shard.index - 1) : items;
@@ -593,6 +593,10 @@ async function main() {
   if (shard && (flag("--update") || flag("--prune")))
     throw new Error("--update and --prune need every screen: run them without --shard");
 
+  const captured = readdirSync(dir).filter((f) => f.endsWith(".html"));
+  if (captured.length < MIN_STATES) throw new Error(`Only ${captured.length} screens captured: the capture broke`);
+  const picking = coverage(captured, (name) => Bun.file(join(dir, name)).text());
+
   const out = mkdtempSync(join(tmpdir(), "geometry-"));
   const browsers = await Promise.all(
     Array.from({ length: BROWSERS }, (_, i) => launch(findChrome(), join(out, `profile-${i}`))),
@@ -606,12 +610,18 @@ async function main() {
     // The first browser's work begins with it, while the others already lay screens out.
     const tested = selfTest(...(pairs[0] as (typeof pairs)[number]));
 
-    const captured = readdirSync(dir).filter((f) => f.endsWith(".html"));
-    if (captured.length < MIN_STATES) throw new Error(`Only ${captured.length} screens captured: the capture broke`);
     const read = (name: string) => readFileSync(join(dir, name), "utf8");
-    // The largest first: a slow screen left for last kept one browser going a minute after the others.
-    const bytes = (name: string) => Bun.file(join(dir, name)).size;
-    const queue = sliceOf(coverage(captured, read), shard).sort((a, b) => bytes(b) - bytes(a));
+    const sizesOf = (html: string) => ["", ...(html.includes("ac-msg") ? textSizes : [])];
+    // The heaviest first, by its size and how often it is laid out: a slow screen left for last kept one browser going a
+    // minute after the others.
+    const weights = (await picking).map((name) => {
+      const html = read(name);
+      return { name, weight: html.length * sizesOf(html).length };
+    });
+    const queue = sliceOf(
+      weights.sort((a, b) => b.weight - a.weight).map(({ name }) => name),
+      shard,
+    );
     const measured = queue.length;
     const hits: Hit[] = [];
     await Promise.all(
@@ -631,7 +641,7 @@ async function main() {
             }),
           );
           for (const width of WIDTHS) {
-            for (const size of ["", ...(raw.includes("ac-msg") ? textSizes : [])]) {
+            for (const size of sizesOf(raw)) {
               await tab.run(
                 size
                   ? `document.documentElement.dataset.textSize = ${JSON.stringify(size)}`
