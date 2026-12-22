@@ -335,7 +335,7 @@ export const BROWSER_GUIDANCE =
  * A person's own request in their DM with an agent that has a browser but none of theirs (`personal_browser`): they
  * can connect their Chrome, the one already signed in to their accounts.
  */
-export const PERSONAL_BROWSER_HINT = `The person you're talking to can connect their own Chrome to agentes.chat, or let you use one they already connected, in ${place("devices")}: you could then use their real browser, already signed in to their accounts, in this chat when they ask. Suggest it once when a site needs their own sign-in or keeps refusing your browser.`;
+export const PERSONAL_BROWSER_HINT = `The person you're talking to may have their own Chrome connected to agentes.chat, already signed in to their accounts. When a site needs their own sign-in or keeps refusing your browser and request_permission lists one of theirs (\`personal-browser:…\`), call it: a card in this chat lets them allow it with one click and your work goes on with personal_browser by itself. With none listed, suggest once that they connect their Chrome in ${place("devices")}.`;
 
 /**
  * App control on the person's computer (ADR 0258) is the way left for a web task that neither the agent's browser nor

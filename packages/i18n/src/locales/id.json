@@ -5690,6 +5690,10 @@
       "other": "Setujui"
     },
     "refuse": "Tolak",
+    "allow": "Izinkan",
+    "onlyCanAllow": "Hanya {{name}} yang bisa mengizinkan",
+    "personalBrowser": "browser kamu “{{name}}”",
+    "personalBrowserLasts": "Chrome milikmu sendiri, sudah masuk ke akun-akunmu, untuk agen ini di obrolanmu dengannya. Hapus kapan saja di Perangkat.",
     "viewDiff": "Lihat diff",
     "viewInChannel": "Lihat di kanal",
     "group": "Permintaan persetujuan",
@@ -18890,6 +18894,7 @@
         "movedOn": "Lanjut tanpa perangkat itu",
         "allowed": "{{owner}} mengizinkan {{deviceName}}",
         "allowedAny": "Diizinkan memakai {{deviceName}}",
+        "permissionAllowed": "Diizinkan: {{permission}} di {{deviceName}}",
         "denied": "{{owner}} tidak mengizinkan {{deviceName}}",
         "deniedAny": "Tidak diizinkan memakai {{deviceName}}",
         "gaveUp": "Berhenti menunggu {{deviceName}} setelah sehari",

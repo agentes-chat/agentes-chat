@@ -241,7 +241,7 @@ export async function checkDeviceUse(
     ok: false,
     requester,
     requestId,
-    message: `${name} is ${ruleText}, so you can't use it for ${forWhom}. ${asked} Tell the person, then call wait_for_device("${targetName(target)}") to start by yourself if they say yes, or use another device.`,
+    message: `${name} is ${ruleText}, so you can't use it for ${forWhom}. ${asked} Call wait_for_device("${targetName(target)}") now: its card in this conversation lets ${ownerName} allow it with one click, and you go on by yourself once they do. Or use another device.`,
   };
 }
 
