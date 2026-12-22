@@ -35,6 +35,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 import { useUndoToast } from "../team/bulk-toast";
 import { AiChoiceFields, rowName, rowOfChoice } from "./AiChoice";
+import { PlanAnswers } from "./PlanReplies";
 import { SelectAllRow } from "./WhoUses";
 
 /**
@@ -171,15 +172,25 @@ export function UseOnAgentsDialog({
     </SettingRow>
   );
   const fields = (
-    <AiChoiceFields
-      state={state}
-      value={choice}
-      {...(onAdd ? { onAdd } : {})}
-      onChange={(next) => {
-        setChoice(next);
-        setPicked(null);
-      }}
-    />
+    <>
+      <AiChoiceFields
+        state={state}
+        value={choice}
+        {...(onAdd ? { onAdd } : {})}
+        onChange={(next) => {
+          setChoice(next);
+          setPicked(null);
+        }}
+      />
+      {row?.account && (
+        <PlanAnswers
+          key={row.key}
+          ai={{ account: row.account }}
+          agents={(agentIds ? can : chosen).flatMap((id) => byId.get(id) ?? [])}
+          busy={busy}
+        />
+      )}
+    </>
   );
   // Another model's preview is on its way: the last one stays, dimmed, and Usar waits for the new one.
   const stale = preview.isPlaceholderData;

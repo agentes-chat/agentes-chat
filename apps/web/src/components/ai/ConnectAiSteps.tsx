@@ -127,7 +127,7 @@ import { useToast } from "@/lib/toast";
 import { AddAccount, OpenPage, Step, StepTitle } from "./AddAccountFlow";
 import { CliCheckAgain, CliMissing } from "./CliMissing";
 import { EndpointForm } from "./EndpointForm";
-import { PlanReplies, usePlanRepliesShown } from "./PlanReplies";
+import { AnswersLine, PlanReplies, usePlanRepliesShown } from "./PlanReplies";
 import { PlanHold, usePlanHold } from "./plan-hold";
 
 export { PlanHold, usePlanHold };
@@ -1155,16 +1155,15 @@ export function PlanAudience({
       ? t(on ? "connectAi.team.audience.on" : "connectAi.team.audience.off", agentGrammar(one.name))
       : t(on ? "connectAi.team.audience.onAll" : "connectAi.team.audience.offAll");
   return (
-    <p className="ai-aud ac-iconline">
-      <Icon name={on ? "audienceEveryone" : "audienceOwner"} size={16} />
-      <span className="ai-aud__text">
-        <span>{line}</span>{" "}
-        <button type="button" className="ac-link" disabled={busy} onClick={() => void toggle(!on)}>
-          {t(on ? "connectAi.team.audience.unshare" : "connectAi.team.audience.share")}
-        </button>{" "}
-        <InfoHint name={says.about}>{says.text}</InfoHint>
-      </span>
-    </p>
+    <AnswersLine
+      on={on}
+      line={line}
+      action={t(on ? "connectAi.team.audience.unshare" : "connectAi.team.audience.share")}
+      about={says.about}
+      text={says.text}
+      busy={busy}
+      onAction={() => void toggle(!on)}
+    />
   );
 }
 
