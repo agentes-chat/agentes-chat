@@ -7,7 +7,6 @@ import type { BillingHold } from "@agenteschat/client/lib/billing";
 import { FIX_BRAIN_SCREEN, failedRunFix } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
-  agentPlan,
   aiStateOf,
   keptCardState,
   mayConnectAi,
@@ -140,9 +139,9 @@ export function NoAiBanner({ agentIds, dmAgentId }: { agentIds: string[]; dmAgen
 /**
  * The agent's pill in the conversation (`meta.noAi`): it won't answer, waiting for the viewer with "Connect" at the
  * step the message asked for, or for whoever may connect (a quiet mark and who that is, under it). "Connect" opens, for
- * who owns or manages the agent, "Add AI" on the plan or key asked for, or its own "Who thinks" (its own account to sign
- * in again), else Connect. Once its agent has an AI, a decided request's pill with "Answer now" (it answers by itself
- * when connected from here).
+ * who owns or manages the agent, "Add AI" on the plan or key asked for, or its own "Who thinks", else Connect; its own
+ * account signed out, the person's: that account's sign-in again. Once its agent has an AI, a decided request's pill
+ * with "Answer now" (it answers by itself when connected from here).
  */
 export function NoAiCard({ message }: { message: Message }) {
   const { t } = useTranslation();
@@ -173,7 +172,10 @@ export function NoAiCard({ message }: { message: Message }) {
     );
   const agent = dir.agentById.get(card.agentId);
   const name = agent?.name ?? t("channel.unknownAgent");
-  const again = signInAgainPlan(card, agent);
+  // A message that asked for a key gets the key, whatever its agent was on.
+  const again = card.intent === "api_key" ? null : signInAgainPlan(card, agent);
+  const out = status.data?.agents.find((a) => a.agentId === card.agentId)?.signedOut;
+  const signIn = again && out && !out.hold && out.ownerUserId === me.user.id ? out.accountId : undefined;
   // The computer's own sign-in isn't there: Connect opens on an account of that CLI's plan.
   const plan = card.own ? planOfKind(card.own) : again;
   const answer = connect?.answered[message.id];
@@ -212,12 +214,8 @@ export function NoAiCard({ message }: { message: Message }) {
       </RequestDone>
     );
   const mine = connect !== null && mayConnectAi(agent, me.user.id, org);
-  // Its own account signed out: "Who thinks" signs it in again from its first screen.
-  const toBrain = brainOf(
-    card.agentId,
-    card.intent !== "api_key" && again ? "model" : brainLinkFor(card.intent, card.provider),
-    message.id,
-  );
+  // Its own account signed out, not known which here: "Who thinks" signs it in again from its first screen.
+  const toBrain = brainOf(card.agentId, again ? "model" : brainLinkFor(card.intent, card.provider), message.id);
   return (
     <RequestOpen
       mine={mine}
@@ -229,15 +227,17 @@ export function NoAiCard({ message }: { message: Message }) {
           <EventPillAction
             primary
             onClick={
-              toBrain ??
-              (() =>
-                connect.open({
-                  intent: card.intent,
-                  provider: card.provider,
-                  agentId: card.agentId,
-                  from: message.id,
-                  ...(plan ? { plan } : {}),
-                }))
+              signIn
+                ? () => connect.open({ again: signIn, from: message.id })
+                : (toBrain ??
+                  (() =>
+                    connect.open({
+                      intent: card.intent,
+                      provider: card.provider,
+                      agentId: card.agentId,
+                      from: message.id,
+                      ...(plan ? { start: plan } : {}),
+                    })))
             }
           >
             {t(again ? "agentPage.work.brain.signInAgain" : "noAi.action")}
@@ -589,8 +589,8 @@ export function NoAiChip({ agentId }: { agentId: string }) {
 /**
  * The agents of `agentIds` whose own account is signed out or held by its provider (`signedOut` of their AI status), on
  * an agent's page and on its computer's: it can't think, or another account thinks for it meanwhile. Whose account it
- * is signs it in again from here, or appeals a hold; a held one's agent can be given another account. Both in the
- * agent's own "Who thinks" for whoever may change it there (its first screen signs in again, its list switches).
+ * is signs it in again right here, or appeals a hold; a held one's agent can be given another account, in its own "Who
+ * thinks" for whoever may change it there.
  */
 export function SignedOutLines({ agentIds }: { agentIds: readonly string[] }) {
   const { t } = useTranslation();
@@ -607,7 +607,6 @@ export function SignedOutLines({ agentIds }: { agentIds: readonly string[] }) {
         if (!signedOut) return null;
         const agent = dir.agentById.get(agentId);
         const words = { ...agentGrammar(agent?.name ?? t("channel.unknownAgent")), account: signedOut.label };
-        const plan = agentPlan(agent);
         const mine = signedOut.ownerUserId === me.user.id;
         const { hold } = signedOut;
         if (hold)
@@ -628,12 +627,7 @@ export function SignedOutLines({ agentIds }: { agentIds: readonly string[] }) {
                     </Button>
                   )}
                   {connect && mayConnectAi(agent, me.user.id, org) && (
-                    <Button
-                      size="sm"
-                      onClick={
-                        brainOf(agentId, "switch") ?? (() => connect.open({ agentId, ...(plan ? { plan } : {}) }))
-                      }
-                    >
+                    <Button size="sm" onClick={brainOf(agentId, "switch") ?? (() => connect.open({ agentId }))}>
                       {t("noAi.heldSwitch")}
                     </Button>
                   )}
@@ -654,10 +648,7 @@ export function SignedOutLines({ agentIds }: { agentIds: readonly string[] }) {
             action={
               connect &&
               mine && (
-                <Button
-                  size="sm"
-                  onClick={brainOf(agentId, "model") ?? (() => connect.open({ agentId, ...(plan ? { plan } : {}) }))}
-                >
+                <Button size="sm" onClick={() => connect.open({ again: signedOut.accountId })}>
                   {t("agentPage.work.brain.signInAgain")}
                 </Button>
               )

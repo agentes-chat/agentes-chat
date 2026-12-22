@@ -749,8 +749,8 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
     scrollTop();
     // On a billing hold nothing connects before the plan.
     if (held) return;
-    if (plan && signIn) connect?.open({ agentId: agent.id, plan: planOfKind(plan.kind) });
-    if (connectPlan) connect?.open({ agentId: agent.id, plan: connectPlan });
+    if (plan && signIn) connect?.open({ agentId: agent.id, start: planOfKind(plan.kind) });
+    if (connectPlan) connect?.open({ agentId: agent.id, start: connectPlan });
     if (connectAfter) connect?.open({ agentId: agent.id, agentIds: [agent.id] });
   };
   const next = () => {

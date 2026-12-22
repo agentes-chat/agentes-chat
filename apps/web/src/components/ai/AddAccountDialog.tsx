@@ -316,7 +316,6 @@ export function AddAccountDialog({
           onKey={toKey}
           {...(onPairComputer ? { onComputer: onPairComputer } : {})}
           onDone={done}
-          plain
           actionsAt={footAt}
         />
       ) : (

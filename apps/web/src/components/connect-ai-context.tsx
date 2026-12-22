@@ -3,7 +3,7 @@ import { useApi } from "@agenteschat/client";
 import type { AiChoice as AgentAiChoice } from "@agenteschat/client/lib/ai-choice";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
 import { stepPermissions } from "@agenteschat/client/lib/home";
-import { type AiChoice, mayConnectAi, type PlanChoice } from "@agenteschat/client/lib/no-ai";
+import { type AiChoice, mayConnectAi } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { rightHandOf } from "@agenteschat/client/lib/right-hand";
 import type { AiSource } from "@agenteschat/client/lib/who-uses";
@@ -28,8 +28,6 @@ const LazyConnectDialog = lazyDialog(() => import("./devices/ConnectDialog").the
 export interface ConnectAiRequest {
   /** The step the message asked for (Jev); `any`, `task` or none: the first step. */
   intent?: ConnectIntent;
-  /** The plan it opens on, over `intent`: a card's Sign in again, on the agent's own plan (a coding plan's too). */
-  plan?: PlanChoice;
   /** With `api_key`: the provider it named. */
   provider?: string;
   /** The agent to connect: the dialog is for it alone. */
@@ -52,19 +50,15 @@ export interface ConnectAiRequest {
   /** With `forNewAgent`: the AI just added. */
   onAdded?: (ai: AgentAiChoice) => void;
   /**
-   * Opened right after the onboarding (ADR 0160): the team stands asleep beside the choices, which are cards in
-   * words, and wakes as the sky turns to day once an AI is connected. The plans' own steps are the same.
-   */
-  arrival?: boolean;
-  /**
    * Opened from the agent's own conversation (the notice over the composer, its setup card), for an agent of the
    * person's with no AI: the sky over a narrow dialog, what they already have to pick from first, and for every agent
    * of theirs with no AI unless they narrow it to this one (ADR 0160, addendum).
    */
   chat?: boolean;
   /**
-   * The card already picked (the onboarding's AI step, ADR 0162): the narrow dialog, for the team or for one agent,
-   * opens on that choice's steps, a key's too. Unlike `plan` (sign in again), which keeps the plain dialog.
+   * The AI already picked, over `intent` (the onboarding's AI step, a new agent's plan, a card's "Sign in again" on the
+   * agent's own): it opens on that AI's steps, a key's too, and Back leads to every other. With `agentId`, for that
+   * agent alone.
    */
   start?: AiChoice;
   /**
@@ -84,6 +78,8 @@ export interface ConnectAiRequest {
   spare?: boolean;
   /** Only "Quem usa?", for an AI already there ("Usar em mais agentes"). */
   who?: AiSource;
+  /** Only the sign-in again of this account of the person's (a coding plan: its new key), nothing else asked. */
+  again?: string;
 }
 
 /** How "Responder agora" went for a message, in this tab. */

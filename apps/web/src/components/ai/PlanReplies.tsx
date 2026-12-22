@@ -11,17 +11,17 @@ import { usePersonalView } from "@/hooks/usePersonalView";
 import { useToast } from "@/lib/toast";
 
 /**
- * Whether a plan's panel shows "Answers other people": alone in a personal workspace there is nobody else to answer,
- * so off it waits until someone joins (ADR 0159); on, it shows, to turn it off. The agent's page always shows it.
+ * Whether a plan just connected says whom the agent answers on it: alone in a personal workspace there is nobody else
+ * to answer, so off it waits until someone joins (ADR 0159); on, it shows, to turn it off.
  */
 export function usePlanRepliesShown(on: boolean) {
   return !usePersonalView().solo || on;
 }
 
 /**
- * "Atende outras pessoas" (ADR 0059 §5): off, an agent on its owner's plan answers only them; on, everyone who may
- * talk to it. Under it, a line saying which, on which plan (whose, to an admin), and the plan's terms behind its ⓘ.
- * A plan's panel and the agent's page draw the same.
+ * "Atende outras pessoas" (ADR 0059 §5), where an agent's setup says who may talk to it: off, an agent on its owner's
+ * plan answers only them; on, everyone who may talk to it. Under it, a line saying which, on which plan (whose, to an
+ * admin), and the plan's terms behind its ⓘ. A plan just connected says it in one line instead (`AnswersLine`).
  */
 export function PlanReplies({
   on,
@@ -35,8 +35,7 @@ export function PlanReplies({
 }: {
   on: boolean;
   onChange: (on: boolean) => void;
-  /** The agent's name, or null for every agent of a plan's panel ("Atendem outras pessoas"). */
-  agent: string | null;
+  agent: string;
   /** The plan's owner's first name, to anyone else (an admin); absent: the viewer's own plan. */
   owner?: string;
   brain: "claude_code" | "codex" | "cursor" | "opencode" | "grok" | "antigravity" | "devin";
@@ -51,7 +50,7 @@ export function PlanReplies({
   const says = planReplies(t, { on, agent, owner, brain, plan, coding });
   return (
     <div className="plan-replies">
-      <label htmlFor={id}>{t(agent === null ? "aiAccounts.share.switchAll" : "aiAccounts.share.switch")}</label>
+      <label htmlFor={id}>{t("aiAccounts.share.switch")}</label>
       <Switch
         id={id}
         checked={on}
