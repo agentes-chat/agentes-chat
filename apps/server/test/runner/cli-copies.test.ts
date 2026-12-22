@@ -11,6 +11,7 @@ import {
   rmSync,
   statSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -21,12 +22,18 @@ import {
   CLI_COMMAND,
   CliCopies,
   type CliCopiesOptions,
+  COPY_STAMP,
+  copiesRunning,
+  copiesToRemove,
   holdCliSelfUpdates,
+  KEEP_COPIES,
+  KEEP_COPY_MS,
   PIN_JITTER_MS,
   PROGRESS_STEP,
   pinJitterMs,
   progressGate,
   RETRY_MS,
+  stampOf,
   systemCopy,
   unpackCommand,
 } from "../../runner/cli-copies";
@@ -233,7 +240,8 @@ test("system mode: a new pin replaces the runner's older copy the agents reach",
   await cli.check();
   expect(fetched).toEqual(["https://downloads.example/antigravity.tar.gz"]);
   expect(readlinkSync(path.join(bin, "agy"))).toBe(cli.file("antigravity") as string);
-  expect(existsSync(older)).toBe(false);
+  // Kept as the previous copy: a turn started on it may run it again by its path.
+  expect(existsSync(older)).toBe(true);
   // At this pin now: nothing fetched again.
   await cli.check();
   expect(fetched).toHaveLength(1);
@@ -313,15 +321,95 @@ test("Try again: a fetch starts at once even right after a failure", async () =>
   expect(fetched).toHaveLength(2);
 });
 
-test("an older copy goes once the new one runs; the new one moves in whole, never half unpacked", async () => {
-  const { cli, home } = copies();
-  const old = path.join(home, "clis", "antigravity-1.0.0");
-  mkdirSync(old, { recursive: true });
-  writeFileSync(path.join(old, "antigravity"), "old", { mode: 0o755 });
+test("once the new copy runs, earlier ones a turn may still start stay and the rest go; the new one moves in whole", async () => {
+  const now = 10 * KEEP_COPY_MS;
+  const { cli, home } = copies({ now: () => now });
+  const copy = (version: string, at: number) => {
+    const dir = path.join(home, "clis", `antigravity-${version}`);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, "antigravity"), `#!/bin/sh\necho "antigravity ${version}"\n`, { mode: 0o755 });
+    writeFileSync(path.join(dir, COPY_STAMP), String(at));
+    // Its folder's time says nothing: the stamp does.
+    utimesSync(dir, 1, 1);
+    return dir;
+  };
+  const old = copy("1.0.10", now - KEEP_COPY_MS - 1);
+  const recent = copy("1.0.9", now - 60_000);
   await cli.check();
   expect(existsSync(old)).toBe(false);
-  expect(existsSync(cli.file("antigravity") as string)).toBe(true);
-  expect(existsSync(`${path.dirname(cli.file("antigravity") as string)}.${process.pid}.tmp`)).toBe(false);
+  expect(existsSync(recent)).toBe(true);
+  // A turn started on the kept copy starts it again by its path.
+  expect(execFileSync(path.join(recent, "antigravity"), { encoding: "utf8" }).trim()).toBe("antigravity 1.0.9");
+  const file = cli.file("antigravity") as string;
+  expect(existsSync(file)).toBe(true);
+  expect(readFileSync(path.join(path.dirname(file), COPY_STAMP), "utf8")).toBe(String(now));
+  expect(existsSync(`${path.dirname(file)}.${process.pid}.tmp`)).toBe(false);
+});
+
+test("a copy's age counts from when it stopped running as the pinned one, not from its fetch", async () => {
+  let now = 1_000;
+  const made = tarball("antigravity", "9.9.9");
+  const { cli } = copies({ ...made, now: () => now });
+  await cli.check();
+  const first = path.dirname(cli.file("antigravity") as string);
+  expect(readFileSync(path.join(first, COPY_STAMP), "utf8")).toBe("1000");
+  now = 5 * KEEP_COPY_MS;
+  await cli.setPins(pinsFor(made, "10.0.0"));
+  await cli.check();
+  expect(path.dirname(cli.file("antigravity") as string)).not.toBe(first);
+  expect(readFileSync(path.join(first, COPY_STAMP), "utf8")).toBe(String(now));
+});
+
+test("which earlier copies go: running ones stay, then the latest few younger than a day, unknown ages last", () => {
+  const now = 10 * KEEP_COPY_MS;
+  const c = (dir: string, ago: number | null) => ({ dir, at: ago === null ? null : now - ago });
+  expect(copiesToRemove([c("a", 1), c("b", 2), c("old", KEEP_COPY_MS)], new Set(), now)).toEqual(["old"]);
+  // Running, it stays whatever its age, and counts toward no cap.
+  expect(copiesToRemove([c("old", 9 * KEEP_COPY_MS)], new Set(["old"]), now)).toEqual([]);
+  // Past the cap the ones that ran longest ago go; an unknown age stays, the first past the cap.
+  const many = [c("unknown", null), c("a", 1), c("b", 2), c("c", 3), c("d", 4)];
+  expect(KEEP_COPIES).toBe(3);
+  expect(copiesToRemove(many, new Set(), now)).toEqual(["d", "unknown"]);
+  expect(copiesToRemove([c("unknown", null)], new Set(), now)).toEqual([]);
+  // Equal times: all kept under the cap, and past it the same one goes every time.
+  const tied = ["x", "w", "z", "y"].map((d) => c(d, 5));
+  expect(copiesToRemove(tied, new Set(), now)).toEqual(["z"]);
+  expect(copiesToRemove(tied.slice(0, 3), new Set(), now)).toEqual([]);
+});
+
+test("a copy's time: its stamp, else its folder's, else unknown where the folder can't be read", async () => {
+  const dir = tempDir("cli-copy-");
+  dirs.push(dir);
+  utimesSync(dir, 50, 50);
+  expect(await stampOf(dir)).toBe(50_000);
+  writeFileSync(path.join(dir, COPY_STAMP), "1234");
+  expect(await stampOf(dir)).toBe(1234);
+  writeFileSync(path.join(dir, COPY_STAMP), "garbage");
+  utimesSync(dir, 50, 50);
+  expect(await stampOf(dir)).toBe(50_000);
+  expect(await stampOf(path.join(dir, "gone"))).toBeNull();
+});
+
+test("a copy some process runs, by its program, command line or a mapped file, is found", async () => {
+  const proc = tempDir("proc-");
+  dirs.push(proc);
+  const [a, b, c, idle] = ["/r/clis/claude-1", "/r/clis/claude-2", "/r/clis/claude-3", "/r/clis/claude-4"];
+  const pid = (n: string, files: Record<string, string>) => {
+    mkdirSync(path.join(proc, n));
+    for (const [name, text] of Object.entries(files)) {
+      if (name === "exe") symlinkSync(text, path.join(proc, n, name));
+      else writeFileSync(path.join(proc, n, name), text);
+    }
+  };
+  pid("10", { exe: `${a}/claude` });
+  pid("11", { exe: "/usr/bin/node", cmdline: `node\0${b}/index.js\0` });
+  pid("12", { exe: "/usr/bin/node", cmdline: "node\0", maps: `7f00 r-xp 00000000 08:01 42 ${c}/lib.so\n` });
+  // Only numbered entries are processes.
+  pid("self", { exe: `${idle}/claude` });
+  // A folder whose name only starts the same is another copy.
+  pid("13", { exe: `${idle}0/claude` });
+  expect(await copiesRunning([a, b, c, idle], proc)).toEqual(new Set([a, b, c]));
+  expect(await copiesRunning([a], path.join(proc, "none"))).toEqual(new Set());
 });
 
 test("the server's pins replace the built-in ones and are kept for the next start; a bad one is ignored", async () => {
@@ -509,4 +597,99 @@ test("system mode: the image's copy is read by its version only for a release th
   await newer.cli.check();
   expect(newer.fetched).toEqual([]);
   expect(pickedCli("agy")).toBeUndefined();
+});
+
+test("a pin older than the copy here is never taken; one whose copy never came is, so a hold stops the spread", async () => {
+  const { cli, home, fetched } = copies();
+  await cli.check();
+  expect(fetched).toHaveLength(1);
+  const running = cli.file("antigravity") as string;
+  expect(running).toContain("antigravity-9.9.9");
+
+  // A release held, CLI_RELEASES turned off, a workspace out of the canary, a code pin behind: all a lower pin.
+  const lower = tarball("antigravity", "1.0.0");
+  await cli.setPins(pinsFor(lower, "1.0.0"));
+  await cli.check();
+  expect(cli.file("antigravity")).toBe(running);
+  expect(pickedCli("agy")).toBe(running);
+  expect(fetched).toHaveLength(1);
+  // A CLI with no copy here takes it: nothing ran at the higher pin.
+  expect(cli.file("codex")).toContain("codex-1.0.0");
+  const kept = JSON.parse(readFileSync(path.join(home, "cli-pins.json"), "utf8"));
+  expect(kept.antigravity.version).toBe("9.9.9");
+  expect(kept.codex.version).toBe("1.0.0");
+
+  // Sent a higher pin whose copy didn't come yet, then a lower one again: the lower one, never fetched past it.
+  const later = copies({ jitterMs: () => PIN_JITTER_MS - 1 });
+  await later.cli.setPins(pinsFor(tarball("antigravity", "10.0.0"), "10.0.0"));
+  await later.cli.setPins(pinsFor(lower, "1.0.0"));
+  expect(later.cli.file("antigravity")).toContain("antigravity-1.0.0");
+});
+
+test("system mode: once released, a CLI is read by its image copy's version for good, across a restart", async () => {
+  const bin = tempDir("bin-");
+  dirs.push(bin);
+  const image = async (c: PinCli, pinned: string, released: boolean) =>
+    systemCopy(c === "antigravity" ? "agy 1.0.0" : null, CLI_COMMAND[c], pinned, released);
+  const made = tarball("antigravity", "999.0.0");
+  const first = copies({ shared: { bin }, own: image, bytes: made.bytes, sha256: made.sha256 });
+  await first.cli.setPins(pinsFor(made, "999.0.0"), ["antigravity"]);
+  await first.cli.check();
+  const running = first.cli.file("antigravity") as string;
+  expect(pickedCli("agy")).toBe(running);
+
+  // The code's pin caught up with the release: no longer named released, the image's older copy still doesn't serve.
+  await first.cli.setPins(pinsFor(made, "999.0.0"), []);
+  await first.cli.check();
+  expect(pickedCli("agy")).toBe(running);
+
+  // A restart, before the server's list: the kept pins and released, so the runner's copy, not the image's.
+  setCliPick("agy", undefined);
+  const again = copies({ home: first.home, pins: undefined, shared: { bin }, own: image, bytes: made.bytes });
+  await again.cli.check();
+  expect(again.fetched).toEqual([]);
+  expect(pickedCli("agy")).toBe(running);
+  // Then the server's lower list (the code's pins): still the runner's copy.
+  await again.cli.setPins(pinsFor(tarball("antigravity", "1.0.0"), "1.0.0"), []);
+  await again.cli.check();
+  expect(pickedCli("agy")).toBe(running);
+  expect(again.fetched).toEqual([]);
+});
+
+test("system mode: the first turn after a release runs the image's copy while the release downloads", async () => {
+  const bin = tempDir("bin-");
+  dirs.push(bin);
+  const image = async (c: PinCli, pinned: string, released: boolean) =>
+    systemCopy(c === "antigravity" ? "agy 1.0.0" : null, CLI_COMMAND[c], pinned, released);
+  const made = tarball("antigravity", "9.9.9");
+  let land = () => {};
+  const landed = new Promise<void>((done) => {
+    land = done;
+  });
+  const urls: string[] = [];
+  const { cli } = copies({
+    shared: { bin },
+    own: image,
+    jitterMs: () => PIN_JITTER_MS - 1,
+    fetch: (async (url: string) => {
+      urls.push(url);
+      await landed;
+      return new Response(made.bytes);
+    }) as unknown as typeof fetch,
+    bytes: made.bytes,
+    sha256: made.sha256,
+  });
+  await cli.setPins(pinsFor(made), ["antigravity"]);
+  await cli.ensure("antigravity");
+  expect(pickedCli("agy")).toBeUndefined();
+  const until = async (ok: () => boolean) => {
+    for (let i = 0; i < 200 && !ok(); i++) await new Promise((done) => setTimeout(done, 10));
+  };
+  // The download goes on in the background, past the jitter; the turn didn't wait for it.
+  await until(() => urls.length > 0);
+  expect(urls).toHaveLength(1);
+  expect(pickedCli("agy")).toBeUndefined();
+  land();
+  await until(() => pickedCli("agy") !== undefined);
+  expect(pickedCli("agy")).toBe(cli.file("antigravity") as string);
 });

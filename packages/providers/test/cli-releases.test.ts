@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { CLI_PINS } from "../src/cli-pins";
-import { CLI_VENDOR_URLS, hashesHold, isNewerVersion, readCliRelease } from "../src/cli-releases";
+import { atVendorAddress, CLI_VENDOR_URLS, hashesHold, isNewerVersion, readCliRelease } from "../src/cli-releases";
 
 /*
  * Each coding CLI's newest vendor release, read as a pin (ADR 0323): only with a hash for every build, only from the
@@ -69,6 +69,19 @@ test("a build anywhere but the vendor's own address is refused", async () => {
   const site = vendor({ "https://static.devin.ai/cli/current/manifest.json": manifest });
   await expect(readCliRelease("devin", { fetch: site.get })).rejects.toThrow("isn't at its vendor's address");
   expect(CLI_VENDOR_URLS.devin).toEqual(["https://static.devin.ai/cli/"]);
+});
+
+test("a vendor's address is read as fetch reads it: no ../ or encoded dots out of its path, no other host", () => {
+  expect(atVendorAddress("devin", "https://static.devin.ai/cli/3000.1.0/devin.tar.gz")).toBe(true);
+  expect(atVendorAddress("devin", "https://static.devin.ai/cli/../other/x.tar.gz")).toBe(false);
+  expect(atVendorAddress("devin", "https://static.devin.ai/cli/%2e%2e/other/x.tar.gz")).toBe(false);
+  expect(
+    atVendorAddress("antigravity", "https://storage.googleapis.com/antigravity-public/antigravity-cli/../../b/x"),
+  ).toBe(false);
+  expect(atVendorAddress("devin", "https://static.devin.ai.example.com/cli/x")).toBe(false);
+  expect(atVendorAddress("devin", "https://user@static.devin.ai/cli/x")).toBe(false);
+  expect(atVendorAddress("devin", "http://static.devin.ai/cli/x")).toBe(false);
+  expect(atVendorAddress("devin", "not a url")).toBe(false);
 });
 
 test("a vendor that can't be read throws, so nothing half-read is kept", async () => {

@@ -8,6 +8,7 @@ import {
   lstat,
   mkdir,
   readdir,
+  readFile,
   readlink,
   rename,
   rm,
@@ -22,6 +23,7 @@ import {
   type CliBuild,
   type CliPin,
   type CliPins,
+  isNewerVersion,
   ownCopyServes,
   PIN_CLIS,
   type PinCli,
@@ -92,6 +94,16 @@ export function pinJitterMs(machineId: string | null | undefined): number {
 /** A fetch's progress is told at most this often, or when it moved this much (percent). */
 export const PROGRESS_MS = 1000;
 export const PROGRESS_STEP = 5;
+/**
+ * An earlier copy of a CLI is kept this long after it last ran as the pinned one: a turn started on it may start it
+ * again by its path (Claude Code re-executes itself), which open files alone don't survive. A turn's tool token lives
+ * a day at most (`RUN_TOOL_TOKEN_TTL_MS`), so no turn needs it longer.
+ */
+export const KEEP_COPY_MS = 24 * 3600_000;
+/** At most this many earlier copies of a CLI are kept for their age; one a process still runs is kept anyway. */
+export const KEEP_COPIES = 3;
+/** In a copy's folder: when it last was the one to run (ms), written as it moves in and again as it stops. */
+export const COPY_STAMP = ".agentes-current-at";
 
 /** Tells a fetch's progress only after `PROGRESS_MS`, or `PROGRESS_STEP` percent more, since the last one told. */
 export function progressGate(now: () => number = Date.now) {
@@ -176,7 +188,8 @@ export class CliCopies {
   private readonly failedAt = new Map<PinCli, number>();
   private readonly picked = new Map<PinCli, string | undefined>();
   private readonly states = new Map<PinCli, CliFetchState>();
-  private released = new Set<PinCli>();
+  /** Once named released, for good (kept in `cli-released.json`): see `setPins`. */
+  private released: Set<PinCli>;
   /** Background fetches start no earlier than this (`jitterMs` after a new pin). */
   private fetchFrom = 0;
 
@@ -187,6 +200,7 @@ export class CliCopies {
     this.forAgents = Boolean(opts.shared);
     this.platform = opts.platform === undefined ? thisPlatform() : opts.platform;
     this.pins = opts.pins ?? (opts.preparedHome ? CLI_PINS : withKept(CLI_PINS, path.join(opts.home, "cli-pins.json")));
+    this.released = new Set(opts.preparedHome ? [] : keptReleased(path.join(opts.home, RELEASED_FILE)));
   }
 
   /** The CLIs fetched here on this system, and where each fetch stands (`hello.clis`). */
@@ -198,6 +212,11 @@ export class CliCopies {
   /**
    * The server's pin list (`clis.pins`): each CLI it names replaces the built-in one, kept for the next start.
    * `released`: the CLIs whose pin is a vendor release the server moved to (ADR 0323).
+   *
+   * Never a downgrade (ADR 0323): a pin older than the one whose copy is here already is ignored (a release held,
+   * `CLI_RELEASES` turned off, a workspace out of the canary, a code pin catching up), and a CLI once named released
+   * stays so, or a system-mode runner would read its image's older copy as the pin again. Both are kept on disk for a
+   * restart, which runs on them before the server's list comes.
    */
   async setPins(raw: unknown, released: unknown = []) {
     // A workspace the person connects to their desktop must not choose what it downloads and runs.
@@ -205,21 +224,38 @@ export class CliCopies {
     const given = parseCliPins(raw);
     if (!given) return;
     const next = { ...CLI_PINS, ...given };
-    const follow = new Set(Array.isArray(released) ? released.filter(isPinCli) : []);
+    const kept: Partial<CliPins> = {};
+    for (const cli of PIN_CLIS) {
+      if (isNewerVersion(this.pins[cli].version, next[cli].version) && this.hasCopy(cli)) {
+        next[cli] = this.pins[cli];
+        kept[cli] = this.pins[cli];
+      }
+    }
+    const follow = new Set([...this.released, ...(Array.isArray(released) ? released.filter(isPinCli) : [])]);
     const samePins = JSON.stringify(next) === JSON.stringify(this.pins);
-    if (samePins && [...follow].sort().join() === [...this.released].sort().join()) return;
-    this.released = follow;
-    if (!samePins) {
-      this.pins = next;
-      await writeFile(path.join(this.opts.home, "cli-pins.json"), JSON.stringify(given), { mode: 0o600 }).catch(
+    if (samePins && follow.size === this.released.size) return;
+    if (follow.size !== this.released.size) {
+      this.released = follow;
+      await writeFile(path.join(this.opts.home, RELEASED_FILE), JSON.stringify([...follow]), { mode: 0o600 }).catch(
         () => undefined,
       );
+    }
+    if (!samePins) {
+      this.pins = next;
+      const list = JSON.stringify({ ...given, ...kept });
+      await writeFile(path.join(this.opts.home, "cli-pins.json"), list, { mode: 0o600 }).catch(() => undefined);
     }
     // A copy already here is used at once; only a download waits for this computer's moment.
     const wait = this.opts.jitterMs?.() ?? 0;
     this.fetchFrom = this.now() + wait;
     void this.check();
     if (wait > 0) setTimeout(() => void this.check(), wait).unref?.();
+  }
+
+  /** The runner's copy at `cli`'s pin is on this disk. */
+  private hasCopy(cli: PinCli) {
+    const file = this.file(cli);
+    return !!file && isExecutable(file);
   }
 
   /** A copy the app installed for the whole computer is usable only for that exact build. Other servers'
@@ -294,6 +330,14 @@ export class CliCopies {
     if (!file) {
       if (own) return;
       throw new RunnerError("not_found", `${cliName(cli)} isn't on this computer, and ${FAILURE_WORDS.no_build}.`);
+    }
+    // System mode: the agents' copy ran every turn until a release moved the pin past it, so this turn runs it while
+    // the release downloads; the next turn after it lands runs the release.
+    if (own && this.opts.shared && !repair && !isExecutable(file)) {
+      void this.fetchOnce(cli)
+        .then((fetched) => this.use(cli, fetched))
+        .catch(() => undefined);
+      return this.use(cli, undefined);
     }
     try {
       // Only an explicit install in the app can replace its own copy after a failed --version.
@@ -376,7 +420,13 @@ export class CliCopies {
 
   private async use(cli: PinCli, file: string | undefined) {
     if (this.picked.has(cli) && this.picked.get(cli) === file) return;
+    const was = this.picked.get(cli);
     this.picked.set(cli, file);
+    // The copy that ran until now: its age to be kept by counts from here.
+    if (was && this.runnerLink(was)) {
+      const clis = path.join(this.opts.home, "clis");
+      await this.stamp(path.join(clis, path.relative(clis, was).split(path.sep)[0] ?? ""));
+    }
     // Its own files to start with, relative to the copy's folder (Cursor's Windows `index.js`).
     const prepared = file && this.preparedFolder(cli);
     const launch = file ? (this.buildOf(cli)?.launch ?? []).map((f) => path.join(prepared || this.folder(cli), f)) : [];
@@ -411,15 +461,24 @@ export class CliCopies {
     }
   }
 
-  /** Other versions of `cli` the runner fetched before: a turn that started one keeps its open files. */
+  /** The earlier copies of `cli` but those a turn may still start (`copiesToRemove`). */
   private async prune(cli: PinCli, keep: string) {
     const root = path.dirname(keep);
+    const earlier: { dir: string; at: number | null }[] = [];
     for (const name of await readdir(root).catch(() => [] as string[])) {
       const dir = path.join(root, name);
       if (name.startsWith(`${cli}-`) && !name.includes(".tmp") && dir !== keep) {
-        await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+        earlier.push({ dir, at: await stampOf(dir) });
       }
     }
+    const running = await copiesRunning(earlier.map((c) => c.dir));
+    for (const dir of copiesToRemove(earlier, running, this.now())) {
+      await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+    }
+  }
+
+  private stamp(dir: string) {
+    return writeFile(path.join(dir, COPY_STAMP), String(this.now()), { mode: 0o644 }).catch(() => undefined);
   }
 
   /** The pinned build for this system, refused unless its hash is the pinned one; unpacked aside, then moved in. */
@@ -482,6 +541,7 @@ export class CliCopies {
       if (this.opts.shared) await lockDown(staging);
       await rm(dir, { recursive: true, force: true });
       await rename(staging, dir);
+      await this.stamp(dir);
       return path.join(dir, build.executable);
     } finally {
       await rm(staging, { recursive: true, force: true }).catch(() => undefined);
@@ -533,6 +593,57 @@ async function lockDown(dir: string) {
   }
 }
 
+/**
+ * Of a CLI's earlier copies (`at`: when each last ran as the pinned one, null where unknown), the folders to delete:
+ * one a process still runs stays, and of the rest the `KEEP_COPIES` that ran last, while younger than `KEEP_COPY_MS`.
+ * One of unknown age stays too, the first to go past the cap.
+ */
+export function copiesToRemove(
+  copies: readonly { dir: string; at: number | null }[],
+  running: ReadonlySet<string>,
+  now: number,
+): string[] {
+  const byLast = [...copies].sort((a, b) => (b.at ?? -1) - (a.at ?? -1) || a.dir.localeCompare(b.dir));
+  let kept = 0;
+  return byLast
+    .filter(({ dir, at }) => {
+      if (running.has(dir)) return false;
+      const young = at === null || now - at < KEEP_COPY_MS;
+      return !(young && kept++ < KEEP_COPIES);
+    })
+    .map((c) => c.dir);
+}
+
+/** When a copy last ran as the pinned one: its stamp, else (fetched before stamps) its folder's time; null: unknown. */
+export async function stampOf(dir: string): Promise<number | null> {
+  const stamped = Number(await readFile(path.join(dir, COPY_STAMP), "utf8").catch(() => ""));
+  if (stamped > 0) return stamped;
+  return lstat(dir).then(
+    (s) => s.mtimeMs,
+    () => null,
+  );
+}
+
+/**
+ * Which of `dirs` a process runs, by its program, its command line or a file it maps (Linux's `/proc`). Elsewhere
+ * none is known, and a copy's age alone keeps it.
+ */
+export async function copiesRunning(dirs: readonly string[], proc = "/proc"): Promise<Set<string>> {
+  const running = new Set<string>();
+  if (dirs.length === 0 || !existsSync(proc)) return running;
+  const inside = (text: string) => dirs.filter((d) => text.includes(d + path.sep));
+  for (const pid of await readdir(proc).catch(() => [] as string[])) {
+    if (!/^\d+$/.test(pid)) continue;
+    const at = path.join(proc, pid);
+    let found = inside(await readlink(path.join(at, "exe")).catch(() => ""));
+    if (!found.length) found = inside(await readFile(path.join(at, "cmdline"), "utf8").catch(() => ""));
+    if (!found.length) found = inside(await readFile(path.join(at, "maps"), "utf8").catch(() => ""));
+    for (const d of found) running.add(d);
+    if (running.size === dirs.length) break;
+  }
+  return running;
+}
+
 const safeVersion = (v: string) => v.replace(/[^\w.+-]/g, "_");
 
 const NAMES: Record<PinCli, string> = {
@@ -555,13 +666,33 @@ function thisPlatform(): PinPlatform | null {
   return pinPlatformOf(process.platform, process.arch, musl);
 }
 
-/** The built-in list with the server's last one over it (`cli-pins.json`); the built-in alone when there is none. */
+/** The CLIs once named released (`setPins`), kept for the next start. */
+const RELEASED_FILE = "cli-released.json";
+
+/**
+ * The built-in list with the server's last one over it (`cli-pins.json`), each CLI at the newer of the two: a runner
+ * update never moves a pin back, and neither does a restart. The built-in alone when there is none.
+ */
 function withKept(builtIn: CliPins, file: string): CliPins {
   try {
     const kept = parseCliPins(JSON.parse(readFileSync(file, "utf8")));
-    return kept ? { ...builtIn, ...kept } : builtIn;
+    if (!kept) return builtIn;
+    const out = { ...builtIn };
+    for (const [cli, pin] of Object.entries(kept) as [PinCli, CliPin][]) {
+      if (!isNewerVersion(builtIn[cli].version, pin.version)) out[cli] = pin;
+    }
+    return out;
   } catch {
     return builtIn;
+  }
+}
+
+function keptReleased(file: string): PinCli[] {
+  try {
+    const list: unknown = JSON.parse(readFileSync(file, "utf8"));
+    return Array.isArray(list) ? list.filter((c): c is PinCli => typeof c === "string" && isPinCli(c)) : [];
+  } catch {
+    return [];
   }
 }
 

@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 120;
+export const MACHINE_PROTOCOL_VERSION = 122;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1073,6 +1073,12 @@ export const CAPTCHA_SHOWN_PROTOCOL = 118;
  * tells a technical failure from a challenge it doesn't support.
  */
 export const BROWSER_CAPTCHA_ERROR_PROTOCOL = 120;
+/**
+ * From this protocol on (ADR 0323): `clis.pins` may carry a vendor release the server moved to, with `released`. Such
+ * a runner never takes a pin older than the copy it has and keeps `released` for good, both on disk; an older runner
+ * would take any pin it is sent, so it only ever gets the server's own code pins.
+ */
+export const CLI_RELEASES_PROTOCOL = 122;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */

@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   CLI_COPIES_PROTOCOL,
   CLI_NAMES,
+  CLI_RELEASES_PROTOCOL,
   FETCH_NAMES,
   MACHINE_OPS,
   MACHINE_PROTOCOL_VERSION,
@@ -14,6 +15,7 @@ import {
 
 test("the protocol says it", () => {
   expect(MACHINE_PROTOCOL_VERSION).toBeGreaterThanOrEqual(CLI_COPIES_PROTOCOL);
+  expect(MACHINE_PROTOCOL_VERSION).toBeGreaterThanOrEqual(CLI_RELEASES_PROTOCOL);
   expect(MACHINE_OPS).toContain("cli.fetch");
 });
 
