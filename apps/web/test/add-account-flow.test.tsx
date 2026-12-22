@@ -5,7 +5,17 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { ADA_ID, ATLAS_ID, createFakeApi, fakeMachinesOf, ORG_ID, seedState } from "./fake-api";
+import {
+  ADA_ID,
+  ATLAS_ID,
+  createFakeApi,
+  fakeAgentBrain,
+  fakeMachinesOf,
+  LODI_ID,
+  ORG_ID,
+  seedState,
+  withRightHand,
+} from "./fake-api";
 import type { FakeMachines } from "./fakes/machines";
 import { shownText } from "./hint";
 import { renderApp, screen, settle } from "./render";
@@ -89,8 +99,41 @@ async function withTab(run: () => Promise<void>) {
   return tab;
 }
 
+type HandState = "no_ai" | "ready";
+
+/** The team's right hand too, with nothing chosen for it: what it thinks with is its own to find, as `hand` says. */
+function withHand(state: ReturnType<typeof seedState>, hand: HandState | undefined) {
+  if (!hand) return;
+  withRightHand(state, { canManage: true });
+  state.aiStatus?.agents.push(
+    hand === "ready" ? { agentId: LODI_ID, state: "ready" } : { agentId: LODI_ID, state: "no_ai", reason: "no_key" },
+  );
+}
+
+/** Settings opened on the computer both agents are on, and Adicionar IA pressed. */
+async function opened(state: ReturnType<typeof seedState>, accounts: AiAccounts["accounts"]) {
+  const api = createFakeApi(state);
+  const { brain } = api.agents;
+  api.agents.brain = async (orgId, id, scope) =>
+    id === LODI_ID
+      ? fakeAgentBrain(id, { scope, workspaceAi: { brain: "model", ownerId: null, servesYou: true, key: null } })
+      : brain(orgId, id, scope);
+  const machines = fakeMachinesOf.get(api);
+  const row = (id: string) => {
+    const a = state.agents.find((x) => x.id === id);
+    return { id, name: a?.name ?? "", handle: a?.handle ?? "" };
+  };
+  machines?.pair({ id: "machine_1", name: "MacBook", agents: [row(ADA_ID), row(ATLAS_ID)] });
+  machines?.setAiAccounts({ accounts, computers: [MAC] });
+  await renderApp(`/org/${ORG_ID}/settings/keys`, { api });
+  await settle(6);
+  await click(screen().getByRole("button", { name: "Adicionar IA" }));
+  const dialog = screen().getAllByRole("dialog").at(-1) as HTMLElement;
+  return { state, api, machines, dialog };
+}
+
 /** Walter opens Adicionar IA: his agents all think with his first Claude account, but the `idle` ones, with none. */
-async function addAccount(idle: readonly string[] = []) {
+async function addAccount(idle: readonly string[] = [], hand?: HandState) {
   const state = seedState();
   for (const a of state.agents) {
     a.ownerUserId = "u-walter";
@@ -98,25 +141,28 @@ async function addAccount(idle: readonly string[] = []) {
   }
   state.aiStatus = {
     any: true,
+    apiKey: false,
     agents: state.agents.map((a) =>
       idle.includes(a.id)
         ? { agentId: a.id, state: "no_ai" as const, reason: "no_key" as const }
         : { agentId: a.id, state: "ready" as const },
     ),
   };
-  const api = createFakeApi(state);
-  const machines = fakeMachinesOf.get(api);
-  const row = (id: string) => {
-    const a = state.agents.find((x) => x.id === id);
-    return { id, name: a?.name ?? "", handle: a?.handle ?? "" };
+  withHand(state, hand);
+  return opened(state, [FIRST]);
+}
+
+/** Walter's agents with no AI at all, no account and no key. */
+async function firstAi(hand?: HandState) {
+  const state = seedState();
+  for (const a of state.agents) a.ownerUserId = "u-walter";
+  state.aiStatus = {
+    any: false,
+    apiKey: false,
+    agents: state.agents.map((a) => ({ agentId: a.id, state: "no_ai" as const, reason: "no_key" as const })),
   };
-  machines?.pair({ id: "machine_1", name: "MacBook", agents: [row(ADA_ID), row(ATLAS_ID)] });
-  machines?.setAiAccounts({ accounts: [FIRST], computers: [MAC] });
-  await renderApp(`/org/${ORG_ID}/settings/keys`, { api });
-  await settle(6);
-  await click(screen().getByRole("button", { name: "Adicionar IA" }));
-  const dialog = screen().getAllByRole("dialog").at(-1) as HTMLElement;
-  return { state, machines, dialog };
+  withHand(state, hand);
+  return opened(state, []);
 }
 
 /** Claude picked and signed in there, as `account`. */
@@ -272,28 +318,40 @@ describe("Adicionar IA: which AI, its sign-in or its key, then who uses it", () 
   });
 
   test("with no AI at all, the same flow: every agent checked, and its button wakes the team", async () => {
-    const state = seedState();
-    for (const a of state.agents) a.ownerUserId = "u-walter";
-    state.aiStatus = {
-      any: false,
-      agents: state.agents.map((a) => ({ agentId: a.id, state: "no_ai" as const, reason: "no_key" as const })),
-    };
-    const api = createFakeApi(state);
-    const machines = fakeMachinesOf.get(api);
-    const row = (id: string) => {
-      const a = state.agents.find((x) => x.id === id);
-      return { id, name: a?.name ?? "", handle: a?.handle ?? "" };
-    };
-    machines?.pair({ id: "machine_1", name: "MacBook", agents: [row(ADA_ID), row(ATLAS_ID)] });
-    machines?.setAiAccounts({ accounts: [], computers: [MAC] });
-    await renderApp(`/org/${ORG_ID}/settings/keys`, { api });
-    await settle(6);
-    await click(screen().getByRole("button", { name: "Adicionar IA" }));
-    const dialog = screen().getAllByRole("dialog").at(-1) as HTMLElement;
+    const { machines, dialog } = await firstAi();
     expect(within(dialog).getByRole("heading", { name: "Adicionar IA" })).toBeTruthy();
     await signIn(dialog, machines, claude(1));
     expect(within(dialog).getByRole("heading", { name: "Quem usa walt1@example.com?" })).toBeTruthy();
     expect(who(dialog).map((r) => r[2])).toEqual([true, true]);
     expect(within(dialog).getByRole("button", { name: "Usar em 2 agentes" })).toBeTruthy();
+  });
+
+  test("the right hand starts checked with them, whether its status is from before the sign-in or after", async () => {
+    // With nothing chosen for it, it thinks by itself with the only plan there is: signed in, the server calls it ready.
+    for (const hand of ["no_ai", "ready"] as const) {
+      const { state, machines, dialog } = await firstAi(hand);
+      await signIn(dialog, machines, claude(1));
+      expect(who(dialog).map((r) => [r[0], r[2]])).toEqual([
+        ["Ada", true],
+        ["Atlas", true],
+        ["Lodi", true],
+      ]);
+      await click(within(dialog).getByRole("button", { name: "Usar em 3 agentes" }));
+      await settle(6);
+      expect(calls(state, "agents.setBrain").map((c) => c.args)).toEqual([
+        [ORG_ID, LODI_ID, { scope: "mine", brain: "claude_code", account: "acct_1" }],
+      ]);
+      cleanup();
+    }
+  });
+
+  test("the right hand that thinks with another plan by itself stays there: one more starts with nobody", async () => {
+    const { machines, dialog } = await addAccount([], "ready");
+    await signIn(dialog, machines, claude(2));
+    expect(who(dialog).map((r) => [r[0], r[2]])).toEqual([
+      ["Ada", false],
+      ["Atlas", false],
+      ["Lodi", false],
+    ]);
   });
 });

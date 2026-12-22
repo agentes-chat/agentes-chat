@@ -157,6 +157,14 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
     else into.set(hand.id, { agentId: hand.id, status: "applied" });
   }
   if (hand && handKey && !onIt.has(hand.id)) into.set(hand.id, { agentId: hand.id, status: "applied" });
+  // With nothing chosen for it and no AI of the workspace's, it thinks by itself with the only plan there is, so the
+  // status calls it ready once this account signs in: it still starts checked with the others that had none.
+  const handIdle =
+    handMine &&
+    mine.data?.brain === "model" &&
+    mine.data.workspaceAi?.brain === "model" &&
+    status.data?.apiKey === false &&
+    !hub?.accounts.some((a) => a.status === "active" && a.rights.canUse && !logins.includes(a));
   const finding = hubLoading || (asksOwn !== null && used.isPending);
   const loading =
     on &&
@@ -179,7 +187,9 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
     out,
     releases: account !== null,
     start: o.start ?? "none",
-    idle: new Set(shown.filter((a) => aiStateOf(status.data, a.id) === "no_ai").map((a) => a.id)),
+    idle: new Set(
+      shown.filter((a) => aiStateOf(status.data, a.id) === "no_ai" || (a === hand && handIdle)).map((a) => a.id),
+    ),
     picked,
   });
   const { added, removed } = whoChanges(rows);
