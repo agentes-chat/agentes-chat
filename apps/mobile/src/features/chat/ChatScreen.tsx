@@ -81,7 +81,7 @@ import { useChatSend } from "./screen/useChatSend";
 import { useConversationActions } from "./screen/useConversationActions";
 import { useFollowEnd } from "./screen/useFollowEnd";
 import { useKeepPlace } from "./screen/useKeepPlace";
-import { headerFade, LIST_TOP_GAP, nameDropOf } from "./screen/who-logic";
+import { headerFade, LIST_TOP_GAP } from "./screen/who-logic";
 import { HereReturns, type WorkLine } from "./screen/work-line";
 import { afterLayout } from "./scroll";
 import { ThreadLanding, useMarkThreadOpen } from "./thread-open";
@@ -688,11 +688,8 @@ function Chat({
   // Peeked at from the list (iOS's long press): no bar over it and no composer, so no room for either (no stack's
   // header there to measure: read without `useHeaderHeight`, which throws where there is none).
   const barHeight = useContext(HeaderHeightContext) ?? 0;
-  // On iOS's own bar a DM's and a channel's name hangs under the bar (`NamePill`): the conversation starts below it.
-  const nameDrop =
-    Platform.OS === "ios" && !pane && !isThread && (dm || channel) ? nameDropOf(insets.top, barHeight, !dm) : 0;
-  const headerHeight = peeking || (OPAQUE_BAR && pane === null) ? 0 : barHeight + nameDrop;
-  const { band: topBand, hold: topHold } = headerFade(headerHeight, insets.top, isThread);
+  const headerHeight = peeking || (OPAQUE_BAR && pane === null) ? 0 : barHeight;
+  const { band: topBand, hold: topHold } = headerFade(headerHeight);
   // Android: the bar's own band, exactly its height, in the page's color: the bar and the conversation are one ground,
   // which its words fade into (`topEdge`). The same over a background or a pinned card.
   const barBand =
@@ -925,8 +922,6 @@ function Chat({
               runs={runs}
               lineBase={lineBase}
               consultData={consultData}
-              far={far}
-              unseen={unseen}
               focused={focused}
               peeking={peeking}
               searchPlace={searchPlace}

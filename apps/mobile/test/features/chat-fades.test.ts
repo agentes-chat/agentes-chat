@@ -27,26 +27,13 @@ test("solid fields keep their reach, and the working line stays clear", () => {
   expect(dockFade({ lead: false, glass: false })).toEqual({ top: 0, height: 16 });
 });
 
-test("a thread covers scrolling messages behind the entire title and clears before the first row", () => {
-  for (const [status, bar] of [
-    [0, 32],
-    [20, 64],
-    [59, 103],
-    [59, 113],
-    [62, 116],
-  ] as const) {
-    const { band, hold } = headerFade(bar, status, true);
+test("what scrolls under the header is covered behind the whole of it and clear by the first row", () => {
+  for (const bar of [32, 64, 103, 113, 116]) {
+    const { band, hold } = headerFade(bar);
     expect(hold * band).toBeCloseTo(bar);
-    expect(band).toBeGreaterThan(bar);
-    expect(band).toBeLessThanOrEqual(bar + LIST_TOP_GAP);
+    expect(band).toBe(bar + LIST_TOP_GAP);
   }
-  expect(headerFade(0, 59, true)).toEqual({ band: 0, hold: 0 });
-});
-
-test("a conversation with portraits keeps its gradual blur through the name", () => {
-  const { band, hold } = headerFade(147, 59, false);
-  expect(hold * band).toBeCloseTo(59);
-  expect(band).toBe(191);
+  expect(headerFade(0)).toEqual({ band: 0, hold: 0 });
 });
 
 test("on iOS the floating day stays above the conversation's soft edge", () => {
@@ -72,7 +59,7 @@ test("the native Android stack reserves its header, only a pane draws a band ove
   expect(src("features/chat/screen/ChatHeader.tsx")).toMatch(
     /<PushedHeader\s+title=\{pill \?\? title\}\s+plate=\{IOS\}\s+solid=\{!IOS\}/,
   );
-  expect(chat).toContain("const headerHeight = peeking || (OPAQUE_BAR && pane === null) ? 0 : barHeight + nameDrop;");
+  expect(chat).toContain("const headerHeight = peeking || (OPAQUE_BAR && pane === null) ? 0 : barHeight;");
   expect(chat).toMatch(
     /const barBand =\s*OPAQUE_BAR && pane !== null \? \(\s*<View pointerEvents="none" style=\{\[styles\.topFade, \{ height: headerHeight, backgroundColor: c\.bg \}\]\} \/>\s*\) : null;/,
   );

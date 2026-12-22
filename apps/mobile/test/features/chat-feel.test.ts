@@ -406,10 +406,8 @@ describe("small targets", () => {
 describe("the header's pill", () => {
   const pill = src("features/chat/HeaderPill.tsx");
 
-  test("while an agent works it holds the room's width: its steps roll the line in and never spring the width", () => {
-    expect(pill).toMatch(
-      /: closed\s*\? HEIGHT\s*: working\s*\? room\s*: Math\.min\(room, Math\.max\(MIN_WIDTH, chrome \+ words\)\);/,
-    );
+  test("a computer's bar holds the room's width while its agent works: its steps roll the line in and never move it", () => {
+    expect(pill).toContain("nameWidth === null ? null : working ? room : ");
     // No breathing, and the step never slides to show its end.
     expect(pill).not.toMatch(/breath|BREATH|withRepeat/);
     expect(pill).toContain("still={working}");

@@ -14,22 +14,22 @@ export function portraitBox(width: number, height: number, pair: boolean, access
 }
 
 /**
- * The list's count straddles the bottom edge, between the last two faces. The name covers that edge on the iPhone,
- * so the count moves to the top right there. Keep it clear of the initials and the unread count on a pinned face.
+ * The count straddles the bottom edge, between the last two faces. Keep it clear of the initials and the unread count on
+ * a pinned face.
  */
-export function moreBadge(size: number, label: string, header: boolean) {
+export function moreBadge(size: number, label: string) {
   const font = Math.min(14, Math.max(8, Math.round(size * 0.275)));
   const height = Math.round(font * 1.45);
   const width = Math.ceil(font * (label.length > 2 ? 2.5 : 2));
   const bottom = Math.min(8, Math.round(height * 0.5));
-  const lift = header ? 0 : Math.min(2, Math.round(size * 0.05));
+  const lift = Math.min(2, Math.round(size * 0.05));
   return {
     font,
     width,
     height,
     lift,
-    left: header ? size - 4 : (size - width) / 2,
-    top: header ? -4 : size + bottom - height,
+    left: (size - width) / 2,
+    top: size + bottom - height,
   };
 }
 

@@ -219,12 +219,10 @@ describe("the conversation's and a computer's title on Android is Material 3's a
     for (const gone of ["Glass", "Dither", "boxShadow", "PressScale"]) {
       expect({ gone, there: title.includes(gone) }).toEqual({ gone, there: false });
     }
-    expect(pill).toContain("const LEAD = 32;");
+    expect(pill).toContain("const BAR_LEAD = 32;");
     expect(pill).toContain("const BAR_GAP = 16;");
     expect(pill).toContain('bar: { flexDirection: "row", alignItems: "center", gap: BAR_GAP, minHeight: 48 },');
-    expect(title).toContain(
-      '<WordCutText room={words} variant="title2" maxFontSizeMultiplier={PILL_MAX} style={styles.barName}>',
-    );
+    expect(title).toMatch(/<WordCutText\s+room=\{words\}\s+variant="title2"\s+maxFontSizeMultiplier=\{PILL_MAX\}/);
     expect(pill).toContain('barName: { fontWeight: "400", letterSpacing: 0 },');
     expect(title).toMatch(/variant="caption"\s+tone="muted"\s+numberOfLines=\{1\}/);
     expect(pill).toContain('barLine: { fontWeight: "500", letterSpacing: 0.5 },');
@@ -237,9 +235,6 @@ describe("the conversation's and a computer's title on Android is Material 3's a
   });
 
   test("a group's empty tile stands off the bar and the count has its own opaque ground over the faces", () => {
-    const pills = src("features/chat/screen/pills.tsx");
-    const channel = body(pills, "export const ChannelPill = memo(", "\n});\n");
-    expect(channel).toContain("<GroupFace agentIds={group.agentIds} count={group.count} size={32} />");
     const face = src("features/shared/GroupFace.tsx");
     expect(face).toContain('backgroundColor: Platform.OS === "android" ? c.tonal : c.sunken');
     const badge = body(face, "{badge ? (", "</Text>");

@@ -6,7 +6,7 @@ import { countStyle } from "../src/ui/type-scale";
 test("the count straddles the bottom edge, centred below the two lower faces", () => {
   for (const side of [24, 28, 32, 36, 40, 44, 48, 88]) {
     for (const label of ["+1", "+9", "+10", "+99", "99+"]) {
-      const badge = moreBadge(side, label, false);
+      const badge = moreBadge(side, label);
       expect(badge.left + badge.width / 2).toBe(side / 2);
       expect(badge.width).toBeLessThanOrEqual(side);
       expect(badge.top).toBeGreaterThanOrEqual(side * 0.75 - badge.lift);
@@ -18,16 +18,6 @@ test("the count straddles the bottom edge, centred below the two lower faces", (
       // tall as the pill was measured to the pill's height exactly, and iOS drew its figures at 4 pt.
       expect(countStyle(badge.font).lineHeight + 1 / 3).toBeLessThan(badge.height);
     }
-  }
-});
-
-test("on the iPhone the count stays in reach above the name and clear of the top right face", () => {
-  for (const label of ["+1", "+10", "99+"]) {
-    const badge = moreBadge(40, label, true);
-    expect(badge.lift).toBe(0);
-    expect(badge.left).toBeGreaterThan(30);
-    expect(badge.left + badge.width).toBeLessThanOrEqual(64);
-    expect(badge.top + badge.height).toBeLessThan(20);
   }
 });
 

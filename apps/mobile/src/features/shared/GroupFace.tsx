@@ -20,7 +20,7 @@ export const GroupFace = memo(function GroupFace({
   count,
   size,
   working,
-  header = false,
+  counted = true,
 }: {
   agentIds: readonly string[];
   /** People other than the reader, after the agents. */
@@ -29,15 +29,15 @@ export const GroupFace = memo(function GroupFace({
   /** How many in all, when the ids hold only the first ones. */
   count?: number;
   working?: readonly string[] | undefined;
-  /** The iPhone channel name covers the tile's bottom edge. */
-  header?: boolean;
+  /** How many have no place in the tile, on its foot. Not on a conversation's own header, whose tap says who is in. */
+  counted?: boolean;
 }) {
   const { colors: c, scheme } = useTheme();
   const dir = useRowDirectory();
   const { shown, badge: label } = groupPortrait(agentIds, personIds, count);
   const n = shown.length;
   const pair = n === 2;
-  const badge = label ? moreBadge(size, label, header) : null;
+  const badge = label && counted ? moreBadge(size, label) : null;
   const dark = scheme === "dark";
   const members = shown.map((member) => {
     const look = member.type === "agent" ? agentLook(dir.anyAgent(member.id)) : null;

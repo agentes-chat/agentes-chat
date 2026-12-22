@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { workAuraWidth } from "@agenteschat/ui/agent/aura";
+import { PILL, PILL_INSET } from "../src/features/chat/pill-room";
 
 /*
  * The conversation's bar (ADR 0128 addenda of 2026-12-02 and 2026-12-05): "…" alone outside a pane, a menu with what
@@ -22,21 +23,12 @@ describe("iOS's conversation bar: back · pill · '…', whatever the conversati
   test("outside a pane '…' alone on both platforms, iOS's pill in the centred room; a pane keeps its buttons", () => {
     expect(header).toContain("const menuBar = pane === null;");
     expect(header).toContain("const centred = IOS && menuBar;");
-    expect(header).toContain("const sides = centred ? (layout.sides ?? undefined) : undefined;");
     // A DM's, a channel's (and a personal group conversation's) and a thread's pill alike.
     expect(header.match(/ {10}sides=\{sides\}/g)).toHaveLength(3);
     // One bar component whatever it lists, so the pill isn't made anew as a thread or a code session loads.
     expect(header).toMatch(/\{menuBar \? \(\s*<MenuBar\s/);
     // The drawn counts stay on a pane's bar only: outside one they are rows of "…"'s menu, on Android too.
     expect(header).toContain("hasBar && !menuBar && (tasksButton || queueButton) ? (");
-    const pills = src("features/chat/screen/pills.tsx");
-    // Every pill hands the bar's sides on (`PillHands`), the room `HeaderPill` takes from them.
-    expect(body(pills, "interface PillHands {", "\n}\n")).toContain(
-      "sides?: { left: number; right: number } | undefined;",
-    );
-    expect(src("features/chat/HeaderPill.tsx")).toContain(
-      "centredRoom(screen - inset.left - inset.right, sides.left, sides.right, LIQUID)",
-    );
   });
 
   test("'…' is the system's menu: what had a button first, then the options its sheet lists, or a session's own", () => {
@@ -125,26 +117,19 @@ describe("a bar button's count and its menu's rows", () => {
 });
 
 describe("the agent's face on the pill", () => {
-  test("a round face in the pill's curve, its aura round too, and one frame as it and its badge come and go", () => {
-    // The face's tile is a circle at the pill's end (its corner half its 32 points), its middle the curve's middle; its
-    // aura a circle right outside it (`round`): 16 + 2 from the middle, 4 inside the pill's 22-point curve all along.
-    const pill = src("features/chat/HeaderPill.tsx");
-    expect(pill).toContain("const PAD_LEFT = (HEIGHT - LEAD) / 2 - BORDER;");
-    expect(pill).toContain("export const LEAD_RADIUS = LEAD / 2;");
-    expect(pill).toContain("export const LEAD_AURA = LEAD;");
-    expect(32 / 2 + workAuraWidth(32)).toBe(44 / 2 - 4);
+  test("the app's own tile 8 from the pill's edges, its aura inside the curve, and one frame as both come and go", () => {
+    // The tile's corners (30% of its side) and the aura right outside it keep clear of the capsule's curve: from the
+    // curve's middle to the tile's farthest corner, plus the aura's line, is under the pill's 22-point radius.
+    const { height, lead } = PILL;
+    const corner = lead * 0.3;
+    const reach = Math.hypot(height / 2 - PILL_INSET - corner, height / 2 - PILL_INSET - corner) + corner;
+    expect(PILL_INSET).toBe(8);
+    expect(reach + workAuraWidth(lead)).toBeLessThan(height / 2 - 2);
     const aura = src("agent/AuraFace.tsx");
     expect(aura).toContain("const r = (round ? side / 2 : side * 0.3) + by;");
     expect(aura).not.toContain("auraWithin");
     const pills = src("features/chat/screen/pills.tsx");
-    // A person's face and an agent's framed face (the sky in a circle) take the same round corner in the glass pill;
-    // on Android's bar both are the app's tile, as tall as the name and its line.
-    expect(pills).toContain("const DM_CORNER = ANDROID ? undefined : LEAD_RADIUS;");
-    expect(pills.match(/radius=\{DM_CORNER\}/g)?.length).toBeGreaterThanOrEqual(2);
-    expect(pills).not.toContain("framed={false}");
-    // Sized for the pill on every bar, where the aura comes and goes with each reply and its tasks' work.
-    expect(pills).toContain("const DM_AURA = ANDROID ? BAR_FACE : LEAD_AURA;");
-    expect(pills).toContain("auraSize={DM_AURA}");
+    // Sized for its aura on every bar, where it comes and goes with each reply and its tasks' work.
     expect(pills).toContain("const glowing = Boolean(agentId) && (aura || busy);");
     expect(src("features/chat/screen/ChatHeader.tsx")).toContain("const aura = layout.aura;");
     expect(pills).toContain("return <LivePause paused={!inView}>{face}</LivePause>;");
