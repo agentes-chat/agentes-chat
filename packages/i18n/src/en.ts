@@ -729,6 +729,8 @@ export const en = {
       back: "Going back to the app.",
       /** The button that opens the desktop app when the browser didn't, or the person dismissed its question. */
       openApp: "Open the app",
+      /** Under openApp: the same page in this browser, for a computer without the app. */
+      openHere: "Open in this browser",
       expired: "This request expired.",
       expiredLead: "Go back to the app and choose {{provider}} again.",
       handover: "Signing in with your account from the other device…",
@@ -2655,10 +2657,19 @@ export const en = {
     unreadMark: "Unread",
     unreadMentions_one: "{{count}} mention of you",
     unreadMentions_other: "{{count}} mentions of you",
+    /** The red count on a conversation row: mentions of you, a DM's messages, replies in threads you follow. */
+    unreadForYou_one: "{{count}} for you",
+    unreadForYou_other: "{{count}} for you",
     unreadThreads_one: "Threads: {{count}} with unread replies",
     unreadThreads_other: "Threads: {{count}} with unread replies",
     unreadNotifications_one: "{{count}} unread notification",
     unreadNotifications_other: "{{count}} unread notifications",
+    /** The sidebar's hint while unread conversations are out of view, in the fade at the list's edge, beside an arrow. Short. */
+    unreadHint: "Unread",
+    /** The hint at the list's bottom, for screen readers and its tip: it scrolls the list, it doesn't open anything. */
+    unreadHintNext: "Go to the next unread conversation",
+    /** The hint at the list's top. */
+    unreadHintPrevious: "Go to the previous unread conversation",
   },
   /** Equipe's Mudar IA for several agents picked there. */
   /** The one AI choice (web and phone). */
@@ -2799,6 +2810,8 @@ export const en = {
     howTo: "How to install",
     phone: "Phone",
     phoneText: "Notifications in your pocket, to answer from anywhere.",
+    browser: "Browser",
+    browserText: "The Chrome extension. Your agents work in the tabs you share with them.",
     /** The iPhone app's public beta, only on agentes.chat's own servers. */
     testFlight: "TestFlight",
     googlePlay: "Google Play",
@@ -4389,32 +4402,7 @@ export const en = {
     },
   },
   routing: {
-    title: "Who picks the agents",
-    /** Memory's reflection on finished conversations needs a provider key (Settings › AI accounts, above). */
-    reflectionOff: "Memory doesn't learn from finished conversations yet: that needs a provider key, added above.",
     how: "How agents are picked",
-    by: {
-      jev: "Jev picks who answers each message without a mention.",
-      model: "{{model}} picks who answers each message without a mention.",
-      plans: "Each plan picks only for its owner's messages.",
-      rules:
-        "Agents answer mentions, replies and follow-ups. A channel's responsible agent also answers what is said to the room.",
-      off: "Agents answer only when mentioned.",
-      noSmall:
-        "{{provider}} has no small model for this. Agents answer mentions, replies and follow-ups. A channel's responsible agent also answers what is said to the room.",
-    },
-    checks: {
-      /** The reply check's name, for its ⓘ ("About Reply check"). */
-      label: "Reply check",
-      jev: "Jev checks each reply before an agent finishes.",
-      model: "{{model}} checks each reply before an agent finishes.",
-      /** `plan`: the viewer's own plan, "Claude" or "ChatGPT". */
-      plan: "Your {{plan}} plan checks each reply to you before an agent finishes.",
-      agentPlan: "The plan each agent thinks with checks its replies before it finishes.",
-      off: "Replies aren't checked before an agent finishes: add a Jev key or a provider key.",
-      /** The ⓘ beside the line, for people who don't know what a check is: plain sentences, no jargon. */
-      hint: "Before an agent finishes, a quick second look reads its reply: did it really do what was asked, or did it stop halfway, say it would carry on later with nothing running, or ask you to approve something it never showed you? Then the agent goes back and finishes first. You get complete answers and rarely need to ask twice. Each check uses a little of the plan or key that runs it.",
-    },
   },
   noAi: {
     banner: {
@@ -4470,6 +4458,8 @@ export const en = {
     action: "Connect",
     locked: "Who connects {{name}}'s AI: an admin, with an API key, or {{owner}}, with their own plan.",
     lockedAdmins: "Only an admin can connect an AI.",
+    /** One click: the agent moves to the person's computer whose own Claude or ChatGPT sign-in is there. */
+    useOwn: "Use {{plan}} on {{computer}}",
     /** The agent's owner is a role: whoever holds it connects the AI too. */
     lockedRole: "Who connects {{name}}'s AI: an admin or whoever holds {{role}}.",
     /** A plan signs in only for its own agents: whoever opened this isn't the agent's owner. */
@@ -10592,7 +10582,7 @@ export const en = {
       addCriterion: "Add a criterion",
       removeCriterion: "Remove the criterion",
       drop: "Drop to attach to the task",
-      dropText: "Photos, videos, PDFs, spreadsheets… up to {{max}} MB each.",
+      dropText: "Photos, videos, PDFs, spreadsheets… up to {{max}} each.",
       createHint: "{{keys}} creates the task",
     },
     back: "Tasks",
@@ -12236,6 +12226,10 @@ export const en = {
       unarchive: "Unarchive",
       move: "Take out of the channel",
       return: "Return to the channel",
+      follow: "Follow thread",
+      unfollow: "Unfollow thread",
+      followed: "You now follow this thread",
+      unfollowed: "You no longer follow this thread",
     },
     notes: {
       archivedTitle: "Read only.",
@@ -13669,6 +13663,8 @@ export const en = {
     blockedWeb: "The microphone is blocked. Allow it from the lock next to the site's address.",
     noMic: "No microphone found.",
     failed: "Couldn't open the microphone. Try again.",
+    /** The microphone was pressed and the browser is still asking the person (sometimes only an icon by the address). */
+    asking: "Your browser is asking for the microphone. Allow it next to the site's address to start recording.",
     noPlayback: "Can't play it right now. You can still send it or keep recording.",
     /** Under a voice message that failed to load or play, before "Try again" (`common.retry`). */
     cantPlay: "Couldn't play the audio.",
@@ -13927,6 +13923,8 @@ export const en = {
     keysKeywords: "model ai api key plan claude codex chatgpt provider",
     /** Finds the Vault in ⌘K: what it keeps, in this language, with the English and Portuguese words people also type. */
     vaultKeywords: "password login key secret credential vault cofre senha",
+    /** Settings › Devices and agentes.chat apps: where the browser extension is found. */
+    extensionKeywords: "browser extension chrome edge brave chromium",
     themeOption: "Theme: {{theme}}",
     themeKeywords: "theme appearance light dark night mode",
     accountKeywords: "theme appearance light dark night mode language idioma",
@@ -16031,6 +16029,11 @@ export const en = {
     uploadDone: "done",
     uploadFailed: "failed",
     hideUploads: "Hide uploads",
+    /** The × of one file on its way up. */
+    cancelUpload: "Cancel uploading {{name}}",
+    /** Over the files that failed, each with "Try again". */
+    uploadsFailed_one: "{{count}} file wasn't uploaded",
+    uploadsFailed_other: "{{count}} files weren't uploaded",
     dropText: "Images, PDFs, spreadsheets, any file. To send it to a channel, drop it on the conversation.",
     trashNote: "Whoever created it, asked the agent for it, owns the agent, or an admin can restore it.",
     trashEmptyText: "What's deleted in the Drive stays here for 30 days.",
@@ -18950,7 +18953,7 @@ export const en = {
     uploaded: "“{{name}}” is in the Drive.",
     uploadVersion: "Upload new version",
     uploadingVersion: "Uploading…",
-    tooLarge: "“{{name}}” is over {{max}} MB, the limit per file.",
+    tooLarge: "“{{name}}” is over {{max}}, the limit per file.",
     dropHint: "Drop to upload to the Drive",
     previewLoading: "Loading the preview…",
     previewFailed: "Couldn't show the preview. Download the file to open it.",
@@ -19201,6 +19204,7 @@ export const en = {
       testFirst: "Test the connection with these settings before turning it on.",
       voiceLength: "The recording is too long or too short.",
       sendAgain: "The file didn't arrive whole. Send it again.",
+      tooManyUploads: "Too many files are uploading at once. Wait for some to finish and try again.",
       serverKey: "This key is set in the server's settings.",
       input: "That didn't go through. Check what you filled in and try again.",
       conflict: "That can't be done right now. Refresh and try again.",
@@ -19517,7 +19521,7 @@ export const en = {
       answerForbidden: "Only who asked, the agent's owner or an admin can do this.",
     },
     artifact: {
-      fileTooLarge: "The file is over {{max}} MB, the limit per file.",
+      fileTooLarge: "The file is over {{max}}, the limit per file.",
       notVersioned: "An image, a video or a recording has no versions. Send it as a new file.",
       fileRequired: "Choose a file to upload.",
       fileNameRequired: "The file needs a name.",
@@ -19583,6 +19587,9 @@ export const en = {
       invalidModel: "This AI can't use that model. Choose another one from the list.",
       invalidEffort: "This model doesn't take that effort level. Choose another one.",
       invalid: "That AI choice isn't available. Choose again from the list.",
+      /** The right hand back on the workspace's AI, which has no key and no plan that answers this person. */
+      workspaceNoAi:
+        "The workspace's AI can't answer you yet: it has no API key and no plan that serves you. Keep your own AI, or add a key or a plan first.",
     },
     machine: {
       forbidden: "Only an admin, or whoever connected the computer, can do that.",
@@ -20142,6 +20149,8 @@ export const en = {
   devices: {
     browser: {
       title: "Browser",
+      /** The way in to connect one, in Connect a device: people look for the extension by that name. */
+      extension: "Browser extension",
       line: "Share selected tabs with your agents in Chrome or another Chromium browser.",
       connect: "Connect a browser",
       /** Opens the extension's page in the Chrome Web Store in a new tab, whose own button says the same. */
@@ -20151,12 +20160,45 @@ export const en = {
       confirm: "Open agentes.chat",
       toolbar: "In the browser’s extensions menu, select agentes.chat and click Connect.",
       useCode: "Use a code",
+      /** The one button when the extension is in this browser: it opens beside the page, and the person confirms there. */
+      go: "Connect",
+      /** From the desktop app: opens a page of this server in the person's browser, which connects it. Also that step's title. */
+      inBrowser: "Continue in the browser",
+      inBrowserText: "Confirm on the page that opened.",
+      again: "Open again",
+      confirmHere: "Confirm in the extension",
+      confirmText: "It opened beside this page, with this server’s address.",
+      open: "Open the extension",
+      /** The extension here is connected already, to this workspace or another. */
+      busy: "This browser is already connected",
+      busyText: "To use it in another workspace, disconnect it in the extension’s settings.",
+      another: "Connect another browser",
+      /** The page in the browser itself (`/connect/browser`), for a person signed in to the desktop app alone. */
+      page: {
+        title: "Connect this browser",
+        install: "Add the extension to this browser",
+        installText: "Come back to this tab after installing. It goes on by itself.",
+        chrome: "Open this page in Chrome",
+        chromeText: "The extension also works in Edge, Brave and other Chromium browsers.",
+        copy: "Copy link",
+        app: "Go on in the app",
+        appText: "In Devices, choose which agents can use this browser.",
+        signIn: "Sign in here",
+        doneText: "You can go back to the app and ask there.",
+      },
       private: "The agent works only in the tabs it opens or you share.",
       generate: "Generate code",
       setup: "Open the agentes.chat extension in the browser profile you want to connect.",
-      paste: "Paste this code into the extension within 5 minutes. It works once. Keep it private.",
+      /** Under the text to copy: this server's address and the code, so it reads as an address first. */
+      paste:
+        "Open agentes.chat in the browser’s extensions menu and paste this within 5 minutes. It’s this server’s address and a one-time code. Keep it private.",
+      /** On a server people open at a plain http address: the extension refuses it. A link to how follows. */
+      https: "The extension needs this server on an https address.",
       expired: "This code expired. Generate another one.",
       choose: "Choose your agents",
+      /** The extension used the code: the browser is connected, with the agents chosen before. */
+      ready: "Browser connected",
+      talk: "Talk to {{name}}",
       agents: "Allowed agents",
       access: "Ask in a direct message. The agent opens the sites it needs and you can take over at any time.",
       none: "No agents allowed",
@@ -20560,6 +20602,7 @@ export const en = {
     },
     /** This computer, from a browser: the desktop app on it opens a link, asks the person, then asks to join. */
     thisApp: {
+      already: "Already connected: {{name}}.",
       text: "The agentes.chat app connects it in one click, and asks you first.",
       open: "Open the agentes.chat app",
       browserAsks: "Your browser asks to open it: choose Open, and Always allow if it offers.",
@@ -29183,6 +29226,8 @@ export const en = {
       /** The column beside the call's tiles (its Chat or People). */
       beside: "Beside the call",
       fullScreen: "Full screen",
+      /** The call alone in the app's window, the sidebar out of the way (not the screen's full screen). */
+      focus: "Focus view",
       /** The sidebar's call panel, and the group of everyone in the call. */
       inCall: "In the call",
       hands: "Raised hands",
@@ -29215,6 +29260,12 @@ export const en = {
       letSpeak: "Let speak again",
       muteForMe: "Mute for me",
       unmuteForMe: "Unmute for me",
+      /** A tile to the stage's main place, for this person only (a click on the tile does the same). */
+      pin: "Pin for me",
+      unpin: "Unpin",
+      /** The whole tile as a button, by whose tile it is. */
+      pinName: "Pin {{name}} for me",
+      unpinName: "Unpin {{name}}",
       /** An owner's or admin's: turns that person's microphone off for everyone; they turn it back on themselves. */
       muteForAll: "Mute for everyone",
       mutedForYou: "Muted for you",

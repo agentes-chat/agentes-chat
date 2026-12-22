@@ -35,7 +35,13 @@ import type { AccountFolders, AccountGrant, AccountManager, RefusalSeen } from "
 import type { AppControl } from "./apps";
 import { type BrainManager, brainKey } from "./brain";
 import { type AntigravityBrainTurnRequest, handleAntigravityBrainTurn } from "./brain-antigravity";
-import { type CodexBrainEvent, type CodexBrainTurnRequest, handleCodexBrainTurn } from "./brain-codex";
+import {
+  type CodexBrainEvent,
+  type CodexBrainTurnRequest,
+  type CodexTurnStart,
+  codexAttempt,
+  handleCodexBrainTurn,
+} from "./brain-codex";
 import type { CodexAppServers } from "./brain-codex-app";
 import { type CursorBrainTurnRequest, handleCursorBrainTurn } from "./brain-cursor";
 import { type DevinBrainTurnRequest, handleDevinBrainTurn } from "./brain-devin";
@@ -1204,6 +1210,7 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
         url: requireString(req.url, "url"),
         uploadId: requireString(req.uploadId, "uploadId"),
         maxBytes: clampInt(req.maxBytes, 0, Number.MAX_SAFE_INTEGER, 0),
+        partSize: clampInt(req.partSize, 0, Number.MAX_SAFE_INTEGER, 0),
         fetch: ctx.fetch,
         signal: scope.signal,
         resolve: (p) => resolveToRead(ctx, p),
@@ -1883,18 +1890,18 @@ async function doCodexTurn(
       serverToken: token,
     });
   }
-  // A Codex turn's timings on its final event, as Claude Code turns give them: its first event, and whether a process
-  // already open took it (`warm`, an app-server's). Only Codex says `warm` here: another CLI's would read as a cold
-  // start (Antigravity times its own turns).
+  // A Codex turn's timings on its final event, as Claude Code turns give them: its first event, whether a process
+  // already open took it (`warm`, an app-server's), and its marks (`CodexTurnMark`). Only Codex says `warm` here:
+  // another CLI's would read as a cold start (Antigravity times its own turns).
   const timedHere = !cursor && !opencode && !grok && !agy && !devin;
   const startedAt = Date.now();
   let firstEventMs: number | undefined;
-  let warm = false;
+  let started: CodexTurnStart = { warm: false };
   const emit = (event: CodexBrainEvent) => {
     if (ended) return;
     if (event.type === "done" || event.type === "error") {
       if (timedHere && !event.timings)
-        event = { ...event, timings: { warm, ...(firstEventMs === undefined ? {} : { firstEventMs }) } };
+        event = { ...event, timings: { ...started, ...(firstEventMs === undefined ? {} : { firstEventMs }) } };
       final = event;
       ended = true;
     } else if (event.type !== "session_fresh") firstEventMs ??= Date.now() - startedAt;
@@ -2003,8 +2010,11 @@ async function doCodexTurn(
         {
           signal: scope.signal,
           emit,
-          warm: (w) => {
-            warm = w;
+          warm: (warm, cold) => {
+            started = codexAttempt(started, warm, cold);
+          },
+          mark: (mark) => {
+            started[mark] ??= Date.now() - startedAt;
           },
         },
       );

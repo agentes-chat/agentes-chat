@@ -29,7 +29,7 @@ import { isChannelMember, onlyReaderOf, peopleAllIn, personReach } from "../chan
 import { cliStepOf, cliWorkLine, cliWorkSql } from "../cli-work";
 import { sessionChannelsReadByAll } from "../code-session-readers";
 import { codeSessionOf } from "../code-sessions";
-import { CONFIDENTIAL_STUB, confidentialThreadSql, isConfidential } from "../confidential";
+import { CONFIDENTIAL_STUB, confidentialThreadSql, isConfidential, stubOf } from "../confidential";
 import { agentsDmsOf, consultationOrigin } from "../consultations";
 import { personAgentDmKey } from "../dms";
 import type { MemoryUpdate } from "../events";
@@ -39,7 +39,7 @@ import { announceMessageMemories } from "../message-memories";
 import { ownTyped, ownTypedSql } from "../message-origin";
 import { quietNoticeSql } from "../notices";
 import { can, getMembership } from "../organizations";
-import { personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
+import { carriesOutside, personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
 import {
   personBehindCall,
   relayedRefusal,
@@ -60,6 +60,7 @@ import {
   withoutKindWords,
 } from "../search";
 import { closedRefusal } from "../standing";
+import { outsideContextNote } from "../surfaces/outside-posts";
 import { noAgentText } from "../team";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { neutralizeUntrusted, untrustedBlock } from "../untrusted";
@@ -497,7 +498,8 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         additionalProperties: false,
       },
       async execute(input, ctx) {
-        const id = str(input.item_id);
+        // `<message id>#<n>`: one post beside a message, whole (`outsideContextNote`).
+        const [, id = "", post] = /^(.*?)(?:#([1-9]))?$/s.exec(str(input.item_id)) ?? [];
         // A call its history shows cut short (`cutOldToolSteps`): whole, from this run's transcript, or an earlier
         // run's of the same computer session (a session started mid-run read the cut in its first message).
         if (ctx.runId && expandableId(id)) {
@@ -545,10 +547,11 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         const dm = await agentsDmReads(ctx.db, ctx.orgId, ctx.channelId, () => readerOfCall(ctx));
         if (!item) {
           // A long old message the history showed cut short (token-trim B9): whole, where the agent may read.
-          const [message] = await ctx.db
+          const [stored] = await ctx.db
             .select({ body: messages.body, channelId: messages.channelId, meta: messages.meta })
             .from(messages)
             .where(and(eq(messages.orgId, ctx.orgId), eq(messages.id, id), isNull(messages.deletedAt)));
+          const message = stored && stubOf(stored);
           if (
             !message ||
             !allowed.includes(message.channelId) ||
@@ -556,8 +559,14 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           ) {
             return { content: "Not found.", isError: true };
           }
+          const only = post ? outsideContextNote(message.meta, { only: Number(post) }) : null;
+          if (only === "") return { content: "Not found.", isError: true };
+          const body = message.meta?.readOutside === true ? neutralizeUntrusted(message.body) : message.body;
+          // The posts first, cut to their starts: the result's own limit then falls on the body, never inside one.
+          const content = only ?? [outsideContextNote(message.meta, { cutFor: id }), body].filter(Boolean).join("\n");
           return {
-            content: `${from([message.channelId])}${message.meta?.readOutside === true ? neutralizeUntrusted(message.body) : message.body}`,
+            content: `${from([message.channelId])}${content}`,
+            ...(carriesOutside(message.meta) ? { outside: true as const } : {}),
           };
         }
         const person = await personRequester(ctx);
@@ -2160,7 +2169,7 @@ const STEPS_SHOWN = 5;
  * task before (the command, the address, the script), with whether the call worked. Words, not meaning: a call's
  * input is code and addresses, which full text and embeddings miss. A computer brain's own calls in a code session
  * count too, one line of work each (`cliWorkSql`, ADR 0215 §7), matched on their tool, target and what they were for.
- * ponytail: ILIKE over the agent's last 90 days of steps (bounded by its runs); index the steps if it gets slow.
+ * ponytail: ILIKE over the calls of the agent's last 90 days (bounded by its runs); a text index on them if it gets slow.
  */
 async function ownPastSteps(
   db: Database,
@@ -2195,8 +2204,20 @@ async function ownPastSteps(
           else (select (x.data->>'isError')::boolean from agent_run_steps x
             where x.run_id = s.run_id and x.kind = 'tool_result' and x.data->>'toolUseId' = s.data->>'toolUseId'
             limit 1) end as failed
-      from agent_run_steps s
-      join agent_runs r on r.id = s.run_id
+      from agent_runs r
+      -- Two reads, each by its kind's own index: an "or" of the two reads every step of every run, outputs and all.
+      cross join lateral (
+        select s.* from agent_run_steps s where s.run_id = r.id and s.kind = 'tool_call'
+          -- A call in a person's own connection, input and all, is theirs alone: never another run's to read.
+          and coalesce(s.data->>'personal', '') <> 'true'
+          and coalesce(s.data->>'name', '') not in (${sql.join(
+            STEP_NOISE.map((n) => sql`${n}`),
+            sql`, `,
+          )})
+        union all
+        -- A computer brain's own line of work: never a read, a search or its plan.
+        select s.* from agent_run_steps s where s.run_id = r.id and ${cliWorkSql("s")}
+      ) s
       where r.org_id = ${orgId}::uuid and r.agent_id = ${agentId}::uuid and r.id is distinct from ${runId || null}::uuid
         and r.channel_id in (${sql.join(
           channelIds.map((c) => sql`${c}::uuid`),
@@ -2205,15 +2226,6 @@ async function ownPastSteps(
         and r.created_at > now() - make_interval(days => ${STEP_DAYS})
         -- What a run of a confidential thread called may repeat what it read there (ADR 0190).
         and not ${confidentialThreadSql(sql`r.org_id`, sql`r.thread_root_id`)}
-        and ((s.kind = 'tool_call'
-          -- A call in a person's own connection, input and all, is theirs alone: never another run's to read.
-          and coalesce(s.data->>'personal', '') <> 'true'
-          and coalesce(s.data->>'name', '') not in (${sql.join(
-            STEP_NOISE.map((n) => sql`${n}`),
-            sql`, `,
-          )}))
-          -- A computer brain's own line of work: never a read, a search or its plan.
-          or ${cliWorkSql("s")})
         and ${score} >= ${Math.min(2, words.length)}
       -- More of the query's words first, then the newest.
       order by ${score} desc, s.created_at desc

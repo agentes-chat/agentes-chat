@@ -191,6 +191,21 @@ another agent handed it) was never heard by it, and the agent went on with the o
   reaches that work's run at its next step (`deliverNoticeToRun`), not a second run beside it. A work held on a decision
   (its own merge's approval) still gets one: that run reads nothing new until the decision comes.
 
+## Addendum 2026-12-20: what agents send waits for the work, never beside it
+
+An agent's own follow-ups and notices, and another agent's mentions and asks, each started a run of their own in a
+channel's main timeline while the agent already had a turn at work there, and one beside a work asked inside a thread.
+Several turns of one agent then did the same reads and posted the same result, each unaware of the others.
+
+- **A message an agent wrote reaches the agent's turn at work as a person's does** (`startOrJoinRun`): in a channel's
+  main timeline it joins the queued or running turn that answers there, as the router's pick of a person's message does.
+  `mayJoin` still keeps principals apart: what is for someone else gets a turn of its own.
+- **In the thread of a work that leaves it to the agent's other runs** (asked inside a thread, `workKeepsThread`), it
+  waits for the work's end (`afterMessageIds`, `waitOnRun`) and then gets a run of its own that reads what the work did
+  and leaves alone what it already did. A person's message there still gets a reply turn at once, and a Continuar never
+  waits.
+- Tests: `delivery.test.ts`, `works.test.ts`.
+
 ## Addendum 2026-12-20. Background work stays in the conversation
 
 A person could ask in a DM, see progress and a question move under an unfamiliar message, get the answer back
@@ -314,3 +329,20 @@ conversation showed only "in the background · N min" and the last update for as
 - The server flags a work run's events (`background: true`), its end too: a flagged `run.finished` or `run.canceled`
   of a run already aside still drops it.
 - The report still arrives whole, once, as a message (no streaming).
+
+## Addendum 2026-12-22: work whose card is further up still shows at the end
+
+The work's card stays where the work began. What the run posts after it (a draft, files, a question) and what people
+say push it up, so once the person answered the question the agent went on working with nothing at the end of the
+conversation saying so, while the list and the side panel said it worked.
+
+- **The conversation's last row speaks for it** (web `WorkingTail`, phone `WorkingLine`, both from `worksBelow`), as for
+  any run: the agent's face in its aura, what it does now in the live row's words (else "working…"),
+  the card's own time, and "Ver", which goes to the card. No stop there: the card has it. This narrows §6, where work
+  never drove that row.
+- **By the messages' order, not by what is on screen.** The row shows while a work at work has a message after its card,
+  and not while the card is the last message. A row that came and went as the card scrolled in and out would move the
+  conversation under the reader.
+- One per agent, its newest work. A run of the same agent answering here has the row first. A work that waits has its
+  request's card, one that is over has its report, and one that went on in a thread has the row in that thread.
+- The side panel's and the members column's "Working for 3 min" now counts on while it is open.

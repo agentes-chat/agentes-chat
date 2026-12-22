@@ -179,6 +179,7 @@ export {
   type ComputerKind,
   ComputerPortrait,
   type ComputerPortraitProps,
+  type ComputerShape,
   type ComputerState,
   type PhoneKind,
   type PortraitKind,
@@ -493,7 +494,14 @@ export {
 export { WindowButtons, type WindowButtonsProps, type WindowButtonsWords } from "./components/WindowButtons";
 export { Reaction, Reactions } from "./components/Work";
 export { WorkLine, WorkLineAction, type WorkLineTone, WorkPlan } from "./components/WorkLine";
-export { COMPUTER_GRID, COMPUTER_KINDS, COMPUTER_STATES, drawComputer, PHONE_KINDS } from "./computer/portrait.js";
+export {
+  COMPUTER_GRID,
+  COMPUTER_KINDS,
+  COMPUTER_SHAPES,
+  COMPUTER_STATES,
+  drawComputer,
+  PHONE_KINDS,
+} from "./computer/portrait.js";
 export { cx } from "./cx";
 export {
   composes,
@@ -570,6 +578,7 @@ export {
   swatchOf as personSwatchOf,
 } from "./person/engine.js";
 export { PersonPortrait } from "./person/PersonPortrait";
+export { pointIn } from "./rect";
 export {
   BUSINESS_DAYS,
   nextOccurrences,

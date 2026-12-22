@@ -201,6 +201,13 @@ export const envVars = {
       "On SIGTERM, how long the server keeps serving while `/api/health` answers 503, before it stops taking requests. Behind a reverse proxy with an active health check (and a retry window), set it above the check's interval so the proxy stops sending requests here first and holds them for the next instance instead of failing them (2000 for a check every second). 0 (default): stop taking requests at once.",
     section: "Server",
   },
+  SHUTDOWN_RUN_DRAIN_MS: {
+    // At most 20 s: with the 5 s checkpoint grace after it the stop fits the desktop app's 25 s kill timeout, and with SHUTDOWN_DELAY_MS (5 s at most) too, docker-compose's 40 s stop grace.
+    schema: z.coerce.number().int().min(0).max(20_000).optional(),
+    description:
+      "On SIGTERM, how long agents' runs in progress get to finish before they are checkpointed and handed back (they resume from there when the server is up again, here or on another instance). At most 20000. Unset: 20000, or 2000 when `INSTALL_MODE` is `desktop`, where nothing serves meanwhile and the person waits for the app to open again.",
+    section: "Server",
+  },
   LOAD_SHED_EVENT_LOOP_MS: {
     schema: z.coerce.number().int().min(0).default(500),
     description:
@@ -1014,6 +1021,12 @@ export const envVars = {
       "Configuration ID of the app's Facebook Login for Business configuration (a system-user token that doesn't expire; ad accounts and Pages).",
     section: "Connectors",
   },
+  CONNECTOR_META_ADS_APPROVED: {
+    schema: z.stringbool().default(false),
+    description:
+      "On the agentes.chat Cloud, Meta Ads is listed as coming soon until Meta approves the app. Set to true once it is approved.",
+    section: "Connectors",
+  },
   CONNECTOR_TIKTOK_CLIENT_KEY: {
     schema: z.string().optional(),
     description:
@@ -1144,29 +1157,13 @@ export const envVars = {
   CLI_RELEASES: {
     schema: z.stringbool().default(true),
     description:
-      "Whether connected computers follow each coding CLI's vendor releases (ADR 0327): an hourly job reads them from each vendor's download site, sends a new one to the canary computers (`CLI_CANARY_ORGS`), then to every computer once they ran at least 20 turns with it over `CLI_SOAK_HOURS` with no rise in failed turns, and holds it on a rise. A computer is never sent a version older than this server's own pins, and its runner never switches to a version older than the one it runs: turning this off, or holding a release, only stops it from reaching more computers. Off: no vendor is read, and computers are sent the pins this server was built with.",
+      "Whether connected computers follow each coding CLI's vendor releases (ADR 0327): an hourly job reads them from each vendor's download site and sends a new one to every computer once its hashes are confirmed. A failure on the way, or a rise in failed turns after, is an error report (`SENTRY_DSN`). A computer is never sent a version older than this server's own pins, and its runner never switches to a version older than the one it runs: turning this off, or holding a release, only stops it from reaching more computers. Off: no vendor is read, and computers are sent the pins this server was built with.",
     section: "Agents",
   },
   CLI_CHANNEL: {
     schema: z.enum(["stable", "latest"]).default("stable"),
     description:
-      "Which of Claude Code's release channels `CLI_RELEASES` follows: `stable`, what its installer gives by default, or `latest`, its newest build, usually a day or so ahead. The other CLIs have one channel.",
-    section: "Agents",
-  },
-  CLI_CANARY_ORGS: {
-    schema: commaList(
-      (id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id),
-      "must be workspace ids, comma-separated",
-      (id) => id.toLowerCase(),
-    ),
-    description:
-      "Comma-separated workspace ids whose computers get a coding CLI's new release first (`CLI_RELEASES`); it reaches every computer once they ran at least 20 turns with it over `CLI_SOAK_HOURS` and failed no more often than with the version before. Unset: every computer on this server gets a new release first, and it stays a canary until this server's own turns prove it the same way; age alone never moves it on.",
-    section: "Agents",
-  },
-  CLI_SOAK_HOURS: {
-    schema: z.coerce.number().min(1).max(720).default(6),
-    description:
-      "Hours a coding CLI's new release stays on the canary computers at least, and 20 turns with it at least, before every computer gets it (`CLI_RELEASES`).",
+      "Which of Claude Code's release channels `CLI_RELEASES` follows: `stable`, what its installer gives by default, or `latest`, its newest build, often days ahead (a new model that needs the newest Claude Code reaches computers when `stable` has it). The other CLIs have one channel.",
     section: "Agents",
   },
   COMPOSIO_API_KEY: {
@@ -1371,6 +1368,13 @@ export const envVars = {
     section: "Storage",
     example: "/data/files",
   },
+  MAX_FILE_MB: {
+    schema: z.coerce.number().int().min(1).max(102_400).optional(),
+    description:
+      "The largest file people and agents may add, in MB. Files over 8 MB go up in parts, straight to the bucket where browsers reach it, so this server never holds one whole. Unset: 10240 (10 GB) with a bucket or `FILES_DIR`, 1024 when files are stored in Postgres.",
+    section: "Storage",
+    example: "10240",
+  },
   S3_ENDPOINT: {
     schema: z.url().optional(),
     description:
@@ -1408,7 +1412,7 @@ export const envVars = {
   S3_PRESIGNED_URLS: {
     schema: z.stringbool().default(true),
     description:
-      "Browsers and the apps download files of the platform bucket straight from it, by short-lived presigned links the server hands out after its own checks (videos and downloads; previews still come through the server). Only for an `https` `S3_ENDPOINT`: an `http` one is never linked to. Set to `false` when browsers can't reach `S3_ENDPOINT` (a bucket on a private network): the server then sends every file itself.",
+      "Browsers and the apps download files of the platform bucket straight from it, by short-lived presigned links the server hands out after its own checks (videos and downloads; previews still come through the server), and send it big files in parts the same way (the bucket's CORS must allow `PUT` from this server's address, else the parts come through the server). Only for an `https` `S3_ENDPOINT`: an `http` one is never linked to. Set to `false` when browsers can't reach `S3_ENDPOINT` (a bucket on a private network): the server then sends every file itself.",
     section: "Storage",
   },
   HOST_COMPUTER_TOKEN: {
