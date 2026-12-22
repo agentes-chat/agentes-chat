@@ -76,6 +76,8 @@ import {
   Card,
   Dialog,
   DialogBody,
+  Disclosure,
+  Field,
   Icon,
   InfoHint,
   Input,
@@ -1434,7 +1436,18 @@ export interface KeyDraft {
   /** `custom`: a workspace's own endpoint (ADR 0146), which has a form of its own (`endpoint`). */
   provider: ProviderId | typeof CUSTOM_PROVIDER;
   apiKey: string;
+  /** Under "Mais opções": its name (else its maker's) and, a Claude key's, the one Console workspace it is for. */
+  label?: string;
+  workspaceId?: string;
 }
+
+/** What saving it sends. */
+export const keyInput = (draft: KeyDraft, provider: ProviderId) => ({
+  provider,
+  label: draft.label?.trim() || providerLabel(provider),
+  apiKey: draft.apiKey.trim(),
+  ...(provider === "anthropic" && draft.workspaceId?.trim() ? { workspaceId: draft.workspaceId.trim() } : {}),
+});
 
 /**
  * The API key: who charges for it, where its maker's keys are made (the maker comes from the picker's select), then the
@@ -1450,9 +1463,12 @@ export function KeyPanel({
   saving,
   onSave,
   endpoint,
+  more = false,
 }: {
   draft: KeyDraft;
   onDraft: (draft: KeyDraft) => void;
+  /** "Mais opções", for a key saved in the workspace: its name and its Claude Console workspace. */
+  more?: boolean;
   /** The "Outro provedor" form, shown when it is chosen. */
   endpoint?: ReactNode;
   /** Only an admin adds an API key. */
@@ -1475,7 +1491,7 @@ export function KeyPanel({
   const valid = keyOf === null || keyLooksValid(keyOf, apiKey);
   const wrong = touched && apiKey.trim().length > 0 && !valid;
   const site = maker ? new URL(`https://${maker.site}`) : null;
-  const pick = (next: ProviderId) => onDraft({ provider: next, apiKey });
+  const pick = (next: ProviderId) => onDraft({ ...draft, provider: next });
   return (
     <Card as="section" className="ai-panel" aria-label={t("connectAi.key.title")}>
       {locked ? (
@@ -1522,7 +1538,7 @@ export function KeyPanel({
                   placeholder={maker.placeholder}
                   value={apiKey}
                   invalid={wrong}
-                  onChange={(e) => onDraft({ provider, apiKey: e.target.value })}
+                  onChange={(e) => onDraft({ ...draft, apiKey: e.target.value })}
                   onBlur={() => setTouched(true)}
                   onKeyDown={(e) => {
                     if (e.key !== "Enter" || !onSave) return;
@@ -1545,6 +1561,38 @@ export function KeyPanel({
             )}
             {refused && <KeyRefused refusal={refused} />}
           </Step>
+          {more && (
+            <Disclosure summary={t("common.more")}>
+              <Locked when={Boolean(saving)}>
+                <DialogBody>
+                  <Field label={t("settings.keyLabel")} id={`${fieldId}-name`}>
+                    <Input
+                      value={draft.label ?? ""}
+                      onChange={(e) => onDraft({ ...draft, label: e.target.value })}
+                      placeholder={t("settings.keyLabelPlaceholder", { provider: providerLabel(keyOf) })}
+                    />
+                  </Field>
+                  {keyOf === "anthropic" && (
+                    <Field
+                      label={t("onboarding.anthropicWorkspace")}
+                      id={`${fieldId}-ws`}
+                      hint={{
+                        name: t("common.about", { label: t("onboarding.anthropicWorkspace") }),
+                        text: t("onboarding.anthropicWorkspaceHelp"),
+                      }}
+                    >
+                      <Input
+                        value={draft.workspaceId ?? ""}
+                        onChange={(e) => onDraft({ ...draft, workspaceId: e.target.value })}
+                        placeholder={t("settings.workspaceIdPlaceholder")}
+                        autoComplete="off"
+                      />
+                    </Field>
+                  )}
+                </DialogBody>
+              </Locked>
+            </Disclosure>
+          )}
         </>
       ) : null}
     </Card>

@@ -1,6 +1,5 @@
 import type { Credential, OrgSettings } from "@agenteschat/client";
 import {
-  useAddCredential,
   useAuthConfig,
   useComposioUsage,
   useCredentials,
@@ -21,19 +20,16 @@ import { selfHosted, showsAbout } from "@agenteschat/client/lib/about";
 import { keyRemovalText } from "@agenteschat/client/lib/ai-accounts";
 import { composioUsageText, showsComposioUsage } from "@agenteschat/client/lib/composio";
 import { settingsFrozen } from "@agenteschat/client/lib/deletion";
-import { CUSTOM_PROVIDER } from "@agenteschat/client/lib/endpoints";
 import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { formatShortDate, formatUsd } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { settingsSectionNameKey, settingsSectionTextKey } from "@agenteschat/client/lib/personal-view";
 import {
+  isProviderId,
   keyCopiesLine,
   keyLooksValid,
   keyName,
-  type ProviderId,
-  providerGuess,
-  providerLabel,
   providerOf,
   shownKeys,
 } from "@agenteschat/client/lib/providers";
@@ -102,7 +98,7 @@ import { useOrg } from "@/components/org-context";
 import { UsageTabs } from "@/components/PeopleUsage";
 import { ApiCard } from "@/components/PlanUsage";
 import { MyFace, OrgLogoDialog, OrgMark } from "@/components/ProfilePhoto";
-import { KeyMismatch, KeyRefused, KeySite, ProviderKeySelect } from "@/components/ProviderKey";
+import { KeyRefused, KeySite } from "@/components/ProviderKey";
 import { ReportProblem, useProblemReports } from "@/components/ReportProblem";
 import { RolesSection } from "@/components/roles/RolesSection";
 import { SettingsHeadActions, SettingsHeadSlot } from "@/components/SettingsHead";
@@ -836,11 +832,7 @@ function KeyRows() {
           </AiRow>
         );
       })}
-      <KeyDialog
-        mode={dialog?.type === "rotate" ? "rotate" : null}
-        cred={dialog?.cred}
-        onClose={() => setDialog(null)}
-      />
+      <RotateKeyDialog cred={dialog?.type === "rotate" ? dialog.cred : undefined} onClose={() => setDialog(null)} />
       <Dialog
         open={dialog?.type === "models"}
         onOpenChange={(o) => !o && setDialog(null)}
@@ -934,201 +926,86 @@ function KeyNotes() {
   );
 }
 
-/**
- * Adds or rotates a key. The Connect dialog (`ConnectAi`) opens it to add one with the provider it
- * guessed, or the key a person pasted in the chat, and hears when it was saved (`onAdded`).
- */
-export function KeyDialog({
-  mode,
-  cred,
-  onClose,
-  provider: suggested,
-  apiKey: pasted,
-  title,
-  onAdded,
-}: {
-  mode: "add" | "rotate" | null;
-  cred: Credential | undefined;
-  onClose: () => void;
-  provider?: string;
-  apiKey?: string;
-  title?: string;
-  onAdded?: (cred: Credential) => void;
-}) {
+/** "Trocar a chave": the agents that use it go on with the new one at once. A new key comes with "Adicionar IA". */
+function RotateKeyDialog({ cred, onClose }: { cred: Credential | undefined; onClose: () => void }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
-  const add = useAddCredential(org.id, true);
   const rotate = useRotateCredential(org.id, true);
   const [refused, setRefused] = useState<ReturnType<typeof keyRefusal>>(null);
-  const failed = (e: unknown) => {
-    setRefused(keyRefusal(t, e));
-    if (!keyRefusal(t, e)) toast.show(errorText(t, e), "error");
-  };
-  const unchecked = (saved: Credential) => {
-    if (saved.check === "unchecked")
-      toast.show(t("connectAi.key.savedUnchecked", { provider: keyName(saved) }), "info");
-  };
-  const [label, setLabel] = useState("");
   const [apiKey, setApiKey] = useState("");
-  const [provider, setProvider] = useState<ProviderId>("anthropic");
-  // "Outro provedor" (ADR 0146): its own form instead of a key's.
-  const [custom, setCustom] = useState(false);
-  const [workspaceId, setWorkspaceId] = useState("");
   const [touched, setTouched] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset the form each time it opens
   useEffect(() => {
-    setLabel("");
-    setApiKey(pasted ?? "");
-    setWorkspaceId("");
-    setProvider(providerGuess(pasted, suggested ?? cred?.provider));
-    setCustom(mode === "add" && suggested === CUSTOM_PROVIDER);
+    setApiKey("");
     setTouched(false);
     setRefused(null);
-  }, [mode, cred]);
+  }, [cred]);
   // An endpoint's key (ADR 0146) has no published format: the server's 8-character floor is the whole check.
-  const endpointKey = cred?.provider === CUSTOM_PROVIDER;
-  const valid = endpointKey ? apiKey.trim().length >= 8 : keyLooksValid(provider, apiKey);
-  const error =
-    !touched || valid ? undefined : mode === "add" ? (
-      <KeyMismatch provider={provider} apiKey={apiKey} onPick={setProvider} />
-    ) : endpointKey ? (
-      t("settings.keyInvalid")
-    ) : (
-      t(`onboarding.keyInvalid.${provider}`)
-    );
-  const pending = add.isPending || rotate.isPending;
-  const providerSelect = (
-    <Field label={t("settings.provider")} id="key-provider">
-      <ProviderKeySelect
-        value={custom ? CUSTOM_PROVIDER : provider}
-        disabled={pending}
-        onChange={(v) => {
-          setCustom(v === CUSTOM_PROVIDER);
-          if (v !== CUSTOM_PROVIDER) setProvider(v);
-        }}
-      />
-    </Field>
-  );
+  const provider = cred && isProviderId(cred.provider) ? cred.provider : null;
+  const valid = provider ? keyLooksValid(provider, apiKey) : apiKey.trim().length >= 8;
+  const wrong = provider ? t(`onboarding.keyInvalid.${provider}`) : t("settings.keyInvalid");
   return (
     <Dialog
-      open={mode !== null}
+      open={cred !== undefined}
       onOpenChange={(o) => !o && onClose()}
-      title={
-        mode === "rotate"
-          ? t("settings.rotateTitle", { label: cred?.label ?? "" })
-          : (title ?? t("settings.addKeyTitle"))
-      }
-      description={mode === "rotate" ? t("settings.rotateHelp") : undefined}
+      title={t("settings.rotateTitle", { label: cred?.label ?? "" })}
+      description={t("settings.rotateHelp")}
       closeLabel={t("common.close")}
       size="sm"
     >
-      {custom && mode === "add" ? (
-        <EndpointForm
-          orgId={org.id}
-          lead={providerSelect}
-          onCancel={onClose}
-          onDone={(saved) => {
-            onAdded?.(saved);
-            onClose();
-          }}
-        />
-      ) : (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setTouched(true);
-            if (!valid) return;
-            setRefused(null);
-            if (mode === "rotate" && cred) {
-              rotate.mutate(
-                { id: cred.id, apiKey: apiKey.trim() },
-                {
-                  onError: failed,
-                  onSuccess: (saved) => {
-                    toast.show(t("settings.rotated"));
-                    unchecked(saved);
-                    onClose();
-                  },
-                },
-              );
-            } else {
-              add.mutate(
-                {
-                  provider,
-                  label: label.trim() || providerLabel(provider),
-                  apiKey: apiKey.trim(),
-                  ...(provider === "anthropic" && workspaceId.trim() ? { workspaceId: workspaceId.trim() } : {}),
-                },
-                {
-                  onError: failed,
-                  onSuccess: (saved) => {
-                    if (saved.reused) toast.show(t("settings.keyResaved"));
-                    unchecked(saved);
-                    onAdded?.(saved);
-                    onClose();
-                  },
-                },
-              );
-            }
-          }}
-        >
-          <Locked when={pending}>
-            <DialogBody>
-              {mode === "add" && providerSelect}
-              {mode === "add" && (
-                <Field label={t("settings.keyLabel")} id="key-label">
-                  <Input
-                    value={label}
-                    onChange={(e) => setLabel(e.target.value)}
-                    placeholder={t("settings.keyLabelPlaceholder", { provider: providerLabel(provider) })}
-                  />
-                </Field>
-              )}
-              <Field
-                label={t("settings.keyValue")}
-                id="key-value-set"
-                error={error}
-                example={endpointKey ? undefined : <KeySite provider={provider} />}
-              >
-                <Input
-                  type="password"
-                  autoComplete="off"
-                  placeholder={endpointKey ? undefined : providerOf(provider)?.placeholder}
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                />
-              </Field>
-              {refused && <KeyRefused refusal={refused} />}
-              {mode === "add" && provider === "anthropic" && (
-                <Field
-                  label={t("onboarding.anthropicWorkspace")}
-                  id="key-ws-set"
-                  hint={{
-                    name: t("common.about", { label: t("onboarding.anthropicWorkspace") }),
-                    text: t("onboarding.anthropicWorkspaceHelp"),
-                  }}
-                >
-                  <Input
-                    value={workspaceId}
-                    onChange={(e) => setWorkspaceId(e.target.value)}
-                    placeholder={t("settings.workspaceIdPlaceholder")}
-                    autoComplete="off"
-                  />
-                </Field>
-              )}
-            </DialogBody>
-          </Locked>
-          <DialogFooter>
-            <Button onClick={onClose} disabled={pending}>
-              {t("common.cancel")}
-            </Button>
-            <Button type="submit" variant="primary" loading={pending}>
-              {mode === "rotate" ? t("settings.rotate") : t("settings.saveKey")}
-            </Button>
-          </DialogFooter>
-        </form>
-      )}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          setTouched(true);
+          if (!valid || !cred) return;
+          setRefused(null);
+          rotate.mutate(
+            { id: cred.id, apiKey: apiKey.trim() },
+            {
+              onError: (error) => {
+                const refusal = keyRefusal(t, error);
+                setRefused(refusal);
+                if (!refusal) toast.show(errorText(t, error), "error");
+              },
+              onSuccess: (saved) => {
+                toast.show(t("settings.rotated"));
+                if (saved.check === "unchecked")
+                  toast.show(t("connectAi.key.savedUnchecked", { provider: keyName(saved) }), "info");
+                onClose();
+              },
+            },
+          );
+        }}
+      >
+        <Locked when={rotate.isPending}>
+          <DialogBody>
+            <Field
+              label={t("settings.keyValue")}
+              id="key-value-set"
+              error={touched && !valid ? wrong : undefined}
+              example={provider ? <KeySite provider={provider} /> : undefined}
+            >
+              <Input
+                type="password"
+                autoComplete="off"
+                placeholder={provider ? providerOf(provider)?.placeholder : undefined}
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+              />
+            </Field>
+            {refused && <KeyRefused refusal={refused} />}
+          </DialogBody>
+        </Locked>
+        <DialogFooter>
+          <Button onClick={onClose} disabled={rotate.isPending}>
+            {t("common.cancel")}
+          </Button>
+          <Button type="submit" variant="primary" loading={rotate.isPending}>
+            {t("settings.rotate")}
+          </Button>
+        </DialogFooter>
+      </form>
     </Dialog>
   );
 }

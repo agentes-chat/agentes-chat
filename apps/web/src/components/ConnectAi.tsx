@@ -40,7 +40,7 @@ import {
 } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { geminiPersonal, planOf } from "@agenteschat/client/lib/plans";
-import { keyThinks, providerGuess, providerLabel } from "@agenteschat/client/lib/providers";
+import { keyThinks, providerGuess } from "@agenteschat/client/lib/providers";
 import {
   isRightHand,
   keyResult,
@@ -67,6 +67,7 @@ import {
   type KeyDraft,
   KeyPanel,
   KeyUntested,
+  keyInput,
   PlanAudience,
   PlanPanel,
   type PlanStage,
@@ -534,34 +535,30 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
   const saveKey = () => {
     if (draft.provider === CUSTOM_PROVIDER) return;
     setRefused(null);
-    const provider = providerLabel(draft.provider);
-    add.mutate(
-      { provider: draft.provider, label: provider, apiKey: draft.apiKey.trim() },
-      {
-        onError: (error) => {
-          setRefused(keyRefusal(t, error));
-          if (!keyRefusal(t, error)) toast.show(errorText(t, error), "error");
-        },
-        onSuccess: async (key) => {
-          // The right hand asked for a key ("Usar uma chave de API"): the workspace's AI from now on, and the person's
-          // own DM goes back to it.
-          if (hand) {
-            const moved = await rightHandOnKey(api, org.id, hand, key, models.data?.models ?? []).then(
-              () => true,
-              (error) => {
-                toast.show(errorText(t, error), "error");
-                return false;
-              },
-            );
-            void qc.invalidateQueries({ queryKey: keys.agents(org.id) });
-            void qc.invalidateQueries({ queryKey: keys.agentBrain(org.id, hand.id) });
-            setSavedKey({ key, outcome: moved ? { kind: "agent", agent: hand.name } : null });
-          } else await settleKey(key);
-          setKeySaved(true);
-          done();
-        },
+    add.mutate(keyInput(draft, draft.provider), {
+      onError: (error) => {
+        setRefused(keyRefusal(t, error));
+        if (!keyRefusal(t, error)) toast.show(errorText(t, error), "error");
       },
-    );
+      onSuccess: async (key) => {
+        // The right hand asked for a key ("Usar uma chave de API"): the workspace's AI from now on, and the person's
+        // own DM goes back to it.
+        if (hand) {
+          const moved = await rightHandOnKey(api, org.id, hand, key, models.data?.models ?? []).then(
+            () => true,
+            (error) => {
+              toast.show(errorText(t, error), "error");
+              return false;
+            },
+          );
+          void qc.invalidateQueries({ queryKey: keys.agents(org.id) });
+          void qc.invalidateQueries({ queryKey: keys.agentBrain(org.id, hand.id) });
+          setSavedKey({ key, outcome: moved ? { kind: "agent", agent: hand.name } : null });
+        } else await settleKey(key);
+        setKeySaved(true);
+        done();
+      },
+    });
   };
   // What saving a key came to, as a screen of its own (ADR 0160, addendum of 2026-12-13): a key that thinks says who
   // thinks with it now, under the day; a refused one says why under the night (`failed`), and tries again with an
@@ -605,6 +602,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
       <KeyPanel
         draft={draft}
         onDraft={setDraft}
+        more
         locked={!mayAddKey}
         saved={keySaved}
         savedNote={savedLine || undefined}

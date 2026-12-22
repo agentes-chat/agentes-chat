@@ -23,7 +23,7 @@ import {
   planTitle,
 } from "@agenteschat/client/lib/no-ai";
 import { can, makesAgents } from "@agenteschat/client/lib/permissions";
-import { AUTO, keyThinks, providerGuess, providerLabel } from "@agenteschat/client/lib/providers";
+import { AUTO, keyThinks, providerGuess } from "@agenteschat/client/lib/providers";
 import { isRightHand, keyResult, type SavedKey, sceneTeam, settleSavedKey } from "@agenteschat/client/lib/right-hand";
 import type { AiSource } from "@agenteschat/client/lib/who-uses";
 import { Button, DialogFooter, SettingNote } from "@agenteschat/ui";
@@ -34,6 +34,7 @@ import {
   type KeyDraft,
   KeyPanel,
   KeyUntested,
+  keyInput,
   PlanWithoutAgent,
   useGatesWithoutAgent,
 } from "@/components/ai/ConnectAiSteps";
@@ -376,17 +377,14 @@ function useKeyStep(
   const save = () => {
     if (draft.provider === CUSTOM_PROVIDER) return;
     setRefused(null);
-    add.mutate(
-      { provider: draft.provider, label: providerLabel(draft.provider), apiKey: draft.apiKey.trim() },
-      {
-        onError: (error) => {
-          const refusal = keyRefusal(t, error);
-          setRefused(refusal);
-          if (!refusal) toast.show(errorText(t, error), "error");
-        },
-        onSuccess: (key) => void settle(key),
+    add.mutate(keyInput(draft, draft.provider), {
+      onError: (error) => {
+        const refusal = keyRefusal(t, error);
+        setRefused(refusal);
+        if (!refusal) toast.show(errorText(t, error), "error");
       },
-    );
+      onSuccess: (key) => void settle(key),
+    });
   };
   const retry = () => {
     setRefused(null);
@@ -411,6 +409,7 @@ function KeyStep({ step }: { step: ReturnType<typeof useKeyStep> }) {
       <KeyPanel
         draft={draft}
         onDraft={setDraft}
+        more
         saved={saved !== undefined}
         savedNote={
           saved && !keyThinks(saved) ? (
