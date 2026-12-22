@@ -134,7 +134,8 @@ export function AiChoiceFields({
       return {
         key: r.key,
         label: text.label,
-        ...(text.sub ? { sub: text.sub } : {}),
+        labelLines: 0,
+        ...(text.sub ? { sub: text.sub, subLines: 0 } : {}),
         ...(text.value ? { value: text.value } : {}),
         keywords: text.keywords,
         ...(group ? { section: t(`mobile.aiHub.choice.${group}`) } : {}),

@@ -251,7 +251,9 @@ function Choices({
         ...sources.map((s) => ({
           key: s.key,
           label: s.name,
+          labelLines: 0,
           sub: sourcePickLine(s) ?? undefined,
+          subLines: 0,
           leading:
             s.type === "api"
               ? ({ kind: "icon", name: "key" } as const)

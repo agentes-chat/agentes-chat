@@ -904,7 +904,8 @@ function Row({
     leadIn
   );
   // An address alone beside a button took its last letters to a second line ("marina@exampl" over "e.com").
-  const words = isEmail(label) ? breaksAfterAt(label) : label;
+  const wordsOf = (text: string) => (isEmail(label) ? breaksAfterAt(text) : text);
+  const words = wordsOf(label);
   const labelText = (
     <>
       {labelAfter && !separate ? (
@@ -920,10 +921,10 @@ function Row({
                   part.mark ? (
                     // biome-ignore lint/suspicious/noArrayIndexKey: segments of one fixed text
                     <Text key={i} variant="body" style={[{ color: tone }, styles.marked]}>
-                      {part.text}
+                      {wordsOf(part.text)}
                     </Text>
                   ) : (
-                    part.text
+                    wordsOf(part.text)
                   ),
                 )
               : words}
@@ -950,10 +951,10 @@ function Row({
                 part.mark ? (
                   // biome-ignore lint/suspicious/noArrayIndexKey: segments of one fixed text
                   <Text key={i} variant="body" style={[{ color: tone }, styles.marked]}>
-                    {part.text}
+                    {wordsOf(part.text)}
                   </Text>
                 ) : (
-                  part.text
+                  wordsOf(part.text)
                 ),
               )
             : words}
