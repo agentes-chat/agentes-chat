@@ -129,8 +129,7 @@ export function names(list: string[], max = 20) {
 }
 
 /** A story as people know it: `Kit/Actions/Button/Primary`. */
-const titlesOf = (manifest: Manifest) =>
-  new Map(manifest.stories.map((s) => [s.id, `${s.title}/${s.name}`] as const));
+const titlesOf = (manifest: Manifest) => new Map(manifest.stories.map((s) => [s.id, `${s.title}/${s.name}`] as const));
 
 /** The head's pictures of one flat colour, but for stories tagged `renders-nothing`, whose author means it. */
 const blankOf = (head: Manifest) =>
