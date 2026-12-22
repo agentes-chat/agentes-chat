@@ -2026,6 +2026,7 @@
   "desktopNotice": {
     "mention": "Ktoś cię wspomniał",
     "dm": "Nowa wiadomość bezpośrednia",
+    "thread_reply": "Nowa odpowiedź w wątku",
     "agent_reply": "Agent odpowiedział",
     "agent_question": "Pytanie do ciebie",
     "approval": "Czeka na ciebie zatwierdzenie",
@@ -2320,7 +2321,6 @@
     "phoneOn": "W aplikacji na telefon, nawet przy zablokowanym ekranie",
     "phoneOff": "Włącz je w aplikacji na telefon",
     "phoneOpen": "Otwórz",
-    "mac": "Aplikacja na Maca",
     "macHelp": "Gdy aplikacja jest otwarta, nawet w tle",
     "macGet": "Pobierz",
     "on": "Włączone",

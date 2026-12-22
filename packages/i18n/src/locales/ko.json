@@ -1809,6 +1809,7 @@
   "desktopNotice": {
     "mention": "나를 멘션했어요",
     "dm": "새 다이렉트 메시지",
+    "thread_reply": "스레드에 새 답장",
     "agent_reply": "에이전트가 답장했어요",
     "agent_question": "나에게 온 질문",
     "approval": "승인을 기다리고 있어요",
@@ -2103,7 +2104,6 @@
     "phoneOn": "휴대폰 앱에서, 휴대폰이 잠겨 있어도",
     "phoneOff": "휴대폰 앱에서 켜세요",
     "phoneOpen": "열기",
-    "mac": "Mac 앱",
     "macHelp": "앱이 열려 있는 동안, 백그라운드에서도",
     "macGet": "다운로드",
     "on": "켜짐",

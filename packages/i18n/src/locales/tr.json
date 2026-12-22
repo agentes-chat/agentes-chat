@@ -1880,6 +1880,7 @@
   "desktopNotice": {
     "mention": "Sizden bahsedildi",
     "dm": "Yeni doğrudan mesaj",
+    "thread_reply": "Bir ileti dizisinde yeni yanıt",
     "agent_reply": "Bir ajan yanıt verdi",
     "agent_question": "Size bir soru var",
     "approval": "Sizi bekleyen bir onay var",
@@ -2174,7 +2175,6 @@
     "phoneOn": "Telefon uygulamasında, telefon kilitliyken bile",
     "phoneOff": "Telefon uygulamasında açın",
     "phoneOpen": "Aç",
-    "mac": "Mac uygulaması",
     "macHelp": "Uygulama açıkken, arka planda bile",
     "macGet": "İndir",
     "on": "Açık",
