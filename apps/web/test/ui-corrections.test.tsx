@@ -514,7 +514,14 @@ describe("what is written on a dark or agent-colored surface", () => {
         <div className="brw-mf__top ac-on-dark">
           <span className="brw-mf__now">
             <span>{withAgentFace("Ada abriu o site", "Ada", ADA_ID)}</span>
-            <PixelSpinner size={14} />
+            <span className="brw-mf__hist" role="tooltip">
+              <ol>
+                <li className="ac-iconline is-now">
+                  <PixelSpinner size={14} />
+                  <span>Abrindo o site</span>
+                </li>
+              </ol>
+            </span>
           </span>
         </div>
       </div>,
@@ -522,9 +529,9 @@ describe("what is written on a dark or agent-colored surface", () => {
     );
     const name = container.querySelector(".ac-who > b") as HTMLElement;
     expect(styleOf(name, "color")).toMatch(WHITE);
-    // The spinner is whitened on the agent's colour; a face's own canvas keeps its colours.
+    // Neither the face's canvas nor the spinner in the steps' list, on the page's own ground, is turned white.
     const whitened = (el: Element | null) => /invert/.test(styleOf(el as Element, "filter"));
-    expect(whitened(container.querySelector(".ac-pixspin"))).toBe(true);
+    expect(whitened(container.querySelector(".ac-pixspin"))).toBe(false);
     for (let el: Element | null = container.querySelector(".ac-who .ac-avatar"); el; el = el.parentElement)
       expect(whitened(el)).toBe(false);
     for (const el of container.querySelectorAll(".ac-who *")) expect(whitened(el)).toBe(false);
