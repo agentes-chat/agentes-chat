@@ -7,18 +7,49 @@ const sources = new Map(files("apps/mobile/{src,app}/**/*.{ts,tsx}").map((path) 
 const where = (test: (code: string, path: string) => boolean) =>
   [...sources].filter(([path, code]) => test(code, path)).map(([path]) => path.replace("apps/mobile/", ""));
 
-/** What a field holds or is called, read off its `value`, its label, or the helper that spreads both. */
-const SECRET = /(?:value=\{|abel=\{|\.\.\.text\()[^}]*(?:secret|password|token|apiKey|accessKey|pasteLabel)/i;
+const FIELDS = [
+  "TextInput",
+  "TextArea",
+  "InputField",
+  "GroupedTextField",
+  "AuthField",
+  "PasteField",
+  "Input",
+  "TypeBar",
+];
+/** What a field holds or is called, read off its `value`, label or placeholder, or the helper that spreads them. */
+const SECRET =
+  /(?:value=\{|abel=\{|placeholder=\{|\.\.\.text\()[^}]*(?:secret|password|token|apiKey|accessKey|pasteLabel)/i;
+/** The names of a tag's own props: what is inside their braces is left out. */
+const propNames = (props: string): string => {
+  const outer = props.replace(/\{[^{}]*\}/g, "");
+  return outer === props ? props : propNames(outer);
+};
 
 test("a field that takes a secret hides what is typed in it", () => {
   const fields = [...sources].flatMap(([path, code]) =>
-    ["TextInput", "TextArea", "GroupedTextField", "AuthField"]
-      .flatMap((tag) => jsxTags(code, tag))
-      .filter(({ props }) => SECRET.test(props))
-      .map(({ props }) => ({ path, hidden: props.includes("secureTextEntry") })),
+    FIELDS.flatMap((tag) => jsxTags(code, tag)).map(({ props }) => ({
+      path: path.replace("apps/mobile/src/", ""),
+      secret: SECRET.test(props),
+      hidden: /\b(?:secureTextEntry|secret)\b/.test(propNames(props)),
+    })),
   );
-  expect(fields.length).toBeGreaterThan(5);
-  expect(fields.filter((field) => !field.hidden)).toEqual([]);
+  expect(fields.filter((field) => field.secret && !field.hidden)).toEqual([]);
+  // Hidden too, though their words don't say what they take: a new one is added here, and none stops hiding unseen.
+  expect(fields.filter((field) => field.hidden && !field.secret).map((field) => field.path)).toEqual([
+    "features/ai/AddAccount.tsx",
+    "features/ai/AgentKeyScreen.tsx",
+    "features/ai/AiAccountsScreen.tsx",
+    "features/ai/ConnectAiSteps.tsx",
+    "features/ai/parts.tsx",
+    "features/computer/AgentScreen.tsx",
+    "features/connectors/ConnectForm.tsx",
+    "features/connectors/PluginFlow.tsx",
+    "features/connectors/PluginFlow.tsx",
+    "features/connectors/RequestHeaders.tsx",
+    "features/vault/VaultConnectScreen.tsx",
+    "ui/auth/PasswordField.tsx",
+  ]);
 });
 
 test("the iPhone's widgets are loaded by the iPhone's files alone: Android has nothing behind them", () => {

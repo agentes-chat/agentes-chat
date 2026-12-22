@@ -107,8 +107,8 @@ const pull = (far: number) =>
     pan.onDeactivate(at(far));
   });
 const Chats = ({ children }: { children?: ReactNode }) => useSwipeToYouFrame()?.(children) ?? null;
-/** The sky over a screen: nothing a finger or a screen reader can land on. */
-const sky = () => document.querySelector("[data-untouchable][aria-hidden]");
+/** The sky over a screen: nothing a finger or either system's screen reader can land on. */
+const sky = () => document.querySelector("[data-untouchable][data-unread]");
 
 test("a swipe that asked for You and didn't get there leaves Chats as it was: the next one works", async () => {
   await show(<Chats />);

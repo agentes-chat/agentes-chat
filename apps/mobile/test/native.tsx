@@ -171,6 +171,11 @@ function aria(p: Props): Props {
       p["aria-hidden"] || p.accessibilityElementsHidden || p.importantForAccessibility === "no-hide-descendants"
         ? true
         : undefined,
+    // Kept from a screen reader on both systems: each has its own prop, and `aria-hidden` above takes either.
+    "data-unread":
+      p["aria-hidden"] || (p.accessibilityElementsHidden && p.importantForAccessibility === "no-hide-descendants")
+        ? ""
+        : undefined,
     // As React Native says it: the `disabled` prop over the state.
     "aria-disabled": (p.disabled ?? p["aria-disabled"] ?? state.disabled) ? true : undefined,
     "aria-checked": p["aria-checked"] ?? state.checked,
