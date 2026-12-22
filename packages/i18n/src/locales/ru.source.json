@@ -30371,6 +30371,138 @@
   "emoji.categories.symbols": {
     "value": "Symbols"
   },
+  "emoji.custom": {
+    "value": "Custom"
+  },
+  "emoji.manage": {
+    "value": "Manage emoji"
+  },
+  "customEmoji.add": {
+    "value": "Add emoji"
+  },
+  "customEmoji.import": {
+    "value": "Import a zip"
+  },
+  "customEmoji.importHint": {
+    "value": "A zip of images, each file named after its emoji (as Slack exports them), with an optional _aliases.txt of alias → name lines."
+  },
+  "customEmoji.search": {
+    "value": "Search custom emoji"
+  },
+  "customEmoji.count": {
+    "value": {
+      "one": "{{count}} emoji",
+      "other": "{{count}} emoji"
+    }
+  },
+  "customEmoji.empty": {
+    "value": "No custom emoji yet"
+  },
+  "customEmoji.emptyText": {
+    "value": "Add an image, or import a zip exported from Slack."
+  },
+  "customEmoji.noResults": {
+    "value": "No custom emoji with that name."
+  },
+  "customEmoji.name": {
+    "value": "Name"
+  },
+  "customEmoji.nameHint": {
+    "value": "Lower case letters, numbers, _, + and -. People write it between colons, as :{{name}}:"
+  },
+  "customEmoji.image": {
+    "value": "Image"
+  },
+  "customEmoji.imageHint": {
+    "value": "PNG, GIF, JPEG or WebP, up to 256 KB. 128×128 looks best. A GIF stays animated."
+  },
+  "customEmoji.chooseImage": {
+    "value": "Choose an image"
+  },
+  "customEmoji.otherImage": {
+    "value": "Choose another image"
+  },
+  "customEmoji.alias": {
+    "value": "Alias of :{{name}}:"
+  },
+  "customEmoji.animated": {
+    "value": "Animated"
+  },
+  "customEmoji.delete": {
+    "value": "Delete :{{name}}:"
+  },
+  "customEmoji.deleteTitle": {
+    "value": "Delete :{{name}}:?"
+  },
+  "customEmoji.deleteText": {
+    "value": "Reactions and messages that used it will show :{{name}}: as text."
+  },
+  "customEmoji.deleteAliases": {
+    "value": {
+      "one": "Its alias goes with it.",
+      "other": "Its {{count}} aliases go with it."
+    }
+  },
+  "customEmoji.importing": {
+    "value": "Importing"
+  },
+  "customEmoji.importTitle": {
+    "value": "Import done"
+  },
+  "customEmoji.importSummary": {
+    "value": "{{created}} added, {{skipped}} skipped, {{failed}} with errors."
+  },
+  "customEmoji.status.created": {
+    "value": "Added"
+  },
+  "customEmoji.status.skipped": {
+    "value": "Skipped"
+  },
+  "customEmoji.status.error": {
+    "value": "Error"
+  },
+  "customEmoji.errors.name_taken": {
+    "value": "This workspace already has an emoji with this name."
+  },
+  "customEmoji.errors.bad_name": {
+    "value": "Use 1 to 64 lower case letters, numbers, _, + or -."
+  },
+  "customEmoji.errors.type": {
+    "value": "Use a PNG, GIF, JPEG or WebP image."
+  },
+  "customEmoji.errors.too_large": {
+    "value": "An emoji can be up to 256 KB."
+  },
+  "customEmoji.errors.too_big": {
+    "value": "An emoji can be up to 512×512 pixels."
+  },
+  "customEmoji.errors.empty": {
+    "value": "The file is empty."
+  },
+  "customEmoji.errors.full": {
+    "value": "This workspace has as many emoji as it can hold."
+  },
+  "customEmoji.errors.not_image": {
+    "value": "Not an image."
+  },
+  "customEmoji.errors.duplicate": {
+    "value": "The same name came twice in the zip."
+  },
+  "customEmoji.errors.alias_target": {
+    "value": "No emoji with the name it points to."
+  },
+  "customEmoji.errors.bad_zip": {
+    "value": "This file isn't a zip."
+  },
+  "customEmoji.errors.zip_too_large": {
+    "value": "The zip can be up to 32 MB."
+  },
+  "customEmoji.errors.zip_too_many_files": {
+    "value": "A zip can hold up to 2,000 emoji."
+  },
+  "customEmoji.errors.unknown_emoji": {
+    "value": "This emoji isn't in the workspace anymore."
+  },
   "voice.word": {
     "value": "Voice message"
   },
@@ -49468,6 +49600,9 @@
   "settings.section.media": {
     "value": "GIFs and stickers"
   },
+  "settings.section.emoji": {
+    "value": "Custom emoji"
+  },
   "settings.section.voice": {
     "value": "Voice"
   },
@@ -49557,6 +49692,9 @@
   },
   "settings.sectionText.media": {
     "value": "What can be sent in a conversation, and the agents' GIFs and stickers."
+  },
+  "settings.sectionText.emoji": {
+    "value": "The workspace's own emoji, for reactions and messages."
   },
   "settings.sectionText.voice": {
     "value": "Voice messages in conversations, and who turns voice into text."
