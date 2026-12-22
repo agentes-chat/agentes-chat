@@ -67,9 +67,12 @@ const mac = (patch: Record<string, unknown> = {}) => ({
 
 describe("brain settings", () => {
   test("a coding plan's models: any of them by id, its aliases named after what they run there", () => {
+    // Each family's newest model no alias runs yet by its full id, before its alias.
     expect(brainModelOptions("claude_code").map((o) => o.label)).toEqual([
       "Fable 5.2",
+      "Opus 5.6",
       "Opus 5.5",
+      "Sonnet 5.6",
       "Sonnet 5.5",
       "Haiku 5.5",
     ]);
@@ -172,7 +175,7 @@ describe("brain settings", () => {
   test("Claude Code and Codex: what the computer's CLI lists joins their own list, so a newer model shows", () => {
     const executors = {
       claude: {
-        version: "2.1.400",
+        version: "2.1.325",
         models: [
           { id: "opus", label: "Opus 5.5", resolved: "claude-opus-5-5" },
           { id: "claude-opus-5-5", label: "Opus 5.5" },
@@ -198,7 +201,9 @@ describe("brain settings", () => {
     // new alias's full id once, as the alias); its older models (overflow) are left out.
     expect(claude.map((o) => [o.value, o.label, o.modelId ?? null])).toEqual([
       ["fable", "Fable 5.2", "claude-fable-5-2"],
+      ["claude-opus-5-6", "Opus 5.6", "claude-opus-5-6"],
       ["opus", "Opus 5.5", "claude-opus-5-5"],
+      ["claude-sonnet-5-6", "Sonnet 5.6", "claude-sonnet-5-6"],
       ["sonnet", "Sonnet 5.5", "claude-sonnet-5-5"],
       ["haiku", "Haiku 5.5", "claude-haiku-5-5"],
       ["zephyr", "Zephyr 1", null],
@@ -294,6 +299,72 @@ describe("brain settings", () => {
     expect(
       withListed(CLAUDE_CODE_MODELS, [{ id: "opus", label: "Fable 5.2", resolved: "claude-fable-5-2" }])[1],
     ).toEqual({ value: "opus", label: "Fable 5.2", modelId: "claude-fable-5-2" });
+  });
+
+  test("Claude Code: an alias is named by the model it runs on that computer's CLI, never by the alias alone", () => {
+    const on = (version: string, models?: { id: string; label?: string; resolved?: string }[]) => ({
+      executors: { claude: { version, ...(models ? { models } : {}) }, detectedAt: "x" },
+    });
+    const shown = (machine: ReturnType<typeof on>) =>
+      brainModelOptions("claude_code", machine).map((o) => [o.value, o.label, o.modelId ?? null]);
+    const moved = [
+      ["fable", "Fable 5.2", "claude-fable-5-2"],
+      ["opus", "Opus 5.6", "claude-opus-5-6"],
+      ["claude-opus-5-5", "Opus 5.5", "claude-opus-5-5"],
+      ["sonnet", "Sonnet 5.6", "claude-sonnet-5-6"],
+      ["claude-sonnet-5-5", "Sonnet 5.5", "claude-sonnet-5-5"],
+      ["haiku", "Haiku 5.5", "claude-haiku-5-5"],
+    ];
+    // Its CLI calls the moved aliases "Opus" and "Sonnet": each shows once, by the model it runs.
+    const listing = on("2.1.354", [
+      { id: "fable", label: "Fable", resolved: "claude-fable-5-2" },
+      { id: "opus", label: "Opus", resolved: "claude-opus-5-6" },
+      { id: "sonnet", label: "Sonnet", resolved: "claude-sonnet-5-6" },
+      { id: "claude-opus-5-6", label: "Opus" },
+    ]);
+    expect(shown(listing)).toEqual(moved);
+    // A computer that listed nothing goes by its CLI's version.
+    expect(shown(on("2.1.354 (Claude Code)"))).toEqual(moved);
+    // An older CLI runs the new models by their full ids.
+    const older = [
+      ["fable", "Fable 5.2", "claude-fable-5-2"],
+      ["claude-opus-5-6", "Opus 5.6", "claude-opus-5-6"],
+      ["opus", "Opus 5.5", "claude-opus-5-5"],
+      ["claude-sonnet-5-6", "Sonnet 5.6", "claude-sonnet-5-6"],
+      ["sonnet", "Sonnet 5.5", "claude-sonnet-5-5"],
+      ["haiku", "Haiku 5.5", "claude-haiku-5-5"],
+    ];
+    expect(shown(on("2.1.325"))).toEqual(older);
+    // Its own list wins over the version (a plan that keeps the aliases on 5.5).
+    const kept = on("2.1.354", [
+      { id: "opus", label: "Opus", resolved: "claude-opus-5-5" },
+      { id: "sonnet", label: "Sonnet", resolved: "claude-sonnet-5-5" },
+    ]);
+    expect(shown(kept)).toEqual(older);
+    // The chat header says the same, and a pinned 5.6 reads as such where the CLI doesn't list it.
+    expect(brainModelLabel("claude_code", "opus", null, listing)).toBe("Opus 5.6");
+    expect(brainModelLabel("claude_code", "opus", null, on("2.1.325"))).toBe("Opus 5.5");
+    expect(brainModelLabel("claude_code", "claude-opus-5-5", null, listing)).toBe("Opus 5.5");
+    expect(brainModelLabel("claude_code", "claude-opus-5-6", null, on("2.1.325"))).toBe("Opus 5.6");
+    expect(normalizeBrainModel("claude_code", "claude-opus-5-6", null, listing)).toBe("opus");
+    expect(normalizeBrainModel("claude_code", "claude-opus-5-5", null, listing)).toBe("claude-opus-5-5");
+    // A model with no catalog row yet: named off its id, never by the family alone.
+    expect(withListed(CLAUDE_CODE_MODELS, [{ id: "opus", label: "Opus", resolved: "claude-opus-9" }])[1]).toEqual({
+      value: "opus",
+      label: "Opus 9",
+    });
+    expect(withListed(CLAUDE_CODE_MODELS, [{ id: "claude-opus-9-1", label: "Opus" }]).at(-1)).toEqual({
+      value: "claude-opus-9-1",
+      label: "Opus 9.1",
+    });
+    // An alias already on a model newer than the family's newest row: no older full id listed above it.
+    const ahead = shown(on("2.1.354", [{ id: "opus", label: "Opus", resolved: "claude-opus-9" }]));
+    expect(ahead.slice(0, 3)).toEqual([
+      ["fable", "Fable 5.2", "claude-fable-5-2"],
+      ["opus", "Opus 9", null],
+      ["claude-opus-5-5", "Opus 5.5", "claude-opus-5-5"],
+    ]);
+    expect(ahead.some(([value]) => value === "claude-opus-5-6")).toBe(false);
   });
 
   test("options: on Windows, Codex needs a runner that runs its turns there", () => {
@@ -1495,5 +1566,79 @@ describe("the key an agent on the API thinks with (the picker's Conta)", () => {
     await agent({ brain: "claude_code" });
     const onPlan = await getAgentBrain(deps, fx.owner.id, fx.org.id, fx.agent.id);
     expect(onPlan.apiModel).toBeNull();
+  });
+});
+
+describe("an agent with no computer given a plan's account", () => {
+  test("moves to the account's computer, with the workspace's other agents that have none when it is the workspace's", async () => {
+    const { fx, deps, machineId, account, row, audits } = await world();
+    await fx.db.update(schema.machines).set({ kind: "host" }).where(eq(schema.machines.id, machineId));
+    await account(ANAS, fx.owner.id);
+    await fx.db.update(schema.agents).set({ machineId: null }).where(eq(schema.agents.id, fx.agent.id));
+    const [theo] = await fx.db
+      .insert(schema.agents)
+      .values({ orgId: fx.org.id, name: "Theo", handle: "theo", model: "claude-sonnet-5-5", ownerUserId: fx.owner.id })
+      .returning();
+    if (!theo) throw new Error("no agent");
+    const saved = await setAgentBrain(deps, fx.owner.id, fx.org.id, fx.agent.id, {
+      brain: "claude_code",
+      account: ANAS,
+    });
+    expect(saved).toMatchObject({ brain: "claude_code", account: ANAS, computer: { machineId } });
+    expect(await row()).toMatchObject({ machineId, brain: "claude_code", brainAccountId: ANAS });
+    // Theo is on that computer now with no AI yet: the same account is one pick away there.
+    expect(await row(theo.id)).toMatchObject({ machineId, brain: "model", brainAccountId: null });
+    expect((await audits("agent.computer_target")).map((a) => a.targetId).sort()).toEqual(
+      [fx.agent.id, theo.id].sort(),
+    );
+  });
+
+  test("on a person's own connected computer, only the agent being saved moves there", async () => {
+    const { fx, deps, machineId, account, row, audits } = await world();
+    await account(ANAS, fx.owner.id);
+    await fx.db.update(schema.agents).set({ machineId: null }).where(eq(schema.agents.id, fx.agent.id));
+    const [theo] = await fx.db
+      .insert(schema.agents)
+      .values({ orgId: fx.org.id, name: "Theo", handle: "theo", model: "claude-sonnet-5-5", ownerUserId: fx.owner.id })
+      .returning();
+    if (!theo) throw new Error("no agent");
+    await setAgentBrain(deps, fx.owner.id, fx.org.id, fx.agent.id, { brain: "claude_code", account: ANAS });
+    expect(await row()).toMatchObject({ machineId, brain: "claude_code", brainAccountId: ANAS });
+    expect(await row(theo.id)).toMatchObject({ machineId: null });
+    expect((await audits("agent.computer_target")).map((a) => a.targetId)).toEqual([fx.agent.id]);
+  });
+
+  test("a save refused by its checks moves nothing", async () => {
+    const { fx, deps, machineId, account, row } = await world();
+    await fx.db.update(schema.machines).set({ kind: "host" }).where(eq(schema.machines.id, machineId));
+    await account(ANAS, fx.owner.id);
+    await fx.db.update(schema.agents).set({ machineId: null }).where(eq(schema.agents.id, fx.agent.id));
+    const refused = await setAgentBrain(deps, fx.owner.id, fx.org.id, fx.agent.id, {
+      brain: "claude_code",
+      account: ANAS,
+      effort: "huge",
+    }).catch((e) => e);
+    expect(refused).toBeInstanceOf(ValidationError);
+    expect(await row()).toMatchObject({ machineId: null });
+  });
+
+  test("an account of another brain, or on a computer the person may not give it, moves nothing", async () => {
+    const { fx, deps, bia, account, row } = await world();
+    await account(ANAS, fx.owner.id);
+    await fx.db.update(schema.agents).set({ machineId: null }).where(eq(schema.agents.id, fx.agent.id));
+    const wrong = await setAgentBrain(deps, fx.owner.id, fx.org.id, fx.agent.id, {
+      brain: "codex",
+      account: ANAS,
+    }).catch((e) => e);
+    expect(wrong).toBeInstanceOf(ConflictError);
+    expect(await row()).toMatchObject({ machineId: null });
+    // Ana connected the mac: Bia's own agent can't be given it by her.
+    await fx.db.update(schema.agents).set({ ownerUserId: bia.id }).where(eq(schema.agents.id, fx.agent.id));
+    const theirs = await setAgentBrain(deps, bia.id, fx.org.id, fx.agent.id, {
+      brain: "claude_code",
+      account: ANAS,
+    }).catch((e) => e);
+    expect(theirs).toBeInstanceOf(ForbiddenError);
+    expect(await row()).toMatchObject({ machineId: null });
   });
 });
