@@ -485,6 +485,8 @@ const LIST_TTL_MS = 60_000;
 const COLD_LIST_WAIT_MS = 500;
 /** The longest a claim waits for a listing with nothing to start from: a server that hangs would hold it for its call's whole timeout. */
 const LIST_WAIT_MS = 10_000;
+/** How long a claim waits for a server whose last listing failed: a healthy one needs a few round trips to list. */
+const DOWN_LIST_WAIT_MS = 3_000;
 /** A server whose refresh failed this long after its last listing that worked is taken as down: its tools are hidden. */
 const STALE_MAX_MS = 10 * LIST_TTL_MS;
 
@@ -556,8 +558,8 @@ export function createConnectorToolSource(
    * `COLD_LIST_WAIT_MS`, else its pinned tools, the version agents last read (`connector_tool_pins`), and its kept
    * instructions while the listing goes on; only one with no pin (its first listing ever) or that changed waits on the
    * network, for `LIST_WAIT_MS` at most. A failed refresh keeps the last list; a failure with no usable list is kept
-   * for the TTL, so a server that is down isn't asked again on every claim, and past it holds a claim no longer than a
-   * restart does: its listing goes on behind, and the claim after it answers has the tools.
+   * for the TTL, so a server that is down isn't asked again on every claim, and past it holds one claim for
+   * `DOWN_LIST_WAIT_MS` at most. A listing that outlasts its wait goes on behind: once it answers, claims have its tools.
    */
   async function serverTools(connection: ConnectorConnection): Promise<ServerListing> {
     // A change to the connection lists again at once; a token refresh isn't one (it leaves `updatedAt` as it was).
@@ -574,18 +576,18 @@ export function createConnectorToolSource(
     const pinned = hit || listedHere.has(connection.id) ? undefined : pinnedListing(connection).catch(() => null);
     const listed = refreshTools(connection, key);
     const within = (ms: number) => Promise.race([listed.catch(() => null), Bun.sleep(ms).then(() => undefined)]);
-    const wasDown = hit && "failed" in hit ? hit.failed : undefined;
-    if (pinned || wasDown) {
+    if (pinned) {
       const quick = await within(COLD_LIST_WAIT_MS);
       if (quick) return quick;
       // Slow: the pinned version now, the listing for the next claim. A server that refused has no tools this turn.
       const kept = quick === undefined ? await pinned : null;
       if (kept) return kept;
-      if (wasDown) throw wasDown;
     }
-    if ((await within(LIST_WAIT_MS)) === undefined) {
-      const failed = new Error("the server took too long to list its tools");
-      cache.set(key, { at: Date.now(), failed });
+    // Any `hit` here is a server whose last listing failed (`failed`, or a list kept past `STALE_MAX_MS`).
+    if ((await within(hit ? DOWN_LIST_WAIT_MS : LIST_WAIT_MS)) === undefined) {
+      const failed = hit && "failed" in hit ? hit.failed : new Error("the server took too long to list its tools");
+      // Kept for the TTL: the claims after this one don't wait. The listing goes on, and its result replaces this.
+      if (cache.get(key) === hit) cache.set(key, { at: Date.now(), failed });
       throw failed;
     }
     return listed;
