@@ -4,12 +4,13 @@
  * data comes, a thread opening at one place and jumping to another. No dev server, no network.
  *
  *   bun run --filter @agenteschat/web build
- *   bun run check:shifts [--web <dist>] [--report <file>] [--shots <dir> [--frames <screen>]]
+ *   bun run check:shifts [--size desktop|phone] [--web <dist>] [--report <file>] [--shots <dir> [--frames <screen>]]
  *   bun run check:shifts --thread-approval [--shots <dir>]   (just the DM → thread → approval round trip)
  *   bun run check:shifts --self-test   (the fixture's twins alone: no build, no server)
  *
  * Each screen opens at a desktop and a phone size, every request answered `LATENCY_MS` late (data arrives in steps, as
- * on a real network). Two measures, summed per screen:
+ * on a real network). `--size` opens them at that size alone, so CI gives each its own machine: the desktop's also runs
+ * the fixture's twins and the pass with no scroll anchoring. Two measures, summed per screen:
  * - Chromium's layout shifts (the Layout Instability API), input excluded.
  * - Jumps: rows of a conversation moving under the reader's eyes with no input. A scroller pinned to its end follows
  *   what changes size at its foot by scrolling, and the API counts no scroll at all (measured: a card shrinking at the
@@ -66,6 +67,15 @@ export const SIZES = [
   { name: "desktop", width: 1440, height: 900, mobile: false },
   { name: "phone", width: 390, height: 844, mobile: true },
 ] as const;
+
+/** `--size phone`: that size alone. Every size without the flag. */
+export function sizesAsked(args: string[]) {
+  const at = args.indexOf("--size");
+  if (at < 0) return [...SIZES];
+  const size = SIZES.find((s) => s.name === args[at + 1]);
+  if (!size) throw new Error(`--size ${args[at + 1] ?? ""}: write ${SIZES.map((s) => s.name).join(" or ")}`);
+  return [size];
+}
 
 /**
  * Installed before the page's own scripts. `__shift.take()` hands over what moved since the last take:
@@ -1209,11 +1219,15 @@ function report(results: Result[]) {
 }
 
 async function main() {
+  const sizes = sizesAsked(process.argv.slice(2));
+  const desktop = sizes.includes(SIZES[0]);
   const out = mkdtempSync(join(tmpdir(), "shifts-"));
   const browser = await launch(findChrome(), join(out, "profile"));
   try {
-    await selfTest(browser);
-    if (process.argv.includes("--self-test")) {
+    // Once over the two sizes' machines: what it proves is the measure, the same for both.
+    const proveOnly = process.argv.includes("--self-test");
+    if (desktop || proveOnly) await selfTest(browser);
+    if (proveOnly) {
       console.log("Self-test passed");
       return;
     }
@@ -1235,7 +1249,7 @@ async function main() {
       if (process.argv.includes("--thread-approval")) {
         const origin = "http://localhost:3999";
         const dm = `${origin}/org/${ids.orgId}/dm/agent/${ids.ninaId}`;
-        for (const size of SIZES) {
+        for (const size of sizes) {
           const tab = await openTab(browser, size, { cookies: ids.cookie, origin });
           try {
             await tab.navigate(dm);
@@ -1255,7 +1269,21 @@ async function main() {
         rests: RestScore[];
         typed: string[];
       }[] = [];
-      const runs = [...SIZES.map((size) => ({ size, manualAnchor: false })), { size: SIZES[0], manualAnchor: true }];
+      const runs = [
+        ...sizes.map((size) => ({ size, manualAnchor: false })),
+        ...(desktop ? [{ size: SIZES[0], manualAnchor: true }] : []),
+      ];
+      if (!desktop) {
+        // The phone's screens always open on an app the browser already has, whether or not the desktop's ran before.
+        const warm = await openTab(browser, SIZES[0], { cookies: ids.cookie, origin: "http://localhost:3999" });
+        try {
+          await warm.latency(0);
+          await warm.navigate(`http://localhost:3999/org/${ids.orgId}/c/${ids.channelId}`);
+          await warm.guard(warm.settle());
+        } finally {
+          await warm.close();
+        }
+      }
       for (const { size, manualAnchor } of runs) {
         const options = { cookies: ids.cookie, origin: "http://localhost:3999", manualAnchor };
         const tab = await openTab(browser, size, options);

@@ -1,5 +1,6 @@
 /**
- * bun run --cwd apps/web build && bun run check:work-conversation [--shots <dir>] [--safety-net | --recent-update | --transfer]
+ * bun run --cwd apps/web build && bun run check:work-conversation [--size desktop|phone] [--shots <dir>]
+ *   [--safety-net | --recent-update | --transfer]
  * The two real-time tests cover an idle run and a run that speaks just before the original deadline.
  * Chromium, the built app, the actual HTTP and WebSocket server, workers and a disposable PostgreSQL database.
  */
@@ -19,7 +20,7 @@ import {
   workConversation,
 } from "../apps/server/test/work-conversation";
 import { findChrome, launch } from "./geometry/check";
-import { openTab, SIZES } from "./geometry/shifts";
+import { openTab, SIZES, sizesAsked } from "./geometry/shifts";
 
 const web = join(import.meta.dir, "../apps/web/dist");
 assert(await Bun.file(join(web, "index.html")).exists(), "Build apps/web first");
@@ -28,9 +29,16 @@ const shots = process.argv.includes("--shots") ? process.argv[process.argv.index
 const transferOnly = process.argv.includes("--transfer");
 const recentUpdate = process.argv.includes("--recent-update");
 const realTimer = recentUpdate || process.argv.includes("--safety-net");
+const sizes = sizesAsked(process.argv);
 // The wall-clock checks can run alongside each other and the interaction suite.
 const port = recentUpdate ? 3991 : realTimer ? 3989 : 3990;
 const origin = `http://localhost:${port}`;
+/**
+ * How long nothing may change before what is on screen is read. A request in flight counts as change and the server's
+ * jobs are done by then, so what is left to wait out is the page's own timers, the longest of them 400 ms
+ * (a draft saved).
+ */
+const QUIET_MS = 500;
 type Fixture = Awaited<ReturnType<typeof workConversation>>;
 type Tab = Awaited<ReturnType<typeof openTab>>;
 
@@ -1275,9 +1283,9 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
 }
 
 const profile = mkdtempSync(join(tmpdir(), "work-conversation-"));
-const browser = await launch(findChrome(), profile);
+const browser = await launch(findChrome(), profile, false, false);
 try {
-  for (const size of realTimer ? SIZES.slice(0, 1) : SIZES) {
+  for (const size of realTimer ? sizes.slice(0, 1) : sizes) {
     const f = await workConversation(origin, web);
     const delay = delayedReads();
     const server = Bun.serve({

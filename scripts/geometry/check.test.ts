@@ -16,7 +16,7 @@ import {
   SELF_TESTED,
   sliceOf,
 } from "./check";
-import { LIMIT, SCROLL_TWINS, SETTLE_TWINS, scoreOf, scrollFaults, TWINS } from "./shifts";
+import { LIMIT, SCROLL_TWINS, SETTLE_TWINS, SIZES, scoreOf, scrollFaults, sizesAsked, TWINS } from "./shifts";
 
 describe("geometry check", () => {
   test("CI's slices of the screens: each as large as the others, together every screen once", () => {
@@ -119,6 +119,13 @@ describe("geometry check", () => {
     const pick = (names: string[]) => coverage(names, (name) => html[name] as string);
     expect(pick(["a", "b", "c", "d", "e"])).toEqual(["c", "d"]);
     expect(pick(["e", "d", "c", "b", "a"])).toEqual(["c", "d"]);
+  });
+
+  test("--size: one size alone, every size without it, and no other word", () => {
+    expect(sizesAsked(["--size", "phone"]).map((s) => s.name)).toEqual(["phone"]);
+    expect(sizesAsked(["--transfer"])).toEqual([...SIZES]);
+    for (const bad of [["--size"], ["--size", "tablet"], ["--size", "--shots"]])
+      expect(() => sizesAsked(bad)).toThrow();
   });
 
   test("every rule the run checks has an offender and a sound twin in the fixture, the floating panes, cards' sides, icon gaps and square icon buttons too", () => {
