@@ -293,11 +293,14 @@ jobs:
         if: (success() || failure()) && github.event_name == 'pull_request'
         env:
           BASE: ${{ github.base_ref }}
-        # The checked-out merge commit's own history (its pull request's commits) and the base branch's, nothing else.
-        # Fetched by its id: `--deepen` deepens only what the branches reach, and the merge commit stops being on any
+        # A baseline the pull request leaves alone gains nothing, and two commits show that; five hundred take two minutes.
+        # Then the checked-out merge commit's own history (its pull request's commits) and the base branch's, nothing
+        # else. Fetched by its id: `--deepen` deepens only what the branches reach, and the merge commit stops being on any
         # ref once GitHub makes a new one (the base moved, the pull request was reopened); it then kept no parents, and
         # the check found no merge base.
         run: |
+          git rev-parse -q --verify HEAD^1 >/dev/null || git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
+          if git diff --quiet HEAD^1 HEAD -- scripts/geometry/baseline.json; then exit 0; fi
           git fetch --no-tags --depth=500 origin "$(git rev-parse HEAD)"
           git fetch --no-tags --depth=500 origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
           bun scripts/geometry/baseline-shrinks.ts "origin/$BASE" HEAD
