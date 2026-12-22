@@ -132,7 +132,8 @@ const WORK: Shot[] = [
   W("Agents", "Task", "Gone", main("task-manager/[runId].tsx"), "/task-manager/run-1"),
   // AI accounts (an agent's "Thinks with" and its "More options" are the team world's)
   W("AI accounts", "Agent model", "Atlas on a plan", main("agent-model/[id].tsx"), `/agent-model/${ATLAS_ID}`),
-  W("AI accounts", "Add account", "Loaded", main("agent-add-account/[id].tsx"), `/agent-add-account/${ADA_ID}`),
+  W("AI accounts", "Connect an AI", "Add an AI", main("connect-ai/index.tsx"), "/connect-ai?add=1"),
+  W("AI accounts", "Who uses an AI", "Work plan", main("who-uses.tsx"), "/who-uses?account=work"),
   W("AI accounts", "Use on other agents", "Atlas's plan", main("agent-setup/[id].tsx"), `/agent-setup/${ATLAS_ID}`),
   W("AI accounts", "Change AI", "Two agents", main("agents-ai.tsx"), `/agents-ai?ids=${ADA_ID},${ATLAS_ID}`),
   W("AI accounts", "AI accounts", "Loaded", main("ai-accounts.tsx"), "/ai-accounts"),
@@ -746,10 +747,8 @@ const FORMS: Shot[] = [
   F("Settings", "Invite choice", "Agents", main("invite-pick.tsx"), "/invite-pick?what=agents"),
   F("Settings", "Invite choice", "Expires", main("invite-pick.tsx"), "/invite-pick?what=ttl"),
   F("AI accounts", "Connect an AI", "What you have", main("connect-ai/have.tsx"), flow("have")),
-  F("AI accounts", "Connect an AI", "Plans", main("connect-ai/plans.tsx"), flow("plans")),
   F("AI accounts", "Connect an AI", "Claude plan", main("connect-ai/plan.tsx"), flow("plan", "&choice=claude")),
   F("AI accounts", "Connect an AI", "API key", main("connect-ai/key.tsx"), flow("key")),
-  F("AI accounts", "Connect an AI", "Makers", main("connect-ai/makers.tsx"), flow("makers")),
 ];
 
 const S = inWorld("signed-out-steps");
@@ -1321,7 +1320,7 @@ export const SHOTS: Shot[] = [
     state: "Start",
     world: "team",
     route: "(app)/(main,sheet)/connect-ai/index.tsx",
-    path: "/connect-ai",
+    path: `/connect-ai?agentId=${ADA_ID}`,
   },
   {
     area: "Agents",
@@ -1338,22 +1337,6 @@ export const SHOTS: Shot[] = [
     world: "team",
     route: "(app)/(main,sheet)/agent-advanced/[id].tsx",
     path: `/agent-advanced/${ADA_ID}`,
-  },
-  {
-    area: "AI accounts",
-    screen: "Agent sign-in",
-    state: "Claude",
-    world: "team",
-    route: "(app)/(main,sheet)/agent-sign-in/[id].tsx",
-    path: `/agent-sign-in/${ADA_ID}?plan=claude`,
-  },
-  {
-    area: "AI accounts",
-    screen: "Agent key",
-    state: "OpenAI",
-    world: "team",
-    route: "(app)/(main,sheet)/agent-key/[id].tsx",
-    path: `/agent-key/${ADA_ID}?provider=openai`,
   },
   { area: "Shell", screen: "New", state: "At rest", world: "team", route: "(app)/new.tsx", path: "/new", sheet: true },
   {

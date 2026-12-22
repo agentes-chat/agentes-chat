@@ -113,8 +113,8 @@ export function openForms() {
       }),
     ],
   });
-  // Connect an AI, past its first page: `connect-1`, the first flow of the app.
-  startConnectAi({});
+  // Connect an AI for Atlas, past its first page: `connect-1`, the first flow of the app.
+  startConnectAi({ agentId: ATLAS_ID });
   // The sign-in's pushed steps: Walter's account, with a password and with none, and an address that can't sign up.
   const email = "walter@example.com";
   setSignInFlow(SIGN_IN_FLOWS.account, {
