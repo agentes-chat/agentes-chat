@@ -179,6 +179,17 @@ describe("tab glyphs", () => {
     expect(filled).not.toContain('fill="none"');
   });
 
+  test("Caixa: an inbox's tray, its lower half solid when selected", () => {
+    const outline = tabGlyphSvg("activity", false, "#000");
+    const filled = tabGlyphSvg("activity", true, "#000");
+    for (const svg of [outline, filled]) expect(svg.match(/<path /g)?.length).toBe(2);
+    expect(outline).not.toContain('fill="#000"');
+    // The same tray either way: only what is under the lip fills.
+    const body = outline.match(/ d="([^"]+)"/)?.[1] as string;
+    expect(filled).toContain(`d="${body}" fill="none"`);
+    expect(filled.match(/fill="#000"/g)?.length).toBe(1);
+  });
+
   test("Buscar: the magnifier, never filled, bolder when selected", () => {
     const outline = tabGlyphSvg("search", false, "#000");
     const bold = tabGlyphSvg("search", true, "#000");
