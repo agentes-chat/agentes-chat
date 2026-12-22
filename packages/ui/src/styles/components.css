@@ -17510,9 +17510,20 @@ html:not([data-pointer]) .ac-resize:focus-visible::after {
   height: 100%;
   object-fit: cover;
 }
-/* A shared screen is read, never cropped: whole in the tile, the tile's dark ground around it. */
+/* A shared screen fills its tile from its top, where a page starts: a small tile cuts its foot. Where it is read, the
+   app gives the tile the screen's own shape and nothing is cut. */
 .ac-call-tile__video > [data-screen] {
-  object-fit: contain;
+  object-position: top;
+}
+/* The name under what is shown, never over it (`foot="under"`): the video takes what the band leaves. */
+.ac-call-tile[data-foot="under"] {
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+.ac-call-tile[data-foot="under"] > .ac-call-tile__video {
+  position: relative;
+  inset: auto;
+  grid-area: 1 / 1;
+  place-self: stretch;
 }
 /* An agent's camera (`AgentCamera`): pixel art scaled up crisp. */
 .ac-agent-camera {
@@ -17791,6 +17802,28 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
 .ac-call-tile__camera {
   display: inline-grid;
   color: var(--on-dark-soft);
+}
+.ac-call-tile[data-foot="under"] > .ac-call-tile__foot {
+  position: relative;
+  inset: auto;
+  grid-area: 2 / 1;
+  place-self: stretch;
+  padding-inline: var(--space-1);
+}
+.ac-call-tile[data-foot="under"] :is(.ac-call-tile__name, .ac-call-tile__chip) {
+  background: none;
+  color: var(--ink);
+}
+.ac-call-tile[data-foot="under"] :is(.ac-call-tile__chip, .ac-call-tile__silenced, .ac-call-tile__camera) {
+  color: var(--ink-muted);
+}
+.ac-call-tile[data-foot="under"] .ac-call-tile__muted {
+  color: var(--danger);
+}
+@container (min-width: 280px) {
+  .ac-call-tile[data-foot="under"] > .ac-call-tile__foot {
+    padding-block: var(--space-1);
+  }
 }
 /* A narrow tile (the phone-sized grid, a mini window) keeps the name: the chip's words would cover the face. The
    joining face still shows it waiting. */

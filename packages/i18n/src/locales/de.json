@@ -26957,7 +26957,6 @@
     "joiningSoon": "{{name}} kommt gleich dazu",
     "capped": "Die Sprechzeit für diesen Monat ist aufgebraucht. {{name}} hört weiter zu, macht Notizen und antwortet im Chat. Die Stimme ist am {{date}} wieder da.",
     "micOff": "Mikrofon aus",
-    "sharing": "{{name}} teilt den Bildschirm",
     "cameraOffFor": "Kamera von {{name}} ausschalten",
     "cameraOnFor": "Kamera von {{name}} einschalten",
     "cameraOf": "Kamera von {{name}}: {{scene}}",
@@ -26970,6 +26969,7 @@
       "quiet": "Darf nicht sprechen"
     },
     "captions": "Untertitel",
+    "captionsHeight": "Höhe der Untertitel",
     "ring": {
       "title": "{{name}} ruft an",
       "place": "Sprachanruf in {{place}}",

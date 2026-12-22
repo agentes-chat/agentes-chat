@@ -227,8 +227,7 @@ describe("CallTileSky", () => {
   });
 
   test("only a speaking or thinking agent's sky moves; a listening or joining one is drawn once", () => {
-    const still = (mode: RippleMode) =>
-      callTileSkyOptions("sky", mode, { current: 0 }, () => 1).still;
+    const still = (mode: RippleMode) => callTileSkyOptions("sky", mode, { current: 0 }, () => 1).still;
     expect(still("speaking")).toBe(false);
     expect(still("thinking")).toBe(false);
     expect(still("listening")).toBe(true);

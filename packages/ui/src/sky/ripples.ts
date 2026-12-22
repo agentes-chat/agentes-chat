@@ -32,14 +32,7 @@ export function ringsShown(mode: RippleMode, since: number): number {
  * The field at (u, v) in 0..1 at time `t` seconds, for a tile `aspect` (width over height) wide: 0 the surface, 1 the
  * color's deep end. `rings`: how much of the voice's rings shows (`ringsShown`), `level` the voice's level, both 0..1.
  */
-export function ripplesField(
-  u: number,
-  v: number,
-  t: number,
-  rings: number,
-  level: number,
-  aspect: number,
-): number {
+export function ripplesField(u: number, v: number, t: number, rings: number, level: number, aspect: number): number {
   const d = Math.hypot((u - 0.5) * aspect, v - RIPPLE_FACE_V);
   let f = 0.3 + 0.35 * Math.max(0, 1 - d * 1.6) + 0.04 * Math.sin(u * 3 + t * 0.4);
   if (!rings) return f;
