@@ -2037,9 +2037,10 @@ export class RunnerDaemon implements RequestObserver {
       // Idle CLIs first (they restart in seconds), then idle Codex app-servers (their threads resume), then idle
       // agents' browsers (their logins stay on disk).
       reclaimBrains: supervisor
-        ? async (spare) =>
-            (await (accountBrains?.reclaim(spare) ?? supervisor.reclaimBrains(spare))) || supervisor.reclaimBrowsers()
-        : async (spare) => (await reclaimIdleCli(brains, codexApp, spare)) || browser.reclaimIdle(),
+        ? async (spare, count) =>
+            (await (accountBrains?.reclaim(spare, count) ?? supervisor.reclaimBrains(spare, count))) ||
+            supervisor.reclaimBrowsers()
+        : async (spare, count) => (await reclaimIdleCli(brains, codexApp, spare, count)) || browser.reclaimIdle(),
       ...(callPriority ? { callWork: (agentId) => callPriority.hold(agentId) } : {}),
       warmBrain: supervisor
         ? async (spare) => accountBrains?.warm(spare) || supervisor.warmBrain(spare)
