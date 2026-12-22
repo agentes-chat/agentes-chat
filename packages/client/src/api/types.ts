@@ -10657,11 +10657,14 @@ export interface DeviceJoinRequest {
 
 export interface PersonalBrowser {
   id: string;
+  /** Empty: named after its computer ("Chrome on Sam's Mac", `browserName`). */
   name: string;
   agentIds: string[];
   paused: boolean;
   online: boolean;
   lastSeenAt: string | null;
+  /** The owner's computer it runs on; null: not known. Absent from an older server. */
+  machineId?: string | null;
 }
 
 export interface BrowserPairing {
