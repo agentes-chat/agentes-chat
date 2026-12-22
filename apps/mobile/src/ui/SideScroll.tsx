@@ -1,5 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { type ReactElement, type ReactNode, useContext, useMemo, useRef } from "react";
+import { type ReactElement, type ReactNode, useContext, useRef } from "react";
 import {
   type LayoutChangeEvent,
   Platform,
@@ -9,7 +9,7 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
-import { GestureDetector, type PanGesture, useNativeGesture } from "react-native-gesture-handler";
+import { GestureDetector, type PanGesture, useExclusiveGestures, useNativeGesture } from "react-native-gesture-handler";
 import Animated, {
   type SharedValue,
   useAnimatedRef,
@@ -59,11 +59,24 @@ function PulledStrip({ useStartPull, ...props }: SideScrollProps & { useStartPul
   return <Strip {...props} atStart={atStart} pull={pull} />;
 }
 
+interface PulledProps {
+  pull: PanGesture;
+  children: ReactElement;
+}
+
+/** The strip's scroll view inside the pull, one view around it on both systems. */
+const Pulled = IOS ? AfterPull : InPull;
+
+function InPull({ pull, children }: PulledProps) {
+  return <GestureDetector gesture={pull}>{children}</GestureDetector>;
+}
+
+const SCROLLS = { delaysChildPressedState: false } as const;
+
 /** On the iPhone the scroll view would take the drag before the pull does: it waits for the pull to give it up. */
-function AfterPull({ pull, children }: { pull: PanGesture; children: ReactElement }) {
-  const config = useMemo(() => ({ requireToFail: pull, delaysChildPressedState: false }), [pull]);
-  const scrolls = useNativeGesture(config);
-  return <GestureDetector gesture={scrolls}>{children}</GestureDetector>;
+function AfterPull({ pull, children }: PulledProps) {
+  const scrolls = useNativeGesture(SCROLLS);
+  return <GestureDetector gesture={useExclusiveGestures(pull, scrolls)}>{children}</GestureDetector>;
 }
 
 function Strip({
@@ -121,9 +134,9 @@ function Strip({
       {children}
     </Animated.ScrollView>
   );
-  const box = (
-    <View collapsable={pull ? false : undefined} style={[styles.box, style]}>
-      {pull && IOS ? <AfterPull pull={pull}>{scroll}</AfterPull> : scroll}
+  return (
+    <View style={[styles.box, style]}>
+      {pull ? <Pulled pull={pull}>{scroll}</Pulled> : scroll}
       <Animated.View pointerEvents="none" style={[styles.left, left]}>
         <LinearGradient
           colors={[tone, withAlpha(tone, 0)]}
@@ -142,7 +155,6 @@ function Strip({
       </Animated.View>
     </View>
   );
-  return pull ? <GestureDetector gesture={pull}>{box}</GestureDetector> : box;
 }
 
 const styles = StyleSheet.create({

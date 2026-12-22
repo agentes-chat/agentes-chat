@@ -43,6 +43,9 @@ const TABS_ROUTE = "(tabs)";
  * (`control` null: the panes and the tab bar are in sight there). Its own state redraws the panel alone: the tabs keep
  * their elements. The home moves by a transform on the UI thread; its corners, edge and hush are the same frame's. The
  * panel is made a moment after the launch, hidden, and reads what it shows from the first touch that may open it.
+ *
+ * One view holds the tabs, moves and clips them: the iPhone's test tools (XCTest, and what stands on it) stop reading a
+ * screen some 60 views deep, and Conversas' widgets are near it.
  */
 export function MenuHost({ docked, children }: { docked: boolean; children: ReactNode }) {
   const { t } = useTranslation();
@@ -194,33 +197,34 @@ export function MenuHost({ docked, children }: { docked: boolean; children: Reac
               />
             ) : null}
           </Animated.View>
-          <Animated.View style={[styles.fill, place]}>
-            {IOS && !dark ? (
-              <Animated.View
-                pointerEvents="none"
-                style={[StyleSheet.absoluteFill, styles.shade, { backgroundColor: colors.bg }, edge]}
-              />
-            ) : null}
+          {IOS && !dark ? (
             <Animated.View
-              style={[styles.fill, styles.clip, rounded]}
-              accessibilityElementsHidden={open}
-              importantForAccessibility={open ? "no-hide-descendants" : "auto"}
-            >
-              {children}
-              <Animated.View
-                pointerEvents="none"
-                style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(colors.ink, dark ? 0.07 : 0.05) }, hush]}
-              />
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  StyleSheet.absoluteFill,
-                  styles.edge,
-                  { borderColor: withAlpha(colors.ink, dark ? 0.22 : 0.1) },
-                  edge,
-                ]}
-              />
-            </Animated.View>
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, styles.shade, { backgroundColor: colors.bg }, place, edge]}
+            />
+          ) : null}
+          <Animated.View
+            style={[styles.fill, styles.clip, place, rounded]}
+            accessibilityElementsHidden={open}
+            importantForAccessibility={open ? "no-hide-descendants" : "auto"}
+          >
+            {children}
+            <Animated.View
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(colors.ink, dark ? 0.07 : 0.05) }, hush]}
+            />
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                StyleSheet.absoluteFill,
+                styles.edge,
+                { borderColor: withAlpha(colors.ink, dark ? 0.22 : 0.1) },
+                edge,
+              ]}
+            />
+          </Animated.View>
+          {/* Over the strip of the home in sight, always there to follow it: what it holds comes and goes. */}
+          <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, place]}>
             {open ? (
               <Pressable
                 style={StyleSheet.absoluteFill}

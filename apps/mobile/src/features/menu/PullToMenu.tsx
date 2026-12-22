@@ -1,5 +1,4 @@
 import { type ReactNode, useContext, useMemo } from "react";
-import { StyleSheet, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import { InSectionSheet } from "@/ui/inSectionSheet";
 import { usePane } from "@/ui/pane";
@@ -27,11 +26,7 @@ function Pull({ menu, children }: { menu: MenuControl; children: ReactNode }) {
   const onShelves = useMemo(() => shelfPull(menu), [menu]);
   return (
     <GestureDetector gesture={pan}>
-      <View collapsable={false} style={styles.fill}>
-        <StartPullContext value={onShelves}>{children}</StartPullContext>
-      </View>
+      <StartPullContext value={onShelves}>{children}</StartPullContext>
     </GestureDetector>
   );
 }
-
-const styles = StyleSheet.create({ fill: { flex: 1 } });
