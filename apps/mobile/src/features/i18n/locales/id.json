@@ -2265,7 +2265,7 @@
       "toolsHowOwner": "Ketuk alat untuk menyalakan atau mematikannya.",
       "agents": "Agen",
       "seeScreen": "Lihat layar",
-      "specs": "{{cpus}} CPU · {{memoryGb}} GB · disk {{diskGb}} GB",
+      "specs": "{{cpus}} CPU · {{memoryGb}} GB · penyimpanan {{storage}}",
       "folders": "Folder",
       "toolsOn_other": "{{count}} aktif",
       "toolsNone": "Tidak ada yang aktif",
@@ -2706,7 +2706,10 @@
       "share1": "Tim",
       "share2": "Pribadi",
       "share3": "Perusahaan",
-      "share4": "Gratis"
+      "share4": "Gratis",
+      "customUnit": "hari",
+      "customCaption": "Rekor: {record} hari",
+      "customButton": "Atur ulang"
     },
     "formatAuto": "{{name}} memilih yang terbaik",
     "newWidget": {
@@ -3213,6 +3216,9 @@
     "returnToCall": "Kembali ke panggilan",
     "returnToCallIn": "Kembali ke panggilan di {{place}}",
     "liveHere_other": "Ada panggilan di sini dengan {{count}} orang",
+    "liveIn_other": "Ada panggilan dengan {{count}} orang",
+    "inElsewhere": "Kamu ada di panggilan ini di perangkat lain",
+    "inElsewhereHome": "Kamu ada di panggilan di perangkat lain",
     "minimize": "Kecilkan panggilan",
     "openChat": "Buka chat",
     "mute": "Bisukan",

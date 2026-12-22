@@ -1288,6 +1288,8 @@ const HELD_PRESS_MS = 33_000;
 const SHOWN_MS = 1_000;
 /** How long before a tab that couldn't be told, or brought to the front, is looked at again. */
 const SHOWN_RETRY_MS = 30_000;
+/** Times a hidden tab is brought to the front before it is taken to be one that can't show. */
+const BRING_UPS = 2;
 /** Commands that need no page showing: they change which tab it is, or only wait. */
 const NO_PAGE = new Set(["tab", "wait", "dialog", "agentes:viewport"]);
 const VIEWPORT = "[window.innerWidth, window.innerHeight]";
@@ -1969,6 +1971,8 @@ interface Session {
   shownUntil?: number;
   /** Its tab was brought to the front and hasn't been seen showing since. */
   broughtUp?: boolean;
+  /** How many times it was brought to the front since it last showed: after `BRING_UPS`, one still hidden is left. */
+  bringUps?: number;
   /** Where its `hover` left it. While that is still `pointer` (the same object), a menu it opened is taken to be open. */
   hovered?: Point;
   /**
@@ -2020,6 +2024,8 @@ interface Session {
   tabsRecorded?: string;
   /** When a sweep last tidied its tabs while it was kept and idle. */
   tidiedAt?: number;
+  /** The agent's start page file its running Chrome started with: where its new tabs open. */
+  startPage?: string;
 }
 
 /** One Chrome in `chromes.json`. */
@@ -2060,6 +2066,9 @@ const DOING: Record<string, ControlBrowserDoing> = {
 
 /** How a tidy closes tabs (`tidyTabs`). */
 type TabsClosing = "all" | "idle" | "none";
+
+/** The address of the agent's start page its Chrome started with, where its new tabs open. */
+const startPageUrl = (session: Session) => (session.startPage ? pathToFileURL(session.startPage).href : null);
 
 /** A tab with nothing in it: the agent's start page, Chrome's new tab, a blank page. */
 const isEmptyTab = (url: string) => url === "about:blank" || isStartPage(url);
@@ -3449,10 +3458,17 @@ export class BrowserManager {
       if (state !== "visible") return later();
       session.shownUntil = this.now() + SHOWN_MS;
       session.broughtUp = false;
+      session.bringUps = 0;
       return;
     }
-    // Brought to the front the last time, and still hidden: it can't show now.
-    if (session.broughtUp) return later();
+    // Brought to the front the last time, and still hidden: it can't show now. Chrome may put the page it was started
+    // on in front once more as it comes up, after that first switch, so it is brought up once more at the next look;
+    // without that the agent's work went on out of sight, its desktop showing only that page. One still hidden after
+    // that can't come up (a window someone minimized) and is left.
+    if (session.broughtUp) {
+      if ((session.bringUps ?? 0) < BRING_UPS) session.broughtUp = false;
+      return later();
+    }
     const tabs = await this.run(session, ["tab"], opts);
     const list = isRecord(tabs.data) && Array.isArray(tabs.data.tabs) ? tabs.data.tabs : [];
     const held = list.find((t) => isRecord(t) && t.active === true);
@@ -3460,6 +3476,7 @@ export class BrowserManager {
     if (!id || !(await this.run(session, ["tab", id], opts)).success) return later();
     session.shownUntil = this.now() + SHOWN_MS;
     session.broughtUp = true;
+    session.bringUps = (session.bringUps ?? 0) + 1;
     this.opts.log(`the browser of ${session.agent.handle} brought its tab to the front`);
   }
 
@@ -3823,6 +3840,7 @@ export class BrowserManager {
         const startPage = this.opts.startPageDirectory
           ? path.join(this.opts.startPageDirectory, START_FILE)
           : prepareStartPage(this.startDir(agent, session.folder, exe), agent, this.opts.startPageData?.(agent));
+        session.startPage = startPage;
         await forgetTabs(profile);
         const args = chromeLaunchArgs(
           version,
@@ -3911,6 +3929,7 @@ export class BrowserManager {
       session.aliveAt = null;
       session.shownUntil = undefined;
       session.broughtUp = false;
+      session.bringUps = 0;
       session.memory = this.memoryCounters();
       await this.rememberChrome(chrome.pid, profile, chrome.display);
       const launchedAt = this.now();
@@ -3958,6 +3977,7 @@ export class BrowserManager {
         this.opts.log(
           `the browser of ${session.name}: the runner's connection to Chrome closed (${code ?? "no code"}) while it ran, and was made again`,
         ),
+      () => startPageUrl(session),
     );
     this.counters.set(chrome, counter);
     if (session.viewport) counter.emulate(emulationCommands(session.viewport, session.version ?? null));
@@ -5037,7 +5057,7 @@ export class BrowserManager {
       const shown = await this.ensureOwnChrome(agent, session, true, [], true);
       session.lastUsed = this.now();
       if (shown === before) {
-        return (await this.activate(shown))
+        return (await this.activate(shown, startPageUrl(session) ?? NEW_TAB_URL))
           ? "already open: brought to the front"
           : "already open; it didn't come to the front";
       }
@@ -5080,9 +5100,9 @@ export class BrowserManager {
 
   /**
    * Chrome's window in front, on its most recent tab, through Chrome's own debugging endpoint; a Chrome with no
-   * tab left gets a blank one, in a window of its own. False when Chrome didn't take it.
+   * tab left gets a new one on `page`, in a window of its own. False when Chrome didn't take it.
    */
-  private async activate(chrome: OwnChrome): Promise<boolean> {
+  private async activate(chrome: OwnChrome, page: string): Promise<boolean> {
     const at = `http://127.0.0.1:${chrome.port}/json`;
     const call = (p: string, method = "GET") =>
       (this.opts.fetch ?? fetch)(`${at}/${p}`, {
@@ -5092,11 +5112,13 @@ export class BrowserManager {
       });
     try {
       const targets = (await (await call("list")).json()) as unknown;
-      const page = Array.isArray(targets)
+      const tab = Array.isArray(targets)
         ? targets.find((t): t is { id: string } => isRecord(t) && t.type === "page" && typeof t.id === "string")
         : undefined;
       // Chrome takes a new tab only by PUT.
-      return (await (page ? call(`activate/${encodeURIComponent(page.id)}`) : call(`new?${NEW_TAB_URL}`, "PUT"))).ok;
+      return (
+        await (tab ? call(`activate/${encodeURIComponent(tab.id)}`) : call(`new?${encodeURIComponent(page)}`, "PUT"))
+      ).ok;
     } catch {
       // It stays where it is: on the desktop, behind whatever is in front.
       return false;

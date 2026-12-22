@@ -1587,6 +1587,8 @@ export interface TeamPlan {
   approvals: string;
   /** People named as working there, invited after. */
   invite: string[];
+  /** The connected apps each agent gets as it is made, by name; absent on older cards. */
+  apps?: string[];
   template?: string;
 }
 
@@ -1870,7 +1872,10 @@ export interface Channel {
    * thread you follow. At most 100 (show "99+"); 0 when not a member.
    */
   unreadCount?: number;
-  /** Channel list only: of `unreadCount`, the messages that mention you (counted even while muted). */
+  /**
+   * Channel list only: of `unreadCount`, the messages for you: they mention you, or reply in a thread you follow
+   * (counted even while muted). The red count.
+   */
   mentionCount?: number;
   /** Channel list only: where the unread starts (when you last read it, or joined); null when not a member. */
   lastReadAt?: string | null;
@@ -2140,6 +2145,16 @@ export interface AiRouting {
   noSmallModel: string | null;
 }
 
+/**
+ * What checks an agent's reply at the end of its turn (`ai-status`): Jev, the small model (`model`), a plan where
+ * neither is set up (`plan`: the viewer's own, null for the plan each agent thinks with), or nothing (`off`).
+ */
+export interface AiChecks {
+  by: "jev" | "model" | "plan" | "off";
+  model: string | null;
+  plan: "claude" | "chatgpt" | null;
+}
+
 /** What a person who met "no AI" asked for (Jev): a Connect dialog step; `any` and `task` open its first step. */
 export type ConnectIntent = "claude" | "chatgpt" | "api_key" | "any" | "task";
 
@@ -2149,6 +2164,8 @@ export interface AiStatus {
   any: boolean;
   /** Who picks the agents (absent from an older server). */
   routing?: AiRouting;
+  /** What checks replies (absent from an older server, null with the router off). */
+  checks?: AiChecks | null;
   /** The organization has a key of its own, or the server's own Claude key. */
   apiKey?: boolean;
   /** Memory reflects on finished conversations: there is a summary model it can call (absent from an older server). */

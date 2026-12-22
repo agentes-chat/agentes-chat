@@ -1,7 +1,7 @@
 import { afterAll, afterEach, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
 import { MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
-import { type ModelRequest, systemText } from "@agenteschat/providers";
+import type { ModelRequest } from "@agenteschat/providers";
 import {
   ANSWER_NUDGE,
   addChannelMember,
@@ -738,13 +738,13 @@ describe("what a run owes", () => {
           },
         }),
       ],
-      // QA answers the person who wrote to it; Dev looks once, then passes.
-      reply: (req, call) =>
-        systemText(req.system).includes("You are QA (@qa)")
-          ? { chunks: ["O staging está no ar."] }
-          : call === 1
-            ? { chunks: [], toolUses: [{ name: "look", input: {} }] }
-            : { chunks: [], toolUses: [{ name: "pass", input: { reason: "é com o QA" } }] },
+      reply: (_req, call) =>
+        call === 1
+          ? { chunks: [], toolUses: [{ name: "look", input: {} }] }
+          : call === 2
+            ? { chunks: [], toolUses: [{ name: "pass", input: { reason: "é com o QA" } }] }
+            : // QA's own run, called by name: it can't pass.
+              { chunks: ["Atualizado."] },
     });
     const qa = await createAgent(
       f.db,

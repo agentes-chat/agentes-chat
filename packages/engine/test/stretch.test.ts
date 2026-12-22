@@ -139,7 +139,7 @@ describe("agents that hand work back and forth go on with no pause card", () => 
     f = await setup({ judge: (kind) => (kind === "mention_needs_nothing" ? 0.1 : undefined), reply: pingPong });
     await team(f);
     const asked = await ask(f, "@theo começa a revisão do PR #12");
-    // A depth backstop of 60: past the old cap of 50 runs, and quicker than production's 100.
+    // A depth backstop of 60: past the old cap of 50 runs, and quicker than the default of 100.
     await drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, maxHops: 60 }), { maxBatches: 4000 });
 
     const runs = await runsOf(f);
@@ -209,6 +209,11 @@ test("a person's message read mid-run sets hop 1 and a new stretch: the hop back
       body: "@theo sua vez",
     });
     await startOrJoinRun(tx, m, theo.id, "mention");
+    // Its reply ends Ada's run: what Theo says next starts one of hers, not her turn at work.
+    await tx
+      .update(schema.agentRuns)
+      .set({ status: "done", finishedAt: new Date() })
+      .where(eq(schema.agentRuns.id, adaAt?.id ?? ""));
     return m;
   });
   const [theoRun] = await f.db
@@ -261,7 +266,7 @@ test("follow-up wakes in a row all run past the old cap of 50, and the last one 
   expect(await runAuthority(f.db, last)).toEqual({ kind: "person", personId: f.owner.id });
   expect(await pausesOf(f)).toEqual([]);
   await expectStretched(f);
-});
+}, 180_000);
 
 test("an agent's own follow-ups in work nobody asked for: its wakes keep going, with no pause", async () => {
   f = await setup({

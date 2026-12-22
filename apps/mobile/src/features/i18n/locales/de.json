@@ -2377,7 +2377,7 @@
       "toolsHowOwner": "Tippe auf ein Werkzeug, um es ein- oder auszuschalten.",
       "agents": "Agenten",
       "seeScreen": "Bildschirm ansehen",
-      "specs": "{{cpus}} CPUs · {{memoryGb}} GB · {{diskGb}} GB Festplatte",
+      "specs": "{{cpus}} CPUs · {{memoryGb}} GB · {{storage}} Speicher",
       "folders": "Ordner",
       "toolsOn_one": "{{count}} aktiv",
       "toolsOn_other": "{{count}} aktiv",
@@ -2403,7 +2403,7 @@
       "browserOnly": "Nur {{sites}}",
       "browserHelping": "Eine Person hat die Kontrolle",
       "version": "Version",
-      "disk": "Festplatte"
+      "disk": "Speicher"
     },
     "import": {
       "preparing": "Datei wird vorbereitet…",
@@ -2831,7 +2831,10 @@
       "share1": "Team",
       "share2": "Privat",
       "share3": "Unternehmen",
-      "share4": "Kostenlos"
+      "share4": "Kostenlos",
+      "customUnit": "Tage",
+      "customCaption": "Rekord: {record} Tage",
+      "customButton": "Zurücksetzen"
     },
     "formatAuto": "{{name}} wählt die beste aus",
     "newWidget": {
@@ -3355,6 +3358,10 @@
     "returnToCallIn": "Zurück zum Anruf in {{place}}",
     "liveHere_one": "Hier läuft ein Anruf mit {{count}} Person",
     "liveHere_other": "Hier läuft ein Anruf mit {{count}} Personen",
+    "liveIn_one": "Ein Anruf läuft mit {{count}} Person",
+    "liveIn_other": "Ein Anruf läuft mit {{count}} Personen",
+    "inElsewhere": "Du bist auf einem anderen Gerät in diesem Anruf",
+    "inElsewhereHome": "Du bist auf einem anderen Gerät in einem Anruf",
     "minimize": "Anruf verkleinern",
     "openChat": "Chat öffnen",
     "mute": "Stummschalten",

@@ -319,8 +319,6 @@ describe("on-behalf-of authority and reading across agents", () => {
 
   test("an agent consulted for a person's request can edit its own routine as that person", async () => {
     let routineId = "";
-    // Dev asks once: the answer that comes back is no new request.
-    let asked = false;
     f = await setup({
       askAgent: true,
       scheduleTools: true,
@@ -338,8 +336,8 @@ describe("on-behalf-of authority and reading across agents", () => {
                 ],
               };
         }
-        if (asked || lastText(req).includes("tool_result")) return { chunks: ["Feito pelo Infra."] };
-        asked = true;
+        // Only the person's message asks: the answer's own notice wakes it once more, and that turn is the last.
+        if (!lastText(req).includes("pede pro Infra")) return { chunks: ["Feito pelo Infra."] };
         return {
           chunks: [],
           toolUses: [{ name: "ask_agent", input: { agent: "@infra", question: `Update routine ${routineId}.` } }],
