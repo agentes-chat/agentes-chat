@@ -259,7 +259,19 @@
     "waitIn": "yer: {{where}}",
     "swipe": {
       "mute": "Sessize al",
-      "unmute": "Sesi aç"
+      "unmute": "Sesi aç",
+      "favorite": "Favori",
+      "read": "Okundu",
+      "unread": "Okunmadı"
+    },
+    "mutedMark": "sessize alındı",
+    "filter": {
+      "label": "Gösterilecek sohbetler",
+      "all": "Tümü",
+      "unread": "Okunmamış",
+      "waiting": "Bekleyen",
+      "noUnread": "Hepsini okudunuz",
+      "noWaiting": "Sizi bekleyen bir şey yok"
     },
     "first": {
       "title": "İlk ajanınızla başlayın",
@@ -1608,6 +1620,16 @@
       "approval": "sizi bekliyor",
       "question": "yanıtınızı bekliyor",
       "mission": "incelemenizi bekliyor"
+    },
+    "waitLead": {
+      "approval": "Onayınızı bekliyor:",
+      "question": "Soruyor:",
+      "mission": "İncelemenizi bekliyor:"
+    },
+    "waitLeadBy": {
+      "approval": "{{name}} onayınızı bekliyor:",
+      "question": "{{name}} soruyor:",
+      "mission": "{{name}} incelemenizi bekliyor:"
     },
     "doingLabel": "çalışıyor: {{what}}",
     "first": {

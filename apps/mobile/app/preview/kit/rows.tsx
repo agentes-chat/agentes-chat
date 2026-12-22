@@ -200,8 +200,8 @@ function Chats() {
   return (
     <>
       <SectionHeader title="Conversas" />
-      {PREVIEW_CHATS.map((c, i) => (
-        <ConversationItem key={c.row.key} row={c.row} facts={c.facts} divider={i > 0} fresh={Boolean(c.fresh)} />
+      {PREVIEW_CHATS.map((c) => (
+        <ConversationItem key={c.row.key} roomy row={c.row} facts={c.facts} fresh={Boolean(c.fresh)} />
       ))}
     </>
   );

@@ -283,7 +283,25 @@ export const featureKeysPtBR = {
     createChannelPersonal: "Criar conversa em grupo",
     waitIn: "em {{where}}",
     /** A conversation's row swiped left: the pane beside Pin, short so the word fits the pane. */
-    swipe: { mute: "Silenciar", unmute: "Reativar" },
+    swipe: {
+      mute: "Silenciar",
+      unmute: "Reativar",
+      /** Uma palavra só para os dois lados: a estrela, ou a estrela cortada, diz qual. */
+      favorite: "Favorito",
+      read: "Lida",
+      unread: "Não lida",
+    },
+    /** Lido em voz alta depois do nome de um canal que você silenciou (o alto-falante cortado ao lado dele). */
+    mutedMark: "silenciado",
+    /** Em cima da lista: quais conversas aparecem, e o que ela diz quando não sobra nenhuma. */
+    filter: {
+      label: "Quais conversas mostrar",
+      all: "Todas",
+      unread: "Não lidas",
+      waiting: "Esperando",
+      noUnread: "Você leu tudo",
+      noWaiting: "Nada espera por você",
+    },
     first: {
       title: "Comece pelo seu primeiro agente",
       subtitle: "Dê um nome e diga o que ele faz. Ele aparece aqui, como uma conversa.",
@@ -1705,6 +1723,20 @@ export const featureKeysPtBR = {
       approval: "esperando você",
       question: "espera sua resposta",
       mission: "espera sua revisão",
+    },
+    /**
+     * O começo da linha de uma conversa quando algo ali espera você, antes da coisa em si: "Espera seu ok: fazer o
+     * merge do PR #131". Na conversa do próprio agente o nome já é o da linha; num canal ou numa thread diz quem pede.
+     */
+    waitLead: {
+      approval: "Espera seu ok:",
+      question: "Pergunta:",
+      mission: "Espera sua revisão:",
+    },
+    waitLeadBy: {
+      approval: "{{name}} espera seu ok:",
+      question: "{{name}} pergunta:",
+      mission: "{{name}} espera sua revisão:",
     },
     doingLabel: "trabalhando: {{what}}",
     first: {

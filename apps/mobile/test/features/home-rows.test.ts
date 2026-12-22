@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildConversations, type ConversationRow } from "../../src/features/chats/logic";
+import type { RowState } from "../../src/features/chats/now";
 import { createRowReader, type RowContext, reuseByKey, rowFacts, samePlain } from "../../src/features/chats/rowFacts";
 import { swipeOffsets } from "../../src/ui/swipe";
 import { agent, at, thread, translator } from "./fixtures";
@@ -199,11 +200,76 @@ describe("a conversation's row says it from plain values, worked out once per sc
     expect(facts.line).toEqual({ kind: "away", text: ctx.t("mobile.outage.rowWaiting", { computer: "MacBook" }) });
   });
 
-  test("what waits on you is amber, with what it is", async () => {
+  const waits = (over: Partial<Extract<RowState, { kind: "waiting" }>> = {}): RowState => ({
+    kind: "waiting",
+    wait: "approval",
+    title: "Merge PR #128",
+    agentId: ada.id,
+    ...over,
+  });
+
+  test("what waits on you says so and what it is, in one line; a request goes on from its lead", async () => {
     const ctx = await context();
-    const facts = rowFacts(agentDm(), { kind: "waiting", wait: "approval", title: "PR #128" }, ctx);
-    expect(facts.line).toMatchObject({ kind: "state", mark: null, amber: true, rest: " · PR #128" });
+    const facts = rowFacts(agentDm(), waits(), ctx);
+    expect(facts.line).toEqual({ kind: "wait", lead: "Needs your OK:", text: "merge PR #128" });
+    expect(facts.label).toBe("Needs your OK: merge PR #128");
     expect(facts.face).toBe("idle");
+    // A question is its own words: its first letter stays.
+    expect(rowFacts(agentDm(), waits({ wait: "question", title: "Which day?" }), ctx).line).toEqual({
+      kind: "wait",
+      lead: "Asks:",
+      text: "Which day?",
+    });
+  });
+
+  test("in a channel the line says who asks, in place of its last message", async () => {
+    const ctx = await context();
+    expect(rowFacts(channel(), waits(), ctx).line).toEqual({
+      kind: "wait",
+      lead: "Ada needs your OK:",
+      text: "merge PR #128",
+    });
+    // Nobody to name: the request alone.
+    expect(rowFacts(channel(), waits({ agentId: null }), ctx).line).toMatchObject({ lead: "Needs your OK:" });
+  });
+
+  test("asked with no words of its own, the row says that it waits", async () => {
+    const ctx = await context();
+    expect(rowFacts(agentDm(), waits({ title: "" }), ctx).line).toEqual({
+      kind: "state",
+      clock: false,
+      word: ctx.t("mobile.homeNow.rowWait.approval"),
+      tone: "you",
+      rest: "",
+    });
+  });
+
+  test("what its work waits on me for in a channel of mine is said there, not on its DM too", async () => {
+    const dm = { ...agentDm(), last: { author: { type: "agent", id: ada.id } as const, text: "Done." } };
+    const since = new Date(NOW - 60_000).toISOString();
+    const work = {
+      state: "you",
+      at: null,
+      since,
+      ask: null,
+      runId: "run",
+      channelId: "c-vendas",
+      threadId: null,
+      channelKind: "channel",
+      channelName: "vendas",
+      messageId: null,
+      forAgentId: null,
+      routine: false,
+      count: 1,
+    };
+    const presence = {
+      person: () => null,
+      agent: () => ({ presence: "online", status: undefined, line: null, noAi: false, work }),
+    } as unknown as RowContext["presence"];
+    const read = async (joined: boolean) =>
+      rowFacts(dm, undefined, await context({ presence, joined: () => joined })).line;
+    expect(await read(true)).toMatchObject({ kind: "last", text: "Done." });
+    expect(await read(false)).toMatchObject({ kind: "state", tone: "you" });
   });
 
   test("a DM keeps its last message when the agent scheduled a return in a channel or a thread", async () => {
@@ -240,7 +306,7 @@ describe("a conversation's row says it from plain values, worked out once per sc
     };
     expect(await preview("c-vendas", null)).toMatchObject({ label: "Report sent.", face: "idle" });
     expect(await preview(dm.channelId, "t")).toMatchObject({ label: "Report sent.", face: "idle" });
-    expect((await preview(dm.channelId, null)).line).toMatchObject({ kind: "state", status: "neutral" });
+    expect((await preview(dm.channelId, null)).line).toMatchObject({ kind: "state", tone: "quiet" });
   });
 
   test("a queued or closed thread shows no agent working", async () => {
@@ -275,11 +341,12 @@ describe("a conversation's row says it from plain values, worked out once per sc
     });
     const facts = rowFacts(row as ConversationRow, undefined, ctx);
     expect(facts.working).toEqual([ada.id]);
-    expect(facts.line).toMatchObject({
+    expect(facts.line).toEqual({
       kind: "state",
-      mark: null,
-      strong: true,
+      clock: false,
       word: ctx.t("threads.status.working"),
+      tone: "on",
+      rest: " · 22 min",
     });
     expect(facts.place).toBe(`${ctx.t("mobile.chats.thread")} · #vendas`);
   });
@@ -330,7 +397,7 @@ describe("a screen of rows", () => {
     const all = src("chats/ConversationListScreen.tsx");
     for (const screen of [home, all]) {
       expect(screen).toContain("<HomeRow");
-      expect(screen).toContain("facts={factsOf(r, agentStateOf(r))}");
+      expect(screen).toContain("facts={factsOf(r, stateOf(r))}");
       expect(screen).toContain("onMute={muteRow}");
       expect(screen).toContain("useConversationRows()");
     }

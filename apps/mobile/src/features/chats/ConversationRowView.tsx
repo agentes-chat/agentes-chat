@@ -11,6 +11,7 @@ import {
   haptics,
   LIST_AVATAR,
   LIST_PREVIEW,
+  LIST_TITLE_VARIANT,
   LineIcon,
   ListRow,
   PressScale,
@@ -18,24 +19,24 @@ import {
   SCREEN_X,
   Tag,
   Text,
+  type TextTone,
   TOUCH,
+  weights,
 } from "@/ui";
 import { InSectionSheet } from "@/ui/inSectionSheet";
 import { router } from "@/ui/navigation";
 import { withAlpha } from "@/ui/palette";
 import type { RowAction } from "../channel-sectors/menus";
-import { WaitMark } from "../chat/WaitMark";
 import { chatHref } from "../links/logic";
 import { AgentFace, Face } from "../shared/Face";
 import { GroupFace } from "../shared/GroupFace";
 import { useColors, useOrgId } from "../shared/hooks";
 import { useMoreMembers } from "../shared/MoreMembers";
 import { ChannelTile, PickMark } from "../shared/parts";
-import { StatusWord } from "../shared/StatusWord";
 import type { ConversationRow } from "./logic";
-import type { AgentRowState } from "./now";
+import type { RowState } from "./now";
 import { chatPress, openChatRow, startChatPush } from "./push";
-import type { RowFacts } from "./rowFacts";
+import type { RowFacts, RowLine } from "./rowFacts";
 import { chatOfRow, useChatOpener, useIsChosen } from "./split";
 import { useRowFacts } from "./useRows";
 
@@ -43,6 +44,7 @@ import { useRowFacts } from "./useRows";
 const CHOSEN_TINT = 0.08;
 
 export interface ConversationItemProps {
+  /** A row of a list of conversations (`ROOMY_ROW`); else the standard list's, among other kinds of results. */
   roomy?: boolean;
   row: ConversationRow;
   /** What it says, worked out once per screen (`useRowFacts`). */
@@ -65,7 +67,7 @@ export interface ConversationItemProps {
   onOpen?: () => void;
   /** The long press's actions for iOS's own menu under the preview (`onHold`'s sheet elsewhere). */
   holdActions?: (row: ConversationRow) => RowAction[];
-  /** A small pin before the time: one of Favoritos leading Recentes while their strip is hidden. */
+  /** A small pin at its end: one of Favoritos leading Recentes while their strip is hidden. */
   pinned?: boolean;
   /** "Selecionar": a press picks the row instead of opening it, its end says whether it is picked. */
   onPick?: (row: ConversationRow) => void;
@@ -74,16 +76,20 @@ export interface ConversationItemProps {
 
 /**
  * One conversation in the list, in the shared `ListRow`: the agent's living body (moving while it works), a person's
- * face, or the tile of a channel; the name and the time; the last line ("Nome: …", one line, cut where it runs out: the
- * conversation has the rest, and the list stays one row per conversation). An agent's row says what matters instead
- * (`facts`): it waits on your ok (amber, "espera seu ok · PR #128"), it waits for its offline computer (dozing,
- * "Esperando o MacBook Air"), or what it is doing, its face in its aura. Unread: bold name, darker time and preview,
- * the count. Threads and missions add a faint line with what and where ("Missão · #canal"): a mission shows its agent,
- * its state and items ("Esperando você · 4 de 9 itens") and what waits on you in it; a thread shows the face and the
- * line of its last reply, its worker's face while it works. `live`: the agent's face moves (the first rows only; an
- * aura always turns). A DM's face carries the presence badge (ADR 0084; no status emoji in the list); an agent with a
- * line says it in place of its last message. Drawn from plain values the screen worked out once (`facts`): memoized, it
- * draws again only when its row or its words change.
+ * face, or who is in a channel; the name and the time; then one line that says one thing, cut where it runs out: the
+ * conversation has the rest, and the list stays one row per conversation. That line is the last message ("Nome: …"),
+ * or what matters more (`facts`): something there waits on you ("**Tito espera seu ok:** fazer o merge do PR #131"),
+ * its agent waits for its offline computer (dozing, "Esperando o MacBook Air"), or what it is doing, its face in its
+ * aura. The list has no colour of its own (ADR 0084 §40): quiet until read, in the ink when it is new or waits on you,
+ * and red only on a count that called on you by name.
+ *
+ * In a list of conversations (`roomy`) the row holds the name and the time alone on its first line: an agent's role is
+ * on its profile, and read aloud here; elsewhere it is a tag beside the name. Threads and missions add a faint line
+ * with what and where ("Missão · #canal"): a mission shows its agent, its state and items ("Esperando você · 4 de 9
+ * itens"); a thread shows the face and the line of its last reply, its worker's face while it works. `live`: the
+ * agent's face moves (the first rows only; an aura always turns). A DM's face carries the presence badge (ADR 0084; no
+ * status emoji in the list). Drawn from plain values the screen worked out once (`facts`): memoized, it draws again
+ * only when its row or its words change.
  */
 export const ConversationItem = memo(function ConversationItem({
   row: r,
@@ -102,7 +108,7 @@ export const ConversationItem = memo(function ConversationItem({
   onPick,
   picked = false,
 }: ConversationItemProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const c = useColors();
   const avatar = roomy ? ROOMY_ROW.avatar : LIST_AVATAR;
   // Beside the list (ADR 0212) the open conversation's row stays lit, and a press opens it there: nothing is pushed.
@@ -145,66 +151,12 @@ export const ConversationItem = memo(function ConversationItem({
   // A thread on a GIF or a sticker has no words of its own to title it (ADR 0091).
   const name = r.kind === "channel" ? r.name : r.kind === "dm" ? r.with.name : r.title || t("mobile.chat.thread");
   const more = useMoreMembers(r.channelId, name, !onPick && r.kind === "channel" ? (r.face ?? null) : null);
-  const l = facts.line;
-  const line =
-    l.kind === "state" && l.status ? (
-      // An agent's work: its status in words, then its time (the web's lists' line).
-      <View style={styles.work}>
-        <StatusWord text={l.word} tone={l.status} rest={l.rest} />
-      </View>
-    ) : l.kind === "state" ? (
-      <View style={styles.work}>
-        {l.mark === "wait" ? (
-          <WaitMark size={8} still />
-        ) : l.mark === "clock" ? (
-          <LineIcon name="clock" size={15} color={c.faint} variant="small" text={LIST_PREVIEW} />
-        ) : null}
-        <Text variant="small" tone="muted" numberOfLines={1} style={[LIST_PREVIEW, styles.shrink]}>
-          <Text
-            variant="small"
-            tone={l.strong ? "ink2" : "muted"}
-            style={[LIST_PREVIEW, l.em ? styles.em : null, l.amber ? { color: c.amber } : null]}
-          >
-            {/* It starts the line: its first letter up, as every status word that does ("Waiting for you"). */}
-            {upperFirst(l.word, i18n.language)}
-          </Text>
-          {l.rest}
-        </Text>
-      </View>
-    ) : l.kind === "away" ? (
-      <View style={styles.work}>
-        <LineIcon name="clock" size={15} color={c.muted} variant="small" text={LIST_PREVIEW} />
-        <Text variant="small" tone="muted" numberOfLines={1} style={[LIST_PREVIEW, styles.shrink]}>
-          {l.text}
-        </Text>
-      </View>
-    ) : l.kind === "call" ? (
-      <View style={styles.work}>
-        <LineIcon name="call" size={15} color={c.ok} variant="small" text={LIST_PREVIEW} />
-        <Text variant="small" tone="muted" numberOfLines={1} style={[LIST_PREVIEW, styles.shrink]}>
-          {l.text}
-        </Text>
-      </View>
-    ) : l.kind === "doing" ? (
-      <View style={styles.work}>
-        <Text variant="small" tone="ink2" numberOfLines={1} style={[LIST_PREVIEW, styles.em, styles.shrink]}>
-          {l.text}
-        </Text>
-      </View>
-    ) : (
-      <Text variant="small" tone={r.unread > 0 ? "ink2" : "muted"} numberOfLines={1} style={LIST_PREVIEW}>
-        {l.lead ? (
-          <Text variant="small" tone="ink2" style={[LIST_PREVIEW, styles.em]}>
-            {`${l.lead}: `}
-          </Text>
-        ) : null}
-        {l.text}
-      </Text>
-    );
+  const muted = r.kind === "channel" && r.muted === true;
   const { badge, mention } = facts;
   const a11y = [
     name,
     role,
+    muted ? t("mobile.chats.mutedMark") : null,
     pinned ? t("sidebarFavorites.marked") : null,
     meta ?? null,
     facts.presence,
@@ -256,7 +208,7 @@ export const ConversationItem = memo(function ConversationItem({
           roomy={roomy}
           leading={leading}
           title={name}
-          {...(role ? { titleAside: <Tag label={role} /> } : {})}
+          {...(muted ? { titleAside: <MutedMark /> } : role && !roomy ? { titleAside: <Tag label={role} /> } : {})}
           time={meta ?? facts.time}
           pinned={pinned}
           dot={fresh && badge === 0}
@@ -268,7 +220,7 @@ export const ConversationItem = memo(function ConversationItem({
               </Text>
             ) : null
           }
-          sub={line}
+          sub={<SecondLine line={facts.line} fresh={r.unread > 0} />}
           trailing={
             onPick ? (
               <PickMark on={picked} />
@@ -277,6 +229,7 @@ export const ConversationItem = memo(function ConversationItem({
                 value={badge}
                 max={99}
                 inverted
+                inRow
                 {...(mention ? { fill: TAB_BADGE.background, color: TAB_BADGE.text } : {})}
               />
             ) : null
@@ -295,26 +248,104 @@ export const ConversationItem = memo(function ConversationItem({
         accessibilityRole="button"
         accessibilityLabel={more.label}
         onPress={more.open}
-        style={[styles.moreTarget, { start: SCREEN_X + (avatar - TOUCH) / 2, top: avatar / 2 }]}
+        style={[
+          styles.moreTarget,
+          { start: (roomy ? ROOMY_ROW.row.paddingHorizontal : SCREEN_X) + (avatar - TOUCH) / 2, top: avatar / 2 },
+        ]}
         ripple={{ borderless: true }}
       />
     </View>
   );
 });
 
+/** After a channel's name: I muted it. Drawn on the name's own line, read aloud by the name's row (`a11y`). */
+function MutedMark() {
+  const c = useColors();
+  return (
+    <View style={styles.muted}>
+      <LineIcon name="mute" size={15} color={c.faint} variant={LIST_TITLE_VARIANT} />
+    </View>
+  );
+}
+
+/** What the second line says, in one line and one tone: quiet, or in the ink when it is new or waits on you. */
+function SecondLine({ line: l, fresh }: { line: RowLine; fresh: boolean }) {
+  const { i18n } = useTranslation();
+  const c = useColors();
+  const say = (tone: TextTone, words: ReactNode) => (
+    <Text variant="small" tone={tone} numberOfLines={1} style={[LIST_PREVIEW, styles.shrink]}>
+      {words}
+    </Text>
+  );
+  switch (l.kind) {
+    case "wait":
+      return say(
+        "ink",
+        <>
+          <Text variant="small" tone="ink" style={[LIST_PREVIEW, styles.lead]}>
+            {l.lead}
+          </Text>
+          {` ${l.text}`}
+        </>,
+      );
+    case "state": {
+      // It starts the line: its first letter up, as every status word that does ("Waiting for you").
+      const word = (
+        <Text
+          variant="small"
+          tone={l.tone === "quiet" ? "muted" : "ink"}
+          style={[LIST_PREVIEW, l.tone === "you" ? styles.lead : null]}
+        >
+          {upperFirst(l.word, i18n.language)}
+        </Text>
+      );
+      return (
+        <View style={styles.marked}>
+          {l.clock ? <LineIcon name="clock" size={15} color={c.faint} variant="small" text={LIST_PREVIEW} /> : null}
+          {say(
+            "muted",
+            <>
+              {word}
+              {l.rest}
+            </>,
+          )}
+        </View>
+      );
+    }
+    case "away":
+    case "call":
+      return (
+        <View style={styles.marked}>
+          <LineIcon
+            name={l.kind === "call" ? "call" : "clock"}
+            size={15}
+            color={l.kind === "call" ? c.ok : c.faint}
+            variant="small"
+            text={LIST_PREVIEW}
+          />
+          {say(fresh ? "ink" : "muted", l.text)}
+        </View>
+      );
+    case "doing":
+      return say("ink", l.text);
+    default:
+      return say(fresh ? "ink" : "muted", l.lead ? `${l.lead}: ${l.text}` : l.text);
+  }
+}
+
 /**
  * One conversation's row that works out what it says by itself, for a list that isn't one of Conversas' screens
  * (Search's results). The lists of conversations work it out once for all their rows and draw `ConversationItem`.
  */
 export const ConversationRowView = memo(function ConversationRowView({
-  agent,
+  state,
   ...props
 }: Omit<ConversationItemProps, "facts"> & {
-  /** An agent DM: it waits on you, or what it is doing (from `agentRowState`). */
-  agent?: AgentRowState;
+  /** What waits on you there, or what its agent is doing (`useRowStates`). */
+  state?: RowState;
 }) {
   const factsOf = useRowFacts();
-  return <ConversationItem {...props} facts={factsOf(props.row, agent)} />;
+  return <ConversationItem {...props} facts={factsOf(props.row, state)} />;
 });
 
 /** A long press for screen readers and away from iOS: the row's menu (`onHold`'s sheet). */
@@ -492,7 +523,9 @@ const styles = StyleSheet.create({
     width: TOUCH,
     height: TOUCH,
   },
+  // The line of the name aligns its parts by their words; a mark has none, so it stands at that line's top.
+  muted: { alignSelf: "flex-start" },
   shrink: { flexShrink: 1 },
-  work: { flexDirection: "row", alignItems: "center", gap: 8, minWidth: 0 },
-  em: { fontWeight: "500" },
+  marked: { flexDirection: "row", alignItems: "center", gap: 4, minWidth: 0 },
+  lead: { fontWeight: weights.semibold },
 });

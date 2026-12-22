@@ -3,7 +3,8 @@ import { light as lightTokens } from "@agenteschat/tokens";
 import { contrastRatio } from "@agenteschat/tokens/accent";
 import { nextRoutine, sortWaiting, upcomingDay, waitingCardOf } from "../../src/features/activity/logic";
 import type { WorkItem } from "../../src/features/agents/logic";
-import { indexAgentRows } from "../../src/features/chats/now";
+import { indexRowStates } from "../../src/features/chats/now";
+import type { WaitingKind } from "../../src/features/chats/waiting";
 import { chatHref, notificationHref } from "../../src/features/links/logic";
 import { appColors, appShadows, sheetColors, withAccent } from "../../src/ui/palette";
 import { countStyle, weights } from "../../src/ui/type-scale";
@@ -26,47 +27,74 @@ const work = (key: string, agentId: string, over: Partial<WorkItem> = {}): WorkI
   ...over,
 });
 
-describe("an agent's row says what matters", () => {
-  test("waiting on you wins over working; it carries the exact request", () => {
-    const state = indexAgentRows(
-      [work("r:1", "theo")],
-      [{ agentId: "theo", kind: "approval", title: "Fazer merge do PR #128 em main" }],
-    )("theo", "d1");
-    expect(state).toEqual({ kind: "waiting", wait: "approval", title: "Fazer merge do PR #128 em main" });
+/** An agent's DM, a channel and a thread, as the rows name them. */
+const dm = (id: string, channelId: string) => ({
+  kind: "dm" as const,
+  channelId,
+  with: { type: "agent" as const, id },
+});
+const room = (channelId: string) => ({ kind: "channel" as const, channelId });
+const thread = (threadId: string) => ({ kind: "thread" as const, threadId });
+/** Something that waits on me: who asks, where. */
+const ask = (
+  agentId: string | null,
+  title: string,
+  over: { kind?: WaitingKind; channelId?: string | null; threadId?: string | null } = {},
+) => ({ agentId, title, kind: "approval" as WaitingKind, channelId: null, threadId: null, ...over });
+const states = (waiting: ReturnType<typeof ask>[], items: WorkItem[] = [], listed: string[] = ["d1", "c1"]) =>
+  indexRowStates({ work: items, waiting, listed: new Set(listed) });
+
+describe("a conversation's row says what matters", () => {
+  test("waiting on you wins over working; it carries the exact request and who asks", () => {
+    const title = "Fazer merge do PR #128 em main";
+    const state = states([ask("theo", title, { channelId: "d1" })], [work("r:1", "theo")]);
+    expect(state(dm("theo", "d1"))).toEqual({ kind: "waiting", wait: "approval", title, agentId: "theo" });
+  });
+
+  test("a request made in a channel is on the channel's row, and on no other", () => {
+    const state = states([ask("theo", "Publicar", { channelId: "c1" })]);
+    expect(state(room("c1"))).toMatchObject({ kind: "waiting", title: "Publicar", agentId: "theo" });
+    expect(state(dm("theo", "d1"))).toBeNull();
+    expect(state(room("c2"))).toBeUndefined();
+  });
+
+  test("a request with no row of its own (a task's, a file's, a channel I left) stays on its agent's DM", () => {
+    expect(states([ask("theo", "Pagar")])(dm("theo", "d1"))).toMatchObject({ title: "Pagar" });
+    expect(states([ask("theo", "Pagar", { channelId: "c-left" })])(dm("theo", "d1"))).toMatchObject({ title: "Pagar" });
+  });
+
+  test("a request of a thread is on the thread's row too; a mission's thread says how far the mission is instead", () => {
+    const state = states([
+      ask("theo", "Trocar o preço", { channelId: "c1", threadId: "t1" }),
+      ask("theo", "Lançamento", { kind: "mission", channelId: "c1", threadId: "t2" }),
+    ]);
+    expect(state(thread("t1"))).toMatchObject({ title: "Trocar o preço" });
+    expect(state(thread("t2"))).toBeUndefined();
   });
 
   test("working: the item in this conversation first, else the agent's first", () => {
     const here = work("r:2", "nina", { channelId: "d2" });
     const elsewhere = work("r:3", "nina", { channelId: "c9" });
-    const state = indexAgentRows(
-      [elsewhere, here, work("r:4", "nina", { channelId: "d2" }), work("r:5", "nina", { channelId: "c9" })],
-      [],
-    );
-    expect(state("nina", "d2")).toEqual({ kind: "working", work: here });
-    expect(state("nina", "d7")).toEqual({ kind: "working", work: elsewhere });
-    expect(state("nina", "c9")).toBe(state("nina", "d7"));
-    expect(state("nina", "d2")).toBe(state("nina", "d2"));
+    const items = [elsewhere, here, work("r:4", "nina", { channelId: "d2" }), work("r:5", "nina", { channelId: "c9" })];
+    const state = states([], items);
+    expect(state(dm("nina", "d2"))).toEqual({ kind: "working", work: here });
+    expect(state(dm("nina", "d7"))).toEqual({ kind: "working", work: elsewhere });
+    expect(state(dm("nina", "c9"))).toBe(state(dm("nina", "d7")));
+    expect(state(dm("nina", "d2"))).toBe(state(dm("nina", "d2")));
   });
 
-  test("agents sharing a channel keep their own priority and the first request wins", () => {
-    const active = work("r:2", "nina", { channelId: "c1" });
-    const state = indexAgentRows(
-      [work("r:1", "theo", { channelId: "c1" }), active],
+  test("of several requests the first wins, on each row that says one", () => {
+    const state = states(
       [
-        { agentId: null, kind: "question", title: "Unassigned" },
-        { agentId: "theo", kind: "question", title: "Ready?" },
-        { agentId: "theo", kind: "approval", title: "Send" },
+        ask(null, "Unassigned", { kind: "question", channelId: "c1" }),
+        ask("theo", "Ready?", { kind: "question" }),
+        ask("theo", "Send"),
       ],
+      [work("r:1", "theo", { channelId: "c1" })],
     );
-    expect(state("theo", "c1")).toEqual({ kind: "waiting", wait: "question", title: "Ready?" });
-    expect(state("nina", "c1")).toEqual({ kind: "working", work: active });
-    expect(state("iris", "c1")).toBeNull();
-  });
-
-  test("nothing to say: null (the last message shows)", () => {
-    expect(
-      indexAgentRows([work("r:1", "theo")], [{ agentId: "theo", kind: "question", title: "?" }])("iris", "d3"),
-    ).toBe(null);
+    expect(state(room("c1"))).toMatchObject({ title: "Unassigned", agentId: null });
+    expect(state(dm("theo", "d1"))).toMatchObject({ wait: "question", title: "Ready?" });
+    expect(state(dm("iris", "d3"))).toBeNull();
   });
 });
 

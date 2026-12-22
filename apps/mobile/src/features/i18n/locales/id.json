@@ -251,7 +251,19 @@
     "waitIn": "di {{where}}",
     "swipe": {
       "mute": "Bisukan",
-      "unmute": "Bunyikan"
+      "unmute": "Bunyikan",
+      "favorite": "Favorit",
+      "read": "Dibaca",
+      "unread": "Belum dibaca"
+    },
+    "mutedMark": "dibisukan",
+    "filter": {
+      "label": "Chat yang ditampilkan",
+      "all": "Semua",
+      "unread": "Belum dibaca",
+      "waiting": "Menunggu",
+      "noUnread": "Semua sudah dibaca",
+      "noWaiting": "Tidak ada yang menunggumu"
     },
     "first": {
       "title": "Mulai dengan agen pertamamu",
@@ -1510,6 +1522,16 @@
       "approval": "menunggumu",
       "question": "menunggu jawabanmu",
       "mission": "menunggu tinjauanmu"
+    },
+    "waitLead": {
+      "approval": "Butuh persetujuanmu:",
+      "question": "Bertanya:",
+      "mission": "Butuh tinjauanmu:"
+    },
+    "waitLeadBy": {
+      "approval": "{{name}} butuh persetujuanmu:",
+      "question": "{{name}} bertanya:",
+      "mission": "{{name}} butuh tinjauanmu:"
     },
     "doingLabel": "sedang bekerja: {{what}}",
     "first": {

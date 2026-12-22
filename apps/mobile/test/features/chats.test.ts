@@ -895,8 +895,8 @@ describe("Conversas by my own sections (a team's Seções, ADR 0260)", () => {
     expect(readFileSync(join(import.meta.dir, "../../src/features/chats/rowFacts.ts"), "utf8")).toContain(
       "role: (id) => ctx.roleName?.(id),",
     );
-    // Beside the name as a tag, as the web's lists show it (not a line of its own).
-    expect(row).toContain("{...(role ? { titleAside: <Tag label={role} /> } : {})}");
+    // Beside the name as a tag where kinds of results mix (Search); a list of conversations reads it aloud only.
+    expect(row).toContain("role && !roomy ? { titleAside: <Tag label={role} /> } : {}");
     expect(row).not.toContain("{facts.place ?? role}");
     const bar = readFileSync(join(import.meta.dir, "../../src/ui/headerActions.tsx"), "utf8");
     expect(bar).toContain('state: m.checked ? ("on" as const) : ("off" as const)');

@@ -11,7 +11,6 @@ import type { RowFacts } from "./rowFacts";
 export interface HomeRowProps {
   row: ConversationRow;
   facts: RowFacts;
-  divider: boolean;
   live: boolean;
   /** The swipe's first action ("Fixar no topo", "Tirar do topo" once pinned); null: none, and the row doesn't swipe. */
   pinLabel: string | null;
@@ -23,21 +22,20 @@ export interface HomeRowProps {
   onStart?: (agentId: string) => void;
   /** A channel's "Silenciar" (or "Reativar"), beside the pin. */
   onMute: (row: ConversationRow) => void;
-  /** One of Favoritos while their strip is hidden: it leads Recentes, a small pin before its time. */
+  /** One of Favoritos while their strip is hidden: it leads Recentes, a small pin at its end. */
   pinned?: boolean;
 }
 
 /**
  * A row of Conversas' Recentes, and of its "See all": the conversation's row, which a swipe to the left slides off its
  * actions on panes (Fixar no topo or Tirar do topo, the menu's first action, and on a channel Silenciar or Reativar
- * beside it; the row stays opaque over them, so the hairline and the sky never show), and whose long press has the
+ * beside it; the row stays opaque over them, so the sky never shows), and whose long press has the
  * rest (iOS's own menu under the preview, a sheet elsewhere). Memoized on plain values and stable handlers: it draws
  * again only when its own row, its words or its place change.
  */
 export const HomeRow = memo(function HomeRow({
   row,
   facts,
-  divider,
   live,
   pinLabel,
   onHold,
@@ -80,7 +78,6 @@ export const HomeRow = memo(function HomeRow({
       roomy
       row={row}
       facts={facts}
-      divider={divider}
       live={live}
       onHold={onHold}
       holdLabel={holdLabel}

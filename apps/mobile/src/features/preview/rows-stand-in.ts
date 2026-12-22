@@ -165,8 +165,8 @@ const FACTS = {
 const last = (lead: string, text: string) => ({ kind: "last", lead, text }) as const;
 
 /**
- * Chats: two DMs (an agent's with its role beside its name, a person's with two unread), a channel not opened yet (the
- * dot), a thread and a mission, each with where it lives over its line (three lines).
+ * Chats: two DMs (an agent's, a person's with two unread), a channel not opened yet (the dot), a thread and a mission
+ * that waits on me, each with where it lives over its line (three lines).
  */
 export const PREVIEW_CHATS: PreviewChat[] = [
   {
@@ -286,16 +286,8 @@ export const PREVIEW_CHATS: PreviewChat[] = [
     facts: {
       ...FACTS,
       place: "Missão · #produto",
-      line: {
-        kind: "state",
-        mark: "wait",
-        word: "Esperando você",
-        strong: true,
-        em: false,
-        amber: true,
-        rest: " · 4 de 9 itens",
-      },
-      label: "Esperando você · 4 de 9 itens",
+      line: { kind: "wait", lead: "Espera seu ok:", text: "Publicar a página de preços" },
+      label: "Espera seu ok: Publicar a página de preços",
       badge: 1,
       time: "9:50",
     },

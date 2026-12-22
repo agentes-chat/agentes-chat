@@ -251,7 +251,19 @@
     "waitIn": "{{where}}で",
     "swipe": {
       "mute": "ミュート",
-      "unmute": "ミュート解除"
+      "unmute": "ミュート解除",
+      "favorite": "お気に入り",
+      "read": "既読",
+      "unread": "未読"
+    },
+    "mutedMark": "ミュート中",
+    "filter": {
+      "label": "表示するチャット",
+      "all": "すべて",
+      "unread": "未読",
+      "waiting": "対応待ち",
+      "noUnread": "すべて既読です",
+      "noWaiting": "対応待ちはありません"
     },
     "first": {
       "title": "最初のエージェントから始めましょう",
@@ -1510,6 +1522,16 @@
       "approval": "あなたの対応待ち",
       "question": "があなたの回答を待っています",
       "mission": "があなたのレビューを待っています"
+    },
+    "waitLead": {
+      "approval": "承認待ち：",
+      "question": "質問：",
+      "mission": "レビュー待ち："
+    },
+    "waitLeadBy": {
+      "approval": "{{name}}が承認待ち：",
+      "question": "{{name}}からの質問：",
+      "mission": "{{name}}がレビュー待ち："
     },
     "doingLabel": "作業中: {{what}}",
     "first": {

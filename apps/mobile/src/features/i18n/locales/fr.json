@@ -267,7 +267,19 @@
     "waitIn": "dans {{where}}",
     "swipe": {
       "mute": "Sourdine",
-      "unmute": "Réactiver"
+      "unmute": "Réactiver",
+      "favorite": "Favori",
+      "read": "Lu",
+      "unread": "Non lu"
+    },
+    "mutedMark": "en sourdine",
+    "filter": {
+      "label": "Discussions à afficher",
+      "all": "Toutes",
+      "unread": "Non lues",
+      "waiting": "En attente",
+      "noUnread": "Vous avez tout lu",
+      "noWaiting": "Rien ne vous attend"
     },
     "first": {
       "title": "Commencez par votre premier agent",
@@ -1702,6 +1714,16 @@
       "approval": "vous attend",
       "question": "attend votre réponse",
       "mission": "attend votre avis"
+    },
+    "waitLead": {
+      "approval": "Attend votre accord :",
+      "question": "Demande :",
+      "mission": "Attend votre relecture :"
+    },
+    "waitLeadBy": {
+      "approval": "{{name}} attend votre accord :",
+      "question": "{{name}} demande :",
+      "mission": "{{name}} attend votre relecture :"
     },
     "doingLabel": "en cours : {{what}}",
     "first": {

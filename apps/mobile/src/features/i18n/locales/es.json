@@ -267,7 +267,19 @@
     "waitIn": "en {{where}}",
     "swipe": {
       "mute": "Silenciar",
-      "unmute": "Reactivar"
+      "unmute": "Reactivar",
+      "favorite": "Favorito",
+      "read": "Leído",
+      "unread": "No leído"
+    },
+    "mutedMark": "silenciado",
+    "filter": {
+      "label": "Qué chats mostrar",
+      "all": "Todos",
+      "unread": "No leídos",
+      "waiting": "Esperando",
+      "noUnread": "Estás al día",
+      "noWaiting": "Nada te espera"
     },
     "first": {
       "title": "Empieza con tu primer agente",
@@ -1702,6 +1714,16 @@
       "approval": "esperándote",
       "question": "espera tu respuesta",
       "mission": "espera tu revisión"
+    },
+    "waitLead": {
+      "approval": "Espera tu visto bueno:",
+      "question": "Pregunta:",
+      "mission": "Espera tu revisión:"
+    },
+    "waitLeadBy": {
+      "approval": "{{name}} espera tu visto bueno:",
+      "question": "{{name}} pregunta:",
+      "mission": "{{name}} espera tu revisión:"
     },
     "doingLabel": "trabajando: {{what}}",
     "first": {

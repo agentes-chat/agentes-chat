@@ -259,7 +259,19 @@
     "waitIn": "in {{where}}",
     "swipe": {
       "mute": "Stumm",
-      "unmute": "Ton an"
+      "unmute": "Ton an",
+      "favorite": "Favorit",
+      "read": "Gelesen",
+      "unread": "Ungelesen"
+    },
+    "mutedMark": "stummgeschaltet",
+    "filter": {
+      "label": "Welche Chats zu sehen sind",
+      "all": "Alle",
+      "unread": "Ungelesen",
+      "waiting": "Wartet",
+      "noUnread": "Du hast alles gelesen",
+      "noWaiting": "Nichts wartet auf dich"
     },
     "first": {
       "title": "Starte mit deinem ersten Agenten",
@@ -1608,6 +1620,16 @@
       "approval": "wartet auf dich",
       "question": "wartet auf deine Antwort",
       "mission": "wartet auf deine Prüfung"
+    },
+    "waitLead": {
+      "approval": "Braucht dein Okay:",
+      "question": "Fragt:",
+      "mission": "Braucht deine Prüfung:"
+    },
+    "waitLeadBy": {
+      "approval": "{{name}} braucht dein Okay:",
+      "question": "{{name}} fragt:",
+      "mission": "{{name}} braucht deine Prüfung:"
     },
     "doingLabel": "arbeitet an: {{what}}",
     "first": {

@@ -259,7 +259,19 @@
     "waitIn": "in {{where}}",
     "swipe": {
       "mute": "Dempen",
-      "unmute": "Ontdempen"
+      "unmute": "Ontdempen",
+      "favorite": "Favoriet",
+      "read": "Gelezen",
+      "unread": "Ongelezen"
+    },
+    "mutedMark": "gedempt",
+    "filter": {
+      "label": "Welke chats je ziet",
+      "all": "Alle",
+      "unread": "Ongelezen",
+      "waiting": "Wacht op jou",
+      "noUnread": "Je bent helemaal bij",
+      "noWaiting": "Niets wacht op jou"
     },
     "first": {
       "title": "Begin met je eerste agent",
@@ -1608,6 +1620,16 @@
       "approval": "wacht op jou",
       "question": "wacht op je antwoord",
       "mission": "wacht tot je het nakijkt"
+    },
+    "waitLead": {
+      "approval": "Wacht op je akkoord:",
+      "question": "Vraagt:",
+      "mission": "Wacht op je controle:"
+    },
+    "waitLeadBy": {
+      "approval": "{{name}} wacht op je akkoord:",
+      "question": "{{name}} vraagt:",
+      "mission": "{{name}} wacht op je controle:"
     },
     "doingLabel": "aan het werk: {{what}}",
     "first": {

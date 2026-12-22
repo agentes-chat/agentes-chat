@@ -275,7 +275,19 @@
     "waitIn": "w {{where}}",
     "swipe": {
       "mute": "Wycisz",
-      "unmute": "Włącz dźwięk"
+      "unmute": "Włącz dźwięk",
+      "favorite": "Ulubione",
+      "read": "Czytane",
+      "unread": "Nieczytane"
+    },
+    "mutedMark": "wyciszony",
+    "filter": {
+      "label": "Które czaty pokazać",
+      "all": "Wszystkie",
+      "unread": "Nieprzeczytane",
+      "waiting": "Czekają",
+      "noUnread": "Wszystko przeczytane",
+      "noWaiting": "Nic na ciebie nie czeka"
     },
     "first": {
       "title": "Zacznij od pierwszego agenta",
@@ -1804,6 +1816,16 @@
       "approval": "czeka na ciebie",
       "question": "czeka na twoją odpowiedź",
       "mission": "czeka na twoją ocenę"
+    },
+    "waitLead": {
+      "approval": "Czeka na twoją zgodę:",
+      "question": "Pyta:",
+      "mission": "Czeka na twoją ocenę:"
+    },
+    "waitLeadBy": {
+      "approval": "{{name}} czeka na twoją zgodę:",
+      "question": "{{name}} pyta:",
+      "mission": "{{name}} czeka na twoją ocenę:"
     },
     "doingLabel": "pracuje: {{what}}",
     "first": {

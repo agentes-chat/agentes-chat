@@ -290,8 +290,26 @@ export const featureKeysEn = {
     channelPlaceholderPersonal: "Name, e.g. travel",
     createChannelPersonal: "Create group conversation",
     waitIn: "in {{where}}",
-    /** A conversation's row swiped left: the pane beside Pin, short so the word fits the pane. */
-    swipe: { mute: "Mute", unmute: "Unmute" },
+    /** A conversation's row swiped left: what each round key under it does, in a word that fits below it. */
+    swipe: {
+      mute: "Mute",
+      unmute: "Unmute",
+      /** One word both ways: the star, or the star crossed out, says which. */
+      favorite: "Favorite",
+      read: "Read",
+      unread: "Unread",
+    },
+    /** Read aloud after the name of a channel you muted (the crossed speaker beside it). */
+    mutedMark: "muted",
+    /** Over the list: which of the chats show, and what it says when none is left. */
+    filter: {
+      label: "Which chats to show",
+      all: "All",
+      unread: "Unread",
+      waiting: "Waiting",
+      noUnread: "You're all caught up",
+      noWaiting: "Nothing is waiting on you",
+    },
     first: {
       title: "Start with your first agent",
       subtitle: "Give it a name and say what it does. It shows up here, as a chat.",
@@ -1829,6 +1847,20 @@ export const featureKeysEn = {
       approval: "waiting for you",
       question: "waits for your answer",
       mission: "waits for your review",
+    },
+    /**
+     * The start of a row's line when something there waits on you, before the thing itself: "Needs your OK: merge PR
+     * #131". In an agent's own chat its name is the row's; in a channel or a thread the line says who asks.
+     */
+    waitLead: {
+      approval: "Needs your OK:",
+      question: "Asks:",
+      mission: "Needs your review:",
+    },
+    waitLeadBy: {
+      approval: "{{name}} needs your OK:",
+      question: "{{name}} asks:",
+      mission: "{{name}} needs your review:",
     },
     doingLabel: "working: {{what}}",
     first: {

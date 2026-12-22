@@ -251,7 +251,19 @@
     "waitIn": "在 {{where}}",
     "swipe": {
       "mute": "静音",
-      "unmute": "取消静音"
+      "unmute": "取消静音",
+      "favorite": "收藏",
+      "read": "已读",
+      "unread": "未读"
+    },
+    "mutedMark": "已静音",
+    "filter": {
+      "label": "显示哪些聊天",
+      "all": "全部",
+      "unread": "未读",
+      "waiting": "待处理",
+      "noUnread": "全部已读",
+      "noWaiting": "没有待你处理的事"
     },
     "first": {
       "title": "从你的第一个智能体开始",
@@ -1510,6 +1522,16 @@
       "approval": "等你处理",
       "question": "等你回答",
       "mission": "等你审阅"
+    },
+    "waitLead": {
+      "approval": "等你同意：",
+      "question": "提问：",
+      "mission": "等你审阅："
+    },
+    "waitLeadBy": {
+      "approval": "{{name}}等你同意：",
+      "question": "{{name}}提问：",
+      "mission": "{{name}}等你审阅："
     },
     "doingLabel": "工作中：{{what}}",
     "first": {

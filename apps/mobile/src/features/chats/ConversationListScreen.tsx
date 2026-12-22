@@ -16,7 +16,7 @@ import { SheetHostProvider } from "../shared/SheetHost";
 import { useHidesQuietGeneral } from "./ChatsScreen";
 import { HomeRow } from "./HomeRow";
 import { type ConversationRow, recentRows, rightHandPin, withoutQuietGeneral } from "./logic";
-import { useAgentRowStates } from "./useHomeNow";
+import { useRowStates } from "./useHomeNow";
 import { useConversationRows, useRowFacts } from "./useRows";
 import { useWaitingItems } from "./useWaitingItems";
 
@@ -73,7 +73,7 @@ function ConversationList() {
   const rows = recentRows(all);
   const work = useWorkingNow();
   const waiting = useWaitingItems();
-  const agentStateOf = useAgentRowStates(work, waiting.items);
+  const stateOf = useRowStates({ rows: list.rows, work, waiting: waiting.items });
   const pull = usePullRefresh(list.refetch);
   // The home's own handlers for its rows: the long press's menu, the swipe's pin and a channel's silence.
   const { openRowMenu, rowActionsOf, pinLabelOf } = useRowMenus();
@@ -89,8 +89,7 @@ function ConversationList() {
     ({ item: r, index: i }: ListRenderItemInfo<ConversationRow>) => (
       <HomeRow
         row={r}
-        facts={factsOf(r, agentStateOf(r))}
-        divider={i > 0}
+        facts={factsOf(r, stateOf(r))}
         live={i < LIVE_ROWS}
         pinLabel={pinLabelOf(r)}
         onHold={openRowMenu}
@@ -99,7 +98,7 @@ function ConversationList() {
         onMute={muteRow}
       />
     ),
-    [factsOf, agentStateOf, pinLabelOf, openRowMenu, holdLabel, rowActionsOf, muteRow],
+    [factsOf, stateOf, pinLabelOf, openRowMenu, holdLabel, rowActionsOf, muteRow],
   );
   const firstStep = {
     place: "chats" as const,

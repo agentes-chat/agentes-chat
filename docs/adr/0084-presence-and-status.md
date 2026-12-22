@@ -226,3 +226,23 @@ aura for it, and the conversation's own working line said the step. On an iPhone
     (`useDmLine`'s `said`).
 
 Web: the DM's header keeps its line whole (§25, §33). It is one row there already, and the room beside the name is empty.
+
+## Addendum (2026-12-22): on the phone, a list of conversations has no color of its own
+
+Conversas said on the same screen, in amber, that Tito waited for an ok, that the channel's request waited, that a third
+agent asked something. Every row with news was also bold, darker and dated in another gray. With several agents at work
+the list had more marks than names, and the one thing that called on the reader looked like the other nine.
+
+40. **The words say it, in the ink.** What waits on you leads its row's line with who asks and for what, in the ink and
+    a step heavier, then the thing itself ("**Espera seu ok:** fazer o merge do PR #131", "**Otto pergunta:** qual
+    fornecedor?"), in place of a state's word and a title. Work going on is in the ink, a wait that isn't yours is quiet
+    after its clock. No amber, on a row, on Threads or on a favorite's mark. The one color left is the red count of a
+    message that called on you by name. Everywhere else a wait keeps its amber: a request's card, the inbox, the header.
+41. **A request is said once, where it is.** The row of the conversation it was asked in says it: the channel's, the
+    DM's, the thread's (`indexRowStates`). An agent's DM says only what was asked there, or what has no row in the list
+    (a task's request, a file's, one in a channel the reader left), so one request never reads as two.
+
+Web: the sidebar's rows are one line with no room for the words, and keep the face's badge (§16).
+
+Code: `apps/mobile/src/features/chats/now.ts`, `rowFacts.ts`, `ConversationRowView.tsx`; tests
+`apps/mobile/test/features/home-now.test.ts`, `home-rows.test.ts`, `home-strip.test.ts`.
