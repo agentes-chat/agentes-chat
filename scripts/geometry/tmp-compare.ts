@@ -13,7 +13,7 @@ const LONGER = Number(process.env.LONGER ?? 0);
 const open = (src: string) =>
   src
     .replace("window.geometry = {", OPEN)
-    .replace(/for \(const \[n, reach\] of rings\) \{\n.*continue;\n/, (m) => `${m}for (const k of Object.keys(reach)) reach[k] += ${LONGER};\n`);
+    .replace(/for \(const \[n, reach\] of rings\) \{\n(.*longest.*\n)*.*continue;\n/, (m) => `${m}for (const k of Object.keys(reach)) reach[k] += ${LONGER};\n`);
 const COMPARED = (process.env.COMPARED ?? "focusring").split(",");
 // The base file's rules under other names, each in its own closure with its own helpers.
 const other = (src: string) =>
@@ -59,6 +59,8 @@ try {
           spend(k, performance.now() - a);
           return r;
         };
+        await tab.run("document.body.innerHTML = ''; delete document.documentElement.dataset.textSize"); await tab.resize(1280);
+        await rev.run("document.body.innerHTML = ''"); await rev.resize(1280);
         await timed("load", () => tab.run(load));
         await timed("load reverse", () => rev.run(load));
         sums.screens++;
