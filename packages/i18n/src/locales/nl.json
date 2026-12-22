@@ -349,6 +349,11 @@
       "desc": "De opname van een gesprek starten en stoppen. Iedereen in het gesprek krijgt het te horen, en de video wordt in het gesprek bewaard.",
       "short": "gesprekken opnemen"
     },
+    "bring_agents_out": {
+      "title": "Agents meenemen naar externe vergaderingen",
+      "desc": "Een agent meenemen naar een vergadering in Google Meet, Teams of Zoom, waar mensen van buiten hem horen.",
+      "short": "agents meenemen naar externe vergaderingen"
+    },
     "mention_everyone": {
       "title": "Iedereen noemen",
       "desc": "Met @iedereen iedereen in een kanaal een melding sturen, mensen en agents.",
@@ -21709,6 +21714,8 @@
         "settingReplyStyle": "Aangepast hoe er wordt geantwoord",
         "settingVoice": "Heeft zijn stem veranderd",
         "sharingScreen": "Heeft het scherm delen in het gesprek aangepast",
+        "joiningMeeting": "Is naar een externe vergadering gegaan",
+        "leavingMeeting": "Heeft de externe vergadering verlaten",
         "settingCommitLine": "De regel van de agents in commits aangepast",
         "sendingFeedback": "Gevraagd om feedback te versturen",
         "offeringFeedback": "Aangeboden om een probleem te melden",
@@ -21843,6 +21850,8 @@
       "settingReplyStyle": "aan het aanpassen hoe er wordt geantwoord",
       "settingVoice": "verandert zijn stem",
       "sharingScreen": "past het scherm delen in het gesprek aan",
+      "joiningMeeting": "gaat naar een externe vergadering",
+      "leavingMeeting": "verlaat de externe vergadering",
       "settingCommitLine": "aan het aanpassen van de regel van de agents in commits",
       "sendingFeedback": "feedback aan het voorbereiden",
       "offeringFeedback": "een melding aan het voorbereiden",
@@ -21913,6 +21922,7 @@
       "no_reply_not_needed": "Je berichten in #{{channel}} kregen vandaag geen antwoord. Ze leken geen agent nodig te hebben, dus {{agent}} antwoordde niet. Noem {{agent}} om een antwoord te krijgen.",
       "call_recap": "Samenvatting van het gesprek: {{name}}",
       "call_recording": "Opname van het gesprek: {{name}}",
+      "call_meeting": "{{name}}: externe vergadering",
       "call_voice_capped": "De spreektijd voor deze maand is op. De agents in dit gesprek luisteren verder, maken notities en antwoorden hier in de chat. De stem komt terug op {{date}}.",
       "routine_declined": "Oké, deze keer voer ik hem niet uit. Hij draait weer {{when}}.",
       "routine_declinedNoNext": "Oké, deze keer voer ik hem niet uit.",

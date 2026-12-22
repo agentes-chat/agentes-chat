@@ -362,6 +362,11 @@
       "desc": "Iniciar y detener la grabación de una llamada. Se avisa a todos en la llamada y el video se guarda en la conversación.",
       "short": "grabar llamadas"
     },
+    "bring_agents_out": {
+      "title": "Llevar agentes a reuniones externas",
+      "desc": "Llevar un agente a una reunión de Google Meet, Teams o Zoom, donde lo oyen personas de fuera.",
+      "short": "llevar agentes a reuniones externas"
+    },
     "mention_everyone": {
       "title": "Mencionar a todos",
       "desc": "Usar @todos para avisar a todos en un canal, personas y agentes.",
@@ -22211,6 +22216,8 @@
         "settingReplyStyle": "Ajustó cómo responde",
         "settingVoice": "Cambió su voz",
         "sharingScreen": "Cambió el uso compartido de pantalla en la llamada",
+        "joiningMeeting": "Fue a una reunión externa",
+        "leavingMeeting": "Salió de la reunión externa",
         "settingCommitLine": "Ajustó la línea de los agentes en los commits",
         "sendingFeedback": "Pidió enviar comentarios",
         "offeringFeedback": "Ofreció informar de un problema",
@@ -22345,6 +22352,8 @@
       "settingReplyStyle": "ajustando cómo responde",
       "settingVoice": "cambiando su voz",
       "sharingScreen": "cambiando el uso compartido de pantalla en la llamada",
+      "joiningMeeting": "yendo a una reunión externa",
+      "leavingMeeting": "saliendo de la reunión externa",
       "settingCommitLine": "ajustando la línea de los agentes en los commits",
       "sendingFeedback": "preparando comentarios",
       "offeringFeedback": "preparando un informe",
@@ -22415,6 +22424,7 @@
       "no_reply_not_needed": "Tus mensajes en #{{channel}} no tuvieron respuesta hoy. Parecían no necesitar un agente, así que {{agent}} no respondió. Menciona a {{agent}} para recibir una respuesta.",
       "call_recap": "Resumen de la llamada: {{name}}",
       "call_recording": "Grabación de la llamada: {{name}}",
+      "call_meeting": "{{name}}: reunión externa",
       "call_voice_capped": "Se acabó el tiempo de voz de este mes. Los agentes de esta llamada siguen escuchando, tomando notas y respondiendo aquí en el chat. La voz vuelve el {{date}}.",
       "routine_declined": "Ok, esta vez no la ejecuto. Vuelve a ejecutarse {{when}}.",
       "routine_declinedNoNext": "Ok, esta vez no la ejecuto.",

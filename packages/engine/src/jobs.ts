@@ -36,6 +36,7 @@ import {
   ringTimedOut,
   sweepCalls,
 } from "./calls/calls";
+import { sweepMeetings } from "./calls/meetings";
 import { failCallRecap, postCallRecap } from "./calls/recap";
 import {
   CALL_RECORDING_LIMIT_JOB,
@@ -1132,7 +1133,10 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       }
     },
     [CALL_SWEEP_JOB]: async () => {
-      if (deps.calls) await sweepCalls(deps.calls);
+      if (!deps.calls) return;
+      // First: it keeps a quiet meeting's call, which the calls' own rules would end.
+      await sweepMeetings(deps.calls);
+      await sweepCalls(deps.calls);
     },
     [CLI_RELEASES_JOB]: async () => {
       if (deps.cliReleases) await checkCliReleases({ db: deps.db, pubsub: deps.pubsub, ...deps.cliReleases });

@@ -375,6 +375,11 @@
       "desc": "Rozpoczynanie i zatrzymywanie nagrania rozmowy. Wszyscy w rozmowie dostają powiadomienie, a wideo zostaje zapisane w konwersacji.",
       "short": "nagrywać rozmowy"
     },
+    "bring_agents_out": {
+      "title": "Zabieranie agentów na spotkania zewnętrzne",
+      "desc": "Zabieranie agenta na spotkanie w Google Meet, Teams lub Zoom, gdzie słyszą go osoby z zewnątrz.",
+      "short": "zabieranie agentów na spotkania zewnętrzne"
+    },
     "mention_everyone": {
       "title": "Wzmianka o wszystkich",
       "desc": "Pisanie @wszyscy, żeby powiadomić wszystkich na kanale, osoby i agentów.",
@@ -22986,6 +22991,8 @@
         "settingReplyStyle": "Dostosowano sposób odpowiadania",
         "settingVoice": "Zmienił swój głos",
         "sharingScreen": "Zmienił udostępnianie ekranu w rozmowie",
+        "joiningMeeting": "Poszedł na spotkanie zewnętrzne",
+        "leavingMeeting": "Opuścił spotkanie zewnętrzne",
         "settingCommitLine": "Dostosowano linię agentów w commitach",
         "sendingFeedback": "Poproszono o wysłanie opinii",
         "offeringFeedback": "Zaproponowano zgłoszenie problemu",
@@ -23120,6 +23127,8 @@
       "settingReplyStyle": "dostosowywanie sposobu odpowiadania",
       "settingVoice": "zmienia swój głos",
       "sharingScreen": "zmienia udostępnianie ekranu w rozmowie",
+      "joiningMeeting": "idzie na spotkanie zewnętrzne",
+      "leavingMeeting": "opuszcza spotkanie zewnętrzne",
       "settingCommitLine": "dostosowywanie linii agentów w commitach",
       "sendingFeedback": "przygotowywanie opinii",
       "offeringFeedback": "przygotowywanie zgłoszenia",
@@ -23192,6 +23201,7 @@
       "no_reply_not_needed": "Twoje wiadomości na #{{channel}} nie dostały dziś odpowiedzi. Wyglądały na niewymagające agenta, więc {{agent}} nie odpowiedział. Wspomnij {{agent}}, aby dostać odpowiedź.",
       "call_recap": "Podsumowanie rozmowy: {{name}}",
       "call_recording": "Nagranie rozmowy: {{name}}",
+      "call_meeting": "{{name}}: spotkanie zewnętrzne",
       "call_voice_capped": "Czas głosu na ten miesiąc się skończył. Agenci w tej rozmowie nadal słuchają, robią notatki i odpowiadają tutaj na czacie. Głos wróci {{date}}.",
       "routine_declined": "Dobrze, tym razem jej nie uruchomię. Uruchomi się znowu {{when}}.",
       "routine_declinedNoNext": "Dobrze, tym razem jej nie uruchomię.",

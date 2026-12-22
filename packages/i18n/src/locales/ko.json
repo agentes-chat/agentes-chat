@@ -336,6 +336,11 @@
       "desc": "통화 녹화를 시작하고 멈춥니다. 통화 중인 모두에게 알림이 가고, 영상은 대화에 저장됩니다.",
       "short": "통화 녹화"
     },
+    "bring_agents_out": {
+      "title": "외부 회의에 에이전트 데려가기",
+      "desc": "외부 사람도 듣는 Google Meet, Teams, Zoom 회의에 에이전트를 데려가요.",
+      "short": "외부 회의에 에이전트 데려가기"
+    },
     "mention_everyone": {
       "title": "모두 멘션",
       "desc": "@모두 로 채널의 모두(사람과 에이전트)에게 알려요.",
@@ -20915,6 +20920,8 @@
         "settingReplyStyle": "답변 방식을 조정했어요",
         "settingVoice": "목소리를 바꿨어요",
         "sharingScreen": "통화의 화면 공유를 바꿨어요",
+        "joiningMeeting": "외부 회의에 갔어요",
+        "leavingMeeting": "외부 회의에서 나왔어요",
         "settingCommitLine": "커밋의 에이전트 줄을 조정했어요",
         "sendingFeedback": "피드백 전송을 요청했어요",
         "offeringFeedback": "문제 보고를 제안했어요",
@@ -21049,6 +21056,8 @@
       "settingReplyStyle": "답변 방식을 조정하는 중",
       "settingVoice": "목소리를 바꾸는 중",
       "sharingScreen": "통화의 화면 공유를 바꾸는 중",
+      "joiningMeeting": "외부 회의에 가는 중",
+      "leavingMeeting": "외부 회의에서 나오는 중",
       "settingCommitLine": "커밋의 에이전트 줄을 조정하는 중",
       "sendingFeedback": "피드백을 준비하는 중",
       "offeringFeedback": "보고를 준비하는 중",
@@ -21117,6 +21126,7 @@
       "no_reply_not_needed": "오늘 #{{channel}}에 보낸 메시지에 답이 없었어요. 에이전트가 필요 없는 메시지로 보여서 {{agent}}이(가) 답하지 않았어요. 답을 받으려면 {{agent}}을(를) 멘션하세요.",
       "call_recap": "통화 요약: {{name}}",
       "call_recording": "통화 녹화: {{name}}",
+      "call_meeting": "{{name}}: 외부 회의",
       "call_voice_capped": "이번 달 음성 시간을 모두 사용했어요. 이 통화의 에이전트는 계속 듣고, 메모하고, 여기 채팅에서 답해요. 음성은 {{date}}에 돌아와요.",
       "routine_declined": "알겠어요, 이번에는 실행하지 않을게요. 다음 실행은 {{when}}이에요.",
       "routine_declinedNoNext": "알겠어요, 이번에는 실행하지 않을게요.",

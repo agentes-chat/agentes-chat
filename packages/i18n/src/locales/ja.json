@@ -336,6 +336,11 @@
       "desc": "通話の録画を開始・停止します。通話中の全員に通知され、動画は会話に保存されます。",
       "short": "通話を録画"
     },
+    "bring_agents_out": {
+      "title": "外部の会議にエージェントを連れて行く",
+      "desc": "Google Meet、Teams、Zoomの会議にエージェントを連れて行きます。社外の人もエージェントの声を聞きます。",
+      "short": "外部の会議にエージェントを連れて行く"
+    },
     "mention_everyone": {
       "title": "全員にメンション",
       "desc": "@全員 でチャンネルの全員（人とエージェント）に知らせます。",
@@ -20923,6 +20928,8 @@
         "settingReplyStyle": "返信のしかたを調整しました",
         "settingVoice": "声を変えました",
         "sharingScreen": "通話の画面共有を切り替えました",
+        "joiningMeeting": "外部の会議に参加しに行きました",
+        "leavingMeeting": "外部の会議から退出しました",
         "settingCommitLine": "コミットのエージェントの行を調整しました",
         "sendingFeedback": "フィードバックの送信を依頼しました",
         "offeringFeedback": "問題の報告を提案しました",
@@ -21057,6 +21064,8 @@
       "settingReplyStyle": "返信のしかたを調整中",
       "settingVoice": "声を変えています",
       "sharingScreen": "通話の画面共有を切り替えています",
+      "joiningMeeting": "外部の会議に向かっています",
+      "leavingMeeting": "外部の会議から退出しています",
       "settingCommitLine": "コミットのエージェントの行を調整中",
       "sendingFeedback": "フィードバックを準備中",
       "offeringFeedback": "報告を準備中",
@@ -21125,6 +21134,7 @@
       "no_reply_not_needed": "今日、#{{channel}} でのあなたのメッセージに返信がありませんでした。エージェントが必要ない内容と判断されたため、{{agent}} は返信しませんでした。返信が欲しいときは {{agent}} をメンションしてください。",
       "call_recap": "通話のまとめ: {{name}}",
       "call_recording": "通話の録画: {{name}}",
+      "call_meeting": "{{name}}: 外部の会議",
       "call_voice_capped": "今月の音声時間を使い切りました。この通話のエージェントは引き続き聞き取り、メモを取り、このチャットで返信します。音声は{{date}}に戻ります。",
       "routine_declined": "わかりました、今回は実行しません。次回は{{when}}に実行されます。",
       "routine_declinedNoNext": "わかりました、今回は実行しません。",

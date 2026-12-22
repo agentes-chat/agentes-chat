@@ -381,6 +381,11 @@ export const ptBR = {
       desc: "Iniciar e parar a gravação de uma chamada. Todos na chamada são avisados, e o vídeo fica salvo na conversa.",
       short: "gravar chamadas",
     },
+    bring_agents_out: {
+      title: "Levar agentes a reuniões de fora",
+      desc: "Levar um agente a uma reunião do Google Meet, Teams ou Zoom, onde pessoas de fora o ouvem.",
+      short: "levar agentes a reuniões de fora",
+    },
     /** `@everyone` is this language's word for the mention of everyone (packages/i18n/src/everyone.ts). */
     mention_everyone: {
       title: "Mencionar todos",
@@ -22699,6 +22704,8 @@ export const ptBR = {
         settingReplyStyle: "Ajustou como responde",
         settingVoice: "Mudou a própria voz",
         sharingScreen: "Mudou o compartilhamento de tela na chamada",
+        joiningMeeting: "Foi a uma reunião de fora",
+        leavingMeeting: "Saiu da reunião de fora",
         settingCommitLine: "Ajustou a linha dos agentes nos commits",
         sendingFeedback: "Pediu para enviar um feedback",
         offeringFeedback: "Ofereceu relatar um problema",
@@ -22833,6 +22840,8 @@ export const ptBR = {
       settingReplyStyle: "ajustando como responde",
       settingVoice: "mudando a própria voz",
       sharingScreen: "mudando o compartilhamento de tela na chamada",
+      joiningMeeting: "indo a uma reunião de fora",
+      leavingMeeting: "saindo da reunião de fora",
       settingCommitLine: "ajustando a linha dos agentes nos commits",
       sendingFeedback: "preparando um feedback",
       offeringFeedback: "preparando um relato",
@@ -22913,6 +22922,7 @@ export const ptBR = {
         "Suas mensagens em #{{channel}} ficaram sem resposta hoje. Pareceram não precisar de um agente, então {{agent}} não respondeu. Mencione {{agent}} para ter uma resposta.",
       call_recap: "Resumo da chamada: {{name}}",
       call_recording: "Gravação da chamada: {{name}}",
+      call_meeting: "{{name}}: reunião de fora",
       call_voice_capped:
         "O tempo de voz deste mês acabou. Os agentes nesta chamada continuam ouvindo, anotando e respondendo aqui no chat. A voz volta em {{date}}.",
       routine_declined: "Ok, desta vez não vou rodar. Ela roda de novo {{when}}.",

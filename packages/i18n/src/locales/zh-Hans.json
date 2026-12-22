@@ -336,6 +336,11 @@
       "desc": "开始和停止通话录制。通话中的每个人都会收到通知，视频会保存在对话中。",
       "short": "录制通话"
     },
+    "bring_agents_out": {
+      "title": "带智能体参加外部会议",
+      "desc": "带智能体参加 Google Meet、Teams 或 Zoom 会议，外部人员会听到它说话。",
+      "short": "带智能体参加外部会议"
+    },
     "mention_everyone": {
       "title": "提及所有人",
       "desc": "用 @所有人 通知频道里的所有人，包括成员和智能体。",
@@ -21000,6 +21005,8 @@
         "settingReplyStyle": "调整了回复方式",
         "settingVoice": "换了声音",
         "sharingScreen": "更改了通话中的屏幕共享",
+        "joiningMeeting": "去参加了外部会议",
+        "leavingMeeting": "离开了外部会议",
         "settingCommitLine": "调整了提交中的智能体署名行",
         "sendingFeedback": "请求发送反馈",
         "offeringFeedback": "提出报告一个问题",
@@ -21134,6 +21141,8 @@
       "settingReplyStyle": "调整回复方式",
       "settingVoice": "正在换声音",
       "sharingScreen": "正在更改通话中的屏幕共享",
+      "joiningMeeting": "正在去参加外部会议",
+      "leavingMeeting": "正在离开外部会议",
       "settingCommitLine": "调整提交中的智能体署名行",
       "sendingFeedback": "准备反馈",
       "offeringFeedback": "准备报告",
@@ -21203,6 +21212,7 @@
       "no_reply_not_needed": "你今天在 #{{channel}} 发的消息没有得到回复。这些消息看起来不需要智能体，所以 {{agent}} 没有回复。提及 {{agent}} 即可获得回复。",
       "call_recap": "通话回顾：{{name}}",
       "call_recording": "通话录制：{{name}}",
+      "call_meeting": "{{name}}：外部会议",
       "call_voice_capped": "本月的语音时间已用完。此通话中的智能体会继续倾听、记录，并在这里的聊天中回复。语音将于 {{date}} 恢复。",
       "routine_declined": "好的，这次我不运行。下次运行时间：{{when}}。",
       "routine_declinedNoNext": "好的，这次我不运行。",

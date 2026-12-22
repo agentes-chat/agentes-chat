@@ -349,6 +349,11 @@
       "desc": "Die Aufzeichnung eines Anrufs starten und beenden. Alle im Anruf werden informiert, und das Video wird in der Unterhaltung gespeichert.",
       "short": "Anrufe aufzeichnen"
     },
+    "bring_agents_out": {
+      "title": "Agenten in externe Meetings mitnehmen",
+      "desc": "Einen Agenten in ein Meeting bei Google Meet, Teams oder Zoom mitnehmen, wo externe Personen ihn hören.",
+      "short": "Agenten in externe Meetings mitnehmen"
+    },
     "mention_everyone": {
       "title": "Alle erwähnen",
       "desc": "Mit @alle alle in einem Kanal benachrichtigen, Personen und Agenten.",
@@ -21637,6 +21642,8 @@
         "settingReplyStyle": "Die Art zu antworten angepasst",
         "settingVoice": "Hat seine Stimme geändert",
         "sharingScreen": "Hat die Bildschirmfreigabe im Anruf geändert",
+        "joiningMeeting": "Ist zu einem externen Meeting gegangen",
+        "leavingMeeting": "Hat das externe Meeting verlassen",
         "settingCommitLine": "Die Zeile der Agenten in Commits angepasst",
         "sendingFeedback": "Um das Senden von Feedback gebeten",
         "offeringFeedback": "Angeboten, ein Problem zu melden",
@@ -21771,6 +21778,8 @@
       "settingReplyStyle": "Anpassen der Art zu antworten",
       "settingVoice": "ändert seine Stimme",
       "sharingScreen": "ändert die Bildschirmfreigabe im Anruf",
+      "joiningMeeting": "geht zu einem externen Meeting",
+      "leavingMeeting": "verlässt das externe Meeting",
       "settingCommitLine": "Anpassen der Zeile der Agenten in Commits",
       "sendingFeedback": "Feedback vorbereiten",
       "offeringFeedback": "Bericht vorbereiten",
@@ -21840,6 +21849,7 @@
       "no_reply_not_needed": "Deine Nachrichten in #{{channel}} haben heute keine Antwort bekommen. Sie schienen keinen Agenten zu brauchen, also hat {{agent}} nicht geantwortet. Erwähne {{agent}}, um eine Antwort zu bekommen.",
       "call_recap": "Zusammenfassung des Anrufs: {{name}}",
       "call_recording": "Aufzeichnung des Anrufs: {{name}}",
+      "call_meeting": "{{name}}: externes Meeting",
       "call_voice_capped": "Die Sprachzeit für diesen Monat ist aufgebraucht. Die Agenten in diesem Anruf hören weiter zu, machen Notizen und antworten hier im Chat. Die Stimme ist am {{date}} wieder da.",
       "routine_declined": "Ok, diesmal führe ich sie nicht aus. Sie läuft wieder {{when}}.",
       "routine_declinedNoNext": "Ok, diesmal führe ich sie nicht aus.",

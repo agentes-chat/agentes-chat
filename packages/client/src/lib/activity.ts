@@ -127,6 +127,8 @@ export type ActivityKind =
   | "settingReplyStyle"
   | "settingVoice"
   | "sharingScreen"
+  | "joiningMeeting"
+  | "leavingMeeting"
   | "settingCommitLine"
   | "sendingFeedback"
   | "offeringFeedback"
@@ -389,6 +391,8 @@ const BUILTIN: Record<string, ActivityKind> = {
   set_reply_style: "settingReplyStyle",
   set_call_voice: "settingVoice",
   share_call_screen: "sharingScreen",
+  join_meeting: "joiningMeeting",
+  leave_meeting: "leavingMeeting",
   commit_co_author: "settingCommitLine",
   send_feedback: "sendingFeedback",
   offer_feedback: "offeringFeedback",

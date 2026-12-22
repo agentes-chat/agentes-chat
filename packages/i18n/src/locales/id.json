@@ -336,6 +336,11 @@
       "desc": "Mulai dan hentikan rekaman panggilan. Semua orang di panggilan diberi tahu, dan videonya disimpan di percakapan.",
       "short": "rekam panggilan"
     },
+    "bring_agents_out": {
+      "title": "Membawa agen ke rapat luar",
+      "desc": "Membawa agen ke rapat Google Meet, Teams, atau Zoom, tempat orang luar mendengarnya.",
+      "short": "membawa agen ke rapat luar"
+    },
     "mention_everyone": {
       "title": "Sebut semua",
       "desc": "Pakai @semua untuk memberi tahu semua orang di kanal, orang dan agen.",
@@ -20980,6 +20985,8 @@
         "settingReplyStyle": "Menyesuaikan cara menjawab",
         "settingVoice": "Mengganti suaranya",
         "sharingScreen": "Mengubah berbagi layar di panggilan",
+        "joiningMeeting": "Pergi ke rapat luar",
+        "leavingMeeting": "Keluar dari rapat luar",
         "settingCommitLine": "Menyesuaikan baris agen di commit",
         "sendingFeedback": "Meminta mengirim masukan",
         "offeringFeedback": "Menawarkan untuk melaporkan masalah",
@@ -21114,6 +21121,8 @@
       "settingReplyStyle": "menyesuaikan cara menjawab",
       "settingVoice": "mengganti suaranya",
       "sharingScreen": "mengubah berbagi layar di panggilan",
+      "joiningMeeting": "pergi ke rapat luar",
+      "leavingMeeting": "keluar dari rapat luar",
       "settingCommitLine": "menyesuaikan baris agen di commit",
       "sendingFeedback": "menyiapkan masukan",
       "offeringFeedback": "menyiapkan laporan",
@@ -21182,6 +21191,7 @@
       "no_reply_not_needed": "Pesanmu di #{{channel}} tidak mendapat jawaban hari ini. Pesan itu tampak tidak memerlukan agen, jadi {{agent}} tidak menjawab. Sebut {{agent}} untuk mendapat jawaban.",
       "call_recap": "Ringkasan panggilan: {{name}}",
       "call_recording": "Rekaman panggilan: {{name}}",
+      "call_meeting": "{{name}}: rapat luar",
       "call_voice_capped": "Waktu suara bulan ini sudah habis. Agen dalam panggilan ini tetap mendengarkan, mencatat, dan menjawab di chat ini. Suara kembali pada {{date}}.",
       "routine_declined": "Oke, kali ini tidak saya jalankan. Rutinitas ini berjalan lagi {{when}}.",
       "routine_declinedNoNext": "Oke, kali ini tidak saya jalankan.",
