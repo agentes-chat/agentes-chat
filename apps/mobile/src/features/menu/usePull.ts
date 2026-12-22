@@ -28,6 +28,8 @@ const back = haptics.selection;
  * on the next touch; and a finger that held a row, whose menu is over the screen, no longer moves the home.
  */
 export function usePull(menu: MenuControl, { opening, enabled }: { opening: boolean; enabled: boolean }) {
+  /** Where the finger came down, and where the home stands less what the gesture counts. */
+  const down = useSharedValue(0);
   const from = useSharedValue(0);
   const crossed = useSharedValue(false);
   const touched = useSharedValue(false);
@@ -48,9 +50,10 @@ export function usePull(menu: MenuControl, { opening, enabled }: { opening: bool
       failOffsetX: opening ? [-START_OFF, FAR] : [-FAR, START_OFF],
       failOffsetY: [-START_OFF, START_OFF],
       ...(ANDROID && opening ? { hitSlop: { left: -ANDROID_EDGE } } : {}),
-      onBegin: () => {
+      onBegin: (e) => {
         "worklet";
         heldTouch.set(false);
+        down.set(e.absoluteX);
         if (touched.get()) return;
         touched.set(true);
         scheduleOnRN(wake);
@@ -62,7 +65,7 @@ export function usePull(menu: MenuControl, { opening, enabled }: { opening: bool
         if (closes) scheduleOnRN(closeWaitingRows);
         if (refused.get()) return;
         crossed.set(false);
-        from.set(holdFrom(x.get(), e.translationX, START));
+        from.set(holdFrom(x.get(), e.absoluteX - down.get(), e.translationX, START));
         if (opening) scheduleOnRN(wake);
       },
       onUpdate: (e) => {
@@ -88,6 +91,6 @@ export function usePull(menu: MenuControl, { opening, enabled }: { opening: bool
         settle(goes === opening, e.velocityX);
       },
     };
-  }, [menu, opening, enabled, from, crossed, touched, rowWaits, refused]);
+  }, [menu, opening, enabled, down, from, crossed, touched, rowWaits, refused]);
   return usePanGesture(config);
 }

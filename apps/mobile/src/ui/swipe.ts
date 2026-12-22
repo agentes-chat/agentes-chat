@@ -20,12 +20,14 @@ export const swipeSlop = (android: boolean, open: boolean): number =>
   open ? SIDEWAYS_OPEN : SIDEWAYS[android ? "android" : "ios"];
 
 /**
- * Where a drag takes hold of what stands `at`: the points it took to be a drag are left out, so nothing jumps as it
- * starts. A first event that comes late has moved further than those: that much is the finger's, and is followed at once.
+ * Where a drag takes hold of what stands `at`: the points it took to be a drag (`slop`) are left out, so nothing jumps
+ * as it starts, and past them the finger is followed point for point. `went` is how far it is from where it came down: a
+ * quick one is well past the slop by the first event, and the iPhone's gesture starts its own count over as it is taken
+ * (`counted`, its translation then), so what it had gone by then would be lost and what it drags left that far behind.
  */
-export function holdFrom(at: number, translation: number, slop: number): number {
+export function holdFrom(at: number, went: number, counted: number, slop: number): number {
   "worklet";
-  return at - Math.max(-slop, Math.min(slop, translation));
+  return at + went - Math.max(-slop, Math.min(slop, went)) - counted;
 }
 // Gesture Handler takes a numeric bound on each side. Keep an unused direction outside the screen.
 const OUT_OF_REACH = 1e6;

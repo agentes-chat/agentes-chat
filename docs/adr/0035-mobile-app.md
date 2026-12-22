@@ -564,7 +564,12 @@ a long press.
 - **Android keeps Material 3's swipe to act** (SwipeToDismissBox), one action, the favorite on every row, past its 56. The
   way behind the row is quiet until letting go would do it, then takes the ink, with the system's segment tick.
 - **The drag is the row's after 12 points** (16 on Android) with less than 8 up or down, where it took 24 and any drift.
-  The row follows the finger on the UI thread from where it was caught, and never passes over its own place.
+  The row follows the finger on the UI thread from where it was caught, and never passes over its own place. The two
+  swipes inside a conversation, answering a message and its times, take the same points, where they took 20.
+- **A quick finger isn't left ahead.** The iPhone's gesture starts its own count over as it is taken, so what a quick
+  one had gone by then was lost: a pull of 90 moved the home by 23, and a swipe across a whole row never did its action.
+  Each drag of ours (a row, the menu, an answer, the times, the request over the field) now counts from where the finger
+  came down (`holdFrom` in `src/ui/swipe.ts`).
 - **At rest a row is itself and one gesture.** What stands behind is made when a finger moves it. The library's
   swipeable drew its wrappers and its panes with every row of the list.
 

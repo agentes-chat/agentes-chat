@@ -59,11 +59,19 @@ describe("where a row's swipe starts", () => {
 
   test("nothing jumps as a drag starts, and one whose first event comes late is under the finger at once", () => {
     // Just past the slop: the row starts from where it is.
-    expect(holdFrom(0, -12, 12) - 12).toBe(0);
+    expect(holdFrom(0, -12, -12, 12) - 12).toBe(0);
     // Caught on its way back at 90, it goes on from there.
-    expect(holdFrom(-90, 12, 12) + 12).toBe(-90);
+    expect(holdFrom(-90, 12, 12, 12) + 12).toBe(-90);
     // The first event 100 further: those 100 are followed, not swallowed.
-    expect(holdFrom(0, -112, 12) - 112).toBe(-100);
+    expect(holdFrom(0, -112, -112, 12) - 112).toBe(-100);
+  });
+
+  test("a gesture that counts from zero once taken, as the iPhone's does, leaves nothing the finger had gone behind", () => {
+    // Taken at 40 of a quick swipe, its own count at 0: the row is 28 along at once, and with the finger from there.
+    expect(holdFrom(0, -40, 0, 12)).toBe(-28);
+    expect(holdFrom(0, -40, 0, 12) - 100).toBe(-128);
+    // As far as on a system that counts from where the finger came down.
+    expect(holdFrom(0, -40, 0, 12) - 100).toBe(holdFrom(0, -40, -40, 12) - 140);
   });
 });
 

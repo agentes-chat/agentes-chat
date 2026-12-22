@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Dimensions, Platform, Pressable, StyleSheet, View } from "react-native";
 import { GestureDetector, type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
@@ -87,13 +87,15 @@ export function SwipeRow({
   const [behind, setBehind] = useState<0 | 1 | -1>(0);
   const [open, setOpen] = useState(false);
   const x = useSharedValue(0);
+  /** Where the finger came down, and where the row stands less what the gesture counts. */
+  const down = useSharedValue(0);
   const from = useSharedValue(0);
   const toward = useSharedValue<1 | -1>(1);
   const armed = useSharedValue(false);
   /** The touch is a hold's: the row stays where it is. */
   const held = useSharedValue(false);
-  // Unknown until the keys are laid out: no finger is past a line of it before.
-  const row = useSharedValue(Number.MAX_SAFE_INTEGER);
+  // As wide as the window until the keys are laid out: a finger that crosses it before then still did the whole swipe.
+  const row = useSharedValue(Dimensions.get("window").width);
 
   const outer = useRef({ left: lefts[lefts.length - 1], right: rights[rights.length - 1] });
   outer.current = { left: lefts[lefts.length - 1], right: rights[rights.length - 1] };
@@ -140,19 +142,21 @@ export function SwipeRow({
     return {
       ...PAN,
       activeOffsetX: swipeOffsets(ANDROID, leftWidth > 0, rightWidth > 0, open),
-      onBegin: () => {
+      onBegin: (e) => {
         "worklet";
         heldTouch.set(false);
+        down.set(e.absoluteX);
       },
       onActivate: (e) => {
         "worklet";
         held.set(heldTouch.get());
         if (held.get()) return;
         const at = x.get();
-        const side = (at === 0 ? e.translationX : at) > 0 ? 1 : -1;
+        const went = e.absoluteX - down.get();
+        const side = (at === 0 ? went : at) > 0 ? 1 : -1;
         toward.set(side);
         // From where the row is: neither the drag's own first points nor a row caught on its way back make it jump.
-        from.set(holdFrom(at, e.translationX, slop));
+        from.set(holdFrom(at, went, e.translationX, slop));
         armed.set(false);
         scheduleOnRN(starts, side);
       },
@@ -173,11 +177,13 @@ export function SwipeRow({
         "worklet";
         if (held.get()) return;
         const side = toward.get();
-        const moved = x.get() * side;
+        // Where the finger lifted: the last points of a quick one may have come with no update of their own.
+        const moved = Math.max(0, (from.get() + e.translationX) * side);
         const speed = e.velocityX * side;
         const width = side === 1 ? leftWidth : rightWidth;
         const felt = armed.get();
-        const acts = !e.canceled && (ANDROID ? swipeActs(moved, speed, felt) : felt);
+        const past = ANDROID ? swipeActs(moved, speed, felt) : full && fullSwipe(moved, width, row.get(), felt);
+        const acts = !e.canceled && past;
         const stays = !ANDROID && !e.canceled && !acts && staysOpen(moved, speed, width);
         x.set(
           withSpring(stays ? width * side : 0, { ...(stays ? OPENS : CLOSES), velocity: e.velocityX }, (rested) => {
@@ -188,7 +194,7 @@ export function SwipeRow({
         scheduleOnRN(lands, acts, felt, stays);
       },
     };
-  }, [leftWidth, rightWidth, full, open, x, from, toward, armed, held, row, starts, lands]);
+  }, [leftWidth, rightWidth, full, open, x, down, from, toward, armed, held, row, starts, lands]);
   const gesture = usePanGesture(pan);
   const at = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   const actions = behind === 1 ? lefts : rights;

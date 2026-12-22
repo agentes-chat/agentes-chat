@@ -51,7 +51,7 @@ describe("swiping a message to answer it", () => {
     expect(swipe).not.toContain("if (!enabled)");
     // One config for the row's life, `enabled` in it: a render (a touch's, which mounts the mark) never rebuilds it.
     expect(swipe).toMatch(/useMemo\(\(\): PanGestureConfig => \{[\s\S]*?return \{\s*enabled,/);
-    expect(swipe).toContain("}, [enabled, onReply, waitFor, reducedMotion, x, armed]);");
+    expect(swipe).toContain("}, [enabled, onReply, waitFor, reducedMotion, x, down, from, armed]);");
     expect(swipe).toContain("const pan = usePanGesture(config);");
     // The swipe starts once the row's hold failed: a finger dragged sideways from a held message never answers it.
     expect(swipe).toContain("...(waitFor ? { requireToFail: waitFor } : {}),");

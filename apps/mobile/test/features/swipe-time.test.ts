@@ -83,10 +83,10 @@ describe("a pull to the left shows the times", () => {
 
   test("the pull takes only a leftward drag, and lets go with a spring at the finger's speed", () => {
     const swipe = src("features/chat/swipe-time.tsx");
-    expect(swipe).toContain("activeOffsetX: [-20, 1e6],");
+    expect(swipe).toContain("activeOffsetX: [-START, 1e6],");
     // Right (a reply's swipe) or up and down (the scroll) first: it steps aside.
-    expect(swipe).toContain("failOffsetX: [-1e6, 8],");
-    expect(swipe).toContain("failOffsetY: [-8, 8],");
+    expect(swipe).toContain("failOffsetX: [-1e6, SWIPE_OFF],");
+    expect(swipe).toContain("failOffsetY: [-SWIPE_OFF, SWIPE_OFF],");
     // Reduce Motion: a short ease, no spring.
     expect(swipe).toContain("withTiming(0, { duration: 150, easing: EASE_OUT })");
     // The times take no touch.

@@ -21,6 +21,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { haptics, Icon, motion, PressScale, Text, useReducedMotion, useTheme } from "@/ui";
 import { composerSurface } from "@/ui/field-surface";
 import { SPACE, TOUCH } from "@/ui/rhythm";
+import { holdFrom } from "@/ui/swipe";
 import { os } from "@/ui/Text";
 import { CHROME_MAX_SCALE, weights } from "@/ui/type-scale";
 import { InstructionProposals } from "../agents/InstructionProposalCard";
@@ -40,6 +41,8 @@ import { approvalIdOf, questionOf } from "./logic";
 import { SecretCard } from "./SecretCard";
 import { SecretItemsCard } from "./SecretItemsCard";
 
+/** The card takes a drag this far down: Android's touch slop, so it takes one on its top before its words' scroll does. */
+const DRAG = 8;
 /** Past the line that folds it, then back over it: the finger feels both (Android's own tick for each). */
 const crossed = (armed: boolean) => (armed && Platform.OS !== "android" ? haptics.light() : haptics.selection());
 
@@ -222,6 +225,8 @@ function DockCard({
   const scale = useSharedValue(reducedMotion ? 1 : start.scale);
   const seen = useSharedValue(state === "folded" ? 0 : start.opacity);
   const pull = useSharedValue(0);
+  const down = useSharedValue(0);
+  const from = useSharedValue(0);
   const armed = useSharedValue(false);
   const play = (move: DockMove) => {
     const m = dockMove(move);
@@ -282,18 +287,26 @@ function DockCard({
   const config = useMemo((): PanGestureConfig => {
     return {
       enabled: state === "front",
-      // Down first: up and sideways stay the words' and the system's. At Android's touch slop, so it takes a drag on
-      // the card's top before the words' own scroll does.
-      activeOffsetY: [-1e6, 8],
-      failOffsetY: [-8, 1e6],
+      // Down first: up and sideways stay the words' and the system's.
+      activeOffsetY: [-1e6, DRAG],
+      failOffsetY: [-DRAG, 1e6],
       failOffsetX: [-16, 16],
       maxPointers: 1,
       // Never from its keys: a finger holding one to approve may drift.
       hitSlop: { top: 0, height: grip },
+      onBegin: (e) => {
+        "worklet";
+        down.set(e.absoluteY);
+      },
+      onActivate: (e) => {
+        "worklet";
+        from.set(holdFrom(0, e.absoluteY - down.get(), e.translationY, DRAG));
+      },
       onUpdate: (e) => {
         "worklet";
-        pull.set(dockPull(e.translationY));
-        const now = dockArmed(e.translationY, armed.get());
+        const by = from.get() + e.translationY;
+        pull.set(dockPull(by));
+        const now = dockArmed(by, armed.get());
         if (now === armed.get()) return;
         armed.set(now);
         scheduleOnRN(crossed, now);
@@ -310,7 +323,7 @@ function DockCard({
         scheduleOnRN(onFold);
       },
     };
-  }, [state, grip, onFold, pull, armed]);
+  }, [state, grip, onFold, pull, down, from, armed]);
   const pan = usePanGesture(config);
   const out = state !== "front";
   return (
