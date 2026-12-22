@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { KeyboardController } from "react-native-keyboard-controller";
 import Animated, { FadeInRight, FadeOutRight, LinearTransition } from "react-native-reanimated";
-import { searchBarSurface } from "./field-surface";
+import { searchBarSurface, searchHint } from "./field-surface";
 import { Icon, type IconName } from "./Icon";
 import { controlRadius } from "./radius";
 import { TOUCH } from "./rhythm";
@@ -130,7 +130,7 @@ export function SearchField({
         onBlur?.(e);
       }}
       placeholder={hint}
-      placeholderTextColor={ANDROID ? colors.muted : colors.faint}
+      placeholderTextColor={searchHint(colors, ANDROID ? "android" : "ios")}
       returnKeyType="search"
       autoCorrect={false}
       style={

@@ -23,6 +23,10 @@ export function searchBarSurface(colors: AppColors, edges: FieldEdges, mode: "ba
   };
 }
 
+/** A search field's hint: Android's stands on the tonal fill, where the muted ink would be under 4.5:1 in light. */
+export const searchHint = (colors: Pick<AppColors, "ink2" | "faint">, os: OS) =>
+  os === "android" ? colors.ink2 : colors.faint;
+
 /** Only unselected filters share the search field's rim. */
 export function filterSurface(colors: AppColors, edges: FieldEdges, os: OS, selected: boolean) {
   if (os === "android") {
