@@ -72,7 +72,9 @@ export async function agentBrowserStatus(
   });
   const agent = await getAgentCached(db, orgId, agentId);
   const machineId =
-    (await (run?.browserMachine?.() ?? runBrowserMachine(db, run?.runId))) ?? machineOverride ?? (await toolMachineId(db, agent, run));
+    (await (run?.browserMachine?.() ?? runBrowserMachine(db, run?.runId))) ??
+    machineOverride ??
+    (await toolMachineId(db, agent, run));
   if (!machineId || !hub) return none("no_machine");
   const status = await hub.status(machineId);
   if (!status || status.orgId !== orgId) return none("machine_removed", machineId);
