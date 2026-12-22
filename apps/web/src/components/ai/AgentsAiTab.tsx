@@ -60,9 +60,9 @@ export function AgentsAiTab() {
     const hand = isRightHand(a);
     const idle = aiStateOf(status.data, a.id) === "no_ai";
     const ai = aiOf(t, a);
-    const label = idle ? t("aiFlow.choose") : hand ? t("aiFlow.yours") : ai.name;
+    const label = idle ? t("aiFlow.choose") : ai.name;
     const can = hand || may(a);
-    const mark = !idle && !hand && ai.mark && <ProviderLogo id={ai.mark} size="xs" />;
+    const mark = !idle && ai.mark && <ProviderLogo id={ai.mark} size="xs" />;
     return (
       <div key={a.id} className="ac-list__row ai-row">
         {free.length > 1 && (

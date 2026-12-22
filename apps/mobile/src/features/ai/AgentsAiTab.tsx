@@ -78,7 +78,7 @@ export function AgentsAiTab({ picks }: { picks: AgentPicks }) {
     const none = aiStateOf(status.data, a.id) === "no_ai";
     const line = agentLine(t, { hand, none, text: now.text });
     const mine = free.has(a.id);
-    const mark = none || hand ? null : now.mark;
+    const mark = none ? null : now.mark;
     return (
       <GroupedRow
         key={a.id}

@@ -79,14 +79,14 @@ export function hubStop(
 
 /**
  * What an agent's row on Agentes says it thinks with: its AI by name, amber with none. The team's right hand thinks with
- * each person's own AI, so its row is the viewer's ("Sua IA · Só na sua conversa").
+ * each person's own AI, so its row is the viewer's ("Claude · Trabalho · Só na sua conversa").
  */
 export function agentLine(
   t: TFunction,
   a: { hand: boolean; none: boolean; text: string },
 ): { text: string; tone: "faint" | "amber" } {
   if (a.none) return { text: t("aiFlow.none"), tone: "amber" };
-  return { text: a.hand ? `${t("aiFlow.yours")} · ${t("aiFlow.onlyYou")}` : a.text, tone: "faint" };
+  return { text: a.hand ? `${a.text} · ${t("aiFlow.onlyYou")}` : a.text, tone: "faint" };
 }
 
 /** The agents chosen after `ids` are checked or let go, the others left as they were. */

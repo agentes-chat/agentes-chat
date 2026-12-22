@@ -10,6 +10,7 @@ import {
   type AgentAi,
   type AiSource,
   agentAi,
+  handAi,
   type WhoAi,
   type WhoRow,
   type WhoStart,
@@ -33,17 +34,25 @@ import {
 } from "./queries";
 import type { Agent, AgentBrain, AgentBrainInput, AiHub, AiHubAccount, AiHubKey } from "./types";
 
-/** What each agent thinks with, by name ("Claude · Trabalho", "Sem IA"), for every list that says it. */
+/**
+ * What each agent thinks with, by name ("Claude · Trabalho", "Sem IA"), for every list that says it: the team's right
+ * hand by what it thinks with for the viewer.
+ */
 export function useAgentAi(orgId: string) {
   const { hub } = useAiHub(orgId);
   const status = useAiStatus(orgId);
   const models = useModels();
-  return (t: TFunction, agent: Agent, from: AiHub | null = hub): AgentAi =>
-    agentAi(t, from, agent, {
-      idle: aiStateOf(status.data, agent.id) === "no_ai",
+  const hand = useAgents(orgId).data?.find((a) => isRightHand(a));
+  const mine = useAgentBrain(orgId, hand?.id ?? "", hand !== undefined);
+  return (t: TFunction, agent: Agent, from: AiHub | null = hub): AgentAi => {
+    const idle = aiStateOf(status.data, agent.id) === "no_ai";
+    if (isRightHand(agent) && !idle) return handAi(t, from, mine.data);
+    return agentAi(t, from, agent, {
+      idle,
       modelLabel: models.data?.models.find((m) => m.id === agent.model)?.label,
       maker: autoMakerOf(status.data, agent.id),
     });
+  };
 }
 
 /** How Salvar went: the agents that changed, the ones that didn't, and what puts everything back. */

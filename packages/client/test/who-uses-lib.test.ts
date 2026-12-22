@@ -1,8 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import type { TFunction } from "i18next";
-import type { AccountReleaseResult, Agent, AgentSetupResult, AiHubAccount, AiHubKey } from "../src/api/types";
+import type {
+  AccountReleaseResult,
+  Agent,
+  AgentBrain,
+  AgentSetupResult,
+  AiHubAccount,
+  AiHubKey,
+} from "../src/api/types";
 import {
   agentAi,
+  handAi,
   type WhoInput,
   type WhoStart,
   whoAction,
@@ -171,6 +179,24 @@ test("an agent's AI by name: its account, a key with its maker, or none", () => 
     text: "aiFlow.none",
     none: true,
   });
+});
+
+test("the team's right hand by what it thinks with for the viewer: their own AI, else the workspace's", () => {
+  const mine = { id: "acct", kind: "codex", label: "Pessoal", named: true, provider: null } as unknown as AiHubAccount;
+  const hub = { accounts: [mine], keys: [], order: [], keyFallback: false, canManageKeys: true, canConfigure: true };
+  const view = (over: Partial<AgentBrain>) => ({ brain: "model", account: null, ...over }) as AgentBrain;
+  const key = { provider: "openai", label: "Time" };
+  const shared = { brain: "model" as const, ownerId: null, servesYou: true, key };
+  expect(handAi(t, hub, view({ brain: "codex", account: "acct", workspaceAi: shared }))).toMatchObject({
+    name: "Pessoal",
+    account: mine,
+  });
+  expect(handAi(t, hub, view({ workspaceAi: shared }))).toMatchObject({ mark: "openai", text: "OpenAI · Time" });
+  const plan = { brain: "claude_code" as const, ownerId: "u", servesYou: true };
+  expect(handAi(t, hub, view({ workspaceAi: plan })).mark).toBe("claude");
+  // Not known yet, or nothing answers them.
+  for (const v of [undefined, view({ workspaceAi: { ...plan, servesYou: false } })])
+    expect(handAi(t, hub, v)).toEqual({ mark: null, name: "aiFlow.yours", text: "aiFlow.yours" });
 });
 
 test("an account with no name goes by its maker in a sentence, and an agent on it reads so too", () => {

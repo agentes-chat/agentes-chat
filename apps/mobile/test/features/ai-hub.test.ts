@@ -112,7 +112,7 @@ describe("Agentes", () => {
       agentLine(t, { hand: false, none: false, text: "Claude · Trabalho", ...over });
     expect(line({})).toEqual({ text: "Claude · Trabalho", tone: "faint" });
     expect(line({ none: true })).toEqual({ text: "Sem IA", tone: "amber" });
-    expect(line({ hand: true })).toEqual({ text: "Sua IA · Só na sua conversa", tone: "faint" });
+    expect(line({ hand: true })).toEqual({ text: "Claude · Trabalho · Só na sua conversa", tone: "faint" });
     expect(line({ hand: true, none: true })).toEqual({ text: "Sem IA", tone: "amber" });
   });
 

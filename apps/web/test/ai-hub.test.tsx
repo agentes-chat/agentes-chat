@@ -339,8 +339,9 @@ describe("Agentes: each agent's AI, several at once", () => {
   });
 
   test("one agent's AI is a button on its row; the right hand's is the viewer's own", async () => {
-    await hub({ tab: "agents", hand: true });
-    expect(button(list(), /^Mudar a IA de Lodi/).textContent).toBe("Sua IA");
+    await hub({ tab: "agents", hand: { mine: "acct_home" } });
+    expect(button(list(), "Mudar a IA de Lodi, hoje Pessoal").textContent).toBe("Pessoal");
+    expect(row("Lodi")?.textContent).toContain("Só na sua conversa");
     // No check for it: it thinks with each person's own AI.
     expect(within(list()).queryAllByRole("checkbox", { name: /Lodi/ })[0]?.hasAttribute("disabled")).toBe(true);
     await click(button(list(), /^Mudar a IA de Ada/));

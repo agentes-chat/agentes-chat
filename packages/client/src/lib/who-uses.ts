@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import type {
   AccountReleaseResult,
   Agent,
+  AgentBrain,
   AgentSetup,
   AgentSetupResult,
   AiHub,
@@ -167,6 +168,42 @@ export interface AgentAi {
 const accountOfAgent = (hub: AiHub | null | undefined, agentId: string) =>
   hub?.accounts.find((a) => a.usedByIds?.includes(agentId));
 
+const withMaker = (maker: string | null, name: string) =>
+  !maker || name.toLowerCase().includes(maker.toLowerCase()) ? name : `${maker} · ${name}`;
+
+/** On a plan: its account by name, else what is known of it (`said`), else the plan. */
+function planAi(
+  t: TFunction,
+  at: Parameters<typeof planOfAccount>[0],
+  account: AiHubAccount | undefined,
+  said?: string | null,
+): AgentAi {
+  const plan = planOfAccount(at);
+  const name = account ? whoName(t, { account }).inline : (said ?? planLabel(t, plan));
+  return { mark: planMark(plan), name, text: withMaker(planLabel(t, plan), name), ...(account ? { account } : {}) };
+}
+
+const keyAi = (key: Pick<AiHubKey, "provider" | "label">): AgentAi => ({
+  mark: key.provider,
+  name: key.label,
+  text: withMaker(makerName(key.provider), key.label),
+});
+
+/**
+ * What the team's right hand thinks with for the viewer (`view`, their own): the AI they chose for it, else the
+ * workspace's while it answers them. "Sua IA" until that is known.
+ */
+export function handAi(t: TFunction, hub: AiHub | null | undefined, view: AgentBrain | undefined): AgentAi {
+  if (view && view.brain !== "model") {
+    const account = hub?.accounts.find((a) => a.id === view.account);
+    return planAi(t, { kind: view.brain, provider: account?.provider ?? null }, account);
+  }
+  const ai = view?.workspaceAi;
+  if (ai?.key) return keyAi(ai.key);
+  if (ai && ai.brain !== "model" && ai.servesYou) return planAi(t, { kind: ai.brain, provider: null }, undefined);
+  return { mark: null, name: t("aiFlow.yours"), text: t("aiFlow.yours") };
+}
+
 /** An agent's AI by name: its account, its computer's own sign-in, its API key, or none. */
 export function agentAi(
   t: TFunction,
@@ -174,18 +211,14 @@ export function agentAi(
   agent: Pick<Agent, "id" | "brain" | "model">,
   o: { idle: boolean; modelLabel?: string | undefined; maker?: string | undefined },
 ): AgentAi {
-  const withMaker = (maker: string | null, name: string) =>
-    !maker || name.toLowerCase().includes(maker.toLowerCase()) ? name : `${maker} · ${name}`;
   const { brain } = agent;
   if (brain && brain.kind !== "model") {
-    const plan = planOfAccount({ kind: brain.kind, provider: brain.provider ?? null });
-    const account = accountOfAgent(hub, agent.id);
-    const name = account ? whoName(t, { account }).inline : (brain.account ?? planLabel(t, plan));
-    return { mark: planMark(plan), name, text: withMaker(planLabel(t, plan), name), ...(account ? { account } : {}) };
+    const at = { kind: brain.kind, provider: brain.provider ?? null };
+    return planAi(t, at, accountOfAgent(hub, agent.id), brain.account);
   }
   if (o.idle) return { mark: null, name: t("aiFlow.none"), text: t("aiFlow.none"), none: true };
   const key = hub?.keys.find((k) => k.usedBy?.some((u) => u.id === agent.id));
-  if (key) return { mark: key.provider, name: key.label, text: withMaker(makerName(key.provider), key.label), key };
+  if (key) return { ...keyAi(key), key };
   const name = brainLine(t, brain, apiModelName(t, agent.model, o.modelLabel, o.maker)).text;
   return { mark: brain?.maker ?? o.maker ?? null, name, text: name };
 }
