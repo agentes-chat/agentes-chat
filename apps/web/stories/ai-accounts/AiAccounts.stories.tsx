@@ -11,6 +11,7 @@ import {
   noOwnSignIn,
   noPlans,
   openDialog,
+  saveClaudeKey,
   thinking,
   WORK,
   withAccounts,
@@ -29,6 +30,8 @@ const meta = {
         "components/ai/AddAccountFlow.tsx",
         "components/ai/AddAccountDialog.tsx",
         "components/ai/AgentsAiTab.tsx",
+        "components/ai/SignInAgain.tsx",
+        "components/ai/UseOnAgents.tsx",
         "components/ai/WhoUses.tsx",
         "components/PeopleUsage.tsx",
       ],
@@ -88,6 +91,15 @@ export const AgentsPicked: StoryObj = onAgents({
   play: async () => {
     await userEvent.click(await onPage("#aa-all"));
     await onPage(".ac-bulkbar");
+  },
+});
+
+/** Change AI, from that bar: one AI for all of them, and whom they answer on it. */
+export const AgentsChangeAll: StoryObj = onAgents({
+  play: async () => {
+    await userEvent.click(await onPage("#aa-all"));
+    await userEvent.click(await onPage(".ac-bulkbar .ac-btn--primary"));
+    await within(document.body).findByRole("dialog", {}, { timeout: 5000 });
   },
 });
 
@@ -203,6 +215,15 @@ export const AccountDialog: StoryObj = list({
   },
 });
 
+/** Its agents, from that dialog: the same list as "Who uses?". */
+export const AccountAgents: StoryObj = team({
+  play: async () => {
+    const dialog = await openAccount();
+    await userEvent.click(within(dialog).getByRole("button", { name: /^Agents/ }));
+    await onPage("#who-all");
+  },
+});
+
 /** The account dialog's menu: rename, sign in again, disconnect. */
 export const AccountMenu: StoryObj = list({
   play: async () => {
@@ -270,6 +291,26 @@ export const AddApiKey: StoryObj = list({
     const dialog = await openDialog("Add AI");
     await userEvent.click(await within(dialog).findByRole("button", { name: /^API key/ }, { timeout: 5000 }));
     await within(document.body).findAllByText(/^Paste it here$/, {}, { timeout: 5000 });
+  },
+});
+
+/** Add AI, then an API key with its options open: its name, and the Claude Console workspace. */
+export const AddApiKeyOptions: StoryObj = list({
+  play: async () => {
+    const dialog = await openDialog("Add AI");
+    await userEvent.click(await within(dialog).findByRole("button", { name: /^API key/ }, { timeout: 5000 }));
+    await userEvent.click(await onPage(".ai-panel summary"));
+    await within(document.body).findByRole("textbox", { name: "Key name" }, { timeout: 5000 });
+  },
+});
+
+/** The last step of Add AI: who uses the key just saved, the agents with no AI checked. */
+export const AddedWho: StoryObj = team({
+  play: async () => {
+    const dialog = await openDialog("Add AI");
+    await userEvent.click(await within(dialog).findByRole("button", { name: /^API key/ }, { timeout: 5000 }));
+    await saveClaudeKey();
+    await onPage("#who-all");
   },
 });
 

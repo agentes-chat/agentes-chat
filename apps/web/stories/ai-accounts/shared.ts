@@ -148,6 +148,14 @@ export async function step(name: string | RegExp) {
   return (await within(document.body).findAllByRole("dialog", {}, { timeout: 5000 })).at(-1) as HTMLElement;
 }
 
+/** Types a Claude key on the API key's step, open already, and saves it. */
+export async function saveClaudeKey() {
+  const page = within(document.body);
+  const field = await page.findByPlaceholderText(/^sk-ant-/, {}, { timeout: 5000 });
+  await userEvent.type(field, `sk-ant-api03-${"x".repeat(40)}`);
+  await userEvent.click(page.getByRole("button", { name: "Save key" }));
+}
+
 const window = (kind: "five_hour" | "seven_day", usedPercent: number, hours: number) => ({
   kind,
   usedPercent,
@@ -229,7 +237,7 @@ export function aiTeam(state: FakeState): FakeState {
 }
 
 /** Its accounts: Work at its limit, a second Claude with room, ChatGPT halfway. */
-const teamAccounts = withAccounts([
+export const TEAM_ACCOUNTS: AiAccounts["accounts"] = [
   account("work", {
     label: "Work",
     email: "walter@example.com",
@@ -253,11 +261,11 @@ const teamAccounts = withAccounts([
     usedBy: named("chatgpt"),
     usage: read(window("five_hour", 46, 2), window("seven_day", 38, 70)),
   }),
-]);
+];
 
 /** The team's accounts, each agent's own dialog open on the one its row names. */
 export async function withTeamAccounts(api: ApiClient) {
-  teamAccounts(api);
+  withAccounts(TEAM_ACCOUNTS)(api);
   const { hub } = await api.machines.aiAccounts(ORG_ID);
   for (const a of hub?.accounts ?? [])
     for (const id of a.usedByIds ?? [])
