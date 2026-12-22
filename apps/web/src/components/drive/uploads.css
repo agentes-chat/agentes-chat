@@ -47,9 +47,9 @@
   --line: 20px;
   line-height: var(--line);
 }
-/* The icon and the × stand on the name's first line, however many it takes. */
+/* The icon and the × stand on the name's first line, however many it takes: the icon on its capitals' middle. */
 .drive-uploads__row > .ac-icon {
-  height: var(--line);
+  translate: 0 calc(var(--line) / 2 - var(--cap-mid) - 50%);
 }
 .drive-uploads__name {
   min-width: 0;
@@ -98,6 +98,15 @@
 .drive-uploads__why {
   grid-column: 2 / -1;
   color: var(--muted);
+}
+@media (max-width: 720px) {
+  .drive-uploads {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    max-width: none;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .drive-uploads__row[data-status="sending"] .drive-uploads__track:not([data-measured]) i {

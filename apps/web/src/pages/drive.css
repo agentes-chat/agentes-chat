@@ -464,13 +464,6 @@ html:not([data-pointer]) .drive-table .drive-row:has(.drive-hit:focus-visible) {
   .drive-row__mobile {
     display: inline;
   }
-  .drive-uploads {
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
-    width: auto;
-    max-width: none;
-  }
 }
 
 /* Folders: compact tiles above the files, Google Drive's way; each one takes Drive items dropped on it. */
