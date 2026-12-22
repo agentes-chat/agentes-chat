@@ -2,22 +2,19 @@ import type { AiAccounts as AiAccountsView, AiHubAccount } from "@agenteschat/cl
 import { keys, useAiAccounts, useApi, useMachines } from "@agenteschat/client";
 import { CLI_OF_BRAIN } from "@agenteschat/client/lib/activity";
 import {
-  accountInLine,
   accountTitle,
-  againLogin,
   endsOnClaude,
   groupPlans,
   identityUnknown,
   nextAccountOf,
   offersSignInAgain,
-  type PlanAccount,
   signInNote,
   unusedCopies,
 } from "@agenteschat/client/lib/ai-accounts";
 import { computerNameOf } from "@agenteschat/client/lib/computer";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { joinNames } from "@agenteschat/client/lib/format";
-import { isPlanId, planOf, signInProviderOf } from "@agenteschat/client/lib/plans";
+import { planOf } from "@agenteschat/client/lib/plans";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import {
   Button,
@@ -33,12 +30,11 @@ import {
   SettingNote,
 } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PlanHold, usePlanHold } from "@/components/ai/plan-hold";
+import { useConnectAi } from "@/components/connect-ai-context";
 import { useOrg } from "@/components/org-context";
 import { useToast } from "@/lib/toast";
-import { AddAccount } from "./AddAccountFlow";
 import { CliFetchLine } from "./CliFetchLine";
 
 /*
@@ -47,7 +43,7 @@ import { CliFetchLine } from "./CliFetchLine";
  */
 
 type Row = AiAccountsView["accounts"][number];
-type Open = "rename" | "again" | "remove";
+type Open = "rename" | "remove";
 
 /** The ⋯ of an account's detail; nothing when the viewer can do nothing with it. */
 export function AccountMenu({
@@ -67,6 +63,7 @@ export function AccountMenu({
   const toast = useToast();
   const ai = useAiAccounts(org.id);
   const machines = useMachines(org.id);
+  const connectAi = useConnectAi();
   const [open, setOpen] = useState<Open | null>(null);
   const [busy, setBusy] = useState(false);
   const account = groupPlans(logins)[0];
@@ -96,7 +93,7 @@ export function AccountMenu({
   // Where its agents go once it's disconnected: another account of its owner's of its kind there, else none.
   const next = nextAccountOf(account.logins, ai.data?.hub?.accounts ?? ai.data?.accounts ?? []);
   const plan = planOf(a.provider);
-  const again = a.mine && (account.logins.some(offersSignInAgain) || Boolean(plan));
+  const again = a.mine && connectAi !== null && (account.logins.some(offersSignInAgain) || Boolean(plan));
   if (!canManage && !again && copies.length === 0) return null;
   return (
     <>
@@ -107,7 +104,7 @@ export function AccountMenu({
           </MenuItem>
         )}
         {again && (
-          <MenuItem icon="key" onSelect={() => setOpen("again")}>
+          <MenuItem icon="key" onSelect={() => connectAi?.open({ again: a.id })}>
             {plan ? t("aiAccounts.page.newKey") : t("aiAccounts.page.signInAgain")}
           </MenuItem>
         )}
@@ -130,16 +127,6 @@ export function AccountMenu({
           account={a}
           onClose={() => setOpen(null)}
           onSaved={() => {
-            setOpen(null);
-            refetch();
-          }}
-        />
-      )}
-      {open === "again" && (
-        <AgainDialog
-          account={account}
-          onClose={() => setOpen(null)}
-          onDone={() => {
             setOpen(null);
             refetch();
           }}
@@ -302,57 +289,6 @@ function HeldNote({ account, appealUrl }: { account: AiHubAccount; appealUrl: st
     >
       {t("aiAccounts.held.note", { maker })}
     </SettingNote>
-  );
-}
-
-/**
- * Signing in again: a coding plan's new key goes to every login of the account, a sign-in to its first login out
- * (else one unchecked, else its first). Closes once each login took it.
- */
-export function AgainDialog({
-  account,
-  onClose,
-  onDone,
-}: {
-  account: PlanAccount<Row>;
-  onClose: () => void;
-  onDone: () => void;
-}) {
-  const { t } = useTranslation();
-  const hold = usePlanHold();
-  const added = useRef(new Set<string>());
-  const a = againLogin(account);
-  if (!a) return null;
-  const key = isPlanId(a.provider);
-  const fanOut = key ? account.logins.map((l) => ({ id: l.id, again: l.id })) : undefined;
-  return (
-    <Dialog
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title={t(key ? "aiAccounts.page.newKey" : "aiAccounts.page.signInAgain")}
-      description={accountInLine(t, a)}
-      closeLabel={t("common.close")}
-    >
-      <DialogBody>
-        {hold ? (
-          <PlanHold hold={hold} />
-        ) : (
-          <AddAccount
-            machineId={a.machineId}
-            kind={a.kind}
-            computer={a.computer}
-            again={a.id}
-            email={a.email}
-            {...(signInProviderOf(a.provider) ? { provider: signInProviderOf(a.provider) } : {})}
-            {...(fanOut ? { fanOut } : {})}
-            onAdded={(_, login) => {
-              added.current.add(login ?? a.id);
-              if (added.current.size >= (fanOut?.length ?? 1)) onDone();
-            }}
-          />
-        )}
-      </DialogBody>
-    </Dialog>
   );
 }
 

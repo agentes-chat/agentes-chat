@@ -215,7 +215,7 @@ describe("IA e uso: the viewer's own accounts", () => {
     expect(within(detail).getByRole("button", { name: /^Quem gerencia/ })).toBeTruthy();
     // Its button opens the same sign-in again as the ⋯'s.
     await click(within(note).getByRole("button", { name: "Entrar de novo" }));
-    const again = screen().getByRole("dialog", { name: "Entrar de novo" });
+    const again = screen().getByRole("dialog", { name: "Entrar de novo no Claude" });
     expect(again.textContent).toContain("Entrar com Claude");
   });
 
@@ -248,7 +248,7 @@ describe("IA e uso: the viewer's own accounts", () => {
       duplicate: { label: "Pessoal", account: free },
     });
     await click(await action(await opened(rows()[0]), "Entrar de novo"));
-    const dialog = screen().getByRole("dialog", { name: "Entrar de novo" });
+    const dialog = screen().getByRole("dialog", { name: "Entrar de novo no Claude" });
     const realOpen = window.open;
     window.open = (() => ({ closed: false, opener: {}, location: { href: "" }, close: () => {} })) as never;
     try {
@@ -292,7 +292,7 @@ describe("IA e uso: the viewer's own accounts", () => {
       throw new ApiError(409, "account.method_unsupported", "This computer can't connect Claude this way yet.");
     };
     await click(await action(await opened(rows()[0]), "Entrar de novo"));
-    const dialog = screen().getByRole("dialog", { name: "Entrar de novo" });
+    const dialog = screen().getByRole("dialog", { name: "Entrar de novo no Claude" });
     const realOpen = window.open;
     window.open = (() => ({ closed: false, opener: {}, location: { href: "" }, close: () => {} })) as never;
     const signIn = async () => {

@@ -10,7 +10,6 @@ import type {
   PlanUsage,
 } from "@agenteschat/client";
 import {
-  keys as queryKeys,
   useAccountOrder,
   useAiAccounts,
   useAiHub,
@@ -23,13 +22,7 @@ import {
   useSetKeyFallback,
   useSetPlanCredits,
 } from "@agenteschat/client";
-import {
-  groupPlans,
-  offersSignInAgain,
-  orderAccounts,
-  orderPlaces,
-  removableLogins,
-} from "@agenteschat/client/lib/ai-accounts";
+import { offersSignInAgain, orderAccounts, orderPlaces, removableLogins } from "@agenteschat/client/lib/ai-accounts";
 import { accountShortName, hubAccountsInOrder } from "@agenteschat/client/lib/ai-choice";
 import { computerNameOf } from "@agenteschat/client/lib/computer";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -76,7 +69,6 @@ import {
   SettingRows,
   Switch,
 } from "@agenteschat/ui";
-import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -95,7 +87,7 @@ import { splitUsage } from "@/lib/plan-usage";
 import { useToast } from "@/lib/toast";
 import { AgentsAiDialog } from "../team/AgentsBulk";
 import { useOrderMoves } from "./AccountOrder";
-import { AccountMenu, AccountNotes, AgainDialog } from "./AiAccounts";
+import { AccountMenu, AccountNotes } from "./AiAccounts";
 import { useWhoList, WhoList, whoAction } from "./WhoUses";
 import "@/components/plan-usage.css";
 import "./ai-hub.css";
@@ -314,25 +306,6 @@ function IdleRow({ hub }: { hub: AiHub }) {
   );
 }
 
-/** "Entrar de novo" (a coding plan: its new key) on one of the viewer's accounts; what it brings back is read again. */
-function SignInAgain({ logins, onClose }: { logins: readonly AiHubAccount[]; onClose: () => void }) {
-  const { org } = useOrg();
-  const qc = useQueryClient();
-  const account = groupPlans(logins)[0];
-  if (!account) return null;
-  return (
-    <AgainDialog
-      account={account}
-      onClose={onClose}
-      onDone={() => {
-        onClose();
-        for (const key of [queryKeys.aiAccounts(org.id), queryKeys.planUsage(org.id), queryKeys.agents(org.id)])
-          void qc.invalidateQueries({ queryKey: key });
-      }}
-    />
-  );
-}
-
 /**
  * What needs a press on an account its agents use: signed out, the way back in (the viewer's own); at its limit, its
  * agents moved to the one of the viewer's with the most room.
@@ -340,7 +313,6 @@ function SignInAgain({ logins, onClose }: { logins: readonly AiHubAccount[]; onC
 function HubNotes({ blocks }: { blocks: AiHubAccount[][] }) {
   const { t, i18n } = useTranslation();
   const connectAi = useConnectAi();
-  const [again, setAgain] = useState(false);
   const text = planMeterText(t, i18n.language);
   const views = blocks.map((logins) => {
     const usage = newestUsage(logins);
@@ -371,9 +343,11 @@ function HubNotes({ blocks }: { blocks: AiHubAccount[][] }) {
         <SettingNote
           icon="alert"
           action={
-            <Button size="sm" onClick={() => setAgain(true)}>
-              {t(planOf(out.a.provider) ? "aiAccounts.page.newKey" : "aiAccounts.page.signInAgain")}
-            </Button>
+            connectAi && (
+              <Button size="sm" onClick={() => connectAi.open({ again: out.a.id })}>
+                {t(planOf(out.a.provider) ? "aiAccounts.page.newKey" : "aiAccounts.page.signInAgain")}
+              </Button>
+            )
           }
         >
           <b>{accountShortName(t, out.a)}</b> {t("aiAccounts.useReason.signed_out")}
@@ -397,7 +371,6 @@ function HubNotes({ blocks }: { blocks: AiHubAccount[][] }) {
           <b>{accountShortName(t, full.a)}</b> {full.line?.alert}
         </SettingNote>
       )}
-      {again && out && <SignInAgain logins={out.logins} onClose={() => setAgain(false)} />}
     </div>
   );
 }
@@ -721,7 +694,7 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
   };
   const title = accountShortName(t, a);
   const more = t("aiHub.detail.more", { name: title });
-  const [again, setAgain] = useState(false);
+  const connectAi = useConnectAi();
   // Signed out, the account thinks for nobody: what it needs is the way back in, never its last limits.
   const signedOut = a.status !== "active";
   const mayAgain = a.mine && logins.some(offersSignInAgain);
@@ -784,10 +757,10 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
                 <AccountNotes
                   logins={logins}
                   title={title}
-                  {...(mayAgain
+                  {...(mayAgain && connectAi
                     ? {
                         signIn: (
-                          <Button size="sm" variant="primary" onClick={() => setAgain(true)}>
+                          <Button size="sm" variant="primary" onClick={() => connectAi.open({ again: a.id })}>
                             {t("aiAccounts.page.signInAgain")}
                           </Button>
                         ),
@@ -872,7 +845,6 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
           </div>
         </Locked>
       )}
-      {again && <SignInAgain logins={logins} onClose={() => setAgain(false)} />}
       {picking && (
         <PickDialog
           mode={picking.mode}
