@@ -356,7 +356,7 @@ test("the tools: a person's ask goes at once, the agent's own waits for a yes; l
   expect([byPerson?.name, byPerson?.sensitive]).toEqual(["join_meeting", false]);
   const [alone] = await source.tools(ctx);
   expect(alone?.sensitive).toBe(true);
-  expect(JSON.stringify(alone?.describe?.({ link: LINK }, ctx as never))).not.toContain("abc-defg");
+  expect(JSON.stringify(alone?.describe?.({ link: LINK }))).not.toContain("abc-defg");
   // Nobody behind it: refused, nothing started.
   expect((await alone?.execute({ link: LINK }, ctx))?.isError).toBe(true);
   expect(voice.seats).toHaveLength(0);

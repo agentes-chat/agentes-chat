@@ -1,5 +1,16 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, foreignKey, index, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  foreignKey,
+  index,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { agents } from "./agents";
 import { users } from "./auth";
 import { calls } from "./calls";
@@ -51,10 +62,7 @@ export const callMeetings = pgTable(
     linkEnc: jsonb().$type<{ ciphertext: string; wrappedDataKey: string; kekId: string }>(),
     /** What the agent is told of the meeting, and the files it reads for it: all it knows there. */
     brief: text().notNull().default(""),
-    fileIds: uuid()
-      .array()
-      .notNull()
-      .default(sql`'{}'::uuid[]`),
+    fileIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
     state: text().$type<MeetingState>().notNull().default("starting"),
     /** Why it ended; null until then. */
     reason: text().$type<MeetingReason>(),
