@@ -39,7 +39,7 @@ import { announceMessageMemories } from "../message-memories";
 import { ownTyped, ownTypedSql } from "../message-origin";
 import { quietNoticeSql } from "../notices";
 import { can, getMembership } from "../organizations";
-import { personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
+import { carriesOutside, personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
 import {
   personBehindCall,
   relayedRefusal,
@@ -60,6 +60,7 @@ import {
   withoutKindWords,
 } from "../search";
 import { closedRefusal } from "../standing";
+import { outsideContextNote } from "../surfaces/outside-posts";
 import { noAgentText } from "../team";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { neutralizeUntrusted, untrustedBlock } from "../untrusted";
@@ -556,8 +557,11 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           ) {
             return { content: "Not found.", isError: true };
           }
+          const body = message.meta?.readOutside === true ? neutralizeUntrusted(message.body) : message.body;
+          const posts = outsideContextNote(message.meta);
           return {
-            content: `${from([message.channelId])}${message.meta?.readOutside === true ? neutralizeUntrusted(message.body) : message.body}`,
+            content: `${from([message.channelId])}${[body, posts].filter(Boolean).join("\n")}`,
+            ...(carriesOutside(message.meta) ? { outside: true as const } : {}),
           };
         }
         const person = await personRequester(ctx);

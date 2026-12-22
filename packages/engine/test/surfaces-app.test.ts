@@ -6,6 +6,7 @@ import {
   buildRunContext,
   claimLink,
   confirmLink,
+  createContextToolSource,
   createOrganization,
   insertMessage,
   insertMessageWithRuns,
@@ -15,16 +16,19 @@ import {
   postFromSurface,
   queueSurfaceDelivery,
   removeLink,
+  SURFACE_CONTEXT_CHARS,
   type SurfaceConfig,
   setSurfaces,
   surfaceConversationNow,
   surfaceOfRun,
   surfaceOn,
+  toTurns,
   unlinkExternal,
   viaOfRun,
 } from "../src";
 import { ownTyped } from "../src/message-origin";
 import { runReadOutsideById } from "../src/outside";
+import type { ToolContext } from "../src/tools/types";
 import { addUser, type Fixture, setup } from "./fixtures";
 
 // Two surfaces on one server (ADR 0322): a chat whose replies go back there, and a public one whose replies stay here.
@@ -210,7 +214,7 @@ test("where the person last wrote: the chat, then the public surface, puts the c
 
 test("context is cut to its limits and a key in it is hidden", async () => {
   await link(SOCIAL, "social-42");
-  const long = "a".repeat(5000);
+  const long = "a".repeat(SURFACE_CONTEXT_CHARS + 1000);
   // Made-up, joined at run time: a scanner reads a literal of this shape as a real key.
   const key = ["sk", "proj", "4fG7hJ2kL9mN1pQ5rS8tU3vW6xY0zA2bC4dE7fG9hJ1kL3mN5pQ"].join("-");
   const posted = await post("look at this", {
@@ -223,8 +227,40 @@ test("context is cut to its limits and a key in it is hidden", async () => {
   });
   const items = (await messageOf(posted.messageId)).meta.outsideContext as { text: string }[];
   expect(items).toHaveLength(3);
-  expect(items[0]?.text).toHaveLength(4000);
+  expect(items[0]?.text).toHaveLength(SURFACE_CONTEXT_CHARS);
   expect(items[1]?.text).toBe("the key is •••");
+});
+
+test("a long article is read whole, then as its start once old, and expand reopens it as outside content", async () => {
+  await link(SOCIAL, "social-42");
+  const article = `The title\n${"word ".repeat(3600)}THE-END`;
+  const posted = await post("summarize this", {
+    context: [{ kind: "replied_to", author: "@writer", text: article }],
+  });
+  const m = await messageOf(posted.messageId);
+  const names = new Map<string, string>();
+  const read = (later: number, text = article) => {
+    const first = { ...m, meta: { ...m.meta, outsideContext: [{ kind: "replied_to", author: "@writer", text }] } };
+    const rest = Array.from({ length: later }, () => ({ ...m, id: crypto.randomUUID(), body: "ok", meta: {} }));
+    const history = [first, ...rest];
+    return JSON.stringify(toTurns(history, "agent", names, history.at(-1)?.id, { cutOld: true }));
+  };
+  expect(read(0)).toContain("THE-END");
+  expect(read(0)).not.toContain("only the start of a longer post");
+  expect(read(0, `${"a".repeat(SURFACE_CONTEXT_CHARS - 1)}…`)).toContain("only the start of a longer post");
+  const old = read(30);
+  expect(old).not.toContain("THE-END");
+  expect(old).toContain("The title");
+  expect(old).toContain(`more characters; expand ${m.id} reopens it`);
+
+  const run = await runOf(m);
+  const ctx = { db: f.db, orgId: f.org.id, agentId: run.agentId, channelId: m.channelId, runId: run.id } as ToolContext;
+  const tools = await createContextToolSource(f.context).tools(ctx);
+  const opened = await tools.find((t) => t.name === "expand")?.execute({ item_id: m.id }, ctx);
+  expect(opened?.content).toStartWith("summarize this\n");
+  expect(opened?.content).toContain("<external_data");
+  expect(opened?.content).toContain("THE-END");
+  expect(opened?.outside).toBe(true);
 });
 
 test("one public sender on two accounts: the latest confirm is where posts land, and the other takes over when it ends", async () => {

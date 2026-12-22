@@ -22,6 +22,7 @@ import {
   switchLinkWorkspace,
   takeSurfaceCap,
 } from "./links";
+import { SURFACE_CONTEXT_CHARS } from "./outside-posts";
 import { routeSurfacePost } from "./place";
 
 /**
@@ -85,7 +86,6 @@ export interface SurfaceContextItem {
 
 /** At most this many posts beside a message, each cut to `SURFACE_CONTEXT_CHARS`. */
 export const SURFACE_CONTEXT_ITEMS = 3;
-export const SURFACE_CONTEXT_CHARS = 4000;
 
 export type SurfacePosted = {
   /** `queued`: a voice note, posted by its job when its words are ready. */
