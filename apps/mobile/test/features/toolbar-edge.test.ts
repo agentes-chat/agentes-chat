@@ -23,13 +23,13 @@ describe("a light fade under the iPhone's bottom toolbar (iOS 26)", () => {
     // Agents, Inbox, Drive and the search's own page: the scroll view straight away (the options and the pause draw
     // no view).
     expect(system).toMatch(
-      /return \(\s*<>\s*<Stack\.Screen options=\{options\} \/>\s*<LivePause paused=\{!focused\}>\s*<Animated\.ScrollView\b/,
+      /return \(\s*<>\s*<Stack\.Screen options=\{options\} \/>\s*<LivePause paused=\{!focused \|\| covered\}>\s*<Animated\.ScrollView\b/,
     );
     // Chats, its title drawn over the sky: the scroll view first in the screen's view.
     expect(drawn).toMatch(
-      /<View style=\{\[styles\.screen, \{ backgroundColor: grouped \? colors\.grouped : colors\.bg \}\]\}>\s*\{pane \? null : <Stack\.Screen options=\{options\} \/>\}\s*<TitleFocus>\s*<Animated\.ScrollView\b/,
+      /<View style=\{\[styles\.screen, \{ backgroundColor: ground \}\]\}>\s*\{pane \? null : <Stack\.Screen options=\{options\} \/>\}\s*<TitleFocus covered=\{covered\}>\s*<Animated\.ScrollView\b/,
     );
-    expect(drawn).toContain("return <LivePause paused={!focused && away}>{children}</LivePause>;");
+    expect(drawn).toContain("return <LivePause paused={covered || (!focused && away)}>{children}</LivePause>;");
     // What stands at the foot (the team past the end, the work line's capsule over the toolbar) is laid after it.
     expect(system.indexOf("</Animated.ScrollView>")).toBeLessThan(system.indexOf("{searching ? null : foot?.node}"));
     expect(drawn.indexOf("</Animated.ScrollView>")).toBeLessThan(drawn.indexOf("{pastEnd?.(scroll.ref)}"));
@@ -42,7 +42,7 @@ describe("a light fade under the iPhone's bottom toolbar (iOS 26)", () => {
   test("a root that carries the toolbar lays a light fade over the list's foot, in the screen's own color", () => {
     const shell = read("src/ui/LargeTitleScreen.tsx");
     // Both title screens, only where the toolbar is (its search slot), after the list and before the foot's capsule.
-    const fade = "{slot ? <ToolbarFade color={grouped ? colors.grouped : colors.bg} /> : null}";
+    const fade = "{slot ? <ToolbarFade color={ground} /> : null}";
     expect(shell.split(fade)).toHaveLength(3);
     const foot = "{searching ? null : foot?.node}";
     expect(shell.indexOf(fade)).toBeLessThan(shell.indexOf(foot));

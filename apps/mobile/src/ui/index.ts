@@ -88,7 +88,7 @@ export { ItemRows } from "./ItemRows";
 export { ICON_NAMES } from "./icons.data";
 export { SF_SYMBOLS, sfSymbolOf, TILE_TINTS, type TileTint } from "./icons.sf";
 export { LargeTitleHead, useLargeTitleScroll } from "./LargeTitleHead";
-export { LargeTitleScreen, type LargeTitleScreenProps, TabFoot } from "./LargeTitleScreen";
+export { LargeTitleScreen, type LargeTitleScreenProps } from "./LargeTitleScreen";
 export { LineIcon, type LineIconProps } from "./LineIcon";
 export {
   LIST_AVATAR,
@@ -194,6 +194,7 @@ export { ToastHost, type ToastInput, useToast } from "./Toast";
 export { Toggle, type ToggleProps, ToggleSwitch } from "./Toggle";
 export { TOKEN_GAP, TOKEN_H, Token, type TokenProps, TokenWrap } from "./Token";
 export { DuoProvider, TwoPane, useFoldRoom, useWide, useWindowFold } from "./TwoPane";
+export { TabFoot, useOwnFoot } from "./tab-foot";
 export { TextCap, TextScaleProvider, useFontScale, useTextScale } from "./text-scale";
 export {
   type AppColors,

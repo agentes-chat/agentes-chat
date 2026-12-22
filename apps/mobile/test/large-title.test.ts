@@ -80,13 +80,13 @@ describe("large titles settle", () => {
     );
     const system = tabs.slice(tabs.indexOf("function SystemTitleScreen("), tabs.indexOf("function DrawnTitleScreen("));
     // The system's bar over the tab stacks' clear one (under it the large title stayed expanded over the list).
-    expect(system).toContain("const bar = useScrollUnderPushedOptions();");
-    expect(system).toMatch(/\.\.\.actionOptions,\s*\.\.\.bar,/);
+    expect(system).toContain("const barLook = useScrollUnderPushedOptions();");
+    expect(system).toMatch(/\.\.\.actionOptions,\s*\.\.\.barLook,/);
     expect(system).toContain("headerLargeTitleEnabled: !collapsed,");
     // The scroll view is the screen's first view, insets left to the system; the system's wheel on a pull. Reanimated's,
     // for the search at the root's foot, which moves it on the UI thread (`SearchSwap`).
     expect(system).toMatch(
-      /<LivePause paused=\{!focused\}>\s*<Animated\.ScrollView\s+ref=\{list\}\s+contentInsetAdjustmentBehavior="automatic"/,
+      /<LivePause paused=\{!focused \|\| covered\}>\s*<Animated\.ScrollView\s+ref=\{list\}\s+contentInsetAdjustmentBehavior="automatic"/,
     );
     expect(system).not.toContain("<View style={[styles.screen");
     expect(system).toContain("<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />");

@@ -1,6 +1,6 @@
 import { type NativeStackNavigationOptions, Stack, useIsFocused } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { type LayoutChangeEvent, Platform, type ScrollEvent, StyleSheet, View } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
@@ -31,18 +31,12 @@ import { SearchSwap } from "./SearchSwap";
 import { pullWhileSearching } from "./search-swap";
 import { SearchSlot, type SearchSlotBar, type SearchSlotValue } from "./searchSlot";
 import { closeWaitingRows } from "./swipe-open";
+import { FootFollow, FootGround } from "./TabFoot";
 import { os, Text } from "./Text";
 import { ToolbarFade } from "./ToolbarFade";
+import { TabFoot, useCovered } from "./tab-foot";
 import { useTheme } from "./theme";
 import { titleFold } from "./title-snap";
-
-/**
- * What the tab roots keep at their foot, over the tab bar (the work-along strip where the bar has no accessory): what
- * it draws, and the room their lists keep for it at their end, so no row moves under it. `own`: our bar stands in the
- * system tab bar's place (`features/dock`), drawn by the tabs' layout: the room is all of it, over the bottom safe
- * area.
- */
-export const TabFoot = createContext<{ node: ReactNode; height: number; own?: boolean } | null>(null);
 
 /** A pull to refresh: whether it is reloading, and what a pull does (`usePullRefresh`). */
 export interface PullRefresh {
@@ -227,8 +221,11 @@ function SystemTitleScreen({
   const { colors } = useTheme();
   const focused = useIsFocused();
   const inSheet = useContext(InSectionSheet);
+  const safe = useSafeAreaInsets();
   const foot = useContext(TabFoot);
-  const bar = useScrollUnderPushedOptions();
+  const ownBar = foot?.bar;
+  const covered = useCovered(ownBar);
+  const barLook = useScrollUnderPushedOptions();
   const searching = slot?.active ?? false;
   const search = slot?.bar ?? null;
   // The large title folds away while the search's content is in view, as for a field under it: the bar keeps one
@@ -243,7 +240,7 @@ function SystemTitleScreen({
   const options = useMemo<NativeStackNavigationOptions>(
     () => ({
       ...actionOptions,
-      ...bar,
+      ...barLook,
       title: barTitle,
       headerTitle: barTitle,
       // Folded away for a search, the bar's own title stands.
@@ -251,7 +248,7 @@ function SystemTitleScreen({
       headerLargeTitleShadowVisible: false,
       headerLargeTitleStyle: { color: colors.ink },
     }),
-    [actionOptions, bar, barTitle, collapsed, colors.ink],
+    [actionOptions, barLook, barTitle, collapsed, colors.ink],
   );
   const content = () => (
     <>
@@ -265,14 +262,17 @@ function SystemTitleScreen({
       <ReadableColumn>{children}</ReadableColumn>
     </>
   );
+  const ground = grouped ? colors.grouped : colors.bg;
   return (
     <>
       <Stack.Screen options={options} />
-      <LivePause paused={!focused}>
+      <LivePause paused={!focused || covered}>
         <Animated.ScrollView
           ref={list}
           contentInsetAdjustmentBehavior="automatic"
-          style={[styles.screen, { backgroundColor: grouped ? colors.grouped : colors.bg }]}
+          style={[styles.screen, { backgroundColor: ground }]}
+          // The search over it takes the tap on the status bar while it is open: with two lists it goes to neither.
+          scrollsToTop={!covered}
           onScrollBeginDrag={still.onScrollBeginDrag}
           onScrollEndDrag={still.onScrollEndDrag}
           onMomentumScrollBegin={still.onMomentumScrollBegin}
@@ -285,7 +285,8 @@ function SystemTitleScreen({
           automaticallyAdjustKeyboardInsets={inSheet}
           // The search's way back takes the list to where the root was, past what the search's content holds then
           // (React Native measures a scroll against the content it has; the root's own comes back in the same frame).
-          scrollToOverflowEnabled={slot !== null}
+          // And the bar takes it to its top, which the insets left to the system put over what React Native counts.
+          scrollToOverflowEnabled={slot !== null || ownBar !== undefined}
           contentContainerStyle={{ paddingBottom: bottomInset + (foot?.height ?? 0) }}
         >
           {slot ? (
@@ -298,7 +299,13 @@ function SystemTitleScreen({
           )}
         </Animated.ScrollView>
       </LivePause>
-      {slot ? <ToolbarFade color={grouped ? colors.grouped : colors.bg} /> : null}
+      {slot ? <ToolbarFade color={ground} /> : null}
+      {ownBar ? (
+        <>
+          <FootFollow bar={ownBar} list={list} header={headerHeight} under={safe.bottom} />
+          <FootGround bar={ownBar} color={ground} />
+        </>
+      ) : null}
       {searching ? null : foot?.node}
     </>
   );
@@ -337,8 +344,10 @@ function DrawnTitleScreen({
   const safe = useSafeAreaInsets();
   const foot = useContext(TabFoot);
   const footRoom = foot?.height ?? 0;
+  const ownBar = foot?.bar;
+  const covered = useCovered(ownBar);
   // The system tab bar's room, unless our bar stands in its place: then the foot's height is all of it.
-  const tabBar = foot?.own ? 0 : TAB_BAR;
+  const endInset = IOS ? safe.bottom + (ownBar ? 0 : TAB_BAR) + footRoom : 0;
   const searching = slot?.active ?? false;
   const search = slot?.bar ?? null;
   // On iOS the scroll view is inset by the clear bar ourselves (contentInset, resting at minus the header
@@ -415,12 +424,15 @@ function DrawnTitleScreen({
       <ReadableColumn>{children}</ReadableColumn>
     </>
   );
+  const ground = grouped ? colors.grouped : colors.bg;
   return (
-    <View style={[styles.screen, { backgroundColor: grouped ? colors.grouped : colors.bg }]}>
+    <View style={[styles.screen, { backgroundColor: ground }]}>
       {pane ? null : <Stack.Screen options={options} />}
-      <TitleFocus>
+      <TitleFocus covered={covered}>
         <Animated.ScrollView
           ref={scroll.ref}
+          // The search over it takes the tap on the status bar while it is open: with two lists it goes to neither.
+          scrollsToTop={!covered}
           onScroll={scroll.onScroll}
           onScrollBeginDrag={scroll.onScrollBeginDrag}
           onScrollEndDrag={scroll.onScrollEndDrag}
@@ -447,8 +459,8 @@ function DrawnTitleScreen({
           contentInsetAdjustmentBehavior="never"
           {...(IOS
             ? {
-                contentInset: { top: headerHeight, bottom: safe.bottom + tabBar + footRoom },
-                scrollIndicatorInsets: { top: headerHeight, bottom: safe.bottom + tabBar + footRoom },
+                contentInset: { top: headerHeight, bottom: endInset },
+                scrollIndicatorInsets: { top: headerHeight, bottom: endInset },
                 contentOffset: { x: 0, y: -headerHeight },
               }
             : {})}
@@ -473,7 +485,8 @@ function DrawnTitleScreen({
           ) : (
             root(y)
           )}
-          {IOS ? null : <KeyboardRoom />}
+          {/* Under the bar's search the keyboard is the search's, whose own list keeps the room. */}
+          {IOS || covered ? null : <KeyboardRoom under={ownBar ? footRoom : NAV_BAR + safe.bottom} />}
           {pull ? (
             // On iOS the content starts under the bar's inset: the gap opens above that.
             <View pointerEvents="none" style={[styles.pullMark, { top: -PULL_MARK - (IOS ? headerHeight : 0) }]}>
@@ -484,10 +497,16 @@ function DrawnTitleScreen({
       </TitleFocus>
       {/* Over the list's rows, under the team standing past its end: the rows soften under the toolbar, the agents
           standing at the foot stay whole. */}
-      {slot ? <ToolbarFade color={grouped ? colors.grouped : colors.bg} /> : null}
+      {slot ? <ToolbarFade color={ground} /> : null}
+      {ownBar ? (
+        <>
+          <FootFollow bar={ownBar} list={scroll.ref} header={IOS ? headerHeight : 0} under={endInset} />
+          <FootGround bar={ownBar} color={ground} />
+        </>
+      ) : null}
       {pastEnd?.(scroll.ref)}
       {IOS && !pane ? (
-        <BarGround y={y} bar={headerHeight} color={grouped ? colors.grouped : colors.bg} />
+        <BarGround y={y} bar={headerHeight} color={ground} />
       ) : (
         <CoverBarBackdrop y={y} from={0} to={12} height={headerHeight} />
       )}
@@ -546,8 +565,9 @@ function useNearEnd(y: SharedValue<number>, onNearEnd: (() => void) | undefined)
 }
 
 /** Keep the outgoing title, cover and scroll view out of a focus change. The clock already holds the
- * whole screen still during a push. Switch its faces to their off-screen state once that hold ends. */
-function TitleFocus({ children }: { children: ReactNode }) {
+ * whole screen still during a push. Switch its faces to their off-screen state once that hold ends. Under the bar's
+ * search (`covered`) they stop at once: nothing of them is in view. */
+function TitleFocus({ covered, children }: { covered: boolean; children: ReactNode }) {
   const focused = useIsFocused();
   const [away, setAway] = useState(!focused);
   useEffect(() => {
@@ -557,20 +577,18 @@ function TitleFocus({ children }: { children: ReactNode }) {
         if (!still) setAway(true);
       });
   }, [focused, away]);
-  return <LivePause paused={!focused && away}>{children}</LivePause>;
+  return <LivePause paused={covered || (!focused && away)}>{children}</LivePause>;
 }
 
 /**
  * Android: room at the list's end for the keyboard while it is up. The window doesn't shrink for it (the keyboard
  * library keeps the app edge to edge) and it rises over the tab bar, so without this the results under its top edge
- * stayed out of reach until a drag put it away. As tall as the keyboard stands over the list's foot, the navigation bar
- * and the system's navigation under it, following the keyboard as it moves.
+ * stayed out of reach until a drag put it away. As tall as the keyboard stands over the list's foot, whatever bar is
+ * under it (`under`) and the system's navigation, following the keyboard as it moves.
  */
-function KeyboardRoom() {
+function KeyboardRoom({ under }: { under: number }) {
   const { height } = useReanimatedKeyboardAnimation();
-  const { bottom } = useSafeAreaInsets();
-  const under = NAV_BAR + bottom;
-  const room = useAnimatedStyle(() => ({ height: Math.max(0, -height.value - under) }));
+  const room = useAnimatedStyle(() => ({ height: Math.max(0, -height.value - under) }), [under]);
   return <Animated.View style={room} />;
 }
 

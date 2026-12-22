@@ -13,10 +13,10 @@ import { useUnreadConversations, useWaitingCount } from "@/features/shared/queri
 import { ACCESSORY, SystemTabBar } from "@/features/tabs/SystemTabBar";
 import { ALONG_OVER_TOOLBAR } from "@/features/work-along/logic";
 import { AlongOverToolbar, AlongStrip, STRIP_HEIGHT, useHasWorkAlong } from "@/features/work-along/WorkAlong";
-import { TabFoot } from "@/ui/LargeTitleScreen";
 import { AndroidTabsShown } from "@/ui/navigation";
 import { useToastAnchor } from "@/ui/Toast";
 import { useWide } from "@/ui/TwoPane";
+import { TabFoot } from "@/ui/tab-foot";
 
 /**
  * What the bar shows besides its tabs: each badge's count (Conversas' unread conversations, what waits on you in

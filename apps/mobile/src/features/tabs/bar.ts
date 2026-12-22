@@ -1,3 +1,4 @@
+import type { GroundStops } from "@/ui/tab-foot";
 import type { TabGlyph } from "@/ui/tabGlyphs";
 import type { OS } from "@/ui/type-scale";
 
@@ -163,14 +164,8 @@ const GROUND = {
   ],
 } as const satisfies Record<string, readonly (readonly [number, number])[]>;
 
-/** What the bar stands on over a list (`FootGround`): a gradient this tall from the screen's bottom edge up. */
-export interface Ground {
-  height: number;
-  alphas: number[];
-  locations: number[];
-}
-
-export function barGround(parts: BarParts, glass: boolean): Ground {
+/** What the bar stands on over a list (`FootGround`). */
+export function barGround(parts: BarParts, glass: boolean): GroundStops {
   const stops = glass ? GROUND.glass : GROUND.solid;
   const height = parts.top + stops[0][0];
   return {
