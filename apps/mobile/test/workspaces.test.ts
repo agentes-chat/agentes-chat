@@ -3,7 +3,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Me, OrgSummary } from "@agenteschat/client";
 import { workspacesBeyond } from "../src/features/me/logic";
-import { orderedServers, unreadElsewhere, workspacesOf } from "../src/features/me/workspaces-logic";
+import {
+  isMine,
+  orderedServers,
+  unreadElsewhere,
+  workspaceLabel,
+  workspacesOf,
+} from "../src/features/me/workspaces-logic";
 import { newWorkspaceMade, offersNewWorkspaceHere } from "../src/lib/new-workspace";
 import { readPushData } from "../src/lib/push-payload";
 import {
@@ -194,6 +200,26 @@ describe("Workspaces", () => {
     expect(sheet).toContain("{offersNewWorkspaceHere(server, me) ? (");
     expect(sheet).toContain('label={t("shell.newWorkspace")}');
     expect(sheet).toContain("askNewWorkspace(server);");
+  });
+});
+
+describe("what a workspace is called", () => {
+  const team = { mode: "team", role: "owner", name: "Nimbus" } as const;
+  const own = { mode: "personal", role: "owner", name: "Personal" } as const;
+  const shared = { mode: "personal", role: "member", name: "Casa" } as const;
+
+  test("your personal one is you, by your name; a team's and one shared with you keep theirs", () => {
+    expect([team, own, shared].map(isMine)).toEqual([false, true, false]);
+    const beside = [team, own, shared];
+    expect(beside.map((o) => workspaceLabel(o, beside, "Ana Prado"))).toEqual(["Nimbus", "Ana Prado", "Casa"]);
+    // Your name isn't known yet: its own, never an empty row.
+    expect(workspaceLabel(own, beside, "")).toBe("Personal");
+  });
+
+  test("with two of yours on one server each keeps its own name", () => {
+    const second = { ...own, name: "Estudos" };
+    const beside = [own, second];
+    expect(beside.map((o) => workspaceLabel(o, beside, "Ana Prado"))).toEqual(["Personal", "Estudos"]);
   });
 });
 

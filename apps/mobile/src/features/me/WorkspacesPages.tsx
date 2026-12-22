@@ -1,7 +1,7 @@
 import { type Me, type OrgSummary, useApi, useMe } from "@agenteschat/client";
 import { workspaceNotes } from "@agenteschat/client/lib/deletion";
 import { CLOUD_SERVER, checkServer, normalizeServer, serverHost } from "@agenteschat/client/lib/server";
-import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
+import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -42,19 +42,27 @@ import { OrgAvatar } from "../shared/OrgAvatar";
 import { goBack, PushedHeader } from "../shared/parts";
 import { useMyFace } from "../shared/tabHeader";
 import { Page } from "./parts";
-import { orderedServers, type ServerWorkspaces, unreadElsewhere, workspacesOf } from "./workspaces-logic";
+import {
+  isMine,
+  orderedServers,
+  type ServerWorkspaces,
+  unreadElsewhere,
+  workspaceLabel,
+  workspacesOf,
+} from "./workspaces-logic";
 
 /** How long a server's list stays fresh: each one is asked again after this when Workspaces opens. */
 const FRESH_MS = 30_000;
 /** Every server's list of workspaces (`useWorkspacesAcross`), read again together on Workspaces' pull. */
-const WORKSPACES_ACROSS = "workspaces-across";
+export const WORKSPACES_ACROSS = "workspaces-across";
 
 /**
  * Every workspace of every server this phone is signed in to (ADR 0154), grouped by server, each with its unread
  * count: the current server from its own `me`, the others with their own sessions. A server that doesn't answer
- * keeps its group, saying so.
+ * keeps its group, saying so. `enabled` false: nothing is asked yet (the menu before a finger comes near it), so the
+ * current server's are there and the others only where another screen has read them.
  */
-export function useWorkspacesAcross(): { groups: ServerWorkspaces[]; elsewhere: number } {
+export function useWorkspacesAcross(enabled = true): { groups: ServerWorkspaces[]; elsewhere: number } {
   // Each place is a server, or one of its accounts (ADR 0183): a group each.
   const server = usePlace();
   const signedIn = useSignedInServers();
@@ -66,6 +74,7 @@ export function useWorkspacesAcross(): { groups: ServerWorkspaces[]; elsewhere: 
     queries: servers.map((s) => ({
       queryKey: [WORKSPACES_ACROSS, s] as const,
       staleTime: FRESH_MS,
+      enabled,
       queryFn: async (): Promise<{ me: Me | null; unread: { orgId: string; unread: number }[] }> => {
         const client = s === server ? api : createApi(s);
         const [me, unread] = await Promise.all([client.account.me(), client.account.unread().catch(() => null)]);
@@ -132,8 +141,7 @@ export function WorkspaceMark({
   size?: number;
 }) {
   const face = useMyFace();
-  if (isPersonal(org) && org.role === "owner")
-    return <PersonAvatar name={face.name || "?"} size={size} photo={face.photo} />;
+  if (isMine(org)) return <PersonAvatar name={face.name || "?"} size={size} photo={face.photo} />;
   // In its own accent: the engine's `sky` is the active workspace's.
   return <OrgAvatar logo={org.logo} accent={org.accent ?? null} size={size} {...(server ? { server } : {})} />;
 }
@@ -156,12 +164,10 @@ export function WorkspaceGroups({
   const { t, i18n } = useTranslation();
   const org = useOrg();
   const face = useMyFace();
-  const mine = (o: Pick<OrgSummary, "mode" | "role">) => isPersonal(o) && o.role === "owner";
   return (
     <>
       {groups.map((g) => {
         const notes = workspaceNotes(t, i18n.language, g.orgs);
-        const several = g.orgs.filter(mine).length > 1;
         return (
           <View key={g.place}>
             {/* Where they live: the Cloud by its name, one's own server by its host alone; and whose account, where
@@ -189,7 +195,7 @@ export function WorkspaceGroups({
                     <GroupedRow
                       key={o.id}
                       leading={<WorkspaceMark org={o} server={g.place} />}
-                      label={mine(o) && !several && face.name ? face.name : o.name}
+                      label={workspaceLabel(o, g.orgs, face.name)}
                       sub={notes.get(o.id) ?? t(modeKey(o, `mobile.me.role.${o.role}`))}
                       checked={here}
                       faint={g.quiet}

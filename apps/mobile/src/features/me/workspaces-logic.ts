@@ -1,5 +1,22 @@
 import type { OrgSummary } from "@agenteschat/client";
 import { CLOUD_SERVER, serverHost } from "@agenteschat/client/lib/server";
+import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
+
+/** A personal workspace of yours (ADR 0159): you, by your face and your name. One shared with you is someone else's. */
+export const isMine = (o: Pick<OrgSummary, "mode" | "role">) => isPersonal(o) && o.role === "owner";
+
+/**
+ * What a workspace is called where the phone lists or names it (pure): your personal one is you, by your name, while it
+ * is your only one among `beside` (its server's); with more than one the same name on each would tell them apart by
+ * nothing, so each keeps its own.
+ */
+export function workspaceLabel(
+  o: Pick<OrgSummary, "mode" | "role" | "name">,
+  beside: readonly Pick<OrgSummary, "mode" | "role">[],
+  myName: string,
+): string {
+  return isMine(o) && myName && beside.filter(isMine).length <= 1 ? myName : o.name;
+}
 
 /** A server's workspaces in Workspaces (ADR 0154), or one of its accounts' (ADR 0183), each with its unread count. */
 export interface ServerWorkspaces {
