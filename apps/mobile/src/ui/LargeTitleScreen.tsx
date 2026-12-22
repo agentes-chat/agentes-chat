@@ -5,6 +5,7 @@ import { type LayoutChangeEvent, Platform, type ScrollEvent, StyleSheet, View } 
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
   type AnimatedRef,
+  LayoutAnimationConfig,
   type SharedValue,
   useAnimatedReaction,
   useAnimatedRef,
@@ -256,8 +257,11 @@ function SystemTitleScreen({
             </Text>
           ) : null}
           {below}
-          {/* On a large screen the content keeps to the readable column (ADR 0212). */}
-          <ReadableColumn>{children}</ReadableColumn>
+          {/* What is there as the screen opens doesn't fade in: a list already read came in on an empty screen. On a
+              large one the content keeps to the readable column (ADR 0212). */}
+          <LayoutAnimationConfig skipEntering>
+            <ReadableColumn>{children}</ReadableColumn>
+          </LayoutAnimationConfig>
         </Animated.ScrollView>
       </TitleFocus>
       {ownBar ? (
@@ -419,7 +423,9 @@ function DrawnTitleScreen({
             )}
             {below}
           </View>
-          <ReadableColumn>{children}</ReadableColumn>
+          <LayoutAnimationConfig skipEntering>
+            <ReadableColumn>{children}</ReadableColumn>
+          </LayoutAnimationConfig>
           {/* Under the bar's search the keyboard is the search's, whose own list keeps the room. */}
           {IOS || covered ? null : <KeyboardRoom under={ownBar ? footRoom : NAV_BAR + safe.bottom} />}
           {pull ? (

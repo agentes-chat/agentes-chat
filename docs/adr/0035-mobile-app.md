@@ -705,8 +705,12 @@ on sliding over the list. The slide itself read as slow: half of its 400 ms went
   view on screen only after that: on a busy or slow phone every frame of a 160 ms fade ran before its view existed, and
   the view then stayed invisible for good (the Drive with its title and filters and nothing under them). 4.7.2 holds the
   frames until the view is queued, so the app is on it ahead of the version Expo 58 names, with the same peers.
+- **A screen opens with what it has.** A list already read is there as its screen comes in, on both systems: only what
+  shows later, a list over its skeleton or a new section, plays its entrance (`LayoutAnimationConfig skipEntering` in
+  the page frames). It used to come in empty and fade the list in once it was already in place.
 
 Web: its conversations change in place.
 
-Code: `patches/react-native-screens`, `src/lib/nav.ts`, `src/agent/AgentAvatar.tsx`, `src/sky/{Sky.tsx,math.ts}`; tests
+Code: `patches/react-native-screens`, `src/lib/nav.ts`, `src/agent/AgentAvatar.tsx`, `src/sky/{Sky.tsx,math.ts}`,
+`src/ui/LargeTitleScreen.tsx`, `src/features/shared/PushedLargeTitle.tsx`; tests
 `apps/mobile/test/{nav,sky-math}.test.ts`.
