@@ -112,6 +112,7 @@ import { teamPeekers } from "./team-peek";
 import { getHomeLayout, setHomeLayout, useHomeLayout } from "./useHomeLayout";
 import { useRowStates } from "./useHomeNow";
 import { openArrange, useHomeViews } from "./useHomeViews";
+import { useReadAll } from "./useReadAll";
 import { useConversationRows, useRowReader } from "./useRows";
 import { useWaitingItems } from "./useWaitingItems";
 
@@ -361,6 +362,9 @@ function Home() {
   const waits = (r: ConversationRow) => waitsOf(r, stateOf(r));
   const counts = filterCounts(recent, waits);
   const rows = filterRows(recent, listed, waits);
+  // Reading all of it at once, and the ways to see it.
+  const readAll = useReadAll(pinned.pin ? [...recent, pinned.pin] : recent);
+  const listMenu = useMemo(() => [...readAll, ...views.menu], [readAll, views.menu]);
   // Seções: the same conversations in the person's own sections, then the channels in none, then the DMs (in Setores,
   // Agentes and each sector's before the people's).
   const sectors = useMemo(() => {
@@ -540,7 +544,7 @@ function Home() {
       <Fragment key="recent">
         {recent.length > 0 ? (
           <LandRow land={load.landing} index={1} moves>
-            <ListFilters value={filter} onChange={choose} counts={counts} views={views.menu} />
+            <ListFilters value={filter} onChange={choose} counts={counts} menu={listMenu} />
           </LandRow>
         ) : null}
         {/* Another choice of conversations is another list: it comes in whole, fading, rather than rows crossing each
@@ -623,7 +627,7 @@ function Home() {
         <View collapsable={false}>
           {load.skeleton ? (
             <SkeletonOver leaving={load.landing}>
-              <ListFilters value={filter} onChange={choose} views={views.menu} />
+              <ListFilters value={filter} onChange={choose} menu={listMenu} />
               <SkeletonList rows={6} roomy />
             </SkeletonOver>
           ) : null}

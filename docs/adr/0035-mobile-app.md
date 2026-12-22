@@ -531,11 +531,15 @@ name, and let it scroll.
   elsewhere the same fill, edge and shadow (`liftedSurface` in `src/ui/field-surface.ts`), which lift it off the sky.
 - **The ways to see the list** (Recentes, Seções, Setores) and Personalizar Conversas moved from the bar to a menu at the
   end of those words (`useHomeViews`): they change the list, so they stand by it, and the bar keeps to where I am.
+- **The same menu reads everything.** With two conversations unread or more it opens on "Marcar tudo como lido"
+  (`useReadAll`), as the web's Não lidas has it. The phone had it for threads only, and reading a list left behind for a
+  few days was one swipe per row.
 
-Web: its sidebar lists sections of its own (ADR 0260) and has Não lidas as a page.
+Web: its sidebar lists sections of its own (ADR 0260) and has Não lidas as a page, with the same "Marcar tudo como lido".
 
 Code: `src/ui/QuietTabs.tsx`, `src/ui/RowMenu.tsx` (`look: "bare"`, `checked`), `src/features/chats/filter.ts`,
-`ListFilters.tsx`, `useHomeViews.ts`, `ChatsScreen.tsx`; tests `apps/mobile/test/features/list-filters.test.ts`,
+`ListFilters.tsx`, `useHomeViews.ts`, `useReadAll.ts`, `ChatsScreen.tsx`; tests
+`apps/mobile/test/features/list-filters.test.ts`,
 `home-layout.test.ts`.
 
 ## Addendum (2026-12-22): the workspaces and the places are a menu under Conversas

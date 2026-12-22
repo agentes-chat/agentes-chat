@@ -7,19 +7,20 @@ import { LIST_FILTERS, type ListFilter } from "./filter";
 
 /**
  * The words over the home's list of conversations: which of them show (all, the ones I haven't read, the ones waiting
- * on me), each with how many it holds, and at the row's end, for a team, the menu of the ways to see them (`views`:
- * `useHomeViews`). They stand where a heading would: what the list is called says less than what is in it.
+ * on me), each with how many it holds, and at the row's end their `menu`: reading them all (`useReadAll`) and a team's
+ * ways to see them (`useHomeViews`). They stand where a heading would: what the list is called says less than what
+ * is in it.
  */
 export function ListFilters({
   value,
   onChange,
   counts,
-  views,
+  menu,
 }: {
   value: ListFilter;
   onChange: (next: ListFilter) => void;
   counts?: Record<ListFilter, number> | undefined;
-  views: readonly RowMenuItem[];
+  menu: readonly RowMenuItem[];
 }) {
   const { t } = useTranslation();
   return (
@@ -30,9 +31,9 @@ export function ListFilters({
         value={value}
         onChange={onChange}
         end={
-          views.length > 0 ? (
-            <View style={styles.views}>
-              <RowMenu look="bare" icon="filter" label={t("mobile.chats.view.title")} items={views} />
+          menu.length > 0 ? (
+            <View style={styles.menu}>
+              <RowMenu look="bare" icon="filter" label={t("mobile.chats.view.title")} items={menu} />
             </View>
           ) : undefined
         }
@@ -61,6 +62,6 @@ const styles = StyleSheet.create({
   // A step off what stands over the list; its first row brings its own room.
   row: { paddingTop: SPACE[3], paddingBottom: SPACE[1] },
   // The icon's drawing ends where the rows' times do: its target reaches past it, wider on Android.
-  views: { marginRight: Platform.OS === "android" ? SPACE[1] : SPACE[2] },
+  menu: { marginRight: Platform.OS === "android" ? SPACE[1] : SPACE[2] },
   none: { paddingTop: SPACE[6] },
 });

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentWork } from "@agenteschat/client";
-import { filterCounts, filterRows, LIST_FILTERS } from "../../src/features/chats/filter";
+import { filterCounts, filterRows, LIST_FILTERS, unreadIds } from "../../src/features/chats/filter";
 import { type ConversationRow, LIST_FIRST, LIST_MAX, moreRows } from "../../src/features/chats/logic";
 import type { RowState } from "../../src/features/chats/now";
 import { faceMark, type RowContext, rowFacts, waitsOnMe } from "../../src/features/chats/rowFacts";
@@ -48,6 +48,11 @@ describe("the words over the list of conversations", () => {
 
   test("a mention counts as unread in a channel I silenced, as its row's number says", () => {
     expect(keys(filterRows(rows, "unread", waits))).toEqual(["c:fresh", "c:called"]);
+  });
+
+  test("reading everything reads the ones whose row carries a number, in the list's order", () => {
+    expect(unreadIds([...rows, dm("luma", { unread: 2 }), dm("otto")])).toEqual(["fresh", "called", "d-luma"]);
+    expect(unreadIds([read, asked])).toEqual([]);
   });
 
   test("a word says how many conversations it keeps, not how many messages; the whole list's says none", () => {
