@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { join } from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
 import { sql } from "../src/index";
 import { createTestDatabase } from "./pglite";
@@ -110,3 +111,13 @@ inMemory(
     }
   },
 );
+
+inMemory("a script ends once it has closed its database", async () => {
+  const script = `const { createTestDatabase } = await import(${JSON.stringify(join(import.meta.dir, "pglite.ts"))});
+    await (await createTestDatabase()).close();`;
+  const run = Bun.spawn([process.execPath, "-e", script], {
+    env: { ...process.env, NODE_ENV: undefined },
+    timeout: 20_000,
+  });
+  expect(await run.exited).toBe(0);
+});

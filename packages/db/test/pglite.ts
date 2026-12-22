@@ -17,7 +17,7 @@ import { snapshotEngine } from "./engine-snapshot";
  * Fresh database with all migrations applied, for tests.
  *
  * - Default: in-memory PGlite (with pgvector, unaccent and pg_trgm) inside the test process; nothing to install.
- *   Once closed it is put back as it started and serves the file's next call.
+ *   Once a test closes it, it is put back as it started and serves the file's next call.
  * - With `TEST_DATABASE_URL` set: a throw-away database on a real PostgreSQL
  *   server, created per call and dropped on close (docs/adr/0003-testing-with-pglite.md).
  *
@@ -40,6 +40,8 @@ interface Resettable {
 
 /** Databases that tests of this file closed. */
 const idle: Resettable[] = [];
+/** A started Postgres keeps a timer, so a script (the browser checks seed their server here) ends only once it really closes. */
+const reusing = process.env.NODE_ENV === "test";
 
 async function takeIdle(): Promise<Resettable | undefined> {
   for (let used = idle.pop(); used; used = idle.pop()) {
@@ -73,7 +75,7 @@ async function start(): Promise<Resettable> {
  */
 function lend(from: Resettable): PGlite {
   let running = 0;
-  let reusable = true;
+  let reusable = reusing;
   let closed = false;
   return new Proxy(from.pg, {
     get(pg, key) {
