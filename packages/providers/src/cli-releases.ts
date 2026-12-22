@@ -1,5 +1,13 @@
 import { createHash } from "node:crypto";
-import { type CliBuild, type CliPin, type PinCli, type PinPlatform, parseCliPins } from "./cli-pins";
+import {
+  CLI_PINS,
+  type CliBuild,
+  type CliPin,
+  isNewerVersion,
+  type PinCli,
+  type PinPlatform,
+  parseCliPins,
+} from "./cli-pins";
 
 /**
  * Each coding CLI's newest release as its vendor publishes it, read the way `CLI_PINS` is written (ADR 0228 §6, ADR
@@ -15,7 +23,7 @@ export type CliChannel = "stable" | "latest";
 
 export interface ReleaseReadOptions {
   channel?: CliChannel;
-  /** This CLI's newest pin known already: a build hashed here is downloaded again only for a newer version. */
+  /** This CLI's newest pin known already: a build hashed here is downloaded only for a newer version. */
   known?: CliPin;
   fetch?: typeof fetch;
   /** GitHub's API (Codex, OpenCode, MinGit): unauthenticated it allows 60 reads an hour from one address. */
@@ -40,7 +48,7 @@ export const CLI_VENDOR_URLS: Readonly<Record<PinCli, readonly string[]>> = {
   git: ["https://github.com/git-for-windows/git/releases/download/"],
 };
 
-export { isNewerVersion } from "./cli-pins";
+export { isNewerVersion };
 
 /**
  * Whether `url` is at one of `cli`'s vendor addresses, read as `fetch` reads it: parsed first, so `../` or `%2e%2e`
@@ -200,7 +208,7 @@ async function cursor(r: Reader, o: ReleaseReadOptions): Promise<CliPin> {
   const script = await r.text("https://cursor.com/install");
   const version = /downloads\.cursor\.com\/lab\/([\w.-]+)\//.exec(script)?.[1];
   if (!version) throw new Error("cursor: no version in its installer");
-  if (o.known && version === o.known.version) return o.known;
+  if (o.known && !isNewerVersion(version, o.known.version)) return o.known;
   const builds: CliPin["builds"] = {};
   const systems: [PinPlatform, string][] = [
     ["darwin-arm64", "darwin/arm64"],
@@ -321,7 +329,7 @@ async function git(r: Reader): Promise<CliPin> {
 async function grok(r: Reader, o: ReleaseReadOptions): Promise<CliPin> {
   const version = (await r.text("https://x.ai/cli/stable")).split("\n")[0]?.trim() ?? "";
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`grok: unexpected version "${version}"`);
-  if (o.known && version === o.known.version) return o.known;
+  if (o.known && !isNewerVersion(version, o.known.version)) return o.known;
   const builds: CliPin["builds"] = {};
   const systems: [PinPlatform, string, string][] = [
     ["darwin-arm64", "macos-aarch64", "grok"],
@@ -351,7 +359,8 @@ const READERS: Record<PinCli, (r: Reader, o: ReleaseReadOptions) => Promise<CliP
 
 /**
  * `cli`'s newest release from its vendor. Throws when the vendor can't be read, or when the release isn't one a runner
- * would take (`parseCliPins`) or names a build outside `CLI_VENDOR_URLS`: nothing half-checked is ever returned.
+ * would take (`parseCliPins`), lacks a system the code's pin has (a computer there would lose its copy; the next read
+ * tries again) or names a build outside `CLI_VENDOR_URLS`: nothing half-checked is ever returned.
  */
 export async function readCliRelease(cli: PinCli, o: ReleaseReadOptions = {}): Promise<CliPin> {
   const pin = await READERS[cli](readerOf(o), o);
@@ -360,6 +369,8 @@ export async function readCliRelease(cli: PinCli, o: ReleaseReadOptions = {}): P
   if (!checked || !builds.length || Object.keys(checked.builds).length !== builds.length) {
     throw new Error(`${cli}: ${pin.version} isn't a release a runner would take`);
   }
+  const missing = Object.keys(CLI_PINS[cli].builds).find((p) => !(p in checked.builds));
+  if (missing) throw new Error(`${cli}: ${pin.version} has no ${missing} build yet`);
   const outside = builds.find(([, b]) => !atVendorAddress(cli, b.url));
   if (outside) throw new Error(`${cli}: ${pin.version}'s ${outside[0]} build isn't at its vendor's address`);
   return pin;

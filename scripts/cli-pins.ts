@@ -11,7 +11,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { CLI_PINS, type CliBuild, type CliPin, PIN_CLIS, type PinCli } from "../packages/providers/src/cli-pins";
-import { readCliRelease } from "../packages/providers/src/cli-releases";
+import { isNewerVersion, readCliRelease } from "../packages/providers/src/cli-releases";
 
 const FILE = path.join(import.meta.dir, "../packages/providers/src/cli-pins.ts");
 
@@ -47,6 +47,11 @@ for (const cli of PIN_CLIS) {
     continue;
   }
   if (JSON.stringify(next) === JSON.stringify(CLI_PINS[cli])) continue;
+  // A pin never goes down: a vendor that moved back is waited out.
+  if (isNewerVersion(CLI_PINS[cli].version, next.version)) {
+    console.error(`${cli}: kept ${CLI_PINS[cli].version} (the vendor's ${next.version} is older)`);
+    continue;
+  }
   changed.push(`${cli} ${CLI_PINS[cli].version} → ${next.version}`);
   // Each entry starts at `  <cli>: {` and ends at the first `  },` at its own depth.
   const start = source.indexOf(`\n  ${cli}: {\n`);
