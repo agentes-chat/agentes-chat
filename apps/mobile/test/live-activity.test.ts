@@ -70,6 +70,14 @@ describe("the agents' Live Activity (ADR 0210)", () => {
       expect([region, layout.includes(region)]).toEqual([region, true]);
   });
 
+  test("past its stale date the layout drops the timer and the step for the server's stale line", () => {
+    // The server can't end an activity whose token never came back: stale is how a finished run stops showing at work.
+    const layout = src("src/features/live-activity/AgentsActivity.tsx");
+    expect(layout).toContain('const stale = environment?.isStale === true && tone !== "done";');
+    expect(layout).toContain('if (stale || agent?.state !== "working")');
+    expect(layout).toContain('props?.stale ?? ""');
+  });
+
   test("a timer's box is as wide as what it shows, on one line; a paused agent shows when it runs again, no timer", () => {
     const layout = src("src/features/live-activity/AgentsActivity.tsx");
     // "59:59" under an hour, "9:59:59" under ten, "99:59:59" past that: a box for "59:59" broke a timer past an hour

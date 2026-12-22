@@ -163,7 +163,7 @@ describe("its words (ADR 0210 §5)", () => {
     expect(one).toEqual(expected.working);
     expect(liveActivityDoneProps(one, "pt-BR")).toEqual(expected.done);
     // Its keys, in the ADR's order.
-    expect(Object.keys(one ?? {})).toEqual(["v", "tone", "headline", "trailing", "agents", "more", "url"]);
+    expect(Object.keys(one ?? {})).toEqual(["v", "tone", "headline", "trailing", "agents", "more", "url", "stale"]);
     expect(Object.keys(one?.agents[0] ?? {})).toEqual(["id", "name", "face", "step", "since", "state", "where"]);
   });
 
@@ -202,7 +202,7 @@ describe("its words (ADR 0210 §5)", () => {
     const alone = liveActivityProps({ items: [paused] }, options);
     expect(alone).toMatchObject({ tone: "working", headline: "Dev", trailing: null, resumeWord: "roda às" });
     expect(alone?.agents[0]).toMatchObject({ state: "paused", step: "Esperando o plano", resumesAt: reset });
-    const keys = ["v", "tone", "headline", "trailing", "resumeWord", "agents", "more", "url"];
+    const keys = ["v", "tone", "headline", "trailing", "resumeWord", "agents", "more", "url", "stale"];
     expect(Object.keys(alone ?? {})).toEqual(keys);
     const agentKeys = ["id", "name", "face", "step", "since", "state", "where", "resumesAt"];
     expect(Object.keys(alone?.agents[0] ?? {})).toEqual(agentKeys);
@@ -405,7 +405,7 @@ describe("sending (job live-activity.refresh)", () => {
       event: "start",
       contentState: { name: "AgentsActivity" },
       timestamp: seconds(now),
-      staleDate: seconds(now) + 600,
+      staleDate: seconds(now) + 120,
       alert: { title: "Dev", body: "Trabalhando · #general" },
       attributesType: "LiveActivityAttributes",
       inputPushToken: true,
@@ -640,7 +640,7 @@ describe("on a broadcast channel (iOS 18+, ADR 0210 addendum of 2026-12-01)", ()
     expect(push.liveActivities[0]).toMatchObject({
       event: "start",
       inputPushToken: true,
-      staleDate: seconds(now) + 600,
+      staleDate: seconds(now) + 120,
     });
 
     await f.db.update(liveActivityDevices).set({ broadcast: true, startedAt: null, lastSent: null });
