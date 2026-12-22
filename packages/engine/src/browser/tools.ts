@@ -37,6 +37,7 @@ import {
 import { PAGE_LAYOUT_LIMITS, type PageLayoutRequest } from "@agenteschat/adapters/page-layout";
 import { and, type Database, desc, type Executor, eq, isNull, schema, sql } from "@agenteschat/db";
 import { getAgentCached } from "../agents";
+import { checkDeviceUse, noteDeviceInUse, pickDevice, workspaceDevices } from "../device-resolve";
 import { ConflictError, ToolOffError, ValidationError } from "../errors";
 import type { Judge } from "../judge";
 import type { ScreenRenderer } from "../live/screen-renderer";
@@ -47,7 +48,7 @@ import { missionOfRun } from "../mission-context";
 import { notifyComputerNoChrome } from "../notification-producers";
 import type { NotificationDeps } from "../notifications";
 import { isRightHand } from "../right-hand";
-import { agentLang, machineScope, screenKey } from "../right-hand-seats";
+import { agentLang, machineScope, screenKey, toolMachineId } from "../right-hand-seats";
 import { getSandboxSettings, SANDBOX_SCOPE, SandboxUnavailableError, withConnectedMachine } from "../sandbox";
 import {
   actsBeforeOpening,
@@ -139,7 +140,7 @@ import {
   type TurnResult,
   takeProfileTurn,
 } from "./profiles";
-import { type AgentBrowserStatus, agentBrowserStatus, browserUnavailableText } from "./status";
+import { type AgentBrowserStatus, agentBrowserStatus, browserUnavailableText, runBrowserMachine } from "./status";
 import {
   type BrowserLink,
   type BrowserReply,
@@ -726,6 +727,14 @@ const targetProp = {
   maxLength: 500,
 } as const;
 
+/** `computer` on `browser_open` and `browser_do` (`moveBrowser`). */
+const COMPUTER_PROP = {
+  type: "string",
+  description:
+    "Another computer's browser to use, by its name as computer_status lists it (one of the person's own computers, say), when your own can't do it or they ask: your browser calls in this run go there until you name another. Your own computer's name brings them back. Someone else's computer asks its owner first.",
+  maxLength: 200,
+} as const;
+
 const VERBS: readonly ScreenVerb[] = [
   "open",
   "click",
@@ -891,6 +900,29 @@ export function createBrowserToolSource(
       ...ctx,
       computer: run?.computer,
     });
+  }
+
+  /**
+   * `computer` on `browser_open` and `browser_do`: the run's browser calls go to that computer's browser from now on
+   * (its own name: back home), once the device check lets the agent use it for its person, as `run_code`'s does. A
+   * profile in use is left for the agent's own browser there. The refusal the agent reads, or null.
+   */
+  async function moveBrowser(ctx: ToolContext, asked: unknown): Promise<ToolOutput | null> {
+    const name = str(asked).trim();
+    if (!name) return null;
+    const picked = pickDevice((await workspaceDevices(ctx.db, ctx.orgId)).computers, name, "computer");
+    if (!picked.ok) return { content: picked.message, isError: true };
+    const target = { kind: "computer" as const, computer: picked.item };
+    const check = await checkDeviceUse({ db: ctx.db, pubsub: deps.pubsub }, ctx, target, "Using the browser");
+    if (!check.ok) return { content: check.message, isError: true };
+    const home = await toolMachineId(ctx.db, await getAgentCached(ctx.db, ctx.orgId, ctx.agentId), ctx);
+    const machineId = picked.item.id === home ? null : picked.item.id;
+    if (machineId === (await runBrowserMachine(ctx.db, ctx.runId))) return null;
+    if (await runBrowserProfile(ctx.db, ctx)) await switchRunBrowser(ctx.db, ctx.runId, null);
+    await ctx.db.update(agentRuns).set({ browserMachineId: machineId }).where(eq(agentRuns.id, ctx.runId));
+    seen.forget(await seenKey(ctx));
+    if (machineId) await noteDeviceInUse({ db: ctx.db, pubsub: deps.pubsub }, ctx, target, check.requester);
+    return null;
   }
 
   /**
@@ -1786,7 +1818,10 @@ export function createBrowserToolSource(
       `${BROWSER_TOOL_INFO.browser_do.description} ${APP_TOOLS_FIRST} Cookie and consent banners are accepted for you as pages open; one still in the way is yours to accept without asking ("Accept all"), never a blocker. The fastest way to use the browser: write the whole task as \`steps\` in one call, from the \`open\` to the last click and wait, the way you'd do it by hand. You don't need to have seen a page to plan on it: name each target in words (\`the Email field\`, \`Export\`) and it is found on the page as it is at that step, even pages the plan reaches on its way. Give \`expect\` on steps whose result matters (\`signed in\`, \`the order is confirmed\`): it's checked, and the plan stops at the first step that fails or doesn't show what you expected, telling you why and what's on the page then, so you can go on from there. To report what the page says at the end, finish with a \`read\` step and \`find\` (\`the status message\`). ${changes}`,
       {
         type: "object",
-        properties: { steps: { type: "array", minItems: 1, maxItems: MAX_PLAN_STEPS, items: STEP_SCHEMA } },
+        properties: {
+          steps: { type: "array", minItems: 1, maxItems: MAX_PLAN_STEPS, items: STEP_SCHEMA },
+          computer: COMPUTER_PROP,
+        },
         required: ["steps"],
         additionalProperties: false,
       },
@@ -1796,6 +1831,8 @@ export function createBrowserToolSource(
         if (steps.length === 0 || steps.some((s) => s === null)) {
           return { content: "Give `steps`, each with a known `do`.", isError: true };
         }
+        const refused = await moveBrowser(ctx, input.computer);
+        if (refused) return refused;
         const valid = steps as ScreenStep[];
         if (actsBeforeOpening(valid)) {
           const stale = await requirePageRead(ctx.db, ctx);
@@ -1821,6 +1858,7 @@ export function createBrowserToolSource(
             required: ["device"],
             additionalProperties: false,
           },
+          computer: COMPUTER_PROP,
         },
         required: ["url"],
         additionalProperties: false,
@@ -1829,6 +1867,8 @@ export function createBrowserToolSource(
         const url = str(input.url).trim();
         if (!/^https?:\/\//i.test(url))
           return { content: "Give a full web address starting with https://.", isError: true };
+        const refused = await moveBrowser(ctx, input.computer);
+        if (refused) return refused;
         if (input.viewport === undefined) return plan(ctx, [{ do: "open", url }]);
         const args = viewportArgs(input.viewport);
         if (!args) return { content: VIEWPORT_HELP, isError: true };

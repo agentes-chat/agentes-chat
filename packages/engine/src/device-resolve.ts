@@ -642,7 +642,26 @@ export function offThereText(m: {
   )}.`;
 }
 
-/** `offThereText` of each of the workspace's computers. Not in `listDevices`: its access is for admins and the pairer. */
+/**
+ * "Can there: …" for another computer, from its runner's last report: commands, and its browser (`computer` on
+ * `browser_open` and `browser_do`). The apps tools act on the agent's own computer only, so they aren't named.
+ */
+export function canThereText(m: {
+  execAllowed: boolean;
+  access: { tools: { browser?: boolean } } | null;
+  executors: { browser?: { available: boolean } };
+}) {
+  const can = [
+    m.execAllowed ? "commands (run_code with `computer`)" : "",
+    m.access?.tools.browser && m.executors.browser?.available ? "its browser (browser_do with `computer`)" : "",
+  ].filter(Boolean);
+  return can.length > 0 ? `Can there: ${can.join(", ")}.` : "";
+}
+
+/**
+ * `canThereText` and `offThereText` of each of the workspace's computers. Not in `listDevices`: its access is for
+ * admins and the pairer.
+ */
 async function offThere(db: Database, orgId: string) {
   const rows = await db
     .select({
@@ -654,7 +673,7 @@ async function offThere(db: Database, orgId: string) {
     })
     .from(machines)
     .where(and(eq(machines.orgId, orgId), isNull(machines.deletedAt)));
-  return new Map(rows.map((m) => [m.id, offThereText(m)]));
+  return new Map(rows.map((m) => [m.id, [canThereText(m), offThereText(m)].filter(Boolean).join(" ")]));
 }
 
 function computerLine(d: ComputerDevice, people: Map<string, string>, requester: string | null, off = "") {
@@ -753,7 +772,7 @@ export async function devicesForRequester(
       free.length > 0
         ? `Free now to help with long work: ${free.map((d) => `"${d.name}"`).join(", ")}. start_task with computer "auto" starts on your own computer when it has room, else on one of them.`
         : "",
-      "Name a computer with `computer` on run_code, start_task and the file tools, and a phone with the phone tools' `phone`. When one isn't ready, wait_for_device starts by itself once it is.",
+      "Name a computer with `computer` on run_code, start_task, the file tools, browser_open and browser_do, and a phone with the phone tools' `phone`. When one isn't ready, wait_for_device starts by itself once it is.",
     ]
       .filter(Boolean)
       .join("\n"),

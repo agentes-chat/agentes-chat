@@ -139,7 +139,7 @@ import { splitLastQuestion } from "./brakes";
 import { takeBrowserRun } from "./browser/pictures";
 import { agentBrowserProfiles } from "./browser/profiles";
 import { browserPlacePrompt, browsersPrompt } from "./browser/tools";
-import { BROWSER_SCOPE } from "./browser/types";
+import { BROWSER_SCOPE, PERSONAL_BROWSER } from "./browser/types";
 import { tellBudgetPause } from "./budget-pause";
 import { resolveEarlierBudgetPaused } from "./budget-paused-rows";
 import { typingLogFor, waitWhileTyping } from "./burst";
@@ -155,7 +155,13 @@ import {
   unregisterRunAbort,
   unregisterTurnAbort,
 } from "./cancel";
-import { COMPUTER_SECTIONS_LINE, describeCapabilities, forComputerBrain, withComputerLimit } from "./capabilities";
+import {
+  COMPUTER_SECTIONS_LINE,
+  describeCapabilities,
+  forComputerBrain,
+  PERSONAL_BROWSER_HINT,
+  withComputerLimit,
+} from "./capabilities";
 import { CATCH_UP_AFTER_MS, catchUpText, isCatchUp } from "./catch-up";
 import {
   askCatchUp,
@@ -291,7 +297,7 @@ import { WIDGET_FAILURES } from "./dashboards/types";
 import { publishDelivery } from "./delivery";
 import { personalComputer } from "./devices";
 import { kickParkedWakes } from "./dispatch";
-import { isAgentOnlyDm } from "./dms";
+import { isAgentOnlyDm, personAgentDmKey } from "./dms";
 import {
   BudgetExceededError,
   codedErrorMessage,
@@ -3303,6 +3309,14 @@ async function executeRunInner(
             : "",
           granted.some((t) => t.name === "browser_open")
             ? browserPlacePrompt(db, agent.browserMachineId ?? agent.machineId).catch(() => "")
+            : "",
+          // A person's own message in their DM with it, and none of their browsers is its to use.
+          granted.some((t) => t.name === "browser_open") &&
+          !granted.some((t) => t.name === PERSONAL_BROWSER) &&
+          triggerMessage?.authorType === "person" &&
+          channelRow?.kind === "dm" &&
+          channelRow.dmKey === personAgentDmKey(triggerMessage.authorUserId ?? "", agent.id)
+            ? PERSONAL_BROWSER_HINT
             : "",
         ]).then((parts) => parts.filter(Boolean).join(" ")),
         // Listed in every run of the agent (`EVERY_TOOL`): the prompt speaks of them only where they apply.
