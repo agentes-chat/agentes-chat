@@ -21,7 +21,6 @@ import {
   FADE_IN,
   LargeTitleScreen,
   ListRow,
-  PAGE_X,
   ROOMY_ROW,
   SkeletonList,
   SkeletonOver,
@@ -273,7 +272,7 @@ function Home() {
   const { org } = useOrg();
   const hideGeneral = useHidesQuietGeneral();
   const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
-  const header = useTabHeader(PAGE_X);
+  const header = useTabHeader();
   // A pull to the right uncovers the menu under the home (ADR 0035); the workspace's name in the bar opens it too.
   const pullToMenu = useMenuFrame();
   const dir = useDirectory();

@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { Platform, Pressable, StyleSheet } from "react-native";
 import { type HeaderAction, PersonAvatar, useOwnFoot } from "@/ui";
 import { router } from "@/ui/navigation";
-import { SCREEN_X, TOUCH } from "@/ui/rhythm";
+import { PAGE_X } from "@/ui/page";
+import { TOUCH } from "@/ui/rhythm";
 import { rippleOf } from "@/ui/ripple";
 import { tabCreateAction } from "../tabs/logic";
 import { useColors, useDirectory, useMeId } from "./hooks";
@@ -37,17 +38,17 @@ export function useMyFace(): { name: string; photo: ReturnType<typeof usePersonP
 
 /**
  * What ends a tab root's bar: the tab's own filter or selection first, "New", then you, whose photo opens Você. On a
- * phone "New" is in the bar at the tabs' foot (`features/tabs`), under the thumb. `side`: the margin of the screen's
- * own content, whose edge the photo ends on (Android; the iPhone's bar has its own).
+ * phone "New" is in the bar at the tabs' foot (`features/tabs`), under the thumb.
  */
-export function useTabHeader(side: number = SCREEN_X): { actions: HeaderAction[]; tail: ReactNode } {
+export function useTabHeader(): { actions: HeaderAction[]; tail: ReactNode } {
   const { t } = useTranslation();
   const atFoot = useOwnFoot();
   const create = tabCreateAction({ label: t("mobile.new.title"), onPress: openNew });
-  return { actions: atFoot ? NOTHING : [create], tail: <You side={side} /> };
+  return { actions: atFoot ? NOTHING : [create], tail: <You /> };
 }
 
-function You({ side }: { side: number }) {
+/** It ends where the bar at the tabs' foot does, on every tab: changing tabs never moves it. */
+function You() {
   const { t } = useTranslation();
   const c = useColors();
   const face = useMyFace();
@@ -57,11 +58,7 @@ function You({ side }: { side: number }) {
       accessibilityRole="button"
       accessibilityLabel={t("mobile.me.title")}
       android_ripple={rippleOf(c.ripple, { borderless: true, radius: RIPPLE_RADIUS })}
-      style={({ pressed }) => [
-        styles.you,
-        ANDROID ? { marginEnd: side - BAR_END - (TOUCH - PHOTO) / 2 } : null,
-        pressed && !ANDROID ? styles.pressed : null,
-      ]}
+      style={({ pressed }) => [styles.you, ANDROID ? styles.inBar : null, pressed && !ANDROID ? styles.pressed : null]}
     >
       <PersonAvatar name={face.name || "?"} size={PHOTO} photo={face.photo} />
     </Pressable>
@@ -71,5 +68,7 @@ function You({ side }: { side: number }) {
 const styles = StyleSheet.create({
   // The system's own target around the photo.
   you: { width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center" },
+  // The iPhone's bar has it there by itself.
+  inBar: { marginEnd: PAGE_X - BAR_END - (TOUCH - PHOTO) / 2 },
   pressed: { opacity: 0.6 },
 });
