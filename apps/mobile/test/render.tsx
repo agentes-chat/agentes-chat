@@ -101,7 +101,8 @@ function InWorkspace({ children }: { children: ReactNode }) {
 
 /**
  * Draws `ui` for the person `state` has signed in (the seed's: an owner of "Acme"), on its fake server. `server` changes
- * what that one answers; `width`: the window's (`phone.width`); `seed: false` leaves out the content it makes up (files, tasks, wiki pages).
+ * what that one answers; `width`: the window's (`phone.width`); `seed: false` leaves out the content it makes up (files,
+ * tasks, wiki pages).
  */
 export async function show(
   ui: ReactNode,
