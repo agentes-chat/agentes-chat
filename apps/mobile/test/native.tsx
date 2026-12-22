@@ -846,7 +846,45 @@ standIn("better-auth/react", () => ({
 }));
 
 standIn("@legendapp/list/react-native", () => ({ useSyncLayout: () => noop }));
-standIn("@legendapp/list/keyboard", () => ({ KeyboardAwareLegendList: FlatList }));
+/**
+ * A conversation's list: every row drawn, at its end (`gap` points short of it when a test says so). `moves`: where it
+ * was sent, in order. `props`: what the screen handed it, for a test to scroll it (`onStartReached`).
+ */
+export const chatList = { gap: 0, ready: true, moves: [] as Props[], props: {} as Props };
+function LegendList({ ref, refScrollView: _s, ...props }: Props) {
+  chatList.props = props;
+  const indexByKey = (key: string) => {
+    const at = chatList.props.data.findIndex((row: unknown, i: number) => props.keyExtractor(row, i) === key);
+    return at < 0 ? undefined : at;
+  };
+  const move = (to: string) => async (how: Props) => void chatList.moves.push({ to, ...how });
+  useImperativeHandle(ref, () =>
+    only("the list", {
+      getState: () =>
+        only("the list's state", {
+          distanceFromEnd: chatList.gap,
+          isAtEnd: chatList.gap === 0,
+          isFollowingEnd: chatList.gap === 0,
+          scroll: 0,
+          scrollLength: WINDOW.height,
+          start: 0,
+          end: chatList.props.data.length - 1,
+          indexByKey,
+          positionByKey: () => 0,
+          sizeAtIndex: () => 72,
+          listen: () => noop,
+        }),
+      scrollToEnd: move("end"),
+      scrollToIndex: move("index"),
+      scrollToOffset: move("offset"),
+      anchorVisibleContent: () => null,
+      reportContentInset: noop,
+    }),
+  );
+  useEffect(() => void (chatList.ready && props.onReady?.()), []);
+  return <FlatList {...props} />;
+}
+standIn("@legendapp/list/keyboard", () => ({ KeyboardAwareLegendList: LegendList }));
 
 standIn("expo-router/native-tabs", () => ({ NativeTabs: ({ children }: Props) => <>{children}</> }));
 /** A permission the person was never asked for. */

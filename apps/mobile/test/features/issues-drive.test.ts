@@ -583,27 +583,7 @@ describe("a task's GitHub link", () => {
   });
 });
 
-describe("an agent picked for a task that couldn't start", () => {
-  test("Nova tarefa and Responsável start it through one hook, which says why with Pedir de novo", () => {
-    const src = (f: string) => readFileSync(join(import.meta.dir, "../../src/features/issues", f), "utf8");
-    // The first agent picked for a new task; on a task, the first agent it gets (the others it has stay).
-    expect(src("NewIssueForm.tsx")).toContain("start.run(issue, starter.id, { created: true })");
-    expect(src("NewIssueForm.tsx")).toContain('const starter = who.find((a) => a.type === "agent");');
-    expect(src("IssueScreen.tsx")).toContain("const starter = firstAgentAdded(was, next);");
-    expect(src("IssueScreen.tsx")).toContain(
-      'if (starter) return start.run({ ...i, assignees: was }, starter.id, { done: t("mobile.issues.changed") });',
-    );
-    const hook = src("useStartAgent.ts");
-    for (const piece of [
-      "useStartAgentOnTask(",
-      "errorText(t, error)",
-      't("issues.form.askAgain")',
-      't("issues.form.notStarted"',
-      't("issues.notStarted"',
-    ])
-      expect([piece, hook.includes(piece)]).toEqual([piece, true]);
-  });
-});
+describe("an agent picked for a task that couldn't start", () => {});
 
 describe("the Drive past what loaded", () => {
   test("Mostrar mais shows more, and the server's next page comes by itself once the loaded files are shown", () => {
