@@ -462,17 +462,53 @@ test("a screen someone asked for stays when the agent's work ends; one only its 
   expect((await share.execute({ show: true }, ctx)).isError).toBeFalsy();
   expect(await staysAfterWork()).toBe(true);
   expect(await staysAfterWork()).toBe(true);
-  // Stopped: what its work opens next leaves again.
-  await stop();
-  expect(await staysAfterWork()).toBe(false);
   // Turned on by the voice service itself.
-  await applyVoiceEvents(calls, [screenEvent("talker", call.id, true)]);
+  await applyVoiceEvents(calls, [screenEvent("off", call.id, false), screenEvent("talker", call.id, true)]);
   expect(await staysAfterWork()).toBe(true);
-  await stop();
+  await applyVoiceEvents(calls, [screenEvent("talker-off", call.id, false)]);
   // Asked for while its work already had it open: by the agent's tool, or said by the voice service.
   expect(await staysAfterWork(() => share.execute({ show: true }, ctx))).toBe(true);
   await stop();
   expect(await staysAfterWork(() => applyVoiceEvents(calls, [screenEvent("said", call.id, true, true)]))).toBe(true);
+  await endCall(calls, call.id, "empty");
+});
+
+test("a screen someone asked off stays off through the agent's work, until someone asks for it again", async () => {
+  await onDesktopComputer();
+  const { room, call } = await callWithAgent("asks-stop-sticks");
+  const ctx = { db: f.db, orgId: f.org.id, agentId: f.agent.id, channelId: room.id, runId: "" } as ToolContext;
+  const share = (await createCallVoiceToolSource(voice).tools(ctx)).find((t) => t.name === "share_call_screen");
+  if (!share) throw new Error("not listed in the call");
+  /** A new piece of work asked out loud uses its desktop: how many times its screen was turned on or off by then. */
+  const work = async () => {
+    const { messageId } = await voiceHandoff(calls, {
+      callId: call.id,
+      agentId: f.agent.id,
+      speaker: `u:${f.owner.id}`,
+      text: "Check the totals",
+    });
+    await callScreenInUse(voice, { ...ctx, runId: crypto.randomUUID(), triggerMessageId: messageId }, "desktop_click");
+    return voice.shared.length;
+  };
+  expect(await work()).toBe(1);
+  await applyVoiceEvents(calls, [screenEvent("on", call.id, true)]);
+  // Stopped with the agent's own tool: the service then says it is off, and the next work leaves it so.
+  await share.execute({ show: false }, ctx);
+  await applyVoiceEvents(calls, [screenEvent("off", call.id, false)]);
+  expect(await work()).toBe(2);
+  // The agent can't bring it back on its own either: only for a new ask.
+  expect((await share.execute({ show: true }, ctx)).isError).toBe(true);
+  expect(voice.shared).toHaveLength(2);
+  expect((await share.execute({ show: true, asked_again: true }, ctx)).isError).toBeFalsy();
+  expect(voice.shared.at(-1)).toMatchObject({ on: true });
+  await applyVoiceEvents(calls, [screenEvent("on-2", call.id, true)]);
+  // Stopped out loud: the service itself says someone asked. A late "on" from before it changes nothing.
+  await applyVoiceEvents(calls, [screenEvent("said-off", call.id, false, true), screenEvent("late", call.id, true)]);
+  await applyVoiceEvents(calls, [screenEvent("late-off", call.id, false)]);
+  expect(await work()).toBe(3);
+  // Asked for again out loud, then off for another reason: its work may show it again.
+  await applyVoiceEvents(calls, [screenEvent("said-on", call.id, true, true), screenEvent("gone", call.id, false)]);
+  expect(await work()).toBe(4);
   await endCall(calls, call.id, "empty");
 });
 

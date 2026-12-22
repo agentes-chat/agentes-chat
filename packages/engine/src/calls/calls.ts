@@ -646,8 +646,9 @@ export async function setCallMedia(
     inArray(callParticipants.state, ["joining", "in"]),
     sql`(${callParticipants.micOn}, ${callParticipants.cameraOn}, ${callParticipants.screenOn}) is distinct from (${media.micOn}::boolean, ${media.cameraOn}::boolean, ${media.screenOn}::boolean)`,
   );
-  // A screen that went off is nobody's anymore; one not on yet keeps why it was asked to show.
-  const screenBy = sql`case when ${callParticipants.screenOn} and ${media.screenOn}::boolean is not true then null else ${callParticipants.screenBy} end`;
+  // A screen that went off is nobody's anymore, but one someone stopped stays so; one not on yet keeps why it was asked
+  // to show.
+  const screenBy = sql`case when ${callParticipants.screenOn} and ${media.screenOn}::boolean is not true and ${callParticipants.screenBy} is distinct from 'stopped' then null else ${callParticipants.screenBy} end`;
   const changed = await db
     .update(callParticipants)
     .set({ ...media, screenBy })
@@ -657,7 +658,12 @@ export async function setCallMedia(
 }
 
 /** Why an agent's screen shows in the call (`call_participants.screen_by`). `work` never replaces another reason. */
-export async function setScreenBy(db: Executor, callId: string, agentId: string, by: "ask" | "work" | null) {
+export async function setScreenBy(
+  db: Executor,
+  callId: string,
+  agentId: string,
+  by: "ask" | "work" | "stopped" | null,
+) {
   await db
     .update(callParticipants)
     .set({ screenBy: by })

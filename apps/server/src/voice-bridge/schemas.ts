@@ -36,7 +36,7 @@ const Media = z
     screenOn: z.boolean().nullable(),
     screenAsked: z.boolean().optional().openapi({
       description:
-        "An agent's screen is on because someone asked for it: it stays when its work ends, even if that work had opened it.",
+        "An agent's screen is on, or off, because someone asked: on, it stays when its work ends, even if that work had opened it; off, its work doesn't turn it on again until someone asks for it.",
     }),
   })
   .openapi({ description: "What someone's microphone, camera and shared screen do now (an agent's, from its seat)." });

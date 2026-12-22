@@ -226,7 +226,8 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
       if (!who) return false;
       const { micOn, cameraOn, screenOn } = event;
       const changed = await setCallMedia(db, call.id, who, { micOn, cameraOn, screenOn });
-      if (event.screenAsked && screenOn && who.kind === "agent") await setScreenBy(db, call.id, who.id, "ask");
+      if (event.screenAsked && screenOn !== null && who.kind === "agent")
+        await setScreenBy(db, call.id, who.id, screenOn ? "ask" : "stopped");
       return changed;
     }
     case "activity": {
