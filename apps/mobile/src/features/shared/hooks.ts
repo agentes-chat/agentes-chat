@@ -23,7 +23,7 @@ import { namesComputers } from "@agenteschat/client/lib/machines";
 import { onlineManager } from "@tanstack/react-query";
 import { NavigationContext } from "expo-router/react-navigation";
 import type { TFunction } from "i18next";
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, type AppStateStatus } from "react-native";
 import { rememberAgentLooks } from "@/agent/looks";
@@ -33,6 +33,7 @@ import { haptics } from "@/ui/haptics";
 import { usePane } from "@/ui/pane";
 import { useToast } from "@/ui/Toast";
 import { useTheme } from "@/ui/theme";
+import { clockInSight } from "./beats";
 import { agentLook, daysAgo, type PacedClock, pacedClock, whenKind } from "./logic";
 import { roleIdsOf } from "./owner";
 import { endsBy, pullHolds } from "./pull";
@@ -296,52 +297,83 @@ function onAppUse(listener: (state: AppStateStatus) => void): () => void {
   };
 }
 
+/** From this pace on a clock moves words nobody is counting ("2 min ago"): what it draws gives way to a touch. */
+const CALM_MS = 30_000;
+
 /**
- * The current time, refreshed every `ms` (fuses, "expira em", clocks). A new `ms` reads it afresh in the render that
- * asks for it (`pacedClock`), so that render never shows the old pace's time. It stops while its screen is hidden (a
- * screen pushed over it, a tab not shown) and while the app is away, and reads the time again when it shows: every
- * tab is mounted at launch and a covered screen is never frozen, so a hidden clock would keep drawing at its pace.
+ * Calls `read` every `ms` while this screen is in sight. It stops while the screen is hidden (a screen pushed over it, a
+ * tab not shown) and while the app is away, as every tab is mounted at launch and a covered screen is never frozen: a
+ * hidden clock would keep drawing at its pace. Back in sight it reads at once only when the time `kept` is an old one
+ * (`clockInSight`).
  */
-export function useNow(ms = 30_000): number {
-  const [clock, setClock] = useState<PacedClock>(() => ({ every: ms, now: Date.now() }));
-  const paced = pacedClock(clock, ms, Date.now());
-  if (paced !== clock) setClock(paced);
+function useBeat(ms: number, kept: { readonly current: number }, read: () => void) {
+  const reads = useRef(read);
+  reads.current = read;
   // The screen's navigation, read without following its state; none outside a screen (it then runs while in use).
   const navigation = useContext(NavigationContext);
   useEffect(() => {
-    let timer: ReturnType<typeof setInterval> | null = null;
+    const clock = clockInSight(
+      ms,
+      () => kept.current,
+      () => reads.current(),
+    );
     let shown = navigation?.isFocused() ?? true;
-    const read = () => setClock({ every: ms, now: Date.now() });
-    // `again`: coming back, the time kept is old; on mount it was just read.
     // React Native types `currentState` as a plain string; it is one of the statuses.
-    const follow = (again: boolean, app: AppStateStatus | null = AppState.currentState as AppStateStatus) => {
-      const run = shown && inUse(app);
-      if (run && !timer) {
-        if (again) read();
-        timer = setInterval(read, ms);
-      } else if (!run && timer) {
-        clearInterval(timer);
-        timer = null;
-      }
-    };
-    follow(false);
-    const offApp = onAppUse((state) => follow(true, state));
+    const follow = (app: AppStateStatus | null = AppState.currentState as AppStateStatus) => clock(shown && inUse(app));
+    follow();
+    const offApp = onAppUse(follow);
     const offFocus = navigation?.addListener("focus", () => {
       shown = true;
-      follow(true);
+      follow();
     });
     const offBlur = navigation?.addListener("blur", () => {
       shown = false;
-      follow(true);
+      follow();
     });
     return () => {
       offApp();
       offFocus?.();
       offBlur?.();
-      if (timer) clearInterval(timer);
+      clock(false);
     };
-  }, [ms, navigation]);
+  }, [ms, kept, navigation]);
+}
+
+/**
+ * The current time, refreshed every `ms` while the screen is in sight (fuses, "expira em", clocks). A new `ms` reads it
+ * afresh in the render that asks for it (`pacedClock`), so that render never shows the old pace's time.
+ */
+export function useNow(ms = 30_000): number {
+  const [clock, setClock] = useState<PacedClock>(() => ({ every: ms, now: Date.now() }));
+  const paced = pacedClock(clock, ms, Date.now());
+  if (paced !== clock) setClock(paced);
+  const kept = useRef(paced.now);
+  kept.current = paced.now;
+  useBeat(ms, kept, () => {
+    const next = { every: ms, now: Date.now() };
+    if (ms < CALM_MS) setClock(next);
+    else startTransition(() => setClock(next));
+  });
   return paced.now;
+}
+
+/**
+ * What `of` says as time goes by (the requests that still wait), looked at every `ms` and drawn again only when it
+ * changed: a screen that reads the time itself (`useNow`) is drawn at every beat, for a list that is still the same.
+ * `same` compares two answers, and the one shown stays the same object while it holds.
+ */
+export function useOverTime<T>(of: (now: number) => T, same: (a: T, b: T) => boolean, ms = 30_000): T {
+  const [, drawAgain] = useReducer((n: number) => n + 1, 0);
+  const [start] = useState(() => Date.now());
+  const time = useRef(start);
+  const said = useRef<{ value: T } | null>(null);
+  const value = of(time.current);
+  if (!said.current || !same(said.current.value, value)) said.current = { value };
+  useBeat(ms, time, () => {
+    time.current = Date.now();
+    if (said.current && !same(said.current.value, of(time.current))) startTransition(drawAgain);
+  });
+  return said.current.value;
 }
 
 /** The longest a screen waits for its push to end before what moves on it starts anyway. */

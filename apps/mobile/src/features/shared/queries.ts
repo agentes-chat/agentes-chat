@@ -17,7 +17,7 @@ import {
 } from "@agenteschat/client";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import * as Notifications from "expo-notifications";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useOrg } from "@/providers/org";
 import { busyChannels, type WorkItem, workingNow } from "../agents/logic";
 import { waitingApprovals } from "../approvals/logic";
@@ -28,7 +28,7 @@ import {
   hiddenAgentIds,
   unreadConversationCount,
 } from "../chats/logic";
-import { useDirectory, useNow, useOrgId } from "./hooks";
+import { useDirectory, useOrgId, useOverTime } from "./hooks";
 
 /**
  * Reads several screens share: who is working, the conversation list, what
@@ -222,23 +222,15 @@ export function useTasksUnreadMarks() {
 }
 
 const NO_APPROVALS: Approval[] = [];
+const sameApprovals = (a: Approval[], b: Approval[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /**
- * Requests you may decide now, the one closest to expiring first. The same array while the same requests wait: the
- * clock's tick re-reads it, and a list made anew each time redrew everything handed it.
+ * Requests you may decide now, the one closest to expiring first. The same array while the same requests wait, and the
+ * screen is drawn again only when one expires, not each time the clock looks (`useOverTime`).
  */
 export function useWaitingApprovals() {
-  const orgId = useOrgId();
-  const approvals = useApprovals(orgId);
-  const now = useNow();
-  const before = useRef(NO_APPROVALS);
-  return useMemo(() => {
-    const next = waitingApprovals(approvals.data ?? [], now);
-    const kept = before.current;
-    if (next.length === kept.length && next.every((a, i) => a === kept[i])) return kept;
-    before.current = next;
-    return next;
-  }, [approvals.data, now]);
+  const approvals = useApprovals(useOrgId()).data ?? NO_APPROVALS;
+  return useOverTime((now) => waitingApprovals(approvals, now), sameApprovals);
 }
 
 /** The badge of Atividade: what waits on you (the inbox's own count, live through `notification.counts`). */
