@@ -8,7 +8,7 @@ import { localeInfo } from "@agenteschat/i18n/locale";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { detectedLocale } from "@/i18n";
 import { setNavigateAway } from "@/lib/navigate";
-import { chooseAi } from "./ai-picker";
+import { addKey, chooseAi } from "./ai-picker";
 import { aiRows, rowSub, rowTitle } from "./ai-rows";
 import {
   connectedNames,
@@ -49,16 +49,6 @@ async function keyMenu(label: string) {
 /** An API key's row in the one list of IA e uso, by its name. */
 const keyRow = (name: string) =>
   aiRows().find((row) => rowTitle(row) === name && rowSub(row)?.startsWith("Chave de API"));
-
-/** "Adicionar IA" from the page's header, on its API key: the dialog, which stays the same one to its end. */
-async function addKey() {
-  await click(screen().getByRole("button", { name: "Adicionar IA" }));
-  await settle(4);
-  const add = screen().getByRole("dialog", { name: "Adicionar IA" });
-  await click(within(add).getByRole("button", { name: /^Chave de API/ }));
-  await settle(3);
-  return add;
-}
 
 const go = async (state = seedState(), path = "settings") => {
   const r = await renderApp(`/org/${ORG_ID}/${path}`, { api: createFakeApi(state) });

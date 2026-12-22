@@ -217,6 +217,14 @@ export async function addAi(d: HTMLElement) {
   return screen().getByRole("dialog", { name: "Adicionar IA" });
 }
 
+/** IA e uso's "Adicionar IA" on its API key's step: the dialog, which stays the same one to its end. */
+export async function addKey() {
+  await clicked(screen().getByRole("button", { name: "Adicionar IA" }));
+  const add = screen().getByRole("dialog", { name: "Adicionar IA" });
+  await clicked(within(add).getByRole("button", { name: /^Chave de API/ }));
+  return add;
+}
+
 /** The notes the first screen shows (what a switch did, why it can't think now…), in order. */
 export const brainNotes = (d: HTMLElement) =>
   Array.from(d.querySelectorAll(".ac-setnote")).map((n) => n.textContent ?? "");
