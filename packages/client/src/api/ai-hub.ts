@@ -135,6 +135,8 @@ export interface AiChoiceState {
   selected: AiChoiceRow | null;
   /** The "Modelo" select for a row, worded with the app's `t`. */
   models: (row: AiChoiceRow, t: TFunction) => ModelRow[];
+  /** The list that names a row's models is on its way: until then its model has only an id, which no picker shows. */
+  naming: (row: AiChoiceRow) => boolean;
   /** The "Esforço" select for a row on `model` (as the choice stores it). */
   efforts: (row: AiChoiceRow, model: string | null | undefined) => readonly EffortLevel[];
   /** The choice a row makes (its model and effort kept while the brain stays). */
@@ -276,6 +278,11 @@ export function useAiChoice(orgId: string, target: AiChoiceTarget): AiChoiceStat
     current,
     selected: rows.find((r) => r.selected) ?? null,
     models: (row, t) => aiChoiceModels(t, row, { current, options: optionsFor(row), models: catalog }),
+    // A plan's from its computer (an agent's own view, a mission's, already have it), a key's from the catalog.
+    naming: (row) =>
+      row.type === "key"
+        ? models.isLoading
+        : (target.kind === "agents" || target.kind === "newAgent") && machines.isLoading,
     efforts: (row, model) => aiChoiceEfforts(row, model, optionsFor(row), catalog),
     choose: (row) => aiChoiceOf(row, current),
     save: (choice, options) => mutation.mutateAsync({ choice, ...(options?.preview ? { preview: true } : {}) }),

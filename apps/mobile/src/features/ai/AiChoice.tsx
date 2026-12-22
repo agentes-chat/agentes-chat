@@ -169,7 +169,9 @@ export function AiChoiceFields({
 
   // The computer's own sign-in has its CLI's models too.
   const active = selected ?? extraOn?.row ?? null;
-  const models = active ? state.models(active, t) : [];
+  // Until the list that names its models is here the row holds its place, never the model's id.
+  const naming = !!active && state.naming(active);
+  const models = active && !naming ? state.models(active, t) : [];
   // A choice the caller keeps names its model; with none (the brain's default) the list says which that is.
   const model = models.find((m) => (controlled && current?.model ? m.value === current.model : m.checked)) ?? models[0];
   const pickModel = async () => {
@@ -215,7 +217,7 @@ export function AiChoiceFields({
           />
         ) : null}
         {/* While the accounts load, Modelo and Esforço hold their rows (read-only), so nothing under them jumps. */}
-        {parts.includes("model") && (models.length > 0 || state.loading) ? (
+        {parts.includes("model") && (models.length > 0 || naming || state.loading) ? (
           <GroupedRow
             label={t("mobile.aiHub.choice.model")}
             value={model?.label ?? ""}
@@ -227,7 +229,7 @@ export function AiChoiceFields({
         {/* Esforço stays under Modelo whatever the model takes, so switching models never moves what is under it. */}
         {parts.includes("effort") &&
         target.kind !== "mission" &&
-        (models.length > 0 || efforts.length > 0 || state.loading) ? (
+        (models.length > 0 || efforts.length > 0 || naming || state.loading) ? (
           <EffortRow
             value={current?.effort}
             onChange={(effort) => current && apply({ ...current, effort })}

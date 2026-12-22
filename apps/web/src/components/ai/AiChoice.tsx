@@ -269,14 +269,20 @@ export function useAiChoicePick(
     );
   };
 
-  const models = row ? state.models(row, t) : [];
+  // Until the list that names its models is here, Modelo says it is loading, never the model's id.
+  const naming = !!row && state.naming(row);
+  const models = row && !naming ? state.models(row, t) : [];
   const checked = models.find((m) => m.checked)?.value;
   // What was just picked while it is a choice of this list; else the one the list checks (a model kept by its id reads
   // as the list's own value).
   const known = (v: string | null | undefined) => !!v && models.some((m) => m.value === v);
   // The model in use stays a choice when the list doesn't have it (a typed one, one the list dropped), by its name.
   const kept =
-    shown?.model && !known(shown.model) && !isAuto(shown.model) && (!known(checked) || planModelById(shown.model))
+    !naming &&
+    shown?.model &&
+    !known(shown.model) &&
+    !isAuto(shown.model) &&
+    (!known(checked) || planModelById(shown.model))
       ? shown.model
       : null;
   const model = known(shown?.model) ? (shown?.model as string) : (kept ?? checked ?? AUTO);
@@ -315,6 +321,7 @@ export function useAiChoicePick(
     commit,
     /** Modelo's list as the row gives it (empty: a model of its own on a plan without a list, or nothing picked). */
     models,
+    naming,
     model,
     modelOptions,
     pickModel,
@@ -382,6 +389,7 @@ export function AiChoiceFields({
     locked,
     commit,
     models,
+    naming,
     model,
     modelOptions,
     pickModel,
@@ -431,7 +439,7 @@ export function AiChoiceFields({
   const showAccount = parts.includes("account");
   // While the accounts load or before one is picked, Modelo and Esforço hold their place (read-only), so the dialog never
   // grows under the pointer.
-  const showModel = parts.includes("model") && (models.length > 0 || !row);
+  const showModel = parts.includes("model") && (models.length > 0 || naming || !row);
   // Esforço stays beside Modelo whatever the model takes, so switching models never moves the fields.
   const showEffort = parts.includes("effort") && (showModel || levels.length > 0);
   // Nothing to show (a model of its own on a plan without a list, no levels): no empty block in the dialog's rhythm.
@@ -544,7 +552,7 @@ export function AiChoiceFields({
                 onValueChange={pickModel}
                 options={modelOptions}
                 disabled={locked || models.length === 0}
-                placeholder={state.loading ? t("common.loading") : t("brain.auto.label")}
+                placeholder={state.loading || naming ? t("common.loading") : t("brain.auto.label")}
                 labels={{
                   search: t("models.search"),
                   searchPlaceholder: t("models.search"),

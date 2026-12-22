@@ -349,6 +349,32 @@ describe("Agentes: each agent's AI, several at once", () => {
     expect(button(list(), "Mudar a IA de Ada, hoje Pessoal")).toBeTruthy();
   });
 
+  test("until the computers' lists are here, Modelo says it is loading, never a model's id", async () => {
+    const { api } = await hub({ tab: "agents" });
+    let answer = () => {};
+    const { brainMachines } = api.agents;
+    api.agents.brainMachines = (orgId) =>
+      new Promise((resolve) => {
+        answer = () => resolve(brainMachines(orgId));
+      });
+    await check(list(), /^Selecionar todos/);
+    await click(button(screen().getByRole("toolbar", { name: "Agentes selecionados" }), "Mudar IA"));
+    const model = () => within(dialog()).getByRole("combobox", { name: "Modelo" });
+    expect(model().textContent).toBe("Carregando…");
+    answer();
+    await settle(6);
+    expect(model().textContent).not.toBe("Carregando…");
+  });
+
+  test("an agent's name checks it, as its box does", async () => {
+    await hub({ tab: "agents" });
+    const box = () => within(list()).getByRole("checkbox", { name: /Ada/ });
+    expect(box().getAttribute("aria-checked")).toBe("false");
+    await click(within(list()).getByText("Ada"));
+    expect(box().getAttribute("aria-checked")).toBe("true");
+    expect(screen().getByRole("toolbar", { name: "Agentes selecionados" }).textContent).toContain("1 agente");
+  });
+
   test("one agent's AI is a button on its row; the right hand's is the viewer's own", async () => {
     await hub({ tab: "agents", hand: { mine: "acct_home" } });
     expect(button(list(), "Mudar a IA de Lodi, hoje Pessoal").textContent).toBe("Pessoal");
