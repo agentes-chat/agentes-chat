@@ -8,10 +8,23 @@ import {
   RECAP_WRITING_MAX_MS,
   recapCanMakeTasks,
   recapStateOf,
+  transcriptShown,
   transcriptTurns,
 } from "../src/lib/call-card";
-import { applyFaceEvent, FACE_IDLE, gazeToward, parseCaption, parseFaceEvent, rmsOfBytes } from "../src/lib/call-faces";
 import {
+  applyFaceEvent,
+  CAPTION_WAIT_MS,
+  type CaptionLine,
+  captionWaiting,
+  FACE_IDLE,
+  gazeToward,
+  parseCaption,
+  parseFaceEvent,
+  rmsOfBytes,
+  withoutWaitsBefore,
+} from "../src/lib/call-faces";
+import {
+  agentKeepsCallAwake,
   CALL_IDLE_LEAVE_MS,
   CALL_IDLE_PROMPT_MS,
   callIdleActivity,
@@ -21,7 +34,7 @@ import {
   callIdleStart,
 } from "../src/lib/call-idle";
 import { callInvitees } from "../src/lib/call-invite";
-import { CAPTIONS_KEPT, createCallStore, peopleIn, withCaption } from "../src/lib/call-store";
+import { CAPTIONS_KEPT, createCallStore, peopleIn, receiveCaption, withCaption } from "../src/lib/call-store";
 
 describe("call idle", () => {
   const alone = callIdlePeople(callIdleStart(0), 1, 0);
@@ -44,6 +57,14 @@ describe("call idle", () => {
     const company = callIdlePeople(callIdleStart(0), 2, 0);
     expect(callIdleStage(company, 60 * 60_000)).toBe("active");
     expect(callIdleNextCheck(company, 0)).toBeNull();
+  });
+
+  test("an agent speaking, thinking or at work for the call keeps it awake; one listening doesn't", () => {
+    expect(agentKeepsCallAwake({ activity: "working", speaking: false })).toBe(true);
+    expect(agentKeepsCallAwake({ activity: "thinking", speaking: false })).toBe(true);
+    expect(agentKeepsCallAwake({ activity: "listening", speaking: true })).toBe(true);
+    expect(agentKeepsCallAwake({ activity: "listening", speaking: false })).toBe(false);
+    expect(agentKeepsCallAwake({ activity: null, speaking: false })).toBe(false);
   });
 
   test("being left alone counts from then, not from my last word", () => {
@@ -161,18 +182,77 @@ describe("call recap card", () => {
     ]);
     expect(turns.map((t) => t.text)).toEqual(["Right now", "On it"]);
   });
+
+  test("a hand is a row of its own in the reader's words, and a line cut short ends where it was cut", () => {
+    const shown = transcriptShown(
+      [
+        { speaker: "a:1", startMs: 0, endMs: 0, text: "", lang: null, mark: "hand" },
+        { speaker: "a:1", startMs: 500, endMs: 2000, text: "The deploy failed because", lang: "en", mark: "cut" },
+        { speaker: "a:1", startMs: 2100, endMs: 2100, text: "", lang: null, mark: "hand_down" },
+      ],
+      { handUp: "(raised a hand)", handDown: "(lowered their hand)" },
+    );
+    expect(transcriptTurns(shown).map((t) => t.text)).toEqual([
+      "(raised a hand)",
+      "The deploy failed because—",
+      "(lowered their hand)",
+    ]);
+  });
 });
 
 describe("call store and events", () => {
   test("captions keep the newest few, a growing line in place", () => {
-    let list = withCaption([], { id: "1", speaker: "a:1", text: "Hel", final: false, lang: null });
-    list = withCaption(list, { id: "1", speaker: "a:1", text: "Hello", final: true, lang: null });
+    let list = withCaption([], { id: "1", speaker: "a:1", text: "Hel", final: false, lang: null }, 0);
+    list = withCaption(list, { id: "1", speaker: "a:1", text: "Hello", final: true, lang: null }, 0);
     expect(list).toHaveLength(1);
     const last = CAPTIONS_KEPT + 8;
     for (let i = 2; i <= last; i++)
-      list = withCaption(list, { id: String(i), speaker: "u:1", text: "x", final: true, lang: null });
+      list = withCaption(list, { id: String(i), speaker: "u:1", text: "x", final: true, lang: null }, 0);
     expect(list).toHaveLength(CAPTIONS_KEPT);
     expect(list[list.length - 1]?.id).toBe(String(last));
+  });
+
+  test("a speaker's line shows bars until its words, and goes when the hearing found none", () => {
+    const waiting = { id: "u:1:0", speaker: "u:1", text: "", final: false, lang: null };
+    let list = withCaption([], waiting, 0);
+    expect(list.map(captionWaiting)).toEqual([true]);
+    list = withCaption(list, { ...waiting, text: "Bom" }, 0);
+    expect(list.map(captionWaiting)).toEqual([false]);
+    list = withCaption(list, { id: "u:2:0", speaker: "u:2", text: "", final: false, lang: null }, 0);
+    expect(list.map((c) => c.speaker)).toEqual(["u:1", "u:2"]); // two people talking at once: a line each
+    list = withCaption(list, { id: "u:2:0", speaker: "u:2", text: "", final: true, lang: null }, 0);
+    expect(list.map((c) => c.id)).toEqual(["u:1:0"]);
+  });
+
+  test("bars whose final never came go after their wait; a rejoin takes every waiting line away", () => {
+    let list = withCaption([], { id: "u:1:0", speaker: "u:1", text: "", final: false, lang: null }, 1000);
+    list = withCaption(list, { id: "u:2:0", speaker: "u:2", text: "", final: false, lang: null }, 5000);
+    list = withCaption(list, { id: "u:3:0", speaker: "u:3", text: "Oi", final: false, lang: null }, 1000);
+    const at = (now: number) => now - CAPTION_WAIT_MS;
+    expect(withoutWaitsBefore(list, at(1000 + CAPTION_WAIT_MS - 1))).toBe(list);
+    expect(withoutWaitsBefore(list, at(1000 + CAPTION_WAIT_MS)).map((c) => c.id)).toEqual(["u:2:0", "u:3:0"]);
+    expect(withoutWaitsBefore(list, 5000).map((c) => c.id)).toEqual(["u:3:0"]); // words stay
+  });
+
+  test("a waiting caption checks back after its wait, and keeps a line that moved since", () => {
+    const real = globalThis.setTimeout;
+    const later: { fn: () => void; ms: number }[] = [];
+    globalThis.setTimeout = ((fn: () => void, ms: number) => later.push({ fn, ms })) as unknown as typeof setTimeout;
+    let lines: CaptionLine[] = [];
+    const update = (next: (l: readonly CaptionLine[]) => CaptionLine[]) => {
+      lines = next(lines);
+    };
+    try {
+      receiveCaption({ id: "u:1:0", speaker: "u:1", text: "", final: false, lang: null }, update);
+      receiveCaption({ id: "u:2:0", speaker: "u:2", text: "", final: false, lang: null }, update);
+      receiveCaption({ id: "u:2:0", speaker: "u:2", text: "Bom", final: false, lang: null }, update);
+    } finally {
+      globalThis.setTimeout = real;
+    }
+    expect(later.map((l) => l.ms)).toEqual([CAPTION_WAIT_MS, CAPTION_WAIT_MS]);
+    lines = lines.map((c) => ({ ...c, at: c.at - CAPTION_WAIT_MS }));
+    for (const l of later) l.fn();
+    expect(lines.map((c) => c.id)).toEqual(["u:2:0"]);
   });
 
   test("the store tells its listeners", () => {
@@ -184,7 +264,8 @@ describe("call store and events", () => {
     off();
     store.set({ micOn: true });
     expect(heard).toBe(2);
-    expect(store.get().captionsOn).toBe(false);
+    // Off until the person turns them on, as on the phone.
+    expect(store.get().captionsOn).toBe(true);
     expect(peopleIn({ members: [] })).toBe(0);
   });
 
@@ -240,6 +321,21 @@ test("the voice-capped line names the day voice comes back, in the reader's word
   expect(line).toContain("January 1");
   expect(serverBody(t, "FALLBACK", { bodyCode: "call_recap", bodyParams: { name: "Standup" } }, "en")).toBe(
     "Call recap: Standup",
+  );
+});
+
+test("a routine's declined firing says when it runs next, in the reader's words", async () => {
+  const { resources } = await import("@agenteschat/i18n");
+  const i18next = (await import("i18next")).default;
+  const { serverBody } = await import("../src/lib/message-body");
+  const instance = i18next.createInstance();
+  void instance.init({ lng: "en", fallbackLng: "en", resources, initAsync: false });
+  const t = instance.t.bind(instance) as unknown as import("i18next").TFunction;
+  const at = new Date(Date.now() + 30 * 86_400_000).toISOString();
+  const line = serverBody(t, "FALLBACK", { bodyCode: "routine_declined", bodyParams: { at } }, "en");
+  expect(line).toStartWith("Ok, I won't run it this time. It runs again on ");
+  expect(serverBody(t, "FALLBACK", { bodyCode: "routine_declinedNoNext", bodyParams: {} }, "en")).toBe(
+    "Ok, I won't run it this time.",
   );
 });
 

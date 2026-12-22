@@ -48,6 +48,7 @@ import {
   getMembership,
   getNewAgentSetup,
   getTeam,
+  HANDLE_PATTERN,
   listAgentGroups,
   listAgents,
   listCredentials,
@@ -466,6 +467,62 @@ export function agentRoutes(deps: AppDeps) {
     return { ...deps.extras.artifacts, pubsub: adapters.pubsub };
   };
   const packagePath = "/organizations/{orgId}/agent-packages/{messageId}";
+  const packageText = (max: number) =>
+    z
+      .string()
+      .trim()
+      .min(1)
+      .max(max)
+      .regex(/^[^\p{Cc}\p{Cf}]+$/u);
+  const packageHandle = z.string().regex(HANDLE_PATTERN);
+  const packagePlaces = (max: number) =>
+    z
+      .array(
+        z
+          .number()
+          .int()
+          .min(0)
+          .max(max - 1),
+      )
+      .max(max)
+      .optional();
+  // Within the manifest's own limits (`agent-package-format.ts`): an edit is what the package could have said.
+  const PackageChoices = z
+    .strictObject({
+      skip: z.array(packageHandle).max(20).optional().openapi({
+        description: "The agents left out, by their handle in the package. At least one comes.",
+      }),
+      edits: z
+        .record(
+          packageHandle,
+          z.strictObject({
+            name: packageText(80).optional(),
+            handle: packageHandle.optional().openapi({
+              description: "The @ the review showed. Taken here since: the next free one (`luma-2`).",
+            }),
+            role: packageText(200).optional(),
+            instructions: z
+              .string()
+              .trim()
+              .min(1)
+              .max(50_000)
+              .refine((value) => !value.includes("\0"))
+              .optional(),
+          }),
+        )
+        .refine((edits) => Object.keys(edits).length <= 20)
+        .optional()
+        .openapi({ description: "What the sender changed on the agents that come, by their handle in the package." }),
+      skills: packagePlaces(40),
+      pages: packagePlaces(100),
+      tasks: packagePlaces(100),
+      routines: packagePlaces(20),
+      noBoard: z.boolean().optional().openapi({ description: "The board left out, and its tasks with it." }),
+    })
+    .openapi("PackageChoices", {
+      description:
+        "What the sender chose in the review (ADR 0301, addendum of 2026-12-17). Skills, pages, tasks and routines left out go by their place in the package. An agent left out takes its routines and leaves its tasks with no one on them, and a renamed agent's @ moves in the package's texts.",
+    });
   app.openapi(
     createRoute({
       method: "get",
@@ -507,7 +564,11 @@ export function agentRoutes(deps: AppDeps) {
       request: {
         params: ProposalParams,
         body: body(
-          z.strictObject({ decision: z.enum(["install", "decline"]), digest: z.string().regex(/^[a-f0-9]{64}$/) }),
+          z.strictObject({
+            decision: z.enum(["install", "decline"]),
+            digest: z.string().regex(/^[a-f0-9]{64}$/),
+            choices: PackageChoices.optional(),
+          }),
         ),
       },
       responses: {
@@ -519,8 +580,9 @@ export function agentRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId, messageId } = c.req.valid("param");
-      const { decision, digest } = c.req.valid("json");
-      return c.json(await decideAgentPackage(packageDeps(), c.get("user").id, orgId, messageId, decision, digest), 200);
+      const { decision, digest, choices } = c.req.valid("json");
+      const user = c.get("user").id;
+      return c.json(await decideAgentPackage(packageDeps(), user, orgId, messageId, decision, digest, choices), 200);
     },
   );
 
@@ -810,7 +872,7 @@ export function agentRoutes(deps: AppDeps) {
       security,
       summary: "Whether each agent has an AI to think with, whether the organization has any, and who picks the agents",
       description:
-        "Per agent: `ready`; `no_ai` with why (`no_key`, `not_signed_in`, `no_computer`, `cli_missing`: nothing to think with; `own`: with `not_signed_in`, the CLI whose own sign-in isn't there on the computer, where the agent has no account); `waiting` (its computer is away for now). `any`: an agent that isn't archived is ready or waiting. `routing` (ADR 0074): who picks the agents for a message nobody mentioned, for the workspace (`by`) and for the caller's own messages (`mine`): Jev, the organization's small model (`model`), people's own plans (only for their own messages), rules, or `off` (only mentions). `noSmallModel`: with `rules`, the default key's provider, which has no small model. `apiKey`: a key of its own, or the server's own Claude key. Computed on each request; no key is read.",
+        "Per agent: `ready`; `no_ai` with why (`no_key`, `not_signed_in`, `no_computer`, `cli_missing`: nothing to think with; `own`: with `not_signed_in`, the CLI whose own sign-in isn't there on the computer, where the agent has no account); `waiting` (its computer is away for now). `any`: an agent that isn't archived is ready or waiting. `routing` (ADR 0074): who picks the agents for a message nobody mentioned, for the workspace (`by`) and for the caller's own messages (`mine`): Jev, the organization's small model (`model`), people's own plans (only for their own messages), rules, or `off` (only mentions). `checks`: what checks an agent's reply at its turn's end: Jev, the small model, a plan where neither is set up (`plan`: the caller's own, `claude` or `chatgpt`, null for each agent's own), or `off`; null with the router off. `noSmallModel`: with `rules`, the default key's provider, which has no small model. `apiKey`: a key of its own, or the server's own Claude key. Computed on each request; no key is read.",
       request: { params: OrgParams },
       responses: {
         200: json(
@@ -883,6 +945,13 @@ export function agentRoutes(deps: AppDeps) {
               model: z.string().nullable(),
               noSmallModel: z.string().nullable(),
             }),
+            checks: z
+              .object({
+                by: z.enum(["jev", "model", "plan", "off"]),
+                model: z.string().nullable(),
+                plan: z.enum(["claude", "chatgpt"]).nullable(),
+              })
+              .nullable(),
             apiKey: z.boolean(),
             /** Memory reflects on finished conversations: a summary model it can call (ADR 0167). */
             reflection: z.boolean(),
@@ -2291,7 +2360,7 @@ export function agentRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, agentId } = c.req.valid("param");
       const input = c.req.valid("json");
-      const view = await setAgentBrain({ db }, c.get("user").id, orgId, agentId, {
+      const view = await setAgentBrain({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, agentId, {
         ...input,
         scope: input.scope ?? "mine",
       });

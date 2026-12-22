@@ -389,7 +389,11 @@ const AGENT_PACKAGES = "only the sender can decide on the package in Lodi's prev
 const ANALYTICS = "the person's consent to the app's own analytics, given in the app";
 const APPS_AND_TOKENS = "an app could mint itself more access or outlive its revocation";
 const AT_THE_DEVICE = "needs the person at the screen or the device";
+const WORK_DESTINATION = "the requester chooses where work continues on the progress card in chat (ADR 0121)";
+const WORKSPACE_SWITCH = "the workspace's own CAPTCHA switch and cancellation controls, not a general agent action";
 const BILLING = "payment and plan changes stay on the billing pages; workspace_admin billing_link opens them";
+const CODING =
+  "a connected coding app can read a task, but choosing a destination and directly steering its sessions stay in chat (ADR 0320)";
 const EDITOR_HELP =
   "the editor's own help while typing: agentes.chat's model drafts, or links are checked as they are typed; an app writes the text itself and saves it with the same tools";
 const EMAIL_CODE = "needs a code sent by email to the person";
@@ -407,6 +411,8 @@ const PROVIDER_CONSENT = "the provider's own consent page; the MCP returns the s
 const PUBLIC_LINK = "a person must confirm and manage public Drive access in the app (ADR 0300)";
 const SCREENS = "state of the app's own screens";
 const SEALED = "the secret is sealed in the person's browser";
+const WIKI_GIT_SYNC =
+  "a manager controls publication to the repository and reviews competing versions in the app (ADR 0319)";
 const GAP_AGENT_STEPS = "not in the MCP yet: these agent proposal, memory and run steps";
 const GAP_BROWSER = "not in the MCP yet: starting, restarting or stopping an agent's browser";
 const GAP_CALENDAR = "not in the MCP yet: calendar events";
@@ -424,6 +430,9 @@ const GAP_WEBHOOKS = "not in the MCP yet: incoming webhooks (GitHub, Sentry)";
 
 /** Write routes that stay in the app, with why. The `GAP_` ones are owed: the next tool actions to add. */
 const APP_ONLY: Record<string, string> = {
+  "POST /runs/:runId/work-thread": WORK_DESTINATION,
+  "PUT /captcha": WORKSPACE_SWITCH,
+  "POST /captcha/:attemptId/cancel": WORKSPACE_SWITCH,
   // AGENT_PACKAGES
   "POST /agent-packages/:messageId": AGENT_PACKAGES,
   // ANALYTICS
@@ -439,7 +448,14 @@ const APP_ONLY: Record<string, string> = {
   "DELETE /apps/:grantId": APPS_AND_TOKENS,
   "POST /tokens": APPS_AND_TOKENS,
   "DELETE /tokens/:grantId": APPS_AND_TOKENS,
+  // CODING
+  "PUT /agents/:agentId/coding": CODING,
+  "POST /agents/:agentId/coding/projects": CODING,
+  "POST /coding-tasks/:id": CODING,
   // AT_THE_DEVICE
+  // The computer's owner enters the Wire code and controls disconnection in the app (ADR 0323).
+  "POST /maestri": AT_THE_DEVICE,
+  "DELETE /maestri/:id": AT_THE_DEVICE,
   "POST /agents/:agentId/browser/takeover": AT_THE_DEVICE,
   "POST /agents/:agentId/desktop/takeover": AT_THE_DEVICE,
   "POST /api/app/view/approval/decide": AT_THE_DEVICE,
@@ -591,6 +607,12 @@ const APP_ONLY: Record<string, string> = {
   "POST /api/app/view/secret/answer": SEALED,
   "POST /machines/:machineId/account-logins/:loginId/code": SEALED,
   "POST /secret-requests/:requestId/deliver": SEALED,
+  // WIKI_GIT_SYNC
+  "PUT /wiki/git-sync": WIKI_GIT_SYNC,
+  "PATCH /wiki/git-sync": WIKI_GIT_SYNC,
+  "DELETE /wiki/git-sync": WIKI_GIT_SYNC,
+  "POST /wiki/git-sync/run": WIKI_GIT_SYNC,
+  "POST /wiki/git-sync/conflicts/:conflictId": WIKI_GIT_SYNC,
   // GAP_AGENT_STEPS
   "POST /agent-proposals/:messageId/ask": GAP_AGENT_STEPS,
   "POST /agent-proposals/:messageId/routine": GAP_AGENT_STEPS,
@@ -640,6 +662,7 @@ const APP_ONLY: Record<string, string> = {
   "PATCH /widgets/:widgetId": GAP_DASHBOARDS,
   "POST /widgets/:widgetId/change": GAP_DASHBOARDS,
   "POST /widgets/:widgetId/confirm": GAP_DASHBOARDS,
+  "POST /widgets/:widgetId/press": GAP_DASHBOARDS,
   "POST /widgets/:widgetId/refresh": GAP_DASHBOARDS,
   // GAP_ENDPOINTS
   "PUT /credentials/:credentialId/models": GAP_ENDPOINTS,
@@ -723,6 +746,7 @@ const APP_ONLY: Record<string, string> = {
   "PUT /first-delivery": GAP_STEP,
   "POST /plugins/:pluginId/restart": GAP_STEP,
   "POST /right-hand/forget-learned": GAP_STEP,
+  "DELETE /routines/:routineId/script": GAP_STEP,
   "POST /secret-requests/:requestId/decline": GAP_STEP,
   "POST /secret-requests/:requestId/share": GAP_STEP,
   "POST /secret-requests/:requestId/vault": GAP_STEP,

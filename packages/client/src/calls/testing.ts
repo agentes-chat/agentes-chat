@@ -17,6 +17,8 @@ export class FakePeer<T = FakeTrack> implements SfuPeer<T> {
   closed = false;
   /** Every `setConfiguration`, newest last. */
   configured: unknown[] = [];
+  /** What `getStats` reports (an `RTCStatsReport`'s values). */
+  stats: Record<string, unknown>[] = [];
   transceivers: (SfuTransceiver<T> & { mid: string | null; stopped: boolean; sent: T | null })[] = [];
   private nextMid = 0;
   private listeners = new Map<string, Set<() => void>>();
@@ -28,6 +30,11 @@ export class FakePeer<T = FakeTrack> implements SfuPeer<T> {
       stopped: false,
       sent: track as T | null,
       receiver: { track },
+      sender: {
+        replaceTrack: async (next: T) => {
+          tr.sent = next;
+        },
+      },
       stop: () => {
         tr.stopped = true;
       },
@@ -58,6 +65,11 @@ export class FakePeer<T = FakeTrack> implements SfuPeer<T> {
         stopped: false,
         sent: null as T | null,
         receiver: { track },
+        sender: {
+          replaceTrack: async (next: T) => {
+            tr.sent = next;
+          },
+        },
         stop: () => {
           tr.stopped = true;
         },
@@ -72,6 +84,9 @@ export class FakePeer<T = FakeTrack> implements SfuPeer<T> {
   }
   removeEventListener(type: string, cb: () => void) {
     this.listeners.get(type)?.delete(cb);
+  }
+  async getStats() {
+    return new Map(this.stats.map((s, i) => [String(i), s]));
   }
   setConfiguration(configuration: unknown) {
     this.configured.push(configuration);
@@ -104,8 +119,18 @@ export function fakeSfuServer(initial: CallTrack[] = []) {
     failNext: null as null | { op: string; code: string },
     /** The next subscribe's tracks fail on the media server (a track it doesn't know yet). */
     failTracks: false,
-    /** Who this device is: its state's hand becomes its marks. */
+    /** Who this device is: its state's hand becomes its marks, its published tracks join the list. */
     me: "u:me",
+    /** Tracks of mine the next open leaves out of the list, as if the media server lost them. */
+    dropOnOpen: [] as CallTrack["name"][],
+    mids: new Map<string, CallTrack["name"]>(),
+    publish(tracks: { mid: string; name: CallTrack["name"]; layers?: CallTrack["layers"] }[]) {
+      for (const t of tracks) {
+        s.mids.set(t.mid, t.name);
+        s.tracks = s.tracks.filter((x) => !(x.identity === s.me && x.name === t.name));
+        s.tracks.push({ identity: s.me, name: t.name, gen: s.version, muted: false, layers: t.layers ?? [] });
+      }
+    },
     marks: {} as Record<string, Partial<CallMarks>>,
     list(): CallMediaList {
       return {
@@ -129,6 +154,9 @@ export function fakeSfuServer(initial: CallTrack[] = []) {
       switch (req.op) {
         case "open":
           s.sessions++;
+          s.tracks = s.tracks.filter((t) => t.identity !== s.me);
+          s.publish((req.tracks ?? []).filter((t) => !s.dropOnOpen.includes(t.name)));
+          s.dropOnOpen = [];
           return {
             op: "open",
             sessionId: `s${s.sessions}`,
@@ -136,8 +164,13 @@ export function fakeSfuServer(initial: CallTrack[] = []) {
             ...s.list(),
           };
         case "publish":
-        case "unpublish":
+          s.publish(req.tracks);
           return { op: req.op, answer: { type: "answer", sdp: "sfu-answer" } };
+        case "unpublish": {
+          const names = req.mids.flatMap((mid) => s.mids.get(mid) ?? []);
+          s.tracks = s.tracks.filter((t) => !(t.identity === s.me && names.includes(t.name)));
+          return { op: req.op, answer: { type: "answer", sdp: "sfu-answer" } };
+        }
         case "subscribe": {
           if (s.failTracks) {
             s.failTracks = false;
@@ -170,55 +203,48 @@ export function fakeSfuServer(initial: CallTrack[] = []) {
 }
 
 /**
- * The same marks as each media path carries them, and what every device shows: a room's participant attributes (set
- * by the person's app or the voice service), and an `sfu` call's list marks. Both paths' tests run all of them.
+ * Marks as the call's media list carries them, and what every device shows; the web's and the phone's tests run all
+ * of them.
  */
 export const MARK_SCENARIOS: {
   name: string;
   identity: string;
-  room: Record<string, string>;
   sfu: Partial<CallMarks>;
   shows: CallMarks;
 }[] = [
   {
     name: "a person's raised hand",
     identity: "u:ana",
-    room: { hand: "1765000000000" },
     sfu: { hand: 1_765_000_000_000 },
     shows: { hand: 1_765_000_000_000, quiet: false, screen: false, camera: true, scene: null },
   },
   {
     name: "a person's hand back down",
     identity: "u:ana",
-    room: { hand: "" },
     sfu: { hand: null },
     shows: { hand: null, quiet: false, screen: false, camera: true, scene: null },
   },
   {
     name: "an agent quieted from its tile's menu",
     identity: "a:ada",
-    room: { state: "listening", voice: "on", quiet: "1", hand: "", screen: "off", camera: "on" },
     sfu: { hand: null, quiet: true, screen: false, camera: true, scene: null },
     shows: { hand: null, quiet: true, screen: false, camera: true, scene: null },
   },
   {
     name: "an agent with its hand up, showing its computer's screen",
     identity: "a:ada",
-    room: { state: "listening", voice: "on", quiet: "", hand: "1765000000500", screen: "on", camera: "on" },
     sfu: { hand: 1_765_000_000_500, quiet: false, screen: true, camera: true, scene: null },
     shows: { hand: 1_765_000_000_500, quiet: false, screen: true, camera: true, scene: null },
   },
   {
     name: "an agent's camera turned off, in the room it moved to",
     identity: "a:ada",
-    room: { state: "listening", voice: "on", quiet: "", hand: "", screen: "off", camera: "off", scene: "cabin" },
     sfu: { hand: null, quiet: false, screen: false, camera: false, scene: "cabin" },
     shows: { hand: null, quiet: false, screen: false, camera: false, scene: "cabin" },
   },
   {
     name: "an agent with nothing to show",
     identity: "a:ada",
-    room: { state: "listening", voice: "on" },
     sfu: {},
     shows: { hand: null, quiet: false, screen: false, camera: true, scene: null },
   },

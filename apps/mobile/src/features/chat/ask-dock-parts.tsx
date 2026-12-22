@@ -2,7 +2,8 @@ import { askKindWords } from "@agenteschat/client/lib/approval-words";
 import { createContext, useContext, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Icon, IconButton, type IconName, PressScale, Text } from "@/ui";
+import { ACT_LINE, Icon, IconButton, type IconName, PressScale, Text } from "@/ui";
+import type { AppColors, Scheme } from "@/ui/palette";
 import { BUBBLE_X, SPACE } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
 import { typeStyle, weightOn, weights } from "@/ui/type-scale";
@@ -10,6 +11,13 @@ import { useBubblePart } from "../shared/bubble-part";
 import { useColors } from "../shared/hooks";
 import { tapHaptic } from "../shared/parts";
 import type { AskKind, AskStore, DockState } from "./ask-store";
+
+/**
+ * The dock's tray's fill (`AskDock`): in light a step under the composer field's, in dark the field's own. Dark's sunken
+ * tone is darker than the page, where the tray read as a hole and its card was hard to tell apart.
+ */
+export const dockFill = (colors: Pick<AppColors, "raised" | "sunken">, scheme: Scheme) =>
+  scheme === "dark" ? colors.raised : colors.sunken;
 
 /**
  * The parts of the request dock (ADR 0273's cards over the composer, the web's `RequestDock`) that the request card
@@ -84,7 +92,7 @@ const STUB_ICONS: Partial<Record<AskKind, IconName>> = {
 };
 
 /**
- * A docked request's place in its message: one quiet line with its kind's icon, what it asks and "View". Pressed, its
+ * A docked request's place in its message: its kind's icon, what it asks and "View". Pressed, its
  * card comes to the front of the dock, open. Among bubbles its icon starts where their words do (the web's `rq-stub`).
  */
 export function AskStub({ store, ids }: { store: AskStore; ids: readonly string[] }) {
@@ -101,7 +109,7 @@ export function AskStub({ store, ids }: { store: AskStore; ids: readonly string[
         store.show(ask.messageId);
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${kind}: ${ask.what}. ${t("ask.dock.below")}`}
+      accessibilityLabel={[kind, ask.what, t("ask.dock.below")].filter(Boolean).join(" · ")}
       fill={false}
       style={styles.stub}
       contentStyle={[styles.stubRow, bubbled ? styles.stubInBubbles : null]}
@@ -109,15 +117,21 @@ export function AskStub({ store, ids }: { store: AskStore; ids: readonly string[
       <View style={styles.stubIcon}>
         <Icon name={STUB_ICONS[ask.kind] ?? "clock"} size={16} color={c.amber} />
       </View>
-      <Text variant="footnote" tone="muted" style={styles.words}>
-        <Text variant="footnote" tone="ink2" style={styles.strong}>
-          {kind}
-        </Text>
-        {ask.what ? ` · ${ask.what}` : ""}
-        <Text variant="footnote" tone="muted" style={styles.strong}>
-          {`  ${t("ask.dock.below")} ↓`}
-        </Text>
-      </Text>
+      <View style={styles.stubWords}>
+        <View style={[ACT_LINE.row, styles.line]}>
+          <Text variant="footnote" tone="ink2" style={styles.strong}>
+            {kind}
+          </Text>
+          <Text variant="footnote" tone="muted" style={styles.strong}>
+            {`${t("ask.dock.below")} ↓`}
+          </Text>
+        </View>
+        {ask.what ? (
+          <Text variant="footnote" tone="muted" numberOfLines={2}>
+            {ask.what}
+          </Text>
+        ) : null}
+      </View>
     </PressScale>
   );
 }
@@ -148,8 +162,7 @@ const styles = StyleSheet.create({
     fontWeight: weightOn(os, weights.semibold),
   },
   flip: { transform: [{ rotate: "180deg" }] },
-  // One quiet line, no box: its kind's icon, what it asks in muted type and "View" after the words, the line's 44
-  // target kept by its padding.
+  // The whole row is a target of at least 44, including when "View" moves below the words.
   stub: {
     alignSelf: "flex-start",
     maxWidth: "100%",
@@ -165,6 +178,9 @@ const styles = StyleSheet.create({
   stubInBubbles: { paddingHorizontal: BUBBLE_X },
   // The icon on the words' first line: a line's height, centred in it.
   stubIcon: { height: typeStyle(os, "footnote").lineHeight, justifyContent: "center" },
-  words: { flexShrink: 1 },
-  strong: { fontWeight: weightOn(os, weights.semibold) },
+  // Give the preview the whole column. Beside "View", larger text could leave it just one word per line.
+  stubWords: { flexShrink: 1, minWidth: 0, gap: SPACE[1] },
+  // Let the action move below the title before either word would break in the middle.
+  line: { justifyContent: "space-between", rowGap: SPACE[1], columnGap: SPACE[2] },
+  strong: { maxWidth: "100%", fontWeight: weightOn(os, weights.semibold) },
 });

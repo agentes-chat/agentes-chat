@@ -135,7 +135,8 @@ The same for Claude Code, Codex, Cursor, OpenCode, Grok Build and the Antigravit
   Antigravity CLI's manifests) or, where the vendor publishes none (Cursor, Grok Build), the hash taken when pinning.
   The server sends its list after every `welcome` (`clis.pins`, protocol 86); the runner keeps the last one in its home
   and has the same list built in, so it works with an older server or none. A new pin is a server deploy, never a
-  runner release.
+  runner release. The desktop app is an exception (ADR 0265 §3, 2026-12-18). Its runner uses the list bundled in
+  the app and can reuse a verified copy installed before pairing. A workspace can't change that list.
 - **The runner.** The person's own copy runs when it is at the pinned version or newer. Otherwise, where the CLI is
   wanted (an account of it on the computer, the person's older copy, a turn or a sign-in asking), the runner fetches
   the pinned build itself, checks the hash (a mismatch is never used), unpacks it aside and moves it in whole under its
@@ -161,7 +162,9 @@ The same for Claude Code, Codex, Cursor, OpenCode, Grok Build and the Antigravit
   in plain words with "Tentar de novo" (`POST …/machines/{machineId}/clis/{cli}/fetch`), which asks for the fetch now.
 - **Keeping up.** `scripts/cli-pins.ts` reads each vendor's latest stable release and rewrites the pins; the `cli-pins`
   workflow runs it daily and opens a pull request, never merged by itself. The Antigravity CLI's comes from the
-  manifest per platform its own installers read (`install.sh`, `install.ps1`), with Google's sha512.
+  manifest per platform its own installers read (`install.sh`, `install.ps1`), with Google's sha512. Amended by ADR
+  0327: the server itself follows each vendor's releases, so a new CLI reaches every computer with no
+  deploy; the code's pins stay the floor.
 
 ### 7. Windows, like the others
 

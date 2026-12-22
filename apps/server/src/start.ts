@@ -5,6 +5,7 @@ import {
   type Adapters,
   backfillFoldedSearch,
   createBitwardenSource,
+  createCaptchaSolverRegistry,
   createComposioClient,
   createComposioMailConnector,
   createDiskBlobStore,
@@ -57,13 +58,14 @@ import {
   type Database,
   type DatabaseHandle,
   ensureMessagePartitions,
+  eq,
   MigrationMismatchError,
+  schema,
 } from "@agenteschat/db";
 import {
   APP_JOB_KINDS,
   adoptRestoredOperatorEvents,
   allowOutbound,
-  allowPrivateOutbound,
   allowsPrivateEndpoints,
   backfillMemoryTrust,
   composioUsageHook,
@@ -87,6 +89,7 @@ import {
   isAgentesCloud,
   isBlockedAddress,
   laneLimits,
+  loadManagedCaptchaPolicy,
   memoryBudget,
   meterComposio,
   moveIssueComments,
@@ -109,18 +112,18 @@ import {
   setRestrictionNotices,
   setServerLending,
   setServerStartedAt,
-  setSurface,
+  setSurfaces,
   setWakeAtRunStart,
   setWorkspaceComputers,
   shareCacheInvalidations,
-  surfaceFromConfig,
   surfaceRoomFiles,
+  surfacesFromConfig,
   vapidKeys,
   vapidSubject,
   widenDmHowTos,
 } from "@agenteschat/engine";
 import { type AgentesModule, type Edition, type ModuleContext, resolveAdapters } from "@agenteschat/modules";
-import { createModelProviders, enableOpenRouterModels } from "@agenteschat/providers";
+import { createModelProviders, enableModelFeeds, enableOpenRouterModels } from "@agenteschat/providers";
 import { DRIVE_FILE_BYTES } from "@agenteschat/tokens/files";
 import { createApp } from "./app";
 import { approvalWording } from "./approval-words";
@@ -188,7 +191,7 @@ export function applyBootSwitches(config: Config) {
   setMessageLinkBase(config.PUBLIC_URL);
   // The operator API's events feed records only while that API is on (ADR 0056).
   enableOperatorEvents(Boolean(config.OPERATOR_API_TOKEN));
-  setSurface(surfaceFromConfig(config));
+  setSurfaces(surfacesFromConfig(config).map((s) => s.surface));
   // What the server itself says of an approval (a push, an outside chat surface) reads as the apps' cards do.
   setApprovalWording(approvalWording);
   // Where each workspace gets its own computer, the computers people bring are targets, never agents' homes.
@@ -359,6 +362,21 @@ async function boot(
     // People's Postgres databases for agents (ADR 0039): always on; every connection is checked and read-only.
     databases: createPostgresDatabaseDriver(),
     humanCheck: createHumanCheck(config, { log }),
+    captchaRegistry: createCaptchaSolverRegistry({
+      ninetileApiKey: config.NINETILE_API_KEY,
+      capmonsterApiKey: config.CAPMONSTER_API_KEY,
+      imagetyperzApiKey: config.IMAGETYPERZ_API_KEY,
+      ...(config.CAPTCHA_SOLVER_URL && config.CAPTCHA_SOLVER_API_KEY
+        ? {
+            custom: {
+              id: "managed",
+              url: config.CAPTCHA_SOLVER_URL,
+              apiKey: config.CAPTCHA_SOLVER_API_KEY,
+              maxChargeNanoUsd: config.CAPTCHA_SOLVER_MAX_CHARGE_NANO_USD,
+            },
+          }
+        : {}),
+    }),
     // GIFs in chat (ADR 0091), only with a key: without one nothing reaches GIPHY and the app shows no GIFs.
     gifs: gifProvider(config, () => gifKey?.key() ?? null),
     // The Vault's external sources (ADR 0144): nothing reaches them until a person connects one. A self-hosted
@@ -463,9 +481,6 @@ async function boot(
   }
   const ctx: ModuleContext = { ...base, adapters };
 
-  // Addresses a workspace names (custom MCP servers, its own bucket, pages agents read) are pinned to public ones at
-  // every request, except where the operator lets workspaces reach this server's network.
-  allowPrivateOutbound(allowsPrivateEndpoints(config));
   // ADR 0237: people's computers lend their internet to this server's own computer and its reads of web pages, except
   // where a provisioner makes the workspaces' computers (the Cloud), which borrow alone.
   setServerLending(config.MACHINE_PROVISIONING !== "external");
@@ -482,6 +497,8 @@ async function boot(
   shareCacheInvalidations(adapters.pubsub);
   // OpenRouter's public model list (ADR 0087): read only while a workspace has an OpenRouter key.
   enableOpenRouterModels(fetch);
+  // Public model price lists (`MODEL_FEEDS`): a new model runs on the platform key once its prices agree.
+  enableModelFeeds(config.MODEL_FEEDS === "on" ? fetch : null);
   // Each workspace key's own model list (openai, anthropic, gemini, deepseek, moonshot), read at most hourly per key.
   enableModelListing({ keyWrappers: () => [adapters.keyWrapper], fetch, endpointFetch });
   applyBootSwitches(config);
@@ -514,6 +531,7 @@ async function boot(
   }
   // Websites' icons (ADR 0278 §9): one memory for the routes, the messages and the daily look.
   const siteIcons = createSiteIcons({ db: database.db, log });
+  await loadManagedCaptchaPolicy(database.db, config.CAPTCHA_BLOCKED_DOMAINS);
   const engine = buildEngine({
     siteIcons,
     db: database.db,
@@ -523,7 +541,18 @@ async function boot(
     onTiming: (name, ms, attrs) => log.info("latency", { metric: name, ms, ...attrs }),
     onRunProfile: (p) => {
       log.debug("run profile", { ...p });
-      void reportRunProfile(errors, p, async (id) => (await engine.machineHub.status(id))?.protocol).catch(() => {});
+      void reportRunProfile(
+        errors,
+        p,
+        async (id) => (await engine.machineHub.status(id))?.protocol,
+        async (runId) =>
+          (
+            await database.db
+              .select({ cli: schema.agentRuns.cli })
+              .from(schema.agentRuns)
+              .where(eq(schema.agentRuns.id, runId))
+          )[0]?.cli,
+      ).catch(() => {});
     },
     emailArt,
     log,
@@ -693,6 +722,12 @@ async function boot(
     approvalDigest: { publicUrl: config.PUBLIC_URL, afterHours: config.APPROVAL_REMINDER_HOURS },
     mail: { deps: engine.mail, pollSeconds: config.MAIL_POLL_SECONDS },
     connectors: engine.connectorDeps,
+    wikiGitSync: {
+      db: database.db,
+      connectors: engine.connectorDeps,
+      wiki: { db: database.db, pubsub: adapters.pubsub },
+      github: { app: () => engine.githubApp.current(), http: engine.githubAccess.http },
+    },
     github: {
       db: database.db,
       github: engine.githubAccess,
@@ -702,6 +737,7 @@ async function boot(
     browserLive: engine.browserLive,
     desktops: engine.desktops,
     machines: engine.machineHub,
+    cliReleases: config.CLI_RELEASES,
     plugins: {
       db: database.db,
       pubsub: adapters.pubsub,
@@ -902,11 +938,12 @@ async function boot(
         sessions: engine.sessions,
         surface: services,
         calls: engine.calls,
+        jev: engine.jevKey,
       });
   if (operator && config.OPERATOR_API_TOKEN) {
     log.info("operator API listening", { url: `http://${config.HOST}:${operator.port}${OPERATOR_API_PREFIX}` });
   }
-  if (operator && config.SURFACE_BRIDGE_TOKEN) {
+  if (operator && surfacesFromConfig(config).length > 0) {
     log.info("chat surface bridge listening", { url: `http://${config.HOST}:${operator.port}${SURFACE_PREFIX}` });
   }
   if (engine.sessions) log.info("session screening on: screens are read while people are in control (ADR 0076)");
@@ -919,8 +956,7 @@ async function boot(
     log.info("shutting down", { signal });
     // No new jobs, from now on: one started during the delay below would be cut by the drain.
     workers.stop();
-    // The switch is the process's: a server started after this one sets its own.
-    allowPrivateOutbound(false);
+    // The lists are the process's: a server started after this one sets its own.
     allowOutbound();
     setServerLending(false);
     // `/api/health` answers 503 from now on: the proxy's health check takes this instance out before it stops

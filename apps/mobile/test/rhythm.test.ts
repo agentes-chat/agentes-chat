@@ -107,7 +107,8 @@ test("the kit's screens, grouped rows and toolbar controls read those numbers in
 test("a small button and a card's footer button are 34 tall (Android: 40), their targets grown to a finger's above and below only", () => {
   const button = source("Button.tsx");
   expect(button).toMatch(/const SMALL: ButtonMetrics = \{\s*height: 34,\s*radius: controlRadius\(34\),\s*padding: 14,/);
-  // The wide one is 50 tall. The primary uses ink by default, with an optional tint for notifications.
+  // The wide one is 50 tall. The primary uses ink by default, with an optional tint for notifications, its words white
+  // unless the tint asks for its own (`tintInk`: a widget's ground's main button, ADR 0324).
   // A request's other choices use the keys of its card (`DecisionKeys`) in place of the usual tonal fill.
   expect(button).toMatch(
     /md: \{ height: 50, radius: controlRadius\(50\), padding: 22, text: "headline", weight: weights\.semibold \},/,
@@ -115,7 +116,7 @@ test("a small button and a card's footer button are 34 tall (Android: 40), their
   expect(button).toContain(
     'const fill = primary ? (tint ?? colors.ink) : key ? key.fill : variant === "secondary" ? colors.tonal : null;',
   );
-  expect(button).toMatch(/tint\s*\? TINT_TEXT\s*:\s*look\.text/);
+  expect(button).toMatch(/tint\s*\?\s*\(tintInk \?\? TINT_TEXT\)\s*:\s*look\.text/);
   expect(button).not.toContain("LinearGradient");
   expect(button).toMatch(/card: SMALL,\s*sm: SMALL,/);
   // Android: Material 3's buttons. Small 40 with 16 at its sides and Label Large words; medium (the wide one) 56 with
@@ -145,15 +146,16 @@ test("a small button and a card's footer button are 34 tall (Android: 40), their
   expect(sized.map((f) => relative(SRC, f))).toEqual([]);
 });
 
-test("a chip's label wraps inside it instead of ending in …, its icon on the first line; one line is the 24 pill", () => {
+test("a chip wraps with its icon on the first line, 24 tall by default and 20 when compact", () => {
   const chip = source("Chip.tsx");
   const label = chip.slice(chip.indexOf("<RNText maxFontSizeMultiplier"), chip.indexOf("{label}"));
   expect(label).not.toContain("numberOfLines");
   expect(chip).toContain('alignItems: "flex-start"');
-  expect(chip).toContain("paddingVertical: (HEIGHT - LINE) / 2");
+  expect(chip).toContain("const height = compact ? 20 : HEIGHT;");
+  expect(chip).toContain("paddingVertical: (height - LINE) / 2");
   // The pill on iOS; on Android the same 24 with Material's small corner (8), the shape of its chips.
   expect(chip).toContain("const CORNER = ANDROID ? 8 : HEIGHT / 2;");
-  expect(chip).toContain("borderRadius: CORNER,");
+  expect(chip).toContain("borderRadius: compact ? 4 : CORNER,");
   expect(chip).toContain('<View style={{ height: line, justifyContent: "center" }}>');
 });
 
@@ -200,7 +202,7 @@ test("no screen keeps a 20-point side of its own: screens read SCREEN_X and card
 
 test("a group's header can carry an ⓘ for the whole group, its text under the header", () => {
   const grouped = source("Grouped.tsx");
-  expect(grouped).toMatch(/export function GroupedHeader\(\{ children, aside, hint \}/);
+  expect(grouped).toMatch(/export function GroupedHeader\(\{ children, aside, hint, oneLine = false \}/);
   // On the header's own line: the footnote on iOS, Material's 14/20 title small on Android.
   expect(grouped).toContain("useInfoHint({ ...hint, variant: SMALL_TEXT.variant })");
   expect(grouped).toMatch(

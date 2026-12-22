@@ -18,15 +18,16 @@ import {
   rolesQuery,
 } from "@agenteschat/client";
 import { applyFaceEvent, FACE_IDLE } from "@agenteschat/client/lib/call-faces";
-import { type CallMember, createCallStore, useCallSnapshot, withCaption } from "@agenteschat/client/lib/call-store";
+import { type CallMember, createCallStore, receiveCaption, useCallSnapshot } from "@agenteschat/client/lib/call-store";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useContext, useEffect, useMemo, useRef } from "react";
 import { CallsContext, type CallsValue, useCallState } from "@/calls/CallProvider";
 import { CallClock, CallStage } from "@/calls/CallStage";
-import { type CallMedia, CallMediaContext, type CallMediaStatus } from "@/calls/media";
+import { type CallMedia, CallMediaContext, type CallMediaStatus, createVideoViews } from "@/calls/media";
 import { RecordingBadge } from "@/calls/recording";
 import { OrgProvider } from "@/components/org-context";
+import { SocketFactoryContext } from "@/realtime/context";
 import { recorderHandle } from "./handle";
 import "./recording-view.css";
 
@@ -91,6 +92,7 @@ function RecorderCalls({
   const qc = useQueryClient();
   const store = useMemo(() => createCallStore(), []);
   const media = useRef<CallMedia | null>(null);
+  const videos = useMemo(createVideoViews, []);
   const known = useRef(new Set([...session.people.map((p) => p.id), ...session.agents.map((a) => a.id)]));
   known.current = new Set([...session.people.map((p) => p.id), ...session.agents.map((a) => a.id)]);
   const refresh = useRef(onSession);
@@ -142,8 +144,8 @@ function RecorderCalls({
           store.set((s) => ({
             faces: { ...s.faces, [identity]: applyFaceEvent(s.faces[identity] ?? FACE_IDLE, event, Date.now()) },
           })),
-        caption: (caption: Parameters<typeof withCaption>[1]) =>
-          store.set((s) => ({ captions: withCaption(s.captions, caption) })),
+        caption: (caption: Parameters<typeof receiveCaption>[0]) =>
+          receiveCaption(caption, (next) => store.set((s) => ({ captions: next(s.captions) }))),
         // The recorder's own drop never shows in the video: the stage stays as it was while the library brings the
         // connection back. Lost for good, or the room gone, filming ends.
         status: (status: CallMediaStatus) => {
@@ -152,21 +154,26 @@ function RecorderCalls({
         speaking: () => {},
         micOff: () => {},
         backgroundFailed: () => {},
+        mutedSpeech: () => {},
+        noiseFellBack: () => {},
+        link: () => {},
       },
     };
     connect(join as CallJoin, options)
       .then((m) => {
         if (stop.signal.aborted) return m.disconnect();
         media.current = m;
+        videos.set(m);
         store.set({ status: "connected" });
       })
       .catch(end);
     return () => {
       stop.abort();
+      videos.set(null);
       media.current?.disconnect();
       media.current = null;
     };
-  }, [client, connect, qc, recordingId, store]);
+  }, [client, connect, qc, recordingId, store, videos]);
 
   const value = useMemo<CallsValue>(
     () => ({
@@ -175,6 +182,10 @@ function RecorderCalls({
       start: async () => {},
       leave: () => {},
       toggleMic: () => {},
+      toggleDeafen: () => {},
+      setDevice: () => {},
+      setNoise: () => {},
+      rtt: async () => null,
       toggleCamera: () => {},
       toggleScreen: () => {},
       toggleCaptions: () => {},
@@ -182,19 +193,21 @@ function RecorderCalls({
       silence: () => {},
       setAgentCamera: () => {},
       setBackground: async () => {},
+      previewCamera: async () => () => {},
+      setCameraDevice: async () => {},
       stay: () => {},
       retryMic: () => {},
       clearEnded: () => {},
       ringing: null,
       decline: () => {},
       answer: async () => {},
-      attachVideo: (identity, source, el) => media.current?.attachVideo(identity, source, el) ?? (() => {}),
+      attachVideo: videos.attach,
       level: (identity) => media.current?.level(identity) ?? { current: 0 },
       shown: { has: (channelId) => channelId === session.call.channelId, subscribe: () => () => {} },
       markShown: () => () => {},
       reconnect: () => {},
     }),
-    [session.call.channelId, store],
+    [session.call.channelId, store, videos],
   );
   return (
     <CallsContext.Provider value={value}>
@@ -229,8 +242,9 @@ function ReadyWhenDrawn({ store }: { store: CallsValue["store"] }) {
 
 /**
  * The call as the recording films it: the conversation's name and the call's clock, then the app's own stage
- * (every tile, face, sky, camera, screen, caption and the recording mark) with no controls, at 1280 by 720. Nothing
- * else of the app is on the page: no sidebar, toasts or sounds.
+ * (every tile, face, sky, camera, screen, caption and the recording mark) with no controls, at 1280 by 720. An agent's
+ * computer it shows is watched through the recording's own socket, as the person who started the recording may watch
+ * it. Nothing else of the app is on the page: no sidebar, toasts or sounds.
  */
 export function RecordingView({
   session,
@@ -295,7 +309,9 @@ export function RecordingViewRoot({
   return (
     <QueryClientProvider client={queryClient}>
       <ApiProvider client={api}>
-        <RecordingView session={session} client={client} onSession={onSession} />
+        <SocketFactoryContext.Provider value={client.socket}>
+          <RecordingView session={session} client={client} onSession={onSession} />
+        </SocketFactoryContext.Provider>
       </ApiProvider>
     </QueryClientProvider>
   );
