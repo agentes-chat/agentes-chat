@@ -375,7 +375,14 @@ export function ChatDock({
             conversation's text size as in its messages. */}
         {member ? (
           <RowLookContext.Provider value={rowLook}>
-            <AskDock messages={asking} approvals={approvalsAway} onSee={seeWaiting} own={dmAgentId} open={askOpen} />
+            <AskDock
+              messages={asking}
+              approvals={approvalsAway}
+              onSee={seeWaiting}
+              own={dmAgentId}
+              still={showList && !placed}
+              open={askOpen}
+            />
           </RowLookContext.Provider>
         ) : null}
         {replacement ?? (

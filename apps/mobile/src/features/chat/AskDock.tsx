@@ -80,6 +80,7 @@ export function AskDock({
   approvals,
   onSee,
   own,
+  still,
   open,
 }: {
   messages: readonly Message[];
@@ -87,6 +88,8 @@ export function AskDock({
   onSee: (item: ConversationApproval) => void;
   /** The agent this conversation is with (a DM's), whose requests need no face of its own. */
   own: string | null;
+  /** The conversation isn't on screen yet: a request that already waits just stands there, with nothing to come from. */
+  still: boolean;
   /** 1 while a card stands over the field, which opens to the card's sides under it; 0 with none, or folded. */
   open: SharedValue<number>;
 }) {
@@ -112,9 +115,9 @@ export function AskDock({
       : null;
   const folded = dock.folded && card !== null;
   const shown = card !== null && !folded;
-  useEffect(() => {
-    open.set(reduced ? Number(shown) : withTiming(Number(shown), FIELD_OPENS));
-  }, [shown, reduced, open]);
+  useLayoutEffect(() => {
+    open.set(reduced || still ? Number(shown) : withTiming(Number(shown), FIELD_OPENS));
+  }, [shown, reduced, still, open]);
   // The card that just left is drawn while it goes, over the one that takes its place.
   const leaving = useLeaving(card, reduced ? 0 : dockMove("leave").duration);
   // One comes from behind another; with none there, from under the field's line.
@@ -127,12 +130,12 @@ export function AskDock({
   const cards = [...(leaving ? [{ ...leaving, leaves: true }] : []), ...(card ? [{ ...card, leaves: false }] : [])];
   return (
     <View style={card ? styles.dock : null}>
-      {shown ? <Behind on={dock.entries.length > 1} /> : null}
+      {shown ? <Behind on={dock.entries.length > 1} still={still} /> : null}
       {cards.map(({ key, node, leaves }) => (
         <DockCard
           key={key}
           state={leaves ? "leaving" : folded ? "folded" : "front"}
-          enters={stood.current ? "next" : "arrive"}
+          enters={still ? null : stood.current ? "next" : "arrive"}
           // The last one leaves from where it stood, the dock's own room under it gone with it.
           foot={card ? 0 : SPACE[2]}
           own={own}
@@ -174,13 +177,13 @@ function useLeaving(card: Docked | null, ms: number): Docked | null {
 }
 
 /** The edge of the next request, behind the one in front: it comes up a little after the card it stands behind. */
-function Behind({ on }: { on: boolean }) {
+function Behind({ on, still }: { on: boolean; still: boolean }) {
   const { colors, fieldEdges } = useTheme();
   const reduced = useReducedMotion();
-  const at = useSharedValue(0);
+  const at = useSharedValue(still ? Number(on) : 0);
   useEffect(() => {
-    at.set(reduced ? Number(on) : withTiming(Number(on), FIELD_OPENS));
-  }, [on, reduced, at]);
+    at.set(reduced || still ? Number(on) : withTiming(Number(on), FIELD_OPENS));
+  }, [on, reduced, still, at]);
   const style = useAnimatedStyle(() => ({
     opacity: BEHIND_OPACITY * at.get(),
     transform: [{ translateY: SPACE[2] * (1 - at.get()) }],
@@ -197,9 +200,9 @@ function Behind({ on }: { on: boolean }) {
 
 /**
  * A request's card over the field: it comes up from under the field's line (`arrive`), or forward from behind the one
- * that left (`next`); it drops away once answered, sinks into the pill as it folds and rises out of it again. Leaving
- * or folded it keeps its place at the dock's foot but takes no room, and folded it stays mounted, so nothing typed in
- * it is lost.
+ * that left (`next`), or is there from the conversation's first frame (null); it drops away once answered, sinks into
+ * the pill as it folds and rises out of it again. Leaving or folded it keeps its place at the dock's foot but takes no
+ * room, and folded it stays mounted, so nothing typed in it is lost.
  */
 function DockCard({
   state,
@@ -210,7 +213,7 @@ function DockCard({
   children,
 }: {
   state: "front" | "folded" | "leaving";
-  enters: "arrive" | "next";
+  enters: "arrive" | "next" | null;
   /** How far over the dock's foot it leaves from. */
   foot: number;
   own: string | null;
@@ -222,7 +225,7 @@ function DockCard({
   const { height: windowHeight } = useWindowDimensions();
   // The keyboard's height while it is up: the card's room changes once as it comes and goes.
   const keyboard = useKeyboardState((k) => (k.isVisible ? k.height : 0));
-  const start = dockMove(enters);
+  const start = enters ? dockMove(enters) : AT_REST;
   const y = useSharedValue(reducedMotion ? 0 : start.y);
   const scale = useSharedValue(reducedMotion ? 1 : start.scale);
   const seen = useSharedValue(state === "folded" ? 0 : start.opacity);
@@ -258,8 +261,10 @@ function DockCard({
     const before = was.current;
     was.current = state;
     if (before === state) return;
-    if (state === "front") play(before === null ? enters : "unfold");
-    else if (state === "leaving") play("leave");
+    if (state === "front") {
+      const move = before === null ? enters : "unfold";
+      if (move) play(move);
+    } else if (state === "leaving") play("leave");
     else if (before !== null) play("fold");
   }, [state]);
   const moving = useAnimatedStyle(() => ({
@@ -475,6 +480,8 @@ function DockedAsks({ message: m }: { message: Message }) {
   );
 }
 
+/** A card in its place. */
+const AT_REST = { y: 0, scale: 1, opacity: 1 };
 /** The field reaching the card's sides as one comes, and the edge of the next one coming up behind it. */
 const FIELD_OPENS = { ...timing("arrive"), duration: 320 };
 const BEHIND_OPACITY = 0.7;

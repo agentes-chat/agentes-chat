@@ -34,6 +34,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
   useSyncExternalStore,
@@ -224,8 +225,17 @@ export function useExpired(at: string | null | undefined): boolean {
  * rows on screen, which the list unmounts as they scroll away), with the same queries the cards use. The scan
  * reads keys only; a message's probe draws again only when the message or its place changes, not on every
  * word an agent streams.
+ *
+ * What waits is told as the screen is drawn (`Report`), and once more right after it first is: the dock and the cards
+ * hear the store only from then on, so the conversation shows with the request already over the field and its message
+ * already keeping the stub, never a moment later.
  */
 export function AskProbes({ messages }: { messages: Message[] }) {
+  const store = useAskStore();
+  const [, drawAgain] = useReducer((times: number) => times + 1, 0);
+  useLayoutEffect(() => {
+    if (store?.hasWaiting()) drawAgain();
+  }, [store]);
   const asking = useMemo(() => messages.flatMap((m, order) => (mayAsk(m) ? [{ m, order }] : [])), [messages]);
   const approvals = useApprovals(useOrgId()).data;
   const waiting = useMemo(() => cardsWaiting(approvals, Date.now()), [approvals]);
@@ -288,12 +298,15 @@ const AskProbe = memo(function AskProbe({
   );
 });
 
-/** Puts the request in the store while it waits on the person; takes it out when it doesn't (or unmounts). */
+/**
+ * Puts the request in the store while it waits on the person; takes it out when it doesn't (or unmounts). Before the
+ * screen shows what brought it, so its message and its card over the field come in the same frame.
+ */
 function Report({ id, ask }: { id: string; ask: PendingAsk | null }) {
   const store = useAskStore();
   const key = ask ? `${ask.kind}|${ask.agentId}|${ask.what}|${ask.messageId}|${ask.order}` : "";
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for the request's fields
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!store) return;
     if (ask) store.put(ask);
     else store.drop(id);
