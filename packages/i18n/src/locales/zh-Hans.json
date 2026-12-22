@@ -3716,6 +3716,7 @@
     "action": "连接",
     "locked": "谁可以为 {{name}} 连接 AI：管理员（使用 API 密钥），或 {{owner}}（使用自己的套餐）。",
     "lockedAdmins": "只有管理员可以连接 AI。",
+    "useOwn": "使用 {{computer}} 上的 {{plan}}",
     "lockedRole": "谁可以为 {{name}} 连接 AI：管理员，或拥有 {{role}} 角色的人。",
     "lockedOwner": "只有智能体的所有者才能为它连接套餐。",
     "rightHand": {
@@ -12127,6 +12128,7 @@
     "blockedWeb": "麦克风已被阻止。请通过网站地址旁的锁形图标允许使用。",
     "noMic": "未找到麦克风。",
     "failed": "无法打开麦克风。请重试。",
+    "asking": "浏览器正在请求使用麦克风。请在网站地址旁允许，即可开始录音。",
     "noPlayback": "现在无法播放。你仍然可以发送，或继续录音。",
     "cantPlay": "语音播放失败。",
     "settings": {
@@ -22497,7 +22499,7 @@
     "titleInSentence": "{{org}} 的电脑",
     "titleInSentencePersonal": "你的智能体的电脑",
     "users": "每个智能体一个用户，各有自己的文件夹。",
-    "specs": "{{cpus}} 个 CPU · {{memoryGb}} GB 内存 · {{diskGb}} GB 磁盘",
+    "specs": "{{cpus}} 个 CPU · {{memoryGb}} GB 内存 · {{storage}} 存储空间",
     "chip": {
       "preparing": "准备中",
       "capacity": "排队中",
@@ -26304,6 +26306,7 @@
       "chat": "聊天",
       "beside": "通话旁",
       "fullScreen": "全屏",
+      "focus": "专注视图",
       "inCall": "通话中",
       "hands": "举手",
       "agent": "智能体",
@@ -26324,6 +26327,10 @@
       "letSpeak": "允许再次发言",
       "muteForMe": "为我静音",
       "unmuteForMe": "为我取消静音",
+      "pin": "为我固定",
+      "unpin": "取消固定",
+      "pinName": "为我固定 {{name}}",
+      "unpinName": "取消固定 {{name}}",
       "muteForAll": "为所有人静音",
       "mutedForYou": "已为你静音",
       "poorLink": "连接不稳定",

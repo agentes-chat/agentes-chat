@@ -2372,7 +2372,7 @@
       "toolsHowOwner": "Tippe auf ein Werkzeug, um es ein- oder auszuschalten.",
       "agents": "Agenten",
       "seeScreen": "Bildschirm ansehen",
-      "specs": "{{cpus}} CPUs · {{memoryGb}} GB · {{diskGb}} GB Festplatte",
+      "specs": "{{cpus}} CPUs · {{memoryGb}} GB · {{storage}} Speicher",
       "folders": "Ordner",
       "toolsOn_one": "{{count}} aktiv",
       "toolsOn_other": "{{count}} aktiv",
@@ -2398,7 +2398,7 @@
       "browserOnly": "Nur {{sites}}",
       "browserHelping": "Eine Person hat die Kontrolle",
       "version": "Version",
-      "disk": "Festplatte"
+      "disk": "Speicher"
     },
     "import": {
       "preparing": "Datei wird vorbereitet…",

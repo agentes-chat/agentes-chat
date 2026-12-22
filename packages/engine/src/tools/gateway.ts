@@ -7,7 +7,7 @@ import {
   type PubSub,
 } from "@agenteschat/adapters";
 import { startInFlight } from "@agenteschat/adapters/in-flight";
-import { and, desc, eq, inArray, isNotNull, isNull, ne, or, schema, sql } from "@agenteschat/db";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, schema, sql } from "@agenteschat/db";
 import {
   auditsCall,
   callSubject,
@@ -59,7 +59,7 @@ import { answersAgentsOnly, consultationOrigin } from "../consultations";
 import { recordOutcome } from "../context/outcomes";
 import { sha256 } from "../crypto";
 import { provenReadOnly } from "../databases/guard";
-import { errorNumber, isForeignKeyViolation, isUnexpectedError, ToolOffError } from "../errors";
+import { errorNumber, failureWords, isForeignKeyViolation, isUnexpectedError, ToolOffError } from "../errors";
 import { CANCEL_FOLLOW_UP_TOOL, FOLLOW_UP_TOOL } from "../follow-through";
 import { cutMarked, cutText, inertJson, inertLinks, pgSafeJson, pgSafeText } from "../format";
 import { gitVerbOf } from "../git/hosts/refs";
@@ -764,7 +764,7 @@ export type InvokeResult =
  */
 /** A tool's answer carries text from outside the org (ADR 0117): an external or reading tool that said something. */
 const readsOutsideText = (tool: ToolDefinition, output: ToolOutput) =>
-  Boolean(tool.external || tool.readsOutside) && output.content.trim() !== "";
+  Boolean(tool.external || tool.readsOutside || output.outside) && output.content.trim() !== "";
 
 /**
  * Whether a run may be handed a confidential answer (ADR 0190): only one that thinks through the Model Gateway, which
@@ -1037,7 +1037,7 @@ export function createToolGateway(deps: {
       const capped = { ...output, content: text.length > cap ? `${cutText(text, cap)}\n[truncated]` : text };
       return tool.external ? { ...capped, content: wrapExternal(tool.name, capped.content, cap) } : capped;
     } catch (error) {
-      const message = pgSafeText(error instanceof Error ? error.message : String(error));
+      const message = pgSafeText(failureWords(error));
       // Our own tool breaking in a way nobody foresaw is the app's fault, not the agent's nor an outside service's.
       const hint =
         deps.faultHint && !tool.external && !tool.connectionId && isUnexpectedError(error) ? deps.faultHint : "";
@@ -2270,6 +2270,38 @@ export function createToolGateway(deps: {
           ? await tool.cardDetail(call.input, ctx).catch(() => described.detail ?? "")
           : (described.detail ?? "");
         const connectionId = tool.connectionId ?? null;
+        const hash = actionHash({ tool: tool.name, scope: tool.scope, connectionId, params });
+        // Another run of this agent already waits on this exact action (a routine's run and a follow-up reaching the
+        // same step): a second card could run it twice. A decision resumes only the run that asked, so this one is
+        // told to leave it to that card. Its own run's rows (a retried job, or the run asking again) are not twins, nor
+        // one other people decide (a request only its requester may approve) or another mission's, which the params
+        // don't name.
+        const deciders = canonicalJson(asked?.approvers ?? null);
+        const twin = (
+          await ctx.db
+            .select({
+              id: approvals.id,
+              runId: approvals.runId,
+              approvers: approvals.approvers,
+            })
+            .from(approvals)
+            .where(
+              and(
+                eq(approvals.orgId, ctx.orgId),
+                eq(approvals.agentId, ctx.agentId),
+                eq(approvals.status, "pending"),
+                eq(approvals.actionHash, hash),
+                tool.missionId ? eq(approvals.missionId, tool.missionId) : isNull(approvals.missionId),
+                isNull(approvals.runAt),
+                gt(approvals.expiresAt, now()),
+              ),
+            )
+        ).find((r) => r.runId !== ctx.runId && canonicalJson(r.approvers ?? null) === deciders);
+        if (twin) {
+          const message = `A card for this is already pending: ${twin.id}. Wait for it: whoever decides that card decides this action, and it is done once if approved. Don't ask again; if nothing else is left to do, end your turn.`;
+          const content = isPrompt ? JSON.stringify({ behavior: "deny", message, code: "approval_pending" }) : message;
+          return finish({ content, data: { code: "approval.already_pending", approvalId: twin.id } }, "refused");
+        }
         const [approval] = await ctx.db
           .insert(approvals)
           .values({
@@ -2284,7 +2316,7 @@ export function createToolGateway(deps: {
             scope: tool.scope,
             connectionId,
             params,
-            actionHash: actionHash({ tool: tool.name, scope: tool.scope, connectionId, params }),
+            actionHash: hash,
             title: cutMarked(onCard(described.title), 300),
             detail: cutMarked(onCard(detail), APPROVAL_DETAIL_CHARS),
             why,

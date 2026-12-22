@@ -3870,6 +3870,7 @@
     "action": "Bağla",
     "locked": "{{name}} için yapay zekayı kim bağlar: API anahtarıyla bir yönetici ya da kendi planıyla {{owner}}.",
     "lockedAdmins": "Yapay zekayı yalnızca bir yönetici bağlayabilir.",
+    "useOwn": "{{computer}} üzerinde {{plan}} kullan",
     "lockedRole": "{{name}} için yapay zekayı kim bağlar: bir yönetici ya da {{role}} rolüne sahip olanlar.",
     "lockedOwner": "Ajana planı yalnızca sahibi bağlar.",
     "rightHand": {
@@ -12491,6 +12492,7 @@
     "blockedWeb": "Mikrofon engellendi. Site adresinin yanındaki kilit simgesinden izin verin.",
     "noMic": "Mikrofon bulunamadı.",
     "failed": "Mikrofon açılamadı. Tekrar deneyin.",
+    "asking": "Tarayıcınız mikrofon izni istiyor. Kayda başlamak için site adresinin yanından izin verin.",
     "noPlayback": "Şu anda oynatılamıyor. Yine de gönderebilir veya kayda devam edebilirsiniz.",
     "cantPlay": "Ses oynatılamadı.",
     "settings": {
@@ -23016,7 +23018,7 @@
     "titleInSentence": "{{org}} bilgisayarı",
     "titleInSentencePersonal": "ajanlarınızın bilgisayarı",
     "users": "Her ajan için bir kullanıcı: her birinin kendi klasörü var.",
-    "specs": "{{cpus}} CPU · {{memoryGb}} GB bellek · {{diskGb}} GB disk",
+    "specs": "{{cpus}} CPU · {{memoryGb}} GB bellek · {{storage}} depolama",
     "chip": {
       "preparing": "Hazırlanıyor",
       "capacity": "Sırada",
@@ -26830,6 +26832,7 @@
       "chat": "Sohbet",
       "beside": "Aramanın yanında",
       "fullScreen": "Tam ekran",
+      "focus": "Odak görünümü",
       "inCall": "Aramada",
       "hands": "Kaldırılan eller",
       "agent": "Ajan",
@@ -26851,6 +26854,10 @@
       "letSpeak": "Yeniden konuşsun",
       "muteForMe": "Benim için sesi kapat",
       "unmuteForMe": "Benim için sesi aç",
+      "pin": "Benim için sabitle",
+      "unpin": "Sabitlemeyi kaldır",
+      "pinName": "{{name}} benim için sabitle",
+      "unpinName": "{{name}} sabitlemesini kaldır",
       "muteForAll": "Herkes için sesi kapat",
       "mutedForYou": "Sizin için sesi kapalı",
       "poorLink": "Zayıf bağlantı",

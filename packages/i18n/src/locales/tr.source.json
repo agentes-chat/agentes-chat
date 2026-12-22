@@ -9560,6 +9560,9 @@
   "noAi.lockedAdmins": {
     "value": "Only an admin can connect an AI."
   },
+  "noAi.useOwn": {
+    "value": "Use {{plan}} on {{computer}}"
+  },
   "noAi.lockedRole": {
     "value": "Who connects {{name}}'s AI: an admin or whoever holds {{role}}."
   },
@@ -30487,6 +30490,9 @@
   },
   "voice.failed": {
     "value": "Couldn't open the microphone. Try again."
+  },
+  "voice.asking": {
+    "value": "Your browser is asking for the microphone. Allow it next to the site's address to start recording."
   },
   "voice.noPlayback": {
     "value": "Can't play it right now. You can still send it or keep recording."
@@ -56192,7 +56198,7 @@
     "value": "One user per agent: each one has its own folder."
   },
   "computerSetup.specs": {
-    "value": "{{cpus}} CPUs · {{memoryGb}} GB of memory · {{diskGb}} GB of disk"
+    "value": "{{cpus}} CPUs · {{memoryGb}} GB of memory · {{storage}} of storage"
   },
   "computerSetup.chip.preparing": {
     "value": "Being prepared"
@@ -65397,6 +65403,9 @@
   "call.page.fullScreen": {
     "value": "Full screen"
   },
+  "call.page.focus": {
+    "value": "Focus view"
+  },
   "call.page.inCall": {
     "value": "In the call"
   },
@@ -65453,6 +65462,18 @@
   },
   "call.tile.unmuteForMe": {
     "value": "Unmute for me"
+  },
+  "call.tile.pin": {
+    "value": "Pin for me"
+  },
+  "call.tile.unpin": {
+    "value": "Unpin"
+  },
+  "call.tile.pinName": {
+    "value": "Pin {{name}} for me"
+  },
+  "call.tile.unpinName": {
+    "value": "Unpin {{name}}"
   },
   "call.tile.muteForAll": {
     "value": "Mute for everyone"

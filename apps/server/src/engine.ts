@@ -40,6 +40,7 @@ import {
   composioConnectorsOf,
   connectOverHttp,
   connectorMediaLinks,
+  connectorsInReview,
   createAgentGifPoster,
   createAgentStyleToolSource,
   createApprovalRequestToolSource,
@@ -267,8 +268,6 @@ export interface EngineOptions {
 export const cliReleaseSettingsOf = (config: Config): CliReleaseSettings => ({
   on: config.CLI_RELEASES,
   channel: config.CLI_CHANNEL,
-  canaryOrgs: config.CLI_CANARY_ORGS,
-  soakHours: config.CLI_SOAK_HOURS,
 });
 
 /**
@@ -393,6 +392,11 @@ export function buildEngine(o: EngineOptions) {
     db,
     keyWrappers,
     oauthApps: connectorOAuthApps(config),
+    inReview: connectorsInReview(
+      connectorOAuthApps(config),
+      isAgentesCloud(config.PUBLIC_URL),
+      config.CONNECTOR_META_ADS_APPROVED,
+    ),
     publicUrl: config.PUBLIC_URL,
     http: o.http,
     connect: withComposio(o.mcpConnect ?? connectOverHttp, composio),
@@ -650,7 +654,12 @@ export function buildEngine(o: EngineOptions) {
         pubsub: adapters.pubsub,
         ai: { gateway, machines: machineHub },
         context,
-        catalog: { oauthApps: connectorDeps.oauthApps, mail: adapters.mail, composio },
+        catalog: {
+          oauthApps: connectorDeps.oauthApps,
+          mail: adapters.mail,
+          composio,
+          inReview: connectorDeps.inReview,
+        },
         server: { publicUrl: config.PUBLIC_URL, secret: config.AGENTES_SECRET },
         probe: (url) => probeMcpServer({ ...connectorDeps, resolveHost: o.resolveHost }, url),
         services: actionServices,
@@ -779,7 +788,7 @@ export function buildEngine(o: EngineOptions) {
       }),
       ...(o.toolSources ?? []),
     ],
-    catalog: { oauthApps: connectorDeps.oauthApps, mail: adapters.mail, composio },
+    catalog: { oauthApps: connectorDeps.oauthApps, mail: adapters.mail, composio, inReview: connectorDeps.inReview },
     pubsub: adapters.pubsub,
     // One of our own tools broke: where the server takes feedback, the agent may offer a report (ADR 0160 §12).
     ...(feedbackDestination(config) ? { faultHint: APP_FAULT_HINT } : {}),

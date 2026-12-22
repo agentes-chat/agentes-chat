@@ -4193,6 +4193,7 @@
     "action": "Podłącz",
     "locked": "Kto podłącza AI agenta {{name}}: administrator, kluczem API, albo {{owner}}, własnym planem.",
     "lockedAdmins": "AI może podłączyć tylko administrator.",
+    "useOwn": "Użyj {{plan}} na {{computer}}",
     "lockedRole": "Kto podłącza AI agenta {{name}}: administrator albo osoby z rolą {{role}}.",
     "lockedOwner": "Plan dla agenta łączy tylko jego właściciel.",
     "rightHand": {
@@ -13486,6 +13487,7 @@
     "blockedWeb": "Mikrofon jest zablokowany. Zezwól na niego przez kłódkę obok adresu strony.",
     "noMic": "Nie znaleziono mikrofonu.",
     "failed": "Nie udało się otworzyć mikrofonu. Spróbuj ponownie.",
+    "asking": "Przeglądarka prosi o dostęp do mikrofonu. Zezwól na niego obok adresu strony, aby zacząć nagrywać.",
     "noPlayback": "Nie można teraz odtworzyć. Nadal możesz je wysłać lub nagrywać dalej.",
     "cantPlay": "Nie udało się odtworzyć nagrania.",
     "settings": {
@@ -24514,7 +24516,7 @@
     "titleInSentence": "komputer przestrzeni {{org}}",
     "titleInSentencePersonal": "komputer twoich agentów",
     "users": "Jeden użytkownik na agenta: każdy ma własny folder.",
-    "specs": "{{cpus}} CPU · {{memoryGb}} GB pamięci · {{diskGb}} GB dysku",
+    "specs": "{{cpus}} CPU · {{memoryGb}} GB pamięci · {{storage}} miejsca",
     "chip": {
       "preparing": "W przygotowaniu",
       "capacity": "W kolejce",
@@ -28495,6 +28497,7 @@
       "chat": "Czat",
       "beside": "Obok rozmowy",
       "fullScreen": "Pełny ekran",
+      "focus": "Widok skupienia",
       "inCall": "W rozmowie",
       "hands": "Podniesione ręce",
       "agent": "Agent",
@@ -28518,6 +28521,10 @@
       "letSpeak": "Pozwól znowu mówić",
       "muteForMe": "Wycisz dla mnie",
       "unmuteForMe": "Włącz dźwięk dla mnie",
+      "pin": "Przypnij dla mnie",
+      "unpin": "Odepnij",
+      "pinName": "Przypnij {{name}} dla mnie",
+      "unpinName": "Odepnij {{name}}",
       "muteForAll": "Wycisz dla wszystkich",
       "mutedForYou": "Wyciszone dla ciebie",
       "poorLink": "Słabe połączenie",

@@ -1,14 +1,15 @@
 import type { Message } from "@agenteschat/client";
-import { useAiStatus, useAuthConfig, useMessages, useThreadMessages } from "@agenteschat/client";
+import { keys, useAiAccounts, useAiStatus, useAuthConfig, useMessages, useThreadMessages } from "@agenteschat/client";
 import { ownsAgentAs, ownsAgentMe } from "@agenteschat/client/lib/agent-owner";
 import { type FoundKey, withoutApiKeys } from "@agenteschat/client/lib/api-key-text";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import type { BillingHold } from "@agenteschat/client/lib/billing";
-import { FIX_BRAIN_SCREEN, failedRunFix } from "@agenteschat/client/lib/errors";
+import { errorText, FIX_BRAIN_SCREEN, failedRunFix } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
   aiStateOf,
   keptCardState,
+  kindOf,
   mayConnectAi,
   NO_AI,
   type NoAiCard as NoAiCardMeta,
@@ -16,7 +17,11 @@ import {
   noAiLineKey,
   noAiLockedLine,
   noAiStatusKey,
+  type OwnSignInElsewhere,
   opensByItself,
+  ownSignInElsewhere,
+  type PlanChoice,
+  planLabel,
   planLineFix,
   planLineKey,
   planLinePasses,
@@ -25,6 +30,7 @@ import {
   type StandIn,
   signInAgainPlan,
   standInKey,
+  thinkOnOwnSignIn,
 } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
@@ -44,6 +50,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useApi } from "@/api/context";
 import { brainLinkFor, useAgentBrainOpener, useAnswerOnceConnected } from "@/components/agent-brain-opener";
 import type { AgentPanelOpener } from "@/components/agent-panel-context";
 import { usePlanHold } from "@/components/ai/plan-hold";
@@ -52,6 +59,7 @@ import { type ConnectAiRequest, useConnectAi } from "@/components/connect-ai-con
 import { useOrg } from "@/components/org-context";
 import { RequestDone, RequestNote, RequestOpen } from "@/components/RequestCard";
 import { TeamTemplatesDialog } from "@/components/TeamPlan";
+import { useComputerEdition } from "@/components/WorkspaceComputer";
 import { useDirectory } from "@/hooks/useDirectory";
 import { usePaidReturn } from "@/lib/paid-return";
 import { STORAGE_KEYS, sessionStore } from "@/lib/storage";
@@ -153,6 +161,7 @@ export function NoAiCard({ message }: { message: Message }) {
   const hold = usePlanHold();
   const card = noAiCardOf(message.meta);
   useAnswerOnceConnected(message.id, card?.agentId);
+  const ownSignIn = useOwnSignInOffer(card, message.id);
   if (!card) return null;
   if (card.standIn) return <StandInLine standIn={card.standIn} />;
   // Any card on a billing hold is the wall: a Connect or a key from before it leads nowhere until the plan.
@@ -216,6 +225,7 @@ export function NoAiCard({ message }: { message: Message }) {
   const mine = connect !== null && mayConnectAi(agent, me.user.id, org);
   // Its own account signed out, not known which here: "Who thinks" signs it in again from its first screen.
   const toBrain = brainOf(card.agentId, again ? "model" : brainLinkFor(card.intent, card.provider), message.id);
+  const offer = mine ? ownSignIn.offer(plan) : null;
   return (
     <RequestOpen
       mine={mine}
@@ -224,24 +234,32 @@ export function NoAiCard({ message }: { message: Message }) {
       label={title}
       action={
         connect && mine ? (
-          <EventPillAction
-            primary
-            onClick={
-              signIn
-                ? () => connect.open({ again: signIn, from: message.id })
-                : (toBrain ??
-                  (() =>
-                    connect.open({
-                      intent: card.intent,
-                      provider: card.provider,
-                      agentId: card.agentId,
-                      from: message.id,
-                      ...(plan ? { start: plan } : {}),
-                    })))
-            }
-          >
-            {t(again ? "agentPage.work.brain.signInAgain" : "noAi.action")}
-          </EventPillAction>
+          <>
+            {offer && (
+              <EventPillAction primary disabled={ownSignIn.busy} onClick={() => void ownSignIn.move(offer)}>
+                {t("noAi.useOwn", { plan: planLabel(t, planOfKind(offer.kind)), computer: offer.name })}
+              </EventPillAction>
+            )}
+            <EventPillAction
+              primary={!offer}
+              disabled={ownSignIn.busy}
+              onClick={
+                signIn
+                  ? () => connect.open({ again: signIn, from: message.id })
+                  : (toBrain ??
+                    (() =>
+                      connect.open({
+                        intent: card.intent,
+                        provider: card.provider,
+                        agentId: card.agentId,
+                        from: message.id,
+                        ...(plan ? { start: plan } : {}),
+                      })))
+              }
+            >
+              {t(again ? "agentPage.work.brain.signInAgain" : "noAi.action")}
+            </EventPillAction>
+          </>
         ) : undefined
       }
       below={
@@ -253,6 +271,47 @@ export function NoAiCard({ message }: { message: Message }) {
       {title}
     </RequestOpen>
   );
+}
+
+/**
+ * "Use Claude on MacBook": on a self-hosted server, the agent's owner with a computer of theirs whose Claude Code or
+ * Codex is signed in moves the agent there in one click (`ownSignInElsewhere`), then it answers the message.
+ */
+function useOwnSignInOffer(card: NoAiCardMeta | null, messageId: string) {
+  const { t } = useTranslation();
+  const { org, me } = useOrg();
+  const api = useApi();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const connect = useConnectAi();
+  const dir = useDirectory(org.id);
+  const edition = useComputerEdition(org.id);
+  const agent = card ? dir.agentById.get(card.agentId) : undefined;
+  const asks = edition === "selfhost" && agent?.ownerUserId === me.user.id;
+  const computers = useAiAccounts(org.id, asks).data?.computers;
+  const [busy, setBusy] = useState(false);
+  const offer = (plan: PlanChoice | null) =>
+    ownSignInElsewhere({ agent, meId: me.user.id, computers, edition, kind: card?.own ?? (plan && kindOf(plan)) });
+  const move = async (to: OwnSignInElsewhere) => {
+    if (!card) return;
+    setBusy(true);
+    try {
+      await thinkOnOwnSignIn(api, org.id, card.agentId, to);
+      for (const key of [
+        keys.aiStatus(org.id),
+        keys.agentBrain(org.id, card.agentId),
+        keys.computer(org.id, card.agentId),
+        keys.agents(org.id),
+      ])
+        void qc.invalidateQueries({ queryKey: key });
+      await connect?.answer(messageId);
+    } catch (e) {
+      toast.show(errorText(t, e), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { offer, move, busy };
 }
 
 /**
