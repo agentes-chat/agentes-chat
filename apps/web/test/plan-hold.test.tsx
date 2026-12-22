@@ -52,7 +52,12 @@ const click = async (el: Element) => {
   await settle(4);
 };
 
-async function open(who: Who, path: string, accounts: AiAccounts["accounts"] = []) {
+async function open(
+  who: Who,
+  path: string,
+  accounts: AiAccounts["accounts"] = [],
+  waits = path.includes("connect=ai"),
+) {
   const state = seedState({ authConfig: who === "selfhost" ? {} : { billingUrl: "https://billing.example.com" } });
   if (path.endsWith("right_hand")) withRightHand(state);
   const held = who === "owner" || who === "member" || who === "selfhost";
@@ -64,8 +69,7 @@ async function open(who: Who, path: string, accounts: AiAccounts["accounts"] = [
       ...(held ? { standing: { state: "hold" as const, reason: "payment" } } : {}),
     }));
   for (const a of state.agents) if (a.id === ADA_ID) a.ownerUserId = state.me?.user.id ?? null;
-  if (path.includes("connect=ai"))
-    state.aiStatus = { any: false, agents: [{ agentId: ADA_ID, state: "no_ai", reason: "no_key" }] };
+  if (waits) state.aiStatus = { any: false, agents: [{ agentId: ADA_ID, state: "no_ai", reason: "no_key" }] };
   const api = createFakeApi(state);
   const machines = fakeMachinesOf.get(api);
   const paired = who === "paid" || who === "selfhost";
@@ -201,13 +205,15 @@ describe("a plan with no agentes.chat plan in force", () => {
       computer: null,
       machines: [],
     });
+    // Ada thinks already: it is Adicionar IA, for nobody in particular.
     await renderApp(`/org/${ORG_ID}?connect=ai`, { api });
     await settle(8);
-    const dialog = screen().getByRole("dialog", { name: /Conectar uma IA/ });
+    const dialog = screen().getByRole("dialog", { name: "Adicionar IA" });
     for (const choice of PLAN_CHOICES) {
-      const panel = await planPanel(dialog, choice);
-      expect(disabledButtons(panel).length).toBeGreaterThan(0);
-      expect(panel.querySelector(".ai-panel__wait")?.textContent).toMatch(/assim que o computador ficar pronto/);
+      await pickCard(dialog, CARD[choice] ?? planLabel(i18next.t, choice));
+      expect(within(dialog).getByRole("heading", { name: planTitle(i18next.t, choice) })).toBeTruthy();
+      expect(disabledButtons(dialog).length).toBeGreaterThan(0);
+      expect(shownText(dialog)).toMatch(/assim que o computador ficar pronto/);
     }
   });
 });
@@ -340,9 +346,21 @@ describe("a key on a billing hold", () => {
     expect(screen().queryByRole("button", { name: "Adicionar chave" })).toBeNull();
   });
 
-  test("self-hosted keeps the form", async () => {
+  test("self-hosted keeps the form, one step into Adicionar IA", async () => {
     await open("selfhost", `/org/${ORG_ID}/settings/keys`);
     expect(document.body.textContent).not.toContain(CLOSED);
-    expect(screen().getAllByRole("button", { name: "Adicionar chave" }).length).toBeGreaterThan(0);
+    await click(screen().getByRole("button", { name: "Adicionar IA" }));
+    const dialog = screen().getByRole("dialog", { name: "Adicionar IA" });
+    expect(shownText(dialog)).not.toContain(WHY);
+    await click(within(dialog).getByRole("button", { name: "Chave de API" }));
+    expect(within(dialog).getByPlaceholderText(/^sk-ant-/)).toBeTruthy();
+  });
+
+  test("Adicionar IA with nobody waiting for one: why and the plans page, no maker nor key to pick", async () => {
+    await open("owner", `/org/${ORG_ID}?connect=ai`, [], false);
+    const dialog = screen().getByRole("dialog", { name: "Adicionar IA" });
+    expect(shownText(dialog)).toContain(WHY);
+    expect(buttonNamed(dialog, PAY)).not.toBeNull();
+    for (const name of ["Claude", "Chave de API", "Voltar"]) expect(buttonNamed(dialog, name)).toBeNull();
   });
 });
