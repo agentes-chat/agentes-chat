@@ -50,9 +50,18 @@ async function loadTemplate(): Promise<Blob> {
   const file = join(tmpdir(), `agenteschat-test-template-${templateKey()}.tar`);
   if (existsSync(file)) return new Blob([readFileSync(file)]);
 
-  const client = new PGlite({ extensions: PGLITE_EXTENSIONS });
+  // Small log files: a database is loaded with the one being written, whole.
+  const client = new PGlite({ extensions: PGLITE_EXTENSIONS, initDbStartParams: ["--wal-segsize=1"] });
   const template = drizzlePglite(client, { schema, casing: "snake_case" });
   await migrateInSteps(template, migrationsFolder);
+  // Without a checkpoint every start replays the migrations' log; recycled, its old files would stay.
+  await client.exec("set wal_recycle = off");
+  // Postgres's own templates would go into every test's copy, and no test makes a database from them.
+  for (const name of ["template1", "template0"]) {
+    await client.exec(`update pg_database set datistemplate = false where datname = '${name}'`);
+    await client.exec(`drop database ${name}`);
+  }
+  await client.exec("checkpoint");
   const dump = await client.dumpDataDir("none");
   await client.close();
   // Written beside its final name and moved there: a process starting meanwhile never reads half a file.
@@ -63,11 +72,12 @@ async function loadTemplate(): Promise<Blob> {
 }
 
 /**
- * What the template depends on: every migration, their journal, the PGlite version this package pins, and the month
- * (its `messages` partitions are the month it was made in and the next two).
+ * What the template depends on: this file, every migration, their journal, the PGlite version this package pins, and
+ * the month (its `messages` partitions are the month it was made in and the next two).
  */
 function templateKey(): string {
   const hash = createHash("sha256");
+  hash.update(readFileSync(new URL(import.meta.url)));
   hash.update(new Date().toISOString().slice(0, 7));
   const pins = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
     dependencies?: Record<string, string>;
