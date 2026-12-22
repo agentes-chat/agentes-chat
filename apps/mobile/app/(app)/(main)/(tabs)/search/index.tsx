@@ -1,4 +1,4 @@
-import { useTabRootShown } from "@/features/launch/tab-root";
+import { TabRoot } from "@/features/launch/tab-root";
 import { SearchScreen } from "@/features/search/SearchScreen";
 import { useBarControl, useSearchLanding } from "@/features/tabs/use-bar";
 
@@ -15,7 +15,11 @@ function OverChats() {
   return null;
 }
 
-/** Drawn once shown or once the app has launched (`useTabRootShown`). */
+/** Drawn once shown or once the app has launched (`TabRoot`). */
 function OwnTab() {
-  return useTabRootShown() ? <SearchScreen /> : null;
+  return (
+    <TabRoot>
+      <SearchScreen />
+    </TabRoot>
+  );
 }

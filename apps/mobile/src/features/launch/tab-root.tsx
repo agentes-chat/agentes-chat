@@ -1,5 +1,5 @@
 import { useIsFocused } from "expo-router";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { afterLaunch } from "@/lib/after-launch";
 
 /**
@@ -42,10 +42,18 @@ function takeTurn(draw: () => void): () => void {
  * time it is opened, its scroll view in place before the system shows it (the large title folds with the scroll view it
  * finds there). A link straight to the tab focuses it: it draws at once.
  */
-export function useTabRootShown(): boolean {
+function useTabRootShown(): boolean {
   const focused = useIsFocused();
   const [shown, setShown] = useState(focused);
   if (focused && !shown) setShown(true);
   useEffect(() => (shown ? undefined : takeTurn(() => setShown(true))), [shown]);
   return shown || focused;
+}
+
+/**
+ * A tab's screen, drawn on its turn (`useTabRootShown`). A part of its own, as it reads the tab's focus: the screen it
+ * is handed is the same one each time, so opening a tab and leaving it draw nothing of the screen again.
+ */
+export function TabRoot({ children }: { children: ReactNode }): ReactNode {
+  return useTabRootShown() ? children : null;
 }

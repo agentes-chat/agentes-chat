@@ -21,13 +21,13 @@ describe("what a launch leaves for after its first screen", () => {
   });
 
   test("Conversas draws at once; the other tabs once shown or once the app has launched, one per idle moment", () => {
-    expect(src("app/(app)/(main)/(tabs)/(chats)/index.tsx")).not.toContain("useTabRootShown");
+    expect(src("app/(app)/(main)/(tabs)/(chats)/index.tsx")).not.toContain("TabRoot");
     for (const tab of ["drive", "agents", "activity", "search"])
       expect({
         tab,
-        waits: src(`app/(app)/(main)/(tabs)/${tab}/index.tsx`).includes("return useTabRootShown() ?"),
+        waits: src(`app/(app)/(main)/(tabs)/${tab}/index.tsx`).includes("<TabRoot>"),
       }).toEqual({ tab, waits: true });
-    const gate = src("src/features/launch/tab-root.ts");
+    const gate = src("src/features/launch/tab-root.tsx");
     expect(gate).toContain("if (focused && !shown) setShown(true);");
     expect(gate).toContain("useEffect(() => (shown ? undefined : takeTurn(() => setShown(true))), [shown]);");
     // One hidden tab per idle moment, the next only after the last one's render.
