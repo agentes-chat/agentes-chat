@@ -23,6 +23,9 @@ Migration 0480 adds an optional destination preference per workspace and agent, 
 pins the provider, connection or computer, project, conversation, originating run and requester. A provider
 lists projects, launches work, reads a turn, sends a message and interrupts it. T3 Code uses the workspace's
 MCP connection. Orca uses the runner on a computer where the person can use commands. Both create a worktree.
+From runner protocol 121, Orca briefs and replies travel separately from the command. Only a single
+local Orca message command may receive this input. The command still goes through the command policy.
+Older runners use a quoted here-document and may hold a task that mentions a Git push.
 The [setup guide](../connected-coding.md) lists requirements and limits for each.
 
 A person must be behind the request. The tools are absent from background runs, confidential conversations and
@@ -50,6 +53,14 @@ requirements. The gateway checks the app's operation map and grants again before
 retain their original provider and target across preference changes. Revoking the underlying grants
 removes access. A new protocol needs an explicit authorization path. An unknown id cannot fall back to
 another provider.
+
+Only T3 Code knows whether the environment supplies a default when a project has none. Its explicit
+missing-model refusal precedes thread creation. On this refusal the same run asks the requester for a
+model using the ordinary question card. An optional read grant allows the agent to offer available
+models. The run keeps the approved brief off the card. A valid answer resumes the same task once,
+after checking the requester, project and grants again, with the same request id and supervision.
+The selection applies to this launch only. Skipping or canceling ends the pending launch. An uncertain
+outcome never triggers a model question or an automatic retry.
 
 Resolve an explicit project against the destination's live inventory by exact title, repository identity or
 absolute folder. A preference can only fill an omitted project. An ambiguous name, a missing default or a

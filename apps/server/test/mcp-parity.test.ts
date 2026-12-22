@@ -454,6 +454,9 @@ const APP_ONLY: Record<string, string> = {
   "POST /agents/:agentId/coding/projects": CODING,
   "POST /coding-tasks/:id": CODING,
   // AT_THE_DEVICE
+  // The computer's owner enters the Wire code and controls disconnection in the app (ADR 0323).
+  "POST /maestri": AT_THE_DEVICE,
+  "DELETE /maestri/:id": AT_THE_DEVICE,
   "POST /agents/:agentId/browser/takeover": AT_THE_DEVICE,
   "POST /agents/:agentId/desktop/takeover": AT_THE_DEVICE,
   "POST /api/app/view/approval/decide": AT_THE_DEVICE,
@@ -660,6 +663,7 @@ const APP_ONLY: Record<string, string> = {
   "PATCH /widgets/:widgetId": GAP_DASHBOARDS,
   "POST /widgets/:widgetId/change": GAP_DASHBOARDS,
   "POST /widgets/:widgetId/confirm": GAP_DASHBOARDS,
+  "POST /widgets/:widgetId/press": GAP_DASHBOARDS,
   "POST /widgets/:widgetId/refresh": GAP_DASHBOARDS,
   // GAP_ENDPOINTS
   "PUT /credentials/:credentialId/models": GAP_ENDPOINTS,

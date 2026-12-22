@@ -2379,7 +2379,7 @@
       "toolsHowOwner": "Tik op een tool om hem aan of uit te zetten.",
       "agents": "Agents",
       "seeScreen": "Scherm bekijken",
-      "specs": "{{cpus}} cpu's · {{memoryGb}} GB · {{diskGb}} GB schijf",
+      "specs": "{{cpus}} cpu's · {{memoryGb}} GB · {{storage}} opslag",
       "folders": "Mappen",
       "toolsOn_one": "{{count}} aan",
       "toolsOn_other": "{{count}} aan",
@@ -2405,7 +2405,7 @@
       "browserOnly": "Alleen {{sites}}",
       "browserHelping": "Een persoon heeft de controle",
       "version": "Versie",
-      "disk": "Schijf"
+      "disk": "Opslag"
     },
     "import": {
       "preparing": "Het bestand voorbereiden…",
@@ -2833,7 +2833,10 @@
       "share1": "Team",
       "share2": "Persoonlijk",
       "share3": "Bedrijf",
-      "share4": "Gratis"
+      "share4": "Gratis",
+      "customUnit": "dagen",
+      "customCaption": "Record: {record} dagen",
+      "customButton": "Resetten"
     },
     "formatAuto": "{{name}} kiest de beste",
     "newWidget": {
@@ -3357,6 +3360,10 @@
     "returnToCallIn": "Terug naar het gesprek in {{place}}",
     "liveHere_one": "Hier loopt een gesprek met {{count}} persoon",
     "liveHere_other": "Hier loopt een gesprek met {{count}} personen",
+    "liveIn_one": "Er loopt een gesprek met {{count}} persoon",
+    "liveIn_other": "Er loopt een gesprek met {{count}} personen",
+    "inElsewhere": "Je zit op een ander apparaat in dit gesprek",
+    "inElsewhereHome": "Je zit op een ander apparaat in een gesprek",
     "minimize": "Gesprek verkleinen",
     "openChat": "Chat openen",
     "mute": "Dempen",

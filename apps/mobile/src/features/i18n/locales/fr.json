@@ -2487,7 +2487,7 @@
       "toolsHowOwner": "Touchez un outil pour l'activer ou le désactiver.",
       "agents": "Agents",
       "seeScreen": "Voir l'écran",
-      "specs": "{{cpus}} CPU · {{memoryGb}} Go · {{diskGb}} Go de disque",
+      "specs": "{{cpus}} CPU · {{memoryGb}} Go · {{storage}} de stockage",
       "folders": "Dossiers",
       "toolsOn_one": "{{count}} activé",
       "toolsOn_many": "{{count}} activés",
@@ -2514,7 +2514,7 @@
       "browserOnly": "Seulement {{sites}}",
       "browserHelping": "Une personne a la main",
       "version": "Version",
-      "disk": "Disque"
+      "disk": "Stockage"
     },
     "import": {
       "preparing": "Préparation du fichier…",
@@ -2948,7 +2948,10 @@
       "share1": "Équipe",
       "share2": "Personnel",
       "share3": "Entreprise",
-      "share4": "Gratuit"
+      "share4": "Gratuit",
+      "customUnit": "jours",
+      "customCaption": "Record : {record} jours",
+      "customButton": "Remettre à zéro"
     },
     "formatAuto": "{{name}} choisit le meilleur",
     "newWidget": {
@@ -3489,6 +3492,11 @@
     "liveHere_one": "Un appel est en cours ici avec {{count}} personne",
     "liveHere_many": "Un appel est en cours ici avec {{count}} personnes",
     "liveHere_other": "Un appel est en cours ici avec {{count}} personnes",
+    "liveIn_one": "Un appel est en cours avec {{count}} personne",
+    "liveIn_many": "Un appel est en cours avec {{count}} personnes",
+    "liveIn_other": "Un appel est en cours avec {{count}} personnes",
+    "inElsewhere": "Vous êtes dans cet appel sur un autre appareil",
+    "inElsewhereHome": "Vous êtes dans un appel sur un autre appareil",
     "minimize": "Réduire l'appel",
     "openChat": "Ouvrir le chat",
     "mute": "Couper le micro",

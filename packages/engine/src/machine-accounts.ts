@@ -102,14 +102,8 @@ import { BRAIN_NAMES, brainRunsOn } from "./brains/types";
 import { caches } from "./cache";
 import { claudeAuthMethodFor, claudeAuthPolicy } from "./claude-auth-policy";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
-import { awakeForPerson, type MachineCaller, MachineRequestError } from "./machine-hub";
-import {
-  getMachine,
-  MACHINE_CONTROL_TOPIC,
-  MachineOfflineError,
-  type MachineRow,
-  publishMachineUpdated,
-} from "./machines";
+import { type MachineCaller, MachineRequestError, requireAwakeForPerson } from "./machine-hub";
+import { getMachine, MACHINE_CONTROL_TOPIC, type MachineRow, publishMachineUpdated } from "./machines";
 import { recordAccountFailure } from "./operator-events";
 import { can, requirePermission } from "./organizations";
 import { firstIn, productEvent } from "./product-events";
@@ -1628,8 +1622,9 @@ export function accountFailureCause(code: string, cause?: ProviderFailureCause):
 
 /**
  * A Claude Code turn on the account failed for `cause`: kept on its row, and told the operator (`account.failure`).
- * Shut off by Claude (`account_disabled`: on hold, restricted, suspended), every login of that account is held
- * (`holdAccount`). Returns the computer of an account held just now, for its people to see it at once.
+ * Shut off by Claude (`account_disabled`: on hold, restricted, suspended), or refused by Google for the Antigravity CLI
+ * (no license, not eligible), every login of that account is held (`holdAccount`), with the provider's link. Returns
+ * the computer of an account held just now, for its people to see it at once.
  */
 export async function noteAccountFailure(
   db: Executor,
@@ -1656,7 +1651,11 @@ export async function noteAccountFailure(
     kind: row.kind,
     authMethod: row.authMethod,
   });
-  if (failure.cause === "account_disabled" && row.kind === "claude_code" && (await holdAccount(db, row, said)))
+  if (
+    failure.cause === "account_disabled" &&
+    (row.kind === "claude_code" || row.kind === "antigravity") &&
+    (await holdAccount(db, row, said))
+  )
     return { heldOn: row.machineId };
   // A refusal while its status can't be read may be a sign-in that ended: looked at now, once in 10 minutes.
   if (failure.cause === "auth_rejected")
@@ -1772,8 +1771,7 @@ const runnerOld = (machine: Pick<MachineRow, "name" | "kind" | "executors">) =>
  */
 async function requireLive(deps: MachineAccountHubDeps, machine: MachineRow, protocol = ACCOUNTS_PROTOCOL) {
   if (machine.protocol < protocol) throw runnerOld(machine);
-  const status = await deps.hub.status(machine.id);
-  if (!status || !(await awakeForPerson(deps.hub, status))) throw new MachineOfflineError(machine.name, machine.kind);
+  const status = await requireAwakeForPerson(deps.hub, machine);
   if (status.protocol < protocol) throw runnerOld(machine);
   return status.protocol;
 }

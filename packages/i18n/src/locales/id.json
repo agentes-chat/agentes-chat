@@ -3074,6 +3074,7 @@
       "plan_not_shared": "akun AI-nya tidak menjawab orang yang bertanya",
       "provider_no_credit": "kredit di {{provider}} habis",
       "provider_invalid_key": "kunci ditolak oleh {{provider}}",
+      "provider_plan_no_access": "akun {{provider}}-nya ditolak untuk sementara",
       "credential_unreadable": "kunci yang tersimpan tidak bisa dibuka"
     },
     "popoverTitle": "Agen",
@@ -3090,6 +3091,7 @@
       "hintNone": "Pesan itu tidak meminta apa pun dari agen, jadi tidak ada yang menjawab. Semua membacanya."
     },
     "retry": "Coba lagi",
+    "openProviderLink": "Buka tautan",
     "retrying": "Mencoba lagi…",
     "platformCap": "Sebut agen dengan @ agar dia menjawab.",
     "mentionNeeded": "Tidak ada agen yang akan menjawab tanpa @",
@@ -3665,6 +3667,15 @@
       "rules": "Agen menjawab sebutan, balasan, dan tindak lanjut. Agen penanggung jawab kanal juga menjawab hal yang disampaikan ke semua orang.",
       "off": "Agen hanya menjawab saat disebut.",
       "noSmall": "{{provider}} tidak punya model kecil untuk ini. Agen menjawab sebutan, balasan, dan tindak lanjut. Agen penanggung jawab kanal juga menjawab hal yang disampaikan ke semua orang."
+    },
+    "checks": {
+      "label": "Pemeriksaan balasan",
+      "jev": "Jev memeriksa setiap balasan sebelum agen selesai.",
+      "model": "{{model}} memeriksa setiap balasan sebelum agen selesai.",
+      "plan": "Paket {{plan}} milik Anda memeriksa setiap balasan untuk Anda sebelum agen selesai.",
+      "agentPlan": "Paket yang dipakai tiap agen untuk berpikir memeriksa balasannya sebelum ia selesai.",
+      "off": "Balasan tidak diperiksa sebelum agen selesai: tambahkan kunci Jev atau kunci penyedia.",
+      "hint": "Sebelum agen selesai, satu tinjauan kedua yang cepat membaca balasannya: apakah ia benar-benar melakukan yang diminta, atau berhenti di tengah jalan, bilang akan lanjut nanti padahal tidak ada yang berjalan, atau meminta Anda menyetujui sesuatu yang tidak pernah ia tunjukkan? Jika begitu, agen kembali dan menyelesaikannya dulu. Anda mendapat jawaban yang lengkap dan jarang perlu bertanya dua kali. Setiap pemeriksaan memakai sedikit dari paket atau kunci yang menjalankannya."
     }
   },
   "noAi": {
@@ -3681,9 +3692,9 @@
     "signedOut_female": "{{name}} tidak akan membalas karena AI-nya keluar dari akun.",
     "signedOutAccount": "{{name}} tidak bisa berpikir: {{account}} sudah keluar dari akun.",
     "signedOutVia": "{{account}} sudah keluar dari akun: {{name}} berpikir dengan {{via}} untuk sementara.",
-    "accountOnHold": "{{name}} tidak akan membalas: Claude menangguhkan akunnya.",
-    "heldAccount": "{{name}} tidak bisa berpikir: Claude menangguhkan {{account}}.",
-    "heldVia": "Claude menangguhkan {{account}}: {{name}} berpikir dengan {{via}} untuk sementara.",
+    "accountOnHold": "{{name}} tidak akan membalas: akun yang dipakainya untuk berpikir ditangguhkan.",
+    "heldAccount": "{{name}} tidak bisa berpikir: {{account}} ditangguhkan.",
+    "heldVia": "{{account}} ditangguhkan: {{name}} berpikir dengan {{via}} untuk sementara.",
     "heldSwitch": "Pilih akun lain",
     "notSignedIn": {
       "claude_code": "Claude Code belum masuk di komputer ini. Hubungkan akun Claude di halaman {{name}}.",
@@ -3726,6 +3737,7 @@
     "action": "Hubungkan",
     "locked": "Siapa yang menghubungkan AI {{name}}: admin, dengan kunci API, atau {{owner}}, dengan paketnya sendiri.",
     "lockedAdmins": "Hanya admin yang bisa menghubungkan AI.",
+    "useOwn": "Pakai {{plan}} di {{computer}}",
     "lockedRole": "Siapa yang menghubungkan AI {{name}}: admin atau yang punya peran {{role}}.",
     "lockedOwner": "Hanya pemilik agen yang menghubungkan paket untuknya.",
     "rightHand": {
@@ -3966,8 +3978,7 @@
       "email": "Kami akan mengirim email saat komputernya siap. Kamu boleh menutup halaman ini.",
       "ready": "Komputernya sudah siap.",
       "useKey": "Pakai kunci API sekarang",
-      "connecting": "Komputer server ini terhubung dalam semenit. Kamu bisa masuk di sini begitu terhubung.",
-      "computerLater": "Akun butuh komputer, dan ruang kerja ini belum punya. Kamu bisa menambahkannya begitu ruang kerja terbuka."
+      "connecting": "Komputer server ini terhubung dalam semenit. Kamu bisa masuk di sini begitu terhubung."
     },
     "theComputer": "komputer",
     "own": {
@@ -5869,7 +5880,7 @@
     "teamWatch": {
       "sign_in_other": "Login {{names}} sudah berakhir.",
       "sign_in_soon_other": "Login {{names}} berakhir dalam 3 hari. Login lagi sebelum itu.",
-      "sign_in_hold_other": "Claude menangguhkan {{names}}. Ajukan banding, atau pilih akun lain untuk agennya.",
+      "sign_in_hold_other": "Penyedia menangguhkan {{names}}. Ajukan banding, atau pilih akun lain untuk agennya.",
       "connector_other": "{{names}} perlu dihubungkan ulang.",
       "mailbox_other": "Kotak surat {{names}} perlu dihubungkan ulang.",
       "database_other": "Database {{names}} perlu dihubungkan ulang.",
@@ -6725,6 +6736,7 @@
           "grokCode": "Kode untuk Grok",
           "deviceCodeText": "Ketik kode ini di halaman yang terbuka.",
           "starting": "Menghubungi {{computer}}…",
+          "startingBack": "Memperbarui komputer… sebentar",
           "waiting": "Menunggu",
           "reconnecting": "Menghubungkan ulang…",
           "failed": "Tidak bisa masuk ke akun itu. Coba lagi.",
@@ -7109,6 +7121,7 @@
         "provider_no_credit": "Kredit di {{provider}} habis. Tambah kredit di sana atau pakai kunci lain.",
         "provider_invalid_key": "Kuncinya ditolak oleh {{provider}}: tidak valid atau sudah dicabut. Pakai kunci lain.",
         "provider_no_access": "Ditolak oleh {{provider}}: {{detail}}",
+        "provider_plan_no_access": "{{provider}} menolak akun ini untuk sementara: {{detail}}",
         "provider_model_unavailable": "Model ini sedang tidak tersedia di {{provider}}. Pilih model lain.",
         "provider_rate_limit": "Terlalu banyak permintaan ke {{provider}} saat ini. Minta lagi sebentar lagi.",
         "provider_down": "AI di {{provider}} sedang mati atau kelebihan beban. Minta lagi sebentar lagi.",
@@ -12102,6 +12115,7 @@
     "blockedWeb": "Mikrofon diblokir. Izinkan lewat ikon gembok di samping alamat situs.",
     "noMic": "Mikrofon tidak ditemukan.",
     "failed": "Mikrofon tidak bisa dibuka. Coba lagi.",
+    "asking": "Browser kamu meminta izin mikrofon. Izinkan di samping alamat situs untuk mulai merekam.",
     "noPlayback": "Tidak bisa diputar sekarang. Kamu tetap bisa mengirimnya atau lanjut merekam.",
     "cantPlay": "Audio tidak bisa diputar.",
     "settings": {
@@ -12387,7 +12401,7 @@
     "connectionLost": "Koneksi terputus. Pekerjaan mungkin masih berjalan di {{app}}.",
     "checkConnection": "Periksa koneksi",
     "retiring": "Mode Kode akan dihentikan.",
-    "chat": "Gunakan T3 Code atau Orca di obrolan.",
+    "chat": "Gunakan aplikasi pemrograman di chat.",
     "project": "Proyek bawaan",
     "automatic": "Biarkan agen memilih",
     "autoApp": "Otomatis",
@@ -12395,6 +12409,22 @@
     "preference": "Aplikasi pilihan",
     "storeT3": "Minta agen mengerjakan proyek T3 Code kamu lewat chat.",
     "storeOrca": "Kerjakan repositori lokal di Orca lewat chat.",
+    "storeMaestri": "Minta agen di ruang kerja Maestri kamu menulis kode lewat chat.",
+    "storeCanMaestri": "Menampilkan daftar ruang kerja Maestri",
+    "maestriSetup": "Di toko aplikasi, hubungkan Maestri lewat komputer yang sudah dipasangkan dan diizinkan menjalankan perintah.",
+    "maestriCode": "Kode penyambungan",
+    "maestriPair": "Di Maestri, buka Settings → Wire. Aktifkan Wire, lalu masukkan enam angka yang muncul di Pairing. Pilih Full control tanpa akses ke layar.",
+    "maestriAccess": "Pengaturan berbagi komputer dan izin menjalankan kode menentukan siapa yang bisa memakai koneksi ini.",
+    "maestriHost": "Alamat IPv4 Tailscale (opsional)",
+    "maestriKey": "Kunci keamanan",
+    "maestriKeyHint": "Untuk memakai komputer lain, masukkan alamat IP Tailscale komputer tersebut dan salin kunci keamanan dari Settings → Wire → Manual di Maestri.",
+    "maestriDisconnect": "Putuskan koneksi Maestri di {{computer}}? Pesan baru tidak akan disinkronkan lagi. Tugas yang sedang berjalan mungkin tetap berlanjut. Kamu juga bisa mencabut akses di Maestri lewat Settings → Wire → Devices.",
+    "maestriInvalidCode": "Periksa enam angka tadi atau minta kode baru di Wire → Pairing di Maestri.",
+    "maestriUntrusted": "Periksa alamat IP Tailscale dan kunci keamanan di Maestri. Salin seluruh kunci, termasuk tanda titik dua.",
+    "maestriReadOnly": "Maestri hanya memberikan akses baca. Untuk mengirim instruksi, pasangkan lagi dan pilih Full control.",
+    "maestriUnsupported": "Perbarui Maestri dan aplikasi agentes.chat di komputer yang sudah dipasangkan, lalu coba lagi.",
+    "maestriUnavailable": "Pastikan komputer sedang online dan Wire sudah aktif di Maestri. Periksa juga alamat dan port.",
+    "maestriFailed": "Tidak bisa terhubung ke Maestri. Periksa pengaturan Wire dan coba lagi.",
     "storeOrcaSetup": "Buka repositori di Orca pada Mac atau komputer Linux. Hubungkan komputer itu di sini dan izinkan eksekusi perintah. CLI Orca harus mendukung Orchestration.",
     "storeAfter": "Minta perubahan lewat chat. Agen kamu akan membuka utas untuk pertanyaan dan hasilnya.",
     "storeManage": "Kelola koneksi",
@@ -12423,6 +12453,8 @@
     "openForDecision": "Buka {{app}} untuk meninjau permintaan.",
     "launch": {
       "worktree": "{{app}} tidak dapat membuat worktree. Referensi dasar tidak ada atau tidak valid.",
+      "chooseModel": "T3 Code belum memiliki model default untuk {{project}}. Model mana yang ingin Anda gunakan untuk sesi ini? Anda bisa mengetik penyedia/model.",
+      "missingModel": "{{app}} tidak dapat memulai sesi tanpa model default. Pilih model default di pengaturan proyek, lalu coba lagi.",
       "parameters": "{{app}} menolak parameter sesi. Periksa integrasi sebelum mencoba lagi.",
       "unconfirmed": "{{app}} belum mengonfirmasi apakah sesi sudah dimulai. Periksa di aplikasi sebelum mencoba lagi."
     },
@@ -13817,16 +13849,11 @@
     }
   },
   "access": {
-    "matrixTitle": "Akses agen",
-    "matrixHint": "Secara default, tindakan sensitif (merge, deploy, berbagi, bayar) meminta persetujuan. Untuk mengaturnya per alat, buka aplikasinya di Aplikasi.",
-    "matrixHow": "Klik sel untuk mengubah levelnya.",
     "openConnectors": "Buka Aplikasi",
-    "kindLabel": "Tampilkan",
     "kind": {
       "connectors": "Aplikasi",
       "builtin": "Bawaan"
     },
-    "agentCol": "Agen",
     "level": {
       "none": "Tanpa akses",
       "read": "Baca",
@@ -13835,8 +13862,7 @@
       "files": "Hanya file"
     },
     "levelOf": "Level di {{name}}",
-    "cell": "{{agent}} di {{resource}}: {{level}}",
-    "cellAsks": "{{agent}} di {{resource}}: {{level}}, tindakan sensitif meminta persetujuan",
+    "levelNow": "{{agent}} di {{resource}}: {{level}}",
     "asksList": "Meminta persetujuan: {{tools}}",
     "asksMore_other": "dan {{count}} lainnya",
     "asksLegend": "meminta persetujuan",
@@ -13851,6 +13877,11 @@
     },
     "noTools": "Belum ada alat.",
     "toolsMore_other": "{{tools}} dan {{count}} lainnya",
+    "uses": {
+      "none": "Belum ada aplikasi",
+      "all_other": "Semua {{count}} aplikasi",
+      "more_other": "{{names}} dan {{count}} lainnya"
+    },
     "noAgents": "Buat agen untuk menentukan aplikasi yang dipakainya dan apa yang dilakukannya di tiap aplikasi.",
     "noAgentsTitle": "Beri setiap agen akses yang tepat",
     "noConnectors": "Hubungkan aplikasi ruang kerja sekali dan atur akses setiap agen di sini.",
@@ -17950,23 +17981,24 @@
       "late": "sedikit lebih lama dari perkiraan",
       "slower": "mungkin lebih lambat untuk sementara",
       "slowerFor": "mungkin lebih lambat selama sekitar {{time}}",
-      "why": {
-        "moving": "Kami sedang memindahkannya ke server baru.",
-        "copying": "Kami sedang menyalin filenya ke server baru sambil ia bekerja.",
-        "handover": "Kami sedang menyerahkan perubahan terakhirnya ke server baru.",
-        "restarting": "Kami sedang memulai ulangnya.",
-        "unresponsive": "Ia berhenti merespons, jadi kami memulai ulangnya secara otomatis.",
-        "updating": "Kami sedang memperbarui perangkat lunaknya.",
-        "converting": "Kami sedang memindahkan disknya ke penyimpanan yang lebih cepat.",
-        "host_maintenance": "Server tempat ia berjalan sedang dalam pemeliharaan.",
-        "reconnecting": "Koneksinya terputus sebentar. Akan tersambung lagi dengan sendirinya.",
-        "other": "Kami sedang melakukan pekerjaan padanya."
+      "tip": {
+        "away": {
+          "moving": "Komputer sedang pindah ke server baru, agen menunggu dan lanjut sendiri saat komputer kembali",
+          "restarting": "Komputer sedang dimulai ulang, agen menunggu dan lanjut sendiri saat komputer kembali",
+          "unresponsive": "Komputer berhenti merespons dan sedang dimulai ulang, agen menunggu dan lanjut sendiri saat komputer kembali",
+          "updating": "Komputer sedang diperbarui, agen menunggu dan lanjut sendiri saat komputer kembali",
+          "converting": "Disk komputer sedang ditingkatkan, agen menunggu dan lanjut sendiri saat komputer kembali",
+          "host_maintenance": "Server komputer sedang dalam pemeliharaan, agen menunggu dan lanjut sendiri saat komputer kembali",
+          "reconnecting": "Komputer sedang tersambung ulang, agen menunggu dan lanjut sendiri saat komputer kembali",
+          "other": "Komputer sedang dalam pemeliharaan, agen menunggu dan lanjut sendiri saat komputer kembali"
+        },
+        "working": {
+          "copying": "Komputer sedang disalin ke server baru, agen tetap bekerja sementara itu",
+          "other": "Komputer sedang dalam pemeliharaan, agen tetap bekerja sementara itu"
+        },
+        "eta": "Perkiraan: {{time}}",
+        "late": "Butuh sedikit lebih lama dari perkiraan"
       },
-      "since": "Sejak {{time}}",
-      "expectedBack": "Diperkirakan kembali sekitar {{time}}",
-      "expectedDone": "Diperkirakan selesai sekitar {{time}}",
-      "meanwhile": "Pesan untuk agennya menunggu dan berlanjut sendiri saat ia kembali.",
-      "working": "Agennya tetap bekerja sementara itu.",
       "about": "Apa yang terjadi"
     },
     "online": "Online",
@@ -21245,7 +21277,7 @@
       "no_ai_model_off": "Saya tidak bisa menjawab: OpenCode menolak {{model}} dengan kunci saya. Aktifkan model atau akunnya di OpenCode, atau ganti model saya.",
       "no_ai_plan_inactive": "Saya tidak bisa menjawab: OpenCode Go tidak aktif di akun OpenCode kunci saya. Periksa langganan Go di OpenCode, atau hubungkan kunci dari akun yang punya Go.",
       "no_ai_commands_off": "Aku tidak bisa menjawab sekarang: perintah dimatikan di komputer paketku.",
-      "no_ai_account_on_hold": "Aku belum bisa membalas: Claude menangguhkan akun yang kupakai untuk berpikir.",
+      "no_ai_account_on_hold": "Aku belum bisa membalas: akun yang kupakai untuk berpikir ditangguhkan.",
       "no_ai_cli_missing": "Aku belum bisa menjawab: program AI-ku tidak terpasang di komputerku.",
       "no_ai_plan_hold": "Saya menyimpan pesanmu. Saya akan menjawab di sini setelah workspace punya paket agentes.chat dan AI yang terhubung.",
       "no_ai_no_computer": "Aku belum bisa menjawab: AI-ku butuh komputer dan aku tidak punya.",
@@ -22415,7 +22447,7 @@
     "titleInSentence": "komputer {{org}}",
     "titleInSentencePersonal": "komputer agen-agenmu",
     "users": "Satu pengguna per agen: masing-masing punya folder sendiri.",
-    "specs": "{{cpus}} CPU · memori {{memoryGb}} GB · disk {{diskGb}} GB",
+    "specs": "{{cpus}} CPU · memori {{memoryGb}} GB · penyimpanan {{storage}}",
     "chip": {
       "preparing": "Sedang disiapkan",
       "capacity": "Dalam antrean",
@@ -23038,7 +23070,8 @@
       "days": "Hari",
       "status": "Kesehatan",
       "funnel": "Corong",
-      "share": "Bagian dari keseluruhan"
+      "share": "Bagian dari keseluruhan",
+      "custom": "Bebas"
     },
     "schedules": {
       "half": "Setiap 30 menit",
@@ -23084,7 +23117,56 @@
     "kindWords": {
       "went": "{{pct}} lanjut",
       "fewer": "lebih sedikit",
-      "more": "lebih banyak"
+      "more": "lebih banyak",
+      "leftDays": "hari",
+      "leftHours": "jam",
+      "leftMinutes": "mnt",
+      "leftSeconds": "dtk",
+      "leftDone": "Sekarang",
+      "stars": "{{value}} dari 5",
+      "checked": "{{done}} dari {{total}}"
+    },
+    "look": {
+      "label": "Tampilan",
+      "standard": "Standar",
+      "hint": "Latar ini muncul saat widget dibuka atau disematkan ke layar utama ponsel. Pilih Berwarna untuk melihatnya juga di dasbor pada perangkat ini.",
+      "ground": "Latar",
+      "voice": "Huruf",
+      "texture": "Tekstur",
+      "layout": "Tata letak",
+      "layouts": {
+        "agent": "Agen",
+        "score": "Skor",
+        "simple": "Sederhana"
+      },
+      "grounds": {
+        "paper": "Kertas",
+        "graphite": "Grafit",
+        "night": "Malam",
+        "sea": "Laut",
+        "leaf": "Daun",
+        "lime": "Limau",
+        "sun": "Matahari",
+        "clay": "Tanah liat",
+        "plum": "Prem",
+        "sand": "Pasir"
+      },
+      "voices": {
+        "sans": "Sans",
+        "display": "Display",
+        "mono": "Mono",
+        "dots": "Titik"
+      },
+      "textures": {
+        "plain": "Polos",
+        "dots": "Berbintik"
+      }
+    },
+    "press": {
+      "button": "{{name}} menekan “{{label}}”",
+      "ticked": "{{name}} mencentang “{{item}}”",
+      "unticked": "{{name}} menghapus centang “{{item}}”",
+      "someone": "Seseorang"
     },
     "failure": {
       "resolve": "Selesaikan",
@@ -23191,6 +23273,16 @@
       "sent": "{{name}} sedang membuat ulang widget-nya.",
       "updated": "Diperbarui",
       "rename": "Ganti nama",
+      "edit": "Ubah widget",
+      "editShort": "Ubah",
+      "preview": "Pratinjau",
+      "expanded": "Terbuka",
+      "boardStyle": "Di dasbor saya",
+      "clean": "Simpel",
+      "colorful": "Berwarna",
+      "showColor": "Tampilkan berwarna",
+      "showClean": "Kembali ke gaya simpel",
+      "onBoard": "Di dasbor",
       "titleLabel": "Judul widget"
     },
     "notice": {
@@ -23441,7 +23533,8 @@
         "days": "Satu kotak per hari, selama berminggu-minggu",
         "status": "Kondisi tiap layanan, dengan pemeriksaan terakhirnya",
         "funnel": "Langkah yang kehilangan orang di tengah jalan",
-        "share": "Bagian-bagian dari keseluruhan"
+        "share": "Bagian-bagian dari keseluruhan",
+        "custom": "Bagian dan tombolnya sendiri, sesuai permintaanmu"
       }
     },
     "pinTop": "Sematkan di atas",
@@ -23476,7 +23569,10 @@
       "notAgentMessage": "Hanya grafik dari agen yang bisa disematkan.",
       "promptRequired": "Sebutkan apa yang harus ditampilkan widget.",
       "notTested": "Uji dulu: widget dibuat setelah ujinya berhasil.",
-      "needsAi": "{{agentName}} belum bisa memperbarui widget ini. Widget-nya menjelaskan alasannya."
+      "needsAi": "{{agentName}} belum bisa memperbarui widget ini. Widget-nya menjelaskan alasannya.",
+      "invalidLook": "Tampilan itu tidak ada untuk widget.",
+      "pressInvalid": "Widget ini berubah sementara itu. Coba lagi.",
+      "pressNotReady": "Tunggu sampai widget siap, lalu tekan lagi."
     }
   },
   "teamPlan": {
@@ -26150,6 +26246,7 @@
       "chat": "Chat",
       "beside": "Di samping panggilan",
       "fullScreen": "Layar penuh",
+      "focus": "Tampilan fokus",
       "inCall": "Dalam panggilan",
       "hands": "Tangan terangkat",
       "agent": "Agen",
@@ -26159,6 +26256,7 @@
     "popOut": "Buka di jendela",
     "backToApp": "Kembali ke aplikasi",
     "captionPending": "Mencatat yang kamu katakan",
+    "captionPendingOf": "Mencatat yang dikatakan {{name}}",
     "quiet": "Berhenti berbicara. {{name}} tetap mendengarkan dan menjawab di chat.",
     "tile": {
       "actions": "Tindakan untuk {{name}}",
@@ -26169,6 +26267,10 @@
       "letSpeak": "Izinkan bicara lagi",
       "muteForMe": "Bisukan untuk saya",
       "unmuteForMe": "Bunyikan lagi untuk saya",
+      "pin": "Sematkan untuk saya",
+      "unpin": "Lepas sematan",
+      "pinName": "Sematkan {{name}} untuk saya",
+      "unpinName": "Lepas sematan {{name}}",
       "muteForAll": "Bisukan untuk semua",
       "mutedForYou": "Dibisukan untukmu",
       "poorLink": "Koneksi lemah",
