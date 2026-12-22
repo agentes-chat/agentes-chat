@@ -339,6 +339,14 @@ describe("what waits on a plan's limit: Não rodar", () => {
     expect(within(done).queryByRole("group", { name: /^Atlas volta/ })).toBeNull();
   });
 
+  test("a note that speaks for later turns: its ⋯ says how many Não rodar stops", async () => {
+    const state = seedState();
+    state.messages.push(note("w-three", { runIds: ["r-later-1", "r-later-2"] }));
+    await open(state);
+    const pill = screen().getByRole("group", { name: "Atlas volta quando o plano renovar" });
+    expect(menuItems(await pillMenu(pill))).toEqual(["Adicionar outra conta", "Ver fila", "Não rodar estas 3"]);
+  });
+
   test("for who may change its AI: Adicionar outra conta opens its Quem pensa in place, never another page", async () => {
     const state = seedState();
     state.messages.push(note("w-add", {}));
