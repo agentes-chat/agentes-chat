@@ -903,7 +903,10 @@ export class CodexEventMapper {
   }
 }
 
-/** What a Codex turn times of itself (`BrainTurnTimings`): process ready, turn handed to it, the model's first item. */
+/**
+ * What a Codex turn times of itself (`BrainTurnTimings`): a new process ready with its thread open, the turn handed to
+ * it, the model's first item.
+ */
 export type CodexTurnMark = "initMs" | "sentMs" | "firstTokenMs";
 
 export interface CodexTurnOptions {

@@ -914,17 +914,27 @@ test.skipIf(!posix)(
       // Never the computer's own codex: the fake answers whatever the runner finds on the PATH.
       codex: { runnerHome: home, runs: new Map(), spawn: ((_, args, options) => spawn(bin, args, options)) as Spawn },
     };
+    // The runner looks for a Codex on the PATH before it starts one: a computer without it (CI) finds this.
+    const PATH = process.env.PATH;
+    const onPath = path.join(root, "path");
+    mkdirSync(onPath);
+    writeFileSync(path.join(onPath, "codex"), "#!/bin/sh\necho codex-cli 0.163.0\n", { mode: 0o755 });
+    process.env.PATH = `${onPath}:${PATH}`;
     process.env.FAKE_DIR = fake;
     try {
       const reply = (await handleRequest(ctx, req, { signal: new AbortController().signal, output: () => {} })) as {
         final: CodexBrainEvent;
       };
-      expect(reply.final.type === "error" ? reply.final.code : "done").not.toBe("not_found");
+      expect(reply.final.type === "error" ? reply.final.code : "done").toBe("done");
       expect(existsSync(path.join(folder, path.basename(folder)))).toBe(false);
-      // Timed as a Claude Code turn is, answered or not: `codex exec` is never a process already open.
-      expect(reply.final).toMatchObject({ timings: { warm: false } });
+      // Timed as a Claude Code turn is: `codex exec` is never a process already open.
+      const ms = expect.any(Number);
+      expect(reply.final).toMatchObject({
+        timings: { warm: false, cold: "exec", initMs: ms, sentMs: ms, firstTokenMs: ms, firstEventMs: ms },
+      });
     } finally {
       delete process.env.FAKE_DIR;
+      process.env.PATH = PATH;
     }
   },
   15_000,

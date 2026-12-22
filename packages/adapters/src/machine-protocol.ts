@@ -3052,9 +3052,9 @@ export const CURSOR_MODEL_LIMITS = { models: 80, id: 80, label: 80 } as const;
  * A `warm_mismatch` turn says where the warm start's system text and its own first differ (`warmMismatchAt`, in
  * characters of the turn's): the run's stored context shows which part it was.
  *
- * Codex gives `initMs` (a new process), `sentMs` (its thread open, the turn handed over) and `firstTokenMs`: the
- * model's first item as Codex starts it (thinking, text or a call) on an app-server. `codex exec` (`cold` is `exec`)
- * says text and thinking only once whole, so there it is the end of the first one.
+ * Codex gives `initMs` (a new process and its thread open, our MCP bridge answered), `sentMs` (the turn handed over)
+ * and `firstTokenMs`: the model's first item as Codex starts it (thinking, text or a call) on an app-server. `codex
+ * exec` (`cold` is `exec`) says text and thinking only once whole, so there it is the end of the first one.
  */
 export interface BrainTurnTimings {
   warm: boolean;
