@@ -138,8 +138,9 @@ export function SelectAllRow({
 
 /**
  * The agents with a check each, "Selecionar todos" over them with how many are checked: those that use the AI first,
- * then those that can, then those that can't, dimmed with why. Under each name what it thinks with now, or where it
- * goes once unchecked. Many agents get a search, and "Selecionar todos" is then for the ones it shows.
+ * then those that start checked, the others that can and, dimmed with why, those that can't (`whoRows`). Under each name
+ * what it thinks with now, or where it goes once unchecked. Many agents get a search, and "Selecionar todos" is then for
+ * the ones it shows.
  */
 export function WhoList({ who }: { who: WhoListState }) {
   const { t } = useTranslation();

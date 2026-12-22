@@ -52,6 +52,12 @@ describe("whoRows", () => {
     ]);
   });
 
+  test("who starts checked comes before the others who can, and a check never moves a row", () => {
+    const order = (over: Partial<WhoInput>) => whoRows(input(over)).map((r) => r.agent.id);
+    expect(order({ start: ["caio", "davi"] })).toEqual(["ana", "caio", "bia", "davi"]);
+    expect(order({ start: ["caio"], picked: new Set(["bia"]) })).toEqual(["ana", "caio", "bia", "davi"]);
+  });
+
   test("the way in decides who starts checked, never someone who can't take it", () => {
     const by = (start: WhoStart) => checked({ start });
     expect(by("none")).toEqual(["ana"]);

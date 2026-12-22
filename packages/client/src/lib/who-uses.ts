@@ -71,7 +71,10 @@ export interface WhoInput {
 /** It takes the AI itself, not the rest of the setup on an account it keeps. */
 const takesIt = (r: AgentSetupResult | undefined) => !!r && changes(r) && !r.keeps;
 
-/** The rows: the agents on it first, then the ones that can take it, then the ones that can't, each in the order given. */
+/**
+ * The rows: the agents on it first, then the ones that start checked (what the button would do is in sight as it opens),
+ * then the others that can take it, then the ones that can't, each in the order given. A check never moves its row.
+ */
 export function whoRows(o: WhoInput): WhoRow[] {
   const starts = (id: string) =>
     o.start === "none" ? false : o.start === "idle" ? o.idle.has(id) : o.start.includes(id);
@@ -84,7 +87,7 @@ export function whoRows(o: WhoInput): WhoRow[] {
     const checked = fixed ? on : o.picked ? o.picked.has(id) : on || starts(id);
     return { agent, on, checked, fixed, ...(into ? { into } : {}), ...(out ? { out } : {}) };
   });
-  const rank = (r: WhoRow) => (r.on ? 0 : r.fixed ? 2 : 1);
+  const rank = (r: WhoRow) => (r.on ? 0 : r.fixed ? 3 : starts(r.agent.id) ? 1 : 2);
   return rows.sort((a, b) => rank(a) - rank(b));
 }
 

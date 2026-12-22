@@ -143,7 +143,7 @@ With nobody to ask about (no agent yet), it says the AI is connected and offers 
 
 **"Quem usa?" is one list**, wherever agents go onto an AI or come off it (`useWhoUses` and `lib/who-uses.ts` in `packages/client`, drawn by the web's `ai/WhoUses.tsx` and the phone's `features/ai/WhoUses.tsx`): the end of adding one, the button at the end of each AI's row in IA e uso ("3 agentes", or "Usar" with none), an account's Agentes page and "Usar em mais agentes".
 
-- A check per agent: those that use it first, then those that can, then those that can't, dimmed. "Selecionar todos" over them says how many are checked out of how many it can reach. From nine agents on there is a search, and "Selecionar todos" is then for the ones it shows.
+- A check per agent: those that use it first, then those that start checked, then the others that can, then those that can't, dimmed. "Selecionar todos" over them says how many are checked out of how many it can reach. From nine agents on there is a search, and "Selecionar todos" is then for the ones it shows.
 - Under each name, what the agent thinks with now, where it goes once unchecked, or why it can't. That is the server's previews (`POST …/agent-setup`, ADR 0094, and `POST …/ai-accounts/{id}/release`, ADR 0059), never a second set of rules.
 - One button says how many agents it goes to. One toast says how many changed and how many didn't, and its Desfazer puts every one of them back on what it had.
 - Only the account or the key changes (`accountOnly`, ADR 0094 §2): each agent keeps its model where the new AI runs it.

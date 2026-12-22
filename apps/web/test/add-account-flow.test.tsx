@@ -205,9 +205,10 @@ describe("Adicionar IA: which AI, its sign-in or its key, then who uses it", () 
   test("the agents with no AI start checked: signing in, then one press, wakes them", async () => {
     const { state, machines, dialog } = await addAccount([ATLAS_ID]);
     await signIn(dialog, machines, claude(2));
+    // Checked and first, so what the button does is in sight.
     expect(who(dialog).map((r) => [r[0], r[2]])).toEqual([
-      ["Ada", false],
       ["Atlas", true],
+      ["Ada", false],
     ]);
     await click(within(dialog).getByRole("button", { name: "Usar em 1 agente" }));
     await settle(6);
