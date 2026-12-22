@@ -277,8 +277,8 @@ class PreviewOnly extends Error {}
 
 /**
  * `POST …/agent-setup`: the setup on each agent picked, in the order asked, each by its own rules and in its own
- * savepoint, audited as its own change (`agent.brain`, `agent.mission_command_approval`, with `via: "setup"`). Its
- * An agent with no computer takes the account's, where the person may give it one: a plan thinks only there. The setup's
+ * savepoint, audited as its own change (`agent.brain`, `agent.mission_command_approval`, with `via: "setup"`). An agent
+ * with no computer takes the account's, where the person may give it one: a plan thinks only there. The setup's
  * Autonomia goes to every agent the person may set it on by hand, through the editor that sets it on one agent ("Usar
  * como padrão": an admin or the agent's owner), even one that can't take the AI. With `preview`, the same run rolled
  * back: what each would do, nothing kept. Taken whole by one of them, it is what new agents start with, unless
