@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { BROWSER_EXTENSION_STORE_URL } from "@agenteschat/client/lib/browser-extension";
 import { fixture } from "./fixture";
 import { dark, launch, sessionCookies } from "./launch";
 import { allowHost, picture, sidePanel, toolbar, until } from "./panel";
@@ -24,52 +23,18 @@ try {
   const button = (name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
   await button("Conectar um dispositivo").click();
   await button(/^Extensão do navegador/).click();
-  // The extension installs from the Chrome Web Store, in a new tab. This test never leaves its own sites.
-  const store = page.getByRole("link", { name: "Adicionar ao Chrome" });
-  const storeLink = async () => {
-    await store.waitFor();
-    assert.equal(await store.getAttribute("href"), BROWSER_EXTENSION_STORE_URL);
-    assert.equal(await store.getAttribute("target"), "_blank");
-  };
-  await storeLink();
-  assert.equal(await button("Voltar").count(), 0);
-  await picture("00-loja");
-  await button("Já instalei").click();
-  // The agents go with the code: every one starts off, and there is no code without one.
+  // The extension says it is here, so there is nothing to install. The agents go with the code: every one starts off,
+  // and there is no code without one.
   const agent = page.getByRole("switch", { name: "Dev", exact: true });
   await agent.waitFor();
+  assert.equal(await page.getByRole("link", { name: "Adicionar ao Chrome" }).count(), 0);
+  assert.equal(await button("Voltar").count(), 0);
   assert.equal(await agent.getAttribute("aria-checked"), "false");
-  assert(await button("Continuar").isDisabled());
+  assert(await button("Conectar").isDisabled());
   await agent.click();
   await picture("00-agentes");
-  await button("Continuar").click();
-  await button("Usar código").waitFor();
-  await picture("00-conectar");
-  const back = await button("Voltar").boundingBox();
-  const useCode = await button("Usar código").boundingBox();
-  const dialog = await page.getByRole("dialog").boundingBox();
-  assert(back && useCode && dialog);
-  assert(back.x - dialog.x < 44 && dialog.x + dialog.width - useCode.x - useCode.width < 44);
-  const pairing = () => page.locator("[data-agentes-browser-pairing]").getAttribute("data-agentes-browser-pairing");
-  assert(await pairing());
-  await storeLink();
-  console.log("The Chrome Web Store link stays offered while pairing");
-  assert.equal(await page.locator("[role=dialog] pre").count(), 0);
-  let code = "";
-  if (manual) {
-    await button("Usar código").click();
-    await store.waitFor();
-    const shown = await page.locator("dialog pre, [role=dialog] pre").innerText();
-    assert(shown.startsWith(`${origin} acbp_`), "Expected the pairing address of the local fixture");
-    await button("Copiar").click();
-    await button("Copiado").waitFor();
-    // Let the real copy gesture finish first. Only the loopback test page reads back the isolated X11 clipboard.
-    await ctx.grantPermissions(["clipboard-read"], { origin });
-    code = await page.evaluate<string>("navigator.clipboard.readText()");
-    await ctx.clearPermissions();
-    assert(code === shown, "Copy must preserve the exact pairing text");
-  }
-  panel = await sidePanel(ctx, page);
+  // The page's own button opens the native panel: Chrome takes it as the person's click.
+  panel = await sidePanel(ctx, page, () => button("Conectar").click());
   const { has, click, enter, sw } = panel;
   const { evaluate } = panel;
   // Count distinct prompts, including any that flash and disappear between two browser assertions.
@@ -86,14 +51,31 @@ try {
     return size;
   };
   console.log("Panel", await geometry(), await page.evaluate("navigator.userAgent"));
-  await has("Usar outro código");
+  await has("Usar outro servidor ou código");
   await has(origin);
+  await page.getByText("Confirme na extensão").waitFor();
   await picture("01-conectar");
+  const back = await button("Voltar").boundingBox();
+  const useCode = await button("Usar código").boundingBox();
+  const dialog = await page.getByRole("dialog").boundingBox();
+  assert(back && useCode && dialog);
+  assert(back.x - dialog.x < 44 && dialog.x + dialog.width - useCode.x - useCode.width < 44);
+  assert.equal(await page.locator("[role=dialog] pre").count(), 0);
   if (manual) {
-    await click("Usar outro código");
+    await button("Usar código").click();
+    const shown = await page.locator("[role=dialog] pre").innerText();
+    assert(shown.startsWith(`${origin} acbp_`), "Expected the pairing address of the local fixture");
+    await button("Copiar").click();
+    await button("Copiado").waitFor();
+    // Let the real copy gesture finish first. Only the loopback test page reads back the isolated X11 clipboard.
+    await ctx.grantPermissions(["clipboard-read"], { origin });
+    const code = await page.evaluate<string>("navigator.clipboard.readText()");
+    await ctx.clearPermissions();
+    assert(code === shown, "Copy must preserve the exact pairing text");
+    await click("Usar outro servidor ou código");
     await enter("#pairing", code);
   } else assert(!(await evaluate<boolean>("!!document.querySelector('input')")));
-  console.log(manual ? "Manual pairing" : "No-copy pairing from the owner’s Devices dialog");
+  console.log(manual ? "Manual pairing" : "No-copy pairing from the dialog in the app, whose button opened the panel");
   await click("Conectar");
   // Ready as it connects, with nothing left to choose anywhere.
   await has("Posso abrir um site para você.");
