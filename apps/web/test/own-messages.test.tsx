@@ -246,6 +246,16 @@ describe("own message styles", () => {
     expect(r.get(".ac-msg--own > .ac-msg__body")).toContain("--own-max: max(min(70%, 640px), min(100%, 400px))");
     expect(r.get(".ac-msg--own.ac-msg--failed .ac-msg__text")).toContain("var(--danger)");
   });
+
+  test("someone else's bubble has its bar just past its right edge, not at the row's far end", async () => {
+    const css = await Bun.file(`${ROOT}packages/ui/src/styles/components.css`).text();
+    const anchored = css.split("@supports (anchor-name: --a) {")[1]?.split("\n}\n")[0] ?? "";
+    expect(anchored).toContain("@media not ((hover: none) or (pointer: coarse))");
+    expect(anchored).toMatch(/:not\(\.ac-msg--own\) > \.ac-msg__body > \.ac-msg__text \{\s*anchor-name: --msg-words;/);
+    expect(anchored).toContain("left: calc(anchor(right) + var(--space-1));");
+    expect(anchored).toContain("position-try-fallbacks: --msg-bar-row-end;");
+    expect(css).toMatch(/@position-try --msg-bar-row-end \{\s*top: 0;\s*left: auto;\s*right: 12px;/);
+  });
 });
 
 describe("code, tables and reactions on my bubble", () => {
