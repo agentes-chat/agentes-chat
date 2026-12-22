@@ -8,14 +8,15 @@ import { DOCK_PILL_END } from "./screen/constants";
 
 /**
  * One line over the message field, for what waits out of view: a pill on the field's own surface, as tall as a finger's
- * target and only as wide as its words, from the field's left edge. The other end of its row is for the way back to the
- * latest messages, which the words never reach. The whole pill opens what it says. `end` is something else to do there,
- * past a thin rule.
+ * target and only as wide as its words. The whole pill opens what it says. `end` is something else to do there, past a
+ * thin rule.
  */
 export function DockPill({
   mark,
   label,
+  hint,
   role = "button",
+  toward = "right",
   onPress,
   end,
   children,
@@ -23,7 +24,10 @@ export function DockPill({
   /** The agent's face or a glyph, in the pill's round end. */
   mark: ReactNode;
   label: string;
+  hint?: string;
   role?: "button" | "link";
+  /** Where it leads: on to what waits, or up, a card out of the pill (felt, as its folding was). */
+  toward?: "right" | "up";
   onPress: () => void;
   end?: ReactNode;
   /** Its words, on one line: the first gives way ("…"), the others stay whole. */
@@ -31,19 +35,23 @@ export function DockPill({
 }) {
   const { colors } = useTheme();
   const { surface, back } = useFieldSurface(TOUCH / 2);
-  // It scrolls to what waits, or opens it: no haptic, as any other place to go.
+  const up = toward === "up";
   const press = {
     onPress,
-    haptic: false,
+    // A place to go has none.
+    ...(up ? {} : { haptic: false }),
     fill: false,
     accessibilityRole: role,
     accessibilityLabel: label,
+    accessibilityHint: hint,
   } as const;
   const words = (
     <>
       <View style={styles.mark}>{mark}</View>
       <View style={styles.words}>{children}</View>
-      <Icon name="right" size={14} color={colors.muted} />
+      <View style={up ? styles.up : null}>
+        <Icon name={up ? "chev" : "right"} size={14} color={colors.muted} />
+      </View>
     </>
   );
   if (!end)
@@ -65,7 +73,10 @@ export function DockPill({
   );
 }
 
-/** The pill's row over the field. It rises into place and leaves by fading where it stood (`useLeaving`). */
+/**
+ * The pill's row over the field, from the field's left edge: the other end is for the way back to the latest messages,
+ * which its words never reach. It rises into place and leaves by fading where it stood (`useLeaving`).
+ */
 export function DockPillRow({ leaving, children }: { leaving: boolean; children: ReactNode }) {
   const reduced = useReducedMotion();
   return (
@@ -107,5 +118,6 @@ const styles = StyleSheet.create({
   },
   mark: { width: PILL_MARK, height: PILL_MARK, alignItems: "center", justifyContent: "center" },
   words: { flexShrink: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: SPACE[1] },
+  up: { transform: [{ rotate: "180deg" }] },
   rule: { width: StyleSheet.hairlineWidth * 2, height: 16 },
 });

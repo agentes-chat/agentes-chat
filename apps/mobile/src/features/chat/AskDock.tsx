@@ -35,6 +35,7 @@ import { type InDock, InDockContext, useDockState } from "./ask-dock-parts";
 import { secretRequestOf } from "./ask-store";
 import { useAskStore } from "./asks";
 import { ApprovalAsk, ApprovalInline, QuestionCard } from "./cards";
+import { DockPill, PILL_MARK } from "./DockPill";
 import { type DockMove, dockArmed, dockFolds, dockGrip, dockMove, dockPull, dockRoom } from "./dock-motion";
 import { LocationCard } from "./LocationCard";
 import { approvalIdOf, questionOf } from "./logic";
@@ -140,7 +141,7 @@ export function AskDock({
         </DockCard>
       ))}
       {folded ? (
-        <DockPill
+        <FoldedPill
           agentId={front?.author.id ?? away?.review.agentId ?? null}
           count={dock.entries.length}
           onPress={() => store.fold(false)}
@@ -366,9 +367,9 @@ function DockCard({
 }
 
 /** Folded: whose request waits (the front one's face) and how many, one pill in the middle over the field. */
-function DockPill({ agentId, count, onPress }: { agentId: string | null; count: number; onPress: () => void }) {
+function FoldedPill({ agentId, count, onPress }: { agentId: string | null; count: number; onPress: () => void }) {
   const { t } = useTranslation();
-  const { colors, fieldEdges, reducedMotion } = useTheme();
+  const { reducedMotion } = useTheme();
   const at = useSharedValue(0);
   useLayoutEffect(() => {
     at.set(withTiming(1, reducedMotion ? { duration: 160 } : timing("pill")));
@@ -381,22 +382,26 @@ function DockPill({ agentId, count, onPress }: { agentId: string | null; count: 
       transform: reducedMotion ? [] : [{ translateY: y * left }, { scale: 1 - (1 - scale) * left }],
     };
   });
+  const words = t("ask.dock.label", { count });
   return (
     <Animated.View style={[styles.pillPlace, style]}>
-      <PressScale
+      <DockPill
+        mark={<AgentFace agentId={agentId} size={PILL_MARK} live={false} />}
+        label={words}
+        hint={t("ask.dock.unfold")}
+        toward="up"
         onPress={onPress}
-        accessibilityRole="button"
-        accessibilityHint={t("ask.dock.unfold")}
-        fill={false}
-        style={[styles.pill, composerSurface(colors, fieldEdges, os)]}
-        contentStyle={styles.pillRow}
       >
-        <AgentFace agentId={agentId} size={PILL_FACE} live={false} />
-        <Text variant="subhead" tone="ink" maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.pillWords}>
-          {t("ask.dock.label", { count })}
+        <Text
+          variant="subhead"
+          tone="ink"
+          numberOfLines={1}
+          maxFontSizeMultiplier={CHROME_MAX_SCALE}
+          style={styles.pillWords}
+        >
+          {words}
         </Text>
-        <Icon name="up" size={18} color={colors.muted} />
-      </PressScale>
+      </DockPill>
     </Animated.View>
   );
 }
@@ -476,7 +481,6 @@ function DockedAsks({ message: m }: { message: Message }) {
 /** The field reaching the card's sides as one comes, and the edge of the next one coming up behind it. */
 const FIELD_OPENS = { ...timing("arrive"), duration: 320 };
 const BEHIND_OPACITY = 0.7;
-const PILL_FACE = 22;
 const GRABBER = { width: 32, height: 4, top: 6 };
 
 const styles = StyleSheet.create({
@@ -502,15 +506,6 @@ const styles = StyleSheet.create({
   grabberPress: { width: TOUCH * 2, height: SPACE[4], alignItems: "center", paddingTop: GRABBER.top },
   grabberMark: { width: GRABBER.width, height: GRABBER.height, borderRadius: GRABBER.height / 2 },
   pillPlace: { alignSelf: "center", maxWidth: "100%" },
-  pill: { borderRadius: 22 },
-  pillRow: {
-    minHeight: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: SPACE[2],
-    paddingLeft: SPACE[3],
-    paddingRight: SPACE[4],
-  },
   pillWords: { fontWeight: weights.medium, flexShrink: 1 },
   origin: { alignSelf: "flex-start", maxWidth: "100%" },
   place: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },
