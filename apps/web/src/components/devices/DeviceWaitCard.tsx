@@ -3,7 +3,7 @@ import { type DeviceWait, waitEndedText, waitText } from "@agenteschat/client/li
 import { errorText } from "@agenteschat/client/lib/errors";
 import { clockAt } from "@agenteschat/client/lib/format";
 import { computerKind } from "@agenteschat/client/lib/machines";
-import { ComputerIcon, EventPillAction, Icon, Menu, MenuItem, MenuNote, ProviderLogo } from "@agenteschat/ui";
+import { ComputerIcon, Icon, MenuItem, MenuNote, MenuSub, ProviderLogo } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { useChannelActions } from "@/components/channel-actions";
 import { useOrg } from "@/components/org-context";
@@ -14,7 +14,7 @@ import { useDevices, useDeviceWait } from "./queries";
 
 /**
  * An agent's run parked until a device can take it (`meta.deviceWait`): one waiting pill (it waits for the device, not
- * for the viewer) with Try now, Use another device and Stop waiting, the why under it. Once the server ends the wait
+ * for the viewer) with Try now, Use another device and Stop waiting behind its ⋯, the why under it. Once the server ends the wait
  * (`state` past `waiting`, live through `device_wait.updated`), one quiet line saying how, never live buttons.
  */
 export function DeviceWaitCard({ wait, message }: { wait: DeviceWait; message: Pick<Message, "author"> }) {
@@ -52,16 +52,13 @@ export function DeviceWaitCard({ wait, message }: { wait: DeviceWait; message: P
       mine={false}
       icon="waiting"
       label={title}
-      action={
+      menu={
         wait.runId ? (
           <>
-            <EventPillAction disabled={act.isPending} onClick={() => run("retry")}>
+            <MenuItem disabled={act.isPending} onSelect={() => run("retry")}>
               {t("devices.wait.tryNow")}
-            </EventPillAction>
-            <Menu
-              label={t("devices.wait.useAnother")}
-              trigger={<EventPillAction>{t("devices.wait.useAnother")}</EventPillAction>}
-            >
+            </MenuItem>
+            <MenuSub label={t("devices.wait.useAnother")}>
               {others.length === 0 ? (
                 <MenuNote>{t("devices.wait.noOther")}</MenuNote>
               ) : (
@@ -87,10 +84,10 @@ export function DeviceWaitCard({ wait, message }: { wait: DeviceWait; message: P
                   </MenuItem>
                 ))
               )}
-            </Menu>
-            <EventPillAction disabled={act.isPending} onClick={() => run("stop")}>
+            </MenuSub>
+            <MenuItem disabled={act.isPending} onSelect={() => run("stop")}>
               {t("devices.wait.stop")}
-            </EventPillAction>
+            </MenuItem>
           </>
         ) : undefined
       }

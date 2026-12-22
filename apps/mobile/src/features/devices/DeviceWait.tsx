@@ -2,7 +2,7 @@ import { type Message, sendHelpers, usePostMessage } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { EventPillAction, EventPillText, Text, useToast } from "@/ui";
+import { EventPillText, Text, useToast } from "@/ui";
 import { AskDone, AskWaiting } from "../chat/asks";
 import { useMeId, useOrgId, useWhen } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
@@ -14,7 +14,7 @@ type WaitMessage = Pick<Message, "meta" | "agentRunId" | "channelId" | "threadId
 /**
  * A run waiting for a device, in its conversation: the waiting pill (a quiet clock, "Waiting for Pixel 8", why under
  * it) with Try now, Use another device (a device the viewer may use, sent as "Use <name> instead" in the thread, which
- * the waiting run reads) and Stop waiting; once the device is back, a decided pill. Not a device wait: `fallback`.
+ * the waiting run reads) and Stop waiting behind its ⋯; once the device is back, a decided pill. Not a device wait: `fallback`.
  */
 export function DeviceWait({ message, fallback }: { message: WaitMessage; fallback: ReactNode }) {
   const info = deviceWaitOf(message.meta);
@@ -84,24 +84,14 @@ function DeviceWaitPill({
       forMe={false}
       mark="clock"
       words={t("mobile.devices.wait.waiting", { device: info.device })}
-      actions={
-        runId ? (
-          <>
-            <EventPillAction
-              key="try"
-              label={t("mobile.devices.wait.tryNow")}
-              disabled={act.isPending}
-              onPress={() => run("retry")}
-            />
-            <EventPillAction key="other" label={t("mobile.devices.wait.other")} onPress={() => void other()} />
-            <EventPillAction
-              key="stop"
-              label={t("mobile.devices.wait.stop")}
-              disabled={act.isPending}
-              onPress={() => run("stop")}
-            />
-          </>
-        ) : null
+      more={
+        runId && !act.isPending
+          ? [
+              { label: t("mobile.devices.wait.tryNow"), onPress: () => run("retry") },
+              { label: t("mobile.devices.wait.other"), onPress: () => void other() },
+              { label: t("mobile.devices.wait.stop"), onPress: () => run("stop") },
+            ]
+          : undefined
       }
       below={
         line ? (

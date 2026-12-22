@@ -16,7 +16,7 @@ import {
   usageWaitFix,
   usageWaitTitle,
 } from "@agenteschat/client/lib/usage-pause";
-import { EventPillAction, Locked, useNow } from "@agenteschat/ui";
+import { EventPillAction, Locked, MenuItem, useNow } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ButtonHTMLAttributes, useState } from "react";
@@ -105,10 +105,10 @@ export function DontRunButton({
 }
 
 /**
- * Under an agent's "I'll answer when the plan resets", one waiting pill: who waits and until when ("Ada volta às
- * 9:00"), the way out as its one primary action for whoever may take it (`usageWaitFix`: another account of its AI,
- * another model, a higher budget), and "Ver fila" quietly after it, where each waiting turn has its "Não rodar". When
- * the plan was last read shows on hover.
+ * Under an agent's "I'll answer when the plan resets", one waiting pill: the waiting square and who waits until when
+ * ("Ada volta às 9:00"), everything else behind its ⋯: the way out for whoever may take it (`usageWaitFix`: another
+ * account of its AI, another model, a higher budget), "Ver fila" and "Não rodar". When the plan was last read shows on
+ * hover.
  */
 export function UsageWaitCancel({ message, wait }: { message: Message; wait: UsageWait }) {
   const { t, i18n } = useTranslation();
@@ -118,7 +118,10 @@ export function UsageWaitCancel({ message, wait }: { message: Message; wait: Usa
   const agent = dir.agentById.get(agentId);
   // Its owner: the person, or whoever holds the role that answers for it (ADR 0085, addendum of 2026-11-21).
   const owns = !!agent && ownsAgentAs(agent, me.user.id, dir.rolesOf(me.user.id));
-  const fix = usageWaitFix(message.meta, { admin: managesAgent(agent), owner: owns });
+  const admin = managesAgent(agent);
+  const fix = usageWaitFix(message.meta, { admin, owner: owns });
+  const may = mayContinueUsage(wait, me.user.id, owns ? me.user.id : null, admin);
+  const dontRun = useDontRun(wait.runId);
   const now = useNow(60_000);
   const queue = useUsageQueue(org.id, agentId, planLimitNote(message.meta));
   const [queueOpen, setQueueOpen] = useState(false);
@@ -159,17 +162,18 @@ export function UsageWaitCancel({ message, wait }: { message: Message; wait: Usa
     <>
       <RequestOpen
         mine={!!onFix}
-        icon="clock"
+        icon="square"
         label={sentence}
         title={usageCheckedText(t, message.meta, queue.data?.checkedAt, now) ?? undefined}
-        action={
+        menu={
           <>
-            {fix && onFix && (
-              <EventPillAction primary onClick={onFix}>
-                {t(`usageCard.${fix}`)}
-              </EventPillAction>
+            {fix && onFix && <MenuItem onSelect={onFix}>{t(`usageCard.${fix}`)}</MenuItem>}
+            {agentId && <MenuItem onSelect={() => setQueueOpen(true)}>{t("queue.see")}</MenuItem>}
+            {may && wait.runId && (
+              <MenuItem disabled={dontRun.pending} onSelect={() => void dontRun.run()}>
+                {wait.count > 1 ? t("usageCard.dontRunThese", { count: wait.count }) : t("usageCard.dontRun")}
+              </MenuItem>
             )}
-            {agentId && <EventPillAction onClick={() => setQueueOpen(true)}>{t("queue.see")}</EventPillAction>}
           </>
         }
       >
@@ -240,8 +244,8 @@ export function UsageWaitClosed({ message, wait }: { message: Message; wait: Usa
 
 /**
  * Long work paused near its plan's or budget's limit (ADR 0118), in place of its text, as a waiting pill: when it
- * picks up by itself under it, and "Continue now" (primary) or "Don't run it" for the person behind the work, the
- * agent's owner and admins. Anyone else sees them greyed, with who may press them. Continued, resumed, ended or
+ * picks up by itself under it, and "Continue now" (primary) for the person behind the work, the agent's owner and
+ * admins, "Don't run it" behind its ⋯. Anyone else sees "Continue now" greyed, with who may press it. Continued, resumed, ended or
  * canceled, it turns into a decided pill saying so.
  */
 export function UsagePauseCardView({ message, card }: { message: Message; card: UsagePauseCard }) {
@@ -300,16 +304,14 @@ export function UsagePauseCardView({ message, card }: { message: Message; card: 
           >
             {t("usageCard.continue")}
           </EventPillAction>
-          {card.runId && (
-            <EventPillAction
-              disabled={!may}
-              title={t(may ? "usageCard.dontRunHint" : "usageCard.dontRunForbidden")}
-              onClick={dontRun.run}
-            >
-              {t("usageCard.dontRun")}
-            </EventPillAction>
-          )}
         </Locked>
+      }
+      menu={
+        may && card.runId ? (
+          <MenuItem disabled={pending || dontRun.pending} onSelect={() => void dontRun.run()}>
+            {t("usageCard.dontRun")}
+          </MenuItem>
+        ) : undefined
       }
       below={
         <>

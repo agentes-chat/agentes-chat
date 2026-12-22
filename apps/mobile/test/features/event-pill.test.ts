@@ -167,7 +167,9 @@ describe("the event pill", () => {
   test("an action is a finger's 44 beside the sentence and under it, and lights only once the press holds", () => {
     const pill = src("ui/EventPill.tsx");
     expect(pill).toContain("const ACTION_H = 30;");
-    expect(pill).toContain("hitSlop={under ? UNDER_SLOP : BESIDE_SLOP}");
+    expect(pill).toContain("hitSlop={icon ? ICON_SLOP : under ? UNDER_SLOP : BESIDE_SLOP}");
+    // A glyph alone (the ⋯) is a 30 square, its slop 7 on every side.
+    expect(pill).toContain("const ICON_SLOP = (TOUCH - ACTION_H) / 2;");
     expect(pill).toContain("const BESIDE_SLOP = { top: (TOUCH - ACTION_H) / 2, bottom: (TOUCH - ACTION_H) / 2 };");
     expect(pill).toMatch(
       /const UNDER_SLOP = \{\s*top: \(TOUCH - ACTION_UNDER_H\) \/ 2,\s*bottom: \(TOUCH - ACTION_UNDER_H\) \/ 2,/,
@@ -237,13 +239,18 @@ describe("a request still waiting, as a pill", () => {
     expect(pill).toContain("borderRadius: Math.round(ACTION_H * 0.3),");
   });
 
-  test("for the viewer, the breathing square the requests already use; for someone else, a quiet icon", () => {
+  test("for the viewer, the breathing square the requests already use; for someone else, a quiet icon or the still square", () => {
     const asks = src("features/chat/asks.tsx");
     const start = asks.indexOf("export function AskWaiting(");
     const waiting = asks.slice(start, asks.indexOf("\nfunction ", start));
     expect(waiting).toContain("<EventPill\n        waiting");
-    expect(waiting).toContain("<WaitMark />");
-    expect(waiting).toMatch(/forMe \? \([\s\S]*<WaitMark \/>[\s\S]*\) : \(\s*mark\s*\)/);
+    expect(waiting).toContain("<WaitMark still={!forMe} />");
+    expect(waiting).toMatch(
+      /forMe \|\| mark === "square" \? \([\s\S]*<WaitMark still=\{!forMe\} \/>[\s\S]*\) : \(\s*mark\s*\)/,
+    );
+    // What isn't a decision sits behind a ⋯ that opens the app's sheet.
+    expect(waiting).toContain('icon="more"');
+    expect(waiting).toContain("showActionSheet(");
   });
 
   test("the cards that waited in a box with a button are waiting pills now, the main action tinted", () => {

@@ -131,9 +131,9 @@ export function AnswerAnywayButton({
 }
 
 /**
- * Under an agent's "I'll answer when the plan resets" (the web's): one waiting pill, who waits and until when, the way
- * out as its one primary action for whoever may take it, and "Ver fila" after it, where each waiting turn has its
- * "Não rodar". Once the catch-up was skipped as already handled, "Responder mesmo assim" until someone presses it.
+ * Under an agent's "I'll answer when the plan resets" (the web's): one waiting pill, the waiting square and who waits
+ * until when, everything else behind its ⋯: the way out for whoever may take it, "Ver fila" and "Não rodar". Once the
+ * catch-up was skipped as already handled, "Responder mesmo assim" until someone presses it.
  */
 export function UsageWaitCancel({ message: m }: { message: Message }) {
   const { t, i18n } = useTranslation();
@@ -142,6 +142,7 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
   const meId = useMeId();
   const now = useNow(60_000);
   const wait = m.author.type === "agent" ? usageWaitOf(m.meta) : null;
+  const dontRun = useDontRun(wait?.runId ?? null);
   const skipped = wait?.closed && !wait.continuedByUserId ? wait.closed : null;
   if (!wait || (!skipped && (wait.canceled || wait.ended))) return null;
   const agentId = m.author.id ?? "";
@@ -177,14 +178,24 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
     if (fix === "addAccount") openConnectAi({ agentId, ...(plan ? { plan: planOfKind(plan) } : {}) });
     else (fix === "raiseBudget" ? openAgentEdit : openAgentAi)(agentId);
   };
+  const mayStop = !!wait.runId && !dontRun.pending && mayContinueUsage(wait, meId, owner, admin);
   return (
     <AskWaiting
       forMe={!!fix}
-      mark="clock"
+      mark="square"
       words={usageWaitTitle(t, i18n.language, m.meta, wait, author?.name ?? t("channel.unknownAgent"), new Date(now))}
-      actions={[
-        fix ? <EventPillAction key="fix" primary label={t(`usageCard.${fix}`)} onPress={openFix} /> : null,
-        openQueue ? <EventPillAction key="queue" label={t("queue.see")} onPress={openQueue} /> : null,
+      more={[
+        ...(fix ? [{ label: t(`usageCard.${fix}`), onPress: openFix }] : []),
+        ...(openQueue ? [{ label: t("queue.see"), onPress: openQueue }] : []),
+        ...(mayStop
+          ? [
+              {
+                label: wait.count > 1 ? t("usageCard.dontRunThese", { count: wait.count }) : t("usageCard.dontRun"),
+                destructive: true,
+                onPress: dontRun.go,
+              },
+            ]
+          : []),
       ]}
     />
   );
@@ -192,8 +203,8 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
 
 /**
  * The web's pause of long work near its plan's or budget's limit (ADR 0118), in place of its text, as a waiting pill:
- * when it picks up by itself under it, and "Continue now" (tinted) and "Don't run it" for the person behind the work,
- * the agent's owner and admins (anyone else reads who may press them). Then a decided request's pill: who let it go
+ * when it picks up by itself under it, and "Continue now" (tinted) for the person behind the work, the agent's owner and
+ * admins, "Don't run it" behind its ⋯ (anyone else reads who may press them). Then a decided request's pill: who let it go
  * on, or that it picked up, ended or was canceled.
  */
 export function UsagePauseCard({ message: m }: { message: Message }) {
@@ -243,27 +254,20 @@ export function UsagePauseCard({ message: m }: { message: Message }) {
       mark="pause"
       words={title}
       actions={
-        may
-          ? [
-              <EventPillAction
-                key="continue"
-                primary
-                label={t("usageCard.continue")}
-                loading={pending}
-                disabled={busy}
-                onPress={() => void go()}
-              />,
-              card.runId ? (
-                <EventPillAction
-                  key="dontRun"
-                  label={t("usageCard.dontRun")}
-                  loading={dontRun.pending}
-                  disabled={busy}
-                  onPress={dontRun.go}
-                />
-              ) : null,
-            ]
-          : null
+        may ? (
+          <EventPillAction
+            primary
+            label={t("usageCard.continue")}
+            loading={pending}
+            disabled={busy}
+            onPress={() => void go()}
+          />
+        ) : null
+      }
+      more={
+        may && card.runId && !busy
+          ? [{ label: t("usageCard.dontRun"), destructive: true, onPress: dontRun.go }]
+          : undefined
       }
       below={
         <EventPillText>
