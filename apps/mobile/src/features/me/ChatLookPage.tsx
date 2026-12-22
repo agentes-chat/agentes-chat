@@ -9,6 +9,7 @@ import {
   type ChatTone,
   chatLookOf,
   DEFAULT_TEXT_SIZE,
+  dockRequestsOf,
   facesShown,
   mineOnRight,
   openAtOf,
@@ -59,12 +60,12 @@ import {
   MSG_GAP,
   MSG_INSET,
 } from "../chat/logic";
-import { liftedEdge, lookRows, RowLookContext, useRowLook } from "../chat/look";
+import { liftedEdge, lookRows, RowLookContext, rowText, useRowLook } from "../chat/look";
 import { MessageText } from "../chat/MessageText";
 import { wallpaperHrefs, wallpaperKey } from "../chat/wallpaper-logic";
 import { bubbleCorners } from "../shared/bubble-part";
 import { Face } from "../shared/Face";
-import { useColors, useDirectory, useMeId } from "../shared/hooks";
+import { useColors, useDirectory, useMeId, useWhen } from "../shared/hooks";
 import { Page } from "./parts";
 
 /** The agent of the preview: the pixel face a DM has, and the color "auto" takes in the DMs' preview. */
@@ -106,8 +107,27 @@ function PreviewRow({ line, first, dm, color }: { line: Line; first: boolean; dm
   const faced = !right && facesShown(style, dm);
   const top = first ? 0 : line.run === "end" ? rhythm.part : rhythm.turn;
   const solid = bubbled && line.mine ? bubbleInk(tone, c) : undefined;
-  const words = <MessageText body={line.text} selectable={false} {...(solid ? { ink: solid } : {})} />;
-  const nameSize = chatNameOf(text);
+  const { fontScale } = useWindowDimensions();
+  // A bubble's time after its words on their last line, as the conversation draws it (`MessageRow`'s `stampOf`).
+  const words = (
+    <MessageText
+      body={line.text}
+      selectable={false}
+      {...(solid ? { ink: solid } : {})}
+      {...(bubbled ? { stamp: { time: line.time, marks: false } } : {})}
+    />
+  );
+  const lift = text.lineHeight * Math.min(fontScale, CHAT_TEXT_MAX_SCALE);
+  const stamp = bubbled ? (
+    <View style={[styles.lift, { height: lift, marginTop: -lift }]}>
+      <View style={styles.stamp}>
+        <Text variant="caption" tone="muted" style={solid ? [styles.stampInk, { color: solid }] : undefined}>
+          {line.time}
+        </Text>
+      </View>
+    </View>
+  ) : null;
+  const nameSize = chatNameOf(text, bubbled);
   const timeSize = chatTimeOf(text);
   if (right)
     return (
@@ -120,6 +140,7 @@ function PreviewRow({ line, first, dm, color }: { line: Line; first: boolean; dm
           ]}
         >
           {words}
+          {stamp}
         </View>
         {bubbled ? null : (
           <View style={[styles.meTime, { marginTop: rhythm.part / 2 }]}>
@@ -140,7 +161,7 @@ function PreviewRow({ line, first, dm, color }: { line: Line; first: boolean; dm
     <Text
       variant="footnote"
       tone={bubbled ? "muted" : "ink2"}
-      style={[styles.name, nameSize, bubbled && lookRows.bubbleName]}
+      style={[styles.name, nameSize]}
       maxFontSizeMultiplier={CHAT_TEXT_MAX_SCALE}
       numberOfLines={1}
     >
@@ -154,6 +175,7 @@ function PreviewRow({ line, first, dm, color }: { line: Line; first: boolean; dm
         <View style={[lookRows.bubble, { backgroundColor: incomingFill(c, scheme, lifted) }, bubbleShadow]}>
           {faced ? <View style={lookRows.bubbleFace}>{face}</View> : null}
           {words}
+          {stamp}
         </View>
       </View>
     );
@@ -213,19 +235,22 @@ export function ChatPreview({
   const fill = bubbleFill(dm ? color : "sky", tone, colors, scheme === "dark");
   const walled = bare || hasWallpaper(wallpaper);
   const faces = facesShown(style, dm);
-  const look = { style, tone, fill, names: !dm, faces, text: CHAT_TEXT[size], wallpaper: walled };
+  const look = { style, tone, fill, names: !dm, faces, text: rowText(style, CHAT_TEXT[size]), wallpaper: walled };
+  const when = useWhen();
+  // A minute apart from 2:30 PM, in the reader's clock as the conversation writes it.
+  const at = (minute: number) => when.time(new Date(2026, 0, 5, 14, 30 + minute).toISOString());
   const lines: Line[] = [
-    { mine: true, text: t("settings.account.chat.sample.ask"), time: "14:30" },
-    { mine: false, text: t("settings.account.chat.sample.answer"), time: "14:31" },
+    { mine: true, text: t("settings.account.chat.sample.ask"), time: at(0) },
+    { mine: false, text: t("settings.account.chat.sample.answer"), time: at(1) },
     {
       mine: true,
       text: t("settings.account.chat.sample.go"),
-      time: "14:32",
+      time: at(2),
       ...(style === "bubbles" && { run: "start" as const }),
     },
   ];
   if (style === "bubbles")
-    lines.push({ mine: true, text: t("settings.account.chat.sample.send"), time: "14:33", run: "end" });
+    lines.push({ mine: true, text: t("settings.account.chat.sample.send"), time: at(3), run: "end" });
   const shown = useSharedValue(1);
   const key = `${style}-${tone}-${size}-${dm}-${color}-${wallpaper ? wallpaperKey(wallpaper) : "none"}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the look's key is what changed
@@ -588,6 +613,15 @@ export function ChatLookPage() {
             text: t("settings.account.chat.fullMessagesHelp"),
           }}
         />
+        <GroupedRow
+          label={t("settings.account.chat.dockRequests")}
+          toggle={dockRequestsOf(prefs)}
+          onPress={() => save({ dockRequests: !dockRequestsOf(prefs) })}
+          hint={{
+            name: t("common.about", { label: t("settings.account.chat.dockRequests") }),
+            text: t("settings.account.chat.dockRequestsHelp"),
+          }}
+        />
       </GroupedList>
       {/* The preview's switch, a group's room under the switch above it. */}
       <View style={styles.switchGap} />
@@ -692,6 +726,10 @@ const glyph = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  // A bubble's time, as the conversation's (`MessageRow`'s `stamp`, `ClippedMessage`'s `lift`).
+  lift: { justifyContent: "flex-end" },
+  stamp: { flexDirection: "row", alignItems: "flex-end", alignSelf: "flex-end", gap: 4, marginLeft: 8 },
+  stampInk: { opacity: 0.75 },
   // Above the first group, as every page of Você's.
   gap: { height: 14 },
   switchGap: { height: 20 },

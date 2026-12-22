@@ -20,6 +20,7 @@ export function Section({
   info,
   action,
   divider = false,
+  alignRows = false,
   className,
   children,
 }: {
@@ -29,13 +30,15 @@ export function Section({
   /** One action at the end of the title's line ("Add", "Edit"). */
   action?: ReactNode;
   divider?: boolean;
+  /** Direct SettingRows share columns for one action group, a value and an optional Switch. */
+  alignRows?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   const id = useId();
   return (
     <section
-      className={cx("ac-section", divider && "ac-section--divider", className)}
+      className={cx("ac-section", divider && "ac-section--divider", alignRows && "ac-section--aligned", className)}
       aria-labelledby={title ? id : undefined}
     >
       {title && (
@@ -127,6 +130,11 @@ export type SettingRowProps = SettingRowHelp & {
    * `SettingRows` the two are one group, a step of room apart from the rows around them.
    */
   nested?: boolean;
+  /**
+   * The end beside the words only while the title and each line under it fit on one line beside it; else on its own
+   * line under them (a group with its choice, in a narrow dialog).
+   */
+  fit?: boolean;
   className?: string;
   /** The control (a switch, a select) or the row's actions, at its end; several wrap rather than squeeze. */
   children?: ReactNode;
@@ -156,6 +164,7 @@ export function SettingRow({
   under,
   onOpen,
   nested = false,
+  fit = false,
   className,
   children,
 }: SettingRowProps) {
@@ -236,6 +245,7 @@ export function SettingRow({
     toggle && "ac-setrow--toggle",
     onOpen && "ac-setrow--open",
     nested && "ac-setrow--nested",
+    fit && "ac-setrow--fit",
     className,
   );
   if (onOpen)

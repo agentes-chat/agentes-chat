@@ -288,7 +288,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
       "Copie o bloco abaixo para um arquivo chamado `SKILL.md`. Compacte só esse arquivo em `create-agent-package.zip`. Em **Skills › Ensinar algo novo › Arquivo .zip** na web ou **Skills › Instalar skill › Enviar .zip** no celular, escolha o ZIP, instale a skill e selecione o agente que vai usá-la.",
     ask: "Peça ao agente, por exemplo, “Crie um .agentes para uma dupla de vídeo. Inclua um quadro de edição, um guia na wiki e acesso ao Notion só para quem escreve os roteiros.”",
     description:
-      "Use para criar, revisar ou corrigir um pacote .agentes com agentes, skills, wiki, quadro, rotinas e solicitações de MCP para o Lodi.",
+      "Use para criar, revisar ou corrigir um pacote .agentes com agentes, skills, wiki, quadro, rotinas, solicitações de MCP e plugins para o Lodi.",
     plan: "Defina a função e as entregas de cada agente com a pessoa. Confirme o fuso das rotinas e quem precisa de cada app. Use apenas arquivos fornecidos ou criados para esta equipe.",
     optional:
       "O exemplo na skill mostra os campos opcionais. Retire o que a pessoa não pediu. Use até 40 skills, 100 páginas wiki, 40 colunas, 100 tarefas e 20 rotinas. Os valores de stage são todo, in_progress, in_review, done e canceled. Use HH:mm e fuso IANA. Omita weekdays para rodar todo dia.",
@@ -309,11 +309,17 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
       "Em mcps, peça até 10 conexões. Informe agents com os handles e why com o motivo. Use connector com o ID do catálogo ou url com um endereço HTTPS público sem parâmetros. Nunca inclua chaves, tokens, senhas, cabeçalhos ou comandos.",
     signIn:
       "Depois da instalação, escolha **Conectar** no card do Lodi e entre no serviço. Se ele pedir uma chave, digite só no formulário da conexão. Uma conta pessoal nova dá leitura e escrita aos agentes indicados. Para uma conta já conectada, escolha **Revisar acesso**. Você pode voltar ao card mais tarde.",
+    plugins: "Peça plugins",
+    pluginRule:
+      "Em plugins, peça até 10, cada um para um agente. Informe plugin com o ID (heygen, whatsapp, x-api, telegram, app-store-connect ou google-play), agent com o handle e why com o motivo. Nunca inclua chaves, contas, números de telefone ou comandos.",
+    pluginInstall:
+      "Depois da instalação, escolha **Instalar** ao lado de cada plugin no card do Lodi e siga os passos. Instalar um plugin liga **Rodar código** no agente.",
+    video: "Transformar os roteiros aprovados em vídeos com avatar.",
     send: "Compacte e envie ao Lodi",
     archive:
       "Compacte o conteúdo da pasta team, deixando manifest.json no topo. Salve como `team.agentes`. Se preferir, execute este código com Python 3 na pasta que contém team.",
     review:
-      "Anexe um arquivo por mensagem na conversa com o Lodi ou mencione @lodi no canal. Abra **Conferir conteúdo** e revise instruções, scripts, conexões e horários. Só quem enviou pode escolher **Instalar pacote**. As rotinas ficam ativas. Se um nome estiver em uso, nada é instalado. Corrija o pacote e envie de novo.",
+      "Anexe um arquivo por mensagem na conversa com o Lodi ou mencione @lodi no canal. Abra **Conferir conteúdo** para revisar cada item e seu texto, desmarcar o que não quiser e editar os agentes. Só quem enviou pode escolher **Instalar pacote**. As rotinas ficam ativas. Um agente cujo @ já está em uso recebe o próximo livre, como @luma-2. Se o nome de uma skill ou coluna estiver em uso, nada é instalado. Deixe esse item de fora ou corrija o pacote e envie de novo.",
   }),
   import: {
     title: "Trazer os seus agentes",
@@ -443,9 +449,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
       {
         id: "permissions",
         heading: "Memória não dá permissão",
-        blocks: [
-          "Nada na memória deixa um agente fazer mais. O que ele pode fazer continua em **Ferramentas e acesso**.",
-        ],
+        blocks: ["Nada na memória deixa um agente fazer mais. O que ele pode fazer continua em **Aplicativos**."],
       },
       {
         id: "proposals",
@@ -472,14 +476,14 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         heading: "Uma vez, ou sempre",
         blocks: [
           "Aprovar vale para uma ação exata, com os valores dela. Se o agente mudar qualquer coisa, ele pede de novo.",
-          "**Aprovar sempre** deixa o agente fazer esse tipo de ação daqui em diante, com quaisquer valores, sem pedir. No pedido de uma rotina, **Sempre nesta rotina** faz o mesmo só para ela. **Aprovar sempre** fica no menu **⋯** do pedido, e não no próprio cartão. Aparece só enquanto o agente estiver em **Só o arriscado**, para merge e deploy também, mas nunca em envios de uma caixa de e-mail (quem decide é o dono dela), em pedidos que o próprio agente escolheu fazer a alguém, nem quando algo de fora iniciou a execução, como o webhook de uma rotina. **Sempre nesta rotina** não aparece para merge, deploy, rollback e afins. Para desfazer, vá em **Ferramentas e acesso** na página do agente, ou nos ajustes da rotina.",
+          "**Aprovar sempre** deixa o agente fazer esse tipo de ação daqui em diante, com quaisquer valores, sem pedir. No pedido de uma rotina, **Sempre nesta rotina** faz o mesmo só para ela. **Aprovar sempre** fica no menu **⋯** do pedido, e não no próprio cartão. Aparece só enquanto o agente estiver em **Só o arriscado**, para merge e deploy também, mas nunca em envios de uma caixa de e-mail (quem decide é o dono dela), em pedidos que o próprio agente escolheu fazer a alguém, nem quando algo de fora iniciou a execução, como o webhook de uma rotina. **Sempre nesta rotina** não aparece para merge, deploy, rollback e afins. Para desfazer, vá em **Aplicativos** na página do agente, ou nos ajustes da rotina.",
         ],
       },
       {
         id: "tool-levels",
         heading: "Cada ferramenta de um app conectado",
         blocks: [
-          "Cada ferramenta de um app conectado pelo endereço tem um nível próprio, escolhido em **Configurações\u00a0›\u00a0Aplicativos**, nas ferramentas daquela conexão. Na página do agente, **Ferramentas e acesso** mostra quais apps e ferramentas ele pode usar.",
+          "Cada ferramenta de um app conectado pelo endereço tem um nível próprio, escolhido em **Configurações\u00a0›\u00a0Aplicativos**, nas ferramentas daquela conexão. Na página do agente, **Aplicativos** mostra quais apps e ferramentas ele pode usar.",
           {
             list: [
               "**Só consulta**: lê e não muda nada. Nunca pergunta.",
@@ -660,7 +664,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
               "A página ou a tela que um agente está usando, inclusive capturas",
             ],
           },
-          "A TypeSafe roda o Jev nos Estados Unidos e não treina os modelos dela com o que você envia. Ela guarda os dados pelo tempo necessário para operar o serviço. A TypeSafe oferece retenção zero nos planos enterprise.",
+          "A TypeSafe roda o Jev nos Estados Unidos e em outras regiões onde opera, e não treina os modelos dela com o que você envia. Ela guarda os dados pelo tempo necessário para operar o serviço. A TypeSafe oferece retenção zero nos planos enterprise.",
           "Política de privacidade da TypeSafe: https://typesafe.ai/legal/privacy-policy. Contrato de tratamento de dados: https://typesafe.ai/legal/data-processing.",
           "Com uma chave do OpenRouter, os mesmos pedidos passam pelo OpenRouter a caminho da TypeSafe, sob os termos do OpenRouter e as suas configurações de privacidade lá: https://openrouter.ai/privacy.",
         ],
@@ -899,7 +903,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
           {
             code: "docker compose stop agentes\ndocker compose exec -T postgres dropdb -U agentes --force agentes\ndocker compose exec -T postgres createdb -U agentes agentes\ndocker compose exec -T postgres pg_restore -U agentes -d agentes --exit-on-error < agentes.dump\ndocker compose start agentes",
           },
-          "Restaure na versão que fez a cópia ou numa mais nova.",
+          "Restaure na versão que fez a cópia ou numa mais nova. Para backups contínuos, que restauram para qualquer momento (`BACKUP_MODE=pitr`, com WAL-G), veja o guia completo abaixo.",
         ],
       },
       {
@@ -1069,6 +1073,23 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         blocks: [
           "**Criar agente**, na barra lateral, cria um agente novo, ou você pode [trazer agentes de outro app](/help/import). Cada agente tem sua página, aberta pelo nome dele: as instruções, a IA com que pensa, quem pode falar com ele e quem pode editá-lo, os apps, o computador, o orçamento e a memória.",
           "Um agente usa só o que o acesso dele permite (**Configurações\u00a0›\u00a0Agentes e acesso**) e, num [computador](/help/computers), só o que a pessoa nesse computador permite.",
+        ],
+      },
+      {
+        id: "skills",
+        heading: "Skills pessoais e do time",
+        blocks: [
+          "Qualquer pessoa pode pedir a um agente que crie uma skill. Diga “Transforme isso numa skill para o time” ou “Guarde essa skill só para mim”. Em workspaces com mais de uma pessoa, se você não disser para quem é, o agente pergunta antes de salvar. Escolha **Só eu** ou **Todo o time**.",
+          "Para compartilhar uma skill pessoal, peça “Compartilhe minha skill relatorio-semanal com o time”. Se você criou uma skill do time, também pode pedir para torná-la pessoal. A skill mantém o link e os arquivos atuais. As versões anteriores e o histórico de uso ficam de fora.",
+          "Todos veem as skills do time em **Skills**. Só quem pode editar um agente pode ativá-las nele. O agente usa uma skill pessoal apenas para quem é dono dela.",
+        ],
+      },
+      {
+        id: "sectors",
+        heading: "Setores",
+        blocks: [
+          "Um setor agrupa agentes e canais por área, cliente ou o que fizer sentido, e não muda nenhuma permissão. **Equipe\u00a0›\u00a0Setores** lista todos, com quem lidera cada um, seus agentes e seus canais. O campo **Setor** de um canal ou de um agente termina com **Gerenciar setores**, que abre essa lista.",
+          "Quem gerencia agentes cria, edita, junta e exclui setores ali, pelo menu de cada cartão. Dois setores nunca têm o mesmo nome. Para juntar setores duplicados, escolha **Juntar com outro** em um deles: os agentes e canais dele passam para o outro, e ele é excluído. Excluir um setor não exclui agentes nem canais: eles vão para **Sem setor**.",
         ],
       },
       {

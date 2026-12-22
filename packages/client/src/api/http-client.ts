@@ -23,6 +23,7 @@ import type {
   ViewTask,
 } from "../lib/surface-view";
 import { type UnreadThreads, unreadThreadsOf } from "../lib/unread";
+import { sampleVital } from "../lib/vitals";
 import { createLiveApi } from "../live/api";
 import type { PluginCatalog, PluginInstall } from "../plugins/types";
 import { consultSeeds } from "../realtime/consults";
@@ -85,6 +86,8 @@ import type {
   ApprovalsLevel,
   AppsList,
   ArchivedChannel,
+  ArchiveHandover,
+  ArchiveImpact,
   Artifact,
   ArtifactDetail,
   ArtifactFilters,
@@ -101,6 +104,9 @@ import type {
   BrowserProfile,
   CalendarEvent,
   CalendarRange,
+  CaptchaCancellation,
+  CaptchaPolicy,
+  CaptchaSettings,
   Channel,
   ChannelCard,
   ChannelMember,
@@ -262,6 +268,7 @@ import type {
   RoutineHook,
   RoutineRun,
   RoutineRunCall,
+  RoutineScriptDetail,
   RuleInfo,
   Run,
   RunConsultation,
@@ -318,6 +325,10 @@ import type {
   WebhookSetup,
   WifiIphones,
   WifiPairing,
+  WikiGitConflictDetail,
+  WikiGitSync,
+  WikiGitSyncInput,
+  WikiGitSyncResult,
   WikiGraph,
   WikiImportResult,
   WikiPage,
@@ -329,6 +340,7 @@ import type {
   WorkspaceActionCardView,
   WorkspaceBoot,
   WorkspaceLimits,
+  WorkThreadResult,
   XcodeFixView,
 } from "./types";
 
@@ -422,9 +434,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     },
     agentPackages: {
       review: (orgId, messageId) => request<PackageDetails>(`${org(orgId)}/agent-packages/${enc(messageId)}`),
-      decide: (orgId, messageId, decision, digest) =>
+      decide: (orgId, messageId, decision, digest, choices) =>
         request<{ channelId: string; card: PackageCard }>(`${org(orgId)}/agent-packages/${enc(messageId)}`, {
-          json: { decision, digest },
+          json: { decision, digest, ...(choices && { choices }) },
         }),
     },
     agentForYou: {
@@ -664,6 +676,12 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       removeConnection: (orgId, connectionId) =>
         request<void>(`${org(orgId)}/vault/connections/${enc(connectionId)}`, { method: "DELETE" }),
     },
+    captcha: {
+      get: (orgId) => request<CaptchaSettings>(`${org(orgId)}/captcha`),
+      save: (orgId, input) => request<CaptchaPolicy>(`${org(orgId)}/captcha`, { method: "PUT", json: input }),
+      cancel: (orgId, attemptId) =>
+        request<CaptchaCancellation>(`${org(orgId)}/captcha/${enc(attemptId)}/cancel`, { json: {} }),
+    },
     gifs: {
       search: (orgId, query) =>
         request<GifPage>(`${org(orgId)}/gifs`, {
@@ -833,7 +851,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     },
     surfaces: {
       list: () => request<SurfaceLinks>("/api/app/me/surface-links"),
-      mintCode: (orgId) => request<SurfaceLinkCode>(`${org(orgId)}/surface-link/code`, { json: {} }),
+      mintCode: (orgId, surface) =>
+        request<SurfaceLinkCode>(`${org(orgId)}/surface-link/code`, { json: surface ? { surface } : {} }),
       confirm: (linkId, digits) =>
         request<SurfaceLink>(`/api/app/me/surface-links/${enc(linkId)}/confirm`, { json: digits ? { digits } : {} }),
       remove: (linkId) => request<void>(`/api/app/me/surface-links/${enc(linkId)}`, { method: "DELETE" }),
@@ -1059,6 +1078,12 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       remove: async (orgId, groupId) =>
         (await request<{ groups: AgentGroup[] }>(`${org(orgId)}/agent-groups/${enc(groupId)}`, { method: "DELETE" }))
           .groups,
+      merge: async (orgId, groupId, into) =>
+        (
+          await request<{ groups: AgentGroup[] }>(`${org(orgId)}/agent-groups/${enc(groupId)}/merge`, {
+            json: { into },
+          })
+        ).groups,
       move: async (orgId, agentId, input) =>
         (
           await request<{ groups: AgentGroup[] }>(`${org(orgId)}/agents/${enc(agentId)}/group`, {
@@ -1133,7 +1158,11 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
             json: { audience },
           })
         ).mailboxes,
-      archive: (orgId, agentId) => request<void>(`${org(orgId)}/agents/${enc(agentId)}`, { method: "DELETE" }),
+      archive: (orgId, agentId, choices) =>
+        choices
+          ? request<ArchiveHandover>(`${org(orgId)}/agents/${enc(agentId)}/archive`, { json: choices })
+          : request<void>(`${org(orgId)}/agents/${enc(agentId)}`, { method: "DELETE" }).then(() => null),
+      archiveImpact: (orgId, agentId) => request<ArchiveImpact>(`${org(orgId)}/agents/${enc(agentId)}/archive-impact`),
       unarchive: (orgId, agentId) => request<void>(`${org(orgId)}/agents/${enc(agentId)}/unarchive`, { json: {} }),
       purge: (orgId, agentId) =>
         request<void>(`${org(orgId)}/agents/${enc(agentId)}`, { method: "DELETE", query: { purge: "true" } }),
@@ -1219,6 +1248,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         }),
       continueRun: (orgId, runId) =>
         request<{ runId: string }>(`${org(orgId)}/runs/${enc(runId)}/continue`, { json: {} }),
+      setWorkThread: (orgId, runId, inThread) =>
+        request<WorkThreadResult>(`${org(orgId)}/runs/${enc(runId)}/work-thread`, {
+          json: { inThread },
+        }),
       activeRuns: async (orgId, channelId) => {
         const askedAt = Date.now();
         const res = await nullOn(404, () =>
@@ -1388,7 +1421,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         const path = `${org(orgId)}/channels/${enc(channelId)}/messages`;
         const { threadId, before, after, around, limit, onCards } = options;
         const query = { threadId, before, after, around, limit, include: onCards ? "cards" : undefined };
+        const asked = performance.now();
         const { messages, cards } = await request<{ messages: Message[]; cards?: MessageCards }>(path, { query });
+        if (before && !threadId) sampleVital("historyPageMs", performance.now() - asked);
         steerStore.seed(channelId, messages);
         if (cards) onCards?.(cards);
         return messages;
@@ -1405,7 +1440,11 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       get: (orgId, id) => request<Approval>(`${org(orgId)}/approvals/${enc(id)}`),
       approve: (orgId, id, reason, always, via) =>
         request<Approval>(`${org(orgId)}/approvals/${enc(id)}/approve`, {
-          json: { ...(reason ? { reason } : {}), ...(always ? { always: true } : {}), ...(via ? { via } : {}) },
+          json: {
+            ...(reason ? { reason } : {}),
+            ...(always === "everyone" ? { everyone: true } : always ? { always: true } : {}),
+            ...(via ? { via } : {}),
+          },
         }),
       refuse: (orgId, id, reason, via) =>
         request<Approval>(`${org(orgId)}/approvals/${enc(id)}/refuse`, {
@@ -2203,6 +2242,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       takeOver: (orgId, id) => request<Routine>(`${org(orgId)}/routines/${enc(id)}/take-over`, { json: {} }),
       continueUsage: (orgId, id) => request<Routine>(`${org(orgId)}/routines/${enc(id)}/continue`, { json: {} }),
       runs: async (orgId, id) => (await request<{ runs: RoutineRun[] }>(`${org(orgId)}/routines/${enc(id)}/runs`)).runs,
+      script: async (orgId, id) =>
+        (await request<{ script: RoutineScriptDetail | null }>(`${org(orgId)}/routines/${enc(id)}/script`)).script,
+      undoScript: (orgId, id) => request<Routine>(`${org(orgId)}/routines/${enc(id)}/script`, { method: "DELETE" }),
       runCalls: async (orgId, id, runId) =>
         (await request<{ calls: RoutineRunCall[] }>(`${org(orgId)}/routines/${enc(id)}/runs/${enc(runId)}/calls`))
           .calls,
@@ -2276,6 +2318,28 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       reads: (orgId) => request<WikiTopRead[]>(`${org(orgId)}/wiki/reads`),
       import: (orgId, input) => request<WikiImportResult>(`${org(orgId)}/wiki/import`, { json: input }),
       githubNotes: (orgId, url) => files.blob(`${org(orgId)}/wiki/import/github?url=${enc(url)}`),
+      gitSync: async (orgId) => (await request<{ sync: WikiGitSync | null }>(`${org(orgId)}/wiki/git-sync`)).sync,
+      configureGitSync: async (orgId, input: WikiGitSyncInput) =>
+        (await request<{ sync: WikiGitSync }>(`${org(orgId)}/wiki/git-sync`, { method: "PUT", json: input })).sync,
+      runGitSync: (orgId) => request<WikiGitSyncResult>(`${org(orgId)}/wiki/git-sync/run`, { json: {} }),
+      setGitSyncEnabled: async (orgId, enabled) =>
+        (
+          await request<{ sync: WikiGitSync | null }>(`${org(orgId)}/wiki/git-sync`, {
+            method: "PATCH",
+            json: { enabled },
+          })
+        ).sync,
+      removeGitSync: async (orgId) => {
+        await request<void>(`${org(orgId)}/wiki/git-sync`, { method: "DELETE" });
+      },
+      gitConflict: (orgId, conflictId) =>
+        request<WikiGitConflictDetail>(`${org(orgId)}/wiki/git-sync/conflicts/${enc(conflictId)}`),
+      resolveGitConflict: async (orgId, conflictId, resolution) =>
+        (
+          await request<{ sync: WikiGitSync | null }>(`${org(orgId)}/wiki/git-sync/conflicts/${enc(conflictId)}`, {
+            json: resolution,
+          })
+        ).sync,
       append: (orgId, slug, input) =>
         request<WikiPage>(`${org(orgId)}/wiki/pages/${enc(slug)}/append`, { json: input }),
     },

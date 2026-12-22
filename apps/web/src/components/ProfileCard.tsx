@@ -59,6 +59,7 @@ import type { TFunction } from "i18next";
 import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { InCallNote } from "@/calls/presence";
 import { AudienceChoice, audienceValid } from "@/components/AgentAudience";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { ModelPickerButton } from "@/components/ai/ModelPicker";
@@ -76,6 +77,7 @@ import { colorOf, ProfileSky } from "@/components/Sky";
 import { TextAction } from "@/components/UsagePauseCard";
 import { SeeUsageQueue } from "@/components/UsageQueue";
 import { useDirectory } from "@/hooks/useDirectory";
+import { useNow } from "@/hooks/useNow";
 import { useOpenConversation } from "@/hooks/useOpenConversation";
 import { type AgentShown, agentLine, personLine, useAgentPresence, usePersonPresence } from "@/hooks/usePresence";
 import { type MenuEntry, tidy } from "@/lib/context-menu";
@@ -396,6 +398,7 @@ function PersonCard({ userId, onDone }: { userId: string; onDone: () => void }) 
           </span>
         </div>
       )}
+      <InCallNote kind="person" id={userId} />
       {(owner || held.length > 0 || gives) && !ownRoles && (
         <section className="mcard__section" aria-label={t("profile.roles")}>
           <span className="mcard__label">{t("profile.roles")}</span>
@@ -600,6 +603,8 @@ function AgentCardBody({ agent, onDone }: { agent: Agent; onDone: () => void }) 
   const ownerRole = agent.ownerRoleId ? dir.roleName(agent.ownerRoleId) : undefined;
   // Its presence from its work and its line (ADR 0084): its own words or what it is doing now, and where.
   const shown = useAgentPresence(agent.id);
+  // Background work's line counts its minutes, as its card does.
+  useNow(shown?.line?.kind === "work" && 30_000);
   const line = agentLine(t, shown?.line ?? null, i18n.language);
   const workingIn = useStreams((s) => agentWorkingIn(s, agent.id));
   const busy = workingIn !== null;
@@ -703,6 +708,7 @@ function AgentCardBody({ agent, onDone }: { agent: Agent; onDone: () => void }) 
           </span>
         </div>
       )}
+      <InCallNote kind="agent" id={agent.id} />
       {details && (
         <section className="mcard__section" aria-label={t("profile.audience")}>
           <div className="mcard__label-row">

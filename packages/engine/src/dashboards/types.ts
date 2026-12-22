@@ -1,6 +1,8 @@
 import type { PubSub } from "@agenteschat/adapters";
 import type { Database, schema } from "@agenteschat/db";
+import type { WidgetLook, WidgetLookInput } from "@agenteschat/ui/widgets/look";
 import type {
+  CustomPress,
   WidgetFormat,
   WidgetHeight,
   WidgetKind,
@@ -13,6 +15,7 @@ import type {
 import type { AiStatusDeps } from "../ai-status";
 import type { ModelScope } from "../brains/select";
 import type { ContextDeps } from "../context/summaries";
+import type { WidgetRecipeRequest } from "./recipe-field";
 
 /**
  * Dashboards and widgets (ADR 0135): the shapes the engine returns to the HTTP layer (JSON-ready: times as ISO
@@ -21,9 +24,12 @@ import type { ContextDeps } from "../context/summaries";
  */
 
 export type {
+  CustomPress,
   WidgetFormat,
   WidgetHeight,
   WidgetKind,
+  WidgetLook,
+  WidgetLookInput,
   WidgetSchedule,
   WidgetSize,
   WidgetSpec,
@@ -133,6 +139,12 @@ export const DASHBOARD_ERRORS = {
    * nothing can run it sooner (`params`: the wait's `code`, `source`, `resetsAt`, `scope` and `model`, and `agentName`).
    */
   waiting: "widget.waiting",
+  /** 400: a look that isn't one of the palette's (ADR 0324 §1). */
+  invalidLook: "widget.invalid_look",
+  /** 400: a press its widget doesn't take: no such button or item, or a button that changes nothing (ADR 0324 §5). */
+  pressInvalid: "widget.press_invalid",
+  /** 409: nothing to press yet: it is being built, or it isn't a custom widget. */
+  pressNotReady: "widget.press_not_ready",
 } as const;
 
 /**
@@ -217,6 +229,9 @@ export interface DashboardListView {
   dashboards: DashboardSummaryView[];
   /** The board Início shows instead of the viewer's own home (one of `dashboards`); null = their own. */
   homeDashboardId: string | null;
+  /** The workspace board an administrator chose for everyone without a personal choice. */
+  defaultDashboardId: string | null;
+  followsDefault: boolean;
 }
 
 export interface WidgetView {
@@ -228,6 +243,8 @@ export interface WidgetView {
   format: WidgetFormat;
   kind: WidgetKind | null;
   spec: WidgetSpec | null;
+  /** How it is drawn (ADR 0324): a ground, an optional layout, a voice and a texture; null for the standard look. */
+  look: WidgetLook | null;
   sources: string[];
   layout: { position: number; w: WidgetWidth; h: WidgetHeight };
   schedule: WidgetSchedule;
@@ -252,8 +269,20 @@ export interface WidgetView {
    * null between calls and otherwise.
    */
   step: WidgetStepView | null;
+  /**
+   * Its routine's latest slot when it hasn't redone the widget since: still in line (`queued`), or passed without a
+   * run and why (`skipped`, `superseded`, `missed`, with the routine ledger's code). Null otherwise: a failure is
+   * `failure`, a run at work `wait`.
+   */
+  lastRun: WidgetLastRunView | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface WidgetLastRunView {
+  status: "queued" | "skipped" | "superseded" | "missed";
+  code: string | null;
+  at: string;
 }
 
 /**
@@ -292,7 +321,15 @@ export interface WidgetUpdateView {
   change: string | null;
   /** Null on a plan, or before its cost was known. */
   costUsd: number | null;
+  /** A person's press on a custom widget (ADR 0324 §5): who and what; null for its agent's update. */
+  press: WidgetPressView | null;
 }
+
+/** Who pressed a custom widget's button (its label) or ticked its checklist's item (its text, ticked now or not). */
+export type WidgetPressView = { by: { id: string; name: string } | null } & (
+  | { button: string }
+  | { check: string; done: boolean }
+);
 
 /**
  * The tool call a widget's refresh run is in right now, for the building card's step line: the fields the chat's live
@@ -429,14 +466,23 @@ export interface UpdateWidgetInput {
   schedule?: WidgetSchedule;
   alert?: { enabled: boolean; condition: string };
   size?: WidgetSize;
+  /** Its look (ADR 0324 §2): null brings the standard look back. A person's choice stays: its agent never changes it. */
+  look?: WidgetLookInput | null;
   /** Move it to another board the person edits. */
   dashboardId?: string;
+  /**
+   * Hand it to another agent, one the person can talk to (`requireReachableAgent`): its routine follows, and its
+   * builds think with the person's AI from then on. How a widget whose agent was archived gets one again.
+   */
+  agentId?: string;
 }
 
 export type DashboardProposalDecision = "publish" | "keep";
 
 /** What `update_widget` hands in (ADR 0135 §5). */
 export interface WidgetUpdateInput {
+  /** A field of a read made in this very run. */
+  recipe?: WidgetRecipeRequest;
   /** The new data; absent with `failed`. */
   spec?: WidgetSpec;
   /** One line for its history. */
@@ -444,6 +490,8 @@ export interface WidgetUpdateInput {
   sources?: string[];
   /** Only on a first build or a change request. */
   title?: string;
+  /** Its look, only on a first build or a change request, never over a person's choice (ADR 0324 §2); null: standard. */
+  look?: unknown;
   /** Only on a change request: the instructions the next runs follow. */
   prompt?: string;
   /** The alert condition was met: what to tell the person. */

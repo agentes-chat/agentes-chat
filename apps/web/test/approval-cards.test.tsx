@@ -68,7 +68,7 @@ describe("The inbox: requests sharing a card", () => {
     expect(items.map((li) => ids(li))).toEqual([[], []]);
     expect(items.map((li) => li.querySelector(".rq__wt small")?.textContent ?? null)).toEqual([null, null]);
     expect(group.textContent).not.toContain("month=");
-    await click(within(items[0] as HTMLElement).getByRole("button", { name: "Detalhes do pedido" }));
+    await click(within(items[0] as HTMLElement).getByRole("button", { name: "Ver detalhes" }));
     expect(ids(card().querySelector(".rq__items > .rq__item") as HTMLElement)).toEqual(["ap-g1"]);
     // Its two buttons over them all are one group, in the card's footer.
     const foot = group.querySelector(".rq__foot") as HTMLElement;
@@ -104,6 +104,7 @@ describe("The inbox: requests sharing a card", () => {
     state.approvals.splice(0, 1, sql("ap-s1", "select 1", 4), sql("ap-s2", "select 2", 3), sql("ap-s3", "select 3", 2));
     await renderApp(`/org/${ORG_ID}/notifications`, { api: createFakeApi(state) });
     await settle(4);
+    await click(row("ap-s1"));
     const group = card();
     expect(title()).toBe("Ada pede 3 aprovações");
     // One line each, the decision for all of them at the foot: no request a button of its own on the face.
@@ -139,7 +140,7 @@ describe("The inbox: the request beside the list", () => {
     const state = withComment();
     await renderApp(`/org/${ORG_ID}/notifications`, { api: createFakeApi(state) });
     await settle(6);
-    const list = screen().getByRole("region", { name: "Esperando você" });
+    const list = screen().getByRole("region", { name: "Precisa da sua atenção" });
     expect(list.contains(row("ap-merge"))).toBe(true);
     expect(list.contains(row("ap-deploy"))).toBe(true);
     await click(row("ap-merge"));
@@ -208,7 +209,7 @@ describe("The inbox: the request beside the list", () => {
     // The trash keeps them 30 days: no "can't be undone", and a click approves (no hold).
     expect(read().querySelector(".rqp__warning")).toBeNull();
     expect(read().querySelector(".ap-hold")).toBeNull();
-    await click(within(read()).getByRole("button", { name: "Detalhes do pedido" }));
+    await click(within(read()).getByRole("button", { name: "Ver detalhes" }));
     // Its files by title, never by id (the technical details keep the call as it was sent).
     expect(read().querySelector(".ap-exact__rows")?.textContent).toBe(
       "FilesRascunho do 3º trimestre, relatorio_final_consolidado_campanha_black_friday_2026_versao_revisada.pngFoldersRascunhos antigos",
@@ -238,7 +239,9 @@ describe("The inbox: the request beside the list", () => {
     const rows = [...document.querySelectorAll<HTMLElement>(".ib-list .ib-row")];
     const [first, second] = rows.map((r) => (r.dataset.n ?? "").replace(/^n-/, ""));
     if (!first || !second) throw new Error("two requests");
-    // Nothing chosen: the first row is open.
+    // From the summary, J opens the first request.
+    expect(readId()).toBeNull();
+    await key(document.body, "j");
     expect(readId()).toBe(first);
     await key(document.body, "j");
     expect(readId()).toBe(second);

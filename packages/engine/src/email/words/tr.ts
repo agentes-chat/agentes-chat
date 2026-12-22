@@ -12,6 +12,15 @@ export const words: EmailWords = {
       ? atHost("agentes.chat sunucusu tarafından gönderildi.", "Sunucu:", host)
       : "agentes.chat tarafından gönderildi.",
   fallback: "Düğme çalışmıyor mu? Bu adresi tarayıcınıza kopyalayın:",
+  help: {
+    replyOrApp: [
+      "Sorunuz mu var? Bu e-postayı yanıtlayın ya da uygulamadaki ",
+      { b: "Bize ulaşın" },
+      " seçeneğini kullanın.",
+    ],
+    app: ["Sorunuz mu var? Uygulamadaki ", { b: "Bize ulaşın" }, " seçeneğini kullanın."],
+    write: (email) => ["Sorunuz mu var? ", { mail: email }, " adresine yazın."],
+  },
   role: { owner: "sahip", member: "üye" },
   anAgent: "Bir ajan",
   someone: "Biri",
@@ -161,7 +170,7 @@ export const words: EmailWords = {
       `${computer} (${org}) üzerinde ${size} alanın ${used} kadarı kullanımda. Dolduğunda ajanlar hiçbir şey kaydedemez.`,
     fills:
       "Genelde onu dolduranlar: ajanların dosyaları ve projeleri, paket yöneticilerinin, tarayıcıların ve derleme araçlarının önbellekleri, node_modules klasörleri ve kapsayıcı imajları. Bir ajandan önbellekleri ve geçici dosyaları temizlemesini, kimsenin kullanmadığı şeyleri silmesini isteyin.",
-    bigger: (gb) => `Başka bir plan ${gb} disk ile gelir.`,
+    bigger: (gb) => `Başka bir plan ${gb} depolama ile gelir.`,
     button: "Yer kaplayanları görün",
     why: (org) => `Bu e-postayı ${org} çalışma alanının sahibi veya yöneticisi olduğunuz için aldınız.`,
   },

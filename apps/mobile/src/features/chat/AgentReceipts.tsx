@@ -10,19 +10,28 @@ import {
 } from "@agenteschat/client";
 import { listNames } from "@agenteschat/client/lib/activity";
 import { managesAgent } from "@agenteschat/client/lib/audience";
-import { failedRunFix, filesTextOnlyOf, runFailureLine } from "@agenteschat/client/lib/errors";
+import {
+  failedRunFix,
+  filesTextOnlyOf,
+  PLAN_NO_ACCESS,
+  planLinkOf,
+  runErrorText,
+  runFailureLine,
+} from "@agenteschat/client/lib/errors";
 import { sentAtLine } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { mayConnectAi, noAiReceiptLine, plansNotYoursOf } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { deciderOf, everyoneLineOf } from "@agenteschat/client/lib/routing";
 import { helpUrl } from "@agenteschat/client/lib/server";
+import * as WebBrowser from "expo-web-browser";
 import { memo, useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  FacePile,
   GroupedHeader,
   GroupedList,
   GroupedRow,
@@ -82,6 +91,49 @@ export function FilesTextOnlyFix({ message: m }: { message: Message }) {
   );
 }
 
+/** The same key, model and report actions stay available when the job's report owns recovery. */
+export function FailureActions({
+  failedAgent,
+  code,
+  runId,
+}: {
+  failedAgent: string;
+  code: string | undefined;
+  runId: string | undefined;
+}) {
+  const { t } = useRowEnv();
+  const { orgId, org } = useOrg();
+  const meId = useRowMeId();
+  const dir = useRowDirectory();
+  const held = usePlanHold(orgId, org) !== null;
+  const fix = failedRunFix(code, {
+    keys: can(org, "manage_credentials") && !held,
+    admin: managesAgent(dir.agentById.get(failedAgent)),
+    owner: ownsIn(dir.memberById, meId, dir.agentById.get(failedAgent)),
+  });
+  return (
+    <>
+      {fix ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          label={t(fix === "useKey" ? "noAi.rightHand.useKey" : `usageCard.${fix}`)}
+          onPress={() =>
+            fix === "useKey"
+              ? opensAgentBrain(dir.agentById.get(failedAgent), meId, dir.memberById)
+                ? openAgentBrain(failedAgent, { at: "key" })
+                : openConnectAi({ agentId: failedAgent, intent: "api_key" })
+              : fix === "changeModel"
+                ? openAgentModel(failedAgent)
+                : openAgentAi(failedAgent)
+          }
+        />
+      ) : null}
+      {runId ? <ReportProblemButton place="run" context={{ runId }} /> : null}
+    </>
+  );
+}
+
 /**
  * Under a person's latest message, for what asks something of you (./agent-receipts.ts says what): the agents'
  * receipt as one quiet line. A tap opens the sheet with each agent and its state, and the line's action: send it
@@ -136,14 +188,6 @@ export const AgentReceiptLine = memo(function AgentReceiptLine({
     line.words?.key === "receipts.failed" && line.words.agents.length === 1 ? line.words.agents[0] : null;
   const failure = failedAgent ? receipt?.failures?.[failedAgent] : undefined;
   const why = failedAgent && failure ? runFailureLine(t, name(failedAgent), failure, language) : null;
-  const fix =
-    failedAgent && failure
-      ? failedRunFix(failure.code, {
-          keys: can(org, "manage_credentials") && !held,
-          admin: managesAgent(dir.agentById.get(failedAgent)),
-          owner: ownsIn(dir.memberById, meId, dir.agentById.get(failedAgent)),
-        })
-      : null;
   // Retry sends my words again: only under my own message. Connect: for who can connect one.
   const action =
     line.action === "retry"
@@ -208,16 +252,11 @@ export const AgentReceiptLine = memo(function AgentReceiptLine({
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
         {line.faces.length > 0 ? (
-          <View style={styles.faces}>
+          <FacePile size={16} ground={c.bg} more={line.more}>
             {line.faces.map((id) => (
               <AgentFace key={id} agentId={id} size={16} live={false} framed={false} />
             ))}
-            {line.more > 0 ? (
-              <Text variant="caption" tone="faint">
-                +{line.more}
-              </Text>
-            ) : null}
-          </View>
+          </FacePile>
         ) : null}
         <Mark mark={line.mark} color={c.muted} />
         {line.words ? (
@@ -231,6 +270,14 @@ export const AgentReceiptLine = memo(function AgentReceiptLine({
           </Text>
         ) : null}
       </Pressable>
+      {planLinkOf(failure) ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          label={t("receipts.openProviderLink")}
+          onPress={() => void WebBrowser.openBrowserAsync(planLinkOf(failure) as string)}
+        />
+      ) : null}
       {act && (action !== "connect" || connectInline) ? (
         <Button
           variant="ghost"
@@ -240,24 +287,8 @@ export const AgentReceiptLine = memo(function AgentReceiptLine({
           onPress={act}
         />
       ) : null}
-      {fix && failedAgent ? (
-        <Button
-          variant="secondary"
-          size="sm"
-          label={t(fix === "useKey" ? "noAi.rightHand.useKey" : `usageCard.${fix}`)}
-          onPress={() =>
-            fix === "useKey"
-              ? opensAgentBrain(dir.agentById.get(failedAgent), meId, dir.memberById)
-                ? openAgentBrain(failedAgent, { at: "key" })
-                : openConnectAi({ agentId: failedAgent, intent: "api_key" })
-              : fix === "changeModel"
-                ? openAgentModel(failedAgent)
-                : openAgentAi(failedAgent)
-          }
-        />
-      ) : null}
-      {failedAgent && receipt?.runOf?.[failedAgent] ? (
-        <ReportProblemButton place="run" context={{ runId: receipt.runOf[failedAgent] }} />
+      {failedAgent ? (
+        <FailureActions failedAgent={failedAgent} code={failure?.code} runId={receipt?.runOf?.[failedAgent]} />
       ) : null}
       {mine && !held && receipt?.noAi && receipt.server?.kept ? <KeptAnswer messageId={m.id} /> : null}
     </Animated.View>
@@ -279,6 +310,7 @@ export const EveryoneLine = memo(function EveryoneLine({
   mine: boolean;
 }) {
   const { t } = useRowEnv();
+  const c = useColors();
   const dir = useRowDirectory();
   const inset = useQuietInset();
   const name = (id: string) => dir.agentById.get(id)?.name ?? t("channel.unknownAgent");
@@ -288,11 +320,11 @@ export const EveryoneLine = memo(function EveryoneLine({
     <View style={[styles.line, mine ? styles.end : [styles.start, { paddingLeft: inset }]]}>
       <InfoHint name={t("common.about", { label: t("receipts.everyone.who") })} text={line.hint} variant="caption">
         <View style={styles.row}>
-          <View style={styles.faces}>
+          <FacePile size={16} ground={c.bg}>
             {line.faces.slice(0, FACES).map((id) => (
               <AgentFace key={id} agentId={id} size={16} live={false} framed={false} />
             ))}
-          </View>
+          </FacePile>
           <Text variant="caption" tone="muted" style={styles.words}>
             {line.text}
           </Text>
@@ -468,6 +500,8 @@ function ReceiptsSheet({
   const name = (id: string) => dir.agentById.get(id)?.name ?? t("channel.unknownAgent");
   const by = deciderOf(t, view, { agent: name });
   const mentionNeeded = view.status?.kind === "nobody" && view.status.mentionNeeded === true;
+  // A refused plan's line says the short reason: its provider's full words are here.
+  const planRefusal = Object.values(receipt?.failures ?? {}).find((f) => f.code === PLAN_NO_ACCESS);
   return (
     <>
       <SheetTitle title={t("receipts.popoverTitle")} />
@@ -515,6 +549,7 @@ function ReceiptsSheet({
           <OpenPage href={helpUrl("who-answers", language)} label={t("routing.how")} />
         </>
       ) : null}
+      {planRefusal ? <Note icon="info">{runErrorText(t, planRefusal.code, planRefusal.params)}</Note> : null}
       <Note icon="clock">{sentAtLine(t, language, m.createdAt)}</Note>
       {action ? (
         <Button
@@ -535,7 +570,6 @@ const styles = StyleSheet.create({
   end: { alignSelf: "flex-end", paddingRight: 16, paddingLeft: 64 },
   start: { alignSelf: "flex-start", paddingRight: 16 },
   row: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 },
-  faces: { flexDirection: "row", alignItems: "center", gap: 2 },
   words: { flexShrink: 1 },
   // A face (16) and a mark (12, the caption's size) at most: the time's line under my turn and a name line's end
   // hold it.
