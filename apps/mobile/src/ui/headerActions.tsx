@@ -189,11 +189,12 @@ export const SheetClose = createContext<HeaderAction | null>(null);
  * (`unstable_headerRightItems`): UIKit places, sizes and groups them in the bar, where a React view in
  * `headerRight` could be laid out in the wrong place on iOS 26. `lead` is a view of our own that has no system form (a
  * count beside a mark: an agent's tasks, a computer's line), first in the same group: a custom item that shares the
- * buttons' glass, so the bar is one capsule whether it shows or not. `left` is a custom element (the avatar on
- * Início), shown without the shared glass behind it; on a sheet's first screen its close stands there instead
- * (`SheetClose`), the system's buttons on the left. On Android both are React views in the bar, the right ones
- * (`lead` first) Material 3's top app bar actions: icon buttons side by side with no container around them
- * (`HeaderCapsule`), a `menu` opening Material 3's menu from its button (`BarMenu`).
+ * buttons' glass, so the bar is one capsule whether it shows or not. `left` and `tail` are custom elements at the bar's
+ * two ends (Conversas: the workspace's name, and you), shown without the shared glass behind them; on a sheet's first
+ * screen its close stands at the start instead (`SheetClose`), the system's buttons on the left. On Android both sides
+ * are React views in the bar, the right ones (`lead` first, `tail` last) Material 3's top app bar actions: icon buttons
+ * side by side with no container around them (`HeaderCapsule`), a `menu` opening Material 3's menu from its button
+ * (`BarMenu`).
  * The options only change when what the actions show changes (their icons, labels, counts, menus' words); presses
  * always reach the latest handlers. Each change sets the bar again, and react-native-screens 4.30 then drops its items
  * and makes new ones, which may close a menu open from one: a bar's words should change when someone acts, not with
@@ -204,12 +205,15 @@ export const SheetClose = createContext<HeaderAction | null>(null);
 export function useHeaderActionOptions({
   right,
   lead,
+  tail,
   left,
   leftActions,
 }: {
   right?: HeaderAction[] | undefined;
   /** Our own view first among the right actions, in their group (see above). */
   lead?: ReactNode;
+  /** Our own view at the bar's end, past the right actions and out of their group (you, on a tab's root). */
+  tail?: ReactNode;
   left?: ReactNode;
   /**
    * Buttons on the left: on iOS native ones (unlike a custom `left` view, they keep the large title collapsing), on
@@ -233,6 +237,8 @@ export function useHeaderActionOptions({
   const hasLeft = left != null && !close;
   const leadSlot = useHeaderSlot(lead ?? null);
   const hasLead = lead != null;
+  const tailSlot = useHeaderSlot(tail ?? null);
+  const hasTail = tail != null;
   const describe = (list: HeaderAction[] | undefined): Described[] =>
     (list ?? []).map(({ icon, sf, label, disabled, menu, menuTitle, badge, id, accessibilityLabel, text }) => ({
       icon,
@@ -284,8 +290,17 @@ export function useHeaderActionOptions({
           </BarPressable>
         ),
       };
+      const tailItem = {
+        type: "custom" as const,
+        element: (
+          <BarPressable>
+            <HeaderSlot slot={tailSlot} />
+          </BarPressable>
+        ),
+        hidesSharedBackground: true,
+      };
       options.unstable_headerRightItems =
-        actions.length || hasLead
+        actions.length || hasLead || hasTail
           ? () => [
               ...(hasLead ? [leadItem] : []),
               ...actions.map((a, i) =>
@@ -328,6 +343,7 @@ export function useHeaderActionOptions({
                       onPress: press(i),
                     },
               ),
+              ...(hasTail ? [tailItem] : []),
             ]
           : undefined;
       options.unstable_headerLeftItems = lefts.length
@@ -355,7 +371,7 @@ export function useHeaderActionOptions({
           : undefined;
     } else {
       options.headerRight =
-        actions.length || hasLead
+        actions.length || hasLead || hasTail
           ? () => (
               <HeaderCapsule>
                 {hasLead ? <HeaderSlot slot={leadSlot} /> : null}
@@ -393,6 +409,7 @@ export function useHeaderActionOptions({
                     button
                   );
                 })}
+                {hasTail ? <HeaderSlot slot={tailSlot} /> : null}
               </HeaderCapsule>
             )
           : undefined;
@@ -433,7 +450,7 @@ export function useHeaderActionOptions({
           : undefined;
     }
     return options;
-  }, [signature, hasLeft, leftSlot, hasLead, leadSlot, colors.ink]);
+  }, [signature, hasLeft, leftSlot, hasLead, leadSlot, hasTail, tailSlot, colors.ink]);
 }
 
 /** A menu row's icon: Material 3's list item leading icon (ListTokens.ItemLeadingIconSize). */

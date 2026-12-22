@@ -54,8 +54,9 @@ describe("large titles settle", () => {
       const screen = src(file);
       for (const piece of [
         "useLargeTitleScroll(",
-        // No settling while the title is folded away, nor while the search's content holds the list.
-        "{ snap: !collapsed && !searching }",
+        // No settling while the title is folded away, while the search's content holds the list, nor for a title that
+        // stands in the bar itself.
+        "{ snap: !collapsed && !searching && !inBar }",
         "<LargeTitleHead y=",
         "ref={scroll.ref}",
         // The head's settle, handed straight or called first by a screen that also hears the scroll come to rest.

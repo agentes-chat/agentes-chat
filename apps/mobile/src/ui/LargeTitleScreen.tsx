@@ -53,8 +53,10 @@ export interface LargeTitleScreenProps {
   subtitle?: string;
   /** Buttons in the bar (native bar buttons on iOS). */
   actions?: HeaderAction[];
-  /** The bar's leading item (the workspace's mark, which opens Você; the X that ends a choice). */
+  /** The bar's leading item (the X that ends a choice). */
   left?: ReactNode;
+  /** The bar's last item, past `actions` (you, `useTabHeader`). */
+  tail?: ReactNode;
   /** Native buttons on the bar's leading side (iOS). */
   leftActions?: HeaderAction[];
   /** Under the large title, scrolling with it (Conversas: the greeting and what changed). */
@@ -64,6 +66,12 @@ export interface LargeTitleScreenProps {
    * title that scrolls along with them (`backdrop`: Conversas' sky). Android always draws it: its bar has none.
    */
   drawnTitle?: boolean;
+  /**
+   * What stands as the title in the bar itself, at its start, handed the list's scroll (Conversas: the workspace's name,
+   * which folds as the list goes under it): no large title stands under the bar then, and `below` comes first. `title` is
+   * still what the way back and a screen reader say. Used with `drawnTitle`, in place of `left`.
+   */
+  barTitle?: (y: SharedValue<number>) => ReactNode;
   /** Art behind the clear bar, the large title and `below`, with `drawnTitle` (Conversas: the sky). */
   backdrop?: ReactNode;
   children?: ReactNode;
@@ -103,7 +111,7 @@ export interface LargeTitleScreenProps {
    */
   collapsed?: boolean;
   /**
-   * Wraps the whole screen in views of the caller's (Chats: the swipe that opens You, `features/you-sky`). They
+   * Wraps the whole screen in views of the caller's (Conversas: the pull that uncovers the menu, `features/menu`). They
    * hold the screen as their first child, so the scroll view still leads the chain of first views the system follows.
    */
   frame?: ((screen: ReactNode) => ReactNode) | undefined;
@@ -201,6 +209,7 @@ function SystemTitleScreen({
   subtitle,
   actions,
   left,
+  tail,
   leftActions,
   below,
   children,
@@ -222,7 +231,7 @@ function SystemTitleScreen({
   // The large title folds away while the search's content is in view, as for a field under it: the bar keeps one
   // height while the search's results scroll, and never grows back over them.
   const collapsed = folded || searching;
-  const actionOptions = useHeaderActionOptions(searchItems(search) ?? { right: actions, left, leftActions });
+  const actionOptions = useHeaderActionOptions(searchItems(search) ?? { right: actions, tail, left, leftActions });
   const still = useStillList({ onScrollBeginDrag, onScrollEnd });
   const headerHeight = useHeaderHeight();
   const list = useAnimatedRef<Animated.ScrollView>();
@@ -304,7 +313,9 @@ function DrawnTitleScreen({
   subtitle,
   actions,
   left,
+  tail,
   leftActions,
+  barTitle,
   below,
   backdrop,
   children,
@@ -330,8 +341,10 @@ function DrawnTitleScreen({
   // On iOS the scroll view is inset by the clear bar ourselves (contentInset, resting at minus the header
   // height): the automatic adjustment didn't apply under the tab stacks' clear bar inside the system tabs, so the
   // list rested under the bar with the large title hidden, shown only while pulled. Android lays it out from the top,
-  // under the bar. Folded away for a search, or set aside for the search's content, there is no title to settle.
-  const titled = useLargeTitleScroll(IOS ? headerHeight : 0, { snap: !collapsed && !searching });
+  // under the bar. Folded away for a search, set aside for the search's content or standing in the bar itself, there is
+  // no title to settle.
+  const inBar = barTitle !== undefined;
+  const titled = useLargeTitleScroll(IOS ? headerHeight : 0, { snap: !collapsed && !searching && !inBar });
   // The title's settling once the list stops, and the faces held still while it moves.
   const still = useStillList({
     onScrollBeginDrag,
@@ -342,7 +355,10 @@ function DrawnTitleScreen({
   const scroll = { ...titled, ...still };
   const { y } = scroll;
   const nearEnd = useNearEnd(y, onNearEnd);
-  const actionOptions = useHeaderActionOptions(searchItems(search) ?? { right: actions, left, leftActions });
+  const lead = barTitle ? barTitle(y) : left;
+  const actionOptions = useHeaderActionOptions(
+    searchItems(search) ?? { right: actions, tail, left: lead, leftActions },
+  );
   // The bar's plain title: the search's while it is on; the screen's, folded or under the search's content.
   const plainTitle = search?.title ?? (collapsed || searching ? title : null);
   // Stable options: `setOptions` runs when the title or the actions change, not on every render.
@@ -351,23 +367,27 @@ function DrawnTitleScreen({
       ...actionOptions,
       title: plainTitle ?? title,
       // Folded, the bar's plain title stands (no fade to drive; set, not left out, as options merge); else it fades
-      // in as the large one leaves.
-      headerTitle: plainTitle ?? (() => <FadingHeaderTitle y={y} from={FOLD.barFrom} to={FOLD.barTo} text={title} />),
+      // in as the large one leaves; none beside one that stands in the bar itself.
+      headerTitle:
+        plainTitle ??
+        (inBar ? NO_TITLE : () => <FadingHeaderTitle y={y} from={FOLD.barFrom} to={FOLD.barTo} text={title} />),
     }),
-    [actionOptions, plainTitle, title, y],
+    [actionOptions, plainTitle, title, inBar, y],
   );
   // In a pane (ADR 0212) the same bar is the pane's own, clear over the art: the title that fades in, the mark at its
   // start, the buttons at its end. Outside one this sets nothing.
   const pane = usePane();
   const paneTitle = useMemo(
-    () => (collapsed ? title : <FadingHeaderTitle y={y} from={FOLD.barFrom} to={FOLD.barTo} text={title} />),
-    [collapsed, title, y],
+    () =>
+      collapsed ? title : inBar ? null : <FadingHeaderTitle y={y} from={FOLD.barFrom} to={FOLD.barTo} text={title} />,
+    [collapsed, title, inBar, y],
   );
   usePaneHeader({
     title: paneTitle,
-    left,
+    left: lead,
     leftActions,
     actions,
+    tail,
     over: true,
     // Its material comes in as its title does, as the system's bar outside a pane.
     scroll: { y, from: FOLD.barFrom, to: FOLD.barTo },
@@ -384,7 +404,9 @@ function DrawnTitleScreen({
             {backdrop}
           </CoverParallax>
         ) : null}
-        <LargeTitleHead y={at} title={title} subtitle={subtitle} collapsed={collapsed} tight={Boolean(below)} />
+        {inBar ? null : (
+          <LargeTitleHead y={at} title={title} subtitle={subtitle} collapsed={collapsed} tight={Boolean(below)} />
+        )}
         {below}
       </View>
       <ReadableColumn>{children}</ReadableColumn>
@@ -528,6 +550,8 @@ function KeyboardRoom() {
 }
 
 const IOS = Platform.OS === "ios";
+/** The bar's own title where its leading item is the title: a view with nothing in it. */
+const NO_TITLE = () => null;
 /** How the large title folds into the bar on this system. */
 const FOLD = titleFold(os);
 /** Room for the system tab bar over the list's end (iOS; the floating bar and its margin), so the last row clears it. */

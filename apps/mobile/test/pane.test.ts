@@ -144,7 +144,9 @@ describe("a screen in a pane (ADR 0212)", () => {
     expect(header).toContain("pick: (j: number) => latest.current.actions?.[i]?.menu?.[j]?.onPress(),");
     // The bar changes only when what it shows does; the screen's own views redraw in their slots.
     expect(header).toContain("const titleSlot = useHeaderSlot(titleView);");
-    expect(header).toContain("}, [plain, titleSlot, leftSlot, rightSlot, leadSlot, scrollY, scrollFrom, scrollTo]);");
+    expect(header).toContain(
+      "}, [plain, titleSlot, leftSlot, rightSlot, leadSlot, tailSlot, scrollY, scrollFrom, scrollTo]);",
+    );
     // A screen leaving takes its bar away, never one the next screen already set.
     expect(header).toContain("return () => bar.clear(state);");
     expect(body(pane, "clear(was) {", "},")).toContain("if (bar !== was) return;");
@@ -202,7 +204,7 @@ describe("a screen in a pane (ADR 0212)", () => {
     );
   });
 
-  test("a tab's root in a pane draws its large title, and its bar (mark, title fading in, buttons) is the pane's", () => {
+  test("a tab's root in a pane draws its large title, and its bar (its title, its buttons, you) is the pane's", () => {
     const screen = src("ui/LargeTitleScreen.tsx");
     expect(screen).toContain("const pane = usePane();");
     expect(screen).toContain("const base = pane ? { ...own, drawnTitle: true } : own;");
@@ -210,7 +212,9 @@ describe("a screen in a pane (ADR 0212)", () => {
       "return IOS && !props.drawnTitle ? <SystemTitleScreen {...props} /> : <DrawnTitleScreen {...props} />;",
     );
     const drawn = screen.slice(screen.indexOf("function DrawnTitleScreen("));
-    expect(drawn).toMatch(/usePaneHeader\(\{\s*title: paneTitle,\s*left,\s*leftActions,\s*actions,\s*over: true,/);
+    expect(drawn).toMatch(
+      /usePaneHeader\(\{\s*title: paneTitle,\s*left: lead,\s*leftActions,\s*actions,\s*tail,\s*over: true,/,
+    );
     // Its material comes in with the list, as the title does (the list never reads through a clear bar).
     expect(drawn).toContain("scroll: { y, from: FOLD.barFrom, to: FOLD.barTo },");
     expect(drawn).toContain("{pane ? null : <Stack.Screen options={options} />}");
