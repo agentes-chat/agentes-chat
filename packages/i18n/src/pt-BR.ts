@@ -714,6 +714,7 @@ export const ptBR = {
       doneLead: "Você entrou no app agentes.chat. Pode fechar esta aba.",
       back: "Voltando para o app.",
       openApp: "Abrir o app",
+      openHere: "Abrir neste navegador",
       expired: "Esse pedido expirou.",
       expiredLead: "Volte ao app e escolha {{provider}} de novo.",
       handover: "Entrando com a sua conta do outro aparelho…",
