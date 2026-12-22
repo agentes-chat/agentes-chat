@@ -3735,6 +3735,7 @@
     "action": "Hubungkan",
     "locked": "Siapa yang menghubungkan AI {{name}}: admin, dengan kunci API, atau {{owner}}, dengan paketnya sendiri.",
     "lockedAdmins": "Hanya admin yang bisa menghubungkan AI.",
+    "useOwn": "Pakai {{plan}} di {{computer}}",
     "lockedRole": "Siapa yang menghubungkan AI {{name}}: admin atau yang punya peran {{role}}.",
     "lockedOwner": "Hanya pemilik agen yang menghubungkan paket untuknya.",
     "rightHand": {
@@ -12105,6 +12106,7 @@
     "blockedWeb": "Mikrofon diblokir. Izinkan lewat ikon gembok di samping alamat situs.",
     "noMic": "Mikrofon tidak ditemukan.",
     "failed": "Mikrofon tidak bisa dibuka. Coba lagi.",
+    "asking": "Browser kamu meminta izin mikrofon. Izinkan di samping alamat situs untuk mulai merekam.",
     "noPlayback": "Tidak bisa diputar sekarang. Kamu tetap bisa mengirimnya atau lanjut merekam.",
     "cantPlay": "Audio tidak bisa diputar.",
     "settings": {
@@ -22435,7 +22437,7 @@
     "titleInSentence": "komputer {{org}}",
     "titleInSentencePersonal": "komputer agen-agenmu",
     "users": "Satu pengguna per agen: masing-masing punya folder sendiri.",
-    "specs": "{{cpus}} CPU · memori {{memoryGb}} GB · disk {{diskGb}} GB",
+    "specs": "{{cpus}} CPU · memori {{memoryGb}} GB · penyimpanan {{storage}}",
     "chip": {
       "preparing": "Sedang disiapkan",
       "capacity": "Dalam antrean",

@@ -3721,6 +3721,7 @@
     "action": "接続",
     "locked": "{{name}}のAIを接続できるのは、APIキーを使う管理者か、自分のプランを使う{{owner}}です。",
     "lockedAdmins": "AIを接続できるのは管理者だけです。",
+    "useOwn": "{{computer}} の {{plan}} を使う",
     "lockedRole": "{{name}}のAIを接続できるのは、管理者か{{role}}ロールを持つ人です。",
     "lockedOwner": "エージェントの持ち主だけがプランを接続できます。",
     "rightHand": {
@@ -12050,6 +12051,7 @@
     "blockedWeb": "マイクがブロックされています。サイトのアドレスの横にある鍵アイコンから許可してください。",
     "noMic": "マイクが見つかりません。",
     "failed": "マイクを開けませんでした。もう一度試してください。",
+    "asking": "ブラウザがマイクの使用を求めています。サイトのアドレスの横で許可すると録音が始まります。",
     "noPlayback": "今は再生できません。このまま送信するか、録音を続けられます。",
     "cantPlay": "音声を再生できませんでした。",
     "settings": {
@@ -22378,7 +22380,7 @@
     "titleInSentence": "{{org}}のコンピューター",
     "titleInSentencePersonal": "エージェントのコンピューター",
     "users": "エージェントごとに1ユーザー。それぞれ専用のフォルダがあります。",
-    "specs": "CPU {{cpus}}個 · メモリ {{memoryGb}} GB · ディスク {{diskGb}} GB",
+    "specs": "CPU {{cpus}}個 · メモリ {{memoryGb}} GB · ストレージ {{storage}}",
     "chip": {
       "preparing": "準備中",
       "capacity": "順番待ち",
