@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
-import { ORG_ID, phone, press, show } from "../render";
+import { ORG_ID, phone, press, seedState, show } from "../render";
 
 const { MessageText } = await import("../../src/features/chat/MessageText");
+const { DeleteAccountScreen } = await import("../../src/features/me/DeleteAccountScreen");
 const { ownLinkHref } = await import("../../src/features/links/app-links");
 const { serverUrl } = await import("../../src/lib/server");
 
@@ -23,4 +24,20 @@ test("a link in a message to a page the app has opens it here, in its words or i
   expect(here("routines")).toContain("routines");
   expect(phone.opened).toEqual([here("settings/roles"), here("routines")]);
   expect(phone.links).toEqual(["https://example.com/news"]);
+});
+
+test("deleting my account, the workspace only I own opens its people here, never on the web", async () => {
+  const state = seedState();
+  state.deletionPlan = {
+    closes: [],
+    leaves: [],
+    soleOwner: [{ id: ORG_ID, name: "Acme" }],
+    computers: [],
+    staysBehind: [],
+    serverOwner: false,
+  };
+  await show(<DeleteAccountScreen />, { state });
+  await press("Open People");
+  expect(phone.opened).toEqual([ownLinkHref(`${serverUrl()}/org/${ORG_ID}/settings/members`, serverUrl())]);
+  expect(phone.links).toEqual([]);
 });

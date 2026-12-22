@@ -11,6 +11,6 @@ test("a page of this workspace opens through what knows the app's screens (`open
       .map((name) => join(dir, name)),
   );
   expect(files.length).toBeGreaterThan(500);
-  const straight = /\bopenPage\(\s*`\$\{serverUrl\(\)\}\/org\//;
+  const straight = /\bopenPage\(\s*(`\$\{)?serverUrl\(\)/;
   expect(files.filter((file) => straight.test(readFileSync(join(ROOT, file), "utf8")))).toEqual([]);
 });
