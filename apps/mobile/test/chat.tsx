@@ -2,24 +2,29 @@
  * A conversation's screen on the made-up workspace, with its socket: what a person writes, what the server tells it
  * live, and what its list shows. A file that imports it follows `render.tsx`'s rules.
  */
-import type { ApiClient, ChannelEvent, Message, UserEvent } from "@agenteschat/client";
+import type { ActiveRun, ApiClient, ChannelEvent, Message, UserEvent } from "@agenteschat/client";
 import { type ReactNode, useState } from "react";
 import { act } from "../../../packages/ui/node_modules/@testing-library/react";
 import { FakeSocket } from "../../web/test/fake-socket";
-import { audio, flickDown as flick, given, goTo, pans, styleOf } from "./native";
-import { ENG_ID, ORG_ID, on, phone, press, seedState, settle, show, type } from "./render";
+import { audio, flickDown as flick, given, goTo, longPresses, pans, styleOf } from "./native";
+import { ADA_ID, ENG_ID, ORG_ID, on, phone, press, pressable, seedState, settle, show, type } from "./render";
 
 const { ChatScreen } = await import("../src/features/chat/ChatScreen");
 const { RealtimeProvider } = await import("../src/providers/realtime");
 
-/** The sockets the app opened, the latest last. */
-export const sockets: FakeSocket[] = [];
-globalThis.WebSocket = class extends FakeSocket {
-  constructor(url: string) {
+class PhoneSocket extends FakeSocket {
+  constructor(
+    url: string,
+    _protocols: unknown,
+    readonly options: { headers: Record<string, string> },
+  ) {
     super(url);
     sockets.push(this);
   }
-} as unknown as typeof WebSocket;
+}
+/** The sockets the app opened, the latest last. */
+export const sockets: PhoneSocket[] = [];
+globalThis.WebSocket = PhoneSocket as unknown as typeof WebSocket;
 
 /** Lets `ms` go by and the screen draw what came of it. */
 export async function pass(ms = 60) {
@@ -83,6 +88,14 @@ export async function say(text: string) {
   await press("Send");
   await pass();
 }
+/** Writes in the field and holds Send for as long as its ring takes. */
+export async function sayHeld(text: string) {
+  await type(FIELD, text);
+  const hold = longPresses.get(pressable("Send")?.closest("[data-gesture]") as Element);
+  if (!hold) throw new Error("holding Send does nothing here");
+  await act(async () => hold.onActivate({}));
+  await pass();
+}
 export const draft = () => on().getByLabelText<HTMLTextAreaElement>(FIELD, { selector: "textarea" }).value;
 
 let count = 0;
@@ -101,6 +114,18 @@ export function message(over: Partial<Message> = {}): Message {
     ...over,
   };
 }
+
+/** Ada's run, started by the conversation's first message. */
+export const running = (channelId: string, over: Partial<ActiveRun> = {}): ActiveRun => ({
+  runId: "r-9",
+  agentId: ADA_ID,
+  channelId,
+  threadId: null,
+  status: "running",
+  triggerMessageId: `m-${channelId}`,
+  createdAt: new Date().toISOString(),
+  ...over,
+});
 
 /** Closes the sheet on top with a flick down. */
 export async function flickDown() {

@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { ApiError } from "@agenteschat/client";
+import { seedDm } from "../../../web/test/fake-api";
 import {
   attach,
   draft,
+  drag,
   flickDown,
   holdUploads,
   letGo,
@@ -10,11 +12,27 @@ import {
   openChat,
   pass,
   record,
+  running,
   say,
+  sayHeld,
   voiceUploads,
   withVoice,
 } from "../chat";
-import { asked, ENG_ID, type FakeState, on, press, pressable, seedState, show, type, until, words } from "../render";
+import {
+  ADA_ID,
+  asked,
+  controls,
+  ENG_ID,
+  type FakeState,
+  on,
+  press,
+  pressable,
+  seedState,
+  show,
+  type,
+  until,
+  words,
+} from "../render";
 
 const { useVoiceOutbox } = await import("../../src/features/voice/useVoiceOutbox");
 const { handShare } = await import("../../src/features/share/handoff");
@@ -177,6 +195,53 @@ describe("what I send while my files go up", () => {
     await pass();
     inOrder("with the second", "with the third", "the last words");
   });
+});
+
+test.each([
+  ["held, Send stops it and has it read this now", sayHeld, "now"],
+  ["pressed, Send leaves it at work", say, undefined],
+] as const)(
+  "with an agent at work, %s: words, a file with its words, and what waits behind them",
+  async (_what, sends, steer) => {
+    const state = seedState();
+    const dm = seedDm(state, { type: "agent", id: ADA_ID });
+    state.activeRuns = { [dm]: [running(dm)] };
+    let uploads: ReturnType<typeof holdUploads> = [];
+    await openChat({ state, channelId: dm, server: (api) => (uploads = holdUploads(api)) });
+    await sends("the words");
+    await attach("notes.txt");
+    await sends("with the file");
+    await sends("behind it");
+    await uploads[0]?.up();
+    await pass(100);
+    const posts = asked(state, "chat.post").map((args) => args[2] as { body: string; steer?: string });
+    expect(posts.map((p) => [p.body, p.steer])).toEqual([
+      ["the words", steer],
+      ["with the file", steer],
+      ["behind it", steer],
+    ]);
+  },
+);
+
+test("an answer names what it answers: words, words that stop the agent, a GIF", async () => {
+  const state = seedState();
+  const dm = seedDm(state, { type: "agent", id: ADA_ID }, { body: "what do you think?" });
+  state.activeRuns = { [dm]: [running(dm)] };
+  await openChat({ state, channelId: dm });
+  for (const send of [
+    () => say("the words"),
+    () => sayHeld("the words that stop it"),
+    async () => {
+      await press("Send a GIF or a sticker");
+      await press("GIF: thank you");
+    },
+  ]) {
+    await (await drag(on().getAllByText("what do you think?")[0] as HTMLElement, 80))?.lift();
+    await send();
+    await pass();
+    expect(post(state).replyTo).toBe(`m-${dm}`);
+    expect(controls()).not.toContain("Cancel reply");
+  }
 });
 
 describe("a message the server refused", () => {

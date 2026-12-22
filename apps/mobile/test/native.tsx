@@ -846,9 +846,14 @@ standIn("react-native-worklets", () => ({
 const gesture = () => ({});
 /** The pan on each part a finger can hold or drag, as the app set it up, by the element around that part. */
 export const pans = new WeakMap<Element, Props>();
+/** The long press on each part that has one of its own, by the same element. */
+export const longPresses = new WeakMap<Element, Props>();
 function GestureDetector({ gesture, children }: Props) {
   const own = useRef<HTMLDivElement>(null);
-  useEffect(() => void (own.current && gesture.pan && pans.set(own.current, gesture.pan)));
+  useEffect(() => {
+    if (own.current && gesture.pan) pans.set(own.current, gesture.pan);
+    if (own.current && gesture.hold) longPresses.set(own.current, gesture.hold);
+  });
   return (
     <div ref={own} data-gesture="">
       {children}
@@ -862,7 +867,7 @@ standIn("react-native-gesture-handler", () => ({
   Gesture: inert,
   usePanGesture: (pan: Props) => ({ pan }),
   useTapGesture: gesture,
-  useLongPressGesture: gesture,
+  useLongPressGesture: (hold: Props) => ({ hold }),
   usePinchGesture: gesture,
   useManualGesture: gesture,
   useExclusiveGestures: (first: unknown) => first,
@@ -1023,7 +1028,7 @@ standIn("better-auth/react", () => ({
   createAuthClient: () => ({
     useSession: () => ({ data: session.user && { user: session.user }, isPending: false, refetch: async () => {} }),
     $store: { listen: noop },
-    getCookie: () => "",
+    getCookie: () => "session=made-up",
     signOut: async () => {},
   }),
 }));

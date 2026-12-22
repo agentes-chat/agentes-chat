@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { type ActiveRun, type ApiClient, ApiError, type ChannelEvent } from "@agenteschat/client";
+import { type ApiClient, ApiError, type ChannelEvent } from "@agenteschat/client";
 import { useState } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { QueryClientProvider } from "../../../web/node_modules/@tanstack/react-query";
 import { seedDm } from "../../../web/test/fake-api";
-import { above, connect, live, message, moveTo, openChat, pass, say, sockets, toMe } from "../chat";
+import { above, connect, live, message, moveTo, openChat, pass, running, say, sockets, toMe } from "../chat";
 import { given, styleOf } from "../native";
 import {
   ADA_ID,
@@ -39,6 +39,12 @@ function watch(api: ApiClient) {
 }
 /** How many times the conversation says an agent is thinking. */
 const thinking = () => words().split("thinking…").length - 1;
+
+// First here: the phone keeps the session it read, and later sockets would find it read.
+test("the first socket waits for the session to be read, and carries it", async () => {
+  await openChat();
+  expect(sockets.map((socket) => socket.options.headers.Cookie)).toEqual(["session=made-up"]);
+});
 
 test("a message too big for its event is read with its own list, and nothing else of the conversation", async () => {
   let asks: string[] = [];
@@ -126,16 +132,6 @@ describe('an agent\'s "thinking…" under my message', () => {
     });
     return () => answer();
   };
-  const running = (channelId: string): ActiveRun => ({
-    runId: "r-9",
-    agentId: ADA_ID,
-    channelId,
-    threadId: null,
-    status: "running",
-    triggerMessageId: `m-${channelId}`,
-    createdAt: new Date().toISOString(),
-  });
-
   const ended = (channelId: string) =>
     ({
       type: "run.finished",
@@ -206,6 +202,17 @@ describe('an agent\'s "thinking…" under my message', () => {
     expect(thinking()).toBe(0);
   });
 
+  test("comes over the line of that agent's work that failed: my message starts work of its own", async () => {
+    const { state, dm } = withAda();
+    state.activeRuns = { [dm]: [running(dm)] };
+    hold(state);
+    await openChat({ state, channelId: dm });
+    await live(dm, { ...ended(dm), status: "failed", error: "It broke" } as ChannelEvent);
+    expect(thinking()).toBe(0);
+    await say("hello there");
+    expect(thinking()).toBe(1);
+  });
+
   test("goes when the message was never sent", async () => {
     const { state, dm } = withAda();
     state.failPosts = new ApiError(403, "forbidden", "No");
@@ -213,6 +220,25 @@ describe('an agent\'s "thinking…" under my message', () => {
     await say("hello there");
     expect([words().includes("Not sent"), thinking()]).toEqual([true, 0]);
   });
+});
+
+test("in a thread, that agent thinks there, and there it stops", async () => {
+  const state = seedState();
+  const dm = seedDm(state, { type: "agent", id: ADA_ID });
+  const root = `m-${dm}`;
+  await openChat({ state, channelId: dm, threadId: root });
+  await say("hello there");
+  expect(thinking()).toBe(1);
+  await toMe({
+    type: "agent.unavailable",
+    agentId: ADA_ID,
+    channelId: dm,
+    threadId: root,
+    messageId: state.messages.at(-1)?.id ?? "",
+    text: "As the server says it",
+    code: "audience.nobody",
+  } as never);
+  expect(thinking()).toBe(0);
 });
 
 test("an agent my message named that won't answer me: a line in my language, and it isn't thinking any more", async () => {
@@ -254,20 +280,7 @@ test("an agent at work: one line with its name, its step and the one stop; Send 
   const hint = () => pressable("Send").getAttribute("aria-description");
   expect(hint()).toBeNull();
 
-  const createdAt = new Date(Date.now() - 76_000).toISOString();
-  state.activeRuns = {
-    [dm]: [
-      {
-        runId: "r-9",
-        agentId: ADA_ID,
-        channelId: dm,
-        threadId: null,
-        status: "running",
-        triggerMessageId: `m-${dm}`,
-        createdAt,
-      },
-    ],
-  };
+  state.activeRuns = { [dm]: [running(dm, { createdAt: new Date(Date.now() - 76_000).toISOString() })] };
   await openChat({ state, channelId: dm });
   const stops = () => controls().filter((name) => name.startsWith("Stop"));
   expect(stops()).toEqual(["Stop · Ada"]);
