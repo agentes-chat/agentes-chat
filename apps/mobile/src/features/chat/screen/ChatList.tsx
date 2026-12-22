@@ -554,7 +554,8 @@ export function useListPlacement({
     threadLanded.current = true;
     if (opened.count === 0) return;
     const root = unreadThreadRootId(
-      list.filter((m) => !m.threadId),
+      // The latest page alone: older pages kept from an earlier visit would let a long-read root qualify.
+      (top.data ?? []).filter((m) => !m.threadId),
       // A thread made from a range has no root in the conversation (its marker stands there).
       (channelThreads.data?.threads ?? []).filter((x) => !x.context),
       opened.at,
@@ -570,7 +571,7 @@ export function useListPlacement({
     channelThreads.isSuccess,
     channelThreads.isFetching,
     channelThreads.data,
-    list,
+    top.data,
     meId,
     seekQuietly,
   ]);
