@@ -678,6 +678,8 @@
   };
   /** More than any ring reaches past its box (the kit's, 6px at most; `focusring` throws on a longer one). */
   const RING_ROOM = 8;
+  /** The looks `focusring` has focused a control of in this tab, at each width (a sheet may draw another ring there). */
+  const looked = new Set();
   /**
    * The boxes a focus inside them can draw a ring on, read from the sheets: a rule with `:focus-within`, or with a focus
    * in its `:has()`, that sets an outline or a shadow on the box, or on it or a box around it a custom property some ring
@@ -3927,10 +3929,15 @@
       // What a person can't reach is out: a box hidden from assistive tech (a decoration, the page behind a modal).
       const reachable = [...document.body.querySelectorAll(FOCUSABLE)].filter(
         (el) =>
-          seen(el) && !el.closest("svg, [aria-hidden='true']") && el.checkVisibility({ contentVisibilityAuto: true }),
+          seen(el) &&
+          !el.matches(":disabled") &&
+          !el.closest("svg, [aria-hidden='true'], [inert]") &&
+          el.checkVisibility({ contentVisibilityAuto: true }),
       );
       // Only what a ring could reach an edge from takes the focus, each focus costing the page a style recalculation: a
-      // control near an edge itself, or in a box near one that a focus inside it can draw a ring on.
+      // control near an edge itself, or in a box near one that a focus inside it can draw a ring on. And the first
+      // control of each look wherever it stands, so a ring longer than `RING_ROOM` stops the check even where no such
+      // control is near an edge. A control that reaches an edge only once focused is seen on that first one alone.
       const near = new Map();
       const isNear = (n) => {
         if (!near.has(n)) {
@@ -3941,7 +3948,12 @@
       };
       const isHost = ringHosts();
       const inHost = (p) => p && p !== document.body && ((isNear(p) && isHost(p)) || inHost(p.parentElement));
-      const controls = reachable.filter((el) => isNear(el) || inHost(el.parentElement));
+      const controls = reachable.filter((el) => {
+        const look = `${innerWidth} ${sig(el)}`;
+        const first = !looked.has(look);
+        looked.add(look);
+        return first || isNear(el) || inHost(el.parentElement);
+      });
       // Each box's rings at rest, with nothing focused: a ring the focus draws is one that differs from it.
       const rest = new Map();
       for (const el of controls)
