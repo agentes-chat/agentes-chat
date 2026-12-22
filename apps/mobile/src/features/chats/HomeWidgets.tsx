@@ -4,7 +4,7 @@ import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Button, EmptyState, Icon, type IconName, SideScroll, SkeletonList, Text, useTheme } from "@/ui";
+import { Button, EmptyState, Icon, type IconName, PAGE_X, SideScroll, SkeletonList, Text, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
 import { newWidgetHref } from "../dashboards/BoardScreen";
 import { HOME, widgetsInOrder } from "../dashboards/logic";
@@ -176,7 +176,7 @@ function StripButton({
 const styles = StyleSheet.create({
   medium: { fontWeight: "500" },
   // Room above and below: the cards' hairline and shadow are never cut by the strip's edge.
-  strip: { paddingHorizontal: 16, gap: GAP, paddingTop: 4, paddingBottom: 6 },
+  strip: { paddingHorizontal: PAGE_X, gap: GAP, paddingTop: 4, paddingBottom: 6 },
   // The end's buttons side by side, as one pair (each its own 84 of room).
   ends: { flexDirection: "row" },
   all: { width: 84, alignItems: "center", justifyContent: "center", gap: 8 },

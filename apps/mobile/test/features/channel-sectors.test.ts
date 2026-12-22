@@ -45,7 +45,7 @@ describe("a channel's section on the phone (ADR 0260)", () => {
 
   test("Conversas' Seções: a closed section keeps its live rows and counts them as one, with no sector's mark", () => {
     const home = src("features/chats/ChatsScreen.tsx");
-    expect(home).toContain("kept: section.rows.filter(keptWhenClosed).map((r, i) => rowOf(r, i, true)),");
+    expect(home).toContain("kept: section.rows.filter(keptWhenClosed).map(rowOf),");
     expect(home).toContain("count: unread,");
     expect(home).not.toContain("<RoleMark");
     expect(home).toContain("sectorSections(withoutQuietGeneral(pinned.rows, hideGeneral), ownSections ?? [], apart)");

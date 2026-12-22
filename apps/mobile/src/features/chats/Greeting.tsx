@@ -9,7 +9,7 @@ import {
   GroupedHeader,
   GroupedList,
   GroupedRow,
-  SCREEN_X,
+  PAGE_X,
   Sky,
   Text,
   WorkspaceSky,
@@ -105,9 +105,9 @@ export function FirstAgentEmpty() {
 const EMPTY_PAD = CARD_PAD;
 const styles = StyleSheet.create({
   sky: { opacity: 0.5 },
-  // At the screen's sides, as the list; a step under the large title. The first section's own 28 above it is the
-  // room under the field (one step between the home's blocks).
-  mini: { paddingHorizontal: SCREEN_X, paddingTop: 12 },
+  // On the list's margins; a step under the large title. The first section's own room above it is the room under the
+  // field (one step between the home's blocks).
+  mini: { paddingHorizontal: PAGE_X, paddingTop: 12 },
   empty: {
     marginHorizontal: 16,
     marginTop: 6,
@@ -126,6 +126,6 @@ const styles = StyleSheet.create({
   center: { textAlign: "center" },
   emptyText: { marginTop: 6, marginBottom: 20 },
   acts: { gap: 8 },
-  ideas: { paddingHorizontal: 16, paddingTop: 4 },
+  ideas: { paddingHorizontal: PAGE_X, paddingTop: 4 },
   bold: { fontWeight: "600" },
 });

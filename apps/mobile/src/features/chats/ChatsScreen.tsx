@@ -29,8 +29,8 @@ import { useRealtime } from "@/providers/realtime";
 import {
   type HeaderAction,
   LargeTitleScreen,
-  LIST_AVATAR,
   ListRow,
+  ROOMY_ROW,
   SkeletonList,
   SkeletonOver,
   useFirstLoad,
@@ -110,7 +110,7 @@ import { firstChatOf, useChatOpener } from "./split";
 import { TeamPeek } from "./TeamPeek";
 import { teamPeekers } from "./team-peek";
 import { getHomeLayout, setHomeLayout, useHomeLayout } from "./useHomeLayout";
-import { useAgentRowStates } from "./useHomeNow";
+import { useRowStates } from "./useHomeNow";
 import { useConversationRows, useRowFacts } from "./useRows";
 import { useWaitingItems } from "./useWaitingItems";
 
@@ -407,9 +407,9 @@ function Home() {
       ),
     [dir.agents, hidden],
   );
-  // What an agent's row or face says instead of its last message, for the agents never talked to as well (a pinned
-  // one stands on the strip).
-  const agentStateOf = useAgentRowStates(work, waiting.items, offline);
+  // What a row or a face says instead of its last message, for the agents never talked to as well (a pinned one stands
+  // on the strip).
+  const stateOf = useRowStates({ rows: list.rows, work, waiting: waiting.items, offline });
   const pins = usePins();
   // Recentes: every conversation by its latest activity, the pinned ones in their place (the strip holds the pins);
   // with the strip turned off, Favoritos lead it, each with a small pin.
@@ -505,7 +505,7 @@ function Home() {
   // closed section.
   let live = 0;
   const strip = (pinsShown ? pinnedRows(pinned.rows, starters, pins.favorites) : []).map((r): PinnedItem => {
-    const facts = factsOf(r, agentStateOf(r));
+    const facts = factsOf(r, stateOf(r));
     const moves = !collapsed.includes("pinned") && facts.face === "run" && live < LIVE_ROWS;
     if (moves) live++;
     return { row: r, facts, live: moves };
@@ -518,11 +518,12 @@ function Home() {
       <LandRow key="continue" land={load.landing} fresh>
         <CollapsibleSection
           title={t("recents.title")}
+          roomy
           collapsed={collapsed.includes("continue")}
           onToggle={() => toggle("continue")}
           hold={holdFor("continue", t("recents.title"))}
         >
-          <RecentPlaceRow place={resume} />
+          <RecentPlaceRow place={resume} roomy />
         </CollapsibleSection>
       </LandRow>
     ) : null,
@@ -551,7 +552,7 @@ function Home() {
         <Fragment key="recent">
           {sectors.map((section) => {
             const closed = sectorsFold.collapsed.includes(section.key);
-            const rowOf = (r: ConversationRow, i: number, kept = false) => (
+            const rowOf = (r: ConversationRow, i: number) => (
               <LandRow
                 key={r.key}
                 land={load.landing}
@@ -561,8 +562,7 @@ function Home() {
               >
                 <HomeRow
                   row={r}
-                  facts={factsOf(r, agentStateOf(r))}
-                  divider={!kept && i > 0}
+                  facts={factsOf(r, stateOf(r))}
                   live={!closed && live++ < LIVE_ROWS}
                   pinLabel={menus.pinLabelOf(r)}
                   onHold={menus.openRowMenu}
@@ -577,10 +577,11 @@ function Home() {
               <CollapsibleSection
                 key={section.key}
                 title={sectionTitle(section)}
+                roomy
                 {...(section.group
                   ? {
                       // Closed, a section keeps what calls on me in sight, and one count for its channels.
-                      kept: section.rows.filter(keptWhenClosed).map((r, i) => rowOf(r, i, true)),
+                      kept: section.rows.filter(keptWhenClosed).map(rowOf),
                       unread: {
                         count: unread,
                         hot: section.rows.some(
@@ -592,7 +593,7 @@ function Home() {
                 collapsed={closed}
                 onToggle={() => sectorsFold.toggle(section.key)}
               >
-                {section.rows.map((r, i) => rowOf(r, i))}
+                {section.rows.map(rowOf)}
               </CollapsibleSection>
             );
           })}
@@ -601,6 +602,7 @@ function Home() {
         <CollapsibleSection
           key="recent"
           title={t("mobile.chats.recent")}
+          roomy
           collapsed={collapsed.includes("recent")}
           onToggle={() => toggle("recent")}
           hold={holdFor(null, t("mobile.chats.recent"))}
@@ -623,8 +625,7 @@ function Home() {
               <LandRow key={r.key} land={load.landing} fresh={fresh.has(r.key)} index={2 + i} moves>
                 <HomeRow
                   row={r}
-                  facts={factsOf(r, agentStateOf(r))}
-                  divider={i > 0}
+                  facts={factsOf(r, stateOf(r))}
                   live={!collapsed.includes("recent") && live++ < LIVE_ROWS}
                   pinLabel={menus.pinLabelOf(r)}
                   onHold={menus.openRowMenu}
@@ -692,6 +693,7 @@ function Home() {
                   tapped meanwhile still opens or closes it. */}
               <CollapsibleSection
                 title={t("mobile.chats.recent")}
+                roomy
                 collapsed={collapsed.includes("recent")}
                 onToggle={() => toggle("recent")}
               >
@@ -705,16 +707,17 @@ function Home() {
       {others.length > 0 && shows(layout, LAST_PART) ? (
         <CollapsibleSection
           title={t(modeKey(org, "shell.otherChannels"))}
+          roomy
           collapsed={collapsed.includes("otherChannels")}
           onToggle={() => toggle("otherChannels")}
           hold={holdFor(LAST_PART, t(modeKey(org, "shell.otherChannels")))}
         >
           {/* In the list's own rows, as every channel of the home: the tile, the name, the chevron to open it. */}
-          {others.map((o, i) => (
+          {others.map((o) => (
             <ListRow
               key={o.id}
-              divider={i > 0}
-              leading={<ChannelTile channelId={o.id} icon="lock" size={LIST_AVATAR} />}
+              roomy
+              leading={<ChannelTile channelId={o.id} icon="lock" size={ROOMY_ROW.avatar} />}
               title={`#${o.name}`}
               {...(o.topic ? { sub: o.topic, subLines: 1 } : {})}
               chevron
