@@ -905,14 +905,7 @@ function GroupItem({
       </RequestMore>
       {open && (
         <div className="rq__details">
-          <ApprovalDetails
-            approval={approval}
-            glance={glance}
-            why={why}
-            members={members}
-            askerOnly={askerOnly}
-            face
-          />
+          <ApprovalDetails approval={approval} glance={glance} why={why} members={members} askerOnly={askerOnly} face />
           <AheadLine approval={approval} className="ap-ask__ahead" />
           {approval.canDecide &&
             (refusing ? (

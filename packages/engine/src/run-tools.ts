@@ -1,8 +1,8 @@
 import { PERMISSION_TOOL, type PubSub } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, inArray, isNull, type SQL, schema, sql } from "@agenteschat/db";
 import { linkRunActions, publishMessageActions } from "./agent-actions";
-import { PLAN_ANSWER_TOOL } from "./ai-accounts/reply";
 import { announceAgentStatus, followWork } from "./agent-status";
+import { PLAN_ANSWER_TOOL } from "./ai-accounts/reply";
 import { openApprovalCard, publishApproval, replacedApprovals, supersedeApprovals } from "./approvals";
 import { authorityOfRun } from "./authority";
 import type { BrainTool, ToolResult } from "./brains/types";
