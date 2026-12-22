@@ -3,7 +3,7 @@ import { keys, useAiAccounts, useComputerSetup, useMachines } from "@agenteschat
 import { accountInLine } from "@agenteschat/client/lib/ai-accounts";
 import { computerEdition, WORKSPACE_COMPUTER_KIND } from "@agenteschat/client/lib/computer";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { computerKind, computerState } from "@agenteschat/client/lib/machines";
+import { computerShape, computerState } from "@agenteschat/client/lib/machines";
 import {
   type PlanChoice,
   type PlanGate,
@@ -36,7 +36,7 @@ export function useSceneComputer(machineId: string | undefined) {
   const cloud = computerEdition(useComputerSetup(orgId).data) === "cloud";
   const machine = useMachines(orgId, !cloud).data?.find((m) => m.id === machineId);
   if (cloud) return { kind: WORKSPACE_COMPUTER_KIND, state: "online" as const };
-  return machine ? { kind: computerKind(machine.os), state: computerState(machine) } : null;
+  return machine ? { kind: computerShape(machine), state: computerState(machine) } : null;
 }
 
 /** Computers live in the app: no site opens for one. */
