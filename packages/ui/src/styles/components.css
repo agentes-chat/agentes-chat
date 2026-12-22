@@ -17972,8 +17972,9 @@ html:not([data-pointer]) .ac-voice-conn__place:focus-visible {
   background: var(--plate);
 }
 
-/* The call's bar (CallControls): its start (the time), the toggles in the middle, leave at the end. Narrow, invite and
-   leave keep only their icons, and under 400 the time goes. */
+/* The call's bar (CallControls): its start (the time), the toggles in the middle, leave at the end. Every
+   toggle beside the longest words for invite and leave (Russian) takes 635: narrower, those two keep only their icons,
+   or leave would drop to a row of its own, and under 400 the time goes. */
 .ac-call-controls {
   container: call-controls / inline-size;
 }
@@ -18046,7 +18047,7 @@ html:not([data-pointer]) .ac-voice-conn__place:focus-visible {
 .ac-call-controls .ac-call-controls__leave .ac-btn__spinner {
   color: var(--on-dark);
 }
-@container call-controls (max-width: 559px) {
+@container call-controls (max-width: 639px) {
   .ac-call-controls__start,
   .ac-call-controls__end {
     flex: 0 0 auto;
