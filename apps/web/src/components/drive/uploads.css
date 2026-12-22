@@ -99,7 +99,7 @@
   grid-column: 2 / -1;
   color: var(--muted);
 }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .drive-uploads {
     left: 12px;
     right: 12px;
