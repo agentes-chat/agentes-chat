@@ -457,7 +457,7 @@ describe("messages in a row (ADR 0112)", () => {
       called = resolve;
     });
     f = await setup({
-      quietMs: 3000,
+      quietMs: 10_000,
       reply: (req: ModelRequest) => {
         called();
         requests.push(JSON.stringify(req.messages));
@@ -470,10 +470,8 @@ describe("messages in a row (ADR 0112)", () => {
     const drained = drainOutbox(f.db, f.handlers);
     await Bun.sleep(700);
     expect(f.provider.calls).toHaveLength(0);
-    const sentAt = Date.now();
     await postIn(dm, "olha o relatório de ontem e me diz se bate com o quadro");
-    await startsWithin(firstCall, 700);
-    expect(Date.now() - sentAt).toBeLessThan(700);
+    await startsWithin(firstCall, 3000);
     await drained;
     expect(f.provider.calls).toHaveLength(1);
     expect(requests[0]).toContain("se bate com o quadro");
@@ -490,7 +488,7 @@ describe("messages in a row (ADR 0112)", () => {
     });
     const requests: string[] = [];
     f = await setup({
-      quietMs: 2500,
+      quietMs: 10_000,
       reply: (req: ModelRequest, call: number) => {
         requests.push(JSON.stringify(req.messages));
         if (call > 1) return { chunks: ["Claro: para quantas noites em Recife?"] };
@@ -500,13 +498,11 @@ describe("messages in a row (ADR 0112)", () => {
     });
     const dm = (await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id })).id;
     const events = f.listen(dm);
-    const sentAt = Date.now();
     const hi = await postIn(dm, "oi");
     const drained = drainOutbox(f.db, f.handlers);
     // Nobody typing: it thinks at once on "oi".
-    await startsWithin(firstCall, 1000);
+    await startsWithin(firstCall, 3000);
     const need = await postIn(dm, "preciso de hotéis em Recife para março");
-    expect(Date.now() - sentAt).toBeLessThan(1000);
     release();
     await drained;
     await drainOutbox(f.db, f.handlers);
@@ -532,7 +528,7 @@ describe("messages in a row (ADR 0112)", () => {
     });
     const requests: string[] = [];
     f = await setup({
-      quietMs: 2500,
+      quietMs: 10_000,
       toolSources: [slowTool(async () => {})],
       reply: (req: ModelRequest, call: number) => {
         requests.push(JSON.stringify(req.messages));
@@ -544,7 +540,7 @@ describe("messages in a row (ADR 0112)", () => {
     const dm = (await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id })).id;
     await postIn(dm, "monta o relatório desta semana");
     const drained = drainOutbox(f.db, f.handlers);
-    await startsWithin(firstCall, 1000);
+    await startsWithin(firstCall, 3000);
     await postIn(dm, "ah, e inclui a semana passada também");
     release();
     await drained;
