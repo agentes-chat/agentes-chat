@@ -55,6 +55,7 @@ import Animated, {
 import Svg, { Circle } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 import { PixelStop } from "@/agent/PixelMarks";
+import { drafts } from "@/lib/drafts";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
 import { TINT_TEXT } from "./Button";
 import { composerLayout, recordingHintInset } from "./composer-layout";
@@ -185,7 +186,7 @@ export interface ComposerProps {
   onFocusField?: () => void;
   /**
    * Where the words wait when the person leaves before sending (a conversation, a thread): they are back in the field
-   * when the person returns, until sent or erased. Kept while the app runs.
+   * when the person returns, until sent or erased. Kept on the phone (`lib/drafts.ts`), as the web keeps them.
    */
   draftKey?: string;
   /** The button in the empty field that opens the GIFs and stickers (null where neither can be sent). */
@@ -268,9 +269,6 @@ export const FIELD_COLUMNS = { inset: INSET, button: SEND, gap: FIELD_GAP } as c
  * it there, so the box takes the button's slop too, and the capsule's height reaches the button.
  */
 const BOX_SLOP = ANDROID ? INSET : undefined;
-
-/** Words left in a conversation's field, by `draftKey`, while the app runs. */
-const DRAFTS = new Map<string, string>();
 
 /** How long the send button is held to stop the agent and send; the ring around it fills meanwhile. */
 const HOLD_SEND_MS = 600;
@@ -458,14 +456,12 @@ export function Composer({
   const shortHint = fontScale > CHROME_MAX_SCALE && compactPlaceholder ? compactPlaceholder : null;
   const emptyCap = Platform.OS === "ios" ? { maxHeight: oneLineIos(fontScale) } : null;
   const toast = useToast();
-  const [text, setText] = useState(() => (draftKey ? (DRAFTS.get(draftKey) ?? "") : ""));
+  const [text, setText] = useState(() => (draftKey ? drafts.get(draftKey) : ""));
   const tooLong = tooLongToSend(text);
-  // Every change of the words is the draft too; an empty field leaves none behind.
+  // Every change of the words is the draft too, kept on this phone; an empty field leaves none behind.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the key is the conversation the field belongs to
   useEffect(() => {
-    if (!draftKey) return;
-    if (text.trim()) DRAFTS.set(draftKey, text);
-    else DRAFTS.delete(draftKey);
+    if (draftKey) drafts.set(draftKey, text);
   }, [text]);
   // A draft put back on opening counts too, and so does the screen's own reading changing (agents loaded later).
   useEffect(() => onText?.(text), [text, onText]);

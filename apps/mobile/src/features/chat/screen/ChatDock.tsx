@@ -1,5 +1,6 @@
 import type { Message } from "@agenteschat/client";
 import { canTalk, planKeepsOut, writesDm } from "@agenteschat/client/lib/audience";
+import { draftKeyOf } from "@agenteschat/client/lib/composer-drafts";
 import type { Wallpaper } from "@agenteschat/client/lib/wallpaper";
 import { actionTone } from "@agenteschat/ui/agent/engine";
 import { LinearGradient } from "expo-linear-gradient";
@@ -376,7 +377,7 @@ export function ChatDock({
                 plusAnchor={plusAnchor}
                 accent={sendTone}
                 media={composerMedia}
-                draftKey={threadId ? `${channelId}:${threadId}` : channelId}
+                draftKey={draftKeyOf(channelId, threadId)}
                 inputNativeID={COMPOSER_INPUT_ID}
                 float={composerFloat}
                 mentionAt={refQuery}
