@@ -65,7 +65,7 @@ test("in the collapsed sidebar a row has no buttons over its icon, and keeps no 
   expect(nav().dataset.rail).toBe("true");
   const { link, acts } = channel();
   const rest = room(link);
-  const none = () => expect([seen(acts), room(link)]).toEqual([false, rest]);
+  const none = () => expect([styleOf(acts, "display"), room(link)]).toEqual(["none", rest]);
   none();
   const leave = hover(link);
   none();
@@ -83,5 +83,5 @@ test("closing Mensagens diretas leaves the right hand in sight, and the others n
   expect([seen(hand), seen(ada)]).toEqual([true, true]);
   await act(async () => fireEvent.click(button("Mensagens diretas")));
   await settle(4);
-  expect([seen(hand), seen(ada)]).toEqual([true, false]);
+  expect([seen(hand), styleOf(ada, "display")]).toEqual([true, "none"]);
 });

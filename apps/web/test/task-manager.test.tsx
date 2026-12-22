@@ -23,7 +23,7 @@ import type {
 import { keys, TASK_MANAGER_POLL_MS } from "@agenteschat/client";
 import { formatTime } from "@agenteschat/client/lib/format";
 import { usageWhenShort } from "@agenteschat/client/lib/plan-usage";
-import { applyStyles, seen } from "@agenteschat/ui/testing";
+import { applyStyles, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { appCss } from "./app-css";
 import {
@@ -1839,7 +1839,9 @@ describe("why a task waits", () => {
     expect(works.querySelector(".tm-cell--name .ac-avatar--running")).not.toBeNull();
     // With no room for the columns a row its agent leads keeps that cell; one that tells its agent apart drops it.
     const css = await appCss("pages/task-manager.css");
-    const states = () => [asks, works, alone].map((row) => seen(row.querySelector(".tm-cell--state") as HTMLElement));
+    // Faded out it would still take its room from the words.
+    const takesRoom = (el: Element) => styleOf(el, "display") !== "none";
+    const states = () => [asks, works, alone].map((row) => takesRoom(row.querySelector(".tm-cell--state") as Element));
     const wide = applyStyles(css, { container: 1000 });
     expect(states()).toEqual([true, true, true]);
     wide();
@@ -1847,7 +1849,7 @@ describe("why a task waits", () => {
     expect(states()).toEqual([true, true, false]);
     // The mark shows by itself there: the words beside it go.
     const parts = [...(asks.querySelector(".tm-cell--state") as HTMLElement).children];
-    expect(parts.map((el) => [el.matches(".tm-mark"), seen(el)])).toEqual([
+    expect(parts.map((el) => [el.matches(".tm-mark"), takesRoom(el)])).toEqual([
       [false, false],
       [true, true],
     ]);

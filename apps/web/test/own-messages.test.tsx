@@ -175,13 +175,14 @@ describe("own message styles", () => {
     await open([said("w1", "u-walter", "Vi o alerta também", 9)]);
     const unstyle = applyStyles(await appCss());
     const foot = row("w1").querySelector(".ac-msg__own-foot") as HTMLElement;
-    expect(seen(foot)).toBe(true);
+    const shown = () => seen(foot) && !/^0/.test(styleOf(foot, "opacity"));
+    expect(shown()).toBe(true);
     const leave = hover(row("w1"));
-    expect(seen(foot)).toBe(true);
+    expect(shown()).toBe(true);
     act(() => (row("w1").querySelector(".ac-msg__actions button") as HTMLElement).focus());
-    expect(seen(foot)).toBe(true);
+    expect(shown()).toBe(true);
     row("w1").dataset.menuOpen = "true";
-    expect(seen(foot)).toBe(true);
+    expect(shown()).toBe(true);
     leave();
     unstyle();
   });
