@@ -16,9 +16,8 @@ test("a conversation opens with the dock's room known before the list places its
   expect(openingDockHeight(89)).toBe(89);
   rememberDockHeight(121);
   expect(openingDockHeight(89)).toBe(121);
-  expect(chat).toContain(
-    "const boxHeight = useSharedValue(openingDockHeight(Math.max(insets.bottom, 10) + DOCK_LINE));",
-  );
+  // Peeked at from the list there is no composer to leave room for, whatever was laid out last.
+  expect(openingDockHeight(89, true)).toBe(0);
   expect(chat).toMatch(/boxHeight\.set\(height\);\s*rememberDockHeight\(height\);/);
   // The list's end starts there too, and the list is told as it mounts (the keyboard list's own report is a round trip
   // from the UI thread that landed after the list said it was placed: Legend List #586).

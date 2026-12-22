@@ -42,9 +42,11 @@ let lastDock = 0;
 
 /**
  * What a conversation opening now starts its dock's height at: the one laid out last, or a one-line composer over the
- * home indicator (`resting`). The list places its end above the dock before the dock has measured itself.
+ * home indicator (`resting`). The list places its end above the dock before the dock has measured itself. Peeked at
+ * from the list there is no dock, and nothing would ever correct the guess: its last message ends the plate.
  */
-export function openingDockHeight(resting: number): number {
+export function openingDockHeight(resting: number, peeking = false): number {
+  if (peeking) return 0;
   return lastDock > 0 ? lastDock : resting;
 }
 
