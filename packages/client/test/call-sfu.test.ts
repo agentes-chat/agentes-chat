@@ -398,6 +398,7 @@ describe("one device's media through the forwarding unit", () => {
     server.failNext = { op: "open", code: "call.media_full" };
     peers[0]?.setConnection("failed");
     await until(() => statuses.at(-1) === "ended");
+    await settle();
     expect(statuses.at(-1)).toBe("ended");
     expect(server.ops().filter((op) => op === "open")).toHaveLength(2);
   });
