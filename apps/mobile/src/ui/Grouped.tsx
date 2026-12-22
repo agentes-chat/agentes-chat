@@ -30,7 +30,7 @@ import { Icon, type IconName } from "./Icon";
 import { IconTile, ROW_TILE } from "./IconTile";
 import { InfoHint, useInfoHint } from "./InfoHint";
 import { InlineIcon } from "./InlineIcon";
-import { alignToLabel, buttonUnder } from "./list-row";
+import { alignToLabel, buttonUnder, valueUnder } from "./list-row";
 import { MarkIcon } from "./MarkIcon";
 import { MEDIA_ROW } from "./media-row";
 import { PRESS_DELAY } from "./PressScale";
@@ -519,6 +519,12 @@ interface RowProps {
   /** Drawn just before the value (a picked agent's face, a format's glyph). */
   valueLeading?: ReactNode;
   /**
+   * The value is a name to read whole (the account an agent thinks with), never cut at half the row: under the label
+   * with its picture (`valueLeading`), always on Android, and on iOS where it would wrap at the row's end, as the
+   * system's value cell does.
+   */
+  wholeValue?: boolean;
+  /**
    * The value is a figure (how many people, connectors; a share used): at the row's end on Android too, Material's
    * trailing supporting text, as iOS has it. Under the label as a summary a bare "2" read as a broken line.
    */
@@ -648,6 +654,7 @@ function Row({
   valueTone,
   valueNote,
   valueLeading,
+  wholeValue = false,
   figure = false,
   chevron: opensScreen = false,
   selected,
@@ -677,13 +684,18 @@ function Row({
 }: RowProps & { said?: string; labelAfter?: ReactNode }) {
   const { colors: c } = useTheme();
   const { width, fontScale, fullWidth } = useRowType();
-  const { stacked, labelLines, subLines, summaryLines } = listTextLayout(
+  const layout = listTextLayout(
     ANDROID ? "android" : "ios",
     fontScale,
     requestedLabelLines,
     requestedSubLines,
     toggle !== undefined,
   );
+  const { labelLines, subLines } = layout;
+  const summaryLines = wholeValue ? 0 : layout.summaryLines;
+  const valueMeasured = [width, fontScale, label, value].join("\n");
+  const [valueWrapped, setValueWrapped] = useState<string | null>(null);
+  const stacked = layout.stacked || (wholeValue && valueWrapped === valueMeasured);
   // iOS: the row keeps the "…"'s room in its line and the menu is drawn over that room from outside the row's press,
   // where Android's "…" (an icon button of ours, which takes its own touch) stands in the line itself.
   const menuOver = !ANDROID && Boolean(actions?.items.length);
@@ -735,7 +747,7 @@ function Row({
             ? c.ink2
             : quiet;
   // On Android and at accessibility sizes, stack a setting and its note under the label. Keep short counts at the end.
-  const trailing = valueLeading || (figure && inlineFigure(fullWidth, value));
+  const trailing = (valueLeading && !wholeValue) || (figure && inlineFigure(fullWidth, value));
   const summary = stacked && !trailing ? [value, valueNote].filter(Boolean).join(" · ") : "";
   const choice = rowChoice(ANDROID ? "android" : "ios", checked, many);
   const leadingChoice = choice?.role === "checkbox" || choice?.role === "radio";
@@ -949,19 +961,30 @@ function Row({
       )}
     </>
   );
+  const summaryText = summary ? (
+    // A long value (a person's whole name) wraps onto a second line rather than being cut.
+    <Text
+      variant={SMALL_TEXT.variant}
+      numberOfLines={summaryLines}
+      onTextLayout={linesOf("summary")}
+      style={{ color: disabled ? c.faint : valueColor }}
+    >
+      {isEmail(summary) ? breaksAfterAt(summary) : summary}
+    </Text>
+  ) : null;
   const lines = (
     <>
-      {summary ? (
-        // A long value (a person's whole name) wraps onto a second line rather than being cut.
-        <Text
-          variant={SMALL_TEXT.variant}
-          numberOfLines={summaryLines}
-          onTextLayout={linesOf("summary")}
-          style={{ color: disabled ? c.faint : valueColor }}
-        >
-          {summary}
-        </Text>
-      ) : null}
+      {summaryText && wholeValue && valueLeading ? (
+        // Its picture on the name's first line, the name's lines in a column of their own.
+        <View style={styles.wholeValue}>
+          <View style={[{ height: 2 * textLineOf(SMALL_TEXT.variant, fontScale).middle }, styles.onLine, dim]}>
+            {valueLeading}
+          </View>
+          <View style={styles.shrink}>{summaryText}</View>
+        </View>
+      ) : (
+        summaryText
+      )}
       {sub ? (
         <Text
           variant={small.variant}
@@ -1035,6 +1058,15 @@ function Row({
       />
     </View>
   ) : null;
+  const endLines = wholeValue
+    ? {
+        numberOfLines: 0,
+        onTextLayout: (e: TextLayoutEvent) => {
+          const n = e.nativeEvent.lines.length;
+          setValueWrapped((was) => valueUnder(was, valueMeasured, n));
+        },
+      }
+    : { numberOfLines: 1 };
   const end = (
     <>
       {summary ? null : valueLeading || valueNote ? (
@@ -1048,7 +1080,7 @@ function Row({
         >
           {valueLeading}
           {value ? (
-            <Text variant="body" numberOfLines={1} style={[styles.shrink, { color: valueColor }]}>
+            <Text variant="body" {...endLines} style={[styles.shrink, { color: valueColor }]}>
               {value}
             </Text>
           ) : null}
@@ -1060,7 +1092,7 @@ function Row({
         </View>
       ) : value ? (
         <View style={[styles.value, line ? { minHeight: line.height, justifyContent: "center" } : null]}>
-          <Text variant="body" numberOfLines={1} style={[styles.shrink, { color: valueColor }]}>
+          <Text variant="body" {...endLines} style={[styles.shrink, { color: valueColor }]}>
             {value}
           </Text>
         </View>
@@ -1515,6 +1547,8 @@ const styles = StyleSheet.create({
   tail: { position: "absolute" },
   value: { flexShrink: 1, maxWidth: "50%" },
   valued: { flexDirection: "row", alignItems: "center", gap: 6 },
+  // A whole value under its label: its picture, then its words.
+  wholeValue: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   // A note that doesn't fit beside its value goes under it, so the value isn't cut for it.
   noted: { flexWrap: "wrap", justifyContent: "flex-end" },
   field: {

@@ -211,6 +211,7 @@ export function AiChoiceFields({
             value={extraOn?.option.label ?? account?.label ?? ""}
             {...(partial ? { hint: partial } : {})}
             {...(account?.mark ? { valueLeading: <ProviderLogo id={account.mark} size="xs" /> } : {})}
+            wholeValue
             menu={!lockAccount}
             disabled={locked || lockAccount || state.loading}
             onPress={() => void pickAccount()}

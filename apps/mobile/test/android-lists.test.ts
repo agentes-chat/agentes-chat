@@ -126,7 +126,7 @@ describe("Android's grouped lists are Material 3's lists", () => {
     // A long value (a person's whole name) wraps onto a second line rather than being cut, and counts as the lines it
     // takes: a row whose value wraps stands its lead on the label's line, as one whose label wraps.
     expect(grouped).toMatch(
-      /\{summary \? \(\s*(?:\/\/[^\n]*\n\s*)?<Text\s+variant=\{SMALL_TEXT\.variant\}\s+numberOfLines=\{summaryLines\}\s+onTextLayout=\{linesOf\("summary"\)\}\s+style=\{\{ color: disabled \? c\.faint : valueColor \}\}\s*>/,
+      /summary \? \(\s*(?:\/\/[^\n]*\n\s*)?<Text\s+variant=\{SMALL_TEXT\.variant\}\s+numberOfLines=\{summaryLines\}\s+onTextLayout=\{linesOf\("summary"\)\}\s+style=\{\{ color: disabled \? c\.faint : valueColor \}\}\s*>/,
     );
     expect(grouped).toContain("(summary ? laid.summary : 0) +");
     expect(grouped).toContain("const underLines = (summary ? laid.summary : 0) + (sub ? 1 : 0)");

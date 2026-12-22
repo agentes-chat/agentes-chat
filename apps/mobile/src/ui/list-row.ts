@@ -108,3 +108,10 @@ export function listRowPlaces(lead: number, text: number, band: number) {
  */
 export const buttonUnder = (was: string | null, words: string, lines: number) =>
   was === words || lines > 2 ? words : null;
+
+/**
+ * A grouped row's name asked whole (`wholeValue`) leaves the row's end for the line under the label once it takes more
+ * than one line there, and stays there while the words and the width it was counted on (`words`) are the same.
+ */
+export const valueUnder = (was: string | null, words: string, lines: number) =>
+  was === words || lines > 1 ? words : null;

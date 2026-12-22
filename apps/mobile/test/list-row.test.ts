@@ -9,6 +9,7 @@ import {
   listRowPlaces,
   pastTwoLines,
   ROOMY_ROW,
+  valueUnder,
 } from "../src/ui/list-row";
 import {
   fullWidthRowText,
@@ -345,4 +346,14 @@ test("a word button goes under the words it squeezes past two lines, and stays t
   expect(buttonUnder(long, long, 2)).toBe(long);
   // Another name, or another width, is measured beside the button anew.
   expect(buttonUnder(long, "Conta do time", 1)).toBeNull();
+});
+
+test("a name asked whole goes under its label once the row's end would wrap it, and stays there", () => {
+  expect(valueUnder(null, "Conta do time", 1)).toBeNull();
+  const long = "Conta reserva da equipe de atendimento";
+  expect(valueUnder(null, long, 2)).toBe(long);
+  // Under the label it has the row's width and takes one line: back at the row's end, it would wrap again.
+  expect(valueUnder(long, long, 1)).toBe(long);
+  // Another account picked, or another width, is measured at the row's end anew.
+  expect(valueUnder(long, "Conta do time", 1)).toBeNull();
 });

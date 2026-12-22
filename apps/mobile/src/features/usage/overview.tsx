@@ -276,6 +276,7 @@ function Choices({
           label={t("usageOverview.pick.label")}
           value={picked?.name ?? t("usageOverview.pick.all")}
           {...(picked ? { valueLeading: <SourceLogo source={picked} size="xs" /> } : {})}
+          wholeValue
           menu
           onPress={pickAccount}
         />

@@ -105,7 +105,7 @@ describe("the system's lists", () => {
     expect(grouped).toContain("backgroundColor: c.separator,");
     expect(grouped).toContain("<IconTile icon={icon} danger={danger} mark={mark ?? null} />");
     // A value in the system's secondary color, or its tone (an answer "vai" in green).
-    expect(grouped).toContain('<Text variant="body" numberOfLines={1} style={[styles.shrink, { color: valueColor }]}>');
+    expect(grouped).toContain('<Text variant="body" {...endLines} style={[styles.shrink, { color: valueColor }]}>');
     for (const mark of ["<Disclosure />", "<MenuMark />", "<CheckMark />"]) expect(grouped).toContain(mark);
     const light = appColors("light");
     expect([light.separator, light.label2, light.label3, light.rowLit]).toEqual([
