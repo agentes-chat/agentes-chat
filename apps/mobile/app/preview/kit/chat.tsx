@@ -15,12 +15,13 @@ import { DockBox } from "@/features/chat/screen/ChatDock";
 import { MenuBar } from "@/features/chat/screen/ChatHeader";
 import { DOCK_SIDE } from "@/features/chat/screen/constants";
 import { ChannelPill } from "@/features/chat/screen/pills";
-import { headerFade } from "@/features/chat/screen/who-logic";
 import { useTour } from "@/features/preview/tour";
 import { PushedHeader } from "@/features/shared/parts";
 import { SheetHostProvider } from "@/features/shared/SheetHost";
 import { Composer, SCREEN_X, Text } from "@/ui";
-import { ChatEdgeScope, chatScrollAnchor, EdgeBlur } from "@/ui/EdgeBlur";
+import { BarFade } from "@/ui/BarFade";
+import { barFade } from "@/ui/bar-fade";
+import { ChatEdgeScope, chatScrollAnchor } from "@/ui/EdgeBlur";
 import { ToastAnchorInView } from "@/ui/Toast";
 import { useTheme } from "@/ui/theme";
 
@@ -56,7 +57,7 @@ function HeaderPreview() {
   const [paper, setPaper] = useState(false);
   const [largeGroup, setLargeGroup] = useState(false);
   const wallpaper = { kind: "drawings", color: "mist" } as const;
-  const { band, hold } = headerFade(bar);
+  const { band } = barFade(bar);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useTour([
     { name: "header-rest", ms: 500 },
@@ -137,7 +138,7 @@ function HeaderPreview() {
           <ChatPeek agentId="preview-agent" pull={pull} />
           <Composer liquid placeholder="Mensagem em Equipe" onSend={noop} onPlus={noop} />
         </DockBox>
-        <EdgeBlur edge="top" color={colors.bg} hold={hold} style={{ top: 0, height: band }} />
+        <BarFade color={colors.bg} bar={bar} />
       </ChatEdgeScope>
     </SheetHostProvider>
   );

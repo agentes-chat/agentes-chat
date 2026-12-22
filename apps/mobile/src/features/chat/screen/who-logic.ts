@@ -39,16 +39,3 @@ export function channelPortrait(
 function complete(listed: string[], current: string[]) {
   return listed.length >= Math.min(GROUP_FACE_LIMIT, current.length) && listed.every((id) => current.includes(id));
 }
-
-/** The list's first row starts this far below the floating header, clear of its soft edge. */
-export const LIST_TOP_GAP = 24;
-
-/**
- * The soft edge under a floating header: solid through its whole height, so no line passing under it is read through
- * the name, then clear by the first row. `hold` is the solid part's share of the `band`.
- */
-export function headerFade(header: number) {
-  if (!header) return { band: 0, hold: 0 };
-  const band = header + LIST_TOP_GAP;
-  return { band, hold: header / band };
-}

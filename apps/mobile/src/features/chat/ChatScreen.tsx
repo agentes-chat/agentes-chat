@@ -5,7 +5,6 @@ import { pinsIn } from "@agenteschat/client/lib/pins";
 import { CodeConversation } from "@agenteschat/client/lib/work-context";
 import type { LegendListRef } from "@legendapp/list/react-native";
 import { useQueryClient } from "@tanstack/react-query";
-import { LinearGradient } from "expo-linear-gradient";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import {
   type ComponentRef,
@@ -31,6 +30,8 @@ import { hydrateSavedChat } from "@/lib/snapshot";
 import { useOrg } from "@/providers/org";
 import { usePush } from "@/providers/push";
 import { useToast } from "@/ui";
+import { BarFade } from "@/ui/BarFade";
+import { BAR_FADE, barFade } from "@/ui/bar-fade";
 import { COMPOSER_FIELD, createComposerFloat } from "@/ui/Composer";
 import { ChatEdgeScope, EdgeBlur } from "@/ui/EdgeBlur";
 import { usePane } from "@/ui/pane";
@@ -81,11 +82,9 @@ import { useChatSend } from "./screen/useChatSend";
 import { useConversationActions } from "./screen/useConversationActions";
 import { useFollowEnd } from "./screen/useFollowEnd";
 import { useKeepPlace } from "./screen/useKeepPlace";
-import { headerFade, LIST_TOP_GAP } from "./screen/who-logic";
 import { HereReturns, type WorkLine } from "./screen/work-line";
 import { afterLayout } from "./scroll";
 import { ThreadLanding, useMarkThreadOpen } from "./thread-open";
-import { withOpacity } from "./turn";
 import { WorkingRunsContext } from "./WorkLine";
 
 /** How far from its end a list that follows it may rest (rounding) before it is taken there. */
@@ -105,7 +104,7 @@ const LIST_UP_MAX_MS = 120;
  * its own band. On iOS the conversation fades under the clear header.
  */
 const OPAQUE_BAR = Platform.OS === "android";
-/** Under that bar, how far the conversation's words take to fade into it: less than a line. */
+/** Under that bar, how far the conversation's words take to fade into it: less than a line (`BarFade`). */
 const UNDER_BAR_FADE = SPACE[4];
 const ANDROID = Platform.OS === "android";
 
@@ -685,7 +684,7 @@ function Chat({
   // header there to measure: read without `useHeaderHeight`, which throws where there is none).
   const barHeight = useContext(HeaderHeightContext) ?? 0;
   const headerHeight = peeking || (OPAQUE_BAR && pane === null) ? 0 : barHeight;
-  const { band: topBand, hold: topHold } = headerFade(headerHeight);
+  const { band: topBand, hold: topHold } = barFade(headerHeight);
   // Android: the bar's own band, exactly its height, in the page's color: the bar and the conversation are one ground,
   // which its words fade into (`topEdge`). The same over a background or a pinned card.
   const barBand =
@@ -773,7 +772,7 @@ function Chat({
   const hasPin = pinned !== null || codePlan !== null;
   band.current = { top: hasPin ? 0 : headerHeight, lift };
   const listPad = useMemo(
-    () => (hasPin ? styles.listPad : [styles.listPad, { paddingTop: headerHeight + LIST_TOP_GAP }]),
+    () => (hasPin ? styles.listPad : [styles.listPad, { paddingTop: headerHeight + BAR_FADE }]),
     [hasPin, headerHeight],
   );
 
@@ -807,20 +806,16 @@ function Chat({
   });
   const openPinsHere = useLatest(openPins);
   const goToPinHere = useLatest(goToPin);
-  // The list draws this under its floating day. A thread keeps the page or wallpaper solid behind both
-  // lines of its title, including when Reduce Transparency disables the native blur.
+  // The list draws this under its floating day: the page or the wallpaper, whole behind the header and gone right under
+  // it, also with Reduce Transparency. Only a wallpaper is blurred, and not under a thread's two lines.
   const skeleton = loading || (showList && !placed && !cachedSlide);
   const edgeInList = !loading && listUp && !skeleton;
   // A typing update leaves the native blur and wallpaper alone.
   const topEdge = useMemo(
     () =>
-      OPAQUE_BAR ? (
+      peeking ? null : OPAQUE_BAR ? (
         walled ? null : (
-          <LinearGradient
-            pointerEvents="none"
-            colors={[c.bg, withOpacity(c.bg, 0)]}
-            style={[styles.topFade, { top: headerHeight, height: UNDER_BAR_FADE }]}
-          />
+          <BarFade color={c.bg} bar={headerHeight} reach={UNDER_BAR_FADE} ownGround />
         )
       ) : walled && wallSize ? (
         <>
@@ -836,17 +831,10 @@ function Chat({
             solid={topHold}
           />
         </>
-      ) : isThread ? (
-        <LinearGradient
-          pointerEvents="none"
-          colors={[c.bg, c.bg, withOpacity(c.bg, 0)]}
-          locations={[0, topHold, 1]}
-          style={[styles.topFade, { height: topBand }]}
-        />
       ) : (
-        <EdgeBlur edge="top" color={c.bg} hold={topHold} style={{ top: 0, height: topBand }} />
+        <BarFade color={c.bg} bar={headerHeight} />
       ),
-    [walled, wallSize, isThread, headerHeight, topHold, topBand, c.bg, backdrop.wallpaper, backdrop.strength],
+    [walled, wallSize, isThread, peeking, headerHeight, topHold, topBand, c.bg, backdrop.wallpaper, backdrop.strength],
   );
   // Over the conversation, under the header: the soft edge (`topEdge`) while the list doesn't draw it. Not under a
   // pinned bar or card: the list already starts below them, and a header-tall edge there was a dark band over the first

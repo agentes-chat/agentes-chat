@@ -405,8 +405,9 @@ conversation.
   and in the sheet the pill opens.
 - **The same words on Android**, in Material's bar: the face or the tile first, then the name.
 - **The page fades right under it.** With nothing under the bar any more, the page's color stays solid to the bar's foot
-  and fades over the 24 points before the first row (`headerFade`), in every conversation as in a thread (addendum of
-  2026-12-13).
+  and fades over the 24 points before the first row (`BarFade`), in every conversation as in a thread (addendum of
+  2026-12-13). No blur goes with it but over a background: the system's material is a lighter gray than a black page and
+  showed as a band where the color went thin, and it was blurring a list that scrolls.
 - **What went away**: the agent that made a face when its picture was tapped, the name's pill that folded as the list
   moved, the role and the count under the name.
 
@@ -528,7 +529,8 @@ Discord all keep what you switch between under the same pull from the left.
 - **Conversas' bar says where you are.** The workspace's mark and name are its title, in the bar itself, with no large
   title under it (`LargeTitleScreen`'s `barTitle`); it folds to the size of a bar's title as the list goes under it. A
   personal workspace is your name alone. Your photo ends the bar of every tab and opens Você. A section sheet draws
-  neither, as before.
+  neither, as before. On the iPhone the rows dissolve under it as a conversation's do (`BarFade`, in over the first 16
+  points of scroll): iOS 26's own edge there is a gray box on a black page and ends in a hairline that cut them.
 - **The iPhone's toolbar** is the menu, the system's search field and "New", which is the app's main action and so in
   ink. The menu's two lines are our drawing; the first gives its end to a dot while something waits on you, since the
   system's bottom toolbar takes no badge, and the button's words say how much ("Menu, 3 esperando você"). This replaces

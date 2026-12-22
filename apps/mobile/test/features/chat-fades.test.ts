@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DOCK_FADE, dockFade } from "../../src/features/chat/dock-height";
-import { headerFade, LIST_TOP_GAP } from "../../src/features/chat/screen/who-logic";
+import { BAR_FADE, barFade, barFadeStops } from "../../src/ui/bar-fade";
 import { chatScreenSource } from "./chat-screen-source";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
@@ -29,21 +29,40 @@ test("solid fields keep their reach, and the working line stays clear", () => {
 
 test("what scrolls under the header is covered behind the whole of it and clear by the first row", () => {
   for (const bar of [32, 64, 103, 113, 116]) {
-    const { band, hold } = headerFade(bar);
+    const { band, hold } = barFade(bar);
     expect(hold * band).toBeCloseTo(bar);
-    expect(band).toBe(bar + LIST_TOP_GAP);
+    expect(band).toBe(bar + BAR_FADE);
+    const { alphas, locations } = barFadeStops(hold);
+    // Whole through the bar, nothing left at the end, and every step weaker than the one before it.
+    expect(locations[1]).toBeCloseTo(hold);
+    expect(alphas.slice(0, 2)).toEqual([1, 1]);
+    expect(alphas.at(-1)).toBe(0);
+    expect(locations.at(-1)).toBe(1);
+    for (let i = 1; i < alphas.length; i++) {
+      expect(alphas[i] as number).toBeLessThanOrEqual(alphas[i - 1] as number);
+      expect(locations[i] as number).toBeGreaterThan(locations[i - 1] as number);
+    }
   }
-  expect(headerFade(0)).toEqual({ band: 0, hold: 0 });
 });
 
-test("on iOS the floating day stays above the conversation's soft edge", () => {
+test("under a bar with a ground of its own only the way out is drawn", () => {
+  const { band, hold } = barFade(0, 16);
+  expect({ band, hold }).toEqual({ band: 16, hold: 0 });
+  const { alphas, locations } = barFadeStops(hold);
+  expect([alphas[0], alphas.at(-1)]).toEqual([1, 0]);
+  expect([locations[0], locations.at(-1)]).toEqual([0, 1]);
+});
+
+test("the floating day stays above the ground under the header, which is blurred only over a background", () => {
   const chat = chatScreenSource();
   // Drawn by the list under its floating day, which stays sharp over it; by the screen while the list is away or its
   // skeleton stands over it.
   expect(chat).toMatch(/\{topEdge \?\? null\}\s*<DayPill /);
   expect(chat).toContain("const edgeInList = !loading && listUp && !skeleton;");
   expect(chat).toContain("topEdge={edgeInList && !hasPin ? topEdge : null}");
-  expect(chat).toContain('<EdgeBlur edge="top" color={c.bg} hold={topHold} style={{ top: 0, height: topBand }} />');
+  expect(chat).toContain("<BarFade color={c.bg} bar={headerHeight} />");
+  expect(chat.match(/<EdgeBlur edge="top"/g)).toHaveLength(1);
+  expect(chat).toMatch(/isThread \? null : \(\s*<EdgeBlur edge="top" color=\{c\.bg\} hold=\{topHold\} wash=\{false\}/);
   // Only the wallpaper needs a separate blur at the bottom.
   expect(chat).toContain(
     '<EdgeBlur edge="bottom" color={c.bg} hold={0} wash={false} style={StyleSheet.absoluteFill} />',
@@ -64,9 +83,8 @@ test("the native Android stack reserves its header, only a pane draws a band ove
     /const barBand =\s*OPAQUE_BAR && pane !== null \? \(\s*<View pointerEvents="none" style=\{\[styles\.topFade, \{ height: headerHeight, backgroundColor: c\.bg \}\]\} \/>\s*\) : null;/,
   );
   // The bar is the page's own color, and the words fade into it; over a background the bar cuts the picture. iOS keeps
-  // its soft edge and a background's band.
-  expect(chat).toMatch(/OPAQUE_BAR \? \(\s*walled \? null : \(\s*<LinearGradient/);
-  expect(chat).toContain("colors={[c.bg, withOpacity(c.bg, 0)]}");
+  // a background's band.
+  expect(chat).toMatch(/OPAQUE_BAR \? \(\s*walled \? null : \(\s*<BarFade [^>]*ownGround \/>/);
   expect(chat).toContain("band={topBand}");
   // A pinned mission's card stands under the same band, the first thing in its box under the bar.
   expect(chat).toMatch(/paddingTop: headerHeight \}\}>\s*\{barBand\}/);
