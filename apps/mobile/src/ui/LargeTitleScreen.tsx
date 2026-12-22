@@ -550,8 +550,11 @@ function KeyboardRoom() {
 }
 
 const IOS = Platform.OS === "ios";
-/** The bar's own title where its leading item is the title: a view with nothing in it. */
-const NO_TITLE = () => null;
+/**
+ * The bar's own title where its leading item is the title: a view with nothing in it. Never null: the iPhone's bar then
+ * draws the screen's `title` beside it, which stays set for the way back's menu and VoiceOver.
+ */
+const NO_TITLE = () => <View />;
 /** How the large title folds into the bar on this system. */
 const FOLD = titleFold(os);
 /** Room for the system tab bar over the list's end (iOS; the floating bar and its margin), so the last row clears it. */
