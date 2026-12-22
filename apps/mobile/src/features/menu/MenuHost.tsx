@@ -158,9 +158,11 @@ export function MenuHost({ docked, children }: { docked: boolean; children: Reac
   useEffect(() => {
     if (at.current === orgId) return;
     at.current = orgId;
+    // The one left is one of the others now, with what was read there.
+    void queries.invalidateQueries({ queryKey: [WORKSPACES_ACROSS] });
     const timer = setTimeout(close, Math.max(0, PICK_MS - (Date.now() - pickedAt.current)));
     return () => clearTimeout(timer);
-  }, [orgId, close]);
+  }, [orgId, close, queries]);
 
   const corner = IOS
     ? Math.max(LEAST_CORNER, displayCornerRadius("ios", screen, height, insets.bottom))

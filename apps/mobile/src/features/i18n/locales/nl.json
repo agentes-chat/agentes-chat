@@ -110,7 +110,8 @@
     "withWaiting": "{{label}}, {{waiting}}",
     "close": "Menu sluiten",
     "more": "Meer",
-    "allWorkspaces": "Alles bekijken"
+    "allWorkspaces": "Alles bekijken",
+    "unreadElsewhere": "Ongelezen in andere werkruimtes"
   },
   "home": {
     "greeting": {

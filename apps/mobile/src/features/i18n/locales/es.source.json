@@ -260,6 +260,9 @@
   "menu.allWorkspaces": {
     "value": "See all"
   },
+  "menu.unreadElsewhere": {
+    "value": "Unread in other workspaces"
+  },
   "home.greeting.morning": {
     "value": "Good morning, {{name}}"
   },

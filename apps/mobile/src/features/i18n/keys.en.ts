@@ -127,6 +127,7 @@ export const featureKeysEn = {
     more: "More",
     /** Under the workspaces, when there are more than it lists. */
     allWorkspaces: "See all",
+    unreadElsewhere: "Unread in other workspaces",
   },
   home: {
     greeting: {

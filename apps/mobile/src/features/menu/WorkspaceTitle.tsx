@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import Animated, { Keyframe, type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
-import { Icon, PAGE_X, PressScale, Text, useTheme } from "@/ui";
+import { FADE_OUT, Icon, PAGE_X, POP_IN, PressScale, Text, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useContentWidth } from "@/ui/pane";
 import { SCREEN_X, SPACE, TOUCH } from "@/ui/rhythm";
@@ -11,7 +11,8 @@ import { systemText } from "@/ui/Text";
 import { motion } from "@/ui/theme";
 import { scaleMetrics, weights } from "@/ui/type-scale";
 import { useDocked } from "../dock/here";
-import { WorkspaceMark } from "../me/WorkspacesPages";
+import { useAfterLaunch } from "../launch/after-launch";
+import { useWorkspacesAcross, WorkspaceMark } from "../me/WorkspacesPages";
 import { isMine, workspaceLabel } from "../me/workspaces-logic";
 import { useMyFace } from "../shared/tabHeader";
 import { useMenu } from "./control";
@@ -20,6 +21,8 @@ import { TITLE, titleScale } from "./logic";
 const ANDROID = Platform.OS === "android";
 const MARK = 32;
 const ARROW = 20;
+/** What waits past the arrow: a dot as the lists' own. */
+const DOT = 8;
 /** What the bar's end takes of its width, with the air before it: you, and the "+" where no toolbar has it. */
 const END = ANDROID ? 112 : 120;
 const END_DOCKED = 68;
@@ -48,7 +51,8 @@ const NAME_IN = new Keyframe({
  * The workspace you are in, as Conversas' title (ADR 0035, addendum of 2026-12-22): its mark and its name, in the bar
  * itself, and the door to the menu under the home, where the others are. Where there is no menu (a wide window) it
  * opens the workspaces as a sheet, as holding it does anywhere. A personal workspace of yours is your name alone: your
- * photo already ends the bar. As the list goes under the bar it folds to about the size of a bar's own title.
+ * photo already ends the bar. As the list goes under the bar it folds to about the size of a bar's own title. A dot
+ * over the arrow says that something is unread in a workspace it leads to; asked once the launch is over.
  */
 export const WorkspaceTitle = memo(function WorkspaceTitle({ y }: { y: SharedValue<number> }) {
   const { t } = useTranslation();
@@ -57,6 +61,7 @@ export const WorkspaceTitle = memo(function WorkspaceTitle({ y }: { y: SharedVal
   const menu = useMenu();
   const docked = useDocked();
   const face = useMyFace();
+  const elsewhere = useWorkspacesAcross(useAfterLaunch()).elsewhere > 0;
   const room = useContentWidth() - PAGE_X - (docked ? END_DOCKED : END);
   // The first name is there with the bar; one that takes its place comes in.
   const [at, setAt] = useState({ orgId, moved: false });
@@ -73,7 +78,11 @@ export const WorkspaceTitle = memo(function WorkspaceTitle({ y }: { y: SharedVal
       onLongPress={openSheet}
       delayLongPress={HOLD_MS}
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${t(menu ? "mobile.menu.title" : "mobile.me.workspaces")}`}
+      accessibilityLabel={[
+        name,
+        t(menu ? "mobile.menu.title" : "mobile.me.workspaces"),
+        ...(elsewhere ? [t("mobile.menu.unreadElsewhere")] : []),
+      ].join(", ")}
       accessibilityHint={t("mobile.me.workspacesHoldHint")}
       style={[styles.press, { maxWidth: room }]}
     >
@@ -90,6 +99,9 @@ export const WorkspaceTitle = memo(function WorkspaceTitle({ y }: { y: SharedVal
         </Animated.View>
         <View style={styles.arrow}>
           <Icon name="chev" size={ARROW} weight="semibold" color={colors.muted} />
+          {elsewhere ? (
+            <Animated.View entering={POP_IN} exiting={FADE_OUT} style={[styles.dot, { backgroundColor: colors.ink }]} />
+          ) : null}
         </View>
       </Animated.View>
     </PressScale>
@@ -103,4 +115,6 @@ const styles = StyleSheet.create({
   words: { flexShrink: 1 },
   // The arrow belongs to the name: 4 from its last letter.
   arrow: { marginLeft: -SPACE[2] },
+  // Its middle on the arrow's upper right corner, clear of its glyph.
+  dot: { position: "absolute", top: 0, right: -DOT / 2, width: DOT, height: DOT, borderRadius: DOT / 2 },
 });

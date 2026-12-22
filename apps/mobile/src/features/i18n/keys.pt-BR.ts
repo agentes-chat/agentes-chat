@@ -122,6 +122,7 @@ export const featureKeysPtBR = {
     close: "Fechar menu",
     more: "Mais",
     allWorkspaces: "Ver todos",
+    unreadElsewhere: "Não lidas em outros workspaces",
   },
   home: {
     greeting: {

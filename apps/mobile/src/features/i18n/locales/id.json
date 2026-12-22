@@ -104,7 +104,8 @@
     "withWaiting": "{{label}}, {{waiting}}",
     "close": "Tutup menu",
     "more": "Lainnya",
-    "allWorkspaces": "Lihat semua"
+    "allWorkspaces": "Lihat semua",
+    "unreadElsewhere": "Belum dibaca di ruang kerja lain"
   },
   "home": {
     "greeting": {

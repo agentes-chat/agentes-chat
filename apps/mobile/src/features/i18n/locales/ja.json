@@ -104,7 +104,8 @@
     "withWaiting": "{{label}}、{{waiting}}",
     "close": "メニューを閉じる",
     "more": "その他",
-    "allWorkspaces": "すべて表示"
+    "allWorkspaces": "すべて表示",
+    "unreadElsewhere": "他のワークスペースに未読があります"
   },
   "home": {
     "greeting": {

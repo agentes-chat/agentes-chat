@@ -578,6 +578,8 @@ Discord all keep what you switch between under the same pull from the left.
   the places button and its native menu of the addenda of 2026-12-01, 2026-12-02 and 2026-12-05. The sheets those
   places open in, and where a link goes, stay as they say. Our patch of expo-router's toolbar menu stays in the native
   build with no menu using it.
+- **Something unread in another workspace is a dot over the title's arrow**, in the ink: that arrow leads to them. The
+  counts are asked once the launch is over and again, when they are old, as a finger comes near the menu.
 - **It costs the home nothing.** The tabs keep their elements while the menu opens and closes: only the panel draws, and
   what moves is a transform on the UI thread. The panel is made half a second after the launch, hidden, and reads what
   it shows from the first touch on Conversas, so the first pull has it there.

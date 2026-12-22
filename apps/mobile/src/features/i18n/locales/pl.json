@@ -122,7 +122,8 @@
     "withWaiting": "{{label}}, {{waiting}}",
     "close": "Zamknij menu",
     "more": "Więcej",
-    "allWorkspaces": "Zobacz wszystkie"
+    "allWorkspaces": "Zobacz wszystkie",
+    "unreadElsewhere": "Nieprzeczytane w innych przestrzeniach roboczych"
   },
   "home": {
     "greeting": {

@@ -110,7 +110,8 @@
     "withWaiting": "{{label}}, {{waiting}}",
     "close": "Menüyü kapat",
     "more": "Daha fazla",
-    "allWorkspaces": "Tümünü gör"
+    "allWorkspaces": "Tümünü gör",
+    "unreadElsewhere": "Diğer çalışma alanlarında okunmamış mesaj var"
   },
   "home": {
     "greeting": {
