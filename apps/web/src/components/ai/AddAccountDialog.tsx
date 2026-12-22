@@ -174,10 +174,12 @@ export function AddAccountDialog({
       : choice
         ? planTitle(t, choice)
         : t("aiFlow.title");
-  // Who is under the sky: the agents checked once there is a list, the person's own team before it.
+  // Who is under the sky: the agents checked once there is a list. Before it, whom it was opened for, else the person's
+  // agents with no AI, which start checked there, else their whole team, awake.
   const picked = who.rows.filter((r) => r.checked).map((r) => r.agent);
   const asked = agentIds ? dir.agents.filter((a) => agentIds.includes(a.id)) : [];
-  const team = picked.length > 0 ? picked : asked.length > 0 ? asked : mine;
+  const idle = mine.filter((a) => asleep(a.id));
+  const team = [picked, asked, idle].find((set) => set.length > 0) ?? mine;
   const lead = team.find((a) => isRightHand(a));
   const cast = sceneTeam(team, lead);
   const mark: AiChoice | null =
@@ -285,7 +287,7 @@ export function AddAccountDialog({
       ) : failed ? (
         <RefusedKey refusal={failed} />
       ) : source ? (
-        <>
+        <div className="arrival-main__steps">
           {saved.map((line) => (
             <SettingNote key={line} icon="info">
               {line}
@@ -305,7 +307,7 @@ export function AddAccountDialog({
               </SettingNote>
             )
           )}
-        </>
+        </div>
       ) : keyOn ? (
         <KeyStep step={key} />
       ) : choice ? (
