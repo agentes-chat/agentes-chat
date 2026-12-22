@@ -30,7 +30,15 @@ import {
   removableLogins,
 } from "@agenteschat/client/lib/ai-accounts";
 import { accountShortName } from "@agenteschat/client/lib/ai-choice";
-import { accountAgentIds, hubBlocks, hubHasAi, hubNotes, idleAgents, leadLogin } from "@agenteschat/client/lib/ai-hub";
+import {
+  accountAgentIds,
+  hubBlocks,
+  hubHasAi,
+  hubNotes,
+  idleAgents,
+  leadLogin,
+  usesButton,
+} from "@agenteschat/client/lib/ai-hub";
 import { computerNameOf } from "@agenteschat/client/lib/computer";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { firstName, formatTokensShort, formatUsd, joinNames } from "@agenteschat/client/lib/format";
@@ -226,28 +234,24 @@ export function UsesButton({
   const { org } = useOrg();
   const dir = useDirectory(org.id);
   const connectAi = useConnectAi();
-  const count = agentIds.length;
-  if (!connectAi || (count === 0 && !usable)) return null;
+  const button = usesButton(t, { name, count: agentIds.length, usable });
+  if (!connectAi || !button) return null;
   return (
     <Button
       size="sm"
       className="ai-uses"
       aria-haspopup="dialog"
-      aria-label={`${t("aiFlow.who", { name })} ${count > 0 ? t("aiFlow.agents", { count }) : t("aiFlow.none")}`}
+      aria-label={button.said}
       onClick={() => connectAi.open({ who: source })}
     >
-      {count > 0 ? (
-        <>
-          <AvatarStack>
-            {agentIds.slice(0, USES_FACES).map((id) => (
-              <AgentAvatar key={id} agentId={id} name={dir.agentById.get(id)?.name ?? ""} size="xs" />
-            ))}
-          </AvatarStack>
-          {t("aiFlow.agents", { count })}
-        </>
-      ) : (
-        t("aiFlow.use")
+      {agentIds.length > 0 && (
+        <AvatarStack>
+          {agentIds.slice(0, USES_FACES).map((id) => (
+            <AgentAvatar key={id} agentId={id} name={dir.agentById.get(id)?.name ?? ""} size="xs" />
+          ))}
+        </AvatarStack>
       )}
+      {button.label}
     </Button>
   );
 }

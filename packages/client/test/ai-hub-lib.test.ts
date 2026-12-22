@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import type { TFunction } from "i18next";
 import type { Agent, AiHub, AiHubAccount, AiStatus } from "../src/api/types";
-import { accountAgentIds, hubBlocks, hubHasAi, hubNotes, idleAgents, leadLogin } from "../src/lib/ai-hub";
+import { accountAgentIds, hubBlocks, hubHasAi, hubNotes, idleAgents, leadLogin, usesButton } from "../src/lib/ai-hub";
 
 const NOW = Date.parse("2026-12-21T12:00:00.000Z");
 const AT = new Date(NOW).toISOString();
@@ -53,6 +54,18 @@ describe("Contas in order", () => {
   test("the login its agents share speaks for the account", () => {
     expect(leadLogin([account("one"), account("two", { shared: true })]).id).toBe("two");
     expect(leadLogin([account("one"), account("two")]).id).toBe("one");
+  });
+});
+
+test("a row's button says who uses it, offers it to nobody it can't take, and its name holds its words", () => {
+  const t = ((key: string, p?: Record<string, unknown>) => (p ? `${key} ${JSON.stringify(p)}` : key)) as TFunction;
+  expect(usesButton(t, { name: "Work", count: 0, usable: false })).toBeNull();
+  // Signed out with agents still on it: they are what there is to move.
+  expect(usesButton(t, { name: "Work", count: 2, usable: false })?.label).toBe('aiFlow.agents {"count":2}');
+  expect(usesButton(t, { name: "Work", count: 2, usable: true })?.said).toContain('aiFlow.agents {"count":2}');
+  expect(usesButton(t, { name: "Work", count: 0, usable: true })).toEqual({
+    label: "aiFlow.use",
+    said: 'aiFlow.useIt {"name":"Work"}',
   });
 });
 

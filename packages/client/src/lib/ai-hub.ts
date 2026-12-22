@@ -1,4 +1,5 @@
 import { planState } from "@agenteschat/ui/plan-state";
+import type { TFunction } from "i18next";
 import type { Agent, AiHub, AiHubAccount, AiStatus, MachineAccount, PlanUsage } from "../api/types";
 import { newestUsage, offersSignInAgain } from "./ai-accounts";
 import { hubAccountsInOrder } from "./ai-choice";
@@ -21,6 +22,21 @@ export const accountAgentIds = (logins: readonly Pick<AiHubAccount, "usedByIds">
 /** Every account's logins, the viewer's own first, each side by maker and then in the order of use. */
 export const hubBlocks = (accounts: readonly AiHubAccount[], viewerId: string): AiHubAccount[][] =>
   hubAccountsInOrder(accounts, viewerId).sort((x, y) => Number(leadLogin(y).mine) - Number(leadLogin(x).mine));
+
+/**
+ * The button at the end of an AI's row: how many agents use it, else "Usar"; it opens "Quem usa?" on it. `usable`
+ * false: it can take no agent now (signed out, only its owner's), so with nobody on it there is nothing to open.
+ */
+export function usesButton(
+  t: TFunction,
+  o: { name: string; count: number; usable: boolean },
+): { label: string; said: string } | null {
+  if (o.count > 0) {
+    const label = t("aiFlow.agents", { count: o.count });
+    return { label, said: `${t("aiFlow.who", { name: o.name })} ${label}` };
+  }
+  return o.usable ? { label: t("aiFlow.use"), said: t("aiFlow.useIt", { name: o.name }) } : null;
+}
 
 export interface HubNotes {
   /** Signed out while its agents wait for it, and the viewer's own to sign in again. */

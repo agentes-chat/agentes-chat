@@ -13106,6 +13106,8 @@ export const en = {
     connected: "{{name}} is connected.",
     choose: "Choose AI",
     use: "Use",
+    /** The same button for a screen reader: which AI it uses. */
+    useIt: "Use {{name}}",
     more: "Use on more agents",
     agents_one: "{{count}} agent",
     agents_other: "{{count}} agents",

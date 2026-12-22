@@ -12801,6 +12801,7 @@ export const ptBR = {
     connected: "{{name}} está conectada.",
     choose: "Escolher IA",
     use: "Usar",
+    useIt: "Usar {{name}}",
     more: "Usar em mais agentes",
     agents_one: "{{count}} agente",
     agents_other: "{{count}} agentes",
