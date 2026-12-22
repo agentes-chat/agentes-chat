@@ -3293,9 +3293,16 @@
       "breakpoints": true
     },
     {
+      "idx": 497,
+      "version": "7",
+      "when": 1797951230361,
+      "tag": "0497_cli_tool_steps_index",
+      "breakpoints": true
+    },
+    {
       "idx": 498,
       "version": "7",
-      "when": 1797955188990,
+      "when": 1797957476704,
       "tag": "0498_file_uploads",
       "breakpoints": true
     }

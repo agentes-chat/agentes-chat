@@ -1,6 +1,6 @@
 {
-  "id": "37de304d-4782-4e08-a190-295b6232c79d",
-  "prevId": "3f8d68c4-782d-4e1d-be9e-8b8e5347aa57",
+  "id": "539f6e64-d5a7-4ec5-99a3-38bf96a2a66b",
+  "prevId": "aab24e45-0139-4857-b779-9bc3d3deac34",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -21953,6 +21953,22 @@
           "isUnique": false,
           "where": "\"agent_run_steps\".\"kind\" = 'tool_call'",
           "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "agent_run_steps_cli_tool_run_idx": {
+          "name": "agent_run_steps_cli_tool_run_idx",
+          "columns": [
+            {
+              "expression": "run_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"agent_run_steps\".\"kind\" = 'context' and \"agent_run_steps\".\"data\" ? 'cliTool'",
+          "concurrently": true,
           "method": "btree",
           "with": {}
         }
