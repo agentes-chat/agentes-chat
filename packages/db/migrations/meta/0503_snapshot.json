@@ -1,5 +1,5 @@
 {
-  "id": "42953a8f-8e95-42fa-b1b6-06f85cab2793",
+  "id": "dc67a374-eb74-4e04-ab01-dfecdf8746f5",
   "prevId": "31380e26-430b-435b-b9af-f54644da242d",
   "version": "7",
   "dialect": "postgresql",
@@ -3815,6 +3815,12 @@
         "screen_on": {
           "name": "screen_on",
           "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "screen_by": {
+          "name": "screen_by",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -22156,12 +22162,6 @@
         "browser_profile_turn_at": {
           "name": "browser_profile_turn_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "browser_machine_id": {
-          "name": "browser_machine_id",
-          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
