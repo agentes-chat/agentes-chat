@@ -5,8 +5,14 @@ import { fileURLToPath } from "node:url";
 import type babel from "@rolldown/plugin-babel";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-/** Every version the compiler and Babel are built from, and the options the preset is given. */
-const TOOLS = ["bun.lock", "apps/web/vite.config.ts"].map((file) => join(ROOT, file));
+/**
+ * Every version the compiler and Babel are built from, and the options the preset is given. The lock names a patch
+ * without what is in it. ci.yml's `react-compiler-` keys hash the same files.
+ */
+const tools = () => {
+  const patches = readdirSync(join(ROOT, "patches")).sort();
+  return ["bun.lock", "apps/web/vite.config.ts", ...patches.map((f) => `patches/${f}`)].map((f) => join(ROOT, f));
+};
 
 type Output = { code: string; map: unknown };
 
@@ -21,15 +27,15 @@ function kept(file: string): Output | undefined {
 /**
  * `plugin` with each file's output kept in `dir`, so a build compiles only what changed since the one that filled it.
  * CI's builds alone turn it on (REACT_COMPILER_CACHE in vite.config.ts). An output is found by everything it depends on:
- * the code, its path, the module type and `tools`. A finished build leaves only the outputs it used.
+ * the code, its path, the module type and `versions`. A finished build leaves only the outputs it used.
  */
-export async function compileCache(plugin: ReturnType<typeof babel>, dir: string, tools = TOOLS) {
+export async function compileCache(plugin: ReturnType<typeof babel>, dir: string, versions = tools()) {
   const cached = await plugin;
   const transform = cached.transform;
   if (typeof transform !== "object") throw new Error("compileCache: the plugin has no transform to keep");
   const compile = transform.handler;
   const toolsHash = createHash("sha256");
-  for (const file of tools) toolsHash.update(readFileSync(file));
+  for (const file of versions) toolsHash.update(readFileSync(file));
   const version = toolsHash.digest("hex");
   const used = new Set<string>();
   mkdirSync(dir, { recursive: true });

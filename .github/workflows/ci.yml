@@ -513,8 +513,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/react-compiler
-          key: react-compiler-${{ hashFiles('bun.lock', 'apps/web/vite.config.ts') }}-
-          restore-keys: react-compiler-${{ hashFiles('bun.lock', 'apps/web/vite.config.ts') }}-
+          key: react-compiler-${{ hashFiles('bun.lock', 'patches/**', 'apps/web/vite.config.ts') }}-
+          restore-keys: react-compiler-${{ hashFiles('bun.lock', 'patches/**', 'apps/web/vite.config.ts') }}-
       - name: Build the web app
         run: bun run --filter '@agenteschat/web' build
       # Opens a channel, its thread, a DM and older messages, and fails when anything on screen moves by itself: a
@@ -578,8 +578,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/react-compiler
-          key: react-compiler-${{ hashFiles('bun.lock', 'apps/web/vite.config.ts') }}-${{ steps.half-day.outputs.now }}
-          restore-keys: react-compiler-${{ hashFiles('bun.lock', 'apps/web/vite.config.ts') }}-
+          key: react-compiler-${{ hashFiles('bun.lock', 'patches/**', 'apps/web/vite.config.ts') }}-${{ steps.half-day.outputs.now }}
+          restore-keys: react-compiler-${{ hashFiles('bun.lock', 'patches/**', 'apps/web/vite.config.ts') }}-
       - *setup-bun
       - *install
       - if: steps.kept.outputs.cache-hit != 'true'
