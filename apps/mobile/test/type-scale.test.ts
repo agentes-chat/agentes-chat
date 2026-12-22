@@ -387,7 +387,7 @@ describe("count badge", () => {
 
   test("every tile with an initial on the phone draws it that way", () => {
     const src = (path: string) => readFileSync(join(import.meta.dir, "../src", path), "utf8");
-    expect(src("agent/PersonAvatar.tsx")).toContain("...initialText(size)");
+    expect(src("agent/PersonAvatar.tsx")).toContain("...initialText(size, ");
     expect(src("ui/ProviderLogo.tsx")).toContain("...initialText(box, INITIAL_SIZE[size])");
     // A vote's voters are their faces (the photo, else PersonAvatar's initial), never a letter of the poll's own.
     const poll = src("features/blocks/PollCard.tsx");
