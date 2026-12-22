@@ -227,7 +227,8 @@ function AskedDialog(props: ConnectAiDialogProps) {
       onClose={props.onClose}
       onConnected={props.onConnected}
       {...(request.onBack ? { onBack: request.onBack } : {})}
-      {...(props.settingUp ? {} : { onPairComputer: props.onPairComputer, onMakeAgent: makeAgentWith })}
+      onPairComputer={props.onPairComputer}
+      {...(props.settingUp ? {} : { onMakeAgent: makeAgentWith })}
     />
   );
 }
@@ -581,7 +582,6 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
     </DialogFooter>
   );
 
-  const toComputers = settingUp ? undefined : onPairComputer;
   const keySelect = mayAddKey && !keySaved && !failed && (
     <ProviderKeySelect
       value={draft.provider}
@@ -635,7 +635,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
           setPicked("key");
           setLogin(null);
         }}
-        onComputer={toComputers}
+        onComputer={onPairComputer}
         {...(team
           ? {
               // Any agent may be passed over, the last too; the end then says why it stayed without an AI.

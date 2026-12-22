@@ -2701,7 +2701,10 @@
       "share1": "팀",
       "share2": "개인",
       "share3": "기업",
-      "share4": "무료"
+      "share4": "무료",
+      "customUnit": "일",
+      "customCaption": "최고 기록: {record}일",
+      "customButton": "초기화"
     },
     "formatAuto": "{{name}}이(가) 가장 좋은 걸 골라요",
     "newWidget": {
@@ -3206,6 +3209,9 @@
     "returnToCall": "통화로 돌아가기",
     "returnToCallIn": "{{place}} 통화로 돌아가기",
     "liveHere_other": "여기서 {{count}}명이 통화 중입니다",
+    "liveIn_other": "{{count}}명이 통화 중입니다",
+    "inElsewhere": "다른 기기에서 이 통화에 참여 중이에요",
+    "inElsewhereHome": "다른 기기에서 통화에 참여 중이에요",
     "minimize": "통화 최소화",
     "openChat": "채팅 열기",
     "mute": "음소거",

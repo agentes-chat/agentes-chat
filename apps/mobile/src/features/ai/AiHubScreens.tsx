@@ -15,7 +15,7 @@ import { accountFacts } from "@agenteschat/client/lib/ai-choice";
 import { accountAgentIds } from "@agenteschat/client/lib/ai-hub";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { firstName } from "@agenteschat/client/lib/format";
-import { groupUsageAccounts, notSharedText } from "@agenteschat/client/lib/plan-usage";
+import { groupUsageAccounts, holderOf, notSharedText } from "@agenteschat/client/lib/plan-usage";
 import { planOf } from "@agenteschat/client/lib/plans";
 import { isEveryone, roleName } from "@agenteschat/client/lib/roles";
 import { PLAN_TONE } from "@agenteschat/ui/plan-state";
@@ -337,11 +337,7 @@ function HeldRows({ account }: { account: AiHubAccount }) {
   };
   return (
     <GroupedList>
-      <GroupedRow
-        icon="pause"
-        label={t("aiAccounts.held.note", { maker: planOf(account.provider)?.label ?? "Claude" })}
-        labelLines={4}
-      />
+      <GroupedRow icon="pause" label={t("aiAccounts.held.note", { maker: holderOf(account) })} labelLines={4} />
       {appealUrl ? (
         <GroupedRow
           label={t("aiAccounts.held.appeal")}

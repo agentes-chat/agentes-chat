@@ -30,12 +30,14 @@ import {
   cliOneClick,
   GIT_FOR_WINDOWS_URL,
   installableCli,
+  machineTitle,
 } from "@agenteschat/client/lib/machines";
 import {
   behindComputer,
   catchUp,
   type ExistingSignIn,
   gateLine,
+  hostConnecting,
   kindOf,
   ownSignInFor,
   type PlanChoice,
@@ -45,6 +47,7 @@ import {
   planHoldPhoneLine,
   planLabel,
   planOfAccount,
+  withHomeComputer,
 } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { geminiPersonal, isPlanId, providerFitsChoice, signInProviderOf } from "@agenteschat/client/lib/plans";
@@ -68,6 +71,7 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
+import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { SetupWait } from "../computer/SetupWait";
 import { ToolOffWayOut } from "../devices/ToolOneClick";
@@ -102,7 +106,8 @@ export function usePlanGates(orgId: string, agentId: string | undefined, poll: n
   const setupQ = useComputerSetup(orgId, true, poll);
   const edition = computerEdition(setupQ.data);
   const setup = setupView(setupQ.data, setupQ.dataUpdatedAt);
-  const view = brain.data;
+  const machines = useMachines(orgId, asks, poll);
+  const view = withHomeComputer(brain.data, ai.data?.computers, machines.data, edition);
   const row = ai.data?.computers.find((c) => c.machineId === view?.computer?.machineId);
   // Once ready, the workspace's computer is every agent's: a view from before that still has none is asked again
   // now with the accounts (a coding plan reads that computer's row there), not at their next poll. Until both
@@ -438,9 +443,18 @@ export function PlanWithoutAgent({
   const kind = kindOf(choice);
   const cloud = gates.edition === "cloud";
   const managed = machines.data?.find((m) => m.kind === "managed");
-  const name = cloud ? computerName(t, org?.name ?? "", managed, isPersonal(org)) : (computer?.name ?? "");
+  const row = machines.data?.find((m) => m.id === computer?.machineId);
+  // The server's own computer has no name until its runner's first sync: said as that computer meanwhile.
+  const name = cloud
+    ? computerName(t, org?.name ?? "", managed, isPersonal(org))
+    : row
+      ? machineTitle(row, t("machines.host.label"))
+      : (computer?.name ?? "");
   const ready = gate.state === "ready";
-  const steps = ready || gate.state === "preparing" || (gate.state === "offline" && signingIn);
+  const connecting = hostConnecting(gate, row);
+  // The steps stay in view, their computer actions off, while the computer reconnects under a sign-in or connects for
+  // the first time.
+  const steps = ready || gate.state === "preparing" || (gate.state === "offline" && (signingIn || connecting));
   // Only whoever connected the computers there signs a plan in on them: a computer of their own is the way on, but not
   // for an agent that works on someone else's (`pinned`).
   const elsewhere = gate.state === "locked" && !cloud;
@@ -463,8 +477,8 @@ export function PlanWithoutAgent({
         signingIn={signingIn}
         onComputer={onComputer}
       />
-      {pairsOwn ? <Button variant="primary" wide label={t("connectAi.connectMine")} onPress={onComputer} /> : null}
-      {onKey && !signingIn && (offersKeyNow(gate, holdText(t, org?.standing) !== null) || elsewhere) ? (
+      {pairsOwn ? <Button variant="primary" wide label={t("connectAi.connectMine")} onPress={connectComputer} /> : null}
+      {onKey && !signingIn && !connecting && (offersKeyNow(gate, holdText(t, org?.standing) !== null) || elsewhere) ? (
         <Button variant="ghost" wide label={t("connectAi.wait.useKey")} onPress={onKey} />
       ) : null}
       {ready && waited ? <ReadyNow /> : null}
@@ -551,8 +565,14 @@ export function PlanSteps({
   // A sign-in begun here keeps its steps while its computer is offline: they say Reconectando, and it goes on.
   const [signingIn, setSigningIn] = useState(false);
   const managed = machines.data?.find((m) => m.kind === "managed");
+  const machineRow = machines.data?.find((m) => m.id === view?.computer?.machineId);
+  // The server's own computer has no name until its runner's first sync: said as that computer meanwhile.
   const computer =
-    edition === "cloud" ? computerName(t, org?.name ?? "", managed, isPersonal(org)) : (view?.computer?.name ?? "");
+    edition === "cloud"
+      ? computerName(t, org?.name ?? "", managed, isPersonal(org))
+      : machineRow
+        ? machineTitle(machineRow, t("machines.host.label"))
+        : (view?.computer?.name ?? "");
   const refresh = () => {
     for (const key of [
       keys.agentBrain(orgId, agentId),
@@ -631,8 +651,12 @@ export function PlanSteps({
     />
   );
 
-  // The steps stay in view while they wait (their computer actions off); a reason alone otherwise.
-  const steps = ready || gate.state === "preparing" || (gate.state === "offline" && signingIn);
+  // The steps stay in view while they wait (their computer actions off): the computer reconnecting under a sign-in, or
+  // the server's own connecting for the first time; a reason alone otherwise.
+  const steps =
+    ready ||
+    gate.state === "preparing" ||
+    (gate.state === "offline" && (signingIn || hostConnecting(gate, machineRow)));
   const ownable = ready && !hint && ownSignInFor(choice, view, gates.row);
   // The shared sign-in's plan, where the computer says it ("Claude Max").
   const ownPlan = planWordOf(gates.row?.own?.[kind]?.plan ?? null);
@@ -663,7 +687,7 @@ export function PlanSteps({
   return (
     <View style={styles.gap}>
       {wait}
-      {onKey && offersKeyNow(gate, hold !== null) && !signingIn ? (
+      {onKey && offersKeyNow(gate, hold !== null) && !signingIn && !hostConnecting(gate, machineRow) ? (
         <Button variant="ghost" wide label={t("connectAi.wait.useKey")} onPress={onKey} />
       ) : null}
       {ready && waited ? <ReadyNow /> : null}
@@ -752,6 +776,12 @@ export function PlanSteps({
 }
 
 /**
+ * Where people connect their own computers (a self-hosted server): Connect a device's chooser, this phone's guide,
+ * the desktop app on another computer or a server's one line. The Cloud's own computer has its wait (`onComputer`).
+ */
+const connectComputer = () => router.push("/settings/devices/connect");
+
+/**
  * Why a plan's page waits or can't sign in there (`PlanGate`), with the way on: the computer's wait, a computer to
  * connect. Nothing once it's ready.
  */
@@ -800,6 +830,9 @@ function GateWait({
         <InfoCard icon="clock">{t(coding ? "connectAi.wait.key" : "connectAi.wait.signIn")}</InfoCard>
       </View>
     );
+  } else if (hostConnecting(gate, row) && !signingIn && !hold) {
+    // The server's own computer, just added with the workspace: it connects by itself, so no key is offered yet.
+    wait = <InfoCard icon="clock">{t("connectAi.wait.connecting")}</InfoCard>;
   } else if (
     why &&
     gate.state === "unsupported" &&
@@ -853,7 +886,13 @@ function GateWait({
         <InfoCard
           icon="laptop"
           action={
-            <Button size="sm" variant="primary" wide label={t("aiAccounts.connect.addComputer")} onPress={onComputer} />
+            <Button
+              size="sm"
+              variant="primary"
+              wide
+              label={t("aiAccounts.connect.addComputer")}
+              onPress={edition === "cloud" ? onComputer : connectComputer}
+            />
           }
         >
           {t("aiAccounts.connect.noComputer")}

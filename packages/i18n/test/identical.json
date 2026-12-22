@@ -382,7 +382,12 @@
       "usageOverview.bar.days",
       "usageOverview.bar.daysHours",
       "routines.script.title",
-      "agentPackage.skillsOf"
+      "agentPackage.skillsOf",
+      "widgets.kindWords.leftMinutes",
+      "widgets.look.layout",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono"
     ],
     "es": [
       "approval.planAsk.no",
@@ -707,7 +712,12 @@
       "usageOverview.bar.hoursMinutes",
       "usageOverview.bar.days",
       "usageOverview.bar.daysHours",
-      "routines.script.title"
+      "routines.script.title",
+      "widgets.kindWords.leftMinutes",
+      "widgets.look.layouts.simple",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono"
     ],
     "fr": [
       "call.voice.noise.standard",
@@ -751,7 +761,6 @@
       "deleteAccount.agentCount",
       "deleteAccount.messageCount",
       "queue.fill.routine",
-      "access.agentCol",
       "agent.handleLabel",
       "agent.instructions",
       "agentPage.activity.filters.routines",
@@ -1291,6 +1300,15 @@
       "call.background.choice.agents",
       "agentPackage.agents",
       "agentPackage.instructions",
+      "widgets.kindWords.leftMinutes",
+      "widgets.look.standard",
+      "widgets.look.texture",
+      "widgets.look.grounds.graphite",
+      "widgets.look.layouts.agent",
+      "widgets.look.layouts.simple",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono",
       "aiFlow.agents",
       "aiFlow.tabs.agents",
       "aiFlow.tabs.usage"
@@ -1355,11 +1373,10 @@
       "devices.iphone.xcodeDone",
       "devices.iphone.connectedDone",
       "settings.about.version",
-      "access.agentCol",
       "access.area.browser",
       "access.area.desktop",
       "access.area.skills",
-      "access.cell",
+      "access.levelNow",
       "agent.nameLabel",
       "agentComputer.button",
       "agentComputer.phone.trackpad",
@@ -1862,7 +1879,14 @@
       "wiki.scene.live",
       "usageOverview.bar.budget",
       "agentPackage.name",
-      "agentPackage.skillsOf"
+      "agentPackage.skillsOf",
+      "widgets.look.standard",
+      "widgets.look.grounds.sand",
+      "widgets.look.layout",
+      "widgets.look.layouts.agent",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono"
     ],
     "it": [
       "call.voice.noise.standard",
@@ -1922,7 +1946,7 @@
       "queue.fill.routine",
       "access.area.browser",
       "access.area.desktop",
-      "access.cell",
+      "access.levelNow",
       "agent.chat",
       "agentComputer.button",
       "agentComputer.phone.trackpad",
@@ -2314,7 +2338,13 @@
       "usageOverview.bar.minutes",
       "usageOverview.bar.hours",
       "usageOverview.bar.hoursMinutes",
-      "routines.script.title"
+      "routines.script.title",
+      "widgets.kindWords.leftMinutes",
+      "widgets.look.standard",
+      "widgets.look.grounds.lime",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono"
     ],
     "nl": [
       "call.voice.camera",
@@ -2376,10 +2406,9 @@
       "wiki.bulk.agents",
       "deleteAccount.agentCount",
       "queue.fill.routine",
-      "access.agentCol",
       "access.area.browser",
       "access.area.skills",
-      "access.cell",
+      "access.levelNow",
       "access.kind.connectors",
       "agent.runsCount",
       "agent.tokensCount",
@@ -3069,6 +3098,12 @@
       "call.background.choice.agents",
       "agentPackage.agents",
       "agentPackage.skillsOf",
+      "widgets.kindWords.leftMinutes",
+      "widgets.kindWords.leftSeconds",
+      "widgets.look.layouts.agent",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono",
       "aiFlow.agents",
       "aiFlow.tabs.accounts",
       "aiFlow.tabs.agents"
@@ -4007,7 +4042,10 @@
       "settings.sounds.volume",
       "settings.sounds.volumeNormal",
       "agentPage.camera.scenes.studio",
-      "agentPackage.edit"
+      "agentPackage.edit",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono"
     ],
     "tr": [
       "artifacts.versionShort",
@@ -4242,7 +4280,10 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.heygen.name",
-      "settings.sounds.volumeNormal"
+      "settings.sounds.volumeNormal",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono"
     ],
     "pl": [
       "call.page.agent",
@@ -4279,7 +4320,6 @@
       "devices.iphone.steps.xcode",
       "devices.iphone.connectedDone",
       "deleteAccount.agentCount",
-      "access.agentCol",
       "agentPage.fields.model",
       "agentPage.work.brain.planModel",
       "aiAccounts.connect.cursor",
@@ -4605,6 +4645,11 @@
       "usageOverview.chart.limit",
       "agentPage.camera.scenes.studio",
       "usageOverview.bar.minutes",
+      "widgets.kindWords.leftMinutes",
+      "widgets.look.layouts.agent",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono",
       "aiFlow.agents"
     ],
     "ru": [
@@ -4793,7 +4838,10 @@
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
-      "plugins.heygen.name"
+      "plugins.heygen.name",
+      "widgets.look.voices.sans",
+      "widgets.look.voices.display",
+      "widgets.look.voices.mono"
     ]
   },
   "mobile-base": {

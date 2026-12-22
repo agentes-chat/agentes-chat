@@ -981,11 +981,22 @@ describe("the agent's AI", () => {
     );
     expect(flow).toContain('result?.state === "failed" || result?.state === "expired"');
     // Its computer offline mid-sign-in: the steps stay, with no offline card or key over them, and nothing restarts.
-    expect(connect).toContain(
-      'const steps = ready || gate.state === "preparing" || (gate.state === "offline" && signingIn);',
+    // The server's own computer connecting for the first time keeps them too, with no key offered over the wait.
+    expect(connect).toMatch(
+      /const steps =\s*ready \|\|\s*gate\.state === "preparing" \|\|\s*\(gate\.state === "offline" && \(signingIn \|\| hostConnecting\(gate, machineRow\)\)\);/,
     );
     expect(connect).toContain('} else if (why && !(gate.state === "offline" && signingIn)) {');
-    expect(connect).toContain("offersKeyNow(gate, hold !== null) && !signingIn");
+    expect(connect).toContain(
+      "onKey && offersKeyNow(gate, hold !== null) && !signingIn && !hostConnecting(gate, machineRow) ? (",
+    );
+    expect(connect).toContain("} else if (hostConnecting(gate, row) && !signingIn && !hold) {");
+    // Someone else's computer: a computer of their own is the way on, for whoever may connect one, but not for an agent
+    // that works on that one.
+    expect(connect).toContain('const pairsOwn = elsewhere && !gates.pinned && can(org, "pair_computers");');
+    expect(connect).toContain('label={t("connectAi.connectMine")} onPress={connectComputer}');
+    // No computer at all on a self-hosted server: Connect a device's chooser; the Cloud's own computer has its wait.
+    expect(connect).toContain('const connectComputer = () => router.push("/settings/devices/connect");');
+    expect(connect).toContain('onPress={edition === "cloud" ? onComputer : connectComputer}');
     expect(connect).toContain("onSigningIn={setSigningIn}");
     expect(flow).toMatch(
       /useEffect\(\(\) => \{\s*onSigningIn\?\.\(begun\);\s*return \(\) => onSigningIn\?\.\(false\);/,
