@@ -5,7 +5,6 @@ import path from "node:path";
 import { ASK_AGAIN, inBrowserProfile } from "@agenteschat/adapters/command-policy";
 import {
   type AgentScope,
-  type BrainTurnTimings,
   browserSetupOf,
   type FileEntry,
   inRange,
@@ -39,7 +38,8 @@ import { type AntigravityBrainTurnRequest, handleAntigravityBrainTurn } from "./
 import {
   type CodexBrainEvent,
   type CodexBrainTurnRequest,
-  type CodexTurnMark,
+  type CodexTurnStart,
+  codexAttempt,
   handleCodexBrainTurn,
 } from "./brain-codex";
 import type { CodexAppServers } from "./brain-codex-app";
@@ -1895,7 +1895,7 @@ async function doCodexTurn(
   const timedHere = !cursor && !opencode && !grok && !agy && !devin;
   const startedAt = Date.now();
   let firstEventMs: number | undefined;
-  let started: Pick<BrainTurnTimings, "warm" | "cold" | CodexTurnMark> = { warm: false };
+  let started: CodexTurnStart = { warm: false };
   const emit = (event: CodexBrainEvent) => {
     if (ended) return;
     if (event.type === "done" || event.type === "error") {
@@ -2010,7 +2010,7 @@ async function doCodexTurn(
           signal: scope.signal,
           emit,
           warm: (warm, cold) => {
-            started = { warm, ...(cold ? { cold } : {}) };
+            started = codexAttempt(started, warm, cold);
           },
           mark: (mark) => {
             started[mark] ??= Date.now() - startedAt;

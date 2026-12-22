@@ -909,6 +909,15 @@ export class CodexEventMapper {
  */
 export type CodexTurnMark = "initMs" | "sentMs" | "firstTokenMs";
 
+export type CodexTurnStart = Pick<BrainTurnTimings, "warm" | "cold" | CodexTurnMark>;
+
+/**
+ * A turn's marks as an attempt at it starts: the ones before were another attempt's. But a second try on the process
+ * the first one opened (Fast refused) is still that cold start.
+ */
+export const codexAttempt = (before: CodexTurnStart, warm: boolean, cold?: BrainColdCause): CodexTurnStart =>
+  warm && before.initMs !== undefined ? { warm: false, initMs: before.initMs } : { warm, ...(cold ? { cold } : {}) };
+
 export interface CodexTurnOptions {
   threads: CodexThreads;
   /** `codex exec`'s usage totals per thread (`codexUsageFile`). */

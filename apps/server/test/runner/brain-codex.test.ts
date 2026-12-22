@@ -12,6 +12,7 @@ import {
   CodexEventMapper,
   CodexThreads,
   chatFolder,
+  codexAttempt,
   codexBridgeOverrides,
   codexChatBreach,
   codexContextOverride,
@@ -939,6 +940,13 @@ test.skipIf(!posix)(
   },
   15_000,
 );
+
+test("a turn tried again keeps no mark of the attempt before, but stays cold on the process that one opened", () => {
+  const refused = { warm: false, initMs: 2500, sentMs: 2510, firstTokenMs: 2600 };
+  expect(codexAttempt(refused, true)).toEqual({ warm: false, initMs: 2500 });
+  expect(codexAttempt(refused, false, "exec")).toEqual({ warm: false, cold: "exec" });
+  expect(codexAttempt({ warm: true, sentMs: 5 }, true)).toEqual({ warm: true });
+});
 
 test("a chat turn (protocol 41): no user config nor rules, every feature that adds a tool off, read-only, no roots", () => {
   const args = codexTurnArgs({
