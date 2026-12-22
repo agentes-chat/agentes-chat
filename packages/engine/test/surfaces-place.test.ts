@@ -26,7 +26,7 @@ import { PLACE_WAIT_MS } from "../src/surfaces/place";
 import { addUser, type Fixture, setup } from "./fixtures";
 
 /**
- * A sender with several places picks the one a message is about (ADR 0324). Ana's account is in Acme, which builds
+ * A sender with several places picks the one a message is about (ADR 0326). Ana's account is in Acme, which builds
  * rockets, and Globex, which keeps the books with Ledger in #invoices.
  */
 

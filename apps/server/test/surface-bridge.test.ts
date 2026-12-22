@@ -38,7 +38,7 @@ beforeAll(async () => {
     env: { ...SURFACE_ENV, OPERATOR_API_TOKEN: OPERATOR, ALLOW_SIGNUP: "true", GROQ_API_KEY: "groq-key-1234" },
     // A fake speech provider: the words of any recording.
     speechFetch: (async () => Response.json({ text: "Ada, oi" })) as unknown as typeof fetch,
-    // Which workspace a message is about (ADR 0324): the one whose name it says, sure.
+    // Which workspace a message is about (ADR 0326): the one whose name it says, sure.
     judge: (kind, _q, state) => {
       if (kind !== "surface_place") return undefined;
       const sketches = state.workspaces as Record<string, { name: string }>;
@@ -211,7 +211,7 @@ test("a text message posts as the linked person in their DM, recorded with whom 
   const res = await send({ externalId: SENDER, inboundId: "in-text-1", text: "Bom dia" });
   expect(res.status).toBe(201);
   expect(res.body).toMatchObject({ status: "posted", voiceAsFile: false, orgId: anaOrg, orgName: "Acme" });
-  // Where it went (ADR 0324), and nothing of how it was picked.
+  // Where it went (ADR 0326), and nothing of how it was picked.
   expect(res.body.workspace).toEqual({ id: anaOrg, name: "Acme", linkId: expect.any(String), switched: false });
   expect(res.body).not.toHaveProperty("routedBy");
   const m = await stored(res.body.messageId);

@@ -3129,7 +3129,7 @@ function viaLine(m: Message, who: string): string {
   if (via?.kind === "surface") {
     const from = surfaceById(typeof via.surface === "string" ? via.surface : null);
     const name = promptName(from?.name ?? "an outside chat");
-    // Routed here from another of their places (ADR 0324): the person may not know why it landed in this workspace.
+    // Routed here from another of their places (ADR 0326): the person may not know why it landed in this workspace.
     const moved =
       via.switched === true
         ? ". They were talking to another of their workspaces there; it came here because it looked like it was about this one, and they talk to this one now: say so if they ask"
