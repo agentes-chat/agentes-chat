@@ -12,7 +12,7 @@ name: Phone screenshots
 # That a store build holds none of the made-up workspace is checked in ci.yml, whose result is required.
 #
 # A pull request is pictured only while it has the label "pictures" (adding it starts a run), as in catalog.yml. ci.yml's
-# catalog job runs the picture scripts' tests on every pull request that touches them. Main's runs are as before.
+# check job runs the picture scripts' tests on every pull request that touches them. Main's runs are as before.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
