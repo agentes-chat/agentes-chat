@@ -81,8 +81,11 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
     throw new Error(`${why} — ${await tab.run("document.body.innerText.slice(-1200)")}`);
   };
   const open = async (where = url) => {
+    // A load reads what the server stored: over a slow network it reads the same, a dozen reads one after another later.
+    await tab.latency(0);
     await tab.navigate(where);
     await tab.settle();
+    await tab.latency();
     await wait("missing composer", () => tab.run("Boolean(document.querySelector('.ac-composer textarea'))"));
   };
   const count = (selector: string) => tab.run<number>(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
@@ -165,7 +168,11 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
     assert.equal(await cardPlace(), null);
     await assertSingle(card.id);
     await shot("15-move-offer");
-    const observer = await openTab(browser, size === "desktop" ? SIZES[1] : SIZES[0], { origin, cookies: f.cookie });
+    const observer = await openTab(browser, size === "desktop" ? SIZES[1] : SIZES[0], {
+      origin,
+      cookies: f.cookie,
+      quietMs: QUIET_MS,
+    });
     try {
       await observer.navigate(url);
       await observer.settle();
@@ -999,7 +1006,11 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
   await shot("07-failed");
   const retried = "Revisei os textos e o pacote está pronto.";
   // Another open client must see both the new answer and the updated failure without a page load.
-  const peer = await openTab(browser, size === "desktop" ? SIZES[1] : SIZES[0], { origin, cookies: f.cookie });
+  const peer = await openTab(browser, size === "desktop" ? SIZES[1] : SIZES[0], {
+    origin,
+    cookies: f.cookie,
+    quietMs: QUIET_MS,
+  });
   try {
     await peer.navigate(url);
     await peer.settle();
@@ -1299,16 +1310,14 @@ try {
       websocket: f.t.realtime.websocket,
     });
     try {
-      const tab = await openTab(browser, size, { origin, cookies: f.cookie });
+      const tab = await openTab(browser, size, { origin, cookies: f.cookie, quietMs: QUIET_MS });
       try {
         await tab.guard(exercise(f, tab, size.name, delay));
       } catch (error) {
-        // A stalled renderer may not answer the capture either. Keep the original failure.
+        // Keep the original failure.
+        console.error(`The server then: ${JSON.stringify(await f.state().catch(String))}`);
         if (shots)
-          await Promise.race([
-            tab.shot(join(shots, `${size.name}-${transferOnly ? "transfer-" : ""}failure.png`)).catch(() => {}),
-            Bun.sleep(4_000),
-          ]);
+          await tab.shot(join(shots, `${size.name}-${transferOnly ? "transfer-" : ""}failure.png`)).catch(() => {});
         throw error;
       } finally {
         await tab.close();

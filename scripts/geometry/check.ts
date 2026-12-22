@@ -253,9 +253,10 @@ const POINTER = {
 
 /**
  * Headless Chrome with a mouse, or with a finger (`touch`): a phone's, whose tabs also turn touch emulation on for its
- * touch events and `navigator.maxTouchPoints`.
+ * touch events and `navigator.maxTouchPoints`. `wholeFrames`: see its switch; only pictures compared pixel by pixel
+ * need it.
  */
-export async function launch(bin: string, profile: string, touch = false) {
+export async function launch(bin: string, profile: string, touch = false, wholeFrames = true) {
   const chrome = Bun.spawn(
     [
       bin,
@@ -270,7 +271,9 @@ export async function launch(bin: string, profile: string, touch = false) {
       // Every frame rastered whole, on one thread, before it is shown (headless Chrome's deterministic switches).
       // Without them the anti-aliased pixels of a rounded corner or an icon's edge came out a level or two apart from
       // a fast take of a page to a take on a slowed CPU.
-      "--run-all-compositor-stages-before-draw",
+      // The first also takes the deadline off the wait of a window for its page's frame (Chromium's
+      // `GetDeadlineToSynchronizeSurfaces`): one that never comes leaves a screenshot unanswered for good.
+      ...(wholeFrames ? ["--run-all-compositor-stages-before-draw"] : []),
       "--disable-partial-raster",
       "--disable-checker-imaging",
       "--disable-threaded-animation",
