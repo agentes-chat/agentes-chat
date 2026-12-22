@@ -162,6 +162,7 @@ test("a long press on a file offers its actions, those that change it only to wh
 
 test("a long press on a folder offers its actions, and it never moves into itself or a folder inside it", async () => {
   const { state } = await drive(null);
+  expect(controls()).toContain("More actions for Reports");
   await press("Reports", { hold: 1 });
   expect(controls()).toEqual(["Open", "Rename", "Move to", "Delete folder"]);
   await press("Move to");
@@ -170,6 +171,7 @@ test("a long press on a folder offers its actions, and it never moves into itsel
   expect(asked(state, "artifacts.updateFolder")).toEqual([["reports", { parentId: "contracts" }]]);
   const reader = onlyReads();
   await drive(null, { state: reader });
+  expect(controls()).not.toContain("More actions for Reports");
   await press("Reports", { hold: 1 });
   expect(controls()).toEqual(["Open"]);
 });

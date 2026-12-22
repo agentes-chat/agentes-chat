@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, expect, mock, setSystemTime, test } from "bun:test";
+import { ApiError } from "@agenteschat/client";
 import { focusManager, onlineManager, type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
@@ -135,8 +136,9 @@ mock.module("react-native-pager-view", () => ({
   },
 }));
 let zoom: (zoomed: boolean) => void = () => {};
+const zoomPicture = await import("../../src/features/files/ZoomPicture");
 mock.module("../../src/features/files/ZoomPicture", () => ({
-  PageWait: () => null,
+  ...zoomPicture,
   ZoomPicture: (props: { onZoom: typeof zoom }) => {
     zoom = props.onZoom;
     return null;
@@ -206,7 +208,7 @@ const links: string[] = [];
 /** These videos on a message, as the conversation draws it with the lightbox over it, or (`viewer`) opened from the Drive. */
 async function videos(
   names: string[],
-  { viewer = false, slow = false, elsewhere = false, apart = false, post = ++made } = {},
+  { viewer = false, slow = false, elsewhere = false, apart = false, unread = false, post = ++made } = {},
 ) {
   links.length = 0;
   const files = names.map((title, i) => ({ id: `${post}-${i}`, title }));
@@ -228,12 +230,13 @@ async function videos(
       const ups = names.map((name) =>
         upload(ORG_ID, new File(["x"], name, { type: name.endsWith(".png") ? "image/png" : "video/mp4" })),
       );
-      artifacts.get = async (orgId, id) => ({
-        ...(await get(orgId, (await ups[Number(id.split("-")[1])])?.id ?? "")),
-        id,
-      });
+      artifacts.get = async (orgId, id) => {
+        if (unread) throw new ApiError(403, "forbidden", "Not yours to read");
+        return { ...(await get(orgId, (await ups[Number(id.split("-")[1])])?.id ?? "")), id };
+      };
       artifacts.download = async (_orgId, id) => {
         links.push(id);
+        if (unread) throw new ApiError(403, "forbidden", "Not yours to read");
         return { url: `https://files.example.com/${id}?link=${links.length}` } as never;
       };
     },
@@ -359,6 +362,16 @@ test("a link that stopped working: the large video plays from a new one, then sa
   expect(words()).toContain("can't play");
 });
 
+test("a video opened large plays from a link read then, never one read elsewhere minutes before: links last five", async () => {
+  await videos(["clip.mp4"], { elsewhere: true });
+  const before = links.length;
+  await pass(10 * 60_000);
+  await press("Open: clip.mp4");
+  await settle(8);
+  expect(links).toHaveLength(before + 1);
+  expect(live()[0]?.source.uri).toEndWith(`?link=${before + 1}`);
+});
+
 test.each([
   { viewer: true, elsewhere: false },
   { viewer: false, elsewhere: false },
@@ -393,6 +406,11 @@ test("opened from the Drive, it opens on the cover its message drew, never on bl
   const [id = ""] = await videos(["clip.mp4"]);
   await videos(["clip.mp4"], { viewer: true, post: made });
   expect(covers()).toEqual([id]);
+});
+
+test("a file opened from a link that can't be read offers to try again, never a wait with no end", async () => {
+  await videos(["clip"], { viewer: true, unread: true });
+  expect(pressable("Try again")).not.toBeNull();
 });
 
 test("a video opened large rests its controls once it plays", async () => {
