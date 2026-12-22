@@ -15378,6 +15378,15 @@ export const ptBR = {
     noTools: "Nenhuma ferramenta ainda.",
     toolsMore_one: "{{tools}} e mais {{count}}",
     toolsMore_other: "{{tools}} e mais {{count}}",
+    /** What an agent's line in Agentes e acesso says of the workspace's apps, after its name and role. */
+    uses: {
+      none: "Nenhum app ainda",
+      all_one: "O {{count}} app",
+      all_other: "Todos os {{count}} apps",
+      /** `names`: apps, comma-separated; `count`: how many more. */
+      more_one: "{{names}} e mais {{count}}",
+      more_other: "{{names}} e mais {{count}}",
+    },
     noAgents: "Crie um agente para decidir os apps que ele usa e o que faz em cada um.",
     noAgentsTitle: "Dê a cada agente o acesso certo",
     noConnectors: "Conecte os apps do workspace uma vez e defina aqui o acesso de cada agente.",

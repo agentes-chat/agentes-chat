@@ -13813,6 +13813,11 @@
     },
     "noTools": "ツールはまだありません。",
     "toolsMore_other": "{{tools}}ほか{{count}}件",
+    "uses": {
+      "none": "まだアプリはありません",
+      "all_other": "{{count}}個のアプリすべて",
+      "more_other": "{{names}}ほか{{count}}個"
+    },
     "noAgents": "エージェントを作成すると、使うアプリとそこでできることを決められます。",
     "noAgentsTitle": "エージェントごとに適切なアクセスを",
     "noConnectors": "ワークスペースのアプリを一度接続し、ここで各エージェントのアクセスを設定します。",

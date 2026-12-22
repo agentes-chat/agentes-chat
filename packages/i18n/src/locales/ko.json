@@ -13807,6 +13807,11 @@
     },
     "noTools": "아직 도구가 없어요.",
     "toolsMore_other": "{{tools}} 외 {{count}}개",
+    "uses": {
+      "none": "아직 앱이 없어요",
+      "all_other": "앱 {{count}}개 전체",
+      "more_other": "{{names}} 외 {{count}}개"
+    },
     "noAgents": "에이전트를 만들면 쓸 앱과 앱별로 할 일을 정할 수 있어요.",
     "noAgentsTitle": "에이전트마다 알맞은 권한을 주세요",
     "noConnectors": "워크스페이스의 앱을 한 번 연결하고 여기서 에이전트별 접근 권한을 정하세요.",

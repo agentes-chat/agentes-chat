@@ -14936,6 +14936,15 @@
     "toolsMore_one": "{{tools}} e {{count}} altro",
     "toolsMore_many": "{{tools}} e altri {{count}}",
     "toolsMore_other": "{{tools}} e altri {{count}}",
+    "uses": {
+      "none": "Ancora nessuna app",
+      "all_one": "{{count}} app",
+      "all_many": "Tutte le {{count}} app",
+      "all_other": "Tutte le {{count}} app",
+      "more_one": "{{names}} e {{count}} altra",
+      "more_many": "{{names}} e altre {{count}}",
+      "more_other": "{{names}} e altre {{count}}"
+    },
     "noAgents": "Crea un agente per decidere quali app usa e cosa fa in ognuna.",
     "noAgentsTitle": "Dai a ogni agente l'accesso giusto",
     "noConnectors": "Collega le app dello spazio di lavoro una volta e imposta qui l'accesso di ogni agente.",

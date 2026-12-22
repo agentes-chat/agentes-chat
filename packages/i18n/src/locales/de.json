@@ -14391,6 +14391,13 @@
     "noTools": "Noch keine Tools.",
     "toolsMore_one": "{{tools}} und {{count}} weiteres",
     "toolsMore_other": "{{tools}} und {{count}} weitere",
+    "uses": {
+      "none": "Noch keine Apps",
+      "all_one": "Die {{count}} App",
+      "all_other": "Alle {{count}} Apps",
+      "more_one": "{{names}} und {{count}} weitere",
+      "more_other": "{{names}} und {{count}} weitere"
+    },
     "noAgents": "Erstelle einen Agenten, um zu entscheiden, welche Apps er nutzt und was er darin tut.",
     "noAgentsTitle": "Gib jedem Agenten den passenden Zugriff",
     "noConnectors": "Verbinde die Apps des Workspace einmal und lege hier den Zugriff jedes Agenten fest.",

@@ -162,6 +162,22 @@ export function resourcesOf(access: AgentAccess): AccessResource[] {
   return [...access.connectors.map(connectorResource), ...builtinResources(access.builtins, access.all)];
 }
 
+/**
+ * An agent's tree as a list of its access reads: the workspace's apps, the team's before the reader's own personal
+ * ones, then the built-in areas.
+ */
+export function accessParts(access: AgentAccess): { apps: AccessResource[]; builtins: AccessResource[] } {
+  const all = resourcesOf(access);
+  const apps = all.filter((r) => r.kind === "connector");
+  return {
+    apps: [...apps.filter((r) => !r.personal), ...apps.filter((r) => r.personal)],
+    builtins: all.filter((r) => r.kind === "builtin"),
+  };
+}
+
+/** The ones the agent uses: at any level but "Sem acesso", tools picked one by one included. */
+export const inUse = (resources: AccessResource[]) => resources.filter((r) => levelOf(r) !== "none");
+
 /** The tools a level gives (sensitive ones included: they still ask). */
 export function toolsAt(r: Pick<AccessResource, "tools" | "readScopes">, level: LevelState): AccessTool[] {
   if (level === "write") return r.tools;

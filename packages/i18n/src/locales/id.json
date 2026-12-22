@@ -13870,6 +13870,11 @@
     },
     "noTools": "Belum ada alat.",
     "toolsMore_other": "{{tools}} dan {{count}} lainnya",
+    "uses": {
+      "none": "Belum ada aplikasi",
+      "all_other": "Semua {{count}} aplikasi",
+      "more_other": "{{names}} dan {{count}} lainnya"
+    },
     "noAgents": "Buat agen untuk menentukan aplikasi yang dipakainya dan apa yang dilakukannya di tiap aplikasi.",
     "noAgentsTitle": "Beri setiap agen akses yang tepat",
     "noConnectors": "Hubungkan aplikasi ruang kerja sekali dan atur akses setiap agen di sini.",

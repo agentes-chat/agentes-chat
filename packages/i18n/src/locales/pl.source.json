@@ -34939,6 +34939,21 @@
       "other": "{{tools}} and {{count}} more"
     }
   },
+  "access.uses.none": {
+    "value": "No apps yet"
+  },
+  "access.uses.all": {
+    "value": {
+      "one": "The {{count}} app",
+      "other": "All {{count}} apps"
+    }
+  },
+  "access.uses.more": {
+    "value": {
+      "one": "{{names}} and {{count}} more",
+      "other": "{{names}} and {{count}} more"
+    }
+  },
   "access.noAgents": {
     "value": "Create an agent to decide which apps it uses and what it does in each."
   },

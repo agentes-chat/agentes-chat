@@ -13886,6 +13886,11 @@
     },
     "noTools": "还没有工具。",
     "toolsMore_other": "{{tools}} 等另外 {{count}} 项",
+    "uses": {
+      "none": "还没有应用",
+      "all_other": "全部 {{count}} 个应用",
+      "more_other": "{{names}} 等另外 {{count}} 个"
+    },
     "noAgents": "创建智能体后，就能决定它用哪些应用以及在其中做什么。",
     "noAgentsTitle": "为每个智能体设置合适的权限",
     "noConnectors": "连接一次工作区的应用，然后在这里设置每个智能体的访问权限。",

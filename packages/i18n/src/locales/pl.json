@@ -15462,6 +15462,17 @@
     "toolsMore_few": "{{tools}} i jeszcze {{count}}",
     "toolsMore_many": "{{tools}} i jeszcze {{count}}",
     "toolsMore_other": "{{tools}} i jeszcze {{count}}",
+    "uses": {
+      "none": "Jeszcze żadnej aplikacji",
+      "all_one": "{{count}} aplikacja",
+      "all_few": "Wszystkie {{count}} aplikacje",
+      "all_many": "Wszystkie {{count}} aplikacji",
+      "all_other": "Wszystkie {{count}} aplikacji",
+      "more_one": "{{names}} i jeszcze {{count}}",
+      "more_few": "{{names}} i jeszcze {{count}}",
+      "more_many": "{{names}} i jeszcze {{count}}",
+      "more_other": "{{names}} i jeszcze {{count}}"
+    },
     "noAgents": "Utwórz agenta, aby zdecydować, jakich aplikacji używa i co w nich robi.",
     "noAgentsTitle": "Daj każdemu agentowi właściwy dostęp",
     "noConnectors": "Połącz aplikacje przestrzeni roboczej raz i ustaw tutaj dostęp każdego agenta.",

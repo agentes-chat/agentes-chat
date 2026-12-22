@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import type { AccessInput, AgentAccess, Connection, CustomServer, ScopeGrant, ToolDecision } from "@agenteschat/client";
 import {
+  accessParts,
   catalogToolClass,
   inputFromAccess,
   inputWithLevels,
+  inUse,
   type Level,
   levelIn,
   levelsOf,
@@ -12,6 +14,7 @@ import {
   undoLevels,
 } from "@agenteschat/client/lib/access-levels";
 import { connectedIds, connectedItems } from "@agenteschat/client/lib/connected";
+import { appsInUseText } from "@agenteschat/client/lib/connector-use";
 import { exposedTools, humanize, toolsToReview } from "@agenteschat/client/lib/custom-tools";
 import { connectorName } from "@agenteschat/client/lib/scopes";
 import { createI18n } from "@/i18n";
@@ -347,6 +350,48 @@ describe("Undo of a level saved at once", () => {
     expect(levelsOf(back)).toMatchObject({ [GITHUB]: "custom", "area:drive": "none", "area:issues": "write" });
     expect(inputFromAccess(back).connectors).toEqual({ "conn-gh": true });
     expect(inputFromAccess(back).tools.deny).toEqual([merge]);
+  });
+});
+
+describe("an agent's apps on one line", () => {
+  test("the team's apps, then the reader's own, then the built-in areas; in use is any level but Sem acesso", () => {
+    const access = tree((a) => {
+      const gh = a.connectors[0];
+      // The reader's own GitHub, one tool of it on.
+      if (gh) gh.ownerUserId = "ana";
+      const merge = gh?.scopes[1]?.tools[0];
+      if (merge) merge.state = "granted";
+    });
+    const { apps, builtins } = accessParts(access);
+    expect(apps.map((r) => [r.id, r.personal])).toEqual([
+      ["connector:s1", false],
+      ["connector:conn-gh", true],
+    ]);
+    expect(builtins.map((r) => r.id)).toEqual(["area:context"]);
+    expect(inUse(apps).map((r) => r.id)).toEqual(["connector:conn-gh"]);
+    expect(inUse(builtins)).toHaveLength(1);
+  });
+
+  test("the names, those past three counted, every app by its number, or none yet", () => {
+    const i18n = createI18n("pt-BR");
+    const t = i18n.t.bind(i18n);
+    const say = (names: string[], total = 9) => appsInUseText(t, names, total).replaceAll("\u00a0", " ");
+    expect(say([])).toBe("Nenhum app ainda");
+    expect(say(["GitHub"])).toBe("GitHub");
+    // A fourth name takes the room "e mais 1" would.
+    expect(say(["GitHub", "Linear", "Sentry", "Notion"])).toBe("GitHub, Linear, Sentry, Notion");
+    expect(say(["GitHub", "Linear", "Sentry", "Notion", "Stripe"])).toBe("GitHub, Linear, Sentry e mais 2");
+    // Every app, by its number only when the line couldn't name them.
+    expect(say(["GitHub", "Linear"], 2)).toBe("GitHub, Linear");
+    expect(say(["GitHub", "Linear", "Sentry", "Notion", "Stripe"], 5)).toBe("Todos os 5 apps");
+  });
+
+  test("a short name never breaks in two; one longer than a line may", () => {
+    const i18n = createI18n("en");
+    const t = i18n.t.bind(i18n);
+    expect(appsInUseText(t, ["Google Drive"], 9)).toBe("Google\u00a0Drive");
+    const long = "Servidor interno de relatórios financeiros";
+    expect(appsInUseText(t, [long], 9)).toBe(long);
   });
 });
 

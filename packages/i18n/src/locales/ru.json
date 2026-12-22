@@ -15401,6 +15401,17 @@
     "toolsMore_few": "{{tools}} и ещё {{count}}",
     "toolsMore_many": "{{tools}} и ещё {{count}}",
     "toolsMore_other": "{{tools}} и ещё {{count}}",
+    "uses": {
+      "none": "Пока ни одного приложения",
+      "all_one": "{{count}} приложение",
+      "all_few": "Все {{count}} приложения",
+      "all_many": "Все {{count}} приложений",
+      "all_other": "Все {{count}} приложения",
+      "more_one": "{{names}} и ещё {{count}}",
+      "more_few": "{{names}} и ещё {{count}}",
+      "more_many": "{{names}} и ещё {{count}}",
+      "more_other": "{{names}} и ещё {{count}}"
+    },
     "noAgents": "Создайте агента, чтобы решить, какими приложениями он пользуется и что в них делает.",
     "noAgentsTitle": "Дайте каждому агенту нужный доступ",
     "noConnectors": "Подключите приложения рабочего пространства один раз и настройте здесь доступ каждого агента.",
