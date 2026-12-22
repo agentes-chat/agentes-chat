@@ -5650,6 +5650,10 @@ export const dmsQuery = (api: ApiClient, orgId: string) =>
 
 export const useDms = (orgId: string) => useQuery(dmsQuery(useApi(), orgId));
 
+/** What a part of the screen reads of the direct messages (`pick`), as `useChannelsPick` does of the channels. */
+export const useDmsPick = <T>(orgId: string, pick: (list: DirectMessage[]) => T) =>
+  useQuery({ ...dmsQuery(useApi(), orgId), select: pick }).data;
+
 /** "Visto" in a DM between people: where the others stopped reading (live: `channel.read`). */
 export function useDmReads(orgId: string, channelId: string, enabled: boolean) {
   const api = useApi();
