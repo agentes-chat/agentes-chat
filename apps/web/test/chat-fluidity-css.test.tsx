@@ -89,6 +89,8 @@ describe("an attachment's box is the same before and after what it holds loads: 
     expect(after).toEqual(before);
     const cover = document.querySelector(".artifact-tile__cover") as HTMLElement;
     expect(styleOf(cover, "height")).toMatch(/^\d+px$/);
+    const picture = cover.querySelector(".artifact-tile__picture img") as HTMLElement;
+    expect([styleOf(picture, "object-fit"), styleOf(picture, "height")]).toEqual(["contain", "100%"]);
     end();
   });
 

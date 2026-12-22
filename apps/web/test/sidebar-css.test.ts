@@ -4,6 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { askSidebarRoom } from "@/components/sidebar-state";
 import { ADA_ID, createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedDm, seedState, withRightHand } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 import { hover, isShown, styleOf, withStyles } from "./styles";
@@ -11,6 +12,7 @@ import { hover, isShown, styleOf, withStyles } from "./styles";
 let unstyle = () => {};
 afterEach(() => {
   cleanup();
+  askSidebarRoom(false);
   unstyle();
   localStorage.clear();
 });
@@ -50,6 +52,26 @@ test("a row's buttons show under the pointer and on Tab, in room of their own; a
   expect([seen(acts), takesPresses(acts)]).toEqual([false, false]);
   await act(async () => buttons[0]?.focus());
   open();
+  await act(async () => buttons[0]?.blur());
+  expect([seen(acts), takesPresses(acts)]).toEqual([false, false]);
+  // Its menu open: the pointer and the focus are in the menu, away from the row.
+  buttons[0]?.setAttribute("data-state", "open");
+  open();
+});
+
+test("in the collapsed sidebar a row has no buttons over its icon, and keeps no room for them", async () => {
+  await go();
+  act(() => askSidebarRoom(true));
+  expect(nav().dataset.rail).toBe("true");
+  const { link, acts } = channel();
+  const rest = room(link);
+  const none = () => expect([isShown(acts), room(link)]).toEqual([false, rest]);
+  none();
+  const leave = hover(link);
+  none();
+  leave();
+  await act(async () => link.focus());
+  none();
 });
 
 test("closing Mensagens diretas leaves the right hand in sight, and the others not", async () => {
