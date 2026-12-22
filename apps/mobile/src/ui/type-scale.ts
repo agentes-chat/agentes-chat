@@ -77,6 +77,19 @@ export interface TypeMetrics {
 /** The most a dense piece of chrome (tab labels, chips, badges, timestamps) grows with the text size setting. */
 export const CHROME_MAX_SCALE = 1.3;
 
+/**
+ * The most the words of a conversation, of a tab's list and of the menu grow with the system's text size: every
+ * Android scale (up to 2) and iOS's larger sizes up to its second accessibility one. Past it a row's column holds a
+ * word or two a line, and a name breaks in the middle.
+ */
+export const CONTENT_MAX_SCALE = 2;
+
+/**
+ * The lines a list row's name and its preview may take. From iOS's accessibility sizes on one line holds two or three
+ * words, so each takes a second.
+ */
+export const rowLines = (fontScale: number, lines = 1) => (lines > 0 && fontScale > 1.5 ? Math.max(2, lines) : lines);
+
 /** The most a text grows inside a box with a cap of its own (`TextCap`): the lower of the two. A cap of 0 is none. */
 export function capWithin(own: number | null | undefined, box: number | undefined): number | undefined {
   if (box === undefined) return own ?? undefined;

@@ -13,7 +13,9 @@ import { haptics } from "@/ui/haptics";
 import { withAlpha } from "@/ui/palette";
 import { closeWaitingRows } from "@/ui/swipe-open";
 import { useWide } from "@/ui/TwoPane";
+import { TextCap } from "@/ui/text-scale";
 import { useTheme } from "@/ui/theme";
+import { CONTENT_MAX_SCALE } from "@/ui/type-scale";
 import { useAfterLaunch } from "../launch/after-launch";
 import { WORKSPACES_ACROSS } from "../me/WorkspacesPages";
 import { stage } from "../preview/stage";
@@ -197,16 +199,18 @@ export function MenuHost({ children }: { children: ReactNode }) {
             onAccessibilityEscape={close}
           >
             {(drawn || live) && !wide ? (
-              <MenuPanel
-                x={x}
-                width={width}
-                under={corner}
-                awake={awake}
-                open={open}
-                live={live}
-                onPick={onPick}
-                close={close}
-              />
+              <TextCap max={CONTENT_MAX_SCALE}>
+                <MenuPanel
+                  x={x}
+                  width={width}
+                  under={corner}
+                  awake={awake}
+                  open={open}
+                  live={live}
+                  onPick={onPick}
+                  close={close}
+                />
+              </TextCap>
             ) : null}
           </Animated.View>
           {IOS && !dark ? (

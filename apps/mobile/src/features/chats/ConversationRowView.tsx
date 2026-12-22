@@ -224,7 +224,7 @@ export const ConversationItem = memo(function ConversationItem({
               </Text>
             ) : null
           }
-          sub={<SecondLine line={facts.line} fresh={r.unread > 0} />}
+          sub={(lines) => <SecondLine line={facts.line} fresh={r.unread > 0} lines={lines} />}
           trailing={
             onPick ? (
               <PickMark on={picked} />
@@ -264,10 +264,10 @@ function RowCount({ value, mention, pops }: { value: number; mention: boolean; p
 }
 
 /** The second line, whose new words fade in where the old ones stood (what only ticks, as how long, just changes). */
-function SecondLine({ line, fresh }: { line: RowLine; fresh: boolean }) {
+function SecondLine({ line, fresh, lines }: { line: RowLine; fresh: boolean; lines: number }) {
   const { reducedMotion } = useTheme();
   const changes = useChanges(lineWords(line));
-  const words = <LineWords line={line} fresh={fresh} />;
+  const words = <LineWords line={line} fresh={fresh} lines={lines} />;
   if (changes === 0) return words;
   return (
     <Animated.View key={changes} entering={reducedMotion ? undefined : FADE_IN}>
@@ -276,12 +276,12 @@ function SecondLine({ line, fresh }: { line: RowLine; fresh: boolean }) {
   );
 }
 
-/** What the second line says, in one line and one tone: quiet, or in the ink when it is new or waits on you. */
-function LineWords({ line: l, fresh }: { line: RowLine; fresh: boolean }) {
+/** What the second line says, in one tone: quiet, or in the ink when it is new or waits on you. */
+function LineWords({ line: l, fresh, lines }: { line: RowLine; fresh: boolean; lines: number }) {
   const { i18n } = useTranslation();
   const c = useColors();
   const say = (tone: TextTone, words: ReactNode) => (
-    <Text variant="small" tone={tone} numberOfLines={1} style={[LIST_PREVIEW, styles.shrink]}>
+    <Text variant="small" tone={tone} numberOfLines={lines} style={[LIST_PREVIEW, styles.shrink]}>
       {words}
     </Text>
   );
@@ -537,6 +537,7 @@ const styles = StyleSheet.create({
   // The line of the name aligns its parts by their words; a mark has none, so it stands at that line's top.
   muted: { alignSelf: "flex-start" },
   shrink: { flexShrink: 1 },
-  marked: { flexDirection: "row", alignItems: "center", gap: 4, minWidth: 0 },
+  // The mark is as tall as a line of the words and stays on their first.
+  marked: { flexDirection: "row", alignItems: "flex-start", gap: 4, minWidth: 0 },
   lead: { fontWeight: weights.semibold },
 });

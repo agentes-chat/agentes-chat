@@ -29,7 +29,7 @@ import { holdOpenConversation } from "@/lib/push";
 import { hydrateSavedChat } from "@/lib/snapshot";
 import { useOrg } from "@/providers/org";
 import { usePush } from "@/providers/push";
-import { useToast } from "@/ui";
+import { TextCap, useToast } from "@/ui";
 import { BarFade } from "@/ui/BarFade";
 import { BAR_FADE, barFade } from "@/ui/bar-fade";
 import { COMPOSER_FIELD, createComposerFloat } from "@/ui/Composer";
@@ -62,7 +62,7 @@ import { LIST_END_AIR, openingDockHeight, rememberDockHeight } from "./dock-heig
 import { FirstDay } from "./FirstDay";
 import { GroupCover, useGroupConversation } from "./GroupCover";
 import { useListEnd } from "./list-end";
-import { isPage, PAGE_X, replyTalkFile } from "./logic";
+import { CHAT_TEXT_MAX_SCALE, isPage, PAGE_X, replyTalkFile } from "./logic";
 import { endsOnNoAiCard, noAiBanner } from "./no-ai-banner";
 import { placeKey, placeMessage, takeHandedPlace, useReadingPlace } from "./reading-place";
 import { ConversationRowData } from "./row-data";
@@ -169,14 +169,17 @@ export function ChatScreen({
         <SheetHostProvider>
           <FocusLive>
             <OpenHandoffProvider handoffId={handoffId ?? null}>
-              <Chat
-                sliding={sliding}
-                channelId={channelId}
-                threadId={threadId ?? null}
-                focusId={focusId ?? handed}
-                quietFocus={!focusId && handed !== null}
-                openAtEnd={openAtEnd}
-              />
+              {/* What stands among the messages (a day, a note, a card's words) grows no larger than they do. */}
+              <TextCap max={CHAT_TEXT_MAX_SCALE}>
+                <Chat
+                  sliding={sliding}
+                  channelId={channelId}
+                  threadId={threadId ?? null}
+                  focusId={focusId ?? handed}
+                  quietFocus={!focusId && handed !== null}
+                  openAtEnd={openAtEnd}
+                />
+              </TextCap>
             </OpenHandoffProvider>
           </FocusLive>
         </SheetHostProvider>

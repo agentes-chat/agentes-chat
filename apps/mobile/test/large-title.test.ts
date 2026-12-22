@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BAR_TITLE_FROM, BAR_TITLE_TO, TITLE_GONE, titleFold, titleSnap } from "../src/ui/title-snap";
+import { BAR_TITLE_FROM, BAR_TITLE_TO, systemHoldsTitle, TITLE_GONE, titleFold, titleSnap } from "../src/ui/title-snap";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../src", path), "utf8");
 const app = (path: string) => readFileSync(join(import.meta.dir, "../app", path), "utf8");
@@ -74,9 +74,9 @@ describe("large titles settle", () => {
 
   test("on iOS the tab roots take the system's large title, set up as the pushed screens'; art behind keeps it drawn", () => {
     const tabs = src("ui/LargeTitleScreen.tsx");
-    expect(tabs).toContain(
-      "return IOS && !props.drawnTitle && !pane ? <SystemTitleScreen {...props} /> : <DrawnTitleScreen {...props} />;",
-    );
+    expect(systemHoldsTitle("ios", { drawn: false, inPane: false })).toBe(true);
+    expect(systemHoldsTitle("ios", { drawn: true, inPane: false })).toBe(false);
+    expect(systemHoldsTitle("android", { drawn: false, inPane: false })).toBe(false);
     const system = tabs.slice(tabs.indexOf("function SystemTitleScreen("), tabs.indexOf("function DrawnTitleScreen("));
     // The system's bar over the tab stacks' clear one (under it the large title stayed expanded over the list).
     expect(system).toContain("const barLook = useScrollUnderPushedOptions();");

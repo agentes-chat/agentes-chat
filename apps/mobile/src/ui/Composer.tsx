@@ -70,7 +70,7 @@ import { rippleOf } from "./ripple";
 import { os, systemText } from "./Text";
 import { useToast } from "./Toast";
 import { useTheme } from "./theme";
-import { CHROME_MAX_SCALE, weights } from "./type-scale";
+import { CHROME_MAX_SCALE, CONTENT_MAX_SCALE, weights } from "./type-scale";
 import { OnGlass } from "./useFieldSurface";
 
 /** The "@" (or, with `sigil: "#"`, the channel) being typed right before the caret. */
@@ -456,7 +456,7 @@ export function Composer({
   // An empty field is one line high on iOS (`oneLineIos`): emptied from code right after typing, a multiline field
   // kept the height of the words that had gone (its height is measured from the text the native side last reported,
   // and a late report of the old words won over the empty value: an empty five-line field after a long message).
-  const { fontScale } = useWindowDimensions();
+  const fontScale = Math.min(useWindowDimensions().fontScale, CONTENT_MAX_SCALE);
   // The whole hint ("Mensagem para Luma") as long as it fits its one line: a long name on a narrow phone cut it.
   const largeHint = fontScale > CHROME_MAX_SCALE;
   const [cutHint, setCutHint] = useState<string | null>(null);
@@ -861,6 +861,8 @@ export function Composer({
               }}
               onBlur={() => setFocused(false)}
               accessibilityLabel={placeholder}
+              // Written at the size it is read at once sent.
+              maxFontSizeMultiplier={CONTENT_MAX_SCALE}
               style={[inputText, styles.inputFill, { color: colors.ink }, text ? null : emptyCap]}
             />
           </View>

@@ -30,8 +30,10 @@ import { closeWaitingRows } from "./swipe-open";
 import { FootFollow, FootGround } from "./TabFoot";
 import { os, Text } from "./Text";
 import { TabFoot, useCovered } from "./tab-foot";
+import { TextCap } from "./text-scale";
 import { useTheme } from "./theme";
-import { titleFold } from "./title-snap";
+import { systemHoldsTitle, titleFold } from "./title-snap";
+import { CONTENT_MAX_SCALE } from "./type-scale";
 
 /** A pull to refresh: whether it is reloading, and what a pull does (`usePullRefresh`). */
 export interface PullRefresh {
@@ -119,14 +121,23 @@ export interface LargeTitleScreenProps {
  * On both paths the scroll view is the screen's first view, and what stands at its foot comes after it: the system
  * finds the list there for the bar at the top. Over our bar at the foot of a phone's tabs (`TabFoot`'s `bar`), the list
  * tells it how it moves (`FootFollow`) and its rows dissolve on their way under it (`FootGround`).
+ *
+ * Its words grow with the system's text size as far as a conversation's (`CONTENT_MAX_SCALE`): a tab is a list, and
+ * past it a row told three letters of each name.
  */
 export function LargeTitleScreen(own: LargeTitleScreenProps) {
-  // A pane has no navigation bar to hold the system's large title (ADR 0212): there it is always drawn.
-  const pane = usePane();
+  const inPane = usePane() !== null;
   // A frame draws the same screen inside it (`frame`).
   const { frame, ...props } = own;
   if (frame) return frame(<LargeTitleScreen {...props} />);
-  return IOS && !props.drawnTitle && !pane ? <SystemTitleScreen {...props} /> : <DrawnTitleScreen {...props} />;
+  const Titled = systemHoldsTitle(os, { drawn: props.drawnTitle === true, inPane })
+    ? SystemTitleScreen
+    : DrawnTitleScreen;
+  return (
+    <TextCap max={CONTENT_MAX_SCALE}>
+      <Titled {...props} />
+    </TextCap>
+  );
 }
 
 /**

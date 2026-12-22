@@ -60,6 +60,7 @@ import { WALLPAPER_LIFT } from "@agenteschat/ui/sky/wallpaper";
 import type { TFunction } from "i18next";
 import { PAGE_X } from "@/ui/page";
 import type { AppColors, Scheme } from "@/ui/palette";
+import { CONTENT_MAX_SCALE } from "@/ui/type-scale";
 import { type AppHref, chatHref } from "../links/logic";
 import { agentLook, previewOf } from "../shared/logic";
 import type { AskKind, AwayAsk } from "./ask-store";
@@ -260,11 +261,8 @@ export const PAGE_TEXT: typeof CHAT_TEXT = {
   xl: { fontSize: 21, lineHeight: 32 },
 };
 export const textOf = (style: ChatStyle, size: ChatTextSize) => (isPage(style) ? PAGE_TEXT : CHAT_TEXT)[size];
-/**
- * How far the system's text size may grow a message's words and the name over them: every Android scale (up to 2) and
- * iOS's larger sizes up to its second accessibility one. Past it a row's column holds a word or two a line.
- */
-export const CHAT_TEXT_MAX_SCALE = 2;
+/** How far the system's text size may grow a message's words, the name over them and all that stands among them. */
+export const CHAT_TEXT_MAX_SCALE = CONTENT_MAX_SCALE;
 export type ChatText = (typeof CHAT_TEXT)[ChatTextSize];
 /** Over a bubble the name stands alone (13 on 16). Beside the clock it heads a longer line (14 on 20). */
 export const chatNameOf = (text: ChatText, bubbled = false) =>

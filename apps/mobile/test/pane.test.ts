@@ -13,6 +13,7 @@ import {
   paneCapsuleWidth,
   paneTitleRoom,
 } from "../src/ui/pane-bar";
+import { systemHoldsTitle } from "../src/ui/title-snap";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../src", path), "utf8");
 /** A function's text, from its signature to the next top-level declaration. */
@@ -206,10 +207,7 @@ describe("a screen in a pane (ADR 0212)", () => {
 
   test("a tab's root in a pane draws its large title, and its bar (its title, its buttons, you) is the pane's", () => {
     const screen = src("ui/LargeTitleScreen.tsx");
-    expect(screen).toContain("const pane = usePane();");
-    expect(screen).toContain(
-      "return IOS && !props.drawnTitle && !pane ? <SystemTitleScreen {...props} /> : <DrawnTitleScreen {...props} />;",
-    );
+    expect(systemHoldsTitle("ios", { drawn: false, inPane: true })).toBe(false);
     const drawn = screen.slice(screen.indexOf("function DrawnTitleScreen("));
     expect(drawn).toMatch(
       /usePaneHeader\(\{\s*title: paneTitle,\s*left: lead,\s*leftActions,\s*actions,\s*tail,\s*over: true,/,

@@ -4,10 +4,12 @@ import { join } from "node:path";
 import { LIST_ROW, type LineBox, listRowBand, listRowPlaces, pastTwoLines, ROOMY_ROW } from "../src/ui/list-row";
 import { PAGE_X } from "../src/ui/page";
 import {
+  CONTENT_MAX_SCALE,
   fullWidthRowText,
   leadBox,
   type OS,
   readingMiddle,
+  rowLines,
   type TextVariant,
   variantMetrics,
 } from "../src/ui/type-scale";
@@ -163,6 +165,23 @@ describe("a list row's face, dot and chevron stand on its words' first line, nev
     expect(fullWidthRowText(402, 3.1)).toBe(true);
     expect(fullWidthRowText(874, 3.1)).toBe(false);
     expect(fullWidthRowText(768, 3.1)).toBe(false);
+  });
+
+  test("a row's name and preview take a second line at the accessibility sizes, their words growing up to double", () => {
+    // iOS's largest ordinary size still says a line of each; its first accessibility one is 28/17.
+    expect([1, 1.35].map((k) => rowLines(k))).toEqual([1, 1]);
+    expect([28 / 17, CONTENT_MAX_SCALE].map((k) => rowLines(k))).toEqual([2, 2]);
+    // A row that gives them more keeps it, and one with no limit has none.
+    expect(rowLines(CONTENT_MAX_SCALE, 3)).toBe(3);
+    expect(rowLines(CONTENT_MAX_SCALE, 0)).toBe(0);
+    // Everyone can have the text at twice its size, and every scale Android has.
+    expect(CONTENT_MAX_SCALE).toBe(2);
+    // The widest name of a channel people use whole ("atendimento", 11 letters of about 0.56 em) fits the row beside
+    // its time on a 402 screen; at iOS's largest size it did not.
+    const room = 402 - 2 * PAGE_X - ROOMY_ROW.avatar - ROOMY_ROW.gap - 8;
+    const words = (k: number) => 11 * 17 * 0.56 * k + 5 * 13 * 0.55 * k;
+    expect(words(CONTENT_MAX_SCALE)).toBeLessThan(room);
+    expect(words(53 / 17)).toBeGreaterThan(room);
   });
 
   test("ListRow lays it out so: the row centres one line of parts, each lead and end a column down its band", () => {

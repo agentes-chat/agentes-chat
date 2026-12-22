@@ -9,7 +9,7 @@ import { rippleOf } from "./ripple";
 import { os, Text, textLineOf } from "./Text";
 import { useRowType } from "./text-scale";
 import { useTheme } from "./theme";
-import { weights } from "./type-scale";
+import { rowLines, weights } from "./type-scale";
 
 /** The standard list's face and text inset. Conversas uses the roomier row throughout its list. */
 export const LIST_AVATAR = LIST_ROW.avatar;
@@ -54,14 +54,14 @@ export interface ListRowProps extends Omit<PressableProps, "style" | "children">
   title: ReactNode;
   /** Right after a title in words, on its line (an agent's role as a `Tag`): whole, or not shown when there's no room. */
   titleAside?: ReactNode;
-  /** Lines of the title (default 1). */
+  /** Lines of the title (default 1, and one more at the accessibility text sizes: `rowLines`). */
   titleLines?: number;
   /** On the right of line 1 (the time, faint; darker when unread). */
   time?: string | null;
   /** A small faint line under the title (what and where: "Missão · #canal"). */
   over?: ReactNode;
-  /** Line 2 (a string is drawn in the readable secondary color, up to two lines). */
-  sub?: ReactNode;
+  /** Line 2 (a string is drawn in the readable secondary color, up to two lines), or it given how many lines it has. */
+  sub?: ReactNode | ((lines: number) => ReactNode);
   /** Lines of a string `sub` (default 2, 0: all of it). */
   subLines?: number;
   /**
@@ -195,7 +195,11 @@ export function ListRow({
                 {titleAside}
               </View>
             ) : typeof title === "string" ? (
-              <Text variant={TITLE_VARIANT} numberOfLines={titleLines} style={[styles.shrink, name]}>
+              <Text
+                variant={TITLE_VARIANT}
+                numberOfLines={rowLines(fontScale, titleLines)}
+                style={[styles.shrink, name]}
+              >
                 {title}
               </Text>
             ) : (
@@ -227,9 +231,16 @@ export function ListRow({
             <View style={styles.l2}>
               <View style={styles.grow}>
                 {typeof sub === "string" ? (
-                  <Text variant="small" tone={unread ? "ink2" : "muted"} numberOfLines={subLines} style={LIST_PREVIEW}>
+                  <Text
+                    variant="small"
+                    tone={unread ? "ink2" : "muted"}
+                    numberOfLines={rowLines(fontScale, subLines)}
+                    style={LIST_PREVIEW}
+                  >
                     {sub}
                   </Text>
+                ) : typeof sub === "function" ? (
+                  sub(rowLines(fontScale))
                 ) : (
                   sub
                 )}
