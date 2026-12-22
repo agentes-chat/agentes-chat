@@ -7,7 +7,7 @@
   `blob-postgres.ts`, `machine-protocol.ts` (`PUSH_PARTS_PROTOCOL`); server `apps/server/src/routes/app/file-uploads.ts`, `routes/machines.ts`; runner
   `apps/server/runner/push.ts`; client `packages/client/src/api/upload.ts`; web `apps/web/src/components/drive/DriveUploads.tsx`,
   `lib/leave-guard.ts`; phone `apps/mobile/src/features/files/upload-part.ts`, `upload-progress.ts`; config `MAX_FILE_MB`;
-  db `file_uploads` (migration 0497)
+  db `file_uploads` (migration 0498)
 
 ## Context
 
