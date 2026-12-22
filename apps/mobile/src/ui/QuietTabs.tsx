@@ -131,7 +131,8 @@ const VERTICAL_SLOP = { top: SLOP, bottom: SLOP };
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center" },
-  scroll: { flex: 1 },
+  // Said in full: the strip's own box says it doesn't grow (`SideScroll`), which wins over a plain `flex: 1`.
+  scroll: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   // A touch never reaches past its scroll view, so the strip holds the words' whole target.
   words: { paddingHorizontal: PAGE_X, paddingVertical: SLOP },
   tabs: { flexDirection: "row" },
