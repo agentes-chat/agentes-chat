@@ -128,8 +128,9 @@ a.dv-row__detail {
   align-items: flex-start;
 }
 @media (width > 640px) {
+  /* The name's line starts 4 down: its lines' 3 under the row's 48, and the 22 name box's 1 over its 20 line. */
   .dv-row--browser > .dv-pic {
-    padding-block-start: calc((var(--control-h-lg) - var(--dv-lines)) / 2 + 1px);
+    padding-block-start: var(--space-1);
   }
   .dv-row:not(.dv-row--ask) > .dv-row__main,
   .dv-row__status {
