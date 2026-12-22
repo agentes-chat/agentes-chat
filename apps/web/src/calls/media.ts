@@ -50,6 +50,9 @@ export interface CallMediaHandlers {
   link(link: { poor: boolean; cameraStuck: boolean }): void;
 }
 
+/** What a `<video>` shows; `plain` is my own camera as it comes, on or in its preview, with no background drawn. */
+export type VideoSource = "camera" | "screen" | "plain";
+
 export interface CallMedia {
   setMic(on: boolean): Promise<void>;
   setCamera(on: boolean): Promise<void>;
@@ -64,7 +67,7 @@ export interface CallMedia {
   /** The camera this device uses, in the preview and on the call, now and whenever it turns on. */
   setCameraDevice(deviceId: string): Promise<void>;
   /** Shows a participant's camera or screen in a `<video>`; returns the detach. */
-  attachVideo(identity: string, source: "camera" | "screen", el: HTMLVideoElement): () => void;
+  attachVideo(identity: string, source: VideoSource, el: HTMLVideoElement): () => void;
   /** Asks the voice service to turn an agent's camera on or off for everyone in the call. */
   setAgentCamera(agentId: string, on: boolean): Promise<void>;
   /** The smoothed level (0..1) of a participant's voice, read by the faces' loop; never React state. */
@@ -104,12 +107,11 @@ export type ConnectCallMedia = (join: CallJoin, options: CallMediaOptions) => Pr
 
 /** The tiles' videos across media connections (`mediaViews`). */
 export function createVideoViews() {
-  type View = { identity: string; source: "camera" | "screen"; el: HTMLVideoElement };
+  type View = { identity: string; source: VideoSource; el: HTMLVideoElement };
   const views = mediaViews<CallMedia, View>((media, v) => media.attachVideo(v.identity, v.source, v.el));
   return {
     set: views.set,
-    attach: (identity: string, source: "camera" | "screen", el: HTMLVideoElement) =>
-      views.add({ identity, source, el }),
+    attach: (identity: string, source: VideoSource, el: HTMLVideoElement) => views.add({ identity, source, el }),
   };
 }
 

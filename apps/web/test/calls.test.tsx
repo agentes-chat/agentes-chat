@@ -859,6 +859,12 @@ describe("calls in a conversation", () => {
       expect(state.voiceCalls?.room?.previews).toHaveLength(1);
       expect(panel.textContent).toContain("Só você vê isto");
       expect(panel.querySelector("video")).toBe(state.voiceCalls?.room?.previews?.[0] ?? null);
+      // The two blurs show my own camera, not one of the pictures.
+      for (const name of ["Desfocar um pouco", "Desfocar muito"]) {
+        const tile = within(panel).getByRole("button", { name });
+        expect(tile.querySelector("canvas")).toBeNull();
+        expect(tile.querySelector("video")?.dataset.shows).toBe(`u:${state.me?.user.id} plain`);
+      }
       await pick(within(panel).getByRole("combobox", { name: "Câmera" }), "Desk camera");
       expect(state.voiceCalls?.room?.cameras).toEqual(["cam-desk"]);
       expect(localStorage.getItem("agentes.call.camera")).toBe("cam-desk");

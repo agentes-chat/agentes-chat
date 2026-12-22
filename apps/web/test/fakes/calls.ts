@@ -384,7 +384,12 @@ export function fakeCallMedia(api: ApiClient): ConnectCallMedia {
       setCameraDevice: async (deviceId) => {
         room.cameras = [...(room.cameras ?? []), deviceId];
       },
-      attachVideo: () => () => {},
+      attachVideo: (identity, source, el) => {
+        el.dataset.shows = `${identity} ${source}`;
+        return () => {
+          delete el.dataset.shows;
+        };
+      },
       // The voice service turns it and every device hears the new attribute: here, at once.
       setAgentCamera: async (agentId, cameraOn) => {
         const identity = callIdentity("agent", agentId);

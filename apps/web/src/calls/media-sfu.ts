@@ -51,6 +51,7 @@ import {
   savedAudio,
   savedBackground,
   savedCamera,
+  type VideoSource,
 } from "./media";
 import type { NoiseFilter } from "./noise";
 
@@ -132,7 +133,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     // No level meters in this browser: faces still show Speaking from the agents' activity.
   }
 
-  const keyOf = (who: string, name: TrackName) => `${who}\n${name}`;
+  const keyOf = (who: string, name: VideoSource | TrackName) => `${who}\n${name}`;
   const levelRef = (who: string) => {
     let ref = levels.get(who);
     if (!ref) {
@@ -720,7 +721,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
       const key = keyOf(who, source);
       const mine = who === identity;
       const want = () => {
-        if (mine) return;
+        if (mine || source === "plain") return;
         s.want(who, source, bestLayer([...(views.get(key) ?? [])].map((v) => v.layer)));
       };
       // The tile shows as soon as the camera is on, often before its track arrives here: show it when it does.
@@ -728,7 +729,8 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
         el,
         layer: layerFor(el),
         show() {
-          const track = mine ? (source === "camera" ? camera() : local.screen) : remote.get(key);
+          const own = { camera: camera(), screen: local.screen, plain: local.camera ?? preview?.plain() };
+          const track = mine ? own[source] : remote.get(key);
           const current = el.srcObject instanceof MediaStream ? el.srcObject.getVideoTracks()[0] : undefined;
           if (track === current) return;
           el.srcObject = track ? new MediaStream([track]) : null;
@@ -770,8 +772,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
         await s.replace("camera", raw);
         dropCutout();
       } else if (next.kind === "blur" && cutout?.kind === "blur") {
-        // Another strength is one number for the running cut-out. A new one loads its model and draws its first
-        // picture on the page's own thread, which stops the page meanwhile.
+        // Another strength is one number for the running cut-out. A new one loads its model again.
         await cutout.switchTo(next);
         return;
       } else {
@@ -802,13 +803,16 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
       const { openCameraPreview } = await import("./camera-preview");
       const mine = await openCameraPreview(el, savedCamera(), savedBackground());
       preview = mine;
+      showAll();
       return () => {
         if (preview === mine) preview = null;
         mine.stop();
+        showAll();
       };
     },
     async setCameraDevice(deviceId) {
       await preview?.setDevice(deviceId);
+      showAll();
       // ponytail: a live camera goes off and back on with the new device; swapping it in place (`s.replace`, with a
       // fresh cut-out) would skip the gap.
       if (local.camera) {

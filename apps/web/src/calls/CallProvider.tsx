@@ -86,6 +86,7 @@ import {
   saveBackground,
   saveCamera,
   savedAudio,
+  type VideoSource,
 } from "./media";
 import { useRecordingSignals } from "./recording";
 import "./calls.css";
@@ -131,7 +132,7 @@ export interface CallsValue {
   /** Turns an agent's camera on or off for everyone in the call. */
   setAgentCamera(agentId: string, on: boolean): void;
   /** Shows a participant's camera or screen (from the room), or nothing yet. */
-  attachVideo(identity: string, source: "camera" | "screen", el: HTMLVideoElement): () => void;
+  attachVideo(identity: string, source: VideoSource, el: HTMLVideoElement): () => void;
   /** My camera in `el` for me alone while it is off (nothing is sent); returns the stop. */
   previewCamera(el: HTMLVideoElement): Promise<() => void>;
   /** The camera this device uses in calls, kept for the next ones. */

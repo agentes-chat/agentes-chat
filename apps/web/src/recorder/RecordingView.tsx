@@ -208,6 +208,7 @@ function RecorderCalls({
       shown: { has: (channelId) => channelId === session.call.channelId, subscribe: () => () => {} },
       markShown: () => () => {},
       reconnect: () => {},
+      dismissMicTrouble: () => {},
     }),
     [session.call.channelId, store, videos],
   );

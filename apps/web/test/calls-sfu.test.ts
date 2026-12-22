@@ -81,6 +81,20 @@ mock.module("../src/calls/backgrounds", () => ({
 let filtered: string[] = [];
 /** Strong suppression can't start on this device (its audio worklet fails). */
 let noiseFails = false;
+/** My camera's preview while it is off in the call: its own track, of another device after `setDevice`. */
+mock.module("../src/calls/camera-preview", () => ({
+  openCameraPreview: async () => {
+    let track = newTrack("video", "preview-camera");
+    return {
+      plain: () => track,
+      setBackground: async () => {},
+      setDevice: async (id: string) => {
+        track = newTrack("video", `preview-${id}`);
+      },
+      stop: () => track.stop(),
+    };
+  },
+}));
 mock.module("../src/calls/noise", () => ({
   startNoiseFilter: async (raw: FakeMediaTrack) => {
     if (noiseFails) throw new Error("no audio worklet");
@@ -665,6 +679,7 @@ describe("call media through the forwarding unit (web)", () => {
       noiseFellBack() {},
       videoEnded() {},
       link() {},
+      micTrouble() {},
     };
     await expect(
       connectSfu(
@@ -864,6 +879,28 @@ describe("camera backgrounds on the forwarding unit's media (web)", () => {
     expect(myTile(media)).toBe("blur-strong-on-my-camera-0");
     media.disconnect();
     expect(cutouts[0]?.stopped).toBe(true);
+  });
+
+  test("my plain camera shows on its own: the preview's while it is off, the call's once on, under any background, and nothing without one", async () => {
+    localStorage.setItem(CALL_BACKGROUND_KEY, "blur-strong");
+    const { server, media } = await join([]);
+    const el = document.createElement("video");
+    const detach = media.attachVideo(ME, "plain", el);
+    const shown = () => (el.srcObject as unknown as FakeStream | null)?.tracks[0]?.id;
+    expect(shown()).toBeUndefined();
+    const stop = await media.previewCamera(document.createElement("video"));
+    expect(shown()).toBe("preview-camera");
+    await media.setCameraDevice("desk");
+    expect(shown()).toBe("preview-desk");
+    stop();
+    expect(shown()).toBeUndefined();
+    await media.setCamera(true);
+    expect(shown()).toBe("my-camera");
+    expect(myTile(media)).toBe("blur-strong-on-my-camera-0");
+    detach();
+    expect(shown()).toBeUndefined();
+    expect(server.requests.some((r) => r.op === "subscribe")).toBe(false);
+    media.disconnect();
   });
 
   test("a camera turned off while its cut-out still loads never goes out", async () => {
