@@ -680,8 +680,7 @@ export function HeldLine({ approval: a, waitsOn }: { approval: Approval; waitsOn
 
 /**
  * "Aprovar todos" / "Recusar todos" per agent over what waits on you, as the web's inbox: one row for each agent with
- * two or more requests you may decide (`approveAllByAgent`), deciding exactly those. Held when any is high risk. The
- * decision of a request's screen: Approve, the kit's ink, and Refuse beside it, each as wide as its words.
+ * two or more requests you may decide (`approveAllByAgent`), deciding exactly those. Held when any is high risk.
  */
 export function ApproveAllByAgent() {
   const { t } = useTranslation();

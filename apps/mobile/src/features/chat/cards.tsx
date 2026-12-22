@@ -373,7 +373,6 @@ function WaitingGroup({
         ids.length > 1 ? (
           <AskFoot>
             <ApprovalDecision
-              request
               high={high}
               label={t("approval.all.approve")}
               refuseLabel={t("approval.all.refuse")}
@@ -385,7 +384,6 @@ function WaitingGroup({
         ) : lone ? (
           <AskFoot>
             <ApprovalDecision
-              request
               high={solo.high}
               label={solo.high ? t("mobile.approval.hold") : t("mobile.approval.approve")}
               refuseLabel={t("mobile.approval.refuse")}
@@ -626,7 +624,6 @@ export function ApprovalAsk({
               <PlanAskButtons approval={a} ask={plan} />
             ) : a.canDecide ? (
               <ApprovalDecision
-                request
                 high={high}
                 label={
                   high

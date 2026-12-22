@@ -399,28 +399,14 @@ describe("an approval card's layout", () => {
 
   test("one decision everywhere: Refuse, then Approve (held when risky); on a card its ⋯ is on the title's line", () => {
     const decision = source("../approvals/ApprovalDecision.tsx");
-    const body = decision.slice(
-      decision.indexOf("export function ApprovalDecision("),
-      decision.indexOf("function RequestDecision("),
-    );
-    // One order, Recusar first, then Aprovar or the hold, then the ⋯ beside it where a surface passes one.
-    expect(ascending(at(body, ["label={refuseLabel}", "<HoldButton", 'variant="primary"', 'icon="more"']))).toBe(true);
+    const body = decision.slice(decision.indexOf("export function ApprovalDecision("));
+    // The kit's two halves (`DecisionRow`, which puts Refuse first), Approve or its hold the ink and the one strong
+    // button, then the ⋯ beside them where a surface passes one.
+    const order = ["<DecisionRow", "<HoldButton", 'variant="primary"', "label={refuseLabel}", 'icon="more"'];
+    expect(ascending(at(body, order))).toBe(true);
     expect(body).toContain("showActionSheet(moreTitle, more)");
-    // On a request card in the conversation, every request's decision (the kit's `DecisionRow`): Approve (or the
-    // hold), the kit's ink and the card's one strong button, and Refuse, a key of the card, with no ⋯ between them.
-    const request = decision.slice(decision.indexOf("function RequestDecision("));
-    const order = ["<DecisionRow", "<HoldButton", 'variant="primary"', "label={refuseLabel}"];
-    expect(ascending(at(request, order))).toBe(true);
-    expect(request).toContain('<HoldButton size="ask" label={label} disabled={disabled} onConfirm={onApprove} />');
-    expect(request).toContain(
-      'other={<Button variant="secondary" size="ask" label={refuseLabel} disabled={disabled} onPress={onRefuse} />}',
-    );
-    expect(request).not.toContain(" wide");
-    expect(request).not.toContain('icon="more"');
     expect(decision).not.toContain("tint");
     for (const name of ["ApprovalAsk", "WaitingGroup"]) {
-      const own = fn(name).slice(fn(name).indexOf("<ApprovalDecision"));
-      expect([name, /\n\s+request\n/.test(own.slice(0, own.indexOf("/>")))]).toEqual([name, true]);
       expect([name, fn(name).includes("<ApprovalDecision")]).toEqual([name, true]);
       expect([name, fn(name).includes("<HoldButton")]).toEqual([name, false]);
       // Its ⋯ on every card (ADR 0273, addendum of 2026-12-16): "Always approve", faint with why where it's off for
@@ -428,10 +414,6 @@ describe("an approval card's layout", () => {
       expect([name, fn(name).includes("menu={")]).toEqual([name, true]);
       expect([name, fn(name).includes("more={")]).toEqual([name, false]);
     }
-    expect(decision).toContain(
-      'row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, alignSelf: "stretch" }',
-    );
-    expect(decision).toContain("cell: { flexGrow: 1, flexShrink: 1, minWidth: 0 }");
     for (const file of ["../approvals/ApprovalSheet.tsx", "../approvals/parts.tsx", "../task-manager/TaskScreen.tsx"]) {
       expect([file, source(file).includes("<ApprovalDecision")]).toEqual([file, true]);
       expect([file, source(file).includes("<HoldButton")]).toEqual([file, false]);
