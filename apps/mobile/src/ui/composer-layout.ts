@@ -15,18 +15,22 @@ export function composerLayout(
   };
 }
 
-/** Hints that didn't fit their field on this phone, so a conversation opened again starts with the short one. */
-const cutHints = new Set<string>();
-export const hintIsCut = (hint: string) => cutHints.has(hint);
+/** Whether each whole hint fitted its field on this phone, so a conversation opened again starts with the right one. */
+const hintsMeasured = new Map<string, boolean>();
+/** Whether the whole hint fits its field's one line; undefined before it is laid out there once. */
+export const hintFits = (hint: string) => hintsMeasured.get(hint);
 /** What the whole hint took of the field, laid out in its room: more than its one line is a hint cut. */
 export function noteHint(hint: string, lines: number): boolean {
-  if (lines > 1) cutHints.add(hint);
-  return lines > 1;
+  hintsMeasured.set(hint, lines <= 1);
+  return lines <= 1;
 }
 
-/** The empty field's words: whole, or the short ones where the type is very large or the whole ones would be cut. */
-export const hintWords = (hint: string, short: string | null, o: { large: boolean; cut: boolean }) =>
-  short !== null && (o.large || o.cut) ? short : hint;
+/**
+ * The empty field's words: whole where they are known to fit, else the short ones, also while nobody knows yet. So the
+ * first look at a conversation says "Mensagem" and then goes on, and a long name is never shown cut and then taken away.
+ */
+export const hintWords = (hint: string, short: string | null, o: { large: boolean; fits: boolean | undefined }) =>
+  short !== null && (o.large || !o.fits) ? short : hint;
 
 /**
  * A held take can use the faded rows over the field's words (`tray`: a quote, its files) for its hints. Leave the last

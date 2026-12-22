@@ -57,7 +57,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { PixelStop } from "@/agent/PixelMarks";
 import { drafts } from "@/lib/drafts";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
-import { composerLayout, hintIsCut, hintWords, noteHint, recordingHintInset } from "./composer-layout";
+import { composerLayout, hintFits, hintWords, noteHint, recordingHintInset } from "./composer-layout";
 import { FADE_OUT, risesIn } from "./entrances";
 import { composerContent, composerGlass, composerSurface } from "./field-surface";
 import { Glass, liquidHere } from "./Glass";
@@ -457,11 +457,6 @@ export function Composer({
   // kept the height of the words that had gone (its height is measured from the text the native side last reported,
   // and a late report of the old words won over the empty value: an empty five-line field after a long message).
   const fontScale = Math.min(useWindowDimensions().fontScale, CONTENT_MAX_SCALE);
-  // The whole hint ("Mensagem para Luma") as long as it fits its one line: a long name on a narrow phone cut it.
-  const largeHint = fontScale > CHROME_MAX_SCALE;
-  const [cutHint, setCutHint] = useState<string | null>(null);
-  const hintCut = cutHint === placeholder || hintIsCut(placeholder);
-  const hint = hintWords(placeholder, compactPlaceholder ?? null, { large: largeHint, cut: hintCut });
   const emptyCap = Platform.OS === "ios" ? { maxHeight: oneLineIos(fontScale) } : null;
   const toast = useToast();
   const [text, setText] = useState(() => (draftKey ? drafts.get(draftKey) : ""));
@@ -803,32 +798,12 @@ export function Composer({
           {stacked ? null : plus}
           <View style={stacked ? styles.wideInput : styles.inputBox}>
             {!text ? (
-              <View
-                style={styles.placeholder}
-                pointerEvents="none"
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-              >
-                <RNText
-                  numberOfLines={1}
-                  adjustsFontSizeToFit={hint !== placeholder}
-                  minimumFontScale={0.65}
-                  style={[placeholderText, { color: colors.faint }]}
-                >
-                  {hint}
-                </RNText>
-                {hint === placeholder && compactPlaceholder ? (
-                  <RNText
-                    numberOfLines={2}
-                    onTextLayout={(event) => {
-                      if (noteHint(placeholder, event.nativeEvent.lines.length)) setCutHint(placeholder);
-                    }}
-                    style={[placeholderText, styles.hintRoom]}
-                  >
-                    {placeholder}
-                  </RNText>
-                ) : null}
-              </View>
+              <FieldHint
+                whole={placeholder}
+                short={compactPlaceholder ?? null}
+                large={fontScale > CHROME_MAX_SCALE}
+                color={colors.faint}
+              />
             ) : null}
             <TextInput
               ref={input}
@@ -1256,6 +1231,56 @@ const inputText: TextStyle = {
  */
 const oneLineIos = (fontScale: number) =>
   Math.max(SEND, Math.ceil((body.fontSize ?? 17) * fontScale * 1.2) + IOS_PAD_V * 2);
+
+/**
+ * What an empty field says: its whole hint ("Mensagem para Luma") where it fits the one line, else the short one
+ * (`hintWords`). It finds out by laying the whole one out unseen in the same room, and says so by itself: the field, a
+ * large part of the screen, is never drawn again for it.
+ */
+function FieldHint({
+  whole,
+  short,
+  large,
+  color,
+}: {
+  whole: string;
+  short: string | null;
+  large: boolean;
+  color: string;
+}) {
+  const [measured, setMeasured] = useState<{ hint: string; fits: boolean } | null>(null);
+  const fits = measured?.hint === whole ? measured.fits : hintFits(whole);
+  const words = hintWords(whole, short, { large, fits });
+  return (
+    <View
+      style={styles.placeholder}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <RNText
+        numberOfLines={1}
+        adjustsFontSizeToFit={words !== whole}
+        minimumFontScale={0.65}
+        style={[placeholderText, { color }]}
+      >
+        {words}
+      </RNText>
+      {short !== null && !large && fits !== false ? (
+        <RNText
+          numberOfLines={2}
+          onTextLayout={(event) => {
+            const now = noteHint(whole, event.nativeEvent.lines.length);
+            if (now !== fits) setMeasured({ hint: whole, fits: now });
+          }}
+          style={[placeholderText, styles.hintRoom]}
+        >
+          {whole}
+        </RNText>
+      ) : null}
+    </View>
+  );
+}
 
 /** The placeholder's words, as the field's own text sits on its first line. */
 const placeholderText: TextStyle = {

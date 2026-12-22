@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { composerLayout, hintIsCut, hintWords, noteHint, recordingHintInset } from "../src/ui/composer-layout";
+import { composerLayout, hintFits, hintWords, noteHint, recordingHintInset } from "../src/ui/composer-layout";
 
 test("soft wraps move the controls below the text without changing the measured width", () => {
   for (const [inset, button] of [
@@ -19,17 +19,25 @@ test("a hard break expands immediately and clearing restores the compact field",
 
 test("the hint says who the message goes to, unless that would be cut or the type is very large", () => {
   const whole = "Mensagem para Luma";
-  expect(hintWords(whole, "Mensagem", { large: false, cut: false })).toBe(whole);
-  expect(hintWords(whole, "Mensagem", { large: true, cut: false })).toBe("Mensagem");
-  expect(hintWords(whole, "Mensagem", { large: false, cut: true })).toBe("Mensagem");
-  expect(hintWords(whole, null, { large: true, cut: true })).toBe(whole);
+  expect(hintWords(whole, "Mensagem", { large: false, fits: true })).toBe(whole);
+  expect(hintWords(whole, "Mensagem", { large: true, fits: true })).toBe("Mensagem");
+  expect(hintWords(whole, "Mensagem", { large: false, fits: false })).toBe("Mensagem");
+  expect(hintWords(whole, null, { large: true, fits: false })).toBe(whole);
 });
 
-test("a hint that took a second line is remembered as cut, and one that fit is not", () => {
-  expect(noteHint("Mensagem em ideias", 1)).toBe(false);
-  expect(hintIsCut("Mensagem em ideias")).toBe(false);
-  expect(noteHint("Mensagem em fornecedores-de-embalagem", 2)).toBe(true);
-  expect(hintIsCut("Mensagem em fornecedores-de-embalagem")).toBe(true);
+test("before anyone knows whether it fits it says the short one: a long name is never shown cut, then taken away", () => {
+  const whole = "Mensagem para Maria Fernanda";
+  expect(hintFits(whole)).toBeUndefined();
+  expect(hintWords(whole, "Mensagem", { large: false, fits: hintFits(whole) })).toBe("Mensagem");
+  // Nothing shorter to say: the whole one, as it is.
+  expect(hintWords(whole, null, { large: false, fits: undefined })).toBe(whole);
+});
+
+test("whether a hint fits is remembered: one line does, a second one is a cut", () => {
+  expect(noteHint("Mensagem em ideias", 1)).toBe(true);
+  expect(hintFits("Mensagem em ideias")).toBe(true);
+  expect(noteHint("Mensagem em fornecedores-de-embalagem", 2)).toBe(false);
+  expect(hintFits("Mensagem em fornecedores-de-embalagem")).toBe(false);
 });
 
 test("only a held recording on glass can put the hints over the field's last line, clear of the waveform", () => {
