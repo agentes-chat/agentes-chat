@@ -331,6 +331,28 @@ export const connectsPlanFor = (agent: ConnectingAgent | null | undefined, meId:
   !!agent && (ownsAgentMe(agent, meId) || isRightHand(agent) || managesAgent(agent));
 
 /**
+ * What opens when an AI is asked for (ADR 0061, addendum of 2026-12-21): `connect`, for agents that wait for one, so
+ * nothing asks who uses it; `add`, "Adicionar IA", which asks; `key`, the same on the workspace's key alone, for someone
+ * else's agent whose plan isn't this person's to connect; `locked`, who sets that agent's AI.
+ */
+export type ConnectWay = "connect" | "add" | "key" | "locked";
+
+/**
+ * Which way it opens: `adds` when it was asked for as an add, whoever waits; `one` the one agent it was asked for;
+ * `waits` whether, asked for a team or for nobody, one of the person's agents has no AI.
+ */
+export function connectWay(
+  ask: { adds: boolean; one?: ConnectingAgent | undefined; waits: boolean },
+  meId: string | null | undefined,
+  org: Parameters<typeof can>[0],
+): ConnectWay {
+  if (ask.adds) return "add";
+  if (!ask.one) return ask.waits ? "connect" : "add";
+  if (connectsPlanFor(ask.one, meId)) return "connect";
+  return maySetAgentAi(ask.one, meId, org) ? "key" : "locked";
+}
+
+/**
  * The way out of a plan line for this person: their own plan when the workspace's doesn't serve them, or when a key
  * isn't theirs to set (an API key is always the workspace's, §11), else an API key. A request no person made thinks
  * with no one's own plan: only a key helps there. A guard's stop (`plan_tools`) is one turn, not the plan: trying

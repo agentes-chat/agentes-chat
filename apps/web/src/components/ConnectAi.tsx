@@ -23,8 +23,9 @@ import {
   agentAi,
   aiStateOf,
   allAgents,
+  type ConnectWay,
   choiceOfIntent,
-  connectsPlanFor,
+  connectWay,
   defaultTarget,
   type ExistingSignIn,
   gateDims,
@@ -187,26 +188,19 @@ function AskedDialog(props: ConnectAiDialogProps) {
   const machines = useMachines(org.id);
   const held = usePlanHold() !== null;
   const asks = asksTeam(request);
-  const decide = (): "add" | "connect" | "locked" => {
-    if (addsAi(request)) return "add";
-    if (asks) {
-      const waits = dir.agents.some(
-        (a) =>
-          (ownsAgentMe(a, me.user.id) || isRightHand(a)) &&
-          (request.agentIds?.length ? request.agentIds.includes(a.id) : true) &&
-          (aiStateOf(status.data, a.id) ?? "no_ai") === "no_ai",
-      );
-      return waits ? "connect" : "add";
-    }
-    const one = agentAsked(request, dir.agentById);
-    if (!one) return "add";
-    if (connectsPlanFor(one, me.user.id)) return "connect";
-    return maySetAgentAi(one, me.user.id, org) ? "add" : "locked";
-  };
+  const waits =
+    asks &&
+    dir.agents.some(
+      (a) =>
+        (ownsAgentMe(a, me.user.id) || isRightHand(a)) &&
+        (request.agentIds?.length ? request.agentIds.includes(a.id) : true) &&
+        (aiStateOf(status.data, a.id) ?? "no_ai") === "no_ai",
+    );
+  const one = asks ? undefined : agentAsked(request, dir.agentById);
   const coming = useComing(request.agentIds?.length ? request.agentIds : request.agentId ? [request.agentId] : []);
   const known = addsAi(request) || !(dir.loading || status.isPending || machines.isPending || coming);
-  const [kept, setKept] = useState<ReturnType<typeof decide>>();
-  const way = kept ?? decide();
+  const [kept, setKept] = useState<ConnectWay>();
+  const way = kept ?? connectWay({ adds: addsAi(request), one, waits }, me.user.id, org);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, as they load
   useEffect(() => {
     if (known) setKept(way);
@@ -215,10 +209,8 @@ function AskedDialog(props: ConnectAiDialogProps) {
   if (way === "locked" && !held) return <WhoConnects request={request} onClose={props.onClose} />;
   if (way === "connect" && !held) return <ConnectAiFlow {...props} />;
   const { intent } = request;
-  // Someone else's agent, whose plan isn't this person's to connect: the workspace's key.
-  const keyOnly = way === "add" && !addsAi(request) && !asks && agentAsked(request, dir.agentById) !== undefined;
   const start =
-    keyOnly || intent === "api_key" || request.apiKey
+    way === "key" || intent === "api_key" || request.apiKey
       ? "key"
       : (request.start ?? (intent === "claude" || intent === "chatgpt" ? intent : undefined));
   const agentIds = request.agentIds ?? (request.agentId ? [request.agentId] : undefined);

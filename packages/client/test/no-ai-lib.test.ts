@@ -26,6 +26,7 @@ import {
   catchUp,
   choiceOfIntent,
   connectsPlanFor,
+  connectWay,
   defaultTarget,
   dimmedLine,
   firstAgent,
@@ -1019,6 +1020,21 @@ describe("a card says the real cause, not that the agent has no AI", () => {
     expect(connectsPlanFor(support, "u-bia")).toBe(true);
     expect(mayConnectAi(support, "u-bia", { permissions: [] })).toBe(true);
     expect(connectsPlanFor({ ...support, owns: false }, "u-bia")).toBe(false);
+  });
+
+  test("one flow opens four ways: for who waits, as an add, on the workspace's key, or saying who sets it", () => {
+    const joaos = { ownerUserId: "u-joao" };
+    const none = { permissions: [] };
+    const ask = { adds: false, waits: false };
+    expect(connectWay({ ...ask, one: joaos }, "u-joao", none)).toBe("connect");
+    // Someone else's agent: the workspace's key for whoever adds keys, else who sets it.
+    expect(connectWay({ ...ask, one: joaos }, "u-bia", { permissions: ["manage_credentials"] })).toBe("key");
+    expect(connectWay({ ...ask, one: joaos }, "u-bia", none)).toBe("locked");
+    // For a team or for nobody: whether one of the person's own waits.
+    expect(connectWay({ ...ask, waits: true }, "u-bia", none)).toBe("connect");
+    expect(connectWay(ask, "u-bia", none)).toBe("add");
+    // Asked for as an add, it is one whoever waits.
+    expect(connectWay({ adds: true, one: joaos, waits: true }, "u-joao", none)).toBe("add");
   });
 
   test("Connect is for who can: the agent's owner, who manages it or keys, nobody else", () => {
