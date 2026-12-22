@@ -20,7 +20,7 @@ const { useVoiceOutbox } = await import("../../src/features/voice/useVoiceOutbox
 const { handShare } = await import("../../src/features/share/handoff");
 
 // A made-up key with a real one's shape, joined as the test runs so secret scanners don't read it as real.
-const KEY = ["sk", "ant", "api03", "Zq8xW2pL5mN7vR1tY4uI9oP3aS6dF0gH"].join("-");
+const KEY = ["sk", "ant", "api03", "thisIsAMadeUpKeyForTestsOnly0000"].join("-");
 const TITLE = "This looks like an API key";
 
 /** The words I sent, as the server got them. */
