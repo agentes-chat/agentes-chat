@@ -52,15 +52,15 @@ export interface PinnedStripProps {
 }
 
 /**
- * Favoritos, under Início's widgets: what the person keeps there (the web sidebar's Favoritos, ADR 0260: their own agents
- * until they choose), side by side from the left, the first face in line with the rows' faces, on a strip that scrolls
- * sideways once they pass the edge. Each is the app's own face for it, all of one size: an agent's living body (at work,
+ * Favoritos, under Início's widgets: what the person keeps there (the web sidebar's Favoritos, ADR 0260), side by side
+ * from the left, the first face in line with the rows' faces, on a strip that scrolls sideways once they pass the edge.
+ * It has no title: the faces say what it is. Each is the app's own face for it, all of one size: an agent's living body (at work,
  * dozing while it waits for its offline computer, its presence on the corner), a person's photo, a channel's tile; its
  * name under it on one line, after the mark its row's second line would carry (a small square for what waits on you, a
  * clock for a wait elsewhere; at work its face wears its aura), and its unread count on the face's corner. A tap
  * opens the conversation as its row does (an agent with none yet starts one); the long press is the row's own (iOS's
- * menu under the conversation's preview, the sheet elsewhere), with Tirar do topo. A section like the others: its
- * header hides it, remembered. Nothing pinned: no strip.
+ * menu under the conversation's preview, the sheet elsewhere), with Tirar do topo. Closed on this phone before, its
+ * title stands in its place and opens it. Nothing pinned: no strip.
  */
 export function PinnedStrip({
   items,
@@ -77,12 +77,14 @@ export function PinnedStrip({
   return (
     <CollapsibleSection
       title={t("mobile.chats.favorites")}
+      roomy
+      bare
       collapsed={collapsed}
       onToggle={onToggle}
       {...(sectionHold ? { hold: sectionHold } : {})}
     >
       {/* A fade at the edge where more pinned faces wait past it. */}
-      <SideScroll contentContainerStyle={styles.strip}>
+      <SideScroll accessibilityLabel={t("mobile.chats.favorites")} contentContainerStyle={styles.strip}>
         {items.map((it) => (
           <PinnedFace
             key={it.row.key}

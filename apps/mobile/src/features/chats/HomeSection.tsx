@@ -174,7 +174,6 @@ export function CollapsibleSection({
   collapsed,
   onToggle,
   menu,
-  picker,
   hold,
   mark,
   kept,
@@ -199,8 +198,6 @@ export function CollapsibleSection({
    * without knowing the long press.
    */
   menu?: { label: string; onPress: () => void };
-  /** The widgets' board switcher stays reachable with the section folded, outside the header's press and hold. */
-  picker?: { label: string; onPress: () => void } | undefined;
   /**
    * A menu found by holding the header only (no "…"): Conversas' own parts, to hide one or arrange them (Você ›
    * Personalizar Conversas). On iOS the system's menu over the lifted header, as a message's (`SystemMenu`); elsewhere
@@ -245,12 +242,7 @@ export function CollapsibleSection({
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ expanded: !collapsed }}
-      style={({ pressed }) => [
-        styles.head,
-        roomy && styles.roomyHead,
-        picker && styles.pickTitle,
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.head, roomy && styles.roomyHead, pressed && styles.pressed]}
     >
       {mark}
       <Text
@@ -298,16 +290,7 @@ export function CollapsibleSection({
   return (
     // The section travels when one above it closes or opens, instead of jumping there.
     <Animated.View layout={reduced ? undefined : LIST_MOVE}>
-      {bare && !collapsed ? null : picker ? (
-        <View style={styles.withPicker}>
-          <View style={styles.grow}>{header}</View>
-          <View style={styles.picker}>
-            <IconButton icon="swap" label={picker.label} onPress={picker.onPress} />
-          </View>
-        </View>
-      ) : (
-        header
-      )}
+      {bare && !collapsed ? null : header}
       {/* Opened while the list shows, its rows fade in; open when the list mounts, they just show. Closed, they fade
           out where they were while what is under the section comes up. */}
       <LayoutAnimationConfig skipEntering>
@@ -357,9 +340,6 @@ const styles = StyleSheet.create({
   roomyHead: { gap: 4, paddingTop: 24, paddingBottom: 8, paddingHorizontal: PAGE_X },
   roomyTitle: { fontWeight: "500" },
   pressed: { opacity: 0.6 },
-  withPicker: { flexDirection: "row", alignItems: "center", gap: 8, paddingRight: SCREEN_X },
-  pickTitle: { paddingRight: 0 },
-  picker: { marginTop: 16 },
   title: { fontWeight: "600", flexShrink: 1 },
   // The toolbar's 32 over the title's 25-point line: the header keeps its height.
   menu: { marginVertical: -4 },

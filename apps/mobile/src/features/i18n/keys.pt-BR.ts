@@ -226,6 +226,8 @@ export const featureKeysPtBR = {
     },
     /** Conversas' strip of the person's Favoritos (the web sidebar's, ADR 0260), under Início's widgets. */
     favorites: "Favoritos",
+    /** The home's widgets before there is one: the row that adds it. */
+    firstWidget: "Adicione o primeiro widget",
     /** Conversas' one list: every chat by its latest activity, with no grouping. */
     recent: "Recentes",
     view: {

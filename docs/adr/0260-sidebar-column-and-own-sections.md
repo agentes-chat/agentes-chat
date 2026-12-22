@@ -230,3 +230,10 @@ Code: phone `features/chats/logic.ts` (`sectorSections`, its `sectors` from `lis
 Code: `apps/web/src/calls/VoicePanel.tsx`, kit `VoicePanel.tsx` (`VoiceToggle`, `VoiceConnection`), `CallProvider.tsx`
 (`toggleDeafen`, `setDevice`, `rtt`), `media-room.ts` and `media-sfu.ts` (`setDevice`, `rtt`), phone `session.ts`
 (`setDeafened`).
+
+## Addendum (2026-12-22): the phone's strip shows the favorites a person chose
+
+§8's strip opened with day one's favorites, the agents the person made. Each of them is a row right under it, so on
+most phones the strip said the list twice. The strip now shows only once the person starred something
+(`usePins().chosen`), and the star beside a row's name follows the same rule. The favorites themselves don't change:
+starring from a row still starts from day one's list, and the web's sidebar shows it as before.

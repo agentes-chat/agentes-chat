@@ -485,6 +485,9 @@
   "chats.favorites": {
     "value": "Favorites"
   },
+  "chats.firstWidget": {
+    "value": "Add your first widget"
+  },
   "chats.recent": {
     "value": "Recent"
   },

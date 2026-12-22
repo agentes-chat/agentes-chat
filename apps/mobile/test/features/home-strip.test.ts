@@ -7,7 +7,6 @@ import {
   buildConversations,
   HOME_SECTIONS,
   pinnedRows,
-  RECENT_MAX,
   recentRows,
 } from "../../src/features/chats/logic";
 import { faceMark, type RowTone } from "../../src/features/chats/rowFacts";
@@ -99,10 +98,6 @@ describe("Recentes", () => {
   test("agents never talked to stay out (Agentes and the strip have them)", () => {
     expect(recentRows(rows).some((r) => r.key.startsWith("a:"))).toBe(false);
   });
-
-  test("the home shows the latest twenty before See all", () => {
-    expect(RECENT_MAX).toBe(20);
-  });
 });
 
 describe("a face's mark stands for its row's second line", () => {
@@ -123,34 +118,7 @@ describe("Conversas with the strip and one list", () => {
   const home = src("chats/ChatsScreen.tsx");
   const strip = src("chats/PinnedStrip.tsx");
 
-  test("the strip stands under Início's widgets, above Recentes", () => {
-    const loaded = home.slice(home.indexOf("<HomeWidgets"));
-    const order = ["<HomeWidgets", "<PinnedStrip", 'title={t("mobile.chats.recent")}'].map((p) => loaded.indexOf(p));
-    expect(order.every((pos, i) => pos >= 0 && (i === 0 || pos > (order[i - 1] ?? 0)))).toBe(true);
-    expect(home).toContain("pinnedRows(pinned.rows, starters, pins.favorites)");
-    expect(home).toContain('holdLabel={t("sidebarFavorites.remove")}');
-    expect(strip).toContain('title={t("mobile.chats.favorites")}');
-  });
-
-  test("Recentes: the home's rows with no grouping, the first twenty and See all; favorites lead it only without Favoritos", () => {
-    expect(home).toContain("recent.slice(0, RECENT_MAX).map((r, i) => (");
-    expect(home).toContain('<SeeAllRow label={t("mobile.chats.seeAll")} onPress={() => openKindList("recent")} />');
-    for (const gone of ["categoryMenu", "mobile.chats.section", "useHomeCollapsed"])
-      expect({ gone, home: home.includes(gone) }).toEqual({ gone, home: false });
-    // With Favoritos on Conversas no pin first and no pin mark; hidden (Você › Personalizar Conversas), what is
-    // pinned opens Recentes with the pin, so nothing pinned is lost.
-    expect(home).toContain("const recent = pinsShown ? byActivity : favoritesFirst(byActivity, pins.favorites);");
-    expect(home).toContain(
-      'const pinMark = (r: ConversationRow) => !pinsShown && favorite.has(favoriteKeyOf(r) ?? "");',
-    );
-    expect(home).toContain("pinned={pinMark(r)}");
-    expect(src("chats/ConversationRowView.tsx")).toContain("pinned={pinned}");
-  });
-
-  test("loading stands as the one section it will be; nothing yet invites the first conversation", () => {
-    const loading = home.slice(home.indexOf("<SkeletonOver"), home.indexOf("</SkeletonOver>"));
-    expect(loading).toContain('title={t("mobile.chats.recent")}');
-    expect(loading).not.toContain("count=");
+  test("nothing yet invites the first conversation", () => {
     expect(home).toContain('place="chats"');
   });
 
@@ -161,9 +129,9 @@ describe("Conversas with the strip and one list", () => {
   });
 
   test("every part collapses and is remembered, with the home's own keys", () => {
-    expect([...HOME_SECTIONS]).toEqual(["continue", "widgets", "pinned", "recent", "otherChannels"]);
+    expect([...HOME_SECTIONS]).toEqual(["continue", "widgets", "pinned", "otherChannels"]);
     expect(home).toContain("const { collapsed, toggle } = useCollapsedSections();");
-    for (const key of ["continue", "widgets", "pinned", "recent", "otherChannels"])
+    for (const key of HOME_SECTIONS)
       expect({
         key,
         toggles:
@@ -196,7 +164,7 @@ describe("Conversas with the strip and one list", () => {
     expect(strip).toContain("paddingHorizontal: SIDE");
     expect(strip).toContain("if (items.length === 0) return null;");
     // The kit's sideways strip: a fade at the edge where more pinned faces wait.
-    expect(strip).toContain("<SideScroll contentContainerStyle={styles.strip}>");
+    expect(strip).toContain("<SideScroll");
     expect(strip).not.toMatch(/entering=|withTiming|withSpring|snapToInterval/);
     // Only a pinned agent at work moves, within the home's budget, and none while the strip is closed.
     expect(home).toContain('const moves = !collapsed.includes("pinned") && facts.face === "run" && live < LIVE_ROWS;');
