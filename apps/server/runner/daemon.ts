@@ -117,7 +117,6 @@ import {
   prepareAgentsInBackground,
 } from "./browser-bind-policy";
 import { BrowserViews } from "./browser-views";
-import { ChromeForTesting } from "./chrome-for-testing";
 import {
   CLI_COMMAND,
   CLI_OF_BRAIN,
@@ -177,7 +176,7 @@ import { addUsualDirs, adoptLoginPath } from "./login-path";
 import { LoopbackGuard, loopbackEndpoints, runnerEndpoints } from "./loopback-guard";
 import { removeMaestriPairings } from "./maestri";
 import { McpBridge, type McpTaskInfo, mcpSocketPath } from "./mcp";
-import { machineModel } from "./model";
+import { type MachineDevice, machineDevice, machineModel } from "./model";
 import {
   AgentNetworks,
   desktopUsesHostNetwork,
@@ -225,7 +224,7 @@ import {
 } from "./supervisor";
 import { roomNews, type SettledTask, TaskManager, type TaskRoomReading } from "./tasks";
 import { runnerTerminalUser, systemTerminalUser, Terminals, type TerminalUser } from "./terminal";
-import { appleToolchains, cachedToolchains, TOOLCHAINS_FILE, xcodeBlocked } from "./toolchains";
+import { cachedToolchains, quickToolchains, TOOLCHAINS_FILE, xcodeBlocked } from "./toolchains";
 import { XcodeFixer, type XcodeFixOptions } from "./xcode-fix";
 
 /**
@@ -679,7 +678,7 @@ export class RunnerDaemon implements RequestObserver {
   /** The desktops' and desktop use's availability the last `hello` carried (JSON). */
   private toldScreens = "";
   /** What this computer builds with, cached (`hello.toolchains`); looked at from the first session on. */
-  private toolchains: { get(): RunnerToolchains | undefined; stop(): void; lookApple?(): Promise<void> } | null = null;
+  private toolchains: { get(): RunnerToolchains | undefined; stop(): void; lookQuick?(): Promise<void> } | null = null;
   /** The Mac's side of an iPhone's setup (the desktop app asks), made on its first request. */
   private iphone: IphoneSetup | null = null;
   /** The OS permissions agents' work waits on here: the app asks the person, the server shows the wait. */
@@ -711,6 +710,11 @@ export class RunnerDaemon implements RequestObserver {
   private readonly windowsBuild: string | null;
   /** `hello.size.cpuModel`, `cores` and `system`, read once: macOS asks `sw_vers` and `sysctl`. */
   private readonly specs = cpuAndSystem();
+  /**
+   * `hello.size.model` and `formFactor`, read once in the background (Windows' answer takes seconds): a hello sent
+   * before it lands says neither, and the server keeps what an earlier one said.
+   */
+  private device: MachineDevice | null = null;
 
   constructor(private readonly opts: DaemonOptions) {
     this.uidNetworks = new AgentNetworks({}, readNetworkPins(opts.home));
@@ -1113,6 +1117,10 @@ export class RunnerDaemon implements RequestObserver {
   start() {
     if (this.booted) return;
     this.booted = true;
+    void machineDevice().then((d) => {
+      this.device = d;
+      this.queueStatus();
+    });
     this.agents = readAgents(this.opts.home);
     this.logo = readCachedLogo(this.opts.home);
     this.desktops.restore();
@@ -1730,12 +1738,8 @@ export class RunnerDaemon implements RequestObserver {
       desktops: this.desktops,
       startPageData: (agent) => this.startPageData(agent.id),
       locale: (agent) => this.agents.find((a) => a.id === agent.id)?.locale,
-      // System mode: the agents' workers serve the browser on the Chrome root installed, never a copy in root's home.
-      ...(config.mode === "system"
-        ? { chromeForTesting: false as const }
-        : typeof this.opts.cliCopies === "object" && this.opts.cliCopies.preparedHome
-          ? { chromeForTesting: new ChromeForTesting({ home, log, preparedHome: this.opts.cliCopies.preparedHome }) }
-          : {}),
+      // System mode: the agents' workers serve the browser on the Chrome root installed.
+      ...(config.mode === "system" ? { chromeInstall: false as const } : {}),
       // An older server drops it: its next hello carries the same.
       infoChanged: (info) => this.send({ type: "browser.changed", browser: info }),
     });
@@ -1973,7 +1977,15 @@ export class RunnerDaemon implements RequestObserver {
     this.toolchains ??= this.opts.toolchains
       ? { get: this.opts.toolchains, stop: () => {} }
       : cachedToolchains(path.join(home, TOOLCHAINS_FILE), undefined, {
-          ...(process.platform === "darwin" ? { look: () => appleToolchains() } : {}),
+          ...(process.platform === "win32"
+            ? {}
+            : {
+                look: () => {
+                  // Installed since the start: agents' commands find it too, not only this look.
+                  if (config.mode !== "system") addUsualDirs();
+                  return quickToolchains();
+                },
+              }),
           // An older server drops the frame: its next hello carries the same.
           onChange: (toolchains) => this.send({ type: "toolchains.changed", toolchains }),
         });
@@ -2687,6 +2699,8 @@ export class RunnerDaemon implements RequestObserver {
       size: {
         ...machineSize(agentsDisk(workspaceReal, this.stored?.mode === "system")),
         ...this.specs,
+        ...(this.device?.model ? { model: this.device.model } : {}),
+        ...(this.device?.formFactor ? { formFactor: this.device.formFactor } : {}),
         maxTasks: this.taskLimit(this.stored),
         ...this.taskRoom(),
       },
@@ -2976,6 +2990,7 @@ export class RunnerDaemon implements RequestObserver {
         ? { org: { id: c.orgId, name: c.orgName ?? "", ...(this.logo ? { logoEtag: this.logo.etag } : {}) } }
         : {}),
       ...(c ? { machine: { id: c.machineId, name: c.name } } : {}),
+      ...(this.device ? { device: this.device } : {}),
       connection: c ? this.connState : "unpaired",
       ...(c && this.connState === "refused" && this.refused && this.refused.reason !== "outdated"
         ? { refusedReason: this.refused.reason as "invalid_token" | "revoked" | "replaced" }
@@ -3086,7 +3101,7 @@ export class RunnerDaemon implements RequestObserver {
     this.fixer ??= new XcodeFixer({
       log: this.opts.log,
       onDone: async () => {
-        await this.toolchains?.lookApple?.();
+        await this.toolchains?.lookQuick?.();
         return xcodeBlocked({});
       },
       ...this.opts.xcodeFix,

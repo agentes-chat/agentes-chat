@@ -674,6 +674,7 @@
       "doneLead": "agentes.chat uygulamasında giriş yaptınız. Bu sekmeyi kapatabilirsiniz.",
       "back": "Uygulamaya dönülüyor.",
       "openApp": "Uygulamayı aç",
+      "openHere": "Bu tarayıcıda aç",
       "expired": "Bu isteğin süresi doldu.",
       "expiredLead": "Uygulamaya dönüp yeniden {{provider}} seçin.",
       "handover": "Diğer cihazdaki hesabınızla giriş yapılıyor…",
@@ -2390,10 +2391,15 @@
     "unreadMark": "Okunmadı",
     "unreadMentions_one": "Sizden {{count}} bahsetme",
     "unreadMentions_other": "Sizden {{count}} bahsetme",
+    "unreadForYou_one": "Sizin için {{count}}",
+    "unreadForYou_other": "Sizin için {{count}}",
     "unreadThreads_one": "Konular: okunmamış yanıtı olan {{count}} konu",
     "unreadThreads_other": "Konular: okunmamış yanıtı olan {{count}} konu",
     "unreadNotifications_one": "{{count}} okunmamış bildirim",
-    "unreadNotifications_other": "{{count}} okunmamış bildirim"
+    "unreadNotifications_other": "{{count}} okunmamış bildirim",
+    "unreadHint": "Okunmamış",
+    "unreadHintNext": "Sonraki okunmamış sohbete git",
+    "unreadHintPrevious": "Önceki okunmamış sohbete git"
   },
   "aiChoice": {
     "autoEffort": "Seçtiğin modelde her görev için ne kadar düşüneceğini seçer."
@@ -2504,6 +2510,8 @@
     "howTo": "Nasıl kurulur",
     "phone": "Telefon",
     "phoneText": "Bildirimler cebinizde, her yerden yanıt vermek için.",
+    "browser": "Tarayıcı",
+    "browserText": "Chrome uzantısı. Ajanlarınız, onlarla paylaştığınız sekmelerde çalışır.",
     "testFlight": "TestFlight",
     "googlePlay": "Google Play"
   },
@@ -3808,26 +3816,7 @@
     }
   },
   "routing": {
-    "title": "Ajanları kim seçer",
-    "reflectionOff": "Hafıza henüz biten konuşmalardan öğrenmiyor: bunun için yukarıda bir sağlayıcı anahtarı gerekir.",
-    "how": "Ajanlar nasıl seçilir",
-    "by": {
-      "jev": "Bahsetme olmayan her mesajı kimin yanıtlayacağını Jev seçer.",
-      "model": "Bahsetme olmayan her mesajı kimin yanıtlayacağını {{model}} seçer.",
-      "plans": "Her plan yalnızca kendi sahibinin mesajları için seçer.",
-      "rules": "Ajanlar bahsetmelere, yanıtlara ve devam mesajlarına yanıt verir. Kanalın sorumlusu olan ajan, herkese söylenenlere de yanıt verir.",
-      "off": "Ajanlar yalnızca kendilerinden bahsedildiğinde yanıt verir.",
-      "noSmall": "{{provider}} bunun için küçük bir model sunmuyor. Ajanlar bahsetmelere, yanıtlara ve devam mesajlarına yanıt verir. Kanalın sorumlusu olan ajan, herkese söylenenlere de yanıt verir."
-    },
-    "checks": {
-      "label": "Yanıt kontrolü",
-      "jev": "Bir ajan bitirmeden önce Jev her yanıtı kontrol eder.",
-      "model": "Bir ajan bitirmeden önce {{model}} her yanıtı kontrol eder.",
-      "plan": "Bir ajan bitirmeden önce {{plan}} planın sana gelen her yanıtı kontrol eder.",
-      "agentPlan": "Her ajanın düşünmek için kullandığı plan, o bitirmeden önce yanıtlarını kontrol eder.",
-      "off": "Bir ajan bitirmeden önce yanıtlar kontrol edilmiyor: bir Jev anahtarı ya da sağlayıcı anahtarı ekle.",
-      "hint": "Bir ajan bitirmeden önce, hızlı bir ikinci bakış yanıtını okur: istenen şeyi gerçekten yaptı mı, yoksa yarıda mı kaldı, hiçbir şey çalışmıyorken sonra devam edeceğini mi söyledi, ya da sana hiç göstermediği bir şeyi onaylamanı mı istedi? Öyleyse ajan geri döner ve önce işi bitirir. Eksiksiz yanıtlar alırsın ve nadiren iki kez sorman gerekir. Her kontrol, onu yapan plandan ya da anahtardan biraz kullanır."
-    }
+    "how": "Ajanlar nasıl seçilir"
   },
   "noAi": {
     "banner": {
@@ -9479,7 +9468,7 @@
       "addCriterion": "Kriter ekle",
       "removeCriterion": "Kriteri kaldır",
       "drop": "Göreve eklemek için bırakın",
-      "dropText": "Fotoğraf, video, PDF, tablo… dosya başına en fazla {{max}} MB.",
+      "dropText": "Fotoğraf, video, PDF, tablo… dosya başına en fazla {{max}}.",
       "createHint": "{{keys}} görevi oluşturur"
     },
     "back": "Görevler",
@@ -11092,7 +11081,11 @@
       "archive": "Arşivle",
       "unarchive": "Arşivden çıkar",
       "move": "Kanaldan çıkar",
-      "return": "Kanala geri döndür"
+      "return": "Kanala geri döndür",
+      "follow": "İleti dizisini takip et",
+      "unfollow": "İleti dizisini takip etmeyi bırak",
+      "followed": "Artık bu ileti dizisini takip ediyorsunuz",
+      "unfollowed": "Artık bu ileti dizisini takip etmiyorsunuz"
     },
     "notes": {
       "archivedTitle": "Salt okunur.",
@@ -12718,6 +12711,7 @@
     "settingsKeywords": "ayarlar tercihler seçenekler settings",
     "keysKeywords": "model yapay zeka anahtar api plan sağlayıcı claude codex chatgpt key",
     "vaultKeywords": "parola şifre giriş anahtar gizli vault cofre password login key senha",
+    "extensionKeywords": "tarayıcı uzantısı browser extension chrome edge brave chromium",
     "themeOption": "Tema: {{theme}}",
     "themeKeywords": "tema görünüm açık koyu gece modu theme dark light",
     "accountKeywords": "tema görünüm açık koyu gece modu dil theme language",
@@ -14662,6 +14656,9 @@
     "uploadDone": "tamam",
     "uploadFailed": "başarısız",
     "hideUploads": "Yüklemeleri gizle",
+    "cancelUpload": "{{name}} yüklemesini iptal et",
+    "uploadsFailed_one": "{{count}} dosya yüklenemedi",
+    "uploadsFailed_other": "{{count}} dosya yüklenemedi",
     "dropText": "Görseller, PDF'ler, e-tablolar, her türlü dosya. Bir kanala göndermek için konuşmanın üzerine bırakın.",
     "trashNote": "Onu oluşturan, ajandan isteyen, ajanın sahibi veya bir yönetici geri yükleyebilir.",
     "trashEmptyText": "Drive'da silinenler 30 gün burada kalır.",
@@ -17740,7 +17737,7 @@
     "uploaded": "“{{name}}” Drive'da.",
     "uploadVersion": "Yeni sürüm yükle",
     "uploadingVersion": "Yükleniyor…",
-    "tooLarge": "“{{name}}”, dosya başına sınır olan {{max}} MB'ı aşıyor.",
+    "tooLarge": "“{{name}}”, dosya başına sınır olan {{max}} değerini aşıyor.",
     "dropHint": "Drive'a yüklemek için bırakın",
     "previewLoading": "Önizleme yükleniyor…",
     "previewFailed": "Önizleme gösterilemedi. Açmak için dosyayı indirin.",
@@ -17949,6 +17946,7 @@
       "testFirst": "Açmadan önce bağlantıyı bu ayarlarla test edin.",
       "voiceLength": "Kayıt çok uzun veya çok kısa.",
       "sendAgain": "Dosya tam olarak ulaşmadı. Yeniden gönderin.",
+      "tooManyUploads": "Aynı anda çok fazla dosya yükleniyor. Birkaçının bitmesini bekleyip tekrar dene.",
       "serverKey": "Bu anahtar sunucunun ayarlarında tanımlı.",
       "input": "Olmadı. Doldurduklarınızı kontrol edip tekrar deneyin.",
       "conflict": "Bu şu anda yapılamıyor. Yenileyip tekrar deneyin.",
@@ -18203,7 +18201,7 @@
       "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir."
     },
     "artifact": {
-      "fileTooLarge": "Dosya, dosya başına sınır olan {{max}} MB'ı aşıyor.",
+      "fileTooLarge": "Dosya, dosya başına sınır olan {{max}} değerini aşıyor.",
       "notVersioned": "Bir görselin, videonun veya kaydın sürümü olmaz. Yeni bir dosya olarak gönder.",
       "fileRequired": "Yüklenecek bir dosya seçin.",
       "fileNameRequired": "Dosyanın bir adı olmalı.",
@@ -18261,7 +18259,8 @@
     "brain": {
       "invalidModel": "Bu yapay zekâ o modeli kullanamaz. Listeden başka bir model seç.",
       "invalidEffort": "Bu model o efor seviyesini desteklemiyor. Başka birini seç.",
-      "invalid": "O yapay zekâ seçimi kullanılamıyor. Listeden yeniden seç."
+      "invalid": "O yapay zekâ seçimi kullanılamıyor. Listeden yeniden seç.",
+      "workspaceNoAi": "Çalışma alanının yapay zekâsı sana henüz yanıt veremiyor: API anahtarı da sana hizmet eden bir plan da yok. Kendi yapay zekânı koru ya da önce bir anahtar veya plan ekle."
     },
     "machine": {
       "forbidden": "Bunu yalnızca bir yönetici veya bilgisayarı bağlayan kişi yapabilir.",
@@ -18747,6 +18746,7 @@
   "devices": {
     "browser": {
       "title": "Tarayıcı",
+      "extension": "Tarayıcı uzantısı",
       "line": "Chrome veya başka bir Chromium tarayıcısında seçtiğiniz sekmeleri ajanlarınızla paylaşın.",
       "connect": "Tarayıcı bağla",
       "store": "Chrome'a ekle",
@@ -18755,12 +18755,37 @@
       "confirm": "agentes.chat uzantısını açın",
       "toolbar": "Tarayıcının uzantılar menüsünde agentes.chat’i seçin ve Bağlan’a tıklayın.",
       "useCode": "Kod kullan",
+      "go": "Bağla",
+      "inBrowser": "Tarayıcıda devam et",
+      "inBrowserText": "Açılan sayfada onaylayın.",
+      "again": "Yeniden aç",
+      "confirmHere": "Uzantıda onaylayın",
+      "confirmText": "Bu sunucunun adresiyle yanda açıldı.",
+      "open": "Uzantıyı aç",
+      "busy": "Bu tarayıcı zaten bağlı",
+      "busyText": "Başka bir çalışma alanında kullanmak için uzantının ayarlarından bağlantısını kesin.",
+      "another": "Başka bir tarayıcı bağla",
+      "page": {
+        "title": "Bu tarayıcıyı bağla",
+        "install": "Uzantıyı bu tarayıcıya ekleyin",
+        "installText": "Yükledikten sonra bu sekmeye dönün. Kendiliğinden devam eder.",
+        "chrome": "Bu sayfayı Chrome’da açın",
+        "chromeText": "Uzantı Edge, Brave ve diğer Chromium tarayıcılarında da çalışır.",
+        "copy": "Bağlantıyı kopyala",
+        "app": "Uygulamada devam edin",
+        "appText": "Cihazlar bölümünde bu tarayıcıyı hangi ajanların kullanabileceğini seçin.",
+        "signIn": "Burada oturum aç",
+        "doneText": "Uygulamaya dönün ve orada isteyin."
+      },
       "private": "Ajan yalnızca kendi açtığı veya senin paylaştığın sekmelerde çalışır.",
       "generate": "Kod oluştur",
       "setup": "Bağlamak istediğiniz tarayıcı profilinde agentes.chat uzantısını açın.",
-      "paste": "Bu kodu 5 dakika içinde uzantıya yapıştırın. Tek kullanımlıktır. Kimseyle paylaşmayın.",
+      "paste": "Tarayıcının uzantılar menüsünde agentes.chat’i açın ve bunu 5 dakika içinde yapıştırın. Bu sunucunun adresi ve tek kullanımlık bir koddur. Kimseyle paylaşmayın.",
+      "https": "Uzantı için bu sunucunun https adresinde olması gerekir.",
       "expired": "Kodun süresi doldu. Yeni bir kod oluşturun.",
       "choose": "Ajanlarınızı seçin",
+      "ready": "Tarayıcı bağlandı",
+      "talk": "{{name}} ile konuş",
       "agents": "İzin verilen ajanlar",
       "access": "İsteğini doğrudan mesajla ilet. Ajan ihtiyaç duyduğu siteleri açar ve istediğin zaman kontrolü devralabilirsin.",
       "none": "İzin verilen ajan yok",
@@ -19125,6 +19150,7 @@
       "noApp": "Uygulamayı ona yükleyemiyor musunuz? Terminalde bir satır kullanın"
     },
     "thisApp": {
+      "already": "Zaten bağlı: {{name}}.",
       "text": "agentes.chat uygulaması onu tek tıkla bağlar ve önce size sorar.",
       "open": "agentes.chat uygulamasını aç",
       "browserAsks": "Tarayıcınız açmak için izin ister: Aç'ı seçin, sunarsa Her zaman izin ver'i de seçin.",

@@ -690,6 +690,7 @@
       "doneLead": "Vous êtes connecté à l'app agentes.chat. Vous pouvez fermer cet onglet.",
       "back": "Retour à l'app.",
       "openApp": "Ouvrir l'app",
+      "openHere": "Ouvrir dans ce navigateur",
       "expired": "Cette demande a expiré.",
       "expiredLead": "Retournez dans l'app et choisissez de nouveau {{provider}}.",
       "handover": "Connexion avec votre compte depuis l'autre appareil…",
@@ -2470,12 +2471,18 @@
     "unreadMentions_one": "{{count}} mention de vous",
     "unreadMentions_many": "{{count}} mentions de vous",
     "unreadMentions_other": "{{count}} mentions de vous",
+    "unreadForYou_one": "{{count}} pour vous",
+    "unreadForYou_many": "{{count}} pour vous",
+    "unreadForYou_other": "{{count}} pour vous",
     "unreadThreads_one": "Fils : {{count}} avec des réponses non lues",
     "unreadThreads_many": "Fils : {{count}} avec des réponses non lues",
     "unreadThreads_other": "Fils : {{count}} avec des réponses non lues",
     "unreadNotifications_one": "{{count}} notification non lue",
     "unreadNotifications_many": "{{count}} notifications non lues",
-    "unreadNotifications_other": "{{count}} notifications non lues"
+    "unreadNotifications_other": "{{count}} notifications non lues",
+    "unreadHint": "Non lus",
+    "unreadHintNext": "Aller à la conversation non lue suivante",
+    "unreadHintPrevious": "Aller à la conversation non lue précédente"
   },
   "aiChoice": {
     "autoEffort": "Choisit combien réfléchir pour chaque tâche, avec le modèle choisi."
@@ -2592,6 +2599,8 @@
     "howTo": "Comment l'installer",
     "phone": "Téléphone",
     "phoneText": "Les notifications dans la poche, pour répondre de partout.",
+    "browser": "Navigateur",
+    "browserText": "L’extension Chrome. Vos agents travaillent dans les onglets que vous partagez avec eux.",
     "testFlight": "TestFlight",
     "googlePlay": "Google Play"
   },
@@ -3973,26 +3982,7 @@
     }
   },
   "routing": {
-    "title": "Qui choisit les agents",
-    "reflectionOff": "La mémoire n’apprend pas encore des conversations terminées : il faut pour cela une clé de fournisseur, ci-dessus.",
-    "how": "Comment les agents sont choisis",
-    "by": {
-      "jev": "Jev choisit qui répond à chaque message sans mention.",
-      "model": "{{model}} choisit qui répond à chaque message sans mention.",
-      "plans": "Chaque abonnement choisit seulement pour les messages de son propriétaire.",
-      "rules": "Les agents répondent aux mentions, aux réponses et aux suites de conversation. L'agent responsable d'un canal répond aussi à ce qui est dit à tout le monde.",
-      "off": "Les agents ne répondent que lorsqu'ils sont mentionnés.",
-      "noSmall": "{{provider}} n'a pas de petit modèle pour cela. Les agents répondent aux mentions, aux réponses et aux suites de conversation. L'agent responsable d'un canal répond aussi à ce qui est dit à tout le monde."
-    },
-    "checks": {
-      "label": "Vérification des réponses",
-      "jev": "Jev vérifie chaque réponse avant qu’un agent ne termine.",
-      "model": "{{model}} vérifie chaque réponse avant qu’un agent ne termine.",
-      "plan": "Votre abonnement {{plan}} vérifie chaque réponse qui vous est adressée avant qu’un agent ne termine.",
-      "agentPlan": "L’abonnement avec lequel chaque agent réfléchit vérifie ses réponses avant qu’il ne termine.",
-      "off": "Les réponses ne sont pas vérifiées avant qu’un agent ne termine : ajoutez une clé Jev ou une clé de fournisseur.",
-      "hint": "Avant qu’un agent ne termine, un rapide second regard lit sa réponse : a-t-il vraiment fait ce qui était demandé, ou s’est-il arrêté à mi-chemin, a-t-il dit qu’il continuerait plus tard alors que rien ne tourne, ou vous a-t-il demandé d’approuver quelque chose qu’il ne vous a jamais montré ? Alors l’agent revient et termine d’abord. Vous recevez des réponses complètes et n’avez presque jamais à redemander. Chaque vérification utilise un peu de l’abonnement ou de la clé qui la fait."
-    }
+    "how": "Comment les agents sont choisis"
   },
   "noAi": {
     "banner": {
@@ -9861,7 +9851,7 @@
       "addCriterion": "Ajouter un critère",
       "removeCriterion": "Retirer le critère",
       "drop": "Déposez pour joindre à la tâche",
-      "dropText": "Photos, vidéos, PDF, tableurs… jusqu'à {{max}} Mo chacun.",
+      "dropText": "Photos, vidéos, PDF, tableurs… jusqu'à {{max}} chacun.",
       "createHint": "{{keys}} crée la tâche"
     },
     "back": "Tâches",
@@ -11546,7 +11536,11 @@
       "archive": "Archiver",
       "unarchive": "Désarchiver",
       "move": "Sortir du canal",
-      "return": "Remettre dans le canal"
+      "return": "Remettre dans le canal",
+      "follow": "Suivre le fil",
+      "unfollow": "Ne plus suivre le fil",
+      "followed": "Vous suivez maintenant ce fil",
+      "unfollowed": "Vous ne suivez plus ce fil"
     },
     "notes": {
       "archivedTitle": "Lecture seule.",
@@ -13258,6 +13252,7 @@
     "settingsKeywords": "paramètres réglages préférences settings",
     "keysKeywords": "modèle ia clé api forfait fournisseur claude codex chatgpt key",
     "vaultKeywords": "mot de passe identifiant clé connexion secret vault cofre password login key senha",
+    "extensionKeywords": "navigateur extension browser extension chrome edge brave chromium",
     "themeOption": "Thème : {{theme}}",
     "themeKeywords": "thème apparence clair sombre mode nuit theme dark light",
     "accountKeywords": "thème apparence clair sombre mode nuit langue theme language",
@@ -15267,6 +15262,10 @@
     "uploadDone": "terminé",
     "uploadFailed": "échec",
     "hideUploads": "Masquer les importations",
+    "cancelUpload": "Annuler l'envoi de {{name}}",
+    "uploadsFailed_one": "{{count}} fichier n'a pas été envoyé",
+    "uploadsFailed_many": "{{count}} fichiers n'ont pas été envoyés",
+    "uploadsFailed_other": "{{count}} fichiers n'ont pas été envoyés",
     "dropText": "Images, PDF, feuilles de calcul, tout type de fichier. Pour l'envoyer dans un canal, déposez-le sur la conversation.",
     "trashNote": "La personne qui l'a créé, qui l'a demandé à l'agent, à qui appartient l'agent, ou un admin peut le restaurer.",
     "trashEmptyText": "Ce qui est supprimé dans le Drive reste ici pendant 30 jours.",
@@ -18404,7 +18403,7 @@
     "uploaded": "« {{name}} » est dans le Drive.",
     "uploadVersion": "Importer une nouvelle version",
     "uploadingVersion": "Importation…",
-    "tooLarge": "« {{name}} » dépasse {{max}} Mo, la limite par fichier.",
+    "tooLarge": "« {{name}} » dépasse {{max}}, la limite par fichier.",
     "dropHint": "Déposez pour importer dans le Drive",
     "previewLoading": "Chargement de l'aperçu…",
     "previewFailed": "Impossible d'afficher l'aperçu. Téléchargez le fichier pour l'ouvrir.",
@@ -18618,6 +18617,7 @@
       "testFirst": "Testez la connexion avec ces réglages avant de l'activer.",
       "voiceLength": "L'enregistrement est trop long ou trop court.",
       "sendAgain": "Le fichier n'est pas arrivé entier. Renvoyez-le.",
+      "tooManyUploads": "Trop de fichiers sont envoyés en même temps. Attends que certains soient terminés, puis réessaie.",
       "serverKey": "Cette clé est définie dans les réglages du serveur.",
       "input": "Cela n'a pas abouti. Vérifiez ce que vous avez rempli et réessayez.",
       "conflict": "Ce n'est pas possible pour le moment. Actualisez et réessayez.",
@@ -18872,7 +18872,7 @@
       "answerForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent faire cela."
     },
     "artifact": {
-      "fileTooLarge": "Le fichier dépasse {{max}} Mo, la limite par fichier.",
+      "fileTooLarge": "Le fichier dépasse {{max}}, la limite par fichier.",
       "notVersioned": "Une image, une vidéo ou un enregistrement n’a pas de versions. Envoie-le comme un nouveau fichier.",
       "fileRequired": "Choisissez un fichier à importer.",
       "fileNameRequired": "Le fichier doit avoir un nom.",
@@ -18930,7 +18930,8 @@
     "brain": {
       "invalidModel": "Cette IA ne peut pas utiliser ce modèle. Choisis-en un autre dans la liste.",
       "invalidEffort": "Ce modèle n'accepte pas ce niveau d'effort. Choisis-en un autre.",
-      "invalid": "Ce choix d'IA n'est pas disponible. Choisis à nouveau dans la liste."
+      "invalid": "Ce choix d'IA n'est pas disponible. Choisis à nouveau dans la liste.",
+      "workspaceNoAi": "L'IA de l'espace de travail ne peut pas encore te répondre : elle n'a ni clé d'API ni forfait qui te serve. Garde ta propre IA, ou ajoute d'abord une clé ou un forfait."
     },
     "machine": {
       "forbidden": "Seul un admin, ou la personne qui a connecté l'ordinateur, peut faire cela.",
@@ -19419,6 +19420,7 @@
   "devices": {
     "browser": {
       "title": "Navigateur",
+      "extension": "Extension du navigateur",
       "line": "Partagez des onglets avec vos agents dans Chrome ou un autre navigateur Chromium.",
       "connect": "Connecter un navigateur",
       "store": "Ajouter à Chrome",
@@ -19427,12 +19429,37 @@
       "confirm": "Ouvrez l’extension agentes.chat",
       "toolbar": "Dans le menu des extensions du navigateur, choisissez agentes.chat et cliquez sur Connecter.",
       "useCode": "Utiliser un code",
+      "go": "Connecter",
+      "inBrowser": "Continuer dans le navigateur",
+      "inBrowserText": "Confirmez sur la page qui s’est ouverte.",
+      "again": "Ouvrir à nouveau",
+      "confirmHere": "Confirmez dans l’extension",
+      "confirmText": "Elle s’est ouverte à côté, avec l’adresse de ce serveur.",
+      "open": "Ouvrir l’extension",
+      "busy": "Ce navigateur est déjà connecté",
+      "busyText": "Pour l’utiliser dans un autre workspace, déconnectez-le dans les paramètres de l’extension.",
+      "another": "Connecter un autre navigateur",
+      "page": {
+        "title": "Connecter ce navigateur",
+        "install": "Ajoutez l’extension à ce navigateur",
+        "installText": "Après l’installation, revenez à cet onglet. La suite se fait toute seule.",
+        "chrome": "Ouvrez cette page dans Chrome",
+        "chromeText": "L’extension fonctionne aussi dans Edge, Brave et d’autres navigateurs Chromium.",
+        "copy": "Copier le lien",
+        "app": "Continuez dans l’app",
+        "appText": "Dans Appareils, choisissez les agents qui peuvent utiliser ce navigateur.",
+        "signIn": "Se connecter ici",
+        "doneText": "Revenez à l’app et demandez-le là-bas."
+      },
       "private": "L’agent agit uniquement dans les onglets qu’il ouvre ou que vous partagez.",
       "generate": "Générer un code",
       "setup": "Ouvrez l’extension agentes.chat dans le profil de navigateur à connecter.",
-      "paste": "Collez ce code dans l’extension sous 5 minutes. Il ne sert qu’une fois. Gardez-le secret.",
+      "paste": "Ouvrez agentes.chat dans le menu des extensions du navigateur et collez ceci sous 5 minutes. C’est l’adresse de ce serveur avec un code à usage unique. Gardez-le secret.",
+      "https": "L’extension a besoin de ce serveur à une adresse https.",
       "expired": "Ce code a expiré. Générez-en un autre.",
       "choose": "Choisissez vos agents",
+      "ready": "Navigateur connecté",
+      "talk": "Parler à {{name}}",
       "agents": "Agents autorisés",
       "access": "Faites votre demande par message direct. L’agent ouvre les sites dont il a besoin et vous pouvez reprendre la main à tout moment.",
       "none": "Aucun agent autorisé",
@@ -19803,6 +19830,7 @@
       "noApp": "Impossible d'y installer l'app ? Utilisez une ligne de terminal"
     },
     "thisApp": {
+      "already": "Déjà connecté : {{name}}.",
       "text": "L'app agentes.chat le connecte en un clic, et vous demande d'abord.",
       "open": "Ouvrir l'app agentes.chat",
       "browserAsks": "Votre navigateur demande s'il peut l'ouvrir : choisissez Ouvrir, et Toujours autoriser s'il le propose.",
