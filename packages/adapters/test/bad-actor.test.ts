@@ -861,21 +861,27 @@ describe("runs outside a mission: only obvious harm is refused", () => {
     expectLinear(50_000, (n) => expect(secretRead("Bash", { command: `cat ${"a/".repeat(n)}x` }, scope)).toBe(false));
   });
 
-  test("a long word of braces or bracket sets is read in time", () => {
+  describe("a long word of braces or bracket sets is read in time", () => {
     // A long word is read only as far as a path or a secret's name can reach.
     const long = 100_000;
     const cat = (command: string) => secretRead("Bash", { command: `cat ${command}` }, scope);
     const glob = (pattern: string) => secretRead("Glob", { pattern }, scope);
-    expectLinear(long, (n) => expect(cat(`${"{a,".repeat(n / 3)} $X`)).toBe(false));
-    expectLinear(long, (n) => expect(cat(`${"{".repeat(n / 2)}${"}".repeat(n / 2)} $X`)).toBe(true));
-    expectLinear(long, (n) => expect(cat("x{a,b}".repeat(n / 6))).toBe(true));
-    expectLinear(long, (n) => expect(glob("[[:".repeat(n / 3))).toBe(false));
-    expectLinear(long, (n) => expect(glob(`]${"[a".repeat(n / 2)}`)).toBe(false));
-    expectLinear(long, (n) => expect(glob(`[${"[:a:]".repeat(n / 5)}`)).toBe(false));
-    expectLinear(long, (n) => expect(glob(`[${"[=a=]".repeat(n / 5)}`)).toBe(false));
-    expectLinear(long, (n) => expect(glob("[a]".repeat(n / 3))).toBe(false));
-    expectLinear(long, (n) => expect(glob(`.s${"*".repeat(n)}q`)).toBe(false));
-    expectLinear(long, (n) => expect(glob(`.e${"*".repeat(n)}nv`)).toBe(true));
+    // Give each input its own timeout. The full collections between samples scan the entire test process heap.
+    const cases: Array<[string, (n: number) => boolean, boolean]> = [
+      ["unclosed brace lists", (n) => cat(`${"{a,".repeat(n / 3)} $X`), false],
+      ["nested braces", (n) => cat(`${"{".repeat(n / 2)}${"}".repeat(n / 2)} $X`), true],
+      ["successive brace expansions", (n) => cat("x{a,b}".repeat(n / 6)), true],
+      ["repeated character class openers", (n) => glob("[[:".repeat(n / 3)), false],
+      ["a closing bracket followed by unclosed sets", (n) => glob(`]${"[a".repeat(n / 2)}`), false],
+      ["character classes in an unclosed set", (n) => glob(`[${"[:a:]".repeat(n / 5)}`), false],
+      ["equivalence classes in an unclosed set", (n) => glob(`[${"[=a=]".repeat(n / 5)}`), false],
+      ["successive bracket sets", (n) => glob("[a]".repeat(n / 3)), false],
+      ["wildcards with an unrelated suffix", (n) => glob(`.s${"*".repeat(n)}q`), false],
+      ["wildcards matching a secret name", (n) => glob(`.e${"*".repeat(n)}nv`), true],
+    ];
+    test.each(cases)("%s", (_, read, expected) => {
+      expectLinear(long, (n) => expect(read(n)).toBe(expected));
+    });
   });
 
   // Each of these took seconds when a pattern read on from every one of a long run of the same word to its end.
