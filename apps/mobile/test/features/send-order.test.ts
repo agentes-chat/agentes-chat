@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Message } from "@agenteschat/client";
 import { upsertMessage } from "@agenteschat/client/lib/timeline";
+import { inTimeOrder } from "../../src/features/chat/logic";
 import { datedBehind } from "../../src/features/chat/send-order";
 import { chatScreenSource } from "./chat-screen-source";
 import { message } from "./fixtures";
@@ -66,5 +67,11 @@ describe("what I send while my files go up", () => {
     expect(chat).toMatch(/await post\s*\.mutateAsync\(\{\s*body: local\.body,/);
     // Dated as the message ahead goes, what waits stays under it.
     expect(chat).toContain("if (waitingBehind.current.length > 0) keepBehind(local);");
+  });
+
+  test("one the server has, by its later clock, stays over mine still on their way in the rows too", () => {
+    const sent = message({ id: "s2", clientId: "a", createdAt: "2026-11-16T10:00:30.000Z" });
+    const waiting = mine("b", "2026-11-16T10:00:01.000Z");
+    expect(ids(inTimeOrder([sent, waiting]))).toEqual(["s2", "local-b"]);
   });
 });
