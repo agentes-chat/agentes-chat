@@ -119,7 +119,7 @@ export type CallRecordingCard = {
   recordingId: string;
   callId: string;
   title: string;
-  by: { kind: "person"; id: string; name: string } | null;
+  by: { kind: "person" | "agent"; id: string; name: string } | null;
   startedAt: string;
   endedAt: string;
   durationMs: number | null;
@@ -148,11 +148,21 @@ export type CallRecordingEvent = {
   callId: string;
   channelId: string;
   change: "started" | "stopped" | "failed";
-  /** Who started or stopped it; null when the call ended, the length limit came, or the recorder failed. */
-  by: { kind: "person"; id: string } | null;
+  /**
+   * Who started or stopped it (the agent, when a person asked one aloud); null when the call ended, the length limit
+   * came, or the recorder failed.
+   */
+  by: { kind: "person" | "agent"; id: string } | null;
   reason: CallRecordingReason | null;
   recording: CallRecordingView;
 };
+
+/**
+ * What a transcript row marks beyond words: `cut`, an agent's line cut short by someone talking (its text is what
+ * played); `hand` and `hand_down`, a raised hand going up or down (no words of its own).
+ */
+export const UTTERANCE_MARKS = ["cut", "hand", "hand_down"] as const;
+export type UtteranceMark = (typeof UTTERANCE_MARKS)[number];
 
 export type CallUtteranceView = {
   speaker: string;
@@ -162,6 +172,7 @@ export type CallUtteranceView = {
   endMs: number;
   text: string;
   lang: string | null;
+  mark: UtteranceMark | null;
 };
 
 /** What the voice service reports to core (`POST /api/voice/v1/events`); each one is safe to send twice. */
@@ -181,7 +192,16 @@ export type VoiceEvent =
       id: string;
       type: "utterances";
       callId: string;
-      items: { speaker: string; startMs: number; endMs: number; text: string; lang: string | null }[];
+      items: {
+        speaker: string;
+        startMs: number;
+        endMs: number;
+        text: string;
+        lang: string | null;
+        mark?: UtteranceMark;
+        /** How the line was spoken and carried: logged by the bridge, never stored. */
+        stats?: Record<string, number | string | null>;
+      }[];
     }
   | { id: string; type: "transcript_closed"; callId: string }
   /** The call's media list changed (`sfu` calls): passed on to the people in it, never stored. */
@@ -235,3 +255,10 @@ export type VoiceRecordingEvent =
       state: "failed";
       reason: "no_start" | "recorder" | "upload" | "disk";
     };
+
+/** The phone app's first release that joins calls through the forwarding unit (`room-sfu.ts`): older ones can't join. */
+const PHONE_CALLS_SINCE = "0.1.30";
+
+/** A phone app at `version` (its `X-Agentes-App-Version`; null: a build from before the header) can join calls. */
+export const phoneJoinsCalls = (version: string | null) =>
+  version !== null && version.localeCompare(PHONE_CALLS_SINCE, "en", { numeric: true }) >= 0;

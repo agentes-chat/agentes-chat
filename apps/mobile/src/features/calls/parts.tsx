@@ -1,4 +1,3 @@
-import { gradientOf } from "@agenteschat/ui/agent/engine";
 import { cameraSceneMeta } from "@agenteschat/ui/camera/catalog";
 import type { OfficeView } from "@agenteschat/ui/camera/office";
 import type { TFunction } from "i18next";
@@ -13,7 +12,7 @@ import { useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { AgentCamera, reactionFace } from "./AgentCamera";
 import { HandChip, HandFace } from "./hand";
-import { faceGaze, gazeOf, nameMarks, rippleModeOf, type Tile } from "./logic";
+import { faceGaze, gazeOf, nameMarks, rippleModeOf, type Tile, tileRing } from "./logic";
 import { type FaceState, videoOf, watchVideo } from "./session";
 
 /** A round call control: 56 across, its words under it; on while `on` (it keeps its plate), red for leaving. */
@@ -64,12 +63,8 @@ function CallVideo({ identity, mirror, width }: { identity: string; mirror: bool
   useEffect(() => watchVideo(identity, width), [identity, width]);
   const source = videoOf(identity);
   if (!source) return null;
-  if ("streamURL" in source) {
-    const { RTCView } = require("@livekit/react-native-webrtc") as typeof import("@livekit/react-native-webrtc");
-    return <RTCView streamURL={source.streamURL} style={StyleSheet.absoluteFill} objectFit="cover" mirror={mirror} />;
-  }
-  const { VideoView } = require("@livekit/react-native") as typeof import("@livekit/react-native");
-  return <VideoView videoTrack={source.track} style={StyleSheet.absoluteFill} objectFit="cover" mirror={mirror} />;
+  const { RTCView } = require("@livekit/react-native-webrtc") as typeof import("@livekit/react-native-webrtc");
+  return <RTCView streamURL={source.streamURL} style={StyleSheet.absoluteFill} objectFit="cover" mirror={mirror} />;
 }
 
 /** What a tile says under the name: an agent's state, someone ringing or still joining. */
@@ -98,9 +93,12 @@ export function CallTile({
   onWatch,
   handPlace = 0,
   office = null,
+  backCamera = false,
 }: {
   t: TFunction;
   tile: Tile;
+  /** This phone films with its back camera: its own tile isn't mirrored as a selfie view is. */
+  backCamera?: boolean;
   /** Its raised hand's place in the line of hands (0: none). */
   handPlace?: number;
   /** Its desk in a shared office, when it sits in one. */
@@ -120,7 +118,7 @@ export function CallTile({
   /** An agent showing its screen: a tap opens its computer. */
   onWatch: (agentId: string) => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const dir = useDirectory();
   const agent = tile.kind === "agent" ? dir.anyAgent(tile.id) : undefined;
   const name = tile.me
@@ -129,7 +127,7 @@ export function CallTile({
   const chip = chipText(t, tile, name);
   const look = agent ? agentLook(agent) : null;
   // The agent's own tone: its colour's name ("sky", "violet") is no colour React Native draws as ours.
-  const ring = tile.speaking ? (look ? gradientOf(look.color)[0] : colors.ink) : colors.line;
+  const ring = tileRing(tile.speaking, tile.hand !== null, look?.color, scheme === "dark", colors);
   const size = Math.round(width * 0.4);
   const now = Date.now();
   const gaze = face ? gazeOf(face.gaze, viewer, tile.identity) : undefined;
@@ -184,7 +182,7 @@ export function CallTile({
       ) : null}
       <View style={[styles.faceRoom, (tile.chip === "joining" || dropped) && styles.joining]}>
         {tile.camera ? (
-          <CallVideo identity={tile.identity} mirror={tile.me} width={width} />
+          <CallVideo identity={tile.identity} mirror={tile.me && !backCamera} width={width} />
         ) : onCamera ? null : tile.kind === "agent" ? (
           <HandFace up={tile.hand !== null} color={look?.color} size={size}>
             <AgentFace
