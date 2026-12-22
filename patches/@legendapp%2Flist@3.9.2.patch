@@ -1,5 +1,5 @@
 diff --git a/react-native.js b/react-native.js
-index 87720de..d869c61 100644
+index 87720de..e61244f 100644
 --- a/react-native.js
 +++ b/react-native.js
 @@ -4960,6 +4960,8 @@ function schedulePendingDataChangeLayout(ctx) {
@@ -50,7 +50,22 @@ index 87720de..d869c61 100644
        for (const index of alwaysRenderIndicesArr) {
          addPinnedIndex(index);
        }
-@@ -9410,6 +9444,11 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+@@ -9151,10 +9185,14 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+     set$(ctx, "lastItemKeys", memoizedLastItemKeys);
+     set$(ctx, "numColumns", numColumnsProp);
+     const prevPaddingTop = peek$(ctx, "stylePaddingTop");
++    const prevAlignPadding = peek$(ctx, "alignItemsAtEndPadding") || 0;
+     setPaddingTop(ctx, { stylePaddingTop: stylePaddingTopState });
+     refState.current.props.stylePaddingBottom = stylePaddingBottomState;
+     updateContentMetricsState(ctx);
+     let paddingDiff = stylePaddingTopState - prevPaddingTop;
++    // agentes: rows shorter than the list rest at its end, so what the top padding takes the room over them gives back
++    // and no row moves. The scroll follows only what did move: following the padding alone left them past their end.
++    if (paddingDiff) paddingDiff += getAlignItemsAtEndPadding(ctx) - prevAlignPadding;
+     if (shouldAdjustPadding && maintainVisibleContentPositionConfig.size && paddingDiff && prevPaddingTop !== void 0 && Platform.OS === "ios") {
+       const distanceFromStart = state.scroll + getContentInsetTop(ctx);
+       if (distanceFromStart < 0) {
+@@ -9410,6 +9448,11 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
        if ((_b2 = state.props.maintainScrollAtEnd) == null ? void 0 : _b2.onItemLayout) doMaintainScrollAtEnd(ctx);
      }
    }, [!!getFixedItemSize, extraData]);
@@ -63,7 +78,7 @@ index 87720de..d869c61 100644
      var _a4;
      set$(ctx, "extraData", extraData);
 diff --git a/react-native.mjs b/react-native.mjs
-index 90faccd..368f1bd 100644
+index 90faccd..51ac516 100644
 --- a/react-native.mjs
 +++ b/react-native.mjs
 @@ -4939,6 +4939,8 @@ function schedulePendingDataChangeLayout(ctx) {
@@ -114,7 +129,22 @@ index 90faccd..368f1bd 100644
        for (const index of alwaysRenderIndicesArr) {
          addPinnedIndex(index);
        }
-@@ -9389,6 +9423,11 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+@@ -9130,10 +9164,14 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+     set$(ctx, "lastItemKeys", memoizedLastItemKeys);
+     set$(ctx, "numColumns", numColumnsProp);
+     const prevPaddingTop = peek$(ctx, "stylePaddingTop");
++    const prevAlignPadding = peek$(ctx, "alignItemsAtEndPadding") || 0;
+     setPaddingTop(ctx, { stylePaddingTop: stylePaddingTopState });
+     refState.current.props.stylePaddingBottom = stylePaddingBottomState;
+     updateContentMetricsState(ctx);
+     let paddingDiff = stylePaddingTopState - prevPaddingTop;
++    // agentes: rows shorter than the list rest at its end, so what the top padding takes the room over them gives back
++    // and no row moves. The scroll follows only what did move: following the padding alone left them past their end.
++    if (paddingDiff) paddingDiff += getAlignItemsAtEndPadding(ctx) - prevAlignPadding;
+     if (shouldAdjustPadding && maintainVisibleContentPositionConfig.size && paddingDiff && prevPaddingTop !== void 0 && Platform.OS === "ios") {
+       const distanceFromStart = state.scroll + getContentInsetTop(ctx);
+       if (distanceFromStart < 0) {
+@@ -9389,6 +9427,11 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
        if ((_b2 = state.props.maintainScrollAtEnd) == null ? void 0 : _b2.onItemLayout) doMaintainScrollAtEnd(ctx);
      }
    }, [!!getFixedItemSize, extraData]);

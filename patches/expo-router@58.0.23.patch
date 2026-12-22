@@ -21,10 +21,10 @@ index 54629aa..11b76d1 100644
      }, [
          enqueue,
 diff --git a/build/react-navigation/native-stack/views/NativeStackView.native.js b/build/react-navigation/native-stack/views/NativeStackView.native.js
-index 8de3043..11d6e5a 100644
+index 8de3043..626542f 100644
 --- a/build/react-navigation/native-stack/views/NativeStackView.native.js
 +++ b/build/react-navigation/native-stack/views/NativeStackView.native.js
-@@ -95,7 +95,9 @@ function _interop_require_wildcard(obj, nodeInterop) {
+@@ -95,7 +95,12 @@ function _interop_require_wildcard(obj, nodeInterop) {
      }
      return newObj;
  }
@@ -32,9 +32,21 @@ index 8de3043..11d6e5a 100644
 +// agentes: the app's Android toolbar is Material 3's 64dp small app bar, so the first frame's header height and the
 +// out-of-order fix below (a height without the status bar gets it added) both start from 64.
 +const ANDROID_DEFAULT_HEADER_HEIGHT = 64;
++// agentes: from iOS 26 an iPhone's upright navigation bar is 54 points under the whole safe area. The library's first
++// guess (44 under a shortened one) laid every pushed screen out twice, the second time once UIKit said the bar's height.
++const IOS_GLASS_HEADER_HEIGHT = _reactnative().Platform.OS === 'ios' && parseInt(String(_reactnative().Platform.Version), 10) >= 26 ? 54 : null;
  const useNativeDriver = _reactnative().Platform.OS !== 'web';
  const SceneView = ({ index, focused, route, descriptor, previousDescriptor, nextDescriptor, isPresentationModal, isPreloaded, isRemovalPrevented, onWillDisappear, onWillAppear, onAppear, onDisappear, onDismissed, onHeaderBackButtonClicked, onNativeDismissCancelled, onGestureCancel, onSheetDetentChanged })=>{
      const { navigation, options, render } = descriptor;
+@@ -145,7 +150,7 @@ const SceneView = ({ index, focused, route, descriptor, previousDescriptor, next
+             // So our `getDefaultHeaderHeight` doesn't return the correct value
+             // So we hardcode the value here for now until screens is updated
+             android: ANDROID_DEFAULT_HEADER_HEIGHT + topInset,
+-            default: (0, _elements.getDefaultHeaderHeight)(frame, isModal, topInset)
++            default: IOS_GLASS_HEADER_HEIGHT !== null && isIPhone && !isModal && !isLandscape ? IOS_GLASS_HEADER_HEIGHT + topInset : (0, _elements.getDefaultHeaderHeight)(frame, isModal, topInset)
+         }));
+     const [headerHeight, setHeaderHeight] = _react().useState(defaultHeaderHeight);
+     // eslint-disable-next-line react-hooks/exhaustive-deps
 diff --git a/ios/LinkPreview/LinkPreviewNativeActionView.swift b/ios/LinkPreview/LinkPreviewNativeActionView.swift
 index 28b0c28..7ba8dc4 100644
 --- a/ios/LinkPreview/LinkPreviewNativeActionView.swift
