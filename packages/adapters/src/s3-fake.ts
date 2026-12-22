@@ -35,6 +35,8 @@ function signatureFields(url: URL, headers: Headers) {
   };
 }
 
+const escapeXml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
 /**
  * An in-process S3 server for tests (no network): path-style and
  * virtual-hosted requests, SigV4 checked against the expected key pair and
@@ -110,7 +112,6 @@ export function createFakeS3(options: {
     const prefix = url.searchParams.get("prefix") ?? "";
     const max = Number(url.searchParams.get("max-keys") ?? "1000");
     const keys = [...bucket.keys()].filter((k) => k.startsWith(prefix)).slice(0, max);
-    const escapeXml = (k: string) => k.replace(/&/g, "&amp;").replace(/</g, "&lt;");
     const contents = keys.map((k) => `<Contents><Key>${escapeXml(k)}</Key></Contents>`);
     return `<?xml version="1.0"?><ListBucketResult>${contents.join("")}</ListBucketResult>`;
   }
@@ -183,7 +184,7 @@ export function createFakeS3(options: {
       const contentType = headers.get("content-type") ?? "application/octet-stream";
       uploads.set(id, { ...target, contentType, parts: new Map() });
       return new Response(
-        `<InitiateMultipartUploadResult><UploadId>${id.replace("&", "&amp;")}</UploadId></InitiateMultipartUploadResult>`,
+        `<InitiateMultipartUploadResult><UploadId>${escapeXml(id)}</UploadId></InitiateMultipartUploadResult>`,
       );
     }
     if (uploadId !== null) {
