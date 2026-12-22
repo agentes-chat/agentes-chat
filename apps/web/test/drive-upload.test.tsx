@@ -87,6 +87,9 @@ test("one file stops without a word and the next goes; one that failed stays, to
   await act(async () => sent[1]?.fail(new NetworkError(new Error("offline"))));
   await settle(2);
   expect(within(card() as HTMLElement).getByText("1 arquivo não foi enviado")).toBeTruthy();
+  // Why is on the card, not in a toast over it.
+  expect(within(card() as HTMLElement).getByText(/conexão/)).toBeTruthy();
+  expect(screen().queryByRole("alert")).toBeNull();
   expect(leaving()).toBe(false);
   await click(within(card() as HTMLElement).getByRole("button", { name: "Tentar de novo" }));
   await settle(2);

@@ -1,7 +1,8 @@
 import { type ArtifactDetail, useMaxFileBytes, useUploadFile } from "@agenteschat/client";
+import { errorCode, errorText } from "@agenteschat/client/lib/errors";
 import { byPercent, fitsUpload, formatBytes, goesInParts } from "@agenteschat/client/lib/files";
 import { Button, type ButtonProps } from "@agenteschat/ui";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUploadFailed } from "@/components/Limits";
 import { useOrg } from "@/components/org-context";
@@ -14,7 +15,9 @@ export interface UploadItem {
   name: string;
   status: "waiting" | "sending" | "done" | "failed";
   /** The share sent so far, 0 to 1, once the upload reports it. */
-  progress?: number;
+  progress?: number | undefined;
+  /** Why it failed, in the person's words. */
+  why?: string;
 }
 
 type UploadTarget = { artifactId: string } | { folderId: string | null };
@@ -39,6 +42,14 @@ export function useDriveUpload(onUploaded?: (saved: ArtifactDetail, file: File) 
   const jobs = useRef<Job[]>([]);
   const running = useRef<AbortController | null>(null);
   const nextId = useRef(0);
+  // The card says what failed while its screen is open; past it, a toast does.
+  const shown = useRef(false);
+  useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+    };
+  }, []);
   const [queue, setQueue] = useState<Job[]>([]);
   const busy = queue.some((f) => f.status === "waiting" || f.status === "sending");
   // A large file takes a while, and closing the page stops it: ask first.
@@ -66,8 +77,9 @@ export function useDriveUpload(onUploaded?: (saved: ArtifactDetail, file: File) 
         onUploaded?.(saved, file);
       } catch (error) {
         if (!stop.signal.aborted) {
-          mark(id, { status: "failed", progress: undefined });
-          failed(error);
+          mark(id, { status: "failed", progress: undefined, why: errorText(t, error, i18n.language) });
+          // A full storage has its ways out in the toast.
+          if (!shown.current || errorCode(error) === "storage.full") failed(error);
         }
       }
     }

@@ -41,7 +41,6 @@ export function UploadProgress({
   const statusOf = ({ status, progress }: UploadItem) => {
     if (status === "waiting") return t("drive.uploadWaiting");
     if (status === "done") return t("drive.uploadDone");
-    if (status === "failed") return t("drive.uploadFailed");
     if (progress === undefined) return t("drive.uploadSending");
     return numberFormat(i18n.language, { style: "percent", maximumFractionDigits: 0 }).format(
       Math.floor(progress * 100) / 100,
@@ -59,14 +58,18 @@ export function UploadProgress({
           <li key={item.id} className="drive-uploads__row" data-status={item.status}>
             <Icon name={item.status === "done" ? "check" : fileIcon(item.name)} size={16} />
             <span className="drive-uploads__name">{item.name}</span>
-            <span className="drive-uploads__status" aria-live="off">
-              {statusOf(item)}
-              {item.status === "failed" && (
+            {item.status === "failed" ? (
+              <span className="drive-uploads__why">
+                {item.why ?? t("drive.uploadFailed")}{" "}
                 <Button variant="link" onClick={() => onRetry(item.id)}>
                   {t("common.retry")}
                 </Button>
-              )}
-            </span>
+              </span>
+            ) : (
+              <span className="drive-uploads__status" aria-live="off">
+                {statusOf(item)}
+              </span>
+            )}
             {(item.status === "waiting" || item.status === "sending") && (
               <CloseButton label={t("drive.cancelUpload", { name: item.name })} onClick={() => onCancel(item.id)} />
             )}

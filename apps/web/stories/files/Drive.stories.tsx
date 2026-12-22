@@ -334,7 +334,8 @@ export const PublicFileUntilRevoked: StoryObj = screen(drive, {
 });
 
 /** Two files picked, the first with a long name; `upload` is what becomes of each. */
-const picked = (upload: ApiClient["artifacts"]["upload"]) => ({
+const picked = (upload: ApiClient["artifacts"]["upload"], writes = 0) => ({
+  writes,
   prepare: (api: ApiClient) => {
     api.artifacts.upload = upload;
   },
@@ -357,7 +358,7 @@ export const Uploading: StoryObj = {
     picked((_org, _file, _options, upload) => {
       upload?.onProgress?.(0.42);
       return new Promise(() => {});
-    }),
+    }, 1),
   ),
   tags: ["long-text"],
 };
