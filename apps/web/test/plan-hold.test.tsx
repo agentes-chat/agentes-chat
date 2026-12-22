@@ -7,7 +7,7 @@ setupDom();
 
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import i18next from "i18next";
-import { brainDialog, openAccounts, openAiSelect, payWith } from "./ai-picker";
+import { brainDialog, openAccounts } from "./ai-picker";
 import { ADA_ID, createFakeApi, fakeMachinesOf, ORG_ID, seedState, withRightHand } from "./fake-api";
 import { shownText } from "./hint";
 import { renderApp, screen, settle } from "./render";
@@ -99,13 +99,11 @@ async function open(
 
 async function connect(who: Who, accounts: AiAccounts["accounts"] = []) {
   const opened = await open(who, `/org/${ORG_ID}?connect=ai`, accounts);
-  return { ...opened, dialog: screen().getByRole("dialog", { name: /Conectar uma IA/ }) };
+  // On a hold nothing connects, whoever waits: "Adicionar IA" says so. Else Connect, for whoever waits.
+  return { ...opened, dialog: screen().getByRole("dialog", { name: /^(Conectar uma|Adicionar) IA/ }) };
 }
 
-/** The narrow dialog under the sky: Connect for the team (ADR 0160, addendum), its AIs as cards. */
-const inBand = (dialog: HTMLElement) => dialog.querySelector(".arrival-hero") !== null;
-
-/** A card of the team's Connect, from its first screen ("Other plan" opens the rest). */
+/** An AI's card, from the dialog's first screen ("Other plan" opens the rest). */
 async function pickCard(dialog: HTMLElement, title: string) {
   const back = within(dialog).queryByRole("button", { name: "Voltar" });
   if (back) await click(back);
@@ -126,11 +124,7 @@ const CARD: Partial<Record<PlanChoice, string>> = {
 };
 
 async function planPanel(dialog: HTMLElement, choice: PlanChoice) {
-  if (inBand(dialog)) await pickCard(dialog, CARD[choice] ?? planLabel(i18next.t, choice));
-  else {
-    const rows = await openAiSelect(dialog);
-    await click(rows[PLAN_CHOICES.indexOf(choice)] as Element);
-  }
+  await pickCard(dialog, CARD[choice] ?? planLabel(i18next.t, choice));
   await settle(2);
   return within(dialog).getAllByRole("region", { name: planTitle(i18next.t, choice) })[0] as HTMLElement;
 }
@@ -143,16 +137,10 @@ describe("a plan with no agentes.chat plan in force", () => {
     const { dialog } = await connect("owner");
     expect(shownText(dialog)).toContain(WHY);
     expect(buttonNamed(dialog, PAY)).not.toBeNull();
-    expect(buttonNamed(dialog, KEY)).toBeNull();
-    expect(within(dialog).queryByRole("combobox", { name: "Plano" })).toBeNull();
-    expect(dialog.querySelector(".ai-picker")).toBeNull();
-    // The scene stays over the notice, still: nothing walks to the team before the plan.
-    const trails = Array.from(dialog.querySelectorAll(".connect-scene .team-scene__trail"));
-    expect(trails.length).toBeGreaterThan(0);
-    for (const trail of trails) expect(trail.hasAttribute("data-state")).toBe(false);
-    // A trail to the team only when there is a team to walk to.
-    const faces = dialog.querySelectorAll(".connect-scene .team-scene__agent").length;
-    expect(trails.length).toBe(faces > 0 ? 2 : 1);
+    for (const name of [KEY, "Claude", "Chave de API", "Voltar"]) expect(buttonNamed(dialog, name)).toBeNull();
+    // The sky stays over the notice, still: nothing walks to the team before the plan.
+    expect(dialog.querySelector(".team-scene")).not.toBeNull();
+    expect(dialog.querySelector(".team-scene__trail[data-state]")).toBeNull();
   });
 
   test("a member: Connect says why and who can sort it out, with nothing to press", async () => {
@@ -300,10 +288,8 @@ describe("what a plan's panel never says on the Cloud", () => {
     });
     await renderApp(`/org/${ORG_ID}?connect=ai`, { api });
     await settle(8);
-    const dialog = screen().getByRole("dialog", { name: /Conectar uma IA/ });
-    if (!inBand(dialog) && within(dialog).queryByRole("combobox", { name: "Plano" }) === null)
-      await click(payWith(dialog, "Com um plano"));
-    return planPanel(dialog, "chatgpt");
+    // Ada waits: Connect for her. On a hold, whatever it is for, nothing connects.
+    return planPanel(screen().getByRole("dialog", { name: /^Conectar uma IA/ }), "chatgpt");
   }
 
   test("a computer that hasn't said what it has: it's looking, not installing, and a key is the way on", async () => {

@@ -17,7 +17,6 @@ import {
   readBudget,
   stepErrors,
 } from "@/lib/new-agent";
-import { aiSelect } from "./ai-picker";
 import {
   createFakeApi,
   ENG_ID,
@@ -1088,7 +1087,8 @@ describe("Criar agente: what gets created", () => {
     await settle(8);
     expect(createdWith(state)?.model).toBe("auto");
     expect(state.calls.some((c) => c.method === "agents.setBrain")).toBe(false);
-    expect(screen().getByRole("dialog", { name: /^Conectar uma IA para .*Eva$/ })).toBeTruthy();
+    // On that plan at once, with Eva under the sky.
+    expect(screen().getByRole("dialog", { name: "OpenCode Go" })).toBeTruthy();
   });
 
   test("plan: Codex on the workspace's computer, whose own sign-in thinks for nobody: ChatGPT's sign-in opens once it's created", async () => {
@@ -1119,9 +1119,9 @@ describe("Criar agente: what gets created", () => {
       agentId,
       { brain: "codex" },
     ]);
-    // Nobody signed in to ChatGPT there: Connect an AI for Eva, on ChatGPT, over the moment she's created.
-    const d = screen().getByRole("dialog", { name: /^Conectar uma IA para .*Eva$/ });
-    expect(aiSelect(d).textContent).toBe("ChatGPT");
+    // Nobody signed in to ChatGPT there: its sign-in for Eva, over the moment she's created.
+    const d = screen().getByRole("dialog", { name: "Seu plano do ChatGPT" });
+    expect(within(d).queryByRole("combobox", { name: "Plano" })).toBeNull();
   });
 
   test("the last setup (ADR 0094): a plan of mine starts chosen, said on the model step, saved with all of it", async () => {

@@ -5,6 +5,7 @@ setupDom();
 
 import type {
   AgentBrain,
+  AiAccounts,
   AiComputer,
   AiStatus,
   MachineAccount,
@@ -14,7 +15,7 @@ import type {
 import { ApiError } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { loadLocale } from "@/i18n";
-import { addAi, aiSelect, chooseAi } from "./ai-picker";
+import { addAi, aiSelect } from "./ai-picker";
 import { accountRows, rowUses } from "./ai-rows";
 import {
   ADA_ID,
@@ -242,9 +243,11 @@ describe("no AI connected: above the composer", () => {
       "Você também pode pedir no chat, como “usar meu plano do Claude”.",
     );
     await click(within(shown as HTMLElement).getByRole("button", { name: "Conectar uma IA" }), 6);
-    // For the team (ADR 0160, addendum): Ada is Walter's and has no AI, Atlas isn't his. The AIs are the list.
-    const first = dialog("Conectar uma IA para o time") as HTMLElement;
-    expect(shownText(first)).toContain("1 agente sem IA");
+    // Ada alone is Walter's and has no AI (Atlas isn't his): her own dialog, never a team of one. What he may give her
+    // already comes first (the workspace's key), a new one under it: then the AIs are the list.
+    const first = dialog("Conectar uma IA para a Ada") as HTMLElement;
+    expect(shownText(first)).not.toContain("sem IA");
+    await click(within(first).getByRole("button", { name: "Conectar outra IA" }));
     for (const name of ["Claude", "ChatGPT", "Outro plano", "Chave de API", "Começar grátis"])
       expect(within(first).getByRole("button", { name: new RegExp(`^${name}`) })).toBeTruthy();
     await click(within(first).getByRole("button", { name: /^Claude/ }), 6);
@@ -281,9 +284,9 @@ describe("no AI connected: above the composer", () => {
     const { router } = await renderApp(`/org/${ORG_ID}?connect=ai`, { api });
     await settle(8);
     expect(router.state.location.search).toEqual({});
-    // For the team: Ada, his, has no AI. Claude is a card, and its steps say the computer is ready first.
-    const first = dialog("Conectar uma IA para o time") as HTMLElement;
-    await click(within(first).getByRole("button", { name: /^Claude/ }), 6);
+    // Ada, the only one of his with no AI. Claude is a card, and its steps say the computer is ready first.
+    const first = dialog("Conectar uma IA para a Ada") as HTMLElement;
+    await toPlan(first, "Claude");
     const panel = within(first).getByRole("region", { name: "Seu plano do Claude" });
     // Said to a screen reader only: the sign-in coming on says it to the eye.
     expect(panel.querySelector(".ac-visually-hidden[role=status]")?.textContent).toBe("O computador está pronto.");
@@ -297,9 +300,9 @@ describe("no AI connected: above the composer", () => {
     );
     await settle(6);
     await click(within(banner() as HTMLElement).getByRole("button", { name: "Conectar uma IA" }), 8);
-    const team = dialog("Conectar uma IA para o time") as HTMLElement;
-    await click(within(team).getByRole("button", { name: /^Claude/ }), 6);
-    const again = within(team).getByRole("region", { name: "Seu plano do Claude" });
+    const hers = dialog("Conectar uma IA para a Ada") as HTMLElement;
+    await toPlan(hers, "Claude");
+    const again = within(hers).getByRole("region", { name: "Seu plano do Claude" });
     expect(again.textContent).not.toContain("está pronto");
   });
 
@@ -584,7 +587,6 @@ describe("no AI connected: above the composer", () => {
       "Ada",
     ]);
     expect(within(steps).getByRole("button", { name: "Entrar no Claude" })).toBeTruthy();
-    expect(steps.querySelector(".ai-panel__who")).toBeNull();
   });
 
   test("the agent's page: 'No AI' by its name opens its Who thinks, never Connect", async () => {
@@ -628,12 +630,46 @@ describe("no AI connected: above the composer", () => {
       screen()
         .getAllByRole("status")
         .find((e) => e.textContent?.replace(/\s/g, " ").includes(text)) as HTMLElement;
-    await open(walters(seedState({ aiStatus: status() }), ADA_ID), `agents/${ADA_ID}`);
+    const state = walters(seedState({ aiStatus: status() }), ADA_ID);
+    const api = createFakeApi(state);
+    const trabalho: AiAccounts["accounts"][number] = {
+      id: "acc-1",
+      kind: "claude_code",
+      label: "Trabalho",
+      email: "walter@example.com",
+      plan: "max",
+      status: "signed_out",
+      ownerId: "u-walter",
+      ownerName: "Walter",
+      mine: true,
+      usedBy: ["Ada"],
+      usedByIds: [ADA_ID],
+      usage: null,
+      provider: null,
+      keyHint: null,
+      machineId: SERVER.machineId,
+      computer: SERVER.name,
+    };
+    fakeMachinesOf.get(api)?.setAiAccounts({ accounts: [trabalho], computers: [SERVER] });
+    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}`, { api });
+    await settle(6);
     const line = lineOf("Ada não consegue pensar: o login de Trabalho acabou.");
     await click(within(line).getByRole("button", { name: "Entrar de novo" }), 8);
-    // Her own "Who thinks", on its first screen (where an account signed out signs in again): never Connect's dialog.
-    expect(dialog("Conectar uma IA para a Ada")).toBeNull();
-    expect(screen().getByRole("dialog", { name: "Quem pensa pela Ada" })).toBeTruthy();
+    // That account's sign-in at once, nothing else asked.
+    const again = screen().getByRole("dialog", { name: "Entrar de novo no Claude" });
+    expect(again.textContent).toContain("Trabalho");
+    expect(within(again).getByRole("button", { name: "Entrar com Claude" })).toBeTruthy();
+    cleanup();
+
+    // Disconnected meanwhile: a new one, in the same place.
+    await open(walters(seedState({ aiStatus: status() }), ADA_ID), `agents/${ADA_ID}`);
+    await click(
+      within(lineOf("Ada não consegue pensar: o login de Trabalho acabou.")).getByRole("button", {
+        name: "Entrar de novo",
+      }),
+      8,
+    );
+    expect(screen().getByRole("dialog", { name: "Adicionar IA" })).toBeTruthy();
     cleanup();
 
     // João's account, another thinking for her meanwhile: the line alone.
@@ -1111,9 +1147,8 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
 
   /**
    * Connect for Ada from the agents' own "Connect an AI" card (her no-AI card opens her "Who thinks"), her view over
-   * the fake's (`brain`); the computer's own sign-in isn't Walter's. When Ada is his it is the narrow dialog: what he
-   * already has for her first (`group`), each picked and then used at the foot. Someone else's agent keeps the plain
-   * dialog, its picker first (`picker`).
+   * the fake's (`brain`); the computer's own sign-in isn't Walter's. What he may give her first (`group`), whosever she
+   * is, each picked and then used at the foot.
    */
   const connectAda = async (state: State, brain: Partial<AgentBrain> = {}) => {
     withAsk(state);
@@ -1134,7 +1169,6 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
       api,
       box,
       group: () => within(box).getByRole("radiogroup", { name: "Já conectadas" }),
-      picker: within(box).queryByRole("group", { name: "Qual IA eles vão usar?" }) as HTMLElement,
     };
   };
   /** The rows of what the person already has, as titled, in order; and the one picked. */
@@ -1151,6 +1185,8 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
     if (pickedHave(box) !== title) await click(haveRow(box, title).querySelector("[role='radio']") as HTMLElement);
     await click(within(box).getByRole("button", { name: `Usar ${title}` }), 8);
   };
+  /** The end: what she thinks with now, as the dialog's title says it. */
+  const thinksWith = (box: HTMLElement, label: string) => expect(screenOf(box)).toBe(`A Ada já pensa com ${label}`);
   /** "Entrar com Claude", the dialog's own action under the plan's steps, its sign-in window stubbed. */
   const signInWithClaude = (box: HTMLElement) =>
     withPopup(() => click(within(box).getByRole("button", { name: "Entrar com Claude" }), 8));
@@ -1171,11 +1207,10 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
       [ORG_ID, ADA_ID, { brain: "claude_code", account: "acct_team" }],
     ]);
     expect(calls(state, "machines.beginAccountLogin")).toHaveLength(0);
-    expect(box.textContent).toContain("Ada agora pensa com team@example.com.");
-    // On his plan she answers only him until he lets everyone in (ADR 0059 §5).
-    expect(within(box).getByRole("switch", { name: "Atende outras pessoas" }).getAttribute("aria-checked")).toBe(
-      "false",
-    );
+    thinksWith(box, "team@example.com");
+    // On his plan she answers only him until he lets everyone in (ADR 0059 §5), in one line with the way to.
+    expect(box.textContent).toContain("Com a sua assinatura, a Ada responde só a você.");
+    expect(within(box).getByRole("button", { name: "Liberar para o time" })).toBeTruthy();
     // Opened from the agents' card, not hers: nothing is answered by itself.
     expect(calls(state, "chat.answerNow")).toHaveLength(0);
     await click(within(box).getByRole("button", { name: "Pronto" }));
@@ -1199,15 +1234,14 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
     );
   });
 
-  test("Só algumas pessoas with nobody picked: Atende outras pessoas lets nobody in, so it goes back off and says why", async () => {
+  test("Só algumas pessoas with nobody picked: opening the plan to the team lets nobody in, so it says why and stays hers", async () => {
     const state = walters(withCard(), ADA_ID);
     for (const a of state.agents) if (a.id === ADA_ID) a.audience = { mode: "people", userIds: [] };
     const { box } = await connectAda(state, { accounts: [team] });
     await useHave(box, "team@example.com");
-    const replies = () => within(box).getByRole("switch", { name: "Atende outras pessoas" });
-    await click(replies(), 6);
+    await click(within(box).getByRole("button", { name: "Liberar para o time" }), 6);
     expect(calls(state, "agents.setBrain").at(-1)?.args).toEqual([ORG_ID, ADA_ID, { onlyOwner: false }]);
-    expect(replies().getAttribute("aria-checked")).toBe("false");
+    expect(box.textContent).toContain("Com a sua assinatura, a Ada responde só a você.");
     expect(document.body.textContent).toContain(
       "A Ada só atende as pessoas escolhidas, e ninguém foi escolhido ainda. Escolha em Quem pode falar.",
     );
@@ -1252,7 +1286,7 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
     expect(aiSelect(box, "Provedor")).toBeTruthy();
   });
 
-  test("a free login signed out, signed in again from its row: she thinks with it, and its steps say so", async () => {
+  test("a free login signed out, signed in again from its row: she thinks with it", async () => {
     const state = walters(withCard(), ADA_ID);
     const out = acct({ id: "acct_out", label: "Claude 08", email: "it@example.org", status: "signed_out" });
     const { api, box } = await connectAda(state, { accounts: [out] });
@@ -1268,9 +1302,7 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
     expect(calls(state, "agents.setBrain").map((c) => c.args)).toEqual([
       [ORG_ID, ADA_ID, { brain: "claude_code", account: "acct_out" }],
     ]);
-    expect(within(box).getByRole("region", { name: "Seu plano do Claude" }).textContent).toContain(
-      "Ada agora pensa com it@example.org.",
-    );
+    thinksWith(box, "it@example.org");
   });
 
   test("the account she already thinks with, still signed in, isn't offered again: picking it would change nothing", async () => {
@@ -1313,7 +1345,7 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
       [ORG_ID, ADA_ID, { brain: "claude_code", account: "acct_team" }],
     ]);
     expect(calls(state, "machines.beginAccountLogin")).toHaveLength(0);
-    expect(box.textContent).toContain("Ada agora pensa com team@example.com.");
+    thinksWith(box, "team@example.com");
   });
 
   test("the workspace's API key: used, she thinks with it on the workspace's model", async () => {
@@ -1328,8 +1360,12 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
     expect(calls(state, "agents.setBrain").map((c) => c.args)).toEqual([[ORG_ID, ADA_ID, { brain: "model" }]]);
     // Her model runs on that key: it stays.
     expect(calls(state, "agents.update").map((c) => c.args)).toEqual([[ORG_ID, ADA_ID, { credentialId: "cred-1" }]]);
-    expect(box.textContent).toContain("Ada agora pensa com Claude da Acme.");
-    expect(within(box).queryByRole("switch", { name: "Atende outras pessoas" })).toBeNull();
+    thinksWith(box, "Claude da Acme");
+    // A key answers whoever may talk to her: no word of whom, and the key is there for the others too.
+    expect(within(box).queryByRole("button", { name: "Liberar para o time" })).toBeNull();
+    expect(within(box).queryByRole("button", { name: /outra conta/ })).toBeNull();
+    await click(within(box).getByRole("button", { name: "Usar em mais agentes" }), 8);
+    expect(dialog("Quem usa Claude da Acme?")).toBeTruthy();
   });
 
   test("an endpoint's key whose models never passed: the real cause and Testar modelos, never a toast that something didn't answer", async () => {
@@ -1357,7 +1393,7 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
     ]);
     expect(document.querySelector(".ac-toast")).toBeNull();
     expect(box.textContent).toContain("Nenhum modelo do Gateway Sul passou no teste ainda.");
-    expect(box.textContent).not.toContain("agora pensa com");
+    expect(box.textContent).not.toContain("já pensa com");
     await click(within(box).getByRole("button", { name: "Testar modelos" }));
     const models = dialog("Modelos de Gateway Sul") as HTMLElement;
     await click(within(models).getByRole("button", { name: "Salvar e testar de novo" }), 6);
@@ -1366,7 +1402,7 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
     ]);
     await click(within(models).getByRole("button", { name: "Concluir" }), 6);
     // The model answered its test: she thinks with the key, said plainly.
-    expect(box.textContent).toContain("Ada agora pensa com Gateway Sul.");
+    thinksWith(box, "Gateway Sul");
     expect(box.textContent).not.toContain("Nenhum modelo");
   });
 
@@ -1383,7 +1419,7 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
     expect(box.textContent).toContain("Your credit balance is too low");
     expect(within(box).getByRole("link", { name: "platform.claude.com" })).toBeTruthy();
     expect(calls(state, "agents.update")).toHaveLength(0);
-    expect(box.textContent).not.toContain("agora pensa com");
+    expect(box.textContent).not.toContain("já pensa com");
   });
 
   test("someone else's agent: its owner's account isn't listed, a line says it is his alone to give; an admin may still give her a key or a plan of his own", async () => {
@@ -1397,13 +1433,12 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
     });
     // Ada is João's; Walter owns the workspace.
     const state = withCard();
-    const { box, picker } = await connectAda(state, { accounts: [joao], canUsePlans: false, canManageAccounts: false });
-    expect(within(picker).queryByRole("button", { name: /^Claude Max/ })).toBeNull();
-    expect(picker.textContent).toContain("Mais 1 conta de João que só João pode dar.");
+    const { box } = await connectAda(state, { accounts: [joao], canUsePlans: false, canManageAccounts: false });
+    expect(haveTitles(box)).toEqual(["Claude da Acme"]);
+    expect(box.textContent).toContain("Mais 1 conta de João que só João pode dar.");
     expect(calls(state, "agents.setBrain")).toHaveLength(0);
-    expect(within(picker).getByRole("button", { name: /^Claude da Acme/ })).toBeTruthy();
     // Walter manages her: never told to ask an admin. On a computer where he can't add a sign-in, the plan is João's.
-    await chooseAi(box, "Claude");
+    await toPlan(box, "Claude");
     expect(box.textContent).not.toContain("Quem conecta a IA de Ada");
     expect(box.textContent).toContain("Só o dono do agente conecta um plano para ele.");
   });
@@ -1412,13 +1447,13 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
     // Ada is João's; Walter owns the workspace and may add accounts on her computer.
     const state = withCard();
     const { box } = await connectAda(state, { canUsePlans: false, canManageAccounts: true });
-    await chooseAi(box, "Claude");
+    await toPlan(box, "Claude");
     expect(box.textContent).not.toContain("Quem conecta a IA de Ada");
     expect(box.textContent).not.toContain("Só o dono do agente");
     expect(within(box).getByRole("button", { name: "Entrar com Claude" })).toBeTruthy();
   });
 
-  test("nothing the person can pick: no line asking for a pick, the line on whose accounts they are stays", async () => {
+  test("nothing the person can pick, only an account its owner alone may give: straight to which AI to connect", async () => {
     const joao = acct({
       id: "acct_joao",
       label: "Claude Max",
@@ -1429,13 +1464,14 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
     });
     const state = withCard();
     state.credentials = [];
-    const { picker } = await connectAda(state, { accounts: [joao], canUsePlans: false, canManageAccounts: false });
-    expect(picker.querySelectorAll(".arrival-have__row")).toHaveLength(0);
-    expect(picker.textContent).not.toContain("Escolha uma conta já conectada aqui.");
-    expect(picker.textContent).toContain("Mais 1 conta de João que só João pode dar.");
+    const { box } = await connectAda(state, { accounts: [joao], canUsePlans: false, canManageAccounts: false });
+    expect(haveTitles(box)).toEqual([]);
+    expect(within(box).queryByRole("button", { name: "Voltar" })).toBeNull();
+    for (const name of ["Claude", "ChatGPT", "Chave de API"])
+      expect(within(box).getByRole("button", { name })).toBeTruthy();
   });
 
-  test("a pick here acts at once, so a row is a button an arrow key never presses, not a radio", async () => {
+  test("a pick is a radio, someone else's agent too: a row or an arrow key changes nothing until Usar", async () => {
     const bia = acct({
       id: "acct_bia",
       label: "Claude Max",
@@ -1445,18 +1481,18 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
       mine: false,
     });
     const state = withCard();
-    const { picker } = await connectAda(state, {
+    const { box, group } = await connectAda(state, {
       accounts: [bia],
       canUsePlans: false,
       canManageAccounts: false,
       canUseOthersPlans: true,
     });
-    expect(within(picker).queryAllByRole("radio", { name: /^Claude/ })).toHaveLength(0);
-    const row = within(picker).getByRole("button", { name: /^Claude Max/ });
-    expect(row.getAttribute("aria-pressed")).toBe("false");
+    const row = within(group()).getByRole("radio", { name: /^Claude Max/ });
+    await click(row);
     await act(async () => fireEvent.keyDown(row, { key: "ArrowDown" }));
     await settle(4);
     expect(calls(state, "agents.setBrain")).toHaveLength(0);
+    expect(within(box).getByRole("button", { name: /^Usar / })).toBeTruthy();
   });
 
   test("one account João signed in once per agent is one row, offering the sign-in that's free; past three rows, all of them in Todas as contas", async () => {
@@ -1476,7 +1512,7 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
     const other = (id: string, label: string, over: Partial<MachineAccount> = {}) =>
       acct({ id, label, plan: "max", ownerId: "u-joao", ownerName: "João Pereira", mine: false, sameAs: id, ...over });
     const state = withCard();
-    const { box, picker } = await connectAda(state, {
+    const { box } = await connectAda(state, {
       accounts: [
         ...logins,
         other("acct_home", "Casa"),
@@ -1488,23 +1524,23 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
       canUseOthersPlans: true,
     });
     // Three accounts of João's usable, the workspace's key: four rows, the three with most room shown.
-    expect(haveTitles(picker)).toHaveLength(3);
-    expect(picker.textContent).toContain("Mais 1 conta de João que só João pode dar.");
-    expect(picker.textContent).not.toContain("@");
-    await click(within(picker).getByRole("button", { name: "Ver as 4 contas" }));
-    const all = dialog("Todas as contas") as HTMLElement;
-    expect(haveTitles(all)).toEqual(["Claude da Acme", "Claude · Team", "Casa · Max", "Laboratório · Max"]);
-    expect(shownText(haveRow(all, "Claude · Team"))).toBe("Claude · TeamDe João");
-    fireEvent.change(within(all).getByRole("searchbox", { name: "Buscar conta ou pessoa" }), {
+    expect(haveTitles(box)).toHaveLength(3);
+    expect(box.textContent).toContain("Mais 1 conta de João que só João pode dar.");
+    expect(box.textContent).not.toContain("@");
+    await click(within(box).getByRole("button", { name: "Ver as 4 contas" }));
+    expect(screenOf(box)).toBe("Todas as contas");
+    expect(haveTitles(box)).toEqual(["Claude da Acme", "Claude · Team", "Casa · Max", "Laboratório · Max"]);
+    expect(shownText(haveRow(box, "Claude · Team"))).toBe("Claude · TeamDe João");
+    fireEvent.change(within(box).getByRole("searchbox", { name: "Buscar conta ou pessoa" }), {
       target: { value: "team" },
     });
-    expect(haveTitles(all)).toEqual(["Claude · Team"]);
-    await click(haveRow(all, "Claude · Team"), 8);
+    expect(haveTitles(box)).toEqual(["Claude · Team"]);
+    await useHave(box, "Claude · Team");
     expect(calls(state, "agents.setBrain").map((c) => c.args)).toEqual([
       [ORG_ID, ADA_ID, { brain: "claude_code", account: "acct_t13" }],
     ]);
     // Someone else's account by its name with its plan.
-    expect(box.textContent).toContain("Ada agora pensa com Claude · Team.");
+    thinksWith(box, "Claude · Team");
   });
 
   test("who may use other people's plans picks a teammate's in one click; one another agent has is counted, not listed", async () => {
@@ -1526,24 +1562,24 @@ describe("Conectar uma IA for an agent with no AI: what the person already has, 
       usedBy: ["Atlas"],
     });
     const state = withCard();
-    const { box, picker } = await connectAda(state, {
+    const { box } = await connectAda(state, {
       accounts: [bia, busy],
       canUsePlans: false,
       canManageAccounts: false,
       canUseOthersPlans: true,
     });
-    const theirs = within(picker).getByRole("button", { name: /^Claude Max/ }) as HTMLButtonElement;
-    expect(shownText(theirs)).toBe("Claude MaxDe Bia");
-    expect(theirs.disabled).toBe(false);
-    expect(within(picker).queryByRole("button", { name: /^Claude Pro/ })).toBeNull();
-    expect(picker.textContent).toContain("Mais 1 conta de Caio que só Caio pode dar.");
-    expect(picker.textContent).not.toContain("pensa com ela");
-    expect(picker.textContent).toContain("Os planos que atendem o workspace todo mostram de quem são.");
-    await click(theirs, 8);
+    expect(shownText(haveRow(box, "Claude Max"))).toBe("Claude MaxDe Bia");
+    expect(haveTitles(box)).not.toContain("Claude Pro");
+    expect(box.textContent).toContain("Mais 1 conta de Caio que só Caio pode dar.");
+    expect(box.textContent).not.toContain("pensa com ela");
+    await click(haveRow(box, "Claude Max").querySelector("[role='radio']") as HTMLElement);
+    // Her owner isn't Bia: the foot says Bia hears of it.
+    expect(box.querySelector(".ac-dialog__foot")?.textContent).toContain("Bia");
+    await useHave(box, "Claude Max");
     expect(calls(state, "agents.setBrain").map((c) => c.args)).toEqual([
       [ORG_ID, ADA_ID, { brain: "claude_code", account: "acct_bia" }],
     ]);
-    expect(box.textContent).toContain("Ada agora pensa com Claude Max.");
+    thinksWith(box, "Claude Max");
   });
 });
 
