@@ -110,7 +110,11 @@ import { BrainManager, readyRoom } from "./brain";
 import { CodexAppServers } from "./brain-codex-app";
 import { reclaimIdleCli } from "./brain-route";
 import { BrowserManager } from "./browser";
-import { ensureBrowserBindPolicy, prepareAgents } from "./browser-bind-policy";
+import {
+  ensureBrowserBindPolicy,
+  ensureBrowserBindPolicyAsync,
+  prepareAgentsInBackground,
+} from "./browser-bind-policy";
 import { BrowserViews } from "./browser-views";
 import { ChromeForTesting } from "./chrome-for-testing";
 import {
@@ -168,6 +172,7 @@ import { LocalToolsSeen } from "./local-mcp";
 import { tailLines } from "./logfile";
 import { addUsualDirs, adoptLoginPath } from "./login-path";
 import { LoopbackGuard, loopbackEndpoints, runnerEndpoints } from "./loopback-guard";
+import { removeMaestriPairings } from "./maestri";
 import { McpBridge, type McpTaskInfo, mcpSocketPath } from "./mcp";
 import { machineModel } from "./model";
 import {
@@ -472,8 +477,13 @@ export interface DaemonOptions {
   watch?: boolean;
   caffeinate?: boolean;
   pairSleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
-  /** Tests (system mode): how agents' users are found and their workers started. */
-  workers?: Pick<SupervisorOptions, "user" | "start">;
+  /**
+   * Tests (system mode): how agents' users are found and their workers started, and, when given, each agent's check:
+   * at the runner's start (`prepareAgentsInBackground`) and as its worker starts unless that one passed (none otherwise).
+   */
+  workers?: Pick<SupervisorOptions, "user" | "start"> & {
+    check?: { background: (user: AgentUser, signal: AbortSignal) => Promise<void>; now: (user: AgentUser) => void };
+  };
   /**
    * Tests (system mode): where the account folders are (Grok Build's under `root` too unless `grokRoot`), how one is
    * handed to an agent's user, and what goes before root's Claude CLIs (none when left out).
@@ -870,6 +880,7 @@ export class RunnerDaemon implements RequestObserver {
   private async desktopUser(agent: AgentScope): Promise<DesktopUser> {
     const agentUser = this.session?.agentUser;
     if (!agentUser) return runnerUser(this.opts.home, await this.agentFolder(agent), agent);
+    await this.session?.supervisor?.agentPrepared(String(agent.id));
     const u = agentUser(agent);
     this.startContainers(u);
     return systemDesktopUser(systemLauncher(u), { uid: u.uid, gid: agentGid(u.user) });
@@ -1040,6 +1051,7 @@ export class RunnerDaemon implements RequestObserver {
    */
   private async terminalUser(agent: AgentScope, cwd?: string): Promise<TerminalUser> {
     const agentUser = this.session?.agentUser;
+    if (agentUser) await this.session?.supervisor?.agentPrepared(String(agent.id));
     const u = agentUser?.(agent);
     if (u) this.startContainers(u);
     const user = u
@@ -1587,7 +1599,7 @@ export class RunnerDaemon implements RequestObserver {
     const network = networkConfig(config);
     this.uidNetworks.set(network);
     this.refreshNetworkProcesses();
-    const prepared = new Map<number, string>();
+    const done = new Map<number, string>();
     let guard: LoopbackGuard | undefined;
     // Tests of system mode (`workers`) never touch the computer's groups.
     const sharedSpec =
@@ -1783,13 +1795,32 @@ export class RunnerDaemon implements RequestObserver {
         uidRange: config.managedBy === "host" ? DEFAULT_AGENT_UID_RANGE : range,
         refresh: () => void guard?.reconcile(),
       };
-      const prepare = (user: AgentUser, effective = resolveNetwork(user)) => {
-        if (this.opts.workers || prepared.get(user.uid) === networkKey(effective)) return;
-        denySchedulers(user.user);
-        ensureBrowserBindPolicy({ ...user, ...effective }, this.self.command, policy);
+      const check = this.opts.workers?.check;
+      const prepared = (user: AgentUser, effective: NetworkConfig) => {
         const known = this.agents.find((agent) => agent.id === user.id);
-        prepareSystemStartPage(user, known ?? { name: user.user, handle: user.user }, this.startPageData(user.id));
-        prepared.set(user.uid, networkKey(effective));
+        if (!check)
+          prepareSystemStartPage(user, known ?? { name: user.user, handle: user.user }, this.startPageData(user.id));
+        done.set(user.uid, networkKey(effective));
+      };
+      const prepare = (user: AgentUser, effective = resolveNetwork(user)) => {
+        if ((this.opts.workers && !check) || done.get(user.uid) === networkKey(effective)) return;
+        if (check) check.now(user);
+        else {
+          denySchedulers(user.user);
+          ensureBrowserBindPolicy({ ...user, ...effective }, this.self.command, policy);
+        }
+        prepared(user, effective);
+      };
+      // The runner's start: the same, the probes awaited, so the runner says hello and serves meanwhile.
+      const prepareInBackground = async (user: AgentUser, signal: AbortSignal) => {
+        const effective = resolveNetwork(user);
+        if (done.get(user.uid) === networkKey(effective)) return;
+        if (check) await check.background(user, signal);
+        else {
+          denySchedulers(user.user);
+          await ensureBrowserBindPolicyAsync({ ...user, ...effective }, this.self.command, policy, signal);
+        }
+        prepared(user, effective);
       };
       // All root children and the worker use one effective UID context, including while a desktop starts.
       agentUser = (agent) => {
@@ -1833,10 +1864,11 @@ export class RunnerDaemon implements RequestObserver {
         },
         user: agentUser,
         start: launchWorker(this.self.command, policy, undefined, log, (id) => this.containersAllowed(id)),
-        ...(this.opts.workers || config.managedBy === "host"
+        ...(config.managedBy === "host" || (this.opts.workers && !check)
           ? {}
           : {
-              prepareExisting: (existing: AgentUser[]) => prepareAgents(existing, prepare, policy, log),
+              prepareExisting: (existing: AgentUser[], signal: AbortSignal) =>
+                prepareAgentsInBackground(existing, prepareInBackground, policy, log, { signal }),
             }),
         stopAccountScopes: (uid) => this.accountUsers?.stopScopes(uid),
         ...(this.opts.workers || !rootlessContainers()
@@ -1947,6 +1979,7 @@ export class RunnerDaemon implements RequestObserver {
       },
       token: config.token,
       server: config.server,
+      ...(!supervisor && config.mode !== "system" ? { maestri: { home, machineId: config.machineId } } : {}),
       secretsDir,
       gitDir: path.join(home, "git"),
       // Agents here share the runner's user, so they share one cache (system mode: root's, through each worker).
@@ -2124,7 +2157,7 @@ export class RunnerDaemon implements RequestObserver {
         this.uidNetworks.set(value);
         this.refreshNetworkProcesses();
         this.uidNetworks.pending((uid) => this.networkUidBusy(uid));
-        prepared.clear();
+        done.clear();
         return true;
       },
       workspaceReal,
@@ -2155,7 +2188,10 @@ export class RunnerDaemon implements RequestObserver {
   /** `keep.*` (ADR 0176): each hold in the agent's slice, its program checked against the agent's user. */
   private keepOps(holds: Holds, user: (agent: AgentScope) => AgentUser): NonNullable<HandlerContext["keep"]> {
     return {
-      start: (agent, req) => holds.start(agent, user(agent), req),
+      start: async (agent, req) => {
+        await this.session?.supervisor?.agentPrepared(String(agent.id));
+        return holds.start(agent, user(agent), req);
+      },
       end: (req) => holds.end(req),
     };
   }
@@ -3024,6 +3060,13 @@ export class RunnerDaemon implements RequestObserver {
     return { loginId, url: r.url ?? "", ...(r.userCode ? { userCode: r.userCode } : {}) };
   }
 
+  /** The code Claude's page showed, typed in the app's "Adicionar conta": to the CLI waiting for it. */
+  async accountCode(loginId: string, code: string): Promise<ControlReplies["account.code"]> {
+    if (!isAccountId(loginId)) throw new ControlError("bad_request", "Invalid sign-in id");
+    await this.accounts.localCode(loginId, code);
+    return { sent: true };
+  }
+
   accountStatus(loginId: string): ControlReplies["account.status"] {
     if (!isAccountId(loginId)) throw new ControlError("bad_request", "Invalid sign-in id");
     const r = this.accounts.status(loginId);
@@ -3215,6 +3258,7 @@ export class RunnerDaemon implements RequestObserver {
   unpair(): { unpaired: true } {
     const s = this.stored;
     if (!s?.token) return { unpaired: true };
+    if (s.machineId && s.mode !== "system") removeMaestriPairings({ home: this.opts.home, machineId: s.machineId });
     const { token, orgId: _orgId, orgName, name: _name, paused: _paused, access, ...rest } = s;
     this.agents = [];
     try {
