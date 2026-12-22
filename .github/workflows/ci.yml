@@ -995,8 +995,8 @@ jobs:
   # then an upgrade's steps on the same volumes, the usage report the image prints (`agentes telemetry`),
   # and the backup profile: a dump and its restore, then continuous backups and restores to a point.
   # amd64 only, nothing pushed.
-  # Only pushes write the layer cache, which the image build below then reuses: entries scoped to a
-  # branch would crowd main's out of the repository's cache quota.
+  # It reads the layer cache the image build below writes on main, and writes none: that took as long as building the
+  # layers again (4 to 5 minutes, 2026-12-22), and the image build waited for it.
   compose:
     name: Image boots with docker compose
     needs: changes
@@ -1021,14 +1021,12 @@ jobs:
           outputs: type=image,compression=uncompressed
           tags: ${{ env.AGENTES_IMAGE }}
           cache-from: type=gha,scope=app-amd64
-          cache-to: ${{ github.event_name == 'push' && 'type=gha,scope=app-amd64,mode=max' || '' }}
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: deploy/backup
           load: true
           tags: ${{ env.AGENTES_BACKUP_IMAGE }}
           cache-from: type=gha,scope=backup-amd64
-          cache-to: ${{ github.event_name == 'push' && 'type=gha,scope=backup-amd64,mode=max' || '' }}
       - name: Boot and use it
         run: |
           docker image ls "$AGENTES_IMAGE"
