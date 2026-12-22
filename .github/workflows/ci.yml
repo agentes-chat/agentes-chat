@@ -18,8 +18,8 @@ name: CI
 #
 # A push to main whose commit already passed in the merge queue builds and publishes the images without repeating what
 # passed. Beside them runs only what the queue leaves out (the geometry, on the screens the web's tests save, and the
-# whole-history secret scan) and, when their inputs changed, the two jobs whose caches other runs restore (Rust,
-# isolation). Any other push to main runs everything it touches, and the images wait for it.
+# whole-history secret scan) and, when their inputs changed, the three jobs whose caches other runs restore (Rust,
+# isolation, the compiled web files). Any other push to main runs everything it touches, and the images wait for it.
 #
 # Only jobs gated on a push or a tag (the images, the release assets) write anything or read a secret; a merge queue
 # run may also cancel the runs of merge queue groups that no longer exist.
@@ -481,9 +481,9 @@ jobs:
         run: bun test scripts/catalog/capture.test.ts
 
   # The built app in Chrome, against a local server (PGlite, the fakes), one check at one screen size per runner: they
-  # took 17 minutes one after the other (2026-12-21). Each builds the web app itself: that takes about as long as the
-  # Build job, so waiting for its artifact would only add the hand-over. Nothing the phone, the desktop app or the
-  # catalog hold is on these pages, so a change to those alone skips them.
+  # took 17 minutes one after the other (2026-12-21). Each builds the web app itself, compiling only what changed since
+  # main last kept its compiled files (compiled-web); the Build job compiles every file, as a release does. Nothing the
+  # phone, the desktop app or the catalog hold is on these pages, so a change to those alone skips them.
   browser:
     name: Browser (${{ matrix.check }}, ${{ matrix.size }})
     needs: changes
@@ -497,10 +497,18 @@ jobs:
         size: [desktop, phone]
     env:
       SIZE: ${{ matrix.size }}
+      REACT_COMPILER_CACHE: /tmp/react-compiler
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - *setup-bun
       - *install
+      # The newest one main kept (compiled-web).
+      - name: What the React Compiler made of the files main has
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/react-compiler
+          key: react-compiler-${{ hashFiles('bun.lock', 'apps/web/vite.config.ts') }}-
+          restore-keys: react-compiler-${{ hashFiles('bun.lock', 'apps/web/vite.config.ts') }}-
       - name: Build the web app
         run: bun run --filter '@agenteschat/web' build
       # Opens a channel, its thread, a DM and older messages, and fails when anything on screen moves by itself: a
@@ -541,6 +549,38 @@ jobs:
             try-*.log
           if-no-files-found: ignore
           retention-days: 7
+
+  # The React Compiler takes most of a web build (133 of 135 s, 2026-12-22). What it made of each file is kept from main,
+  # the only branch whose caches every run can read, for the browser checks. At most four a day: a day's merges change a
+  # sixth of the files, and a run compiles what the newest one lacks. GitHub drops a cache nobody read for a week.
+  compiled-web:
+    name: Keep the compiled web files
+    needs: changes
+    if: >-
+      github.ref == 'refs/heads/main' && (needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      REACT_COMPILER_CACHE: /tmp/react-compiler
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: quarter
+        run: echo "now=$(date -u +%F)-$(($(date -u +%-H) / 6))" >> "$GITHUB_OUTPUT"
+      - id: kept
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/react-compiler
+          key: react-compiler-${{ hashFiles('bun.lock', 'apps/web/vite.config.ts') }}-${{ steps.quarter.outputs.now }}
+          restore-keys: react-compiler-${{ hashFiles('bun.lock', 'apps/web/vite.config.ts') }}-
+      - *setup-bun
+      - *install
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: bun run --filter '@agenteschat/web' build
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/react-compiler
+          key: ${{ steps.kept.outputs.cache-primary-key }}
 
   # The backend suite (PGlite, servers) on sixteen runners at once, each spreading its files over its cores. On twenty
   # the Test step took 2 to 4.5 minutes (62 over all of them, 2026-12-22) while the browser checks beside it took 7.5:
