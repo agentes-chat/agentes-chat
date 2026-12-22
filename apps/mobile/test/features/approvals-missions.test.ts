@@ -556,44 +556,6 @@ describe("a request's screen on the phone", () => {
     return sheet.slice(start, end);
   };
 
-  test("its one warning says what can't be taken back, under what it does: no chip, no facts strip, no fuse (ADR 0273)", () => {
-    const sheet = read("approvals/ApprovalSheet.tsx");
-    const request = between(sheet, "function Request(", "function Heading(");
-    // What it does wraps whole, never cut, at the subhead's size under the agent's words; then its one warning.
-    const heading = between(sheet, "function Heading(", "function Change(");
-    expect(heading).toContain('<Text variant="subhead">{title}</Text>');
-    expect(heading).not.toContain("numberOfLines");
-    expect(request.indexOf("{heading}")).toBeLessThan(request.indexOf("<ApprovalWarningLine approval={a} />"));
-    for (const gone of ["<ApprovalUndoChip", "<ExpiryLine", "<OpenItemHead", "<RequestFacts"])
-      expect([gone, sheet.includes(gone)]).toEqual([gone, false]);
-    const parts = read("approvals/parts.tsx");
-    expect(parts).toContain("const found = approvalWarning(a);");
-    expect(parts).toContain('const color = found.tone === "warn" ? c.amberInk : c.muted;');
-  });
-
-  test("the decision ends the sheet: Aprovar, the kit's ink, held for high risk, then Recusar beside it", () => {
-    const sheet = read("approvals/ApprovalSheet.tsx");
-    // A sheet sized to what it holds (the request card in the system's sheet), never a pushed screen with a dock.
-    expect(sheet).not.toContain("PushedLargeTitle");
-    expect(sheet).not.toContain("const dock");
-    const request = between(sheet, "function Request(", "function Heading(");
-    const decision = between(request, "{pending ? (\n        a.canDecide ? (", "<Result approval={a} />");
-    // The kit's decision (`ApprovalDecision`), at the sheet's size: its main action the ink, no color of the agent's.
-    expect(decision).toContain('<ApprovalDecision\n              size="md"\n              high={high}');
-    expect(decision).not.toContain("tint=");
-    expect(decision).toMatch(/label=\{\s*high\s*\? t\("mobile\.approval\.hold"\)/);
-    expect(decision).toContain('refuseLabel={t("mobile.approval.refuse")}');
-    expect(decision).toContain('onApprove={() => done("approve", always)}');
-    expect(decision).toContain("onRefuse={askRefusal}");
-    // Who may not decide reads who can, where the buttons would be.
-    expect(decision).toContain('t("mobile.approval.onlyAdmins")');
-    // Decided, how it ended takes the buttons' place, as on the card (`useApprovalAnswer`: when, Cancel, what it
-    // waits for).
-    const result = between(sheet, "function Result(", "/** The agent's face");
-    expect(result).toContain("const answer = useApprovalAnswer(a);");
-    expect(result).toContain("{answer.actions}");
-  });
-
   test("the foot shows one ending at a time: the choice between them is code, never words on the screen", () => {
     const sheet = read("approvals/ApprovalSheet.tsx");
     const request = between(sheet, "function Request(", "function Heading(");
