@@ -109,7 +109,7 @@ export function useFollowEnd({
   }, []);
   // The room the list shows rows in: under the floating bar (a pinned card already holds that room) and over the dock
   // riding the keyboard. Its top and the keyboard's share are set as the screen draws (`band.current`, below), the
-  // dock's height as it lays out (`dock`, `onComposerBoxLayout`); it is read when the list is aimed, after that.
+  // dock's height as it lays out (`dock`, `useDockFollow`); it is read when the list is aimed, after that.
   const band = useRef({ top: 0, lift: 0 });
   const [dock] = useState(createDockHeight);
   const roomNow = useCallback(() => {

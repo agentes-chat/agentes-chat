@@ -3,7 +3,6 @@ import { dockRequestsOf } from "@agenteschat/client/lib/chat-look";
 import { questionWorkTitle, workIsOver } from "@agenteschat/client/lib/long-work";
 import { pinsIn } from "@agenteschat/client/lib/pins";
 import { CodeConversation } from "@agenteschat/client/lib/work-context";
-import type { LegendListRef } from "@legendapp/list/react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import {
@@ -58,7 +57,7 @@ import { ChannelHello } from "./ChannelHello";
 import { ChatSkeleton } from "./ChatSkeleton";
 import { ChatWallpaper, WallpaperBand } from "./ChatWallpaper";
 import { takeComposerRequest, useComposerRequest } from "./composer-request";
-import { LIST_END_AIR, openingDockHeight, rememberDockHeight } from "./dock-height";
+import { LIST_END_AIR, openingDockHeight } from "./dock-height";
 import { FirstDay } from "./FirstDay";
 import { GroupCover, useGroupConversation } from "./GroupCover";
 import { useListEnd } from "./list-end";
@@ -80,15 +79,13 @@ import { useChatData } from "./screen/useChatData";
 import { useChatRows, useRowReceipts } from "./screen/useChatRows";
 import { useChatSend } from "./screen/useChatSend";
 import { useConversationActions } from "./screen/useConversationActions";
+import { useDockFollow } from "./screen/useDockFollow";
 import { useFollowEnd } from "./screen/useFollowEnd";
 import { useKeepPlace } from "./screen/useKeepPlace";
 import { HereReturns, type WorkLine } from "./screen/work-line";
-import { afterLayout } from "./scroll";
 import { ThreadLanding, useMarkThreadOpen } from "./thread-open";
 import { WorkingRunsContext } from "./WorkLine";
 
-/** How far from its end a list that follows it may rest (rounding) before it is taken there. */
-const END_SLACK = 2;
 /** The composer's safe-area padding hides behind the open keyboard; this much stays between them. */
 const KEYBOARD_GAP = 8;
 /** The composer's box over its field (`ChatDock`'s `composer`): part of the gap from the list's end to the field. */
@@ -355,15 +352,12 @@ function Chat({
     data,
   });
   const {
-    aimed,
     atEnd,
     band,
     dock,
     dragging,
     far,
-    gliding,
     isFresh,
-    listRef,
     movement,
     openedMessages,
     postedNow,
@@ -640,48 +634,11 @@ function Chat({
   const composerRef = useRef<ComponentRef<typeof View>>(null);
   const [composerFloat] = useState(createComposerFloat);
   // The composer's box with the lines over it, as last laid out (the list's bottom inset and the wallpaper use it).
-  const boxHeight = useSharedValue(openingDockHeight(Math.max(insets.bottom, 10) + DOCK_LINE, peeking));
-  // Read while laying out the box: at the conversation's end and following it (not held where the person reads).
-  const followingEnd = useRef(true);
-  followingEnd.current = atEnd && !readHold;
+  const [openingDock] = useState(() => openingDockHeight(Math.max(insets.bottom, 10) + DOCK_LINE, peeking));
+  const boxHeight = useSharedValue(openingDock);
   // An agent's turn ending in front of the person, at the end: one light tap.
-  const followingNow = useCallback(() => followingEnd.current, []);
+  const followingNow = useLatest(() => atEnd && !readHold);
   useTurnEndTap(runs, list, focused && !peeking, followingNow);
-  // Whether the conversation follows its end right now. The screen's `atEnd` is false while the list is still on its
-  // way down to a message just sent; the list's own follow (`maintainScrollAtEnd`) is on then, and is what counts.
-  const followsEnd = useLatest(() => {
-    if (!focused || readHold || dragging.current) return false;
-    if (followingEnd.current) return true;
-    const state = listRef.current?.getState();
-    return !!state && (state.isFollowingEnd || state.isAtEnd);
-  });
-  const onComposerBoxLayout = (e: LayoutChangeEvent) => {
-    const height = e.nativeEvent.layout.height;
-    const before = dock.get();
-    const grew = before > 0 && height > before + 0.5;
-    boxHeight.set(height);
-    rememberDockHeight(height);
-    // Only what is drawn from it redraws (`DockHeight`); the waiting requests look again at their band's new bottom.
-    dock.set(height);
-    watchList();
-    // The dock grew under the conversation (a request out of view, the reply bar, a taller field) while it follows its
-    // end. The libraries cover only part of it: the keyboard's scroll view shifts the list by the grown inset only when
-    // it rests at its end, and with the keyboard up the list learns the new inset without following it. A message just
-    // sent is still scrolling down when the dock grows, so its last lines stayed under it.
-    // Two frames on, once the inset is in (the list's distance counts it), a list left short goes on to the end: one
-    // that the scroll view already shifted is at its end and isn't moved twice.
-    // While a send glides, the list's own follow takes the grown dock into the same motion.
-    if (grew && followsEnd() && !gliding.current)
-      afterLayout(
-        aimed,
-        () => {
-          if (dock.get() !== height || gliding.current || !followsEnd()) return;
-          const state = listRef.current?.getState();
-          if (state && state.distanceFromEnd > END_SLACK) void listRef.current?.scrollToEnd(movement);
-        },
-        2,
-      );
-  };
   const bottomPad = Math.max(insets.bottom, 10);
   // Only a floating header needs an inset in the list. The native Android header already laid the
   // entire screen out below it, including the wallpaper and pinned messages.
@@ -701,21 +658,7 @@ function Chat({
   const lift = Math.max(0, bottomPad - KEYBOARD_GAP) + (pane?.below ?? 0);
   // The list ends where the composer starts: the dock's height plus whatever part of the keyboard the composer rides
   // over that the list's own keyboard room missed (a height iOS changed with no notification).
-  const {
-    end: listEnd,
-    dragStarted: keyboardDragStarted,
-    dragSettled: keyboardDragSettled,
-  } = useListEnd({ keyboard: keyboardAt, box: boxHeight, lift, freeze });
-  // The dock's room told to the list as it mounts (Legend List's own chat example, #586): the keyboard's list hears it
-  // only through a round trip from the UI thread, which can land after the list said it was placed at its end, and the
-  // conversation opened with its last message under the dock.
-  const attachList = useCallback(
-    (list: LegendListRef | null) => {
-      listRef.current = list;
-      list?.reportContentInset({ bottom: listEnd.get() });
-    },
-    [listRef, listEnd],
-  );
+  const listEnd = useListEnd({ keyboard: keyboardAt, box: boxHeight, lift, freeze });
   const showList = !loading && !(rows.length === 0 && runs.length === 0);
   // The list is mounted and has rows: what places it and listens to it starts with it (`listUp`).
   const listShows = showList && listUp;
@@ -782,6 +725,7 @@ function Chat({
   );
 
   const {
+    isPlaced,
     listFade,
     listFrame,
     listScroll,
@@ -808,6 +752,22 @@ function Chat({
     rowData,
     follow,
     data,
+  });
+  const {
+    attachList,
+    measure: measureDock,
+    onLayout: onDockLayout,
+  } = useDockFollow({
+    opening: openingDock,
+    boxRef: composerRef,
+    boxHeight,
+    listEnd,
+    asks,
+    follow,
+    focused,
+    listShows,
+    isPlaced,
+    watchList,
   });
   const openPinsHere = useLatest(openPins);
   const goToPinHere = useLatest(goToPin);
@@ -978,8 +938,8 @@ function Chat({
                       atStart={atStart}
                       startCover={startCover}
                       headerHeight={headerHeight}
-                      keyboardDragSettled={keyboardDragSettled}
-                      keyboardDragStarted={keyboardDragStarted}
+                      keyboardDragSettled={listEnd.dragSettled}
+                      keyboardDragStarted={listEnd.dragStarted}
                       dmAgent={dmAgent}
                       fetchOlder={fetchOlder}
                       loadingOlder={loadingOlder}
@@ -1024,7 +984,8 @@ function Chat({
                       loadNewer={loadNewer}
                       onListScroll={onListScroll}
                       lift={lift}
-                      listEnd={listEnd}
+                      listEnd={listEnd.end}
+                      listFloor={listEnd.floor}
                       listPad={listPad}
                       hasPin={hasPin}
                       topEdge={edgeInList && !hasPin ? topEdge : null}
@@ -1137,7 +1098,8 @@ function Chat({
                   floatRest={floatRest}
                   composerFloat={composerFloat}
                   composerRef={composerRef}
-                  onComposerBoxLayout={onComposerBoxLayout}
+                  onDockLayout={onDockLayout}
+                  measureDock={measureDock}
                   bottomPad={bottomPad}
                   walled={walled}
                   wallSize={wallSize}

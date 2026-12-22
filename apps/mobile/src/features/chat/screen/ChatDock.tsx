@@ -3,7 +3,7 @@ import { canTalk, planKeepsOut, writesDm } from "@agenteschat/client/lib/audienc
 import { draftKeyOf } from "@agenteschat/client/lib/composer-drafts";
 import type { Wallpaper } from "@agenteschat/client/lib/wallpaper";
 import { LinearGradient } from "expo-linear-gradient";
-import type { ComponentProps, ComponentRef, ReactNode, RefObject } from "react";
+import { type ComponentProps, type ComponentRef, type ReactNode, type RefObject, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { KeyboardStickyView, type useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
@@ -82,7 +82,8 @@ export function ChatDock({
   floatRest,
   composerFloat,
   composerRef,
-  onComposerBoxLayout,
+  onDockLayout,
+  measureDock,
   bottomPad,
   walled,
   wallSize,
@@ -223,7 +224,9 @@ export function ChatDock({
     capsuleRest: AnimatedViewStyle;
     composerFloat: ComposerFloatSlot;
     composerRef: RefObject<ComponentRef<typeof View> | null>;
-    onComposerBoxLayout: (e: LayoutChangeEvent) => void;
+    onDockLayout: (e: LayoutChangeEvent) => void;
+    /** Measures the dock as a commit lands, before its own layout says it (`useDockFollow`). */
+    measureDock: () => void;
     bottomPad: number;
     wallSize: { width: number; height: number } | null;
     keyboardAt: ReturnType<typeof useReanimatedKeyboardAnimation>;
@@ -264,6 +267,10 @@ export function ChatDock({
     ) : null,
     useReducedMotion() ? 0 : motion.fast,
   );
+  // As the dock first stands, and in the commit that puts the pill there or takes it: the list has its room by then.
+  const pilled = pill.shown !== null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measured again as the pill comes and goes
+  useLayoutEffect(measureDock, [measureDock, pilled]);
   // Someone works here and the conversation ends with its line, docked right over the box (`ChatScreen`'s
   // `lineDocked`), the end in view: the box's soft edge starts at its top, so the line over it reads sharp. Read
   // further up, the rows passing under the box soften past its top as ever. On a page the line stands clear of the
@@ -336,7 +343,7 @@ export function ChatDock({
       </View>
       <DockBox
         ref={composerRef}
-        onLayout={onComposerBoxLayout}
+        onLayout={onDockLayout}
         bottomPad={bottomPad}
         lead={!lineAtEnd}
         hasField={replacement === null}
@@ -382,6 +389,7 @@ export function ChatDock({
               own={dmAgentId}
               still={showList && !placed}
               open={askOpen}
+              onResize={measureDock}
             />
           </RowLookContext.Provider>
         ) : null}

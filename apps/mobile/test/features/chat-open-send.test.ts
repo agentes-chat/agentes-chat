@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { openingDockHeight, rememberDockHeight } from "../../src/features/chat/dock-height";
 import { placingEnd, REACH_LAST, REACH_SETTLED, reachOf } from "../../src/features/chat/screen/reach";
-import { followAtEnd, listRevealMs, scrollMotion } from "../../src/features/chat/scroll";
+import { followAtEnd, listRevealMs, scrollMotion, whenAtEnd } from "../../src/features/chat/scroll";
 import { chatScreenSource } from "./chat-screen-source";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
@@ -16,23 +16,52 @@ test("a conversation opens with the dock's room known before the list places its
   expect(openingDockHeight(89)).toBe(89);
   rememberDockHeight(121);
   expect(openingDockHeight(89)).toBe(121);
+  // A request over the field is this conversation's own: the next one opens with the room of a dock that has none.
+  rememberDockHeight(286, 1);
+  expect(openingDockHeight(89)).toBe(121);
   // Peeked at from the list there is no composer to leave room for, whatever was laid out last.
   expect(openingDockHeight(89, true)).toBe(0);
-  expect(chat).toMatch(/boxHeight\.set\(height\);\s*rememberDockHeight\(height\);/);
   // The list's end starts there too, and the list is told as it mounts (the keyboard list's own report is a round trip
   // from the UI thread that landed after the list said it was placed: Legend List #586).
   expect(src("features/chat/list-end.ts")).toContain("const end = useSharedValue(() => box.get());");
-  expect(chat).toMatch(/listRef\.current = list;\s*list\?\.reportContentInset\(\{ bottom: listEnd\.get\(\) \}\);/);
   expect(chat).toContain("ref={attachList}");
 });
 
-test("opening at its latest message, the list shows only once it sits at its end", () => {
-  // Already at its end as it says it is placed: it shows at once. Not yet: three times over two frames, then the fade
-  // (the list says it is placed a frame before iOS's last adjustment, Legend List #600).
-  expect(chat).toMatch(/if \(typeof gap === "number" && Math\.abs\(gap\) < 1\) \{\s*show\(\);\s*return;\s*\}/);
-  expect(chat).toMatch(
-    /if \(!opensAtEnd\.current\) \{\s*show\(\);\s*return;\s*\}[\s\S]{0,1500}void listRef\.current\?\.scrollToEnd\(\{ animated: false \}\);\s*requestAnimationFrame\(\(\) => \{\s*(?:if \(PERF_BENCH\) endGap\("endGap1"\);\s*)?void listRef\.current\?\.scrollToEnd\(\{ animated: false \}\);\s*requestAnimationFrame\(\(\) => \{\s*(?:if \(PERF_BENCH\) endGap\("endGap2"\);\s*)?void listRef\.current\?\.scrollToEnd\(\{ animated: false \}\);\s*show\(\);/,
+/** A list as it opens: how far from its end it says it is at each look, and what was asked of it meanwhile. */
+function opening(gaps: (number | undefined)[]) {
+  const said: string[] = [];
+  const frames: (() => void)[] = [];
+  let look = 0;
+  whenAtEnd(
+    {
+      gap: () => gaps[Math.min(look++, gaps.length - 1)],
+      go: () => said.push("to its end"),
+      there: () => said.push("shows"),
+    },
+    (run) => frames.push(run),
   );
+  let waited = 0;
+  while (frames.length && waited < 100) {
+    waited++;
+    frames.shift()?.();
+  }
+  return { said, waited };
+}
+
+test("opening at its latest message, the list shows only once it sits at its end", () => {
+  // Already at its end as it says it is placed (nearly every opening): it shows at once.
+  expect(opening([0])).toEqual({ said: ["shows"], waited: 0 });
+  expect(opening([-0.4])).toEqual({ said: ["shows"], waited: 0 });
+  // The list says it is placed a frame before iOS's last adjustment (Legend List #600): taken there, it shows a frame on.
+  expect(opening([16, 0])).toEqual({ said: ["to its end", "shows"], waited: 1 });
+  // Android stops it short of a room under the last message that hasn't reached it yet: taken there again.
+  expect(opening([165, 165, 165, 165, 0])).toEqual({ said: ["to its end", "to its end", "shows"], waited: 4 });
+  // One that never gets there shows where it is, soon.
+  const never = opening([40]);
+  expect(never.said.at(-1)).toBe("shows");
+  expect(never.waited).toBeLessThanOrEqual(12);
+  // A list that is gone holds nothing back.
+  expect(opening([undefined])).toEqual({ said: ["shows"], waited: 0 });
   // Once: the fallback timer and the list's own word don't place it twice.
   expect(chat).toMatch(/if \(revealing\.current\) return;\s*revealing\.current = true;/);
   expect(chat).toContain("opensAtEnd.current = openFrom === null && !focusId;");
@@ -87,11 +116,8 @@ test("the last expansion measures another screen before restoring animated follo
 });
 
 test("a message sent slides up into view in one motion and is there at once, whole", () => {
-  // The dock growing or shrinking moves the list's end with a short ease, not at once.
-  expect(src("features/chat/list-end.ts")).toContain(
-    "end.set(previous === null ? next : withTiming(next, END_FOLLOW));",
-  );
-  // Meanwhile the keyboard list's instant shift for the growing dock is held, and a cover keeps its own hold.
+  // The field going back to one line goes in with that motion (`dock-follow.test.ts`). Meanwhile the keyboard list's own
+  // shift is held, and a cover keeps its own hold.
   expect(chat).toMatch(
     /if \(glide === 0\) return;\s*if \(!covered\.current\) freeze\.value = true;\s*const timer = setTimeout\(\(\) => \{\s*setGlide\(0\);\s*if \(!covered\.current\) freeze\.value = false;\s*\}, GLIDE_MS\);/,
   );

@@ -50,8 +50,9 @@ export function openingDockHeight(resting: number, peeking = false): number {
   return lastDock > 0 ? lastDock : resting;
 }
 
-export function rememberDockHeight(height: number): void {
-  if (height > 0) lastDock = height;
+/** One with `requests` waiting in it isn't what the next conversation opens with: most have none. */
+export function rememberDockHeight(height: number, requests = 0): void {
+  if (height > 0 && requests === 0) lastDock = height;
 }
 
 export function createDockHeight(): DockHeight {

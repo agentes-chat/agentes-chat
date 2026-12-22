@@ -186,7 +186,7 @@ describe("docked bars are Material 3's bottom bar on Android", () => {
     // dock's state, each layout of the box (a field growing a line, the working line coming and going) drew the whole
     // dock again.
     const dock = src("features/chat/screen/ChatDock.tsx");
-    expect(dock).toContain("onLayout={onComposerBoxLayout}");
+    expect(dock).toContain("onLayout={onDockLayout}");
     for (const gone of ["toastRoom", "useState", "ToastAnchorInView"])
       expect({ gone, there: dock.includes(gone) }).toEqual({ gone, there: false });
     expect(src("features/chat/ChatScreen.tsx")).toMatch(

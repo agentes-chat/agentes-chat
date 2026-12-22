@@ -110,6 +110,7 @@ export function AskDock({
   own,
   still,
   open,
+  onResize,
 }: {
   messages: readonly Message[];
   approvals: readonly ConversationApproval[];
@@ -120,6 +121,8 @@ export function AskDock({
   still: boolean;
   /** 1 while a card stands over the field, which opens to the card's sides under it; 0 with none, or folded. */
   open: SharedValue<number>;
+  /** The room it takes changed: a card came, left, folded or opened again. */
+  onResize: () => void;
 }) {
   const store = useAskStore();
   const dock = useDockState(store);
@@ -157,6 +160,9 @@ export function AskDock({
   useLayoutEffect(() => {
     stood.current = card !== null;
   });
+  const pilled = pill.shown !== null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: said as what stands here changes
+  useLayoutEffect(onResize, [onResize, card?.key, folded, pilled]);
   const fold = useCallback(() => store?.fold(true), [store]);
   if (!store || (!card && !leaving && !pill.shown)) return null;
   const cards = [...(leaving ? [{ ...leaving, leaves: true }] : []), ...(card ? [{ ...card, leaves: false }] : [])];
@@ -254,7 +260,7 @@ function DockCard({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
-  const { colors, fieldEdges, reducedMotion } = useTheme();
+  const { colors, fieldEdges } = useTheme();
   const { height: windowHeight } = useWindowDimensions();
   // The keyboard's height while it is up: the card's room changes once as it comes and goes.
   const keyboard = useKeyboardState((k) => (k.isVisible ? k.height : 0));

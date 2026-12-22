@@ -81,6 +81,7 @@ import {
   readFromTop,
   STICK_TO_END_THRESHOLD,
   scrollMotion,
+  whenAtEnd,
 } from "../scroll";
 import { StoppedRunsContext, StopsMovedOnContext } from "../stopped-runs";
 import { SwipeTimeFrame } from "../swipe-time";
@@ -349,27 +350,17 @@ export function useListPlacement({
       show();
       return;
     }
-    // Opening at its latest message, it shows only once it sits at its end. Already there as it says it is placed (the
-    // list opens at its end by itself: every opening measured found it there), it shows at once. Not yet, it is taken
-    // there three times over two frames: the list says it is placed a frame before iOS applies its last adjustment
-    // (Legend List #600), and a row measured late moves the end. Nothing of it moves under the person's eyes. Measuring
-    // builds note how far from its end it was before each (`perf-bench`).
-    const endGap = (name: string) => noteChatOpeningValue(name, listRef.current?.getState().distanceFromEnd);
-    if (PERF_BENCH) endGap("endGap0");
-    const gap = listRef.current?.getState().distanceFromEnd;
-    if (typeof gap === "number" && Math.abs(gap) < 1) {
-      show();
-      return;
-    }
-    void listRef.current?.scrollToEnd({ animated: false });
-    requestAnimationFrame(() => {
-      if (PERF_BENCH) endGap("endGap1");
-      void listRef.current?.scrollToEnd({ animated: false });
-      requestAnimationFrame(() => {
-        if (PERF_BENCH) endGap("endGap2");
-        void listRef.current?.scrollToEnd({ animated: false });
-        show();
-      });
+    // Opening at its latest message, it shows only once it sits at its end (nearly every opening finds it there):
+    // nothing of it moves under the person's eyes. Measuring builds note how far from it it was (`perf-bench`).
+    let looks = 0;
+    whenAtEnd({
+      gap: () => {
+        const gap = listRef.current?.getState().distanceFromEnd;
+        if (PERF_BENCH) noteChatOpeningValue(`endGap${looks++}`, gap);
+        return gap;
+      },
+      go: () => void listRef.current?.scrollToEnd({ animated: false }),
+      there: show,
     });
   }, [listShown, listPlaced, watchList, listRef, revealDuration]);
   // Shown by `SHOW_LIST_MS` whatever happened (measuring builds say so: `perf-bench`).
@@ -659,6 +650,7 @@ export function useListPlacement({
   }, [showList, watchList, listRef]);
 
   return {
+    isPlaced: listPlaced.get,
     listFade,
     listFrame,
     listScroll,
@@ -758,6 +750,7 @@ export function ChatList({
   onListScroll,
   lift,
   listEnd,
+  listFloor,
   listPad,
   hasPin,
   topEdge,
@@ -833,6 +826,7 @@ export function ChatList({
     attachList: (list: LegendListRef | null) => void;
     lift: number;
     listEnd: SharedValue<number>;
+    listFloor: SharedValue<number>;
     listPad: ComponentProps<typeof ConversationList>["contentContainerStyle"];
     hasPin: boolean;
     /** What lies over the conversation under its floating day: the soft edge under the header (`EdgeBlur`). */
@@ -1264,6 +1258,8 @@ export function ChatList({
                               // changed, under the person's finger.
                               keyboardLiftBehavior="whenAtEnd"
                               contentInsetEndAdjustment={listEnd}
+                              // The most of the room a change goes in under, when it must move nothing by itself.
+                              blankSpace={listFloor}
                               contentContainerStyle={listPad}
                               ListHeaderComponent={listHeader}
                               ListFooterComponent={WORK_FOOTER}

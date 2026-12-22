@@ -182,12 +182,14 @@ describe("the conversation's pieces", () => {
     // The list's ref and its inset report, its `onReady`, the sheets' subscription and the focus effect are effects of
     // one component: split apart, their order against each other would change.
     const keep = chatFile.indexOf("useKeepPlace({ sheet, follow })");
-    const attach = chatFile.indexOf("const attachList = useCallback(");
     const placement = chatFile.indexOf("useListPlacement({");
+    const attach = chatFile.indexOf("useDockFollow({");
     expect(keep).toBeGreaterThan(0);
-    expect(attach).toBeGreaterThan(keep);
-    expect(placement).toBeGreaterThan(attach);
-    expect(chatFile).toContain("list?.reportContentInset({ bottom: listEnd.get() });");
+    expect(placement).toBeGreaterThan(keep);
+    expect(attach).toBeGreaterThan(placement);
+    expect(chatScreenPiece("useDockFollow.ts")).toContain(
+      "list?.reportContentInset({ bottom: roomWith(following.height()) });",
+    );
     const keeping = chatScreenPiece("useKeepPlace.ts");
     expect(keeping.indexOf("return sheet.subscribe((open) => {")).toBeLessThan(keeping.indexOf("useFocusEffect("));
     expect(chatScreenPiece("ChatList.tsx")).toContain("const onListReady = useCallback(() => {");

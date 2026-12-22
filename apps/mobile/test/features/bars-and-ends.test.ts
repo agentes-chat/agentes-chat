@@ -8,13 +8,15 @@ import { chatScreenSource } from "./chat-screen-source";
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
 
 test("the dock grows at the conversation's end (a request out of view, the reply bar): the conversation keeps ending above it", () => {
+  // What moves the list in each case is `dock-follow.test.ts`; here, what the screen answers it with.
   const chat = chatScreenSource();
-  expect(chat).toContain("followingEnd.current = atEnd && !readHold;");
+  expect(chat).toContain("const held = useLatest(() => readHold || dragging.current);");
   // Following the end is the list's own follow too: a message just sent is still scrolling down (the screen's `atEnd`
   // is false then) when the agent's working line grows the dock, and it must not stay under it.
   expect(chat).toContain("return !!state && (state.isFollowingEnd || state.isAtEnd);");
-  // While a send glides, the list's own follow takes the grown dock into the same motion.
-  expect(chat).toContain("if (grew && followsEnd() && !gliding.current)");
+  // While a send or the list's own follow glides, that glide takes the changed dock into the same motion.
+  expect(chat).toContain("gliding: () => gliding.current || (listRef.current?.getState().isGlidingToEnd ?? false),");
+  expect(chat).toContain('listen("endGlide", following.glides)');
 });
 
 test("a new destination or drag wins over a send or a delayed correction for the dock", () => {
@@ -45,7 +47,7 @@ test("the dock's height redraws only what is drawn from it, never the whole conv
   // Held outside the screen's state: a field growing a line, the working line coming or going drew the whole screen.
   expect(chat).not.toContain("setComposerHeight");
   expect(chat).toContain("const [dock] = useState(createDockHeight);");
-  expect(chat).toMatch(/boxHeight\.set\(height\);[\s\S]{0,200}dock\.set\(height\);\s*watchList\(\);/);
+  expect(chat).toMatch(/boxHeight\.set\(height\);[\s\S]{0,240}dock\.set\(height\);\s*watchList\(\);/);
   // Read where it is drawn: the keyboard's gesture area, an empty conversation's greeting, the skeleton, and the anchor
   // Android's snackbar keeps over (the dock itself keeps no copy of it in its state).
   expect(chat).toContain("<DockGestureArea dock={dock} lift={lift}>");
@@ -92,6 +94,7 @@ test("the dock rides the keyboard library's values alone: nothing rewrites them 
   // The list ends where the dock starts (`useListEnd`); the agent's face and a background's band size to the box.
   expect(chat).toContain("useListEnd({ keyboard: keyboardAt, box: boxHeight, lift, freeze })");
   expect(chat).toContain("contentInsetEndAdjustment={listEnd}");
+  expect(chat).toContain("listEnd={listEnd.end}");
   // A drag holds the list's room while the keys follow the finger.
   expect(chat).toMatch(
     /const onDragStart = useCallback\([\s\S]{0,400}takeOver\(\);[\s\S]{0,200}keyboardDragStarted\(\);/,
@@ -108,7 +111,7 @@ test("the list follows the dock when the keys' top moves with no notification, a
     /if \(dragging\.get\(\)\) \{\s*keysDragged\.set\(true\);\s*return;\s*\}[\s\S]{0,200}gap\.set\(composerLift\(-e\.height, e\.progress, lift\) - room\.get\(\)\);/,
   );
   expect(end).toMatch(
-    /\(\) => box\.get\(\) \+ gap\.get\(\),\s*\(next, previous\) => \{\s*end\.set\(previous === null \? next : withTiming\(next, END_FOLLOW\)\);/,
+    /\(\) => gap\.get\(\),\s*\(next, previous\) => \{\s*if \(previous !== null && next !== previous\) end\.set\(withTiming\(dock\.get\(\) \+ next, END_FOLLOW\)\);/,
   );
   // The system saying the keyboard is gone puts the dock down (zeros only), unless it comes back at once.
   expect(end).toMatch(/if \(back\) return;\s*if \(keyboard\.height\.get\(\) !== 0\) keyboard\.height\.set\(0\);/);

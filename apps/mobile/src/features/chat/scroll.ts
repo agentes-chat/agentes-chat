@@ -74,6 +74,34 @@ export function afterLayout(
   frame(next);
 }
 
+/** How many frames a list opening at its end is waited for, and every how many it is taken there again. */
+const END_FRAMES = 12;
+const END_AGAIN = 3;
+
+/**
+ * Takes a list that opens at its latest message to its end, and says once it rests there: at once when it already does,
+ * else as soon as the system says so. What it is told can be a frame or two early: the list says it is placed before
+ * iOS's last adjustment (Legend List #600), and Android stops it short of a room under the last message that hasn't
+ * reached it yet. So it is taken there again every few frames, and let be where it is after `END_FRAMES`.
+ */
+export function whenAtEnd(
+  { gap, go, there }: { gap: () => number | undefined; go: () => void; there: () => void },
+  frame: (run: () => void) => void = requestAnimationFrame,
+) {
+  let looks = 0;
+  const look = () => {
+    const at = gap();
+    if (at === undefined || Math.abs(at) < 1 || looks === END_FRAMES) {
+      there();
+      return;
+    }
+    if (looks % END_AGAIN === 0) go();
+    looks++;
+    frame(look);
+  };
+  look();
+}
+
 /** How far before the screen opened a message may be dated and still be one arriving now (the clocks differ). */
 export const ARRIVING_SLACK_MS = 2000;
 
