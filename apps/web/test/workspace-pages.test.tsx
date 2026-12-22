@@ -777,7 +777,7 @@ describe("Equipe (ADR 0148)", () => {
       within(usage)
         .getByRole("link", { name: /Também nas Configurações/ })
         .getAttribute("href"),
-    ).toBe(`/org/${ORG_ID}/settings/usage`);
+    ).toBe(`/org/${ORG_ID}/settings/usage?tab=people`);
     await settle(4);
     expect(usage.textContent).toContain("Uso por pessoa");
   });

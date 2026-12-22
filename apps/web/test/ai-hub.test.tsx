@@ -17,6 +17,7 @@ import {
   seedState,
   withRightHand,
 } from "./fake-api";
+import { usageTab } from "./plan-rows";
 import { renderApp, screen, settle } from "./render";
 
 /*
@@ -144,9 +145,9 @@ async function hub({
     api.orgs.planUsage = async (orgId) => ({ ...(await planUsage(orgId)), accounts: [] });
   }
   state.calls.length = 0;
-  await renderApp(`/org/${ORG_ID}/settings/usage${tab ? `?tab=${tab}` : ""}`, { api });
+  const { router } = await renderApp(`/org/${ORG_ID}/settings/usage${tab ? `?tab=${tab}` : ""}`, { api });
   await settle(8);
-  return { state, api };
+  return { state, api, router };
 }
 
 const row = (name: string) => aiRows().find((r) => rowTitle(r) === name);
@@ -319,6 +320,24 @@ describe("Contas: who uses each AI is its row's button", () => {
     await click(button(idle, "Escolher IA"));
     expect(within(dialog()).getByRole("combobox", { name: "Conta" })).toBeTruthy();
   });
+});
+
+test("the tab is in the address: a reload stays on it, and a link to the page opens its own", async () => {
+  const { router } = await hub();
+  const shown = () => screen().getByRole("tab", { selected: true }).textContent;
+  expect(shown()).toBe("Contas");
+  await usageTab();
+  expect([shown(), router.state.location.search.tab]).toEqual(["Consumo", "usage"]);
+  // A notice about the accounts, opened while Consumo is in view.
+  await act(async () => {
+    await router.navigate({
+      to: "/org/$orgId/settings/$section",
+      params: { orgId: ORG_ID, section: "usage" },
+      search: { tab: "accounts" },
+    });
+  });
+  await settle(6);
+  expect(shown()).toBe("Contas");
 });
 
 describe("what needs a press on an account its agents use is a note on top", () => {

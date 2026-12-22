@@ -388,7 +388,11 @@ function StandInLine({ standIn }: { standIn: StandIn }) {
       actions={
         <EventPillAction
           onClick={() =>
-            void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section: "usage" } })
+            void navigate({
+              to: "/org/$orgId/settings/$section",
+              params: { orgId: org.id, section: "usage" },
+              search: { tab: "accounts" },
+            })
           }
         >
           {t("chat.standIn.accounts")}

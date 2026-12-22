@@ -77,7 +77,7 @@ import {
 } from "@agenteschat/ui";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { type CSSProperties, Fragment, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -130,18 +130,24 @@ export function UsageTabs({
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
+  const navigate = useNavigate();
   const { solo } = usePersonalView();
   const money = can(org, "view_usage");
   const people = !solo || Boolean(person);
-  const asked = person ? "people" : opens === "people" && !people ? undefined : opens;
-  const [tab, setTab] = useState<UsageTab>(asked ?? "accounts");
-  useEffect(() => {
-    if (asked) setTab(asked);
-  }, [asked]);
+  // The address holds the tab (one person's month is Pessoas): a reload stays on it, and a link opens its own.
+  const asked = person ? "people" : opens;
+  const tab = asked && (people || asked !== "people") ? asked : "accounts";
+  const show = (next: UsageTab) =>
+    void navigate({
+      to: ".",
+      search: ((s: Record<string, unknown>) => ({ ...s, tab: next, person: undefined })) as never,
+      replace: true,
+      resetScroll: false,
+    });
   return (
     <Tabs
       value={tab}
-      onValueChange={setTab}
+      onValueChange={show}
       label={t(settingsSectionNameKey(org, "usage"))}
       items={[
         { value: "accounts", label: t("aiFlow.tabs.accounts") },
@@ -1178,6 +1184,7 @@ export function PersonLimitCardView({ card }: { message: Message; card: PersonLi
             <Link
               to="/org/$orgId/settings/$section"
               params={{ orgId: org.id, section: "usage" }}
+              search={{ tab: "people" }}
               className="ac-eventpill__action"
             >
               {t("peopleUsage.card.see")}
