@@ -6,7 +6,6 @@ import {
   audienceLabel,
   audienceOf,
   choiceText,
-  hubLine,
   hubState,
   hubStop,
   hubTitle,
@@ -49,14 +48,9 @@ const week = (used: number) => ({
 });
 
 describe("an account's lines", () => {
-  test("name alone, then plan and whose, the maker first on its detail", async () => {
+  test("the name alone: the one given, else the viewer's email, else its maker", async () => {
     const t = await translator("pt-BR");
-    const a = account();
-    expect(hubTitle(t, a)).toBe("Trabalho");
-    expect(hubLine(t, a)).toBe("Max · de Walter");
-    expect(hubLine(t, a, true)).toBe("Claude · Max · de Walter");
-    // The viewer's own needs no name: theirs come first.
-    expect(hubLine(t, account({ mine: true }))).toBe("Max");
+    expect(hubTitle(t, account())).toBe("Trabalho");
     // The viewer's own unnamed account goes by its email, never the automatic "Claude 2".
     expect(hubTitle(t, account({ named: false, mine: true, label: "Claude 2", email: "ana@example.com" }))).toBe(
       "ana@example.com",

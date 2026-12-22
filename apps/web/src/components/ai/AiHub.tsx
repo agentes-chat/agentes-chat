@@ -5,7 +5,6 @@ import type {
   AccountPermissions,
   AiHub,
   AiHubAccount,
-  MachineAccount,
   PlanAccountUsage,
   PlanUsage,
 } from "@agenteschat/client";
@@ -29,7 +28,7 @@ import {
   orderPlaces,
   removableLogins,
 } from "@agenteschat/client/lib/ai-accounts";
-import { accountShortName } from "@agenteschat/client/lib/ai-choice";
+import { accountFacts, accountShortName } from "@agenteschat/client/lib/ai-choice";
 import {
   accountAgentIds,
   hubBlocks,
@@ -82,7 +81,6 @@ import {
   SettingRows,
   Switch,
 } from "@agenteschat/ui";
-import type { TFunction } from "i18next";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
@@ -111,20 +109,6 @@ import "./ai-hub.css";
  * (Gerenciar, Usar em agentes, Atender todos), with its actions behind ⋯; the button at its end says who uses it and
  * opens "Quem usa?". "Adicionar IA" adds a plan or a key and asks the same.
  */
-
-/** "Max · de João": its plan, whose it is (the viewer's own needs no name: it is in "Suas contas"). */
-function facts(t: TFunction, a: AiHubAccount): string {
-  return [
-    a.plan ? planName(a.plan) : null,
-    a.ownerName && !a.mine ? t("aiHub.of", { name: firstName(a.ownerName) }) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-
-/** The maker: a coding plan's own name, else its program's ("Claude", "ChatGPT"). */
-const makerOf = (t: TFunction, a: Pick<MachineAccount, "kind" | "provider">) =>
-  planOf(a.provider)?.label ?? t(`aiAccounts.connect.${a.kind}`);
 
 /** The state at a line's end: on hold by its provider, signed out, only its owner's, else its window closest to the limit. */
 function AccountState({ a, meter }: { a: AiHubAccount; meter: boolean }) {
@@ -443,7 +427,7 @@ export function AiAccountsTab({ keys, notes }: { keys?: ReactNode; notes?: React
         mark={a.provider ?? a.kind}
         off={a.status !== "active"}
         title={name.title}
-        sub={facts(t, a)}
+        sub={accountFacts(t, a)}
         state={<AccountState a={{ ...a, usage: newestUsage(logins) }} meter />}
         onOpen={() => setOpen(a.id)}
       >
@@ -697,7 +681,7 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
       open
       onOpenChange={(o) => !o && onClose()}
       title={pageTitle}
-      subtitle={main ? [makerOf(t, a), facts(t, a)].filter(Boolean).join(" · ") : title}
+      subtitle={main ? accountFacts(t, a, true) : title}
       description={page === "manage" || page === "use" || page === "reply" ? hint(page) : undefined}
       // A page opened from a row: its title, the account under it, the way back before them; Esc goes back too.
       leading={

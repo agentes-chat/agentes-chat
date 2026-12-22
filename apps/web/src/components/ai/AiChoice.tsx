@@ -6,6 +6,7 @@ import {
   type AiChoiceGroup,
   type AiChoiceRow,
   type AiChoiceTarget,
+  accountFacts,
   accountShortName,
   aiChoiceOf,
   keyChosen,
@@ -19,9 +20,8 @@ import {
   effortWithModel,
 } from "@agenteschat/client/lib/brain-advanced";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { firstName } from "@agenteschat/client/lib/format";
 import { planMeterText } from "@agenteschat/client/lib/plan-usage";
-import { planModelById, planName } from "@agenteschat/client/lib/plans";
+import { planModelById } from "@agenteschat/client/lib/plans";
 import { AUTO, isAuto, providerLabel } from "@agenteschat/client/lib/providers";
 import {
   cx,
@@ -85,12 +85,7 @@ export function rowMark(row: AiChoiceRow | undefined, size: "xs" | "sm" = "xs"):
 function rowMeta(t: TFunction, row: AiChoiceRow, withOwner: boolean): string {
   if (row.account) {
     const a = row.account;
-    return [
-      a.plan ? planName(a.plan) : null,
-      withOwner && !a.mine && a.ownerName ? t("aiHub.of", { name: firstName(a.ownerName) }) : null,
-    ]
-      .filter(Boolean)
-      .join(" · ");
+    return accountFacts(t, withOwner ? a : { ...a, ownerName: null });
   }
   // "A do workspace": which key it is.
   if (row.type === "workspace") return row.apiKey?.label ?? t("aiHub.apiKey");

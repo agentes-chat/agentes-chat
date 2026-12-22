@@ -1,6 +1,7 @@
 import type { AiHub, AiHubAccount, PlanAccountUsage, PlanUsage } from "@agenteschat/client";
 import { useAiAccounts, useAiStatus, usePlanUsage, useSetKeyFallback } from "@agenteschat/client";
 import { newestUsage } from "@agenteschat/client/lib/ai-accounts";
+import { accountFacts } from "@agenteschat/client/lib/ai-choice";
 import {
   accountAgentIds,
   hubBlocks,
@@ -31,7 +32,7 @@ import { openAgentAi } from "./AgentAiScreen";
 import { openAgentsAi } from "./AgentSetupScreen";
 import { OlderAccounts } from "./AiAccounts";
 import { openAccountOrder, openAiAccount, StateLine } from "./AiHubScreens";
-import { hubLine, hubStop, hubTitle } from "./hub";
+import { hubStop, hubTitle } from "./hub";
 import { useKeyRows } from "./KeyRows";
 import { openConnectAi } from "./NoAiCard";
 import { PlanHoldNote, usePlanHold } from "./parts";
@@ -123,7 +124,7 @@ function Accounts({
         leading={<ProviderLogo id={a.provider ?? a.kind} size="row" off={a.status !== "active"} />}
         label={hubTitle(t, a)}
         labelLines={2}
-        sub={hubLine(t, a)}
+        sub={accountFacts(t, a)}
         subLines={0}
         below={stop ? <StateLine {...stop} /> : meter(newestUsage(logins))}
         {...(button ? { action: { ...button, onPress: () => openWhoUses({ account: a.id }) } } : {})}

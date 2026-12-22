@@ -7,11 +7,10 @@ import type {
   MachineAccount,
 } from "@agenteschat/client";
 import { orderAccounts, runMayMoveTo, shownLabel } from "@agenteschat/client/lib/ai-accounts";
-import type { AiChoice, AiChoiceRow } from "@agenteschat/client/lib/ai-choice";
+import { type AiChoice, type AiChoiceRow, accountFacts } from "@agenteschat/client/lib/ai-choice";
 import { effortWithModel } from "@agenteschat/client/lib/brain-advanced";
 import { firstName } from "@agenteschat/client/lib/format";
 import { planMeterText } from "@agenteschat/client/lib/plan-usage";
-import { planName } from "@agenteschat/client/lib/plans";
 import { AUTO, isAuto, providerLabel } from "@agenteschat/client/lib/providers";
 import { planOwn, planState, planWindows } from "@agenteschat/ui/plan-state";
 import type { TFunction } from "i18next";
@@ -33,24 +32,6 @@ type Titled = Pick<MachineAccount, "label" | "named" | "mine" | "email" | "keyHi
 export function hubTitle(t: TFunction, a: Titled): string {
   if (a.named === true || !a.mine || a.keyHint != null || a.provider) return shownLabel(a);
   return a.email ?? t("aiAccounts.unnamed");
-}
-
-/**
- * Its plan and, for someone else's, whose it is ("Max · de João"); with `maker`, its maker first ("Claude · Max · de
- * João").
- */
-export function hubLine(
-  t: TFunction,
-  a: Pick<MachineAccount, "plan" | "mine" | "ownerName" | "kind" | "provider">,
-  maker = false,
-): string {
-  return [
-    maker ? (a.provider ? providerLabel(a.provider) : t(`aiAccounts.connect.${a.kind}`)) : null,
-    a.plan ? planName(a.plan) : null,
-    a.ownerName && !a.mine ? t("usageViews.whose", { name: firstName(a.ownerName) }) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
 }
 
 export type StateTone = "danger" | "amber" | "muted";
@@ -242,7 +223,7 @@ export function choiceText(t: TFunction, row: AiChoiceRow, locale: string, now =
   return {
     label: hubTitle(t, a),
     sub: row.usable
-      ? hubLine(t, a)
+      ? accountFacts(t, a)
       : t(`aiAccounts.useReason.${row.reason ?? "not_allowed"}`, { owner: firstName(a.ownerName ?? "") }),
     ...(state && state.tone !== "muted" ? { value: state.text } : top ? { value: `${top.used}%` } : {}),
     keywords: [a.provider ? providerLabel(a.provider) : t(`aiAccounts.connect.${a.kind}`), a.ownerName ?? ""].join(" "),

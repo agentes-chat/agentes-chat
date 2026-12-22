@@ -11,6 +11,7 @@ import {
   useSetAccountPermissions,
 } from "@agenteschat/client";
 import { orderDrop, orderStep, signInNote } from "@agenteschat/client/lib/ai-accounts";
+import { accountFacts } from "@agenteschat/client/lib/ai-choice";
 import { accountAgentIds } from "@agenteschat/client/lib/ai-hub";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { firstName } from "@agenteschat/client/lib/format";
@@ -54,7 +55,6 @@ import {
   AUDIENCE_MODES,
   audienceLabel,
   audienceOf,
-  hubLine,
   hubState,
   hubTitle,
   mayChange,
@@ -215,7 +215,7 @@ export function AiAccountScreen({ accountId }: { accountId: string }) {
   return (
     <SettingsPage
       title={hubTitle(t, a)}
-      subtitle={hubLine(t, a, true)}
+      subtitle={accountFacts(t, a, true)}
       {...(menu.length > 0
         ? {
             actions: [
@@ -600,7 +600,7 @@ function OrderAccountRow({
       leadingSaid={row.place?.toString()}
       label={hubTitle(t, a)}
       faint={skipped}
-      sub={hubLine(t, a)}
+      sub={accountFacts(t, a, false)}
       {...(stateText ? { below: <StateLine text={stateText} tone={state?.tone ?? "amber"} /> } : {})}
       disabled={disabled || steps.length === 0}
       {...(steps.length > 0 ? { onPress: () => void pickSteps(hubTitle(t, a), steps) } : {})}
