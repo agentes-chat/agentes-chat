@@ -1047,7 +1047,7 @@ export function createSurfaceApp(deps: AppDeps, surfaces: readonly BridgedSurfac
       );
       deps.wakeWorkers?.();
       const { routedBy, ...answer } = posted;
-      // Where it went, the sender's new place when it moved them (ADR 0323): whom the call touched in the end.
+      // Where it went, the sender's new place when it moved them (ADR 0324): whom the call touched in the end.
       const moved = answer.workspace.switched ? await activeLink(deps.db, form.externalId, surface) : null;
       if (moved) Object.assign(audit, { linkId: moved.id, userId: moved.userId });
       Object.assign(audit, {

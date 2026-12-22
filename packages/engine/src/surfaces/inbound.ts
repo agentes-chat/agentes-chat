@@ -101,7 +101,7 @@ export type SurfacePosted = {
   accounts: number;
   account: SurfaceSpeaker | null;
   /**
-   * Where the message went (ADR 0323): `switched` when it looked like it was about another of the sender's places than
+   * Where the message went (ADR 0324): `switched` when it looked like it was about another of the sender's places than
    * the current one, which it now is.
    */
   workspace: { id: string; name: string; linkId: string; switched: boolean };
@@ -160,7 +160,7 @@ export async function postFromSurface(
     await takeSurfaceCap({ db, rateLimiter: deps.rateLimiter, warn: deps.warn }, "posts", surface);
   };
   // The place is the sender's current link and its workspace, or the one of their places the message is about
-  // (ADR 0323), never the service's choice: what a quote or a tap names can't move a message. A nudge's button is the
+  // (ADR 0324), never the service's choice: what a quote or a tap names can't move a message. A nudge's button is the
   // one exception, and its place is core's own row.
   const routed =
     !place && current.orgId
@@ -228,7 +228,7 @@ export async function postFromSurface(
     inboundId: input.inboundId,
     ...(input.url ? { url: input.url } : {}),
     ...(input.forwarded ? { forwarded: true } : {}),
-    // Why it landed here when the sender has several places (ADR 0323); never a word of the others.
+    // Why it landed here when the sender has several places (ADR 0324); never a word of the others.
     ...(routed
       ? {
           routedBy: routed.routedBy,

@@ -1,4 +1,4 @@
-# 0323. A message from an outside surface goes to the workspace it is about
+# 0324. A message from an outside surface goes to the workspace it is about
 
 - Status: Accepted
 - Date: 2026-12-20

@@ -6,7 +6,7 @@ import type { SurfaceConfig } from "./config";
 import { type SenderLink, senderLinks, surfaceWorkspaces } from "./links";
 
 /**
- * Which of a sender's places a message from a surface is about (ADR 0323): for a person who can talk to two or more
+ * Which of a sender's places a message from a surface is about (ADR 0324): for a person who can talk to two or more
  * workspaces there, across their linked accounts, the judge reads the message and a short sketch of each workspace,
  * and a clear pick moves the message, and the sender, there. Anything else stays in the current place.
  */
