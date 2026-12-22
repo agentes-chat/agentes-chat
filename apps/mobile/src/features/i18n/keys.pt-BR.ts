@@ -244,6 +244,8 @@ export const featureKeysPtBR = {
     seeAll: "Ver todas as conversas",
     /** On a large screen (the iPhone Duo open), where the open chat stands beside the list while there is none yet. */
     splitEmpty: "Suas conversas abrem aqui.",
+    /** A row whose field still holds words I typed and didn't send, before them. */
+    draft: "Rascunho:",
     wait: {
       verb: {
         approval: "precisa do seu ok",

@@ -165,8 +165,9 @@ const FACTS = {
 const last = (lead: string, text: string) => ({ kind: "last", lead, text }) as const;
 
 /**
- * Chats: two DMs (an agent's, a person's with two unread), a channel not opened yet (the dot), a thread and a mission
- * that waits on me, each with where it lives over its line (three lines).
+ * Chats: two DMs (an agent's, a person's with two unread), a channel not opened yet (the dot), one with words left in
+ * its field and one whose last message waits for the connection (a group's picture of two, three and four, one of them
+ * at work), a thread and a mission that waits on me, each with where it lives over its line (three lines).
  */
 export const PREVIEW_CHATS: PreviewChat[] = [
   {
@@ -228,6 +229,51 @@ export const PREVIEW_CHATS: PreviewChat[] = [
       time: "Ontem",
     },
     fresh: true,
+  },
+  {
+    row: {
+      kind: "channel",
+      key: "channel:support",
+      channelId: "preview-support",
+      name: "atendimento",
+      topic: "",
+      groupId: null,
+      last: null,
+      at: ago(40),
+      unread: 0,
+      mentions: 0,
+      face: { agentIds: [NINA, LEO], personIds: [BIA], count: 3 },
+    },
+    facts: {
+      ...FACTS,
+      working: [NINA],
+      line: { kind: "draft", lead: "Rascunho:", text: "Amanhã eu respondo quem ficou sem resposta" },
+      label: "Rascunho: Amanhã eu respondo quem ficou sem resposta",
+      time: "9:20",
+    },
+  },
+  {
+    row: {
+      kind: "channel",
+      key: "channel:launch",
+      channelId: "preview-launch",
+      name: "lançamento",
+      topic: "",
+      groupId: null,
+      last: null,
+      at: ago(44),
+      unread: 3,
+      mentions: 1,
+      face: { agentIds: [LEO, ATLAS, NINA], personIds: [BIA], count: 6 },
+    },
+    facts: {
+      ...FACTS,
+      line: { kind: "unsent", text: "Fechado, publico às 14h" },
+      label: "Fechado, publico às 14h. Sai quando a conexão voltar",
+      badge: 1,
+      mention: true,
+      time: "9:16",
+    },
   },
   {
     row: {

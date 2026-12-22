@@ -3,7 +3,16 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildConversations, type ConversationRow } from "../../src/features/chats/logic";
 import type { RowState } from "../../src/features/chats/now";
-import { createRowReader, type RowContext, reuseByKey, rowFacts, samePlain } from "../../src/features/chats/rowFacts";
+import {
+  createRowReader,
+  lastUnsent,
+  lineWords,
+  type RowContext,
+  reuseByKey,
+  rowFacts,
+  samePlain,
+  withOwnWords,
+} from "../../src/features/chats/rowFacts";
 import { agent, at, thread, translator } from "./fixtures";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src/features", path), "utf8");
@@ -372,6 +381,57 @@ describe("a conversation's row says it from plain values, worked out once per sc
     expect(rowFacts(agentDm(), undefined, await ctxOf(roles)).role).toBe("Engineering's");
     // One that answers me keeps its role.
     expect(rowFacts(agentDm(), undefined, await ctxOf({ ...theirs, canTalk: true })).role).toBe("Writer");
+  });
+
+  test("words left in its field show over the last message, on one line, and what waits on me stays over them", async () => {
+    const ctx = await context();
+    const quiet = rowFacts(channel(), undefined, ctx);
+    const none = { unsent: null, draft: "" };
+    expect(withOwnWords(quiet, none, ctx.t)).toBe(quiet);
+    const left = withOwnWords(quiet, { ...none, draft: " About the prices:\n\nthe new list " }, ctx.t);
+    expect(left.line).toEqual({ kind: "draft", lead: "Draft:", text: "About the prices: the new list" });
+    expect(left.label).toBe("Draft: About the prices: the new list");
+    // The count and the time stay the conversation's.
+    expect([left.badge, left.time]).toEqual([quiet.badge, quiet.time]);
+    const asked = rowFacts(
+      channel(),
+      { kind: "waiting", wait: "approval", agentId: ada.id, title: "Merge PR #131" } as RowState,
+      ctx,
+    );
+    expect(asked.line.kind).toBe("wait");
+    expect(withOwnWords(asked, { ...none, draft: "ok" }, ctx.t)).toBe(asked);
+  });
+
+  test("my message that waits for the connection shows on its own conversation's row, the last one sent there", async () => {
+    const ctx = await context();
+    const waiting = [
+      { channelId: "c-vendas", threadId: null, body: "one" },
+      { channelId: "c-vendas", threadId: "t1", body: "in the thread" },
+      { channelId: "c-vendas", threadId: null, body: "two" },
+      { channelId: "c-ada", threadId: null, body: "to Ada" },
+    ];
+    expect(lastUnsent(waiting, { channelId: "c-vendas", threadId: null })?.body).toBe("two");
+    expect(lastUnsent(waiting, { channelId: "c-vendas", threadId: "t1" })?.body).toBe("in the thread");
+    expect(lastUnsent(waiting, { channelId: "c-ops", threadId: null })).toBeNull();
+    const quiet = rowFacts(channel(), undefined, ctx);
+    // Over a draft too, and over what waits on me: it is what I just did there.
+    const held = withOwnWords(quiet, { unsent: "two", draft: "and three" }, ctx.t);
+    expect(held.line).toEqual({ kind: "unsent", text: "two" });
+    expect(held.label).toBe("two. Goes out when the connection is back");
+    // A file alone has no words of its own.
+    expect(withOwnWords(quiet, { unsent: "", draft: "" }, ctx.t).line).toEqual({
+      kind: "unsent",
+      text: "Goes out when the connection is back",
+    });
+  });
+
+  test("a line's words are new when what it says changes, not when its time ticks", () => {
+    const state = (word: string, rest: string) => lineWords({ kind: "state", clock: false, word, tone: "on", rest });
+    expect(state("Working", " · 21 min")).toBe(state("Working", " · 22 min"));
+    expect(state("Working", " · 22 min")).not.toBe(state("Waiting for you", " · 22 min"));
+    expect(lineWords({ kind: "last", lead: "Theo", text: "Hi" })).not.toBe(
+      lineWords({ kind: "last", lead: "Ada", text: "Hi" }),
+    );
   });
 
   test("a row kept while nothing in it changes: the same object, so its memoized drawing stays", async () => {

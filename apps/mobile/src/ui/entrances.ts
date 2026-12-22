@@ -24,5 +24,12 @@ export const CLICK_IN = new Keyframe({
   100: { opacity: 1, transform: [{ scale: 1 }], easing: motion.easeOut },
 }).duration(motion.base);
 
+/** Pops into place, a little past its size and back: a count that shows up on a row already there. */
+export const POP_IN = new Keyframe({
+  0: { opacity: 0, transform: [{ scale: 0.3 }] },
+  60: { opacity: 1, transform: [{ scale: 1.14 }], easing: motion.easeOut },
+  100: { opacity: 1, transform: [{ scale: 1 }], easing: motion.easeOut },
+}).duration(motion.unfold);
+
 /** Fades out, quicker than it came. */
 export const FADE_OUT = FadeOut.duration(motion.fast);

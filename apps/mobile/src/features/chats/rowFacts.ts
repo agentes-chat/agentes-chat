@@ -1,3 +1,4 @@
+import type { Message } from "@agenteschat/client";
 import {
   threadWorkState,
   threadWorkTone,
@@ -69,6 +70,10 @@ export type RowLine =
   | { kind: "doing"; text: string }
   /** In a call: the call's icon and the words. */
   | { kind: "call"; text: string }
+  /** Words I left in its field (`lead`: "Rascunho:"). */
+  | { kind: "draft"; lead: string; text: string }
+  /** My message that waits for the connection: a clock and the message. */
+  | { kind: "unsent"; text: string }
   /** The last message, with who said it (`lead`, empty in a DM's own words). */
   | { kind: "last"; lead: string; text: string };
 
@@ -290,6 +295,42 @@ export function rowFacts(r: ConversationRow, state: RowState | undefined, ctx: R
     time: r.at ? ctx.short(r.at) : null,
   };
 }
+
+/** My last message in a conversation (its threads apart) that waits for the connection; null when none does. */
+export const lastUnsent = <M extends Pick<Message, "channelId" | "threadId">>(
+  waiting: readonly M[],
+  { channelId, threadId }: { channelId: string; threadId: string | null },
+): M | null => waiting.findLast((m) => m.channelId === channelId && m.threadId === threadId) ?? null;
+
+/**
+ * A row's facts with what is only on this phone over its last message: my message there that waits for the connection
+ * (`unsent`, null when none does), else the words I left in its field (`draft`). What waits on me stays over a draft.
+ */
+export function withOwnWords(
+  facts: RowFacts,
+  { unsent, draft }: { unsent: string | null; draft: string },
+  t: TFunction,
+): RowFacts {
+  if (unsent !== null) {
+    const waits = t("mobile.chat.offlineWait");
+    return {
+      ...facts,
+      line: { kind: "unsent", text: unsent || waits },
+      label: [unsent, waits].filter(Boolean).join(". "),
+    };
+  }
+  const { line } = facts;
+  if (!draft || line.kind === "wait" || (line.kind === "state" && line.tone === "you")) return facts;
+  const lead = t("mobile.chats.draft");
+  const text = draft.replace(/\s+/g, " ").trim();
+  return { ...facts, line: { kind: "draft", lead, text }, label: `${lead} ${text}` };
+}
+
+/**
+ * What a line says, without what only ticks (how long something has gone on): when it changes, the line's words are new.
+ */
+export const lineWords = (line: RowLine): string =>
+  line.kind === "state" ? line.word : "lead" in line ? `${line.lead} ${line.text}` : line.text;
 
 /**
  * The mark a face on the pinned strip carries before its name, standing for its row's second line (the strip has no

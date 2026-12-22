@@ -4,20 +4,25 @@ import { Link } from "expo-router";
 import { memo, type ReactNode, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { TAB_BADGE } from "@/lib/nav";
 import { hydrateSavedChat } from "@/lib/snapshot";
 import {
   Count,
+  FADE_IN,
   haptics,
   LIST_AVATAR,
   LIST_PREVIEW,
   LIST_TITLE_VARIANT,
   LineIcon,
   ListRow,
+  POP_IN,
   ROOMY_ROW,
   Tag,
   Text,
   type TextTone,
+  useChanges,
+  useTheme,
   weights,
 } from "@/ui";
 import { InSectionSheet } from "@/ui/inSectionSheet";
@@ -32,8 +37,9 @@ import { ChannelTile, PickMark } from "../shared/parts";
 import type { ConversationRow } from "./logic";
 import type { RowState } from "./now";
 import { chatPress, openChatRow, startChatPush } from "./push";
-import type { RowFacts, RowLine } from "./rowFacts";
+import { lineWords, type RowFacts, type RowLine } from "./rowFacts";
 import { chatOfRow, useChatOpener, useIsChosen } from "./split";
+import { useOwnWords } from "./useOwnWords";
 import { useRowFacts } from "./useRows";
 
 /** The open conversation's row beside the list (ADR 0212): the ink this faint over the page, in both themes. */
@@ -76,8 +82,9 @@ export interface ConversationItemProps {
  * conversation has the rest, and the list stays one row per conversation. That line is the last message ("Nome: …"),
  * or what matters more (`facts`): something there waits on you ("**Tito espera seu ok:** fazer o merge do PR #131"),
  * its agent waits for its offline computer (dozing, "Esperando o MacBook Air"), or what it is doing, its face in its
- * aura. The list has no colour of its own (ADR 0084 §40): quiet until read, in the ink when it is new or waits on you,
- * and red only on a count that called on you by name.
+ * aura; or what is only on this phone (`useOwnWords`): the words left in its field ("**Rascunho:** …"), my message that
+ * waits for the connection. The list has no colour of its own (ADR 0084 §40): quiet until read, in the ink when it is
+ * new or waits on you, and red only on a count that called on you by name.
  *
  * In a list of conversations (`roomy`) the row holds the name and the time alone on its first line: an agent's role is
  * on its profile, and read aloud here; elsewhere it is a tag beside the name. Threads and missions add a faint line
@@ -89,7 +96,7 @@ export interface ConversationItemProps {
  */
 export const ConversationItem = memo(function ConversationItem({
   row: r,
-  facts,
+  facts: read,
   roomy = false,
   divider = false,
   live = false,
@@ -111,6 +118,7 @@ export const ConversationItem = memo(function ConversationItem({
   // Conversas and Threads each light their own (the opener's split).
   const opener = useChatOpener();
   const chosen = useIsChosen(opener, chatOfRow(r));
+  const facts = useOwnWords(r, read);
   const agentDm = r.kind === "dm" && r.with.type === "agent";
   // An agent's role (its Função, "Ops") beside its name as a tag, as the web's lists show it: read once for the list
   // with the row's other facts, never by the row itself. The row's one badge: its status under it is words.
@@ -142,6 +150,7 @@ export const ConversationItem = memo(function ConversationItem({
   const name = r.kind === "channel" ? r.name : r.kind === "dm" ? r.with.name : r.title || t("mobile.chat.thread");
   const muted = r.kind === "channel" && r.muted === true;
   const { badge, mention } = facts;
+  const counted = useChanges(badge > 0);
   const a11y = [
     name,
     role,
@@ -214,13 +223,7 @@ export const ConversationItem = memo(function ConversationItem({
             onPick ? (
               <PickMark on={picked} />
             ) : badge > 0 ? (
-              <Count
-                value={badge}
-                max={99}
-                inverted
-                inRow
-                {...(mention ? { fill: TAB_BADGE.background, color: TAB_BADGE.text } : {})}
-              />
+              <RowCount value={badge} mention={mention} pops={counted > 0} />
             ) : null
           }
         />
@@ -239,8 +242,36 @@ function MutedMark() {
   );
 }
 
+/** The number at a row's end. One that shows up on a row already in the list pops in (`pops`); a list opening has it. */
+function RowCount({ value, mention, pops }: { value: number; mention: boolean; pops: boolean }) {
+  const { reducedMotion } = useTheme();
+  const count = (
+    <Count
+      value={value}
+      max={99}
+      inverted
+      inRow
+      {...(mention ? { fill: TAB_BADGE.background, color: TAB_BADGE.text } : {})}
+    />
+  );
+  return pops && !reducedMotion ? <Animated.View entering={POP_IN}>{count}</Animated.View> : count;
+}
+
+/** The second line, whose new words fade in where the old ones stood (what only ticks, as how long, just changes). */
+function SecondLine({ line, fresh }: { line: RowLine; fresh: boolean }) {
+  const { reducedMotion } = useTheme();
+  const changes = useChanges(lineWords(line));
+  const words = <LineWords line={line} fresh={fresh} />;
+  if (changes === 0) return words;
+  return (
+    <Animated.View key={changes} entering={reducedMotion ? undefined : FADE_IN}>
+      {words}
+    </Animated.View>
+  );
+}
+
 /** What the second line says, in one line and one tone: quiet, or in the ink when it is new or waits on you. */
-function SecondLine({ line: l, fresh }: { line: RowLine; fresh: boolean }) {
+function LineWords({ line: l, fresh }: { line: RowLine; fresh: boolean }) {
   const { i18n } = useTranslation();
   const c = useColors();
   const say = (tone: TextTone, words: ReactNode) => (
@@ -249,6 +280,16 @@ function SecondLine({ line: l, fresh }: { line: RowLine; fresh: boolean }) {
     </Text>
   );
   switch (l.kind) {
+    case "draft":
+      return say(
+        "muted",
+        <>
+          <Text variant="small" tone="ink" style={[LIST_PREVIEW, styles.lead]}>
+            {l.lead}
+          </Text>
+          {` ${l.text}`}
+        </>,
+      );
     case "wait":
       return say(
         "ink",
@@ -284,6 +325,7 @@ function SecondLine({ line: l, fresh }: { line: RowLine; fresh: boolean }) {
       );
     }
     case "away":
+    case "unsent":
     case "call":
       return (
         <View style={styles.marked}>

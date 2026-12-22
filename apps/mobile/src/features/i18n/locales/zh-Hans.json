@@ -214,6 +214,7 @@
     },
     "seeAll": "查看所有聊天",
     "splitEmpty": "你的聊天会在这里打开。",
+    "draft": "草稿：",
     "wait": {
       "verb": {
         "approval": "需要你确认",

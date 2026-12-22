@@ -241,8 +241,13 @@ the list had more marks than names, and the one thing that called on the reader 
 41. **A request is said once, where it is.** The row of the conversation it was asked in says it: the channel's, the
     DM's, the thread's (`indexRowStates`). An agent's DM says only what was asked there, or what has no row in the list
     (a task's request, a file's, one in a channel the reader left), so one request never reads as two.
+42. **What is only on this phone shows over the last message** (`withOwnWords`). My message that waits for the
+    connection leads, after a clock, with its own words. Then the words left in the conversation's field
+    ("**Rascunho:** …"), unless something there waits on me. The list reads them again when the field closes, never at
+    each key.
 
 Web: the sidebar's rows are one line with no room for the words, and keep the face's badge (§16).
 
-Code: `apps/mobile/src/features/chats/now.ts`, `rowFacts.ts`, `ConversationRowView.tsx`; tests
-`apps/mobile/test/features/home-now.test.ts`, `home-rows.test.ts`, `home-strip.test.ts`.
+Code: `apps/mobile/src/features/chats/now.ts`, `rowFacts.ts`, `useOwnWords.ts`, `ConversationRowView.tsx`; tests
+`apps/mobile/test/features/home-now.test.ts`, `home-rows.test.ts`, `home-strip.test.ts`,
+`apps/mobile/test/draft-store.test.ts`.

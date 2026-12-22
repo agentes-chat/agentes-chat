@@ -257,6 +257,8 @@ export const featureKeysEn = {
     seeAll: "See all chats",
     /** On a large screen (the iPhone Duo open), where the open chat stands beside the list while there is none yet. */
     splitEmpty: "Your chats open here.",
+    /** A row whose field still holds words I typed and didn't send, before them. */
+    draft: "Draft:",
     wait: {
       verb: {
         approval: "needs your ok",

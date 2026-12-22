@@ -45,7 +45,7 @@ export {
   EventPillText,
   EventPillUnderName,
 } from "./EventPill";
-export { CLICK_IN, FADE_IN, FADE_OUT, RISE_IN } from "./entrances";
+export { CLICK_IN, FADE_IN, FADE_OUT, POP_IN, RISE_IN } from "./entrances";
 export { FacePile } from "./FacePile";
 export { type FilterItem, Filters, type FiltersProps } from "./Filters";
 export {
@@ -217,3 +217,4 @@ export {
   useTransitionDone,
 } from "./transition";
 export { CHROME_MAX_SCALE, countStyle, type TypeStyle, typeScale } from "./type-scale";
+export { useChanges } from "./useChanges";

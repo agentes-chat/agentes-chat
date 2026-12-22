@@ -521,6 +521,9 @@
   "chats.splitEmpty": {
     "value": "Your chats open here."
   },
+  "chats.draft": {
+    "value": "Draft:"
+  },
   "chats.wait.verb.approval": {
     "value": "needs your ok"
   },
