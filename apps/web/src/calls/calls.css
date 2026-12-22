@@ -417,6 +417,14 @@
   margin: 0;
   flex: 1 1 240px;
 }
+/* On the stage, its padding and gap place it. */
+.call-stage > .call-notice {
+  margin: 0;
+}
+/* A device's name gets a line of its own width, the close beside it at any width. */
+.call-notice__acts > .ac-select {
+  width: 240px;
+}
 
 .call-strip__who {
   display: flex;

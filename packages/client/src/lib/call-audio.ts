@@ -159,6 +159,85 @@ export function mutedSpeechStep(s: MutedSpeech, loud: boolean, now: number): { n
   return { next: loud ? { ...MUTED_SPEECH_START, since: now, loud: 1, all: 1 } : MUTED_SPEECH_START, say: false };
 }
 
+/** My microphone is on and nothing comes from it (`silent`), or my speech comes from it too faint to follow (`faint`). */
+export type MicTrouble = "silent" | "faint";
+
+/** Under this RMS (0..1) a reading holds no sound at all: even a quiet room's noise is well over it. */
+const MIC_NOTHING = 1e-5;
+/** No sound at all for this long (ms) is a microphone that doesn't work, not a person who doesn't talk. */
+export const MIC_SILENT_MS = 10_000;
+/** A microphone whose room is heard for this long (ms) between words doesn't cut its own silences out. */
+const MIC_ROOM_MS = 3_000;
+/** A level (0..1) under this is never faint speech. */
+const FAINT_MIN = 0.002;
+/** Stretches of faint speech (`MUTED_SPEECH_MS` each), with not one word at a speaking level, before it is said. */
+const FAINT_TIMES = 4;
+
+/** What my microphone has shown since it opened (`MIC_SENSE_START`), for `micSenseStep`. */
+export type MicSense = {
+  trouble: MicTrouble | null;
+  /** Since when nothing at all comes from it. */
+  nothingSince: number | null;
+  /** Since when it gives sound with nobody speaking: the room's noise. */
+  roomSince: number | null;
+  /** It gave any sound. */
+  heard: boolean;
+  /** It gives the room's noise while nobody speaks (`MIC_ROOM_MS`), so silence from it means it stopped working. */
+  room: boolean;
+  /** Someone spoke into it at a speaking level: a low voice after that is a person being quiet. */
+  spoke: boolean;
+  faint: MutedSpeech;
+  times: number;
+};
+export const MIC_SENSE_START: MicSense = {
+  trouble: null,
+  nothingSince: null,
+  roomSince: null,
+  heard: false,
+  room: false,
+  spoke: false,
+  faint: MUTED_SPEECH_START,
+  times: 0,
+};
+
+/**
+ * One reading of my microphone while it is on: `rms` as it is, its smoothed `level` and its noise `floor`. A person who
+ * is only quiet never gets a trouble: a working microphone always brings some noise, unless something cuts its silences
+ * out (a headset's gate, the system's voice isolation), and one that did that once is never judged by them again.
+ */
+export function micSenseStep(s: MicSense, r: { rms: number; level: number; floor: number }, now: number): MicSense {
+  if (r.rms < MIC_NOTHING) {
+    const since = s.nothingSince ?? now;
+    const dead = (!s.heard || s.room) && now - since >= MIC_SILENT_MS;
+    return { ...s, nothingSince: since, roomSince: null, trouble: dead ? "silent" : s.trouble };
+  }
+  const speaks = r.level > speakingThreshold(r.floor);
+  const roomSince = speaks ? null : (s.roomSince ?? now);
+  const next: MicSense = {
+    ...s,
+    nothingSince: null,
+    roomSince,
+    heard: true,
+    room: s.room || (roomSince !== null && now - roomSince >= MIC_ROOM_MS),
+    spoke: s.spoke || speaks,
+    trouble: speaks || s.trouble === "silent" ? null : s.trouble,
+  };
+  if (next.spoke) return next;
+  const step = mutedSpeechStep(s.faint, r.level > Math.max(FAINT_MIN, r.floor * OVER_FLOOR), now);
+  if (!step.say) return { ...next, faint: step.next };
+  const times = s.times + 1;
+  return { ...next, faint: MUTED_SPEECH_START, times, trouble: times >= FAINT_TIMES ? "faint" : next.trouble };
+}
+
+/** The same microphone on again after I muted it: what it proved stays, its silence and its trouble start over. */
+export const micSensePaused = (s: MicSense): MicSense => ({
+  ...s,
+  trouble: null,
+  nothingSince: null,
+  roomSince: null,
+  faint: MUTED_SPEECH_START,
+});
+
 /** Packets lost, or a round trip slower than this (ms), over a stretch: a connection the call suffers on. */
 const POOR_LOSS = 0.05;
 const POOR_RTT_MS = 500;

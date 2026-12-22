@@ -19,8 +19,12 @@ import {
   type LinkReading,
   linkReading,
   linkWarningStep,
+  MIC_SENSE_START,
+  type MicSense,
   MUTED_SPEECH_START,
   micConstraints,
+  micSensePaused,
+  micSenseStep,
   mutedSpeechLoud,
   mutedSpeechStep,
   rttOfStats,
@@ -29,7 +33,7 @@ import {
   stuckStep,
 } from "@agenteschat/client/lib/call-audio";
 import { parseCallIdentity } from "@agenteschat/client/lib/call-card";
-import { parseCaption, parseFaceEvent, rmsOfBytes } from "@agenteschat/client/lib/call-faces";
+import { parseCaption, parseFaceEvent, rmsOf, rmsOfBytes } from "@agenteschat/client/lib/call-faces";
 import { activityOf, type CallAgentActivity, marksOf } from "@agenteschat/client/lib/call-room";
 import type { CallMember } from "@agenteschat/client/lib/call-store";
 import { followLevel } from "@agenteschat/ui/agent/engine";
@@ -178,6 +182,14 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     }
   };
   let muted = MUTED_SPEECH_START;
+  /** Whether my microphone brings anything, read finer than the levels are: a quiet room's noise is under their step. */
+  let sense = MIC_SENSE_START;
+  const micSamples = new Float32Array(METER_FFT);
+  const senseMic = (next: MicSense) => {
+    const was = sense.trouble;
+    sense = next;
+    if (next.trouble !== was) on.micTrouble(next.trouble);
+  };
   const ticker = setInterval(() => {
     const now = Date.now();
     let changed = false;
@@ -187,12 +199,20 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
       ref.current = followLevel(ref.current, rmsOfBytes(m.bytes), LEVEL_EVERY_MS);
       m.floor = followFloor(m.floor, ref.current, LEVEL_EVERY_MS);
       if (who === identity && !state.mic) {
+        senseMic(micSensePaused(sense));
         // My microphone's copy still hears me while I'm muted: talking for a while says so, once until I unmute.
         const step = mutedSpeechStep(muted, mutedSpeechLoud(ref.current, m.floor), now);
         muted = step.next;
         if (step.say) on.mutedSpeech();
       } else {
-        if (who === identity) muted = MUTED_SPEECH_START;
+        if (who === identity) {
+          muted = MUTED_SPEECH_START;
+          // Suspended (the page not touched yet), the meter reads silence whatever the microphone says.
+          if (ctx?.state === "running") {
+            m.analyser.getFloatTimeDomainData(micSamples);
+            senseMic(micSenseStep(sense, { rms: rmsOf(micSamples), level: ref.current, floor: m.floor }, now));
+          }
+        }
         if (ref.current > speakingThreshold(m.floor)) m.loudAt = now;
       }
       const talking = now - m.loudAt < SPEAKING_HOLD_MS;
@@ -317,6 +337,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     micCopy = m.raw.clone();
     micCopy.enabled = true;
     meter(identity, micCopy);
+    senseMic(MIC_SENSE_START);
     // Unplugged (or taken by the system): the call moves to another microphone by itself.
     m.raw.addEventListener("ended", () => {
       if (local.mic === m.raw) recoverMic(m.raw, micLost);

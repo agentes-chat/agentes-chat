@@ -75,6 +75,7 @@ function MiniBar() {
   const channelId = useCallState((x) => x.channelId);
   const status = useCallState((x) => x.status);
   const startedAt = useCallState((x) => x.startedAt);
+  const micTrouble = useCallState((x) => x.micTrouble);
   const place = useConversationName()(channelId);
   return (
     <CallControls
@@ -83,7 +84,12 @@ function MiniBar() {
         <span className="call-mini__who">
           <b>{place}</b>
           <span className="call-mini__time">
-            {status === "connected" ? (
+            {status === "connected" && micTrouble ? (
+              // No room for its notice here: the words, and Back to the call for the microphones to pick from.
+              <span className="call-drop-line" role="alert">
+                {t(`call.micTrouble.${micTrouble}`)}
+              </span>
+            ) : status === "connected" ? (
               <CallClock since={startedAt} />
             ) : status === "reconnecting" || status === "lost" ? (
               <CallDrop inline />

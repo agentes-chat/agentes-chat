@@ -1,5 +1,11 @@
 import type { CallJoin, MediaRequest, MediaResponse } from "@agenteschat/client";
-import { CALL_AUDIO_KEY, type CallAudio, callAudioOf, type NoiseSuppression } from "@agenteschat/client/lib/call-audio";
+import {
+  CALL_AUDIO_KEY,
+  type CallAudio,
+  callAudioOf,
+  type MicTrouble,
+  type NoiseSuppression,
+} from "@agenteschat/client/lib/call-audio";
 import { CALL_BACKGROUND_KEY, type CallBackground, callBackgroundOf } from "@agenteschat/client/lib/call-backgrounds";
 import type { Caption, FaceEvent } from "@agenteschat/client/lib/call-faces";
 import type { CallMember } from "@agenteschat/client/lib/call-store";
@@ -36,6 +42,8 @@ export interface CallMediaHandlers {
   backgroundFailed(): void;
   /** I have been talking with my microphone off. */
   mutedSpeech(): void;
+  /** My microphone is on and brings nothing, or my speech too faint (null: heard well again, muted, or another one). */
+  micTrouble(trouble: MicTrouble | null): void;
   /** Strong noise suppression couldn't start on this device: the microphone runs standard suppression from now on. */
   noiseFellBack(): void;
   /** My connection has been poor for a while (or is fine again); my camera sends nothing though it is on. */

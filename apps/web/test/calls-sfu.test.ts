@@ -190,6 +190,7 @@ async function join(tracks: CallTrack[]) {
     micOff: 0,
     noiseFellBack: 0,
     videoEnded: [] as string[],
+    micTrouble: [] as unknown[],
     link: [] as { poor: boolean; cameraStuck: boolean }[],
   };
   let push: (event: { type: string }) => void = () => {};
@@ -208,6 +209,7 @@ async function join(tracks: CallTrack[]) {
       seen.backgroundFailed++;
     },
     mutedSpeech: () => {},
+    micTrouble: (trouble) => void seen.micTrouble.push(trouble),
     noiseFellBack: () => {
       seen.noiseFellBack++;
     },
@@ -709,6 +711,61 @@ async function memberOf(s: (typeof MARK_SCENARIOS)[number]): Promise<CallMember 
   media.disconnect();
   return byId(seen.members)[s.identity];
 }
+
+describe("my microphone brings nothing", () => {
+  /** What every meter reads: the raw level my microphone gives now. */
+  let heard = 0;
+  let clock = 0;
+  const g = globalThis as Record<string, unknown>;
+  const RealDate = Date.now;
+  afterEach(() => {
+    g.AudioContext = undefined;
+    Date.now = RealDate;
+  });
+  const meters = (state: "running" | "suspended") => {
+    heard = 0;
+    clock = 1_000_000;
+    // Each reading counts as a second, so ten of silence pass in half of one.
+    Date.now = () => clock;
+    g.AudioContext = class {
+      state = state;
+      resume = async () => {};
+      close = async () => {};
+      createMediaStreamSource = () => ({ connect: () => {} });
+      createAnalyser = () => ({
+        fftSize: 0,
+        getByteTimeDomainData: (b: Uint8Array) => {
+          clock += 1000;
+          b.fill(128 + Math.round(heard * 128));
+        },
+        getFloatTimeDomainData: (f: Float32Array) => void f.fill(heard),
+      });
+    };
+  };
+
+  test("a live microphone in silence is told, its sound takes that back, and muted it says nothing", async () => {
+    meters("running");
+    const { seen, media } = await join([mic(ME)]);
+    await until(() => seen.micTrouble.length > 0);
+    expect(seen.micTrouble).toEqual(["silent"]);
+    heard = 0.001;
+    await until(() => seen.micTrouble.length > 1);
+    expect(seen.micTrouble).toEqual(["silent", null]);
+    heard = 0;
+    await media.setMic(false);
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(seen.micTrouble).toEqual(["silent", null]);
+    media.disconnect();
+  });
+
+  test("no warning while the browser hasn't let the page's audio run: that silence is the meter's", async () => {
+    meters("suspended");
+    const { seen, media } = await join([mic(ME)]);
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(seen.micTrouble).toEqual([]);
+    media.disconnect();
+  });
+});
 
 describe("a call's marks (web)", () => {
   test.each(MARK_SCENARIOS)("$name", async (s) => {

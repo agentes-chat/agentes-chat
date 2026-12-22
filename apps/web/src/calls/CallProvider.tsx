@@ -119,6 +119,8 @@ export interface CallsValue {
   /** "Stay" on Still here?, or any tap in the call: it isn't idle. */
   stay(): void;
   retryMic(): void;
+  /** The microphone's warning put away: it comes back only if the microphone is heard and lost again, or changes. */
+  dismissMicTrouble(): void;
   /** Try again after Couldn't reconnect: another round of rejoins, as long as the first. */
   reconnect(): void;
   clearEnded(): void;
@@ -336,6 +338,9 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
               "micOff",
             );
           },
+          micTrouble: (micTrouble) => {
+            if (current()) store.set({ micTrouble });
+          },
           noiseFellBack: () => {
             if (!current()) return;
             // Kept as standard, so the setting shows what the call uses and the next call doesn't try again.
@@ -454,6 +459,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       store.set((s) => ({
         status: "reconnecting",
         droppedAt: since,
+        micTrouble: null,
         captions: withoutWaitsBefore(s.captions, Date.now()),
       }));
       rejoiner.current = startRejoin({
@@ -811,6 +817,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
           .then(() => store.set({ micOn: true }))
           .catch((error) => store.set({ micOn: false, problem: problemOf(error) }));
       },
+      dismissMicTrouble: () => store.set({ micTrouble: null }),
       reconnect: () => rejoin(Date.now()),
       clearEnded: () => store.set({ ended: null, problem: null, ...(store.get().callId ? {} : { channelId: null }) }),
       ringing,

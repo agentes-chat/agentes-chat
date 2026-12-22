@@ -1152,6 +1152,29 @@ describe("calls in a conversation", () => {
     expect(mine()?.querySelector(".ac-call-tile__chip")).toBeNull();
   });
 
+  test("a microphone nobody hears says so over the call, with the microphones to pick from, until it is heard or put away", async () => {
+    const state = withCall(seedState());
+    await open(state);
+    await click(screen().getByRole("button", { name: "Entrar" }));
+    const room = fakeMediaRooms.at(-1);
+    if (!room) throw new Error("no room");
+    const notice = () => stage().querySelector<HTMLElement>(".call-notice");
+    expect(notice()).toBeNull();
+    await act(async () => room.micTrouble("silent"));
+    expect(within(notice() as HTMLElement).getByText("Não estamos ouvindo seu microfone.")).toBeTruthy();
+    expect(within(notice() as HTMLElement).getByRole("combobox", { name: "Dispositivo de entrada" })).toBeTruthy();
+    await act(async () => room.micTrouble(null));
+    expect(notice()).toBeNull();
+    await act(async () => room.micTrouble("faint"));
+    expect(notice()?.textContent).toContain("Seu microfone está muito baixo.");
+    await click(within(notice() as HTMLElement).getByRole("button", { name: "Fechar" }));
+    expect(notice()).toBeNull();
+    // Reading another page, the small window's bar says it.
+    await act(async () => room.micTrouble("silent"));
+    await click(document.querySelector<HTMLElement>(`nav a[href$="/c/${GENERAL_ID}"]`) as HTMLElement);
+    expect(document.querySelector(".call-mini")?.textContent).toContain("Não estamos ouvindo seu microfone.");
+  });
+
   test("away from the call: the small window's bar is where and how long, one group of mic, camera and hand, and Leave; Back sits in its corner", async () => {
     const state = withCall(seedState());
     const eng = state.channels.find((c) => c.id === ENG_ID);

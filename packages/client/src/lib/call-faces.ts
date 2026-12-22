@@ -161,6 +161,13 @@ export function gazeToward(from: Box, to: Box | "me" | null): [number, number] |
   return [Number((dx / len).toFixed(3)), Number((dy / len).toFixed(3))];
 }
 
+/** Root mean square of time-domain samples, 0..1. */
+export function rmsOf(samples: Float32Array): number {
+  let sum = 0;
+  for (const v of samples) sum += v * v;
+  return Math.sqrt(sum / samples.length);
+}
+
 /** Root mean square of 8-bit time-domain samples (an `AnalyserNode`'s bytes), 0..1. */
 export function rmsOfBytes(samples: Uint8Array): number {
   if (samples.length === 0) return 0;
