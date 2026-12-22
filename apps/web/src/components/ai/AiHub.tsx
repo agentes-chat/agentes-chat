@@ -60,6 +60,7 @@ import {
   agentGradient,
   Button,
   Card,
+  CardHeader,
   Checkbox,
   Dialog,
   DialogFooter,
@@ -530,7 +531,8 @@ function AtTheLimit({ hub }: { hub: AiHub }) {
   const [ordering, setOrdering] = useState(false);
   const label = t("aiHub.order.fallback");
   return (
-    <Section title={t("aiFlow.limit.title")}>
+    <Card aria-labelledby="ai-limit">
+      <CardHeader id="ai-limit" title={t("aiFlow.limit.title")} />
       <SettingRows>
         {hub.order.length > 0 && (
           <SettingRow title={t("aiFlow.limit.next")} value={t("aiHub.order.title")} onOpen={() => setOrdering(true)} />
@@ -549,7 +551,7 @@ function AtTheLimit({ hub }: { hub: AiHub }) {
         </SettingRow>
       </SettingRows>
       {ordering && <OrderDialog hub={hub} onClose={() => setOrdering(false)} />}
-    </Section>
+    </Card>
   );
 }
 
