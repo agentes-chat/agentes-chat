@@ -48,7 +48,8 @@ const OPEN_MAX = 200;
 const HEAD_BYTES = 512 * 1024;
 /** The largest font read whole to check it; the big CJK families are under it. */
 const FONT_BYTES = 64 * 1024 * 1024;
-
+/** `hashStoredFile` lets the server do something else each time it has read this much (about 10 ms). */
+const HASH_TURN_BYTES = 4 * 1024 * 1024;
 export const FILE_HASH_JOB = "file.hash";
 
 export interface FileUploadView {
@@ -471,7 +472,18 @@ export async function hashStoredFile(deps: Pick<ArtifactDeps, "db" | "blobs">, a
   if (!stream) return;
   const hasher = new Bun.CryptoHasher("sha256");
   if (stream instanceof Uint8Array) hasher.update(stream);
-  else for await (const chunk of stream) hasher.update(chunk);
+  else {
+    let since = 0;
+    for await (const chunk of stream) {
+      hasher.update(chunk);
+      since += chunk.byteLength;
+      if (since < HASH_TURN_BYTES) continue;
+      // A disk hands its chunks over with no wait between them: without a turn for everything else, a file of
+      // gigabytes held the server still for as long as it took, and kept every chunk in memory until the end.
+      since = 0;
+      await new Promise((done) => setImmediate(done));
+    }
+  }
   // The same bytes whichever store they moved to meanwhile.
   await deps.db
     .update(artifactVersions)

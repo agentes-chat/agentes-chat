@@ -96,6 +96,35 @@ describe("a file in parts", () => {
     expect((await versionOf(file.id))?.sha256).toBe(new Bun.CryptoHasher("sha256").update(big).digest("hex"));
   });
 
+  test("hashing a large file lets the server go on with everything else", async () => {
+    f = await setup();
+    const up = await start();
+    for (let n = 1; n <= up.parts; n++) await put(up.id, n);
+    const file = await finish(up.id);
+    // A store that answers at once, as a disk does: chunks with no wait between them.
+    const chunk = new Uint8Array(1024 * 1024);
+    let sent = 0;
+    const stream = async () =>
+      new ReadableStream<Uint8Array>(
+        { pull: (c) => (++sent > 64 ? c.close() : c.enqueue(chunk)) },
+        { highWaterMark: 0 },
+      );
+    const blobs = singleStoreResolver({ ...f.platformBlobs, stream });
+    let turns = 0;
+    let done = false;
+    const others = (async () => {
+      while (!done) {
+        await new Promise((go) => setImmediate(go));
+        turns++;
+      }
+    })();
+    await hashStoredFile({ db: f.db, blobs }, file.id, 1);
+    const during = turns;
+    done = true;
+    await others;
+    expect(during).toBeGreaterThanOrEqual(16);
+  });
+
   test("a part of another size, or one the file doesn't have, is refused", async () => {
     f = await setup();
     const up = await start();
