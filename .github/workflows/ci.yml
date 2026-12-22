@@ -1021,14 +1021,14 @@ jobs:
           outputs: type=image,compression=uncompressed
           tags: ${{ env.AGENTES_IMAGE }}
           cache-from: type=gha,scope=app-amd64
-          cache-to: type=gha,scope=app-trial,mode=max
+          cache-to: ${{ github.event_name == 'push' && 'type=gha,scope=app-amd64,mode=max' || '' }}
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: deploy/backup
           load: true
           tags: ${{ env.AGENTES_BACKUP_IMAGE }}
           cache-from: type=gha,scope=backup-amd64
-          cache-to: type=gha,scope=backup-trial,mode=max
+          cache-to: ${{ github.event_name == 'push' && 'type=gha,scope=backup-amd64,mode=max' || '' }}
       - name: Boot and use it
         run: |
           docker image ls "$AGENTES_IMAGE"
