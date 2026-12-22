@@ -1,5 +1,5 @@
 import { askKindWords } from "@agenteschat/client/lib/approval-words";
-import { createContext, useContext, useSyncExternalStore } from "react";
+import { createContext, useContext, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import { LineIcon, PressScale, Text } from "@/ui";
@@ -7,7 +7,7 @@ import { BUBBLE_X, SPACE, TOUCH } from "@/ui/rhythm";
 import { useBubblePart } from "../shared/bubble-part";
 import { useColors } from "../shared/hooks";
 import { tapHaptic } from "../shared/parts";
-import type { AskStore, DockState } from "./ask-store";
+import { type AskStore, type DockState, saidAway } from "./ask-store";
 import { CHAT_TEXT_MAX_SCALE, chatQuietOf } from "./logic";
 import { useIsPage, useRowLook } from "./look";
 
@@ -42,6 +42,13 @@ export function useDockState(store: AskStore | null): DockState {
  */
 export function useDockedHere(store: AskStore | null, ids: readonly string[], on: boolean): boolean {
   return useSyncExternalStore(store && on ? store.subscribeDock : none, () => Boolean(on && store?.docked(ids)));
+}
+
+/** Whether the dock already said how these requests went (`saidAway`), for the card that comes back to their message. */
+export function useSaidAway(docked: boolean, waits: boolean): boolean {
+  const said = useRef(false);
+  said.current = saidAway(said.current, docked, waits);
+  return said.current;
 }
 
 /**

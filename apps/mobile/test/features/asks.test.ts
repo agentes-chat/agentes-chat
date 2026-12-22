@@ -16,6 +16,7 @@ import {
   mayAsk,
   type PendingAsk,
   SHOWN_MIN_PX,
+  saidAway,
   secretRequestOf,
   timerDelay,
 } from "../../src/features/chat/ask-store";
@@ -222,6 +223,20 @@ describe("the request dock over the composer", () => {
     expect(store.getDock()).toMatchObject({ front: "other", folded: false });
     store.setElsewhere([]);
     expect(store.getDock().front).toBe("m-a");
+  });
+
+  test("what the dock said is not said again by the card that comes back to its message", () => {
+    // Docked while it waits, and for the moment its card says how it went.
+    let said = saidAway(false, true, true);
+    said = saidAway(said, true, false);
+    expect(said).toBe(true);
+    // The dock let it go: its message shows how it ended, with nothing to play.
+    said = saidAway(said, false, false);
+    expect(said).toBe(true);
+    // The decision didn't go through and it waits in its message: decided there, its key says it.
+    said = saidAway(said, false, true);
+    expect(said).toBe(false);
+    expect(saidAway(said, false, false)).toBe(false);
   });
 
   test("its steps go round the stack, and a stub brings its card forward, open", () => {

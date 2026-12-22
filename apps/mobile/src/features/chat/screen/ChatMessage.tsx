@@ -46,7 +46,8 @@ export interface RowHands {
  * notifications' offer. Kept as it was unless what is its own changes: a receipt arriving, a thread's link or the lit
  * row redraw that one row, never every row on screen. Its actions are built only once it is held (`HoldMenu`). A row
  * mounted again as it scrolls back into view plays nothing in again (`skipEntering`); what shows up on it later still
- * comes in.
+ * comes in. One that scrolls away takes all of it along (`skipExiting`): a part fading out by itself would hold the old
+ * row up where the list already draws another.
  */
 export const ChatMessage = memo(function ChatMessage({
   item,
@@ -197,9 +198,11 @@ export const ChatMessage = memo(function ChatMessage({
       <SwipeReply enabled={canReply && !m.local} onReply={reply} waitFor={hold.gesture}>
         <GestureDetector gesture={hold.gesture}>
           <Animated.View style={hold.style}>
-            <View ref={hold.rowRef} collapsable={false}>
-              <HoldPartsContext.Provider value={hold.parts}>{row}</HoldPartsContext.Provider>
-            </View>
+            <LayoutAnimationConfig skipExiting>
+              <View ref={hold.rowRef} collapsable={false}>
+                <HoldPartsContext.Provider value={hold.parts}>{row}</HoldPartsContext.Provider>
+              </View>
+            </LayoutAnimationConfig>
           </Animated.View>
         </GestureDetector>
       </SwipeReply>

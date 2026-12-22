@@ -92,7 +92,15 @@ import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { agentLook, previewOf } from "../shared/logic";
 import { ownsIn } from "../shared/owner";
 import { tapHaptic } from "../shared/parts";
-import { AskDockStep, AskStub, InDockContext, useDockedHere, useDockState, useInDock } from "./ask-dock-parts";
+import {
+  AskDockStep,
+  AskStub,
+  InDockContext,
+  useDockedHere,
+  useDockState,
+  useInDock,
+  useSaidAway,
+} from "./ask-dock-parts";
 import {
   type AskKind,
   type AskStore,
@@ -168,8 +176,11 @@ export const useAskStore = () => useContext(AskStoreContext);
  */
 const CARD_IN = FadeIn.duration(300);
 const PILL_IN = FadeIn.duration(160);
-/** What a card or a pill shows later, on screen (its details opened, how it ended): it fades in where it stands. */
-const PART_IN = FadeIn.duration(220);
+/**
+ * What a card or a pill shows later, on screen (its details opened, how it ended), and a card the dock gives back to
+ * its message, where its stub was: it fades in where it stands.
+ */
+export const PART_IN = FadeIn.duration(220);
 /*
  * A card deciding (as the web's `useMorph`): its buttons fade out where they were and how it ended fades in 70ms later.
  * Its height doesn't glide: the list sizes the row.
@@ -716,10 +727,12 @@ export function AskCard({
     else setOpen((o) => !o);
   };
   const ended = over || Boolean(answer);
+  const dockedHere = useDockedHere(store, dockIds ?? [id], !inDock);
+  const saidThere = useSaidAway(dockedHere, !ended);
   // The row that decided it says so for a moment, before how it ended takes its room; over the field, until the card
-  // leaves.
+  // leaves, and its message then only shows how it ended.
   const decidedHere = useDecisionMade(
-    answer?.made ? { done: answer.done, words: answer.made, tone: answer.celebrate } : null,
+    answer?.made && !saidThere ? { done: answer.done, words: answer.made, tone: answer.celebrate } : null,
     inDock,
   );
   const madeNow = made ?? decidedHere;
@@ -731,7 +744,6 @@ export function AskCard({
   if (saying) settledHere.current = true;
   const footRoom = useRef(0);
   const gone = ended && !saying;
-  const dockedHere = useDockedHere(store, dockIds ?? [id], !inDock);
   const stacked = useDockState(inDock ? store : null).entries.length > 1;
   const dir = useRowDirectory();
   // Only a request still waiting tells the conversation where it is, by every id its card holds.
@@ -1097,13 +1109,18 @@ export function AskCard({
     // A plain view the conversation measures (never flattened away), around the card.
     <View ref={slot} collapsable={false} style={inDock ? styles.dockFit : ownTop}>
       {inDock ? null : frame.face}
-      <Animated.View entering={entering} style={inDock ? styles.dockFit : [styles.card, frame.style, corners]}>
-        {/* What the card holds when it mounts just shows (a row scrolled back into view, its answer already there);
-            what comes later fades in. */}
-        <LayoutAnimationConfig skipEntering>
-          <DecisionKeys.Provider value={told ? keys : null}>
-            <DecisionEdges.Provider value={edges}>
+      <Animated.View
+        entering={saidThere && !reduced ? PART_IN : entering}
+        style={inDock ? styles.dockFit : [styles.card, frame.style, corners]}
+      >
+        <DecisionKeys.Provider value={told ? keys : null}>
+          <DecisionEdges.Provider value={edges}>
+            {/* What the card holds when it mounts just shows (a row scrolled back into view, its answer already there);
+                what comes later fades in. And it goes whole: the dock takes the card, or the list the row, and its
+                keys never stay behind to fade out by themselves. */}
+            <LayoutAnimationConfig skipEntering skipExiting>
               <View
+                collapsable={false}
                 style={[
                   styles.clip,
                   edges ? { paddingHorizontal: edges.x, paddingVertical: edges.y, gap: 0 } : null,
@@ -1128,9 +1145,9 @@ export function AskCard({
                 )}
                 {last}
               </View>
-            </DecisionEdges.Provider>
-          </DecisionKeys.Provider>
-        </LayoutAnimationConfig>
+            </LayoutAnimationConfig>
+          </DecisionEdges.Provider>
+        </DecisionKeys.Provider>
       </Animated.View>
     </View>
   );

@@ -79,6 +79,12 @@ const SAYS_HOW: Readonly<Partial<Record<AskKind, true>>> = {
   code: true,
 };
 
+/**
+ * Whether how a request went was already said over the field, so its card says nothing again once it is back in its
+ * message: from when it is docked until it waits in its message itself.
+ */
+export const saidAway = (before: boolean, docked: boolean, waits: boolean) => docked || (before && !waits);
+
 /** What the screen measures of a request's card: where it sits in the window (a React Native view has it). */
 export interface Measurable {
   measureInWindow(callback: (x: number, y: number, width: number, height: number) => void): void;

@@ -93,13 +93,14 @@ import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
 import { PromptForm } from "../shared/PromptForm";
 import { useSurface } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
-import { useDockedHere, useInDock } from "./ask-dock-parts";
+import { useDockedHere, useInDock, useSaidAway } from "./ask-dock-parts";
 import {
   type AskAnswer,
   AskButtons,
   AskCard,
   AskFoot,
   AskResult,
+  PART_IN,
   useAskStore,
   useExpired,
   WHERE_MARK,
@@ -227,15 +228,16 @@ function ApprovalGroupAsk({ items }: { items: Approval[] }) {
   else outcome.current ??= groupOutcome(t, items, meId);
   // Over the field it stays the one card until it leaves there, and its message keeps the stub until then.
   const inDock = useInDock();
-  const made = useDecisionMade(outcome.current, inDock);
   const docked = useDockedHere(
     asks,
     items.map((a) => a.id),
     !inDock,
   );
+  const saidThere = useSaidAway(docked, waits);
+  const made = useDecisionMade(saidThere ? null : outcome.current, inDock);
   if (!first) return null;
   if (waits || made || docked || inDock) return <WaitingGroup first={first} items={items} made={made} />;
-  return <DecidedGroup items={items} />;
+  return <DecidedGroup items={items} back={saidThere} />;
 }
 
 /** How a card of several went, when I decided the last of it just now; null otherwise. */
@@ -249,11 +251,13 @@ function groupOutcome(t: TFunction, items: readonly Approval[], meId: string | n
 
 /**
  * Every request of a card decided: each stays its own card with how it ended (`ApprovalAsk`), a message's parts apart;
- * ones decided together read as one ("6 × Dismiss alert", `ApprovalRunCard`).
+ * ones decided together read as one ("6 × Dismiss alert", `ApprovalRunCard`). `back`: the dock just gave them back, so
+ * they fade in where their stub was.
  */
-function DecidedGroup({ items }: { items: Approval[] }) {
+function DecidedGroup({ items, back }: { items: Approval[]; back: boolean }) {
   const { t, i18n } = useTranslation();
   const rhythm = useRhythm();
+  const reduced = useReducedMotion();
   const line = approvalLine(items, useApprovals(useOrgId()).data);
   const runs = decidedRuns(
     items,
@@ -261,7 +265,7 @@ function DecidedGroup({ items }: { items: Approval[] }) {
     (a) => Boolean(line.get(a.id)?.waitsOn),
   );
   return (
-    <View style={{ gap: rhythm.part }}>
+    <Animated.View entering={back && !reduced ? PART_IN : undefined} style={{ gap: rhythm.part }}>
       {runs.map((run) => {
         const [one, ...more] = run;
         if (!one) return null;
@@ -271,7 +275,7 @@ function DecidedGroup({ items }: { items: Approval[] }) {
           <ApprovalAsk key={one.id} approval={one} />
         );
       })}
-    </View>
+    </Animated.View>
   );
 }
 
