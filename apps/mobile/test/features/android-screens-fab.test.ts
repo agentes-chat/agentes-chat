@@ -6,8 +6,8 @@ import { contrastRatio } from "../../src/lib/nav";
 import { appColors, withAccent } from "../../src/ui/palette";
 
 /**
- * Android's screens: creation in the top bar, contextual selection, and Material's docked action bars.
- * iOS keeps its own bar words and floating capsules.
+ * Android's screens: what a root creates (the foot's "+", and the title bar's on a window wide enough for the system's
+ * tabs), contextual selection, and Material's docked action bars. iOS keeps its own bar words and floating capsules.
  */
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
 const flat = (text: string) => text.replace(/\s+/g, " ");
