@@ -34855,23 +34855,14 @@
   "access.matrixHint": {
     "value": "By default, sensitive actions (merge, deploy, share, pay) ask for approval. To set it tool by tool, open the app in Apps."
   },
-  "access.matrixHow": {
-    "value": "Click a cell to change its level."
-  },
   "access.openConnectors": {
     "value": "Open Apps"
-  },
-  "access.kindLabel": {
-    "value": "Show"
   },
   "access.kind.connectors": {
     "value": "Apps"
   },
   "access.kind.builtin": {
     "value": "Built-in"
-  },
-  "access.agentCol": {
-    "value": "Agent"
   },
   "access.level.none": {
     "value": "No access"
@@ -34891,11 +34882,8 @@
   "access.levelOf": {
     "value": "Level in {{name}}"
   },
-  "access.cell": {
+  "access.levelNow": {
     "value": "{{agent}} in {{resource}}: {{level}}"
-  },
-  "access.cellAsks": {
-    "value": "{{agent}} in {{resource}}: {{level}}, sensitive actions ask for approval"
   },
   "access.asksList": {
     "value": "Asks for approval: {{tools}}"

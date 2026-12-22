@@ -13854,14 +13854,11 @@
   "access": {
     "matrixTitle": "智能体权限",
     "matrixHint": "默认情况下，敏感操作（合并、部署、分享、付款）需要审批。如需逐个工具设置，请在 设置 › 应用 中打开该应用。",
-    "matrixHow": "点击单元格即可更改级别。",
     "openConnectors": "打开“应用”",
-    "kindLabel": "显示",
     "kind": {
       "connectors": "应用",
       "builtin": "内置"
     },
-    "agentCol": "智能体",
     "level": {
       "none": "无权限",
       "read": "读取",
@@ -13870,8 +13867,7 @@
       "files": "仅文件"
     },
     "levelOf": "在 {{name}} 中的级别",
-    "cell": "{{agent}} 在 {{resource}}：{{level}}",
-    "cellAsks": "{{agent}} 在 {{resource}}：{{level}}，敏感操作需要审批",
+    "levelNow": "{{agent}} 在 {{resource}}：{{level}}",
     "asksList": "需要审批：{{tools}}",
     "asksMore_other": "等另外 {{count}} 项",
     "asksLegend": "需要审批",

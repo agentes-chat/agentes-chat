@@ -15345,15 +15345,12 @@ export const ptBR = {
     matrixTitle: "Acesso dos agentes",
     matrixHint:
       "Por padrão, ações sensíveis (merge, deploy, compartilhar, pagar) pedem aprovação. Para ajustar ferramenta por ferramenta, abra o app em Aplicativos.",
-    matrixHow: "Clique numa célula para trocar o nível.",
     openConnectors: "Abrir Aplicativos",
-    kindLabel: "Mostrar",
     kind: { connectors: "Aplicativos", builtin: "Nativos" },
-    agentCol: "Agente",
     level: { none: "Sem acesso", read: "Ler", write: "Ler e escrever", custom: "Personalizado", files: "Só arquivos" },
     levelOf: "Nível em {{name}}",
-    cell: "{{agent}} em {{resource}}: {{level}}",
-    cellAsks: "{{agent}} em {{resource}}: {{level}}, ações sensíveis pedem aprovação",
+    /** A built-in tool's level just saved, said on its toast ("Ada em Drive: Ler"). */
+    levelNow: "{{agent}} em {{resource}}: {{level}}",
     /** What asks at this level, in one line: the actions, comma-separated. */
     asksList: "Pede aprovação: {{tools}}",
     asksMore_one: "e mais {{count}}",

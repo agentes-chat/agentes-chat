@@ -14425,14 +14425,11 @@
   "access": {
     "matrixTitle": "Toegang van agents",
     "matrixHint": "Standaard vragen gevoelige acties (merge, deploy, delen, betalen) om goedkeuring. Wil je het per tool instellen? Open dan de app bij Apps.",
-    "matrixHow": "Klik op een cel om het niveau te wijzigen.",
     "openConnectors": "Apps openen",
-    "kindLabel": "Toon",
     "kind": {
       "connectors": "Apps",
       "builtin": "Ingebouwd"
     },
-    "agentCol": "Agent",
     "level": {
       "none": "Geen toegang",
       "read": "Lezen",
@@ -14441,8 +14438,7 @@
       "files": "Alleen bestanden"
     },
     "levelOf": "Niveau in {{name}}",
-    "cell": "{{agent}} in {{resource}}: {{level}}",
-    "cellAsks": "{{agent}} in {{resource}}: {{level}}, gevoelige acties vragen om goedkeuring",
+    "levelNow": "{{agent}} in {{resource}}: {{level}}",
     "asksList": "Vraagt om goedkeuring: {{tools}}",
     "asksMore_one": "en nog {{count}}",
     "asksMore_other": "en nog {{count}}",

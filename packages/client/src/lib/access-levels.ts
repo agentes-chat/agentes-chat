@@ -244,12 +244,6 @@ export function sharedLevel(levels: LevelState[]): LevelState | null {
   return first !== undefined && levels.every((l) => l === first) ? first : null;
 }
 
-/** The next level of a matrix cell: Sem acesso → Ler → Ler e escrever → Sem acesso (custom → the first after none). */
-export function nextLevel(r: Pick<AccessResource, "levels">, current: LevelState): Level {
-  const i = current === "custom" ? 0 : r.levels.indexOf(current);
-  return r.levels[(i + 1) % r.levels.length] ?? "none";
-}
-
 /** Grant rows that aren't plain scopes (`*`, `connector:*`, `tool:…`, `deny:…`): the tree already says them. */
 const special = (scope: string) =>
   scope === "*" || scope === "connector:*" || scope.startsWith("tool:") || scope.startsWith("deny:");
