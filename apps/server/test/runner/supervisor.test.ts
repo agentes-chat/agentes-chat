@@ -1810,6 +1810,44 @@ test("push: the worker's bytes go out from here with the machine token, only to 
   expect(await errorCode(() => odd)).toBe("upload_failed");
 });
 
+test("push in parts: each step goes to its own address under the upload, one after the other; no other step does", async () => {
+  const sent: string[] = [];
+  const fetch: FetchLike = async (url, init) => {
+    sent.push(`${init.method} ${url} ${Buffer.from(init.body as Uint8Array).toString()}`);
+    return new Response("{}", { status: 200 });
+  };
+  const t = setup({ fetch, server: "http://127.0.0.1:3000" });
+  t.sup.boot();
+  t.sup.attach();
+  const uploadId = "11111111-1111-4111-8111-111111111111";
+  const url = "https://agentes.test/api/machines/uploads/1";
+  const req = { op: "push", path: "a.bin", url, uploadId, maxBytes: 1000, partSize: 4, agent: ANA } as MachineRequest;
+  const push = handleRequest(t.ctx, req, scope().scope);
+  await waitFor(() => t.workers.length === 1);
+  const ana = t.last(ANA.id);
+  ana.hello();
+  const q = await requestOn(ana);
+  const steps = ["start", "1", "2", "finish", "../../../accounts", "0"];
+  for (const [i, step] of steps.entries()) {
+    ana.send({ type: "upload.chunk", uploadId, data: Buffer.from(step).toString("base64") });
+    ana.send({ type: "upload.end", uploadId, contentType: "", name: "", sha256: "", step });
+    await waitFor(() => ana.of("upload.reply").length === i + 1);
+  }
+  const at = "http://127.0.0.1:3000/api/machines/uploads/1";
+  expect(sent).toEqual([
+    `POST ${at}/parts start`,
+    `PUT ${at}/parts/1 1`,
+    `PUT ${at}/parts/2 2`,
+    `POST ${at}/finish finish`,
+  ]);
+  expect(ana.of("upload.reply").slice(4)).toEqual([
+    { type: "upload.reply", uploadId, error: "Unknown upload step" },
+    { type: "upload.reply", uploadId, error: "Unknown upload step" },
+  ]);
+  ana.send({ type: "result", id: q.id, ok: true, data: {} });
+  await push;
+});
+
 test("a worker gets its agent's desktop from root only while it serves a request the server sent that uses it", async () => {
   const asked: [AgentScope, string][] = [];
   const desktop: WorkerDesktop = {
@@ -2776,6 +2814,44 @@ test.if(posix)(
     expect(await done).toBe(0);
   },
 );
+
+test.if(posix)("a worker asks for a turn's tools as its bridge opens, before the CLI dials", async () => {
+  const agentHome = tempDir("agent-home-");
+  const ownHome = tempDir("worker-home-");
+  dirs.push(agentHome, ownHome);
+  const input = new PassThrough();
+  const output = new PassThrough();
+  const frames: Got[] = [];
+  readLines(
+    output,
+    1 << 26,
+    (line) => frames.push(JSON.parse(line) as Got),
+    () => {},
+  );
+  const of = (type: string) => frames.filter((f) => f.type === type);
+  const done = runWorker({ agentId: ANA.id, home: ownHome, dir: agentHome, input, output, log: () => {} });
+  try {
+    const send = (f: object) => input.write(`${JSON.stringify(f)}\n`);
+    await waitFor(() => of("hello").length === 1);
+    send({ type: "welcome", machineId: ANA.id, name: "ag-a1b2c3d4", heartbeatMs: 25_000 });
+    send({ type: "worker.state", ...STATE });
+    const process = "proc-0001";
+    const bridge = { type: "bridge.token", process, token: "bridge-token-0001", agent: ANA, session: "session-0001" };
+    // The process between turns: no run, so there is no list to ask for.
+    send({ ...bridge, cwd: agentHome });
+    await waitFor(() => of("bridge.ready").length === 1);
+    expect(of("mcp.list")).toEqual([]);
+    // A turn begins. No CLI ever connects here, so only the worker itself can be asking.
+    send({ ...bridge, cwd: agentHome, runId: "run-ana-0001", serverToken: "agr_ana-token-0000000000" });
+    await waitFor(() => of("bridge.ready").length === 2);
+    await waitFor(() => of("mcp.list").length === 1);
+    expect(of("bridge.ready").some((f) => "error" in f)).toBe(false);
+    expect(of("mcp.list")[0]).toMatchObject({ taskId: "run-ana-0001", token: "agr_ana-token-0000000000" });
+  } finally {
+    input.end();
+    await done;
+  }
+});
 
 test.if(posix)(
   "a system-mode runner: hello lists its workers' tasks, agents' requests go to their workers, pause stops new work first",
