@@ -176,12 +176,6 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      - name: Cache Bun downloads
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: bun-catalog-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'tools/catalog/bun.lock') }}
-          restore-keys: bun-catalog-${{ runner.os }}-${{ runner.arch }}-
       # Stories import the kit and the app, which resolve their packages from the monorepo's install.
       - name: Install the monorepo
         run: bun install --frozen-lockfile
