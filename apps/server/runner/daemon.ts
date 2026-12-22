@@ -177,7 +177,7 @@ import { addUsualDirs, adoptLoginPath } from "./login-path";
 import { LoopbackGuard, loopbackEndpoints, runnerEndpoints } from "./loopback-guard";
 import { removeMaestriPairings } from "./maestri";
 import { McpBridge, type McpTaskInfo, mcpSocketPath } from "./mcp";
-import { machineModel } from "./model";
+import { type MachineDevice, machineDevice, machineModel } from "./model";
 import {
   AgentNetworks,
   desktopUsesHostNetwork,
@@ -712,6 +712,11 @@ export class RunnerDaemon implements RequestObserver {
   private readonly windowsBuild: string | null;
   /** `hello.size.cpuModel`, `cores` and `system`, read once: macOS asks `sw_vers` and `sysctl`. */
   private readonly specs = cpuAndSystem();
+  /**
+   * `hello.size.model` and `formFactor`, read once in the background (Windows' answer takes seconds): a hello sent
+   * before it lands says neither, and the server keeps what an earlier one said.
+   */
+  private device: MachineDevice | null = null;
 
   constructor(private readonly opts: DaemonOptions) {
     this.uidNetworks = new AgentNetworks({}, readNetworkPins(opts.home));
@@ -1114,6 +1119,10 @@ export class RunnerDaemon implements RequestObserver {
   start() {
     if (this.booted) return;
     this.booted = true;
+    void machineDevice().then((d) => {
+      this.device = d;
+      this.queueStatus();
+    });
     this.agents = readAgents(this.opts.home);
     this.logo = readCachedLogo(this.opts.home);
     this.desktops.restore();
@@ -2696,6 +2705,8 @@ export class RunnerDaemon implements RequestObserver {
       size: {
         ...machineSize(agentsDisk(workspaceReal, this.stored?.mode === "system")),
         ...this.specs,
+        ...(this.device?.model ? { model: this.device.model } : {}),
+        ...(this.device?.formFactor ? { formFactor: this.device.formFactor } : {}),
         maxTasks: this.taskLimit(this.stored),
         ...this.taskRoom(),
       },
@@ -2985,6 +2996,7 @@ export class RunnerDaemon implements RequestObserver {
         ? { org: { id: c.orgId, name: c.orgName ?? "", ...(this.logo ? { logoEtag: this.logo.etag } : {}) } }
         : {}),
       ...(c ? { machine: { id: c.machineId, name: c.name } } : {}),
+      ...(this.device ? { device: this.device } : {}),
       connection: c ? this.connState : "unpaired",
       ...(c && this.connState === "refused" && this.refused && this.refused.reason !== "outdated"
         ? { refusedReason: this.refused.reason as "invalid_token" | "revoked" | "replaced" }
