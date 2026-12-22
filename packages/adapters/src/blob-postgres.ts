@@ -66,7 +66,7 @@ export function createPostgresBlobStore(db: Database): BlobStore {
       .where(and(eq(blobParts.key, key), gt(blobParts.number, 0)))
       .orderBy(asc(blobParts.number));
 
-  /** Writes one part of an upload still open; `for share` keeps a finish or an abort from passing under it. */
+  /** The row that holds an upload open; `for share` keeps a finish or an abort from passing under a part. */
   const isOpen = async (tx: Pick<Database, "select">, key: string) => {
     const [head] = await tx
       .select({ type: blobParts.content })
@@ -100,7 +100,9 @@ export function createPostgresBlobStore(db: Database): BlobStore {
         return null;
       },
       async list({ key }) {
-        return (await sizesOf(key)).map((p) => ({ ...p, etag: "" }));
+        const [open, sizes] = [await isOpen(db, key), await sizesOf(key)];
+        if (!open) throw new StorageError("not_found", "no such upload");
+        return sizes.map((p) => ({ ...p, etag: "" }));
       },
       async complete({ key }, parts) {
         await db.transaction(async (tx) => {

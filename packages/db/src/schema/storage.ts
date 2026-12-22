@@ -432,13 +432,14 @@ export const fileUploads = pgTable(
     storageConfigId: uuid(),
     blobKey: text().notNull(),
     storeUploadId: text().notNull(),
-    /** `open`, `finishing` (being made into a file since `updated_at`) or `done`. */
-    status: text().$type<"open" | "finishing" | "done">().notNull().default("open"),
+    /** `open`: parts still coming; `stored`: the store has it whole; `done`: it is a file. */
+    status: text().$type<"open" | "stored" | "done">().notNull().default("open"),
+    /** Being finished since then, by one request at a time; null, or old: nobody is. */
+    finishingAt: timestamp({ withTimezone: true }),
     /** The version it made, once done. */
     version: integer(),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index().on(t.orgId, t.status), index().on(t.expiresAt), index().on(t.artifactUploadId)],
 );

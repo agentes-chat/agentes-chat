@@ -93,6 +93,7 @@ for (const [name, make] of Object.entries(stores)) {
       }
       // Late parts have nowhere to go, and giving it up now leaves the object alone.
       await expect(store.parts.put(upload, 1, part(1))).rejects.toMatchObject({ code: "not_found" });
+      await expect(store.parts.list(upload)).rejects.toMatchObject({ code: "not_found" });
       await store.parts.abort(upload);
       expect(await store.get(key)).not.toBeNull();
 

@@ -23,10 +23,10 @@ CREATE TABLE "file_uploads" (
 	"blob_key" text NOT NULL,
 	"store_upload_id" text NOT NULL,
 	"status" text DEFAULT 'open' NOT NULL,
+	"finishing_at" timestamp with time zone,
 	"version" integer,
 	"expires_at" timestamp with time zone NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 ALTER TABLE "machine_file_pulls" ALTER COLUMN "size" SET DATA TYPE bigint;--> statement-breakpoint

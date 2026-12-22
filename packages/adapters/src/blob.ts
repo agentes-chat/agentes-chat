@@ -65,7 +65,7 @@ export interface BlobParts {
   put(upload: PartedUpload, number: number, body: Uint8Array): Promise<void>;
   /** A short-lived URL that takes one part in a `PUT`, straight to the bucket; null where `signedUrl` would be. */
   signedUrl(upload: PartedUpload, number: number, options: { expiresInSeconds: number }): Promise<string | null>;
-  /** The parts kept so far, by number. */
+  /** The parts kept so far, by number. A `StorageError` `not_found` once the upload ended. */
   list(upload: PartedUpload): Promise<StoredPart[]>;
   /** Makes the object of `parts` (all of `list`'s). Again after it was made: does nothing. */
   complete(upload: PartedUpload, parts: StoredPart[]): Promise<void>;
@@ -183,8 +183,11 @@ export function createMemoryBlobStore(options: { sign?: boolean; kind?: string }
         return null;
       },
       async list({ key }) {
-        const parts = [...(uploads.get(key)?.parts ?? [])];
-        return parts.map(([number, b]) => ({ number, size: b.length, etag: "" })).sort((a, b) => a.number - b.number);
+        const upload = uploads.get(key);
+        if (!upload) throw new StorageError("not_found", "no such upload");
+        return [...upload.parts]
+          .map(([number, b]) => ({ number, size: b.length, etag: "" }))
+          .sort((a, b) => a.number - b.number);
       },
       async complete({ key }, parts) {
         const upload = uploads.get(key);
