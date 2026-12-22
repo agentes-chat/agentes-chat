@@ -32,6 +32,7 @@ import {
   teamField,
   trackField,
   webToneIndex,
+  workspaceMean,
 } from "../src/sky/math";
 import { shaderSource } from "../src/sky/shaders";
 
@@ -92,6 +93,44 @@ describe("the shader picks the same tone as the web", () => {
   });
 });
 
+describe("the workspace's sky from far away", () => {
+  const channels = (hex: string) =>
+    rgba(hex)
+      .slice(0, 3)
+      .map((c) => c * 255);
+  test("the gradient under it is the mean of its cells, from its top down to the page", () => {
+    for (const ground of ["#000000", "#ffffff"]) {
+      const tones = workspaceTones("day", ground);
+      const [fade, solid] = [0.22, 0.5];
+      const { colors, locations } = workspaceMean(tones, fade, solid);
+      expect(colors).toHaveLength(locations.length);
+      expect(colors.at(-1)).toBe(ground);
+      const { w, h } = gridOf(400, 240, 4);
+      const page = channels(ground);
+      // Four rows at a time: one round of the dither.
+      for (let top = 0; top + 4 <= h; top += 4) {
+        const sum = [0, 0, 0];
+        for (const t of [0, 2 * Math.PI])
+          for (let y = top; y < top + 4; y++)
+            for (let x = 0; x < w; x++) {
+              const tone = channels(tones[webToneIndex(phoneField(x / w, y / h, t), tones.length, x, y)] ?? "");
+              const v = y / h;
+              const a = (v < fade ? 1 : 1 - (v - fade) / (1 - fade)) * solid;
+              for (const i of [0, 1, 2]) sum[i] = (sum[i] ?? 0) + (page[i] ?? 0) * (1 - a) + (tone[i] ?? 0) * a;
+            }
+        const v = (top + 1.5) / h;
+        const band = Math.min(locations.length - 2, Math.floor(v * (locations.length - 1)));
+        const [from, to] = [channels(colors[band] ?? ""), channels(colors[band + 1] ?? "")];
+        const along = v * (locations.length - 1) - band;
+        for (const i of [0, 1, 2]) {
+          const under = (from[i] ?? 0) + ((to[i] ?? 0) - (from[i] ?? 0)) * along;
+          expect(Math.abs(under - (sum[i] ?? 0) / (2 * 4 * w))).toBeLessThan(4);
+        }
+      }
+    }
+  });
+});
+
 describe("palettes", () => {
   test("fromSurface goes from the surface into the agent's color", () => {
     const tones = fromSurface("#ffffff", 1, "teal");
@@ -132,7 +171,7 @@ test("every shader declares the uniforms the component passes", () => {
     "ask",
   ] as const) {
     const src = shaderSource(kind);
-    for (const u of ["size", "px", "t", "last", "fade", "clear", "pal"])
+    for (const u of ["size", "px", "t", "last", "fade", "clear", "solid", "pal"])
       expect(src).toMatch(new RegExp(`uniform \\w+ ${u}\\b`));
     expect(src).toContain("half4 main(float2 pos)");
     expect(src).toContain("float field(");
@@ -197,7 +236,7 @@ test("the header pill: sky only at its right end; working, a sweep that crosses 
   expect(pillWorkField(0.4, 0, 1.6 / 0.42, 0, 0)).toBeCloseTo(pillWorkField(0.4, 0, 0, 0, 0), 1);
   expect(shaderSource("pill")).toContain("mod(t * 0.42, 1.6) - 0.3");
   // Over glass the lowest tone is see-through.
-  expect(shaderSource("pill")).toContain("if (clear > 0.5 && idx < 0.5) return half4(0.0);");
+  expect(shaderSource("pill")).toContain("if (clear > 0.5 && idx < 0.5) return shown(c, 0.0);");
 });
 
 test("the computer's sky: its agents rise past the top and start again, at the sides, on whole cells", () => {
@@ -239,7 +278,7 @@ test("a drawing's uniforms hold while its tones and extras say the same: a paren
     'const { pal, last } = useMemo(() => paletteUniform(tonesKey ? tonesKey.split("|") : []), [tonesKey]);',
   );
   expect(dither).toContain(
-    "[size.width, size.height, pixel, last, fade, fadeTop, leftFrom, leftTo, clear, pal, extraUniforms],",
+    "[size.width, size.height, pixel, last, fade, fadeTop, leftFrom, leftTo, clear, solid, pal, extraUniforms],",
   );
   expect(dither).not.toContain("paletteUniform(tones)");
 });

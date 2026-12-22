@@ -10,9 +10,9 @@ import {
   GroupedList,
   GroupedRow,
   PAGE_X,
+  PageSky,
   Sky,
   Text,
-  WorkspaceSky,
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
@@ -30,11 +30,7 @@ export const NEWBORN = { color: "indigo", eyes: "round" } as const;
  * and server are its own to follow) stays as it is.
  */
 export const GreetingSky = memo(function GreetingSky() {
-  return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.sky]}>
-      <WorkspaceSky fade={0.22} style={StyleSheet.absoluteFill} />
-    </View>
-  );
+  return <PageSky fade={0.22} strength={0.5} style={StyleSheet.absoluteFill} />;
 });
 
 /**
@@ -104,7 +100,6 @@ export function FirstAgentEmpty() {
 /** The empty state's card: its padding, which the sky runs past to the card's edges. */
 const EMPTY_PAD = CARD_PAD;
 const styles = StyleSheet.create({
-  sky: { opacity: 0.5 },
   // On the list's margins, a step under the bar. The first section's own room above it is the room under the field (one
   // step between the home's blocks).
   mini: { paddingHorizontal: PAGE_X, paddingTop: SPACE[2] },

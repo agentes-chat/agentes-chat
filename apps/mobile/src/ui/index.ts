@@ -14,7 +14,7 @@ export { ComputerSky } from "@/sky/ComputerSky";
 export { Fuse, type FuseProps } from "@/sky/Fuse";
 export type { PlanState } from "@/sky/math";
 export { PlanTrack, type PlanTrackProps } from "@/sky/PlanTrack";
-export { Sky, type SkyProps, WorkspaceSky } from "@/sky/Sky";
+export { PageSky, Sky, type SkyProps, WorkspaceSky } from "@/sky/Sky";
 export { ACT_LINE } from "./ActLine";
 export { AppMark } from "./AppMark";
 export { Button, type ButtonProps, type ButtonVariant } from "./Button";

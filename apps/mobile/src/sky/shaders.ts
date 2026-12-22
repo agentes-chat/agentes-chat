@@ -8,7 +8,8 @@
  * from nothing in the dither's own steps, so a band laid mid-screen never starts on a hard line; 0 = none),
  * `fadeLeft` (from nothing at its first width share to whole at its second, in the same steps, so words on the left
  * stand on what is under the drawing; (0, 0) = none), `clear` (1 = the first tone is see-through, for a drawing over
- * glass). Arrays are only read with loop indices (SkSL rule).
+ * glass), `solid` (above 0, the drawing is that much of itself over its first tone, with nothing see-through; 0 = it
+ * dissolves into what is under it). Arrays are only read with loop indices (SkSL rule).
  */
 export type DitherKind =
   | "sky"
@@ -35,6 +36,7 @@ uniform float fade;
 uniform float fadeTop;
 uniform float2 fadeLeft;
 uniform float clear;
+uniform float solid;
 uniform float4 pal[8];
 
 float hash2(float a, float b) {
@@ -60,6 +62,11 @@ float4 tone(float idx) {
   }
   return c;
 }
+
+half4 shown(float4 c, float a) {
+  if (solid > 0.0) return half4(mix(pal[0].rgb, c.rgb, a * solid), 1.0);
+  return half4(c.rgb * a, a);
+}
 `;
 
 const MAIN = `
@@ -74,17 +81,17 @@ half4 main(float2 pos) {
   float s = f * last;
   float b = floor(s);
   float idx = (s - b > bayer(x, y)) ? b + 1.0 : b;
-  if (clear > 0.5 && idx < 0.5) return half4(0.0);
   float4 c = tone(min(idx, last));
+  if (clear > 0.5 && idx < 0.5) return shown(c, 0.0);
   float yy = pos.y / size.y;
-  if (fadeTop > 0.0 && yy < fadeTop && (yy / fadeTop) * (yy / fadeTop) < bayer(x, y)) return half4(0.0);
+  if (fadeTop > 0.0 && yy < fadeTop && (yy / fadeTop) * (yy / fadeTop) < bayer(x, y)) return shown(c, 0.0);
   float xx = pos.x / size.x;
   if (fadeLeft.y > 0.0 && xx < fadeLeft.y) {
     float r = clamp((xx - fadeLeft.x) / max(0.001, fadeLeft.y - fadeLeft.x), 0.0, 1.0);
-    if (r * r < bayer(x, y)) return half4(0.0);
+    if (r * r < bayer(x, y)) return shown(c, 0.0);
   }
   float a = yy < fade ? 1.0 : clamp(1.0 - (yy - fade) / max(0.001, 1.0 - fade), 0.0, 1.0);
-  return half4(c.rgb * a, a);
+  return shown(c, a);
 }
 `;
 
@@ -106,17 +113,17 @@ half4 main(float2 pos) {
   float idx = min((s - b > bayer(x, y)) ? b + 1.0 : b, top);
   float o = overlay(x, y, w, h);
   if (o > 0.5) idx = o > 1.5 ? 7.0 : 6.0;
-  if (clear > 0.5 && idx < 0.5) return half4(0.0);
   float4 c = tone(idx);
+  if (clear > 0.5 && idx < 0.5) return shown(c, 0.0);
   float yy = pos.y / size.y;
-  if (fadeTop > 0.0 && yy < fadeTop && (yy / fadeTop) * (yy / fadeTop) < bayer(x, y)) return half4(0.0);
+  if (fadeTop > 0.0 && yy < fadeTop && (yy / fadeTop) * (yy / fadeTop) < bayer(x, y)) return shown(c, 0.0);
   float xx = pos.x / size.x;
   if (fadeLeft.y > 0.0 && xx < fadeLeft.y) {
     float r = clamp((xx - fadeLeft.x) / max(0.001, fadeLeft.y - fadeLeft.x), 0.0, 1.0);
-    if (r * r < bayer(x, y)) return half4(0.0);
+    if (r * r < bayer(x, y)) return shown(c, 0.0);
   }
   float a = yy < fade ? 1.0 : clamp(1.0 - (yy - fade) / max(0.001, 1.0 - fade), 0.0, 1.0);
-  return half4(c.rgb * a, a);
+  return shown(c, a);
 }
 `;
 

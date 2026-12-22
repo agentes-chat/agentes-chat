@@ -696,9 +696,13 @@ on sliding over the list. The slide itself read as slow: half of its 400 ms went
   where the old slide was at a seventh. Over the tabs, which stay where they are, the screen slides alone. Over another
   screen, that one gives way by 30%, as on the iPhone, where both used to move the whole width. Less motion is still a
   cross-fade (`pushAnimation`).
-- **Proof on the emulator.** android.yml's `screens` films a conversation left while its agent works, and
-  `app/preview/pop` still goes through its 24 pops.
+- **No holes on a tab's way in and out.** A Skia canvas draws nothing until its surface is up, and Android takes the
+  surface away with every tab one leaves, so faces and the home's sky blinked out for a few frames both ways. What
+  stands in a screen from its first frame has a plain picture of itself under its canvas: a face's still (every living
+  face in a tile, `StaticAvatarView`), and the home's sky as a gradient of its own mean color (`PageSky`), which the
+  canvas covers whole.
 
 Web: its conversations change in place.
 
-Code: `patches/react-native-screens`, `src/lib/nav.ts`; test `apps/mobile/test/nav.test.ts`.
+Code: `patches/react-native-screens`, `src/lib/nav.ts`, `src/agent/AgentAvatar.tsx`, `src/sky/{Sky.tsx,math.ts}`; tests
+`apps/mobile/test/{nav,sky-math}.test.ts`.

@@ -1,11 +1,13 @@
 import { type AgentColorName, gradientOf } from "@agenteschat/ui/agent/engine";
 import { type RippleMode, ripplesMove } from "@agenteschat/ui/sky/ripples";
 import { isDarkSurface, type SkyHour, skyHourOf, workspaceInk, workspaceTones } from "@agenteschat/ui/sky/workspace";
-import type { StyleProp, ViewStyle } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { useMemo } from "react";
+import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { useServer } from "@/lib/server";
 import { useTheme } from "@/ui/theme";
 import { Dither } from "./Dither";
-import { callTones, darkClouds, fromSurface } from "./math";
+import { callTones, darkClouds, fromSurface, workspaceMean } from "./math";
 
 export interface SkyProps {
   color?: AgentColorName;
@@ -132,6 +134,38 @@ export function WorkspaceSky({
       extra={{ hour: sky.hour === "day" ? 0 : 1, top: sky.top }}
       style={style}
     />
+  );
+}
+
+/**
+ * The workspace's sky on the page itself, `strength` of it over the page's color, always there: a canvas draws nothing
+ * until its surface is up, and Android takes it away with every tab one leaves, so the top of Conversas went black for
+ * a moment both ways. Its mean color stands under it as a plain gradient, and the canvas covers that whole.
+ */
+export function PageSky({ fade, strength, style }: { fade: number; strength: number; style?: StyleProp<ViewStyle> }) {
+  const sky = useWorkspaceTones();
+  const tonesKey = sky.tones.slice(0, sky.top + 1).join("|");
+  const { colors, locations } = useMemo(
+    () => workspaceMean(tonesKey.split("|"), fade, strength),
+    [tonesKey, fade, strength],
+  );
+  return (
+    <View style={style} pointerEvents="none">
+      <LinearGradient
+        colors={colors as [string, string, ...string[]]}
+        locations={locations as [number, number, ...number[]]}
+        style={StyleSheet.absoluteFill}
+      />
+      <Dither
+        kind="workspace"
+        tones={sky.tones}
+        pixel={4}
+        fade={fade}
+        solid={strength}
+        extra={{ hour: sky.hour === "day" ? 0 : 1, top: sky.top }}
+        style={StyleSheet.absoluteFill}
+      />
+    </View>
   );
 }
 
