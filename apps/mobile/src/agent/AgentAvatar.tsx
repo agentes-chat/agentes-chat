@@ -9,16 +9,17 @@ import {
   sleepCells,
 } from "@agenteschat/ui/agent/engine";
 import { avatarSkyCell, avatarSkyCells, avatarSkyTones } from "@agenteschat/ui/sky/avatar";
-import { Canvas, createPicture, ImageFormat, Picture, Skia, type SkPicture } from "@shopify/react-native-skia";
+import { Canvas, createPicture, Picture, type SkPicture } from "@shopify/react-native-skia";
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PixelRatio, StyleSheet, View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
-import { hasNativeAvatar, StaticAvatarView, storeNativeAvatar } from "@/lib/app-perf";
+import { StaticAvatarView } from "@/lib/app-perf";
 import { useReducedMotion, useTheme } from "@/ui/theme";
 import { frameClock } from "./clock";
 import { useFacesAwake, useLivePaused } from "./live";
 import type { AgentLookInput } from "./looks";
+import { keepStill } from "./native-still";
 import {
   type AgentMode,
   agentLayout,
@@ -171,45 +172,6 @@ function drawSky(rec: RecordingContext, color: AgentLookInput["color"], size: nu
 }
 
 /**
- * Rasterizes a still avatar once on a CPU Skia surface and hands the PNG bytes to native memory so every
- * static row renders a plain native image view instead of allocating a GPU Canvas / Metal layer per row.
- */
-function ensureNativeAvatar(
-  key: string,
-  size: number,
-  px: number,
-  tile: boolean,
-  color: AgentLookInput["color"],
-  dark: boolean,
-  makeFrame: () => ReturnType<typeof agentFrame>,
-): boolean {
-  if (hasNativeAvatar(key)) return true;
-  const w = Math.max(1, Math.round(size * px));
-  const surface = Skia.Surface.Make(w, w);
-  if (!surface) return false;
-  try {
-    const canvas = surface.getCanvas();
-    canvas.scale(px, px);
-    if (tile) {
-      const rec = new RecordingContext();
-      drawSky(rec, color, size, dark);
-      replay(canvas, compile(rec.commands));
-    }
-    replay(canvas, makeFrame());
-    surface.flush();
-    const image = surface.makeImageSnapshot();
-    try {
-      const bytes = image.encodeToBytes(ImageFormat.PNG);
-      return bytes.length > 0 && storeNativeAvatar(key, bytes, px);
-    } finally {
-      image.dispose();
-    }
-  } finally {
-    surface.dispose();
-  }
-}
-
-/**
  * Pictures kept across mounts, most recently used last: a face scrolled back into view, the same agent in many rows,
  * a sky under every frame of a living face. Recording one costs hundreds of rects and a path parse each.
  */
@@ -301,7 +263,14 @@ function StaticAgentAvatar({
   );
   const nativeReady = useMemo(() => {
     if (!StaticAvatarView) return false;
-    return ensureNativeAvatar(nativeKey, size, px, tile, color, dark, makeFrame);
+    return keepStill(nativeKey, size, size, px, (canvas) => {
+      if (tile) {
+        const rec = new RecordingContext();
+        drawSky(rec, color, size, dark);
+        replay(canvas, compile(rec.commands));
+      }
+      replay(canvas, makeFrame());
+    });
   }, [nativeKey, size, px, tile, color, dark, makeFrame]);
   const fallback = useMemo(() => {
     if (nativeReady) return null;
