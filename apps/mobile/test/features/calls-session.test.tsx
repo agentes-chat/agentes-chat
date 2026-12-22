@@ -1,7 +1,6 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import { act } from "@testing-library/react";
 import type { CallsApi } from "../../src/features/calls/routes";
-import { controls, show } from "../render";
+import { controls, press, show } from "../render";
 
 let connects: () => Promise<unknown> = async () => ({ disconnect: async () => undefined });
 let signal: AbortSignal | undefined;
@@ -57,7 +56,7 @@ test("leaving while it connects stops the join, and leaves my other device in th
   await Bun.sleep(5);
   await show(<CallScreen callId="call" />);
   expect(controls()).toEqual(expect.arrayContaining(["Mute (off)", "Camera (off)", "Speaker (off)", "Leave"]));
-  await act(() => leaveCall());
+  await press("Leave");
   await joining;
   expect(signal?.aborted).toBe(true);
   expect(callNow()?.end).toBe("left");
