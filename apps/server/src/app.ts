@@ -53,6 +53,7 @@ import { codingRoutes } from "./routes/app/coding";
 import { connectorRoutes } from "./routes/app/connectors";
 import { customConnectorRoutes } from "./routes/app/connectors-custom";
 import { type AppDeps, agentDetailsGate, readOnlyWhileDeleting } from "./routes/app/context";
+import { customEmojiRoutes } from "./routes/app/custom-emoji";
 import { dashboardRoutes } from "./routes/app/dashboards";
 import { databaseRoutes } from "./routes/app/databases";
 import { desktopRoutes } from "./routes/app/desktop";
@@ -249,6 +250,8 @@ export function createApp(options: AppOptions) {
     api.route("/app", agentRoutes(deps));
     api.route("/app", chatRoutes(deps));
     api.route("/app", gifRoutes(deps));
+    // The workspace's own emoji (ADR 0329).
+    api.route("/app", customEmojiRoutes(deps));
     // Link previews (ADR 0278): the card under an address in a message, read by this server.
     api.route("/app", linkPreviewRoutes(deps));
     registerSiteIcons(api, deps);

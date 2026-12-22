@@ -494,7 +494,9 @@ export function knowledgeRoutes(deps: AppDeps) {
       tags,
       security,
       summary: "React (👍 `+1` / 👎 `-1` on an agent's reply are feedback for it)",
-      request: { params: MessageParams, body: body(z.object({ reaction: z.string().min(1).max(32) })) },
+      description:
+        "One emoji, `+1`, `-1`, or `:name:` for one of the workspace's own emoji (ADR 0329: stored under its target's name for an alias; 400 `reaction.unknown_emoji` for a name the workspace doesn't have).",
+      request: { params: MessageParams, body: body(z.object({ reaction: z.string().min(1).max(66) })) },
       responses: { 200: json(z.object({ reactions: Reactions })), ...errors },
     }),
     async (c) => {
@@ -519,7 +521,7 @@ export function knowledgeRoutes(deps: AppDeps) {
       tags,
       security,
       summary: "Remove your reaction (everyone in the channel gets `message.reactions`)",
-      request: { params: MessageParams, query: z.object({ reaction: z.string().min(1).max(32) }) },
+      request: { params: MessageParams, query: z.object({ reaction: z.string().min(1).max(66) }) },
       responses: { 200: json(z.object({ reactions: Reactions })), ...errors },
     }),
     async (c) => {
