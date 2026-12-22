@@ -6,6 +6,7 @@ import {
   barHref,
   barParts,
   barRoom,
+  endMark,
   FOLD,
   type Fold,
   foldAfter,
@@ -167,14 +168,14 @@ describe("what it stands on", () => {
           expect(ground.alphas[i]).toBeGreaterThanOrEqual(ground.alphas[i - 1] as number);
           expect(ground.locations[i]).toBeGreaterThan(ground.locations[i - 1] as number);
         }
-        // Whole from the places' own top down.
-        const whole = ground.locations[ground.alphas.indexOf(1)] as number;
-        expect(ground.height * (1 - whole)).toBeCloseTo(parts.places + BAR.plate.height, 6);
+        // Whole by the places' own top at the latest: from the glass's foot down, so no row is cut in half under it.
+        const whole = ground.height * (1 - (ground.locations[ground.alphas.indexOf(1)] as number));
+        expect(whole).toBeCloseTo(glass ? parts.field : parts.places + BAR.plate.height, 6);
       }
     }
   });
 
-  test("the rows still show under the glass, and are gone under a field with a fill of its own", () => {
+  test("the rows pass under the glass's upper edge and leave the line of its words to them; a fill has none", () => {
     const parts = barParts("ios", 34);
     const shade = (glass: boolean, over: number) => {
       const { height, alphas, locations } = barGround(parts, glass);
@@ -184,7 +185,24 @@ describe("what it stands on", () => {
       const [from, to] = [alphas[i - 1] as number, alphas[i] as number];
       return from + ((at - a) / (b - a)) * (to - from);
     };
-    expect(shade(true, BAR.field / 2)).toBeLessThan(0.5);
-    expect(shade(false, BAR.field / 2)).toBeGreaterThan(0.8);
+    expect(shade(true, BAR.field - 4)).toBeLessThan(0.2);
+    for (const glass of [true, false]) expect(shade(glass, BAR.field / 2)).toBeGreaterThan(0.75);
+  });
+});
+
+describe("the mark at the field's end", () => {
+  test("makes something new over the places, whatever was left written", () => {
+    expect(endMark(false, false, "")).toBe("new");
+    expect(endMark(false, true, "nota")).toBe("new");
+  });
+
+  test("in the search it empties the words being typed first, then closes", () => {
+    expect(endMark(true, true, "nota")).toBe("clear");
+    expect(endMark(true, true, "")).toBe("close");
+  });
+
+  test("with the keyboard put away to read what was found, it closes at once", () => {
+    expect(endMark(true, false, "nota")).toBe("close");
+    expect(endMark(true, false, "")).toBe("close");
   });
 });

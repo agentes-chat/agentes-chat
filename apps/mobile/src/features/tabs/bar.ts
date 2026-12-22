@@ -139,6 +139,17 @@ export function liftAt(fold: number, keyboard: number, up: number, foot: number)
   return keyboard + up * (BAR.gap - foot) - (1 - up) * fold * TRAVEL;
 }
 
+/** What the mark at the field's end does. */
+export type EndMark = "new" | "clear" | "close";
+
+/**
+ * The mark at the field's end: "New" over the places. In the search one × for both things a × says there: while words
+ * are being typed it empties them, the keyboard staying up for others; with none, or with the keyboard put away to read
+ * what was found, it closes the search.
+ */
+export const endMark = (searching: boolean, typing: boolean, words: string): EndMark =>
+  searching ? (typing && words !== "" ? "clear" : "close") : "new";
+
 /** How much of the places shows with the bar folded this far and the search this far open: gone before the field is on them. */
 export function placesShow(fold: number, search: number): number {
   "worklet";
@@ -147,13 +158,14 @@ export function placesShow(fold: number, search: number): number {
 
 /** The page's color at the foot of a list, by how far over the bar's top each stop stands (`[over, alpha]`). */
 const GROUND = {
-  // Under the glass the rows still pass: it is glass because something is seen through it. Whole under the places.
+  // Rows still pass under the glass's upper edge: it is glass because something is seen through it. By the line of the
+  // field's words they are nearly gone, and none is cut in half below it.
   glass: [
-    [8, 0],
-    [-12, 0.14],
-    [-26, 0.46],
-    [-BAR.field, 0.92],
-    [-BAR.field - BAR.gap, 1],
+    [10, 0],
+    [-8, 0.2],
+    [-18, 0.6],
+    [-28, 0.88],
+    [-BAR.field, 1],
   ],
   // A field with a fill of its own: the rows are gone by the time they reach it.
   solid: [
