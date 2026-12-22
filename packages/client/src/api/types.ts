@@ -49,6 +49,14 @@ export interface ClientVitalsReport {
   /** Reads (GETs) in the 10 s after the app came back to the front. */
   getsPerReturn?: number;
   reconnects?: number;
+  /** Each conversation opened since the last report: from the click or tap to its messages drawn. */
+  chatOpenMs?: number[];
+  /** The same, for the opens that waited for the server. */
+  chatOpenFetchMs?: number[];
+  /** Each older page of a conversation read since the last report: asked to landed. */
+  historyPageMs?: number[];
+  /** Each picture or video in a conversation shown since the last report: its request to its first frame. */
+  mediaFirstPaintMs?: number[];
 }
 
 /**
@@ -2132,6 +2140,16 @@ export interface AiRouting {
   noSmallModel: string | null;
 }
 
+/**
+ * What checks an agent's reply at the end of its turn (`ai-status`): Jev, the small model (`model`), a plan where
+ * neither is set up (`plan`: the viewer's own, null for the plan each agent thinks with), or nothing (`off`).
+ */
+export interface AiChecks {
+  by: "jev" | "model" | "plan" | "off";
+  model: string | null;
+  plan: "claude" | "chatgpt" | null;
+}
+
 /** What a person who met "no AI" asked for (Jev): a Connect dialog step; `any` and `task` open its first step. */
 export type ConnectIntent = "claude" | "chatgpt" | "api_key" | "any" | "task";
 
@@ -2141,6 +2159,8 @@ export interface AiStatus {
   any: boolean;
   /** Who picks the agents (absent from an older server). */
   routing?: AiRouting;
+  /** What checks replies (absent from an older server, null with the router off). */
+  checks?: AiChecks | null;
   /** The organization has a key of its own, or the server's own Claude key. */
   apiKey?: boolean;
   /** Memory reflects on finished conversations: there is a summary model it can call (absent from an older server). */
@@ -2309,8 +2329,20 @@ export interface ActiveRun {
   replyInThread?: boolean;
 }
 
+/** `run.continued`: "Continuar" under the stopped reply `messageId`; `newRunId` picks up where `runId` stopped. */
+export interface RunContinuedEvent {
+  type: "run.continued";
+  channelId: string;
+  threadId: string | null;
+  agentId?: string;
+  runId: string;
+  newRunId: string;
+  messageId: string;
+}
+
 /** Real-time channel events (packages/engine/src/events.ts, docs/adr/0010-realtime.md). */
 export type ChannelEvent =
+  | RunContinuedEvent
   /** `message` is left out when too big for the server's pub/sub (read it over HTTP); its thread and run still come. */
   | {
       type: "message.created";
@@ -2399,6 +2431,7 @@ export type ChannelEvent =
       state?: ThreadState;
       thread?: ThreadInfo;
       messageIds?: string[];
+      threadAfterReturn?: ThreadAfterReturn;
     }
   | ArtifactEvent
   /** From a server that still streams a reply's words: read only as "it writes" (the reply shows whole, once posted). */
@@ -3498,6 +3531,15 @@ export interface AgentStatusLine {
   wait?: "approval" | "answer" | "plan" | "computer" | "line";
 }
 
+/** Null when the work left no thread to list. An idle thread has no other run or pending decision. */
+export type ThreadAfterReturn = { replyCount: number; idle: boolean } | null;
+
+export interface WorkThreadResult {
+  work: WorkView;
+  messageIds: string[];
+  threadAfterReturn?: ThreadAfterReturn;
+}
+
 /** A long work (ADR 0121): the line under its anchor, its card's block and its agent's status. */
 export interface WorkView {
   id: string;
@@ -3522,7 +3564,7 @@ export interface WorkView {
   /** Waiting on an answer: what its run asked, the message that holds the card, and who it is for. */
   question?: { text: string; messageId: string | null; requestedForUserId?: string | null } | null;
   /** Waiting on an approval: who it was asked of. Absent: an older server. */
-  approval?: { askedOf: string[] } | null;
+  approval?: { askedOf: string[]; messageId?: string } | null;
   plan: { id: string; text: string; state: "todo" | "doing" | "done" }[];
   issue: { id: string; number: number } | null;
   resultMessageId: string | null;
@@ -4051,6 +4093,10 @@ export interface ReplyRef {
   media?: MediaKind;
   /** The original is gone: the server keeps nothing of it here. */
   deleted?: boolean;
+  /** An outside post's address on its surface (`outsideQuotesOf`). */
+  url?: string;
+  /** Its author's profile there, read off `url`. */
+  authorUrl?: string;
 }
 
 // ── GIFs and stickers in chat (ADR 0091) ──────────────────────────────────────
@@ -4398,6 +4444,8 @@ export interface WorkspaceActionCard {
     refused?: boolean;
     /** It changes whoever applies it (their own status…): only the person it was for may. */
     self?: boolean;
+    /** Dismissed because what it changes already was that way when someone applied it: nothing was done. */
+    stale?: boolean;
   };
   state: "pending" | "applied" | "dismissed";
   decidedByUserId: string | null;
@@ -4465,6 +4513,8 @@ export interface DirectMessage {
   /** `meta`: a body the server wrote, shown in the reader's language (`previewBody`); `mediaKind`: a GIF or a sticker. */
   lastMessage: {
     id: string;
+    /** A reply in the DM's thread. Absent for the main timeline and on older servers. */
+    threadId?: string;
     body: string;
     meta?: PreviewMeta | null;
     mediaKind?: MediaKind | null;
@@ -4672,6 +4722,8 @@ export interface CaptchaAttemptView {
   agentId: string;
   /** `solving` while it is open; then how it ended. */
   phase: "solving" | "passed" | "needs_person" | "cancelled" | "failed";
+  /** Still `solving`, but its form went: the site's answer is awaited. */
+  sent?: true;
 }
 
 export interface CaptchaCancellation {
@@ -5370,6 +5422,7 @@ export type RoutineEvent =
   | "github.pr_comment"
   | "github.pr_closed"
   | "issue.created"
+  | "issue.updated"
   | "deploy.succeeded"
   | "telegram.message";
 

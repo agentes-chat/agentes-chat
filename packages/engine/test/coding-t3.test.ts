@@ -2,8 +2,10 @@ import { expect, test } from "bun:test";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import type { CodingSession } from "../src/coding/provider";
+import { publicProject } from "../src/coding/projects";
+import { CodingLaunchRejected, type CodingSession } from "../src/coding/provider";
 import { t3Provider } from "../src/coding/t3";
+import { chosenT3Model, parseT3Model, t3Models } from "../src/coding/t3-models";
 import { type McpCallResult, mcpSessionOver } from "../src/connectors/mcp";
 
 const threadId = "mcp:launch:abc";
@@ -16,6 +18,62 @@ const ok = (structuredContent: unknown): McpCallResult => ({ structuredContent, 
 const read = (status: string, extra = {}, items: unknown[] = []) =>
   ok({ thread: { threadId, status, latestRunId: "first", ...extra }, items });
 const refused = { isError: true, content: "sensitive server details" };
+
+test("the model picker shows available supervised choices, favorites first, without private labels or options", async () => {
+  const provider = { providerInstanceId: "codex", canRunChildTask: true, models: [{ id: "alpha" }] };
+  const providers = [
+    {
+      ...provider,
+      displayName: "Private account",
+      models: [
+        { id: "alpha" },
+        { id: "beta" },
+        { id: "gamma", label: "private", options: [{}], favorite: true },
+        { id: "alpha" },
+        { id: "bad\nname" },
+        { id: "bad@name" },
+      ],
+    },
+    { ...provider, providerInstanceId: "other", runtimeModes: ["approval-required"] },
+    { ...provider, providerInstanceId: "unsupervised", runtimeModes: ["full-access"] },
+    { ...provider, providerInstanceId: "offline", canRunChildTask: false },
+    { ...provider, providerInstanceId: "wrong/provider" },
+    { ...provider, providerInstanceId: "user@example.com" },
+  ];
+  expect(
+    await t3Models(async (name, args) => {
+      expect([name, args]).toEqual(["orchestrator_capabilities", {}]);
+      return { isError: false, content: JSON.stringify({ providers }) };
+    }),
+  ).toEqual(["codex/gamma", "codex/alpha", "other/alpha", "codex/beta"]);
+  await expect(t3Models(async () => refused)).rejects.toThrow("T3 Code could not list models");
+});
+
+test("only a specific model can resume a launch, with no options, prompts or permission overrides", async () => {
+  for (const invalid of [
+    "",
+    "beta",
+    "/beta",
+    "codex/",
+    "codex/../x",
+    "codex/a\n",
+    "codex/x --auto",
+    'codex/x","runtimeMode":"full-access',
+    `codex/${"x".repeat(200)}`,
+  ])
+    expect(parseT3Model(invalid)).toBeUndefined();
+  const choices = ["codex/alpha", "other/alpha", "codex/beta"];
+  const catalog = async (query?: string) => (query === "vendor/gamma:1" ? ["other/vendor/gamma:1"] : choices);
+  expect(await chosenT3Model("alpha", choices, catalog)).toBeUndefined();
+  expect(await chosenT3Model("beta", choices, catalog)).toEqual({ instanceId: "codex", model: "beta" });
+  expect(await chosenT3Model("other/vendor/gamma:1", choices, catalog)).toEqual({
+    instanceId: "other",
+    model: "vendor/gamma:1",
+  });
+  expect(await chosenT3Model("codex/alpha", choices, async () => ["other/alpha"])).toBeUndefined();
+  expect(await chosenT3Model("codex/alpha", choices)).toBeUndefined();
+  expect(await chosenT3Model("codex/alpha", null)).toEqual({ instanceId: "codex", model: "alpha" });
+});
 
 function fixture(...replies: McpCallResult[]) {
   const calls: [string, Record<string, unknown>][] = [];
@@ -109,12 +167,12 @@ test("T3 matches a fork to its origin even when its primary identity describes u
     }),
   );
   expect(await provider.projects()).toEqual([
-    { id: "fork", name: "Shop", repository: "github.com/example/fork" },
-    { id: "checkout", name: "Shop", repository: "github.com/example/checkout" },
-    { id: "store", name: "Shop", repository: "github.com/example/store" },
-    { id: "docs", name: "Docs", repository: "github.com/example/docs" },
-    { id: "worker", name: "Worker", repository: "github.com/example/worker" },
-    { id: "unverified", name: "Unverified" },
+    { id: "fork", name: "Shop", repository: "github.com/example/fork", remoteName: "origin" },
+    { id: "checkout", name: "Shop", repository: "github.com/example/checkout", remoteName: "origin" },
+    { id: "store", name: "Shop", repository: "github.com/example/store", remoteName: "origin" },
+    { id: "docs", name: "Docs", repository: "github.com/example/docs", remoteName: "origin" },
+    { id: "worker", name: "Worker", repository: "github.com/example/worker", remoteName: "origin" },
+    { id: "unverified", name: "Unverified", remoteName: "upstream" },
     { id: "local", name: "Local" },
   ]);
 });
@@ -150,6 +208,130 @@ test("never expose an unsafe T3 project identifier or silently skip it", async (
   }
 });
 
+test("the MCP launch contract requires a worktree base, including for projects without a remote", async () => {
+  const server = new McpServer({ name: "coding", version: "1" });
+  const strategies: unknown[] = [];
+  server.registerTool(
+    "t3_thread_launch",
+    {
+      inputSchema: {
+        workspaceStrategy: z.object({
+          type: z.literal("worktree"),
+          baseRef: z.string().min(1),
+          startFromOrigin: z.boolean(),
+        }),
+      },
+    },
+    async ({ workspaceStrategy }) => {
+      strategies.push(workspaceStrategy);
+      return { content: [{ type: "text", text: "Started" }], structuredContent: turn };
+    },
+  );
+  const [client, transport] = InMemoryTransport.createLinkedPair();
+  await server.connect(transport);
+  const connection = await mcpSessionOver(client);
+  try {
+    for (const [i, repositoryIdentity] of [
+      { locator: { remoteName: "origin", remoteUrl: "git@github.com:example/store.git" } },
+      { locator: { remoteName: "upstream" }, origin: { canonicalKey: "github.com/example/fork" } },
+      { locator: { remoteName: "company" } },
+      null,
+    ].entries()) {
+      const provider = t3Provider((name, args) =>
+        name === "t3_project_list"
+          ? Promise.resolve(ok({ projects: [{ id: "web", title: "Store", repositoryIdentity }] }))
+          : connection.callTool(name, args),
+      );
+      const [project] = await provider.projects();
+      if (!project) throw new Error("Missing project");
+      expect(await provider.start({ ...input, project, requestId: `launch-${i}` })).toEqual(session);
+    }
+    expect(strategies).toEqual([
+      { type: "worktree", baseRef: "origin/HEAD", startFromOrigin: true },
+      { type: "worktree", baseRef: "origin/HEAD", startFromOrigin: true },
+      { type: "worktree", baseRef: "company/HEAD", startFromOrigin: true },
+      { type: "worktree", baseRef: "HEAD", startFromOrigin: false },
+    ]);
+  } finally {
+    await connection.close();
+  }
+});
+
+test("checkout metadata stays private and an unsafe remote never becomes a Git ref", async () => {
+  for (const remoteName of ["company", "--help", "../branch", "x\u202ey", "https://key@example.com"]) {
+    const repositoryIdentity = { locator: { remoteName } };
+    const { provider, calls } = fixture(ok({ projects: [{ id: "web", title: "Shop", repositoryIdentity }] }), ok(turn));
+    const [project] = await provider.projects();
+    if (!project) throw new Error("Missing project");
+    expect(publicProject(project)).toEqual({ id: "web", name: "Shop" });
+    await provider.start({ ...input, project });
+    expect(calls[1]?.[1].workspaceStrategy).toMatchObject({
+      baseRef: remoteName === "company" ? "company/HEAD" : "HEAD",
+    });
+  }
+});
+
+test("T3 launch validation failures disclose only a known reason across MCP error formats", async () => {
+  const project = "/private/checkout";
+  const { provider } = fixture({
+    ...refused,
+    structuredContent: { code: "invalid_request", message: `Base ref does not resolve in ${project}` },
+  });
+  const invalid = t3Provider(async () => {
+    throw Object.assign(new Error(`Invalid runtimeMode in ${project}`), { code: -32602 });
+  });
+  for (const [app, reason] of [
+    [provider, "worktree"],
+    [invalid, "parameters"],
+  ] as const) {
+    const error = await app.start(input).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(CodingLaunchRejected);
+    expect(error).toMatchObject({ reason });
+    expect(String(error)).not.toContain(project);
+  }
+});
+
+test("an outside launch can use the environment default or receive a text-only MCP refusal", async () => {
+  const server = new McpServer({ name: "coding", version: "1" });
+  const launches: string[] = [];
+  server.registerTool(
+    "t3_thread_launch",
+    { inputSchema: { clientRequestId: z.string(), modelSelection: z.unknown().optional() } },
+    async ({ clientRequestId, modelSelection }) => {
+      expect(modelSelection).toBeUndefined();
+      launches.push(clientRequestId);
+      if (clientRequestId === "configured") return { content: [], structuredContent: turn };
+      const failure = {
+        _tag: "OrchestratorMcpFailure",
+        code: "invalid_request",
+        message:
+          "Pass modelSelection: the project has no default model. orchestrator_capabilities lists providers and models.",
+      };
+      return { isError: true, content: [{ type: "text", text: JSON.stringify(failure) }] };
+    },
+  );
+  const [client, transport] = InMemoryTransport.createLinkedPair();
+  await server.connect(transport);
+  const connection = await mcpSessionOver(client);
+  try {
+    const provider = t3Provider(connection.callTool);
+    await expect(provider.start(input)).rejects.toMatchObject({ reason: "missingModel" });
+    expect(launches).toEqual([input.requestId]);
+    expect(await provider.start({ ...input, requestId: "configured" })).toEqual(session);
+  } finally {
+    await connection.close();
+  }
+});
+
+test("an unknown failure mentioning the default model never confirms launch was refused", async () => {
+  const message = "Pass modelSelection: the project has no default model. /private/checkout";
+  for (const content of [message, JSON.stringify({ code: "orchestration_error", message }), "{invalid JSON"]) {
+    const { provider, calls } = fixture({ isError: true, content });
+    await expect(provider.start(input)).rejects.toThrow(/^T3 Code refused t3_thread_launch$/);
+    expect(calls).toHaveLength(1);
+  }
+});
+
 test("launch a supervised worktree, retry with the same key, and steer the same thread", async () => {
   const { provider, calls } = fixture(ok(turn), ok(turn), ok({ threadId, runId: "second", delivery: "started" }));
   const opened = await provider.start(input);
@@ -163,7 +345,7 @@ test("launch a supervised worktree, retry with the same key, and steer the same 
       message: input.prompt,
       clientRequestId: "req1",
       runtimeMode: "approval-required",
-      workspaceStrategy: { type: "worktree", startFromOrigin: true },
+      workspaceStrategy: { type: "worktree", baseRef: "HEAD", startFromOrigin: false },
     },
   ]);
   expect(calls[1]).toEqual(calls[0]);
