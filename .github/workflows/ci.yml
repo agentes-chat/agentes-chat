@@ -16,6 +16,11 @@ name: CI
 # before main has it, and a skipped job fails "CI result" there. One job is left out of the queue by name: the
 # geometry, which runs on pull requests and on main.
 #
+# A push to main whose commit already passed in the merge queue builds and publishes the images without repeating what
+# passed. Beside them runs only what the queue leaves out (the geometry, on the screens the web's tests save, and the
+# whole-history secret scan) and, when their inputs changed, the two jobs whose caches other runs restore (Rust,
+# isolation). Any other push to main runs everything it touches, and the images wait for it.
+#
 # Only jobs gated on a push or a tag (the images, the release assets) write anything or read a secret; a merge queue
 # run may also cancel the runs of merge queue groups that no longer exist.
 #
@@ -70,11 +75,13 @@ jobs:
       ALL: >-
         ${{ github.event_name == 'merge_group' || github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' &&
         (inputs.scope == 'all' || github.ref_name == github.event.repository.default_branch)) }}
-    # pull-requests: on a pull request the filter asks the API for its files.
+    # pull-requests: on a pull request the filter asks the API for its files. actions: the runs of the merge queue.
     permissions:
       contents: read
       pull-requests: read
+      actions: read
     outputs:
+      tested: ${{ steps.queue.outputs.tested }}
       code: ${{ steps.groups.outputs.code }}
       shared: ${{ steps.groups.outputs.shared }}
       backend: ${{ steps.groups.outputs.backend }}
@@ -97,6 +104,17 @@ jobs:
         run: |
           [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]
           test "v$(jq -r .version apps/server/package.json)" = "$GITHUB_REF_NAME"
+      # The merge queue pushes the very commit it checked, so main's run would test the same files twice. No such run, an
+      # error or an answer that is not a number means it was not tested, and everything runs.
+      - name: Already passed in the merge queue
+        id: queue
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=merge_group&status=success" --jq .total_count) || passed=0
+          if [[ $passed =~ ^[1-9][0-9]*$ ]]; then tested=true; else tested=false; fi
+          echo "tested=$tested" | tee -a "$GITHUB_OUTPUT"
       # A pull request: the files it changes. A push to main: what the push changed. A manual run on a branch: what
       # it changed since it left main (the merge base), which is what its pull request would change.
       - name: Changed files
@@ -221,7 +239,7 @@ jobs:
   static:
     name: Lint and static checks
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.tested != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -321,7 +339,7 @@ jobs:
   typecheck:
     name: Typecheck
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.tested != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -368,7 +386,7 @@ jobs:
   bundle:
     name: Build
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.tested != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -403,9 +421,10 @@ jobs:
     name: Catalog and picture scripts
     needs: changes
     if: >-
-      needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' ||
+      needs.changes.outputs.tested != 'true' &&
+      (needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' ||
       needs.changes.outputs.mobile == 'true' || needs.changes.outputs.desktop == 'true' ||
-      needs.changes.outputs.catalog == 'true'
+      needs.changes.outputs.catalog == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -449,7 +468,7 @@ jobs:
   browser:
     name: Browser (${{ matrix.check }}, ${{ matrix.size }})
     needs: changes
-    if: needs.changes.outputs.browser == 'true'
+    if: needs.changes.outputs.browser == 'true' && needs.changes.outputs.tested != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -506,8 +525,9 @@ jobs:
     name: Test (backend ${{ matrix.shard }}/20)
     needs: changes
     if: >-
-      needs.changes.outputs.shared == 'true' || needs.changes.outputs.backend == 'true' ||
-      needs.changes.outputs.engine == 'true'
+      needs.changes.outputs.tested != 'true' &&
+      (needs.changes.outputs.shared == 'true' || needs.changes.outputs.backend == 'true' ||
+      needs.changes.outputs.engine == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -660,8 +680,9 @@ jobs:
     name: Test (new event dialog, phone, desktop)
     needs: changes
     if: >-
-      needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' ||
-      needs.changes.outputs.mobile == 'true' || needs.changes.outputs.desktop == 'true'
+      needs.changes.outputs.tested != 'true' &&
+      (needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' ||
+      needs.changes.outputs.mobile == 'true' || needs.changes.outputs.desktop == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -778,6 +799,8 @@ jobs:
   # --verbose with --redact names each finding's file, line, commit and rule, never its value.
   secrets:
     name: Secret scan and boundaries
+    needs: changes
+    if: needs.changes.outputs.tested != 'true'
     runs-on: ubuntu-latest
     # A tag's whole history takes ten minutes (2026-12-21) and grows with every migration snapshot.
     timeout-minutes: 25
@@ -812,9 +835,9 @@ jobs:
         if: success() || failure()
         run: bun run check:boundaries
 
-  # Main's whole history on every push: a new rule, or an exception taken
+  # Main's whole history on every push, also after a commit the merge queue passed: a new rule, or an exception taken
   # out of .gitleaks.toml, applies to old commits too. The images don't wait for its eleven minutes: the commits a push
-  # adds are scanned above. HEAD is named because gitleaks' default is every ref, and the full checkout
+  # adds are scanned above or in the queue. HEAD is named because gitleaks' default is every ref, and the full checkout
   # fetches every branch: an unmerged branch's made-up test token would turn main red.
   secrets-history:
     name: Secret scan (whole history)
@@ -883,7 +906,7 @@ jobs:
   compose:
     name: Image boots with docker compose
     needs: changes
-    if: needs.changes.outputs.image == 'true'
+    if: needs.changes.outputs.image == 'true' && needs.changes.outputs.tested != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
