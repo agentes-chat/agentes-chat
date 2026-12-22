@@ -13,7 +13,8 @@ name: CI
 # A pull request is narrowed by package: the backend packages only run the backend tests, the kit's components and
 # styles only the web's, and only the packages more than one side imports run everything. The merge queue then runs
 # every job on the pull request with main and the entries ahead of it, so what a pull request skipped is checked
-# before main has it, and a skipped job fails "CI result" there.
+# before main has it, and a skipped job fails "CI result" there. One job is left out of the queue by name: the
+# geometry, which runs on pull requests and on main.
 #
 # Only jobs gated on a push or a tag (the images, the release assets) write anything or read a secret; a merge queue
 # run may also cancel the runs of merge queue groups that no longer exist.
@@ -571,8 +572,9 @@ jobs:
         # The limit is there to end a hang, not to fail a slow runner.
         timeout-minutes: 12
         # The preload saves every screen the tests reach, for the geometry job. It costs a few percent.
+        # Empty in the merge queue, where no geometry job reads them: the preload then saves nothing.
         env:
-          GEOMETRY_OUT: ${{ runner.temp }}/geometry
+          GEOMETRY_OUT: ${{ github.event_name != 'merge_group' && format('{0}/geometry', runner.temp) || '' }}
         # Three workers for every four cores: with every core busy, tests that wait on a timer or on work off the
         # JS thread (a 30 ms limit, WebCrypto, a socket's retry) failed now and then, a different one each run. Bun
         # splits the files by count, as the backend's.
@@ -582,10 +584,10 @@ jobs:
           bun test --parallel="$workers" --shard=${{ matrix.shard }}/8 --preload ./scripts/geometry/capture.ts apps/web packages/ui 2>&1 | tee test.log
       # A screen is named by its shape's hash, so the shards' folders add up to the one a whole run saves.
       - name: Pack the screens
-        if: success() || failure()
+        if: (success() || failure()) && github.event_name != 'merge_group'
         run: tar -czf screens.tgz -C "$RUNNER_TEMP/geometry" .
       - name: Upload the screens
-        if: success() || failure()
+        if: (success() || failure()) && github.event_name != 'merge_group'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: geometry-screens-${{ matrix.shard }}
@@ -609,11 +611,14 @@ jobs:
   # baseline means what it meant on one runner; a test shard that failed still sends the screens it reached. Less than
   # a minute of a slice is the same whatever their number (its browsers, reading 16,000 screens, picking 2,600); the
   # rest, 50 minutes over all of them (2026-12-21), is shared.
+  #
+  # Not in the merge queue, where nearly every failure was an offender main or another branch already had: it runs on
+  # the pull request and again on main, also after a commit the queue passed.
   geometry:
     name: Geometry ${{ matrix.shard }}/14
     needs: [changes, test-web]
     if: >-
-      !cancelled() && needs.test-web.result != 'skipped' &&
+      !cancelled() && github.event_name != 'merge_group' && needs.test-web.result != 'skipped' &&
       (needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -1242,7 +1247,7 @@ jobs:
 
   # The one check main's rules require: red when any job failed or was cancelled. On a pull request a skipped job
   # is fine (nothing it covers changed); a merge queue entry runs everything, so there every job but the push and
-  # tag ones must pass.
+  # tag ones must pass. The geometry alone may be skipped there: it is not in the queue.
   done:
     name: CI result
     if: always()
@@ -1277,5 +1282,6 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           missed=$(jq -r 'del(.build, .publish, ."release-install", ."release-native") | to_entries[] |
-            select(.value.result != "success") | "\(.key): \(.value.result)"' <<<"$NEEDS")
+            select(.value.result != "success") |
+            select([.key, .value.result] != ["geometry", "skipped"]) | "\(.key): \(.value.result)"' <<<"$NEEDS")
           if [ -n "$missed" ]; then echo "::error::A merge queue run must run every job:"; echo "$missed"; exit 1; fi
