@@ -23,7 +23,7 @@ import {
 import { errorText } from "@agenteschat/client/lib/errors";
 import { planMeterText } from "@agenteschat/client/lib/plan-usage";
 import { planModelById } from "@agenteschat/client/lib/plans";
-import { AUTO, isAuto, providerLabel } from "@agenteschat/client/lib/providers";
+import { AUTO, isAuto, keySource, providerLabel } from "@agenteschat/client/lib/providers";
 import {
   cx,
   Field,
@@ -94,7 +94,7 @@ function rowMeta(t: TFunction, row: AiChoiceRow, withOwner: boolean): string {
   }
   // "A do workspace": which key it is.
   if (row.type === "workspace") return row.apiKey?.label ?? t("aiHub.apiKey");
-  if (row.apiKey) return row.apiKey.endpoint ? row.apiKey.endpoint.baseURL : t("aiHub.apiKey");
+  if (row.apiKey) return row.apiKey.endpoint ? keySource(row.apiKey) : t("aiHub.apiKey");
   // A plan through its computer's own sign-in.
   if (row.type === "brain" && row.brain !== "model") return t("brain.picker.ownSignIn");
   return "";

@@ -259,7 +259,10 @@ describe("Quem pensa: the one picker", () => {
     await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}`, { api });
     await settle(8);
     const d = await brainDialog();
-    expect(within(d).getByRole("combobox", { name: "Conta" }).textContent).toContain("Custom Endpoint");
+    const conta = within(d).getByRole("combobox", { name: "Conta" });
+    // By its host, as everywhere else: never its whole address.
+    expect(conta.textContent).toContain("Custom Endpointexample.com");
+    expect(conta.textContent).not.toContain("https://");
     expect(within(d).getByRole("combobox", { name: "Modelo" }).textContent).toContain("Fast Model");
     const effort = within(d).getByRole("combobox", { name: "Esforço" });
     expect(effort.textContent).toContain("Médio");
