@@ -2579,7 +2579,8 @@
     },
     /**
      * A call tile's camera or sky (a canvas, a video) is the tile's size: a canvas drawn for another shape (a square on
-     * a narrow stage) that sizes its box by its own pixels keeps that shape in a wider tile, its picture cropped.
+     * a narrow stage) that sizes its box by its own pixels keeps that shape in a wider tile, its picture cropped. An
+     * agent's screen keeps its own shape and covers the tile: smaller than it, it leaves dark bars.
      */
     tilefill(out) {
       for (const box of document.querySelectorAll(".ac-call-tile__video, .ac-call-tile__backdrop")) {
@@ -2589,6 +2590,39 @@
           const r = el.getBoundingClientRect();
           if (Math.abs(r.width - b.width) > 1 || Math.abs(r.height - b.height) > 1)
             out.push({ rule: "tilefill", node: el, el: sig(el), box: sig(box), px: +(r.height - b.height).toFixed(1) });
+        }
+      }
+      for (const box of document.querySelectorAll(".call-agent-screen")) {
+        const el = box.querySelector(".dsk-screen");
+        if (!el || !seen(el)) continue;
+        const b = box.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        const px = Math.min(r.width - b.width, r.height - b.height);
+        if (px < -1) out.push({ rule: "tilefill", node: el, el: sig(el), box: sig(box), px: +px.toFixed(1) });
+      }
+    },
+    /**
+     * A call's tiles stand in rows centred in their box within 1 px, the last one too: fewer tiles than the row above
+     * them stand under its middle, never under its start.
+     */
+    tilerow(out) {
+      for (const box of document.querySelectorAll(".call-grid[data-fit], .call-mini__tiles")) {
+        if (!seen(box)) continue;
+        const b = box.getBoundingClientRect();
+        const rows = new Map();
+        for (const tile of box.children) {
+          const r = tile.getBoundingClientRect();
+          const row = rows.get(Math.round(r.top)) ?? { left: r.left, right: r.right, tile };
+          rows.set(Math.round(r.top), {
+            ...row,
+            left: Math.min(row.left, r.left),
+            right: Math.max(row.right, r.right),
+          });
+        }
+        for (const { left, right, tile } of rows.values()) {
+          const px = (left + right) / 2 - (b.left + box.clientLeft + box.clientWidth / 2);
+          if (Math.abs(px) > 1)
+            out.push({ rule: "tilerow", node: tile, el: sig(tile), box: sig(box), px: +px.toFixed(1) });
         }
       }
     },

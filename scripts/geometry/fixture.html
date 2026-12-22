@@ -366,6 +366,12 @@
 
 <div class="ac-call-tile" style="position: relative; width: 298px; height: 168px; overflow: hidden"><div class="ac-call-tile__video bad-tilefill" style="grid-template: none"><canvas width="298" height="298"></canvas></div></div>
 <div class="ac-call-tile" style="position: relative; width: 298px; height: 168px; overflow: hidden"><div class="ac-call-tile__video good-tilefill"><canvas width="298" height="298"></canvas></div></div>
+<!-- An agent's screen (1280 by 900) in a 16:9 tile: whole, with a bar at each side, and as wide as the tile. -->
+<div class="call-agent-screen" style="position: relative; width: 192px; height: 108px; overflow: hidden"><div class="dsk-screen bad-tilefill--screen" style="width: 154px; height: 108px; max-height: none; margin: 0 auto"></div></div>
+<div class="call-agent-screen" style="position: relative; width: 192px; height: 108px; overflow: hidden"><div class="dsk-screen good-tilefill--screen" style="width: 192px; height: 135px; max-height: none"></div></div>
+<!-- Three tiles in rows of two: the third under the row's start, and under its middle. -->
+<div class="call-grid" data-fit style="display: grid; grid-template-columns: repeat(2, 96px); justify-content: center; gap: 12px; width: 320px; padding: 0"><div class="call-tile-slot" style="width: 96px; height: 54px"></div><div class="call-tile-slot" style="width: 96px; height: 54px"></div><div class="call-tile-slot bad-tilerow" style="width: 96px; height: 54px"></div></div>
+<div class="call-grid" data-fit style="--tile-w: 96px; --tile-h: 54px; --row-w: 216px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 320px"><div class="call-tile-slot" style="width: 96px; height: 54px"></div><div class="call-tile-slot" style="width: 96px; height: 54px"></div><div class="call-tile-slot good-tilerow" style="width: 96px; height: 54px"></div></div>
 
 <aside class="bad-panefill" style="width: 300px"><div style="max-width: 200px"><section>Pedido de aprovação</section><section>Como chegou aqui</section></div></aside>
 <aside class="good-panefill" style="width: 300px"><div><section>Pedido de aprovação</section><section>Como chegou aqui</section></div></aside>
