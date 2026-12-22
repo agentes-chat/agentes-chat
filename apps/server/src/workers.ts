@@ -194,7 +194,7 @@ export interface WorkerDeps {
   };
   /** Error reports (ADR 0104): phones whose setup stays stuck on one step go there, one each. */
   errors?: ErrorReporter;
-  /** `CLI_RELEASES`: the coding CLIs' vendor releases are read hourly (job `clis.releases`, ADR 0323). */
+  /** `CLI_RELEASES`: the coding CLIs' vendor releases are read hourly (job `clis.releases`, ADR 0325). */
   cliReleases?: boolean;
   /**
    * Live Activities' broadcast channels (ADR 0210 addendum of 2026-12-01), closed when their time comes: this server's
@@ -340,7 +340,7 @@ export const WORKER_INTERVALS_MS = {
   rightHand: 10 * 60_000,
   /** The coding plans' public lists of models, each replica for itself: also at boot. */
   planModels: 3600_000,
-  /** The coding CLIs' vendor releases (ADR 0323): one job an hour, whichever process queues it first. */
+  /** The coding CLIs' vendor releases (ADR 0325): one job an hour, whichever process queues it first. */
   cliReleases: 3600_000,
   /**
    * Plans stuck at their limit, read again on their computers (each at most every 5 or 10 minutes); conversations parked

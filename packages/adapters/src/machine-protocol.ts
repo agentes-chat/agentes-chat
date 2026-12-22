@@ -1073,8 +1073,12 @@ export const CAPTCHA_SHOWN_PROTOCOL = 118;
  * tells a technical failure from a challenge it doesn't support.
  */
 export const BROWSER_CAPTCHA_ERROR_PROTOCOL = 120;
+/** A local Maestri Wire pairing and its coding sessions. The bearer token stays with the paired computer. */
+export const MAESTRI_PROTOCOL = 121;
+/** Orca requests can send a task or reply on stdin without embedding it in the shell command. */
+export const ORCA_STDIN_PROTOCOL = 121;
 /**
- * From this protocol on (ADR 0323): `clis.pins` may carry a vendor release the server moved to, with `released`. Such
+ * From this protocol on (ADR 0325): `clis.pins` may carry a vendor release the server moved to, with `released`. Such
  * a runner never takes a pin older than the copy it has and keeps `released` for good, both on disk; an older runner
  * would take any pin it is sent, so it only ever gets the server's own code pins.
  */
@@ -1787,14 +1791,20 @@ export const isProviderFailureCause = (v: unknown): v is ProviderFailureCause =>
 export const ACCOUNT_DISABLED_TEXT =
   /\b(?:organization|account) (?:has been|is|was|is now) (?:disabled|suspended|banned|restricted|on hold)\b/i;
 
-/** Where the provider's appeal link may point: its own sites only, never another host a text names. */
+/**
+ * Where a plan provider's link (an appeal, a sign-in to confirm) may point: Claude's, Google's or OpenAI's own sites
+ * only, never another host a text names.
+ */
 const APPEAL_URL =
-  /https:\/\/(?:[\w-]+\.)*(?:claude\.ai|claude\.com|anthropic\.com)(?![\w.-]*[\w-])(?:[/?#][^\s"'<>)\]]*)?/i;
+  /https:\/\/(?:[\w-]+\.)*(?:claude\.ai|claude\.com|anthropic\.com|google\.com|openai\.com|chatgpt\.com)(?![\w.-]*[\w-])(?:[/?#][^\s"'<>)\]…]*)?/i;
 
 /** The appeal link a held account's text carries ("View details or appeal: https://claude.ai/…"), if any. */
 export function providerAppealUrl(text: string): string | undefined {
   // A CLI's error is short: a long text is cut before the match, so no input makes it slow.
-  let url = APPEAL_URL.exec(text.slice(0, 2000))?.[0] ?? "";
+  const found = APPEAL_URL.exec(text.slice(0, 2000));
+  // A link cut short where its text was ("…") leads nowhere.
+  if (found && text[found.index + found[0].length] === "…") return undefined;
+  let url = found?.[0] ?? "";
   // The sentence's own end ("…/restricted?ref=x."), trimmed without a regex anchored at the end.
   while (url && ".,;:!?".includes(url.at(-1) ?? "")) url = url.slice(0, -1);
   return url && url.length <= 500 ? url : undefined;
@@ -4058,11 +4068,50 @@ export interface BrowserCaptchaApplyRequest {
   submit?: { formFingerprint: string; control: number | null };
 }
 
+/** Maestri sessions are dedicated to one coding task. The cursor is private to the adapter. */
+export interface MaestriSession {
+  id: string;
+  cursor?: string;
+  state: "working" | "waiting" | "completed" | "failed" | "stopped";
+  text?: string;
+  approvalRequired?: true;
+  branch?: string;
+  prUrl?: string;
+}
+
+/** Only the person pairing the computer can set an address. Work cannot name a host or an arbitrary Wire route. */
+export type MaestriAction =
+  | { kind: "pair"; code: string; port: number; host?: string; securityKey?: string }
+  | { kind: "forget" }
+  | { kind: "projects"; forLaunch?: boolean }
+  | { kind: "start"; projectId: string; title: string; prompt: string; requestId: string }
+  | { kind: "read" | "stop"; session: MaestriSession }
+  | { kind: "send"; session: MaestriSession; prompt: string; requestId: string };
+
+/** Pausing a computer still allows stopping an existing task, checking its status and removing access. */
+export const maestriStartsWork = (action: MaestriAction) =>
+  action?.kind !== "forget" && action?.kind !== "stop" && action?.kind !== "read";
+
+export type MaestriReply =
+  | {
+      ok: true;
+      projects?: { id: string; name: string; path?: string }[];
+      needsPreset?: true;
+      session?: MaestriSession;
+    }
+  | {
+      ok: false;
+      reason: "unavailable" | "invalid_code" | "read_only" | "untrusted" | "revoked" | "unsupported" | "failed";
+    };
+
 /** What the server asks. Paths are always relative to the workspace (the agent's folder when `agent` is set). */
 export type MachineRequest = (
+  | { op: "maestri"; pairingId: string; action: MaestriAction }
   | {
       op: "exec";
       command: string;
+      /** ORCA_STDIN_PROTOCOL. Only for a single Orca orchestration call that reads a message. */
+      orcaInput?: string;
       /** Relative to the workspace (default: the workspace). */
       cwd?: string;
       timeoutSeconds: number;
@@ -4354,6 +4403,7 @@ export interface BrowserBatchCommand {
 export type MachineOp = MachineRequest["op"];
 
 export const MACHINE_OPS: readonly MachineOp[] = [
+  "maestri",
   "exec",
   "read",
   "write",
@@ -4440,6 +4490,7 @@ export const MACHINE_OPS: readonly MachineOp[] = [
 
 /** What each op answers with `ok: true`. */
 export interface MachineReplies {
+  maestri: MaestriReply;
   exec: {
     exitCode: number;
     stdout: string;
@@ -4830,7 +4881,7 @@ export type ServerFrame =
       type: "clis.pins";
       pins: Record<string, unknown>;
       /**
-       * The CLIs whose pin is a vendor release the server moved to (ADR 0323), not its own code's: a system-mode runner
+       * The CLIs whose pin is a vendor release the server moved to (ADR 0325), not its own code's: a system-mode runner
        * fetches past its image's copy for these alone. Absent (an older server): none.
        */
       released?: string[];

@@ -4,7 +4,7 @@ import { CLI_PINS } from "../src/cli-pins";
 import { atVendorAddress, CLI_VENDOR_URLS, hashesHold, isNewerVersion, readCliRelease } from "../src/cli-releases";
 
 /*
- * Each coding CLI's newest vendor release, read as a pin (ADR 0323): only with a hash for every build, only from the
+ * Each coding CLI's newest vendor release, read as a pin (ADR 0325): only with a hash for every build, only from the
  * vendor's own addresses, and a hash taken here holds only if a second download matches it.
  */
 
