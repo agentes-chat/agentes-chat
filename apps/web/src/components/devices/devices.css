@@ -123,7 +123,14 @@ a.dv-row__detail {
   width: var(--dv-lead);
   overflow: hidden;
 }
+/* A browser's globe is a glyph, not a drawing: it centres on its name's line, which needs no rise. */
+.dv-row--browser > .dv-pic {
+  align-items: flex-start;
+}
 @media (width > 640px) {
+  .dv-row--browser > .dv-pic {
+    padding-block-start: calc((var(--control-h-lg) - var(--dv-lines)) / 2 + 1px);
+  }
   .dv-row:not(.dv-row--ask) > .dv-row__main,
   .dv-row__status {
     min-height: var(--dv-lines);
@@ -195,6 +202,9 @@ a.dv-row__detail {
   }
   .dv-row.dv-row--phone {
     row-gap: 2px;
+  }
+  .dv-row--browser > .dv-pic {
+    height: 20px;
   }
   .dv-row--phone > .dv-pic,
   .dv-row--phone > .dv-row__end {

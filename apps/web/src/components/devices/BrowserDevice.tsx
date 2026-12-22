@@ -224,11 +224,7 @@ export function BrowserRow({
           <Icon name="globe" size={20} />
         </span>
         <span className="dv-row__main">
-          <Button
-            variant="bare"
-            className="dv-row__name machine-row__name ac-captop"
-            onClick={() => setOpen("settings")}
-          >
+          <Button variant="bare" className="dv-row__name machine-row__name" onClick={() => setOpen("settings")}>
             {name}
           </Button>
           <span className="dv-row__kind">{browserLine(t, browser, agents.length, nested ? null : hostName)}</span>
