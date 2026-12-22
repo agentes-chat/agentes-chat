@@ -161,6 +161,7 @@ const WORK: Shot[] = [
     `/key-for-all/work?machineId=${MACHINE_ID}`,
   ),
   W("AI accounts", "Usage", "Summary", main("usage.tsx"), "/usage"),
+  { ...W("AI accounts", "Usage", "Agents", main("usage.tsx"), "/usage?view=agents"), cold: true },
   { ...W("AI accounts", "Usage", "People", main("usage.tsx"), "/usage?view=people"), cold: true },
   W("AI accounts", "Usage of a person", "By agent", main("person-usage/[id].tsx"), "/person-usage/u-joao"),
   W(
@@ -626,7 +627,9 @@ const WORST: Shot[] = [
   X("Agents", "Agents", "Long names", main("(tabs)/agents/index.tsx"), "/agents"),
   X("Agents", "Agent profile", "Long name", main("agent/[id].tsx"), `/agent/${ADA_ID}`),
   X("Agents", "Sector", "Long name", main("sector/[id].tsx"), `/sector/${SECTOR_ID}`),
+  X("AI accounts", "AI accounts", "Long names", main("ai-accounts.tsx"), "/ai-accounts"),
   X("AI accounts", "Usage", "Long names", main("usage.tsx"), "/usage"),
+  { ...X("AI accounts", "Usage", "Long agent names", main("usage.tsx"), "/usage?view=agents"), cold: true },
   X("AI accounts", "Usage of a person", "Long names", main("person-usage/[id].tsx"), "/person-usage/u-joao"),
   X("Settings", "Members", "Long names", main("me/members.tsx"), "/me/members"),
   X("Work", "Inbox", "Long names", main("(tabs)/activity/index.tsx"), "/activity"),
