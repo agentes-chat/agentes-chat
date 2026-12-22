@@ -33,7 +33,7 @@ import kotlin.math.roundToInt
 /** Through 99:59:59 the system's elapsed-time clock fits in the same eight characters as the last day. */
 internal const val CLOCK_WINDOW_MS = (100 * 3_600L - 1) * 1_000
 
-/** A ground's colours in one theme (ADR 0323 §7), as the app wrote them for the card (features/home-widgets/card.ts). */
+/** A ground's colours in one theme (ADR 0324 §7), as the app wrote them for the card (features/home-widgets/card.ts). */
 internal class Tones(
   val ground: Int,
   val ink: Int,
@@ -55,7 +55,7 @@ internal class Tones(
   }
 }
 
-/** A widget's look (ADR 0323 §7): its ground's colours in each theme, the voice of its reading and its texture. */
+/** A widget's look (ADR 0324 §7): its ground's colours in each theme, the voice of its reading and its texture. */
 internal class Look(val voice: String, val dots: Boolean, val light: Tones, val dark: Tones) {
   fun tones(night: Boolean) = if (night) dark else light
 
@@ -69,7 +69,7 @@ internal class Look(val voice: String, val dots: Boolean, val light: Tones, val 
   }
 }
 
-/** When a custom widget's countdown comes (ADR 0323 §7), as the app writes it: `toISOString()`. */
+/** When a custom widget's countdown comes (ADR 0324 §7), as the app writes it: `toISOString()`. */
 internal fun countdownAt(card: JSONObject?): Long? {
   val to = card?.optJSONObject("countdown")?.optString("to").orEmpty()
   if (to.isEmpty()) return null
@@ -139,7 +139,7 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
     visible(id, label.isNotEmpty())
   }
 
-  // A look (ADR 0323 §7) paints each theme's colour where the launcher picks it as it draws (Android 12 and later).
+  // A look (ADR 0324 §7) paints each theme's colour where the launcher picks it as it draws (Android 12 and later).
   // Before, one theme: the one now, on its ground and in its charts alike, until the next update.
   val look = Look.of(card)
   val nightNow = config.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES

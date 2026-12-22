@@ -25,7 +25,7 @@ const PREVIEW_HEIGHT = 360;
  * zooms the card into its screen (iOS 18+); a long press lifts it into the system's preview with the widget drawn
  * big. Readers can change this card's colors locally. Editors also get the shared actions.
  * Tapping the preview opens the widget. Elsewhere (Android) the card just opens it. The board mode affects the
- * trigger only. The preview shows the widget's own look and the strip stays clean (ADR 0323 §3).
+ * trigger only. The preview shows the widget's own look and the strip stays clean (ADR 0324 §3).
  * `board`: the board's route id for Organize (`home` for My Home) and whether it is My Home (Remove's words).
  */
 export const WidgetPeek = memo(function WidgetPeek({
@@ -76,7 +76,7 @@ export const WidgetPeek = memo(function WidgetPeek({
     }),
     [w, compact],
   );
-  // A custom widget's buttons and ticks work on the board too (ADR 0323 §5).
+  // A custom widget's buttons and ticks work on the board too (ADR 0324 §5).
   const custom = useCustomHandlers(w);
   if (Platform.OS !== "ios") {
     return (

@@ -9,7 +9,7 @@ import { WIDGET_AGENT_TITLE_MAX } from "./types";
 
 const { dashboards, dashboardWidgets, dashboardWidgetUpdates, users, agentRunSteps } = schema;
 
-/** A press of the history (ADR 0323 §5) in words: who pressed what. */
+/** A press of the history (ADR 0324 §5) in words: who pressed what. */
 function pressWords(press: unknown, by: string | null): string | null {
   if (!press || typeof press !== "object") return null;
   const p = press as Record<string, unknown>;
@@ -133,7 +133,7 @@ export async function widgetRunContext(
       : kind
         ? `It shows a ${kind}: keep that kind (only a person's change request moves it to another).`
         : `This is its first build: pick the kind that shows the ask best (${WIDGET_KINDS.join(", ")}): one number is a kpi, a few numbers of one subject stats, progress to a target a goal, a ranking a rank (bars for a few short categories), something over time a line, a number per day over weeks days, services' health status, steps that lose people a funnel, parts of a whole a share, a few items to watch a list, a short summary text, and anything none of these shows (a countdown, a counter or checklist people press, who picks lunch) a custom widget of its own parts.`;
-  // ADR 0323 §2: the agent gives a look on a first build and on a change, never over a person's.
+  // ADR 0324 §2: the agent gives a look on a first build and on a change, never over a person's.
   const lookRule = widget.lookSetByUser
     ? "Its look is the one a person chose: never send `look`."
     : firstBuild || change

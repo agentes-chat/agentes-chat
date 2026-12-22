@@ -73,7 +73,7 @@ export function useBoardLabels() {
  * draws (an update asked now counts as updating), the agent's face and name for the foot, when its data was
  * read, what the agent is doing while it works, after a failure the agent's word on it with the way out
  * (`useFailureSaid`), and in the foot's place what its update waits on (`WidgetFoot`). Its look and, on a custom
- * widget, what its buttons do (ADR 0323).
+ * widget, what its buttons do (ADR 0324).
  */
 export function useWidgetCardParts(
   widget: Widget,

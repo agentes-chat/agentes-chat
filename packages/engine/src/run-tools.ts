@@ -153,7 +153,7 @@ export interface ToolSideEffects {
   tasks?: HandedTask[];
   /** Routine runs it started (`run_routine_now`): each one's card on its reply (`meta.routineRuns`). */
   routineRuns?: StartedRoutineRun[];
-  /** Widgets it made (`create_widget`, ADR 0323 §6): each one drawn on its reply for whoever sees its board. */
+  /** Widgets it made (`create_widget`, ADR 0324 §6): each one drawn on its reply for whoever sees its board. */
   widgets?: MadeWidget[];
   /** A report it offered about the app (`offer_feedback`, ADR 0160 §12), for its next reply (`meta.feedbackOffer`). */
   feedbackOffer?: PendingFeedbackOffer;

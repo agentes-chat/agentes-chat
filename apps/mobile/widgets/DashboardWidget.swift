@@ -16,7 +16,7 @@ private struct Card: Decodable {
   struct Score: Decodable {
     let label, value: String
   }
-  /// Its look (ADR 0323 §7): its ground's colours in each theme, the voice of its reading and its texture.
+  /// Its look (ADR 0324 §7): its ground's colours in each theme, the voice of its reading and its texture.
   let look: Look?
   /// A custom widget's countdown: the time it counts to (`toISOString()`) and its words once there.
   let countdown: Countdown?
@@ -114,7 +114,7 @@ private struct Entry: TimelineEntry {
   let card: Card?
 }
 
-/// The system clock fits while the hours have at most two digits (ADR 0323 §7).
+/// The system clock fits while the hours have at most two digits (ADR 0324 §7).
 private let clockWindow: TimeInterval = 100 * 3_600 - 1
 
 private func turning(_ entry: Entry) -> Timeline<Entry> {
@@ -174,7 +174,7 @@ struct DashboardWidget: Widget {
   }
 }
 
-/// The card on its ground: a look's own (ADR 0323 §7), else the system's.
+/// The card on its ground: a look's own (ADR 0324 §7), else the system's.
 @available(iOS 17.0, *)
 private struct Dressed: View {
   let entry: Entry
@@ -244,7 +244,7 @@ private struct CardView: View {
   private var tones: Card.Tones? { card?.look.map { scheme == .dark ? $0.dark : $0.light } }
   private var quiet: Color { tones.map { hexColor($0.muted) } ?? .secondary }
 
-  /// Its reading's voice in the system's nearest design (ADR 0323 §7).
+  /// Its reading's voice in the system's nearest design (ADR 0324 §7).
   private var design: Font.Design {
     switch card?.look?.voice {
     case "display": return .rounded
@@ -500,7 +500,7 @@ private struct CardView: View {
     }
   }
 
-  /// A custom widget's main button, where the system gives a widget more than one place to tap (ADR 0323 §7): the app
+  /// A custom widget's main button, where the system gives a widget more than one place to tap (ADR 0324 §7): the app
   /// opens the address its card keeps, else the widget.
   @ViewBuilder private func press(_ card: Card) -> some View {
     if !small, let main = card.button, let url = URL(string: "agenteschat://home-widget/\(card.key)?press=button") {

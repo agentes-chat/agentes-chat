@@ -346,7 +346,7 @@ describe("the card's new parts", () => {
       'agentFoot && compact && !working && !waits && status === "ok" && w.refreshedAt && !noteOf(w.spec)',
     );
     expect(view).toContain("!unitEnd &&\n    !footTime\n      ? words.ago(w.refreshedAt)");
-    // With a look its agent's face has the title line's corner: its screen says when (ADR 0323 §1).
+    // With a look its agent's face has the title line's corner: its screen says when (ADR 0324 §1).
     expect(view).toContain("agentFoot &&\n    !looked &&\n    !working &&");
     // With the word the body leaves the note to it.
     expect(view).toContain("showNote={!agentFoot}");

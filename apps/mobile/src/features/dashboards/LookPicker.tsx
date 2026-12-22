@@ -31,7 +31,7 @@ const SWATCH_ROUND = 14;
 const SWATCH_CUT = 4;
 
 /**
- * A widget's look on the phone (ADR 0323 §1), for whoever edits it, as the web's picker: Standard or one of the
+ * A widget's look on the phone (ADR 0324 §1), for whoever edits it, as the web's picker: Standard or one of the
  * grounds, each a small card in its colors with its accent in the corner (Standard's is the agent's tone, as its charts
  * are), then its type and its texture, which belong to a ground (on Standard they aren't offered). Choices show
  * at once on the preview above. What a look does on a board is behind the ⓘ.

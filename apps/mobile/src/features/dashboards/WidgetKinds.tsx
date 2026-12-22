@@ -114,7 +114,7 @@ export function Stats({
 }) {
   const { i18n } = useTranslation();
   const { colors: c } = useTheme();
-  // On a card with a look its numbers speak in its voice (ADR 0323 §1).
+  // On a card with a look its numbers speak in its voice (ADR 0324 §1).
   const look = useCardLook();
   const voice = look ? voiceStyle(look.voice) : null;
   const figure = (text: string) => (look?.voice === "dots" ? dotsFigure(text) : text);

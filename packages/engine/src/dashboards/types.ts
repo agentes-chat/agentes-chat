@@ -139,9 +139,9 @@ export const DASHBOARD_ERRORS = {
    * nothing can run it sooner (`params`: the wait's `code`, `source`, `resetsAt`, `scope` and `model`, and `agentName`).
    */
   waiting: "widget.waiting",
-  /** 400: a look that isn't one of the palette's (ADR 0323 §1). */
+  /** 400: a look that isn't one of the palette's (ADR 0324 §1). */
   invalidLook: "widget.invalid_look",
-  /** 400: a press its widget doesn't take: no such button or item, or a button that changes nothing (ADR 0323 §5). */
+  /** 400: a press its widget doesn't take: no such button or item, or a button that changes nothing (ADR 0324 §5). */
   pressInvalid: "widget.press_invalid",
   /** 409: nothing to press yet: it is being built, or it isn't a custom widget. */
   pressNotReady: "widget.press_not_ready",
@@ -243,7 +243,7 @@ export interface WidgetView {
   format: WidgetFormat;
   kind: WidgetKind | null;
   spec: WidgetSpec | null;
-  /** How it is drawn (ADR 0323): a ground, an optional layout, a voice and a texture; null for the standard look. */
+  /** How it is drawn (ADR 0324): a ground, an optional layout, a voice and a texture; null for the standard look. */
   look: WidgetLook | null;
   sources: string[];
   layout: { position: number; w: WidgetWidth; h: WidgetHeight };
@@ -321,7 +321,7 @@ export interface WidgetUpdateView {
   change: string | null;
   /** Null on a plan, or before its cost was known. */
   costUsd: number | null;
-  /** A person's press on a custom widget (ADR 0323 §5): who and what; null for its agent's update. */
+  /** A person's press on a custom widget (ADR 0324 §5): who and what; null for its agent's update. */
   press: WidgetPressView | null;
 }
 
@@ -466,7 +466,7 @@ export interface UpdateWidgetInput {
   schedule?: WidgetSchedule;
   alert?: { enabled: boolean; condition: string };
   size?: WidgetSize;
-  /** Its look (ADR 0323 §2): null brings the standard look back. A person's choice stays: its agent never changes it. */
+  /** Its look (ADR 0324 §2): null brings the standard look back. A person's choice stays: its agent never changes it. */
   look?: WidgetLookInput | null;
   /** Move it to another board the person edits. */
   dashboardId?: string;
@@ -490,7 +490,7 @@ export interface WidgetUpdateInput {
   sources?: string[];
   /** Only on a first build or a change request. */
   title?: string;
-  /** Its look, only on a first build or a change request, never over a person's choice (ADR 0323 §2); null: standard. */
+  /** Its look, only on a first build or a change request, never over a person's choice (ADR 0324 §2); null: standard. */
   look?: unknown;
   /** Only on a change request: the instructions the next runs follow. */
   prompt?: string;

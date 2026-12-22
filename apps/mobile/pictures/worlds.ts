@@ -397,7 +397,7 @@ export const SECTOR_ID = "sector-eng";
 export const BOARD_ID = "board-team";
 export const EMPTY_BOARD_ID = "board-empty";
 export const WIDGET_ID = "widget-revenue";
-/** The looks world's board (ADR 0323): a number, a launch's countdown and a goal, each in a look of its own. */
+/** The looks world's board (ADR 0324): a number, a launch's countdown and a goal, each in a look of its own. */
 export const LOOKS_BOARD_ID = "board-studio";
 export const LOOK_WIDGET_ID = "widget-signups";
 export const CUSTOM_WIDGET_ID = "widget-launch";
@@ -1269,7 +1269,7 @@ const workWorld: World = {
 
 /**
  * A launch five hours and forty-two minutes away, as a clock under a day (the pictures' clock is `NOW`), its checklist
- * with who each step is for, its buttons and the tape along its foot (ADR 0323 §4).
+ * with who each step is for, its buttons and the tape along its foot (ADR 0324 §4).
  */
 const LAUNCH: CustomWidgetSpec = {
   kind: "custom",
@@ -2336,7 +2336,7 @@ export const WORLDS: Record<string, World> = {
     prepare: teamApi,
   },
   work: workWorld,
-  /** The work world with a board of looks and Ada's reply that made a widget (ADR 0323). */
+  /** The work world with a board of looks and Ada's reply that made a widget (ADR 0324). */
   looks: { ...workWorld, state: looks, prepare: looksApi },
   "wiki-git-setup": {
     ...workWorld,

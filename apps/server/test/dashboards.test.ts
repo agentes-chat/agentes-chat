@@ -741,7 +741,7 @@ test("a widget's page: its board, whether the person edits it, and its latest up
   expect(await codeOf(hidden)).toBe("widget.not_found");
 });
 
-test("a look is its board's editors' to set; a custom widget's buttons are everyone's who sees it (ADR 0323)", async () => {
+test("a look is its board's editors' to set; a custom widget's buttons are everyone's who sees it (ADR 0324)", async () => {
   const s = await start();
   const team = await s.newBoard(s.owner, { title: "Team" });
   const widget = await s.newWidget(s.owner, team.id, { format: "custom" });

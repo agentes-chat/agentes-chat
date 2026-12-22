@@ -1,5 +1,5 @@
 /**
- * A widget's look (ADR 0323 §1), without React: its ground, layout, voice, texture and the colours each ground takes in
+ * A widget's look (ADR 0324 §1), without React: its ground, layout, voice, texture and the colours each ground takes in
  * the reader's theme. Data names only the words; every surface (the web, the phone, the Home Screen's summary) reads
  * the colours from this one table, so a ground stays legible in both themes and no agent picks colours of its own.
  */
@@ -73,7 +73,7 @@ export interface WidgetLook {
   texture: WidgetTexture;
 }
 
-/** The reader's choice for one widget on a board, independent of the look its editors saved (ADR 0323 §3). */
+/** The reader's choice for one widget on a board, independent of the look its editors saved (ADR 0324 §3). */
 export type WidgetBoardMode = "clean" | "colorful";
 
 // Give a standard widget a stable palette in Colorful, including after reordering or adding a neighbor.
@@ -251,7 +251,7 @@ interface GroundPalette {
   light: GroundTones;
   dark: GroundTones;
   /**
-   * Its tone while the widget rests on a board (ADR 0323 §3): only its charts keep it, on the standard card. Light
+   * Its tone while the widget rests on a board (ADR 0324 §3): only its charts keep it, on the standard card. Light
    * theme, then dark: each 4.3:1 or more on that theme's card, so a chart's line still reads.
    */
   rest: readonly [string, string];
@@ -598,7 +598,7 @@ const GROUNDS: Record<WidgetGround, GroundPalette> = {
 export const groundTones = (ground: WidgetGround, dark: boolean): GroundTones =>
   dark ? GROUNDS[ground].dark : GROUNDS[ground].light;
 
-/** Its charts' tone while it rests on a board, on the standard card of the reader's theme (ADR 0323 §3). */
+/** Its charts' tone while it rests on a board, on the standard card of the reader's theme (ADR 0324 §3). */
 export const restTone = (ground: WidgetGround, dark: boolean): string => GROUNDS[ground].rest[dark ? 1 : 0];
 
 /** Whether the ground in the reader's theme is a dark one: light ink on it, its charts drawn as on a dark card. */
@@ -626,7 +626,7 @@ export function contrast(a: string, b: string): number {
 
 // ── Drawing a look, on every surface ─────────────────────────────────────────
 
-/** Steps of a clean widget’s corner tint (ADR 0323 §3): each lights two of the sixteen cells. */
+/** Steps of a clean widget’s corner tint (ADR 0324 §3): each lights two of the sixteen cells. */
 export const GROUND_STEPS = 8;
 /** One step's time: eight make 240 ms. */
 export const GROUND_STEP_MS = 30;

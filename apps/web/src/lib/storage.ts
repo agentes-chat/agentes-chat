@@ -92,7 +92,7 @@ export const STORAGE_KEYS = {
   sidebarSections: "agentes.sidebar.sections",
   /** Prefix (`.<user id>.<org id>`): which Home sections this person folded in this browser. */
   homeFolded: "agentes.home.folded",
-  /** The widgets each person views in color in this browser (ADR 0323 §3). */
+  /** The widgets each person views in color in this browser (ADR 0324 §3). */
   colorfulWidgets: "agentes.widgets.colorful",
   /** Prefix (`.<user id>.<org id>`): "1" or "0", the person opened or closed a channel's members column there. */
   membersColumn: "agentes.members.column",

@@ -706,7 +706,7 @@ function RowBody({
           {...(setup.reason === "branch_missing" ? { lostBranch: setup.branch ?? null } : {})}
         />
       ) : null}
-      {/* The widgets it made in this reply, as they are now (ADR 0323 §6). */}
+      {/* The widgets it made in this reply, as they are now (ADR 0324 §6). */}
       {isAgent && !m.local ? <ReplyWidgets meta={meta} /> : null}
     </>
   );
@@ -882,6 +882,7 @@ function RowBody({
         bare
         under={Boolean(body || quote)}
         own={solidInk ? { ink: solidInk, fill: myFill } : undefined}
+        behind={[myFill]}
       />
     ) : null;
     // A choice's answer or my bubble. Media and files keep their own place even when there are no typed words.
@@ -1411,6 +1412,7 @@ function RowBody({
                                 message={m}
                                 bare
                                 under={Boolean(quote || opener || words)}
+                                behind={[otherBubble]}
                                 {...(voiceColor ? { tone: voiceColor } : {})}
                               />
                             ) : null}

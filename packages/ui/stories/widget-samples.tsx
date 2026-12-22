@@ -1,5 +1,5 @@
 /**
- * What the widget stories share (ADR 0323): an agent's face, the words a custom widget draws with, the looks' names
+ * What the widget stories share (ADR 0324): an agent's face, the words a custom widget draws with, the looks' names
  * and a few custom widgets, all made up.
  */
 import { Avatar } from "../src/components/Avatar";

@@ -58,7 +58,7 @@ export interface DashboardsApi {
   refreshWidget(orgId: string, widgetId: string, auto?: boolean): Promise<Widget>;
   /** "Ask for a change". */
   askWidgetChange(orgId: string, widgetId: string, text: string): Promise<Widget>;
-  /** A custom widget's button that changes its data, or a checklist's tick (ADR 0323 §5): whoever sees its board. */
+  /** A custom widget's button that changes its data, or a checklist's tick (ADR 0324 §5): whoever sees its board. */
   pressWidget(orgId: string, widgetId: string, press: CustomPress): Promise<Widget>;
   /** What the agent reads and three things it could keep up to date. */
   widgetSuggestions(orgId: string, agentId: string): Promise<WidgetSuggestions>;

@@ -216,6 +216,13 @@ const WORK: Shot[] = [
   W("Work", "Issues", "Loaded", main("issues/index.tsx"), "/issues"),
   W("Work", "Issue", "In review", main("issues/[id].tsx"), `/issues/${ISSUE_NUMBER}`),
   W("Work", "New issue", "Blank", main("issues/new.tsx"), "/issues/new"),
+  W(
+    "Work",
+    "Issue description",
+    "Existing text",
+    main("issue-description.tsx"),
+    `/issue-description?number=${ISSUE_NUMBER}`,
+  ),
   W("Work", "Who sees", "Issue", main("who-sees.tsx"), `/who-sees?number=${ISSUE_NUMBER}`),
   W("Work", "Who sees", "Wiki page", main("who-sees.tsx"), `/who-sees?slug=${WIKI_SLUG}`),
   W("Work", "Routines", "Loaded", main("routines/index.tsx"), "/routines"),
@@ -364,6 +371,7 @@ const WORK: Shot[] = [
   W("Settings", "Service", "Connected", main("connectors/service/[id].tsx"), "/connectors/service/github"),
   W("Settings", "Service", "T3 Code", main("connectors/service/[id].tsx"), "/connectors/service/coding%3At3"),
   W("Settings", "Service", "Orca", main("connectors/service/[id].tsx"), "/connectors/service/coding%3Aorca"),
+  W("Settings", "Service", "Maestri", main("connectors/service/[id].tsx"), "/connectors/service/coding%3Amaestri"),
   W("Settings", "Service", "Not connected", main("connectors/service/[id].tsx"), "/connectors/service/linear"),
   W("Settings", "Connect a service", "Sentry's key", main("connectors/connect.tsx"), "/connectors/connect?def=sentry"),
   W("Settings", "Connect by address", "Blank", main("connectors/address.tsx"), "/connectors/address"),
@@ -878,7 +886,7 @@ const STATUS: Shot[] = [
 ];
 
 /**
- * A widget's look (ADR 0323): a board at rest, a number on its own screen and in the editor's preview,
+ * A widget's look (ADR 0324): a board at rest, a number on its own screen and in the editor's preview,
  * the custom kind's countdown and checklist, and Ada's reply that made it.
  */
 const LK = inWorld("looks");

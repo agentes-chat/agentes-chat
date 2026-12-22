@@ -30,7 +30,7 @@ import { DitherShape } from "./Dither";
 import { lookColors, tapeStripes, type WidgetTone, widgetTones } from "./logic";
 
 /**
- * A clean widget tints a corner when pressed. Colorful and standalone widgets show the whole ground (ADR 0323).
+ * A clean widget tints a corner when pressed. Colorful and standalone widgets show the whole ground (ADR 0324).
  */
 
 /** Hard cell edges, as the web's `image-rendering: pixelated`. */
@@ -179,7 +179,7 @@ export function GroundLayer({
 }
 
 /**
- * What a lit card draws, in its ground's colors (ADR 0323 §1): the theme a dark ground needs (a chart's dither, the
+ * What a lit card draws, in its ground's colors (ADR 0324 §1): the theme a dark ground needs (a chart's dither, the
  * system's own controls) and its ink, muted words, lines, plates and status pair over the app's. Without `tones` (at
  * rest, or no look) the app's own: the same tree either way, so nothing in the card mounts again when its ink turns.
  */
@@ -305,7 +305,7 @@ export function ScorePlate({
 }
 
 /**
- * A voice's type on the phone (ADR 0323 §1): the system's own font, the app's display face (Funnel Display, as its
+ * A voice's type on the phone (ADR 0324 §1): the system's own font, the app's display face (Funnel Display, as its
  * large titles), the system's monospace, or Doto's dots. The phone carries one file of each brand face, so the weight
  * is the file's.
  */
@@ -337,7 +337,7 @@ export function voiceFace(voice: WidgetVoice): TextStyle {
 }
 
 /**
- * A custom widget's warning tape (ADR 0323 §4): ink stripes along the card's foot, out to its edges and clipped by its
+ * A custom widget's warning tape (ADR 0324 §4): ink stripes along the card's foot, out to its edges and clipped by its
  * corners. A calm card at rest hides it.
  */
 export function Tape({ style }: { style: StyleProp<ViewStyle> }) {
@@ -364,7 +364,7 @@ const CELLS = 10;
 const CELL_GAP = 3;
 
 /**
- * Progress on a look (ADR 0323 §1): ten cells 3 apart, the reached ones in the card's tone, the one reached only in
+ * Progress on a look (ADR 0324 §1): ten cells 3 apart, the reached ones in the card's tone, the one reached only in
  * part dithered, the rest in the card's line, as its other parts are drawn in pixels.
  */
 export function PixelProgress({ pct, color, height = 12 }: { pct: number; color: WidgetTone; height?: number }) {

@@ -1,5 +1,5 @@
 /**
- * The custom kind (ADR 0323 §4, §5), without React: parts drawn top to bottom, at most two buttons at the foot, and
+ * The custom kind (ADR 0324 §4, §5), without React: parts drawn top to bottom, at most two buttons at the foot, and
  * `data`, the named values the parts read and the buttons change. Checked here for the server, the agents' tools and
  * the apps alike; a press that changes data is applied here too (`pressCustom`), so the server and its tests share
  * one rule.
@@ -272,7 +272,7 @@ export function timeLeft(ms: number): TimeLeft {
 /** A day. Above it the least significant group counts minutes. */
 export const DAY_MS = 86_400_000;
 
-/** A single reading for the visible clock and its accessible name, on the web and phone (ADR 0323 §1). */
+/** A single reading for the visible clock and its accessible name, on the web and phone (ADR 0324 §1). */
 export function clockOf(ms: number, words?: CustomWords) {
   if (ms <= 0) return null;
   // Never show zero while the last second is still running.
@@ -700,7 +700,7 @@ const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
 
 /**
  * A press applied to a custom spec: a button's `set`, `add` or `pick`, or a checklist item's tick. Only the widget's
- * own data changes, by the rule its spec states (ADR 0323 §5). `pick` never chooses the name it chose last time when
+ * own data changes, by the rule its spec states (ADR 0324 §5). `pick` never chooses the name it chose last time when
  * it has another. `random` is `Math.random` outside tests.
  */
 export function pressCustom(
@@ -771,7 +771,7 @@ function keysRead(raw: Record<string, unknown>): Set<string> {
 }
 
 /**
- * A refresh's raw spec over the data people left (ADR 0323 §5), before it is checked: what the agent gives wins, and a
+ * A refresh's raw spec over the data people left (ADR 0324 §5), before it is checked: what the agent gives wins, and a
  * value it leaves out keeps what people made of it, as long as the new parts or buttons still read it. Anything that
  * isn't a custom spec with data to keep comes back as it was.
  */

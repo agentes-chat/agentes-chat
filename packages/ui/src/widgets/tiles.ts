@@ -11,7 +11,7 @@ import { goalCells } from "./look";
 
 /**
  * A widget's tone: its agent's color (a name or a hex, as `AgentAvatar` takes it), or a [top, bottom] pair drawn as is,
- * as a look's ground gives its charts (ADR 0323).
+ * as a look's ground gives its charts (ADR 0324).
  */
 export type WidgetColor = string | SkyPair;
 

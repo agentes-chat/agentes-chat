@@ -863,7 +863,7 @@ describe("one of many, on a pushed screen", () => {
   });
 });
 
-describe("a widget's look (ADR 0323)", () => {
+describe("a widget's look (ADR 0324)", () => {
   const night: WidgetLook = { ground: "night", voice: "sans", texture: "plain" };
 
   test("at rest its charts keep the ground's rest tone on the reader's card; lit, its accent on its own ground", () => {

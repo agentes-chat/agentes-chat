@@ -13,7 +13,7 @@ import { useDirectory, useOrgId } from "../shared/hooks";
 import type { CustomHandlers } from "./CustomView";
 
 /**
- * What a custom widget's buttons and ticks do on the phone (ADR 0323 §5), as on the web: a change goes to the server as
+ * What a custom widget's buttons and ticks do on the phone (ADR 0324 §5), as on the web: a change goes to the server as
  * a press (shown at once, put back when refused), an address opens in the in-app browser, a place of the app opens
  * over the screen it is pressed on, and Ask opens the agent's conversation with its words in the composer, ready to
  * send. A button this person can't carry out (an agent they don't talk to, a channel they don't see) isn't drawn

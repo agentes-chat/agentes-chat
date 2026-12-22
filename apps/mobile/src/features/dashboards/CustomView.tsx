@@ -38,7 +38,7 @@ import {
 import { PixelProgress, ScoreNumber, ScorePlate, useCardLook, voiceStyle } from "./WidgetLook";
 
 /**
- * The custom kind on the phone (ADR 0323 §4, §5), as the web draws it from the same spec: its parts top to bottom,
+ * The custom kind on the phone (ADR 0324 §4, §5), as the web draws it from the same spec: its parts top to bottom,
  * 8 apart, and its buttons at the card's foot (`CustomButtons`, drawn by the card under what its agent says). On a
  * card with a look its large numbers and words speak in its voice, a countdown as a labelled clock, and its
  * progress in ten cells; its charts take the card's tone, as every kind's do.
@@ -653,7 +653,7 @@ function Stars({
 }
 
 /**
- * A custom widget's buttons (ADR 0323 §5) under what its agent says, the main one filled: on a lit ground in its
+ * A custom widget's buttons (ADR 0324 §5) under what its agent says, the main one filled: on a lit ground in its
  * `go` tone, at rest on a board plated like the other. One this person can't carry out here isn't drawn; one that
  * asks or opens an agent wears its face before its words. They fill the card's width, as a card's buttons do on a
  * phone: a lone one whole, two side by side on a card the row's width (`wide`), one over the other on a half one.

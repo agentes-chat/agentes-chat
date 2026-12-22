@@ -233,7 +233,7 @@
   color: var(--muted);
 }
 
-/* The widgets an agent made, in its reply (ADR 0323 §6): side by side while they fit, as a message's cards. */
+/* The widgets an agent made, in its reply (ADR 0324 §6): side by side while they fit, as a message's cards. */
 .reply-widgets {
   display: flex;
   flex-wrap: wrap;

@@ -1,4 +1,4 @@
-# 0323. Widget looks, the custom kind and per-widget display preferences
+# 0324. Widget looks, the custom kind and per-widget display preferences
 
 - Status: Proposed
 - Date: 2026-12-15

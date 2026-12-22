@@ -13,7 +13,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 
 /**
- * What a custom widget's buttons and ticks do on the web (ADR 0323 §5): a change goes to the server as a press (shown
+ * What a custom widget's buttons and ticks do on the web (ADR 0324 §5): a change goes to the server as a press (shown
  * at once, put back when refused), an address opens in a new tab, a place of the app opens here, and Ask opens the
  * agent's conversation with its words in the composer, ready to send. A button this person can't carry out (an agent
  * they don't talk to, a channel they don't see) isn't drawn (`can`); one that asks or opens an agent wears its face.

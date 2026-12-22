@@ -76,7 +76,7 @@ export interface WidgetBoardProps {
    */
   homeTiles?: { boardId: string; tiles: HomeTile[] };
   onOpen: (widgetId: string) => void;
-  /** The widget whose panel is open: it keeps its look on while the board rests (ADR 0323 §3). */
+  /** The widget whose panel is open: it keeps its look on while the board rests (ADR 0324 §3). */
   openId?: string | null;
 }
 
