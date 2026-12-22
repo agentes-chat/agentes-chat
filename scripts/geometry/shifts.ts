@@ -1226,6 +1226,42 @@ async function typing(tab: Tab, app: string, ids: Awaited<ReturnType<typeof seed
   return faults;
 }
 
+/**
+ * What the desktop's screens leave in the browser, for the phone's alone: the app loaded, and its conversations saved.
+ * The phone's then open from the saved copy and take the server's over it, as after the desktop's: a DM's header moves
+ * only that way.
+ */
+async function visited(browser: Browser, app: string, ids: Awaited<ReturnType<typeof seed>>) {
+  const tab = await openTab(browser, SIZES[0], { cookies: ids.cookie, origin: app });
+  try {
+    await tab.latency(0);
+    const places = [`c/${ids.channelId}`, `dm/agent/${ids.ninaId}`, `c/${ids.longChannelId}`];
+    for (const [i, place] of places.entries()) {
+      tab.at(`visit ${i + 1}`);
+      await tab.navigate(`${app}/org/${ids.orgId}/${place}`);
+      await tab.guard(tab.settle());
+      // The app saves every 15 s, or as its page is left: told so here, since a tab closed at once may save nothing.
+      await tab.run("dispatchEvent(new Event('pagehide'))");
+      const saved = () =>
+        tab.run<number>(`new Promise((ok, fail) => {
+          const open = indexedDB.open('agentes');
+          open.onerror = () => fail(open.error);
+          open.onsuccess = () => {
+            const read = open.result.transaction('snapshot').objectStore('snapshot').get('chats');
+            read.onsuccess = () => { open.result.close(); ok(JSON.parse(read.result ?? '{}').chats?.length ?? 0); };
+          };
+        })`);
+      const until = Date.now() + SETTLE_MAX_MS;
+      while ((await tab.guard(saved())) <= i) {
+        if (Date.now() > until) throw new Error(`visit: the browser never saved ${place}`);
+        await Bun.sleep(100);
+      }
+    }
+  } finally {
+    await tab.close();
+  }
+}
+
 function flagValue(name: string) {
   const args = process.argv.slice(2);
   return args.includes(name) ? args[args.indexOf(name) + 1] : undefined;
@@ -1305,17 +1341,7 @@ async function main() {
         ...sizes.map((size) => ({ size, manualAnchor: false })),
         ...(desktop ? [{ size: SIZES[0], manualAnchor: true }] : []),
       ];
-      if (!desktop) {
-        // The phone's screens always open on an app the browser already has, whether or not the desktop's ran before.
-        const warm = await openTab(browser, SIZES[0], { cookies: ids.cookie, origin: "http://localhost:3999" });
-        try {
-          await warm.latency(0);
-          await warm.navigate(`http://localhost:3999/org/${ids.orgId}/c/${ids.channelId}`);
-          await warm.guard(warm.settle());
-        } finally {
-          await warm.close();
-        }
-      }
+      if (!desktop) await visited(browser, "http://localhost:3999", ids);
       for (const { size, manualAnchor } of runs) {
         const options = { cookies: ids.cookie, origin: "http://localhost:3999", manualAnchor };
         const tab = await openTab(browser, size, options);
