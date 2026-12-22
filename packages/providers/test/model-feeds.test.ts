@@ -3,6 +3,7 @@ import {
   agreedPrice,
   clearLearnedModels,
   costNanoUsd,
+  disputedModels,
   enableModelFeeds,
   familyPriceRow,
   isKnownModel,
@@ -320,4 +321,42 @@ test("a learned Claude model is each family's newest at once, for Claude Code's 
   expect(newestClaudeModels().get("zephyr")).toBe("claude-zephyr-9");
   clearLearnedModels();
   expect(newestClaudeModels().get("zephyr")).toBeUndefined();
+});
+
+test("a kept price is disputed once a list gives another and no two agree; a list down or silent disputes nothing", () => {
+  const corrected = { ...ZEPHYR, input: 5000 };
+  const dev = parseModelsDev(modelsDev("claude-zephyr-9", perMillion(ZEPHYR)));
+  const kept = { "claude-zephyr-9": ZEPHYR };
+  expect(disputedModels([dev, parseLiteLLM(litellm("claude-zephyr-9", perToken(ZEPHYR)))], kept)).toEqual([]);
+  expect(disputedModels([dev, parseLiteLLM(litellm("claude-zephyr-9", perToken(corrected)))], kept)).toEqual([
+    "claude-zephyr-9",
+  ]);
+  expect(disputedModels([dev, parseLiteLLM(null)], kept)).toEqual([]);
+  // Both moved to a new price: replaced by the agreement, and disputed until then.
+  const both = [
+    parseModelsDev(modelsDev("claude-zephyr-9", perMillion(corrected))),
+    parseLiteLLM(litellm("claude-zephyr-9", perToken(corrected))),
+  ];
+  expect(disputedModels(both, kept)).toEqual(["claude-zephyr-9"]);
+  expect(learnedModels(both)["claude-zephyr-9"]?.prices).toEqual(corrected);
+});
+
+test("a learned row left out is withdrawn: off every list and the platform key, yet it prices a call already running", () => {
+  const usage = { inputTokens: 1000, outputTokens: 100, cacheReadTokens: 0, cacheWriteTokens: 0 };
+  const zephyr = {
+    provider: "anthropic" as const,
+    label: "Claude Zephyr 9",
+    prices: ZEPHYR,
+    serverSideFallback: false,
+  };
+  setLearnedModels({ "claude-zephyr-9": zephyr });
+  expect(isKnownModel("claude-zephyr-9")).toBe(true);
+  setLearnedModels({});
+  expect(isKnownModel("claude-zephyr-9")).toBe(false);
+  expect(modelInfo("claude-zephyr-9")).toMatchObject({ estimated: true, prices: ZEPHYR });
+  expect(modelInfo("claude-zephyr-9")?.learned).toBeUndefined();
+  expect(listedModels().some(([id]) => id === "claude-zephyr-9")).toBe(false);
+  expect(costNanoUsd("claude-zephyr-9", usage)).toBe(1000 * ZEPHYR.input + 100 * ZEPHYR.output);
+  setLearnedModels({ "claude-zephyr-9": zephyr });
+  expect(modelInfo("claude-zephyr-9")).toMatchObject({ learned: true });
 });

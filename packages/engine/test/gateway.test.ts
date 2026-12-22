@@ -28,6 +28,7 @@ import {
   revokeCredential,
   rotateCredential,
   runErrorDetail,
+  smallModelFor,
   UNREADABLE_KEY,
   updateAgent,
   usageSummary,
@@ -707,10 +708,13 @@ const learnZephyr = () =>
   });
 
 /** A workspace with no key of its own, on the platform's, its agent on `model`. */
-async function onPlatformKey(model: string) {
+async function onPlatformKey(model: string, during = () => {}) {
   f = await setup({
     platform: { resolve: async () => ({ apiKey: "platform-key" }) },
-    reply: () => ({ chunks: ["ok"], usage: { inputTokens: 1000, outputTokens: 100, cacheReadTokens: 10 } }),
+    reply: () => {
+      during();
+      return { chunks: ["ok"], usage: { inputTokens: 1000, outputTokens: 100, cacheReadTokens: 10 } };
+    },
   });
   await revokeCredential(f.db, f.owner.id, f.org.id, f.credential.id);
   await f.db.update(schema.agents).set({ credentialId: null, model }).where(eq(schema.agents.id, f.agent.id));
@@ -746,8 +750,8 @@ test("a model the lists don't agree on is still refused on the platform key, and
   expect(await f.db.select().from(schema.usageRecords)).toHaveLength(0);
 });
 
-/** The public lists as a fake fetch: both giving ZEPHYR's prices, or neither answering. */
-const lists = (up: boolean) =>
+/** The public lists as a fake fetch: both giving ZEPHYR's prices (LiteLLM's `lite` where given), or neither answering. */
+const lists = (up: boolean, lite = ZEPHYR) =>
   (async (url: string) => {
     if (!up) throw new Error("unreachable");
     const usd = (nano: number) => nano / 1e9;
@@ -767,10 +771,10 @@ const lists = (up: boolean) =>
             "claude-zephyr-9": {
               litellm_provider: "anthropic",
               mode: "chat",
-              input_cost_per_token: usd(ZEPHYR.input),
-              output_cost_per_token: usd(ZEPHYR.output),
-              cache_read_input_token_cost: usd(ZEPHYR.cacheRead),
-              cache_creation_input_token_cost: usd(ZEPHYR.cacheWrite),
+              input_cost_per_token: usd(lite.input),
+              output_cost_per_token: usd(lite.output),
+              cache_read_input_token_cost: usd(lite.cacheRead),
+              cache_creation_input_token_cost: usd(lite.cacheWrite),
             },
           },
     );
@@ -800,4 +804,49 @@ test("lists unreachable (an air-gapped server): a model no two lists priced is r
   expect(error).toBeInstanceOf(ProviderError);
   expect((error as ProviderError).retryable).toBe(false);
   expect(f.provider.calls).toHaveLength(0);
+});
+
+test("a learned price a list later disputes is withdrawn: no new call takes it, a running one is priced at it", async () => {
+  const expected = 1000 * ZEPHYR.input + 100 * ZEPHYR.output + 10 * ZEPHYR.cacheRead;
+  const agent = await onPlatformKey("claude-zephyr-9", () => setLearnedModels({}));
+  enableModelFeeds(lists(true));
+  await refreshLearnedModels(f.db);
+  // Withdrawn while this call runs: its usage is still priced at the last agreed price, marked as no longer agreed.
+  const running = await call(f);
+  expect(running.costNanoUsd).toBe(expected);
+  expect((await f.db.select().from(schema.usageRecords))[0]).toMatchObject({
+    costNanoUsd: expected,
+    costEstimated: true,
+  });
+
+  await refreshLearnedModels(f.db);
+  expect(await f.gateway.hasModelCredential(agent)).toBe(true);
+  // One list corrects the price; the other still gives the old one, so no two agree.
+  const corrected = { ...ZEPHYR, input: 5000 };
+  enableModelFeeds(lists(true, corrected));
+  await refreshLearnedModels(f.db);
+  expect(await f.db.select().from(schema.learnedModels)).toEqual([]);
+  expect(await f.gateway.hasModelCredential(agent)).toBe(false);
+  const error = await call(f).catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(ProviderError);
+  expect(f.provider.calls).toHaveLength(1);
+
+  // A list that is down disputes nothing: the row agreed before stays.
+  enableModelFeeds(lists(true));
+  await refreshLearnedModels(f.db);
+  enableModelFeeds((async (url: string) =>
+    url === MODELS_DEV_URL ? new Response("down", { status: 503 }) : lists(true)(url)) as unknown as typeof fetch);
+  await refreshLearnedModels(f.db);
+  expect((await f.db.select().from(schema.learnedModels)).map((r) => r.model)).toEqual(["claude-zephyr-9"]);
+  expect(await f.gateway.hasModelCredential(agent)).toBe(true);
+});
+
+test("a workspace's router model that another process learned is its router here before this one loaded anything", async () => {
+  await onPlatformKey("claude-zephyr-9");
+  enableModelFeeds(lists(true));
+  await refreshLearnedModels(f.db);
+  clearLearnedModels();
+  enableModelFeeds(lists(false));
+  await f.db.insert(schema.organizationSettings).values({ orgId: f.org.id, routerModel: "claude-zephyr-9" });
+  expect(await smallModelFor(f, f.org.id)).toBe("claude-zephyr-9");
 });

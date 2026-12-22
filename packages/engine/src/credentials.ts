@@ -17,6 +17,7 @@ import {
   customModelId,
   customModelOf,
   customModelsOf,
+  disputedModels,
   type EndpointStyle,
   ensureOpenRouterModels,
   estimatedModelInfo,
@@ -28,6 +29,7 @@ import {
   isOpenRouterModel,
   LISTED_PROVIDERS,
   type ListedProvider,
+  learnedModels,
   listEndpointModels,
   listedModels,
   listProviderModels,
@@ -38,7 +40,7 @@ import {
   PROVIDERS,
   type ProviderId,
   parseCustomModel,
-  readModelFeeds,
+  readFeeds,
   setEstimatedModels,
   setLearnedModels,
 } from "@agenteschat/providers";
@@ -252,19 +254,33 @@ export async function loadLearnedModels(db: Executor) {
 
 /**
  * Reads the public price lists and keeps what two of them agree on for every process (`learned_models`), then loads
- * it here: hourly on each replica and at boot. A changed price replaces the row; nothing is ever deleted.
+ * it here: hourly on each replica and at boot. A changed price replaces the row; a row whose price a list now disputes
+ * with no two agreeing is deleted (`disputedModels`), so no new call runs at it until two lists agree again.
  */
 export async function refreshLearnedModels(db: Database) {
-  const agreed = Object.entries((await readModelFeeds()) ?? {});
-  if (agreed.length > 0) {
-    await db
-      .insert(schema.learnedModels)
-      .values(agreed.map(([model, info]) => ({ model, info: info as unknown as Record<string, unknown> })))
-      .onConflictDoUpdate({
-        target: schema.learnedModels.model,
-        set: { info: sql`excluded.info`, agreedAt: sql`now()` },
-        setWhere: sql`${schema.learnedModels.info} is distinct from excluded.info`,
-      });
+  const feeds = await readFeeds();
+  if (feeds) {
+    const kept = await db
+      .select({ model: schema.learnedModels.model, info: schema.learnedModels.info })
+      .from(schema.learnedModels);
+    const disputed = disputedModels(
+      feeds,
+      Object.fromEntries(kept.map((r) => [r.model, (r.info as unknown as ModelInfo).prices])),
+    );
+    const agreed = Object.entries(learnedModels(feeds));
+    await db.transaction(async (tx) => {
+      if (disputed.length > 0)
+        await tx.delete(schema.learnedModels).where(inArray(schema.learnedModels.model, disputed));
+      if (agreed.length > 0)
+        await tx
+          .insert(schema.learnedModels)
+          .values(agreed.map(([model, info]) => ({ model, info: info as unknown as Record<string, unknown> })))
+          .onConflictDoUpdate({
+            target: schema.learnedModels.model,
+            set: { info: sql`excluded.info`, agreedAt: sql`now()` },
+            setWhere: sql`${schema.learnedModels.info} is distinct from excluded.info`,
+          });
+    });
     caches.credentials.delete(LEARNED_KEY);
   }
   await loadLearnedModels(db);

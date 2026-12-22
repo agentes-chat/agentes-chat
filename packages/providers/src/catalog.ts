@@ -831,22 +831,43 @@ export function setListedModels(models: Record<string, ModelInfo>) {
  * recorded, at the row in memory then; a newer agreement replaces a row.
  */
 const learned = new Map<string, ModelInfo>();
+/**
+ * Learned rows the lists stopped agreeing on, at their last agreed price, marked estimated: they price only a call
+ * that started before (`modelInfo`); no new call takes one on the platform key.
+ */
+const withdrawn = new Map<string, ModelInfo>();
 
-/** Adds what the lists agree on. A catalog id is never shadowed, and a learned row never picks itself for anything. */
+/**
+ * Replaces the learned models with what the lists agree on now. A catalog id is never shadowed, and a learned row never
+ * picks itself for anything. A row left out is withdrawn.
+ */
 export function setLearnedModels(models: Record<string, ModelInfo>) {
+  const next = new Map<string, ModelInfo>();
   for (const [id, info] of Object.entries(models)) {
     if (Object.hasOwn(MODEL_CATALOG, id)) continue;
     const { tier: _t, recommended: _r, router: _o, cheap: _c, estimated: _e, ...rest } = info;
-    const row: ModelInfo = { ...rest, serverSideFallback: false, learned: true };
-    if (JSON.stringify(learned.get(id)) === JSON.stringify(row)) continue;
-    learned.set(id, row);
-    listedGeneration++;
+    next.set(id, { ...rest, serverSideFallback: false, learned: true });
   }
+  let changed = false;
+  for (const [id, row] of learned) {
+    if (next.has(id)) continue;
+    const { learned: _l, ...rest } = row;
+    withdrawn.set(id, { ...rest, estimated: true });
+    learned.delete(id);
+    changed = true;
+  }
+  for (const [id, row] of next) {
+    withdrawn.delete(id);
+    if (JSON.stringify(learned.get(id)) !== JSON.stringify(row)) changed = true;
+    learned.set(id, row);
+  }
+  if (changed) listedGeneration++;
 }
 
 /** Forgets every learned model (tests). */
 export function clearLearnedModels() {
   learned.clear();
+  withdrawn.clear();
   listedGeneration++;
 }
 
@@ -1015,12 +1036,12 @@ export function estimatedModelInfo(
 
 /**
  * A model of the catalog, of a list read at run time, of an endpoint or a key's list loaded in this process (also one
- * removed since, for the cost of a call still running); undefined for any other id.
+ * removed or withdrawn since, for the cost of a call still running); undefined for any other id.
  */
 export function modelInfo(model: string): ModelInfo | undefined {
   if (Object.hasOwn(MODEL_CATALOG, model)) return MODEL_CATALOG[model];
   if (isCustomModel(model)) return lastKnown.get(model);
-  return learned.get(model) ?? listed.get(model) ?? lastEstimated.get(model);
+  return learned.get(model) ?? listed.get(model) ?? lastEstimated.get(model) ?? withdrawn.get(model);
 }
 
 /** Every model: the catalog's, the learned ones, then the listed ones in their list's order. */

@@ -121,7 +121,8 @@ export const modelOutputLimits = pgTable(
 /**
  * Models newer than the catalog whose prices two public price lists agreed on (`MODEL_FEEDS`), as `ModelInfo` rows
  * from `@agenteschat/providers`: installation-wide, so every process prices them alike and a restart knows them at
- * once. Never deleted: a list that later drops a model leaves its agreed price.
+ * once. A list that later drops a model leaves its agreed price; one that gives another price, with no two agreeing,
+ * deletes the row (`refreshLearnedModels`).
  */
 export const learnedModels = pgTable("learned_models", {
   model: text().primaryKey(),

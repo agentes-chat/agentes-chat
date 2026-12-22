@@ -1415,7 +1415,8 @@ newer than the instance: those computers keep working, and what's new in them co
 (`https://models.dev/api.json`) and LiteLLM's (on `raw.githubusercontent.com`), with no key and nothing about your
 server but its IP. A model newer than your version then runs on the server's own keys once two of the lists (these two
 and OpenRouter's) give it exactly the same prices, and its usage is recorded at those prices; the agreed prices are kept
-in the database, so every replica and restart uses them. A list that is down changes nothing: a model no two lists
+in the database, so every replica and restart uses them. When a list later gives another price and no two agree, the
+model is refused on the server's keys again until two do. A list that is down changes nothing: a model no two lists
 priced is refused on the server's keys, as without the lists. `MODEL_FEEDS=off` stops the reads: only the models your
 version knows run on the server's keys.
 

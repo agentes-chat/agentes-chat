@@ -225,6 +225,24 @@ export function agreedPrice(id: string, feeds: readonly Feed[]): TokenPrices | n
   return null;
 }
 
+/**
+ * Of the learned rows kept (`kept`, id to price), those no two lists back any more while a list read now gives another
+ * price: a list corrected a price they had agreed on. A list that is down, or no longer names the model, disputes
+ * nothing.
+ */
+export function disputedModels(feeds: readonly Feed[], kept: Record<string, TokenPrices>): string[] {
+  return Object.entries(kept)
+    .filter(([id, prices]) => {
+      const agreed = agreedPrice(id, feeds);
+      if (agreed && samePrices(agreed, prices)) return false;
+      return feeds.some((f) => {
+        const said = f.get(id);
+        return !!said && (said.tiered || !samePrices(said.prices, prices));
+      });
+    })
+    .map(([id]) => id);
+}
+
 const smallest = (values: (number | undefined)[]) => {
   const known = values.filter((v): v is number => v !== undefined);
   return known.length > 0 ? Math.min(...known) : undefined;
@@ -295,6 +313,12 @@ async function readFeed(url: string, f: typeof fetch): Promise<unknown> {
  * read. A list that is down, slow, too big or unreadable only leaves its models unagreed; nothing ever throws.
  */
 export async function readModelFeeds(): Promise<Record<string, ModelInfo> | null> {
+  const feeds = await readFeeds();
+  return feeds && learnedModels(feeds);
+}
+
+/** The lists as read now (`readModelFeeds`); null when reading is off or neither list could be read. */
+export async function readFeeds(): Promise<Feed[] | null> {
   const f = http;
   if (!f) return null;
   const [dev, lite] = await Promise.all([
@@ -303,5 +327,5 @@ export async function readModelFeeds(): Promise<Record<string, ModelInfo> | null
     ensureOpenRouterModels().catch(() => {}),
   ]);
   if (dev === null && lite === null) return null;
-  return learnedModels([parseModelsDev(dev), parseLiteLLM(lite), openRouterFeed()]);
+  return [parseModelsDev(dev), parseLiteLLM(lite), openRouterFeed()];
 }
