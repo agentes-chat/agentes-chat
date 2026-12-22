@@ -4471,7 +4471,7 @@ export const ptBR = {
       savedUnchecked:
         "Salva, mas {{provider}} não respondeu e não deu para testar a chave. Se ela falhar, a conversa diz o motivo.",
       closed: "As chaves de API abrem com o plano do agentes.chat do workspace.",
-      notPlan: "A chave de um plano de código vai na opção dele, acima.",
+      notPlan: "Para a chave de um plano de código, escolha o plano em vez da chave de API.",
       billing: "Ative o faturamento no projeto da chave. Sem faturamento, o Google pode usar o que os agentes enviam.",
       privacy:
         "O que seus agentes enviam é repassado por {{provider}} à empresa que faz ou hospeda o modelo, sob os termos e as configurações de privacidade de {{provider}}.",
