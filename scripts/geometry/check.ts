@@ -328,7 +328,9 @@ export async function launch(bin: string, profile: string, touch = false) {
 type Send = Awaited<ReturnType<typeof launch>>["send"];
 
 export async function openTab(send: Send, url: string) {
-  const { targetId } = await send<{ targetId: string }>("Target.createTarget", { url: "about:blank" });
+  // In a window of its own: Chrome gives a tab behind another its processes' background priority, and macOS then lays
+  // it out about four times slower.
+  const { targetId } = await send<{ targetId: string }>("Target.createTarget", { url: "about:blank", newWindow: true });
   const { sessionId } = await send<{ sessionId: string }>("Target.attachToTarget", { targetId, flatten: true });
   // Each tab as the window's own: a page in a tab behind another matches no :focus, so `focusring` saw no ring.
   await send("Emulation.setFocusEmulationEnabled", { enabled: true }, sessionId);
@@ -598,7 +600,8 @@ async function main() {
     const pairs = await Promise.all(
       browsers.map(async (b) => [await openTab(b.send, frames.url), await openTab(b.send, frames.reverse)] as const),
     );
-    await selfTest(...(pairs[0] as (typeof pairs)[number]));
+    // The first browser's work begins with it, while the others already lay screens out.
+    const tested = selfTest(...(pairs[0] as (typeof pairs)[number]));
 
     const captured = readdirSync(dir).filter((f) => f.endsWith(".html"));
     if (captured.length < MIN_STATES) throw new Error(`Only ${captured.length} screens captured: the capture broke`);
@@ -607,7 +610,8 @@ async function main() {
     const measured = queue.length;
     const hits: Hit[] = [];
     await Promise.all(
-      pairs.map(async ([tab, reverse]) => {
+      pairs.map(async ([tab, reverse], i) => {
+        if (i === 0) await tested;
         for (let name = queue.pop(); name; name = queue.pop()) {
           const raw = read(name);
           const cut = raw.indexOf("-->");
@@ -668,4 +672,8 @@ async function main() {
   }
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  await main();
+  // On macOS a closed Chrome sometimes keeps the process waiting for minutes with nothing left to do.
+  process.exit();
+}
