@@ -1,6 +1,7 @@
 # 0303. A browser profile as a personal device
 
-- Status: Proposed (addendum 2026-12-22: the code carries the owner's agents, see the last section)
+- Status: Proposed (addendum 2026-12-22: the code carries the owner's agents, and the app
+  hands it to the extension, see the last section)
 - Date: 2026-12-12
 - Builds on ADR 0025 (connected computers), ADR 0040 (the agent's browser), ADR 0110 (shared profiles) and ADR 0250 (who wrote a message)
 - Amended by: ADR 0304, addendum of 2026-12-14 (§5: every site is the installation's own, and local origin approval
@@ -47,7 +48,7 @@ connections require HTTPS. The browser keeps the site's login. Content the perso
 may reach the workspace backend and its configured AI provider. A person who wants to keep a page private
 leaves that tab unshared.
 
-## Addendum 2026-12-22: the code carries the owner's agents
+## Addendum 2026-12-22: the code carries the owner's agents, and nobody copies it
 
 Agents were chosen after pairing, and the extension sent the person to the web app for it. Somebody who uses a server of
 their own through the desktop app is signed in there and not in that browser, so the last step of connecting ended at a
@@ -64,9 +65,28 @@ sign-in page. This amends §1: "a new browser has no agent grants".
    own `/desktop/back` page, whose fragment holds the app's link to that conversation or to Devices. The desktop app
    takes only a server it has, a workspace's id and an agent's id from the link, and builds the address itself. The page
    also offers the same place in the browser, for a computer without the app. A link carries no credential.
-4. **The extension says what it was given.** It names its place in the app and tells a sign-in code ("Open on another
-   device") and a server at a plain http address apart from an incomplete code. The app says beforehand that the
-   extension needs an https address when the server has none.
+4. **The app's page and the extension find each other.** On the three pages that connect a browser (Settings › Devices,
+   the apps page, `/connect/browser`) the extension adds a script of its own, in its isolated world, that writes on
+   `<html>` that it is there and whether it is connected, with this browser's device id on its own server's pages alone.
+   The page marks the button that opens the extension's panel, which the browser allows on the person's own click, and
+   puts the code where the panel reads it. The names both sides use are in
+   `packages/client/src/lib/browser-extension.ts`. **Pairing still takes the person's click inside the extension**, next
+   to the workspace and the server's address: a site can offer its own server, and never connect a browser by itself.
+5. **A page for somebody the browser doesn't know.** From the desktop app, "Continue in the browser" opens
+   `/connect/browser` on the person's own server, with no sign-in. The invite (the code, the workspace's name and ids)
+   rides in the fragment, which no server or proxy sees, leaves the address bar at once and stays in that tab for a
+   reload. The page offers the extension, goes on by itself once it is installed, and at the end leads back to the
+   conversation in the app. It goes by way of `/desktop/sign-in`, the one address of the site every published app
+   already opens outside its window.
+6. **From the extension, the server's address is enough.** It asks where the person uses agentes.chat and opens
+   `/?open=browser` there: Connect a browser for somebody signed in, and for anybody else the way on in the desktop app
+   (`agenteschat://desktop/signed-in?server=…&open=browser`) or the sign-in. A server the person has open in front is
+   offered by its address.
+7. **The code by hand stays**, for another browser, a browser with no side panel and an extension from before this. The
+   extension tells a sign-in code ("Open on another device") and a server at a plain http address apart from an
+   incomplete code. The app says beforehand that the extension needs an https address when the server has none.
 
 The extension updates from the Chrome Web Store at its own pace and servers at theirs. A server without `desktopApp`
-opens on the web as before, and the published extension already takes a browser that comes with its agents.
+opens on the web as before, one that doesn't know `?open=browser` opens its home, and an extension that doesn't say it is
+there leaves the app's own steps as they were: install, "I've installed it", then its panel reads the open dialog or takes
+the code.
