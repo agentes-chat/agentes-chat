@@ -10,16 +10,21 @@ Use a workspace running this version of the app and server. The server applies t
 startup. For a development instance, see [Run it for development](../../CONTRIBUTING.md#run-it-for-development).
 The browser needs to reach the app over HTTPS or on this computer via HTTP on `localhost` or `127.0.0.1`.
 
-1. In your desktop browser, open **Settings → Devices → Connect a device → Browser**.
+It connects to agentes.chat Cloud and to a server of your own alike.
+
+1. In the app, open **Settings → Devices → Connect a device → Browser extension**. **Settings → agentes.chat apps**
+   and the command menu (search for "extension") lead there too.
 2. Select **Add to Chrome**. The extension's page in the
    [Chrome Web Store](https://chromewebstore.google.com/detail/agenteschat/kbpkamjgahkhjnilkigfbcejngjomeid)
    opens in a new tab. Add it to the browser there. Chrome, Edge, Brave and the other Chromium browsers install it
    from the same page. Edge first asks you to allow extensions from other stores. The link stays available during
    setup, including while you connect with a code. On your phone, use **Copy extension link** to open it on your
    computer.
-3. Go back to the app and select **I’ve installed it**. Open **agentes.chat** from the extensions menu.
-   Check the workspace and address and choose **Connect**.
-4. In the app, choose the agents allowed on this device and save. Every agent starts with access off.
+3. Go back to the app and select **I’ve installed it**. Choose the agents allowed on this device. Every agent
+   starts with access off.
+4. Open **agentes.chat** from the extensions menu. When the app is open in that same browser, check the workspace and
+   address and choose **Connect**. From the desktop app or another device, paste the text the app shows: the
+   server's address and a one-time code. The browser is ready as it connects.
 
 The toolbar shortcut is **Ctrl+Shift+Y** (**Command+Shift+Y** on macOS) when the browser has it available.
 Pin the icon for quicker access. With no side panel available, the extension tries to open a separate window.
@@ -27,6 +32,10 @@ Pin the icon for quicker access. With no side panel available, the extension tri
 If the extension cannot see the open Devices dialog, select **Use a code** in the app. If you see **Generate
 code**, use that instead. Paste the entire entry into the extension. A code lasts five minutes and works
 once. Keep it private. You can also pair this way from a different device if the browser can reach the address.
+The code in **Open on another device** is a different one: it signs you in to your account.
+
+After connecting from the desktop app, **Ask in the app** and **Manage access** open that app. Its page in the
+browser also offers the same place there.
 
 ## Ask the agent to open a site
 

@@ -58,7 +58,7 @@ try {
   await page.goto(`${origin}/org/${orgId}/settings/devices`);
   const button = (name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
   await button("Conectar um dispositivo").click();
-  await button(/^Navegador/).click();
+  await button(/^Extensão do navegador/).click();
   // The extension installs from the Chrome Web Store, in a new tab. This test never leaves its own sites.
   const store = page.getByRole("link", { name: "Adicionar ao Chrome" });
   const storeLink = async () => {
@@ -70,6 +70,14 @@ try {
   assert.equal(await button("Voltar").count(), 0);
   await picture("00-loja");
   await button("Já instalei").click();
+  // The agents go with the code: every one starts off, and there is no code without one.
+  const agent = page.getByRole("switch", { name: "Dev", exact: true });
+  await agent.waitFor();
+  assert.equal(await agent.getAttribute("aria-checked"), "false");
+  assert(await button("Continuar").isDisabled());
+  await agent.click();
+  await picture("00-agentes");
+  await button("Continuar").click();
   await button("Usar código").waitFor();
   await picture("00-conectar");
   const back = await button("Voltar").boundingBox();
@@ -122,19 +130,16 @@ try {
   } else assert(!(await evaluate<boolean>("!!document.querySelector('input')")));
   console.log(manual ? "Manual pairing" : "No-copy pairing from the owner’s Devices dialog");
   await click("Conectar");
-  await has("Navegador conectado");
-  const agent = page.getByRole("switch", { name: "Dev", exact: true });
-  await agent.waitFor();
-  assert.equal(await agent.getAttribute("aria-checked"), "false");
-  await agent.click();
-  await geometry();
-  await picture("02-permissao");
-  await button("Salvar").click();
+  // Ready as it connects, with nothing left to choose anywhere.
   await has("Posso abrir um site para você.");
+  await page.getByRole("status").filter({ hasText: "Navegador conectado" }).waitFor();
+  assert.equal(await page.getByRole("link", { name: "Falar com Dev" }).count(), 1);
+  await geometry();
   await picture("02-pronto");
+  await page.getByRole("dialog").getByRole("button", { name: "Fechar", exact: true }).last().click();
   assert(!(await panel.evaluate<boolean>("!!document.querySelector('textarea')")));
   await button("Meu navegador").waitFor();
-  console.log("Paired and explicitly granted Dev");
+  console.log("Paired with the agent chosen before the code");
   await openFromChat(ctx, panel, t);
   await personalLayout(ctx, panel, site);
   const work = await ctx.newPage();

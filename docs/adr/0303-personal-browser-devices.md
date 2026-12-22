@@ -1,6 +1,6 @@
 # 0303. A browser profile as a personal device
 
-- Status: Proposed
+- Status: Proposed (addendum 2026-12-22: the code carries the owner's agents, see the last section)
 - Date: 2026-12-12
 - Builds on ADR 0025 (connected computers), ADR 0040 (the agent's browser), ADR 0110 (shared profiles) and ADR 0250 (who wrote a message)
 - Amended by: ADR 0304, addendum of 2026-12-14 (§5: every site is the installation's own, and local origin approval
@@ -46,3 +46,27 @@ The browser must be running and able to reach the server. A local install can us
 connections require HTTPS. The browser keeps the site's login. Content the person authorizes the agent to read
 may reach the workspace backend and its configured AI provider. A person who wants to keep a page private
 leaves that tab unshared.
+
+## Addendum 2026-12-22: the code carries the owner's agents
+
+Agents were chosen after pairing, and the extension sent the person to the web app for it. Somebody who uses a server of
+their own through the desktop app is signed in there and not in that browser, so the last step of connecting ended at a
+sign-in page. This amends §1: "a new browser has no agent grants".
+
+1. **The agents come before the code.** Settings › Devices asks for them first, all off, and makes the code with that
+   choice (`agentIds` in `POST …/browsers`). The server checks them as it does for a connected browser and keeps the
+   grants on the pending row, and the exchange returns the ones still allowed then. The browser is ready as it connects.
+   A code made without agents (an older app) still asks in the app once the browser joins.
+2. **A pending code is no browser.** Its row already holds grants, so the agents' tools skip every row whose code was not
+   used yet (`browsersForRun`). An expired code takes its grants with it.
+3. **The way back to the app is the app the person uses.** A code made in the desktop app says so (`desktopApp`, kept on
+   the row and returned to the extension with its profile). "Ask in the app" and "Manage access" then open the server's
+   own `/desktop/back` page, whose fragment holds the app's link to that conversation or to Devices. The desktop app
+   takes only a server it has, a workspace's id and an agent's id from the link, and builds the address itself. The page
+   also offers the same place in the browser, for a computer without the app. A link carries no credential.
+4. **The extension says what it was given.** It names its place in the app and tells a sign-in code ("Open on another
+   device") and a server at a plain http address apart from an incomplete code. The app says beforehand that the
+   extension needs an https address when the server has none.
+
+The extension updates from the Chrome Web Store at its own pace and servers at theirs. A server without `desktopApp`
+opens on the web as before, and the published extension already takes a browser that comes with its agents.

@@ -172,6 +172,57 @@ export const ConnectBrowser: StoryObj = withDevices(devices, async () => {
   await expect(await browserStore()).toBeVisible();
 });
 
+/** Connect a browser, with agents to choose: they go with the code, and the extension uses it at once here. */
+const pairing = (play: () => Promise<void>) =>
+  screen(devices, {
+    state,
+    prepare: (api) => {
+      const fake = fakeDevicesOf.get(api);
+      const list = {
+        devices: [],
+        requests: [],
+        browserAgents: [
+          { id: "guide", name: "Guide" },
+          { id: "writing", name: "Writer" },
+          { id: "support", name: "Customer support and product demonstrations" },
+        ],
+      };
+      fake?.set(list);
+      const pairBrowser = api.devices.pairBrowser;
+      api.devices.pairBrowser = async (orgId, input) => {
+        const pair = await pairBrowser(orgId, input);
+        const browser = { id: pair.id, name: "My browser", online: true, paused: false, lastSeenAt: NOW.toISOString() };
+        const agentIds = input?.agentIds ?? [];
+        // Only the whole flow's story uses the code. The other one keeps it on screen.
+        if (agentIds.length > 1) fake?.set({ ...list, browsers: [{ ...browser, agentIds }] });
+        return pair;
+      };
+    },
+    play: async () => {
+      await press("Connect a device");
+      await press(/^Browser/);
+      await press("I’ve installed it");
+      await press("Guide", "switch");
+      await play();
+    },
+  });
+
+export const BrowserAgents: StoryObj = pairing(async () => {
+  await expect(page().getByRole("button", { name: "Continue" })).toBeEnabled();
+});
+
+/** This server's address and the code, together, to paste into the extension. */
+export const BrowserCode: StoryObj = pairing(async () => {
+  await press("Continue");
+  await expect(await page().findByText(/acbp_/, {}, { timeout: 5000 })).toBeVisible();
+});
+
+export const BrowserReady: StoryObj = pairing(async () => {
+  await press("Writer", "switch");
+  await press("Continue");
+  await expect(await page().findByRole("status", {}, { timeout: 5000 })).toHaveTextContent("Browser connected");
+});
+
 export const BrowserAccess: StoryObj = screen(devices, {
   state,
   prepare: (api) =>
