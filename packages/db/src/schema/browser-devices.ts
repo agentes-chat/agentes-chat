@@ -21,6 +21,8 @@ export const browserDevices = pgTable(
     paused: boolean().notNull().default(false),
     /** The owner's computer it runs on, so the apps list it under that one; null: not known. Same org, checked on write. */
     machineId: uuid().references(() => machines.id, { onDelete: "set null" }),
+    /** Its code was made in the desktop app: that is where the owner is signed in, so the extension opens that app. */
+    desktopApp: boolean().notNull().default(false),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

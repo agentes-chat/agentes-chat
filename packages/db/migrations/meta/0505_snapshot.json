@@ -1,6 +1,6 @@
 {
-  "id": "16d2cd94-1e0c-4628-9136-f30e0031a799",
-  "prevId": "539f6e64-d5a7-4ec5-99a3-38bf96a2a66b",
+  "id": "ac92931e-01be-4136-985e-8e8d42d6b7e2",
+  "prevId": "31380e26-430b-435b-b9af-f54644da242d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3661,6 +3661,13 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "desktop_app": {
+          "name": "desktop_app",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_at": {
           "name": "created_at",
