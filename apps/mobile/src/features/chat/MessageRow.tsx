@@ -2,6 +2,7 @@ import {
   browserHandoffOf,
   browserTrailOf,
   type CodingTask,
+  cacheContinued,
   codeSuggestionOf,
   codingAcknowledged,
   codingUpdateLabel,
@@ -51,7 +52,7 @@ import {
 import { feedbackOfferOf } from "@agenteschat/client/lib/feedback-offer";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { chippedTasksOf, issueWorkOf } from "@agenteschat/client/lib/issues";
-import { workContinuable, workIsOver } from "@agenteschat/client/lib/long-work";
+import { inWorkThread, workContinuable, workIsOver, workRequester } from "@agenteschat/client/lib/long-work";
 import { brainUnavailableOf, messageToolOff } from "@agenteschat/client/lib/machine-outages";
 import { isMediaAfterReply, messageMediaOf } from "@agenteschat/client/lib/media";
 import { memberRoleColor } from "@agenteschat/client/lib/member-groups";
@@ -126,6 +127,7 @@ import { HandoffCard } from "../browser/HandoffCard";
 import { TrailCard } from "../browser/TrailCard";
 import { CodeSuggestionCard } from "../coding/SuggestionCard";
 import { iconUri } from "../connectors/logic";
+import { ReplyWidgets } from "../dashboards/ReplyWidgets";
 import { DeviceWait } from "../devices/DeviceWait";
 import { deviceWaitOf } from "../devices/logic";
 import { WaitToolOffAction } from "../devices/ToolOneClick";
@@ -133,6 +135,7 @@ import { localFilesOf } from "../files/local-files";
 import { photoCaption } from "../files/logic";
 import { LocalFiles, MessageFiles } from "../files/MessageFiles";
 import { consultationHref, routineHref } from "../links/logic";
+import { openLink } from "../links/open-link";
 import { MessageAbout, ResolvedLine } from "../live-files/talk/AboutLine";
 import { surfaceTagText } from "../me/surface";
 import { DecisionCard, MissionCard, PlanCard, ReviewCard, SetupFailedCard } from "../missions/cards";
@@ -148,7 +151,7 @@ import { agentLook } from "../shared/logic";
 import { ownsIn } from "../shared/owner";
 import { tapHaptic } from "../shared/parts";
 import { VOICE_MAX_W, VoiceMessage } from "../voice/VoiceMessage";
-import { FilesTextOnlyFix, ReceiptMark } from "./AgentReceipts";
+import { FailureActions, FilesTextOnlyFix, ReceiptMark } from "./AgentReceipts";
 import { secretRequestOf } from "./ask-store";
 import { useBubbleCap } from "./bubble-cap";
 import { ChatMedia } from "./ChatMedia";
@@ -161,7 +164,6 @@ import { HandedTaskChips, IssueWorkCard, ViewChips } from "./issue-work";
 import { keepOpen, keptOpen } from "./kept-sizes";
 import { LinkPreviews } from "./LinkPreviews";
 import { LocationCard } from "./LocationCard";
-import { cacheContinued } from "./live";
 import {
   approvalIdOf,
   artifactsOf,
@@ -195,6 +197,7 @@ import {
   ROW_BODY_INSET,
   reactionPills,
   readMessageAsOne,
+  recoveryActions,
   replyCards,
   rowFrame,
   showBubbleAuthor,
@@ -305,6 +308,7 @@ interface RowProps {
   elsewhere?: string | undefined;
   /** Its tasks a hand-off card here follows, space-joined: they draw no chip (`chippedTasksOf`). */
   linedTasks?: string | undefined;
+  answeredChoiceId?: string | undefined;
   /** The exchanges right above that its first hand-off card stands for. */
   before?: readonly ConsultPairItem[] | undefined;
 }
@@ -330,6 +334,7 @@ function RowBody({
   works,
   elsewhere,
   linedTasks,
+  answeredChoiceId,
   before,
 }: RowProps) {
   // The app's words, language and clock, read once for every row (`RowEnv`).
@@ -574,7 +579,8 @@ function RowBody({
   const link = missionLinkOf(meta);
   // A code session it suggested for a change asked here (ADR 0215 §11): the person's card under the reply.
   const suggestion = m.author.type === "agent" && !m.local ? codeSuggestionOf(meta) : null;
-  const files = artifactsOf(meta);
+  const refs = artifactsOf(meta);
+  const files = answeredChoiceId ? refs.filter((r) => r.id !== answeredChoiceId) : refs;
   // One picture, video, PDF or page: its comments are the message's talk, the only line under it (ADR 0199).
   const one = files.length === 1 && !files[0]?.deleted ? files[0] : undefined;
   const oneFile = useArtifact(orgId, one?.id ?? null).data;
@@ -700,6 +706,8 @@ function RowBody({
           {...(setup.reason === "branch_missing" ? { lostBranch: setup.branch ?? null } : {})}
         />
       ) : null}
+      {/* The widgets it made in this reply, as they are now (ADR 0324 §6). */}
+      {isAgent && !m.local ? <ReplyWidgets meta={meta} /> : null}
     </>
   );
   const missionDecision = decision ? <DecisionCard missionId={decision.missionId} decisionId={decision.id} /> : null;
@@ -720,7 +728,7 @@ function RowBody({
           acknowledged={acknowledged}
           readOnly={readOnly || !canReply || (!!thread && thread.state !== "open")}
         />
-      ) : thread && !meta?.missionStart ? (
+      ) : thread && !meta?.missionStart && (!inWorkThread(m.longWork) || workOver) ? (
         <View style={onRight ? styles.meEnd : undefined}>
           <ThreadLink thread={thread} />
         </View>
@@ -802,6 +810,7 @@ function RowBody({
           ),
           label: surfaceTag.label,
           hint: surfaceTag.hint,
+          href: surfaceTag.href,
         }
       : null;
   const viaFoot = viaText && (!via || lastOfRun) ? viaText : null;
@@ -873,6 +882,7 @@ function RowBody({
         bare
         under={Boolean(body || quote)}
         own={solidInk ? { ink: solidInk, fill: myFill } : undefined}
+        behind={[myFill]}
       />
     ) : null;
     // A choice's answer or my bubble. Media and files keep their own place even when there are no typed words.
@@ -1402,6 +1412,7 @@ function RowBody({
                                 message={m}
                                 bare
                                 under={Boolean(quote || opener || words)}
+                                behind={[otherBubble]}
                                 {...(voiceColor ? { tone: voiceColor } : {})}
                               />
                             ) : null}
@@ -1475,7 +1486,12 @@ function RowBody({
                   {m.author.type === "person" && m.mentionedAgentIds.length > 0 ? <TalkAskLines message={m} /> : null}
                   {isAgent && feedbackOfferOf(meta) ? <FeedbackOfferRow message={m} /> : null}
                   {isAgent && meta?.contactOffer ? <ContactOfferRow message={m} /> : null}
-                  {work ? cardAt(<MessageWorkLine message={m} threaded={Boolean(thread)} />, workIndex) : null}
+                  {work
+                    ? cardAt(
+                        <MessageWorkLine message={m} threaded={Boolean(thread)} canMove={canReply && !readOnly} />,
+                        workIndex,
+                      )
+                    : null}
                   {routines.map((ref, i) => cardAt(<RoutineRunBubble routineRef={ref} />, routineIndex + i, ref.runId))}
                   {!m.local && works?.length ? <HandedWorkLines message={m} works={works} before={before} /> : null}
                   {captioned ? null : attachments}
@@ -1661,7 +1677,7 @@ function StoppedLine({
   stopped: ReplyStop & { continuedRunId: string | null };
   /**
    * It ended at its step limit, or because it got stuck, or its long work failed on its AI provider (the end's text
-   * already says so, so only Continue shows): nobody stopped it.
+   * already says so, so the actions stand alone): nobody stopped it.
    */
   limit?: "steps" | "stuck" | "failed";
 }) {
@@ -1699,14 +1715,14 @@ function StoppedLine({
   // Same people who may stop it (the server checks again): who manages the agent, its owner, or who asked.
   const may =
     byMe ||
+    Boolean(meId && workRequester(m, loaded) === meId) ||
     mayStopRun(
-      { agentId: m.author.id ?? "", threadId: m.threadId ?? m.id, triggerMessageId: null },
+      { agentId: m.author.id ?? "", threadId: m.threadId ?? m.id, triggerMessageId: m.meta?.workEnd ? m.id : null },
       { meId, manageAgents: managesAgent(author), agentOwnerId: owner, owns, messages: loaded },
     );
   // The agent works here again, or wrote after the stop: it went on, the stop offers nothing.
   const movedOn = useStopMovedOn(runId);
-  // Only a stop a person made (also through the right hand) or a run at its limit picks up again: never the system's.
-  const open = Boolean(limit || by) && may && !continued && !busy && !movedOn;
+  const recovery = recoveryActions({ limit, by, may, continued, busy, movedOn });
   const onContinue = () => {
     setBusy(true);
     api.agents
@@ -1717,6 +1733,10 @@ function StoppedLine({
         // Refused for a reason it can say (already continued, the agent busy here, not allowed): say it.
         // The event or a refetch hides the button when it has no job left.
         const code = errorCode(err);
+        if (code === "run.not_continuable") {
+          const key = m.threadId ? keys.thread(orgId, m.channelId, m.threadId) : keys.messages(orgId, m.channelId);
+          void qc.invalidateQueries({ queryKey: key });
+        }
         toast({
           title: code && CONTINUE_ERRORS.has(code) ? errorText(t, err) : t("mobile.chat.stopped.failed"),
           icon: "x",
@@ -1724,19 +1744,22 @@ function StoppedLine({
       });
   };
   if (fallback === null) {
-    // Its text already says why (its long work's provider failed): Continue alone, nothing to say. The kit's small
-    // button, which keeps its place with a spinner while it asks (it used to vanish on the tap and come back on a
-    // refusal) and goes once the work picked up.
-    if (continued || !(open || busy)) return null;
+    // A provider failure has one place to continue, change the model or key, or report the issue.
+    if (!recovery) return null;
     return (
-      <View style={[styles.stopped, inset ? { paddingLeft: inset } : null]}>
-        <Button
-          variant="secondary"
-          size="sm"
-          label={t("mobile.chat.stopped.continue")}
-          loading={busy}
-          onPress={onContinue}
-        />
+      <View style={[styles.recovery, inset ? { paddingLeft: inset } : null]}>
+        {recovery.showContinue ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            label={t("mobile.chat.stopped.continue")}
+            loading={busy}
+            onPress={onContinue}
+          />
+        ) : null}
+        {m.author.id ? (
+          <FailureActions failedAgent={m.author.id} code={workContinuable(m.meta)?.code} runId={runId} />
+        ) : null}
       </View>
     );
   }
@@ -1751,7 +1774,7 @@ function StoppedLine({
         byAgentId={limit ? null : stopped.byAgentId}
         fallback={fallback}
         cont={
-          !continued && (open || busy) ? (
+          recovery?.showContinue ? (
             <EventPillAction
               key="continue"
               lead="play"
@@ -1897,17 +1920,23 @@ interface ViaText {
   lead: ReactNode;
   label: string;
   hint: string;
+  /** The page it came from (a public post), which a tap opens in place of the sentence. */
+  href?: string | null;
 }
 
 /**
  * "via Claude Code" beside a message's time, quiet as the time; a tap says the whole sentence ("Sent by Ana through
- * Claude Code"), which a screen reader hears too. `dot`: the time follows on its line.
+ * Claude Code"), which a screen reader hears too, or opens the post it came from. `dot`: the time follows on its line.
  */
 function ViaLine({ via, dot }: { via: ViaText; dot?: boolean }) {
   const toast = useToast();
+  const { href } = via;
   return (
     <Pressable
-      onPress={() => toast({ title: via.hint })}
+      onPress={() => (href ? openLink(href) : toast({ title: via.hint }))}
+      // A tap opens the post: the whole sentence stays on a long press, as the web's tip.
+      onLongPress={href ? () => toast({ title: via.hint }) : undefined}
+      accessibilityRole={href ? "link" : undefined}
       accessibilityLabel={via.label}
       accessibilityHint={via.hint}
       hitSlop={NAME_LINE_SLOP}
@@ -2156,6 +2185,7 @@ const styles = StyleSheet.create({
   statusEnd: { alignSelf: "flex-end" },
   // The stop's pill (or Continue alone) under the reply's words; the body sets its top.
   stopped: { alignItems: "flex-start" },
+  recovery: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE[2] },
   medium: { fontWeight: "600" },
   pressedDim: { opacity: 0.6 },
   shrink: { flexShrink: 1 },

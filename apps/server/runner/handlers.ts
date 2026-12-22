@@ -19,6 +19,7 @@ import {
   type MachineOp,
   type MachineReplies,
   type MachineRequest,
+  maestriStartsWork,
   type RunnerAccess,
   type RunnerFrame,
   type RunnerPause,
@@ -28,13 +29,19 @@ import {
   TASK_LIMIT_BOUNDS,
 } from "@agenteschat/adapters/machine-protocol";
 import { redactSecrets } from "@agenteschat/adapters/secret-box";
-import { realFoldersFor } from "./access";
+import { allowedForOthers, realFoldersFor } from "./access";
 import type { AccountBrains } from "./account-brains";
 import type { AccountFolders, AccountGrant, AccountManager, RefusalSeen } from "./accounts";
 import type { AppControl } from "./apps";
 import { type BrainManager, brainKey } from "./brain";
 import { type AntigravityBrainTurnRequest, handleAntigravityBrainTurn } from "./brain-antigravity";
-import { type CodexBrainEvent, type CodexBrainTurnRequest, handleCodexBrainTurn } from "./brain-codex";
+import {
+  type CodexBrainEvent,
+  type CodexBrainTurnRequest,
+  type CodexTurnStart,
+  codexAttempt,
+  handleCodexBrainTurn,
+} from "./brain-codex";
 import type { CodexAppServers } from "./brain-codex-app";
 import { type CursorBrainTurnRequest, handleCursorBrainTurn } from "./brain-cursor";
 import { type DevinBrainTurnRequest, handleDevinBrainTurn } from "./brain-devin";
@@ -44,6 +51,7 @@ import { routeWithPlan } from "./brain-route";
 import { type BrowserManager, browserSetupText } from "./browser";
 import type { BrowserViews } from "./browser-views";
 import { allowedMerge, commandApproval, mergeOf, ownBranches } from "./command-gate";
+import { expandHome } from "./config";
 import type { DesktopManager } from "./desktop";
 import { type DesktopSessions, freeMemoryNow, MIN_FREE_BYTES } from "./desktop-session";
 import type { EgressShare } from "./egress-share";
@@ -51,6 +59,7 @@ import { errnoCode, RunnerError, toMachineError } from "./errors";
 import { MAX_OUTPUT_BYTES, runCommand } from "./exec";
 import { type CacheFill, type CloneSlots, gitSync } from "./git";
 import { isGitInternalPath, touchesGitInternals } from "./git-guard";
+import { handleMaestri, type MaestriHome } from "./maestri";
 import { type McpTaskInfo, redactDeep } from "./mcp";
 import { missionWorktree } from "./mission-worktree";
 import { permissionOfOutput, screenRefused } from "./os-permissions";
@@ -223,6 +232,7 @@ export const NEW_WORK_OPS: ReadonlySet<string> = new Set([
  * doesn't compile until someone decides where it runs.
  */
 export const OP_ROUTES: Readonly<Record<MachineOp, "machine" | "agent">> = {
+  maestri: "machine", // Always refused on a system runner. Wire belongs to a person's computer.
   exec: "agent",
   read: "agent",
   write: "agent",
@@ -366,6 +376,8 @@ export interface HandlerContext {
   fetch?: FetchLike;
   /** Where each agent's secrets live (ADR 0027); without it the machine keeps none. */
   secretsDir?: string;
+  /** The private runner home on a personally paired computer. Never available in a worker. */
+  maestri?: MaestriHome;
   /** Background tasks (protocol 4); without it the runner refuses `task.*`. */
   tasks?: TaskManager;
   /**
@@ -567,6 +579,11 @@ const resolveToRead = (ctx: HandlerContext, input: string) =>
     ctx.ownHome ? { path: ctx.ownHome, reads: toolOn(ctx, "commands") } : undefined,
   );
 
+// Only a single local Orca invocation with literal arguments may receive message data.
+// Never pipe a request into an interpreter, a command chain or a different executable.
+const orcaMessage =
+  /^'orchestration' '(?:worker-start|reply|send)'(?: '[\w.:-]+')+ '--(?:spec|body)-file' '-' --environment local --json$/;
+
 async function doExec(
   ctx: HandlerContext,
   req: Extract<MachineRequest, { op: "exec" }>,
@@ -575,6 +592,18 @@ async function doExec(
 ) {
   requireTool(ctx, "commands");
   const command = requireString(req.command, "command");
+  if (req.orcaInput !== undefined) {
+    const exe = process.platform === "linux" ? "orca-ide " : process.platform === "darwin" ? "orca " : undefined;
+    if (
+      !exe ||
+      !command.startsWith(exe) ||
+      !orcaMessage.test(command.slice(exe.length)) ||
+      typeof req.orcaInput !== "string" ||
+      req.orcaInput.length > 16_000 ||
+      req.orcaInput.includes("\0")
+    )
+      throw new RunnerError("bad_request", "Invalid Orca message");
+  }
   let cwd = ctx.workspaceReal;
   if (typeof req.cwd === "string" && req.cwd.trim() !== "") {
     const resolved = await resolvePath(ctx, req.cwd);
@@ -612,6 +641,7 @@ async function doExec(
   }
   const result = await runCommand({
     command,
+    stdin: req.orcaInput === undefined ? undefined : `${req.orcaInput}\n`,
     cwd,
     timeoutSeconds: clampInt(req.timeoutSeconds, 1, 24 * 3600, 60),
     maxOutputBytes: clampInt(req.maxOutputBytes, 1024, MAX_OUTPUT_BYTES, MAX_OUTPUT_BYTES),
@@ -854,8 +884,26 @@ export async function handleRequest(ctx: HandlerContext, req: MachineRequest, sc
   try {
     return await routeRequest(ctx, req, scope);
   } catch (err) {
-    throw await scrubbed(ctx, req, err);
+    throw await scrubbed(ctx, req, withFolderHint(ctx, req, err));
   }
+}
+
+/**
+ * A path refused for an agent inside a folder the person allowed for other agents (or none yet): says so, since the
+ * person sees that folder listed as allowed and would otherwise not know what is left to do.
+ */
+function withFolderHint(ctx: HandlerContext, req: MachineRequest, err: unknown): unknown {
+  const asked = (req as { path?: unknown }).path;
+  const agentId = req.agent?.id;
+  if (!(err instanceof RunnerError) || err.code !== "not_allowed" || !ctx.access || typeof agentId !== "string")
+    return err;
+  if (!isAbsoluteRequest(asked)) return err;
+  const folder = allowedForOthers(ctx.access(), agentId, expandHome(asked.trim()));
+  if (!folder) return err;
+  return new RunnerError(
+    "not_allowed",
+    `${err.message.replace(/\.$/, "")}. ${folder} is allowed on this computer, but not for you yet: the person at it ticks you under that folder's Agents, in the agentes.chat app there (Preferences › Folders).`,
+  );
 }
 
 /** The error with every secret value of the request's agent (and of its browser profile's session) redacted. */
@@ -872,6 +920,13 @@ async function scrubbed(ctx: HandlerContext, req: MachineRequest, err: unknown):
 async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: RequestScope): Promise<unknown> {
   // Protocol 9: paused by the owner. What already runs finishes; status, output and cancel still answer.
   if ((NEW_WORK_OPS.has(req.op) || workStream(req)) && ctx.paused?.()) throw new RunnerError("paused", PAUSED);
+  if (req.op === "maestri") {
+    if (!ctx.maestri || ctx.systemMode?.() || req.profile)
+      return { ok: false, reason: "unsupported" } satisfies MachineReplies["maestri"];
+    if (maestriStartsWork(req.action) && ctx.paused?.()) throw new RunnerError("paused", PAUSED);
+    if (req.action?.kind !== "forget") requireTool(ctx, "commands");
+    return handleMaestri(ctx.maestri, req, scope.signal);
+  }
   if (req.op === "pause.set") {
     if (!ctx.setPause) throw new RunnerError("unsupported", "This runner can't be paused from the apps.");
     const by = requireString(req.by, "by");
@@ -1423,7 +1478,7 @@ async function handleBrowser(
       return { picture: await browser.picture(req.agent, req.allowedDomains, scope.signal) };
     case "browser.captcha.detect":
       requireTool(ctx, "browser");
-      return browser.captchaDetect(req.agent, req.allowedDomains, scope.signal);
+      return browser.captchaDetect(req.agent, req.allowedDomains, scope.signal, req.show === true);
     case "browser.captcha.apply":
       requireTool(ctx, "browser");
       return browser.captchaApply(req.agent, req, scope.signal);
@@ -1543,7 +1598,7 @@ async function handleProfileBrowser(ctx: HandlerContext, req: MachineRequest, sc
       );
     case "browser.captcha.detect":
       requireTool(ctx, "browser");
-      return browser.captchaDetect(agent, req.allowedDomains, scope.signal);
+      return browser.captchaDetect(agent, req.allowedDomains, scope.signal, req.show === true);
     case "browser.captcha.apply":
       requireTool(ctx, "browser");
       return browser.captchaApply(agent, req, scope.signal);
@@ -1834,18 +1889,18 @@ async function doCodexTurn(
       serverToken: token,
     });
   }
-  // A Codex turn's timings on its final event, as Claude Code turns give them: its first event, and whether a process
-  // already open took it (`warm`, an app-server's). Only Codex says `warm` here: another CLI's would read as a cold
-  // start (Antigravity times its own turns).
+  // A Codex turn's timings on its final event, as Claude Code turns give them: its first event, whether a process
+  // already open took it (`warm`, an app-server's), and its marks (`CodexTurnMark`). Only Codex says `warm` here:
+  // another CLI's would read as a cold start (Antigravity times its own turns).
   const timedHere = !cursor && !opencode && !grok && !agy && !devin;
   const startedAt = Date.now();
   let firstEventMs: number | undefined;
-  let warm = false;
+  let started: CodexTurnStart = { warm: false };
   const emit = (event: CodexBrainEvent) => {
     if (ended) return;
     if (event.type === "done" || event.type === "error") {
       if (timedHere && !event.timings)
-        event = { ...event, timings: { warm, ...(firstEventMs === undefined ? {} : { firstEventMs }) } };
+        event = { ...event, timings: { ...started, ...(firstEventMs === undefined ? {} : { firstEventMs }) } };
       final = event;
       ended = true;
     } else if (event.type !== "session_fresh") firstEventMs ??= Date.now() - startedAt;
@@ -1954,8 +2009,11 @@ async function doCodexTurn(
         {
           signal: scope.signal,
           emit,
-          warm: (w) => {
-            warm = w;
+          warm: (warm, cold) => {
+            started = codexAttempt(started, warm, cold);
+          },
+          mark: (mark) => {
+            started[mark] ??= Date.now() - startedAt;
           },
         },
       );

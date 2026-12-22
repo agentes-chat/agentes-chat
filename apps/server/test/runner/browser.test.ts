@@ -702,6 +702,18 @@ test("a tab in the background comes to the front before a command; one that show
   now += 1_001;
   expect(await t.act("snapshot")).toMatchObject({ success: true });
   expect(calls().filter((c) => c === "tab t1")).toHaveLength(2);
+  // Hidden again after its switch (Chrome put the page it started on back in front): brought up again, later.
+  now += 30_000;
+  expect(await t.act("snapshot")).toMatchObject({ success: true });
+  expect(calls().filter((c) => c === "tab t1")).toHaveLength(3);
+  // Still hidden after that second switch: it can't come up, and is left.
+  now += 1_001;
+  expect(await t.act("snapshot")).toMatchObject({ success: true });
+  now += 30_001;
+  expect(await t.act("snapshot")).toMatchObject({ success: true });
+  now += 30_001;
+  expect(await t.act("snapshot")).toMatchObject({ success: true });
+  expect(calls().filter((c) => c === "tab t1")).toHaveLength(3);
   // Once it shows again, the next time it hides it is brought up as before.
   t.page({ hidden: false, staysHidden: false });
   now += 30_000;
@@ -709,7 +721,7 @@ test("a tab in the background comes to the front before a command; one that show
   t.page({ hidden: true });
   now += 1_001;
   expect(await t.act("snapshot")).toMatchObject({ success: true });
-  expect(calls().filter((c) => c === "tab t1")).toHaveLength(3);
+  expect(calls().filter((c) => c === "tab t1")).toHaveLength(4);
 
   // Switching tabs and waiting need no page in front.
   const before = calls().filter((c) => c === LOOK).length;
@@ -2266,6 +2278,36 @@ test.if(posix)("stop closes the agent's browser and its Chrome; a second stop fi
   expect(t.chromes).toHaveLength(3);
   expect(t.chromes[2]?.profile).toBe(t.chromes[0]?.profile);
 });
+
+test.if(posix)(
+  "a command the daemon held past its read timeout (EAGAIN) stops that Chrome, and the next command starts a new one",
+  async () => {
+    const t = setup();
+    await t.act("open", ["https://a.example"]);
+    t.page({
+      fail: {
+        command: "press",
+        code: "outcome_unknown",
+        error:
+          "Failed to read: Resource temporarily unavailable (os error 11) (the command reached the daemon but no response came back; it may or may not have run, so it was not retried)",
+      },
+    });
+    const hung = await t.act("press", ["Enter"]);
+    expect(hung).toMatchObject({ success: false });
+    expect(hung.error).toContain("stopped answering");
+    expect(hung.error).not.toContain("os error");
+    expect(t.chromes[0]?.killed).toBe(true);
+    // A refused connection (os error 111) is not the held daemon: Chrome stays.
+    t.page({ fail: { command: "press", error: "Failed to connect: Connection refused (os error 111)" } });
+    await t.act("open", ["https://a.example"]);
+    expect(t.chromes).toHaveLength(2);
+    expect(await t.act("press", ["Enter"])).toMatchObject({
+      success: false,
+      error: expect.stringContaining("os error 111"),
+    });
+    expect(t.chromes[1]?.killed).toBe(false);
+  },
+);
 
 test.if(posix)("an idle browser's Chrome stops, but not while someone watches or a help request is open", async () => {
   let now = 1_000_000;

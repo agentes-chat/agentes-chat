@@ -38,6 +38,8 @@ type Candidate = {
   action?: string;
   providerUrl?: string;
   providerObjectId?: string;
+  /** The live provider frame element, as the page's discovery answers it. */
+  providerFrameObject?: { objectId: string };
   submit?: true;
   applicable: boolean;
   cleared?: boolean;
@@ -76,6 +78,8 @@ class CaptchaPage implements StreamSocket {
   answer: "navigate" | "change" | "none" = "navigate";
   answerAfter = 0;
   answered = false;
+  /** The provider frame's box, the viewport and its corner on the screen, as `WIDGET_BOX` reads them. */
+  widgetBox: unknown = [40, 300, 300, 65, 1280, 720, 0, 87];
   reads = 0;
   /** The page's side of a chosen-control send: the same form and a control that can send it, else `form`. */
   private sendChosen(expected: unknown, control: unknown): true | "form" {
@@ -145,6 +149,10 @@ class CaptchaPage implements StreamSocket {
           }
         }
         const declaration = String(call.params.functionDeclaration);
+        if (!call.params.arguments && declaration.includes("getBoundingClientRect")) {
+          result = { result: { value: id === "provider-object" ? this.widgetBox : null } };
+          break;
+        }
         if (!call.params.arguments && declaration.includes("cardFields")) {
           result = { result: { value: this.form } };
           break;
@@ -335,6 +343,28 @@ describe("structured CAPTCHA detection", () => {
     });
   });
 
+  test("a page that can't be read is a failure with a code (protocol 120), not a plain unsupported challenge", async () => {
+    const broken = (error: Error) => ({
+      open: () => {
+        throw error;
+      },
+    });
+    expect(
+      await detectCaptcha({ bridge: broken(new Error("socket closed")), targetId: "tab-1", allowed: () => true }),
+    ).toEqual({
+      status: "unsupported",
+      kind: "unknown",
+      error: "browser",
+    });
+    expect(
+      await detectCaptcha({
+        bridge: broken(new DOMException("timed out", "TimeoutError")),
+        targetId: "tab-1",
+        allowed: () => true,
+      }),
+    ).toEqual({ status: "unsupported", kind: "unknown", error: "timeout" });
+  });
+
   test("a cross-origin frame or near-match host is not trusted as the live provider frame", async () => {
     fixture();
     frames[1] = { ...(frames[1] as Frame), url: "https://challenges.cloudflare.com.example.net/turnstile/v0/api" };
@@ -412,6 +442,59 @@ test("a user agent the browser won't take refuses before the artifact is written
   expect(page.sentTokens).toEqual([]);
   expect(page.submissions).toBe(0);
   expect(page.userAgents).toEqual([USER_AGENT, ""]);
+});
+
+test("detection says where the widget shows, only by reading its frame's box: none off screen or for v3", async () => {
+  const framed = (kind: BrowserCaptchaKind = "turnstile") => {
+    fixture(kind);
+    const c = candidates.get("top")?.[0];
+    if (c && kind !== "recaptcha_v3") c.providerFrameObject = { objectId: "provider-object" };
+  };
+  framed();
+  const seen = await observation();
+  expect(seen.shown).toEqual({ box: { x: 40, y: 300, width: 300, height: 65 }, view: { width: 1280, height: 720 } });
+  expect(seen.corner).toEqual({ x: 0, y: 87 });
+  // Read and never written: no call touched the page beyond marking its response field.
+  expect(page.calls.filter((c) => String(c.params.functionDeclaration).includes("getBoundingClientRect"))).toHaveLength(
+    1,
+  );
+  page.widgetBox = [40, 900, 300, 65, 1280, 720, 0, 87];
+  framed();
+  expect((await observation()).shown).toBeUndefined();
+  page.widgetBox = "not a box";
+  framed();
+  expect((await observation()).shown).toBeUndefined();
+  framed("recaptcha_v3");
+  expect((await observation()).shown).toBeUndefined();
+});
+
+test("the form's send is said the moment it goes, once, and never for one that didn't", async () => {
+  fixture();
+  const o = await observation();
+  let said = 0;
+  const applied = await applyCaptcha({
+    bridge,
+    observation: o,
+    request: request(o),
+    timing: TIMING,
+    onSent: () => {
+      said++;
+      // Before the site's answer is read.
+      expect(page.reads).toBe(0);
+    },
+  });
+  expect(applied.status).toBe("applied");
+  expect(said).toBe(1);
+  fixture();
+  const refused = await observation();
+  await applyCaptcha({
+    bridge,
+    observation: refused,
+    request: request(refused, { submit: { formFingerprint: "0".repeat(64), control: 0 } }),
+    timing: TIMING,
+    onSent: () => said++,
+  });
+  expect(said).toBe(1);
 });
 
 test("detection answers the widget's form as a structure, with its fingerprint and no field value", async () => {
@@ -555,11 +638,15 @@ describe("the form summary the page answers", () => {
     getAttribute: (name: string) => (patch.attributes as Record<string, string> | undefined)?.[name] ?? null,
     ...patch,
   });
-  const form = (elements: unknown[], attributes: Record<string, string> = {}) => ({
+  const form = (elements: unknown[], attributes: Record<string, string> = {}, frames: string[] = []) => ({
     tagName: "FORM",
     isConnected: true,
     elements,
     getAttribute: (name: string) => attributes[name] ?? null,
+    querySelectorAll: (selector: string) =>
+      selector === "iframe"
+        ? frames.map((src) => ({ getAttribute: (name: string) => (name === "src" ? src : null) }))
+        : [],
   });
   const g = globalThis as { document?: unknown };
   const before = g.document;
@@ -607,6 +694,17 @@ describe("the form summary the page answers", () => {
     }
   });
 
+  test("card fields a payment provider hosts in its own frames make a card form too; other frames don't", () => {
+    const fields = [control("INPUT", "email", { labels: [label("Email")] }), control("BUTTON", "submit")];
+    const cardForm = (frames: string[]) => summary(form(fields, {}, frames))?.cardFields;
+    expect(cardForm(["https://js.stripe.com/v3/elements-inner-card.html"])).toBe(true);
+    expect(cardForm(["https://assets.braintreegateway.com/web/3.97.2/html/hosted-fields-frame.min.html"])).toBe(true);
+    // The verification's own frame, a look-alike host, a frame with no address: no card form.
+    expect(cardForm(["https://challenges.cloudflare.com/cdn-cgi/challenge-platform/turnstile"])).toBe(false);
+    expect(cardForm(["https://js.stripe.com.pay.example.com/card.html"])).toBe(false);
+    expect(cardForm(["", "about:blank"])).toBe(false);
+  });
+
   test("no live form, or more controls than a summary lists, is no summary", () => {
     expect(summary(null)).toBeNull();
     expect(summary({ ...form([]), isConnected: false })).toBeNull();
@@ -638,6 +736,7 @@ describe("the in-page send through the chosen control", () => {
       isConnected: true,
       elements: [] as Record<string, unknown>[],
       getAttribute: (name: string) => (name === "method" ? "post" : null),
+      querySelectorAll: () => [],
       requestSubmit: (submitter?: unknown) => sent.push(submitter ?? null),
     };
     const element = (tagName: string, type: string, patch: Record<string, unknown>) => ({

@@ -32,6 +32,35 @@ export interface CaptchaObservation {
   descriptor: BrowserCaptchaDescriptor;
   /** The widget's form as detected; null when it has none a summary can describe (nothing will be sent). */
   form: CaptchaFormSummary | null;
+  /**
+   * Where the widget shows, read and never written: its box in the page's viewport (`view`), and the viewport's corner
+   * on the screen. None for reCAPTCHA v3, which has nothing to see.
+   */
+  shown?: { box: { x: number; y: number; width: number; height: number }; view: { width: number; height: number } };
+  corner?: { x: number; y: number };
+}
+
+/** The provider frame's box, the viewport and its corner on the screen (as `VIEWPORT_ON_SCREEN` reads it). */
+const WIDGET_BOX = `function() {
+  const r = this.getBoundingClientRect();
+  return [r.left, r.top, r.width, r.height, innerWidth, innerHeight, screenX + (outerWidth - innerWidth) / 2, screenY + outerHeight - innerHeight - (outerWidth - innerWidth) / 2];
+}`;
+
+/** Where a provider frame shows, from its `WIDGET_BOX` answer; nothing for one that isn't in view. */
+async function whereShown(page: Cdp, objectId: string): Promise<Pick<CaptchaObservation, "shown" | "corner">> {
+  const read = await page
+    .call("Runtime.callFunctionOn", { objectId, functionDeclaration: WIDGET_BOX, returnByValue: true })
+    .catch(() => null);
+  const v = isObject(read?.result) && Array.isArray(read.result.value) ? read.result.value : [];
+  const [x, y, width, height, vw, vh, cx, cy] = Array.from({ length: 8 }, (_, i) =>
+    typeof v[i] === "number" && Number.isFinite(v[i]) ? (v[i] as number) : Number.NaN,
+  ) as [number, number, number, number, number, number, number, number];
+  if (![x, y, width, height, vw, vh].every(Number.isFinite) || width < 1 || height < 1 || vw < 1 || vh < 1) return {};
+  if (x + width <= 0 || y + height <= 0 || x >= vw || y >= vh) return {};
+  return {
+    shown: { box: { x, y, width, height }, view: { width: vw, height: vh } },
+    ...(Number.isFinite(cx) && Number.isFinite(cy) ? { corner: { x: cx, y: cy } } : {}),
+  };
 }
 
 interface Frame {
@@ -167,6 +196,14 @@ const DISCOVER_SCRIPT = String.raw`(() => {
 const SUBMITS = `(form) => [...form.elements].filter((e) => (e.tagName === 'BUTTON' || e.tagName === 'INPUT') && (e.type === 'submit' || e.type === 'image'))`;
 
 /**
+ * Payment providers whose card fields are frames of their own (hosted fields, as most card forms are now): the card
+ * number is typed there, never in one of the form's elements, so a frame from one of these hosts makes a card form.
+ * ponytail: the common providers only; another one's form counts as a card form through its `cc-*` fields alone. Add
+ * its host when one shows up.
+ */
+const CARD_FRAME_HOSTS = String.raw`/(^|\.)(stripe\.com|braintreegateway\.com|braintree-api\.com|adyen\.com|checkout\.com|squarecdn\.com|squareup\.com|paypal\.com|recurly\.com|chargebee\.com|spreedly\.com|mollie\.com|cybersource\.com|authorize\.net|worldpay\.com|shopifyinc\.com|razorpay\.com|mercadopago\.com|paddle\.com)$/i`;
+
+/**
  * The structure of the form a challenge belongs to, never a field's value: what the decision to send it reads, and what
  * binds that decision (its JSON is hashed). Null: no live form, or more submit controls than a summary lists.
  */
@@ -185,6 +222,12 @@ export const FORM_SUMMARY = String.raw`(form) => {
       const u = new URL(raw, document.baseURI);
       return u.protocol === 'https:' || u.protocol === 'http:' ? u.origin + u.pathname : '';
     } catch { return ''; }
+  };
+  const cardFrame = (f) => {
+    try {
+      const src = f.getAttribute('src');
+      return !!src && ${CARD_FRAME_HOSTS}.test(new URL(src, document.baseURI).hostname);
+    } catch { return false; }
   };
   const submits = (${SUBMITS})(form);
   if (submits.length > ${CAPTCHA_FORM_LIMITS.submits}) return null;
@@ -208,7 +251,9 @@ export const FORM_SUMMARY = String.raw`(form) => {
         ...(own ? { action: where(own) } : {}),
       };
     }),
-    cardFields: [...form.elements].some((e) => /(^|\s)cc-/.test(e.getAttribute('autocomplete') || '')),
+    cardFields:
+      [...form.elements].some((e) => /(^|\s)cc-/.test(e.getAttribute('autocomplete') || '')) ||
+      [...form.querySelectorAll('iframe')].some(cardFrame),
   };
 }`;
 
@@ -525,10 +570,12 @@ export async function detectCaptcha(o: {
         providerLoaderId: live?.loaderId ?? null,
         descriptor,
         form: (await readForm(page, top.id, c))?.summary ?? null,
+        ...(c.providerObjectId ? await whereShown(page, c.providerObjectId) : {}),
       },
     };
-  } catch {
-    return { status: "unsupported", kind: "unknown" };
+  } catch (error) {
+    const timeout = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    return { status: "unsupported", kind: "unknown", error: timeout ? "timeout" : "browser" };
   } finally {
     page?.close();
   }
@@ -613,6 +660,8 @@ export async function applyCaptcha(o: {
   request: BrowserCaptchaApplyRequest;
   signal?: AbortSignal;
   timing?: CaptchaTiming;
+  /** The form just went: said before the site's answer is awaited. */
+  onSent?: () => void;
 }): Promise<MachineReplies["browser.captcha.apply"]> {
   const timing = o.timing ?? TIMING;
   const timeout = AbortSignal.timeout(BRIDGE_MS + timing.answerMs + timing.settleMs);
@@ -720,6 +769,7 @@ export async function applyCaptcha(o: {
       if (isObject(written.result) && written.result.value === "form") return { status: "stale", reason: "form" };
     }
     if (!sent) return { status: "refused", reason: "widget" };
+    o.onSent?.();
     return { status: "applied", submission: await targetAnswer(page, top.loaderId, watched, timing) };
   } catch {
     // Once the form went, the target has the artifact: what it did with it is unknown, never a refusal.

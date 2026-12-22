@@ -28,6 +28,7 @@ import {
   type BrainTurn,
   blockSpecAt,
   type CallsEngine,
+  type CliReleaseSettings,
   CodexBrain,
   type ContextDeps,
   CursorBrain,
@@ -39,6 +40,7 @@ import {
   composioConnectorsOf,
   connectOverHttp,
   connectorMediaLinks,
+  connectorsInReview,
   createAgentGifPoster,
   createAgentStyleToolSource,
   createApprovalRequestToolSource,
@@ -53,6 +55,7 @@ import {
   createBrowserToolSource,
   createCalendarToolSource,
   createCallVoiceToolSource,
+  createCaptchaReports,
   createChatToolSource,
   createClaudeCodeBrain,
   createCoAuthorToolSource,
@@ -200,7 +203,7 @@ import {
 import { createOpenAIEmbeddings, createVoyageEmbeddings, type ModelProvider } from "@agenteschat/providers";
 import { type AppleTokenRevoker, appleTokenRevoker } from "./auth";
 import { hookConfig } from "./routes/app/context";
-import { version } from "./version";
+import { releaseOf, version } from "./version";
 import { WAKE_TOPIC } from "./workers";
 
 /** Why `/api/terminal` closes (with 4404) where sessions are screened (ADR 0076 §7). */
@@ -260,6 +263,12 @@ export interface EngineOptions {
   /** Tests: where integration apps' webhooks are sent (default: `outboundFetch`). */
   integrationFetch?: typeof fetch;
 }
+
+/** How this server follows the coding CLIs' vendor releases (ADR 0327), from its settings. */
+export const cliReleaseSettingsOf = (config: Config): CliReleaseSettings => ({
+  on: config.CLI_RELEASES,
+  channel: config.CLI_CHANNEL,
+});
 
 /**
  * Wires the engine the same way for the server and the tests: Model Gateway
@@ -383,6 +392,11 @@ export function buildEngine(o: EngineOptions) {
     db,
     keyWrappers,
     oauthApps: connectorOAuthApps(config),
+    inReview: connectorsInReview(
+      connectorOAuthApps(config),
+      isAgentesCloud(config.PUBLIC_URL),
+      config.CONNECTOR_META_ADS_APPROVED,
+    ),
     publicUrl: config.PUBLIC_URL,
     http: o.http,
     connect: withComposio(o.mcpConnect ?? connectOverHttp, composio),
@@ -398,6 +412,8 @@ export function buildEngine(o: EngineOptions) {
     resolveHost: o.resolveHost,
   };
   const artifacts: ArtifactDeps = { db, blobs: createBlobStoreResolver(storage), pubsub: adapters.pubsub };
+  // The coding CLIs follow their vendors' releases behind a canary (ADR 0327).
+  const cliReleases = cliReleaseSettingsOf(config);
   // Agents' computers (ADR 0025): connected machines, through the hub that holds their sockets.
   const machineHub = createMachineHub({
     db,
@@ -407,6 +423,7 @@ export function buildEngine(o: EngineOptions) {
     readyEmail: adapters.email.delivers ? { publicUrl: config.PUBLIC_URL, gateway } : null,
     errors: o.errors,
     keyWrappers,
+    cliReleases,
   });
   // The plans signed in on people's computers check a change where no key or judge can.
   context.plans = machineHub;
@@ -503,6 +520,8 @@ export function buildEngine(o: EngineOptions) {
     sources: adapters.vaultSources ?? {},
     pubsub: adapters.pubsub,
   };
+  // Automatic verification's technical failures, one memory for the browser tools and the jobs (ADR 0040 §26).
+  const captchaReports = createCaptchaReports(o.errors, releaseOf(config));
   // The agent's own browser on its connected computer (ADR 0040): `browser:use`, when the machine serves it.
   // Targets in words, checks and finds go to the judge (ADR 0054); screenshots only to Jev's vision model.
   // A saved login from the Vault is sealed for the agent's computer at the step that types it (ADR 0144).
@@ -513,6 +532,7 @@ export function buildEngine(o: EngineOptions) {
     vision,
     publicUrl: config.PUBLIC_URL,
     errors: o.errors,
+    captchaReports,
     vault,
     captcha:
       adapters.captchaRegistry ??
@@ -634,7 +654,12 @@ export function buildEngine(o: EngineOptions) {
         pubsub: adapters.pubsub,
         ai: { gateway, machines: machineHub },
         context,
-        catalog: { oauthApps: connectorDeps.oauthApps, mail: adapters.mail, composio },
+        catalog: {
+          oauthApps: connectorDeps.oauthApps,
+          mail: adapters.mail,
+          composio,
+          inReview: connectorDeps.inReview,
+        },
         server: { publicUrl: config.PUBLIC_URL, secret: config.AGENTES_SECRET },
         probe: (url) => probeMcpServer({ ...connectorDeps, resolveHost: o.resolveHost }, url),
         services: actionServices,
@@ -763,7 +788,7 @@ export function buildEngine(o: EngineOptions) {
       }),
       ...(o.toolSources ?? []),
     ],
-    catalog: { oauthApps: connectorDeps.oauthApps, mail: adapters.mail, composio },
+    catalog: { oauthApps: connectorDeps.oauthApps, mail: adapters.mail, composio, inReview: connectorDeps.inReview },
     pubsub: adapters.pubsub,
     // One of our own tools broke: where the server takes feedback, the agent may offer a report (ADR 0160 §12).
     ...(feedbackDestination(config) ? { faultHint: APP_FAULT_HINT } : {}),
@@ -1106,6 +1131,7 @@ export function buildEngine(o: EngineOptions) {
     vault,
     mail: adapters.mail,
     siteIcons: o.siteIcons,
+    cliReleases: { settings: cliReleases, errors: o.errors, ...(o.log ? { log: o.log } : {}) },
     // An agent's GIF after a light reply (ADR 0091): none without the server's GIF provider.
     gifs: adapters.gifs ?? null,
     log: o.log,
@@ -1168,6 +1194,7 @@ export function buildEngine(o: EngineOptions) {
     handlers,
     captchaJobHandlers({
       db,
+      reports: captchaReports,
       pubsub: adapters.pubsub,
       hub: machineHub,
       judge: context.judge,

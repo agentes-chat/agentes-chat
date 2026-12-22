@@ -289,7 +289,8 @@ describe("a workspace being deleted opens as ever, read-only, under a line on to
     cleanup();
     await open(`/org/${ORG_ID}/settings/access`, { deletion: deletion(soon(6)) });
     expect(frozen()).toBeNull();
-    expect(screen().getByRole("radio", { name: "Nativos" })).toBeTruthy();
+    await click(within(screen().getByRole("list", { name: "Agentes e acesso" })).getByRole("button", { name: /^Ada/ }));
+    expect(within(screen().getByRole("dialog", { name: "Ada" })).getAllByRole("radiogroup").length).toBeGreaterThan(0);
     // Importar e exportar keeps the workspace as a file and brings no agent in.
     const card = (name: string) => screen().queryByRole("region", { name });
     cleanup();
@@ -497,7 +498,10 @@ describe("the desktop app lists every server's workspaces (ADR 0154)", () => {
     const asked = inDesktop(CLOUD_SERVER, OWN);
     const { router } = await open(`/org/${ORG_ID}/issues`);
     const group = await yourWorkspaces();
-    expect(lines(group)).toEqual(["agentes.chat", "Acme", "Beta", "agentes.exemplo.com.br · Seu servidor", "Oficina4"]);
+    expect(lines(group)).toEqual(["agentes.chat", "Acme", "Beta", "agentes.exemplo.com.br", "Oficina4"]);
+    // The address alone, on one line: its whole text on hover where an ellipsis cuts it.
+    const headings = [...group.querySelectorAll(".ac-menu__heading--plain")];
+    expect(headings.map((h) => h.getAttribute("title"))).toEqual(["agentes.chat", "agentes.exemplo.com.br"]);
     await click(within(group).getByRole("menuitem", { name: /^Oficina/ }));
     expect(asked).toContainEqual({ kind: "openWorkspace", server: OWN, orgId: "oficina" });
     // Each way says what it does: here, named; another server, through the app's window; another account (ADR 0183).
@@ -520,7 +524,7 @@ describe("the desktop app lists every server's workspaces (ADR 0154)", () => {
     inDesktop(OWN, CLOUD_SERVER);
     const { router } = await open(`/org/${ORG_ID}/issues`);
     expect(lines(await yourWorkspaces())).toEqual([
-      "agentes.exemplo.com.br · Seu servidor",
+      "agentes.exemplo.com.br",
       "Acme",
       "Beta",
       "agentes.chat",
@@ -538,7 +542,7 @@ describe("the desktop app lists every server's workspaces (ADR 0154)", () => {
   });
 
   test("a personal workspace's account menu the same: its workspaces by server, then Adicionar workspace", async () => {
-    const own = "agentes.exemplo.com.br · Seu servidor";
+    const own = "agentes.exemplo.com.br";
     for (const [here, other, servers] of [
       [CLOUD_SERVER, OWN, ["agentes.chat", expect.anything(), "Beta", own, "Oficina4"]],
       [OWN, CLOUD_SERVER, [own, expect.anything(), "Beta", "agentes.chat", "Oficina4"]],

@@ -11,7 +11,7 @@ People who can read the conversation can see the project name, progress, questio
 conversation with the right audience and keep credentials out of the brief.
 
 The built-in **Code** mode is being retired. You can still open and start sessions on the **Code** page during
-the transition. To use T3 Code or Orca, ask your agent in chat. On the web, the link below the Code composer
+the transition. To use T3 Code, Orca or Maestri, ask your agent in chat. On the web, the link below the Code composer
 opens a chat with the selected agent.
 
 ## Connect T3 Code
@@ -26,7 +26,11 @@ opens a chat with the selected agent.
 3. Authorize supervised work in T3 Code. Check which agents can use the connection and the access each
    one has. The team connection can initially include every agent. Limit it to those who need it.
    Under **Review access**, verify the tools below. Start with approval for changes.
-4. Ask the agent in chat. To set a preference, open the agent's **Settings → Computer → Coding app**,
+4. Optionally set a default model in T3 Code for the project or the environment. The project's choice
+   takes precedence. If neither is set, the agent asks you in chat which model to use for this session.
+   Select an option or enter `provider/model`. Only the requester can answer. Skipping cancels the launch.
+   Your choice leaves the defaults unchanged.
+5. Ask the agent in chat. To set a preference, open the agent's **Settings → Computer → Coding app**,
    choose T3 Code, its connection and an optional default project, then save.
 
 | Tool | Access | Purpose |
@@ -36,12 +40,17 @@ opens a chat with the selected agent.
 | `t3_thread_launch` | Approval or write | Start a supervised thread in a worktree |
 | `t3_thread_send` | Approval or write | Continue in that thread |
 | `t3_thread_interrupt` | Approval or write | Request a stop |
+| `orchestrator_capabilities` | Optional read | Offer up to four available models when there is no default. Without this permission, enter `provider/model` in the answer. |
 | `t3_pending_request` | Optional write | Read and answer a single question in the thread |
 | `t3_project_create` | Optional approval or write | Register an existing folder on this computer |
 | `t3_project_clone` | Optional approval or write | Clone a GitHub repository before registration. Requires `t3_project_create` too. |
 
 If you leave `t3_pending_request` off or require approval for it, answer in T3 Code. Native permission prompts and
 forms with several answers always stay there. Open the session from its details when T3 supplies a link.
+
+Each launch requests a separate worktree. For a project with a Git remote, the base is the remote's default
+branch as recorded in the checkout (usually `origin/HEAD`). For a local project, the base is `HEAD`. If T3 Code
+rejects the base, check that the reference resolves to a commit in the project on the connected computer.
 
 ## Connect Orca
 
@@ -63,6 +72,42 @@ forms with several answers always stay there. Open the session from its details 
 
 Orca creates a worker and a worktree. Questions sent through Orchestration can be answered in the thread.
 For a native permission request, open Orca on that computer. Local workers have no universal web link.
+
+## Connect Maestri
+
+Maestri connects through a personal computer you paired with agentes.chat. It can run on that computer
+or on another machine the computer reaches over Tailscale. The cloud server needs no access to your tailnet.
+
+1. Open **App store → Development → Maestri → Connect**. Pair a computer if needed, enable commands on it
+   and choose it in the connection dialog. Use an up-to-date runner (protocol 121 or later). Check the
+   computer's sharing settings. People who can use this computer and agents with permission to run code
+   can use the connected Maestri workspaces. Workspace code execution must be enabled.
+2. On the machine running Maestri, open **Settings → Wire** and turn it on. Leave **Pairing** open.
+   On [Maestri Box](https://www.themaestri.app/en/docs/maestri-box), run `maestri-box pair` instead.
+   The six-digit code works once and expires in five minutes. Use **Full control** without screen access.
+   Read-only access cannot start coding tasks.
+3. For Maestri on the paired computer, keep the default port (7434) unless you changed it in Wire. For a
+   Tailscale connection, open **Advanced settings** in agentes.chat and enter the Maestri host's Tailscale
+   IPv4 address and Wire port. Copy the full **Security key** including the colons from **Settings → Wire →
+   Manual**. If necessary, enable Manual in Maestri to see the key. The password stays in Maestri.
+4. Enter the six digits in the connection dialog and choose **Connect**. Keep the code out of messages.
+5. Open the workspace in Maestri and set a default Quick Start preset for Claude Code, Codex, OpenCode
+   or Gemini CLI. Sign in on the host. Use the plain command or the built-in Codex preset
+   (`codex --no-daemon`). Try “@dev use Maestri to fix the cart total in the project Shop.”
+   A workspace name or exact folder works even without a
+   Git remote. Wire's workspace list does not supply the repository URL.
+
+Each task has its own floor, terminal and conversation. With Git, Maestri can isolate the checkout in a
+worktree. Without Git, floors can share files. Keep concurrent changes to the same files separate. Answer
+questions in the chat thread and handle permission prompts in Maestri. Codex may ask for permission to
+report its answer with `maestri say`. Keep the task's conversation and agent running in that terminal.
+Stopping work ends that terminal's process and leaves its floor and files in place.
+
+You can connect Maestri on several computers. Each computer can have one active Maestri pairing.
+To disconnect one computer, choose it in **Settings → Apps → Maestri**. This stops synchronization for
+that pairing and leaves the work on the host. Other computers stay connected. To revoke the device at the source, open
+**Settings → Wire → Devices** in Maestri. After revocation, pair again and start a fresh task. The
+[Maestri Wire reference](https://www.themaestri.app/en/docs/wire) lists the protocol's beta capabilities.
 
 ## Choose a project in chat
 
@@ -113,8 +158,9 @@ Manage which repositories the connection can access in the coding app.
 - For another change in parallel, return to the main conversation and ask there. Each task has a separate
   thread, history and draft. Use the usual thread list to find previous work. Requests made inside an
   existing discussion stay there. If several tasks share that discussion, mention the agent and name the task.
-- Open the thread's details to see the project, open a linked session, copy a branch name or review a pull
-  request. The web panel opens beside the conversation when there is room. On the phone, use the thread menu.
+- T3 Code and Orca threads open in the usual thread panel on the web. Closing the panel returns you to
+  the conversation and its draft. Open **Coding details** in the thread header to see the project, open a
+  linked session, copy a branch name or review a pull request. On the phone, use the thread menu.
   Each task in a shared discussion has its own details. Only available information appears. A requester
   with permission can see the connection or computer name.
 - Finishing a coding turn makes its result available in the thread. The discussion stays open for review.

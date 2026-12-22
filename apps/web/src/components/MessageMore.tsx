@@ -22,6 +22,7 @@ import {
 import { publicOrigin } from "@/lib/public-origin";
 import { useToast } from "@/lib/toast";
 import { CorrectionDialog } from "./MessageFeedback";
+import { selectionSource } from "./QuoteSelection";
 import { DOWN, type MessageReactionState, ReactButton, reactionOf } from "./Reactions";
 import { SaveToWikiDialog } from "./SaveToWiki";
 
@@ -45,7 +46,7 @@ export function MessageMoreMenu({ entries }: { entries: MessageEntries }) {
   );
 }
 
-/** "Responder" on the hover bar: the message's thread in the panel (a thread view: the composer). */
+/** The default reply action. Work offers a separate, deliberate thread action in the menu. */
 export function ReplyButton({ message }: { message: Message }) {
   const { t } = useTranslation();
   const actions = useChannelActions();
@@ -98,7 +99,13 @@ export function PersonMessageActions({
 export function useMessageMenu(
   message: Message,
   channelName: string,
-  options: { reactions: MessageReactionState; feedback?: boolean; agentName?: string; readOnly?: boolean },
+  options: {
+    reactions: MessageReactionState;
+    feedback?: boolean;
+    agentName?: string;
+    readOnly?: boolean;
+    replyInThread?: boolean;
+  },
 ) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -144,6 +151,14 @@ export function useMessageMenu(
           },
         ]
       : [];
+    if (options.replyInThread && actions?.reply && actions.openThread)
+      reply.push({
+        kind: "item",
+        id: "reply-in-thread",
+        label: t("threads.view.composer"),
+        icon: "reply",
+        run: () => actions.reply?.(message, "thread"),
+      });
     const copyLink: MenuEntry = {
       kind: "item",
       id: "copy-link",
@@ -161,6 +176,7 @@ export function useMessageMenu(
     });
     if (selected) {
       // "Citar": the selected words into the composer, as a quote (the Q key does the same).
+      const source = selectionSource(message.id);
       const quote: MenuEntry[] = actions?.quote
         ? [
             {
@@ -168,7 +184,7 @@ export function useMessageMenu(
               id: "quote",
               label: t("contextMenu.quote"),
               icon: "quote",
-              run: () => actions.quote?.(selected, { kind: "message", messageId: message.id }),
+              run: () => actions.quote?.(selected, source),
             },
           ]
         : [];
