@@ -104,3 +104,22 @@ export function pushOnce<A extends unknown[]>(push: (...args: A) => void, now: (
     push(...args);
   };
 }
+
+/**
+ * Work that makes something and opens it, once per tap. `pushOnce` can't tell a double tap there: each thing made is a
+ * screen of its own. Asked again while it runs, or within `AGAIN_MS` of having opened (its screen is still coming in
+ * over what was tapped), it does nothing. What failed can be tried again at once.
+ */
+export function onePerTap(rest = (ms: number) => new Promise<void>((done) => setTimeout(done, ms))) {
+  let going = false;
+  return async (work: () => Promise<void>): Promise<void> => {
+    if (going) return;
+    going = true;
+    try {
+      await work();
+      await rest(AGAIN_MS);
+    } finally {
+      going = false;
+    }
+  };
+}

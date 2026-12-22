@@ -8,6 +8,7 @@ import {
   androidTabBadge,
   contrastRatio,
   needsHeaderBlur,
+  onePerTap,
   pushAnimation,
   pushOnce,
   TAB_BADGE,
@@ -239,6 +240,43 @@ describe("a quick double tap opens a screen once", () => {
     push({ pathname: "/chat/[channelId]", params: { channelId: "c1" } });
     push({ pathname: "/chat/[channelId]", params: { channelId: "c2" } });
     expect(pushed).toHaveLength(5);
+  });
+
+  test("a tap that makes a file and opens it makes one, until its screen is in; what failed can be tried at once", async () => {
+    let rested = () => {};
+    const waits: number[] = [];
+    const once = onePerTap((ms) => {
+      waits.push(ms);
+      return new Promise((done) => {
+        rested = done;
+      });
+    });
+    const made: string[] = [];
+    let server = () => {};
+    const first = once(async () => {
+      await new Promise<void>((done) => {
+        server = done;
+      });
+      made.push("one");
+    });
+    // The second tap of a double tap, while the server makes the first.
+    await once(async () => void made.push("again"));
+    server();
+    await new Promise((done) => setTimeout(done));
+    expect(made).toEqual(["one"]);
+    // And as the file's screen comes in.
+    await once(async () => void made.push("again"));
+    expect(made).toEqual(["one"]);
+    expect(waits).toEqual([AGAIN_MS]);
+    rested();
+    await first;
+    // One that fails says so and holds nothing.
+    await expect(once(() => Promise.reject(new Error("offline")))).rejects.toThrow("offline");
+    const last = once(async () => void made.push("two"));
+    await new Promise((done) => setTimeout(done));
+    expect(made).toEqual(["one", "two"]);
+    rested();
+    await last;
   });
 
   test("every screen navigates with the app's router, never expo-router's own (which pushes a double tap twice)", () => {
