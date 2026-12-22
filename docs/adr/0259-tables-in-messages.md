@@ -193,3 +193,34 @@ Code: `isPage` and the page's numbers in `apps/mobile/src/features/chat/logic.ts
 `PageHead.tsx`, the light over a step `Sheen.tsx`, `phoneLookOf` in `packages/client/src/lib/chat-look.ts`; tests
 `apps/mobile/test/features/chat-look.test.ts`, `chat-rhythm.test.ts`, `chat-prepare.test.ts` and
 `packages/client/test/chat-look-lib.test.ts`.
+
+## Addendum (2026-12-22) on routines' reports
+
+A routine reports to a channel several times a day, in the same few paragraphs each time, and most of it is skimmed. On
+a page three of them read as one long text: nothing said which was the newest, what each one was about or where one
+ended. On the phone's page a routine's message is laid out to be read at a glance, out of the words as the agent wrote
+them (`readReport`): no model reads it again, nothing is dropped, and one that doesn't open with something that stands
+as a title is drawn as any message's words.
+
+- **Its news first.** A heading, a sentence in bold or a short line of its own is the report's title. The short lines
+  right after it stay whole under it, pairs of label and value stand in two columns, and the rest, a point smaller and
+  a step quieter, is its first two lines until "See more". A rest that is short, or that holds a table, a chart or
+  code, always shows whole.
+- **One name for a day's reports.** Reports of one routine right after one another in a day stand under one line with
+  the face, the name, the routine and the time of the latest. Each one before the latest is a line of its own, its time
+  and its news, and a touch opens it in place (`stackReports`). A report added to the routine's post of the day (ADR
+  0053) is a line the same way, at the time it was added.
+- **What waits on a person is never a line.** One that asks for something, brought a file or a card, was answered,
+  reacted to or pinned, or mentions the reader shows whole, and so does one that carries anything this version of the
+  app doesn't know (`isOnlyWords`). A post that grew on a server that doesn't say where shows whole too.
+- **A report being read never folds.** The ones shown whole stay whole for as long as the conversation is on screen,
+  whatever the routine says next. They fold when the reader comes back later.
+- **The routine's own report moves to the message's menu.** What the routine handed to the agent before it wrote was a
+  link on the name's line. The name's line now says the routine, which opens it, and "See the report" is an action of the
+  held message.
+- **Only on the page.** Bubbles and compact on the phone, and every look on the web, keep a routine's message as it was:
+  there each message has its own frame, and a column wide enough for its paragraphs.
+
+Code: `apps/mobile/src/features/chat/routine-report.ts` (what a message says), `RoutineReport.tsx` (how it is drawn),
+`stackReports` in `screen/rows.ts`, the action `report` in `sheets.tsx`; tests
+`apps/mobile/test/features/routine-report.test.ts` and `report-stack.test.ts`.
