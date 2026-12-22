@@ -21,6 +21,11 @@ describe("a form that is sending turns its controls off", () => {
     },
   );
 
+  test("a lock is the same box on and off, so opening it never moves what it holds", () => {
+    // Android crashed when it did in a screen on its way out ("The specified child already has a parent").
+    expect(read("ui/Locked.tsx")).toMatch(/<View\s+collapsable=\{false\}\s+pointerEvents=\{when \? "none" : "auto"\}/);
+  });
+
   test("a sheet's question locks its field and leaves the button's spinner undimmed", () => {
     const form = read("features/shared/PromptForm.tsx");
     const field = around(form, "<TextArea");
