@@ -4123,29 +4123,7 @@ export const ptBR = {
     },
   },
   routing: {
-    title: "Quem escolhe os agentes",
-    reflectionOff:
-      "A memória ainda não aprende com as conversas encerradas: para isso, adicione uma chave de provedor acima.",
     how: "Como os agentes são escolhidos",
-    by: {
-      jev: "O Jev escolhe quem responde cada mensagem sem menção.",
-      model: "O {{model}} escolhe quem responde cada mensagem sem menção.",
-      plans: "Cada plano escolhe só nas mensagens de quem o conectou.",
-      rules:
-        "Os agentes respondem a menções, respostas e continuações. O responsável de um canal também responde ao que é dito para todos.",
-      off: "Os agentes só respondem quando mencionados.",
-      noSmall:
-        "{{provider}} não tem um modelo pequeno para isso. Os agentes respondem a menções, respostas e continuações. O responsável de um canal também responde ao que é dito para todos.",
-    },
-    checks: {
-      label: "Conferência das respostas",
-      jev: "O Jev confere cada resposta antes de um agente terminar.",
-      model: "O {{model}} confere cada resposta antes de um agente terminar.",
-      plan: "Seu plano do {{plan}} confere cada resposta para você antes de um agente terminar.",
-      agentPlan: "O plano com que cada agente pensa confere as respostas dele antes de ele terminar.",
-      off: "As respostas não são conferidas antes de um agente terminar: adicione uma chave do Jev ou de um provedor.",
-      hint: "Antes de um agente terminar, uma segunda olhada rápida lê a resposta dele: fez mesmo o que foi pedido, ou parou no meio, disse que seguiria depois sem nada rodando, ou pediu sua aprovação para algo que nunca mostrou? Aí o agente volta e termina antes. Você recebe respostas completas e quase nunca precisa pedir de novo. Cada conferência usa um pouco do plano ou da chave que a faz.",
-    },
   },
   /** No AI connected (ADR 0061): the banner, the agent's card, its chip and the receipt under a message. */
   noAi: {
@@ -19180,6 +19158,8 @@ export const ptBR = {
       invalidModel: "Essa IA não usa esse modelo. Escolha outro da lista.",
       invalidEffort: "Esse modelo não aceita esse nível de esforço. Escolha outro.",
       invalid: "Essa escolha de IA não está disponível. Escolha de novo na lista.",
+      workspaceNoAi:
+        "A IA do workspace ainda não consegue te responder: ela não tem chave de API nem um plano que te atenda. Fique com a sua IA ou adicione uma chave ou um plano antes.",
     },
     machine: {
       forbidden: "Só um admin, ou quem conectou o computador, pode fazer isso.",
@@ -20110,6 +20090,7 @@ export const ptBR = {
       noApp: "Não dá para instalar o app nele? Use uma linha no terminal",
     },
     thisApp: {
+      already: "Já conectado: {{name}}.",
       text: "O app do agentes.chat conecta com um clique, e pergunta a você antes.",
       open: "Abrir o app do agentes.chat",
       browserAsks: "O navegador pergunta se pode abrir: escolha Abrir, e Sempre permitir se ele oferecer.",

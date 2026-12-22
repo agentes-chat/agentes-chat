@@ -14,7 +14,8 @@ It connects to agentes.chat Cloud and to a server of your own alike.
 
 1. In the app, open **Settings → Devices → Connect a device → Browser extension**. **Settings → agentes.chat apps**
    and the command menu (search for "extension") lead there too.
-2. Choose the agents allowed on this device. Every agent starts with access off.
+2. Check the agents allowed on this device. Your agents start with access on. Switch off any you don't want here. They
+   act only on your own requests in your direct conversation.
    - In the desktop app, select **Continue in the browser**. A page of your server opens in your browser. You don't need
      to be signed in there.
    - In the browser itself, select **Connect**.
@@ -54,7 +55,9 @@ extension and in the browser first.
 1. Open the page, invoke the extension there and select the agent if you allowed several. Check the site
    and choose **Share this tab**.
 2. Select **Ask in the app**. In your direct conversation, describe the task and mention your shared tab.
-3. Stay in the conversation or select **View tab** to watch. The agent can fill out forms and work through
+3. Stay in the conversation or select **View tab** to watch. The agent never brings a tab to the front or
+   focuses a window on its own, and tabs it opens stay in the background, so you keep working in yours. The
+   extension icon shows **...** while an agent acts. The agent can fill out forms and work through
    the steps without asking at each one. The cursor identifies the agent. If an action looks critical, review
    the control and site before allowing it once. Denying it stops the action.
 4. **Stop sharing** releases this tab. **Take over** on the page or **Pause** in the panel stops all
@@ -83,7 +86,7 @@ during installation or an update. Group names and colors follow the browser's ow
   needs access to `personal_browser` through its browser scope or a specific grant. Its site rules still apply.
   A group conversation or another workspace member cannot use the owner's browser.
 - A shared tab allows reading, scrolling, filling fields, clicking, pressing keys, selecting options, focusing,
-  navigating, capturing the visible area and closing the tab. When the agent's own click takes the tab to
+  navigating, capturing the visible area while the tab is in front and closing the tab. When the agent's own click takes the tab to
   another site its settings allow, the tab stays shared. When you go to another site, sharing ends. The usual
   agent approval settings and workspace restrictions still apply.
 - The extension can read and change every site from installation, so the browser shows that access. It acts

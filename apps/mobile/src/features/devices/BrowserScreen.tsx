@@ -37,8 +37,8 @@ export function BrowserScreen({ profile }: { profile?: string }) {
   // Empty from a server that doesn't take them with the code: they are chosen once the browser connects.
   const agents = list.data?.browserAgents ?? [];
   const offered = agents.map((a) => a.id);
-  // The only agent there is comes on: it is still the person who continues with it.
-  const allowed = (chosen ?? (offered.length === 1 ? offered : [])).filter((id) => offered.includes(id));
+  // They start on, as on a browser connected by code alone: the person switches off the ones they don't want here.
+  const allowed = (chosen ?? offered).filter((id) => offered.includes(id));
   // The phone can't install it: the person opens the Chrome Web Store link on their computer.
   const copyStoreLink = async () => {
     const copied = await copyText(BROWSER_EXTENSION_STORE_URL, {

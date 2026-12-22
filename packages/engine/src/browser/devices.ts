@@ -153,13 +153,15 @@ async function chosenAgents(db: Executor, member: Membership, userId: string, ag
 
 /**
  * A code its owner makes in the app, good once and for five minutes. It carries the agents they chose there, so the
- * browser is ready as it connects, with nothing left to do back in the app. `desktopApp`: made in the desktop app.
+ * browser is ready as it connects, with nothing left to do back in the app. An app that names none (one from before the
+ * choice) gives every agent its owner may: only the owner's own request in their DM drives a browser (ADR 0303 §2).
+ * `desktopApp`: made in the desktop app.
  */
 export async function createBrowserPairing(
   db: Database,
   orgId: string,
   userId: string,
-  { agentIds = [], desktopApp = false }: { agentIds?: string[]; desktopApp?: boolean } = {},
+  { agentIds, desktopApp = false }: { agentIds?: string[]; desktopApp?: boolean } = {},
 ) {
   const member = await requireChangePermission(db, userId, orgId, "pair_computers");
   const code = `acbp_${randomToken()}`;
@@ -180,7 +182,9 @@ export async function createBrowserPairing(
       .values({ orgId, ownerUserId: userId, pairExpiresAt: expiresAt, tokenHash: sha256(code), desktopApp })
       .returning({ id: devices.id });
     if (!created) throw new Error("Could not create browser pairing");
-    const ids = await chosenAgents(tx, member, userId, agentIds);
+    const ids = agentIds
+      ? await chosenAgents(tx, member, userId, agentIds)
+      : (await eligible(tx, member, userId)).map((a) => a.id);
     if (ids.length) await tx.insert(grants).values(ids.map((agentId) => ({ orgId, deviceId: created.id, agentId })));
     return created.id;
   });

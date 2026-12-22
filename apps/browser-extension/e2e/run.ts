@@ -23,13 +23,15 @@ try {
   const button = (name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
   await button("Conectar um dispositivo").click();
   await button(/^Extensão do navegador/).click();
-  // The extension says it is here, so there is nothing to install. The agents go with the code: every one starts off,
+  // The extension says it is here, so there is nothing to install. The agents go with the code: every one starts on,
   // and there is no code without one.
   const agent = page.getByRole("switch", { name: "Dev", exact: true });
   await agent.waitFor();
   assert.equal(await page.getByRole("link", { name: "Adicionar ao Chrome" }).count(), 0);
   assert.equal(await button("Voltar").count(), 0);
-  assert.equal(await agent.getAttribute("aria-checked"), "false");
+  assert.equal(await agent.getAttribute("aria-checked"), "true");
+  await agent.click();
+  await page.getByRole("switch", { name: "Lodi", exact: true }).click();
   assert(await button("Conectar").isDisabled());
   await agent.click();
   await picture("00-agentes");

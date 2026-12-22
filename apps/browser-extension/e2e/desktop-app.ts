@@ -84,7 +84,9 @@ try {
   own.setDefaultTimeout(9_000);
   const button = (name: string) => own.getByRole("button", { name, exact: true });
   await own.goto(`${origin}/?open=browser`);
-  await own.getByRole("switch", { name: "Dev", exact: true }).click();
+  // Every agent starts on. This person leaves one.
+  assert.equal(await own.getByRole("switch", { name: "Dev", exact: true }).getAttribute("aria-checked"), "true");
+  await own.getByRole("switch", { name: "Lodi", exact: true }).click();
   await photo(own, "24-app-agentes");
   await button("Continuar no navegador").click();
   await button("Abrir de novo").waitFor();

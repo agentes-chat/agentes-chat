@@ -66,7 +66,7 @@ export function browserDeviceSettings(deps: AppDeps) {
       security,
       summary: "Create a one-use browser pairing code, good for five minutes",
       description:
-        "`agentIds`: the agents the browser is connected for, each one the person can talk to and that has browser access. `desktopApp`: made in the desktop app, so the extension opens that app instead of the web app.",
+        "`agentIds`: the agents the browser is connected for, each one the person can talk to and that has browser access. Left out, every such agent. `desktopApp`: made in the desktop app, so the extension opens that app instead of the web app.",
       request: {
         params: OrgParams,
         body: body(z.object({ agentIds: z.array(z.uuid()).max(100).optional(), desktopApp: z.boolean().optional() })),
