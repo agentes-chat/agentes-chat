@@ -947,6 +947,8 @@ export interface FakeState {
   deletionError?: ApiError;
   /** Make `orgs.deletionCode` and `account.deletionCode` fail with this error (`reauth.code_wait`…). */
   codeError?: ApiError;
+  /** Make `account.addPassword` fail with this error (`reauth.sign_in`…). */
+  addPasswordError?: ApiError;
   /** What `account.changeEmail` answers without a code; unset: a code goes to my address first (`code`). */
   emailChange?: EmailChange;
   /** Make `account.changeEmail` fail with this error (`email.held`, `reauth.code_wrong`…). */
@@ -2226,6 +2228,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       addPassword: async (password) => {
         log("account.addPassword", { password });
+        if (state.addPasswordError) throw state.addPasswordError;
         if (state.me) state.me.user.hasPassword = true;
       },
       signIns: async () => ({ providers: state.signIns ?? [] }),
@@ -5745,6 +5748,10 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
       },
     },
     missions,
+    threadFollows: {
+      follow: (orgId, threadId) => threads.setFollowing(orgId, threadId, true),
+      unfollow: (orgId, threadId) => threads.setFollowing(orgId, threadId, false),
+    },
     skills: createFakeSkills(
       ctx,
       (method, ...args) => state.calls.push({ method, args }),

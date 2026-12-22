@@ -2313,8 +2313,12 @@
     "notifications": "Notifikasi",
     "unreadMark": "Belum dibaca",
     "unreadMentions_other": "{{count}} sebutan untuk Anda",
+    "unreadForYou_other": "{{count}} untuk Anda",
     "unreadThreads_other": "Thread: {{count}} dengan balasan belum dibaca",
-    "unreadNotifications_other": "{{count}} notifikasi belum dibaca"
+    "unreadNotifications_other": "{{count}} notifikasi belum dibaca",
+    "unreadHint": "Belum dibaca",
+    "unreadHintNext": "Ke percakapan belum dibaca berikutnya",
+    "unreadHintPrevious": "Ke percakapan belum dibaca sebelumnya"
   },
   "aiChoice": {
     "autoEffort": "Memilih seberapa banyak berpikir untuk tiap tugas, dengan model yang kamu pilih."
@@ -9207,7 +9211,7 @@
       "addCriterion": "Tambah kriteria",
       "removeCriterion": "Hapus kriteria",
       "drop": "Lepas untuk melampirkan ke tugas",
-      "dropText": "Foto, video, PDF, spreadsheet… maksimal {{max}} MB per file.",
+      "dropText": "Foto, video, PDF, spreadsheet… maksimal {{max}} per file.",
       "createHint": "{{keys}} membuat tugas"
     },
     "back": "Tugas",
@@ -10768,7 +10772,11 @@
       "archive": "Arsipkan",
       "unarchive": "Batalkan arsip",
       "move": "Keluarkan dari kanal",
-      "return": "Kembalikan ke kanal"
+      "return": "Kembalikan ke kanal",
+      "follow": "Ikuti utas",
+      "unfollow": "Berhenti mengikuti utas",
+      "followed": "Anda sekarang mengikuti utas ini",
+      "unfollowed": "Anda tidak lagi mengikuti utas ini"
     },
     "notes": {
       "archivedTitle": "Hanya baca.",
@@ -14197,6 +14205,8 @@
     "uploadDone": "selesai",
     "uploadFailed": "gagal",
     "hideUploads": "Sembunyikan unggahan",
+    "cancelUpload": "Batalkan unggahan {{name}}",
+    "uploadsFailed_other": "{{count}} file tidak terunggah",
     "dropText": "Gambar, PDF, spreadsheet, file apa pun. Untuk mengirimnya ke kanal, jatuhkan di percakapan.",
     "trashNote": "Pembuatnya, orang yang memintanya ke agen, pemilik agen, atau Admin bisa memulihkannya.",
     "trashEmptyText": "Yang dihapus di Drive tetap di sini selama 30 hari.",
@@ -17222,7 +17232,7 @@
     "uploaded": "“{{name}}” sudah ada di Drive.",
     "uploadVersion": "Unggah versi baru",
     "uploadingVersion": "Mengunggah…",
-    "tooLarge": "“{{name}}” melebihi {{max}} MB, batas per file.",
+    "tooLarge": "“{{name}}” melebihi {{max}}, batas per file.",
     "dropHint": "Jatuhkan untuk mengunggah ke Drive",
     "previewLoading": "Memuat pratinjau…",
     "previewFailed": "Pratinjau tidak bisa ditampilkan. Unduh file untuk membukanya.",
@@ -17426,6 +17436,7 @@
       "testFirst": "Uji koneksi dengan pengaturan ini sebelum menyalakannya.",
       "voiceLength": "Rekamannya terlalu panjang atau terlalu pendek.",
       "sendAgain": "File tidak sampai utuh. Kirim lagi.",
+      "tooManyUploads": "Terlalu banyak file diunggah sekaligus. Tunggu beberapa selesai, lalu coba lagi.",
       "serverKey": "Kunci ini ada di pengaturan server.",
       "input": "Itu tidak berhasil. Periksa isianmu dan coba lagi.",
       "conflict": "Itu tidak bisa dilakukan sekarang. Muat ulang dan coba lagi.",
@@ -17680,7 +17691,7 @@
       "answerForbidden": "Hanya orang yang meminta, pemilik agen, atau Admin yang bisa melakukan ini."
     },
     "artifact": {
-      "fileTooLarge": "File melebihi {{max}} MB, batas per file.",
+      "fileTooLarge": "File melebihi {{max}}, batas per file.",
       "notVersioned": "Gambar, video, atau rekaman tidak punya versi. Kirim sebagai file baru.",
       "fileRequired": "Pilih file untuk diunggah.",
       "fileNameRequired": "File harus punya nama.",

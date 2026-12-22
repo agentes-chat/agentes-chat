@@ -2313,8 +2313,12 @@
     "notifications": "通知",
     "unreadMark": "未読",
     "unreadMentions_other": "あなたへのメンション {{count}} 件",
+    "unreadForYou_other": "あなた宛て {{count}} 件",
     "unreadThreads_other": "スレッド: 未読の返信あり {{count}} 件",
-    "unreadNotifications_other": "{{count}}件の未読の通知"
+    "unreadNotifications_other": "{{count}}件の未読の通知",
+    "unreadHint": "未読",
+    "unreadHintNext": "次の未読の会話へ移動",
+    "unreadHintPrevious": "前の未読の会話へ移動"
   },
   "aiChoice": {
     "autoEffort": "選んだモデルで、タスクごとにどれだけ考えるかを選びます。"
@@ -9168,7 +9172,7 @@
       "addCriterion": "条件を追加",
       "removeCriterion": "条件を削除",
       "drop": "ドロップしてタスクに添付",
-      "dropText": "写真、動画、PDF、スプレッドシートなど。1ファイル{{max}} MBまで。",
+      "dropText": "写真、動画、PDF、スプレッドシートなど。1ファイル{{max}}まで。",
       "createHint": "{{keys}}でタスクを作成"
     },
     "back": "タスク",
@@ -10715,7 +10719,11 @@
       "archive": "アーカイブ",
       "unarchive": "アーカイブを解除",
       "move": "チャンネルから切り出す",
-      "return": "チャンネルに戻す"
+      "return": "チャンネルに戻す",
+      "follow": "スレッドをフォロー",
+      "unfollow": "スレッドのフォローをやめる",
+      "followed": "このスレッドをフォローしました",
+      "unfollowed": "このスレッドのフォローをやめました"
     },
     "notes": {
       "archivedTitle": "閲覧のみ。",
@@ -14140,6 +14148,8 @@
     "uploadDone": "完了",
     "uploadFailed": "失敗",
     "hideUploads": "アップロードを隠す",
+    "cancelUpload": "{{name}}のアップロードをキャンセル",
+    "uploadsFailed_other": "{{count}}件のファイルをアップロードできませんでした",
     "dropText": "画像、PDF、スプレッドシートなど、どんなファイルでも。チャンネルに送るには、会話にドロップしてください。",
     "trashNote": "作成した人、エージェントに依頼した人、エージェントのオーナー、または管理者が復元できます。",
     "trashEmptyText": "Driveで削除したものは、ここに30日間残ります。",
@@ -17165,7 +17175,7 @@
     "uploaded": "「{{name}}」をDriveに追加しました。",
     "uploadVersion": "新しいバージョンをアップロード",
     "uploadingVersion": "アップロード中…",
-    "tooLarge": "「{{name}}」は1ファイルあたりの上限{{max}} MBを超えています。",
+    "tooLarge": "「{{name}}」は1ファイルあたりの上限{{max}}を超えています。",
     "dropHint": "ドロップしてDriveにアップロード",
     "previewLoading": "プレビューを読み込み中…",
     "previewFailed": "プレビューを表示できませんでした。ファイルをダウンロードして開いてください。",
@@ -17369,6 +17379,7 @@
       "testFirst": "オンにする前に、この設定で接続をテストしてください。",
       "voiceLength": "録音が長すぎるか短すぎます。",
       "sendAgain": "ファイルが完全に届きませんでした。もう一度送ってください。",
+      "tooManyUploads": "同時にアップロードしているファイルが多すぎます。いくつか終わるまで待ってから、もう一度お試しください。",
       "serverKey": "このキーはサーバーの設定で指定されています。",
       "input": "うまくいきませんでした。入力内容を確認して、もう一度お試しください。",
       "conflict": "今はできません。更新して、もう一度お試しください。",
@@ -17623,7 +17634,7 @@
       "answerForbidden": "これができるのは、依頼した人、エージェントのオーナー、または管理者だけです。"
     },
     "artifact": {
-      "fileTooLarge": "ファイルが1ファイルあたりの上限{{max}} MBを超えています。",
+      "fileTooLarge": "ファイルが1ファイルあたりの上限{{max}}を超えています。",
       "notVersioned": "画像、動画、録音にはバージョンがありません。新しいファイルとして送ってください。",
       "fileRequired": "アップロードするファイルを選んでください。",
       "fileNameRequired": "ファイルには名前が必要です。",
