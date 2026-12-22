@@ -97,7 +97,7 @@ export function callRecordingOf(meta: unknown): CallRecordingCard | null {
   const startedAt = str(c.startedAt);
   const endedAt = str(c.endedAt);
   if (!recordingId || !callId || !startedAt || !endedAt) return null;
-  const by = isObj(c.by) && c.by.kind === "person" && str(c.by.id) ? c.by : null;
+  const by = isObj(c.by) && (c.by.kind === "person" || c.by.kind === "agent") && str(c.by.id) ? c.by : null;
   const artifactId = str(c.artifactId);
   const stated = RECORDING_CARD_STATES.find((st) => st === c.state) ?? "processing";
   return {
@@ -105,7 +105,7 @@ export function callRecordingOf(meta: unknown): CallRecordingCard | null {
     recordingId,
     callId,
     title: str(c.title) ?? "",
-    by: by ? { kind: "person", id: str(by.id) ?? "", name: str(by.name) ?? "" } : null,
+    by: by ? { kind: by.kind === "agent" ? "agent" : "person", id: str(by.id) ?? "", name: str(by.name) ?? "" } : null,
     startedAt,
     endedAt,
     durationMs: num(c.durationMs),
@@ -117,6 +117,12 @@ export function callRecordingOf(meta: unknown): CallRecordingCard | null {
     height: num(c.height),
     reason: RECORDING_FAILURES.find((r) => r === c.reason) ?? null,
   };
+}
+
+/** A recording's length as the recap and the phone's card say it: seconds under a minute, else whole minutes. */
+export function recordingLength(ms: number): { unit: "seconds" | "minutes"; count: number } {
+  const s = Math.max(1, Math.round(ms / 1000));
+  return s < 60 ? { unit: "seconds", count: s } : { unit: "minutes", count: Math.round(s / 60) };
 }
 
 /** Past this after it stopped, a recording still saving lost its upload: it reads as failed, never a loader forever. */
@@ -156,12 +162,36 @@ export function parseCallIdentity(identity: string): { kind: CallParticipantKind
   return { kind: m[1] === "a" ? "agent" : "person", id: m[2] };
 }
 
+/** A raised hand going up or down: a row of its own, never run into the words around it. */
+export const isHandMark = (item: Pick<CallTranscriptItem, "mark">) => item.mark === "hand" || item.mark === "hand_down";
+
+/**
+ * The transcript's rows as both apps show them: a hand in the reader's words, and a line someone talked over ending
+ * in a dash where it was cut.
+ */
+export function transcriptShown<T extends Pick<CallTranscriptItem, "text" | "mark">>(
+  items: readonly T[],
+  words: { handUp: string; handDown: string },
+): T[] {
+  return items.map((item) => {
+    if (item.mark === "hand") return { ...item, text: words.handUp };
+    if (item.mark === "hand_down") return { ...item, text: words.handDown };
+    return item.mark === "cut" ? { ...item, text: `${item.text}—` } : item;
+  });
+}
+
 /** The transcript's lines with one speaker's turns run together, in time order. */
 export function transcriptTurns(items: readonly CallTranscriptItem[]): CallTranscriptItem[] {
   const out: CallTranscriptItem[] = [];
   for (const item of [...items].sort((a, b) => a.startMs - b.startMs)) {
     const last = out[out.length - 1];
-    if (last && last.speaker === item.speaker && item.startMs - last.endMs < 2000) {
+    if (
+      last &&
+      !isHandMark(last) &&
+      !isHandMark(item) &&
+      last.speaker === item.speaker &&
+      item.startMs - last.endMs < 2000
+    ) {
       out[out.length - 1] = { ...last, endMs: item.endMs, text: `${last.text} ${item.text}` };
     } else out.push({ ...item });
   }

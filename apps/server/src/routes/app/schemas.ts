@@ -824,7 +824,8 @@ export const Channel = z
         "Channel list only: messages since you last read it (since you joined, if never), not yours; a thread reply counts only in a thread you follow; an agent's sticker or GIF after its own reply never (ADR 0091). At most 100; 0 when you're not a member.",
     }),
     mentionCount: z.number().int().optional().openapi({
-      description: "Channel list only: of `unreadCount`, the messages that mention you (counted even while muted).",
+      description:
+        "Channel list only: of `unreadCount`, the messages for you: they mention you, or reply in a thread you follow (counted even while muted).",
     }),
     lastReadAt: z.string().nullable().optional().openapi({
       description:
@@ -965,6 +966,13 @@ export const WorkView = z
       .nullable()
       .openapi({
         description: "Waiting on an answer: what its run asked, the message that holds the card, and who it is for.",
+      }),
+    approval: z
+      .object({ askedOf: z.array(z.string()) })
+      .nullable()
+      .openapi({
+        description:
+          "Waiting on an approval: who it was asked of, as its inbox item went. Only they read it as their approval.",
       }),
     plan: z.array(z.object({ id: z.string(), text: z.string(), state: z.enum(["todo", "doing", "done"]) })),
     issue: z.object({ id: z.uuid(), number: z.number() }).nullable(),

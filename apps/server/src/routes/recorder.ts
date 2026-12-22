@@ -2,9 +2,11 @@ import { channelTopic, recorderTopic } from "@agenteschat/adapters";
 import {
   avatarFile,
   type CallsEngine,
+  desktopStatus,
   listMembers,
   NotFoundError,
   RECORDER_STOP,
+  recorderAgentViewer,
   recorderAuth,
   recorderMediaStep,
   recorderSession,
@@ -17,8 +19,6 @@ import { agentList } from "./app/agents";
 import { CallMediaRequest } from "./app/call-schemas";
 import type { AppDeps } from "./app/context";
 
-/** A photo inlined in the session (the view reaches no other route); a bigger one leaves initials. */
-const AVATAR_INLINE_BYTES = 64 * 1024;
 const PING_MS = 15_000;
 const SESSIONS = { limit: 30, windowMs: 60_000 };
 /** The same as a person's `…/calls/{callId}/media/steps`. */
@@ -76,6 +76,19 @@ export function registerRecorderRoutes(api: OpenAPIHono, deps: AppDeps) {
     return c.json(await recorderMediaStep(engine(), token, parsed.data), 200);
   });
 
+  // An agent's computer the call shows, watch only (`/api/desktop` takes the same secret): its state, as the person
+  // who started the recording would see it.
+  api.get("/recorder/v1/desktop/:agentId", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const token = bearer(c);
+    if (!(await deps.adapters.rateLimiter.consume(`recorder-desktop:${token.slice(0, 36)}`, SESSIONS)).allowed) {
+      return apiError(c, 429, "rate_limited", "Slow down");
+    }
+    const { userId, orgId } = await recorderAgentViewer(engine(), token, c.req.param("agentId"));
+    const desktop = { db: deps.db, hub: deps.extras?.sandbox?.machines?.hub, streams: deps.extras?.streams };
+    return c.json(await desktopStatus(desktop, userId, orgId, c.req.param("agentId")), 200);
+  });
+
   api.get("/recorder/v1/events", async (c) => {
     const calls = engine();
     const { recording, call } = await recorderAuth(calls, bearer(c));
@@ -120,14 +133,18 @@ export function registerRecorderRoutes(api: OpenAPIHono, deps: AppDeps) {
   });
 }
 
-/** A person's uploaded photo as a `data:` URL; a sign-in provider's address stays as it is. */
+/**
+ * A person's uploaded photo as a `data:` URL; a sign-in provider's address stays as it is. A drawn portrait's recipe
+ * (`#px=…`) stays after it, for the tile to draw the portrait as the app does.
+ */
 async function inlineAvatar(deps: AppDeps, viewer: string | null, userId: string, image: string | null) {
-  const file = image?.startsWith("/api/app/avatars/") ? image.split("/").pop() : null;
-  if (!file) return image?.startsWith("https://") ? image : null;
+  if (!image?.startsWith("/api/app/avatars/")) return image?.startsWith("https://") ? image : null;
   if (!viewer) return null;
+  const [path = "", recipe] = image.split("#", 2);
+  const file = path.split("/").pop() ?? "";
   const photo = await avatarFile({ db: deps.db, blobs: deps.adapters.platformBlobs }, viewer, userId, file).catch(
     () => null,
   );
-  if (!photo || photo.body.byteLength > AVATAR_INLINE_BYTES) return null;
-  return `data:${photo.contentType};base64,${Buffer.from(photo.body).toString("base64")}`;
+  if (!photo) return null;
+  return `data:${photo.contentType};base64,${Buffer.from(photo.body).toString("base64")}${recipe ? `#${recipe}` : ""}`;
 }

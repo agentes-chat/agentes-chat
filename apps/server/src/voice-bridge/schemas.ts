@@ -1,3 +1,4 @@
+import { UTTERANCE_MARKS } from "@agenteschat/engine";
 import { z } from "@hono/zod-openapi";
 import { CallMarks } from "../routes/app/call-schemas";
 
@@ -36,6 +37,14 @@ const Media = z
   })
   .openapi({ description: "What someone's microphone, camera and shared screen do now (an agent's, from its seat)." });
 const Activity = z.object({ id: Id, type: z.literal("activity"), callId: z.uuid(), at: Iso });
+/** How a line was spoken and carried, for the logs only: numbers and short names, never words. */
+const LineStats = z
+  .record(z.string().max(40), z.union([z.number(), z.string().max(80), z.null()]))
+  .refine((r) => Object.keys(r).length <= 30, { message: "at most 30 numbers" })
+  .openapi({
+    description:
+      "How the line was spoken and carried, logged by core with the call: an agent's voice, model, first audio and playout gaps; the media path's packets, loss, jitter and round trip.",
+  });
 const Utterances = z.object({
   id: Id,
   type: z.literal("utterances"),
@@ -48,6 +57,11 @@ const Utterances = z.object({
         endMs: z.number().int().min(0).max(2_147_483_647),
         text: z.string().max(4000),
         lang: z.string().max(16).nullable(),
+        mark: z.enum(UTTERANCE_MARKS).optional().openapi({
+          description:
+            "`cut`: an agent's line cut short by someone talking (its text is what played); `hand`, `hand_down`: a raised hand going up or down (no text).",
+        }),
+        stats: LineStats.optional(),
       }),
     )
     .max(200),
@@ -219,14 +233,29 @@ export const VoiceContext = z
       role: z.string().max(500),
       persona: z.string().max(20_000),
       computer: z.boolean().openapi({ description: "It has a computer whose screen it may show in the call." }),
+      screen: z.boolean().openapi({
+        description:
+          "Its browser runs on its desktop, which its tile shows: what it does on its computer can show in the call.",
+      }),
       camera: z
         .object({ scene: z.string().max(64), name: z.string().max(200), line: z.string().max(500) })
         .optional()
         .openapi({ description: "The room its camera shows in the call: its id, name and one line of what it shows." }),
+      officeWith: z.array(z.string().max(80)).max(2).optional().openapi({
+        description:
+          "What links it to other agents in a shared office on camera: another agent of the call with one in common sits there with it, when both rooms are offices.",
+      }),
     }),
     org: z.object({ name: z.string().max(200), context: z.string().max(20_000) }),
     cameraRooms: z
-      .array(z.object({ id: z.string().max(64), name: z.string().max(200), line: z.string().max(500) }))
+      .array(
+        z.object({
+          id: z.string().max(64),
+          name: z.string().max(200),
+          line: z.string().max(500),
+          office: z.boolean().optional().openapi({ description: "An office, which agents may share on camera." }),
+        }),
+      )
       .max(200)
       .optional()
       .openapi({ description: "Every room an agent's camera can show, for it to move to one when asked in the call." }),
@@ -265,6 +294,14 @@ export const VoiceReply = z
     notes: z.string().max(8000).optional(),
     maxTokens: z.number().int().min(1).max(300),
     screen: Screen.optional(),
+    camera: Screen.optional().openapi({
+      description: "The speaker's camera as they started speaking, while it is on: the answer to them sees it.",
+    }),
+    speaker: z
+      .string()
+      .regex(/^u:[A-Za-z0-9_-]{1,64}$/)
+      .optional()
+      .openapi({ description: "The person whose turn this answers: the turn's date and time are in their zone." }),
   })
   .openapi("VoiceReply");
 
@@ -282,6 +319,19 @@ export const VoiceHandoff = z
 export const VoiceChat = z
   .object({ callId: z.uuid(), agentId: z.uuid(), text: z.string().min(1).max(4000) })
   .openapi("VoiceChat");
+
+export const VoiceControl = z
+  .object({
+    callId: z.uuid(),
+    agentId: z.uuid(),
+    speaker: z
+      .string()
+      .regex(/^u:[A-Za-z0-9_-]{1,64}$/)
+      .openapi({ description: "The person who asked: the control moves as them, with their permissions." }),
+    action: z.enum(["record", "stop_recording", "invite"]),
+    name: z.string().min(1).max(200).optional().openapi({ description: "`invite`: whom, as said aloud." }),
+  })
+  .openapi("VoiceControl");
 
 export const VoicePosted = z.object({ messageId: z.uuid() }).openapi("VoicePosted");
 
@@ -318,6 +368,10 @@ export const VoiceWho = z
 export const VoiceWhoAnswer = z
   .object({
     answer: z.array(z.uuid()).openapi({ description: "The agents that answer, in order; empty: nobody." }),
+    aside: z.boolean().optional().openapi({
+      description:
+        "True: the turn keeps the agents out (told to stop, or people talking among themselves). Nobody answers it, and the service holds no agent answers until one is called by name.",
+    }),
     reason: z.string(),
   })
   .openapi("VoiceWhoAnswer");

@@ -13,12 +13,23 @@ mock.module("../../src/features/calls/audio-route", () => ({
 class FakeTrack {
   enabled = true;
   stopped = false;
-  constructor(readonly id: string) {}
+  facing: unknown;
+  constructor(
+    readonly id: string,
+    video?: unknown,
+  ) {
+    this.facing = (video as { facingMode?: unknown } | undefined)?.facingMode;
+  }
   stop() {
     this.stopped = true;
   }
+  async applyConstraints(c: { facingMode?: unknown }) {
+    this.facing = c.facingMode;
+  }
 }
 let stats: Record<string, unknown>[] = [];
+/** Every camera track published, in order. */
+const cameras: FakeTrack[] = [];
 const peers: { iceServers: unknown }[] = [];
 let streamCount = 0;
 mock.module("@livekit/react-native-webrtc", () => ({
@@ -42,7 +53,7 @@ mock.module("@livekit/react-native-webrtc", () => ({
   mediaDevices: {
     getUserMedia: async (c: { audio?: boolean; video?: unknown }) => ({
       getAudioTracks: () => (c.audio ? [new FakeTrack("my-mic")] : []),
-      getVideoTracks: () => (c.video ? [new FakeTrack("my-camera")] : []),
+      getVideoTracks: () => (c.video ? [new FakeTrack("my-camera", c.video)] : []),
     }),
   },
 }));
@@ -55,13 +66,22 @@ function fakeEngine() {
   const calls: unknown[][] = [];
   const cbs = { track: [] as ((...a: never[]) => void)[], list: [] as Listener[], status: [] as Listener[] };
   let first: unknown;
+  let micPending = false;
   const session: SfuSession = {
     sessionId: "s1",
     list: { version: 0, members: [], tracks: [] },
-    publish: async (...a) => void calls.push(["publish", a[0], a[2]]),
+    get micPending() {
+      return micPending;
+    },
+    publish: async (...a) => {
+      calls.push(["publish", a[0], a[2]]);
+      if (a[0] === "camera") cameras.push(a[1] as unknown as FakeTrack);
+    },
     unpublish: async (name) => void calls.push(["unpublish", name]),
     setState: (s) => void calls.push(["state", s]),
     want: (...a) => void calls.push(["want", ...a]),
+    resubscribe: (...a) => void calls.push(["resubscribe", ...a]),
+    replace: async (...a) => void calls.push(["replace", a[0]]),
     apply: (l) => {
       for (const cb of cbs.list) cb(l);
     },
@@ -82,6 +102,9 @@ function fakeEngine() {
   return {
     calls,
     first: () => first,
+    pending: (p: boolean) => {
+      micPending = p;
+    },
     track: (identity: string, name: string, track: unknown) => {
       for (const cb of cbs.track) (cb as (a: string, b: string, c: unknown) => void)(identity, name, track);
     },
@@ -131,7 +154,14 @@ function fakeRealtime() {
 }
 
 function handlers() {
-  const out = { members: [] as RoomMember[], data: [] as string[][], status: [] as string[], spoke: 0 };
+  const out = {
+    members: [] as RoomMember[],
+    data: [] as string[][],
+    status: [] as string[],
+    spoke: 0,
+    micOff: 0,
+    link: [] as { poor: boolean; cameraStuck: boolean }[],
+  };
   return {
     out,
     h: {
@@ -143,6 +173,10 @@ function handlers() {
       },
       onData: (topic: string, from: string, text: string) => void out.data.push([topic, from, text]),
       onStatus: (s: "connected" | "reconnecting" | "ended") => void out.status.push(s),
+      onMicOff: () => {
+        out.micOff += 1;
+      },
+      onLink: (l: { poor: boolean; cameraStuck: boolean }) => void out.link.push(l),
     },
   };
 }
@@ -229,6 +263,38 @@ describe("the phone's call over our own media signaling", () => {
     expect(out.members[0]?.mic).toBe(false);
   });
 
+  test("an owner or admin muting me for everyone turns my microphone off on this phone, once", async () => {
+    const { engine, rt, out } = await connect();
+    const mine = (muted: boolean, version: number): CallMediaList => ({
+      ...list,
+      version,
+      tracks: [...list.tracks, { identity: "u:me", name: "mic", gen: 1, muted, layers: [] }],
+    });
+    rt.user({ type: "call.media", callId: "call-1", list: mine(false, 2) });
+    expect(out.micOff).toBe(0);
+    rt.user({ type: "call.media", callId: "call-1", list: mine(true, 3) });
+    expect(out.micOff).toBe(1);
+    expect((engine.first() as { mic: FakeTrack }).mic.enabled).toBe(false);
+    expect(engine.calls.at(-1)).toEqual(["state", { mic: false, camera: false, screen: false, hand: null }]);
+    expect(out.members.find((m) => m.identity === "u:me")?.mic).toBe(false);
+    rt.user({ type: "call.media", callId: "call-1", list: mine(true, 4) });
+    expect(out.micOff).toBe(1);
+  });
+
+  test("a list muting me while a state of mine is on its way is my own mute's answer, not an owner's mute", async () => {
+    const { engine, rt, out } = await connect();
+    const mine = (muted: boolean, version: number): CallMediaList => ({
+      ...list,
+      version,
+      tracks: [...list.tracks, { identity: "u:me", name: "mic", gen: 1, muted, layers: [] }],
+    });
+    rt.user({ type: "call.media", callId: "call-1", list: mine(false, 2) });
+    engine.pending(true);
+    rt.user({ type: "call.media", callId: "call-1", list: mine(true, 3) });
+    expect(out.micOff).toBe(0);
+    expect((engine.first() as { mic: FakeTrack }).mic.enabled).toBe(true);
+  });
+
   test("my raised hand goes out with my state and shows on my tile; lowered the same way", async () => {
     const { engine, out, room } = await connect();
     await room.setHand(true);
@@ -281,6 +347,19 @@ describe("the phone's call over our own media signaling", () => {
     await room.setCamera(false);
     expect(engine.calls).toContainEqual(["unpublish", "camera"]);
     expect(room.videoOf("u:me")).toBeNull();
+  });
+
+  test("the camera switches to the back one at once, and turns on with it next time", async () => {
+    const { room } = await connect();
+    await room.setCamera(true);
+    const first = cameras.at(-1);
+    expect(first?.facing).toBe("user");
+    await room.setFacing("environment");
+    expect(first?.facing).toBe("environment");
+    await room.setCamera(false);
+    await room.setCamera(true);
+    expect(cameras.at(-1)).not.toBe(first);
+    expect(cameras.at(-1)?.facing).toBe("environment");
   });
 
   test("a tile subscribes to a camera at its size and lets it go; the stream stays one per track", async () => {
@@ -361,6 +440,27 @@ describe("the phone's call over our own media signaling", () => {
     c.engine.status("ended");
     expect(c.out.status).toEqual(["connected", "reconnecting", "ended"]);
   });
+
+  test(
+    "my camera that sends nothing says so; someone's camera that brings no frames is asked for again once",
+    async () => {
+      const { engine, rt, out, room } = await connect();
+      rt.user({ type: "call.media", callId: "call-1", list });
+      engine.track("u:ana", "camera", new FakeTrack("ana-cam"));
+      await room.setCamera(true);
+      stats = [
+        { type: "media-source", id: "ms1", trackIdentifier: "my-camera" },
+        { type: "outbound-rtp", kind: "video", mediaSourceId: "ms1", bytesSent: 5000 },
+        { type: "inbound-rtp", kind: "video", trackIdentifier: "ana-cam", framesDecoded: 10 },
+      ];
+      await new Promise((r) => setTimeout(r, 2000 * 4 + 300));
+      stats = [];
+      expect(out.link.at(-1)).toEqual({ poor: false, cameraStuck: true });
+      expect(engine.calls.filter((c) => c[0] === "resubscribe")).toEqual([["resubscribe", "u:ana", "camera"]]);
+      await room.disconnect();
+    },
+    { timeout: 15_000 },
+  );
 
   test("leaving closes the session, stops the tracks and hands the audio session back", async () => {
     audio.length = 0;

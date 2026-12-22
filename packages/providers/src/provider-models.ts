@@ -1,11 +1,11 @@
-import { isOlderModelLine, MODEL_CATALOG } from "./catalog";
+import { DATED, isOlderModelLine, MODEL_CATALOG, REASONING_EFFORTS } from "./catalog";
 import { readModelList } from "./custom";
 
 /**
  * Providers whose models a workspace's own key lists live (`listProviderModels`): a model they add shows the same day,
  * priced by estimate until its catalog row lands (`estimatedModelInfo`).
  */
-export const LISTED_PROVIDERS = ["anthropic", "openai", "gemini", "deepseek", "moonshot"] as const;
+export const LISTED_PROVIDERS = ["anthropic", "openai", "gemini", "deepseek", "moonshot", "minimax"] as const;
 export type ListedProvider = (typeof LISTED_PROVIDERS)[number];
 export const isListedProvider = (p: string): p is ListedProvider => LISTED_PROVIDERS.includes(p as ListedProvider);
 
@@ -14,6 +14,12 @@ export interface ListedModel {
   label?: string;
   contextWindow?: number;
   maxOutputTokens?: number;
+  /** Anthropic's `capabilities`: the efforts it takes, whether thinking turns off, whether it follows a schema. */
+  efforts?: string[];
+  leastThinking?: "off";
+  structuredOutput?: false;
+  /** Anthropic's model line (`opus`), which its estimate is priced by rather than words in its id. */
+  line?: string;
 }
 
 /** What a key is sent with besides itself (`provider_credentials.workspace_id` and `options`). */
@@ -26,7 +32,6 @@ export interface ListKey {
 
 const MAX_LISTED = 200;
 const MODEL_ID = /^[\w.:/@+-]{1,200}$/;
-const DATED = /-(\d{8}|\d{4}-\d{2}-\d{2})$/;
 
 /**
  * Chat models the adapters can run, less the catalog's older lines (`isOlderModelLine`). OpenAI's list also has audio,
@@ -40,6 +45,8 @@ const CHAT: Record<ListedProvider, (id: string) => boolean> = {
   gemini: (id) => id.startsWith("gemini-") && !/(embedding|image|tts|audio|live)/.test(id),
   deepseek: (id) => id.startsWith("deepseek-"),
   moonshot: (id) => id.startsWith("kimi-") && !id.includes("vision"),
+  // Its list also has other makers' models it serves (`DeepSeek-Flash`), priced by none of its rows.
+  minimax: (id) => /^MiniMax-M\d/.test(id),
 };
 
 /** The listing provider whose ids look like `id`; undefined for none. */
@@ -68,12 +75,28 @@ const LIST: Record<ListedProvider, (key: ListKey) => { url: string; headers: Rec
   }),
   deepseek: (k) => ({ url: "https://api.deepseek.com/models", headers: { authorization: `Bearer ${k.apiKey}` } }),
   moonshot: (k) => ({ url: "https://api.moonshot.ai/v1/models", headers: { authorization: `Bearer ${k.apiKey}` } }),
+  minimax: (k) => ({ url: "https://api.minimax.io/v1/models", headers: { authorization: `Bearer ${k.apiKey}` } }),
 };
 
 type Raw = Record<string, unknown>;
 const obj = (v: unknown): Raw | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Raw) : null);
 const positive = (v: unknown) => (typeof v === "number" && Number.isSafeInteger(v) && v > 0 ? v : undefined);
 const text = (v: unknown) => (typeof v === "string" && v.trim() && v.length <= 120 ? v.trim() : undefined);
+const supported = (v: unknown) => obj(v)?.supported === true;
+
+/** Anthropic's `capabilities` and `line` (absent from other lists, and from an older answer: nothing is assumed). */
+function capabilitiesOf(r: Raw): Pick<ListedModel, "efforts" | "leastThinking" | "structuredOutput" | "line"> {
+  const caps = obj(r.capabilities);
+  const effort = obj(caps?.effort);
+  const efforts = effort?.supported === true ? REASONING_EFFORTS.filter((e) => supported(effort[e])) : [];
+  const structured = obj(caps?.structured_outputs)?.supported;
+  return {
+    ...(efforts.length > 0 ? { efforts } : {}),
+    ...(supported(obj(obj(caps?.thinking)?.types)?.disabled) ? { leastThinking: "off" as const } : {}),
+    ...(structured === false ? { structuredOutput: false as const } : {}),
+    ...(typeof r.line === "string" && /^[a-z]{1,20}$/.test(r.line) ? { line: r.line } : {}),
+  };
+}
 
 /**
  * A provider's model list as chat models: `{ data: [{ id, display_name?, max_input_tokens?, max_tokens? }] }`
@@ -99,6 +122,7 @@ export function parseProviderModels(provider: ListedProvider, body: unknown): Li
       ...(label ? { label } : {}),
       ...(window ? { contextWindow: window } : {}),
       ...(output ? { maxOutputTokens: output } : {}),
+      ...capabilitiesOf(r),
     });
   }
   const undatedKnown = (id: string) => out.has(id) || Object.hasOwn(MODEL_CATALOG, id);

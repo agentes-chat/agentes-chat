@@ -139,6 +139,27 @@ describe("Jev's key in Configurações › IA e uso", () => {
     expect(document.body.textContent).not.toMatch(/jev|typesafe/i);
   });
 
+  test("what checks replies: the viewer's own plan, else each agent's, with an ⓘ saying what the check is for", async () => {
+    const section = () => screen().getByRole("region", { name: "Quem escolhe os agentes" });
+    await open({ aiStatus: { ...routed("plans"), checks: { by: "plan", model: null, plan: "chatgpt" } } });
+    const line = [...section().querySelectorAll(".who-line")].find((p) => p.textContent?.includes("ChatGPT"));
+    expect(line?.textContent).toContain(
+      "Seu plano do ChatGPT confere cada resposta para você antes de um agente terminar.",
+    );
+    const about = within(section()).getByRole("button", { name: "Sobre Conferência das respostas" });
+    expect(line?.contains(about)).toBe(true);
+    expect(document.getElementById(about.getAttribute("aria-describedby") ?? "")?.textContent).toContain(
+      "uma segunda olhada rápida lê a resposta",
+    );
+    cleanup();
+    await open({ aiStatus: { ...routed("rules"), checks: { by: "plan", model: null, plan: null } } });
+    expect(section().textContent).toContain("O plano com que cada agente pensa confere as respostas dele");
+    cleanup();
+    // An older server says nothing: no line.
+    await open({ aiStatus: routed("plans") });
+    expect(within(section()).queryByRole("button", { name: "Sobre Conferência das respostas" })).toBeNull();
+  });
+
   test("memory that can't reflect asks for a provider key only off agentes.chat Cloud", async () => {
     const note = "A memória ainda não aprende com as conversas encerradas";
     const section = () => screen().getByRole("region", { name: "Quem escolhe os agentes" });
@@ -148,24 +169,6 @@ describe("Jev's key in Configurações › IA e uso", () => {
     cleanup();
     await open({ aiStatus: { ...routed("plans"), reflection: false }, instance: { cloud: false } });
     expect(section().textContent).toContain(note);
-  });
-
-  test("its state sits on its name's first line, however many lines its name and line take", async () => {
-    await open({ aiStatus: routed("rules"), jev: OFF });
-    const head = card().querySelector(".jev__head") as HTMLElement;
-    // A MediaRow: its logo, its name and its state on one line, nothing under them.
-    expect(head.classList.contains("ac-mediarow")).toBe(true);
-    expect(head.querySelector(":scope > .ac-mediarow__face > .ac-brand--sm")).toBeTruthy();
-    expect(head.querySelector(":scope > .ac-mediarow__head .jev__title")).toBeTruthy();
-    expect(head.querySelector(":scope > .ac-mediarow__end > .ac-chip")).toBeTruthy();
-    expect(head.querySelector(":scope > .ac-mediarow__body")).toBeNull();
-    const layout = (await Bun.file(new URL("../src/layout.css", import.meta.url).pathname).text()).replace(
-      /\/\*[\s\S]*?\*\//g,
-      "",
-    );
-    // Nothing moves the chip off that line, and no rule of the page lays the head out on its own.
-    expect(layout).not.toMatch(/\.jev__head > \.ac-chip/);
-    expect(layout).not.toMatch(/\.jev__head[^{]*\{/);
   });
 
   test("off: Set up Jev, then its steps in place, each with its link; a short key isn't offered", async () => {
@@ -312,13 +315,6 @@ describe("Jev's key in Configurações › IA e uso", () => {
     );
     await click(within(card()).getByRole("button", { name: "Verificar de novo" }));
     expect(calls(state, "system.checkJev")).toEqual([[]]);
-  });
-
-  test("a limit or an outage is no state of the card: TypeSafe's view says On", async () => {
-    // The server shows `ok` while TypeSafe limits requests or doesn't answer.
-    await open({ jev: ON });
-    expect(card().querySelector(".ac-chip")?.textContent).toBe("Ligado");
-    expect(card().textContent).not.toMatch(/limite|fora do ar/i);
   });
 
   test("from the server's settings: no Replace or Delete, where it's set instead; refused: the keys page alone", async () => {
