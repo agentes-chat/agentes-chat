@@ -5127,6 +5127,7 @@
     "label": "Bericht van {{author}} in #{{name}}",
     "threadLabel": "Bericht van {{author}} in een thread in #{{name}}",
     "dmLabel": "Bericht van {{author}} in het DM met {{name}}",
+    "conversationLabel": "Bericht van {{author}} in het gesprek over {{name}}",
     "noAccess": "Bericht zonder toegang"
   },
   "linkPills": {
@@ -5788,6 +5789,9 @@
     },
     "waitingFor": "Wacht op {{name}}",
     "waitingAdmin": "Wacht op een beheerder",
+    "askerOnly": "Alleen {{name}} kan beslissen: de agent gebruikt de toegang van wie het vroeg",
+    "askForMe": "Vraag het mij",
+    "askForMeBody": "@{{handle}} vraag mij om te beslissen over “{{title}}”",
     "reasonLine": "Reden: {{reason}}",
     "origin": {
       "routine": "Gevraagd door de routine “{{name}}” terwijl niemand meekeek",

@@ -5580,6 +5580,8 @@ export const ptBR = {
     label: "Mensagem de {{author}} em #{{name}}",
     threadLabel: "Mensagem de {{author}} em uma thread de #{{name}}",
     dmLabel: "Mensagem de {{author}} na DM com {{name}}",
+    /** A file's or a task's conversation, by the file's or the task's title. */
+    conversationLabel: "Mensagem de {{author}} na conversa de {{name}}",
     noAccess: "Mensagem sem acesso",
   },
   linkPills: {
@@ -6279,6 +6281,13 @@ export const ptBR = {
     },
     waitingFor: "Aguardando {{name}}",
     waitingAdmin: "Aguardando um admin",
+    /**
+     * The action uses the access of the person whose message the agent answers (a public link to their file): only
+     * they decide, and someone else asks the agent to ask them instead (`askForMeBody`, posted in the conversation).
+     */
+    askerOnly: "Só {{name}} pode decidir: o agente usa o acesso de quem pediu",
+    askForMe: "Pedir para mim",
+    askForMeBody: "@{{handle}} pede para mim decidir “{{title}}”",
     reasonLine: "Motivo: {{reason}}",
     origin: {
       routine: "Pedido pela rotina «{{name}}» enquanto ninguém acompanhava",

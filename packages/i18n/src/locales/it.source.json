@@ -12545,6 +12545,9 @@
   "messageRefs.dmLabel": {
     "value": "Message from {{author}} in the DM with {{name}}"
   },
+  "messageRefs.conversationLabel": {
+    "value": "Message from {{author}} in the conversation on {{name}}"
+  },
   "messageRefs.noAccess": {
     "value": "Message you can't see"
   },
@@ -14161,6 +14164,15 @@
   },
   "approval.waitingAdmin": {
     "value": "Waiting for an admin"
+  },
+  "approval.askerOnly": {
+    "value": "Only {{name}} can decide: the agent uses the access of whoever asked"
+  },
+  "approval.askForMe": {
+    "value": "Ask me instead"
+  },
+  "approval.askForMeBody": {
+    "value": "@{{handle}} ask me instead to decide “{{title}}”"
   },
   "approval.reasonLine": {
     "value": "Reason: {{reason}}"

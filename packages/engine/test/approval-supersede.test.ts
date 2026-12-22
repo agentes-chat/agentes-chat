@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { asc, eq, schema } from "@agenteschat/db";
+import { asc, eq, inArray, schema } from "@agenteschat/db";
 import { approvalTarget, decideApproval, drainOutbox, postPersonMessage, type ToolSource } from "../src";
 import { type Fixture, setup } from "./fixtures";
 
@@ -68,15 +68,21 @@ async function twoAsks(second: string) {
   return { rows, runs, events };
 }
 
-test("asked again in a later turn for the same email: the older request is replaced on the same card and its run ends quietly", async () => {
+test("asked again in a later turn for the same email: the older request is replaced, the new one gets its own card at the bottom, and the old run ends quietly", async () => {
   const { rows, runs, events } = await twoAsks(EMAIL);
   const [old, fresh] = rows;
   if (!old || !fresh) throw new Error("two requests expected");
   expect(old.status).toBe("canceled");
   expect(old.supersededById).toBe(fresh.id);
   expect(fresh.status).toBe("pending");
-  // One card: the new request joined the old one's before replacing it.
-  expect(fresh.messageId).toBe(old.messageId);
+  // Its own card, posted after the old one: the request to decide is the newest message, not the card above.
+  expect(fresh.messageId).not.toBe(old.messageId);
+  const cards = await f.db
+    .select({ id: schema.messages.id, createdAt: schema.messages.createdAt })
+    .from(schema.messages)
+    .where(inArray(schema.messages.id, [old.messageId ?? "", fresh.messageId ?? ""]));
+  const at = new Map(cards.map((c) => [c.id, c.createdAt.getTime()]));
+  expect(at.get(fresh.messageId ?? "")).toBeGreaterThan(at.get(old.messageId ?? "") ?? Infinity);
   // The card heard the old one end, said as replaced.
   const decided = events.find((e) => e.type === "approval.decided") as
     | { approval?: { id: string; supersededById: string | null } }
@@ -98,12 +104,13 @@ test("asked again in a later turn for the same email: the older request is repla
   expect(sent).toEqual(["Oi, Rita. Obrigado pelo beta."]);
 });
 
-test("another email is another action: both requests keep waiting", async () => {
+test("another email is another action: both requests keep waiting, on one card", async () => {
   const { rows } = await twoAsks(OTHER);
   expect(rows.map((r) => [r.status, r.supersededById])).toEqual([
     ["pending", null],
     ["pending", null],
   ]);
+  expect(rows[1]?.messageId).toBe(rows[0]?.messageId);
 });
 
 test("an action's target: its ids and names, one level into a wrapped call; none, and nothing is ever replaced", () => {

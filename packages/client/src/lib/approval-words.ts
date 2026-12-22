@@ -777,6 +777,18 @@ export function approvalGroupWaitsFor(items: Pick<Approval, "approvers" | "statu
 }
 
 /**
+ * Waiting on the person whose message the agent answers, with their own access (`approvers.askerOnly`: a public link to
+ * their file), and `meId` can't decide it: the card says why and offers "Ask me instead", which asks the agent in the
+ * conversation to ask them.
+ */
+export const asksAnotherAsker = (a: Pick<Approval, "approvers" | "status" | "canDecide">, meId: string) =>
+  a.status === "pending" &&
+  !a.canDecide &&
+  a.approvers?.askerOnly === true &&
+  Boolean(a.approvers.requestedByUserId) &&
+  a.approvers.requestedByUserId !== meId;
+
+/**
  * The line saying the person whose request it is decides it too, as an approver by role (ADR 0126): while it waits
  * and once they decided it. Null for any other approval.
  */

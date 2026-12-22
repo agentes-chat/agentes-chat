@@ -5103,6 +5103,7 @@
     "label": "#{{name}} kanalında {{author}} tarafından gönderilen mesaj",
     "threadLabel": "#{{name}} kanalındaki bir ileti dizisinde {{author}} tarafından gönderilen mesaj",
     "dmLabel": "{{name}} ile doğrudan mesajda {{author}} tarafından gönderilen mesaj",
+    "conversationLabel": "{{name}} sohbetinde {{author}} tarafından gönderilen mesaj",
     "noAccess": "Erişiminiz olmayan mesaj"
   },
   "linkPills": {
@@ -5764,6 +5765,9 @@
     },
     "waitingFor": "{{name}} bekleniyor",
     "waitingAdmin": "Bir yönetici bekleniyor",
+    "askerOnly": "Yalnızca {{name}} karar verebilir: ajan, isteyen kişinin erişimini kullanır",
+    "askForMe": "Bana sor",
+    "askForMeBody": "@{{handle}} “{{title}}” için bunun yerine bana sor",
     "reasonLine": "Gerekçe: {{reason}}",
     "origin": {
       "routine": "Kimse izlemiyorken “{{name}}” rutini tarafından istendi",

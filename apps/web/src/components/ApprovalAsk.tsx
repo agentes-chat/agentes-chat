@@ -2,11 +2,13 @@ import {
   type Agent,
   type Approval,
   type Member,
+  sendHelpers,
   useAgents,
   useApprovals,
   useApprovalsDeciding,
   useApprovalTrigger,
   useDecideApproval,
+  usePostMessage,
   useRoles,
   useRoutineZone,
 } from "@agenteschat/client";
@@ -40,6 +42,7 @@ import {
   approvalOwnerOf,
   approvalTitle,
   approvalWaitsFor,
+  asksAnotherAsker,
   decisionOutcome,
   requesterDecidesLine,
 } from "@agenteschat/client/lib/approval-words";
@@ -202,7 +205,7 @@ export function ApprovalAsk({
   summary?: boolean;
 }) {
   const { t } = useTranslation();
-  const { org } = useOrg();
+  const { org, me } = useOrg();
   const deciding = useApprovalsDeciding(org.id, [row.id]);
   // Past its deadline it has expired, even before the server's event says so.
   const expired = useExpired(row.status === "pending" ? row.expiresAt : null);
@@ -213,6 +216,7 @@ export function ApprovalAsk({
   const ownerName = useOwnerName(approval, agent, members);
   const waits = approvalWaitsFor(approval, ownerName);
   const glance = useApprovalGlance(approval);
+  const askForMe = asksAnotherAsker(approval, me.user.id);
   if (!pending && origin) return null;
   if (!pending) return <ApprovalDecided approval={approval} agent={agent} members={members} summary={summary} />;
   const item = { kind: "approval" as const, id: approval.id };
@@ -227,7 +231,13 @@ export function ApprovalAsk({
       who={who}
       label={t("approval.group")}
       mine={approval.canDecide}
-      waitingFor={waits ? t("ask.waitingFor", { name: waits }) : t("approval.waitingAdmin")}
+      waitingFor={
+        askForMe
+          ? t("approval.askerOnly", { name: waits })
+          : waits
+            ? t("ask.waitingFor", { name: waits })
+            : t("approval.waitingAdmin")
+      }
       heading={{
         title: origin ? (
           <DetailsLink className="wait-review__open" item={item} aria-haspopup="dialog">
@@ -260,7 +270,9 @@ export function ApprovalAsk({
       details={origin ? undefined : details}
       body={<AheadLine approval={approval} className="ap-ask__ahead" />}
       actions={
-        !approval.canDecide ? undefined : ask ? (
+        askForMe ? (
+          <AskForMe items={[approval]} agent={agent} />
+        ) : !approval.canDecide ? undefined : ask ? (
           <PlanAskActions approval={approval} ask={ask} />
         ) : refusing ? (
           <RefuseBox approval={approval} agent={agent} onCancel={() => setRefusing(false)} />
@@ -620,7 +632,7 @@ export function ApprovalGroupAsk({
   tail?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const { org } = useOrg();
+  const { org, me } = useOrg();
   const deciding = useApprovalsDeciding(
     org.id,
     items.map((a) => a.id),
@@ -652,6 +664,8 @@ export function ApprovalGroupAsk({
   }
   const mine = waiting.some((a) => a.canDecide);
   const waits = approvalGroupWaitsFor(items, ownerName);
+  // Every request still waiting uses the asker's own access and isn't mine: why, and a way to have them asked of me.
+  const askForMe = waiting.every((a) => asksAnotherAsker(a, me.user.id));
   const always = approveAlwaysOn(items);
   const partial = approveAllPartial(t, items, waits);
   const line = approvalLine(items, known);
@@ -667,7 +681,13 @@ export function ApprovalGroupAsk({
       who={who}
       label={t("approval.group")}
       mine={mine}
-      waitingFor={waits ? t("ask.waitingFor", { name: waits }) : t("approval.waitingAdmin")}
+      waitingFor={
+        askForMe
+          ? t("approval.askerOnly", { name: waits })
+          : waits
+            ? t("ask.waitingFor", { name: waits })
+            : t("approval.waitingAdmin")
+      }
       heading={{
         title: t("approval.groupHead", { count: waiting.length, name: agent?.name ?? t("channel.unknownAgent") }),
       }}
@@ -690,7 +710,9 @@ export function ApprovalGroupAsk({
         </>
       }
       actions={
-        ids.length > 1 ? (
+        askForMe ? (
+          <AskForMe items={waiting} agent={agent} />
+        ) : ids.length > 1 ? (
           <>
             <ApproveAll items={items} />
             <ApprovalGroupMore items={items} agent={agent} />
@@ -712,6 +734,58 @@ export function ApprovalGroupAsk({
       what={approvalAskLine(t, mine, waiting.length)}
       locked={deciding}
     />
+  );
+}
+
+/**
+ * Asks the agent in the request's conversation, mentioning it (`body`): "Pedir de novo" on an expired request, "Pedir
+ * para mim" on one only its asker decides.
+ */
+export function AskAgentButton({
+  approval,
+  body,
+  icon,
+  children,
+}: {
+  approval: Approval;
+  body: string;
+  icon: IconName;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const { org, me } = useOrg();
+  const toast = useToast();
+  const post = usePostMessage(org.id, approval.channelId, {
+    me: { id: me.user.id },
+    mentioned: () => [approval.agentId],
+    onSent: () => toast.show(t("approvals.againSent"), "info"),
+  });
+  return (
+    <Button
+      size="sm"
+      icon={icon}
+      loading={post.isPending}
+      disabled={post.isPending || post.isSuccess}
+      onClick={(e) => {
+        e.stopPropagation();
+        sendHelpers(post).send(body, approval.threadId);
+      }}
+    >
+      {children}
+    </Button>
+  );
+}
+
+/** "Pedir para mim": the agent asks again in the viewer's turn, so the new request is theirs to decide. */
+function AskForMe({ items, agent }: { items: Approval[]; agent: Agent | undefined }) {
+  const { t } = useTranslation();
+  const [first] = items;
+  if (!agent || !first) return null;
+  const title = items.map((a) => approvalTitle(t, a)).join(", ");
+  return (
+    <AskAgentButton approval={first} icon="repeat" body={t("approval.askForMeBody", { handle: agent.handle, title })}>
+      {t("approval.askForMe")}
+    </AskAgentButton>
   );
 }
 

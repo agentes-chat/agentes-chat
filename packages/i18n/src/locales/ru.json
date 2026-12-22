@@ -5462,6 +5462,7 @@
     "label": "Сообщение от {{author}} в #{{name}}",
     "threadLabel": "Сообщение от {{author}} в ветке #{{name}}",
     "dmLabel": "Сообщение от {{author}} в личных сообщениях с {{name}}",
+    "conversationLabel": "Сообщение от {{author}} в обсуждении «{{name}}»",
     "noAccess": "Сообщение без доступа"
   },
   "linkPills": {
@@ -6187,6 +6188,9 @@
     },
     "waitingFor": "Ждёт {{name}}",
     "waitingAdmin": "Ждёт администратора",
+    "askerOnly": "Решить может только {{name}}: агент использует доступ того, кто попросил",
+    "askForMe": "Спросить меня",
+    "askForMeBody": "@{{handle}} попроси лучше меня решить «{{title}}»",
     "reasonLine": "Причина: {{reason}}",
     "origin": {
       "routine": "Запрошено регулярной задачей «{{name}}», когда никто не смотрел",

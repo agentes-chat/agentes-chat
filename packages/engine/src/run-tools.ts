@@ -2,7 +2,7 @@ import { PERMISSION_TOOL, type PubSub } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, inArray, isNull, type SQL, schema, sql } from "@agenteschat/db";
 import { linkRunActions, publishMessageActions } from "./agent-actions";
 import { announceAgentStatus, followWork } from "./agent-status";
-import { openApprovalCard, publishApproval, supersedeApprovals } from "./approvals";
+import { openApprovalCard, publishApproval, replacedApprovals, supersedeApprovals } from "./approvals";
 import { runAuthorityById } from "./authority";
 import type { BrainTool, ToolResult } from "./brains/types";
 import { readableChannelIds } from "./channels";
@@ -1241,9 +1241,11 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
             threadId: await consultationCardThread(tx, run.orgId, run.id, approval.threadRootId),
           }
         : home;
-    // Several requests of the agent in one conversation share one card: this one joins it, live.
+    // Several requests of the agent in one conversation share one card: this one joins it, live. One that asks again
+    // for what that card still waits on gets a card of its own instead, at the bottom: the one to decide is the newest,
+    // and the older card says it was replaced by the version below.
     const threadRootId = place && to === home ? place.threadRootId : approval.threadRootId;
-    const joined = await openApprovalCard(tx, {
+    const open = await openApprovalCard(tx, {
       orgId: run.orgId,
       agentId: run.agentId,
       channelId: to.channelId,
@@ -1252,6 +1254,7 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
       exceptId: approval.id,
       tool: approval.tool,
     });
+    const joined = open && (await replacedApprovals(tx, approval, open)).length === 0 ? open : null;
     if (joined && (await linkRunActions(tx, run.orgId, run.id, joined)) > 0) out.withReceipts.push(joined);
     const messageId = joined ?? (await card(to, `Approval request: ${approval.title}`, meta)).id;
     const [linked] = await tx
@@ -1266,7 +1269,7 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
       .where(eq(approvals.id, approval.id))
       .returning();
     out.approvals.push(linked ?? approval);
-    out.superseded.push(...(await supersedeApprovals(tx, linked ?? approval)));
+    out.superseded.push(...(await supersedeApprovals(tx, linked ?? approval, open)));
   }
   return out;
 }

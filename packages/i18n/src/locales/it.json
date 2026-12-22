@@ -5301,6 +5301,7 @@
     "label": "Messaggio di {{author}} in #{{name}}",
     "threadLabel": "Messaggio di {{author}} in un thread di #{{name}}",
     "dmLabel": "Messaggio di {{author}} nel messaggio diretto con {{name}}",
+    "conversationLabel": "Messaggio di {{author}} nella conversazione su {{name}}",
     "noAccess": "Messaggio non accessibile"
   },
   "linkPills": {
@@ -5974,6 +5975,9 @@
     },
     "waitingFor": "In attesa di {{name}}",
     "waitingAdmin": "In attesa di un admin",
+    "askerOnly": "Solo {{name}} può decidere: l’agente usa l’accesso di chi ha chiesto",
+    "askForMe": "Chiedilo a me",
+    "askForMeBody": "@{{handle}} chiedi a me di decidere “{{title}}”",
     "reasonLine": "Motivo: {{reason}}",
     "origin": {
       "routine": "Chiesta dalla routine «{{name}}» mentre nessuno guardava",

@@ -5130,6 +5130,7 @@
     "label": "Nachricht von {{author}} in #{{name}}",
     "threadLabel": "Nachricht von {{author}} in einem Thread in #{{name}}",
     "dmLabel": "Nachricht von {{author}} in der Direktnachricht mit {{name}}",
+    "conversationLabel": "Nachricht von {{author}} in der Unterhaltung zu {{name}}",
     "noAccess": "Nachricht ohne Zugriff"
   },
   "linkPills": {
@@ -5792,6 +5793,9 @@
     },
     "waitingFor": "Wartet auf {{name}}",
     "waitingAdmin": "Wartet auf einen Admin",
+    "askerOnly": "Nur {{name}} kann entscheiden: Der Agent nutzt den Zugriff der Person, die gefragt hat",
+    "askForMe": "Stattdessen mich fragen",
+    "askForMeBody": "@{{handle}} frag stattdessen mich nach der Entscheidung zu „{{title}}“",
     "reasonLine": "Grund: {{reason}}",
     "origin": {
       "routine": "Angefragt von der Routine „{{name}}“, während niemand zusah",

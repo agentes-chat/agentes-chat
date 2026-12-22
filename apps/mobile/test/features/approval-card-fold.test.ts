@@ -267,7 +267,7 @@ describe("the approval card in a conversation", () => {
     const ask = fn(cards, "ApprovalAsk");
     expect(ask).toContain("const answer = useApprovalAnswer(a);");
     expect(ask).toContain("answer={answer}");
-    expect(ask).toContain("const footShown = !answer && (a.canDecide || !owner);");
+    expect(ask).toContain("const footShown = !answer && (a.canDecide || !owner || askForMe);");
     expect(cards).not.toContain("ApprovalDone");
   });
 
