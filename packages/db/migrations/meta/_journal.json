@@ -3307,10 +3307,10 @@
       "breakpoints": true
     },
     {
-      "idx": 499,
+      "idx": 502,
       "version": "7",
       "when": 1797961369539,
-      "tag": "0499_browser_desktop_app",
+      "tag": "0502_browser_desktop_app",
       "breakpoints": true
     }
   ]
