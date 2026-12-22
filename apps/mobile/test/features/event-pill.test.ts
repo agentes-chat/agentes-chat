@@ -221,7 +221,7 @@ describe("the event pill", () => {
     expect(asks).toContain("{pillWords(answer.time ? ");
     expect(asks).toContain("if (!store || !card || ended) return;");
     expect(asks).not.toContain("LinearTransition");
-    expect(asks).toContain("<LayoutAnimationConfig skipEntering>");
+    expect(asks).toContain("<LayoutAnimationConfig skipEntering skipExiting>");
   });
 });
 

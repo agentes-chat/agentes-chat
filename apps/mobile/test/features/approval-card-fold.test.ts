@@ -210,7 +210,7 @@ describe("the approval card in a conversation", () => {
     const cards = src("chat/cards.tsx");
     // Decided once none waits (and its key said so): each request stays its own card, how it ended and when in the
     // buttons' place; ones decided together share one card ("6 × Dismiss alert") that lists them.
-    expect(fn(cards, "ApprovalGroupAsk")).toContain("return <DecidedGroup items={items} />;");
+    expect(fn(cards, "ApprovalGroupAsk")).toContain("return <DecidedGroup items={items} back={saidThere} />;");
     const group = fn(cards, "DecidedGroup");
     expect(group).toContain("<ApprovalAsk key={one.id} approval={one} />");
     expect(group).toContain("<ApprovalRunCard key={one.id} first={one} items={run} />");

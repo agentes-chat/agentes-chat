@@ -20,8 +20,9 @@ describe("the request card's motion", () => {
   test("its height never animates: the list sizes the row, what changes fades in where it stands", () => {
     expect(asks).not.toContain("LinearTransition");
     expect(asks).not.toMatch(/\blayout=\{/);
-    // What the card holds when it mounts again just shows; what opens or ends later fades.
-    expect(asks).toContain("<LayoutAnimationConfig skipEntering>");
+    // What the card holds when it mounts again just shows, and it leaves whole with its row; what opens or ends later
+    // fades.
+    expect(asks).toContain("<LayoutAnimationConfig skipEntering skipExiting>");
     expect(asks).toContain("entering={reduced ? undefined : PART_IN}");
   });
 
