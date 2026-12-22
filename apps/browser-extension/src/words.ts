@@ -4,15 +4,19 @@ document.documentElement.lang = pt ? "pt-BR" : "en";
 // A place in the app reads "Settings › Devices": the space before each › never ends a line.
 const words = {
   pair: ["Connect this browser", "Conecte este navegador"],
-  setup: [
-    "In the app, open Settings\u00a0› Devices\u00a0› Connect a device\u00a0› Browser extension.",
-    "No app, abra Configurações\u00a0› Dispositivos\u00a0› Conectar um dispositivo\u00a0› Extensão do navegador.",
+  where: ["Where do you use agentes.chat?", "Onde você usa o agentes.chat?"],
+  // The app's page in front is on it already, before it has a code.
+  beside: ["Go on in the page beside this one.", "Continue na página ao lado."],
+  cloud: ["agentes.chat Cloud", "agentes.chat Cloud"],
+  ownServer: ["On my own server", "No meu servidor"],
+  haveCode: ["I have a code", "Tenho um código"],
+  address: ["Server address or code", "Endereço do servidor ou código"],
+  either: [
+    "The address you open in the browser, or the code the app showed.",
+    "O endereço que você abre no navegador ou o código que o app mostrou.",
   ],
-  // The app gives both together: its server's address, then a one-time code.
-  pairing: ["Address and code from the app", "Endereço e código do app"],
-  anyServer: ["From agentes.chat Cloud or your own server.", "Do agentes.chat Cloud ou do seu próprio servidor."],
-  manualCode: ["Use another code", "Usar outro código"],
-  placeholder: ["Paste here", "Cole aqui"],
+  continue: ["Continue", "Continuar"],
+  manualCode: ["Use another server or code", "Usar outro servidor ou código"],
   browser: ["My browser", "Meu navegador"],
   connect: ["Connect", "Conectar"],
   server: ["App address", "Endereço do app"],
@@ -87,13 +91,13 @@ const words = {
   screenshot: ["Capture the visible area", "Capturar a área visível"],
   close: ["Close the tab", "Fechar a aba"],
   code: [
-    "Copy the address and the code in Settings\u00a0› Devices.",
-    "Copie o endereço e o código em Configurações\u00a0› Dispositivos.",
+    "Check your server’s address, or copy the code again in the app.",
+    "Confira o endereço do servidor ou copie o código de novo no app.",
   ],
   // What people bring from "Open on another device", which signs them in to their account.
   signIn: [
-    "This code signs you in on another device. The extension’s is in Settings\u00a0› Devices.",
-    "Este código é para entrar na sua conta em outro dispositivo. O da extensão fica em Configurações\u00a0› Dispositivos.",
+    "This code signs you in on another device. Here, type your server’s address.",
+    "Este código é para entrar na sua conta em outro dispositivo. Aqui, digite o endereço do servidor.",
   ],
   https: [
     "The extension needs your server on an https address.",
