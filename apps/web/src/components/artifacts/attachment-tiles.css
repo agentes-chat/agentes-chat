@@ -192,7 +192,7 @@
     width: 400px;
     max-width: min(100%, var(--msg-card-w));
   }
-  .artifact-cards[data-documents] > .artifact-row {
+  .artifact-cards[data-documents] > .artifact-item {
     width: 100%;
   }
   /* The whole album has one silhouette. The message reserves its final height before any photo loads. */

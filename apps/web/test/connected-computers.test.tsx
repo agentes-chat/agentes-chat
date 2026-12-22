@@ -113,14 +113,14 @@ describe("uploaded files in the Drive", () => {
     await settle(10);
     // The picture as its cover, then the zip as a line: its name, its kind and size.
     const thumb = document.querySelector(".artifact-cards > .artifact-tile") as HTMLElement;
-    const row = document.querySelector(".artifact-cards > .artifact-row") as HTMLElement;
+    const row = document.querySelector(".artifact-cards > .artifact-item") as HTMLElement;
     expect(thumb.querySelector(".artifact-tile__picture img")?.getAttribute("src")).toEndWith(
       `/artifacts/${image.id}/thumb?version=1&w=480`,
     );
     // A picture is only the picture (its name and size are in its tip and the viewer's header, below).
     expect(thumb.textContent).not.toContain("contato.jpg");
-    expect(row.querySelector(".artifact-row__name")?.textContent).toBe("carrossel.zip");
-    expect(row.querySelector(".artifact-row__end")?.textContent).toMatch(/^ZIP · /);
+    expect(row.querySelector(".artifact-item__name")?.textContent).toBe("carrossel.zip");
+    expect(row.querySelector(".artifact-item__end")?.textContent).toMatch(/^ZIP · /);
     // A file in a message downloads as it is now, whichever version the message named.
     await click(within(row).getByRole("button", { name: "Baixar" }));
     expect(saved.at(-1)).toEqual({
@@ -161,9 +161,9 @@ describe("uploaded files in the Drive", () => {
     const tiles = Array.from(document.querySelectorAll<HTMLElement>(".artifact-cards > .artifact-tile[data-media]"));
     expect(tiles).toHaveLength(4);
     // No name or size drawn on either picture.
-    for (const tile of tiles) expect(tile.querySelector(".artifact-row__name")).toBeNull();
+    for (const tile of tiles) expect(tile.querySelector(".artifact-item__name")).toBeNull();
     // A file after them keeps its name whole (it wraps, never ends in "…").
-    expect(document.querySelector(".artifact-cards > .artifact-row .artifact-row__name")?.textContent).toBe(report);
+    expect(document.querySelector(".artifact-cards > .artifact-item .artifact-item__name")?.textContent).toBe(report);
     const open = within(tiles[0] as HTMLElement).getByRole("button", { name: `Abrir ${long}` });
     // A screen reader hears its size as the button's description.
     expect(document.getElementById(open.getAttribute("aria-describedby") ?? "")?.textContent).toMatch(

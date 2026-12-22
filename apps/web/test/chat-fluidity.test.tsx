@@ -319,11 +319,11 @@ describe("a message's attachments", () => {
   };
   /** What decides an attachment's box: its classes and kind, and whether it has a cover, a row's name, a player. */
   const shape = (tile: HTMLElement) => ({
-    row: tile.classList.contains("artifact-row"),
+    row: tile.classList.contains("artifact-item"),
     media: tile.dataset.media ?? null,
     kind: tile.dataset.kind === "video" ? "video" : null,
     cover: [...tile.children].some((c) => c.classList.contains("artifact-tile__cover")),
-    name: tile.querySelector(".artifact-row__name")?.textContent ?? null,
+    name: tile.querySelector(".artifact-item__name")?.textContent ?? null,
     player: tile.querySelector(".ac-video--tile .ac-video__media") !== null,
   });
   const FILES: [string, string][] = [

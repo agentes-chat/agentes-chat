@@ -274,7 +274,7 @@ describe("Responder on a media-only message that just arrived", () => {
     ["a sticker", { media: { kind: "sticker", agentId: ADA_ID, mood: "love" } }, "canvas[role=img]"],
     // One picture or one PDF alone opens its comments instead (file-comments.test.tsx): two pictures, a zip.
     ["two images", "image", ".artifact-tile[data-media] img"],
-    ["a file", "file", ".artifact-row"],
+    ["a file", "file", ".artifact-item"],
     ["a voice message", { voice: { clipId: "clip-1", durationMs: 4000, peaks: [0.2, 0.6, 0.4] } }, ".ac-voice"],
   ] as const;
   for (const [what, meta, selector] of kinds) {

@@ -130,7 +130,7 @@ async function openChannel(before?: (api: ApiClient, a: Awaited<ReturnType<typeo
 
 const card = (title: string) => {
   const open = screen().getByRole("button", { name: `Abrir ${title}` });
-  return open.closest(".artifact-tile, .artifact-row") as HTMLElement;
+  return open.closest(".artifact-tile, .artifact-item") as HTMLElement;
 };
 const openCard = async (title: string) => {
   await click(screen().getByRole("button", { name: `Abrir ${title}` }));
@@ -143,10 +143,10 @@ describe("artifact cards in the chat", () => {
     await openChannel();
     const said = (title: string) => {
       const row = card(title);
-      expect(row.className).toBe("artifact-row");
-      expect(row.querySelector(".artifact-row__name")?.textContent).toBe(title);
+      expect(row.className).toBe("artifact-item");
+      expect(row.querySelector(".artifact-item__name")?.textContent).toBe(title);
       expect(row.querySelector("table, iframe, img, canvas, pre")).toBeNull();
-      return row.querySelector(".artifact-row__end")?.textContent;
+      return row.querySelector(".artifact-item__end")?.textContent;
     };
     // No versions to count, no "made by": the message says who.
     expect(said("Relatório de incidente: checkout")).toBe("Documento");
@@ -164,7 +164,7 @@ describe("a row's actions", () => {
   test("Download and More take the end's place; More has every action of the right click", async () => {
     await openChannel();
     const doc = card("Relatório de incidente: checkout");
-    const acts = doc.querySelector(".artifact-row__acts") as HTMLElement;
+    const acts = doc.querySelector(".artifact-item__acts") as HTMLElement;
     await click(within(acts).getByRole("button", { name: "Baixar" }));
     await settle(2);
     // A document downloads as Word (ADR 0200).

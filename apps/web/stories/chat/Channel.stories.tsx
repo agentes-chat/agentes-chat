@@ -505,7 +505,7 @@ function fileList(style: "bubbles" | "comfortable") {
     ...files,
     play: async () => {
       const open = await within(document.body).findByRole("button", { name: "Open Client presentation" });
-      await waitFor(() => expect(document.querySelector('.artifact-row[aria-busy="true"]')).toBeNull(), {
+      await waitFor(() => expect(document.querySelector('.artifact-item[aria-busy="true"]')).toBeNull(), {
         timeout: 5000,
       });
       await expect(open).toBeVisible();

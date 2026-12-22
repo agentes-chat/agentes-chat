@@ -12,7 +12,7 @@ export function EditInPlace({ label, onEdit, children }: { label: string; onEdit
     <div
       className="issue-inplace"
       onClick={(e) => {
-        if (e.target instanceof Element && e.target.closest("a, button, input, label, .artifact-tile, .artifact-row"))
+        if (e.target instanceof Element && e.target.closest("a, button, input, label, .artifact-tile, .artifact-item"))
           return;
         if (window.getSelection()?.toString()) return;
         onEdit();

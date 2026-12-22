@@ -36,13 +36,13 @@ function RowBody({
   quiet?: boolean;
 }) {
   return (
-    <span className="artifact-row__body ac-iconline" data-quiet={quiet || undefined}>
+    <span className="artifact-item__body ac-iconline" data-quiet={quiet || undefined}>
       <Icon name={icon} size={20} />
-      <span className="artifact-row__words">
-        <span className="artifact-row__name" aria-hidden={quiet ? undefined : true}>
+      <span className="artifact-item__words">
+        <span className="artifact-item__name" aria-hidden={quiet ? undefined : true}>
           <WholeName name={name} />
         </span>
-        {children !== undefined && <span className="artifact-row__end">{children}</span>}
+        {children !== undefined && <span className="artifact-item__end">{children}</span>}
       </span>
     </span>
   );
@@ -76,12 +76,12 @@ export function FileRow({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: right click only; the open button inside is the accessible way
     <div
-      className="artifact-row"
+      className="artifact-item"
       onContextMenu={contextMenuHandler(() => [{ kind: "header", label: title }, ...actions()])}
     >
       <Button
         variant="bare"
-        className="artifact-row__open"
+        className="artifact-item__open"
         aria-label={t("artifacts.open", { title })}
         aria-describedby={metaId}
         onClick={onOpen}
@@ -92,14 +92,14 @@ export function FileRow({
           {meta}
         </span>
       </RowBody>
-      <span className="artifact-row__acts">
+      <span className="artifact-item__acts">
         {save?.kind === "item" && (
           <Button
             size="sm"
             variant="ghost"
             iconOnly
             icon={save.icon}
-            className="artifact-row__save"
+            className="artifact-item__save"
             aria-label={save.label}
             title={save.label}
             onClick={save.run}
@@ -117,7 +117,7 @@ export function FileRow({
 export function LoadingFileRow({ artifact: ref }: { artifact: ArtifactRef }) {
   const title = ref.title || ref.name || "\u00a0";
   return (
-    <div className="artifact-row" aria-busy="true">
+    <div className="artifact-item" aria-busy="true">
       <RowBody icon={fileIcon(title, ref.contentType)} name={title}>
         {"\u00a0"}
       </RowBody>
@@ -128,7 +128,7 @@ export function LoadingFileRow({ artifact: ref }: { artifact: ArtifactRef }) {
 /** A file that is no longer there, said quietly in its place in the list. */
 export function GoneFileRow({ icon, children }: { icon: IconName; children: string }) {
   return (
-    <div className="artifact-row" role="note">
+    <div className="artifact-item" role="note">
       <RowBody icon={icon} name={children} quiet />
     </div>
   );
@@ -137,8 +137,8 @@ export function GoneFileRow({ icon, children }: { icon: IconName; children: stri
 /** The list's last row: how many files it holds back, which it shows in a list of all of them. */
 export function MoreFilesRow({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <div className="artifact-row">
-      <Button variant="bare" className="artifact-row__open" aria-label={label} onClick={onClick} />
+    <div className="artifact-item">
+      <Button variant="bare" className="artifact-item__open" aria-label={label} onClick={onClick} />
       <RowBody icon="list" name={label} />
     </div>
   );
