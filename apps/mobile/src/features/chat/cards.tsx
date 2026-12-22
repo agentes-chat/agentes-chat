@@ -1322,9 +1322,10 @@ const styles = StyleSheet.create({
   opts: { gap: 8 },
   // A choice: its box (the color, the corner) and the row inside it, which grows with its words.
   optBox: { borderRadius: 14 },
-  // On a request in a conversation: the corner of its buttons, a key of the card, its words clear of it.
+  // On a request in a conversation: the corner of its buttons, a key of the card, its words on the edge of the
+  // question over them (on a page and over the field: the key 8 from the card's side, the words 12 inside it).
   optKey: { borderRadius: BUTTON_SIZES.ask.radius },
-  optIn: { paddingHorizontal: SPACE[4] },
+  optIn: { paddingHorizontal: SPACE[3] },
   // The last line: "Another answer" as wide as the options, Skip at its end.
   optLast: { flexDirection: "row", alignItems: "center" },
   optOther: { flex: 1, minWidth: 0 },
