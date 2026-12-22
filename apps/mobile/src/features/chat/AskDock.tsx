@@ -24,6 +24,7 @@ import { SPACE, TOUCH } from "@/ui/rhythm";
 import { holdFrom } from "@/ui/swipe";
 import { os } from "@/ui/Text";
 import { weights } from "@/ui/type-scale";
+import { useFieldGlass } from "@/ui/useFieldSurface";
 import { InstructionProposals } from "../agents/InstructionProposalCard";
 import { ProposalCard } from "../agents/ProposalCard";
 import { HandoffCard } from "../browser/HandoffCard";
@@ -375,10 +376,12 @@ function FoldedPill({ agentId, count, onPress }: { agentId: string | null; count
     at.set(withTiming(1, reducedMotion ? { duration: 160 } : timing("pill")));
   }, [at, reducedMotion]);
   const { y, scale } = dockMove("pill");
+  // On glass the pill comes in by itself (`DockPill`): no opacity over it.
+  const glass = useFieldGlass();
   const style = useAnimatedStyle(() => {
     const left = 1 - at.get();
     return {
-      opacity: at.get(),
+      opacity: glass ? 1 : at.get(),
       transform: reducedMotion ? [] : [{ translateY: y * left }, { scale: 1 - (1 - scale) * left }],
     };
   });

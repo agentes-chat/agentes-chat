@@ -9,6 +9,7 @@ import {
   composerSurface,
   fieldEdges,
   liftedSurface,
+  riseOf,
   voiceSurface,
 } from "../../src/ui/field-surface";
 import { appColors, sheetColors } from "../../src/ui/palette";
@@ -169,5 +170,11 @@ describe("the conversation fades under the box from its top", () => {
       "useListEnd({ keyboard: keyboardAt, box: boxHeight, lift, freeze })",
     );
     expect(src("features/chat/screen/ChatList.tsx")).toContain("contentInsetEndAdjustment={listEnd}");
+  });
+
+  test("nothing fades over the glass: a part on it only rises, and the glass comes in by itself", () => {
+    expect(riseOf(false, true)).toBe("moves");
+    expect(riseOf(false, false)).toBe("fades");
+    for (const glass of [true, false]) expect(riseOf(true, glass)).toBe("none");
   });
 });

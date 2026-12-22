@@ -41,12 +41,24 @@ import Animated, {
 } from "react-native-reanimated";
 import { useLivePaused } from "@/agent/live";
 import { loopStyle } from "@/agent/loop";
-import { CHROME_MAX_SCALE, haptics, Icon, liquidHere, PixelStop, Text, TOUCH, useReducedMotion, useTheme } from "@/ui";
+import {
+  CHROME_MAX_SCALE,
+  haptics,
+  Icon,
+  liquidHere,
+  PixelStop,
+  risesIn,
+  Text,
+  TOUCH,
+  useReducedMotion,
+  useTheme,
+} from "@/ui";
 import { ComposerBackdrop, FIELD_COLUMNS } from "@/ui/Composer";
 import { composerGlass } from "@/ui/field-surface";
 import { SPACE } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
 import { weightOn, weights } from "@/ui/type-scale";
+import { OnGlass } from "@/ui/useFieldSurface";
 import { AgentFace, AgentWho, Face } from "../shared/Face";
 import { useNow } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
@@ -535,6 +547,7 @@ export function TypingLine({ typing, style }: { typing: TypingWho[]; style?: Sty
   const dir = useRowDirectory();
   const theme = useTheme();
   const glass = composerGlass(liquidHere, theme);
+  const Words = glass ? OnGlass : View;
   const c = theme.colors;
   const reduced = useReducedMotion();
   const piece = useLinePiece();
@@ -549,16 +562,18 @@ export function TypingLine({ typing, style }: { typing: TypingWho[]; style?: Sty
   return (
     <View style={[styles.dock, style]}>
       <Animated.View
-        entering={reduced ? undefined : LINE_IN}
+        entering={glass ? risesIn(reduced, glass) : reduced ? undefined : LINE_IN}
         exiting={reduced ? undefined : LINE_OUT}
-        style={[styles.pill, glass ? styles.typingGlass : styles.typingPill]}
+        style={glass ? styles.typingGlass : null}
         accessible
         accessibilityLiveRegion="polite"
         accessibilityLabel={activitySentence(t, entries)}
       >
-        {glass ? <ComposerBackdrop radius={16} /> : null}
-        {someoneTypes(entries) && !bothAtIt(entries) ? <TypingDots color={c.muted} /> : null}
-        <TurningWords entries={entries} piece={piece} reduced={reduced} />
+        {glass ? <ComposerBackdrop radius={16} comes /> : null}
+        <Words style={[styles.pill, glass ? styles.typingWords : styles.typingPill]}>
+          {someoneTypes(entries) && !bothAtIt(entries) ? <TypingDots color={c.muted} /> : null}
+          <TurningWords entries={entries} piece={piece} reduced={reduced} />
+        </Words>
       </Animated.View>
     </View>
   );
@@ -866,7 +881,8 @@ const styles = StyleSheet.create({
   },
   // People typing: one line of words, as the web's 20px (the agents' line is 28 for its faces).
   typingPill: { minHeight: 20 },
-  typingGlass: { alignSelf: "flex-start", maxWidth: "100%", paddingHorizontal: 12, paddingVertical: 4 },
+  typingGlass: { alignSelf: "flex-start", maxWidth: "100%" },
+  typingWords: { paddingHorizontal: 12, paddingVertical: 4 },
   stack: { flexDirection: "row", alignItems: "center", flexShrink: 0 },
   // The field's "+" column, the face (and its aura) in its middle.
   lead: { width: FIELD_COLUMNS.button, alignItems: "center", flexShrink: 0 },

@@ -3,12 +3,13 @@ import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
 import { ACT_LINE } from "./ActLine";
 import { BUTTON_SIZES, Button } from "./Button";
+import { risesIn } from "./entrances";
 import { Icon, type IconName } from "./Icon";
 import { LineIcon } from "./LineIcon";
 import { withAlpha } from "./palette";
 import { useWide } from "./TwoPane";
 import { useReducedMotion, useTheme } from "./theme";
-import { useFieldSurface } from "./useFieldSurface";
+import { OnGlass, useFieldSurface } from "./useFieldSurface";
 
 /**
  * A notice and its way out (an agent with no AI and Connect above the box, a session that failed and Try again), as
@@ -38,8 +39,9 @@ export function Notice({
   children: ReactNode;
 }) {
   const { colors } = useTheme();
-  const field = useFieldSurface(RADIUS);
+  const field = useFieldSurface(RADIUS, true);
   const glass = floats && field.glass;
+  const Words = glass ? OnGlass : View;
   const reduced = useReducedMotion();
   const beside = useWide() && action !== undefined;
   const danger = tone === "danger";
@@ -56,7 +58,7 @@ export function Notice({
   ) : null;
   return (
     <Animated.View
-      entering={reduced ? undefined : FadeInDown.duration(220)}
+      entering={glass ? risesIn(reduced, glass) : reduced ? undefined : FadeInDown.duration(220)}
       exiting={reduced ? undefined : FadeOut.duration(160)}
       accessibilityRole={danger ? "alert" : undefined}
       accessibilityLiveRegion="polite"
@@ -71,7 +73,7 @@ export function Notice({
     >
       {glass ? field.back : null}
       {beside ? (
-        <View style={styles.row}>
+        <Words style={styles.row}>
           <View style={styles.atButton}>
             <Icon name={icon} size={15} color={sign} />
           </View>
@@ -79,15 +81,15 @@ export function Notice({
             <View style={[ACT_LINE.text, styles.atButtonText]}>{children}</View>
             {button}
           </View>
-        </View>
+        </Words>
       ) : (
-        <>
+        <Words style={styles.stack}>
           <View style={styles.row}>
             <LineIcon variant="small" name={icon} size={15} color={sign} />
             <View style={styles.words}>{children}</View>
           </View>
           {button}
-        </>
+        </Words>
       )}
     </Animated.View>
   );
@@ -99,11 +101,11 @@ const RADIUS = BUTTON_SIZES.sm.radius + PAD;
 
 const styles = StyleSheet.create({
   notice: {
-    gap: 8,
     marginBottom: 8,
     padding: PAD,
     borderRadius: RADIUS,
   },
+  stack: { gap: 8 },
   // The glass has an edge of its own.
   onGlass: { borderWidth: 0 },
   // The words 12 in from the edge, as the web's: the button keeps the notice's 8.

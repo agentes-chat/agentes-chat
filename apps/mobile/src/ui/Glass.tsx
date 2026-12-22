@@ -1,8 +1,8 @@
 import { BlurView } from "expo-blur";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Platform, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
-import { useTheme } from "./theme";
+import { motion, useTheme } from "./theme";
 
 export interface GlassProps {
   style?: StyleProp<ViewStyle>;
@@ -19,7 +19,19 @@ export interface GlassProps {
   interactive?: boolean;
   /** A color laid over the Liquid Glass (a bar button's glass on iOS 26, `barGlassTint`). */
   tint?: string | undefined;
+  /**
+   * For a Liquid Glass that comes and goes: it is there while this is true, brought in and out by its own transition.
+   * Never by an opacity, its own or a parent's: the system draws no glass under one, and none once it is whole again.
+   */
+  on?: boolean;
   children?: ReactNode;
+}
+
+/** `on`, a frame late as it mounts: what comes in by a transition has somewhere to come from. */
+export function useShown(on: boolean): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => setShown(on), [on]);
+  return shown;
 }
 
 /** Read once: the system doesn't gain or lose Liquid Glass while the app runs. */
@@ -36,15 +48,21 @@ export function Glass({
   liquid = false,
   interactive = true,
   tint,
+  on,
   children,
 }: GlassProps) {
-  const { colors, scheme } = useTheme();
+  const { colors, scheme, reducedMotion } = useTheme();
+  const shown = useShown(on ?? true);
   if (solid || Platform.OS !== "ios")
     return <View style={[{ backgroundColor: solid ? colors.bg : colors.glassSolid }, style]}>{children}</View>;
   if (liquid && liquidHere)
     return (
       <GlassView
-        glassEffectStyle="regular"
+        glassEffectStyle={
+          on === undefined
+            ? "regular"
+            : { style: shown ? "regular" : "none", animate: !reducedMotion, animationDuration: motion.base / 1000 }
+        }
         isInteractive={interactive}
         {...(tint ? { tintColor: tint } : {})}
         colorScheme={scheme}

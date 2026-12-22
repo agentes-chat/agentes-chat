@@ -1,10 +1,13 @@
-import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { createContext, type ReactNode, useContext } from "react";
+import { StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { cubicBezier } from "react-native-reanimated";
-import { CHROME_MAX_SCALE, Icon, motion, PressScale, RISE_IN, TextCap, TOUCH, useReducedMotion, useTheme } from "@/ui";
+import { CHROME_MAX_SCALE, Icon, motion, PressScale, risesIn, TextCap, TOUCH, useReducedMotion, useTheme } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
-import { useFieldSurface } from "@/ui/useFieldSurface";
+import { OnGlass, useFieldGlass, useFieldSurface } from "@/ui/useFieldSurface";
 import { DOCK_PILL_END } from "./screen/constants";
+
+/** Whether the pill is here to stay, or on its way out (`DockPillRow`): its glass goes by itself. */
+const Stays = createContext(true);
 
 /**
  * One line over the message field, for what waits out of view: a pill on the field's own surface, as tall as a finger's
@@ -34,7 +37,8 @@ export function DockPill({
   children: ReactNode;
 }) {
   const { colors } = useTheme();
-  const { surface, back } = useFieldSurface(TOUCH / 2);
+  const stays = useContext(Stays);
+  const { glass, surface, back } = useFieldSurface(TOUCH / 2, stays);
   const up = toward === "up";
   const press = {
     onPress,
@@ -45,14 +49,24 @@ export function DockPill({
     accessibilityLabel: label,
     accessibilityHint: hint,
   } as const;
-  const words = (
+  // On glass they fade by themselves, never with the pill.
+  const over = (what: ReactNode, style: ViewStyle) =>
+    glass ? (
+      <OnGlass on={stays} style={style}>
+        {what}
+      </OnGlass>
+    ) : (
+      <View style={style}>{what}</View>
+    );
+  const words = over(
     <>
       <View style={styles.mark}>{mark}</View>
       <View style={styles.words}>{children}</View>
       <View style={up ? styles.up : null}>
         <Icon name={up ? "chev" : "right"} size={14} color={colors.muted} />
       </View>
-    </>
+    </>,
+    styles.line,
   );
   return (
     <TextCap max={CHROME_MAX_SCALE}>
@@ -62,8 +76,13 @@ export function DockPill({
           <PressScale {...press} style={styles.shrink} contentStyle={styles.main}>
             {words}
           </PressScale>
-          <View style={[styles.rule, { backgroundColor: colors.line2 }]} />
-          {end}
+          {over(
+            <>
+              <View style={[styles.rule, { backgroundColor: colors.line2 }]} />
+              {end}
+            </>,
+            styles.end,
+          )}
         </View>
       ) : (
         <PressScale {...press} style={[styles.pill, surface]} contentStyle={styles.main}>
@@ -77,19 +96,23 @@ export function DockPill({
 
 /**
  * The pill's row over the field, from the field's left edge: the other end is for the way back to the latest messages,
- * which its words never reach. It rises into place and leaves by fading where it stood (`useLeaving`).
+ * which its words never reach. It rises into place and leaves by fading where it stood (`useLeaving`); on glass it only
+ * rises, and the pill's glass and words come and go by themselves.
  */
 export function DockPillRow({ leaving, children }: { leaving: boolean; children: ReactNode }) {
   const reduced = useReducedMotion();
+  const glass = useFieldGlass();
   return (
-    <Animated.View
-      pointerEvents={leaving ? "none" : "box-none"}
-      style={[styles.row, LEAVE, { opacity: leaving ? 0 : 1 }]}
-    >
-      <Animated.View entering={reduced ? undefined : RISE_IN} style={styles.shrink} pointerEvents="box-none">
-        {children}
+    <Stays.Provider value={!leaving}>
+      <Animated.View
+        pointerEvents={leaving ? "none" : "box-none"}
+        style={[styles.row, glass ? null : LEAVE, glass ? null : { opacity: leaving ? 0 : 1 }]}
+      >
+        <Animated.View entering={risesIn(reduced, glass)} style={styles.shrink} pointerEvents="box-none">
+          {children}
+        </Animated.View>
       </Animated.View>
-    </Animated.View>
+    </Stays.Provider>
   );
 }
 
@@ -109,15 +132,9 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   pill: { height: TOUCH, borderRadius: TOUCH / 2, borderCurve: "continuous" },
   split: { flexDirection: "row", alignItems: "center" },
-  main: {
-    height: TOUCH,
-    borderRadius: TOUCH / 2,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: SPACE[2],
-    paddingLeft: ROOM,
-    paddingRight: SPACE[3],
-  },
+  main: { height: TOUCH, borderRadius: TOUCH / 2, justifyContent: "center", paddingLeft: ROOM, paddingRight: SPACE[3] },
+  line: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
+  end: { flexDirection: "row", alignItems: "center" },
   mark: { width: PILL_MARK, height: PILL_MARK, alignItems: "center", justifyContent: "center" },
   words: { flexShrink: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: SPACE[1] },
   up: { transform: [{ rotate: "180deg" }] },

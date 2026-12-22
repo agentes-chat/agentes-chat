@@ -18,7 +18,9 @@ import { Glass, haptics, Icon, type IconName, motion, PressScale, Text, useReduc
 import { usePane } from "@/ui/pane";
 import { rippleOf } from "@/ui/ripple";
 import { useFontScale } from "@/ui/text-scale";
+import { useTransitionDone } from "@/ui/transition";
 import { WordCutText } from "@/ui/WordCutText";
+import { useAfterLaunch } from "../launch/after-launch";
 import { type StatusWords, wordsOf } from "../status/logic";
 import { StatusWordsText } from "../status/StatusWords";
 import {
@@ -198,6 +200,7 @@ function GlassPill({
     opacity: pillWidth.value < 0 ? 0 : 1,
   }));
 
+  const still = useBarStill();
   const measured = (set: (width: number) => void) => (e: LayoutChangeEvent) =>
     set(Math.ceil(e.nativeEvent.layout.width));
 
@@ -245,8 +248,14 @@ function GlassPill({
         accessibilityHint={holdHint}
         style={sized}
       >
-        {/* The same Liquid Glass as the bar's own buttons beside it (iOS 26); the blur and a hairline before. */}
-        <Glass liquid intensity={70} style={[styles.pill, !lead && styles.pillWords, { borderColor: colors.line2 }]}>
+        {/* The same Liquid Glass as the bar's own buttons beside it (iOS 26); the blur and a hairline before. Becoming
+            `interactive` is what has the system draw it again, once nothing over it fades (`useBarStill`). */}
+        <Glass
+          liquid
+          interactive={still && nameWidth !== null}
+          intensity={70}
+          style={[styles.pill, !lead && styles.pillWords, { borderColor: colors.line2 }]}
+        >
           {lead ? <View style={styles.lead}>{lead}</View> : null}
           <View style={styles.text} importantForAccessibility="no-hide-descendants" pointerEvents="none">
             <View style={styles.nameRow}>
@@ -275,6 +284,25 @@ function GlassPill({
       </PressScale>
     </View>
   );
+}
+
+/** How long a bar takes, at most, to have brought its title in once its screen is in place. */
+const BAR_SETTLES_MS = 300;
+
+/**
+ * Whether the bar stands still: its screen's slide is over, the app is in view, and the title is in. The bar brings a
+ * title in by an opacity of its own, and the system draws no glass under one, nor once it is whole again.
+ */
+function useBarStill(): boolean {
+  const slid = useTransitionDone();
+  const launched = useAfterLaunch();
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    if (!slid || !launched) return;
+    const timer = setTimeout(() => setStill(true), BAR_SETTLES_MS);
+    return () => clearTimeout(timer);
+  }, [slid, launched]);
+  return still;
 }
 
 /**

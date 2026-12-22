@@ -54,6 +54,16 @@ export function composerContent(glass: boolean, holding: boolean, reducedMotion:
   };
 }
 
+/**
+ * How a part over the conversation comes in: it rises as it fades. On the glass it only rises (its glass and its words
+ * come in by themselves): the system draws no glass under an opacity, nor once it is whole. With Reduce Motion it is
+ * simply there.
+ */
+export function riseOf(reducedMotion: boolean, glass: boolean) {
+  if (reducedMotion) return "none";
+  return glass ? "moves" : "fades";
+}
+
 /** The capsule and a voice take float over the chat. Light keeps each system's own edge. */
 export function composerSurface(colors: AppColors, edges: FieldEdges, os: OS) {
   if (!edges && os === "android") {

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SOUNDS } from "@agenteschat/ui/sfx";
+import { riseOf } from "../../src/ui/field-surface";
 import { chatScreenSource } from "./chat-screen-source";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
@@ -143,10 +144,8 @@ describe("each touch answers", () => {
     expect(entrances).toContain("export const FADE_OUT = FadeOut.duration(motion.fast);");
     // One rise for a row arriving and for the voice's line and bar.
     expect(chatScreenSource()).toContain("const ENTER = RISE_IN;");
-    const composer = src("ui/Composer.tsx");
-    expect(composer).toMatch(
-      /entering=\{reducedMotion \? undefined : RISE_IN\}\s*exiting=\{reducedMotion \? undefined : FADE_OUT\}\s*style=\{\[styles\.bar,/,
-    );
+    expect(riseOf(true, false)).toBe("none");
+    expect(riseOf(false, false)).toBe("fades");
     const b = bar();
     expect(b).toContain("entering={reducedMotion ? undefined : FADE_IN}");
     expect(b).toContain("entering={reducedMotion ? undefined : CLICK_IN}");

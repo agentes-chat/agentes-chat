@@ -58,7 +58,7 @@ import { PixelStop } from "@/agent/PixelMarks";
 import { drafts } from "@/lib/drafts";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
 import { composerLayout, hintIsCut, hintWords, noteHint, recordingHintInset } from "./composer-layout";
-import { FADE_OUT, RISE_IN } from "./entrances";
+import { FADE_OUT, risesIn } from "./entrances";
 import { composerContent, composerGlass, composerSurface } from "./field-surface";
 import { Glass, liquidHere } from "./Glass";
 import { haptics } from "./haptics";
@@ -71,6 +71,7 @@ import { os, systemText } from "./Text";
 import { useToast } from "./Toast";
 import { useTheme } from "./theme";
 import { CHROME_MAX_SCALE, weights } from "./type-scale";
+import { OnGlass } from "./useFieldSurface";
 
 /** The "@" (or, with `sigil: "#"`, the channel) being typed right before the caret. */
 export interface ComposerToken {
@@ -216,9 +217,20 @@ const FIELD = 52;
  */
 export const COMPOSER_FIELD = FIELD;
 
-/** Keep the native glass behind the controls so their touch targets can extend beyond its edges. */
-export function ComposerBackdrop({ radius = FIELD / 2 }: { radius?: number }) {
-  return <Glass liquid interactive={false} style={[styles.fieldGlass, { borderRadius: radius }]} />;
+/**
+ * Keep the native glass behind the controls so their touch targets can extend beyond its edges. `comes`: behind a part
+ * that comes and goes, whose glass comes in by itself (`Glass`'s `on`) while the part rises (`risesIn`) and its words
+ * fade over it (`OnGlass`).
+ */
+export function ComposerBackdrop({ radius = FIELD / 2, comes = false }: { radius?: number; comes?: boolean }) {
+  return (
+    <Glass
+      liquid
+      interactive={false}
+      {...(comes ? { on: true } : {})}
+      style={[styles.fieldGlass, { borderRadius: radius }]}
+    />
+  );
 }
 
 /** The overlay's FADE_IN uses motion.easeOut. On release FADE_OUT uses the default ease-in-out. */
@@ -747,12 +759,12 @@ export function Composer({
       )}
       {voice?.bar ? (
         <Animated.View
-          entering={reducedMotion ? undefined : RISE_IN}
+          entering={risesIn(reducedMotion, glass)}
           exiting={reducedMotion ? undefined : FADE_OUT}
           style={[styles.bar, glass ? null : surface]}
         >
-          {glass ? <ComposerBackdrop /> : null}
-          {voice.bar}
+          {glass ? <ComposerBackdrop comes /> : null}
+          {glass ? <OnGlass style={styles.barLine}>{voice.bar}</OnGlass> : voice.bar}
         </Animated.View>
       ) : null}
       <Animated.View style={[styles.capsule, glass ? null : surface, shakeStyle]}>
@@ -1324,6 +1336,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: INSET,
   },
+  barLine: { flex: 1, flexDirection: "row", alignItems: "center" },
   sendBox: { width: SEND, height: SEND },
   // Around the button, 4 past it on every side.
   ring: { position: "absolute", left: (SEND - RING) / 2, top: (SEND - RING) / 2, width: RING, height: RING },

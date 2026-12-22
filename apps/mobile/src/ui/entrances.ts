@@ -1,4 +1,5 @@
 import { FadeOut, Keyframe } from "react-native-reanimated";
+import { riseOf } from "./field-surface";
 import { motion } from "./theme";
 
 /*
@@ -12,6 +13,17 @@ export const RISE_IN = new Keyframe({
   0: { opacity: 0, transform: [{ translateY: 6 }] },
   100: { opacity: 1, transform: [{ translateY: 0 }], easing: motion.easeOut },
 }).duration(motion.base);
+
+/** `RISE_IN` for what stands on Liquid Glass, which no opacity may cover. */
+const RISE = new Keyframe({
+  0: { transform: [{ translateY: 6 }] },
+  100: { transform: [{ translateY: 0 }], easing: motion.easeOut },
+}).duration(motion.base);
+
+const RISES = { none: undefined, moves: RISE, fades: RISE_IN };
+
+/** How a part over the conversation comes in, on the field's own surface (`riseOf`, `useFieldSurface`). */
+export const risesIn = (reducedMotion: boolean, glass: boolean) => RISES[riseOf(reducedMotion, glass)];
 
 /** Fades in where it stands (something drawn over what stays, as the recording over the field). */
 export const FADE_IN = new Keyframe({ 0: { opacity: 0 }, 100: { opacity: 1, easing: motion.easeOut } }).duration(
