@@ -5424,7 +5424,11 @@ export type RoutineEvent =
   | "issue.created"
   | "issue.updated"
   | "deploy.succeeded"
-  | "telegram.message";
+  | "telegram.message"
+  | "telegram.dm"
+  | "telegram.mention"
+  | "telegram.group_message"
+  | "telegram.reaction";
 
 /** Which pull requests and comments fire a GitHub pull request routine (the engine's `GitHubRoutineFilter`). */
 export interface GitHubRoutineFilter {
