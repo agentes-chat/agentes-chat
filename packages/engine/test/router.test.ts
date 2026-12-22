@@ -739,6 +739,75 @@ describe("routeMessage", () => {
     });
   });
 
+  describe("a message that @mentions a person and names an agent", () => {
+    /** The step as it hears the message: Dev's score, the need, and whether it speaks to Dev. */
+    const heard = (dev: number, needsAgent: number, toDev: boolean): RouterStrategy => ({
+      name: "fixed",
+      decide: async (input) => ({
+        agents: input.candidates.map((c) => ({ agentId: c.agentId, score: c.agentId === f.agent.id ? dev : 0.1 })),
+        needsAgent,
+        ...(toDev ? { addressee: f.agent.id } : {}),
+      }),
+    });
+    const routeWith = async (strategy: RouterStrategy, body: string) =>
+      (await routeMessage({ db: f.db, strategy, policy }, { orgId: f.org.id, messageId: (await post(body)).id }))
+        .selected;
+
+    test("work handed to the agent by name, without @, while a person is told to review later: the agent acts", async () => {
+      await room();
+      expect(await routeWith(heard(0.9, 0.8, true), "dev, roda a migração hoje à noite. @bia, revisa amanhã")).toEqual([
+        f.agent.id,
+      ]);
+    });
+
+    test("in a channel of one agent, which the step isn't asked about, the agent's own score decides", async () => {
+      f = await setup();
+      const bia = await addMember(f.db, f.org.id, "member", "bia");
+      await f.db
+        .update(schema.organizationMembers)
+        .set({ handle: "bia" })
+        .where(eq(schema.organizationMembers.userId, bia.id));
+      await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, userId: bia.id });
+      expect(await routeWith(heard(0.9, 0.8, false), "dev, start on the migration now. @bia review it after")).toEqual([
+        f.agent.id,
+      ]);
+      expect(
+        await routeWith(heard(0.3, 0.6, false), "dev did the migration yesterday, @bia what do you think?"),
+      ).toEqual([]);
+    });
+
+    test("a question for the person @mentioned alone gets no agent, however much the step wants one", async () => {
+      await room();
+      expect(await routeWith(heard(0.9, 0.9, true), "@bia você consegue revisar o contrato hoje?")).toEqual([]);
+      const [decision] = await f.db.select().from(schema.routingDecisions);
+      expect(decision?.reason).toStartWith("for people");
+    });
+
+    test("a person and the agent both @mentioned: the agent's mention wakes it, the router stays out", async () => {
+      await room();
+      const both = await post("@dev roda a migração hoje à noite. @bia, revisa amanhã");
+      expect(
+        (
+          await routeMessage(
+            { db: f.db, strategy: heard(0.1, 0.1, false), policy },
+            { orgId: f.org.id, messageId: both.id },
+          )
+        ).skipped,
+      ).toBe("has_mentions");
+      const runs = await f.db.select().from(schema.agentRuns);
+      expect(runs.map((r) => [r.agentId, r.trigger])).toEqual([[f.agent.id, "mention"]]);
+    });
+
+    test("an agent only talked about, right after it spoke, while the person is asked: no agent", async () => {
+      const { says } = await room();
+      await says("Migration done: 4 tables moved, no errors.", 2);
+      // Over the bar of the agent that just spoke, yet not spoken to.
+      expect(await routeWith(heard(0.6, 0.6, false), "o dev fez isso ontem, @bia o que acha?")).toEqual([]);
+      const [decision] = await f.db.select().from(schema.routingDecisions);
+      expect(decision?.reason).toStartWith("for people");
+    });
+  });
+
   describe("a rule never answers for the step", () => {
     test("a message that only @mentions a person is for them, though the agent spoke last in its thread", async () => {
       const { says, route } = await room({ needsAgent: 0.07 });

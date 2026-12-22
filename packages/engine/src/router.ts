@@ -377,7 +377,7 @@ const SOCIAL_REACTION_VALUES = [
 
 /** Who a message speaks to, in every step's words (Jev's questions and `ROUTER_SYSTEM`). */
 export const SPOKEN_TO =
-  'A message speaks to the agent it asks to answer or to act (by @, by name or by its role), not to an agent it only names as someone to ask, involve or hand over to, or only talks about: "Mila, ask Omar for the sales numbers" speaks to Mila, and Mila asks Omar. A follow-up that names another agent only as someone to ask, involve or hand over to still speaks to the agent the person was just talking to: right after Omar spoke, "ask Mila if the PR is up" speaks to Omar.';
+  'A message speaks to the agent it asks to answer or to act (by @, by name or by its role), not to an agent it only names as someone to ask, involve or hand over to, or only talks about: "Mila, ask Omar for the sales numbers" speaks to Mila, and Mila asks Omar. A follow-up that names another agent only as someone to ask, involve or hand over to still speaks to the agent the person was just talking to: right after Omar spoke, "ask Mila if the PR is up" speaks to Omar. A message can hand work to an agent and tell a person something at once: "Omar, run the migration tonight. @Bia, review it tomorrow" speaks to Omar, who acts, though it @mentions Bia. An agent it only talks about is not spoken to: "Omar did this yesterday, @Bia what do you think?" speaks to Bia, to no agent.';
 
 /** The router's rules; `personal`: a personal workspace's (ADR 0159), where people mostly talk to their agents. */
 const routerSystem = (personal: boolean) =>
@@ -1782,7 +1782,16 @@ export async function routeMessage(
       : only !== undefined &&
         !askedHere(only) &&
         (social || (followUp && !picked.includes(only) && (decided.needsAgent ?? 1) < NO_AGENT_NEED)));
-  const selected = forPeople || heldBack ? [] : pick;
+  // A message for people may still hand work to an agent it names ("Omar, run the migration tonight. @bia, review it tomorrow"): that
+  // agent acts when the step hears it speak to it (its addressee; with one agent, which the step isn't asked about, its
+  // own bar). One it only talks about ("Omar did it, @bia what do you think?") doesn't, even right after it spoke.
+  const namedAgent = (id: string | null) => address.some((n) => n.agent && n.id === id);
+  const toNamed = (id: string) =>
+    namedAgent(id) &&
+    (asksAddressee({ candidates, authorUserId: message.authorUserId })
+      ? id === addressee
+      : scoreOf(id) >= policy.minScore);
+  const selected = heldBack ? [] : forPeople ? pick.filter(toNamed) : pick;
   // R5 (ADR 0074, "A message for the agents always gets one"): a person's message the policy gave nobody, that
   // is for the agents, gets one: never one for a person, one already answered, or an ack ("valeu"). The agent it
   // speaks to, as the step's own pick. Else, unless people talk among themselves: the agent they talk with, the
@@ -1803,8 +1812,9 @@ export async function routeMessage(
     // "valeu" after an answer wakes nobody: it costs a run for nothing.
     !ack
   ) {
-    if (addressee) chosen = [addressee];
+    if (addressee && (!forPeople || namedAgent(addressee))) chosen = [addressee];
     else if (
+      !forPeople &&
       // Said to every agent ("vocês viram…?"), or needing one as much as a pick does, it is for them even right
       // after a colleague spoke.
       ((decided.forEveryone ?? 0) >= FOR_EVERYONE_THRESHOLD ||
@@ -1836,6 +1846,7 @@ export async function routeMessage(
     !otherPerson(root?.authorUserId) &&
     !FOR_SOMEONE.has(socialOf(decided)) &&
     !(ack && thankedAgent()) &&
+    !forPeople &&
     (await aloneHere()) &&
     (await underDefaultCap())
   ) {
@@ -1913,7 +1924,7 @@ export async function routeMessage(
             followUp && resumes && selected.length > 0 ? "last talked to" : null,
             adminLed && chosen.includes(lead ?? "") ? ADMIN_LEAD : null,
             duplicate ? "already answered by another agent" : null,
-            forPeople ? "for people" : heldBack ? "held back" : null,
+            forPeople && chosen.length === 0 ? "for people" : heldBack ? "held back" : null,
             // Why nobody got it when no marker above says: the need score decided, or the hour's cap did.
             chosen.length === 0 &&
             !duplicate &&
