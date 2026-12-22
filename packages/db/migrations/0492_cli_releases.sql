@@ -10,5 +10,5 @@ CREATE TABLE "cli_releases" (
 	"reason" text,
 	"alerted_at" timestamp with time zone,
 	CONSTRAINT "cli_releases_cli_version_pk" PRIMARY KEY("cli","version"),
-	CONSTRAINT "cli_releases_state" CHECK ("cli_releases"."state" in ('canary', 'fleet', 'held'))
+	CONSTRAINT "cli_releases_state" CHECK ("cli_releases"."state" in ('canary', 'fleet', 'held', 'replaced'))
 );

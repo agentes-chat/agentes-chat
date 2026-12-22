@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { CLI_COPIES_PROTOCOL, type ServerFrame } from "@agenteschat/adapters";
+import { CLI_RELEASES_PROTOCOL, type ServerFrame } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import { CLI_PINS } from "@agenteschat/providers/cli-pins";
 import {
@@ -10,6 +10,8 @@ import {
   createMachineHub,
   effectivePins,
   failureRise,
+  isCanaryOrg,
+  liveCanaries,
   MACHINE_CONTROL_TOPIC,
   type MachineHub,
 } from "../src";
@@ -17,9 +19,10 @@ import { type Fixture, setup } from "./fixtures";
 import { fakeRunner, pairMachine, RUNNER } from "./machine-fixtures";
 
 /*
- * ADR 0323: the coding CLIs follow their vendors' releases. A new one goes to the canary workspaces' computers, to
- * every computer after a soak of at least 20 turns with no rise in failures, and is held on a rise with one alert. A
- * computer is never sent a pin older than the code's, nor older than one it was sent before.
+ * ADR 0323: the coding CLIs follow their vendors' releases. A new one goes to the canary computers (the named
+ * workspaces', or with none named every computer), to every computer after a soak of at least 20 turns with no rise in
+ * failures, and is held on a rise with one alert. A computer is never sent a pin older than the code's; its runner
+ * never takes one older than the copy it has (`apps/server/test/runner/cli-copies.test.ts`).
  */
 
 let f: Fixture;
@@ -167,20 +170,67 @@ test("still unproven after two days: one alert, and it keeps waiting", async () 
   expect((await check(t0 + 47 * HOUR)).alerts).toEqual([]);
   const late = await check(t0 + 49 * HOUR);
   expect(late.alerts).toHaveLength(1);
-  expect(late.alerts[0]).toContain("still on the canary computers after two days");
+  expect(late.alerts[0]).toContain("on the canary computers for two days and isn't proven yet");
   expect((await check(t0 + 50 * HOUR)).alerts).toEqual([]);
   expect(await release()).toMatchObject({ state: "canary" });
 });
 
-test("no canary workspaces: a release reaches every computer once it is soaked, unless 20 turns show a rise", async () => {
+test("no canary workspaces: every computer is a canary, and age alone never promotes", async () => {
   f = await setup();
+  const none = { canaryOrgs: [] };
+  expect(isCanaryOrg(settings(none), f.org.id)).toBe(true);
+  expect(isCanaryOrg(settings(), f.org.id)).toBe(false);
   const t0 = Date.parse("2026-12-01T00:00:00Z");
-  await check(t0, { canaryOrgs: [] });
-  expect((await check(t0 + 5 * HOUR, { canaryOrgs: [] })).fleet).toEqual([]);
-  expect((await check(t0 + 6 * HOUR, { canaryOrgs: [] })).fleet).toEqual([`claude ${NEW}`]);
+  await check(t0, none);
+  const rows = await f.db.select().from(schema.cliReleases);
+  expect(effectivePins(rows, f.org.id, settings(none)).pins.claude.version).toBe(NEW);
+  // Soaked long ago, no turn with it: it stays a canary.
+  expect((await check(t0 + 30 * HOUR, none)).fleet).toEqual([]);
+  expect(await release()).toMatchObject({ state: "canary" });
+  // This server's own turns prove it.
+  await turns("2.1.0", 40, 2, t0 + 31 * HOUR);
+  await turns(NEW, CANARY_TURNS, 1, t0 + 31 * HOUR);
+  expect((await check(t0 + 32 * HOUR, none)).fleet).toEqual([`claude ${NEW}`]);
 });
 
-test("a build hashed here waits for a second download that matches; a mismatch stays a canary sent nowhere", async () => {
+test("a release that reached every computer and then fails more: one alert, and computers keep it", async () => {
+  f = await setup();
+  const t0 = Date.parse("2026-12-01T00:00:00Z");
+  await check(t0);
+  await turns("2.1.0", 40, 2, t0 + HOUR);
+  await turns(NEW, CANARY_TURNS, 1, t0 + HOUR);
+  expect((await check(t0 + 7 * HOUR)).fleet).toEqual([`claude ${NEW}`]);
+  await turns("2.1.0", 40, 2, t0 + 8 * HOUR);
+  await turns(NEW, CANARY_TURNS, 10, t0 + 8 * HOUR);
+  const rise = await check(t0 + 9 * HOUR);
+  expect(rise.alerts).toHaveLength(1);
+  expect(rise.alerts[0]).toContain("went to every computer and fails more often since");
+  expect(await release()).toMatchObject({ state: "fleet" });
+  expect((await check(t0 + 10 * HOUR)).alerts).toEqual([]);
+});
+
+test("a canary a newer confirmed release took over leaves the canary state", async () => {
+  f = await setup();
+  const t0 = Date.parse("2026-12-01T00:00:00Z");
+  await check(t0);
+  const newer = "9.0.1";
+  await check(
+    t0 + HOUR,
+    {},
+    {
+      [`${CLAUDE}/stable`]: newer,
+      [`${CLAUDE}/${newer}/manifest.json`]: {
+        platforms: Object.fromEntries(Object.keys(CLI_PINS.claude.builds).map((p) => [p, { checksum: HEX }])),
+      },
+    },
+  );
+  expect(await release()).toMatchObject({ state: "replaced" });
+  const rows = await f.db.select().from(schema.cliReleases);
+  expect(liveCanaries(rows).map((r) => r.version)).toEqual([newer]);
+  expect(effectivePins(rows, CANARY_ORG, settings()).pins.claude.version).toBe(newer);
+});
+
+test("a build hashed here waits for a second download that matches; a mismatch is held at once with an alert", async () => {
   f = await setup();
   const { version, routes } = cursorSite();
   const t0 = Date.parse("2026-12-01T00:00:00Z");
@@ -194,15 +244,17 @@ test("a build hashed here waits for a second download that matches; a mismatch s
     ...routes,
     [`https://downloads.cursor.com/lab/${version}/linux/x64/agent-cli-package.tar.gz`]: new TextEncoder().encode("x"),
   };
-  await check(t0 + 31 * 60_000, {}, changed);
+  const tofu = await check(t0 + 31 * 60_000, {}, changed);
+  expect(tofu.alerts).toHaveLength(1);
+  expect(tofu.alerts[0]).toContain("didn't match the first");
   const mismatch = await release("cursor", version);
-  expect(mismatch).toMatchObject({ state: "canary", confirmedAt: null });
+  expect(mismatch).toMatchObject({ state: "held", confirmedAt: null });
   expect(mismatch?.reason).toContain("didn't match");
   const rows = await f.db.select().from(schema.cliReleases);
   expect(effectivePins(rows, CANARY_ORG, settings()).pins.cursor).toEqual(CLI_PINS.cursor);
 
-  // A mismatch is final: not downloaded again, even if the bytes are back.
-  await check(t0 + 2 * HOUR, {}, routes);
+  // A mismatch is final: not downloaded again, even if the bytes are back, and alerted once.
+  expect((await check(t0 + 2 * HOUR, {}, routes)).alerts).toEqual([]);
   expect((await release("cursor", version))?.confirmedAt).toBeNull();
 });
 
@@ -218,10 +270,10 @@ test("a build hashed here that downloads the same 30 minutes later goes to the c
   expect(effectivePins(rows, f.org.id, settings()).pins.cursor).toEqual(CLI_PINS.cursor);
 });
 
-test("each computer's pins: never below the code's; the canary workspaces' get canaries and keep held ones", async () => {
+test("each computer's pins: never below the code's; canary computers get the newest not held", async () => {
   f = await setup();
   const at = new Date();
-  const row = (version: string, state: "canary" | "fleet" | "held", confirmed = true) => ({
+  const row = (version: string, state: "canary" | "fleet" | "held" | "replaced", confirmed = true) => ({
     cli: "claude",
     version,
     channel: "stable",
@@ -234,7 +286,13 @@ test("each computer's pins: never below the code's; the canary workspaces' get c
     alertedAt: null,
   });
   const older = { ...row("0.100.0", "fleet"), cli: "codex", builds: CLI_PINS.codex.builds as Record<string, unknown> };
-  const rows = [row("9.0.0", "fleet"), row("9.1.0", "held"), row("9.2.0", "canary", false), older];
+  const rows = [
+    row("9.0.0", "fleet"),
+    row("9.0.5", "replaced"),
+    row("9.1.0", "held"),
+    row("9.2.0", "canary", false),
+    older,
+  ];
 
   const fleet = effectivePins(rows, f.org.id, settings());
   expect(fleet.pins.claude.version).toBe("9.0.0");
@@ -242,7 +300,10 @@ test("each computer's pins: never below the code's; the canary workspaces' get c
   expect(fleet.released).toEqual(["claude"]);
 
   const canary = effectivePins(rows, CANARY_ORG, settings());
-  expect(canary.pins.claude.version).toBe("9.1.0");
+  expect(canary.pins.claude.version).toBe("9.0.5");
+  // Held after it reached every computer: no computer new gets it; one that has it keeps it (its runner's rule).
+  const heldFleet = effectivePins([row("9.0.0", "held")], f.org.id, settings());
+  expect(heldFleet.pins.claude).toEqual(CLI_PINS.claude);
 
   // Off: the code's pins alone, nothing released.
   expect(effectivePins(rows, CANARY_ORG, settings({ on: false }))).toEqual({ pins: { ...CLI_PINS }, released: [] });
@@ -250,11 +311,16 @@ test("each computer's pins: never below the code's; the canary workspaces' get c
 
 test("connected computers are sent their pins at hello, and again when a release changes state", async () => {
   f = await setup();
-  const hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-a", cliReleases: settings() });
+  const hub = createMachineHub({
+    db: f.db,
+    pubsub: f.pubsub,
+    replicaId: "replica-a",
+    cliReleases: settings({ canaryOrgs: [] }),
+  });
   hubs.push(hub);
   const paired = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, { ...RUNNER, exec: true });
   const runner = fakeRunner(hub);
-  await runner.hello(paired.token, { protocol: Math.max(RUNNER.protocol, CLI_COPIES_PROTOCOL) });
+  await runner.hello(paired.token, { protocol: Math.max(RUNNER.protocol, CLI_RELEASES_PROTOCOL) });
   const pinFrames = () =>
     runner.sent.filter((s) => s.type === "clis.pins") as Extract<ServerFrame, { type: "clis.pins" }>[];
   expect(pinFrames()).toHaveLength(1);
@@ -262,12 +328,27 @@ test("connected computers are sent their pins at hello, and again when a release
 
   const events: unknown[] = [];
   f.pubsub.subscribe(MACHINE_CONTROL_TOPIC, (e) => events.push(e));
-  const t0 = Date.now();
-  await check(t0, { canaryOrgs: [] });
-  await check(t0 + 6 * HOUR, { canaryOrgs: [] });
+  await check(Date.now(), { canaryOrgs: [] });
   expect(events).toContainEqual({ type: CLI_RELEASES_EVENT });
   await new Promise((done) => setTimeout(done, 20));
   expect(pinFrames().at(-1)).toMatchObject({ pins: { claude: { version: NEW } }, released: ["claude"] });
+});
+
+test("a runner that would take a lower pin later is sent the code's pins alone", async () => {
+  f = await setup();
+  await check(Date.now(), { canaryOrgs: [] });
+  const hub = createMachineHub({
+    db: f.db,
+    pubsub: f.pubsub,
+    replicaId: "replica-a",
+    cliReleases: settings({ canaryOrgs: [] }),
+  });
+  hubs.push(hub);
+  const paired = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, { ...RUNNER, exec: true });
+  const runner = fakeRunner(hub);
+  await runner.hello(paired.token, { protocol: CLI_RELEASES_PROTOCOL - 1 });
+  const frame = runner.sent.find((s) => s.type === "clis.pins") as Extract<ServerFrame, { type: "clis.pins" }>;
+  expect(frame).toMatchObject({ pins: { claude: { version: CLI_PINS.claude.version } }, released: [] });
 });
 
 test("a rise is half again the failures before and 5 points more, or one turn in four with too few to compare", () => {

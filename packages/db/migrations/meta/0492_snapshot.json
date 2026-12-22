@@ -15291,7 +15291,7 @@
       "checkConstraints": {
         "cli_releases_state": {
           "name": "cli_releases_state",
-          "value": "\"cli_releases\".\"state\" in ('canary', 'fleet', 'held')"
+          "value": "\"cli_releases\".\"state\" in ('canary', 'fleet', 'held', 'replaced')"
         }
       },
       "isRLSEnabled": false

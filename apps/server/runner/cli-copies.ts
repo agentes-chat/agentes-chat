@@ -23,6 +23,7 @@ import {
   type CliBuild,
   type CliPin,
   type CliPins,
+  isNewerVersion,
   ownCopyServes,
   PIN_CLIS,
   type PinCli,
@@ -187,7 +188,8 @@ export class CliCopies {
   private readonly failedAt = new Map<PinCli, number>();
   private readonly picked = new Map<PinCli, string | undefined>();
   private readonly states = new Map<PinCli, CliFetchState>();
-  private released = new Set<PinCli>();
+  /** Once named released, for good (kept in `cli-released.json`): see `setPins`. */
+  private released: Set<PinCli>;
   /** Background fetches start no earlier than this (`jitterMs` after a new pin). */
   private fetchFrom = 0;
 
@@ -198,6 +200,7 @@ export class CliCopies {
     this.forAgents = Boolean(opts.shared);
     this.platform = opts.platform === undefined ? thisPlatform() : opts.platform;
     this.pins = opts.pins ?? (opts.preparedHome ? CLI_PINS : withKept(CLI_PINS, path.join(opts.home, "cli-pins.json")));
+    this.released = new Set(opts.preparedHome ? [] : keptReleased(path.join(opts.home, RELEASED_FILE)));
   }
 
   /** The CLIs fetched here on this system, and where each fetch stands (`hello.clis`). */
@@ -209,6 +212,11 @@ export class CliCopies {
   /**
    * The server's pin list (`clis.pins`): each CLI it names replaces the built-in one, kept for the next start.
    * `released`: the CLIs whose pin is a vendor release the server moved to (ADR 0323).
+   *
+   * Never a downgrade (ADR 0323): a pin older than the one whose copy is here already is ignored (a release held,
+   * `CLI_RELEASES` turned off, a workspace out of the canary, a code pin catching up), and a CLI once named released
+   * stays so, or a system-mode runner would read its image's older copy as the pin again. Both are kept on disk for a
+   * restart, which runs on them before the server's list comes.
    */
   async setPins(raw: unknown, released: unknown = []) {
     // A workspace the person connects to their desktop must not choose what it downloads and runs.
@@ -216,21 +224,38 @@ export class CliCopies {
     const given = parseCliPins(raw);
     if (!given) return;
     const next = { ...CLI_PINS, ...given };
-    const follow = new Set(Array.isArray(released) ? released.filter(isPinCli) : []);
+    const kept: Partial<CliPins> = {};
+    for (const cli of PIN_CLIS) {
+      if (isNewerVersion(this.pins[cli].version, next[cli].version) && this.hasCopy(cli)) {
+        next[cli] = this.pins[cli];
+        kept[cli] = this.pins[cli];
+      }
+    }
+    const follow = new Set([...this.released, ...(Array.isArray(released) ? released.filter(isPinCli) : [])]);
     const samePins = JSON.stringify(next) === JSON.stringify(this.pins);
-    if (samePins && [...follow].sort().join() === [...this.released].sort().join()) return;
-    this.released = follow;
-    if (!samePins) {
-      this.pins = next;
-      await writeFile(path.join(this.opts.home, "cli-pins.json"), JSON.stringify(given), { mode: 0o600 }).catch(
+    if (samePins && follow.size === this.released.size) return;
+    if (follow.size !== this.released.size) {
+      this.released = follow;
+      await writeFile(path.join(this.opts.home, RELEASED_FILE), JSON.stringify([...follow]), { mode: 0o600 }).catch(
         () => undefined,
       );
+    }
+    if (!samePins) {
+      this.pins = next;
+      const list = JSON.stringify({ ...given, ...kept });
+      await writeFile(path.join(this.opts.home, "cli-pins.json"), list, { mode: 0o600 }).catch(() => undefined);
     }
     // A copy already here is used at once; only a download waits for this computer's moment.
     const wait = this.opts.jitterMs?.() ?? 0;
     this.fetchFrom = this.now() + wait;
     void this.check();
     if (wait > 0) setTimeout(() => void this.check(), wait).unref?.();
+  }
+
+  /** The runner's copy at `cli`'s pin is on this disk. */
+  private hasCopy(cli: PinCli) {
+    const file = this.file(cli);
+    return !!file && isExecutable(file);
   }
 
   /** A copy the app installed for the whole computer is usable only for that exact build. Other servers'
@@ -305,6 +330,14 @@ export class CliCopies {
     if (!file) {
       if (own) return;
       throw new RunnerError("not_found", `${cliName(cli)} isn't on this computer, and ${FAILURE_WORDS.no_build}.`);
+    }
+    // System mode: the agents' copy ran every turn until a release moved the pin past it, so this turn runs it while
+    // the release downloads; the next turn after it lands runs the release.
+    if (own && this.opts.shared && !repair && !isExecutable(file)) {
+      void this.fetchOnce(cli)
+        .then((fetched) => this.use(cli, fetched))
+        .catch(() => undefined);
+      return this.use(cli, undefined);
     }
     try {
       // Only an explicit install in the app can replace its own copy after a failed --version.
@@ -633,13 +666,33 @@ function thisPlatform(): PinPlatform | null {
   return pinPlatformOf(process.platform, process.arch, musl);
 }
 
-/** The built-in list with the server's last one over it (`cli-pins.json`); the built-in alone when there is none. */
+/** The CLIs once named released (`setPins`), kept for the next start. */
+const RELEASED_FILE = "cli-released.json";
+
+/**
+ * The built-in list with the server's last one over it (`cli-pins.json`), each CLI at the newer of the two: a runner
+ * update never moves a pin back, and neither does a restart. The built-in alone when there is none.
+ */
 function withKept(builtIn: CliPins, file: string): CliPins {
   try {
     const kept = parseCliPins(JSON.parse(readFileSync(file, "utf8")));
-    return kept ? { ...builtIn, ...kept } : builtIn;
+    if (!kept) return builtIn;
+    const out = { ...builtIn };
+    for (const [cli, pin] of Object.entries(kept) as [PinCli, CliPin][]) {
+      if (!isNewerVersion(builtIn[cli].version, pin.version)) out[cli] = pin;
+    }
+    return out;
   } catch {
     return builtIn;
+  }
+}
+
+function keptReleased(file: string): PinCli[] {
+  try {
+    const list: unknown = JSON.parse(readFileSync(file, "utf8"));
+    return Array.isArray(list) ? list.filter((c): c is PinCli => typeof c === "string" && isPinCli(c)) : [];
+  } catch {
+    return [];
   }
 }
 

@@ -6,6 +6,7 @@ import {
   brainTopic,
   CLAUDE_SHARED_PROTOCOL,
   CLI_COPIES_PROTOCOL,
+  CLI_RELEASES_PROTOCOL,
   CO_AUTHOR_CASE_PROTOCOL,
   CUSTOM_PROXY_PROTOCOL,
   EGRESS_ONLY_PROTOCOL,
@@ -729,8 +730,10 @@ export function createMachineHub(deps: MachineHubDeps) {
   /** The pin list its runner fetches the coding CLIs by (ADR 0228 §6, ADR 0323): a new pin needs no new runner. */
   const sendPins = async (conn: MachineConnection) => {
     if (conn.protocol < CLI_COPIES_PROTOCOL) return;
+    // An older runner would take a lower pin it is sent later: it gets the code's pins alone, as it always did.
+    const follows = deps.cliReleases?.on && conn.protocol >= CLI_RELEASES_PROTOCOL;
     // Unread, nothing is sent: the runner keeps the list it was sent last.
-    const rows = deps.cliReleases?.on ? await releases.rows().catch(() => null) : [];
+    const rows = follows ? await releases.rows().catch(() => null) : [];
     if (!rows) return;
     const { pins, released } = effectivePins(rows, conn.orgId, deps.cliReleases);
     send(conn, { type: "clis.pins", pins: pins as unknown as Record<string, unknown>, released });

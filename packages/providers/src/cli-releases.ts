@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import { type CliBuild, type CliPin, type PinCli, type PinPlatform, parseCliPins } from "./cli-pins";
-import { cliVersionAtLeast } from "./plans";
 
 /**
  * Each coding CLI's newest release as its vendor publishes it, read the way `CLI_PINS` is written (ADR 0228 §6, ADR
@@ -41,9 +40,22 @@ export const CLI_VENDOR_URLS: Readonly<Record<PinCli, readonly string[]>> = {
   git: ["https://github.com/git-for-windows/git/releases/download/"],
 };
 
-/** Whether `version` is newer than `than` (`2.1.325` over `2.1.308`); two that read the same are not. */
-export const isNewerVersion = (version: string, than: string) =>
-  cliVersionAtLeast(version, than) === true && cliVersionAtLeast(than, version) === false;
+export { isNewerVersion } from "./cli-pins";
+
+/**
+ * Whether `url` is at one of `cli`'s vendor addresses, read as `fetch` reads it: parsed first, so `../` or `%2e%2e`
+ * in a vendor's manifest can't step out of the allowed path, and no user name or password rides along.
+ */
+export function atVendorAddress(cli: PinCli, url: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) return false;
+  return CLI_VENDOR_URLS[cli].some((prefix) => parsed.href.startsWith(prefix));
+}
 
 const GITHUB = "https://api.github.com/repos";
 
@@ -348,7 +360,7 @@ export async function readCliRelease(cli: PinCli, o: ReleaseReadOptions = {}): P
   if (!checked || !builds.length || Object.keys(checked.builds).length !== builds.length) {
     throw new Error(`${cli}: ${pin.version} isn't a release a runner would take`);
   }
-  const outside = builds.find(([, b]) => !CLI_VENDOR_URLS[cli].some((prefix) => b.url.startsWith(prefix)));
+  const outside = builds.find(([, b]) => !atVendorAddress(cli, b.url));
   if (outside) throw new Error(`${cli}: ${pin.version}'s ${outside[0]} build isn't at its vendor's address`);
   return pin;
 }
