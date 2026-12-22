@@ -12,7 +12,6 @@ import { recordAudit } from "../audit";
 import { CONFIDENTIAL_META_KEY } from "../confidential";
 import { connectorKeyOf } from "../connector-usage";
 import {
-  activeConnections,
   type ConnectorDeps,
   connectionHeaders,
   noteRefusedSignIn,
@@ -63,8 +62,6 @@ export async function destination(db: Database, orgId: string, agentId: string) 
 }
 
 async function mcpConnections(db: Database, orgId: string) {
-  // The cached connections say whether the team has any; which of them offer such a tool is read now.
-  if (!(await activeConnections(db, orgId)).some((c) => !c.ownerUserId)) return [];
   const advertised = await db
     .select({ id: connectorConnections.id, label: connectorConnections.label, tool: customTools.name })
     .from(connectorConnections)

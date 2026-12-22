@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
 import { eq, queryTrace, schema, tracingLogger } from "@agenteschat/db";
 import {
+  caches,
   enableCaches,
   handleMissionMcpCall,
   handleMissionMcpList,
@@ -19,12 +20,17 @@ afterEach(async () => {
   await t.close();
 });
 
-/** A run of an agent on its paired computer, its two bridge frames, and warm caches. */
-async function bridgedRun() {
+/** A run of an agent on its paired computer (or of the right hand, there), its two bridge frames, and warm caches. */
+async function bridgedRun(as: "agent" | "rightHand" = "agent") {
   t = await createTestServer({ env: { ALLOW_SIGNUP: "true" }, embeddings: true });
   const owner = browser(t);
   await signUp(owner, "owner@example.com");
-  const { orgId, agentId, channelId } = await seedOrg(owner);
+  const { orgId, channelId, ...seeded } = await seedOrg(owner);
+  const [rightHand] = await t.db
+    .select({ id: schema.agents.id })
+    .from(schema.agents)
+    .where(eq(schema.agents.builtin, "right_hand"));
+  const agentId = as === "agent" ? seeded.agentId : (rightHand?.id as string);
   await t.db
     .insert(schema.agentScopes)
     .values(["*", "browser:use"].map((scope) => ({ orgId, agentId, scope })))
@@ -35,7 +41,18 @@ async function bridgedRun() {
     runnerVersion: "1.0.0",
     protocol: MACHINE_PROTOCOL_VERSION,
   });
-  await t.db.update(schema.agents).set({ machineId }).where(eq(schema.agents.id, agentId));
+  if (as === "agent") await t.db.update(schema.agents).set({ machineId }).where(eq(schema.agents.id, agentId));
+  // The right hand is on no computer of its own: its run's tools act on a seat of the workspace's.
+  else
+    await t.db
+      .update(schema.machines)
+      .set({
+        belongsToWorkspace: true,
+        audienceMode: "everyone",
+        executors: { desktopUse: { available: true } },
+        access: { folders: [], tools: { claude: true, codex: true, commands: true, desktop: true } },
+      })
+      .where(eq(schema.machines.id, machineId));
   const [person] = await t.db.select({ id: schema.users.id }).from(schema.users);
   // Written straight to its table: posted, it would start a run of its own.
   const [message] = await t.db
@@ -98,12 +115,12 @@ test("a run's list and call through the bridge on warm caches, with every tool s
   const { runId, list, call } = await bridgedRun();
   const listed = await traced(list);
   expect(listed.out.ok).toBe(true);
-  expect(listed.statements.length).toBeLessThanOrEqual(13);
+  expect(listed.statements.length).toBeLessThanOrEqual(14);
   expect(listed.statements.filter((s, i) => listed.statements.indexOf(s) !== i)).toEqual([]);
 
   const called = await traced(() => call("no_such_tool"));
   expect(called.out).toMatchObject({ ok: false, error: { code: "tool.unknown" } });
-  expect(called.statements.length).toBeLessThanOrEqual(18);
+  expect(called.statements.length).toBeLessThanOrEqual(19);
   expect(called.statements.filter((s, i) => called.statements.indexOf(s) !== i)).toEqual([]);
   // Counted on the run without its transcript being read or rewritten.
   const [row] = await t.db
@@ -111,6 +128,58 @@ test("a run's list and call through the bridge on warm caches, with every tool s
     .from(schema.agentRuns)
     .where(eq(schema.agentRuns.id, runId));
   expect(row?.transcript).toEqual({ messages: [], bridgeCalls: 2 });
+});
+
+test("the right hand's list and call through the bridge on warm caches: few statements, its computer found again by each", async () => {
+  const { orgId, list, call } = await bridgedRun("rightHand");
+  const listed = await traced(list);
+  expect(listed.out.ok && listed.out.tools.map((tool) => tool.name)).toContain("desktop_do");
+  expect(listed.statements.length).toBeLessThanOrEqual(18);
+  const called = await traced(() => call("no_such_tool"));
+  expect(called.out).toMatchObject({ ok: false, error: { code: "tool.unknown" } });
+  expect(called.statements.length).toBeLessThanOrEqual(23);
+
+  await t.db.update(schema.machines).set({ belongsToWorkspace: false }).where(eq(schema.machines.orgId, orgId));
+  const without = await list();
+  expect(without.ok).toBe(true);
+  expect(without.ok && without.tools.map((tool) => tool.name)).not.toContain("desktop_do");
+});
+
+test("on warm caches, a coding app the team connected is in the bridge's next list, whether or not this process heard of it", async () => {
+  const { orgId, agentId, list } = await bridgedRun();
+  const [connection] = await t.db
+    .insert(schema.connectorConnections)
+    .values({
+      orgId,
+      connector: "custom:coding.example.com",
+      label: "Coding",
+      toolPrefix: "coding",
+      serverUrl: "https://coding.example.com/mcp",
+      authType: "none",
+    })
+    .returning();
+  if (!connection) throw new Error("no connection");
+  const tools = { t3_project_list: "read", t3_thread_launch: "write", t3_thread_read: "read" };
+  await t.db.insert(schema.customTools).values(
+    Object.entries({ ...tools, t3_thread_send: "write", t3_thread_interrupt: "write" }).map(([name, access]) => ({
+      orgId,
+      connectionId: connection.id,
+      name,
+      access,
+    })),
+  );
+  await t.db.insert(schema.agentScopes).values(
+    ["read", "write"].map((access) => ({
+      orgId,
+      agentId,
+      connectionId: connection.id,
+      scope: `custom:${connection.id}:${access}`,
+    })),
+  );
+  // The scopes' invalidation came, the connections' was lost on its way from the process that connected it.
+  caches.scopes.deletePrefix(`${orgId}:`);
+  const out = await list();
+  expect(out.ok && out.tools.some((tool) => tool.name.startsWith("start_coding_task__t3"))).toBe(true);
 });
 
 test("on warm caches, the bridge's next frame follows a change to what the run may do", async () => {

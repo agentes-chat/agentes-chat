@@ -75,6 +75,7 @@ import { localizePlaces, namesPlace, place } from "../places";
 import { connectorToolUsed, productEventsOn } from "../product-events";
 import { lineLocale, relayedRefusal, routineCreatorOf } from "../requester";
 import { isRightHand, RIGHT_HAND_NOT_OFFERED } from "../right-hand";
+import { toolMachineId } from "../right-hand-seats";
 import { type RoutineBrief, routineBriefOf } from "../routine-brief";
 import { keysOfCall, RUN_CODE_TOOL, routineKeysAllowed, routineKeysKind } from "../routine-keys";
 import type { RunRow } from "../run-state";
@@ -832,6 +833,7 @@ export function createToolGateway(deps: {
     let mission: ReturnType<typeof missionOfRun> | undefined;
     let sandbox: ReturnType<typeof getSandboxSettings> | undefined;
     let profiles: ReturnType<typeof browserProfilesFor> | undefined;
+    let computer: ReturnType<typeof toolMachineId> | undefined;
     const run: ListedFor | undefined = authority
       ? {
           authority,
@@ -839,6 +841,8 @@ export function createToolGateway(deps: {
           mission: () => (mission ??= missionOfRun(ctx)),
           sandbox: () => (sandbox ??= getSandboxSettings(ctx.db, ctx.orgId)),
           profiles: () => (profiles ??= browserProfilesFor(ctx.db, ctx.orgId, ctx.agentId)),
+          computer: () =>
+            (computer ??= getAgentCached(ctx.db, ctx.orgId, ctx.agentId).then((a) => toolMachineId(ctx.db, a, ctx))),
         }
       : undefined;
     // Sources are independent reads: all run at once, and the merge below keeps their order.

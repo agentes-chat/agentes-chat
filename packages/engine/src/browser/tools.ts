@@ -887,7 +887,10 @@ export function createBrowserToolSource(
 
   async function machineOf(ctx: ToolContext, run?: ListedFor) {
     const mission = await (run?.mission?.() ?? missionOfRun(ctx));
-    return agentBrowserStatus(ctx.db, hub, ctx.orgId, ctx.agentId, mission?.machineId ?? null, ctx);
+    return agentBrowserStatus(ctx.db, hub, ctx.orgId, ctx.agentId, mission?.machineId ?? null, {
+      ...ctx,
+      computer: run?.computer,
+    });
   }
 
   /**
