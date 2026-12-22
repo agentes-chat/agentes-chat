@@ -101,6 +101,8 @@ test("command line: first turn with instructions, resume by id without them, opt
   expect(first).toContain(`developer_instructions=${JSON.stringify('Be "brief".\nUse tools.')}`);
   expect(first).toContain(`features.code_mode.direct_only_tool_namespaces=["mcp__${CODEX_MCP_SERVER}"]`);
   expect(first.slice(-5)).toEqual(["-m", "gpt-5.5", "-o", "/r/last.txt", "-"]);
+  // Else Codex exits, and the answer leaves, only once its analytics requests were answered.
+  expect(first[first.indexOf("analytics.enabled=false") - 1]).toBe("-c");
   expect(first).not.toContain("resume");
   expect(first).not.toContain("--full-auto");
 
@@ -338,6 +340,15 @@ test("reasoning: its summary is a note (masked), the server keeps it; an empty o
 });
 
 test("turn end: failed turns, usage limits, a stream error with a bad exit, last.txt as the fallback answer", () => {
+  const marks: string[] = [];
+  const timed = new CodexEventMapper({ cwd: "/w", mark: (mark) => marks.push(mark) });
+  timed.event({ type: "thread.started", thread_id: "t" });
+  timed.event({ type: "item.completed", item: { type: "error", message: "a warning before the model" } });
+  timed.event({ type: "turn.started" });
+  expect(marks).toEqual(["initMs", "sentMs"]);
+  timed.event({ type: "item.completed", item: { type: "agent_message", text: "oi" } });
+  expect(marks).toEqual(["initMs", "sentMs", "firstTokenMs"]);
+
   const failed = new CodexEventMapper();
   failed.line('{"type":"turn.failed","error":{"message":"model overloaded"}}');
   expect(failed.finish({ exitCode: 1, sessionId: SESSION })).toEqual([

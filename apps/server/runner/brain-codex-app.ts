@@ -1016,7 +1016,6 @@ export class CodexAppServers implements CodexAppRunner {
     exec: () => Promise<void>,
   ): Promise<void> {
     const viaExec = async () => {
-      opts.warm?.(false);
       this.execRuns.set(input.runId, input.account?.id ?? null);
       try {
         await exec();
@@ -1175,6 +1174,7 @@ export class CodexAppServers implements CodexAppRunner {
         this.opts.startTimeoutMs ?? START_TIMEOUT_MS,
       );
       client.notify("initialized");
+      opts.mark?.("initMs");
     } catch (err) {
       const tail = client.stderr.trim().split(/\r?\n/).slice(-2).join(" ");
       this.log(
@@ -1430,6 +1430,7 @@ export class CodexAppServers implements CodexAppRunner {
         client.request("turn/interrupt", { threadId, turnId: id }, STEER_RPC_MS).catch(() => undefined);
       const startTurn = (clientId: string, texts: string[]) => {
         turnId = null;
+        opts.mark?.("sentMs");
         client
           .request<TurnStartResponse>("turn/start", {
             threadId,
@@ -1547,6 +1548,8 @@ export class CodexAppServers implements CodexAppRunner {
           case "item/started":
           case "item/completed": {
             const item = isObj(params.item) ? params.item : {};
+            // The turn's own input and a compaction before it come as items too.
+            if (item.type !== "userMessage" && item.type !== "contextCompaction") opts.mark?.("firstTokenMs");
             if ((item.type === "commandExecution" || item.type === "fileChange") && str(item.id)) {
               if (method === "item/started") items.set(str(item.id), item);
               else items.delete(str(item.id));

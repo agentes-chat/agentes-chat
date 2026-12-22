@@ -291,16 +291,29 @@ test.skipIf(!posix)(
 
 test.skipIf(!posix)("a turn says whether an app-server already open ran it, for its timings", async () => {
   const t = await setup();
-  const warm: boolean[] = [];
-  const turn = (n: number) =>
-    handleCodexBrainTurn(t.ctx, request(n, "Say pong"), {
+  const said: unknown[] = [];
+  const turn = (n: number, ctx: Parameters<typeof handleCodexBrainTurn>[0] = t.ctx) =>
+    handleCodexBrainTurn(ctx, request(n, "Say pong"), {
       signal: new AbortController().signal,
       emit: () => {},
-      warm: (w) => warm.push(w),
+      warm: (warm, cold) => said.push(cold ?? warm),
+      // Once each, as the handler keeps them.
+      mark: (mark) => said.at(-1) !== mark && said.push(mark),
     });
   await turn(1);
   await turn(2);
-  expect(warm).toEqual([false, true]);
+  // The turn's own input is an item too, and never the model's first.
+  expect(said).toEqual([false, "initMs", "sentMs", "firstTokenMs", true, "sentMs", "firstTokenMs"]);
+
+  // An app-server that can't start it: the attempt before leaves nothing, exec's own marks count.
+  said.length = 0;
+  process.env.FAKE_CODEX_NO_APP = "1";
+  try {
+    await turn(3, { ...t.ctx, app: new CodexAppServers({ runs: new Map() }) });
+  } finally {
+    delete process.env.FAKE_CODEX_NO_APP;
+  }
+  expect(said).toEqual([false, "exec", "initMs", "firstTokenMs"]);
 });
 
 test.skipIf(!posix)(
