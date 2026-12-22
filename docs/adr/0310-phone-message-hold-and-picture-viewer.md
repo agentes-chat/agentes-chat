@@ -91,3 +91,5 @@ held by `test/features/message-hold.test.ts`.
   behind them read as part of it. The line that names who said them stays where it is and fades. My own bubble is its
   ground, and its menu lines up with it.
 - The menu's views are read while the message gives way, the first time. Reduce Motion lifts it as before.
+- The reactions come into their capsule one after the other, 18 ms apart, from the side the message stands on, each a
+  little past its size and back.

@@ -23,6 +23,7 @@ import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
 import Animated, {
   Easing,
   interpolate,
+  Keyframe,
   type SharedValue,
   useAnimatedProps,
   useAnimatedReaction,
@@ -33,7 +34,18 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
-import { CHROME_MAX_SCALE, Glass, haptics, Icon, type IconName, PressScale, Text, useTheme, useToast } from "@/ui";
+import {
+  CHROME_MAX_SCALE,
+  Glass,
+  haptics,
+  Icon,
+  type IconName,
+  motion,
+  PressScale,
+  Text,
+  useTheme,
+  useToast,
+} from "@/ui";
 import { withAlpha } from "@/ui/palette";
 import { RowPressable } from "@/ui/RowPressable";
 import { useSaveAll } from "../../files/actions";
@@ -87,6 +99,17 @@ const PREVIEW_LINES = 8;
 const SPRING_IN = { mass: 0.75, damping: 300, stiffness: 1200, overshootClamping: true };
 const OUT = { duration: 180, easing: Easing.out(Easing.cubic) };
 const QUIET = { duration: 120 };
+/** The reactions come one after the other, from the side the message stands on, each a little past its size and back. */
+const POP = 360;
+const popOf = (order: number) =>
+  new Keyframe({
+    0: { opacity: 0, transform: [{ translateY: 12 }, { scale: 0.2 }] },
+    62: { opacity: 1, transform: [{ translateY: -3 }, { scale: 1.16 }], easing: motion.easeOut },
+    100: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }], easing: motion.easeOut },
+  })
+    .duration(POP)
+    .delay(50 + order * 18);
+const POPS = Array.from({ length: QUICK_REACTIONS.length + 1 }, (_, i) => popOf(i));
 /** The conversation's picture under the menu, blurred on Android (iOS blurs the screen itself). */
 const BLUR = 18;
 /** The veil over the blur, in the theme's ground: the menu reads over any conversation. */
@@ -586,6 +609,7 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
               onPress={() => run(`react:${emoji}`)}
               onLayout={target(`react:${emoji}`, "reactions")}
               apart={i > 0 ? REACTIONS.apart : 0}
+              order={held.mine ? QUICK_REACTIONS.length - i : i}
             >
               <Text variant="display2" maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.emoji}>
                 {emoji}
@@ -600,6 +624,7 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
               onLayout={target("react:+", "reactions")}
               size={REACTIONS.plus}
               apart={REACTIONS.plusApart}
+              order={held.mine ? 0 : QUICK_REACTIONS.length}
               plate
             >
               <Icon name="smile" size={REACTIONS.plusIcon} color={colors.ink} />
@@ -950,7 +975,7 @@ function Rule() {
   );
 }
 
-/** A reaction in the capsule: grows under a finger that slides onto it. */
+/** A reaction in the capsule: pops in at its turn (`order`), grows under a finger that slides onto it. */
 function Reaction({
   hoverKey,
   label,
@@ -958,6 +983,7 @@ function Reaction({
   onLayout,
   size = REACTIONS.size,
   apart,
+  order,
   plate = false,
   children,
 }: {
@@ -967,30 +993,34 @@ function Reaction({
   onLayout: (e: LayoutChangeEvent) => void;
   size?: number;
   apart: number;
+  order: number;
   plate?: boolean;
   children: ReactNode;
 }) {
-  const { colors } = useTheme();
+  const { colors, reducedMotion } = useTheme();
+  const pop = reducedMotion ? undefined : POPS[order];
   const grown = useAnimatedStyle(() => ({
     transform: [{ scale: withSpring(holdHover.value === hoverKey ? 1.25 : 1, { damping: 18, stiffness: 320 }) }],
   }));
   return (
     <Animated.View onLayout={onLayout} style={[{ marginLeft: apart }, grown]}>
-      <PressScale
-        to={0.88}
-        haptic={false}
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        style={{ width: size, height: size, borderRadius: size / 2 }}
-        contentStyle={[
-          styles.center,
-          { width: size, height: size, borderRadius: size / 2 },
-          plate ? { backgroundColor: colors.tonal } : null,
-        ]}
-      >
-        {children}
-      </PressScale>
+      <Animated.View {...(pop ? { entering: pop } : {})}>
+        <PressScale
+          to={0.88}
+          haptic={false}
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          style={{ width: size, height: size, borderRadius: size / 2 }}
+          contentStyle={[
+            styles.center,
+            { width: size, height: size, borderRadius: size / 2 },
+            plate ? { backgroundColor: colors.tonal } : null,
+          ]}
+        >
+          {children}
+        </PressScale>
+      </Animated.View>
     </Animated.View>
   );
 }
