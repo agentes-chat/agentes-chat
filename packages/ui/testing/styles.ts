@@ -97,6 +97,7 @@ export function finger(el: Element) {
   const own = [height, minHeight, lineHeight].map(px).find((n) => n > 0) ?? Number.NaN;
   const { content, position, inset } = drawn(el, "after");
   if (!content || content === "none" || position !== "absolute") return { height: own, side: 0 };
-  const [top = "", right = top, bottom = top] = inset.match(/calc\((?:[^()]|\([^()]*\))*\)|\S+/g) ?? [];
+  const sides = inset.replaceAll("1lh", lineHeight);
+  const [top = "", right = top, bottom = top] = sides.match(/calc\((?:[^()]|\([^()]*\))*\)|\S+/g) ?? [];
   return { height: own - px(top) - px(bottom), side: -px(right) };
 }
