@@ -113,6 +113,57 @@ test("another email is another action: both requests keep waiting, on one card",
   expect(rows[1]?.messageId).toBe(rows[0]?.messageId);
 });
 
+/** One person message per step in one thread; each step's run asks for that step's emails (text: which step). */
+async function turns(steps: string[][]) {
+  sent.length = 0;
+  let step = -1;
+  let asked = -1;
+  f = await setup({
+    toolSources: [mail],
+    reply: () => {
+      // A replaced run, resumed, has nothing left to say.
+      if (asked === step) return { chunks: [] };
+      asked = step;
+      return { chunks: ["Pronto."], toolUses: (steps[step] ?? []).map((id) => reply(id, `passo ${step + 1}`)) };
+    },
+  });
+  let root: string | undefined;
+  for (step = 0; step < steps.length; step++) {
+    const posted = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: `@dev passo ${step + 1}`,
+      threadId: root,
+    });
+    root ??= posted.id;
+    await drainOutbox(f.db, f.handlers);
+  }
+  const rows = await f.db.select().from(schema.approvals).orderBy(asc(schema.approvals.createdAt));
+  return rows.map((r) => ({
+    email: (r.params as { email_id: string }).email_id === EMAIL ? "A" : "B",
+    step: (r.params as { text: string }).text,
+    status: r.status,
+    card: r.messageId,
+  }));
+}
+
+const waiting = (rows: Awaited<ReturnType<typeof turns>>) =>
+  rows.filter((r) => r.status === "pending").map((r) => `${r.email} ${r.step}`);
+
+test("asked again twice while another action waits on the first card: only the newest of each stays approvable", async () => {
+  const rows = await turns([[EMAIL, OTHER], [EMAIL], [EMAIL]]);
+  expect(waiting(rows)).toEqual(["B passo 1", "A passo 3"]);
+  // The third ask replaced the second on its own card, and got a card of its own too, not the first one.
+  const cards = new Set(rows.map((r) => r.card));
+  expect(cards.size).toBe(3);
+});
+
+test("a turn that asks two actions again keeps them on one new card; asking one again later replaces only it", async () => {
+  const rows = await turns([[EMAIL, OTHER], [EMAIL, OTHER], [OTHER]]);
+  expect(waiting(rows)).toEqual(["A passo 2", "B passo 3"]);
+  const second = rows.filter((r) => r.step === "passo 2");
+  expect(second[0]?.card).toBe(second[1]?.card ?? "");
+  expect(new Set(rows.map((r) => r.card)).size).toBe(3);
+});
+
 test("an action's target: its ids and names, one level into a wrapped call; none, and nothing is ever replaced", () => {
   expect(approvalTarget({ email_id: EMAIL, text: "a" })).toBe(approvalTarget({ text: "b", email_id: EMAIL }));
   expect(approvalTarget({ email_id: EMAIL })).not.toBe(approvalTarget({ email_id: OTHER }));

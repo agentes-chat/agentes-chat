@@ -830,6 +830,11 @@ function GroupItem({
   const glance = useApprovalGlance(approval);
   const [refusing, setRefusing] = useState(false);
   const [open, setOpen] = useState(false);
+  const ownerName = useOwnerName(approval, agent, members);
+  // On a shared card too, why only its asker decides is in its details: a link's tip never shows on a touch screen.
+  const askerOnly = asksAnotherAsker(approval, me.user.id)
+    ? t("approval.askerOnly", { name: approvalWaitsFor(approval, ownerName) })
+    : null;
   const title = glance.title;
   const detail = approvalDetail(approval, { t, title, service: via.name }) || undefined;
   // A connector's mark at the text's size before where it acts, when it has one of its own (else its name says it).
@@ -900,7 +905,14 @@ function GroupItem({
       </RequestMore>
       {open && (
         <div className="rq__details">
-          <ApprovalDetails approval={approval} glance={glance} why={why} members={members} face />
+          <ApprovalDetails
+            approval={approval}
+            glance={glance}
+            why={why}
+            members={members}
+            askerOnly={askerOnly}
+            face
+          />
           <AheadLine approval={approval} className="ap-ask__ahead" />
           {approval.canDecide &&
             (refusing ? (

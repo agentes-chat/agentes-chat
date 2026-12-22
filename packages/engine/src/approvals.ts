@@ -1174,22 +1174,29 @@ export function approvalTarget(params: Record<string, unknown>): string | null {
 
 /**
  * The agent asked for the same action again in a later run (same tool, connection and target), as when it reworded an
- * email it was told to fix: its older requests still waiting on `card` (`openApprovalCard`: one conversation). Two
- * calls of one run, an action prepared ahead and an action naming no target never replace one another.
+ * email it was told to fix: its older requests still waiting in that conversation (the channel, and the thread or run
+ * `openApprovalCard` looks in), on any card, since a re-ask gets a card of its own. Two calls of one run, an action
+ * prepared ahead and an action naming no target never replace one another.
  */
-export async function replacedApprovals(tx: Executor, newer: Approval, card: string | null): Promise<Approval[]> {
+export async function replacedApprovals(
+  tx: Executor,
+  newer: Approval,
+  at: { channelId: string; threadRootId: string },
+): Promise<Approval[]> {
   const target = approvalTarget(newer.params);
-  if (!target || !newer.runId || !card || newer.runAt) return [];
+  if (!target || !newer.runId || newer.runAt) return [];
   const older = await tx
-    .select()
+    .select({ approval: approvals })
     .from(approvals)
+    .innerJoin(messages, and(eq(messages.orgId, approvals.orgId), eq(messages.id, approvals.messageId)))
     .where(
       and(
         eq(approvals.orgId, newer.orgId),
         eq(approvals.agentId, newer.agentId),
         eq(approvals.tool, newer.tool),
         newer.connectionId ? eq(approvals.connectionId, newer.connectionId) : isNull(approvals.connectionId),
-        eq(approvals.messageId, card),
+        eq(messages.channelId, at.channelId),
+        eq(approvals.threadRootId, at.threadRootId),
         eq(approvals.status, "pending"),
         isNull(approvals.runAt),
         ne(approvals.id, newer.id),
@@ -1197,20 +1204,16 @@ export async function replacedApprovals(tx: Executor, newer: Approval, card: str
         lt(approvals.createdAt, newer.createdAt),
       ),
     );
-  return older.filter((r) => approvalTarget(r.params) === target);
+  return older.map((r) => r.approval).filter((r) => approvalTarget(r.params) === target);
 }
 
 /**
- * Cancels the requests `newer` replaces on `card` (`replacedApprovals`) as replaced by it (`supersededById`). Their
- * runs read that, not a refusal, and may end quietly (`mootRequests`). In the transaction that links `newer` to its
- * own card; then `publishApproval` each row returned.
+ * Cancels `older` (`replacedApprovals`) as replaced by `newer` (`supersededById`). Their runs read that, not a
+ * refusal, and may end quietly (`mootRequests`). In the transaction that links `newer` to its own card; then
+ * `publishApproval` each row returned.
  */
-export async function supersedeApprovals(
-  tx: Executor,
-  newer: Approval,
-  card: string | null = newer.messageId,
-): Promise<Approval[]> {
-  const ids = (await replacedApprovals(tx, newer, card)).map((r) => r.id);
+export async function supersedeApprovals(tx: Executor, newer: Approval, older: Approval[]): Promise<Approval[]> {
+  const ids = older.map((r) => r.id);
   if (ids.length === 0) return [];
   const rows = await tx
     .update(approvals)
