@@ -13,8 +13,8 @@ name: CI
 # A pull request is narrowed by package: the backend packages only run the backend tests, the kit's components and
 # styles only the web's, and only the packages more than one side imports run everything. The merge queue then runs
 # every job on the pull request with main and the entries ahead of it, so what a pull request skipped is checked
-# before main has it, and a skipped job fails "CI result" there. One job is left out of the queue by name: the
-# geometry, which runs on pull requests and on main.
+# before main has it, and a skipped job fails "CI result" there. Two jobs are left out of that by name: the
+# geometry, which runs on pull requests and on main, and the isolation test when nothing it runs changed.
 #
 # A push to main whose commit already passed in the merge queue builds and publishes the images without repeating what
 # passed. Beside them runs only what the queue leaves out (the geometry, on the screens the web's tests save, and the
@@ -93,6 +93,8 @@ jobs:
       image: ${{ steps.groups.outputs.image }}
       docker: ${{ steps.groups.outputs.docker }}
       browser: ${{ steps.groups.outputs.browser }}
+      isolation: ${{ steps.groups.outputs.isolation }}
+      capture: ${{ steps.groups.outputs.capture }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # A tag publishes exactly the version /api/health reports; a tag that disagrees with
@@ -116,10 +118,11 @@ jobs:
           if [[ $passed =~ ^[1-9][0-9]*$ ]]; then tested=true; else tested=false; fi
           echo "tested=$tested" | tee -a "$GITHUB_OUTPUT"
       # A pull request: the files it changes. A push to main: what the push changed. A manual run on a branch: what
-      # it changed since it left main (the merge base), which is what its pull request would change.
+      # it changed since it left main (the merge base), which is what its pull request would change. A merge queue entry:
+      # what it and the entries ahead of it add to main, for the two groups that narrow it.
       - name: Changed files
         id: filter
-        if: env.ALL != 'true'
+        if: env.ALL != 'true' || github.event_name == 'merge_group'
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           base: ${{ github.event.repository.default_branch }}
@@ -184,6 +187,24 @@ jobs:
               - ".dockerignore"
               - "docker-compose*.yml"
               - "deploy/backup/**"
+            # What isolation-root runs: the runner's bundle, which takes in parts of these two packages (and names,
+            # colors and the model catalog of others, which isolate nothing), and the test.
+            isolation:
+              - "apps/server/runner/**"
+              - "apps/server/test/runner/isolation.root.test.ts"
+              - "packages/adapters/src/**"
+              - "packages/setup/src/**"
+              - "scripts/isolation-vm.sh"
+              - "package.json"
+              - "bun.lock"
+              - ".github/workflows/ci.yml"
+            # What scripts/catalog/capture.test.ts runs, on pages of its own (scripts/catalog/fixture).
+            capture:
+              - "scripts/catalog/**"
+              - "scripts/geometry/check.ts"
+              - "package.json"
+              - ".github/actions/chrome-for-testing/**"
+              - ".github/workflows/ci.yml"
       # A group counts only when code changed, not just docs or READMEs. Outside a pull request any package counts
       # as shared. The image holds the server and the web app.
       - name: What runs
@@ -194,13 +215,14 @@ jobs:
         run: |
           changed() { [ "$ALL" = true ] || { [ "$CODE" = true ] && jq -e --arg g "$1" 'any(.[]; . == $g)' <<<"$CHANGES" >/dev/null; }; }
           shared() { changed shared || { [ "$GITHUB_EVENT_NAME" != pull_request ] && changed packages; }; }
-          if shared; then echo shared=true; else echo shared=false; fi >> "$GITHUB_OUTPUT"
-          for g in code backend engine web mobile desktop catalog docker; do
-            if changed "$g"; then echo "$g=true"; else echo "$g=false"; fi >> "$GITHUB_OUTPUT"
-          done
-          if shared || changed backend || changed engine || changed web || changed docker; then image=true; else image=false; fi
-          echo "image=$image" >> "$GITHUB_OUTPUT"
-          if [ "$image" = true ] || changed browser; then echo browser=true; else echo browser=false; fi >> "$GITHUB_OUTPUT"
+          image() { shared || changed backend || changed engine || changed web || changed docker; }
+          browser() { image || changed browser; }
+          say() { if "${@:2}"; then echo "$1=true"; else echo "$1=false"; fi >> "$GITHUB_OUTPUT"; }
+          for g in shared image browser; do say "$g" "$g"; done
+          for g in code backend engine web mobile desktop catalog docker; do say "$g" changed "$g"; done
+          # Slow and touched by few changes: narrowed in the merge queue too.
+          if [ "$GITHUB_EVENT_NAME" = merge_group ]; then ALL=false; fi
+          for g in isolation capture; do say "$g" changed "$g"; done
           cat "$GITHUB_OUTPUT"
 
   discarded-groups:
@@ -452,14 +474,17 @@ jobs:
       - name: Every story file is in the catalog's index
         if: (success() || failure()) && steps.catalog-build.outcome == 'success'
         run: scripts/catalog/stories-indexed.sh
-      # The picture jobs' Chrome: the capture tests' timings hold on it, not on the runner's own.
-      - name: Chrome for the picture scripts
-        if: success() || failure()
-        uses: ./.github/actions/chrome-for-testing
       # Not the fonts' test: it checks the picture jobs' machine, which installs a Chinese, Japanese and Korean font.
       - name: Picture scripts' own tests
         if: success() || failure()
-        run: bun test scripts/catalog --path-ignore-patterns=scripts/catalog/fonts.test.ts
+        run: bun test scripts/catalog --path-ignore-patterns=scripts/catalog/fonts.test.ts --path-ignore-patterns=scripts/catalog/capture.test.ts
+      # The picture jobs' Chrome: the capture tests' timings hold on it, not on the runner's own.
+      - name: Chrome for the capture tests
+        if: (success() || failure()) && needs.changes.outputs.capture == 'true'
+        uses: ./.github/actions/chrome-for-testing
+      - name: Capture tests (in Chrome)
+        if: (success() || failure()) && needs.changes.outputs.capture == 'true'
+        run: bun test scripts/catalog/capture.test.ts
 
   # The built app in Chrome, against a local server (PGlite, the fakes), one check at one screen size per runner: they
   # took 17 minutes one after the other (2026-12-21). Each builds the web app itself: that takes about as long as the
@@ -860,7 +885,7 @@ jobs:
   isolation-root:
     name: Isolation as root (${{ matrix.leg }})
     needs: changes
-    if: needs.changes.outputs.backend == 'true'
+    if: needs.changes.outputs.isolation == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     strategy:
@@ -1293,7 +1318,8 @@ jobs:
 
   # The one check main's rules require: red when any job failed or was cancelled. On a pull request a skipped job
   # is fine (nothing it covers changed); a merge queue entry runs everything, so there every job but main's and
-  # the tags' must pass. The geometry alone may be skipped there: it is not in the queue.
+  # the tags' must pass. Two may be skipped there: the geometry, and the isolation test when `changes`
+  # found nothing of its own.
   done:
     name: CI result
     if: always()
@@ -1328,7 +1354,8 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
-          missed=$(jq -r 'del(."secrets-history", .build, .publish, ."release-install", ."release-native") | to_entries[] |
+          missed=$(jq -r '.changes.outputs.isolation as $isolation | del(."secrets-history", .build, .publish, ."release-install", ."release-native") | to_entries[] |
             select(.value.result != "success") |
-            select([.key, .value.result] != ["geometry", "skipped"]) | "\(.key): \(.value.result)"' <<<"$NEEDS")
+            select([.key, .value.result] != ["geometry", "skipped"]) |
+            select([.key, .value.result, $isolation] != ["isolation-root", "skipped", "false"]) | "\(.key): \(.value.result)"' <<<"$NEEDS")
           if [ -n "$missed" ]; then echo "::error::A merge queue run must run every job:"; echo "$missed"; exit 1; fi
