@@ -3769,11 +3769,6 @@ export const en = {
       configure: "Configure",
       nameStory: "The name comes from lodestar, the star sailors steer by.",
     },
-    /** What a connect flow says: the right hand has two AIs, and the words say which moved. */
-    saved: {
-      workspace: "{{name}} now thinks with {{label}} for everyone without a plan of their own.",
-      mine: "Your conversation with {{name}} now thinks with {{label}}. Only yours does.",
-    },
     settings: {
       name: "Name and look",
       nameHelp: "In the sidebar it always shows as “{{label}}”.",
@@ -4576,7 +4571,6 @@ export const en = {
     have: {
       title: "Already connected",
       other: "Or connect another",
-      manageKeys: "Manage or delete keys",
       /** Under a person's group: their accounts the viewer can't pick (not lent, or signed out), counted per account. */
       onlyOwner_one: "{{count}} more of {{name}}'s accounts only {{name}} can give.",
       onlyOwner_other: "{{count}} more of {{name}}'s accounts only {{name}} can give.",
@@ -4786,11 +4780,8 @@ export const en = {
       key: "API key · {{provider}}",
       state: { done: "Done", now: "Signing in", next: "Waiting" },
     },
-    for: "For",
     all: "All agents",
     agentAria: "Agents that use this plan",
-    each: "One sign-in per agent, with the same account.",
-    eachHint: "Each agent keeps its own sign-in. They all share your plan's limits.",
     once: "One sign-in for all of them.",
     onceHint: "They all share your plan's limits.",
     /** An account of this plan the person already has on that computer, for all of their agents there. */
@@ -4810,7 +4801,6 @@ export const en = {
       active: "You already have {{label}} here. Sign in to it again, or use another account.",
       signedOut: "{{label}} is disconnected here. Sign in to it again and its agents keep it.",
     },
-    signInFor: "Sign in for {{name}}",
     doneAll: "{{names}} now think with {{label}}.",
     otherAccount: {
       claude_code: "Claude signed in as {{email}}, not {{account}}. Sign out on Claude's page and try again.",
@@ -4823,11 +4813,8 @@ export const en = {
     },
     useAnyway: "Use {{email}}",
     assignFailed: "The {{label}} account is connected, but {{agent}} couldn't switch to it.",
-    /** A plan connected by someone who owns no agent yet: it thinks for the agents they create. */
-    forNewAgents: "{{label}} is connected. The agents you create think with it.",
     forNewAgentsHint: "The agents you create think with it.",
     done: "Done",
-    agent: "For which agent",
     keyLocked: "Only an admin adds an API key.",
     accountsLocked: "Only {{name}} connects a plan on {{computer}}.",
     /** Under `accountsLocked` (self-hosted servers): a computer of the person's own, where they sign their plan in. */
@@ -7697,9 +7684,7 @@ export const en = {
         },
         pinned: "This account only",
         pinnedHint: "At a limit, waits for this account to reset instead of moving to the next.",
-        addAccount: "Add account",
         signInAgain: "Sign in again",
-        connectPlan: "Connect another plan",
         effort: "Effort",
         /** `none`: an API key with no effort chosen, which thinks as its provider does by default. */
         efforts: {
@@ -7771,9 +7756,6 @@ export const en = {
           row: "Use on other agents",
           rowLine: "The same AI, model, effort and autonomy",
           title: "Use on other agents",
-          all: "All",
-          allLine_one: "{{count}} agent can take it",
-          allLine_other: "{{count}} agents can take it",
           none: "No other agent can take it now.",
           now: "Now: {{brain}}",
           same: "Already thinks this way",
@@ -7809,15 +7791,6 @@ export const en = {
           missed_other: "{{count}} agents didn't change.",
         },
         add: {
-          /** "Add account" in "Who thinks": one line per AI, then that AI's sign-in. */
-          pickTitle: "Add account",
-          pickFoot: "You sign in on the AI's own page.",
-          /** At the end of an AI's line: how many accounts of it the person already has there. */
-          have_one: "You have 1",
-          have_other: "You have {{count}}",
-          others: "Another plan",
-          key: "API key",
-          keyLine: "Pay as you go",
           /** A coding plan's sign-in: its key. */
           titlePlan: "Add {{plan}}",
           againTitle: "Sign in to {{brand}} again",
@@ -13132,7 +13105,6 @@ export const en = {
   },
   /** "Contas" (IA e uso's first tab), an account's permissions, the order of use, and the one "Quem pensa" picker. */
   aiHub: {
-    usageTab: "Usage",
     accounts: "Accounts",
     apiKey: "API key",
     of: "{{name}}'s",
@@ -13224,7 +13196,6 @@ export const en = {
   aiAccounts: {
     /** "Add account" (`AddAccountDialog`): pick the maker, sign in, done; then another of the same maker. */
     addFlow: {
-      title: "Add an AI account",
       /** The done screen's title. `label`: the account's email or name. */
       done: "{{label}} is connected",
       /** Back to the sign-in for one more account. `brand`: "Claude", "ChatGPT". */
@@ -13261,7 +13232,6 @@ export const en = {
     },
     share: {
       switch: "Answers other people",
-      switchAll: "Answer other people",
       line: {
         off: "{{name}} answers only you, on your {{plan}}.",
         on: "{{name}} answers anyone who can talk to him, on your {{plan}}.",
@@ -21734,8 +21704,6 @@ export const en = {
       about: "About agentes.chat",
       // A personal workspace's names (ADR 0159): General and Members in their own words.
       generalPersonal: "About you",
-      /** The phone's AI accounts screen. */
-      keysPersonal: "AI and apps",
       /** Members and invitations, in the short list once someone else is a member. */
       membersPersonal: "People",
     },
@@ -22017,10 +21985,7 @@ export const en = {
     provider: "Provider",
     keysTitle: "Provider keys",
     keyEndsIn: "Ends in {{hint}}",
-    keyAdded: "Added {{when}}",
     makeDefault: "Make default",
-    addKey: "Add key",
-    addKeyTitle: "Add an API key",
     keyLabel: "Key name",
     keyLabelPlaceholder: "E.g. Acme {{provider}}",
     workspaceIdPlaceholder: "Optional",
@@ -22072,7 +22037,6 @@ export const en = {
       "{{agents}} thinks with this key and has nothing else. Once it's gone, it stops answering until you connect another AI.",
     removeUsedNone_other:
       "{{agents}} think with this key and have nothing else. Once it's gone, they stop answering until you connect another AI.",
-    noKeys: "With an API key, you pay the provider directly and choose the models.",
     platformAvailable: "This server's Claude key is also available.",
     usageTitle: "API spend by kind",
     usageAgentLine: "{{spent}} of {{budget}}",
@@ -22468,11 +22432,6 @@ export const en = {
       onlyYou: "Only you use it",
       only: "Only {{name}} uses it",
       someone: "its owner",
-      label: "Who uses it",
-      all: "Everyone in the workspace",
-      me: "Only me",
-      savedEveryone: "Everyone in the workspace uses this plan now.",
-      savedOwner: "Only you use this plan now.",
     },
     logins_one: "{{count}} login",
     logins_other: "{{count}} logins",
@@ -26921,13 +26880,6 @@ export const en = {
           appsAction: "Choose",
         },
       },
-    },
-    /** Over the sky where the workspace's agents stand: asleep at night, then awake by day. */
-    stage: {
-      ready: "Your team is ready",
-      wake: "All it needs to wake up is an AI.",
-      morning: "Good morning, team",
-      awake: "Everyone is awake and thinking.",
     },
     connect: {
       title: "Connect an AI for your team to think",

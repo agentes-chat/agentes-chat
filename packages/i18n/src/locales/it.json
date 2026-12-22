@@ -3433,10 +3433,6 @@
       "configure": "Configura",
       "nameStory": "Il nome viene da lodestar, la stella che guida i naviganti."
     },
-    "saved": {
-      "workspace": "{{name}} ora ragiona con {{label}} per tutti quelli senza un piano proprio.",
-      "mine": "La tua conversazione con {{name}} ora ragiona con {{label}}. Solo la tua."
-    },
     "settings": {
       "name": "Nome e aspetto",
       "nameHelp": "Nella barra laterale appare sempre come “{{label}}”.",
@@ -4123,7 +4119,6 @@
     "have": {
       "title": "Già collegati",
       "other": "Oppure collegane un altro",
-      "manageKeys": "Gestisci o elimina le chiavi",
       "onlyOwner_one": "Ancora {{count}} account che solo {{name}} può dare.",
       "onlyOwner_many": "Ancora {{count}} account che solo {{name}} può dare.",
       "onlyOwner_other": "Ancora {{count}} account che solo {{name}} può dare.",
@@ -4320,11 +4315,8 @@
         "next": "In attesa"
       }
     },
-    "for": "Per",
     "all": "Tutti gli agenti",
     "agentAria": "Agenti che usano questo piano",
-    "each": "Un accesso per agente, con lo stesso account.",
-    "eachHint": "Ogni agente mantiene il proprio accesso. Tutti condividono i limiti del tuo piano.",
     "once": "Un solo accesso per tutti.",
     "onceHint": "Tutti condividono i limiti del tuo piano.",
     "use": "Usa {{label}}",
@@ -4340,8 +4332,6 @@
       "active": "Hai già {{label}} qui. Accedi di nuovo a questo account, oppure usane un altro.",
       "signedOut": "{{label}} è disconnesso qui. Accedi di nuovo e i suoi agenti continuano a usarlo."
     },
-    "signInFor": "Accedi per {{name}}",
-    "signInFor_female": "Accedi per {{name}}",
     "doneAll": "Ora {{names}} ragionano con {{label}}.",
     "otherAccount": {
       "claude_code": "Claude ha effettuato l'accesso come {{email}}, non {{account}}. Esci dalla pagina di Claude e riprova.",
@@ -4354,10 +4344,8 @@
     },
     "useAnyway": "Usa {{email}}",
     "assignFailed": "L'account {{label}} è collegato, ma {{agent}} non è riuscito a passarci.",
-    "forNewAgents": "{{label}} è collegato. Gli agenti che crei ragionano con lui.",
     "forNewAgentsHint": "Gli agenti che crei ragionano con lui.",
     "done": "Fatto",
-    "agent": "Per quale agente",
     "keyLocked": "Solo un admin aggiunge una chiave API.",
     "accountsLocked": "Solo {{name}} collega un piano sul {{computer}}.",
     "connectMine": "Collega il mio computer",
@@ -7058,9 +7046,7 @@
         },
         "pinned": "Solo questo account",
         "pinnedHint": "Al limite, aspetta che questo account si azzeri invece di passare al successivo.",
-        "addAccount": "Aggiungi account",
         "signInAgain": "Accedi di nuovo",
-        "connectPlan": "Collega un altro piano",
         "effort": "Impegno",
         "efforts": {
           "auto": "Automatico",
@@ -7131,10 +7117,6 @@
           "row": "Usa su altri agenti",
           "rowLine": "Stessa IA, modello, impegno e autonomia",
           "title": "Usa su altri agenti",
-          "all": "Tutti",
-          "allLine_one": "{{count}} agente può riceverla",
-          "allLine_many": "{{count}} agenti possono riceverla",
-          "allLine_other": "{{count}} agenti possono riceverla",
           "none": "Nessun altro agente può riceverla ora.",
           "now": "Ora: {{brain}}",
           "same": "Pensa già così",
@@ -7172,14 +7154,6 @@
           "missed_other": "{{count}} agenti non sono cambiati."
         },
         "add": {
-          "pickTitle": "Aggiungi account",
-          "pickFoot": "Accedi sulla pagina dell'IA stessa.",
-          "have_one": "Ne hai {{count}}",
-          "have_many": "Ne hai {{count}}",
-          "have_other": "Ne hai {{count}}",
-          "others": "Altro piano",
-          "key": "Chiave API",
-          "keyLine": "A consumo",
           "titlePlan": "Aggiungi {{plan}}",
           "againTitle": "Accedi di nuovo a {{brand}}",
           "haveNote": "Hai già {{accounts}} qui. Per un altro account, copia il link e aprilo in una finestra privata.",
@@ -12519,7 +12493,6 @@
     }
   },
   "aiHub": {
-    "usageTab": "Utilizzo",
     "accounts": "Account",
     "apiKey": "Chiave API",
     "of": "di {{name}}",
@@ -12605,7 +12578,6 @@
   },
   "aiAccounts": {
     "addFlow": {
-      "title": "Aggiungi un account IA",
       "done": "{{label}} è collegato",
       "another": "Aggiungi un altro account {{brand}}"
     },
@@ -12631,7 +12603,6 @@
     },
     "share": {
       "switch": "Risponde ad altre persone",
-      "switchAll": "Rispondono ad altre persone",
       "line": {
         "off": "{{name}} risponde solo a te, con il tuo {{plan}}.",
         "off_female": "{{name}} risponde solo a te, con il tuo {{plan}}.",
@@ -20858,7 +20829,6 @@
       "approvals": "Approvazioni",
       "about": "Informazioni su agentes.chat",
       "generalPersonal": "Su di te",
-      "keysPersonal": "IA e app",
       "membersPersonal": "Persone"
     },
     "captcha": {
@@ -21111,10 +21081,7 @@
     "provider": "Provider",
     "keysTitle": "Chiavi dei provider",
     "keyEndsIn": "Termina con {{hint}}",
-    "keyAdded": "Aggiunta {{when}}",
     "makeDefault": "Rendi predefinita",
-    "addKey": "Aggiungi chiave",
-    "addKeyTitle": "Aggiungi una chiave API",
     "keyLabel": "Nome della chiave",
     "keyLabelPlaceholder": "Es. Acme {{provider}}",
     "workspaceIdPlaceholder": "Facoltativo",
@@ -21162,7 +21129,6 @@
     "removeUsedNone_one": "{{agents}} ragiona con questa chiave e non ha altro. Senza, smette di rispondere finché non colleghi un'altra IA.",
     "removeUsedNone_many": "{{agents}} ragionano con questa chiave e non hanno altro. Senza, smettono di rispondere finché non colleghi un'altra IA.",
     "removeUsedNone_other": "{{agents}} ragionano con questa chiave e non hanno altro. Senza, smettono di rispondere finché non colleghi un'altra IA.",
-    "noKeys": "Con una chiave API, paghi direttamente il fornitore e scegli i modelli.",
     "platformAvailable": "È disponibile anche la chiave Claude di questo server.",
     "usageTitle": "Spesa API per tipo",
     "usageAgentLine": "{{spent}} di {{budget}}",
@@ -21583,12 +21549,7 @@
       "everyone": "Lo usano tutti",
       "onlyYou": "Lo usi solo tu",
       "only": "Lo usa solo {{name}}",
-      "someone": "il proprietario",
-      "label": "Chi lo usa",
-      "all": "Tutto il workspace",
-      "me": "Solo io",
-      "savedEveryone": "Ora tutto il workspace usa questo piano.",
-      "savedOwner": "Ora solo tu usi questo piano."
+      "someone": "il proprietario"
     },
     "logins_one": "{{count}} accesso",
     "logins_many": "{{count}} accessi",
@@ -25657,12 +25618,6 @@
           "appsAction": "Scegli"
         }
       }
-    },
-    "stage": {
-      "ready": "Il tuo team è pronto",
-      "wake": "Gli manca solo un'IA per svegliarsi.",
-      "morning": "Buongiorno, team",
-      "awake": "Tutti sono svegli e ragionano già."
     },
     "connect": {
       "title": "Collega un'IA per far ragionare il tuo team",

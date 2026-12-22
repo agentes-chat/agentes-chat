@@ -3165,10 +3165,6 @@
       "configure": "設定",
       "nameStory": "名前の由来は lodestar、船乗りを導く星です。"
     },
-    "saved": {
-      "workspace": "{{name}}は、自分のプランがないすべての人に{{label}}で動くようになりました。",
-      "mine": "{{name}}とのあなたの会話は{{label}}で動くようになりました。あなたの会話だけです。"
-    },
     "settings": {
       "name": "名前と見た目",
       "nameHelp": "サイドバーでは常に「{{label}}」と表示されます。",
@@ -3796,7 +3792,6 @@
     "have": {
       "title": "接続済み",
       "other": "または別のものを接続",
-      "manageKeys": "キーを管理または削除",
       "onlyOwner_other": "{{name}}だけが渡せるアカウントがあと{{count}}件あります。",
       "moreAgents_other": "ほか{{count}}体のエージェント",
       "plenty": "余裕あり"
@@ -3979,11 +3974,8 @@
         "next": "待機中"
       }
     },
-    "for": "対象",
     "all": "すべてのエージェント",
     "agentAria": "このプランを使うエージェント",
-    "each": "同じアカウントで、エージェントごとにログインします。",
-    "eachHint": "各エージェントが自分のログインを持ちます。プランの上限はみんなで共有します。",
     "once": "全員まとめて1回ログインします。",
     "onceHint": "プランの上限はみんなで共有します。",
     "use": "{{label}}を使う",
@@ -3999,7 +3991,6 @@
       "active": "{{label}}はすでにここにあります。もう一度ログインするか、別のアカウントを使ってください。",
       "signedOut": "{{label}}はここで接続が切れています。もう一度ログインすると、エージェントはそのまま使えます。"
     },
-    "signInFor": "{{name}}用にログイン",
     "doneAll": "{{names}}は{{label}}で動くようになりました。",
     "otherAccount": {
       "claude_code": "Claudeは{{account}}ではなく{{email}}でログインしています。Claudeのページでログアウトして、もう一度お試しください。",
@@ -4012,10 +4003,8 @@
     },
     "useAnyway": "{{email}}を使う",
     "assignFailed": "{{label}}のアカウントは接続されましたが、{{agent}}を切り替えられませんでした。",
-    "forNewAgents": "{{label}}を接続しました。これから作るエージェントはこれで動きます。",
     "forNewAgentsHint": "これから作るエージェントはこれで動きます。",
     "done": "完了",
-    "agent": "どのエージェント用か",
     "keyLocked": "APIキーを追加できるのは管理者だけです。",
     "accountsLocked": "{{computer}}でプランを接続できるのは{{name}}だけです。",
     "connectMine": "自分のコンピューターを接続",
@@ -6528,9 +6517,7 @@
         },
         "pinned": "このアカウントのみ",
         "pinnedHint": "上限に達したら、次のアカウントに移らず、このアカウントのリセットを待ちます。",
-        "addAccount": "アカウントを追加",
         "signInAgain": "もう一度ログイン",
-        "connectPlan": "別のプランを接続",
         "effort": "思考レベル",
         "efforts": {
           "auto": "自動",
@@ -6601,8 +6588,6 @@
           "row": "他のエージェントにも使う",
           "rowLine": "同じAI、モデル、思考レベル、自律性",
           "title": "他のエージェントにも使う",
-          "all": "すべて",
-          "allLine_other": "{{count}}体のエージェントに適用できます",
           "none": "今は適用できるエージェントがほかにいません。",
           "now": "現在: {{brain}}",
           "same": "すでにこの設定です",
@@ -6632,12 +6617,6 @@
           "missed_other": "{{count}}体のエージェントは変更されませんでした。"
         },
         "add": {
-          "pickTitle": "アカウントを追加",
-          "pickFoot": "ログインはそのAIのページで行います。",
-          "have_other": "{{count}}件あります",
-          "others": "その他のプラン",
-          "key": "APIキー",
-          "keyLine": "従量課金",
           "titlePlan": "{{plan}}を追加",
           "againTitle": "{{brand}}にもう一度ログイン",
           "haveNote": "ここにはすでに{{accounts}}があります。別のアカウントにするには、リンクをコピーしてプライベートウィンドウで開いてください。",
@@ -11565,7 +11544,6 @@
     }
   },
   "aiHub": {
-    "usageTab": "使用量",
     "accounts": "アカウント",
     "apiKey": "APIキー",
     "of": "{{name}}さんの",
@@ -11647,7 +11625,6 @@
   },
   "aiAccounts": {
     "addFlow": {
-      "title": "AI アカウントを追加",
       "done": "{{label}} を接続しました",
       "another": "別の {{brand}} アカウントを追加"
     },
@@ -11673,7 +11650,6 @@
     },
     "share": {
       "switch": "他の人にも返信する",
-      "switchAll": "他の人にも返信する",
       "line": {
         "off": "{{name}}はあなたの{{plan}}で、あなたにだけ返信します。",
         "on": "{{name}}はあなたの{{plan}}で、話しかけられる人全員に返信します。",
@@ -19535,7 +19511,6 @@
       "approvals": "承認",
       "about": "agentes.chat について",
       "generalPersonal": "あなたについて",
-      "keysPersonal": "AIとアプリ",
       "membersPersonal": "メンバー"
     },
     "captcha": {
@@ -19784,10 +19759,7 @@
     "provider": "プロバイダー",
     "keysTitle": "プロバイダーのキー",
     "keyEndsIn": "末尾{{hint}}",
-    "keyAdded": "{{when}}に追加",
     "makeDefault": "デフォルトにする",
-    "addKey": "キーを追加",
-    "addKeyTitle": "APIキーを追加",
     "keyLabel": "キーの名前",
     "keyLabelPlaceholder": "例: Acme {{provider}}",
     "workspaceIdPlaceholder": "任意",
@@ -19827,7 +19799,6 @@
     "removeUnused": "キーは完全に削除されます。このキーで動くエージェントはありません。",
     "removeUsedOther_other": "{{agents}}はこのキーで動いています。削除すると別のキーに移るか、モデルに合うキーがなければAIを求めます。",
     "removeUsedNone_other": "{{agents}}はこのキーで動いていて、ほかに何もありません。削除すると、別のAIを接続するまで応答しなくなります。",
-    "noKeys": "APIキーなら、プロバイダーに直接支払い、モデルを選べます。",
     "platformAvailable": "このサーバーのClaudeキーも利用できます。",
     "usageTitle": "種類別のAPI支出",
     "usageAgentLine": "{{spent}} / {{budget}}",
@@ -20228,12 +20199,7 @@
       "everyone": "全員が使う",
       "onlyYou": "あなただけが使う",
       "only": "{{name}}さんだけが使う",
-      "someone": "持ち主",
-      "label": "使う人",
-      "all": "workspace 全員",
-      "me": "自分だけ",
-      "savedEveryone": "このプランは今 workspace 全員が使えます。",
-      "savedOwner": "このプランは今あなただけが使います。"
+      "someone": "持ち主"
     },
     "logins_other": "{{count}}件のログイン",
     "noWindows": "このアカウントが再び使われると、上限が表示されます。",
@@ -24060,12 +24026,6 @@
           "appsAction": "選ぶ"
         }
       }
-    },
-    "stage": {
-      "ready": "チームの準備ができました",
-      "wake": "あとはAIがあれば目を覚まします。",
-      "morning": "おはよう、チーム",
-      "awake": "みんな目を覚まして、もう考えています。"
     },
     "connect": {
       "title": "チームが考えられるようにAIを接続しましょう",

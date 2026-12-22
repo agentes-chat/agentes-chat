@@ -3164,10 +3164,6 @@
       "configure": "设置",
       "nameStory": "名字来自 lodestar，指引水手航向的那颗星。"
     },
-    "saved": {
-      "workspace": "{{name}} 现在用 {{label}} 为所有没有自己套餐的人思考。",
-      "mine": "你与 {{name}} 的对话现在用 {{label}} 思考。仅你的对话。"
-    },
     "settings": {
       "name": "名称和外观",
       "nameHelp": "在侧边栏里它总是显示为“{{label}}”。",
@@ -3796,7 +3792,6 @@
     "have": {
       "title": "已连接",
       "other": "或连接其他",
-      "manageKeys": "管理或删除密钥",
       "onlyOwner_other": "还有 {{count}} 个账号，只有 {{name}} 能提供。",
       "moreAgents_other": "以及另外 {{count}} 个智能体",
       "plenty": "余量充足"
@@ -3980,11 +3975,8 @@
         "next": "等待中"
       }
     },
-    "for": "用于",
     "all": "所有智能体",
     "agentAria": "使用此套餐的智能体",
-    "each": "每个智能体单独登录，使用同一个账号。",
-    "eachHint": "每个智能体都有自己的登录，共享你套餐的用量上限。",
     "once": "所有智能体只登录一次。",
     "onceHint": "它们共享你套餐的用量上限。",
     "use": "使用 {{label}}",
@@ -4000,8 +3992,6 @@
       "active": "你在这里已经有 {{label}}。重新登录它，或使用其他账号。",
       "signedOut": "{{label}} 在这里已断开连接。重新登录后，它的智能体会继续使用它。"
     },
-    "signInFor": "为 {{name}} 登录",
-    "signInFor_female": "为 {{name}} 登录",
     "doneAll": "{{names}} 现在用 {{label}} 思考。",
     "otherAccount": {
       "claude_code": "Claude 登录的是 {{email}}，而不是 {{account}}。请在 Claude 页面退出登录后重试。",
@@ -4014,10 +4004,8 @@
     },
     "useAnyway": "使用 {{email}}",
     "assignFailed": "{{label}} 账号已连接，但 {{agent}} 无法切换到它。",
-    "forNewAgents": "{{label}} 已连接。你创建的智能体会用它思考。",
     "forNewAgentsHint": "你创建的智能体会用它思考。",
     "done": "完成",
-    "agent": "用于哪个智能体",
     "keyLocked": "只有管理员可以添加 API 密钥。",
     "accountsLocked": "只有 {{name}} 可以在 {{computer}} 上连接套餐。",
     "connectMine": "连接我的电脑",
@@ -6549,9 +6537,7 @@
         },
         "pinned": "仅此账号",
         "pinnedHint": "达到限额时，等这个账号重置，而不是改用下一个。",
-        "addAccount": "添加账号",
         "signInAgain": "重新登录",
-        "connectPlan": "连接其他套餐",
         "effort": "投入程度",
         "efforts": {
           "auto": "自动",
@@ -6622,8 +6608,6 @@
           "row": "用于其他智能体",
           "rowLine": "相同的 AI、模型、投入程度和自主权限",
           "title": "用于其他智能体",
-          "all": "全部",
-          "allLine_other": "{{count}} 个智能体可以使用",
           "none": "目前没有其他智能体可以使用。",
           "now": "当前：{{brain}}",
           "same": "已经是这样思考的",
@@ -6653,12 +6637,6 @@
           "missed_other": "{{count}} 个智能体未更改。"
         },
         "add": {
-          "pickTitle": "添加账号",
-          "pickFoot": "你在 AI 自己的页面上登录。",
-          "have_other": "你有 {{count}} 个",
-          "others": "其他套餐",
-          "key": "API 密钥",
-          "keyLine": "按用量付费",
           "titlePlan": "添加 {{plan}}",
           "againTitle": "重新登录 {{brand}}",
           "haveNote": "你在这里已经有 {{accounts}}。要用其他账号，请复制链接并在无痕窗口中打开。",
@@ -11608,7 +11586,6 @@
     }
   },
   "aiHub": {
-    "usageTab": "用量",
     "accounts": "账号",
     "apiKey": "API 密钥",
     "of": "{{name}} 的",
@@ -11690,7 +11667,6 @@
   },
   "aiAccounts": {
     "addFlow": {
-      "title": "添加 AI 账号",
       "done": "{{label}} 已连接",
       "another": "再添加一个 {{brand}} 账号"
     },
@@ -11716,7 +11692,6 @@
     },
     "share": {
       "switch": "回复其他成员",
-      "switchAll": "回复其他成员",
       "line": {
         "off": "{{name}} 只回复你，使用你的 {{plan}}。",
         "off_female": "{{name}} 只回复你，使用你的 {{plan}}。",
@@ -19604,7 +19579,6 @@
       "approvals": "审批",
       "about": "关于 agentes.chat",
       "generalPersonal": "关于你",
-      "keysPersonal": "AI 和应用",
       "membersPersonal": "成员"
     },
     "captcha": {
@@ -19853,10 +19827,7 @@
     "provider": "服务商",
     "keysTitle": "服务商密钥",
     "keyEndsIn": "结尾为 {{hint}}",
-    "keyAdded": "{{when}}添加",
     "makeDefault": "设为默认",
-    "addKey": "添加密钥",
-    "addKeyTitle": "添加 API 密钥",
     "keyLabel": "密钥名称",
     "keyLabelPlaceholder": "例如：Acme {{provider}}",
     "workspaceIdPlaceholder": "可选",
@@ -19896,7 +19867,6 @@
     "removeUnused": "密钥将被永久删除。没有智能体在用它思考。",
     "removeUsedOther_other": "{{agents}} 正在用这个密钥思考。删除后会改用其他密钥。如果没有适合其模型的密钥，则会请求连接 AI。",
     "removeUsedNone_other": "{{agents}} 正在用这个密钥思考，且没有其他方式。删除后将停止回复，直到你连接其他 AI。",
-    "noKeys": "使用 API 密钥，你直接向提供商付费并自选模型。",
     "platformAvailable": "也可以使用此服务器的 Claude 密钥。",
     "usageTitle": "按类型划分的 API 花费",
     "usageAgentLine": "{{spent}} / {{budget}}",
@@ -20297,12 +20267,7 @@
       "everyone": "所有人可用",
       "onlyYou": "仅你可用",
       "only": "仅 {{name}} 可用",
-      "someone": "所有者",
-      "label": "谁可以用",
-      "all": "整个 workspace",
-      "me": "仅我自己",
-      "savedEveryone": "现在整个 workspace 都使用这个套餐。",
-      "savedOwner": "现在只有你使用这个套餐。"
+      "someone": "所有者"
     },
     "logins_other": "{{count}} 个登录",
     "noWindows": "再次使用此账号后会显示限额。",
@@ -24244,12 +24209,6 @@
           "appsAction": "选择"
         }
       }
-    },
-    "stage": {
-      "ready": "你的团队准备好了",
-      "wake": "只差一个 AI 就能醒来。",
-      "morning": "早上好，团队",
-      "awake": "大家都醒了，已经开始思考。"
     },
     "connect": {
       "title": "连接一个 AI，让你的团队开始思考",

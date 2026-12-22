@@ -3434,10 +3434,6 @@
       "configure": "Configurar",
       "nameStory": "El nombre viene de lodestar, la estrella que guía a los navegantes."
     },
-    "saved": {
-      "workspace": "{{name}} ahora piensa con {{label}} para todos los que no tienen plan propio.",
-      "mine": "Tu conversación con {{name}} ahora piensa con {{label}}. Solo la tuya."
-    },
     "settings": {
       "name": "Nombre y aspecto",
       "nameHelp": "En la barra lateral siempre aparece como “{{label}}”.",
@@ -4110,7 +4106,6 @@
     "have": {
       "title": "Ya conectadas",
       "other": "O conecta otra",
-      "manageKeys": "Gestionar o eliminar claves",
       "onlyOwner_one": "{{count}} cuenta más que solo {{name}} puede dar.",
       "onlyOwner_many": "{{count}} cuentas más que solo {{name}} puede dar.",
       "onlyOwner_other": "{{count}} cuentas más que solo {{name}} puede dar.",
@@ -4306,11 +4301,8 @@
         "next": "En espera"
       }
     },
-    "for": "Para",
     "all": "Todos los agentes",
     "agentAria": "Agentes que usan este plan",
-    "each": "Un inicio de sesión por agente, con la misma cuenta.",
-    "eachHint": "Cada agente mantiene su propio inicio de sesión. Todos comparten los límites de tu plan.",
     "once": "Un solo inicio de sesión para todos.",
     "onceHint": "Todos comparten los límites de tu plan.",
     "use": "Usar {{label}}",
@@ -4326,8 +4318,6 @@
       "active": "Ya tienes {{label}} aquí. Vuelve a iniciar sesión en ella o usa otra cuenta.",
       "signedOut": "{{label}} está desconectada aquí. Vuelve a iniciar sesión y sus agentes la siguen usando."
     },
-    "signInFor": "Iniciar sesión para {{name}}",
-    "signInFor_female": "Iniciar sesión para {{name}}",
     "doneAll": "{{names}} ahora piensan con {{label}}.",
     "otherAccount": {
       "claude_code": "Claude inició sesión como {{email}}, no como {{account}}. Cierra sesión en la página de Claude e intenta de nuevo.",
@@ -4340,10 +4330,8 @@
     },
     "useAnyway": "Usar {{email}}",
     "assignFailed": "La cuenta de {{label}} está conectada, pero {{agent}} no pudo cambiarse a ella.",
-    "forNewAgents": "{{label}} está conectado. Los agentes que crees piensan con él.",
     "forNewAgentsHint": "Los agentes que crees piensan con él.",
     "done": "Listo",
-    "agent": "Para qué agente",
     "keyLocked": "Solo un admin agrega una clave de API.",
     "accountsLocked": "Solo {{name}} conecta un plan en {{computer}}.",
     "connectMine": "Conectar mi computadora",
@@ -7024,9 +7012,7 @@
         },
         "pinned": "Solo esta cuenta",
         "pinnedHint": "Al llegar a un límite, espera a que esta cuenta se renueve en vez de pasar a la siguiente.",
-        "addAccount": "Agregar cuenta",
         "signInAgain": "Volver a iniciar sesión",
-        "connectPlan": "Conectar otro plan",
         "effort": "Esfuerzo",
         "efforts": {
           "auto": "Automático",
@@ -7097,10 +7083,6 @@
           "row": "Usar en otros agentes",
           "rowLine": "La misma IA, modelo, esfuerzo y autonomía",
           "title": "Usar en otros agentes",
-          "all": "Todos",
-          "allLine_one": "{{count}} agente puede usarlo",
-          "allLine_many": "{{count}} agentes pueden usarlo",
-          "allLine_other": "{{count}} agentes pueden usarlo",
           "none": "Ningún otro agente puede usarlo ahora.",
           "now": "Ahora: {{brain}}",
           "same": "Ya piensa así",
@@ -7138,14 +7120,6 @@
           "missed_other": "{{count}} agentes no cambiaron."
         },
         "add": {
-          "pickTitle": "Agregar cuenta",
-          "pickFoot": "Inicias sesión en la página de la propia IA.",
-          "have_one": "Tienes {{count}}",
-          "have_many": "Tienes {{count}}",
-          "have_other": "Tienes {{count}}",
-          "others": "Otro plan",
-          "key": "Clave de API",
-          "keyLine": "Pago por uso",
           "titlePlan": "Agregar {{plan}}",
           "againTitle": "Volver a iniciar sesión en {{brand}}",
           "haveNote": "Ya tienes {{accounts}} aquí. Para otra cuenta, copia el enlace y ábrelo en una ventana privada.",
@@ -12442,7 +12416,6 @@
     }
   },
   "aiHub": {
-    "usageTab": "Uso",
     "accounts": "Cuentas",
     "apiKey": "Clave de API",
     "of": "de {{name}}",
@@ -12528,7 +12501,6 @@
   },
   "aiAccounts": {
     "addFlow": {
-      "title": "Añadir una cuenta de IA",
       "done": "{{label}} está conectada",
       "another": "Añadir otra cuenta de {{brand}}"
     },
@@ -12554,7 +12526,6 @@
     },
     "share": {
       "switch": "Responde a otras personas",
-      "switchAll": "Responder a otras personas",
       "line": {
         "off": "{{name}} responde solo a ti, con tu {{plan}}.",
         "on": "{{name}} responde a cualquiera que pueda hablar con él, con tu {{plan}}.",
@@ -20759,7 +20730,6 @@
       "approvals": "Aprobaciones",
       "about": "Acerca de agentes.chat",
       "generalPersonal": "Sobre ti",
-      "keysPersonal": "IA y apps",
       "membersPersonal": "Personas"
     },
     "captcha": {
@@ -21012,10 +20982,7 @@
     "provider": "Proveedor",
     "keysTitle": "Claves de proveedores",
     "keyEndsIn": "Termina en {{hint}}",
-    "keyAdded": "Agregada {{when}}",
     "makeDefault": "Hacer predeterminada",
-    "addKey": "Agregar clave",
-    "addKeyTitle": "Agregar una clave de API",
     "keyLabel": "Nombre de la clave",
     "keyLabelPlaceholder": "Ej.: Acme {{provider}}",
     "workspaceIdPlaceholder": "Opcional",
@@ -21063,7 +21030,6 @@
     "removeUsedNone_one": "{{agents}} piensa con esta clave y no tiene otra cosa. Sin ella, deja de responder hasta que conectes otra IA.",
     "removeUsedNone_many": "{{agents}} piensan con esta clave y no tienen otra cosa. Sin ella, dejan de responder hasta que conectes otra IA.",
     "removeUsedNone_other": "{{agents}} piensan con esta clave y no tienen otra cosa. Sin ella, dejan de responder hasta que conectes otra IA.",
-    "noKeys": "Con una clave de API, pagas directamente al proveedor y eliges los modelos.",
     "platformAvailable": "La clave de Claude de este servidor también está disponible.",
     "usageTitle": "Gasto de API por tipo",
     "usageAgentLine": "{{spent}} de {{budget}}",
@@ -21484,12 +21450,7 @@
       "everyone": "Todos lo usan",
       "onlyYou": "Solo tú lo usas",
       "only": "Solo {{name}} lo usa",
-      "someone": "su dueño",
-      "label": "Quién lo usa",
-      "all": "Todo el workspace",
-      "me": "Solo yo",
-      "savedEveryone": "Ahora todo el workspace usa este plan.",
-      "savedOwner": "Ahora solo tú usas este plan."
+      "someone": "su dueño"
     },
     "logins_one": "{{count}} inicio de sesión",
     "logins_many": "{{count}} inicios de sesión",
@@ -25487,12 +25448,6 @@
           "appsAction": "Elegir"
         }
       }
-    },
-    "stage": {
-      "ready": "Tu equipo está listo",
-      "wake": "Solo le falta una IA para despertar.",
-      "morning": "Buenos días, equipo",
-      "awake": "Todos despertaron y ya piensan."
     },
     "connect": {
       "title": "Conecta una IA para que tu equipo piense",

@@ -3165,10 +3165,6 @@
       "configure": "Atur",
       "nameStory": "Namanya berasal dari lodestar, bintang penunjuk arah para pelaut."
     },
-    "saved": {
-      "workspace": "{{name}} sekarang berpikir dengan {{label}} untuk semua orang tanpa paket sendiri.",
-      "mine": "Percakapanmu dengan {{name}} sekarang berpikir dengan {{label}}. Hanya percakapanmu."
-    },
     "settings": {
       "name": "Nama dan tampilan",
       "nameHelp": "Di bilah samping selalu tampil sebagai “{{label}}”.",
@@ -3811,7 +3807,6 @@
     "have": {
       "title": "Sudah terhubung",
       "other": "Atau hubungkan yang lain",
-      "manageKeys": "Kelola atau hapus kunci",
       "onlyOwner_other": "{{count}} akun lagi yang hanya bisa diberikan {{name}}.",
       "moreAgents_other": "dan {{count}} agen lagi",
       "plenty": "Masih longgar"
@@ -3995,11 +3990,8 @@
         "next": "Menunggu"
       }
     },
-    "for": "Untuk",
     "all": "Semua agen",
     "agentAria": "Agen yang memakai paket ini",
-    "each": "Satu proses masuk per agen, dengan akun yang sama.",
-    "eachHint": "Tiap agen punya sesi masuknya sendiri. Semuanya berbagi batas paketmu.",
     "once": "Satu proses masuk untuk semuanya.",
     "onceHint": "Semuanya berbagi batas paketmu.",
     "use": "Pakai {{label}}",
@@ -4015,8 +4007,6 @@
       "active": "Kamu sudah punya {{label}} di sini. Masuk lagi ke akun itu, atau pakai akun lain.",
       "signedOut": "{{label}} terputus di sini. Masuk lagi dan agennya tetap memakainya."
     },
-    "signInFor": "Masuk untuk {{name}}",
-    "signInFor_female": "Masuk untuk {{name}}",
     "doneAll": "{{names}} sekarang berpikir dengan {{label}}.",
     "otherAccount": {
       "claude_code": "Claude masuk sebagai {{email}}, bukan {{account}}. Keluar di halaman Claude lalu coba lagi.",
@@ -4029,10 +4019,8 @@
     },
     "useAnyway": "Pakai {{email}}",
     "assignFailed": "Akun {{label}} sudah terhubung, tapi {{agent}} tidak bisa beralih ke akun itu.",
-    "forNewAgents": "{{label}} sudah terhubung. Agen yang kamu buat berpikir dengannya.",
     "forNewAgentsHint": "Agen yang kamu buat berpikir dengannya.",
     "done": "Selesai",
-    "agent": "Untuk agen mana",
     "keyLocked": "Hanya Admin yang bisa menambahkan kunci API.",
     "accountsLocked": "Hanya {{name}} yang bisa menghubungkan paket di {{computer}}.",
     "connectMine": "Hubungkan komputer saya",
@@ -6550,9 +6538,7 @@
         },
         "pinned": "Hanya akun ini",
         "pinnedHint": "Saat mencapai batas, menunggu akun ini direset alih-alih pindah ke akun berikutnya.",
-        "addAccount": "Tambah akun",
         "signInAgain": "Masuk lagi",
-        "connectPlan": "Hubungkan paket lain",
         "effort": "Upaya",
         "efforts": {
           "auto": "Otomatis",
@@ -6623,8 +6609,6 @@
           "row": "Pakai di agen lain",
           "rowLine": "AI, model, upaya, dan otonomi yang sama",
           "title": "Pakai di agen lain",
-          "all": "Semua",
-          "allLine_other": "{{count}} agen bisa memakainya",
           "none": "Tidak ada agen lain yang bisa memakainya sekarang.",
           "now": "Sekarang: {{brain}}",
           "same": "Sudah berpikir dengan cara ini",
@@ -6654,12 +6638,6 @@
           "missed_other": "{{count}} agen tidak berubah."
         },
         "add": {
-          "pickTitle": "Tambah akun",
-          "pickFoot": "Kamu masuk di halaman AI itu sendiri.",
-          "have_other": "Kamu punya {{count}}",
-          "others": "Paket lain",
-          "key": "Kunci API",
-          "keyLine": "Bayar sesuai pemakaian",
           "titlePlan": "Tambah {{plan}}",
           "againTitle": "Masuk lagi ke {{brand}}",
           "haveNote": "Kamu sudah punya {{accounts}} di sini. Untuk akun lain, salin tautannya dan buka di jendela pribadi.",
@@ -11618,7 +11596,6 @@
     }
   },
   "aiHub": {
-    "usageTab": "Penggunaan",
     "accounts": "Akun",
     "apiKey": "Kunci API",
     "of": "milik {{name}}",
@@ -11700,7 +11677,6 @@
   },
   "aiAccounts": {
     "addFlow": {
-      "title": "Tambahkan akun AI",
       "done": "{{label}} sudah terhubung",
       "another": "Tambahkan akun {{brand}} lain"
     },
@@ -11726,7 +11702,6 @@
     },
     "share": {
       "switch": "Menjawab orang lain",
-      "switchAll": "Jawab orang lain",
       "line": {
         "off": "{{name}} hanya menjawab kamu, dengan {{plan}} kamu.",
         "on": "{{name}} menjawab siapa pun yang bisa berbicara dengannya, dengan {{plan}} kamu.",
@@ -19592,7 +19567,6 @@
       "approvals": "Persetujuan",
       "about": "Tentang agentes.chat",
       "generalPersonal": "Tentang kamu",
-      "keysPersonal": "AI dan aplikasi",
       "membersPersonal": "Orang"
     },
     "captcha": {
@@ -19841,10 +19815,7 @@
     "provider": "Penyedia",
     "keysTitle": "Kunci penyedia",
     "keyEndsIn": "Berakhiran {{hint}}",
-    "keyAdded": "Ditambahkan {{when}}",
     "makeDefault": "Jadikan default",
-    "addKey": "Tambah kunci",
-    "addKeyTitle": "Tambahkan kunci API",
     "keyLabel": "Nama kunci",
     "keyLabelPlaceholder": "Misalnya {{provider}} Acme",
     "workspaceIdPlaceholder": "Opsional",
@@ -19884,7 +19855,6 @@
     "removeUnused": "Kunci hilang untuk selamanya. Tidak ada agen yang berpikir dengannya.",
     "removeUsedOther_other": "{{agents}} berpikir dengan kunci ini. Setelah kunci hilang, mereka pindah ke kunci lain, atau meminta AI jika tidak ada yang cocok dengan modelnya.",
     "removeUsedNone_other": "{{agents}} berpikir dengan kunci ini dan tidak punya yang lain. Setelah kunci hilang, mereka berhenti menjawab sampai kamu menghubungkan AI lain.",
-    "noKeys": "Dengan kunci API, kamu membayar langsung ke penyedia dan memilih modelnya.",
     "platformAvailable": "Kunci Claude server ini juga tersedia.",
     "usageTitle": "Pengeluaran API per jenis",
     "usageAgentLine": "{{spent}} dari {{budget}}",
@@ -20285,12 +20255,7 @@
       "everyone": "Semua orang memakainya",
       "onlyYou": "Hanya kamu yang memakainya",
       "only": "Hanya {{name}} yang memakainya",
-      "someone": "pemiliknya",
-      "label": "Siapa yang memakai",
-      "all": "Seluruh workspace",
-      "me": "Hanya saya",
-      "savedEveryone": "Sekarang seluruh workspace memakai paket ini.",
-      "savedOwner": "Sekarang hanya kamu yang memakai paket ini."
+      "someone": "pemiliknya"
     },
     "logins_other": "{{count}} login",
     "noWindows": "Batasnya muncul setelah akun ini dipakai lagi.",
@@ -24163,12 +24128,6 @@
           "appsAction": "Pilih"
         }
       }
-    },
-    "stage": {
-      "ready": "Timmu sudah siap",
-      "wake": "Tinggal butuh AI supaya bangun.",
-      "morning": "Selamat pagi, tim",
-      "awake": "Semua sudah bangun dan mulai berpikir."
     },
     "connect": {
       "title": "Hubungkan AI supaya timmu bisa berpikir",
