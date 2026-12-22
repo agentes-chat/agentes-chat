@@ -60,6 +60,7 @@ import {
   PressScale,
   Text,
   TextCap,
+  useFontScale,
   useReducedMotion,
   useTheme,
 } from "@/ui";
@@ -90,6 +91,7 @@ import {
   shownButtons,
   shownWidgetTitle,
   softCardColor,
+  stripCardHeight,
   topRoundedPath,
   type WidgetTone,
   widgetAgentLayout,
@@ -193,8 +195,6 @@ const lineSpec = (labels: string[], values: number[], unit?: string): ChartSpec 
   ...(unit ? { unit } : {}),
 });
 
-/** A card on the home's strip: its height, the same for every widget there. */
-export const COMPACT_HEIGHT = 176;
 /** The rows a list shows on the home's strip. */
 const COMPACT_ROWS = 3;
 /** A strip card is short: a number and its line leave less room than a board's card, and that room still earns it. */
@@ -1244,7 +1244,7 @@ export function WidgetCard({
   /** What a screen reader says for the whole card when it opens. */
   label?: string;
   /**
-   * The home's strip (ADR 0135 §15): every card as tall as the others (`COMPACT_HEIGHT`) and one or two columns wide
+   * The home's strip (ADR 0135 §15): every card as tall as the others (`stripCardHeight`) and one or two columns wide
    * (`w`), the app's card breathing 16 all round, the data clipped to it and never dimmed, sentences only whole; the
    * agent's foot shorter, its face and what it says.
    */
@@ -1260,7 +1260,8 @@ export function WidgetCard({
   const card = useSurface();
   const gap = compact ? GAP_COMPACT : GAP;
   // The home's strip: the app's card (lit top, cut corner), as every card that stands on the page.
-  const surface = compact ? [card, styles.compact] : soft;
+  const stripHeight = stripCardHeight(useFontScale());
+  const surface = compact ? [card, styles.compact, { height: stripHeight }] : soft;
   const padX = compact ? COMPACT_PAD : PAD_X;
   const look = useAgentLook(w.agentId);
   const words = useWidgetWords();
@@ -1938,7 +1939,7 @@ const styles = StyleSheet.create({
   dim: { opacity: 0.45 },
   // Out to the card's sides and bottom edge, under its text: the card's corners clip it.
   horizon: { left: -PAD_X, bottom: -PAD_Y },
-  compact: { height: COMPACT_HEIGHT, flexGrow: 0, gap: 8, paddingHorizontal: COMPACT_PAD },
+  compact: { flexGrow: 0, gap: 8, paddingHorizontal: COMPACT_PAD },
   fill: { flex: 1, minHeight: 0 },
   compactBars: { gap: 4 },
   // The columns' room over their labels: the canvas fills it, each column centred in its label's slot.

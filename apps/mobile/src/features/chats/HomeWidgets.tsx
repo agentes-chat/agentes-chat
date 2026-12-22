@@ -5,14 +5,24 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
-import { Icon, type IconName, ListRow, PAGE_X, ROOMY_ROW, SideScroll, Text, usePulse, useTheme } from "@/ui";
+import {
+  Icon,
+  type IconName,
+  ListRow,
+  PAGE_X,
+  ROOMY_ROW,
+  SideScroll,
+  Text,
+  useFontScale,
+  usePulse,
+  useTheme,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { newWidgetHref } from "../dashboards/BoardScreen";
-import { HOME, widgetsInOrder } from "../dashboards/logic";
+import { HOME, stripCardHeight, widgetsInOrder } from "../dashboards/logic";
 import { useDefaultDashboardAction } from "../dashboards/menu";
 import { WidgetPeek } from "../dashboards/WidgetPeek";
-import { COMPACT_HEIGHT } from "../dashboards/WidgetView";
 import { useFailed } from "../routines/hooks";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors } from "../shared/hooks";
@@ -163,6 +173,7 @@ function ChartTile() {
 function StripLoading() {
   const c = useColors();
   const pulse = usePulse();
+  const height = stripCardHeight(useFontScale());
   return (
     <Animated.View
       style={[styles.strip, styles.loading, pulse]}
@@ -170,7 +181,7 @@ function StripLoading() {
       importantForAccessibility="no-hide-descendants"
     >
       {[0, 1, 2].map((i) => (
-        <View key={i} style={[styles.item, styles.bone, { backgroundColor: c.plate }]} />
+        <View key={i} style={[styles.item, styles.bone, { height, backgroundColor: c.plate }]} />
       ))}
     </Animated.View>
   );
@@ -217,7 +228,7 @@ const styles = StyleSheet.create({
   // A step off what stands over it, with room above and below for the cards' hairline and shadow.
   strip: { paddingHorizontal: PAGE_X, gap: GAP, paddingTop: SPACE[3], paddingBottom: SPACE[2] },
   loading: { flexDirection: "row", overflow: "hidden" },
-  bone: { height: COMPACT_HEIGHT, borderRadius: 20, borderBottomLeftRadius: 6 },
+  bone: { borderRadius: 20, borderBottomLeftRadius: 6 },
   // The end's buttons side by side, as one pair (each its own 84 of room).
   ends: { flexDirection: "row" },
   all: { width: 84, alignItems: "center", justifyContent: "center", gap: 8 },
