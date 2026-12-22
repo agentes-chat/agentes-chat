@@ -12822,8 +12822,10 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .ai-panel--plan .agp-addacct__step > i {
   margin-inline: calc((var(--lead) - 20px) / 2);
 }
-/* The way out where a program is off (`ToolOffWayOut`): its buttons go under one another before past the edge. */
-.ac-acts.tool-way {
+/* The way out where a program is off (`ToolOffWayOut`), and those of a plan that waits in "Adicionar IA", where no card
+   is round them: the buttons go under one another before past the edge. */
+.ac-acts.tool-way,
+.arrival-main__steps > .ac-acts {
   flex-wrap: wrap;
   row-gap: var(--space-2);
 }
