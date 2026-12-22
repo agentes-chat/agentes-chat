@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import type { AgentMode } from "@/agent/poses";
 import { PressScale, Text, useTheme } from "@/ui";
-import { doorSurface } from "@/ui/field-surface";
+import { composerGlass, liftedSurface } from "@/ui/field-surface";
+import { Glass, liquidHere } from "@/ui/Glass";
 import { router } from "@/ui/navigation";
 import { SPACE, TOUCH, TOUCH_OF } from "@/ui/rhythm";
 import type { ConversationRow } from "../chats/logic";
@@ -13,10 +14,10 @@ import { AgentFace } from "../shared/Face";
 
 /**
  * The right hand on Conversas (ADR 0137): one place to ask anything, under the bar on the sky ("Mensagem para
- * Atlas", its face before it), in the slim capsule the search and the line of who works have on the same screen. It
- * opens its DM (starting one when there is none yet). It never carries a count or a dot: when the right hand answered
- * and you haven't read it, its last line takes the invitation's place, in the text's own color ("Atlas: deixei o
- * resumo na sua conversa"). It is never a row of Recentes nor a face on the pinned strip.
+ * Atlas", its face before it). It is the conversation's field, slim: the same glass where the iPhone has it, the same
+ * edge and shadow elsewhere. It opens its DM (starting one when there is none yet). It never carries a count or a dot:
+ * when the right hand answered and you haven't read it, its last line takes the invitation's place, in the text's own
+ * color ("Atlas: deixei o resumo na sua conversa"). It is never a row of Recentes nor a face on the pinned strip.
  */
 export function RightHandAsk({
   row,
@@ -29,7 +30,8 @@ export function RightHandAsk({
   faceMode?: AgentMode;
 }) {
   const { t } = useTranslation();
-  const { colors, fieldEdges, moreContrast, shadows } = useTheme();
+  const theme = useTheme();
+  const glass = composerGlass(liquidHere, theme);
   // Beside the list (ADR 0212) its conversation opens in the split's pane.
   const opener = useChatOpener();
   if (row.kind !== "dm") return null;
@@ -54,9 +56,10 @@ export function RightHandAsk({
       accessibilityRole="button"
       accessibilityLabel={words}
       accessibilityHint={theirs ? invite : undefined}
-      style={[styles.field, doorSurface(colors, fieldEdges, shadows.e1, moreContrast)]}
+      style={[styles.field, glass ? null : liftedSurface(theme.colors, theme.fieldEdges)]}
       contentStyle={styles.inside}
     >
+      {glass ? <Glass liquid interactive={false} style={styles.glass} /> : null}
       <AgentFace agentId={row.with.id} size={FACE} mode={faceMode} />
       <Text variant="callout" tone={theirs ? "ink" : "muted"} numberOfLines={1} style={styles.grow}>
         {words}
@@ -77,6 +80,14 @@ const SLOP = { top: (TOUCH - HEIGHT) / 2, bottom: (TOUCH - HEIGHT) / 2 };
 
 const styles = StyleSheet.create({
   field: { minHeight: HEIGHT, borderRadius: HEIGHT / 2 },
+  // Not clipped to its box, as the message field's: the shadow the system draws around its glass is what lifts it.
+  glass: {
+    ...StyleSheet.absoluteFill,
+    pointerEvents: "none",
+    borderRadius: HEIGHT / 2,
+    borderCurve: "continuous",
+    overflow: "visible",
+  },
   inside: {
     flexDirection: "row",
     alignItems: "center",

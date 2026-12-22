@@ -54,23 +54,24 @@ export function composerContent(glass: boolean, holding: boolean, reducedMotion:
   };
 }
 
-/**
- * A field that only leads somewhere (the right hand's on Conversas): a tap opens a conversation, nothing is typed in
- * it. In dark its fill parts it from the page by itself, and a rim outweighed the words inside. In light, white on
- * white, it has the edge of the cards it stands over. More contrast gives it the message field's rim.
- */
-export function doorSurface(colors: AppColors, edges: FieldEdges, shadow: string, moreContrast: boolean) {
-  const backgroundColor = colors.raised;
-  if (!edges) return { backgroundColor, boxShadow: `0px 0px 0px 0.5px ${colors.line2}, ${shadow}` };
-  return moreContrast ? { backgroundColor, ...edges.shadow } : { backgroundColor };
-}
-
 /** The capsule and a voice take float over the chat. Light keeps each system's own edge. */
 export function composerSurface(colors: AppColors, edges: FieldEdges, os: OS) {
-  const backgroundColor = colors.raised;
   if (!edges && os === "android") {
-    return { backgroundColor, outlineWidth: 1, outlineColor: colors.separator, outlineStyle: "solid" as const };
+    return {
+      backgroundColor: colors.raised,
+      outlineWidth: 1,
+      outlineColor: colors.separator,
+      outlineStyle: "solid" as const,
+    };
   }
+  return liftedSurface(colors, edges);
+}
+
+/**
+ * A field off what it stands on by its edge and a soft shadow, where there is no glass to do it: the message field's,
+ * and on both systems the right hand's on Conversas. There, white on the pale sky with no shadow, it read as a hole.
+ */
+export function liftedSurface(colors: AppColors, edges: FieldEdges) {
   const edge = edges?.shadow.boxShadow ?? `0px 0px 0px 0.5px ${colors.separator}`;
-  return { backgroundColor, boxShadow: `${edge}, 0px 8px 22px -12px rgba(0, 0, 0, 0.28)` };
+  return { backgroundColor: colors.raised, boxShadow: `${edge}, 0px 8px 22px -12px rgba(0, 0, 0, 0.28)` };
 }

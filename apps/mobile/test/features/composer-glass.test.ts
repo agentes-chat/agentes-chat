@@ -7,8 +7,8 @@ import {
   composerContent,
   composerGlass,
   composerSurface,
-  doorSurface,
   fieldEdges,
+  liftedSurface,
   voiceSurface,
 } from "../../src/ui/field-surface";
 import { appColors, sheetColors } from "../../src/ui/palette";
@@ -51,19 +51,15 @@ describe("the message field is one raised capsule on both systems", () => {
     }
   });
 
-  test("a field that only leads somewhere has no rim in dark, the cards' edge in light, a rim with more contrast", () => {
-    const lift = "0px 1px 2px rgba(0, 0, 0, 0.05)";
+  test("the right hand's field on Conversas is lifted off the sky on both systems, in the message field's own way", () => {
     for (const os of ["ios", "android"] as const) {
       const light = appColors("light", os);
-      expect(doorSurface(light, fieldEdges("light"), lift, false)).toEqual({
-        backgroundColor: light.raised,
-        boxShadow: `0px 0px 0px 0.5px ${light.line2}, ${lift}`,
-      });
+      const lifted = liftedSurface(light, fieldEdges("light"));
+      expect(lifted.backgroundColor).toBe(light.raised);
+      // The hairline, and the shadow under it: white on the pale sky has to stand off it.
+      expect(lifted.boxShadow).toMatch(/^0px 0px 0px 0\.5px .+, 0px 8px 22px -12px /);
       const dark = appColors("dark", os);
-      expect(doorSurface(dark, fieldEdges("dark"), lift, false)).toEqual({ backgroundColor: dark.raised });
-      const strong = fieldEdges("dark", true);
-      if (!strong) throw new Error("Missing high-contrast field edges");
-      expect(doorSurface(dark, strong, lift, true)).toEqual({ backgroundColor: dark.raised, ...strong.shadow });
+      expect(liftedSurface(dark, fieldEdges("dark"))).toEqual(composerSurface(dark, fieldEdges("dark"), os));
     }
   });
 
