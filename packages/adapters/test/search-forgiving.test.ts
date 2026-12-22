@@ -72,6 +72,32 @@ test("without pg_trgm there is no typo fallback, and the rest works", async () =
   expect(await find("anuncio")).toHaveLength(2);
 });
 
+test("`any` ranks only the newest matches; `all` still finds the older ones", async () => {
+  const [org] = await db.select().from(schema.organizations);
+  if (!org) throw new Error("no org");
+  index = await createPostgresSearchResolver(db, { anyRankCandidates: 1 }).forOrg(org.id);
+  // The exact form would rank first, but the inflected one is newer.
+  expect(await find("anúncio", { match: "any" })).toEqual(["novos anúncios de março"]);
+  expect(await find("anúncio")).toEqual(["o anúncio da campanha foi aprovado", "novos anúncios de março"]);
+
+  // Memory matches among the org's own rows, and is capped the same.
+  const memory = (body: string, daysAgo: number) => ({
+    orgId: org.id,
+    kind: "context_item" as const,
+    sourceId: crypto.randomUUID(),
+    channelIds: [],
+    body,
+    createdAt: new Date(Date.now() - daysAgo * 86_400_000),
+  });
+  await index.upsert([
+    memory("o anúncio sai na sexta", 3),
+    memory("planejamento do time", 1),
+    memory("anúncios de abril", 2),
+  ]);
+  const memories = await index.query({ text: "anúncio", kinds: ["context_item"], visibleChannelIds: [], match: "any" });
+  expect(memories.map((h) => h.snippet)).toEqual(["anúncios de abril"]);
+});
+
 test("full-text search reads the stored folded words and their index", async () => {
   const t = schema.searchDocuments;
   const explain = (where: ReturnType<typeof sql>) =>
@@ -113,7 +139,16 @@ test("rows from before the stored words are found the same, before and after the
   if (!org) throw new Error("no org");
   index = await createPostgresSearchResolver(db).forOrg(org.id);
   expect(await all()).toEqual(stored);
-  expect(await backfillFoldedSearch(db, 2, 0)).toBe(3);
+  // Its first batch comes back empty, as when another process filled those rows first: the others are still filled.
+  let taken = true;
+  const raced = new Proxy(db, {
+    get(target, key) {
+      if (key !== "execute" || !taken) return Reflect.get(target, key);
+      taken = false;
+      return async () => ({ rows: [] });
+    },
+  });
+  expect(await backfillFoldedSearch(raced, 2, 0)).toBe(3);
   expect(rowsOf(await db.execute(sql`select bool_and(${t.foldTsv} = ${foldedTsv}) as same from ${t}`))).toEqual([
     { same: true },
   ]);

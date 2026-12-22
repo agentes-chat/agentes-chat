@@ -4,6 +4,7 @@ import {
   orgTopic,
   type PubSub,
   personTopic,
+  recorderTopic,
   typingTopic,
   userTopic,
 } from "@agenteschat/adapters";
@@ -18,7 +19,7 @@ import type { ChoicesView, PollView } from "./blocks";
 import type { BrainPhase } from "./brains/types";
 import type { BrowserHandoffView } from "./browser/handoff";
 import type { CalendarEventView, CalendarProposalView } from "./calendar";
-import type { CallRecapCard, CallView } from "./calls/types";
+import type { CallMediaList, CallRecapCard, CallRecordingCard, CallRoomEvent, CallView } from "./calls/types";
 import type { CliProgress, CliToolSummary } from "./cli-tools";
 import type { CodeSuggestion } from "./code-suggestions";
 import { isConfidential, wordsOf } from "./confidential";
@@ -36,7 +37,7 @@ import {
   snippetOf,
 } from "./message-preview";
 import type { MessageView, ReactionCount } from "./messages";
-import { isQuietNotice } from "./notices";
+import { isAgentAnswerNotice, isAgentsTalk, isQuietNotice } from "./notices";
 import { stripSentinel } from "./reply-policy";
 import type { TeamProposalCard } from "./team-proposals";
 import { redactCredentials } from "./tool-detail";
@@ -64,7 +65,7 @@ export interface MemoryUpdate {
 import type { AgentQuestion } from "./questions";
 import type { AgentRun, RunStatus } from "./runs";
 import type { SecretRequestView } from "./secrets";
-import type { ThreadChange, ThreadInfo, ThreadState } from "./threads";
+import type { ThreadAfterReturn, ThreadChange, ThreadInfo, ThreadState } from "./threads";
 
 /** Which step of the router's chain picked the agents for a message nobody mentioned (ADR 0074). */
 export type DecidedBy =
@@ -138,6 +139,17 @@ export function decidedByOf(strategy: string, authorUserId: string | null): Deci
  * Documented for the web app in docs/adr/0010-realtime.md.
  */
 /** `threadId` null on agent events = the main timeline (DMs are flat). */
+/** What people see of a verification attempt: never its provider, token or charge. */
+export interface CaptchaAttemptView {
+  attemptId: string;
+  runId: string;
+  agentId: string;
+  /** `solving` while it is open (checked, sent to be solved, applied, verified); then how it ended. */
+  phase: "solving" | "passed" | "needs_person" | "cancelled" | "failed";
+  /** Still `solving`, but its form went: the site's answer is awaited (`CAPTCHA_SHOWN_PROTOCOL`). */
+  sent?: true;
+}
+
 export type ChannelEvent =
   /**
    * A message was committed. `message` is omitted when too large for pub/sub: read it over HTTP. Its thread and run
@@ -619,6 +631,13 @@ export type ChannelEvent =
       threadId: string | null;
       handoff: BrowserHandoffView;
     }
+  /** An agent's automatic browser verification started, moved to a fallback, or ended (`captchaPhaseOf`). */
+  | {
+      type: "browser.captcha.updated";
+      channelId: string;
+      threadId: string | null;
+      captcha: CaptchaAttemptView;
+    }
   /** An issue of this channel was created or changed, or got a comment. */
   | { type: "issue.created" | "issue.updated"; channelId: string; issue: IssueView }
   | { type: "issue.deleted"; channelId: string; issueId: string; number: number }
@@ -670,6 +689,8 @@ export type ChannelEvent =
       /** Without `following` (each person reads their own from the API). */
       thread?: Omit<ThreadInfo, "following" | "unread">;
       messageIds?: string[];
+      /** After returning a job to the chat. Null when no thread remains in the list. */
+      threadAfterReturn?: ThreadAfterReturn;
     }
   /** Someone reacted or took a reaction back: the message's reactions now (replace, don't merge). */
   | { type: "message.reactions"; channelId: string; messageId: string; reactions: ReactionCount[] }
@@ -813,7 +834,15 @@ export type ChannelEvent =
    */
   | { type: "call.started" | "call.updated" | "call.ended"; channelId: string; call: CallView }
   /** The recap card on a message changed (its action items became tasks): the message's whole `meta.callRecap` now. */
-  | { type: "call_recap.updated"; channelId: string; threadId: string | null; messageId: string; recap: CallRecapCard };
+  | { type: "call_recap.updated"; channelId: string; threadId: string | null; messageId: string; recap: CallRecapCard }
+  /** A recording's card changed (its video saved, or it failed): the message's whole `meta.callRecording` now. */
+  | {
+      type: "call_recording.updated";
+      channelId: string;
+      threadId: string | null;
+      messageId: string;
+      recording: CallRecordingCard;
+    };
 
 const INLINE_LIMIT = 6000;
 
@@ -853,6 +882,8 @@ export interface ActivityLine {
   createdAt: string;
   /** It counts as unread for whoever hears it: not a quiet notice, nor an agent's sticker after its own reply. */
   counts: boolean;
+  /** Agents talking to each other (`isAgentsTalk`): a DM's row keeps its last line, the count still goes up. */
+  agentsTalk?: true;
   /** Its line, when it may be the last one: a channel's top-level message, any of a DM's. Absent: a routine's call. */
   last?: {
     authorType: "person" | "agent" | "app";
@@ -875,12 +906,14 @@ export function activityLine(message: MessageView): ActivityLine | null {
   if (isConfidential(meta)) return null;
   const counts = !isQuietNotice(meta) && meta.mediaAfter == null;
   // A routine's call is hidden in the chat: the agent's answer is the line.
-  const shown = counts && !(message.author.type === "person" && meta.routine !== undefined);
+  const shown =
+    counts && !(message.author.type === "person" && meta.routine !== undefined) && !isAgentAnswerNotice(meta);
   const words = readableBody(wordsOf(message.body, meta), meta);
   const line: ActivityLine = {
     id: message.id,
     createdAt: message.createdAt,
     counts,
+    ...(isAgentsTalk(meta) ? { agentsTalk: true as const } : {}),
     ...(shown
       ? {
           last: {
@@ -1068,6 +1101,18 @@ export async function publishUserEvent(pubsub: PubSub | undefined, orgId: string
   } catch {}
 }
 
+/** An event for a call's hidden recording viewer (its event stream forwards it by `type`). */
+/** What the recording view's events say when it should stop filming: the recording stopped. */
+export const RECORDER_STOP = "recorder.stop";
+export type RecorderEvent = { type: string; [key: string]: unknown };
+
+export async function publishRecorderEvent(pubsub: PubSub | undefined, callId: string, event: RecorderEvent) {
+  if (!pubsub) return;
+  try {
+    await pubsub.publish(recorderTopic(callId), event);
+  } catch {}
+}
+
 /** An event for one person in every organization they have open (`personTopic`). */
 export async function publishPersonEvent(pubsub: PubSub | undefined, userId: string, event: UserEvent) {
   if (!pubsub) return;
@@ -1100,8 +1145,19 @@ export type CallRingingEvent = {
   type: "call.ringing";
   callId: string;
   channelId: string;
+  /** A DM's call, or a channel's someone was invited to (`invitePerson`). */
+  kind: "dm" | "channel";
   from: { kind: "person" | "agent"; id: string };
 };
+
+/**
+ * The media list of a call I'm in changed (`sfu` calls): who has media open and the tracks they publish. On my own
+ * topic, only while my row is `in`; a device keeps the list with the highest `version`.
+ */
+export type CallMediaEvent = { type: "call.media"; callId: string; list: CallMediaList };
+
+/** What the agents in a call I'm in show live (faces, captions, what they are doing): on my own topic, never stored. */
+export type CallRoomPushEvent = { type: "call.room"; callId: string; events: CallRoomEvent[] };
 
 /** The ring stopped on every one of my devices: answered or declined on one of them, missed, or the call ended. */
 export type CallRingEndedEvent = {

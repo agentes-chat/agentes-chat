@@ -1,3 +1,4 @@
+import { codingToolBaseName } from "@agenteschat/providers/coding";
 import type { TFunction } from "i18next";
 import type { ConnectorDef, Message, OrgSummary, Run, RunStep } from "../api/types";
 import type { LiveCode, LiveOutput, LivePhase, LiveRun, LiveStep, LiveWork } from "../realtime/streams";
@@ -522,8 +523,8 @@ export function replyStopOf(canceled: unknown): ReplyStop {
 }
 
 /**
- * A message of a stopped run (`meta.canceled`, `true` or an object) ends with the server's English "_Stopped by
- * Walter._": that line leaves the text, and the apps word the stop in the person's language from the meta.
+ * A message of a stopped run (`meta.canceled`, `true` or an object) ends with the server's line ("_Stopped by
+ * Walter._", in the language of whom the agent works for): that line leaves the text, and the apps word the stop in the person's language from the meta.
  */
 export function splitCanceled(
   body: string,
@@ -550,7 +551,10 @@ export function stopsMovedOn(
 ): Set<string> {
   const busy = new Set(working);
   const moved = new Set<string>();
-  const stops = messages.filter((m) => m.author.type === "agent" && m.agentRunId && m.meta?.canceled);
+  // Another job's reply says nothing about this stop. A background job is resumed by its own Continue event.
+  const stops = messages.filter(
+    (m) => m.author.type === "agent" && m.agentRunId && m.meta?.canceled && !m.meta.workEnd,
+  );
   for (const stop of stops) {
     const wroteAgain = (m: (typeof messages)[number]) =>
       m.author.type === "agent" &&
@@ -644,7 +648,8 @@ export function toolHint(tool: string, activity: Activity, detail?: string | nul
   // Never what the phrase already says ("Abriu a skill relatorio", "Rodou: Rerun the tests").
   if (detail?.trim()) return detail.trim() === activity.app ? null : detail.trim();
   if (activity.kind !== "consulting") return null;
-  const name = tool.trim().replace(/^mcp__[^_]+(?:_[^_]+)*?__/, "");
+  // Recognize the coding route before the hint turns underscores into spaces.
+  const name = codingToolBaseName(tool.trim()).replace(/^mcp__[^_]+(?:_[^_]+)*?__/, "");
   // A connector may share its service name with a mailbox (Gmail): only `mail_` tools are a mailbox's.
   if (
     activity.service === "mail" ||
@@ -967,6 +972,34 @@ export function barStep(
     return run.intent ? `${lowerFirst(run.intent, locale)}…` : `${activityVerb(t, { kind: "writing" })}…`;
   const long = now - (run.workingSince ?? run.startedAt ?? now) >= STEP_WORDS_AFTER_MS;
   return lowerFirst(waitStep(t, run.work, long ? run.step : undefined, run.intent, locale, run.phase), locale);
+}
+
+/** How many of a long work's latest steps its line unfolds to. */
+export const WORK_RECENT_STEPS = 4;
+
+/**
+ * A long work's live line (ADR 0121), from its run as it goes (`workRunOf`): what it does now in the waiting row's words
+ * (`now`, "Consultando o GitHub · issue 42…", none between calls), and its latest steps before that, oldest first
+ * (`recent`: what the line unfolds to). Null when this app hasn't heard the run since it moved.
+ */
+export function workNow(
+  t: TFunction,
+  run: Pick<LiveRun, "work" | "step" | "intent" | "phase"> | undefined,
+  locale?: string,
+): { now: string | null; recent: string[] } | null {
+  if (!run) return null;
+  // Between calls with nothing of its own to say, "Pensando…" says less than its last update: no line then.
+  const busy = (run.work ?? []).some((w) => w.kind === "call" && w.running) || run.step || run.phase || run.intent;
+  const now = busy ? waitStep(t, run.work, run.step, run.intent, locale, run.phase) : null;
+  // The call running now is the line itself: the steps before it are the ones that ended.
+  const recent = linesOf(toolItemsLive(run.work ?? []))
+    .filter((l) => l.state !== "run")
+    .slice(-WORK_RECENT_STEPS)
+    .map((l) => {
+      const hint = hintWords(t, l);
+      return hint ? `${toolPhrase(t, l, locale)} · ${shortTarget(hint)}` : toolPhrase(t, l, locale);
+    });
+  return now || recent.length ? { now, recent } : null;
 }
 
 /** A call to an app that just ended keeps its mark on the face this long (`barApp`): a burst of calls reads as one. */

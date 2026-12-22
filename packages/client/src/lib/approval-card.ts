@@ -1,5 +1,6 @@
 import type { Approval } from "../api/types";
 import { aheadPhase, approvalEndedAt, approveAlwaysOffered } from "./approval-kind";
+import { approvalWords } from "./approval-origin";
 
 /** The longest reason a person gives with a decision. Mirror: `APPROVAL_REASON_MAX` in packages/engine approvals.ts. */
 export const APPROVAL_REASON_MAX = 1000;
@@ -203,6 +204,18 @@ export function approveAlwaysAlso(card: readonly Approval[], a: Approval): strin
 }
 
 /**
+ * "Aprovar sempre" on the ⋯ at the foot of a card of several (ADR 0273, addendum of 2026-12-16): each kind offered,
+ * on its first request with the others of that kind it approves too (`approveAlwaysOn`, `approveAlwaysAlso`). None
+ * offered: the first request this person may decide, whose reason the faint "Aprovar sempre" says (`faint`).
+ */
+export function approveAlwaysKinds(items: readonly Approval[], now = Date.now()) {
+  const on = approveAlwaysOn(items);
+  const kinds = items.filter((a) => on.has(a.id)).map((a) => ({ approval: a, also: approveAlwaysAlso(items, a) }));
+  const decides = (a: Approval) => asOfNow(a, now).status === "pending" && a.canDecide;
+  return { kinds, faint: kinds.length > 0 ? null : (items.find(decides) ?? null) };
+}
+
+/**
  * A digest card's approvals as it draws them (the right hand's summary of what waits on a person): `routine`, the
  * ones one tap approves together. Routine is the server's word (`Approval.routine`), never worked out here, and the
  * tap sends `only: "routine"` so the server has the last say. Fewer than two routine ones are no group: each keeps its
@@ -233,6 +246,8 @@ export interface DigestRow {
   id: string;
   title: string;
   agentId: string;
+  /** Keep different reasons separate even when two actions have the same title. */
+  why: string | null;
   /** How many requests it stands for ("Criar página × 10"). */
   count: number;
   /** What its requests hold, each once, while they are few enough to say whole. Else nothing. */
@@ -240,7 +255,7 @@ export interface DigestRow {
 }
 
 /**
- * A routine group's rows: the requests of one agent that read the same (`titleOf`) are one row with how many. The
+ * A routine group's rows: one agent's requests with the same title and reason are one row with how many. The
  * first rows show and the rest wait behind one "Ver os outros" (`hidden`: the requests it holds back), unless that
  * would hide a single row. `folds`: there are rows to hold back, so shown whole (`all`) it can close again.
  */
@@ -253,8 +268,17 @@ export function digestRows(
   const byKey = new Map<string, DigestRow & { details: Set<string> }>();
   for (const a of routine) {
     const title = titleOf(a);
-    const key = `${a.agentId}\n${title}`;
-    const row = byKey.get(key) ?? { id: a.id, title, agentId: a.agentId, count: 0, detail: "", details: new Set() };
+    const why = approvalWords(a);
+    const key = JSON.stringify([a.agentId, title, why]);
+    const row = byKey.get(key) ?? {
+      id: a.id,
+      title,
+      why,
+      agentId: a.agentId,
+      count: 0,
+      detail: "",
+      details: new Set(),
+    };
     row.count += 1;
     const detail = detailOf(a);
     if (detail) row.details.add(detail);

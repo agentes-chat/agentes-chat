@@ -51,6 +51,7 @@ import { type AutonomySettings, autonomySettings, chosenAutonomy } from "./auton
 import { isComputerBrain } from "./brains/types";
 import { resolveBudgetPaused } from "./budget-paused-rows";
 import { caches } from "./cache";
+import { activeService } from "./connectors/transport";
 import { hasLearnedSection, moveLearnedSections } from "./context/learned-sections";
 import { modelInfoFor, usableCredentialRow } from "./credentials";
 import { ConflictError, ForbiddenError, isUniqueViolation, NotFoundError, ValidationError } from "./errors";
@@ -139,6 +140,10 @@ export interface AgentInput {
   voiceId?: string | null;
   /** How lively its face is in calls (ADR 0298). */
   callLook?: "calm" | "natural" | "expressive";
+  /** The room its camera shows in calls (`CAMERA_SCENES`); null: its default room again. */
+  cameraScene?: string | null;
+  /** In a call, it shares an office with teammates whose rooms are offices too (on by default). */
+  shareOffice?: boolean;
 }
 
 /**
@@ -346,7 +351,15 @@ export async function createAgent(
    * `via`: the agent whose card it was created from (the audit's "via"). `asksAlways`: it asks a person before every
    * tool call, whoever creates it: asking more is never wider, so this needs no `manage_agents` (an import's own level).
    */
-  options: { remember?: boolean; via?: string; pubsub?: PubSub; asksAlways?: boolean; fromPackage?: boolean } = {},
+  options: {
+    remember?: boolean;
+    via?: string;
+    pubsub?: PubSub;
+    asksAlways?: boolean;
+    fromPackage?: boolean;
+    /** None of the team's apps: the right hand creating it for a person (ADR 0139 §2: never an agent with apps). */
+    noApps?: boolean;
+  } = {},
 ): Promise<Agent> {
   const membership = await requirePermission(db, actorId, orgId, "create_agents");
   const { autonomy, audienceMode, audience, editors, appearance, setup, approvalsLevel, ...fields } = input;
@@ -400,10 +413,13 @@ export async function createAgent(
   const brainAuto = isAutoModel(values.model) ? { brainModel: AUTO_MODEL, brainEffort: AUTO_MODEL } : {};
   // One still being prepared gives itself to the agents with none when it is ready.
   const home = await workspaceHomeId(db, orgId);
-  // A personal workspace's agent starts with broad access (ADR 0159 §3a): every app connected there and its
-  // calendar. Only from someone who may give access, so a family member's own agent starts as a team's does.
-  // Sensitive tools still ask a person on every call; mail, databases and the computer keep their own switches.
-  const broad = !options.fromPackage && personal && can(membership, "manage_agents");
+  // A new agent starts with every app the team connected, as each agent already there got it when it was connected
+  // (`grantInitialAccess`): without them its first use of each would be a "Turn on" card. Only from someone who may
+  // give access (ADR 0085 §5): a member's agent starts with their own connections alone. A personal workspace's also
+  // gets its calendar (ADR 0159 §3a). Sensitive tools still ask a person on every call; mail, databases and the
+  // computer keep their own switches.
+  const givesApps = !options.fromPackage && !options.noApps && can(membership, "manage_agents");
+  const broad = givesApps && personal;
   let agent: Agent;
   try {
     // One transaction: a value refused on the way (a role of its audience that isn't the workspace's) makes no agent.
@@ -461,23 +477,17 @@ export async function createAgent(
             ["context", "memory", "issues", "drive", "skills", "wiki"].includes(scope.split(":")[0] ?? ""),
         ).map((scope) => ({ connectionId: null, scope })),
       );
-      if (broad) {
+      if (givesApps) {
         const apps = await tx
           .select({ id: connectorConnections.id })
           .from(connectorConnections)
-          .where(
-            and(
-              eq(connectorConnections.orgId, orgId),
-              isNull(connectorConnections.revokedAt),
-              isNull(connectorConnections.ownerUserId),
-            ),
-          );
+          .where(and(activeService(orgId), isNull(connectorConnections.ownerUserId)));
         await grantScopes(
           tx,
           orgId,
           made.id,
           [
-            ...PERSONAL_AGENT_SCOPES.map((scope) => ({ connectionId: null, scope })),
+            ...(broad ? PERSONAL_AGENT_SCOPES : []).map((scope) => ({ connectionId: null, scope })),
             ...apps.map((c) => ({ connectionId: c.id, scope: CONNECTOR_ALL })),
           ],
           actorId,
@@ -488,13 +498,7 @@ export async function createAgent(
         const own = await tx
           .select({ id: connectorConnections.id })
           .from(connectorConnections)
-          .where(
-            and(
-              eq(connectorConnections.orgId, orgId),
-              isNull(connectorConnections.revokedAt),
-              eq(connectorConnections.ownerUserId, made.ownerUserId),
-            ),
-          );
+          .where(and(activeService(orgId), eq(connectorConnections.ownerUserId, made.ownerUserId)));
         if (own.length > 0)
           await grantScopes(
             tx,
@@ -618,7 +622,14 @@ function refuseRightHandFields(agent: Pick<Agent, "builtin">, patch: Partial<Age
 const OWNER_MODEL_FIELDS: ReadonlySet<string> = new Set(["model", "credentialId"]);
 
 /** What whoever edits an agent changes (`editsAgent`, ADR 0085 addendum of 2026-11-17): how it works, not its reach. */
-const EDITOR_FIELDS: ReadonlySet<string> = new Set(["instructions", "role", "voiceId", "callLook"]);
+const EDITOR_FIELDS: ReadonlySet<string> = new Set([
+  "instructions",
+  "role",
+  "voiceId",
+  "callLook",
+  "cameraScene",
+  "shareOffice",
+]);
 
 /**
  * Who may make this change of an agent's fields: who manages it anything (`managesAgent`); who edits it its
@@ -1140,6 +1151,10 @@ export const agentView = (a: Agent) => ({
   voiceId: a.voiceId ?? null,
   /** How lively its face is in calls. */
   callLook: a.callLook,
+  /** The room its camera shows, as a person chose it; null: its default room (`cameraScenes`). */
+  cameraScene: a.cameraScene ?? null,
+  /** In a call, it shares an office with teammates whose rooms are offices too. */
+  shareOffice: a.shareOffice,
   createdAt: a.createdAt,
 });
 

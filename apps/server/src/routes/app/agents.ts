@@ -17,6 +17,7 @@ import {
   audienceMailLoss,
   audienceOf,
   budgetPercent,
+  cameraScenes,
   cancelUsageQueue,
   canTalkTo,
   canViewCost,
@@ -47,6 +48,7 @@ import {
   getMembership,
   getNewAgentSetup,
   getTeam,
+  HANDLE_PATTERN,
   listAgentGroups,
   listAgents,
   listCredentials,
@@ -93,6 +95,7 @@ import {
 } from "@agenteschat/engine";
 import { contextWindowOf, nanoUsdToUsd, pricesAt, usdToNanoUsd } from "@agenteschat/providers";
 import { learnedPlanModels } from "@agenteschat/providers/plans";
+import { isCameraScene } from "@agenteschat/ui/camera/catalog";
 import { createRoute, z } from "@hono/zod-openapi";
 import {
   type AppDeps,
@@ -153,6 +156,28 @@ export const endpointChecks = (deps: AppDeps, userId: string, orgId: string, cre
   const gateway = deps.extras?.context?.gateway;
   return gateway ? checkEndpoint(deps.db, gateway, userId, orgId, credentialId) : Promise.resolve([]);
 };
+
+/** `GET …/agents` as this person reads it: the recording view draws the same tiles from it. */
+export async function agentList(db: AppDeps["db"], actor: string, orgId: string) {
+  const list = await listAgents(db, actor, orgId);
+  const [seesCost, budgets, brains, viewer, old, rooms] = await Promise.all([
+    canViewCost(db, actor, orgId),
+    agentBudgetsThisMonth(db, orgId),
+    agentBrainLines(db, actor, orgId, list),
+    getMembership(db, actor, orgId),
+    oldHandlesByAgent(db, orgId),
+    cameraScenes(db, orgId),
+  ]);
+  const percent = (id: string) => {
+    const b = budgets.get(id);
+    return b ? budgetPercent(b.spentNanoUsd, b.budgetNanoUsd) : 0;
+  };
+  return list.map((a) => ({
+    ...toAgent(a, actor, seesCost, percent(a.id), brains.get(a.id), viewer),
+    cameraScene: rooms.get(a.id) ?? null,
+    previousHandles: old.get(a.id) ?? [],
+  }));
+}
 
 /** An agent as this person may see it: its budget is money, so admins only (`seesCost`). */
 const toAgent = (
@@ -228,6 +253,14 @@ const AgentFields = z.object({
   }),
   callLook: z.enum(["calm", "natural", "expressive"]).optional().openapi({
     description: "How lively its face is in calls (ADR 0298). Who edits its instructions may change it.",
+  }),
+  cameraScene: z.string().max(64).refine(isCameraScene, "Not a camera room").nullable().optional().openapi({
+    description:
+      "The room its camera shows in calls: an id of the camera rooms. Null: its default room again. Who edits its instructions may change it.",
+  }),
+  shareOffice: z.boolean().optional().openapi({
+    description:
+      "In a call, it shares an office with teammates whose rooms are offices too. Who edits its instructions may change it.",
   }),
   brakes: AgentBrakes.partial().optional().openapi({
     description: "Its autonomy brakes (ADR 0131); the fields given change, the rest stay. Needs `manage_agents`.",
@@ -434,6 +467,62 @@ export function agentRoutes(deps: AppDeps) {
     return { ...deps.extras.artifacts, pubsub: adapters.pubsub };
   };
   const packagePath = "/organizations/{orgId}/agent-packages/{messageId}";
+  const packageText = (max: number) =>
+    z
+      .string()
+      .trim()
+      .min(1)
+      .max(max)
+      .regex(/^[^\p{Cc}\p{Cf}]+$/u);
+  const packageHandle = z.string().regex(HANDLE_PATTERN);
+  const packagePlaces = (max: number) =>
+    z
+      .array(
+        z
+          .number()
+          .int()
+          .min(0)
+          .max(max - 1),
+      )
+      .max(max)
+      .optional();
+  // Within the manifest's own limits (`agent-package-format.ts`): an edit is what the package could have said.
+  const PackageChoices = z
+    .strictObject({
+      skip: z.array(packageHandle).max(20).optional().openapi({
+        description: "The agents left out, by their handle in the package. At least one comes.",
+      }),
+      edits: z
+        .record(
+          packageHandle,
+          z.strictObject({
+            name: packageText(80).optional(),
+            handle: packageHandle.optional().openapi({
+              description: "The @ the review showed. Taken here since: the next free one (`luma-2`).",
+            }),
+            role: packageText(200).optional(),
+            instructions: z
+              .string()
+              .trim()
+              .min(1)
+              .max(50_000)
+              .refine((value) => !value.includes("\0"))
+              .optional(),
+          }),
+        )
+        .refine((edits) => Object.keys(edits).length <= 20)
+        .optional()
+        .openapi({ description: "What the sender changed on the agents that come, by their handle in the package." }),
+      skills: packagePlaces(40),
+      pages: packagePlaces(100),
+      tasks: packagePlaces(100),
+      routines: packagePlaces(20),
+      noBoard: z.boolean().optional().openapi({ description: "The board left out, and its tasks with it." }),
+    })
+    .openapi("PackageChoices", {
+      description:
+        "What the sender chose in the review (ADR 0301, addendum of 2026-12-17). Skills, pages, tasks and routines left out go by their place in the package. An agent left out takes its routines and leaves its tasks with no one on them, and a renamed agent's @ moves in the package's texts.",
+    });
   app.openapi(
     createRoute({
       method: "get",
@@ -475,7 +564,11 @@ export function agentRoutes(deps: AppDeps) {
       request: {
         params: ProposalParams,
         body: body(
-          z.strictObject({ decision: z.enum(["install", "decline"]), digest: z.string().regex(/^[a-f0-9]{64}$/) }),
+          z.strictObject({
+            decision: z.enum(["install", "decline"]),
+            digest: z.string().regex(/^[a-f0-9]{64}$/),
+            choices: PackageChoices.optional(),
+          }),
         ),
       },
       responses: {
@@ -487,8 +580,9 @@ export function agentRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId, messageId } = c.req.valid("param");
-      const { decision, digest } = c.req.valid("json");
-      return c.json(await decideAgentPackage(packageDeps(), c.get("user").id, orgId, messageId, decision, digest), 200);
+      const { decision, digest, choices } = c.req.valid("json");
+      const user = c.get("user").id;
+      return c.json(await decideAgentPackage(packageDeps(), user, orgId, messageId, decision, digest, choices), 200);
     },
   );
 
@@ -750,28 +844,7 @@ export function agentRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId } = c.req.valid("param");
-      const actor = c.get("user").id;
-      const list = await listAgents(db, actor, orgId);
-      const [seesCost, budgets, brains, viewer, old] = await Promise.all([
-        canViewCost(db, actor, orgId),
-        agentBudgetsThisMonth(db, orgId),
-        agentBrainLines(db, actor, orgId, list),
-        getMembership(db, actor, orgId),
-        oldHandlesByAgent(db, orgId),
-      ]);
-      const percent = (id: string) => {
-        const b = budgets.get(id);
-        return b ? budgetPercent(b.spentNanoUsd, b.budgetNanoUsd) : 0;
-      };
-      return c.json(
-        {
-          agents: list.map((a) => ({
-            ...toAgent(a, actor, seesCost, percent(a.id), brains.get(a.id), viewer),
-            previousHandles: old.get(a.id) ?? [],
-          })),
-        },
-        200,
-      );
+      return c.json({ agents: await agentList(db, c.get("user").id, orgId) }, 200);
     },
   );
 
@@ -799,7 +872,7 @@ export function agentRoutes(deps: AppDeps) {
       security,
       summary: "Whether each agent has an AI to think with, whether the organization has any, and who picks the agents",
       description:
-        "Per agent: `ready`; `no_ai` with why (`no_key`, `not_signed_in`, `no_computer`, `cli_missing`: nothing to think with; `own`: with `not_signed_in`, the CLI whose own sign-in isn't there on the computer, where the agent has no account); `waiting` (its computer is away for now). `any`: an agent that isn't archived is ready or waiting. `routing` (ADR 0074): who picks the agents for a message nobody mentioned, for the workspace (`by`) and for the caller's own messages (`mine`): Jev, the organization's small model (`model`), people's own plans (only for their own messages), rules, or `off` (only mentions). `noSmallModel`: with `rules`, the default key's provider, which has no small model. `apiKey`: a key of its own, or the server's own Claude key. Computed on each request; no key is read.",
+        "Per agent: `ready`; `no_ai` with why (`no_key`, `not_signed_in`, `no_computer`, `cli_missing`: nothing to think with; `own`: with `not_signed_in`, the CLI whose own sign-in isn't there on the computer, where the agent has no account); `waiting` (its computer is away for now). `any`: an agent that isn't archived is ready or waiting. `routing` (ADR 0074): who picks the agents for a message nobody mentioned, for the workspace (`by`) and for the caller's own messages (`mine`): Jev, the organization's small model (`model`), people's own plans (only for their own messages), rules, or `off` (only mentions). `checks`: what checks an agent's reply at its turn's end: Jev, the small model, a plan where neither is set up (`plan`: the caller's own, `claude` or `chatgpt`, null for each agent's own), or `off`; null with the router off. `noSmallModel`: with `rules`, the default key's provider, which has no small model. `apiKey`: a key of its own, or the server's own Claude key. Computed on each request; no key is read.",
       request: { params: OrgParams },
       responses: {
         200: json(
@@ -872,6 +945,13 @@ export function agentRoutes(deps: AppDeps) {
               model: z.string().nullable(),
               noSmallModel: z.string().nullable(),
             }),
+            checks: z
+              .object({
+                by: z.enum(["jev", "model", "plan", "off"]),
+                model: z.string().nullable(),
+                plan: z.enum(["claude", "chatgpt"]).nullable(),
+              })
+              .nullable(),
             apiKey: z.boolean(),
             /** Memory reflects on finished conversations: a summary model it can call (ADR 0167). */
             reflection: z.boolean(),
@@ -1724,15 +1804,17 @@ export function agentRoutes(deps: AppDeps) {
         await publishMachineAgentsChanged(adapters.pubsub, orgId);
       }
       const aiBefore = was ? aiBeforeOwnerChange(was, agent) : null;
-      const [seesCost, brains, viewer, old] = await Promise.all([
+      const [seesCost, brains, viewer, old, rooms] = await Promise.all([
         canViewCost(db, actor, orgId),
         agentBrainLines(db, actor, orgId, [agent]),
         getMembership(db, actor, orgId),
         oldHandlesByAgent(db, orgId),
+        cameraScenes(db, orgId),
       ]);
       return c.json(
         {
           ...toAgent(agent, actor, seesCost, undefined, brains.get(agent.id), viewer),
+          cameraScene: rooms.get(agent.id) ?? null,
           previousHandles: old.get(agent.id) ?? [],
           ...(aiBefore ? { aiBefore } : {}),
         },
@@ -2278,7 +2360,7 @@ export function agentRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, agentId } = c.req.valid("param");
       const input = c.req.valid("json");
-      const view = await setAgentBrain({ db }, c.get("user").id, orgId, agentId, {
+      const view = await setAgentBrain({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, agentId, {
         ...input,
         scope: input.scope ?? "mine",
       });

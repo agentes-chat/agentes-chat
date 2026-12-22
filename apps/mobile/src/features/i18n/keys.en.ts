@@ -234,11 +234,13 @@ export const featureKeysEn = {
     recent: "Recent",
     /**
      * A team's Conversas lists its chats by latest activity or by the person's own sections (as the web's sidebar): the
-     * bar button's menu title, the second choice, and the parts Seções ends with.
+     * bar button's menu title, the second choice, the third (`sectors`: Sections with the agents apart, one part per
+     * sector of the workspace's, the word the Team page uses for them), and the parts Seções ends with.
      */
     view: {
       title: "Show chats",
       sections: "Sections",
+      sectors: "Sectors",
       dms: "Direct messages",
       channels: "Channels",
     },
@@ -1039,6 +1041,8 @@ export const featureKeysEn = {
       admin_ask_connector: "{{names}} asks you to connect {{service}}",
       routine_paused_one: "Routine paused",
       routine_paused_other: "Routine paused",
+      routine_script_one: "Routine became a habit",
+      routine_script_other: "Routines became habits",
       routine_stalled_one: "Routine waiting for the computer",
       routine_stalled_other: "Routine waiting for the computer",
       agent_unreached_one: "A routine couldn't call an agent",
@@ -1210,8 +1214,11 @@ export const featureKeysEn = {
       apps: "AI apps, MCP",
       computers: "devices, machines, computer, phone",
       storage: "files, S3, storage",
+      captcha: "captcha, verification, browser, HTTPS, allowance",
       import: "export, import, migrate",
       audit: "log, history",
+      contact: "help, support, contact, question, chat",
+      feedback: "bug, problem, idea, suggestion, report",
     },
   },
   /** Você › Personalizar Conversas: which of Conversas' parts show and in what order (`HomeLayoutPage`). */
@@ -1291,6 +1298,12 @@ export const featureKeysEn = {
     edit: "Edit",
     status: "Status",
     workspace: "Workspace",
+    /** Você's Help: Contact us, Help center, Send feedback, What's new. */
+    help: "Help",
+    /** The docs on the site. */
+    helpCenter: "Help center",
+    /** The site's changelog. */
+    whatsNew: "What's new",
     /** Under the workspace's name on Você: the other workspaces, all on this server. */
     workspaceMore_one: "{{count}} more",
     workspaceMore_other: "{{count}} more",
@@ -2659,8 +2672,8 @@ export const featureKeysEn = {
       agents: "Agents",
       /** An agent's row: opens its computer's screen, full screen. */
       seeScreen: "View screen",
-      /** The workspace's own computer under its portrait: its size, short enough for one line. */
-      specs: "{{cpus}} CPUs · {{memoryGb}} GB · {{diskGb}} GB disk",
+      /** The workspace's own computer under its portrait: its size, short enough for one line. {{storage}} comes with its unit ("1 TB"). */
+      specs: "{{cpus}} CPUs · {{memoryGb}} GB · {{storage}} storage",
       folders: "Folders",
       toolsOn_one: "{{count}} on",
       toolsOn_other: "{{count}} on",
@@ -2695,7 +2708,7 @@ export const featureKeysEn = {
       browserOnly: "Only {{sites}}",
       browserHelping: "A person is in control",
       version: "Version",
-      disk: "Disk",
+      disk: "Storage",
     },
     import: {
       preparing: "Preparing the file…",
@@ -3132,7 +3145,10 @@ export const featureKeysEn = {
       screenAndroid:
         "Touch and hold an empty spot on the Home Screen. Tap Widgets, find agentes and choose your widget.",
     },
-    /** New widget's preview of the newer kinds: example names, never real data. */
+    /**
+     * New widget's preview of the newer kinds: example names, never real data. The custom kind's caption keeps
+     * `{record}` as written: the card fills it from the example's data, so it is not one of i18next's `{{…}}`.
+     */
     example: {
       stats1: "Visitors",
       stats2: "Views",
@@ -3154,6 +3170,9 @@ export const featureKeysEn = {
       share2: "Personal",
       share3: "Company",
       share4: "Free",
+      customUnit: "days",
+      customCaption: "Record: {record} days",
+      customButton: "Reset",
     },
     /** The second line of "Automatic" in New widget's Format menu. */
     formatAuto: "{{name}} picks the best one",
@@ -3651,6 +3670,9 @@ export const featureKeysEn = {
     codeText: "Send the message that opens there, then come back here.",
     openFailed: "Couldn't open {{surface}} on this phone. Send it the code below instead.",
     orType: "Or send this code there",
+    /** For a surface whose replies stay in the app (ADR 0322): its page takes the code, never typed. */
+    appCodeText: "Sign in with {{surface}} on the page that opens, then come back here.",
+    appOpenFailed: "Couldn't open the page on this phone. Try again, or link from a computer.",
   },
   /**
    * The welcome on the phone right after arriving in a workspace (ADR 0264's addendum): the AI, the photo with the
@@ -3729,6 +3751,13 @@ export const featureKeysEn = {
     returnToCallIn: "Back to the call in {{place}}",
     liveHere_one: "A call is on here with {{count}} person",
     liveHere_other: "A call is on here with {{count}} people",
+    /** On the home, a call this phone isn't in; where it is shows under it. */
+    liveIn_one: "A call is on with {{count}} person",
+    liveIn_other: "A call is on with {{count}} people",
+    /** The same person is in the call from a computer or another phone: Join here moves it to this phone. */
+    inElsewhere: "You're in this call on another device",
+    /** On the home; where the call is shows under it. */
+    inElsewhereHome: "You're in a call on another device",
     minimize: "Minimize the call",
     openChat: "Open the chat",
     mute: "Mute",
@@ -3740,15 +3769,20 @@ export const featureKeysEn = {
     leave: "Leave",
     captionsOn: "Show captions",
     captionsOff: "Hide captions",
-    inviteAgent: "Invite an agent",
-    inviteTitle: "Invite an agent to the call",
+    /** The call's ⋯ menu: people and agents. */
+    inviteAgent: "Invite",
+    inviteTitle: "Invite to the call",
     you: "You",
     speaking: "{{name}} is speaking",
     chip: {
       thinking: "Thinking",
+      working: "Working",
       ringing: "Ringing",
       joining: "{{name}} will join in a moment",
+      sharing: "Sharing its screen",
     },
+    /** A tap on an agent's tile while it shows its computer's screen. */
+    watchScreen: "Watch {{name}}'s screen",
     connecting: "Connecting",
     reconnecting: "Reconnecting",
     micBlocked: "Your microphone is blocked, so nobody hears you. Allow it in Settings.",
@@ -3766,9 +3800,15 @@ export const featureKeysEn = {
     decline: "Decline",
     answer: "Answer",
     endedTitle: "Call ended",
+    endedRemoved: "You were removed from the call.",
     endedIdle: "The call ended after a quiet while.",
     endedLength: "It lasted {{time}}.",
     endedOther: "Everyone left the call.",
+    /** This phone's seat went to the same person's other device (one device per person in a call). */
+    movedTitle: "On another device",
+    movedText: "You joined this call on another device.",
+    /** Takes the call back to this phone. */
+    joinHere: "Join here",
     failedTitle: "The call didn't connect",
     failedText: "Check your connection, then call again.",
     close: "Close",
@@ -3782,6 +3822,9 @@ export const featureKeysEn = {
       meta_other: "{{count}} minutes · {{people}} in the call",
       minutes_one: "{{count}} minute",
       minutes_other: "{{count}} minutes",
+      /** A recording under a minute long. */
+      seconds_one: "{{count}} second",
+      seconds_other: "{{count}} seconds",
       actionItems: "Action items",
       decisions: "Decisions",
       summary: "Summary",
@@ -3794,11 +3837,47 @@ export const featureKeysEn = {
       open: "Open the recap",
       tabRecap: "Recap",
       tabTranscript: "Transcript",
+      shareText: "Share as text",
+      shareCsv: "Share as CSV",
       noTranscript: "This call has no transcript",
       missing: "Open the recap from its message in the chat",
       writing: "Writing the recap",
       failed: "The recap couldn't be written",
       readTranscript: "Read the transcript",
+    },
+    recording: {
+      record: "Record",
+      stop: "Stop recording",
+      starting: "Starting the recording",
+      mark: "Recording",
+      /** Read by the screen reader for the mark: how long it has recorded. */
+      markSaid: "Recording, {{time}}",
+      confirmTitle: "Record this call?",
+      confirmText:
+        "Everyone in the call will be notified and see that it's recording. The video is saved in this conversation.",
+      toast: {
+        youStarted: "You started recording",
+        started: "{{name}} started recording",
+        youStopped: "You stopped recording",
+        stopped: "{{name}} stopped recording",
+        stoppedOther: "Recording stopped",
+        callEnded: "Recording stopped: the call ended",
+        limit: "Recording stopped at the 3-hour limit",
+        noStart: "Recording didn't start. Try again in a minute.",
+        recorder: "Recording stopped: the recorder failed. Start it again to keep recording.",
+        disk: "Recording stopped: the recording server ran out of space. Try again later.",
+        beingRecorded: "This call is being recorded",
+      },
+      cardTitle: "Call recording",
+      saving: "Saving the recording",
+      download: "Download",
+      failed: {
+        recorder: "The recorder stopped, so this call has no video.",
+        upload: "The video couldn't be saved to the Drive.",
+        disk: "The recording server ran out of space, so this call has no video.",
+        storage:
+          "The workspace's file storage refused the video. An admin can check it in Settings\u00a0›\u00a0Storage.",
+      },
     },
     voice: {
       title: "Voice and calls",

@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 113;
+export const MACHINE_PROTOCOL_VERSION = 122;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -303,7 +303,8 @@ export const MACHINE_STATS_PROTOCOL = 22;
 
 /**
  * Protocol 22: a computer's size (`hello.size`), rounded: the whole machine's, which its load is
- * measured against, and `limit` when the process may use less of it (a container's CPU or memory limit).
+ * measured against, and `limit` when the process may use less of it (a container's CPU or memory limit). `diskGb`: the
+ * disk that holds the agents' files (the runner's `agentsDisk`), which isn't the system's on a Cloud computer.
  */
 export interface MachineSize {
   cpus: number;
@@ -352,8 +353,8 @@ export interface MachineLoad {
    */
   oomKills?: number;
   /**
-   * Free space on the workspace's disk (GB) and the share of it in use (0 to 1), and the shared folder's size (GB,
-   * measured hourly), ADR 0115. Absent from an older runner: no protocol number, as `oomKills`.
+   * Free space on the agents' disk (GB, `MachineSize.diskGb`'s) and the share of it in use (0 to 1), and the shared
+   * folder's size (GB, measured hourly), ADR 0115. Absent from an older runner: no protocol number, as `oomKills`.
    */
   diskFreeGb?: number;
   diskUse?: number;
@@ -1047,6 +1048,46 @@ export const CLAUDE_RELOGIN_TOKEN_PROTOCOL = 112;
  * on every file it reaches. The server asks no computer below it.
  */
 export const SEARCH_PROTOCOL = 113;
+/**
+ * From this protocol on: `browser.captcha.detect` derives a bounded challenge from the active tab's live widget, and
+ * `browser.captcha.apply` puts its one-use artifact into that same widget when the engine's attempt and fresh state
+ * still match. `hello.browser.captcha` says whether this runner serves them. Solution text and browser user agents
+ * never appear in either reply. The server asks no older runner, which retains manual challenge handling.
+ */
+export const BROWSER_CAPTCHA_PROTOCOL = 114;
+/**
+ * From this protocol on: `browser.captcha.detect` also answers the structure of the widget's form (`form`, never a
+ * field's value), and `browser.captcha.apply` sends that form only through the control its `submit` names, and only
+ * while the form's structure still hashes to `submit.formFingerprint`. An apply without `submit` is refused (`form`),
+ * so no runner sends a form nobody chose a control for. The server starts no automatic verification on an older runner.
+ */
+export const BROWSER_CAPTCHA_SUBMIT_PROTOCOL = 115;
+/**
+ * From this protocol on, the runner shows an automatic verification to whoever watches: `browser.captcha.detect` with
+ * `show` points the agent's cursor at the widget (`solve`, with the widget's `box`), and `browser.captcha.apply` says
+ * `browser.captcha.sent` the moment its form goes, before it waits for the site's answer. An older server drops both.
+ */
+export const CAPTCHA_SHOWN_PROTOCOL = 118;
+/**
+ * From this protocol on: a `browser.captcha.detect` that failed to read the page (its private DevTools connection broke
+ * or timed out) says so in `error` (`timeout` or `browser`) instead of answering a plain `unsupported`, so the server
+ * tells a technical failure from a challenge it doesn't support.
+ */
+export const BROWSER_CAPTCHA_ERROR_PROTOCOL = 120;
+/** A local Maestri Wire pairing and its coding sessions. The bearer token stays with the paired computer. */
+export const MAESTRI_PROTOCOL = 121;
+/** Orca requests can send a task or reply on stdin without embedding it in the shell command. */
+export const ORCA_STDIN_PROTOCOL = 121;
+/**
+ * From this protocol on (ADR 0327): `clis.pins` may carry a vendor release the server moved to, with `released`. Such
+ * a runner never takes a pin older than the copy it has and keeps `released` for good, both on disk; an older runner
+ * would take any pin it is sent, so it only ever gets the server's own code pins.
+ */
+export const CLI_RELEASES_PROTOCOL = 122;
+/** A form summary's bounds: its fields, its submit controls and one label, in characters. */
+export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
+/** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
+export const CAPTCHA_DESCRIPTOR_MAX_BYTES = 4096;
 /** `search`: the most matching lines one call answers, and the most lines of context around each. */
 export const SEARCH_LIMITS = { maxResults: 200, contextLines: 5 } as const;
 /** `browser.picture`: its width, its JPEG quality, and the most bytes it takes (a larger one isn't sent). */
@@ -1499,6 +1540,9 @@ export interface RunnerToolchains {
   node?: string;
   /** Podman's version: with the runner in system mode, the agents' containers (ADR 0169). */
   podman?: string;
+  /** Orca CLI on macOS and Linux respectively. Discovery never runs the binary. */
+  orca?: "present";
+  "orca-ide"?: "present";
 }
 
 /** The phone a `phone.*` op is for. */
@@ -1668,10 +1712,10 @@ export const ACCOUNT_KINDS: readonly AccountKind[] = [
 ];
 export const isAccountKind = (v: unknown): v is AccountKind => ACCOUNT_KINDS.some((k) => k === v);
 /**
- * The kinds whose plan usage a computer looks up (`list.fresh`). Cursor, OpenCode, Grok Build and Devin have none their
- * CLIs report; Gemini's (Antigravity's `/usage`) is never read, following Google's guidance for third-party apps.
+ * The kinds whose plan usage a computer looks up (`list.fresh`); Gemini's is Antigravity's `/usage`. Cursor, OpenCode,
+ * Grok Build and Devin have none their CLIs report.
  */
-export const USAGE_PROBE_KINDS: readonly AccountKind[] = ["claude_code", "codex"];
+export const USAGE_PROBE_KINDS: readonly AccountKind[] = ["claude_code", "codex", "antigravity"];
 /** Account and sign-in ids: UUIDs (the server makes them; the desktop app's runner too). */
 export const isAccountId = (v: unknown): v is string =>
   typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
@@ -1748,14 +1792,20 @@ export const isProviderFailureCause = (v: unknown): v is ProviderFailureCause =>
 export const ACCOUNT_DISABLED_TEXT =
   /\b(?:organization|account) (?:has been|is|was|is now) (?:disabled|suspended|banned|restricted|on hold)\b/i;
 
-/** Where the provider's appeal link may point: its own sites only, never another host a text names. */
+/**
+ * Where a plan provider's link (an appeal, a sign-in to confirm) may point: Claude's, Google's or OpenAI's own sites
+ * only, never another host a text names.
+ */
 const APPEAL_URL =
-  /https:\/\/(?:[\w-]+\.)*(?:claude\.ai|claude\.com|anthropic\.com)(?![\w.-]*[\w-])(?:[/?#][^\s"'<>)\]]*)?/i;
+  /https:\/\/(?:[\w-]+\.)*(?:claude\.ai|claude\.com|anthropic\.com|google\.com|openai\.com|chatgpt\.com)(?![\w.-]*[\w-])(?:[/?#][^\s"'<>)\]…]*)?/i;
 
 /** The appeal link a held account's text carries ("View details or appeal: https://claude.ai/…"), if any. */
 export function providerAppealUrl(text: string): string | undefined {
   // A CLI's error is short: a long text is cut before the match, so no input makes it slow.
-  let url = APPEAL_URL.exec(text.slice(0, 2000))?.[0] ?? "";
+  const found = APPEAL_URL.exec(text.slice(0, 2000));
+  // A link cut short where its text was ("…") leads nowhere.
+  if (found && text[found.index + found[0].length] === "…") return undefined;
+  let url = found?.[0] ?? "";
   // The sentence's own end ("…/restricted?ref=x."), trimmed without a regex anchored at the end.
   while (url && ".,;:!?".includes(url.at(-1) ?? "")) url = url.slice(0, -1);
   return url && url.length <= 500 ? url : undefined;
@@ -2236,6 +2286,8 @@ export interface RunnerBrowserInfo {
   chromeMissing?: true;
   /** `chrome` is the runner's own Chrome for Testing, fetched since the computer has no browser of its own (protocol 101). */
   chromeForTesting?: true;
+  /** Protocol 114: the private browser bridge serves `browser.captcha.detect` and `browser.captcha.apply`. */
+  captcha?: true;
 }
 
 /** `hello.desktop` (protocol 18): whether this machine can run the agents' desktops. */
@@ -2532,6 +2584,7 @@ export const AGENT_POINTER_ACTS = [
   "drag",
   "wait",
   "open",
+  "solve",
 ] as const;
 export type AgentPointerAct = (typeof AGENT_POINTER_ACTS)[number];
 
@@ -2542,6 +2595,8 @@ export interface AgentPointer {
   width: number;
   height: number;
   act: AgentPointerAct;
+  /** `solve`: the verification widget it points at, in the same pixels. */
+  box?: { x: number; y: number; width: number; height: number };
 }
 
 /** An `AgentPointer` out of a frame: a point inside a surface of a sane size, or null. */
@@ -2553,7 +2608,22 @@ export function parseAgentPointer(f: Record<string, unknown>): AgentPointer | nu
   if (x === undefined || y === undefined || width === undefined || height === undefined || !act) return null;
   if (width < 1 || height < 1 || width > 16_384 || height > 16_384) return null;
   const within = (n: number, max: number) => Math.round(Math.min(Math.max(n, 0), max));
-  return { x: within(x, width), y: within(y, height), width: Math.round(width), height: Math.round(height), act };
+  const box = act === "solve" && isObject(f.box) ? f.box : null;
+  const [bx, by, bw, bh] = box
+    ? [box.x, box.y, box.width, box.height].map((n) => (typeof n === "number" && Number.isFinite(n) ? n : undefined))
+    : [];
+  const left = bx === undefined ? 0 : within(bx, width);
+  const top = by === undefined ? 0 : within(by, height);
+  return {
+    x: within(x, width),
+    y: within(y, height),
+    width: Math.round(width),
+    height: Math.round(height),
+    act,
+    ...(bx !== undefined && by !== undefined && bw !== undefined && bh !== undefined && bw >= 1 && bh >= 1
+      ? { box: { x: left, y: top, width: within(bw, width - left), height: within(bh, height - top) } }
+      : {}),
+  };
 }
 
 /** Where a desktop start's time went (ms), as its runner's log line says it: the look runs beside its screen. */
@@ -2880,6 +2950,12 @@ export interface TaskStart {
     mode?: "plan" | "work";
   };
   /**
+   * `claude` / `codex` outside a mission: the server's token for the agent's own tools (ADR 0032 addendum 2026-12-21),
+   * as `mission.mcpToken` is a mission task's. The runner gives the executor our `agentes` MCP server bound to the task
+   * and sends this with each `mcp.call` and `mcp.list`. A runner that doesn't read it runs the task without our tools.
+   */
+  mcpToken?: string;
+  /**
    * Protocol 14 (ADR 0044), for a task in a git folder: record `HEAD` when it
    * starts and, when it ends (any way: done, failed, canceled), `git add -A`
    * and commit what changed with this message (nothing when the tree is
@@ -2992,11 +3068,21 @@ export const CURSOR_MODEL_LIMITS = { models: 80, id: 80, label: 80 } as const;
  * turn's start) and how long the bridge took to answer it (`toolsListWaitMs`): Claude Code says it is ready only after.
  * A `warm_mismatch` turn says where the warm start's system text and its own first differ (`warmMismatchAt`, in
  * characters of the turn's): the run's stored context shows which part it was.
+ *
+ * Codex gives `initMs` (a new process and its thread open, our MCP bridge answered), `sentMs` (the turn handed over)
+ * and `firstTokenMs`: the model's first item as Codex starts it (thinking, text or a call) on an app-server. `codex
+ * exec` (`cold` is `exec`) says text and thinking only once whole, so there it is the end of the first one.
  */
 export interface BrainTurnTimings {
   warm: boolean;
   /** Not `warm`: why the turn started a new process (`BRAIN_COLD_CAUSES`). */
   cold?: BrainColdCause;
+  /**
+   * What differed, by name and never by value: the parts of its launch on `settings` and `warm_settings` (the keys of
+   * the runner's `signature`; `repo`: the repository's own agents and skills; `switch`: the open process took no other
+   * model or effort), and on `warm_mismatch` the block of its system text (the server's to name, by `warmMismatchAt`).
+   */
+  changed?: string[];
   initMs?: number;
   /**
    * Until the turn was handed to its CLI: on a process already open, the runner's own waits before it (the process's
@@ -3047,7 +3133,8 @@ export const SLOW_TURN_BUDGETS = {
  * account, sign-in), a warm start with another system text, exited by itself, closed after its turn (canceled,
  * died, a background turn), or a session that ran before with no process left in this runner (it restarted). A warm
  * start that came to nothing says why: started with another launch than its turn's (`warm_settings`), or asked before
- * this runner ran a turn of the agent's, so with no system text to start it with (`no_launch`); `cap` too.
+ * this runner ran a turn of the agent's, so with no system text to start it with (`no_launch`); `cap` too. Codex says
+ * only `exec`: the turn ran on `codex exec`, a process of its own each time.
  */
 export const BRAIN_COLD_CAUSES = [
   "new_session",
@@ -3061,6 +3148,7 @@ export const BRAIN_COLD_CAUSES = [
   "restart",
   "warm_settings",
   "no_launch",
+  "exec",
 ] as const;
 export type BrainColdCause = (typeof BRAIN_COLD_CAUSES)[number];
 
@@ -3178,6 +3266,12 @@ export type WireBrainEvent =
       resumed: boolean;
     }
   /**
+   * Something the brain's CLI refused on its own, before it ran or reached the runner's bridge (Codex's automatic
+   * approval review, an MCP call Codex declined): `by` who refused it, `tool` what was refused and `label` on what
+   * (masked), `why` the CLI's own reason, cut. Kept on the run's trail (`brain_refused`). An older server drops it.
+   */
+  | { type: "refused"; by: BrainRefusedBy; tool: string; label?: string; why?: string }
+  /**
    * How a call of the brain's own that runs subagents goes while they work (Claude Code's `Agent`, `Task` and
    * `Workflow`, ADR 0215), by that call's id: its subagent's latest call (`step`: the tool, and its input cut as a
    * `tool_call`'s when the CLI shows it), how many calls it made so far, a workflow's agents, and `ended` once it is
@@ -3192,6 +3286,12 @@ export type WireBrainEvent =
       agents?: WireWorkflowAgent[];
       ended?: { failed?: boolean };
     };
+
+/** Who refused a call of the brain's own (`refused`): Codex's automatic approval review, or Codex itself. */
+export const BRAIN_REFUSED_BY = ["auto_review", "codex"] as const;
+export type BrainRefusedBy = (typeof BRAIN_REFUSED_BY)[number];
+/** How much of a refusal's own reason (`refused.why`) is kept. */
+export const BRAIN_REFUSED_WHY = 500;
 
 /** Where a stalled brain turn was (`stalled`). */
 export const BRAIN_STALL_PHASES = ["model", "compacting", "tool"] as const;
@@ -3927,6 +4027,11 @@ export interface AgentScope {
    * leaving the rest of those folders where they are: the shared seat's, once, when the only person takes the folder.
    */
   mergeNotes?: string[];
+  /**
+   * Its person's language (`pt-BR`), on the requests a tool call makes: its Chrome starts in it and tells sites it.
+   * Absent, the computer's own. A runner that doesn't know it keeps the computer's.
+   */
+  lang?: string;
 }
 
 /** Who a commit is authored as: a name and an address, each one line. */
@@ -3935,11 +4040,97 @@ export interface CommitAuthor {
   email: string;
 }
 
+/** A CAPTCHA challenge derived from the active tab. Its random instance never names the provider's response artifact. */
+export type BrowserCaptchaKind = "hcaptcha_standard" | "recaptcha_v2" | "recaptcha_v3" | "turnstile";
+export interface BrowserCaptchaDescriptor {
+  kind: BrowserCaptchaKind;
+  /** The web document's origin and complete address at detection time. */
+  origin: string;
+  pageUrl: string;
+  sitekey: string;
+  /** ReCAPTCHA v3's live action; no other kind takes one. */
+  action?: string;
+  /** One-use random binding of the widget, its document, and the SHA-256 challenge fingerprint. */
+  widget: {
+    id: string;
+    fingerprint: string;
+    expiresAt: number;
+  };
+}
+/**
+ * The structure of the form a challenge's response belongs to, as the page shows it (protocol 115): what a decision to
+ * send it reads. Addresses are an origin and a path only; no field's value is ever in it. `fingerprint`: the SHA-256 of
+ * the rest as the runner read it, which binds a decision to this exact form.
+ */
+export interface CaptchaFormSummary {
+  fingerprint: string;
+  method: "get" | "post" | "dialog";
+  action: string;
+  fields: { type: string; label: string }[];
+  /** In the form's order. `action`: the control's own `formaction`, when it has one. */
+  submits: { label: string; enabled: boolean; action?: string }[];
+  /** A field asks for a payment card (`autocomplete="cc-…"`). */
+  cardFields: boolean;
+}
+/** `browser.captcha.apply`: the engine's attempt and the artifact it made for this exact detection. */
+export interface BrowserCaptchaApplyRequest {
+  attemptId: string;
+  expectedFingerprint: string;
+  widgetId: string;
+  token: string;
+  userAgent?: string;
+  expiresAt: number;
+  /**
+   * Protocol 115: the one control the form is sent with (its index in `CaptchaFormSummary.submits`; null: the form has
+   * none and is sent as a whole), for the form whose summary hashed to `formFingerprint`.
+   */
+  submit?: { formFingerprint: string; control: number | null };
+}
+
+/** Maestri sessions are dedicated to one coding task. The cursor is private to the adapter. */
+export interface MaestriSession {
+  id: string;
+  cursor?: string;
+  state: "working" | "waiting" | "completed" | "failed" | "stopped";
+  text?: string;
+  approvalRequired?: true;
+  branch?: string;
+  prUrl?: string;
+}
+
+/** Only the person pairing the computer can set an address. Work cannot name a host or an arbitrary Wire route. */
+export type MaestriAction =
+  | { kind: "pair"; code: string; port: number; host?: string; securityKey?: string }
+  | { kind: "forget" }
+  | { kind: "projects"; forLaunch?: boolean }
+  | { kind: "start"; projectId: string; title: string; prompt: string; requestId: string }
+  | { kind: "read" | "stop"; session: MaestriSession }
+  | { kind: "send"; session: MaestriSession; prompt: string; requestId: string };
+
+/** Pausing a computer still allows stopping an existing task, checking its status and removing access. */
+export const maestriStartsWork = (action: MaestriAction) =>
+  action?.kind !== "forget" && action?.kind !== "stop" && action?.kind !== "read";
+
+export type MaestriReply =
+  | {
+      ok: true;
+      projects?: { id: string; name: string; path?: string }[];
+      needsPreset?: true;
+      session?: MaestriSession;
+    }
+  | {
+      ok: false;
+      reason: "unavailable" | "invalid_code" | "read_only" | "untrusted" | "revoked" | "unsupported" | "failed";
+    };
+
 /** What the server asks. Paths are always relative to the workspace (the agent's folder when `agent` is set). */
 export type MachineRequest = (
+  | { op: "maestri"; pairingId: string; action: MaestriAction }
   | {
       op: "exec";
       command: string;
+      /** ORCA_STDIN_PROTOCOL. Only for a single Orca orchestration call that reads a message. */
+      orcaInput?: string;
       /** Relative to the workspace (default: the workspace). */
       cwd?: string;
       timeoutSeconds: number;
@@ -4093,6 +4284,11 @@ export type MachineRequest = (
   | { op: "browser.snapshot"; allowedDomains?: string[] }
   /** Protocol 107 (ADR 0040 §22): a small picture of the agent's page, or null; never starts its browser. */
   | { op: "browser.picture"; allowedDomains?: string[] }
+  /** Protocol 114: reads the current tab's supported CAPTCHA widget without starting or disturbing its browser. */
+  /** `show` (`CAPTCHA_SHOWN_PROTOCOL`): the agent's cursor points at the widget found. */
+  | { op: "browser.captcha.detect"; allowedDomains?: string[]; show?: true }
+  /** Protocol 114: applies one expiring artifact to the still-current widget. `token` never appears in the reply. */
+  | ({ op: "browser.captcha.apply" } & BrowserCaptchaApplyRequest)
   /** Protocol 34: stops a browser profile's Chrome and removes its folder (the profile was deleted). */
   | { op: "browser.profile.delete" }
   /** Protocol 18: starts the agent's desktop; when it runs already, only marks it used (idempotent). */
@@ -4226,6 +4422,7 @@ export interface BrowserBatchCommand {
 export type MachineOp = MachineRequest["op"];
 
 export const MACHINE_OPS: readonly MachineOp[] = [
+  "maestri",
   "exec",
   "read",
   "write",
@@ -4260,6 +4457,8 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "browser.layout",
   "browser.snapshot",
   "browser.picture",
+  "browser.captcha.detect",
+  "browser.captcha.apply",
   "browser.profile.delete",
   "desktop.session.start",
   "desktop.session.stop",
@@ -4310,6 +4509,7 @@ export const MACHINE_OPS: readonly MachineOp[] = [
 
 /** What each op answers with `ok: true`. */
 export interface MachineReplies {
+  maestri: MaestriReply;
   exec: {
     exitCode: number;
     stdout: string;
@@ -4439,6 +4639,38 @@ export interface MachineReplies {
   "browser.snapshot": { snapshot: PageSnapshot };
   /** Protocol 107: base64. Null when there is nothing to show, or nothing that may be kept (ADR 0040 §22). */
   "browser.picture": { picture: { data: string; width: number; height: number } | null };
+  /** Protocol 114: `unsupported` names only the kind when the page exposes one but its shape isn't supported. */
+  "browser.captcha.detect":
+    | { status: "detected"; descriptor: BrowserCaptchaDescriptor; form?: CaptchaFormSummary }
+    | {
+        status: "none" | "cleared" | "unsupported" | "ambiguous";
+        kind?: BrowserCaptchaKind | "unknown";
+        /** `BROWSER_CAPTCHA_ERROR_PROTOCOL`: the page couldn't be read (with `unsupported`), never its words. */
+        error?: "timeout" | "browser";
+      };
+  /**
+   * Protocol 114: an application reports no token or user-agent text. `applied`: the widget's one form was sent once,
+   * and `submission` says what the target did within the runner's wait (absent from runners that sent nothing).
+   * `refused` with `form`: no control was chosen for the form, or the chosen one can't send it, and nothing was
+   * written. `stale` with `form` (protocol 115): the form changed since the summary the choice was made on.
+   */
+  "browser.captcha.apply": {
+    status: "applied" | "stale" | "refused";
+    submission?: "navigated" | "changed" | "unchanged";
+    reason?:
+      | "expired"
+      | "duplicate"
+      | "attempt"
+      | "fingerprint"
+      | "tab"
+      | "document"
+      | "origin"
+      | "sitekey"
+      | "widget"
+      | "user_agent"
+      | "form"
+      | "unavailable";
+  };
   /** `started`: it wasn't running (a fresh desktop: whatever the agent saw on it before is gone). */
   "desktop.session.start": { display: number; width: number; height: number; startedAt: string; started: boolean };
   /** `false`: it wasn't running. */
@@ -4664,7 +4896,15 @@ export type ServerFrame =
    */
   | { type: "browser.handoff"; agentId: string; handoff: BrowserHandoffInfo | null }
   /** `CLI_COPIES_PROTOCOL`: the server's pin list (`CliPins`), after each `welcome`; the runner checks it itself. */
-  | { type: "clis.pins"; pins: Record<string, unknown> }
+  | {
+      type: "clis.pins";
+      pins: Record<string, unknown>;
+      /**
+       * The CLIs whose pin is a vendor release the server moved to (ADR 0327), not its own code's: a system-mode runner
+       * fetches past its image's copy for these alone. Absent (an older server): none.
+       */
+      released?: string[];
+    }
   /** The server closes after sending this (bad token, revoked, outdated runner). */
   | { type: "refused"; reason: "invalid_token" | "revoked" | "outdated" | "replaced"; message: string };
 
@@ -4771,6 +5011,8 @@ export type RunnerFrame =
   | ({ type: "browser.pointer"; agentId: string } & AgentPointer)
   /** The same on the agent's desktop (ADR 0062), in the screen's pixels: desktop use, and its browser's window there. */
   | ({ type: "desktop.pointer"; agentId: string } & AgentPointer)
+  /** `CAPTCHA_SHOWN_PROTOCOL`: the form of the attempt `attemptId` just went; the site's answer is awaited. */
+  | { type: "browser.captcha.sent"; attemptId: string }
   /** `KEEP_RUNNING_PROTOCOL`: a hold ended on the computer by itself (the next `hello` says so again). */
   | { type: "keep.ended"; holdId: string; reason: HoldEnd }
   /** `ROOM_FREED_PROTOCOL`: room again after a `no_slot`. */
@@ -4905,13 +5147,15 @@ export function parseHolds(v: Record<string, unknown>): RunnerHolds {
   return { live, ended };
 }
 
-/** `hello.toolchains`: known tools only, each a short version string. */
+/** `hello.toolchains`: known tools only, with bounded versions and explicit presence flags. */
 export function parseToolchains(v: Record<string, unknown>): RunnerToolchains {
   const out: RunnerToolchains = {};
   for (const key of TOOLCHAINS) {
     const value = cut(v[key], 100);
     if (value) (out as Record<string, string>)[key] = value;
   }
+  if (v.orca === "present") out.orca = "present";
+  if (v["orca-ide"] === "present") out["orca-ide"] = "present";
   if (out.appleAccount && !["team", "no_team", "none"].includes(out.appleAccount)) delete out.appleAccount;
   if (out.xcodeBlocked && !(XCODE_BLOCKED as readonly string[]).includes(out.xcodeBlocked)) delete out.xcodeBlocked;
   return out;
@@ -5208,11 +5452,18 @@ function turnTimingsOf(v: unknown): BrainTurnTimings | undefined {
         .slice(0, BRAIN_LIMITS.evidenceLines)
         .map((line) => line.slice(0, BRAIN_LIMITS.evidenceLine))
     : [];
+  const changed = Array.isArray(v.changed)
+    ? v.changed
+        .filter(isString)
+        .filter((k) => /^[A-Za-z]{1,20}$/.test(k))
+        .slice(0, 20)
+    : [];
   return {
     warm: v.warm,
     ...(!v.warm && (BRAIN_COLD_CAUSES as readonly unknown[]).includes(v.cold)
       ? { cold: v.cold as BrainColdCause }
       : {}),
+    ...(!v.warm && changed.length > 0 ? { changed } : {}),
     ...Object.fromEntries(measures),
     ...(evidence.length > 0 ? { evidence } : {}),
   };
@@ -5356,6 +5607,17 @@ export function parseBrainEvent(v: unknown): WireBrainEvent | null {
         ...(isString(v.label) && v.label ? { label: v.label.slice(0, 200) } : {}),
         silentMs: num(v.silentMs),
         resumed: v.resumed === true,
+      };
+    }
+    case "refused": {
+      const by = BRAIN_REFUSED_BY.find((b) => b === v.by);
+      if (!by || !isString(v.tool) || !v.tool) return null;
+      return {
+        type: "refused",
+        by,
+        tool: v.tool.slice(0, BRAIN_LIMITS.toolName),
+        ...(isString(v.label) && v.label ? { label: v.label.slice(0, 200) } : {}),
+        ...(isString(v.why) && v.why ? { why: v.why.slice(0, BRAIN_REFUSED_WHY) } : {}),
       };
     }
     default:
@@ -5506,6 +5768,10 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
       const pointer = parseAgentPointer(f);
       return isString(f.agentId) && pointer ? { type: f.type, agentId: f.agentId.slice(0, 64), ...pointer } : null;
     }
+    case "browser.captcha.sent":
+      return isString(f.attemptId) && f.attemptId.length <= 128
+        ? { type: "browser.captcha.sent", attemptId: f.attemptId }
+        : null;
     case "runner.state": {
       const paused = parsePause(f.paused);
       if (!paused) return null;
@@ -5717,6 +5983,13 @@ export function parseServerFrame(raw: string): ServerFrame | null {
   if (f.type === "mcp.tools" && f.ok === true && !Array.isArray(f.tools)) return null;
   if (f.type === "agents" && !Array.isArray(f.agents)) return null;
   if (f.type === "clis.pins" && !isObject(f.pins)) return null;
+  if (
+    f.type === "clis.pins" &&
+    f.released !== undefined &&
+    !(Array.isArray(f.released) && f.released.every(isString))
+  ) {
+    return null;
+  }
   if (f.type === "browser.handoff" && (!isString(f.agentId) || (f.handoff !== null && !isObject(f.handoff)))) {
     return null;
   }
@@ -5950,6 +6223,26 @@ export function findPullRequestUrl(text: string | null | undefined): string | nu
   return m ? m[0].slice(0, TASK_LIMITS.prUrl) : null;
 }
 
+/** A CLI's own logger line ("[time] ERROR codex_core::session: …", colors and all), not the agent's words. */
+const CLI_LOG_LINE = /^(?:\d{4}-\d\d-\d\dT\S+\s+)?(?:ERROR|WARN)\s+[a-z][a-z0-9_]*(?:::[a-z0-9_]+)*:\s/;
+// biome-ignore lint/suspicious/noControlCharactersInRegex: ANSI color codes
+const ANSI = /\x1b\[[0-9;]*m/g;
+const isCliLogLine = (line: string) => CLI_LOG_LINE.test(line.replace(ANSI, "").trim());
+
+/**
+ * A task's one-line summary: its last line, unless that is the CLI's logger
+ * on stderr after the report (Codex logs "failed to record rollout items" at
+ * exit); then the report's first line that isn't one. The result stays whole.
+ */
+export function taskSummaryLine(lastLine: string, result: string | null | undefined): string {
+  if (!result || !isCliLogLine(lastLine)) return lastLine;
+  const line = result
+    .split("\n")
+    .map((l) => l.trim())
+    .find((l) => l && !isCliLogLine(l));
+  return line ? line.slice(0, TASK_LIMITS.line) : lastLine;
+}
+
 // ── Command approvals (Claude Code's permission prompts) ──────────────────────
 
 /** Our MCP tool Claude Code asks when a command needs a person (`--permission-prompt-tool`). */
@@ -6166,6 +6459,7 @@ export function parseBrowserInfo(v: Record<string, unknown>): RunnerBrowserInfo 
     ...(code !== undefined ? { code } : {}),
     ...(v.chromeMissing === true ? { chromeMissing: true as const } : {}),
     ...(v.chromeForTesting === true ? { chromeForTesting: true as const } : {}),
+    ...(v.captcha === true ? { captcha: true as const } : {}),
   };
 }
 
