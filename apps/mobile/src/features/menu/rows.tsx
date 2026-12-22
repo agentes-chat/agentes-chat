@@ -12,6 +12,8 @@ import { progress, rowShift, rowShows } from "./logic";
 export const PANEL_X = SPACE[3];
 /** What leads a row (a workspace's mark, a place's icon) stands in one column, so every word starts on one line. */
 export const LEAD = 40;
+/** A workspace's mark in it: its logo, your photo or the agent mark, all this big. */
+export const MARK = 36;
 /** A place's icon in that column. */
 const ICON = 24;
 /** The mark at a row's end: the check on the workspace you are in, the arrow on "More". */

@@ -15,9 +15,7 @@ import { LogoMark, useTheme } from "@/ui";
 import { WorkspaceMark } from "../me/WorkspacesPages";
 import { isMine } from "../me/workspaces-logic";
 
-/** The mark's body in its box of 32, and its eyes on it (`LogoMark`). */
-const BODY_AT = 2 / 32;
-const BODY_SIDE = 28 / 32;
+/** The mark's eyes on its body, which fills its box (`LogoMark`). */
 const EYES = eyeShapes("round");
 /** Asleep, an eye is the line of its lid. */
 const SHUT = 0.12;
@@ -61,24 +59,22 @@ export function WakingMark({
   const open = useAnimatedStyle(() => ({ transform: [{ scaleY: SHUT + (1 - SHUT) * eyes.get() }] }));
   // The mark the engine draws: a workspace with a logo, or a personal one (your face), has its own.
   const drawn = !org.logo && !isMine(org);
-  const at = size * BODY_AT;
-  const side = size * BODY_SIDE;
   return (
     <Animated.View style={stands}>
       {drawn ? (
         <View style={{ width: size, height: size }}>
-          <LogoMark size={size} eyes={false} sky={workspaceSky(org.accent ?? null)} />
+          <LogoMark fill size={size} eyes={false} sky={workspaceSky(org.accent ?? null)} />
           {EYES.map((e) => (
             <Animated.View
               key={e.x}
               style={[
                 styles.eye,
                 {
-                  left: at + e.x * side,
-                  top: at + e.y * side,
-                  width: e.w * side,
-                  height: e.h * side,
-                  borderRadius: (e.w * side) / 2,
+                  left: e.x * size,
+                  top: e.y * size,
+                  width: e.w * size,
+                  height: e.h * size,
+                  borderRadius: (e.w * size) / 2,
                 },
                 open,
               ]}

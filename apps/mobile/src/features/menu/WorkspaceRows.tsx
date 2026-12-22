@@ -11,7 +11,7 @@ import { workspaceLabel } from "../me/workspaces-logic";
 import { useSurface } from "../shared/parts";
 import { useMyFace } from "../shared/tabHeader";
 import { type MenuWorkspace, menuWorkspaces, PLATE, placeName, progress, rowShift } from "./logic";
-import { END_ICON, EndWords, Lagged, LEAD, MenuRow, PlaceIcon, POP_IN, ROWS, type Way } from "./rows";
+import { END_ICON, EndWords, Lagged, MARK, MenuRow, PlaceIcon, POP_IN, ROWS, type Way } from "./rows";
 import { WakingMark } from "./WakingMark";
 
 type Box = { y: number; height: number };
@@ -95,9 +95,9 @@ export function WorkspaceRows({
                 look="workspace"
                 lead={
                   w.here ? (
-                    <WakingMark org={w.org} server={w.group.place} size={LEAD} awake={awake} />
+                    <WakingMark org={w.org} server={w.group.place} size={MARK} awake={awake} />
                   ) : (
-                    <WorkspaceMark org={w.org} server={w.group.place} size={LEAD} />
+                    <WorkspaceMark org={w.org} server={w.group.place} size={MARK} />
                   )
                 }
                 label={workspaceLabel(w.org, w.group.orgs, face.name)}

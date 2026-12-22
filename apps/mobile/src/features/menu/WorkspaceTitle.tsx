@@ -18,7 +18,7 @@ import { useMenu } from "./control";
 import { TITLE, titleScale } from "./logic";
 
 const ANDROID = Platform.OS === "android";
-const MARK = 36;
+const MARK = 32;
 const ARROW = 20;
 /** What the bar's end takes of its width, with the air before it: you, and the "+" where no toolbar has it. */
 const END = ANDROID ? 112 : 120;
