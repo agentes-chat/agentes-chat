@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { desc, eq, queryTrace, schema, tracingLogger } from "@agenteschat/db";
-import { enableCaches, type StageTiming } from "@agenteschat/engine";
+import { enableCaches, indexSource, insertContextItem, type StageTiming } from "@agenteschat/engine";
 import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
 
 let t: TestServer;
@@ -20,6 +20,23 @@ test("a mention's context on warm caches, with every tool source of the server: 
     .insert(schema.agentScopes)
     .values(["*", "browser:use"].map((scope) => ({ orgId, agentId, scope })))
     .onConflictDoNothing();
+  // Memory and a wiki page the mention matches: without them no search runs, and its statements go uncounted.
+  const item = await insertContextItem(t.db, {
+    orgId,
+    kind: "fact",
+    scopeType: "agent",
+    scopeId: agentId,
+    agentId,
+    channelIds: [channelId],
+    content: "Deploy the rocket with scripts/launch.sh.",
+    evidence: [{ type: "self", ref: agentId, agentId, at: new Date().toISOString() }],
+    createdByKind: "agent",
+    createdById: agentId,
+  });
+  await indexSource(t.engine.context, { orgId, kind: "context_item", sourceId: item.id });
+  const page = { title: "Rocket deploy", body: "How to deploy the rocket: the pad must be clear." };
+  expect((await owner(`/api/app/organizations/${orgId}/wiki/pages`, { json: page })).status).toBe(201);
+  await t.drain();
   enableCaches();
   const read: { store: unknown; statement: string }[] = [];
   tracingLogger.logQuery = (query = "", params: unknown[] = []) => {
@@ -35,6 +52,9 @@ test("a mention's context on warm caches, with every tool source of the server: 
   };
   await mention("@dev warm up");
   await mention("@dev how do I deploy the rocket?");
+  const prompt = JSON.stringify(t.provider.calls.at(-1));
+  expect(prompt).toContain("scripts/launch.sh");
+  expect(prompt).toContain("the pad must be clear");
   const [run] = await t.db
     .select({ profiles: schema.agentRuns.profiles })
     .from(schema.agentRuns)
@@ -46,7 +66,9 @@ test("a mention's context on warm caches, with every tool source of the server: 
     (profile?.stages.find((s) => s.stage === "context")?.parts ?? []).map((p) => [p.stage, p.queries]),
   );
   expect(parts.tools_granted).toBeLessThanOrEqual(22);
-  expect(parts.build).toBeLessThanOrEqual(27);
+  expect(parts.build).toBeLessThanOrEqual(44);
+  // Memory and the wiki, each by words and by vector: one statement finds the hits and reads them.
+  expect(read.filter((r) => r.statement.includes('from "search_documents"'))).toHaveLength(4);
   // What several sources ask, one read answers (`ListedFor`). The claim and its trigger come before the listing.
   const claim = read.findIndex((r) => r.store && r.statement.startsWith('update "agent_runs"'));
   const listing = read
