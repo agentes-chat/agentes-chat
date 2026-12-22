@@ -2655,10 +2655,19 @@ export const en = {
     unreadMark: "Unread",
     unreadMentions_one: "{{count}} mention of you",
     unreadMentions_other: "{{count}} mentions of you",
+    /** The red count on a conversation row: mentions of you, a DM's messages, replies in threads you follow. */
+    unreadForYou_one: "{{count}} for you",
+    unreadForYou_other: "{{count}} for you",
     unreadThreads_one: "Threads: {{count}} with unread replies",
     unreadThreads_other: "Threads: {{count}} with unread replies",
     unreadNotifications_one: "{{count}} unread notification",
     unreadNotifications_other: "{{count}} unread notifications",
+    /** The sidebar's hint while unread conversations are out of view, in the fade at the list's edge, beside an arrow. Short. */
+    unreadHint: "Unread",
+    /** The hint at the list's bottom, for screen readers and its tip: it scrolls the list, it doesn't open anything. */
+    unreadHintNext: "Go to the next unread conversation",
+    /** The hint at the list's top. */
+    unreadHintPrevious: "Go to the previous unread conversation",
   },
   /** Equipe's Mudar IA for several agents picked there. */
   /** The one AI choice (web and phone). */
@@ -12238,6 +12247,10 @@ export const en = {
       unarchive: "Unarchive",
       move: "Take out of the channel",
       return: "Return to the channel",
+      follow: "Follow thread",
+      unfollow: "Unfollow thread",
+      followed: "You now follow this thread",
+      unfollowed: "You no longer follow this thread",
     },
     notes: {
       archivedTitle: "Read only.",
@@ -29183,6 +29196,8 @@ export const en = {
       /** The column beside the call's tiles (its Chat or People). */
       beside: "Beside the call",
       fullScreen: "Full screen",
+      /** The call alone in the app's window, the sidebar out of the way (not the screen's full screen). */
+      focus: "Focus view",
       /** The sidebar's call panel, and the group of everyone in the call. */
       inCall: "In the call",
       hands: "Raised hands",
@@ -29215,6 +29230,12 @@ export const en = {
       letSpeak: "Let speak again",
       muteForMe: "Mute for me",
       unmuteForMe: "Unmute for me",
+      /** A tile to the stage's main place, for this person only (a click on the tile does the same). */
+      pin: "Pin for me",
+      unpin: "Unpin",
+      /** The whole tile as a button, by whose tile it is. */
+      pinName: "Pin {{name}} for me",
+      unpinName: "Unpin {{name}}",
       /** An owner's or admin's: turns that person's microphone off for everyone; they turn it back on themselves. */
       muteForAll: "Mute for everyone",
       mutedForYou: "Muted for you",

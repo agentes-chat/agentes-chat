@@ -33,7 +33,7 @@ test("changing link icons in chat does not invalidate the issue assignee stack i
 
 test("an attachment's box is the same before and after what it holds loads: nothing under it moves", async () => {
   const sheet = topLevel(css + tiles);
-  // A tile still loading is the cover and the name it will keep (`LoadingTile`), never a height of its own.
+  // A tile still loading is the cover it will keep (`LoadingTile`), never a height of its own.
   expect(last(sheet, ".artifact-tile--loading", "height")).toBeUndefined();
   expect(last(sheet, ".artifact-tile__cover", "height")).toBe("var(--tile-cover)");
   // Old pictures without dimensions never resize their box after decoding.

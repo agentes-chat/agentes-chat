@@ -2313,8 +2313,12 @@
     "notifications": "通知",
     "unreadMark": "未読",
     "unreadMentions_other": "あなたへのメンション {{count}} 件",
+    "unreadForYou_other": "あなた宛て {{count}} 件",
     "unreadThreads_other": "スレッド: 未読の返信あり {{count}} 件",
-    "unreadNotifications_other": "{{count}}件の未読の通知"
+    "unreadNotifications_other": "{{count}}件の未読の通知",
+    "unreadHint": "未読",
+    "unreadHintNext": "次の未読の会話へ移動",
+    "unreadHintPrevious": "前の未読の会話へ移動"
   },
   "aiChoice": {
     "autoEffort": "選んだモデルで、タスクごとにどれだけ考えるかを選びます。"
@@ -10714,7 +10718,11 @@
       "archive": "アーカイブ",
       "unarchive": "アーカイブを解除",
       "move": "チャンネルから切り出す",
-      "return": "チャンネルに戻す"
+      "return": "チャンネルに戻す",
+      "follow": "スレッドをフォロー",
+      "unfollow": "スレッドのフォローをやめる",
+      "followed": "このスレッドをフォローしました",
+      "unfollowed": "このスレッドのフォローをやめました"
     },
     "notes": {
       "archivedTitle": "閲覧のみ。",
@@ -26132,6 +26140,7 @@
       "chat": "チャット",
       "beside": "通話の横",
       "fullScreen": "全画面",
+      "focus": "フォーカス表示",
       "inCall": "通話中",
       "hands": "挙手",
       "agent": "エージェント",
@@ -26152,6 +26161,10 @@
       "letSpeak": "また話せるようにする",
       "muteForMe": "自分だけミュート",
       "unmuteForMe": "自分だけミュート解除",
+      "pin": "自分の画面で固定",
+      "unpin": "固定を解除",
+      "pinName": "{{name}}を自分の画面で固定",
+      "unpinName": "{{name}}の固定を解除",
       "muteForAll": "全員に対してミュート",
       "mutedForYou": "あなたにはミュート中",
       "poorLink": "接続が不安定です",

@@ -2313,8 +2313,12 @@
     "notifications": "通知",
     "unreadMark": "未读",
     "unreadMentions_other": "{{count}} 条提及你的消息",
+    "unreadForYou_other": "{{count}} 条与你相关",
     "unreadThreads_other": "话题：{{count}} 个有未读回复",
-    "unreadNotifications_other": "{{count}} 条未读通知"
+    "unreadNotifications_other": "{{count}} 条未读通知",
+    "unreadHint": "未读",
+    "unreadHintNext": "前往下一个未读对话",
+    "unreadHintPrevious": "前往上一个未读对话"
   },
   "aiChoice": {
     "autoEffort": "在你选的模型上，为每个任务决定思考多少。"
@@ -10757,7 +10761,11 @@
       "archive": "归档",
       "unarchive": "取消归档",
       "move": "移出频道",
-      "return": "移回频道"
+      "return": "移回频道",
+      "follow": "关注话题",
+      "unfollow": "取消关注话题",
+      "followed": "你已关注这个话题",
+      "unfollowed": "你已取消关注这个话题"
     },
     "notes": {
       "archivedTitle": "只读。",
@@ -26317,6 +26325,7 @@
       "chat": "聊天",
       "beside": "通话旁",
       "fullScreen": "全屏",
+      "focus": "专注视图",
       "inCall": "通话中",
       "hands": "举手",
       "agent": "智能体",
@@ -26337,6 +26346,10 @@
       "letSpeak": "允许再次发言",
       "muteForMe": "为我静音",
       "unmuteForMe": "为我取消静音",
+      "pin": "为我固定",
+      "unpin": "取消固定",
+      "pinName": "为我固定 {{name}}",
+      "unpinName": "取消固定 {{name}}",
       "muteForAll": "为所有人静音",
       "mutedForYou": "已为你静音",
       "poorLink": "连接不稳定",

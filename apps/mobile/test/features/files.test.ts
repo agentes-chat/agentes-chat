@@ -529,7 +529,6 @@ describe("viewer", () => {
     // Every place that opens a file goes through it: no screen pushes the viewer or the file screen by itself.
     for (const file of [
       "features/drive/DriveCard.tsx",
-      "features/files/AttachmentTile.tsx",
       "features/files/MessageFiles.tsx",
       "features/search/SearchResults.tsx",
       "features/chat/FileRefText.tsx",

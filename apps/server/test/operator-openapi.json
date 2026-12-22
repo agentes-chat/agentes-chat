@@ -3542,7 +3542,7 @@
                 },
                 "cause": {
                   "type": "string",
-                  "description": "Why the turn started a new process: `new_session` (a session that never ran there: a new conversation, or a fresh session for an old one), `idle` (its process closed after its idle limit), `cap` (closed for another conversation of the agent), `memory` (closed to make room), `settings` (another launch: folder, permissions, account, sign-in), `warm_mismatch` (a warm start had another system text), `exited`, `closed` (after its last turn: canceled, died, a background turn), `restart` (it ran before, no process left: the runner restarted), `warm_settings` (a warm start had another launch than its turn), `no_launch` (a warm start came before any turn of the agent on that sign-in kept its process there), `unsaid` (an older runner). Ignore values you don't know."
+                  "description": "Why the turn started a new process: `new_session` (a session that never ran there: a new conversation, or a fresh session for an old one), `idle` (its process closed after its idle limit), `cap` (closed for another conversation of the agent), `memory` (closed to make room), `settings` (another launch: folder, permissions, account, sign-in), `warm_mismatch` (a warm start had another system text), `exited`, `closed` (after its last turn: canceled, died, a background turn), `restart` (it ran before, no process left: the runner restarted), `warm_settings` (a warm start had another launch than its turn), `no_launch` (a warm start came before any turn of the agent on that sign-in kept its process there), `exec` (Codex on `codex exec`, a process of its own each turn), `unsaid` (an older runner, or a new Codex app-server). Ignore values you don't know."
                 },
                 "turns": {
                   "type": "integer",
@@ -10422,7 +10422,7 @@
               }
             },
             "required": ["runs", "failed", "baseRuns", "baseFailed"],
-            "description": "The turns that ended with the release every computer has since it went to them, while it is watched (7 days), and the same CLI's other versions' over that time (`baseRuns`, `baseFailed`). Null for any other release."
+            "description": "The turns that ended with the release every computer has since it went to them, while it is watched (7 days), and the same CLI's other versions' in the 7 days before it did (`baseRuns`, `baseFailed`). Null for any other release."
           }
         },
         "required": ["cli", "version", "channel", "state", "foundAt", "stateAt", "confirmedAt", "reason", "turns"]
