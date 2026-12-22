@@ -11,11 +11,13 @@ import { type Database, migrateInSteps, migrationsFolder } from "../src/client";
 import { PGLITE_EXTENSIONS } from "../src/pglite";
 import * as schema from "../src/schema";
 import { tracingLogger, trackTransactions } from "../src/trace";
+import { snapshotEngine } from "./engine-snapshot";
 
 /**
  * Fresh database with all migrations applied, for tests.
  *
  * - Default: in-memory PGlite (with pgvector, unaccent and pg_trgm) inside the test process; nothing to install.
+ *   Once closed it is put back as it started and serves the file's next call.
  * - With `TEST_DATABASE_URL` set: a throw-away database on a real PostgreSQL
  *   server, created per call and dropped on close (docs/adr/0003-testing-with-pglite.md).
  *
@@ -25,9 +27,74 @@ export async function createTestDatabase(): Promise<{ db: Database; close: () =>
   const serverUrl = process.env.TEST_DATABASE_URL;
   if (serverUrl) return createOnServer(serverUrl);
 
-  const client = new PGlite({ extensions: PGLITE_EXTENSIONS, loadDataDir: await migratedTemplate() });
+  const client = lend((await takeIdle()) ?? (await start()));
   const db = trackTransactions(drizzlePglite(client, { schema, casing: "snake_case", logger: tracingLogger }));
   return { db: db as unknown as Database, close: () => client.close(), pglite: client };
+}
+
+/** A started Postgres, and what puts it back to its start (false: it can't be, start another). */
+interface Resettable {
+  pg: PGlite;
+  reset: () => Promise<boolean>;
+}
+
+/** Databases that tests of this file closed. */
+const idle: Resettable[] = [];
+
+async function takeIdle(): Promise<Resettable | undefined> {
+  for (let used = idle.pop(); used; used = idle.pop()) {
+    if (await used.reset().catch(() => false)) return used;
+    await used.pg.close().catch(() => undefined);
+  }
+}
+
+async function start(): Promise<Resettable> {
+  const pg = await PGlite.create({ extensions: PGLITE_EXTENSIONS, loadDataDir: await migratedTemplate() });
+  // The libraries the schema uses, loaded before the snapshot: a database that loaded another one can't be put back.
+  await pg.exec(
+    ["plpgsql", "dict_snowball", ...Object.keys(PGLITE_EXTENSIONS)].map((name) => `load '${name}'`).join(";"),
+  );
+  const libraries = async () =>
+    (await pg.query<{ n: number }>("select count(*)::int as n from pg_get_loaded_modules()")).rows[0]?.n;
+  const loaded = await libraries();
+  const putBack = snapshotEngine(pg);
+  return {
+    pg,
+    reset: async () => {
+      await pg.exec("rollback");
+      return (await libraries()) === loaded && putBack();
+    },
+  };
+}
+
+/**
+ * `from` as one test sees it: closed for good once that test closes it, whoever uses the database next. One that still
+ * had work running, or was used for more than statements (listeners live in PGlite, outside the snapshot), really closes.
+ */
+function lend(from: Resettable): PGlite {
+  let running = 0;
+  let reusable = true;
+  let closed = false;
+  return new Proxy(from.pg, {
+    get(pg, key) {
+      const member: unknown = Reflect.get(pg, key, pg);
+      if (typeof member !== "function" || key === "constructor") return member;
+      return (...args: unknown[]) => {
+        if (closed) return Promise.reject(new Error("PGlite is closed"));
+        if (key === "close") {
+          closed = true;
+          if (!reusable || running > 0) return pg.close();
+          idle.push(from);
+          return Promise.resolve();
+        }
+        if (key !== "query" && key !== "exec" && key !== "transaction") reusable = false;
+        const result: unknown = member.apply(pg, args);
+        if (!(result instanceof Promise)) return result;
+        running++;
+        return result.finally(() => running--);
+      };
+    },
+  });
 }
 
 /**
@@ -54,6 +121,8 @@ async function loadTemplate(): Promise<Blob> {
   const client = new PGlite({ extensions: PGLITE_EXTENSIONS, initDbStartParams: ["--wal-segsize=1"] });
   const template = drizzlePglite(client, { schema, casing: "snake_case" });
   await migrateInSteps(template, migrationsFolder);
+  // Less memory to put back between tests; the default is made for a server's.
+  await client.exec("alter system set shared_buffers = '16MB'");
   // Without a checkpoint every start replays the migrations' log; recycled, its old files would stay.
   await client.exec("set wal_recycle = off");
   // Postgres's own templates would go into every test's copy, and no test makes a database from them.
