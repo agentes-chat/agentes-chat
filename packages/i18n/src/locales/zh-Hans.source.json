@@ -6096,6 +6096,18 @@
   "sidebarDms.noMessages": {
     "value": "No messages yet"
   },
+  "sidebarUsage.region": {
+    "value": "{{name}}: CPU and memory in use now"
+  },
+  "sidebarUsage.cpu": {
+    "value": "CPU"
+  },
+  "sidebarUsage.memory": {
+    "value": "Memory"
+  },
+  "sidebarUsage.memoryOf": {
+    "value": "{{used}} of {{total}} GB"
+  },
   "sidebarColumn.label": {
     "value": "Tools"
   },

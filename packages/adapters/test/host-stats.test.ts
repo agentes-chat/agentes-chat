@@ -16,6 +16,7 @@ import {
   memAvailable,
   sampleLoad,
   TrafficWindow,
+  UsageReader,
   vmStatAvailable,
 } from "../src/host-stats";
 import { LOAD_SAMPLE_MS, parseBrowserTraffic, parseRunnerFrame } from "../src/machine-protocol";
@@ -367,5 +368,46 @@ describe("the agents' browsers' traffic (protocol 23)", () => {
     expect(
       parseRunnerFrame(JSON.stringify({ type: "pong", at: 1, browserTraffic: { ...traffic, hours: 25 } })),
     ).toEqual({ type: "pong", at: 1 });
+  });
+});
+
+describe("how busy the computer is now", () => {
+  const reader = () => {
+    const io = { at: 0, ticks: { busy: 0, total: 0 }, slept: 0 };
+    const usage = new UsageReader({
+      now: () => io.at,
+      ticks: () => ({ ...io.ticks }),
+      memory: async () => 0.5,
+      sleep: async (ms) => {
+        io.slept++;
+        io.at += ms;
+        io.ticks = { busy: io.ticks.busy + 25, total: io.ticks.total + 100 };
+      },
+    });
+    return { io, usage };
+  };
+
+  test("the first answer measures a moment, the next ones what happened since the last", async () => {
+    const { io, usage } = reader();
+    expect((await usage.read()).cpu).toBe(0.25);
+    io.at += 5000;
+    io.ticks = { busy: io.ticks.busy + 80, total: io.ticks.total + 100 };
+    expect((await usage.read()).cpu).toBe(0.8);
+    expect(io.slept).toBe(1);
+  });
+
+  test("asked again after a long while, it measures now instead of averaging the time nobody looked", async () => {
+    const { io, usage } = reader();
+    await usage.read();
+    io.at += 3_600_000;
+    io.ticks = { busy: io.ticks.busy + 90_000, total: io.ticks.total + 100_000 };
+    expect((await usage.read()).cpu).toBe(0.25);
+  });
+
+  test("several asking at once share one reading", async () => {
+    const { io, usage } = reader();
+    const [a, b] = await Promise.all([usage.read(), usage.read()]);
+    expect(a).toEqual(b);
+    expect(io.slept).toBe(1);
   });
 });

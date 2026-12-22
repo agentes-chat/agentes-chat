@@ -2392,6 +2392,12 @@
     "agentTag": "AI",
     "noMessages": "还没有消息"
   },
+  "sidebarUsage": {
+    "region": "{{name}}：当前使用的 CPU 和内存",
+    "cpu": "CPU",
+    "memory": "内存",
+    "memoryOf": "{{used}} / {{total}} GB"
+  },
   "sidebarColumn": {
     "label": "工具",
     "settings": "设置",

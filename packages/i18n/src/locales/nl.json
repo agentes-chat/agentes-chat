@@ -2476,6 +2476,12 @@
     "agentTag": "AI",
     "noMessages": "Nog geen berichten"
   },
+  "sidebarUsage": {
+    "region": "{{name}}: CPU en geheugen die nu in gebruik zijn",
+    "cpu": "CPU",
+    "memory": "Geheugen",
+    "memoryOf": "{{used}} van {{total}} GB"
+  },
   "sidebarColumn": {
     "label": "Tools",
     "settings": "Instellingen",

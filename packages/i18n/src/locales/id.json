@@ -2392,6 +2392,12 @@
     "agentTag": "AI",
     "noMessages": "Belum ada pesan"
   },
+  "sidebarUsage": {
+    "region": "{{name}}: CPU dan memori yang sedang dipakai",
+    "cpu": "CPU",
+    "memory": "Memori",
+    "memoryOf": "{{used}} dari {{total}} GB"
+  },
   "sidebarColumn": {
     "label": "Alat",
     "settings": "Pengaturan",

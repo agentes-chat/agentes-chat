@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 123;
+export const MACHINE_PROTOCOL_VERSION = 124;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -341,6 +341,13 @@ export const halfGb = (bytes: number) => Math.round((bytes / 2 ** 30) * 2) / 2;
  * (a distribution's flavour, a custom build's name) stays home. Undefined when it doesn't start with a number.
  */
 export const versionNumbers = (version: string) => /^\d{1,6}(?:\.\d{1,6}){0,3}/.exec(version)?.[0];
+
+/** How busy a whole computer is now (`computer.usage`): shares from 0 to 1, and its memory in bytes. */
+export interface ComputerUsage {
+  cpu: number;
+  memory: number;
+  memoryBytes: number;
+}
 
 /**
  * Protocol 22: how busy a computer got over the last day (`pong.load`): the 5-minute load average per
@@ -1097,6 +1104,11 @@ export const CLI_RELEASES_PROTOCOL = 122;
  * runner reads the file whole and sends it in one request, so the server asks it for 256 MB at most.
  */
 export const PUSH_PARTS_PROTOCOL = 123;
+/**
+ * From this protocol on (ADR 0329), `computer.usage` answers how much of the computer's processors and memory is in use
+ * now, by everything on it. The server never asks an older runner.
+ */
+export const COMPUTER_USAGE_PROTOCOL = 124;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -4185,6 +4197,8 @@ export type MachineRequest = (
     }
   /** `ACCESS_ALLOW_PROTOCOL`: the computer's owner turned `tool` on from the apps (`by` their user id, `byName` shown). */
   | { op: "access.allow"; tool: keyof RunnerTools; by: string; byName: string }
+  /** `COMPUTER_USAGE_PROTOCOL`: how busy the whole computer is now. */
+  | { op: "computer.usage" }
   /** `FOLDER_PICK_PROTOCOL`: `by` asks for a folder, for one agent (`agentId`) or all; or shows request `requestId`. */
   | { op: "access.pick"; by: string; byName: string; agentId?: string; agentName?: string; requestId?: string }
   | {
@@ -4435,6 +4449,7 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "access.reduce",
   "access.allow",
   "access.pick",
+  "computer.usage",
   "browser.act",
   "browser.stop",
   "browser.stream.start",
@@ -4574,6 +4589,7 @@ export interface MachineReplies {
   "access.reduce": { access: RunnerAccess };
   "access.allow": { access: RunnerAccess };
   "access.pick": { asked: true };
+  "computer.usage": ComputerUsage;
   /**
    * `agent-browser`'s own JSON answer: `success: false` with its `error` is a page-level failure (stale ref, covered
    * click). Protocol 45: `code` names a Vault refusal (`VAULT_TYPE_REFUSALS`).

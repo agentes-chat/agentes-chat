@@ -2645,6 +2645,12 @@
     "agentTag": "AI",
     "noMessages": "Nie ma jeszcze wiadomości"
   },
+  "sidebarUsage": {
+    "region": "{{name}}: używane teraz procesor i pamięć",
+    "cpu": "CPU",
+    "memory": "Pamięć",
+    "memoryOf": "{{used}} z {{total}} GB"
+  },
   "sidebarColumn": {
     "label": "Narzędzia",
     "settings": "Ustawienia",

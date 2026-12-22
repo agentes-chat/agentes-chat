@@ -569,6 +569,8 @@ export function isNewWork(request: MachineRequest) {
     // Its owner looking for, or installing, a coding CLI there.
     case "clis.check":
     case "cli.install":
+    // People see how busy the computer is, paused or not (ADR 0329).
+    case "computer.usage":
     // A problem report reads the computer, paused or not.
     case "report.collect":
       return false;

@@ -155,6 +155,7 @@ export const keys = {
   computers: (orgId: string) => ["org", orgId, "sandbox", "computer"] as const,
   agentSecrets: (orgId: string, agentId: string) => ["org", orgId, "agent-secrets", agentId] as const,
   machines: (orgId: string) => ["org", orgId, "machines"] as const,
+  computerUsage: (orgId: string, machineId: string) => ["org", orgId, "computer-usage", machineId] as const,
   rightHandPlace: (orgId: string) => ["org", orgId, "right-hand-place"] as const,
   /** Devices (under `machines`: every computer event refetches them too). */
   devices: (orgId: string) => ["org", orgId, "machines", "devices"] as const,

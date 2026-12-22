@@ -284,6 +284,11 @@ export function createFakeMachines(ctx: MockContext, log: (method: string, ...ar
         device(userCode);
         devices.delete(userCode);
       },
+      usage: async (orgId, machineId) => {
+        log("machines.usage", orgId, machineId);
+        find(machineId);
+        return { cpu: 0.23, memory: 0.41, memoryBytes: 16 * 2 ** 30 };
+      },
       reduceAccess: async (orgId, machineId, input) => {
         log("machines.reduceAccess", orgId, machineId, input);
         const m = find(machineId);

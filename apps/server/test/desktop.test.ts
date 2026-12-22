@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { MACHINE_PROTOCOL_VERSION, type ServerFrame } from "@agenteschat/adapters";
+import { COMPUTER_USAGE_PROTOCOL, MACHINE_PROTOCOL_VERSION, type ServerFrame } from "@agenteschat/adapters";
 import { parseReleaseBody, parseSha256 } from "../src/routes/desktop";
 import { browser, createTestServer, pairComputer, seedOrg, signUp, type TestServer } from "./harness";
 
@@ -312,6 +312,53 @@ test("native packages: the newest v* release's manifest and signature, never a d
   // The desktop app's releases aren't the server's, and the other way round.
   expect((await server().app.request("/api/native/download/9.0.0/native.json")).status).toBe(404);
   expect((await server().app.request("/api/desktop/download/1.4.0/native.json")).status).toBe(404);
+});
+
+test("how busy a computer is: asked of its runner, a word it can't mean refused, older ones never asked", async () => {
+  t = await createTestServer({ env: { ALLOW_SIGNUP: "true" }, reply: () => ({ chunks: ["ok"] }) });
+  const owner = browser(server());
+  await signUp(owner, "owner@example.com");
+  const { orgId } = await seedOrg(owner);
+  const api = (path: string, init?: Parameters<typeof owner>[1]) =>
+    owner(`/api/app/organizations/${orgId}${path}`, init);
+  const hub = server().engine.machineHub;
+  let said: Record<string, unknown> = { cpu: 0.4, memory: 0.6, memoryBytes: 16_000 };
+  const connect = async (protocol: number) => {
+    const runner = { hostname: "pc", os: "linux", arch: "x64", version: "0.9.0", protocol, workspace: "/home/a" };
+    const paired = await pairComputer(server(), api, { ...runner, exec: true });
+    let asked = 0;
+    const conn = hub.open({
+      send(text: string) {
+        const frame = JSON.parse(text) as ServerFrame;
+        if (frame.type !== "request" || frame.op !== "computer.usage") return;
+        asked++;
+        const result = JSON.stringify({ type: "result", id: frame.id, ok: true, data: said });
+        setTimeout(() => void hub.message(conn, result), 1);
+      },
+      close() {},
+    });
+    await hub.message(conn, JSON.stringify({ type: "hello", token: paired.token, ...runner, exec: true }));
+    const usage = async () => (await (await api(`/machines/${paired.machineId}/usage`)).json()) as { usage: unknown };
+    return { id: paired.machineId, usage, asked: () => asked };
+  };
+
+  const now = await connect(MACHINE_PROTOCOL_VERSION);
+  expect(await now.usage()).toEqual({ usage: said });
+  said = { cpu: "lots", memory: 0.6, memoryBytes: 16_000 };
+  expect(await now.usage()).toEqual({ usage: null });
+
+  const old = await connect(COMPUTER_USAGE_PROTOCOL - 1);
+  expect(await old.usage()).toEqual({ usage: null });
+  expect(old.asked()).toBe(0);
+  const { machines } = (await (await api("/machines")).json()) as { machines: { id: string; saysUsage: boolean }[] };
+  expect(machines.find((m) => m.id === now.id)?.saysUsage).toBe(true);
+  expect(machines.find((m) => m.id === old.id)?.saysUsage).toBe(false);
+
+  // Someone from outside the workspace reads nothing of it.
+  const stranger = browser(server());
+  await signUp(stranger, "stranger@example.com");
+  const refused = await stranger(`/api/app/organizations/${orgId}/machines/${now.id}/usage`);
+  expect([403, 404]).toContain(refused.status);
 });
 
 test("reduce over HTTP: admins or the pairer, only removing or turning off", async () => {
