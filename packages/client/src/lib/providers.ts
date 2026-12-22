@@ -2,6 +2,7 @@ import { customModelId, endpointModelId, parseCustomModel } from "@agenteschat/p
 import type { TFunction } from "i18next";
 import type { AiStatus, Credential, Model } from "../api/types";
 import { CUSTOM_PROVIDER } from "./endpoints";
+import { keepWhole } from "./format";
 import { serverHost } from "./server";
 
 interface ProviderEntry {
@@ -156,11 +157,12 @@ type FactsKey = NamedKey & Pick<Credential, "keyHint"> & Partial<Pick<Credential
 /** What tells one key from another: whether agents start on it, where an endpoint's calls go or how it ends, its copies. */
 export const keyDetails = (t: TFunction, key: FactsKey, isDefault: boolean) =>
   [
-    isDefault ? t("settings.default") : null,
+    isDefault ? t("settings.default") : "",
     key.endpoint ? keySource(key) : t("settings.keyEndsIn", { hint: key.keyHint }),
     keyCopiesLine(t, key),
   ]
     .filter(Boolean)
+    .map(keepWhole)
     .join(" · ");
 
 /** A key's facts under its name in the one list of AIs (IA e uso › Contas): what it is, then `keyDetails`. */

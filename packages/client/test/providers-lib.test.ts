@@ -128,15 +128,22 @@ describe("a saved key's line", () => {
     expect(keyLine(t, local)).toBe("127.0.0.1:11434");
   });
 
-  test("in the list of AIs a key says what it is, then what tells it from the others", () => {
+  test("in the list of AIs a key says what it is, then what tells it from the others, each fact held whole", () => {
+    const words: Record<string, string> = { "aiHub.apiKey": "Chave de API", "settings.default": "Padrão do workspace" };
+    const t = ((k: string, o: { hint?: string; count?: number } = {}) =>
+      words[k] ?? (o.hint ? `Termina em ${o.hint}` : `${o.count} cópias iguais`)) as unknown as TFunction;
+    // As drawn: the spaces inside a fact don't break, so a narrow line breaks between two facts.
+    const shown = (line: string) => line.split(" · ").map((fact) => fact.replaceAll("\u00a0", "_"));
     const key = { label: "Marketing", provider: "openrouter", keyHint: "7f2a" };
-    expect(keyDetails(t, key, false)).toBe('settings.keyEndsIn {"hint":"7f2a"}');
-    expect(keyDetails(t, { ...key, copies: 1 }, true)).toBe(
-      'settings.default undefined · settings.keyEndsIn {"hint":"7f2a"} · settings.keyCopies {"count":2}',
-    );
+    expect(shown(keyDetails(t, key, false))).toEqual(["Termina_em_7f2a"]);
+    expect(shown(keyDetails(t, { ...key, copies: 1 }, true))).toEqual([
+      "Padrão_do_workspace",
+      "Termina_em_7f2a",
+      "2_cópias_iguais",
+    ]);
     const endpoint = { style: "openai" as const, baseURL: "https://api.example.com/v1", models: [{ id: "m1" }] };
     expect(keyDetails(t, { ...key, provider: "custom", endpoint }, false)).toBe("api.example.com");
-    expect(keyFacts(t, key, true)).toBe(`aiHub.apiKey undefined · ${keyDetails(t, key, true)}`);
+    expect(shown(keyFacts(t, key, true))).toEqual(["Chave de API", "Padrão_do_workspace", "Termina_em_7f2a"]);
   });
 
   test("a key saved more than once: one row, its line counting every copy", () => {
