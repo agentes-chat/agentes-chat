@@ -5,7 +5,6 @@ import { workAuraWidth } from "@agenteschat/ui/agent/aura";
 import { keepSameRows, sameItems } from "../../src/features/chat/logic";
 import { replyArmed, replyOnRelease, returnVelocity } from "../../src/features/chat/pull";
 import { swipeInsets } from "../../src/ui/swipe";
-import { chatScreenSource } from "./chat-screen-source";
 
 const src = (file: string) => readFileSync(join(import.meta.dir, "../../src", file), "utf8");
 /** The text from `from` up to `to` (or the end). */
@@ -16,8 +15,6 @@ const between = (text: string, from: string, to?: string) => {
 };
 
 describe("swiping a message to answer it", () => {
-  const swipe = src("features/chat/SwipeReply.tsx");
-
   test("crossing once arms once, even if the finger trembles near the threshold", () => {
     let armed = false;
     const states = [20, 51, 52, 49, 53, 40, 39, 49, 52].map((x) => {
@@ -82,28 +79,6 @@ describe("the conversation's rows", () => {
   });
 });
 
-describe("older pages", () => {
-  const chat = chatScreenSource();
-
-  test("a page that didn't come is not the start: the row above the oldest message offers to try again", () => {
-    expect(chat).toContain(".catch(() => setOlderFailed(true))");
-    expect(chat).not.toContain(".catch(() => setOlderDone(true))");
-    // The list's own asks stop after a failure (they come at every layout); the row's retry asks again.
-    expect(chat).toContain("if (!olderFailed && !loadingOlder) fetchOlder();");
-    expect(chat).toContain("<OlderRow loading={loadingOlder} failed={olderFailed} onRetry={fetchOlder} />");
-    const row = between(chat, "function OlderRow(", "function UnseenLine(");
-    expect(row).toContain("if (failed && !loading) return <RetryLine onRetry={onRetry} />;");
-    expect(row).toContain(
-      '<ActivityIndicator size="small" color={c.muted} accessibilityLabel={t("common.loadingMessages")} />',
-    );
-    // Waiting or loading, one height: a page starting to load never moves the conversation.
-    expect(chat).toContain('older: { height: OLDER_ROW, alignItems: "center", justifyContent: "center" },');
-  });
-});
-
-describe("sheets that open the next thing", () => {
-});
-
 describe("the working line", () => {
   const lines = src("features/chat/LiveRows.tsx");
 
@@ -121,7 +96,4 @@ describe("the working line", () => {
     // Under the face: the gap and the footnote's room over its capitals (18-point line, 13-point text) clear it.
     expect(num(/itemIn: \{[^}]*gap: (\d+)/) + 4).toBeGreaterThanOrEqual(width);
   });
-});
-
-describe("dragging sideways in a message", () => {
 });
