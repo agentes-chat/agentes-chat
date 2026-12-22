@@ -400,7 +400,8 @@ function requestBytes(headers: unknown): number {
 
 /**
  * Counts the Chrome whose browser endpoint is `wsUrl` (`ws://127.0.0.1:<port>/devtools/browser/<id>`). `onPage` hears
- * of each tab it has or opens, and whether another page opened it (a popup: `window.open`, a sign-in window);
+ * of each tab it has or opens, whether another page opened it and can be reached from it (a popup: `window.open`, a
+ * sign-in window), and which tab opened it (a link's new tab names it too; null: none did);
  * `onPageClosed` of each that closes. `skipContext`: browser contexts that aren't the agent's (a screen's layout, ADR
  * 0276), whose targets it never attaches to, counts or resizes. `onReconnect` hears, the first time only, that the
  * connection had closed under a Chrome still running and was made again, with the close code. `startPage`: the
@@ -410,7 +411,7 @@ export function countChromeTraffic(
   wsUrl: string,
   open: (url: string) => StreamSocket = (url) => new WebSocket(url) as unknown as StreamSocket,
   onCrash?: (page: CrashedPage) => void,
-  onPage?: (targetId: string, popup: boolean) => void,
+  onPage?: (targetId: string, popup: boolean, openerId: string | null) => void,
   onPageClosed?: (targetId: string) => void,
   skipContext?: (browserContextId: string) => boolean,
   onReconnect?: (code: number | null) => void,
@@ -769,10 +770,8 @@ export function countChromeTraffic(
           if (!told.has(target.targetId)) {
             told.add(target.targetId);
             // A link's new tab (noopener, as `target=_blank` is by default) names its opener too, but can't reach it.
-            onPage?.(
-              target.targetId,
-              typeof target.openerId === "string" && target.openerId !== "" && target.canAccessOpener !== false,
-            );
+            const openerId = typeof target.openerId === "string" && target.openerId ? target.openerId : null;
+            onPage?.(target.targetId, openerId !== null && target.canAccessOpener !== false, openerId);
           }
           for (const c of [...pageIdentity, ...NO_PASSKEYS, ...ownUserAgent(emulation ?? [])]) {
             send(c.method, c.params, p.sessionId);

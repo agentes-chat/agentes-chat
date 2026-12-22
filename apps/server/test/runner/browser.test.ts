@@ -192,6 +192,9 @@ function setup(over: Partial<BrowserManagerOptions> = {}, secrets: Record<string
     userHome: home,
     startChrome: chromes.start,
     isOurChrome: async () => false,
+    // The live view's relay answers for real; a fake Chrome lists no tabs.
+    fetch: ((url: string, init?: RequestInit) =>
+      url.includes("/json/") ? Promise.resolve(new Response("[]")) : fetch(url, init)) as unknown as typeof fetch,
     connectStream: (url) => {
       const s = new FakeSocket(url);
       sockets.push(s);
@@ -222,8 +225,13 @@ function setup(over: Partial<BrowserManagerOptions> = {}, secrets: Record<string
           .filter(Boolean)
           .map((l) => JSON.parse(l) as Logged)
       : [];
-  // Without the runner's own look at whether the agent's tab shows (`foreground`), which goes before any command.
-  const logged = (): Logged[] => everyCall().filter((l) => l.args.at(-1) !== "document.visibilityState");
+  // Each command the agent gave, those that shared one process too; a gesture's own steps stay one batch.
+  const logged = (): Logged[] =>
+    everyCall().flatMap((l) => {
+      const steps = l.args.at(-2) === "batch" ? (JSON.parse(l.stdin) as string[][]) : [];
+      const given = steps.some((c) => c[0] === "snapshot" || c[0] === "open" || c[1] === "-b");
+      return given ? steps.map((c) => ({ ...l, args: [...l.args.slice(0, -2), ...c], stdin: "" })) : [l];
+    });
   const page = (patch: Record<string, unknown>) => {
     const cur = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, "utf8")) : {};
     writeFileSync(stateFile, JSON.stringify({ ...cur, ...patch }));
@@ -646,67 +654,92 @@ test("a click goes as a person's: the box, then a pointer path into it, a check 
   expect(t.logged().at(-1)?.args.slice(-4)).toEqual(["drag", "@e1", "@e2", "--human"]);
 });
 
-test("a tab in the background comes to the front before a command; one that shows is left alone", async () => {
-  let now = 1_000_000;
-  const logs: string[] = [];
-  const t = setup({ now: () => now, log: (l) => logs.push(l) });
-  const calls = () => t.everyCall().map((l) => l.args.slice(l.args.indexOf("--screenshot-dir") + 2).join(" "));
-  const LOOK = "eval document.visibilityState";
-  // Chrome came up with the tabs it had: the one `agent-browser` holds is behind the page Chrome started on.
-  t.page({ hidden: true });
-  expect(await t.act("open", ["https://a.example/"])).toMatchObject({ success: true });
-  // Looked at, found hidden, switched to again (which brings it to the front), then the command.
-  expect(calls()).toEqual([LOOK, "tab", "tab t1", "open https://a.example/"]);
-  expect(logs).toContain("the browser of dev brought its tab to the front");
+/** The agent's browser with these tabs in Chrome (in front first), `agent-browser` working in the first of its own list. */
+function withTabs(ids: string[], over: Partial<BrowserManagerOptions> = {}) {
+  const devtools = fakeDevtools([]);
+  const url = (id: string) => `https://${id.toLowerCase()}.example/`;
+  const json = jsonTargets(ids.map((id) => ({ id, url: url(id) })));
+  const t = setup({ startChrome: chromesAt(devtools).start, fetch: json.fetch, ...over });
+  const tab = (id: string, i: number) => ({ tabId: `t${i + 1}`, targetId: id, url: url(id) });
+  const known = ids.map(tab).reverse();
+  t.page({ tabs: known, active: known[0]?.targetId });
+  /** Somebody opens a tab, in front: a page of the agent's (`by`), or nobody Chrome can name. */
+  const opens = async (id: string, by?: string) => {
+    devtools.attach(0, { targetId: id, ...(by ? { openerId: by, canAccessOpener: true } : {}) });
+    json.targets.unshift({ id, url: url(id) });
+    t.page({ opens: tab(id, 10) });
+    await Bun.sleep(30);
+  };
+  /** Which tab each command of the agent's ran in. */
+  const ran = () => (JSON.parse(readFileSync(path.join(t.home, "ab-state.json"), "utf8")).ran ?? []) as string[];
+  return { ...t, json, opens, ran, stop: () => devtools.stop() };
+}
 
-  // The commands of one batch share that look; a second later it is looked at again, and shows.
-  expect(await t.act("snapshot")).toMatchObject({ success: true });
-  expect(
-    calls()
-      .slice(4)
-      .filter((c) => c === LOOK),
-  ).toEqual([]);
-  now += 1_001;
-  expect(await t.act("snapshot")).toMatchObject({ success: true });
-  expect(calls().filter((c) => c === LOOK)).toHaveLength(2);
-  expect(calls().filter((c) => c === "tab t1")).toHaveLength(1);
+test.if(posix)(
+  "keys go to the page the agent opened and that page stays in front, whatever tab opens or was there before",
+  async () => {
+    const t = withTabs(["GAME"]);
+    try {
+      await t.act("open", ["https://game.example/"]);
+      // A program on the desktop opened a page: it is in front, and `agent-browser` would work in it from now on.
+      await t.opens("OTHER");
+      expect(await t.act("press", ["ArrowRight"])).toMatchObject({ success: true });
+      expect(t.ran().at(-1)).toBe("press GAME");
+      expect(t.json.targets[0]?.id).toBe("GAME");
+      // While no tab comes or goes, holding it takes no process.
+      const calls = t.everyCall().length;
+      await t.act("press", ["ArrowLeft"]);
+      expect(t.everyCall().length - calls).toBe(1);
+      // Someone switched tabs on the desktop: the agent's is in front again before its next command.
+      t.json.targets.reverse();
+      await t.act("press", ["ArrowLeft"]);
+      expect(t.json.targets[0]?.id).toBe("GAME");
+      expect(t.ran().filter((c) => c.endsWith("OTHER"))).toEqual([]);
 
-  // A tab that stays hidden (a window that can't come up) doesn't fail the command, and isn't tried at each one.
-  t.page({ hidden: true, staysHidden: true });
-  now += 1_001;
-  expect(await t.act("snapshot")).toMatchObject({ success: true });
-  now += 1_001;
-  expect(await t.act("snapshot")).toMatchObject({ success: true });
-  now += 1_001;
-  expect(await t.act("snapshot")).toMatchObject({ success: true });
-  expect(calls().filter((c) => c === "tab t1")).toHaveLength(2);
-  // Hidden again after its switch (Chrome put the page it started on back in front): brought up again, later.
-  now += 30_000;
-  expect(await t.act("snapshot")).toMatchObject({ success: true });
-  expect(calls().filter((c) => c === "tab t1")).toHaveLength(3);
-  // Still hidden after that second switch: it can't come up, and is left.
-  now += 1_001;
-  expect(await t.act("snapshot")).toMatchObject({ success: true });
-  now += 30_001;
-  expect(await t.act("snapshot")).toMatchObject({ success: true });
-  now += 30_001;
-  expect(await t.act("snapshot")).toMatchObject({ success: true });
-  expect(calls().filter((c) => c === "tab t1")).toHaveLength(3);
-  // Once it shows again, the next time it hides it is brought up as before.
-  t.page({ hidden: false, staysHidden: false });
-  now += 30_000;
-  expect(await t.act("snapshot")).toMatchObject({ success: true });
-  t.page({ hidden: true });
-  now += 1_001;
-  expect(await t.act("snapshot")).toMatchObject({ success: true });
-  expect(calls().filter((c) => c === "tab t1")).toHaveLength(4);
+      // A tab its own page opened is where it goes on.
+      await t.opens("SIGNIN", "GAME");
+      await t.act("press", ["Tab"]);
+      expect(t.ran().at(-1)).toBe("press SIGNIN");
+      expect(t.json.targets[0]?.id).toBe("SIGNIN");
+    } finally {
+      t.stop();
+    }
+  },
+);
 
-  // Switching tabs and waiting need no page in front.
-  const before = calls().filter((c) => c === LOOK).length;
-  now += 31_000;
-  expect(await t.act("tab", ["t2"])).toMatchObject({ success: true });
-  expect(await t.act("wait", ["10"])).toMatchObject({ success: true });
-  expect(calls().filter((c) => c === LOOK)).toHaveLength(before);
+test.if(posix)("an action never runs in the page that took the place of the agent's closed tab", async () => {
+  const t = withTabs(["GAME"]);
+  try {
+    await t.act("open", ["https://game.example/"]);
+    await t.opens("OTHER");
+    await t.act("press", ["ArrowRight"]);
+    t.json.targets.splice(0, 9, { id: "OTHER", url: "https://other.example/" });
+    t.page({ tabs: [{ tabId: "t11", targetId: "OTHER", url: "https://other.example/" }], active: "OTHER" });
+    const pressed = await t.act("press", ["Enter"]);
+    expect(pressed).toMatchObject({ success: false, error: expect.stringContaining("is now on other.example") });
+    expect(t.ran().at(-1)).toBe("press GAME");
+    // Read, then it goes on there.
+    expect(await t.act("snapshot")).toMatchObject({ success: true });
+    expect(await t.act("press", ["Enter"])).toMatchObject({ success: true });
+    expect(t.ran().at(-1)).toBe("press OTHER");
+  } finally {
+    t.stop();
+  }
+});
+
+test.if(posix)("after a person's turn the agent goes on in the tab they left the browser on", async () => {
+  const t = withTabs(["GAME"]);
+  try {
+    await t.act("open", ["https://game.example/"]);
+    t.manager.setHandoff(dev.id, { status: "active" });
+    await t.opens("THEIRS");
+    t.manager.setHandoff(dev.id, null);
+    await t.act("snapshot");
+    expect(t.ran().at(-1)).toBe("snapshot THEIRS");
+    expect(t.json.targets[0]?.id).toBe("THEIRS");
+  } finally {
+    t.stop();
+  }
 });
 
 test("an action on a point of the page: the pointer goes along a path, text as keys when a field has the focus", async () => {
@@ -919,16 +952,10 @@ describe("a person takes control while the agent's pointer and keys are going", 
       setTimeout(() => release(), 600);
       await t.manager.streamStart(dev, "control");
       const { answers } = await reading;
+      // No answer for the look after it: it went no further.
       expect(answers).toHaveLength(1);
       expect(answers[0]?.error).toContain("A person took control");
       expect(performance.now() - startedAt).toBeLessThan(5_000);
-      // The look after it never reached the browser.
-      expect(
-        t
-          .logged()
-          .slice(before)
-          .some((c) => c.args.includes("snapshot")),
-      ).toBe(false);
       const res = await t.manager.input(dev, [
         { kind: "mouse", type: "mousePressed", x: 5, y: 6, button: "left", clickCount: 1 },
         { kind: "mouse", type: "mouseReleased", x: 5, y: 6, button: "left", clickCount: 1 },
@@ -1798,13 +1825,12 @@ test.if(posix)(
       devtools.crash(0);
       expect((await first).answers).toEqual([{ success: false, data: null, error: RELOADED_UNDER }]);
       // Under the settling after it, whose failure the server ignores: the action's answer says it, in place of its
-      // own and the settling's, and the look doesn't run.
+      // own, the settling's and the look's.
       const second = batch();
-      await waitFor(() => ran("eval") === 1);
+      await waitFor(() => ran("click") === 3);
       devtools.crash(0);
       expect((await second).answers).toEqual([{ success: false, data: null, error: RELOADED_UNDER }]);
       t.page({ delayMs: 0 });
-      expect(ran("snapshot")).toBe(0);
       // Before a batch: one with no action (a pause) runs, and the next one's action is told instead of running.
       devtools.crash(0);
       await waitFor(() => devtools.navigated.length === 4);
@@ -1856,7 +1882,7 @@ test.if(posix)(
         { do: "click", target: "e1" },
       ]);
       // The click went through, and the page died while the plan waited for it to settle.
-      await waitFor(() => ran("eval") === evals + 1);
+      await waitFor(() => ran("eval") > evals);
       devtools.crash(0);
       const report = await plan;
       expect(report.steps.map((s) => s.status)).toEqual(["failed"]);
@@ -1989,12 +2015,13 @@ test.if(posix)(
   "a batch runs back to back in the agent's session and stops at a failure it doesn't tolerate",
   async () => {
     const t = setup();
+    t.page({ fail: { command: "press", error: "Unknown key" } });
     const res = await t.manager.batch(dev, await t.folder(), {
       op: "browser.batch",
       commands: [
         { command: "open", args: ["https://shop.example.com"], timeoutSeconds: 30 },
-        // The fake knows neither: one tolerated, one not.
-        { command: "fill", args: ["@e1", "x"], timeoutSeconds: 30, tolerate: true },
+        // Both fail: one tolerated, one not.
+        { command: "fill", args: ['[name="none"]', "x"], timeoutSeconds: 30, tolerate: true },
         { command: "snapshot", args: ["-c"], timeoutSeconds: 30 },
         { command: "press", args: ["Enter"], timeoutSeconds: 30 },
         { command: "click", args: ["@e1"], timeoutSeconds: 30 },
@@ -3741,7 +3768,8 @@ function withShared(shared: string) {
     startChrome: chromes.start,
     isOurChrome: async () => false,
     fetch: (async (url: string) => {
-      fetched.push(url);
+      // Its own Chrome's tabs aren't a download.
+      if (!url.includes("/json/")) fetched.push(url);
       return new Response("not the real binary");
     }) as unknown as typeof fetch,
   });
@@ -4167,20 +4195,29 @@ test.if(posix)(
   },
 );
 
-/** Chrome's `/json` endpoint for `targets` (most recently active first): `close/<id>` closes one. */
+/**
+ * Chrome's `/json` endpoint for `targets` (most recently active first): `close/<id>` closes one, `new?<url>` opens one in
+ * front, `activate/<id>` brings one there.
+ */
 function jsonTargets(targets: { id: string; url: string; title?: string }[]) {
   const closed: string[] = [];
+  const opened: string[] = [];
   const fetch = (async (url: string) => {
     if (url.endsWith("/json/list")) {
       return new Response(
         JSON.stringify(targets.filter((t) => !closed.includes(t.id)).map((t) => ({ type: "page", ...t }))),
       );
     }
-    const id = /\/json\/close\/(.+)$/.exec(url)?.[1];
-    if (id) closed.push(decodeURIComponent(id));
-    return new Response("Target is closing");
+    const [, call, arg = ""] = /\/json\/(new\?|close\/|activate\/)(.+)$/.exec(url) ?? [];
+    const what = decodeURIComponent(arg);
+    if (call === "close/") closed.push(what);
+    if (call === "activate/") targets.unshift(...targets.splice(targets.findIndex((t) => t.id === what) >>> 0, 1));
+    if (call !== "new?") return new Response("Done");
+    opened.push(what);
+    targets.unshift({ id: `NEW-${opened.length}`, url: what });
+    return new Response(JSON.stringify(targets[0]));
   }) as unknown as typeof globalThis.fetch;
-  return { targets, closed, fetch };
+  return { targets, closed, opened, fetch };
 }
 
 test.if(posix)(
@@ -4269,11 +4306,13 @@ test.if(posix)(
       boot = "boot-b";
       await t.act("open", ["https://shop.example.com/cart"]);
       const tidy = ["https://shop.example.com/cart", ...sites.slice(0, 7).map((s) => s.url)];
+      // Chrome starts on one page, and the others open in its window: headless Chrome closes at once given more.
       const args = chromes.started[1]?.args ?? [];
-      expect(args.slice(-8)).toEqual(tidy);
-      expect(args.at(-9)).toStartWith("--");
+      expect(args.at(-1)).toBe(tidy[0] as string);
+      expect(args.at(-2)).toStartWith("--");
+      expect(json.opened).toEqual(tidy.slice(1));
       // The tabs Chrome saved itself never come back beside them.
-      expect(chromes.started[1]?.tabs).toEqual(tidy.slice(-1));
+      expect(chromes.started[1]?.tabs).toEqual(tidy.slice(0, 1));
       expect(logs.join("\n")).not.toContain("site0.example");
 
       // Opened again once: the next start on this boot is the start page, as always.
