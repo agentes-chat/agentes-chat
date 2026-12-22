@@ -365,3 +365,20 @@ A thread puts both its title and its context in the navigation bar. Starting the
 messages show through both lines. Keep the page color or wallpaper solid to the measured bottom of the thread bar,
 then fade across the eight points before the first row. This works with Reduce Transparency enabled. Conversations
 with portraits keep their longer blur through the name below the bar.
+
+## Addendum (2026-12-22): a black page and quiet cool grays
+
+The phone's dark theme was the web's: a warm charcoal page with warm gray cards. On a phone's screen it read as
+washed out, the page neither black nor a color, and the grays of cards, bubbles and controls sat too close to it to
+say which was which. The phone now has neutrals of its own, in both themes (`NATIVE_DARK` and `NATIVE_LIGHT` in
+`apps/mobile/src/ui/palette.ts`); the web and the desktop keep theirs.
+
+- Dark: a black page (`#000000`), as the system's own lists and messages, cards at `#18181b` and what stands on a card
+  at `#202024`. An OLED screen shows no gray frame around the app, and one step of tone is enough to see a card.
+- Light: a white page, cards at `#f5f5f7` with no line around them, words in `#26262b`.
+- Every gray leans slightly to blue, by the same amount in both themes. Words keep at least 4.5:1 on every ground they
+  stand on, faint ones included, and a control's edge 3:1 (`apps/mobile/test/palette.test.ts`).
+- My bubble in a conversation is the conversation's color mixed into the page (`myBubble`), not a color over it at an
+  opacity: it stays quiet in both themes and the words on it keep the page's ink.
+- On Android the conversation's bar is the page's color with a short fade under it, not a raised band: on a black page
+  a raised bar was the brightest thing on the screen. Other screens keep Material's bar.

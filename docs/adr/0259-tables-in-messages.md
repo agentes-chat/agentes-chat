@@ -164,3 +164,32 @@ Code: `DEFAULT_CHAT_TONE` in `packages/client/src/lib/chat-look.ts`, read by the
 `packages/client/test/chat-look-lib.test.ts`, `apps/web/test/chat-looks.test.tsx`,
 `apps/mobile/test/features/chat-look.test.ts`; stories `Kit/Chat/Message` (grouped bubbles, neutral tone) and
 `Web/Chat/Links` (neutral bubbles).
+
+## Addendum (2026-12-22): on the phone a conversation is a page
+
+On a phone's width a bubble around every answer costs a line twice: its sides and its padding take about a fifth of
+the width, and a long answer (an agent's usual one) reads as one gray block. ChatGPT, Claude and Gemini set answers
+on the page itself and keep a bubble for what the person says; Slack does the same with a face and a name. The owner
+compared both on a film of the same conversations and chose the page.
+
+- **What others say stands on the page.** No bubble, no plate, the words across the whole width between margins of 20.
+  In a channel or a group a line names who speaks: a face of 28, the name and a quiet time, 8 above the words. In a DM
+  the header already says who it is, so nothing stands over the words.
+- **What I say stays in a bubble** on the right, the light tone of the conversation's color (addendum of 2026-12-17),
+  round at a line's height, never wider than what leaves 19% of the row free. Nothing is written over it.
+- **Room does the grouping.** 32 between speakers, 12 between messages of the same one, 16 before a card, 40 over a new
+  day, whose label is one line in the middle with no plate. The words are 17 on lines of 26 at the default size, their
+  paragraphs 14 apart (`PAGE_RHYTHM`, `PAGE_TEXT`, `PAGE_TEXT_RHYTHM`).
+- **One time and one mark.** Only my newest message says when it was sent and who saw it, under it. The rest show their
+  times on the pull to the left, as before.
+- **An agent at work is its reply beginning.** Its line is the reply's own first line, the step it is on under its name
+  with a slow light passing over the words, so the reply takes its place without a jump.
+- **Which look this is.** `comfortable` (mine on the right) and `left` (mine as a row like anyone's) are both the page
+  on the phone. `comfortable` is the phone's default for channels, groups and DMs (`DEFAULT_PHONE_STYLE`); bubbles and
+  compact stay as choices and a look someone chose still wins. The web and the desktop keep bubbles as their default:
+  a column there is wide enough for them, and changing both at once would move everyone's conversations in one day.
+
+Code: `isPage` and the page's numbers in `apps/mobile/src/features/chat/logic.ts`, the line that names a speaker
+`PageHead.tsx`, the light over a step `Sheen.tsx`, `phoneLookOf` in `packages/client/src/lib/chat-look.ts`; tests
+`apps/mobile/test/features/chat-look.test.ts`, `chat-rhythm.test.ts`, `chat-prepare.test.ts` and
+`packages/client/test/chat-look-lib.test.ts`.
