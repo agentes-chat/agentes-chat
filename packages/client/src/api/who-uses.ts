@@ -186,11 +186,12 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
     into,
     out,
     releases: account !== null,
-    start: o.start ?? "none",
+    // Until the previews are here nobody is checked: a count of the few already known would be wrong.
+    start: loading ? "none" : (o.start ?? "none"),
     idle: new Set(
       shown.filter((a) => aiStateOf(status.data, a.id) === "no_ai" || (a === hand && handIdle)).map((a) => a.id),
     ),
-    picked,
+    picked: loading ? null : picked,
   });
   const { added, removed } = whoChanges(rows);
 

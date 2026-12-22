@@ -354,4 +354,24 @@ describe("Adicionar IA: which AI, its sign-in or its key, then who uses it", () 
       ["Lodi", false],
     ]);
   });
+
+  test("until the list is here its button says no number", async () => {
+    const { api, machines, dialog } = await firstAi("no_ai");
+    const ask = api.agents.applySetup;
+    let answer = () => {};
+    const waits = new Promise<void>((done) => {
+      answer = done;
+    });
+    api.agents.applySetup = async (...args) => {
+      await waits;
+      return ask(...args);
+    };
+    await signIn(dialog, machines, claude(1));
+    expect(within(dialog).getByRole("heading", { name: "Quem usa walt1@example.com?" })).toBeTruthy();
+    expect(within(dialog).queryByRole("button", { name: /^Usar em/ })).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Salvar" }).hasAttribute("disabled")).toBe(true);
+    await act(async () => answer());
+    await settle(10);
+    expect(within(dialog).getByRole("button", { name: "Usar em 3 agentes" })).toBeTruthy();
+  });
 });
