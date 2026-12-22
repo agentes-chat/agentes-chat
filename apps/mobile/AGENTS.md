@@ -21,6 +21,9 @@ search, widgets), never a component. Each rule names its check. [advisory]: noth
   and usage screens, `test/refreshing-lists.test.ts`; advisory elsewhere]
 - Pending: the controls inside `<Locked when={pending}>`, the action a `Button loading`, a real Cancel outside the lock,
   the lock inside a ScrollView, never around it. [advisory]
+- A plain `View` around a field or a long list whose `pointerEvents`, `aria-hidden`, opacity or modal flag changes while
+  they are mounted is `collapsable={false}`. React Native draws no native view for a layout-only one, so the change
+  makes one and moves every child into it: the field loses the keyboard, the list is drawn again. [advisory]
 - Every word through `t()`: no literal JSX text, `accessibilityLabel`, `placeholder` or `title`. [`test/i18n-guard.test.ts`]
   Keys in `src/i18n/keys.en.ts` and `keys.pt-BR.ts` (the app) or `src/features/i18n` (features), every ready language
   too; no semicolon, no em dash. [`test/i18n-keys.test.ts`]
