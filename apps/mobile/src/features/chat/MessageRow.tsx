@@ -978,6 +978,15 @@ function RowBody({
         <SwipeSlide on={!stamped} style={styles.meSlide}>
           <RowParts top={cardTop} part={bubblePart}>
             <View style={[styles.meParts, { gap: rhythm.part }]}>
+              {/* No name stands over my own words: a screen reader says whose they are, once a turn, as it does others'. */}
+              {grouped ? null : (
+                <View
+                  collapsable={false}
+                  accessible={!readAsOne}
+                  accessibilityLabel={t("common.you")}
+                  style={styles.heard}
+                />
+              )}
               {m.pinned ? (
                 <View style={[styles.pinLine, styles.meEnd, { marginBottom: PIN_GAP - rhythm.part }]}>
                   <PinMark />
@@ -2314,6 +2323,8 @@ const styles = StyleSheet.create({
   clock: { fontVariant: ["tabular-nums"] },
   me: { alignItems: "flex-end" },
   meParts: { alignSelf: "stretch" },
+  /** Heard and never seen, out of the row's own room: a screen reader passes over what has no size at all. */
+  heard: { position: "absolute", width: 1, height: 1 },
   // What slides with a pull to the left (`SwipeSlide`): the row's whole width, as its parts were.
   meSlide: { alignSelf: "stretch" },
   // The bubble's time, at its end after the words: 8 off them, its receipt 4 after it, on the line's foot.
