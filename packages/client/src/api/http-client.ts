@@ -344,7 +344,7 @@ import type {
   WorkThreadResult,
   XcodeFixView,
 } from "./types";
-import { createPartUploads } from "./upload";
+import { createPartUploads, formOptions } from "./upload";
 
 /** Search filters as query parameters (lists comma-separated). */
 const filterQuery = (f: SearchFilterInput | undefined) =>
@@ -1995,7 +1995,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         if (options.channelId) form.append("channelId", options.channelId);
         if (options.threadId) form.append("threadId", options.threadId);
         if (options.folderId) form.append("folderId", options.folderId);
-        return files.upload<ArtifactDetail>(`${org(orgId)}/artifacts/files`, form, upload);
+        return files.upload<ArtifactDetail>(`${org(orgId)}/artifacts/files`, form, formOptions(file, upload));
       },
       uploadVersion: async (orgId, id, file, options = {}, upload) => {
         const target = { artifactId: id, ...options };
@@ -2004,7 +2004,11 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         const form = new FormData();
         form.append("file", file, file.name);
         if (options.note) form.append("note", options.note);
-        return files.upload<ArtifactDetail>(`${org(orgId)}/artifacts/${enc(id)}/files`, form, upload);
+        return files.upload<ArtifactDetail>(
+          `${org(orgId)}/artifacts/${enc(id)}/files`,
+          form,
+          formOptions(file, upload),
+        );
       },
       fileBlob: (orgId, id, version) =>
         files.blob(`${org(orgId)}/artifacts/${enc(id)}/file${version ? `?version=${version}` : ""}`),

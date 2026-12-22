@@ -49,7 +49,7 @@ function world(options: {
       return parts.size === PARTS ? Response.json({ id: "a1" }) : refusal(409, "upload.incomplete");
     if (method === "PUT") {
       const n = Number(/(\d+)(\?.*)?$/.exec(url)?.[1]);
-      parts.set(n, (init.body as Blob).size);
+      parts.set(n, init.body instanceof Uint8Array ? init.body.byteLength : (init.body as Blob).size);
       if (url.startsWith("https:")) heads.push(init.headers as Record<string, string>);
       return new Response(null, { status: url.startsWith("https:") ? 200 : 204 });
     }
@@ -196,4 +196,39 @@ test("a server from before uploads in parts answers null, for the single request
   expect(await w.send(org, video(), {})).toBeNull();
   const gone = world({ fail: () => refusal(404, "not_found", "Folder not found") });
   expect(await gone.send(org, video(), {}).catch((e: Error) => e.message)).toBe("Folder not found");
+});
+
+test("a file on a phone's disk is read a part at a time, two at once, and known again by its key", async () => {
+  let down = false;
+  const w = world({
+    fail: (method, url) =>
+      down && method === "PUT" && url.includes("com/4") ? new TypeError("Failed to fetch") : null,
+  });
+  const reads: [number, number][] = [];
+  // Each try makes its own object of the same file.
+  const film = () =>
+    ({
+      name: "filme.mov",
+      type: "video/quicktime",
+      size: SIZE,
+      key: "file:///cache/filme.mov",
+      read: async (start: number, end: number) => {
+        reads.push([start, end]);
+        return new Uint8Array(end - start);
+      },
+    }) as unknown as File;
+  down = true;
+  expect(await w.send(org, film(), {}).catch((e: Error) => e.name)).toBe("NetworkError");
+  expect(w.most()).toBeLessThanOrEqual(3);
+  expect(reads[0]).toEqual([0, UPLOAD_PART_BYTES]);
+  expect(reads.every(([start, end]) => end - start <= UPLOAD_PART_BYTES)).toBe(true);
+  down = false;
+  w.calls.length = 0;
+  expect(await w.send(org, film(), {})).toMatchObject({ id: "a1" });
+  expect(w.calls[0]).toBe("GET /u1");
+  expect(w.parts.get(PARTS)).toBe(7);
+  // Done, nothing is left to go on from.
+  w.calls.length = 0;
+  await w.send(org, film(), {});
+  expect(w.calls[0]).toBe("POST ");
 });

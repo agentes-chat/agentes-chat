@@ -37,8 +37,31 @@ export interface UploadTarget {
   note?: string | undefined;
 }
 
+/**
+ * What stands for a browser's `File` where there is none (the phone's file, on its disk): `read` brings one part's
+ * bytes, and `key` says the same file again, since each try makes its own object of it.
+ */
+export interface DiskFile {
+  name: string;
+  type: string;
+  size: number;
+  key: string;
+  read(start: number, end: number): Promise<Uint8Array<ArrayBuffer>>;
+}
+const onDisk = (file: File): DiskFile | null => ("read" in file ? (file as unknown as DiskFile) : null);
+
+/**
+ * For a file sent whole in a form: a phone's goes without its progress, which only `XMLHttpRequest` tells and React
+ * Native's takes no file of this kind.
+ */
+export function formOptions(file: File, options?: UploadOptions): UploadOptions | undefined {
+  return options && onDisk(file) ? (options.signal ? { signal: options.signal } : {}) : options;
+}
+
 /** Parts on their way at once: enough to fill a fast line, few enough that each still moves on a slow one. */
 const AT_ONCE = 4;
+/** A phone holds the bytes of every part on its way. */
+const AT_ONCE_ON_DISK = 2;
 /** Signed links asked for at a time; they last an hour. */
 const LINKS_AT_ONCE = 20;
 /** Failures of one part in a row, with none arriving meanwhile, before the person decides (about a minute and a half). */
@@ -92,6 +115,23 @@ const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : nul
 
 /** The uploads a failure left behind, by their file, for the same file sent to the same place to go on from. */
 const leftBehind = new WeakMap<File, { place: string; id: string }>();
+const leftOnDisk = new Map<string, { place: string; id: string }>();
+const keyOf = (file: DiskFile) => `${file.key}|${file.size}`;
+
+/** The upload `file` left behind for this place, taken: a second send of it at the same time starts its own. */
+function takeLeft(file: File, place: string): string | null {
+  const disk = onDisk(file);
+  const left = disk ? leftOnDisk.get(keyOf(disk)) : leftBehind.get(file);
+  if (left?.place !== place) return null;
+  if (disk) leftOnDisk.delete(keyOf(disk));
+  else leftBehind.delete(file);
+  return left.id;
+}
+function leave(file: File, left: { place: string; id: string }) {
+  const disk = onDisk(file);
+  if (disk) leftOnDisk.set(keyOf(disk), left);
+  else leftBehind.set(file, left);
+}
 
 const placeOf = (base: string, target: UploadTarget) => JSON.stringify([base, target]);
 
@@ -101,14 +141,16 @@ const noRoute = (error: unknown) => codeOf(error) === "not_found" && (error as A
 export function createPartUploads(request: Requester, files: FileRequester, pause: UploadPause = pauseOnline) {
   /** Null when the server takes no uploads in parts. */
   async function begin(base: string, file: File, target: UploadTarget, signal?: AbortSignal) {
-    const left = leftBehind.get(file);
-    if (left?.place === placeOf(base, target)) {
+    const place = placeOf(base, target);
+    const left = takeLeft(file, place);
+    if (left) {
       try {
-        const up = await withServerTries(() => request<FileUpload>(`${base}/${enc(left.id)}`));
-        leftBehind.delete(file);
-        return up;
+        return await withServerTries(() => request<FileUpload>(`${base}/${enc(left)}`));
       } catch (error) {
-        if (codeOf(error) !== "upload.not_found") throw error;
+        if (codeOf(error) !== "upload.not_found") {
+          leave(file, { place, id: left });
+          throw error;
+        }
       }
     }
     const json = { name: file.name, size: file.size, contentType: file.type || undefined, ...target };
@@ -129,6 +171,7 @@ export function createPartUploads(request: Requester, files: FileRequester, paus
     route: { direct: boolean; directWorked: boolean },
     options: UploadOptions,
   ) {
+    const disk = onDisk(file);
     const bytesOf = (n: number) => Math.min(up.partSize, up.size - (n - 1) * up.partSize);
     const queue = Array.from({ length: up.parts }, (_, i) => i + 1).filter((n) => !have.has(n));
     const links = new Map<number, string>();
@@ -180,7 +223,7 @@ export function createPartUploads(request: Requester, files: FileRequester, paus
           const link = await linkOf(n);
           straight = link !== null;
           // No type on the slice: a signed link takes the bytes with no header of ours.
-          const bytes = file.slice(at, at + bytesOf(n));
+          const bytes = disk ? await disk.read(at, at + bytesOf(n)) : file.slice(at, at + bytesOf(n));
           await files.put(link ?? `${one}/parts/${n}`, bytes, {
             signal,
             quietMs: QUIET_MS,
@@ -221,7 +264,7 @@ export function createPartUploads(request: Requester, files: FileRequester, paus
     };
     report();
     try {
-      await Promise.all(Array.from({ length: Math.min(AT_ONCE, queue.length) }, worker));
+      await Promise.all(Array.from({ length: Math.min(disk ? AT_ONCE_ON_DISK : AT_ONCE, queue.length) }, worker));
     } finally {
       options.signal?.removeEventListener("abort", stop);
       all.abort();
@@ -272,7 +315,7 @@ export function createPartUploads(request: Requester, files: FileRequester, paus
         }
         const code = codeOf(error);
         if (code !== "upload.not_found" && code !== "upload.closed")
-          leftBehind.set(file, { place: placeOf(base, target), id: up.id });
+          leave(file, { place: placeOf(base, target), id: up.id });
         throw error;
       }
     });

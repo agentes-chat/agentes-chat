@@ -198,6 +198,31 @@ function sendWithProgress(
   });
 }
 
+/** The longest one part's bytes may take from a phone: 8 MB at about 30 KB/s. */
+const BYTES_MS = 5 * 60_000;
+
+/** `send`, stopped with `signal`, or as a `NetworkError` once `ms` pass. */
+async function cutAfter<T>(ms: number, signal: AbortSignal | undefined, send: (cut: AbortSignal) => Promise<T>) {
+  const cut = new AbortController();
+  const stop = () => cut.abort();
+  let late = false;
+  const timer = setTimeout(() => {
+    late = true;
+    stop();
+  }, ms);
+  if (signal?.aborted) stop();
+  signal?.addEventListener("abort", stop);
+  try {
+    return await send(cut.signal);
+  } catch (error) {
+    if (signal?.aborted) throw abortError();
+    throw late ? new NetworkError(new Error(`not sent in ${ms} ms`)) : error;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", stop);
+  }
+}
+
 /** An Error named as `fetch`'s for a request its caller stopped: React Native has no DOMException. */
 export const abortError = () => Object.assign(new Error("The operation was aborted."), { name: "AbortError" });
 
@@ -337,9 +362,14 @@ export function createFileRequester(options: TransportOptions = {}) {
     },
     /**
      * `PUT`s bytes: to a path of the API, or (an absolute `https:` or `http:` address) to a signed link of a bucket,
-     * which gets neither the cookie nor a header of ours. Cut off after `quietMs` with nothing sent.
+     * which gets neither the cookie nor a header of ours. Cut off after `quietMs` with nothing sent; bytes in memory
+     * (the phone's, whose `fetch` can't tell what went) after `BYTES_MS` in all.
      */
-    async put(path: string, body: Blob, upload: UploadOptions & { quietMs?: number } = {}): Promise<void> {
+    async put(
+      path: string,
+      body: Blob | Uint8Array<ArrayBuffer>,
+      upload: UploadOptions & { quietMs?: number } = {},
+    ): Promise<void> {
       const signed = /^https?:/.test(path);
       const headers: Record<string, string> = signed
         ? {}
@@ -350,8 +380,15 @@ export function createFileRequester(options: TransportOptions = {}) {
           };
       const credentials = signed ? "omit" : t.credentials;
       const url = signed ? path : t.base + path;
-      const Xhr = t.ownFetch ? undefined : platformXhr();
       const { signal, onProgress = () => {}, quietMs } = upload;
+      if (body instanceof Uint8Array) {
+        const res = await cutAfter(BYTES_MS, signal, (cut) =>
+          t.fetch(url, { method: "PUT", headers, body, credentials, signal: cut }),
+        );
+        if (!res.ok) await parseResponse<never>(res);
+        return;
+      }
+      const Xhr = t.ownFetch ? undefined : platformXhr();
       const res = Xhr
         ? await sendWithProgress(Xhr, url, { method: "PUT", headers, body, credentials, signal, quietMs }, onProgress)
         : await t.fetch(url, { method: "PUT", headers, body, credentials, ...(signal ? { signal } : {}) });
