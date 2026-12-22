@@ -727,6 +727,16 @@ describe("routeMessage", () => {
       expect(await route((await post("pode sim, @bia confere depois")).id)).toEqual([f.agent.id]);
       expect(await route((await post("@bia")).id)).toEqual([]);
     });
+
+    test("a question put to someone with @ passes the agent's question on to them: no agent answers it", async () => {
+      const { ask, decide } = await room();
+      await ask(15);
+      const handedOn = await decide((await post("could you double-check the figures first? @bia")).id);
+      expect(handedOn.selected).toEqual([]);
+      expect(await f.db.select().from(schema.agentRuns)).toEqual([]);
+      const [decision] = await f.db.select().from(schema.routingDecisions);
+      expect(decision?.reason).toBe("for people");
+    });
   });
 
   describe("a rule never answers for the step", () => {

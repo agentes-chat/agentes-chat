@@ -1266,12 +1266,14 @@ export async function routeMessage(
       ? lastOther.authorAgentId
       : null;
   // A message that @mentions people (and no agent) is for them: no reply rule gives it to an agent. Only an answer to
-  // an agent's own question to this person still goes to it, and not one that is nothing but the mentions.
+  // an agent's own question to this person still goes to it: not one that is nothing but the mentions, nor one that
+  // asks those people something itself ("@bia, could you double-check the figures?") while naming no agent: that
+  // hands the question on.
   const mentionsPeople = !byAgent && [...run, message].some((m) => m.mentionedUserIds.length > 0);
-  const onlyMentions =
-    mentionsPeople &&
-    !/[\p{L}\p{N}]/u.test([...run.map((m) => m.body), message.body].join(" ").replace(/@[\w.-]+/g, ""));
-  const answersAgent = onlyMentions ? null : askedAgentId;
+  const saidText = [...run.map((m) => m.body), message.body].join(" ").trim();
+  const onlyMentions = mentionsPeople && !/[\p{L}\p{N}]/u.test(saidText.replace(/@[\w.-]+/g, ""));
+  const asksPeople = mentionsPeople && hasQuestionMark(saidText) && !address.some((n) => n.agent);
+  const answersAgent = onlyMentions || asksPeople ? null : askedAgentId;
   const forPeople = mentionsPeople && !answersAgent;
   const repliedAgentId = mentionsPeople ? answersAgent : (quotedAgentId ?? rootAgentId ?? askedAgentId);
   if (repliedAgentId) continuityAgentId = repliedAgentId;
@@ -1370,7 +1372,6 @@ export async function routeMessage(
     (otherPerson(root?.authorUserId) && !history.some((m) => m.authorAgentId)) ||
     (otherPerson(lastBefore?.authorUserId) &&
       message.createdAt.getTime() - (lastBefore?.createdAt.getTime() ?? 0) <= PEOPLE_WINDOW_MS);
-  const saidText = [...run.map((m) => m.body), message.body].join(" ").trim();
   // "valeu", "ok", "👍", "ありがとうございます": a few words, no question, little need. No word list, so it holds in
   // any language.
   const isAck = (needsAgent: number) =>
