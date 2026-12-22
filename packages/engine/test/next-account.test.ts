@@ -977,6 +977,23 @@ test("a moved ask never takes the session of the sign-in it left, nor one that m
   expect(back?.id).not.toBe(moved?.id);
 });
 
+test("a moved ask that ended before its turn leaves no session of that account to the agent's own", async () => {
+  const { fx, account, usage } = await world();
+  await account(OWN2, fx.owner.id);
+  await usage(OWN1, 100);
+  const { brain, seen } = scripted((n) =>
+    n === 1 ? [{ type: "error", code: "brain_failed", message: "It could not start." }] : answers,
+  );
+  const say = await asksInDm(fx, brain, seen);
+  const [first] = await say("oi");
+  expect(await say("e agora?")).toMatchObject([{ account: OWN2, id: first?.id, resume: true }]);
+  await usage(OWN1, 10);
+  clearPlanLimits();
+  const [back] = await say("e aquilo?");
+  expect(back).toMatchObject({ account: OWN1, resume: false });
+  expect(back?.id).not.toBe(first?.id);
+});
+
 test("a run that already worked moves into a fresh session, told what it ran, though the next account has a recent one here", async () => {
   const { fx, account, usage } = await world();
   await account(OWN2, fx.owner.id);
