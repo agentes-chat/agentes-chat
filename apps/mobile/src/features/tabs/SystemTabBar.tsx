@@ -89,14 +89,14 @@ export interface SystemTabBarProps {
  */
 export function SystemTabBar({ chats, waiting, along, hidden = false }: SystemTabBarProps) {
   const { t } = useTranslation();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const counts: Record<string, number> = { "(chats)": chats, activity: waiting };
   // The bar's colors, built once per theme (the system bar is configured again whenever these change). Android's is
   // Material's navigation bar: Android's bar tone a step off the page's (`chrome`), the chosen tab's pill a tone of the
   // ink you can see (on the page's own color it vanished), the others' icons and labels in muted, labels 12 medium
   // (Material's Label Medium: the system's medium face, as a weight of 500 there draws the regular one), badges in the
-  // theme's error color, the press the app's ripple. iOS keeps the system's bar on the page's color, and draws badge
+  // ink as a row's count, the press the app's ripple. iOS keeps the system's bar on the page's color, and draws badge
   // text in white whatever we ask: a red dark enough for it, in both themes.
   const look = useMemo(
     () =>
@@ -106,7 +106,7 @@ export function SystemTabBar({ chats, waiting, along, hidden = false }: SystemTa
             labelStyle: androidTabLabels(colors, width / TABS.length, fontScale),
             surface: colors.chrome,
             indicator: colors.tonal,
-            badge: androidTabBadge(scheme, colors),
+            badge: androidTabBadge(colors),
             ripple: colors.ripple,
             content: { backgroundColor: colors.bg },
           }
@@ -119,7 +119,7 @@ export function SystemTabBar({ chats, waiting, along, hidden = false }: SystemTa
             ripple: colors.plate,
             content: { backgroundColor: colors.bg },
           },
-    [colors, scheme, width, fontScale],
+    [colors, width, fontScale],
   );
   return (
     <NativeTabs

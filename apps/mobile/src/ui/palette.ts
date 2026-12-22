@@ -31,10 +31,7 @@ export interface AppColors extends ThemeColors {
   amberInk: string;
   /** A small tag's fill (chips, states). */
   chip: string;
-  /**
-   * Unread: the row's dot, the same red as the tab bar's badge (the system red; on Android the theme's danger,
-   * Material 3's Error).
-   */
+  /** The system's red (on Android the theme's danger, Material 3's Error): the calendar's line of now. */
   badge: string;
   /** A sheet's grabber where we draw it (Android; iOS draws its own), the system's tone for it. */
   grabber: string;

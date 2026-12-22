@@ -68,12 +68,12 @@ export { contrastRatio } from "@agenteschat/ui/sky/math";
 export const TAB_BADGE = { background: light.danger, text: "#ffffff" } as const;
 
 /**
- * Android's tab badge, Material's: the theme's error color with its on-error text (BadgeTokens), which Material's
- * navigation bar takes from us. The light theme's red keeps white text; the dark theme's lighter red takes the dark
- * page's color, as white on it couldn't be read.
+ * Android's tab badge: the ink with the page's color, as the count on a conversation's row (iOS draws a tab's badge in
+ * white whatever we ask, so its own keeps the system's red). Material's error color made every message read as
+ * something gone wrong; red is left for what calls on the person by name.
  */
-export function androidTabBadge(scheme: "light" | "dark", colors: { danger: string; bg: string }) {
-  return { background: colors.danger, text: scheme === "dark" ? colors.bg : TAB_BADGE.text };
+export function androidTabBadge(colors: { ink: string; bg: string }) {
+  return { background: colors.ink, text: colors.bg };
 }
 
 /** A quick double tap's two presses fall within this. */

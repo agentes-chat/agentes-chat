@@ -46,18 +46,16 @@ describe("native navigation helpers", () => {
     expect(contrastRatio(TAB_BADGE.background, TAB_BADGE.text)).toBeGreaterThanOrEqual(4.5);
   });
 
-  test("Android's tab badge is Material's: the theme's error color, its text legible in both themes", () => {
+  test("Android's tab badge is in the ink, as a row's count: red is left for what calls on the person by name", () => {
     for (const scheme of ["light", "dark"] as const) {
-      const colors = appColors(scheme);
-      const badge = androidTabBadge(scheme, colors);
-      expect(badge.background).toBe(colors.danger);
+      const colors = appColors(scheme, "android");
+      const badge = androidTabBadge(colors);
+      expect(badge).toEqual({ background: colors.ink, text: colors.bg });
       expect(contrastRatio(badge.background, badge.text)).toBeGreaterThanOrEqual(4.5);
     }
-    expect(androidTabBadge("light", appColors("light")).text).toBe("#ffffff");
-    expect(androidTabBadge("dark", appColors("dark")).text).toBe(appColors("dark").bg);
     // The bar hands it to Material's navigation bar on Android; iOS keeps its fixed red.
     const bar = readFileSync(join(import.meta.dir, "../src/features/tabs/SystemTabBar.tsx"), "utf8");
-    expect(bar).toContain("badge: androidTabBadge(scheme, colors),");
+    expect(bar).toContain("badge: androidTabBadge(colors),");
     expect(bar).toContain("badge: TAB_BADGE,");
     expect(bar).toContain("badgeBackgroundColor={look.badge.background}");
     expect(bar).toContain("badgeTextColor={look.badge.text}");

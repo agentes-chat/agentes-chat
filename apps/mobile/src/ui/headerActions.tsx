@@ -639,8 +639,8 @@ export function HeaderCapsule({ children }: { children: ReactNode }) {
 /**
  * A count on a bar button's icon (Android: a conversation's counted buttons, its agent's tasks and the computer's
  * line), around the button. Material 3's large badge (BadgeTokens): 16 tall and at least as wide, round, the count in
- * Label Small (11/16, medium, +0.5) on the error color, in the page's color (white on the light theme's red, near black
- * on the dark theme's). Where BadgedBox puts it on the 24-point icon centred in the button: its start on the icon's
+ * Label Small (11/16, medium, +0.5) in the page's color, on the ink as every count of the app (its own error color says
+ * something is wrong). Where BadgedBox puts it on the 24-point icon centred in the button: its start on the icon's
  * middle, its top 2 over the icon (14 over the button's middle). It takes no touch: the button under it does. `amber`:
  * it counts what waits on the person, in the app's one color for that (its darker ink, which keeps the page's color
  * readable on it).
@@ -673,7 +673,7 @@ export function BadgedBarButton({
           {words}
         </View>
       ) : (
-        <View pointerEvents="none" style={[styles.badge, { backgroundColor: colors.danger }]}>
+        <View pointerEvents="none" style={[styles.badge, { backgroundColor: colors.ink }]}>
           {words}
         </View>
       )}

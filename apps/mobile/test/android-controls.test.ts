@@ -88,7 +88,7 @@ describe("the kit's controls on Android are Material 3's", () => {
     expect(chip).toContain("const CORNER = ANDROID ? 8 : HEIGHT / 2;");
   });
 
-  test("a badge is Material's large badge: 16 tall, 4 at its sides, LabelSmall, the danger red by default", () => {
+  test("a badge is Material's large badge: 16 tall, 4 at its sides, LabelSmall, in the ink by default", () => {
     const count = src("ui/Count.tsx");
     const badge = body(count, "const MATERIAL_BADGE = {", "\n};");
     expect(badge).toContain("minWidth: 16,");
@@ -96,7 +96,7 @@ describe("the kit's controls on Android are Material 3's", () => {
     expect(badge).toContain("paddingHorizontal: 4,");
     expect(badge).toContain("...countStyle(11, weights.medium),");
     expect(badge).toContain("lineHeight: 16,");
-    expect(count).toContain("<View style={[MATERIAL_BADGE.box, { backgroundColor: fill ?? colors.danger }]}>");
+    expect(count).toContain("<View style={[MATERIAL_BADGE.box, { backgroundColor: fill ?? colors.ink }]}>");
   });
 
   test("a count's figures are medium on Android, where the type has no semibold; iOS keeps semibold", () => {

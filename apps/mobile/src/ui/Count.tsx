@@ -15,20 +15,18 @@ export interface CountProps {
    */
   size?: number;
   /**
-   * A badge: the number in the background color on an ink pill (unread counts, tab badges). On Android, Material 3's
-   * large badge: 16 tall, in the danger red by default.
+   * A badge: the number in the background color on an ink pill (unread counts). On Android, Material 3's large badge,
+   * 16 tall, in the ink too.
    */
   inverted?: boolean;
   /**
-   * An `inverted` count at the end of a conversation's row: the ink pill on both systems, 20 tall, so red is left for
-   * what calls on the person by name (`fill`).
+   * An `inverted` count at the end of a conversation's row: the same pill on both systems, 20 tall.
    */
   inRow?: boolean;
   /** Text color override (e.g. on a selected filter). */
   color?: string;
   /**
-   * The badge's pill color, ink by default (red for a count that calls on the person, as a mention); on Android the
-   * danger red (Material's error) by default.
+   * The badge's pill color, ink by default: red is left for a count that calls on the person by name (a mention).
    */
   fill?: string;
   /** Past this, shows "max+" (unread counts: the server stops counting at 100). */
@@ -124,7 +122,7 @@ export function Count({
     : countStyle(size, weight, os);
   if (inverted && ANDROID && !inRow) {
     return (
-      <View style={[MATERIAL_BADGE.box, { backgroundColor: fill ?? colors.danger }]}>
+      <View style={[MATERIAL_BADGE.box, { backgroundColor: fill ?? colors.ink }]}>
         <Animated.Text
           style={[MATERIAL_BADGE.text, { color: color ?? colors.bg }, roll]}
           maxFontSizeMultiplier={CHROME_MAX_SCALE}

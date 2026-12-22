@@ -250,7 +250,7 @@ test("outside a pane Android's bar is '⋮' alone, its menu Material's; in a pan
   );
   const bar = src("ui/headerActions.tsx");
   const badge = body(bar, "export function BadgedBarButton(", "\n}\n");
-  expect(badge).toContain('<View pointerEvents="none" style={[styles.badge, { backgroundColor: colors.danger }]}>');
+  expect(badge).toContain('<View pointerEvents="none" style={[styles.badge, { backgroundColor: colors.ink }]}>');
   expect(badge).toContain("style={[styles.badgeText, { color: colors.bg }]}");
   // BadgedBox's place on a 24-point icon centred in the button: its start on the icon's middle, 2 over its top.
   expect(bar).toMatch(

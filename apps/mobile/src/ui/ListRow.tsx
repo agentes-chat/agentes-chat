@@ -73,8 +73,8 @@ export interface ListRowProps extends Omit<PressableProps, "style" | "children">
    */
   divider?: boolean;
   /**
-   * A red dot on the right (unread), as messaging apps do: under the time, where a count badge stands (`trailing`), so
-   * every row's time ends on one edge.
+   * A dot on the right (unread), as messaging apps do: in the ink, as every count of what is new, under the time, where
+   * a count badge stands (`trailing`), so every row's time ends on one edge.
    */
   dot?: boolean;
   /** Something new in it: the name bold, the time and the preview darker. */
@@ -98,7 +98,7 @@ export interface ListRowProps extends Omit<PressableProps, "style" | "children">
  * 40pt avatar, the semibold 17 name and the time (13) on line 1, the preview (15/20, up to two lines) with a badge or
  * state on line 2, 72pt tall with a one-line preview, the air between two faces parting the rows. Unread: bold name,
  * darker time and preview. Conversas, Atividade and Agentes use it. On Android Material 3's list item: the name in body
- * large (bold when unread), the time in a label, a small badge's 6dp dot in the error color.
+ * large (bold when unread), the time in a label.
  *
  * The face, the dot and the chevron stand on the words' first lines (`listRowBand`): centred on a row of one line,
  * their top with the name's line beside more (a place's three lines, a preview that wraps), never in the middle of the
@@ -151,15 +151,7 @@ export function ListRow({
       }
     : {};
   const band = { maxHeight: listRowBand(os, leadingSize, { title: titleBox, twoLine, lines: pastTwo ? 3 : 2 }) };
-  const dotMark = dot ? (
-    <View
-      style={[
-        styles.dot,
-        ANDROID && !roomy ? m3.dot : null,
-        { backgroundColor: roomy ? c.ink : ANDROID ? c.danger : c.badge },
-      ]}
-    />
-  ) : null;
+  const dotMark = dot ? <View style={[styles.dot, { backgroundColor: c.ink }]} /> : null;
   // A conversation's pin stands where its count would, so the line of its name holds the name and the time alone.
   const pinMark = pinned ? <Icon name="pin" filled size={roomy ? 15 : 14} color={c.faint} /> : null;
   const end = trailing ?? (sub ? (dotMark ?? (roomy ? pinMark : null)) : null);
@@ -284,10 +276,4 @@ const styles = StyleSheet.create({
   time: { flexShrink: 0, marginLeft: "auto", justifyContent: "center" },
   timeRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   unreadTime: { fontWeight: weights.medium },
-});
-
-/** Android's look over `styles`. */
-const m3 = StyleSheet.create({
-  // Material's small badge (BadgeTokens.Size): a 6dp dot.
-  dot: { width: 6, height: 6, borderRadius: 3 },
 });

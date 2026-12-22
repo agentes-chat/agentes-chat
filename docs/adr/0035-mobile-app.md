@@ -462,6 +462,10 @@ heading a step larger than the names over each group. What it needs to say is wh
 - **Two lines, each with one job.** The name and the time; the last message, or what matters more (ADR 0084 §40), cut
   where it runs out. The name has one weight and the time one gray, read or not. What is new is the preview in the ink
   and its count, an ink pill (red for a mention). A pin and a muted channel are a small faint mark each.
+- **One color for what is new, in every list and bar.** The Inbox's unread dot, Android's tab badges and the counts on
+  its buttons were red, so a morning's messages read as a list of errors. They are in the ink too: red is left for a
+  mention and for what went wrong. The iPhone's tab bar (before iOS 26) keeps the system's red badge, which draws its
+  number in white whatever we ask.
 - **What left the row.** An agent's role: it is on its profile and still read aloud. Where kinds of results mix (Search)
   the row keeps it, and the 40 face (`LIST_ROW`), as the other lists do.
 - **A group's name is a quiet word** over its rows (`CollapsibleSection`'s `roomy`), on their edge, its chevron right

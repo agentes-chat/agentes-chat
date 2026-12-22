@@ -192,13 +192,12 @@ describe("Android's grouped lists are Material 3's lists", () => {
 });
 
 describe("Android's other lists and cards", () => {
-  test("a full-width row: the name in body large, the time a label, a 6dp dot in the error color, no hairline", () => {
+  test("a full-width row: the name in body large, the time a label, its unread dot in the ink as iOS's, no hairline", () => {
     const row = src("ui/ListRow.tsx");
     expect(row).toContain('const TITLE_VARIANT = ANDROID ? "body" : "title";');
     expect(row).toContain('const TIME_VARIANT = IOS ? "footnote" : "caption";');
     expect(row).toContain("const ANDROID_TIME: TextStyle = { fontWeight: weights.medium };");
-    expect(row).toContain("dot: { width: 6, height: 6, borderRadius: 3 },");
-    expect(row).toContain("{ backgroundColor: roomy ? c.ink : ANDROID ? c.danger : c.badge }");
+    expect(row).toContain("const dotMark = dot ? <View style={[styles.dot, { backgroundColor: c.ink }]} /> : null;");
     // The secondary ink on Android, as Material's trailing text; darker when unread on both.
     expect(row).toContain('tone={unread ? "ink2" : ANDROID ? "muted" : "faint"}');
   });
