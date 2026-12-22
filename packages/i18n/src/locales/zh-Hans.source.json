@@ -30485,6 +30485,9 @@
   "voice.failed": {
     "value": "Couldn't open the microphone. Try again."
   },
+  "voice.asking": {
+    "value": "Your browser is asking for the microphone. Allow it next to the site's address to start recording."
+  },
   "voice.noPlayback": {
     "value": "Can't play it right now. You can still send it or keep recording."
   },
@@ -56231,7 +56234,7 @@
     "value": "One user per agent: each one has its own folder."
   },
   "computerSetup.specs": {
-    "value": "{{cpus}} CPUs · {{memoryGb}} GB of memory · {{diskGb}} GB of disk"
+    "value": "{{cpus}} CPUs · {{memoryGb}} GB of memory · {{storage}} of storage"
   },
   "computerSetup.chip.preparing": {
     "value": "Being prepared"

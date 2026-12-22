@@ -12555,6 +12555,7 @@
     "blockedWeb": "Das Mikrofon ist blockiert. Erlaube es über das Schloss neben der Adresse der Website.",
     "noMic": "Kein Mikrofon gefunden.",
     "failed": "Das Mikrofon ließ sich nicht öffnen. Versuch es noch mal.",
+    "asking": "Dein Browser fragt nach dem Mikrofon. Erlaube es neben der Adresse der Website, um mit der Aufnahme zu beginnen.",
     "noPlayback": "Gerade nicht abspielbar. Du kannst es trotzdem senden oder weiter aufnehmen.",
     "cantPlay": "Das Audio konnte nicht abgespielt werden.",
     "settings": {
@@ -23107,7 +23108,7 @@
     "titleInSentence": "Computer von {{org}}",
     "titleInSentencePersonal": "Computer deiner Agenten",
     "users": "Ein Benutzer pro Agent: Jeder hat seinen eigenen Ordner.",
-    "specs": "{{cpus}} CPUs · {{memoryGb}} GB Arbeitsspeicher · {{diskGb}} GB Speicherplatz",
+    "specs": "{{cpus}} CPUs · {{memoryGb}} GB Arbeitsspeicher · {{storage}} Speicher",
     "chip": {
       "preparing": "Wird vorbereitet",
       "capacity": "In der Warteschlange",
