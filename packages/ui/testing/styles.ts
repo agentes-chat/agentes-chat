@@ -72,7 +72,9 @@ export function applyStyles(css: string, { width = 1280, height = 900, touch = f
     .join("");
   if (container !== undefined) {
     happyDOM.setViewport({ width: container });
-    text = text.replace(/@container [\w-]*\s*(\([^{]*\bwidth\b[^{]*)\{/g, (_, query) => media(holds(query)));
+    text = text.replace(/@container ([^{@]*)\{/g, (rule, query) =>
+      /\bwidth\b/.test(query) ? media(holds(query.replace(/^(?!not\b)[\w-]+/, ""))) : rule,
+    );
   }
   happyDOM.setViewport({ width, height });
   Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, value: touch ? 5 : 0 });
