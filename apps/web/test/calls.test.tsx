@@ -1222,13 +1222,17 @@ describe("calls in a conversation", () => {
   });
 
   test("a join that never finishes can be left from the call's page, and its seat goes", async () => {
-    const state = withCall(seedState(), { hang: true });
+    const room: FakeRoom = { hang: true };
+    const state = withCall(seedState(), room);
     await open(state);
     await click(screen().getByRole("button", { name: "Entrar" }));
+    expect(room.signal?.aborted).toBe(false);
     const leave = within(stage()).getByRole("button", { name: "Sair" }) as HTMLButtonElement;
     expect(leave.disabled).toBe(false);
     expect((within(stage()).getByRole("button", { name: "Silenciar" }) as HTMLButtonElement).disabled).toBe(true);
     await click(leave);
+    // The media still connecting is told, so its microphone closes with it.
+    expect(room.signal?.aborted).toBe(true);
     expect(state.calls.filter((c) => c.method === "calls.leave")).toHaveLength(1);
     expect(conversation().getByRole("button", { name: "Entrar" })).toBeTruthy();
   });

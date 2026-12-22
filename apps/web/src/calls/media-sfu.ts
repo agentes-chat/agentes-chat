@@ -98,7 +98,7 @@ type View = { el: HTMLVideoElement; layer: "f" | "h" | "q"; show(): void };
  * other mic plays, cameras and screens only while a tile shows them, faces and captions arrive over core's socket.
  */
 export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): Promise<CallMedia> {
-  const { on, identity, callId, refresh } = options;
+  const { on, identity, callId, refresh, signal } = options;
   let list: CallMediaList = { version: -1, members: [], tracks: [] };
   let session: SfuSession<MediaStreamTrack> | null = null;
   let leaving = false;
@@ -273,6 +273,9 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
       });
       const track = stream.getAudioTracks()[0];
       if (!track) throw new CallMediaError("mic_blocked");
+      // Left while the browser was opening it (or still connecting after): no microphone stays on.
+      if (signal?.aborted) track.stop();
+      else signal?.addEventListener("abort", () => track.stop(), { once: true });
       return track;
     } catch (error) {
       throw isMicBlocked(error) ? new CallMediaError("mic_blocked") : error;
@@ -365,6 +368,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
 
   let openTimer: ReturnType<typeof setTimeout> | undefined;
   try {
+    if (signal?.aborted) throw new CallMediaError("connect");
     const pending = list;
     const opening = openSfu<MediaStreamTrack>(
       {
@@ -383,11 +387,13 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     session = await Promise.race([
       opening,
       new Promise<never>((_, reject) => {
-        openTimer = setTimeout(() => {
+        const giveUp = () => {
           // Answered after all, it holds a seat nobody is in.
           void opening.then((late) => late.close()).catch(() => {});
           reject(new CallMediaError("connect"));
-        }, OPEN_LIMIT_MS);
+        };
+        openTimer = setTimeout(giveUp, OPEN_LIMIT_MS);
+        signal?.addEventListener("abort", giveUp, { once: true });
       }),
     ]);
     if (pending.version >= 0) session.apply(pending);

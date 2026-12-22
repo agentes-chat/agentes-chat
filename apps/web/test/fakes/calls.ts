@@ -42,6 +42,8 @@ export interface FakeRoom {
   fail?: "connect" | "no_webrtc";
   /** The media connection never answers: the call stays connecting. */
   hang?: boolean;
+  /** What stops the media once this tab lets go of the room (filled in by the fake). */
+  signal?: AbortSignal;
   /** The voice service doesn't answer: a fresh join (a rejoin) fails as busy. */
   down?: boolean;
   /** Once in, the same person joins from another device: the room lets this tab go. */
@@ -288,11 +290,12 @@ export const fakeMediaRooms: CallMediaHandlers[] = [];
  * dressed by `voiceCalls.room`; nothing is sent anywhere.
  */
 export function fakeCallMedia(api: ApiClient): ConnectCallMedia {
-  return async (_join, { on, callId }) => {
+  return async (_join, { on, callId, signal }) => {
     const fake = fakeRooms.get(api.calls);
     const calls = fake?.calls();
     const call = await api.calls.get("", callId);
     const room = calls?.room ?? {};
+    room.signal = signal;
     if (room.fail) throw new CallMediaError(room.fail);
     if (room.hang) return new Promise<never>(() => {});
     fakeMediaRooms.push(on);

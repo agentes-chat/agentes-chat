@@ -86,6 +86,8 @@ export interface CallMediaOptions {
   media(request: MediaRequest): Promise<MediaResponse>;
   /** A new join for this call (`POST …/calls/{callId}/token`): fresh ICE servers. */
   refresh?(): Promise<CallJoin>;
+  /** Aborted once this device left: a join still connecting stops there, its microphone closed at once. */
+  signal?: AbortSignal;
   /** My user events (`call.media`, `call.room` among them); returns the unsubscribe. */
   events(listener: (event: { type: string }) => void): () => void;
 }

@@ -233,6 +233,8 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
   const rejoiner = useRef<Rejoiner | null>(null);
   /** Each room this tab connects gets the next number: a room let go of can't move the call any more. */
   const generation = useRef(0);
+  /** Aborts the media of the room this tab is in, or still connecting to, once it lets go of it. */
+  const dial = useRef<AbortController | null>(null);
   /** Each join gets the next number: one left (or replaced) while it was still connecting stops there. */
   const joins = useRef(0);
   /** Joining a call my other device is in: until this one connects, leaving here must not take the seat from it. */
@@ -272,10 +274,13 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
     (join: CallJoin, callId: string) => {
       const gen = ++generation.current;
       const current = () => gen === generation.current;
+      dial.current?.abort();
+      dial.current = new AbortController();
       const callOrg = store.get().orgId ?? orgId;
       return connect(join, {
         callId,
         identity: me,
+        signal: dial.current.signal,
         media: (request) => api.calls.media(callOrg, callId, request),
         refresh: () => api.calls.token(callOrg, callId),
         events: (listener) => {
@@ -354,6 +359,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       rejoiner.current = null;
       generation.current++;
       joins.current++;
+      dial.current?.abort();
       media.current?.disconnect();
       media.current = null;
       videos.set(null);
@@ -440,6 +446,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       const { callId, orgId: callOrg } = store.get();
       if (!callId) return;
       generation.current++;
+      dial.current?.abort();
       media.current?.disconnect();
       media.current = null;
       videos.set(null);

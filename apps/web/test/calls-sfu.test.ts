@@ -652,6 +652,52 @@ describe("call media through the forwarding unit (web)", () => {
       wait.mockRestore();
     }
   });
+
+  test("left while the server hasn't answered the join, or while the browser opens it: the microphone closes at once", async () => {
+    const leaveWhile = async (openMic: Promise<void>) => {
+      made = [];
+      mics = 0;
+      const left = new AbortController();
+      const real = navigator.mediaDevices.getUserMedia;
+      navigator.mediaDevices.getUserMedia = async (c) => {
+        await openMic;
+        return real(c);
+      };
+      const joining = connectSfu(
+        { kind: "sfu", iceServers: [], expiresAt: "2030-01-01T00:00:00Z" },
+        {
+          on: {} as CallMediaHandlers,
+          callId: "call-1",
+          identity: ME,
+          signal: left.signal,
+          media: () => new Promise(() => {}),
+          events: () => () => {},
+        },
+      );
+      const failed = joining.then(
+        () => null,
+        (error) => error,
+      );
+      await settle();
+      navigator.mediaDevices.getUserMedia = real;
+      left.abort();
+      return { failed };
+    };
+    const mine = () => made.find((t) => t.id === "my-mic");
+    const connecting = await leaveWhile(Promise.resolve());
+    expect(mine()?.stopped).toBe(true);
+    expect(await connecting.failed).toEqual(new CallMediaError("connect"));
+    let allowed = () => {};
+    const prompt = await leaveWhile(
+      new Promise((resolve) => {
+        allowed = resolve;
+      }),
+    );
+    expect(mine()).toBeUndefined();
+    allowed();
+    expect(await prompt.failed).toEqual(new CallMediaError("connect"));
+    expect(mine()?.stopped).toBe(true);
+  });
 });
 
 /** Someone's tile as the media builds it, from the marks the service keeps. */
