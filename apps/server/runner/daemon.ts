@@ -180,11 +180,10 @@ import {
   desktopUsesHostNetwork,
   type NetworkConfig,
   NetworkDrain,
-  type NetworkProcess,
   networkConfig,
   networkKey,
+  PassProcesses,
   readNetworkPins,
-  readNetworkProcesses,
   readNetworkTransitions,
   uidHasOtherProcesses,
   writeNetworkState,
@@ -581,7 +580,7 @@ export class RunnerDaemon implements RequestObserver {
   private sentNetworkTransition = "";
   private readonly retiredNetworkAgents = new Set<string>();
   private readonly networkRetirementWarnings = new Set<string>();
-  private networkProcesses: NetworkProcess[] | null = null;
+  private readonly networkProcesses = new PassProcesses();
   private readonly jobs = new Map<string, ControlJob>();
   readonly activity: ActivityLog;
   private readonly requests: AccessRequests;
@@ -1759,7 +1758,7 @@ export class RunnerDaemon implements RequestObserver {
         if (!running) this.refreshNetworkProcesses();
         if (
           !this.uidNetworks.has(user.uid) &&
-          this.networkProcesses === null &&
+          this.networkProcesses.current === null &&
           process.platform === "linux" &&
           process.getuid?.() === 0 &&
           !this.opts.workers
@@ -1767,9 +1766,9 @@ export class RunnerDaemon implements RequestObserver {
           throw new Error(
             "Cannot determine the agent's existing network context; retry once process inspection is available",
           );
-        const desktop = this.desktops.processId(user.id);
-        const previous = this.networkProcesses?.filter((proc) => proc.uids.includes(user.uid)) ?? [];
-        if (!this.uidNetworks.has(user.uid) && (desktop !== null || previous.length > 0)) {
+        if (!this.uidNetworks.has(user.uid)) {
+          const desktop = this.desktops.processId(user.id);
+          const previous = this.networkProcesses.current?.filter((proc) => proc.uids.includes(user.uid)) ?? [];
           if (
             (desktop !== null && !desktopUsesHostNetwork(desktop)) ||
             previous.some((proc) => !desktopUsesHostNetwork(proc.pid))
@@ -1777,7 +1776,7 @@ export class RunnerDaemon implements RequestObserver {
             throw new Error(
               "The agent's existing processes have no trusted network context; stop that agent's old processes before starting new work",
             );
-          this.uidNetworks.seed(user.uid, {});
+          if (desktop !== null || previous.length > 0) this.uidNetworks.seed(user.uid, {});
         }
         const effective = this.uidNetworks.resolve(
           user.uid,
@@ -2272,17 +2271,14 @@ export class RunnerDaemon implements RequestObserver {
       this.config?.networkMark ||
       this.config?.networkRevision ||
       this.uidNetworks.snapshot().some((pin) => pin.networkLauncher || pin.networkMark || pin.networkRevision);
-    if (!configured) {
-      this.networkProcesses = [];
-      return;
-    }
-    if (process.platform === "linux" && process.getuid?.() === 0 && !this.opts.workers)
-      this.networkProcesses = readNetworkProcesses();
+    if (!configured) this.networkProcesses.begin(false);
+    else if (process.platform === "linux" && process.getuid?.() === 0 && !this.opts.workers)
+      this.networkProcesses.begin(true);
   }
 
   private networkProcessesBusy(user: AgentUser): boolean {
     if (process.platform !== "linux" || process.getuid?.() !== 0 || this.opts.workers) return false;
-    return uidHasOtherProcesses(this.networkProcesses, user.uid, this.session?.supervisor?.runningPid(user.id));
+    return uidHasOtherProcesses(this.networkProcesses.current, user.uid, this.session?.supervisor?.runningPid(user.id));
   }
 
   private persistNetworkPins(network: NetworkConfig, pending?: number[]) {
