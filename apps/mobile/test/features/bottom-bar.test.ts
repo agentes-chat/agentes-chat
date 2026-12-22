@@ -23,6 +23,7 @@ import {
   stretchAt,
   TRAVEL,
 } from "../../src/features/tabs/bar";
+import { keepsOwnInsets } from "../../src/features/tabs/logic";
 
 // The bar at the foot of the phone's tabs (ADR 0035, addendum of 2026-12-22): the search's field over the four places.
 
@@ -46,6 +47,14 @@ describe("where the bar's parts stand", () => {
     }
     const parts = barParts("android", 24);
     expect(barRoom("android", 24, parts)).toBe(parts.top);
+  });
+
+  test("only Conversas' list keeps its own room under the iPhone's top bar, so there the system adds none", () => {
+    const own = (os: "ios" | "android") =>
+      [...Object.values(BAR_ROUTE), "search"].filter((tab) => keepsOwnInsets(os, tab));
+    expect(own("ios")).toEqual(["(chats)"]);
+    // There it would take the room of Material's bar away on a wide window.
+    expect(own("android")).toEqual([]);
   });
 
   test("the four places stand in the middle, as far from one side as from the other, on every phone's width", () => {

@@ -308,10 +308,9 @@ function DrawnTitleScreen({
   const covered = useCovered(ownBar);
   // The system tab bar's room, unless our bar stands in its place: then the foot's height is all of it.
   const endInset = IOS ? safe.bottom + (ownBar ? 0 : TAB_BAR) + footRoom : 0;
-  // On iOS the scroll view is inset by the clear bar ourselves (contentInset, resting at minus the header
-  // height): the automatic adjustment didn't apply under the tab stacks' clear bar inside the system tabs, so the
-  // list rested under the bar with the large title hidden, shown only while pulled. Android lays it out from the top,
-  // under the bar. Folded away for a search or standing in the bar itself, there is no title to settle.
+  // On iOS the scroll view is inset by the clear bar ourselves (contentInset, resting at minus the header height), and
+  // its tab leaves it alone (`keepsOwnInsets`), or the system adds the bar's height to that again. Android lays it out
+  // from the top, under the bar. Folded away for a search or standing in the bar itself, there is no title to settle.
   const inBar = barTitle !== undefined;
   const titled = useLargeTitleScroll(IOS ? headerHeight : 0, { snap: !collapsed && !inBar });
   // The title's settling once the list stops, and the faces held still while it moves.

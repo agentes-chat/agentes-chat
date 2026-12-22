@@ -6,10 +6,11 @@ import { alongInAccessory } from "@/features/work-along/logic";
 import { AccessoryLine } from "@/features/work-along/WorkAlong";
 import { androidTabBadge, TAB_BADGE, tabBadge } from "@/lib/nav";
 import type { SFSymbolName } from "@/ui/icons.sf";
+import { os } from "@/ui/Text";
 import { type TabGlyph, tabGlyphKey } from "@/ui/tabGlyphs";
 import { tabGlyphFamily } from "@/ui/tabIcons";
 import { useTheme } from "@/ui/theme";
-import { androidTabLabels } from "./logic";
+import { androidTabLabels, keepsOwnInsets } from "./logic";
 
 /**
  * The tabs, the same in a team's and a personal workspace. `sf`: the system's symbols on iOS, outline and filled when
@@ -169,6 +170,7 @@ export const SystemTabBar = memo(function SystemTabBar({
             {...(tab.role ? { role: tab.role } : {})}
             accessibilityLabel={badge ? t("mobile.tabs.withCount", { label, count }) : label}
             contentStyle={look.content}
+            disableAutomaticContentInsets={keepsOwnInsets(os, tab.name)}
           >
             {/* `sf` wins on iOS; `src` is Android's (and Agentes' on iOS). */}
             <NativeTabs.Trigger.Icon
