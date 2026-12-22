@@ -30,9 +30,11 @@ test("the live page's frames never blank between them, nor stay on the phone: on
   await show(<Page />);
   act(() => next("c2Vjb25k"));
   await settle();
-  expect(drawn.map((p) => p.source)).toEqual([
-    { uri: "data:image/jpeg;base64,Zmlyc3Q=" },
-    { uri: "data:image/jpeg;base64,c2Vjb25k" },
+  // Each frame may be drawn more than once, as the picture's place is measured.
+  const frames = drawn.map((p) => (p.source as { uri: string }).uri);
+  expect(frames.filter((uri, i) => uri !== frames[i - 1])).toEqual([
+    "data:image/jpeg;base64,Zmlyc3Q=",
+    "data:image/jpeg;base64,c2Vjb25k",
   ]);
   expect(pictures).toBe(1);
   // A key of its own per frame empties the picture before the next one is decoded (Android).

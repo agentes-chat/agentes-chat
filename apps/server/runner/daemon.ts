@@ -117,7 +117,6 @@ import {
   prepareAgentsInBackground,
 } from "./browser-bind-policy";
 import { BrowserViews } from "./browser-views";
-import { ChromeForTesting } from "./chrome-for-testing";
 import {
   CLI_COMMAND,
   CLI_OF_BRAIN,
@@ -177,7 +176,7 @@ import { addUsualDirs, adoptLoginPath } from "./login-path";
 import { LoopbackGuard, loopbackEndpoints, runnerEndpoints } from "./loopback-guard";
 import { removeMaestriPairings } from "./maestri";
 import { McpBridge, type McpTaskInfo, mcpSocketPath } from "./mcp";
-import { machineModel } from "./model";
+import { type MachineDevice, machineDevice, machineModel } from "./model";
 import {
   AgentNetworks,
   desktopUsesHostNetwork,
@@ -479,6 +478,8 @@ export interface DaemonOptions {
   executors?: () => RunnerInfo["executors"];
   /** App mode: takes the login shell's PATH again before "Check again" looks for the coding CLIs. */
   refreshPath?: () => void;
+  /** Tests: this computer's model and kind of box, and when they land. */
+  device?: () => Promise<MachineDevice>;
   /** Tests: how the coding CLIs' looks run (the background cache stays real). */
   executorRun?: ExecutorRun;
   /** Tests (system mode): how a CLI's `--version` runs as the agents (`agentsReach`). */
@@ -711,6 +712,13 @@ export class RunnerDaemon implements RequestObserver {
   private readonly windowsBuild: string | null;
   /** `hello.size.cpuModel`, `cores` and `system`, read once: macOS asks `sw_vers` and `sysctl`. */
   private readonly specs = cpuAndSystem();
+  /**
+   * `hello.size.model` and `formFactor`, read once in the background (Windows' answer takes seconds): a hello sent
+   * before it lands says neither, the server keeps what an earlier one said, and `sayDevice` tells it after.
+   */
+  private device: MachineDevice | null = null;
+  /** `device` as this session's server last heard it. */
+  private toldDevice = "{}";
 
   constructor(private readonly opts: DaemonOptions) {
     this.uidNetworks = new AgentNetworks({}, readNetworkPins(opts.home));
@@ -1113,6 +1121,11 @@ export class RunnerDaemon implements RequestObserver {
   start() {
     if (this.booted) return;
     this.booted = true;
+    void (this.opts.device ?? machineDevice)().then((d) => {
+      this.device = d;
+      this.queueStatus();
+      this.sayDevice();
+    });
     this.agents = readAgents(this.opts.home);
     this.logo = readCachedLogo(this.opts.home);
     this.desktops.restore();
@@ -1730,12 +1743,8 @@ export class RunnerDaemon implements RequestObserver {
       desktops: this.desktops,
       startPageData: (agent) => this.startPageData(agent.id),
       locale: (agent) => this.agents.find((a) => a.id === agent.id)?.locale,
-      // System mode: the agents' workers serve the browser on the Chrome root installed, never a copy in root's home.
-      ...(config.mode === "system"
-        ? { chromeForTesting: false as const }
-        : typeof this.opts.cliCopies === "object" && this.opts.cliCopies.preparedHome
-          ? { chromeForTesting: new ChromeForTesting({ home, log, preparedHome: this.opts.cliCopies.preparedHome }) }
-          : {}),
+      // System mode: the agents' workers serve the browser on the Chrome root installed.
+      ...(config.mode === "system" ? { chromeInstall: false as const } : {}),
       // An older server drops it: its next hello carries the same.
       infoChanged: (info) => this.send({ type: "browser.changed", browser: info }),
     });
@@ -2028,9 +2037,10 @@ export class RunnerDaemon implements RequestObserver {
       // Idle CLIs first (they restart in seconds), then idle Codex app-servers (their threads resume), then idle
       // agents' browsers (their logins stay on disk).
       reclaimBrains: supervisor
-        ? async (spare) =>
-            (await (accountBrains?.reclaim(spare) ?? supervisor.reclaimBrains(spare))) || supervisor.reclaimBrowsers()
-        : async (spare) => (await reclaimIdleCli(brains, codexApp, spare)) || browser.reclaimIdle(),
+        ? async (spare, count) =>
+            (await (accountBrains?.reclaim(spare, count) ?? supervisor.reclaimBrains(spare, count))) ||
+            supervisor.reclaimBrowsers()
+        : async (spare, count) => (await reclaimIdleCli(brains, codexApp, spare, count)) || browser.reclaimIdle(),
       warmBrain: supervisor
         ? async (spare) => accountBrains?.warm(spare) || supervisor.warmBrain(spare)
         : async (spare) => brains.warm(spare),
@@ -2170,6 +2180,7 @@ export class RunnerDaemon implements RequestObserver {
         this.permissionNeeds.start();
         this.syncLogo(config);
         this.executorsChanged();
+        this.sayDevice();
         const accounts = this.accounts.snapshot();
         const usage = this.ownUsage();
         if (accounts && JSON.stringify([accounts, usage]) !== told) {
@@ -2681,6 +2692,8 @@ export class RunnerDaemon implements RequestObserver {
   /** What `hello` says (asked again on each connection). */
   private info(workspaceReal: string): RunnerInfo {
     const access = this.access();
+    const device = this.deviceSaid();
+    this.toldDevice = JSON.stringify(device);
     return {
       version: RUNNER_VERSION,
       protocol: MACHINE_PROTOCOL_VERSION,
@@ -2695,6 +2708,7 @@ export class RunnerDaemon implements RequestObserver {
       size: {
         ...machineSize(agentsDisk(workspaceReal, this.stored?.mode === "system")),
         ...this.specs,
+        ...device,
         maxTasks: this.taskLimit(this.stored),
         ...this.taskRoom(),
       },
@@ -2702,6 +2716,20 @@ export class RunnerDaemon implements RequestObserver {
       ...(this.accounts.authEgressGroup() ? { authEgressGroup: true as const } : {}),
       ...(this.stored?.managedBy === "desktop" ? { app: true as const } : {}),
     };
+  }
+
+  /** What is known of its model and kind of box. */
+  private deviceSaid() {
+    const { model, formFactor } = this.device ?? {};
+    return { ...(model ? { model } : {}), ...(formFactor ? { formFactor } : {}) };
+  }
+
+  /** Read after `hello`: the server hears it now, or with `welcome` when it landed between the two. */
+  private sayDevice() {
+    const device = this.deviceSaid();
+    const said = JSON.stringify(device);
+    if (said === "{}" || said === this.toldDevice) return;
+    if (this.send({ type: "runner.state", paused: this.pauseState(), device })) this.toldDevice = said;
   }
 
   /** The computer's own sign-ins' usage, when anything is known (`hello`, `accounts.changed`). */
@@ -2984,6 +3012,7 @@ export class RunnerDaemon implements RequestObserver {
         ? { org: { id: c.orgId, name: c.orgName ?? "", ...(this.logo ? { logoEtag: this.logo.etag } : {}) } }
         : {}),
       ...(c ? { machine: { id: c.machineId, name: c.name } } : {}),
+      ...(this.device ? { device: this.device } : {}),
       connection: c ? this.connState : "unpaired",
       ...(c && this.connState === "refused" && this.refused && this.refused.reason !== "outdated"
         ? { refusedReason: this.refused.reason as "invalid_token" | "revoked" | "replaced" }

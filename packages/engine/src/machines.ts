@@ -13,6 +13,7 @@ import {
   MIN_RUNNER_PROTOCOL,
   type PubSub,
   REMOTE_PAUSE_PROTOCOL,
+  type ReportedDevice,
   RUNNER_STOPPED_CLOSE,
   type TaskRoomReport,
 } from "@agenteschat/adapters";
@@ -27,6 +28,7 @@ import {
   isNotNull,
   isNull,
   or,
+  type SQL,
   schema,
   sql,
 } from "@agenteschat/db";
@@ -39,6 +41,7 @@ import { caches } from "./cache";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishOrgEvent } from "./events";
 import { untilClock } from "./format";
+import { knownModel } from "./machine-names";
 import { can, requireActiveMembership, requirePermission } from "./organizations";
 import { maySql } from "./permissions";
 import { isRightHand, RIGHT_HAND } from "./right-hand";
@@ -980,6 +983,9 @@ async function machineViews(db: Database, actorId: string, orgId: string, only?:
       hostname: managed ? "" : m.hostname,
       os: managed ? "other" : m.os,
       arch: managed ? "" : m.arch,
+      /** Its model and kind of box, which the apps draw it by; null: unknown, or the workspace's own. */
+      model: managed ? null : knownModel({ hostname: m.hostname, model: m.size?.model }) || null,
+      formFactor: managed ? null : (m.size?.formFactor ?? null),
       /** `system`: each agent works as its own OS user (ADR 0057); `single`: all as the runner's user. */
       mode: m.executors?.mode === "system" ? ("system" as const) : ("single" as const),
       runnerVersion: m.runnerVersion,
@@ -1114,6 +1120,10 @@ export const withTaskLimit = (maxTasks: number, room?: TaskRoomReport) => {
   const limit = sql`jsonb_set(${machines.size}, '{maxTasks}', to_jsonb(${maxTasks}::int))`;
   return room ? sql`jsonb_set(${limit}, '{room}', ${JSON.stringify(room)}::jsonb)` : limit;
 };
+
+/** `size` (the column, or it with a new task limit) with the model and kind of box its runner read after `hello`. */
+export const withDevice = (device: ReportedDevice, size: SQL | typeof machines.size = machines.size) =>
+  sql`${size} || ${JSON.stringify(device)}::jsonb`;
 
 /** `machine.updated` to every member: what changed (no access details: those are for admins and the pairer). */
 

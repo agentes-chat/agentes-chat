@@ -93,7 +93,8 @@ async function startsWith(data: object) {
     </PushProvider>,
   );
   await settle(8);
-  return opened;
+  // The first is `show`'s own, which starts each drawing from the home screen.
+  return opened.slice(1);
 }
 
 test("the notification that opened the app opens at once, the tabs under it; what can wait does until the app is in view", async () => {
