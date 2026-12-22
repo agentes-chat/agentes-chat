@@ -577,6 +577,7 @@ import {
   usageWaitKey,
   usageWaitNoteEnded,
   usageWaitPlace,
+  wakeLimitWaitsElsewhere,
   wakeNextInLine,
   wakePlanWaits,
 } from "./usage-pause";
@@ -4536,6 +4537,8 @@ async function executeRunInner(
   let personWaiting = false;
   /** The plan said "limit" during the current computer turn (`onLimit`): a turn that went on anyway proves no room. */
   let turnLimited = false;
+  /** A turn of this claim went through: the agent's runs parked on another sign-in's limit were woken once. */
+  let wokeElsewhere = false;
   // Brought in without being named: another agent may have answered the same message since (the context
   // stops at the trigger). It reads that before its first call, so it can pass instead of answering twice.
   if (needsContext && policy.mayPass && triggerMessage) {
@@ -5194,9 +5197,11 @@ async function executeRunInner(
           )
         : null;
     // "Continuar com a chave de API" (`planKeyFallback`, off by default): with every plan account of its order at its
-    // limit, any agent's turn goes on with the workspace's key, as the right hand's does.
+    // limit, any agent's turn goes on with the workspace's key, as the right hand's does. A key already refused this run
+    // (no credit, invalid, no access) never stands in again: the run waits for its plan, as with the setting off.
     const keyAfterPlans =
       !isRightHand(agent) &&
+      !t.standInRefused &&
       u.code === "plan_limit" &&
       !u.scope &&
       !next?.plan &&
@@ -6251,6 +6256,20 @@ async function executeRunInner(
     await finished("waiting_input", undefined, undefined, undefined, undefined, usage);
   };
 
+  // A turn the plan cut, parked on that account's limit and woken while it still holds: like a turn cut in this claim,
+  // it goes on with the next account of the order (or the workspace's key) in a fresh session told what it already
+  // ran, instead of waiting for the reset; with neither it parks again for the same session to finish it.
+  const cutParked = transcript.interruptedTurn;
+  if (plan.unavailable?.code === "plan_limit" && !plan.unavailable.scope && cutParked?.cause === "plan_limit") {
+    cutTurnRan = [...new Set([...cutTurnRan, ...cutParked.executed])];
+    delete transcript.interruptedTurn;
+    const handled = await brainUnavailable(plan.unavailable, undefined, true);
+    if (handled === "failed") return;
+    if (handled === "fallback") {
+      const done = await doneInRun();
+      if (done.length > 0) appendUserText(transcript, movedSessionNote(done));
+    } else if (handled !== "moved") transcript.interruptedTurn = cutParked;
+  }
   if (plan.unavailable) {
     // A run back from waiting for its computer has waited for it already, unless the computer fell asleep since.
     const handled = await brainUnavailable(plan.unavailable, backFromComputerWait ? "again" : "first");
@@ -7174,6 +7193,10 @@ async function executeRunInner(
               accountId: account?.id,
             });
             later(() => wakePlanWaits(db, run.orgId, key, turnPlan.model ?? null));
+            if (!wokeElsewhere) {
+              wokeElsewhere = true;
+              later(() => wakeLimitWaitsElsewhere(db, run.orgId, agent.id, key));
+            }
           }
           turnLimited = false;
           // Later turns of this run continue the same session.
@@ -7189,7 +7212,11 @@ async function executeRunInner(
         if (error instanceof BrainFailure) {
           const cause = accountFailureCause(error.code, error.provider.cause);
           brainFailure = { code: error.code, cause };
-          const account = turnPlan.kind === "claude_code" ? turnPlan.account : undefined;
+          // A Gemini plan Google refused (`account_disabled`) is held like a Claude account on hold.
+          const account =
+            turnPlan.kind === "claude_code" || (turnPlan.kind === "antigravity" && cause === "account_disabled")
+              ? turnPlan.account
+              : undefined;
           if (account && cause) {
             const { httpStatus } = error.provider;
             const failure = { orgId: run.orgId, accountId: account.id, code: error.code, cause, said: error.message };
@@ -8160,10 +8187,23 @@ async function executeRunInner(
       const noCards = !saved && updates.length === 0 && !pendingOffer;
       // A reply it held back (`held`, `heldWording`) is no reaction's or GIF's to replace.
       const held = transcript.held || transcript.heldWording || transcript.workDraft || "";
+      const repliedHere = !held && noCards ? transcript.repliedHere : undefined;
+      // Its closing words after a `post_message` reply here often say it again in other words, or in its note's
+      // language on a self-wake: only what they add goes out. A judge error posts them: nothing it wrote is lost.
+      const restatesReply =
+        repliedHere && said && !repeatsLastPost(said) && judge
+          ? (await heldReplyRead(judge, {
+              orgId: run.orgId,
+              agentId: run.agentId,
+              runId: run.id,
+              held: repliedHere,
+              reply: said,
+            }).catch(() => "both" as const)) === "held"
+          : false;
       const silent =
         (!held && Boolean(transcript.reacted) && restatesReaction(said)) ||
         (!held && Boolean(transcript.mediaSent) && !said && noCards) ||
-        (!held && Boolean(transcript.repliedHere) && (!said || repeatsLastPost(said)) && noCards) ||
+        (Boolean(repliedHere) && (!said || repeatsLastPost(said) || restatesReply)) ||
         (Boolean(transcript.reported) && noCards);
       // Its own words: this turn's, with the reply it held back, or that reply alone when this turn adds nothing. A
       // reply held for its wording is the answer when its rewrite writes nothing (a tool call alone, an empty turn, an
