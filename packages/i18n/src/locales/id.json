@@ -12442,6 +12442,8 @@
     "openForDecision": "Buka {{app}} untuk meninjau permintaan.",
     "launch": {
       "worktree": "{{app}} tidak dapat membuat worktree. Referensi dasar tidak ada atau tidak valid.",
+      "chooseModel": "T3 Code belum memiliki model default untuk {{project}}. Model mana yang ingin Anda gunakan untuk sesi ini? Anda bisa mengetik penyedia/model.",
+      "missingModel": "{{app}} tidak dapat memulai sesi tanpa model default. Pilih model default di pengaturan proyek, lalu coba lagi.",
       "parameters": "{{app}} menolak parameter sesi. Periksa integrasi sebelum mencoba lagi.",
       "unconfirmed": "{{app}} belum mengonfirmasi apakah sesi sudah dimulai. Periksa di aplikasi sebelum mencoba lagi."
     },
@@ -13836,16 +13838,11 @@
     }
   },
   "access": {
-    "matrixTitle": "Akses agen",
-    "matrixHint": "Secara default, tindakan sensitif (merge, deploy, berbagi, bayar) meminta persetujuan. Untuk mengaturnya per alat, buka aplikasinya di Aplikasi.",
-    "matrixHow": "Klik sel untuk mengubah levelnya.",
     "openConnectors": "Buka Aplikasi",
-    "kindLabel": "Tampilkan",
     "kind": {
       "connectors": "Aplikasi",
       "builtin": "Bawaan"
     },
-    "agentCol": "Agen",
     "level": {
       "none": "Tanpa akses",
       "read": "Baca",
@@ -13854,8 +13851,7 @@
       "files": "Hanya file"
     },
     "levelOf": "Level di {{name}}",
-    "cell": "{{agent}} di {{resource}}: {{level}}",
-    "cellAsks": "{{agent}} di {{resource}}: {{level}}, tindakan sensitif meminta persetujuan",
+    "levelNow": "{{agent}} di {{resource}}: {{level}}",
     "asksList": "Meminta persetujuan: {{tools}}",
     "asksMore_other": "dan {{count}} lainnya",
     "asksLegend": "meminta persetujuan",
@@ -13870,6 +13866,11 @@
     },
     "noTools": "Belum ada alat.",
     "toolsMore_other": "{{tools}} dan {{count}} lainnya",
+    "uses": {
+      "none": "Belum ada aplikasi",
+      "all_other": "Semua {{count}} aplikasi",
+      "more_other": "{{names}} dan {{count}} lainnya"
+    },
     "noAgents": "Buat agen untuk menentukan aplikasi yang dipakainya dan apa yang dilakukannya di tiap aplikasi.",
     "noAgentsTitle": "Beri setiap agen akses yang tepat",
     "noConnectors": "Hubungkan aplikasi ruang kerja sekali dan atur akses setiap agen di sini.",
@@ -23057,7 +23058,8 @@
       "days": "Hari",
       "status": "Kesehatan",
       "funnel": "Corong",
-      "share": "Bagian dari keseluruhan"
+      "share": "Bagian dari keseluruhan",
+      "custom": "Bebas"
     },
     "schedules": {
       "half": "Setiap 30 menit",
@@ -23103,7 +23105,56 @@
     "kindWords": {
       "went": "{{pct}} lanjut",
       "fewer": "lebih sedikit",
-      "more": "lebih banyak"
+      "more": "lebih banyak",
+      "leftDays": "hari",
+      "leftHours": "jam",
+      "leftMinutes": "mnt",
+      "leftSeconds": "dtk",
+      "leftDone": "Sekarang",
+      "stars": "{{value}} dari 5",
+      "checked": "{{done}} dari {{total}}"
+    },
+    "look": {
+      "label": "Tampilan",
+      "standard": "Standar",
+      "hint": "Latar ini muncul saat widget dibuka atau disematkan ke layar utama ponsel. Pilih Berwarna untuk melihatnya juga di dasbor pada perangkat ini.",
+      "ground": "Latar",
+      "voice": "Huruf",
+      "texture": "Tekstur",
+      "layout": "Tata letak",
+      "layouts": {
+        "agent": "Agen",
+        "score": "Skor",
+        "simple": "Sederhana"
+      },
+      "grounds": {
+        "paper": "Kertas",
+        "graphite": "Grafit",
+        "night": "Malam",
+        "sea": "Laut",
+        "leaf": "Daun",
+        "lime": "Limau",
+        "sun": "Matahari",
+        "clay": "Tanah liat",
+        "plum": "Prem",
+        "sand": "Pasir"
+      },
+      "voices": {
+        "sans": "Sans",
+        "display": "Display",
+        "mono": "Mono",
+        "dots": "Titik"
+      },
+      "textures": {
+        "plain": "Polos",
+        "dots": "Berbintik"
+      }
+    },
+    "press": {
+      "button": "{{name}} menekan “{{label}}”",
+      "ticked": "{{name}} mencentang “{{item}}”",
+      "unticked": "{{name}} menghapus centang “{{item}}”",
+      "someone": "Seseorang"
     },
     "failure": {
       "resolve": "Selesaikan",
@@ -23210,6 +23261,16 @@
       "sent": "{{name}} sedang membuat ulang widget-nya.",
       "updated": "Diperbarui",
       "rename": "Ganti nama",
+      "edit": "Ubah widget",
+      "editShort": "Ubah",
+      "preview": "Pratinjau",
+      "expanded": "Terbuka",
+      "boardStyle": "Di dasbor saya",
+      "clean": "Simpel",
+      "colorful": "Berwarna",
+      "showColor": "Tampilkan berwarna",
+      "showClean": "Kembali ke gaya simpel",
+      "onBoard": "Di dasbor",
       "titleLabel": "Judul widget"
     },
     "notice": {
@@ -23460,7 +23521,8 @@
         "days": "Satu kotak per hari, selama berminggu-minggu",
         "status": "Kondisi tiap layanan, dengan pemeriksaan terakhirnya",
         "funnel": "Langkah yang kehilangan orang di tengah jalan",
-        "share": "Bagian-bagian dari keseluruhan"
+        "share": "Bagian-bagian dari keseluruhan",
+        "custom": "Bagian dan tombolnya sendiri, sesuai permintaanmu"
       }
     },
     "pinTop": "Sematkan di atas",
@@ -23495,7 +23557,10 @@
       "notAgentMessage": "Hanya grafik dari agen yang bisa disematkan.",
       "promptRequired": "Sebutkan apa yang harus ditampilkan widget.",
       "notTested": "Uji dulu: widget dibuat setelah ujinya berhasil.",
-      "needsAi": "{{agentName}} belum bisa memperbarui widget ini. Widget-nya menjelaskan alasannya."
+      "needsAi": "{{agentName}} belum bisa memperbarui widget ini. Widget-nya menjelaskan alasannya.",
+      "invalidLook": "Tampilan itu tidak ada untuk widget.",
+      "pressInvalid": "Widget ini berubah sementara itu. Coba lagi.",
+      "pressNotReady": "Tunggu sampai widget siap, lalu tekan lagi."
     }
   },
   "teamPlan": {

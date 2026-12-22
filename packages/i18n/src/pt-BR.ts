@@ -13760,6 +13760,10 @@ export const ptBR = {
     openForDecision: "Abra o {{app}} para revisar o pedido.",
     launch: {
       worktree: "O {{app}} não conseguiu criar a worktree. A referência de base está ausente ou é inválida.",
+      chooseModel:
+        "O T3 Code está sem modelo padrão para {{project}}. Qual modelo você quer usar nesta sessão? Você pode digitar provedor/modelo.",
+      missingModel:
+        "O {{app}} não iniciou a sessão porque falta um modelo padrão. Escolha um nas configurações do projeto e tente de novo.",
       parameters: "O {{app}} recusou os parâmetros da sessão. Confira a integração antes de tentar de novo.",
       unconfirmed: "O {{app}} não confirmou se a sessão começou. Confira no app antes de tentar de novo.",
     },
@@ -15342,18 +15346,12 @@ export const ptBR = {
     },
   },
   access: {
-    matrixTitle: "Acesso dos agentes",
-    matrixHint:
-      "Por padrão, ações sensíveis (merge, deploy, compartilhar, pagar) pedem aprovação. Para ajustar ferramenta por ferramenta, abra o app em Aplicativos.",
-    matrixHow: "Clique numa célula para trocar o nível.",
     openConnectors: "Abrir Aplicativos",
-    kindLabel: "Mostrar",
     kind: { connectors: "Aplicativos", builtin: "Nativos" },
-    agentCol: "Agente",
     level: { none: "Sem acesso", read: "Ler", write: "Ler e escrever", custom: "Personalizado", files: "Só arquivos" },
     levelOf: "Nível em {{name}}",
-    cell: "{{agent}} em {{resource}}: {{level}}",
-    cellAsks: "{{agent}} em {{resource}}: {{level}}, ações sensíveis pedem aprovação",
+    /** A built-in tool's level just saved, said on its toast ("Ada em Drive: Ler"). */
+    levelNow: "{{agent}} em {{resource}}: {{level}}",
     /** What asks at this level, in one line: the actions, comma-separated. */
     asksList: "Pede aprovação: {{tools}}",
     asksMore_one: "e mais {{count}}",
@@ -15378,6 +15376,15 @@ export const ptBR = {
     noTools: "Nenhuma ferramenta ainda.",
     toolsMore_one: "{{tools}} e mais {{count}}",
     toolsMore_other: "{{tools}} e mais {{count}}",
+    /** What an agent's line in Agentes e acesso says of the workspace's apps, after its name and role. */
+    uses: {
+      none: "Nenhum app ainda",
+      all_one: "O {{count}} app",
+      all_other: "Todos os {{count}} apps",
+      /** `names`: apps, comma-separated; `count`: how many more. */
+      more_one: "{{names}} e mais {{count}}",
+      more_other: "{{names}} e mais {{count}}",
+    },
     noAgents: "Crie um agente para decidir os apps que ele usa e o que faz em cada um.",
     noAgentsTitle: "Dê a cada agente o acesso certo",
     noConnectors: "Conecte os apps do workspace uma vez e defina aqui o acesso de cada agente.",
@@ -25102,6 +25109,7 @@ export const ptBR = {
       status: "Saúde",
       funnel: "Funil",
       share: "Partes do todo",
+      custom: "Livre",
     },
     schedules: {
       half: "A cada 30 min",
@@ -25140,7 +25148,48 @@ export const ptBR = {
     /** In a card's foot while its agent works and no step is known, after its name ("Ada montando…"). */
     doing: { building: "montando…", updating: "atualizando…" },
     /** Words some kinds draw with: a funnel step's share that went on from the one before, the ends of the days' key. */
-    kindWords: { went: "{{pct}} seguiram", fewer: "menos", more: "mais" },
+    kindWords: {
+      went: "{{pct}} seguiram",
+      fewer: "menos",
+      more: "mais",
+      leftDays: "dias",
+      leftHours: "horas",
+      leftMinutes: "min",
+      leftSeconds: "seg",
+      leftDone: "Agora",
+      stars: "{{value}} de 5",
+      checked: "{{done}} de {{total}}",
+    },
+    look: {
+      label: "Visual",
+      standard: "Padrão",
+      hint: "Este fundo aparece ao abrir o widget ou fixá-lo na tela inicial do celular. Escolha Colorido para vê-lo também no seu painel neste dispositivo.",
+      ground: "Fundo",
+      voice: "Letra",
+      texture: "Textura",
+      layout: "Layout",
+      layouts: { agent: "Agente", score: "Placar", simple: "Simples" },
+      grounds: {
+        paper: "Papel",
+        graphite: "Grafite",
+        night: "Noite",
+        sea: "Mar",
+        leaf: "Folha",
+        lime: "Lima",
+        sun: "Sol",
+        clay: "Barro",
+        plum: "Ameixa",
+        sand: "Areia",
+      },
+      voices: { sans: "Sans", display: "Display", mono: "Mono", dots: "Pontos" },
+      textures: { plain: "Lisa", dots: "Pontilhada" },
+    },
+    press: {
+      button: "{{name}} apertou “{{label}}”",
+      ticked: "{{name}} marcou “{{item}}”",
+      unticked: "{{name}} desmarcou “{{item}}”",
+      someone: "Alguém",
+    },
     failure: {
       resolve: "Resolver",
       /** A failed widget's card, in its agent's balloon on one line (the reason is on the widget's screen). */
@@ -25245,6 +25294,16 @@ export const ptBR = {
       sent: "{{name}} está refazendo o widget.",
       updated: "Atualizado",
       rename: "Renomear",
+      edit: "Editar widget",
+      editShort: "Editar",
+      preview: "Prévia",
+      expanded: "Aberto",
+      boardStyle: "No meu painel",
+      clean: "Clean",
+      colorful: "Colorido",
+      showColor: "Deixar colorido",
+      showClean: "Voltar ao modo clean",
+      onBoard: "No painel",
       titleLabel: "Título do widget",
     },
     notice: {
@@ -25494,6 +25553,7 @@ export const ptBR = {
         status: "Como cada serviço está, com as últimas checagens",
         funnel: "Etapas que perdem gente pelo caminho",
         share: "As partes de um todo",
+        custom: "Partes e botões do jeito que você pedir",
       },
     },
     pinTop: "Fixar no topo",
@@ -25530,6 +25590,9 @@ export const ptBR = {
       promptRequired: "Diga o que o widget deve mostrar.",
       notTested: "Teste antes: o widget é criado quando o teste dá certo.",
       needsAi: "{{agentName}} ainda não consegue atualizar este widget. O widget diz por quê.",
+      invalidLook: "Esse visual não é um dos que um widget tem.",
+      pressInvalid: "Este widget mudou enquanto isso. Tente de novo.",
+      pressNotReady: "Espere o widget ficar pronto e aperte de novo.",
     },
     // end of dashboards
   },

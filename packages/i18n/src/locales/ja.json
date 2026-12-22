@@ -12386,6 +12386,8 @@
     "openForDecision": "{{app}} を開いてリクエストを確認してください。",
     "launch": {
       "worktree": "{{app}} はワークツリーを作成できませんでした。ベースの参照が未指定または無効です。",
+      "chooseModel": "T3 Code で {{project}} のデフォルトモデルが設定されていません。このセッションではどのモデルを使いますか？「プロバイダー/モデル」の形式で入力できます。",
+      "missingModel": "デフォルトのモデルが設定されていないため、{{app}} でセッションを開始できませんでした。プロジェクトの設定でモデルを選び、もう一度お試しください。",
       "parameters": "{{app}} がセッションのパラメーターを拒否しました。再試行する前に連携設定を確認してください。",
       "unconfirmed": "{{app}} からセッション開始の確認が届きませんでした。再試行する前にアプリで確認してください。"
     },
@@ -13779,16 +13781,11 @@
     }
   },
   "access": {
-    "matrixTitle": "エージェントのアクセス",
-    "matrixHint": "既定では、重要な操作（マージ、デプロイ、共有、支払い）は承認を求めます。ツールごとに設定するには、設定 › アプリでそのアプリを開いてください。",
-    "matrixHow": "セルをクリックするとレベルを変更できます。",
     "openConnectors": "「アプリ」を開く",
-    "kindLabel": "表示",
     "kind": {
       "connectors": "アプリ",
       "builtin": "組み込み"
     },
-    "agentCol": "エージェント",
     "level": {
       "none": "アクセスなし",
       "read": "読み取り",
@@ -13797,8 +13794,7 @@
       "files": "ファイルのみ"
     },
     "levelOf": "{{name}}でのレベル",
-    "cell": "{{resource}}での{{agent}}: {{level}}",
-    "cellAsks": "{{resource}}での{{agent}}: {{level}}、重要な操作は承認が必要",
+    "levelNow": "{{resource}}での{{agent}}: {{level}}",
     "asksList": "承認が必要: {{tools}}",
     "asksMore_other": "ほか{{count}}件",
     "asksLegend": "承認が必要",
@@ -13813,6 +13809,11 @@
     },
     "noTools": "ツールはまだありません。",
     "toolsMore_other": "{{tools}}ほか{{count}}件",
+    "uses": {
+      "none": "まだアプリはありません",
+      "all_other": "{{count}}個のアプリすべて",
+      "more_other": "{{names}}ほか{{count}}個"
+    },
     "noAgents": "エージェントを作成すると、使うアプリとそこでできることを決められます。",
     "noAgentsTitle": "エージェントごとに適切なアクセスを",
     "noConnectors": "ワークスペースのアプリを一度接続し、ここで各エージェントのアクセスを設定します。",
@@ -22954,7 +22955,8 @@
       "days": "日ごと",
       "status": "稼働状況",
       "funnel": "ファネル",
-      "share": "内訳"
+      "share": "内訳",
+      "custom": "自由形式"
     },
     "schedules": {
       "half": "30分ごと",
@@ -23000,7 +23002,56 @@
     "kindWords": {
       "went": "{{pct}} が次へ",
       "fewer": "少ない",
-      "more": "多い"
+      "more": "多い",
+      "leftDays": "日",
+      "leftHours": "時間",
+      "leftMinutes": "分",
+      "leftSeconds": "秒",
+      "leftDone": "今",
+      "stars": "5点中{{value}}点",
+      "checked": "{{total}}件中{{done}}件"
+    },
+    "look": {
+      "label": "見た目",
+      "standard": "標準",
+      "hint": "この背景はウィジェットを開いたときやスマートフォンのホーム画面に追加したときに表示されます。「カラフル」を選ぶと、この端末のダッシュボードにも表示されます。",
+      "ground": "背景",
+      "voice": "書体",
+      "texture": "質感",
+      "layout": "レイアウト",
+      "layouts": {
+        "agent": "エージェント",
+        "score": "スコアボード",
+        "simple": "シンプル"
+      },
+      "grounds": {
+        "paper": "紙",
+        "graphite": "グラファイト",
+        "night": "夜",
+        "sea": "海",
+        "leaf": "葉",
+        "lime": "ライム",
+        "sun": "太陽",
+        "clay": "粘土",
+        "plum": "プラム",
+        "sand": "砂"
+      },
+      "voices": {
+        "sans": "サンセリフ",
+        "display": "ディスプレイ",
+        "mono": "等幅",
+        "dots": "ドット"
+      },
+      "textures": {
+        "plain": "無地",
+        "dots": "ドット"
+      }
+    },
+    "press": {
+      "button": "{{name}}が「{{label}}」を押しました",
+      "ticked": "{{name}}が「{{item}}」にチェックを入れました",
+      "unticked": "{{name}}が「{{item}}」のチェックを外しました",
+      "someone": "誰か"
     },
     "failure": {
       "resolve": "解決",
@@ -23107,6 +23158,16 @@
       "sent": "{{name}}がウィジェットを作り直しています。",
       "updated": "更新済み",
       "rename": "名前を変更",
+      "edit": "ウィジェットを編集",
+      "editShort": "編集",
+      "preview": "プレビュー",
+      "expanded": "開いたとき",
+      "boardStyle": "自分のダッシュボードでの表示",
+      "clean": "シンプル",
+      "colorful": "カラフル",
+      "showColor": "カラーで表示",
+      "showClean": "シンプルな表示に戻す",
+      "onBoard": "ダッシュボード上",
       "titleLabel": "ウィジェットのタイトル"
     },
     "notice": {
@@ -23357,7 +23418,8 @@
         "days": "1日1マス、数週間分",
         "status": "各サービスの状況と直近のチェック",
         "funnel": "途中で人が離れていくステップ",
-        "share": "全体に占める内訳"
+        "share": "全体に占める内訳",
+        "custom": "頼んだとおりのパーツとボタン"
       }
     },
     "pinTop": "上部に固定",
@@ -23392,7 +23454,10 @@
       "notAgentMessage": "固定できるのはエージェントのグラフだけです。",
       "promptRequired": "ウィジェットに表示する内容を書いてください。",
       "notTested": "先にテストしてください。テストが成功するとウィジェットが作成されます。",
-      "needsAi": "{{agentName}}はまだこのウィジェットを更新できません。理由はウィジェットに表示されています。"
+      "needsAi": "{{agentName}}はまだこのウィジェットを更新できません。理由はウィジェットに表示されています。",
+      "invalidLook": "その見た目はウィジェットにはありません。",
+      "pressInvalid": "このウィジェットはその間に変わりました。もう一度お試しください。",
+      "pressNotReady": "ウィジェットの準備ができてから、もう一度押してください。"
     }
   },
   "teamPlan": {
