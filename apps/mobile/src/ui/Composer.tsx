@@ -57,7 +57,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { PixelStop } from "@/agent/PixelMarks";
 import { drafts } from "@/lib/drafts";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
-import { composerLayout, recordingHintInset } from "./composer-layout";
+import { composerLayout, hintIsCut, hintWords, noteHint, recordingHintInset } from "./composer-layout";
 import { FADE_OUT, RISE_IN } from "./entrances";
 import { composerContent, composerGlass, composerSurface } from "./field-surface";
 import { Glass, liquidHere } from "./Glass";
@@ -118,7 +118,7 @@ export interface ComposerProps {
   /** Liquid Glass over a conversation's soft edge on supported iPhones. */
   liquid?: boolean;
   placeholder: string;
-  /** A short visual hint for larger type. The field keeps its full accessible name. */
+  /** A short visual hint for larger type and for a name too long for the field, which keeps its full accessible name. */
   compactPlaceholder?: string;
   onSend: (text: string, how: SendHow) => void;
   /** Someone is working here (null otherwise). */
@@ -445,7 +445,11 @@ export function Composer({
   // kept the height of the words that had gone (its height is measured from the text the native side last reported,
   // and a late report of the old words won over the empty value: an empty five-line field after a long message).
   const { fontScale } = useWindowDimensions();
-  const shortHint = fontScale > CHROME_MAX_SCALE && compactPlaceholder ? compactPlaceholder : null;
+  // The whole hint ("Mensagem para Luma") as long as it fits its one line: a long name on a narrow phone cut it.
+  const largeHint = fontScale > CHROME_MAX_SCALE;
+  const [cutHint, setCutHint] = useState<string | null>(null);
+  const hintCut = cutHint === placeholder || hintIsCut(placeholder);
+  const hint = hintWords(placeholder, compactPlaceholder ?? null, { large: largeHint, cut: hintCut });
   const emptyCap = Platform.OS === "ios" ? { maxHeight: oneLineIos(fontScale) } : null;
   const toast = useToast();
   const [text, setText] = useState(() => (draftKey ? drafts.get(draftKey) : ""));
@@ -793,12 +797,23 @@ export function Composer({
               >
                 <RNText
                   numberOfLines={1}
-                  adjustsFontSizeToFit={shortHint !== null}
+                  adjustsFontSizeToFit={hint !== placeholder}
                   minimumFontScale={0.65}
                   style={[placeholderText, { color: colors.faint }]}
                 >
-                  {shortHint ?? placeholder}
+                  {hint}
                 </RNText>
+                {hint === placeholder && compactPlaceholder ? (
+                  <RNText
+                    numberOfLines={2}
+                    onTextLayout={(event) => {
+                      if (noteHint(placeholder, event.nativeEvent.lines.length)) setCutHint(placeholder);
+                    }}
+                    style={[placeholderText, styles.hintRoom]}
+                  >
+                    {placeholder}
+                  </RNText>
+                ) : null}
               </View>
             ) : null}
             <TextInput
@@ -1251,6 +1266,8 @@ const styles = StyleSheet.create({
   asFile: { paddingVertical: AS_FILE_PAD },
   tooLongAct: { textDecorationLine: "underline" },
   measure: { position: "absolute", top: 0, opacity: 0 },
+  // The whole hint laid out unseen in the shown one's room: a second line says it doesn't fit (`noteHint`).
+  hintRoom: { position: "absolute", top: 0, left: 0, right: 0, opacity: 0 },
   // With flex: 1, Yoga can reuse wideInput's full width after sending or deleting a multiline draft.
   // Reset the width before growing into the space between the buttons.
   inputBox: { width: 0, flexGrow: 1, minWidth: 0 },
