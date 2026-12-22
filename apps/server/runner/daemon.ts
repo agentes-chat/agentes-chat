@@ -27,6 +27,7 @@ import {
   LOAD_SAMPLE_MS,
   MACHINE_PROTOCOL_VERSION,
   type MachineAgent,
+  type MachineEgress,
   type MachineOs,
   type MachineReplies,
   type MachineRequest,
@@ -552,6 +553,8 @@ export class RunnerDaemon implements RequestObserver {
   private refused: { token: string; reason: ConnectionOutcome["reason"] } | null = null;
   private agents: MachineAgent[] = [];
   private egress = new EgressObservation();
+  /** The address every start page was last written with. */
+  private startPagesEgress: MachineEgress | null = null;
   private probingEgress = false;
   private observeEgress = false;
   /** ADR 0237: what this computer lends (a person's), and the socket the workspace's own computer offers its guard. */
@@ -2406,7 +2409,7 @@ export class RunnerDaemon implements RequestObserver {
       if (this.session === session && generation === this.egressGeneration) {
         const egress = this.egress.current;
         if (egress && egress !== before) session.connection.send({ type: "pong", at: this.now(), egress });
-        this.updateStartPages();
+        if (egress !== this.startPagesEgress) this.updateStartPages();
       } else if (this.session && !this.stopped) void this.sampleEgress();
     }
   }
@@ -2425,6 +2428,7 @@ export class RunnerDaemon implements RequestObserver {
           if (agent) prepareSystemStartPage(user, agent, this.startPageData(agent.id));
         }
       } else this.session.browser.updateStartPages();
+      this.startPagesEgress = this.egress.current;
     } catch {
       this.opts.log("Could not update the browser start page");
     }

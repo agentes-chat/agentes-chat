@@ -4008,11 +4008,14 @@ test.if(posix)("three idle samples clear the exit IP until an agent context resu
     socket.frame({ type: "agents", agents: [ANA] });
     await waitFor(() => socket.of("pong").some((frame) => JSON.stringify(frame.egress) === JSON.stringify(answer)));
     const observed = socket.of("pong").length;
+    const written = pageUpdates.mock.calls.length;
     const sampled = probes;
     context = undefined;
     await sample();
     await sample();
     expect(socket.of("pong")).toHaveLength(observed);
+    // Nothing the pages show changed: not written again.
+    expect(pageUpdates.mock.calls).toHaveLength(written);
     const updated = pageUpdates.mock.calls.length;
     await sample();
     expect(socket.of("pong").at(-1)?.egress).toEqual({ ip: null });
