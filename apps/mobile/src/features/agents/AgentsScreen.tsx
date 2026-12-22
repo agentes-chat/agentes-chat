@@ -177,8 +177,11 @@ function AgentsList() {
       ),
     [statuses],
   );
-  // A teammate's private agent seen by its facts alone is on the team too, locked.
-  const agents = useMemo(() => dir.agents.filter((a) => listsAgent(org, a) || seesFactsOnly(a)), [dir.agents, org]);
+  // A teammate's private agent seen by its facts alone is on the team too, locked: the server unlists it everywhere else.
+  const agents = useMemo(
+    () => [...dir.agentById.values()].filter((a) => seesFactsOnly(a) || (a.listed !== false && listsAgent(org, a))),
+    [dir.agentById, org],
+  );
   // The same lines while nothing they come from changes: the rows below are memoized on what each line holds.
   const { waiting, working, free } = useMemo(
     () => teamLines(agents, work, dms.data ?? [], asking, offline, atWork),
