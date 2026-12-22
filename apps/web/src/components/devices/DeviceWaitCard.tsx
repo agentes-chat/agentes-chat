@@ -2,7 +2,7 @@ import { type Message, useMe } from "@agenteschat/client";
 import { type DeviceWait, waitDecider, waitEndedText, waitText, waitTitle } from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { clockAt, firstName } from "@agenteschat/client/lib/format";
-import { computerKind } from "@agenteschat/client/lib/machines";
+import { computerShape } from "@agenteschat/client/lib/machines";
 import { ComputerIcon, EventPillAction, Icon, Menu, MenuItem, MenuNote, ProviderLogo } from "@agenteschat/ui";
 import { Trans, useTranslation } from "react-i18next";
 import { useChannelActions } from "@/components/channel-actions";
@@ -115,7 +115,7 @@ export function DeviceWaitCard({ wait, message }: { wait: DeviceWait; message: P
                       "platform" in d ? (
                         <Icon name="phone" size={16} />
                       ) : (
-                        <ComputerIcon kind={computerKind(d.os)} size={16} />
+                        <ComputerIcon kind={computerShape(d)} size={16} />
                       )
                     }
                     onSelect={() =>

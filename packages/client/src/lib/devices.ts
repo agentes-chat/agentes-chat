@@ -24,7 +24,7 @@ import { selfHosted } from "./about";
 import { computerNameOf } from "./computer";
 import { maintenanceLine, maintenanceShort, maintenanceWhen } from "./computer-maintenance";
 import { clockAt, firstName, joinNames } from "./format";
-import { computerKind, osName } from "./machines";
+import { type ComputerShape, computerKind, computerShape, osName, type Platform } from "./machines";
 import { norm as fold } from "./tool-review";
 import { isPersonal } from "./workspace-mode";
 
@@ -239,10 +239,10 @@ export function statusSentence(
 
 // ── Portraits and words ─────────────────────────────────────────────────────
 
-export type DevicePortraitKind = "mac" | "windows" | "linux" | "android" | "iphone";
+export type DevicePortraitKind = ComputerShape | "android" | "iphone";
 export type DevicePortraitState = "online" | "paused" | "offline";
 
-/** The pixel portrait: the computer's own system, a phone by platform; dark offline, dimmed paused or needing you. */
+/** The pixel portrait: the computer's own shape (`computerShape`), a phone by platform; dark offline, dimmed paused or needing you. */
 export function portraitOf(d: ComputerDevice | PhoneDevice): { kind: DevicePortraitKind; state: DevicePortraitState } {
   const state: DevicePortraitState =
     d.status.kind === "offline"
@@ -251,7 +251,7 @@ export function portraitOf(d: ComputerDevice | PhoneDevice): { kind: DevicePortr
         ? "paused"
         : "online";
   if ("platform" in d) return { kind: d.platform === "ios" ? "iphone" : "android", state };
-  return { kind: d.machineKind === "managed" ? "linux" : computerKind(d.os), state };
+  return { kind: d.machineKind === "managed" ? "linux" : computerShape(d), state };
 }
 
 /** What a device is called on screen: its name, or for this server's own computer before it names itself, that. */
@@ -637,6 +637,19 @@ export const newComputerOf = (
   known: ReadonlySet<string>,
   userId: string | undefined,
 ) => (userId ? list?.find((d) => d.ownerUserId === userId && !known.has(d.id)) : undefined);
+
+/**
+ * `userId`'s computers of this browser's system that are connected and online: one of them may be the very computer the
+ * person wants to connect, which a page can't tell, so it names them.
+ */
+export const myComputersHere = (
+  list: readonly ComputerDevice[] | undefined,
+  platform: Platform,
+  userId: string | undefined,
+) =>
+  (list ?? []).filter(
+    (d) => !!userId && d.ownerUserId === userId && computerKind(d.os) === platform && d.status.kind !== "offline",
+  );
 
 // ── Connect a phone ─────────────────────────────────────────────────────────
 

@@ -71,9 +71,9 @@ export async function browsersForRun(db: Database, ctx: Run, deviceId?: string, 
     .where(
       and(
         eq(devices.orgId, orgId),
-        granted
-          ? isNotNull(grants.agentId)
-          : and(isNull(grants.agentId), isNull(devices.pairExpiresAt), eq(devices.paused, false)),
+        // A code's grants wait for the browser it is for.
+        isNull(devices.pairExpiresAt),
+        granted ? isNotNull(grants.agentId) : and(isNull(grants.agentId), eq(devices.paused, false)),
         deviceId ? eq(devices.id, deviceId) : undefined,
         eq(channels.kind, "dm"),
         eq(channels.dmKey, sql`'a:' || ${agents.id}::text || '|u:' || ${devices.ownerUserId}`),

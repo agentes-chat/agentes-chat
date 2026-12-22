@@ -1,5 +1,5 @@
 {
-  "id": "8dad474b-834e-41b2-9987-0d80af4c6e5e",
+  "id": "31380e26-430b-435b-b9af-f54644da242d",
   "prevId": "539f6e64-d5a7-4ec5-99a3-38bf96a2a66b",
   "version": "7",
   "dialect": "postgresql",
@@ -3651,6 +3651,13 @@
         },
         "paused": {
           "name": "paused",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "desktop_app": {
+          "name": "desktop_app",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -22149,12 +22156,6 @@
         "browser_profile_turn_at": {
           "name": "browser_profile_turn_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "browser_machine_id": {
-          "name": "browser_machine_id",
-          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },

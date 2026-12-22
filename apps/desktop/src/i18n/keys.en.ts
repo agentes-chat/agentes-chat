@@ -518,6 +518,12 @@ export const desktopEn = {
     operatorRun: "Give that permission once, in the terminal:",
     turnOn: "Turn it on",
     copyDetails: "Copy details",
+    /** Another app (one built on agentes.chat) migrated the database in the data folder: nothing of it is changed. */
+    foreign: "{{folder}} holds a database another app made. agentes.chat leaves it as it is.",
+    /** Moves the server here to a folder of the app's own, empty, and sets it up there. */
+    newDatabase: "Start with a new database",
+    /** Under a failure: where help is. */
+    help: "Need help? <report>Send a report</report> or <issues>ask on GitHub</issues>.",
     slow: "Taking a little longer than expected",
     notifyFailed: "Setting up agentes.chat on this {{device}} didn't finish",
     notifyFailedBody: "Open agentes.chat to see what happened.",
@@ -711,6 +717,7 @@ export const desktopEn = {
     linkBody: "If you didn't ask for this, choose Not now.",
     waiting: "Waiting for {{by}} to let it in…",
     done: "Connected to {{org}}",
+    already: "This {{device}} is already connected to {{org}}",
     doneLead: "Its agents can work on this {{device}} now.",
     /** Once it's in: one switch, off, that lets the whole workspace use it (Preferences › This Mac holds the rest). */
     share: "Let the whole workspace use it",
