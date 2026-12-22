@@ -55,7 +55,9 @@ describe("the floating date while the conversation scrolls", () => {
       /const onDragStart = useCallback\(\(\) => \{\s*dragging\.current = true;\s*setReachStep\(lastStep\);\s*still\.hold\(\);\s*showDay\(\);/,
     );
     expect(screen).toContain("onScrollBeginDrag={onDragStart}");
-    expect(screen).toMatch(/const onGlide = useCallback\(\(\) => \{\s*still\.hold\(\);\s*showDay\(\);/);
+    expect(screen).toMatch(
+      /const onGlide = useCallback\(\(\) => \{\s*still\.hold\(\);\s*pausePreparation\(\);\s*if \(!isFling\(performance\.now\(\), letGoAt\.current\)\) return;\s*showDay\(\);/,
+    );
     expect(screen).toContain("onMomentumScrollBegin={onGlide}");
     expect(screen).toMatch(
       /const onScrollSettled = useCallback\(\(\) => \{\s*still\.settle\(\);\s*releaseAtEnd\(\);\s*hideDay\(\);/,

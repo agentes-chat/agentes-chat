@@ -134,6 +134,16 @@ export function passRoom(
   };
 }
 
+/** How long after the finger let the list go a glide that begins is still that finger's (ms): both are told at once. */
+const FLING_BEGINS_MS = 100;
+
+/**
+ * Whether a glide that begins is the person's own fling. Android tells the same of every glide the app starts (a
+ * message sent or arriving takes the list to its end), and that one is nobody's scroll: the day showed over each
+ * message sent, and what came meanwhile was treated as if a finger held the list.
+ */
+export const isFling = (now: number, letGoAt: number) => now - letGoAt <= FLING_BEGINS_MS;
+
 /** How far before the screen opened a message may be dated and still be one arriving now (the clocks differ). */
 export const ARRIVING_SLACK_MS = 2000;
 

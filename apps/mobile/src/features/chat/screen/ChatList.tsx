@@ -78,6 +78,7 @@ import {
   appendedKeys,
   clampedOpeningEnd,
   followAtEnd,
+  isFling,
   listRevealMs,
   passRoom,
   readFromTop,
@@ -1150,11 +1151,13 @@ export function ChatList({
     // The keys may follow the finger now: the list keeps its room until the move that ends the drag.
     keyboardDragStarted();
   }, [showDay, still, keyboardDragStarted, dragging, takeOver, pausePreparation, lastStep]);
+  const letGoAt = useRef(Number.NEGATIVE_INFINITY);
   const onGlide = useCallback(() => {
     still.hold();
+    pausePreparation();
+    if (!isFling(performance.now(), letGoAt.current)) return;
     showDay();
     dragging.current = true;
-    pausePreparation();
   }, [showDay, still, dragging, pausePreparation]);
   const onScrollSettled = useCallback(() => {
     still.settle();
@@ -1164,6 +1167,10 @@ export function ChatList({
     keyboardDragSettled();
     resumePreparation();
   }, [releaseAtEnd, hideDay, still, dragging, keyboardDragSettled, resumePreparation]);
+  const onDragEnd = useCallback(() => {
+    letGoAt.current = performance.now();
+    onScrollSettled();
+  }, [onScrollSettled]);
   // A push can detach the list during a fling without delivering its final scroll event. Release the shared
   // animation clock and the keyboard here too. Coming back should resume preparation at the same reading position.
   useEffect(() => {
@@ -1286,7 +1293,7 @@ export function ChatList({
                                 onViewableItemsChanged={onViewable}
                                 viewabilityConfig={STICKER_VIEW}
                                 onScrollBeginDrag={onDragStart}
-                                onScrollEndDrag={onScrollSettled}
+                                onScrollEndDrag={onDragEnd}
                                 onMomentumScrollBegin={onGlide}
                                 onMomentumScrollEnd={onScrollSettled}
                                 onStartReachedThreshold={PAGE_AHEAD_SCREENS}
