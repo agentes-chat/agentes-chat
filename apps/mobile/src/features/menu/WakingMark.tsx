@@ -32,12 +32,10 @@ const SETTLE_MS = 160;
  */
 export function WakingMark({
   org,
-  server,
   size,
   awake,
 }: {
   org: Pick<OrgSummary, "mode" | "role" | "logo" | "accent">;
-  server: string;
   size: number;
   awake: SharedValue<boolean>;
 }) {
@@ -82,7 +80,7 @@ export function WakingMark({
           ))}
         </View>
       ) : (
-        <WorkspaceMark org={org} server={server} size={size} />
+        <WorkspaceMark org={org} size={size} />
       )}
     </Animated.View>
   );

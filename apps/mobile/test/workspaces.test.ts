@@ -5,6 +5,7 @@ import type { Me, OrgSummary } from "@agenteschat/client";
 import { workspacesBeyond } from "../src/features/me/logic";
 import {
   isMine,
+  meIn,
   orderedServers,
   unreadElsewhere,
   workspaceLabel,
@@ -178,6 +179,20 @@ describe("Workspaces", () => {
       true,
     );
     expect(down.quiet).toBe(false);
+  });
+
+  test("a personal workspace on another account is who the person is there, not who they are here", () => {
+    const mine = { ...org("p", "Pessoal"), role: "owner", mode: "personal" } as OrgSummary;
+    const place = (over: Partial<Parameters<typeof workspacesOf>[0]>) =>
+      workspacesOf({ server: cloud, current: false, orgs: [mine], unread: [], failed: false, ...over });
+    const there = place({ person: { name: "Duda do Ateliê", photo: null } });
+    expect(workspaceLabel(mine, there.orgs, meIn(there, "Duda Campos"))).toBe("Duda do Ateliê");
+    // Here, the name the directory has now.
+    const here = place({ current: true, person: { name: "Duda", photo: null } });
+    expect(workspaceLabel(mine, here.orgs, meIn(here, "Duda Campos"))).toBe("Duda Campos");
+    // Nobody known there yet: the workspace's own name, never this account's.
+    const unknown = place({});
+    expect(workspaceLabel(mine, unknown.orgs, meIn(unknown, "Duda Campos"))).toBe("Pessoal");
   });
 
   test("a new workspace asked for: over once another workspace is open than when the first run showed", () => {

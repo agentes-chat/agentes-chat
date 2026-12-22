@@ -114,12 +114,8 @@ describe("You in a personal workspace", () => {
     );
   });
 
-  test("a personal workspace in the lists wears your face and says whose it is", () => {
-    const pages = read("src/features/me/WorkspacesPages.tsx");
-    // From the place it is listed under: a server, or one of its accounts (ADR 0183). Whose name and face it has is
-    // `workspaceLabel` and `isMine` (`test/workspaces.test.ts`).
-    expect(pages).toContain("<WorkspaceMark org={o} server={g.place} />");
-    expect(pages).toContain("sub={notes.get(o.id) ?? t(modeKey(o, `mobile.me.role.");
+  test("a personal workspace in the lists says whose it is, in place of a role", () => {
+    // Whose name and face it has there: `workspaceLabel`, `isMine` and `meIn` (`test/workspaces.test.ts`).
     for (const tree of [featureKeysEn, featureKeysPtBR]) {
       expect(typeof tree.me.role.ownerPersonal).toBe("string");
       expect(typeof tree.me.role.memberPersonal).toBe("string");

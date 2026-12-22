@@ -26,6 +26,8 @@ export interface ServerWorkspaces {
   server: string;
   /** Whose account it is, when known. */
   email: string | null;
+  /** Who that is there, as the place last said: a personal workspace of theirs is them (`meIn`). */
+  person: { name: string; photo: string | null } | null;
   /** The phone is signed in to this server with more than one account: each group says whose it is. */
   several: boolean;
   /** Its header: "agentes.chat" for the Cloud, the address for any other. */
@@ -37,7 +39,16 @@ export interface ServerWorkspaces {
   failed: boolean;
   /** It didn't answer this time, but its workspaces are known: they stay in the list, faded. */
   quiet: boolean;
+  /** It is being asked right now. */
+  asking: boolean;
 }
+
+/**
+ * Who you are in a group of workspaces (pure): on the place the app is on, `here`, the name the directory has now; on
+ * another, the account you have there, whose name and photo may be others.
+ */
+export const meIn = (g: Pick<ServerWorkspaces, "current" | "person">, here: string): string =>
+  g.current ? here : (g.person?.name ?? "");
 
 /** The servers Workspaces lists (pure): the ones signed in to, in the order added, and the current one if it isn't yet. */
 export const orderedServers = (signedIn: readonly string[], current: string): string[] =>
@@ -49,23 +60,27 @@ export function workspacesOf(input: {
   /** The server's own address when left out (its first account). */
   place?: string;
   email?: string | null;
+  person?: { name: string; photo: string | null } | null;
   several?: boolean;
   current: boolean;
   orgs: readonly OrgSummary[];
   unread: readonly { orgId: string; unread: number }[];
   failed: boolean;
+  asking?: boolean;
 }): ServerWorkspaces {
   const counts = new Map(input.unread.map((u) => [u.orgId, u.unread]));
   return {
     place: input.place ?? input.server,
     server: input.server,
     email: input.email ?? null,
+    person: input.person ?? null,
     several: input.several === true,
     host: input.server === CLOUD_SERVER ? "agentes.chat" : serverHost(input.server),
     current: input.current,
     orgs: input.orgs.map((o) => ({ ...o, unread: counts.get(o.id) ?? 0 })),
     failed: input.failed && input.orgs.length === 0,
     quiet: input.failed && input.orgs.length > 0,
+    asking: input.asking === true,
   };
 }
 

@@ -1,13 +1,13 @@
 import { workspaceNotes } from "@agenteschat/client/lib/deletion";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
 import { Count, haptics, Icon, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
-import { useOpenWorkspaceRow, useWorkspacesAcross, WorkspaceMark } from "../me/WorkspacesPages";
-import { workspaceLabel } from "../me/workspaces-logic";
+import { useAskAgain, useOpenWorkspaceRow, useWorkspacesAcross, WorkspaceMark } from "../me/WorkspacesPages";
+import { meIn, workspaceLabel } from "../me/workspaces-logic";
 import { useSurface } from "../shared/parts";
 import { useMyFace } from "../shared/tabHeader";
 import { type MenuWorkspace, menuWorkspaces, PLATE, placeName, progress, rowShift } from "./logic";
@@ -43,8 +43,9 @@ export function WorkspaceRows({
   const org = useOrg();
   const face = useMyFace();
   const openRow = useOpenWorkspaceRow();
+  const askAgain = useAskAgain();
   const { groups } = useWorkspacesAcross(live);
-  const { rows, rest } = menuWorkspaces(groups, org.orgId);
+  const { rows, rest, unread, silent } = menuWorkspaces(groups, org.orgId);
   const [boxes, setBoxes] = useState<Record<string, Box>>({});
   const [picked, setPicked] = useState<string | null>(null);
   const here = rows.find((w) => w.here)?.key ?? null;
@@ -95,12 +96,12 @@ export function WorkspaceRows({
                 look="workspace"
                 lead={
                   w.here ? (
-                    <WakingMark org={w.org} server={w.group.place} size={MARK} awake={awake} />
+                    <WakingMark org={w.org} size={MARK} awake={awake} />
                   ) : (
-                    <WorkspaceMark org={w.org} server={w.group.place} size={MARK} />
+                    <WorkspaceMark org={w.org} group={w.group} size={MARK} />
                   )
                 }
-                label={workspaceLabel(w.org, w.group.orgs, face.name)}
+                label={workspaceLabel(w.org, w.group.orgs, meIn(w.group, face.name))}
                 note={note}
                 strong={current}
                 faint={w.group.quiet}
@@ -111,29 +112,46 @@ export function WorkspaceRows({
                     <Animated.View key="here" {...(open ? { entering: POP_IN } : {})}>
                       <Icon name="check" size={END_ICON} weight="semibold" color={colors.ink} />
                     </Animated.View>
-                  ) : w.org.unread > 0 ? (
-                    <Animated.View
-                      key="unread"
-                      accessible
-                      accessibilityLabel={t("shell.unread", { count: w.org.unread })}
-                      {...(open ? { entering: POP_IN } : {})}
-                    >
-                      <Count value={w.org.unread} max={99} inverted inRow />
-                    </Animated.View>
-                  ) : null
+                  ) : (
+                    <Unread key="unread" count={w.org.unread} comes={open} />
+                  )
                 }
               />
             </Lagged>
           </View>
         );
       })}
+      {silent.map((group, i) => (
+        <Lagged key={group.place} x={x} width={width} lag={lag + rows.length + i}>
+          <MenuRow
+            look="workspace"
+            lead={<PlaceIcon name="wifi" />}
+            label={group.host}
+            note={t("mobile.me.workspacesUnreachable")}
+            faint
+            end={
+              group.asking ? (
+                <ActivityIndicator size="small" color={colors.muted} />
+              ) : (
+                <Icon name="replay" size={END_ICON} color={colors.muted} />
+              )
+            }
+            onPress={() => askAgain(group)}
+          />
+        </Lagged>
+      ))}
       {rest > 0 ? (
-        <Lagged x={x} width={width} lag={lag + rows.length}>
+        <Lagged x={x} width={width} lag={lag + rows.length + silent.length}>
           <MenuRow
             look="workspace"
             lead={<PlaceIcon name="list" />}
             label={t("mobile.menu.allWorkspaces")}
-            end={<EndWords>{`+${rest}`}</EndWords>}
+            end={
+              <>
+                <EndWords>{`+${rest}`}</EndWords>
+                <Unread count={unread} comes={open} />
+              </>
+            }
             onPress={() => {
               haptics.light();
               router.push("/workspaces-sheet");
@@ -142,6 +160,21 @@ export function WorkspaceRows({
         </Lagged>
       ) : null}
     </View>
+  );
+}
+
+/** What isn't read there, at the row's end; read out whole ("4 unread"). */
+function Unread({ count, comes }: { count: number; comes: boolean }) {
+  const { t } = useTranslation();
+  if (count <= 0) return null;
+  return (
+    <Animated.View
+      accessible
+      accessibilityLabel={t("shell.unread", { count })}
+      {...(comes ? { entering: POP_IN } : {})}
+    >
+      <Count value={count} max={99} inverted inRow />
+    </Animated.View>
   );
 }
 

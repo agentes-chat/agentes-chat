@@ -190,6 +190,29 @@ describe("the workspaces in the menu", () => {
     expect(menuWorkspaces([group(ids.slice(0, 6))], "a").rest).toBe(0);
   });
 
+  test("See all says what is unread in the ones it stands for, and only in them", () => {
+    const ids = ["a", "b", "c", "d", "e", "f", "g"];
+    const unread = [
+      { orgId: "a", unread: 5 },
+      { orgId: "f", unread: 2 },
+      { orgId: "g", unread: 1 },
+    ];
+    expect(menuWorkspaces([group(ids, { unread })], "a").unread).toBe(3);
+    // The one open takes the last row, and the one it stands in for is hidden in its place.
+    expect(menuWorkspaces([group(ids, { unread })], "g").unread).toBe(2);
+    expect(menuWorkspaces([group(ids.slice(0, 6), { unread })], "a").unread).toBe(0);
+  });
+
+  test("a server that doesn't answer keeps its place in the menu when nothing of it is known", () => {
+    const down = group([], { server: "https://chat.example.com", current: false, failed: true });
+    const { rows, silent } = menuWorkspaces([group(["a"]), down], "a");
+    expect(rows.map((w) => w.org.id)).toEqual(["a"]);
+    expect(silent.map((g) => g.host)).toEqual(["chat.example.com"]);
+    // Known from before, its workspaces are the rows, faded: no line of its own.
+    const quiet = group(["b"], { server: "https://chat.example.com", current: false, failed: true });
+    expect(menuWorkspaces([group(["a"]), quiet], "a")).toMatchObject({ rows: [{}, {}], silent: [] });
+  });
+
   test("where one lives is said only once there is more than one place", () => {
     const cloud = group(["a"]);
     const own = group(["b"], { server: "https://chat.example.com", current: false });
