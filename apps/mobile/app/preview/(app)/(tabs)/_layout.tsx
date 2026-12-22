@@ -6,6 +6,7 @@ import { PEEK_AT } from "@/features/chat/peek";
 import { stage } from "@/features/preview/stage";
 import { type TourStep, useTour } from "@/features/preview/tour";
 import { AppTabs } from "@/features/tabs/AppTabs";
+import type { BarTab } from "@/features/tabs/bar";
 import { PERF_BENCH } from "@/lib/perf-bench";
 import { PreviewOrg } from "@/providers/org";
 import { LandOn, router } from "@/ui/navigation";
@@ -16,6 +17,8 @@ const COUNTS = { chats: 3, waiting: 2, along: false, onCall: false };
 /** Where the preview's tabs stand. */
 const BASE = "/preview";
 const go = (path: string) => () => router.navigate(`${BASE}${path}` as never);
+/** A tap on one of the bar's places. */
+const tap = (place: BarTab) => () => stage.place?.(place);
 
 /** How far past its end the peek's walk holds Chats: past the line where the last face of the team is up. */
 const TEAM_UP = PEEK_AT + 24;
@@ -35,10 +38,10 @@ const TOURS: Record<string, TourStep[]> = {
     { name: "bar-rest", ms: 3600 },
     { name: "bar-reading", ms: 4200, run: () => stage.scroll?.current?.scrollTo({ y: 420, animated: true }) },
     { name: "bar-end", ms: 4200, run: () => stage.scroll?.current?.scrollToEnd({ animated: true }) },
-    { name: "bar-drive", ms: 4200, run: go("/drive") },
-    { name: "bar-agents", ms: 4200, run: go("/agents") },
-    { name: "bar-inbox", ms: 4200, run: go("/activity") },
-    { name: "bar-chats", ms: 4200, run: go("") },
+    { name: "bar-drive", ms: 4200, run: tap("drive") },
+    { name: "bar-agents", ms: 4200, run: tap("agents") },
+    { name: "bar-inbox", ms: 4200, run: tap("activity") },
+    { name: "bar-chats", ms: 4200, run: tap("chats") },
     { name: "bar-search", ms: 4200, run: () => stage.search?.focus() },
     { name: "bar-typed", ms: 4200, run: () => stage.search?.type("relatório de vendas") },
     { name: "bar-left", ms: 4200, run: () => stage.search?.cancel() },

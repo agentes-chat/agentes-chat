@@ -2,6 +2,8 @@ import { Platform, Settings } from "react-native";
 import { makeMutable, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { openChatRow } from "@/features/chats/push";
+import { stage } from "@/features/preview/stage";
+import { barHref } from "@/features/tabs/bar";
 import { hasLaunched } from "@/lib/after-launch";
 import { msSinceStart } from "@/lib/perf";
 import { type FrameStats, frameStats, logPerf, PERF_BENCH } from "@/lib/perf-bench";
@@ -160,7 +162,9 @@ async function runTour(conversation: string) {
     if (step.go === "chat") {
       openChatRow(conversation, () => router.push(`/chat/${conversation}` as never));
     } else if (step.go === "back") router.back();
-    else router.navigate(step.href as never);
+    // By the bar's own door; where the system's bar stands (a wide window), by the place's path.
+    else if (stage.place) stage.place(step.place);
+    else router.navigate(barHref(step.place) as never);
   };
   const steps = TOUR.map((step): Step => ({ name: step.name, go: () => go(step), watchMs: WATCH_MS[step.go] }));
   for (const step of steps) {

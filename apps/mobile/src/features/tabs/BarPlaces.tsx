@@ -5,10 +5,12 @@ import { GestureDetector, type PanGestureConfig, usePanGesture } from "react-nat
 import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { SvgXml } from "react-native-svg";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
+import { PERF_BENCH } from "@/lib/perf-bench";
 import { haptics } from "@/ui/haptics";
 import { rippleOf } from "@/ui/ripple";
 import { tabGlyphSvg } from "@/ui/tabGlyphs";
 import { useTheme } from "@/ui/theme";
+import { stage } from "../preview/stage";
 import {
   BAR,
   BAR_ROUTE,
@@ -129,6 +131,16 @@ export const BarPlaces = memo(function BarPlaces({
     haptics.selection();
     go(i);
   };
+  // A measuring build's walk taps the places with nobody at the screen.
+  const tapped = useRef(pick);
+  tapped.current = pick;
+  useEffect(() => {
+    if (!PERF_BENCH) return;
+    stage.place = (place) => tapped.current(BAR_TABS.indexOf(place));
+    return () => {
+      stage.place = null;
+    };
+  }, []);
   const slide = useMemo((): PanGestureConfig => {
     return {
       enabled: !away,

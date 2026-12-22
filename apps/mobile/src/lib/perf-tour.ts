@@ -1,4 +1,4 @@
-import { type BarTab, barHref } from "../features/tabs/bar";
+import type { BarTab } from "../features/tabs/bar";
 
 /**
  * The measuring walk's steps (`perf-watch`, with `-perfTour <conversation id>`), apart from React Native so they can be
@@ -9,8 +9,8 @@ export type TourStep =
   | { name: string; go: "chat" }
   /** Back, off the conversation. */
   | { name: string; go: "back" }
-  /** A tab's root, through the app's router. */
-  | { name: string; go: "tab"; href: string };
+  /** A place, as a tap on the bar at the tabs' foot goes to it. */
+  | { name: string; go: "tab"; place: BarTab };
 
 /** The conversation opened and left (its `n`th time). */
 const conversation = (n: number): TourStep[] => [
@@ -18,7 +18,7 @@ const conversation = (n: number): TourStep[] => [
   { name: `back${n}`, go: "back" },
 ];
 
-const tab = (name: string, place: BarTab): TourStep => ({ name: `tab.${name}`, go: "tab", href: barHref(place) });
+const tab = (name: string, place: BarTab): TourStep => ({ name: `tab.${name}`, go: "tab", place });
 
 /** Agents, Inbox and Drive, Conversas between them, then Agents again once drawn. */
 export const TOUR: readonly TourStep[] = [
