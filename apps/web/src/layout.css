@@ -13869,6 +13869,8 @@ html:not([data-pointer]) .store-open:focus-visible {
   flex-direction: column;
 }
 .store-item {
+  /* Between a row's mark, or face, and its name. */
+  --store-gap: 14px;
   position: relative;
   display: flex;
   align-items: center;
@@ -13889,7 +13891,7 @@ html:not([data-pointer]) .store-open:focus-visible {
   /* The name's capitals start at the mark's top (`.ac-captop` on the name), as a chat name starts at its face; the pair
      sits in the middle of the line, as the state or the button at its end does. */
   align-items: flex-start;
-  gap: 14px;
+  gap: var(--store-gap);
   align-self: center;
   padding-block: 14px;
 }
