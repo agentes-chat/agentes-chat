@@ -325,3 +325,39 @@ describe("the round button from far up", () => {
     expect(seen).toEqual([{ from, to: list.scrollHeight }]);
   }, 15_000);
 });
+
+describe("opened with a new reply in a thread and nothing new at the end", () => {
+  /** #general read to its end, then a reply from someone else under `root`; Threads lists that thread. */
+  function threadReplied(root: number) {
+    const c = longChannel(400);
+    const reply = { ...far(1000), id: "reply", threadId: `far-${root}` };
+    c.state.messages.push(reply);
+    const general = c.state.channels.find((x) => x.id === GENERAL_ID);
+    if (general) Object.assign(general, { unreadCount: 1, lastReadAt: new Date(START + 500_000).toISOString() });
+    const real = c.api.threads.inChannel;
+    c.api.threads.inChannel = async (orgId, channelId, filters) =>
+      channelId === GENERAL_ID && filters?.tab !== "archived"
+        ? { threads: [await c.api.threads.get(orgId, `far-${root}`)], nextCursor: null }
+        : real(orgId, channelId, filters);
+    return c;
+  }
+
+  test("a root older than the latest page: it opens at its end, with no page read around that root", async () => {
+    const c = threadReplied(5);
+    await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: c.api });
+    await settle(12);
+    layout();
+    await settle(6);
+    expect(c.reads).not.toContain("around");
+    expect(row("far-5")).toBeNull();
+    expect(row("far-399")).not.toBeNull();
+  }, 15_000);
+
+  test("a root in the latest page: still brought into view, from the rows already there", async () => {
+    const c = threadReplied(390);
+    await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: c.api });
+    await settle(12);
+    expect(c.reads).not.toContain("around");
+    expect(row("far-390")).not.toBeNull();
+  }, 15_000);
+});

@@ -85,6 +85,10 @@ describe("the conversation screen hands its place over (ADR 0212)", () => {
     expect(chatScreenPiece("ChatList.tsx")).toMatch(
       /unreadThreadRootId\([\s\S]*?if \(!root\) return;[\s\S]*?seekQuietly\(root\);/,
     );
+    // From the latest page alone: a reply under a root above it opens the conversation at its end.
+    expect(chatScreenPiece("ChatList.tsx")).toMatch(
+      /unreadThreadRootId\(\s*\/\/[^\n]*\n\s*\(top\.data \?\? \[\]\)\.filter/,
+    );
   });
 
   test("each screen of a conversation says where it is read; a pane keeps it a moment as it leaves", () => {
