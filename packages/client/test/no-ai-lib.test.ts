@@ -2,15 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { resources } from "@agenteschat/i18n";
 import { matchesWords } from "@agenteschat/ui/search";
 import i18next, { type TFunction } from "i18next";
-import type {
-  Agent,
-  AgentAudience,
-  AgentBrain,
-  AiComputer,
-  AiStatus,
-  ComputerSetup,
-  MachineAccount,
-} from "../src/api/types";
+import type { Agent, AgentAudience, AgentBrain, AiComputer, AiStatus, ComputerSetup } from "../src/api/types";
 import { setupView } from "../src/lib/computer";
 import { latestText, serverBody } from "../src/lib/message-body";
 import {
@@ -30,7 +22,6 @@ import {
   defaultTarget,
   dimmedLine,
   firstAgent,
-  freePlanAccount,
   gateDims,
   gateLine,
   gateRechecks,
@@ -48,6 +39,7 @@ import {
   noAiReceiptLine,
   noAiStatusKey,
   onlyOwnerReplies,
+  othersOffSystem,
   ownSignInFor,
   PLAN_CHOICES,
   type PlanChoice,
@@ -509,35 +501,6 @@ describe("hostConnecting: the server's own computer added with a new workspace",
     const old = { ...host, createdAt: new Date(NOW - HOST_CONNECT_WAIT_MS).toISOString() };
     expect(hostConnecting(offline, old, NOW)).toBe(false);
     expect(hostConnecting(offline, undefined, NOW)).toBe(false);
-  });
-});
-
-describe("freePlanAccount: a plan account of theirs that thinks for one more agent", () => {
-  const account = (over: Partial<MachineAccount> = {}): MachineAccount => ({
-    id: "a1",
-    kind: "claude_code",
-    label: "Claude",
-    email: null,
-    plan: null,
-    status: "active",
-    ownerId: "u1",
-    ownerName: "Ana",
-    mine: true,
-    usedBy: [],
-    usage: null,
-    provider: null,
-    keyHint: null,
-    ...over,
-  });
-  test("theirs, signed in, free or shared, of that plan", () => {
-    expect(freePlanAccount([account()], "claude")?.id).toBe("a1");
-    expect(freePlanAccount([account({ usedBy: ["Lia"], shared: true })], "claude")?.id).toBe("a1");
-    expect(freePlanAccount([account({ usedBy: ["Lia"] })], "claude")).toBeUndefined();
-    expect(freePlanAccount([account({ status: "signed_out" })], "claude")).toBeUndefined();
-    expect(freePlanAccount([account({ mine: false })], "claude")).toBeUndefined();
-    expect(freePlanAccount([account()], "chatgpt")).toBeUndefined();
-    expect(freePlanAccount([account({ provider: "zai" })], "claude")).toBeUndefined();
-    expect(freePlanAccount(undefined, "claude")).toBeUndefined();
   });
 });
 
@@ -1284,6 +1247,14 @@ describe("a plan that doesn't run on the computer's system says so before it is 
     };
     const { gate: g } = planGateWithoutAgent({ choice: "gemini", edition: "selfhost", setup: null, computers: [pc] });
     expect(planOffSystem(enT, g)).toBe("Windows");
+  });
+
+  test("closed, the other plans' row names those that don't run there, and says nothing when they all do", () => {
+    const on = (plans: PlanChoice[]) => (choice: PlanChoice) => (plans.includes(choice) ? "Windows" : null);
+    expect(othersOffSystem(enT, on(["cursor"]))).toBe("Cursor doesn't run on Windows yet");
+    expect(othersOffSystem(enT, on(["cursor", "devin"]))).toBe("Cursor and Devin don't run on Windows yet");
+    // The first two have rows of their own, which say it themselves.
+    expect(othersOffSystem(enT, on(["claude", "chatgpt"]))).toBeUndefined();
   });
 });
 

@@ -6,7 +6,6 @@ export { compareInOrder };
 import type { TFunction } from "i18next";
 import type {
   AccountOrderGroup,
-  Agent,
   AgentBrain,
   AiAccounts,
   AiComputer,
@@ -20,7 +19,6 @@ import type {
 import { firstName, joinNames, namesText, whenAt } from "./format";
 import { isPlanId, loginPerAgent, planName, withPlan } from "./plans";
 import { shownKeys } from "./providers";
-import { isRightHand } from "./right-hand";
 
 /** One account as a row shows it: its logins, one per agent where its plan allows it (`LOGIN_PER_AGENT`). */
 export interface PlanAccount<A extends MachineAccount> {
@@ -520,12 +518,6 @@ export const lockedText = (t: TFunction, o: { name: string; count: number }) =>
 /** What the person may pick of what they have (`existingAi`): someone else's they can't (`locked`) leave the list. */
 export const pickable = <A extends MachineAccount>(rows: readonly ExistingAi<A>[]) =>
   rows.filter((r) => r.kind === "key" || r.act !== "locked");
-
-/**
- * Whether Connect an AI starts with what the person already has for the agent (`existingAi`): while it has no AI, and
- * always for the right hand, whose plan may be one it can't think with now.
- */
-export const listsExisting = (agent: Pick<Agent, "builtin"> | undefined, noAi: boolean) => noAi || isRightHand(agent);
 
 export const ACCOUNT_KINDS = ["claude_code", "codex", "cursor", "opencode", "grok", "antigravity", "devin"] as const;
 

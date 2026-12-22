@@ -4,7 +4,6 @@ import type {
   Agent,
   AgentBrain,
   AgentStatus,
-  BrainScope,
   Credential,
   DirectMessage,
   Me,
@@ -115,15 +114,6 @@ export function mineStatus(
   }
   return ai.servesYou ? { kind: "plan", brain: ai.brain } : { kind: "nobody" };
 }
-
-/**
- * What a connect flow says once an AI is chosen. The team's right hand has two AIs, and the words say which moved:
- * the workspace's (everyone without a plan of their own) or the person's alone. Any other agent has one.
- */
-export const thinksWithLine = (t: TFunction, scope: BrainScope | undefined, agent: string, label: string) =>
-  scope
-    ? t(`rightHand.saved.${scope}`, { ...agentGrammar(agent), label })
-    : t("aiAccounts.done.savedAgent", { agent, label });
 
 /**
  * The right hand on a workspace key, web and phone: the workspace's AI goes to its API key, the key is pinned, with one
