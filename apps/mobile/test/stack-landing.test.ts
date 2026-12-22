@@ -173,9 +173,15 @@ describe("a thread opened from anywhere else has its conversation under it", () 
     // Its thread goes back to it, and one opened from a profile goes back there.
     expect(overTabs([tabs, channel, thread], "t")).toBe(false);
     expect(overTabs([tabs, { key: "p", name: "agent/[id]" }, channel], "c")).toBe(false);
-    // Nothing under it (a link opened cold), or no longer in the stack.
+    // Nothing under it (a link opened cold).
     expect(overTabs([channel], "c")).toBe(false);
-    expect(overTabs([tabs, channel], "gone")).toBe(false);
+  });
+
+  test("a conversation being pushed isn't in the stack its first draw reads: what is on top will be under it", () => {
+    const channel = { key: "c", name: CHAT, params: { channelId: "c1" } };
+    expect(overTabs([tabs], "new")).toBe(true);
+    expect(overTabs([tabs, channel], "new")).toBe(false);
+    expect(overTabs([], "new")).toBe(false);
   });
 
   test("the conversation screen puts it there for a channel's or a DM's thread only", () => {

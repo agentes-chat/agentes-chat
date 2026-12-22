@@ -293,12 +293,17 @@ export function useConversationUnder(channelId: string, threadId: string | null)
 
 /**
  * Whether the tabs are right under this screen, so its way back is a list's. Read as the screen opens: what stands under
- * a pushed screen doesn't change while it is up.
+ * a pushed screen doesn't change while it is up. The navigator answers with the stack as it was until that first draw is
+ * on, so it is read again then: a screen pushed over the tabs is right from its first draw (`overTabs`), and one that
+ * took another's place is put right before it is seen.
  */
 export function useOverTabs(): boolean {
   const navigation = useNavigation();
   const route = useRoute();
-  const [over] = useState(() => overTabs(navigation.getState()?.routes ?? [], route.key));
+  const read = () => overTabs(navigation.getState()?.routes ?? [], route.key);
+  const [over, setOver] = useState(read);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the screen opens
+  useLayoutEffect(() => setOver(read()), []);
   return over;
 }
 

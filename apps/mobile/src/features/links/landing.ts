@@ -40,10 +40,13 @@ export interface StackRoute {
   params?: object;
 }
 
-/** Whether the screen `key` of a stack stands right over its tabs. */
+/**
+ * Whether the screen `key` of a stack stands right over its tabs. A stack that doesn't hold it yet (what a screen being
+ * pushed reads as it is first drawn) is about to: what is on top now will be under it.
+ */
 export function overTabs(routes: readonly Pick<StackRoute, "key" | "name">[], key: string): boolean {
   const at = routes.findIndex((r) => r.key === key);
-  return at > 0 && routes[at - 1]?.name === "(tabs)";
+  return (at < 0 ? routes.at(-1) : routes[at - 1])?.name === "(tabs)";
 }
 
 /**
