@@ -1726,9 +1726,9 @@ test("the effort is one row everywhere, at one height: Automático first on a pl
   const choice = await read("AiChoice.tsx");
   expect(choice).toContain("state.efforts(active, autoModel ? null : model.value)");
   expect(choice).toContain('label: t("agentPage.work.brain.v2.undo"),');
-  // Esforço is never unmounted by the model: no row of agents under it jumps.
+  // Esforço is never unmounted by the model, nor while the models' names load: no row of agents under it jumps.
   expect(choice).toMatch(
-    /target\.kind !== "mission" &&\s+\(models\.length > 0 \|\| efforts\.length > 0 \|\| state\.loading\) \?/,
+    /target\.kind !== "mission" &&\s+\(models\.length > 0 \|\| efforts\.length > 0 \|\| naming \|\| state\.loading\) \?/,
   );
   expect(choice).not.toContain('"medium"');
   expect(choice).toContain("if (!controlled && aiChoiceAsks(row, agentId)) return setAsking(row);");
