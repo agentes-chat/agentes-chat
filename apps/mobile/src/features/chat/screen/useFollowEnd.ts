@@ -1,5 +1,7 @@
+import type { Message } from "@agenteschat/client";
 import { opensAtLastRead } from "@agenteschat/client/lib/chat-look";
 import { useConversationWaits } from "@agenteschat/client/lib/conversation-waits";
+import { mentionsReader } from "@agenteschat/client/lib/everyone";
 import { visibleRequestIds } from "@agenteschat/client/lib/long-work";
 import { answerIds, shownWhole } from "@agenteschat/client/lib/message-length";
 import { lastPostedId } from "@agenteschat/client/lib/timeline";
@@ -15,6 +17,7 @@ import { notificationHref } from "../../links/logic";
 import type { useAwayAsk } from "../asks";
 import type { OpenedMessages } from "../ClippedMessage";
 import { composerLift, createDockHeight } from "../dock-height";
+import { isPage } from "../logic";
 import {
   afterLayout,
   appendedKeys,
@@ -73,10 +76,12 @@ export function useFollowEnd({
     | "focused"
     | "gap"
     | "isThread"
+    | "linkThreads"
     | "list"
     | "org"
     | "peeking"
     | "roster"
+    | "rowLook"
     | "thread"
     | "threadMessages"
     | "top"
@@ -84,7 +89,8 @@ export function useFollowEnd({
     | "unlisted"
   >;
 }) {
-  const { atWork, channel, dm, focused, gap, isThread, list, org, peeking, top, toLatest, unlisted } = data;
+  const { atWork, channel, dm, focused, gap, isThread, linkThreads, list, org, peeking, rowLook } = data;
+  const { top, toLatest, unlisted } = data;
   const stillRows = useReducedMotion();
   const movement = scrollMotion(stillRows);
   // ── Following the end ──
@@ -209,7 +215,13 @@ export function useFollowEnd({
         : { ...unseenBelow(scrollRows, seenKey, seenPostedId), working: writingKey ? writingKey.split(" ") : [] },
     [atEnd, scrollRows, seenKey, seenPostedId, writingKey],
   );
-  const { shownRows, setPlacedDivider } = useShownRows({ rows, unseen, focused, openingKey });
+  // On a page a routine's earlier reports of a day are a line each; in a thread every reply is its own.
+  const page = isPage(rowLook.style) && !isThread;
+  const reports = useMemo(
+    () => (page ? (m: Message) => linkThreads.has(m.id) || mentionsReader(m, myHandle) : null),
+    [page, linkThreads, myHandle],
+  );
+  const { shownRows, setPlacedDivider } = useShownRows({ rows, unseen, focused, openingKey, reports });
   // A long message someone else wrote, waiting to be measured and read from its top (see "Reading from the top").
   const toReadRef = useRef<string | null>(null);
   const toEnd = useCallback(() => {

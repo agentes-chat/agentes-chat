@@ -1,6 +1,7 @@
 import type { Message, MessageReceipt, ReplyRef, ThreadInfo } from "@agenteschat/client";
 import { runPosition } from "@agenteschat/client/lib/chat";
-import { memo, useCallback, useMemo, useState } from "react";
+import { routineReplyOf } from "@agenteschat/client/lib/routines";
+import { memo, useCallback, useContext, useMemo, useState } from "react";
 import { View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
@@ -9,9 +10,14 @@ import { PushOfferLine } from "../../push/PushOfferLine";
 import { FanStrip } from "../../queue/parts";
 import { useColors } from "../../shared/hooks";
 import { AgentReceiptLine, EveryoneLine } from "../AgentReceipts";
+import { OpenedMessagesContext } from "../ClippedMessage";
 import { HoldPartsContext } from "../hold/store";
 import { useMessageHold } from "../hold/useMessageHold";
+import { keepOpen } from "../kept-sizes";
+import { isPage } from "../logic";
+import { useRowLook } from "../look";
 import { MessageRow } from "../MessageRow";
+import { ReportRow } from "../RoutineReport";
 import { useRowDirectory } from "../row-data";
 import { SwipeReply } from "../SwipeReply";
 import type { MessageActionsContext } from "../sheets";
@@ -102,6 +108,20 @@ export const ChatMessage = memo(function ChatMessage({
   const dir = useRowDirectory();
   const { onReply, onSelectText, onMission, onRemind, onMoreReactions } = hands;
   const reply = useCallback(() => onReply(m), [onReply, m]);
+  // A page keeps a routine's own report in the message's menu: picked, the message opens with it over its words.
+  const opened = useContext(OpenedMessagesContext);
+  const answers = item.stack === "first" || item.stack === "line" ? null : routineReplyOf(m)?.noticeId;
+  const page = isPage(useRowLook().style);
+  const onReport = useMemo(
+    () =>
+      answers && page && opened
+        ? () => {
+            keepOpen(`report:${m.id}`, true);
+            opened.open(m.id);
+          }
+        : undefined,
+    [answers, page, opened, m.id],
+  );
   const menu = useMemo<MessageActionsContext>(
     () => ({
       message: m,
@@ -114,38 +134,55 @@ export const ChatMessage = memo(function ChatMessage({
       // Its words in a sheet to select: copied anywhere, quoted where I can write (`SelectTextSheet`).
       onSelectText,
       onMoreReactions: m.local ? undefined : onMoreReactions,
+      onReport,
     }),
-    [m, canMission, isThread, menuThread, onMission, onRemind, canReply, onReply, onSelectText, onMoreReactions],
+    [
+      m,
+      canMission,
+      isThread,
+      menuThread,
+      onMission,
+      onRemind,
+      canReply,
+      onReply,
+      onSelectText,
+      onMoreReactions,
+      onReport,
+    ],
   );
   // Held still, it lifts over the conversation (ADR 0310). A message still on its way is held too: its menu holds
   // what works before the server has it.
   const hold = useMessageHold({ context: menu, mine: m.author.id === meId });
-  const row = (
-    <MessageRow
-      message={m}
-      grouped={item.grouped}
-      run={runPosition(item.grouped, item.continued ?? false)}
-      above={item.above}
-      aboveThread={aboveThread}
-      works={item.works}
-      before={item.before}
-      elsewhere={item.elsewhere}
-      linedTasks={item.linedTasks}
-      answeredChoiceId={item.answeredChoiceId}
-      meId={meId}
-      thread={thread}
-      replying={replying}
-      inThread={isThread}
-      canReply={canReply}
-      {...(hold.open ? { onLongPress: hold.open } : {})}
-      onRetry={hands.onRetry}
-      onDiscard={hands.onDiscard}
-      onQuote={hands.onQuote}
-      receipt={markReceipt}
-      seenBy={seenBy}
-      tail={tail}
-    />
-  );
+  // A routine's earlier report of the day is a line (`stackReports`), under the same hold and the same swipe.
+  const row =
+    item.stack === "first" || item.stack === "line" ? (
+      <ReportRow message={m} headTime={item.headTime} lit={lit} onLongPress={hold.open} />
+    ) : (
+      <MessageRow
+        message={m}
+        grouped={item.grouped}
+        run={runPosition(item.grouped, item.continued ?? false)}
+        above={item.above}
+        aboveThread={aboveThread}
+        works={item.works}
+        before={item.before}
+        elsewhere={item.elsewhere}
+        linedTasks={item.linedTasks}
+        answeredChoiceId={item.answeredChoiceId}
+        meId={meId}
+        thread={thread}
+        replying={replying}
+        inThread={isThread}
+        canReply={canReply}
+        {...(hold.open ? { onLongPress: hold.open } : {})}
+        onRetry={hands.onRetry}
+        onDiscard={hands.onDiscard}
+        onQuote={hands.onQuote}
+        receipt={markReceipt}
+        seenBy={seenBy}
+        tail={tail}
+      />
+    );
   const parts = (
     <>
       {/* Swipe right to answer it (a quote above the field), once a finger that moved has failed the hold; hold it to

@@ -215,7 +215,7 @@ describe('the "New" line', () => {
     const chat = chatScreenSource();
     // Derived in the render that brings the row (put a render later, it pushed the row down under the person's eyes).
     expect(chat).toContain("const dividerKey = placedDivider ?? unseen.firstKey;");
-    expect(chat).toContain("if (!focused) setPlacedDivider(null);");
+    expect(chat).toMatch(/if \(focused\) return;\s*setPlacedDivider\(null\);/);
     // Never faded or taken out while the conversation shows: a row going away moved every message under it.
     expect(chat).not.toContain("DIVIDER_FADE_MS");
     expect(between(chat, "function UnseenLine()", "\n}\n")).not.toContain("withTiming");

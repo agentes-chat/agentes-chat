@@ -12,9 +12,21 @@ import type { ConversationWait } from "@agenteschat/client/lib/computer-queue";
 import { issueTakenOf } from "@agenteschat/client/lib/issues";
 import { messageMediaOf } from "@agenteschat/client/lib/media";
 import { isEventLine } from "@agenteschat/client/lib/notices";
+import { routineReplyOf } from "@agenteschat/client/lib/routines";
 import { voiceOf } from "@agenteschat/client/lib/voice";
-import { CHAT_TEXT, CHAT_TEXT_MAX_SCALE, type ChatRow, type ChatText, isPage } from "../logic";
+import {
+  CHAT_TEXT,
+  CHAT_TEXT_MAX_SCALE,
+  type ChatRow,
+  type ChatText,
+  isPage,
+  isPauseRow,
+  PAGE_FACE,
+  REPORT_LINE_H,
+  rhythmOf,
+} from "../logic";
 import type { RowLook } from "../look";
+import { isOnlyWords, reportPartsOf, sameRoutine } from "../routine-report";
 import type { ListBox } from "./reach";
 
 export type Row =
@@ -145,7 +157,9 @@ export function openingRowSize(
     const i = count < below ? from + count : rows.length - count - 1;
     const row = rows[i];
     let size = SHORT_ROW;
-    if (row?.kind === "message" && !row.standIn && !row.talk) {
+    if (row?.kind === "message" && (row.stack === "first" || row.stack === "line"))
+      size = REPORT_LINE_H * scale + (row.stack === "first" ? PAGE_FACE + rhythmOf(style).turn : 0);
+    else if (row?.kind === "message" && !row.standIn && !row.talk) {
       const body = row.message.body;
       let lines = 1;
       let used = 0;
@@ -217,6 +231,64 @@ export function visibleTurn(row: Row, index: number, rows: readonly Row[]): Row 
 }
 
 /**
+ * One routine's reports of a day read as one: each one before its latest is a line, its time and its news, under the
+ * name that heads them all, and the latest is whole under those lines (ADR 0259, addendum of 2026-12-22 on routines'
+ * reports). Every message keeps its row and its key, so a search, a link or a notification still lands on it. Only
+ * reports right after one another in a day: whatever is said between them, a new day or the "Novas" line starts them
+ * over. In a DM, whose times stand on lines of their own, those between two of them go: each says its own.
+ * One that carries more than its words (`isOnlyWords`) closes the reports before it and shows as it is, and so does a
+ * `whole` one: it started a thread, mentions the reader, or is in front of them already.
+ */
+export function stackReports(rows: readonly Row[], whole: (m: Message) => boolean): readonly Row[] {
+  const out: Row[] = [];
+  let stacked = false;
+  for (let i = 0; i < rows.length; i++) {
+    const first = rows[i];
+    if (!first) continue;
+    const run = isReport(first) ? [first] : [];
+    let end = i;
+    while (run.length > 0) {
+      const last = run[run.length - 1];
+      const next = end + (isPauseRow(rows[end + 1] ?? NO_ROW) ? 2 : 1);
+      const row = rows[next];
+      if (!last || !row || !isReport(row) || !sameRoutine(last.message, row.message)) break;
+      if (!isOnlyWords(last.message) || !onlyItself(last) || whole(last.message)) break;
+      run.push(row);
+      end = next;
+    }
+    const latest = run[run.length - 1];
+    if (run.length < 2 || !latest) {
+      out.push(first);
+      continue;
+    }
+    stacked = true;
+    for (const [n, row] of run.entries()) {
+      const above = run[n - 1];
+      if (n === 0) out.push({ ...row, stack: "first", headTime: saidAt(latest.message) });
+      else if (row !== latest) out.push({ ...row, stack: "line" });
+      else out.push({ ...row, stack: "last", grouped: true, ...(above && { above: above.message }) });
+    }
+    i = end;
+  }
+  return stacked ? out : rows;
+}
+
+const NO_ROW = { kind: "", key: "" };
+type MessageRowOf = Extract<Row, { kind: "message" }>;
+/** A routine's report as its agent tells it, not a line about one. */
+const isReport = (r: Row): r is MessageRowOf =>
+  r.kind === "message" && !r.standIn && routineReplyOf(r.message) !== null && !isEventLine(r.message.meta);
+/** Nothing drawn from outside its message: a hand-off's card, its run's questions. */
+const onlyItself = (r: MessageRowOf) =>
+  !r.works?.length && !r.before?.length && !r.elsewhere && !r.linedTasks && !r.answeredChoiceId && !r.talk?.length;
+/** When a routine's message last said something: what it added the same day is newer than the message. */
+const saidAt = (m: Message) => reportPartsOf(m)?.at(-1)?.at ?? m.createdAt;
+
+/** The reports a page shows whole now: they stay whole while the reader is here, whatever the routine says next. */
+export const wholeReports = (rows: readonly Row[]): string[] =>
+  rows.flatMap((r) => (isReport(r) && r.stack !== "first" && r.stack !== "line" ? [r.message.id] : []));
+
+/**
  * A row's type for the list, which keeps sizes per type: messages by how long they are and whether they carry a card,
  * so a row not measured yet is guessed close to its size and older pages land without a jump. Worked out once per
  * message (`messageType`): the list asks again for every row whose size it hasn't measured, on each of its passes.
@@ -224,6 +296,7 @@ export function visibleTurn(row: Row, index: number, rows: readonly Row[]): Row 
 export const rowType = (r: Row) => {
   if (r.kind !== "message") return r.kind;
   if (r.standIn) return "consult-line";
+  if (r.stack === "first" || r.stack === "line") return `report-${r.stack}`;
   const kept = typesKept.get(r.message);
   if (kept !== undefined) return kept;
   const type = messageType(r.message);

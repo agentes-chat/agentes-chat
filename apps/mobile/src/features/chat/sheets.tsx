@@ -76,6 +76,7 @@ import { useSheet } from "../shared/SheetHost";
 import { useWallpaperName } from "./ChatWallpaper";
 import { reactionName, reactionPills, threadMenuSubtitle } from "./logic";
 import { OpenThreadsSheet } from "./OpenThreadsSheet";
+import { answeredReport } from "./routine-report";
 import { wallpaperHrefs } from "./wallpaper-logic";
 
 // ── Long press on a message ──────────────────────────────────────────────────
@@ -100,6 +101,8 @@ export interface MessageActionsContext {
   onSelectText?: ((m: Message) => void) | undefined;
   /** "+" beside the quick reactions: every other emoji, to react with (`ReactionPicker`). */
   onMoreReactions?: ((m: Message) => void) | undefined;
+  /** On a page, what a routine's message answers: its row shows it over the words. The other looks say it by the name. */
+  onReport?: (() => void) | undefined;
 }
 
 /** One action of a message's menu: the sheet's row, with the system's symbol for the native menu. */
@@ -135,7 +138,7 @@ export function messageActionsOf(
   close: (then?: () => void) => void,
   hands: MessageActionHands,
 ) {
-  const { message: m, canMission, inThread, thread, onMission, onRemind, onReply, onSelectText } = context;
+  const { message: m, canMission, inThread, thread, onMission, onRemind, onReply, onSelectText, onReport } = context;
   const { t, orgId, meId, dir, toast, qc, toggle, pin, resolve } = hands;
   const pinned = Boolean(m.pinned);
   const togglePin = () => {
@@ -289,6 +292,20 @@ export function messageActionsOf(
       : []),
   ];
   const rest: MessageAction[] = [
+    ...(onReport && answeredReport(qc, orgId, m)
+      ? [
+          {
+            key: "report",
+            icon: "clock" as const,
+            symbol: "doc.text" as const,
+            label: t("channel.routineReport"),
+            onPress: () => {
+              close();
+              onReport();
+            },
+          },
+        ]
+      : []),
     ...(!m.local
       ? [
           {
