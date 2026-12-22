@@ -495,24 +495,23 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The backend suite (PGlite, servers) on six runners at once. One file after another, a third of it took
-  # 13 to 20 minutes on a runner whose other cores sat idle (2026-11-10), so each runner now spreads its files
-  # over its cores and Bun does the split. In three, a shard took 9 to 17 minutes on GitHub's 4 vCPU runners
-  # (2026-11-11), so the split went to five; in five, the heaviest shard's Test step took up to 24.5 minutes of
-  # its 25 and sometimes timed out with every test passing (2026-12-21), so the split is in six. The paths select
-  # the same test files as before.
+  # The backend suite (PGlite, servers) on twenty runners at once, each spreading its files over its cores. Every
+  # runner takes each twentieth file, so the longest file (over five minutes) and what it lands beside set the slowest
+  # shard: replaying a run's measured file times, 6 shards give a worst Test step of about 18 to 21 minutes, 12 about
+  # 11, 16 about 9, 20 under 8 and 24 a few seconds less than 20 (2026-12-21). More shards pay only once the longest
+  # files are split.
   test-backend:
-    name: Test (backend ${{ matrix.shard }}/6)
+    name: Test (backend ${{ matrix.shard }}/20)
     needs: changes
     if: >-
       needs.changes.outputs.shared == 'true' || needs.changes.outputs.backend == 'true' ||
       needs.changes.outputs.engine == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
     env:
       # The engine's own folder only: the suites in its subfolders are not part of this job.
       PATHS: >-
@@ -524,11 +523,12 @@ jobs:
       - *cache-bun
       - *install
       # Test files run on every core, each in a process and with modules of its own (--parallel), and Bun splits
-      # them in six by count. Splitting by each file's measured time was tried (2026-11-10): the shards then
-      # opened with their heaviest files all at once and ran 40 to 60% longer.
+      # them by count. Splitting by each file's measured time was tried (2026-11-10): the shards then opened with
+      # their heaviest files all at once and ran 40 to 60% longer.
       - name: Test
-        timeout-minutes: 25
-        run: bun test --parallel --shard=${{ matrix.shard }}/6 $PATHS 2>&1 | tee test.log
+        # Twice the slowest shard expected: a slow runner takes up to 1.5 times as long as another.
+        timeout-minutes: 16
+        run: bun test --parallel --shard=${{ matrix.shard }}/20 $PATHS 2>&1 | tee test.log
       - &keep-test-errors
         name: Keep errors
         if: always()
@@ -548,19 +548,20 @@ jobs:
   # came up. The phone and desktop tests (no DOM) get a job of their own too (test-apps): a React update left
   # over from a DOM file can land after the DOM is detached and fail whichever file runs next.
   #
-  # On one runner the suite took 13 minutes and the geometry check over its screens 27 after it (2026-11-28), the
-  # longest wait of every pull request. Both are split in four now, on runners at once: each test shard saves the
-  # screens its files reach, and each geometry shard reads all of them, picks the same ones and lays out its slice.
+  # On one runner the suite took 13 minutes and the geometry check over its screens 27 after it (2026-11-28), so both
+  # are split over runners at once: each test shard saves the screens its files reach, and each geometry shard reads all
+  # of them, picks the same ones and lays out its slice. The geometry waits for the slowest test shard, so the eight here
+  # (two to three minutes each) are what lets a pull request's last job start early.
   test-web:
-    name: Test (web ${{ matrix.shard }}/4)
+    name: Test (web ${{ matrix.shard }}/8)
     needs: changes
     if: needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - *setup-bun
@@ -568,18 +569,18 @@ jobs:
       - *install
       - name: Test (web and design system)
         # The limit is there to end a hang, not to fail a slow runner.
-        timeout-minutes: 25
+        timeout-minutes: 12
         # The preload saves every screen the tests reach, for the geometry job. It costs a few percent.
         env:
           GEOMETRY_OUT: ${{ runner.temp }}/geometry
         # Three workers for every four cores: with every core busy, tests that wait on a timer or on work off the
         # JS thread (a 30 ms limit, WebCrypto, a socket's retry) failed now and then, a different one each run. Bun
-        # splits the files in four by count, as the backend's five.
+        # splits the files by count, as the backend's.
         run: |
           cores=$(nproc)
           workers=$(( cores * 3 / 4 )); [ "$workers" -ge 1 ] || workers=1
-          bun test --parallel="$workers" --shard=${{ matrix.shard }}/4 --preload ./scripts/geometry/capture.ts apps/web packages/ui 2>&1 | tee test.log
-      # A screen is named by its shape's hash, so the four shards' folders add up to the one a whole run saves.
+          bun test --parallel="$workers" --shard=${{ matrix.shard }}/8 --preload ./scripts/geometry/capture.ts apps/web packages/ui 2>&1 | tee test.log
+      # A screen is named by its shape's hash, so the shards' folders add up to the one a whole run saves.
       - name: Pack the screens
         if: success() || failure()
         run: tar -czf screens.tgz -C "$RUNNER_TEMP/geometry" .
@@ -604,20 +605,22 @@ jobs:
   # Lays the screens the tests reached out in the runner's Chrome at 1280, 320 and 390 px and fails on an offender that
   # isn't in scripts/geometry/baseline.json: an action on its row's edge, uneven padding in a chip, a row wrapping word
   # by word. A screen with messages also at the smallest and largest Tamanho do texto. Each screen is laid out twice,
-  # in the app's CSS order and the reverse one (cascadeorder). In four slices of the same pick (`--shard`), so the
-  # baseline means what it meant on one runner; a test shard that failed still sends the screens it reached.
+  # in the app's CSS order and the reverse one (cascadeorder). In slices of the same pick (`--shard`), so the
+  # baseline means what it meant on one runner; a test shard that failed still sends the screens it reached. Less than
+  # a minute of a slice is the same whatever their number (its browsers, reading 16,000 screens, picking 2,600); the
+  # rest, 50 minutes over all of them (2026-12-21), is shared.
   geometry:
-    name: Geometry ${{ matrix.shard }}/4
+    name: Geometry ${{ matrix.shard }}/14
     needs: [changes, test-web]
     if: >-
       !cancelled() && needs.test-web.result != 'skipped' &&
       (needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - *setup-bun
@@ -633,9 +636,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/geometry"
           for pack in "$RUNNER_TEMP"/packs/*/screens.tgz; do tar -xzf "$pack" -C "$RUNNER_TEMP/geometry"; done
       - name: Geometry (the layout rules on every screen the tests reach)
-        # A slice runs 11 to 20 minutes on GitHub's runners (2026-12-20): 20 here timed out slices that were finishing.
-        timeout-minutes: 30
-        run: GEOMETRY_BROWSERS=$(nproc) bun run check:geometry "$RUNNER_TEMP/geometry" --shard ${{ matrix.shard }}/4 --report geometry-report.md --text-size xs,xl
+        # In four slices, the slowest took 1.6 times the median on GitHub's runners (2026-12-20): in fourteen, 7 minutes.
+        timeout-minutes: 15
+        run: GEOMETRY_BROWSERS=$(nproc) bun run check:geometry "$RUNNER_TEMP/geometry" --shard ${{ matrix.shard }}/14 --report geometry-report.md --text-size xs,xl
       - name: Upload the report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
