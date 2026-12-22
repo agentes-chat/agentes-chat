@@ -291,7 +291,7 @@ describe("the right words for the right empty", () => {
     api.orgs.planUsage = async () => ({ month: "2026-10", money: false, accounts: [], api: [] });
     await renderApp(`/org/${ORG_ID}/settings/usage?tab=accounts`, { api });
     await settle(8);
-    expect(within(empty()).getByRole("button", { name: "Adicionar conta" })).toBeDefined();
+    expect(within(empty()).getByRole("button", { name: "Adicionar IA" })).toBeDefined();
   });
 
   test("a channel I only read: no greeting, no chips for a composer that isn't there", async () => {

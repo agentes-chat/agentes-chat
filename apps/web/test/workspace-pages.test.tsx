@@ -953,7 +953,7 @@ describe("Equipe (ADR 0148)", () => {
       await pick("Ada");
       await click(within(bar()).getByRole("button", { name: "Mudar IA" }));
       await settle(6);
-      const own = screen().getByRole("dialog", { name: "Mudar o modelo de Ada" });
+      const own = screen().getByRole("dialog", { name: "Quem pensa pela Ada" });
       expect(within(own).getByRole("combobox", { name: "Conta" })).toBeTruthy();
       expect(within(own).queryByRole("button", { name: /^Aplicar/ })).toBeNull();
       await act(async () => fireEvent.keyDown(own, { key: "Escape" }));
@@ -970,7 +970,7 @@ describe("Equipe (ADR 0148)", () => {
       };
       await click(within(await open()).getByRole("menuitem", { name: "Mudar IA" }));
       await settle(6);
-      expect(screen().getByRole("dialog", { name: "Mudar o modelo de Atlas" })).toBeTruthy();
+      expect(screen().getByRole("dialog", { name: "Quem pensa pelo Atlas" })).toBeTruthy();
       await act(async () => fireEvent.keyDown(screen().getByRole("dialog"), { key: "Escape" }));
       await settle(2);
       await click(within(await open()).getByRole("menuitem", { name: "Mudar responsável" }));
