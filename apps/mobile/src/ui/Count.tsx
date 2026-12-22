@@ -19,6 +19,11 @@ export interface CountProps {
    * large badge: 16 tall, in the danger red by default.
    */
   inverted?: boolean;
+  /**
+   * An `inverted` count at the end of a conversation's row: the ink pill on both systems, 20 tall, so red is left for
+   * what calls on the person by name (`fill`).
+   */
+  inRow?: boolean;
   /** Text color override (e.g. on a selected filter). */
   color?: string;
   /**
@@ -33,6 +38,9 @@ export interface CountProps {
   /** The weight (default semibold; section counts are medium). */
   weight?: Weight;
 }
+
+/** The figures of a row's count: 13 points, on a pill 20 tall (`countBadge`), as tall as the preview's line beside it. */
+const ROW_COUNT = 13;
 
 /** How far the figures travel as one number leaves and the next arrives (points). */
 const ROLL = 6;
@@ -68,7 +76,17 @@ const MATERIAL_BADGE = {
  * (`hero`). When the number changes it rolls: the old figures leave upward and the new ones arrive from below on a
  * spring, so a change reads as a change (never with reduced motion, nor on mount).
  */
-export function Count({ value, size = 14, inverted = false, color, fill, max, hero = false, weight }: CountProps) {
+export function Count({
+  value,
+  inverted = false,
+  inRow = false,
+  size = inRow ? ROW_COUNT : 14,
+  color,
+  fill,
+  max,
+  hero = false,
+  weight,
+}: CountProps) {
   const { colors, fonts, motion, reducedMotion } = useTheme();
   const { i18n } = useTranslation();
   // In the person's language ("1.284" in Portuguese).
@@ -104,7 +122,7 @@ export function Count({ value, size = 14, inverted = false, color, fill, max, he
   const face = hero
     ? { fontFamily: fonts.dot, fontSize: size, lineHeight: Math.round(size * 1.2) }
     : countStyle(size, weight, os);
-  if (inverted && ANDROID) {
+  if (inverted && ANDROID && !inRow) {
     return (
       <View style={[MATERIAL_BADGE.box, { backgroundColor: fill ?? colors.danger }]}>
         <Animated.Text

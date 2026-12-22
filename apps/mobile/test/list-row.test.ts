@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LIST_ROW, type LineBox, listRowBand, listRowPlaces, pastTwoLines, ROOMY_ROW } from "../src/ui/list-row";
+import { PAGE_X } from "../src/ui/page";
 import {
   fullWidthRowText,
   leadBox,
@@ -13,16 +14,23 @@ import {
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../src", path), "utf8");
 
-test("recent conversations leave more room around a slightly larger face, including while loading", () => {
-  expect(ROOMY_ROW.avatar).toBe(44);
-  expect(ROOMY_ROW.inset).toBe(72);
+test("a conversation's row stands on the conversation's margins, its face a step over the other lists'", () => {
+  expect(ROOMY_ROW.row.paddingHorizontal).toBe(PAGE_X);
+  expect(ROOMY_ROW.avatar).toBe(50);
+  expect(ROOMY_ROW.inset).toBe(84);
+  // Its loading rows are drawn from the same numbers.
   expect(ROOMY_ROW.portrait.width).toBe(ROOMY_ROW.avatar);
-  expect(ROOMY_ROW.inset - LIST_ROW.inset).toBe(ROOMY_ROW.avatar - LIST_ROW.avatar);
-  expect(ROOMY_ROW.row.minHeight - ROOMY_ROW.avatar).toBeGreaterThan(LIST_ROW.row.minHeight - LIST_ROW.avatar);
+  // No hairline parts the rows: the air between two faces does.
+  expect(ROOMY_ROW.row.minHeight - ROOMY_ROW.avatar).toBe(26);
   for (const os of ["ios", "android"] as const) {
+    // Two lines of words, 44 tall, stand in the middle of the face.
     const band = listRowBand(os, ROOMY_ROW.avatar, { title: line(os, "title"), twoLine: 44, lines: 2 });
-    expect(listRowPlaces(ROOMY_ROW.avatar, 44, band)).toEqual({ lead: 0, words: 0, end: 22 });
+    expect(listRowPlaces(ROOMY_ROW.avatar, 44, band)).toEqual({ lead: 0, words: 3, end: 25 });
   }
+});
+
+test("the other lists keep their own row: a 40 face on the screen's margins", () => {
+  expect(LIST_ROW).toMatchObject({ avatar: 40, inset: 68, row: { minHeight: 72, paddingHorizontal: 16 } });
 });
 
 /** A line of a variant at the text size `k`, as `textLineOf` gives it (`lineHeight`: one set over the variant). */
@@ -162,16 +170,14 @@ describe("a list row's face, dot and chevron stand on its words' first line, nev
     expect(row).toContain("maxHeight: listRowBand(os, leadingSize, {");
     expect(row).toContain("const twoLine = titleLine + LINE_GAP + previewLine;");
     // The parts' line, centred in the row's 72; the words centred in it, the face's column stretched down its band.
-    expect(row).toContain('line: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: GAP },');
-    expect(row).toContain(
-      'avatar: { width: LIST_AVATAR, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },',
-    );
+    expect(row).toContain('line: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },');
+    expect(row).toContain('avatar: { alignSelf: "stretch", alignItems: "center", justifyContent: "center" },');
     expect(row).toContain('end: { alignSelf: "stretch", justifyContent: "center" },');
     // The unread dot stands where a count badge does, under the time: every row's time ends on one edge. A row with no
     // second line has it on the title's line before its time, never after it (that moved the time off the edge).
     expect(row).toContain("trailing ??");
     expect(row).not.toContain("styles.dotEnd");
-    expect(row).toMatch(/\{ minHeight: titleLine \}\]\}>\s*\{dotOnTitle\}\s*\{pinned \?/);
+    expect(row).toMatch(/\{ minHeight: titleLine \}\]\}>\s*\{dotOnTitle\}\s*\{roomy \? null : pinMark\}/);
     expect(row.match(/\{dotOnTitle\}/g)).toHaveLength(1);
     // Android reads its words' height as laid out (Material tops a three-line item), whatever draws them, a line of
     // the caller's own included; iOS needs no count.

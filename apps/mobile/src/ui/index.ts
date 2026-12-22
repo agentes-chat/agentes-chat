@@ -133,6 +133,7 @@ export {
 } from "./PressScale";
 export { ProviderLogo, type ProviderLogoProps, ProviderStack } from "./ProviderLogo";
 export { PULL_TINT, PullOrbit } from "./PullOrbit";
+export { PAGE_X } from "./page";
 export { type BadgePresence, badgeCell } from "./presence-badge";
 export { RefreshControl } from "./RefreshControl";
 export { RoleMark } from "./RoleMark";

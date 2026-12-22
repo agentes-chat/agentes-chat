@@ -58,6 +58,7 @@ import { space } from "@agenteschat/tokens";
 import { type AgentColorName, gradientOf, mentionTone, mixHex } from "@agenteschat/ui/agent/engine";
 import { WALLPAPER_LIFT } from "@agenteschat/ui/sky/wallpaper";
 import type { TFunction } from "i18next";
+import { PAGE_X } from "@/ui/page";
 import type { AppColors, Scheme } from "@/ui/palette";
 import { type AppHref, chatHref } from "../links/logic";
 import { agentLook, previewOf } from "../shared/logic";
@@ -79,8 +80,8 @@ import { continuesReply } from "./media";
  * bubble on the right; `left` is one row for everyone.
  */
 export const isPage = (style: ChatStyle) => style === "comfortable" || style === "left";
-/** A page's margins, a step more air than a list's 16: its words are read, not scanned. */
-export const PAGE_X = 20;
+/** A page's margins: the list of conversations stands on the same ones. */
+export { PAGE_X };
 /** The speaker's face on the line over their words, as tall as that line, and the gap to the name. */
 export const PAGE_FACE = 28;
 /** From the line that names the speaker to their words. */

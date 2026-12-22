@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { type LayoutChangeEvent, Platform, type PressableProps, StyleSheet, type TextStyle, View } from "react-native";
 import { Icon } from "./Icon";
-import { GAP, LIST_ROW, listRowAccessories, listRowBand, pastTwoLines, ROOMY_ROW, SIDE } from "./list-row";
+import { LIST_ROW, listRowAccessories, listRowBand, pastTwoLines, ROOMY_ROW, SIDE } from "./list-row";
 import { Disclosure } from "./RowMarks";
 import { RowPressable } from "./RowPressable";
 import { rippleOf } from "./ripple";
@@ -36,7 +36,10 @@ const ANDROID_TIME: TextStyle = { fontWeight: weights.medium };
 export const TITLE_VARIANT = ANDROID ? "body" : "title";
 
 export interface ListRowProps extends Omit<PressableProps, "style" | "children"> {
-  /** More space around a 44-point face in lists of recent conversations. */
+  /**
+   * A conversation's row (`ROOMY_ROW`): a 50-point face on the conversation's own margins, the name in one weight and
+   * the time in one quiet tone whether it was read or not (its preview and its count say what is new), no hairline.
+   */
   roomy?: boolean;
   /** The avatar column's content. */
   leading: ReactNode;
@@ -121,7 +124,13 @@ export function ListRow({
 }: ListRowProps) {
   const { colors: c } = useTheme();
   const { fontScale, fullWidth } = useRowType();
-  const { separate, showDivider, showChevron } = listRowAccessories(os, { fullWidth, titleLines, chevron, divider });
+  const size = roomy ? ROOMY_ROW : LIST_ROW;
+  const { separate, showDivider, showChevron } = listRowAccessories(os, {
+    fullWidth,
+    titleLines,
+    chevron,
+    divider: divider && !roomy,
+  });
   // The badge or state stays on the preview's first line: centred on a two-line preview it sat between lines. It takes
   // that line's height, no more: as tall as itself it made an unread row's words 2 taller than a read one's.
   const previewLine = textLineOf("small", fontScale, LIST_PREVIEW).height;
@@ -140,68 +149,67 @@ export function ListRow({
     : {};
   const band = { maxHeight: listRowBand(os, leadingSize, { title: titleBox, twoLine, lines: pastTwo ? 3 : 2 }) };
   const dotMark = dot ? (
-    <View style={[styles.dot, ANDROID ? m3.dot : null, { backgroundColor: ANDROID ? c.danger : c.badge }]} />
+    <View
+      style={[
+        styles.dot,
+        ANDROID && !roomy ? m3.dot : null,
+        { backgroundColor: roomy ? c.ink : ANDROID ? c.danger : c.badge },
+      ]}
+    />
   ) : null;
-  const end = trailing ?? (sub ? dotMark : null);
+  // A conversation's pin stands where its count would, so the line of its name holds the name and the time alone.
+  const pinMark = pinned ? <Icon name="pin" filled size={roomy ? 15 : 14} color={c.faint} /> : null;
+  const end = trailing ?? (sub ? (dotMark ?? (roomy ? pinMark : null)) : null);
   // A row with no second line has the dot on its title's line instead, before the time (a line of its own for it made
   // the row taller; after the time it moved that time off the list's right edge).
   const dotOnTitle = end === null ? dotMark : null;
+  // Read or not, a conversation's name keeps one weight: a list of bold and lighter names reads as noise.
+  const name = roomy ? styles.roomyName : unread ? styles.unreadName : null;
   return (
     <RowPressable
       android_ripple={rippleOf(c.ripple)}
       {...press}
       hold={opens && !ANDROID}
-      style={[styles.row, roomy ? ROOMY_ROW.row : LIST_ROW.row, background ? { backgroundColor: background } : null]}
+      style={[styles.row, size.row, background ? { backgroundColor: background } : null]}
     >
       {showDivider ? (
-        <View
-          style={[
-            styles.divider,
-            roomy && styles.roomyDivider,
-            separate && styles.fullDivider,
-            { backgroundColor: c.separator },
-          ]}
-        />
+        <View style={[styles.divider, separate && styles.fullDivider, { backgroundColor: c.separator }]} />
       ) : null}
       {/* The row's parts on one line, as tall as the taller of the face and the words, centred in the row. */}
-      <View style={separate ? styles.column : styles.line}>
+      <View style={separate ? styles.column : [styles.line, { gap: size.gap }]}>
         {separate ? (
           <View style={styles.marks}>
             {leading}
             {showChevron ? <Disclosure /> : null}
           </View>
         ) : (
-          <View style={[styles.avatar, roomy && styles.roomyAvatar, band]}>{leading}</View>
+          <View style={[styles.avatar, { width: size.avatar }, band]}>{leading}</View>
         )}
         <View style={separate ? styles.wideText : styles.tx} {...measure}>
           <View style={styles.l1}>
             {typeof title === "string" && titleAside ? (
               <View style={[styles.shrink, styles.titleRow, { height: titleLine }]}>
-                <Text
-                  variant={TITLE_VARIANT}
-                  numberOfLines={1}
-                  style={[styles.titleFirst, unread && styles.unreadName]}
-                >
+                <Text variant={TITLE_VARIANT} numberOfLines={1} style={[styles.titleFirst, name]}>
                   {title}
                 </Text>
                 {titleAside}
               </View>
             ) : typeof title === "string" ? (
-              <Text
-                variant={TITLE_VARIANT}
-                numberOfLines={titleLines}
-                style={[styles.shrink, unread && styles.unreadName]}
-              >
+              <Text variant={TITLE_VARIANT} numberOfLines={titleLines} style={[styles.shrink, name]}>
                 {title}
               </Text>
             ) : (
               <View style={styles.shrink}>{title}</View>
             )}
-            {time || pinned || dotOnTitle ? (
+            {time || (pinMark && !roomy) || dotOnTitle ? (
               <View style={[styles.time, styles.timeRow, { minHeight: titleLine }]}>
                 {dotOnTitle}
-                {pinned ? <Icon name="pin" filled size={14} color={c.faint} /> : null}
-                {time ? (
+                {roomy ? null : pinMark}
+                {time && roomy ? (
+                  <Text variant="footnote" tone="muted" style={LIST_TIME}>
+                    {time}
+                  </Text>
+                ) : time ? (
                   <Text
                     variant={TIME_VARIANT}
                     // The secondary ink on Android, as Material's trailing text; darker when unread on both.
@@ -242,25 +250,19 @@ export function ListRow({
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: SIDE,
-  },
+  row: { flexDirection: "row", alignItems: "center" },
   // The face, the words and what ends the row, as tall as the taller of the face and the words; the words centred in
   // it, so a line shorter than the face sits on the face's middle.
-  line: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: GAP },
+  line: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },
   column: { flex: 1, minWidth: 0, gap: 8 },
   marks: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   wideText: { gap: LINE_GAP },
-  roomyAvatar: { width: ROOMY_ROW.avatar },
-  roomyDivider: { left: ROOMY_ROW.inset },
   fullDivider: { left: SIDE },
   divider: { position: "absolute", top: 0, left: LIST_INSET, right: 0, height: StyleSheet.hairlineWidth },
   dot: { width: 10, height: 10, borderRadius: 5 },
   // The face's column, down the words as far as its band (`listRowBand`), the face in the band's middle: the words'
   // first line, never their middle.
-  avatar: { width: LIST_AVATAR, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
+  avatar: { alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
   // The dot's and the chevron's, on the same band.
   end: { alignSelf: "stretch", justifyContent: "center" },
   tx: { flex: 1, minWidth: 0, gap: LINE_GAP },
@@ -275,6 +277,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 6, overflow: "hidden" },
   titleFirst: { flexShrink: 1 },
   unreadName: { fontWeight: weights.bold },
+  roomyName: { fontWeight: weights.semibold },
   time: { flexShrink: 0, marginLeft: "auto", justifyContent: "center" },
   timeRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   unreadTime: { fontWeight: weights.medium },

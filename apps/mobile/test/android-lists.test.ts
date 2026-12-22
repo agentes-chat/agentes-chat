@@ -198,7 +198,7 @@ describe("Android's other lists and cards", () => {
     expect(row).toContain('const TIME_VARIANT = IOS ? "footnote" : "caption";');
     expect(row).toContain("const ANDROID_TIME: TextStyle = { fontWeight: weights.medium };");
     expect(row).toContain("dot: { width: 6, height: 6, borderRadius: 3 },");
-    expect(row).toContain("{ backgroundColor: ANDROID ? c.danger : c.badge }");
+    expect(row).toContain("{ backgroundColor: roomy ? c.ink : ANDROID ? c.danger : c.badge }");
     // The secondary ink on Android, as Material's trailing text; darker when unread on both.
     expect(row).toContain('tone={unread ? "ink2" : ANDROID ? "muted" : "faint"}');
   });

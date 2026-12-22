@@ -444,3 +444,25 @@ conversation's words are 17, a size Material never sets, so they had none, and t
 lines around them read as set in another, looser font. Android's scale keeps Material's sizes, lines and weights, and
 takes no room between letters but a hair (0.1) at 12 and under (`androidTracking` in `src/ui/type-scale.ts`). One rule
 for every text and no component with a tracking of its own; test `apps/mobile/test/type-scale.test.ts`.
+
+## Addendum (2026-12-22): Conversas' rows stand on a conversation's margins
+
+The list spoke louder than what it lists: a hairline under every row, names bold in one row and lighter in the next, an
+agent's role beside its name, a time in two grays, the count in the agent's color, the pin on the name's line, and a
+heading a step larger than the names over each group. What it needs to say is who, what last, and what is new.
+
+- **One edge with the conversation.** A row's sides are the page's 20 (`PAGE_X`, `src/ui/page.ts`), the face 50 and 14
+  from the words (`ROOMY_ROW`), so a conversation opens on the edge its row stood on. A row is 76 tall, 26 from one face
+  to the next: that air is what parts the rows, with no hairline.
+- **Two lines, each with one job.** The name and the time; the last message, or what matters more (ADR 0084 §40), cut
+  where it runs out. The name has one weight and the time one gray, read or not. What is new is the preview in the ink
+  and its count, an ink pill (red for a mention). A pin and a muted channel are a small faint mark each.
+- **What left the row.** An agent's role: it is on its profile and still read aloud. Where kinds of results mix (Search)
+  the row keeps it, and the 40 face (`LIST_ROW`), as the other lists do.
+- **A group's name is a quiet word** over its rows (`CollapsibleSection`'s `roomy`), on their edge, its chevron right
+  after it. The loading rows, the notices over the list and Threads stand on the same edge.
+
+Web: its sidebar is one line per conversation, a different list with its own density.
+
+Code: `src/ui/list-row.ts`, `ListRow.tsx`, `Count.tsx` (`inRow`), `src/features/chats/HomeSection.tsx`; tests
+`apps/mobile/test/list-row.test.ts`, `features/home-rows.test.ts`.
