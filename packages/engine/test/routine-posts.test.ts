@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { eq, schema } from "@agenteschat/db";
 import { type ModelRequest, systemText } from "@agenteschat/providers";
-import { addChannelMember, createAgent, drainOutbox, openDm, runRoutineNow } from "../src";
+import { addChannelMember, createAgent, drainOutbox, messageView, openDm, runRoutineNow } from "../src";
 import { runAuthorityById } from "../src/authority";
 import { reachNote, reachOf } from "../src/reach";
 import { routineCreatorOf } from "../src/requester";
@@ -95,7 +95,10 @@ test("a routine that posts again in the same place the same day adds to its firs
     .where(eq(schema.messages.id, posted[0]?.id ?? ""));
   await runRoutineNow(routineDeps(f), f.owner.id, f.org.id, routine.id);
   await drainOutbox(f.db, f.handlers);
-  expect((await messagesIn(f, f.general.id)).map((m) => m.body)).toEqual([`${said[0]}\n\n${said[1]}`, night]);
+  const all = await messagesIn(f, f.general.id);
+  expect(all.map((m) => m.body)).toEqual([`${said[0]}\n\n${said[1]}`, night]);
+  // The apps are told which of them grew after it was posted, and when.
+  expect(all.map((m) => messageView(m).editedAt)).toEqual([posted[0]?.editedAt?.toISOString() ?? "", null]);
 });
 
 test("a watch routine with news that needs the agent hands off once: one notice, one run that tells the people", async () => {
