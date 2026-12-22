@@ -48,6 +48,7 @@ import { fedByRoutine, runAuthorityById } from "./authority";
 import { sniffModelImage } from "./avatars";
 import { codeSessionWriter, READ_ONLY, whoWrites } from "./code-session-write";
 import { codeSessionOfChannel } from "./code-sessions";
+import { getChannelCached } from "./context";
 import { autoComputer, deviceRoster, devicesForRequester, rosterFacts, secretsMayGo } from "./device-resolve";
 import { ToolOffError } from "./errors";
 import { publishChannelEvent } from "./events";
@@ -80,6 +81,7 @@ import {
 import {
   enqueueWake,
   formatDuration,
+  getAgentTask,
   getConversationTask,
   isCutStart,
   listConversationTasks,
@@ -1894,6 +1896,23 @@ export function createSandboxToolSource(
     const seat = await runSeatId(ctx);
     return found.filter((row) => !row.scopeId || row.scopeId === seat);
   };
+  /**
+   * Why a task id isn't one this conversation may see. The agent's own task started elsewhere names where (a DM never
+   * by its name); any other id, another agent's included, gets the plain refusal.
+   */
+  const notHere = async (ctx: ToolContext, taskId: string): Promise<ToolOutput> => {
+    const [own] = await inRunSeat(ctx, [await getAgentTask(ctx.db, ctx.orgId, ctx.agentId, taskId)]);
+    if (!own) return { content: "No such task of yours in this conversation.", isError: true };
+    const channel = own.channelId === ctx.channelId ? null : await getChannelCached(ctx.db, ctx.orgId, own.channelId);
+    const where = !channel
+      ? "another thread of this channel"
+      : `${channel.kind === "dm" ? "a DM of yours" : `#${channel.name}`}${own.threadRootId ? ", in a thread there" : ""}`;
+    return {
+      content: `Task ${own.id} ("${own.title}") is yours but belongs to another conversation: ${where}. It can only be looked at or stopped there, and you are woken there when it ends. Continue in that conversation, or start a new task here.`,
+      isError: true,
+      data: { code: "task.other_conversation" },
+    };
+  };
 
   /** Background tasks on a connected computer (ADR 0029): start, list, look at, cancel. */
   const taskTools = (
@@ -1903,7 +1922,7 @@ export function createSandboxToolSource(
   ): ToolDefinition[] => [
     {
       name: "start_task",
-      description: `Start a detached command or a parallel CLI job on the computer "${info.name}" (a build, a dev server, a second Claude Code or Codex on its own task) and return at once with its id. To step out of this conversation while you keep working yourself, use work_in_background instead. With a prompt and no executor, your own CLI works on it (Codex when you think with Codex, else Claude Code). With executor "claude" Claude Code works on \`prompt\` in your folder, in this conversation's session (it remembers earlier turns), editing files on its own; "codex" runs Codex the same way; "shell" runs \`command\`. With \`branch\` it works in its own git worktree on that new branch; when your folder isn't a git repository, claude and codex work in their own subfolder work/<branch>/ instead (no branch; shell needs a repository). It keeps running if the connection drops. If the computer itself restarts or moves, once it's back a "claude" task resumes where it stopped and a "shell" command starts again in its folder (unless resuming is turned off on that computer); "codex" tasks stop, and you are woken to tell the people. You are woken in this conversation when it finishes, with its result: don't poll it with task_status, don't wait; tell the people it started and end your turn. Use run_code for short commands.`,
+      description: `Start a detached command or a parallel CLI job on the computer "${info.name}" (a build, a dev server, a second Claude Code or Codex on its own task) and return at once with its id. To step out of this conversation while you keep working yourself, use work_in_background instead. With a prompt and no executor, your own CLI works on it (Codex when you think with Codex, else Claude Code). With executor "claude" Claude Code works on \`prompt\` in your folder, in this conversation's session (it remembers earlier turns), editing files on its own; "codex" runs Codex the same way; "shell" runs \`command\`. With \`branch\` it works in its own git worktree on that new branch; when your folder isn't a git repository, claude and codex work in their own subfolder work/<branch>/ instead (no branch; shell needs a repository). A claude or codex task can use your connections (Notion, GitHub and the rest you have) and your other tools through the agentes MCP server, with your access (on a computer whose agentes.chat is up to date); nobody can approve anything from inside it, so an action that needs a person's approval is refused there and it says so in its result: ask for it then. A shell command has none of your tools. It keeps running if the connection drops. If the computer itself restarts or moves, once it's back a "claude" task resumes where it stopped and a "shell" command starts again in its folder (unless resuming is turned off on that computer); "codex" tasks stop, and you are woken to tell the people. You are woken in this conversation when it finishes, with its result: don't poll it with task_status, don't wait; tell the people it started and end your turn. Use run_code for short commands.`,
       scope: SANDBOX_SCOPE,
       sensitive: requireApproval,
       whyAsks: true,
@@ -2133,7 +2152,7 @@ export function createSandboxToolSource(
       },
       async execute(input, ctx) {
         const [row] = await inRunSeat(ctx, [await getConversationTask(ctx.db, ctx, str(input.task_id))]);
-        if (!row) return { content: "No such task of yours in this conversation.", isError: true };
+        if (!row) return notHere(ctx, str(input.task_id));
         const files = Array.isArray(row.files) ? row.files : [];
         const lines = [
           taskLine(row),
@@ -2175,7 +2194,7 @@ export function createSandboxToolSource(
       async execute(input, ctx) {
         try {
           const [row] = await inRunSeat(ctx, [await getConversationTask(ctx.db, ctx, str(input.task_id))]);
-          if (!row) return { content: "No such task of yours in this conversation.", isError: true };
+          if (!row) return notHere(ctx, str(input.task_id));
           if (row.endedAt || !["queued", "running", "interrupted"].includes(row.status)) {
             return { content: `Task ${row.id} already ended (${row.status}).` };
           }
@@ -2445,7 +2464,7 @@ export function createSandboxToolSource(
 
   return {
     name: "sandbox",
-    async tools(ctx) {
+    async tools(ctx, run) {
       // Agents without the grant: the gateway hides these anyway; skip the settings lookup.
       const keys = await grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId);
       const granted =
@@ -2477,11 +2496,11 @@ export function createSandboxToolSource(
       const keep = (tools: ToolDefinition[]) =>
         secretsHere ? tools : tools.filter((t) => t.name !== REQUEST_SECRET_TOOL);
       if (!granted) return keep(build(false, 60));
-      const settings = await getSandboxSettings(ctx.db, ctx.orgId);
+      const settings = await (run?.sandbox?.() ?? getSandboxSettings(ctx.db, ctx.orgId));
       if (!settings.enabled) return [];
       // A mission's thread: its computer, and its rules (ADR 0029). A code session's (ADR 0215): its computer, where
       // each call works in the worktree (`sessionFolder`), as the agent's CLI does.
-      const mission = await missionOfRun(ctx);
+      const mission = await (run?.mission?.() ?? missionOfRun(ctx));
       const place = mission ? null : (ctx.codeSession?.place ?? null);
       const computer = await agentComputerInfo(
         deps,

@@ -5892,6 +5892,12 @@
       "other": "{{count}} mentions of you"
     }
   },
+  "shell.unreadForYou": {
+    "value": {
+      "one": "{{count}} for you",
+      "other": "{{count}} for you"
+    }
+  },
   "shell.unreadThreads": {
     "value": {
       "one": "Threads: {{count}} with unread replies",
@@ -5903,6 +5909,15 @@
       "one": "{{count}} unread notification",
       "other": "{{count}} unread notifications"
     }
+  },
+  "shell.unreadHint": {
+    "value": "Unread"
+  },
+  "shell.unreadHintNext": {
+    "value": "Go to the next unread conversation"
+  },
+  "shell.unreadHintPrevious": {
+    "value": "Go to the previous unread conversation"
   },
   "aiChoice.autoEffort": {
     "value": "Picks how much to think for each task, on the model you picked."
@@ -7905,6 +7920,9 @@
   "receipts.why.provider_invalid_key": {
     "value": "key refused by {{provider}}"
   },
+  "receipts.why.provider_plan_no_access": {
+    "value": "its {{provider}} account was refused for now"
+  },
   "receipts.why.credential_unreadable": {
     "value": "the saved key can't be opened"
   },
@@ -7946,6 +7964,9 @@
   },
   "receipts.retry": {
     "value": "Try again"
+  },
+  "receipts.openProviderLink": {
+    "value": "Open the link"
   },
   "receipts.retrying": {
     "value": "Trying again…"
@@ -9435,6 +9456,27 @@
   "routing.by.noSmall": {
     "value": "{{provider}} has no small model for this. Agents answer mentions, replies and follow-ups. A channel's responsible agent also answers what is said to the room."
   },
+  "routing.checks.label": {
+    "value": "Reply check"
+  },
+  "routing.checks.jev": {
+    "value": "Jev checks each reply before an agent finishes."
+  },
+  "routing.checks.model": {
+    "value": "{{model}} checks each reply before an agent finishes."
+  },
+  "routing.checks.plan": {
+    "value": "Your {{plan}} plan checks each reply to you before an agent finishes."
+  },
+  "routing.checks.agentPlan": {
+    "value": "The plan each agent thinks with checks its replies before it finishes."
+  },
+  "routing.checks.off": {
+    "value": "Replies aren't checked before an agent finishes: add a Jev key or a provider key."
+  },
+  "routing.checks.hint": {
+    "value": "Before an agent finishes, a quick second look reads its reply: did it really do what was asked, or did it stop halfway, say it would carry on later with nothing running, or ask you to approve something it never showed you? Then the agent goes back and finishes first. You get complete answers and rarely need to ask twice. Each check uses a little of the plan or key that runs it."
+  },
   "noAi.banner.org": {
     "value": "Your agents don't have an AI yet."
   },
@@ -9465,13 +9507,13 @@
     "value": "{{account}} is signed out: {{name}} thinks with {{via}} for now."
   },
   "noAi.accountOnHold": {
-    "value": "{{name}} won't reply: Claude put the account on hold."
+    "value": "{{name}} won't reply: the account it thinks with is on hold."
   },
   "noAi.heldAccount": {
-    "value": "{{name}} can't think: Claude put {{account}} on hold."
+    "value": "{{name}} can't think: {{account}} is on hold."
   },
   "noAi.heldVia": {
-    "value": "Claude put {{account}} on hold: {{name}} thinks with {{via}} for now."
+    "value": "{{account}} is on hold: {{name}} thinks with {{via}} for now."
   },
   "noAi.heldSwitch": {
     "value": "Choose another account"
@@ -9538,6 +9580,9 @@
   },
   "noAi.lockedAdmins": {
     "value": "Only an admin can connect an AI."
+  },
+  "noAi.useOwn": {
+    "value": "Use {{plan}} on {{computer}}"
   },
   "noAi.lockedRole": {
     "value": "Who connects {{name}}'s AI: an admin or whoever holds {{role}}."
@@ -10093,9 +10138,6 @@
   },
   "connectAi.wait.connecting": {
     "value": "This server's computer connects within a minute. You sign in here as soon as it does."
-  },
-  "connectAi.wait.computerLater": {
-    "value": "Accounts need a computer, and this workspace has none yet. You can add one once the workspace opens."
   },
   "connectAi.theComputer": {
     "value": "the computer"
@@ -14875,8 +14917,8 @@
   },
   "notifications.teamWatch.sign_in_hold": {
     "value": {
-      "one": "Claude put {{names}} on hold. Appeal, or choose another account for its agents.",
-      "other": "Claude put {{names}} on hold. Appeal, or choose other accounts for their agents."
+      "one": "The provider put {{names}} on hold. Appeal, or choose another account for its agents.",
+      "other": "The provider put {{names}} on hold. Appeal, or choose other accounts for their agents."
     }
   },
   "notifications.teamWatch.connector": {
@@ -17231,6 +17273,9 @@
   "agentPage.work.brain.add.starting": {
     "value": "Asking {{computer}}…"
   },
+  "agentPage.work.brain.add.startingBack": {
+    "value": "Updating the computer… one moment"
+  },
   "agentPage.work.brain.add.waiting": {
     "value": "Waiting"
   },
@@ -18247,6 +18292,9 @@
   },
   "agentPage.activity.errors.provider_no_access": {
     "value": "Refused by {{provider}}: {{detail}}"
+  },
+  "agentPage.activity.errors.provider_plan_no_access": {
+    "value": "{{provider}} refused this account for now: {{detail}}"
   },
   "agentPage.activity.errors.provider_model_unavailable": {
     "value": "This model isn't available at {{provider}} right now. Choose another model."
@@ -27052,6 +27100,18 @@
   "threads.actions.return": {
     "value": "Return to the channel"
   },
+  "threads.actions.follow": {
+    "value": "Follow thread"
+  },
+  "threads.actions.unfollow": {
+    "value": "Unfollow thread"
+  },
+  "threads.actions.followed": {
+    "value": "You now follow this thread"
+  },
+  "threads.actions.unfollowed": {
+    "value": "You no longer follow this thread"
+  },
   "threads.notes.archivedTitle": {
     "value": "Read only."
   },
@@ -30473,6 +30533,9 @@
   "voice.failed": {
     "value": "Couldn't open the microphone. Try again."
   },
+  "voice.asking": {
+    "value": "Your browser is asking for the microphone. Allow it next to the site's address to start recording."
+  },
   "voice.noPlayback": {
     "value": "Can't play it right now. You can still send it or keep recording."
   },
@@ -31185,7 +31248,7 @@
     "value": "Code mode is being retired."
   },
   "coding.chat": {
-    "value": "Use T3 Code or Orca in chat."
+    "value": "Use a coding app in chat."
   },
   "coding.project": {
     "value": "Default project"
@@ -31207,6 +31270,54 @@
   },
   "coding.storeOrca": {
     "value": "Work on local repositories in Orca from chat."
+  },
+  "coding.storeMaestri": {
+    "value": "Ask agents in your Maestri workspaces to code from chat."
+  },
+  "coding.storeCanMaestri": {
+    "value": "List Maestri workspaces"
+  },
+  "coding.maestriSetup": {
+    "value": "Connect Maestri in the app store using a computer you paired with commands enabled."
+  },
+  "coding.maestriCode": {
+    "value": "Pairing code"
+  },
+  "coding.maestriPair": {
+    "value": "In Maestri, open Settings → Wire. Turn on Wire and enter the six digits shown in Pairing. Choose Full control without screen access."
+  },
+  "coding.maestriAccess": {
+    "value": "Computer sharing and code execution permissions determine who can use this connection."
+  },
+  "coding.maestriHost": {
+    "value": "Tailscale IPv4 address (optional)"
+  },
+  "coding.maestriKey": {
+    "value": "Security key"
+  },
+  "coding.maestriKeyHint": {
+    "value": "For another computer, enter its Tailscale IP and copy the security key from Settings → Wire → Manual in Maestri."
+  },
+  "coding.maestriDisconnect": {
+    "value": "Disconnect Maestri on {{computer}}? New messages will stop syncing. Tasks already running may continue. You can also revoke access in Maestri under Settings → Wire → Devices."
+  },
+  "coding.maestriInvalidCode": {
+    "value": "Check the six digits or get a new code from Wire → Pairing in Maestri."
+  },
+  "coding.maestriUntrusted": {
+    "value": "Check the Tailscale IP and the security key in Maestri. Copy the full key, including the colons."
+  },
+  "coding.maestriReadOnly": {
+    "value": "Maestri only granted read access. Pair again with Full control to send instructions."
+  },
+  "coding.maestriUnsupported": {
+    "value": "Update Maestri and the agentes.chat app on the paired computer, then try again."
+  },
+  "coding.maestriUnavailable": {
+    "value": "Check that the computer is online and Wire is on in Maestri. Check the address and port."
+  },
+  "coding.maestriFailed": {
+    "value": "We couldn't connect to Maestri. Check the Wire settings and try again."
   },
   "coding.storeOrcaSetup": {
     "value": "Open the repository in Orca on a Mac or Linux computer. Connect that computer here and allow commands. The Orca CLI must support Orchestration."
@@ -31288,6 +31399,12 @@
   },
   "coding.launch.worktree": {
     "value": "{{app}} couldn't create the worktree. The base reference is missing or invalid."
+  },
+  "coding.launch.chooseModel": {
+    "value": "T3 Code has no default model for {{project}}. Which model should I use for this session? You can enter provider/model."
+  },
+  "coding.launch.missingModel": {
+    "value": "{{app}} couldn't start the session without a default model. Choose one in the project settings and try again."
   },
   "coding.launch.parameters": {
     "value": "{{app}} rejected the session parameters. Check the integration before trying again."
@@ -34792,29 +34909,14 @@
   "queue.fan.chip.failed": {
     "value": "didn't answer"
   },
-  "access.matrixTitle": {
-    "value": "Agent access"
-  },
-  "access.matrixHint": {
-    "value": "By default, sensitive actions (merge, deploy, share, pay) ask for approval. To set it tool by tool, open the app in Apps."
-  },
-  "access.matrixHow": {
-    "value": "Click a cell to change its level."
-  },
   "access.openConnectors": {
     "value": "Open Apps"
-  },
-  "access.kindLabel": {
-    "value": "Show"
   },
   "access.kind.connectors": {
     "value": "Apps"
   },
   "access.kind.builtin": {
     "value": "Built-in"
-  },
-  "access.agentCol": {
-    "value": "Agent"
   },
   "access.level.none": {
     "value": "No access"
@@ -34834,11 +34936,8 @@
   "access.levelOf": {
     "value": "Level in {{name}}"
   },
-  "access.cell": {
+  "access.levelNow": {
     "value": "{{agent}} in {{resource}}: {{level}}"
-  },
-  "access.cellAsks": {
-    "value": "{{agent}} in {{resource}}: {{level}}, sensitive actions ask for approval"
   },
   "access.asksList": {
     "value": "Asks for approval: {{tools}}"
@@ -34880,6 +34979,21 @@
     "value": {
       "one": "{{tools}} and {{count}} more",
       "other": "{{tools}} and {{count}} more"
+    }
+  },
+  "access.uses.none": {
+    "value": "No apps yet"
+  },
+  "access.uses.all": {
+    "value": {
+      "one": "The {{count}} app",
+      "other": "All {{count}} apps"
+    }
+  },
+  "access.uses.more": {
+    "value": {
+      "one": "{{names}} and {{count}} more",
+      "other": "{{names}} and {{count}} more"
     }
   },
   "access.noAgents": {
@@ -45161,50 +45275,41 @@
   "machines.maintenance.slowerFor": {
     "value": "it may be slower for about {{time}}"
   },
-  "machines.maintenance.why.moving": {
-    "value": "We're moving it to a new server."
+  "machines.maintenance.tip.away.moving": {
+    "value": "The computer is currently moving to a new server, agents wait and go on by themselves when it's back"
   },
-  "machines.maintenance.why.copying": {
-    "value": "We're copying its files to a new server while it works."
+  "machines.maintenance.tip.away.restarting": {
+    "value": "The computer is currently restarting, agents wait and go on by themselves when it's back"
   },
-  "machines.maintenance.why.handover": {
-    "value": "We're handing its last changes over to the new server."
+  "machines.maintenance.tip.away.unresponsive": {
+    "value": "The computer stopped answering and is restarting, agents wait and go on by themselves when it's back"
   },
-  "machines.maintenance.why.restarting": {
-    "value": "We're restarting it."
+  "machines.maintenance.tip.away.updating": {
+    "value": "The computer is currently updating, agents wait and go on by themselves when it's back"
   },
-  "machines.maintenance.why.unresponsive": {
-    "value": "It stopped answering, so we restarted it automatically."
+  "machines.maintenance.tip.away.converting": {
+    "value": "The computer is currently upgrading its disk, agents wait and go on by themselves when it's back"
   },
-  "machines.maintenance.why.updating": {
-    "value": "We're updating its software."
+  "machines.maintenance.tip.away.host_maintenance": {
+    "value": "The computer's server is currently under maintenance, agents wait and go on by themselves when it's back"
   },
-  "machines.maintenance.why.converting": {
-    "value": "We're moving its disk to faster storage."
+  "machines.maintenance.tip.away.reconnecting": {
+    "value": "The computer is currently reconnecting, agents wait and go on by themselves when it's back"
   },
-  "machines.maintenance.why.host_maintenance": {
-    "value": "The server it runs on is getting maintenance."
+  "machines.maintenance.tip.away.other": {
+    "value": "The computer is currently being worked on, agents wait and go on by themselves when it's back"
   },
-  "machines.maintenance.why.reconnecting": {
-    "value": "Its connection dropped for a moment. It comes back by itself."
+  "machines.maintenance.tip.working.copying": {
+    "value": "The computer is currently being copied to a new server, agents keep working meanwhile"
   },
-  "machines.maintenance.why.other": {
-    "value": "We're doing some work on it."
+  "machines.maintenance.tip.working.other": {
+    "value": "The computer is currently being worked on, agents keep working meanwhile"
   },
-  "machines.maintenance.since": {
-    "value": "Since {{time}}"
+  "machines.maintenance.tip.eta": {
+    "value": "ETA: {{time}}"
   },
-  "machines.maintenance.expectedBack": {
-    "value": "Expected back around {{time}}"
-  },
-  "machines.maintenance.expectedDone": {
-    "value": "Expected done around {{time}}"
-  },
-  "machines.maintenance.meanwhile": {
-    "value": "Messages to its agents wait and go on by themselves when it's back."
-  },
-  "machines.maintenance.working": {
-    "value": "Its agents keep working meanwhile."
+  "machines.maintenance.tip.late": {
+    "value": "Taking a little longer than expected"
   },
   "machines.maintenance.about": {
     "value": "What's happening"
@@ -53665,7 +53770,7 @@
     "value": "I can't answer now: commands are turned off on my plan's computer."
   },
   "chat.body.no_ai_account_on_hold": {
-    "value": "I can't answer yet: Claude put the account I think with on hold."
+    "value": "I can't answer yet: the account I think with is on hold."
   },
   "chat.body.no_ai_cli_missing": {
     "value": "I can't answer yet: my AI's program isn't installed on my computer."
@@ -56165,7 +56270,7 @@
     "value": "One user per agent: each one has its own folder."
   },
   "computerSetup.specs": {
-    "value": "{{cpus}} CPUs · {{memoryGb}} GB of memory · {{diskGb}} GB of disk"
+    "value": "{{cpus}} CPUs · {{memoryGb}} GB of memory · {{storage}} of storage"
   },
   "computerSetup.chip.preparing": {
     "value": "Being prepared"
@@ -57554,6 +57659,9 @@
   "widgets.kinds.share": {
     "value": "Parts of a whole"
   },
+  "widgets.kinds.custom": {
+    "value": "Custom"
+  },
   "widgets.schedules.half": {
     "value": "Every 30 min"
   },
@@ -57646,6 +57754,117 @@
   },
   "widgets.kindWords.more": {
     "value": "more"
+  },
+  "widgets.kindWords.leftDays": {
+    "value": "days"
+  },
+  "widgets.kindWords.leftHours": {
+    "value": "hours"
+  },
+  "widgets.kindWords.leftMinutes": {
+    "value": "min"
+  },
+  "widgets.kindWords.leftSeconds": {
+    "value": "sec"
+  },
+  "widgets.kindWords.leftDone": {
+    "value": "Now"
+  },
+  "widgets.kindWords.stars": {
+    "value": "{{value}} of 5"
+  },
+  "widgets.kindWords.checked": {
+    "value": "{{done}} of {{total}}"
+  },
+  "widgets.look.label": {
+    "value": "Look"
+  },
+  "widgets.look.standard": {
+    "value": "Standard"
+  },
+  "widgets.look.hint": {
+    "value": "The widget shows this background when opened or pinned to your phone. Choose Colorful to see it on your dashboard on this device, too."
+  },
+  "widgets.look.ground": {
+    "value": "Background"
+  },
+  "widgets.look.voice": {
+    "value": "Type"
+  },
+  "widgets.look.texture": {
+    "value": "Texture"
+  },
+  "widgets.look.layout": {
+    "value": "Layout"
+  },
+  "widgets.look.layouts.agent": {
+    "value": "Agent"
+  },
+  "widgets.look.layouts.score": {
+    "value": "Scoreboard"
+  },
+  "widgets.look.layouts.simple": {
+    "value": "Simple"
+  },
+  "widgets.look.grounds.paper": {
+    "value": "Paper"
+  },
+  "widgets.look.grounds.graphite": {
+    "value": "Graphite"
+  },
+  "widgets.look.grounds.night": {
+    "value": "Night"
+  },
+  "widgets.look.grounds.sea": {
+    "value": "Sea"
+  },
+  "widgets.look.grounds.leaf": {
+    "value": "Leaf"
+  },
+  "widgets.look.grounds.lime": {
+    "value": "Lime"
+  },
+  "widgets.look.grounds.sun": {
+    "value": "Sun"
+  },
+  "widgets.look.grounds.clay": {
+    "value": "Clay"
+  },
+  "widgets.look.grounds.plum": {
+    "value": "Plum"
+  },
+  "widgets.look.grounds.sand": {
+    "value": "Sand"
+  },
+  "widgets.look.voices.sans": {
+    "value": "Sans"
+  },
+  "widgets.look.voices.display": {
+    "value": "Display"
+  },
+  "widgets.look.voices.mono": {
+    "value": "Mono"
+  },
+  "widgets.look.voices.dots": {
+    "value": "Dots"
+  },
+  "widgets.look.textures.plain": {
+    "value": "Plain"
+  },
+  "widgets.look.textures.dots": {
+    "value": "Dithered"
+  },
+  "widgets.press.button": {
+    "value": "{{name}} pressed “{{label}}”"
+  },
+  "widgets.press.ticked": {
+    "value": "{{name}} ticked “{{item}}”"
+  },
+  "widgets.press.unticked": {
+    "value": "{{name}} unticked “{{item}}”"
+  },
+  "widgets.press.someone": {
+    "value": "Someone"
   },
   "widgets.failure.resolve": {
     "value": "Resolve"
@@ -57910,6 +58129,36 @@
   },
   "widgets.panel.rename": {
     "value": "Rename"
+  },
+  "widgets.panel.edit": {
+    "value": "Edit widget"
+  },
+  "widgets.panel.editShort": {
+    "value": "Edit"
+  },
+  "widgets.panel.preview": {
+    "value": "Preview"
+  },
+  "widgets.panel.expanded": {
+    "value": "Open widget"
+  },
+  "widgets.panel.boardStyle": {
+    "value": "On my dashboard"
+  },
+  "widgets.panel.clean": {
+    "value": "Neutral"
+  },
+  "widgets.panel.colorful": {
+    "value": "Colorful"
+  },
+  "widgets.panel.showColor": {
+    "value": "Show in color"
+  },
+  "widgets.panel.showClean": {
+    "value": "Use neutral style"
+  },
+  "widgets.panel.onBoard": {
+    "value": "On dashboard"
   },
   "widgets.panel.titleLabel": {
     "value": "Widget title"
@@ -58550,6 +58799,9 @@
   "dashboards.newWidget.formatHints.share": {
     "value": "The parts of a whole"
   },
+  "dashboards.newWidget.formatHints.custom": {
+    "value": "Its own parts and buttons, the way you ask"
+  },
   "dashboards.pinTop": {
     "value": "Pin to the top"
   },
@@ -58639,6 +58891,15 @@
   },
   "dashboards.errors.needsAi": {
     "value": "{{agentName}} can't update this widget yet. The widget says why."
+  },
+  "dashboards.errors.invalidLook": {
+    "value": "That look isn't one a widget has."
+  },
+  "dashboards.errors.pressInvalid": {
+    "value": "This widget changed meanwhile. Try again."
+  },
+  "dashboards.errors.pressNotReady": {
+    "value": "Wait for the widget to be ready, then press it again."
   },
   "teamPlan.start.templates": {
     "value": "See team templates"
@@ -65226,6 +65487,9 @@
   "call.page.fullScreen": {
     "value": "Full screen"
   },
+  "call.page.focus": {
+    "value": "Focus view"
+  },
   "call.page.inCall": {
     "value": "In the call"
   },
@@ -65253,6 +65517,9 @@
   "call.captionPending": {
     "value": "Writing down what you say"
   },
+  "call.captionPendingOf": {
+    "value": "Writing down what {{name}} says"
+  },
   "call.quiet": {
     "value": "Stopped from speaking. {{name}} still listens and answers in the chat."
   },
@@ -65279,6 +65546,18 @@
   },
   "call.tile.unmuteForMe": {
     "value": "Unmute for me"
+  },
+  "call.tile.pin": {
+    "value": "Pin for me"
+  },
+  "call.tile.unpin": {
+    "value": "Unpin"
+  },
+  "call.tile.pinName": {
+    "value": "Pin {{name}} for me"
+  },
+  "call.tile.unpinName": {
+    "value": "Unpin {{name}}"
   },
   "call.tile.muteForAll": {
     "value": "Mute for everyone"

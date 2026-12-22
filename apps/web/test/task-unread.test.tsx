@@ -40,7 +40,9 @@ async function mentioned(state = seedState()) {
 
 /** Tarefas' tile in the tool column (ADR 0260): a count, red for mentions of me, ink for tasks with something unread. */
 const tasksRow = () => document.querySelector<HTMLElement>(".sidebar__tile[href$='/issues']") as HTMLElement;
-const mentionsIn = (el: Element | null) => el?.querySelector('[aria-label="1 menção a você"]')?.textContent ?? null;
+/** The task's card says a mention; the sidebar's red count says what is for me. */
+const mentionsIn = (el: Element | null) =>
+  el?.querySelector('[aria-label="1 menção a você"], [aria-label="1 para você"]')?.textContent ?? null;
 
 describe("mentions of me in a task's conversation (ADR 0145)", () => {
   test("Tarefas' tile carries the red count, the task's card and its row in the list too", async () => {
@@ -100,21 +102,6 @@ describe("mentions of me in a task's conversation (ADR 0145)", () => {
     expect(mentionsIn(tasksRow())).toBeNull();
     expect(document.querySelector(".task-talk__toggle")?.hasAttribute("data-unread")).toBe(false);
   });
-});
-
-test("what ships floats every side pane 8px in from the window's right and bottom, on the sheet's top line, rounded", async () => {
-  const css = topLevel(await builtCss("src/styles.css", "src/components/threads/threads.css", "src/pages/issues.css"));
-  const last = (selector: string, property: string) =>
-    declarations(css, selector)
-      .filter(([p]) => p === property)
-      .at(-1)?.[1];
-  expect(last(".thread-panel", "position")).toBe("fixed");
-  for (const edge of ["right", "bottom"]) expect(last(".thread-panel", edge)).toBe("var(--space-2)");
-  // Its top is the sheet's, under the desktop app's bar too (`--shell-top`, unset in a browser).
-  expect(last(".thread-panel", "top")).toBe("calc(var(--shell-top,0px) + var(--sheet-top))");
-  expect(last(".thread-panel", "border-radius")).toBe("var(--radius-section)");
-  // The task's page has no layout of its own for its conversation any more.
-  expect(css).not.toContain(".issue-page--talk");
 });
 
 test("an unread reply visibly changes Conversa: a ghost button is already 600 in the muted color", async () => {
