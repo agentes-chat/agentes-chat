@@ -1,4 +1,5 @@
 import { headerCase } from "@agenteschat/client/lib/format";
+import { breaksAfterAt, isEmail } from "@agenteschat/client/lib/text";
 import {
   Children,
   type ComponentRef,
@@ -876,6 +877,8 @@ function Row({
       {leading ? <View style={[styles.lead, dim]}>{leading}</View> : null}
     </>
   );
+  // An address alone beside a button took its last letters to a second line ("marina@exampl" over "e.com").
+  const words = isEmail(label) ? breaksAfterAt(label) : label;
   const labelText = (
     <>
       {labelAfter && !separate ? (
@@ -897,7 +900,7 @@ function Row({
                     part.text
                   ),
                 )
-              : label}
+              : words}
             {LABEL_SLACK}
           </Text>
           {/* Wrapped: its room stays in the line, so the words keep their breaks, and the ⓘ follows the last word as
@@ -927,7 +930,7 @@ function Row({
                   part.text
                 ),
               )
-            : label}
+            : words}
         </Text>
       )}
     </>

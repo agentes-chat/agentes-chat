@@ -8,6 +8,7 @@ import {
   planModelUsage,
 } from "@agenteschat/client/lib/plan-usage";
 import { planName } from "@agenteschat/client/lib/plans";
+import { breaksAfterAt } from "@agenteschat/client/lib/text";
 import {
   PLAN_ALMOST,
   PLAN_TONE,
@@ -269,7 +270,7 @@ export function AccountHead({ account, extra }: { account: PlanAccountInfo; extr
         <ProviderLogo id={account.provider ?? account.kind} size="sm" off={account.signedOut} />
         <View style={[styles.grow, styles.acctName]}>
           <Text variant="callout" tone="ink" style={styles.bold}>
-            {accountName(t, account)}
+            {breaksAfterAt(accountName(t, account))}
           </Text>
           {account.plan ? <Tag text={planName(account.plan)} color={c.muted} /> : null}
           {account.signedOut ? <Tag text={t("usageViews.signedOut")} color={c.warn} /> : null}

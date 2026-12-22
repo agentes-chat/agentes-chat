@@ -536,7 +536,7 @@ describe("Perfil: o mês, com os limites do plano (ADR 0063 §5)", () => {
   test("an account's name wraps beside its plan's tag, and whose it is too, as on the web: never an ellipsis", async () => {
     const parts = await Bun.file(new URL("../../src/features/usage/parts.tsx", import.meta.url).pathname).text();
     const head = parts.slice(parts.indexOf("export function AccountHead("), parts.indexOf("function Tag("));
-    expect(head).toContain("{accountName(t, account)}");
+    expect(head).toContain("{breaksAfterAt(accountName(t, account))}");
     expect(head).not.toContain("numberOfLines");
     expect(parts).toMatch(/acctName: \{ flexDirection: "row", flexWrap: "wrap",/);
   });
