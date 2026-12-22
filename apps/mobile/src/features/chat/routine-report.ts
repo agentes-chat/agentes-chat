@@ -51,8 +51,16 @@ const LETTER = /[\p{L}\p{N}]/u;
 /** A sentence in bold that opens a text, after an emoji at most, and what follows it on its line. */
 const BOLD_OPENING = /^([^\p{L}\p{N}*]*)\*\*((?:(?!\*\*).)+)\*\*(.*)$/u;
 const unbold = (text: string) => text.replace(/\*\*/g, "").trim();
-/** A title ends like one: no period, whatever else its sentence ended with. */
-const asTitle = (text: string) => unbold(text).replace(/(?<!\.)\.$/, "");
+/** The emoji a line ends on, and the space before it. */
+const LAST_EMOJI = /\s+(?=[^\p{L}\p{N}\s]*\p{Extended_Pictographic}[^\p{L}\p{N}\s]*$)/u;
+/**
+ * A title ends like one: no period, whatever else its sentence ended with, and an emoji it ends on goes to the next line
+ * with its last word, never by itself.
+ */
+const asTitle = (text: string) =>
+  unbold(text)
+    .replace(/(?<!\.)\.$/, "")
+    .replace(LAST_EMOJI, "\u00a0");
 const wordsIn = (text: string) => plainInline(text).trim().length;
 
 /** What a first line says as a title, and what of it is left for the text after; null when it is prose. */

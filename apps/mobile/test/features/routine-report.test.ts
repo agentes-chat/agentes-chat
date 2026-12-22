@@ -38,7 +38,9 @@ describe("what a report says first", () => {
     expect(readReport(`**Tudo no ar**. ${LONG}`)?.rest).toBe(LONG);
     // An emoji before or after it stays with it.
     expect(readReport(`🎉 **Mais uma assinatura!** ${LONG}`)?.title).toBe("🎉 Mais uma assinatura!");
-    expect(readReport(`**Mais uma assinatura** 🎉\n\n${LONG}`)?.title).toBe("Mais uma assinatura 🎉");
+    // One it ends on wraps with its last word, never alone on a line of its own.
+    expect(readReport(`**Mais uma assinatura** 🎉\n\n${LONG}`)?.title).toBe("Mais uma assinatura\u00a0🎉");
+    expect(readReport(`**Subiu 41%** 🎉🎉\n\n${LONG}`)?.title).toBe("Subiu 41%\u00a0🎉🎉");
   });
 
   test("a heading is the title", () => {
