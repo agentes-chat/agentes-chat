@@ -14,7 +14,7 @@ import type {
 import { ApiError } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { loadLocale } from "@/i18n";
-import { addAi, aiSelect, chooseAi, payWith } from "./ai-picker";
+import { addAi, aiSelect, chooseAi } from "./ai-picker";
 import { accountRows, rowUses } from "./ai-rows";
 import {
   ADA_ID,
@@ -303,17 +303,15 @@ describe("no AI connected: above the composer", () => {
     expect(again.textContent).not.toContain("está pronto");
   });
 
-  test("an admin with no agent of their own: the API key first; a plan still connects, for the agents they create", async () => {
+  test("an admin with no agent of their own: Adicionar IA, every choice in view, a plan's step offering a computer", async () => {
     await open(seedState({ aiStatus: aiStatus(false, ADA_ID, ATLAS_ID) }));
     await click(within(banner() as HTMLElement).getByRole("button", { name: "Conectar uma IA" }));
-    const first = dialog("Conectar uma IA") as HTMLElement;
-    expect(payWith(first, "Com chave de API").getAttribute("aria-checked")).toBe("true");
-    expect(within(first).getByRole("region", { name: "Chave de API" })).toBeTruthy();
-    // Every option stays in view, never locked: with no computer yet, the plan's panel offers connecting one.
-    await chooseAi(first, "Claude");
-    const panel = within(first).getByRole("region", { name: "Seu plano do Claude" });
-    expect(panel.textContent).toContain("As contas ficam num computador conectado. Conecte um seu primeiro.");
-    expect(within(panel).getByRole("button", { name: "Conectar um computador" })).toBeTruthy();
+    const first = dialog("Adicionar IA") as HTMLElement;
+    for (const name of ["Claude", "ChatGPT", "Chave de API"])
+      expect((within(first).getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(false);
+    await click(within(first).getByRole("button", { name: "Claude" }));
+    expect(first.textContent).toContain("As contas ficam num computador conectado. Conecte um seu primeiro.");
+    expect(within(first).getByRole("button", { name: "Conectar um computador" })).toBeTruthy();
   });
 
   /** IA e uso, where the person was told to go, with no agent at all, and these computers and accounts. */
@@ -1566,7 +1564,8 @@ describe("receipts and the live block", () => {
     const receipt = receiptOf("alguém resume o canal?");
     expect(receipt.textContent).toContain("Ninguém vai responder: falta uma IA·Conectar");
     await click(within(receipt).getByRole("button", { name: "Conectar" }));
-    expect(dialog("Conectar uma IA")).not.toBeNull();
+    // None of them is his: Adicionar IA, which asks who uses it.
+    expect(dialog("Adicionar IA")).not.toBeNull();
   });
 
   test("a mentioned agent that can't think: its receipt says so, and its block leaves no failure behind", async () => {
