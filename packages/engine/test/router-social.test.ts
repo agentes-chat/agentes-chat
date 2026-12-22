@@ -346,13 +346,16 @@ describe("an agent reacts to a purely social message nobody answers, with the em
     const bia = await addBia();
     await said(f.owner.id, "why is the build failing?", minutesAgo(9));
     await answered(f.agent.id, "A missing env var in CI. Fixed it.", minutesAgo(8));
-    await said(bia.id, "vou indo nessa", minutesAgo(1));
+    await said(bia.id, "passei na prova", minutesAgo(1));
+    // Nobody named: Bia's words right before it say who it is for.
+    const bare = await post(f.owner.id, "parabéns");
     const toBia = await post(f.owner.id, "parabéns bia");
     const afterBia = await post(f.owner.id, "parabéns");
     await drainOutbox(f.db, handlersOf());
+    expect(await reactionsOn(bare.id)).toEqual([]);
     expect(await reactionsOn(toBia.id)).toEqual([]);
     expect(await reactionsOn(afterBia.id)).toEqual([]);
-    expect([...(await runsOn(toBia.id)), ...(await runsOn(afterBia.id))]).toEqual([]);
+    expect([...(await runsOn(bare.id)), ...(await runsOn(toBia.id)), ...(await runsOn(afterBia.id))]).toEqual([]);
   });
 
   test("an agent this person may not talk to never reacts: one they may talk to does", async () => {
