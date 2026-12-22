@@ -55,13 +55,17 @@ fn id(raw: String) -> Option<String> {
 }
 
 /// `agenteschat://desktop/signed-in?server=<origin>&org=<id>&agent=<id>`: the person's conversation with that agent, or
-/// their Devices without one. None for a link that names no page, or not one of these.
+/// their Devices without one. `?server=<origin>&open=browser`, from someone the browser doesn't know: Connect a browser,
+/// in whichever workspace opens there. None for a link that names no page, or not one of these.
 fn front_page(url: &Url) -> Option<Url> {
     if !is_signed_in(url) {
         return None;
     }
     let field = |name: &str| url.query_pairs().find(|(k, _)| k == name).map(|(_, v)| v.into_owned());
     let server: Url = crate::servers::origin_of(field("server")?.trim())?.parse().ok()?;
+    if field("org").is_none() && field("open").as_deref() == Some("browser") {
+        return server.join("/?open=browser").ok();
+    }
     let org = id(field("org")?)?;
     let page = match field("agent") {
         Some(agent) => format!("/org/{org}/dm/agent/{}", id(agent)?),
@@ -330,10 +334,16 @@ mod tests {
             page(&format!("?server=http%3A%2F%2F127.0.0.1%3A4310&org={ORG}&next=/admin")),
             Some(format!("http://127.0.0.1:4310/org/{ORG}/settings/devices"))
         );
+        assert_eq!(
+            page(&format!("?server={own}&open=browser")),
+            Some("https://agentes.example.com/?open=browser".into())
+        );
         for bad in [
             String::new(),
             format!("?org={ORG}"),
             format!("?server={own}"),
+            format!("?server={own}&open=password"),
+            "?open=browser".into(),
             format!("?server={own}&org=.."),
             format!("?server={own}&org={ORG}&agent=..%2F..%2Fsettings%2Fbilling-and-more-xxxx"),
             format!("?server=http%3A%2F%2Fagentes.example.com&org={ORG}"),
