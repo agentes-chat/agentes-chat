@@ -6,6 +6,7 @@ import {
   androidTracking,
   CHROME_MAX_SCALE,
   capsMiddle,
+  capWithin,
   countBadge,
   countStyle,
   initialText,
@@ -175,6 +176,18 @@ describe("native type scale", () => {
   test("dense chrome grows, but less than body text", () => {
     expect(CHROME_MAX_SCALE).toBeGreaterThan(1);
     expect(CHROME_MAX_SCALE).toBeLessThanOrEqual(1.5);
+  });
+
+  test("in a box of a fixed height every text stops growing at the box's cap, or sooner at its own", () => {
+    // Outside one, a text's own cap is all there is (0 and none are no cap).
+    expect(capWithin(undefined, undefined)).toBeUndefined();
+    expect(capWithin(null, undefined)).toBeUndefined();
+    expect(capWithin(2, undefined)).toBe(2);
+    expect(capWithin(undefined, 1.3)).toBe(1.3);
+    expect(capWithin(0, 1.3)).toBe(1.3);
+    expect(capWithin(2, 1.3)).toBe(1.3);
+    // Words that don't grow at all still don't.
+    expect(capWithin(1, 1.3)).toBe(1);
   });
 
   test("a count is semibold on iOS and medium on Android", () => {

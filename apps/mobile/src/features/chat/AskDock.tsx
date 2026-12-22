@@ -23,7 +23,7 @@ import { composerSurface } from "@/ui/field-surface";
 import { SPACE, TOUCH } from "@/ui/rhythm";
 import { holdFrom } from "@/ui/swipe";
 import { os } from "@/ui/Text";
-import { CHROME_MAX_SCALE, weights } from "@/ui/type-scale";
+import { weights } from "@/ui/type-scale";
 import { InstructionProposals } from "../agents/InstructionProposalCard";
 import { ProposalCard } from "../agents/ProposalCard";
 import { HandoffCard } from "../browser/HandoffCard";
@@ -392,13 +392,7 @@ function FoldedPill({ agentId, count, onPress }: { agentId: string | null; count
         toward="up"
         onPress={onPress}
       >
-        <Text
-          variant="subhead"
-          tone="ink"
-          numberOfLines={1}
-          maxFontSizeMultiplier={CHROME_MAX_SCALE}
-          style={styles.pillWords}
-        >
+        <Text variant="subhead" tone="ink" numberOfLines={1} style={styles.pillWords}>
           {words}
         </Text>
       </DockPill>

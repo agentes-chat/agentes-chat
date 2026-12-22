@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { cubicBezier } from "react-native-reanimated";
-import { Icon, motion, PressScale, RISE_IN, TOUCH, useReducedMotion, useTheme } from "@/ui";
+import { CHROME_MAX_SCALE, Icon, motion, PressScale, RISE_IN, TextCap, TOUCH, useReducedMotion, useTheme } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { useFieldSurface } from "@/ui/useFieldSurface";
 import { DOCK_PILL_END } from "./screen/constants";
@@ -48,7 +48,9 @@ export function DockPill({
   const words = (
     <>
       <View style={styles.mark}>{mark}</View>
-      <View style={styles.words}>{children}</View>
+      <View style={styles.words}>
+        <TextCap max={CHROME_MAX_SCALE}>{children}</TextCap>
+      </View>
       <View style={up ? styles.up : null}>
         <Icon name={up ? "chev" : "right"} size={14} color={colors.muted} />
       </View>

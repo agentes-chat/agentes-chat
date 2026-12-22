@@ -77,6 +77,12 @@ export interface TypeMetrics {
 /** The most a dense piece of chrome (tab labels, chips, badges, timestamps) grows with the text size setting. */
 export const CHROME_MAX_SCALE = 1.3;
 
+/** The most a text grows inside a box with a cap of its own (`TextCap`): the lower of the two. A cap of 0 is none. */
+export function capWithin(own: number | null | undefined, box: number | undefined): number | undefined {
+  if (box === undefined) return own ?? undefined;
+  return own != null && own > 0 ? Math.min(own, box) : box;
+}
+
 /** Three labels plus their counts compete for a compact phone's width as the type grows.
  * Move all counts to the second line together, even if only one of the labels is long. */
 export const stackSegmentCounts = (fontScale: number, items: readonly { count?: number | undefined }[]) =>

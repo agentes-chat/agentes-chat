@@ -10,7 +10,7 @@ import { AppState, Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, { Easing, SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LivePause } from "@/agent/live";
-import { haptics, Text, useReducedMotion, useTheme, weights } from "@/ui";
+import { CHROME_MAX_SCALE, haptics, Text, TextCap, useReducedMotion, useTheme, weights } from "@/ui";
 import { Glass } from "@/ui/Glass";
 import { router } from "@/ui/navigation";
 import { rippleOf } from "@/ui/ripple";
@@ -147,35 +147,38 @@ export function WorkAlongLine({ lead, others, inline = false }: { lead: WorkItem
   const runId = alongRunId(lead);
   return (
     <LivePause paused={!focused}>
-      <Pressable
-        onPress={() => router.push(alongHref(lead, others))}
-        onLongPress={runId ? () => void runMenu(lead, runId, words) : undefined}
-        accessibilityRole="button"
-        accessibilityLabel={others > 0 ? `${words}, ${t("mobile.along.more", { count: others })}` : words}
-        android_ripple={rippleOf(colors.ripple)}
-        style={({ pressed }) => [styles.row, inline && styles.inline, pressed && !ANDROID && styles.pressed]}
-      >
-        <AgentFace agentId={lead.agentId} size={24} mode={lead.waiting ? "idle" : "run"} live />
-        <View style={styles.words}>
-          {pieces.map((p, i) => (
-            <Text
-              // biome-ignore lint/suspicious/noArrayIndexKey: the pieces of one sentence, in order
-              key={i}
-              variant="subhead"
-              numberOfLines={1}
-              style={[givesWay(p) ? styles.give : styles.keep, lead.waiting && styles.waits]}
-            >
-              {p.text}
+      {/* The strip's height is its own at every text size: its words stop growing with it. */}
+      <TextCap max={CHROME_MAX_SCALE}>
+        <Pressable
+          onPress={() => router.push(alongHref(lead, others))}
+          onLongPress={runId ? () => void runMenu(lead, runId, words) : undefined}
+          accessibilityRole="button"
+          accessibilityLabel={others > 0 ? `${words}, ${t("mobile.along.more", { count: others })}` : words}
+          android_ripple={rippleOf(colors.ripple)}
+          style={({ pressed }) => [styles.row, inline && styles.inline, pressed && !ANDROID && styles.pressed]}
+        >
+          <AgentFace agentId={lead.agentId} size={24} mode={lead.waiting ? "idle" : "run"} live />
+          <View style={styles.words}>
+            {pieces.map((p, i) => (
+              <Text
+                // biome-ignore lint/suspicious/noArrayIndexKey: the pieces of one sentence, in order
+                key={i}
+                variant="subhead"
+                numberOfLines={1}
+                style={[givesWay(p) ? styles.give : styles.keep, lead.waiting && styles.waits]}
+              >
+                {p.text}
+              </Text>
+            ))}
+          </View>
+          {/* Its face in its aura says it works (ADR 0084 §26): after the words, only how many more. */}
+          {!inline && others > 0 ? (
+            <Text variant="footnote" tone="muted" style={styles.count}>
+              {t("mobile.along.more", { count: others })}
             </Text>
-          ))}
-        </View>
-        {/* Its face in its aura says it works (ADR 0084 §26): after the words, only how many more. */}
-        {!inline && others > 0 ? (
-          <Text variant="footnote" tone="muted" style={styles.count}>
-            {t("mobile.along.more", { count: others })}
-          </Text>
-        ) : null}
-      </Pressable>
+          ) : null}
+        </Pressable>
+      </TextCap>
     </LivePause>
   );
 }

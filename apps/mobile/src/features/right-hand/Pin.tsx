@@ -61,7 +61,13 @@ export function RightHandAsk({
     >
       {glass ? <Glass liquid interactive={false} style={styles.glass} /> : null}
       <AgentFace agentId={row.with.id} size={FACE} mode={faceMode} />
-      <Text variant="callout" tone={theirs ? "ink" : "muted"} numberOfLines={1} style={styles.grow}>
+      <Text
+        variant="callout"
+        tone={theirs ? "ink" : "muted"}
+        numberOfLines={1}
+        maxFontSizeMultiplier={WORDS_MAX}
+        style={styles.grow}
+      >
         {words}
       </Text>
     </PressScale>
@@ -73,6 +79,8 @@ export function RightHandAsk({
  * the words. So they start 44 into the field, right under the workspace's name (its mark's 32 and 12 of air).
  */
 const HEIGHT = TOUCH_OF.ios;
+/** On one line at every text size: past this "Mensagem para Atlas" would lose the name, which is what it is for. */
+const WORDS_MAX = 1.6;
 const FACE = 24;
 const ROOM = (HEIGHT - FACE) / 2;
 /** Android asks 48 of a finger's target: the rest is around it. */

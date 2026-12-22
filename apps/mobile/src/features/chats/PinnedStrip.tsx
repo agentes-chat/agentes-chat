@@ -2,7 +2,7 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { TAB_BADGE } from "@/lib/nav";
-import { Count, LineIcon, PAGE_X, PressScale, SideScroll, Text, weights } from "@/ui";
+import { CHROME_MAX_SCALE, Count, LineIcon, PAGE_X, PressScale, SideScroll, Text, TextCap, weights } from "@/ui";
 import type { RowAction } from "../channel-sectors/menus";
 import { WaitMark } from "../chat/WaitMark";
 import { AgentFace, Face } from "../shared/Face";
@@ -83,21 +83,23 @@ export function PinnedStrip({
       onToggle={onToggle}
       {...(sectionHold ? { hold: sectionHold } : {})}
     >
-      {/* A fade at the edge where more pinned faces wait past it. */}
-      <SideScroll accessibilityLabel={t("mobile.chats.favorites")} contentContainerStyle={styles.strip}>
-        {items.map((it) => (
-          <PinnedFace
-            key={it.row.key}
-            row={it.row}
-            facts={it.facts}
-            live={it.live}
-            onStart={onStart}
-            onHold={onHold}
-            holdActions={holdActions}
-            holdLabel={holdLabel}
-          />
-        ))}
-      </SideScroll>
+      {/* A fade at the edge where more pinned faces wait past it. A name grows only as far as its face's column. */}
+      <TextCap max={CHROME_MAX_SCALE}>
+        <SideScroll accessibilityLabel={t("mobile.chats.favorites")} contentContainerStyle={styles.strip}>
+          {items.map((it) => (
+            <PinnedFace
+              key={it.row.key}
+              row={it.row}
+              facts={it.facts}
+              live={it.live}
+              onStart={onStart}
+              onHold={onHold}
+              holdActions={holdActions}
+              holdLabel={holdLabel}
+            />
+          ))}
+        </SideScroll>
+      </TextCap>
     </CollapsibleSection>
   );
 }
