@@ -2,7 +2,7 @@ import { askKindWords } from "@agenteschat/client/lib/approval-words";
 import { createContext, useContext, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
-import { LineIcon, PressScale, Text } from "@/ui";
+import { InlineIcon, PressScale, Text } from "@/ui";
 import { BUBBLE_X, SPACE, TOUCH } from "@/ui/rhythm";
 import { useBubblePart } from "../shared/bubble-part";
 import { useColors } from "../shared/hooks";
@@ -79,8 +79,9 @@ export function AskDockStep({ store, onWidth }: { store: AskStore; onWidth?: (wi
 }
 
 /**
- * A docked request's place in its message, one quiet line: what kind it is, what it asks, and the arrow down to where
- * it waits. Pressed, its card comes to the front of the dock, open. Among bubbles it starts where their words do.
+ * A docked request's place in its message, one quiet line: what kind it is, what it asks, and after the last word the
+ * arrow down to where it waits. Pressed, its card comes to the front of the dock, open. Among bubbles it starts where
+ * their words do.
  */
 export function AskStub({ store, ids }: { store: AskStore; ids: readonly string[] }) {
   const { t } = useTranslation();
@@ -104,16 +105,17 @@ export function AskStub({ store, ids }: { store: AskStore; ids: readonly string[
       style={styles.stub}
       contentStyle={[styles.stubRow, bubbled ? styles.stubInBubbles : null]}
     >
-      <Text
-        variant="footnote"
-        tone="muted"
-        numberOfLines={2}
-        maxFontSizeMultiplier={CHAT_TEXT_MAX_SCALE}
-        style={[styles.stubWords, size]}
-      >
+      <Text variant="footnote" tone="muted" numberOfLines={2} maxFontSizeMultiplier={CHAT_TEXT_MAX_SCALE} style={size}>
         {[kind, ask.what].filter(Boolean).join(" · ")}
+        <InlineIcon
+          name="down"
+          variant="footnote"
+          {...(size ? { text: size } : {})}
+          color={c.faint}
+          cap={CHAT_TEXT_MAX_SCALE}
+          after
+        />
       </Text>
-      <LineIcon variant="footnote" {...(size ? { text: size } : {})} name="down" size={14} color={c.faint} />
     </PressScale>
   );
 }
@@ -123,14 +125,7 @@ const styles = StyleSheet.create({
   step: { minHeight: TOUCH, justifyContent: "center", paddingLeft: SPACE[2] },
   count: { fontVariant: ["tabular-nums"] },
   stub: { alignSelf: "flex-start", maxWidth: "100%" },
-  // A finger's height around one line of words, the arrow on their first line when they take two.
-  stubRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: SPACE[2],
-    minHeight: TOUCH,
-    paddingVertical: SPACE[3],
-  },
+  // A finger's height around one line of words.
+  stubRow: { minHeight: TOUCH, paddingVertical: SPACE[3] },
   stubInBubbles: { paddingHorizontal: BUBBLE_X },
-  stubWords: { flexShrink: 1, minWidth: 0 },
 });
