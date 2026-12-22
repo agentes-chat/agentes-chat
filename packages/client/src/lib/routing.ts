@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import type { AiRouting, AiStatus, DecidedBy } from "../api/types";
 import type { ReceiptView } from "../realtime/receipts";
+import { CUSTOM_PROVIDER } from "./endpoints";
 import { agentGrammar } from "./grammar";
 import { providerLabel } from "./providers";
 
@@ -36,7 +37,8 @@ export function routingLineOf(status: AiStatus | undefined, modelLabel: (id: str
     const model = routing.model ? modelLabel(routing.model) : null;
     return model ? { key: "routing.by.model" as const, params: { model } } : null;
   }
-  if (routing.by === "rules" && routing.noSmallModel)
+  // An endpoint of the workspace's own has no maker to name: the rules alone.
+  if (routing.by === "rules" && routing.noSmallModel && routing.noSmallModel !== CUSTOM_PROVIDER)
     return { key: "routing.by.noSmall" as const, params: { provider: providerLabel(routing.noSmallModel) } };
   return { key: `routing.by.${routing.by}` as const, params: {} };
 }
