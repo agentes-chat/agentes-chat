@@ -612,10 +612,14 @@ async function main() {
     const queue = sliceOf(coverage(captured, read), shard);
     const measured = queue.length;
     const hits: Hit[] = [];
+    const slow: [number, number, string, number][] = [];
+    console.log(`TIMING queue ready at ${Math.round(performance.now())}`);
     await Promise.all(
       pairs.map(async ([tab, reverse], i) => {
         if (i === 0) await tested;
-        for (let name = queue.pop(); name; name = queue.pop()) {
+        // The largest first, as the pick orders them: one left for last keeps one browser going after the others.
+        for (let name = queue.shift(); name; name = queue.shift()) {
+          const began = performance.now();
           const raw = read(name);
           const cut = raw.indexOf("-->");
           const { screen } = JSON.parse(raw.slice(4, cut)) as { screen: string };
@@ -637,10 +641,14 @@ async function main() {
               for (const finding of await findingsAt(tab, width)) hits.push({ width, screen, finding });
             }
           }
+          slow.push([Math.round(performance.now() - began), raw.length, name, Math.round(performance.now())]);
         }
       }),
     );
 
+    slow.sort((a, b) => b[0] - a[0]);
+    console.log(`TIMING done at ${Math.round(performance.now())}, sum ${slow.reduce((n, s) => n + s[0], 0)}`);
+    for (const s of slow.slice(0, 25)) console.log(`TIMING ${s.join(" ")}`);
     const found = new Set(hits.map((h) => keyOf(h.finding, h.width)));
     if (flag("--update")) {
       writeFileSync(BASELINE, `${JSON.stringify([...found].sort(), null, 2)}\n`);

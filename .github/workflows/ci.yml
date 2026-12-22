@@ -480,8 +480,8 @@ jobs:
         if: (success() || failure()) && needs.changes.outputs.capture == 'true'
         run: bun test scripts/catalog/capture.test.ts
 
-  # The built app in Chrome, against a local server (PGlite, the fakes), one check at one screen size per runner: they
-  # took 17 minutes one after the other (2026-12-21). Each builds the web app itself, compiling only what changed since
+  # The built app in Chrome, against a local server (PGlite, the fakes), one check at one screen size per runner, and
+  # the shifts' pass with no scroll anchoring on one of its own: they took 17 minutes one after the other (2026-12-21). Each builds the web app itself, compiling only what changed since
   # main last kept its compiled files (compiled-web); the Build job compiles every file, as a release does. Nothing the
   # phone, the desktop app or the catalog hold is on these pages, so a change to those alone skips them.
   browser:
@@ -495,6 +495,8 @@ jobs:
       matrix:
         check: [shifts, conversation, transfer]
         size: [desktop, phone]
+        include:
+          - { check: shifts, size: no-anchoring }
     env:
       SIZE: ${{ matrix.size }}
       REACT_COMPILER_CACHE: /tmp/react-compiler
@@ -517,7 +519,9 @@ jobs:
       - name: Layout shifts (conversations opening, cards loading)
         if: matrix.check == 'shifts'
         timeout-minutes: 12
-        run: bun run check:shifts --size "$SIZE" --report shifts-report.md --shots shifts-shots
+        run: |
+          if [ "$SIZE" = no-anchoring ]; then flags=(--no-anchoring); else flags=(--size "$SIZE"); fi
+          bun run check:shifts "${flags[@]}" --report shifts-report.md --shots shifts-shots
       # The actual chat API, WebSocket and workers: background work in a DM, a channel, threads and interactive replies,
       # and its move into a thread and back (`--transfer`). The four-minute wall-clock check is opt-in locally. CI also
       # covers its shorter clock cases in the engine tests.
@@ -551,8 +555,8 @@ jobs:
           retention-days: 7
 
   # The React Compiler takes most of a web build (133 of 135 s, 2026-12-22). What it made of each file is kept from main,
-  # the only branch whose caches every run can read, for the browser checks. At most four a day: a day's merges change a
-  # sixth of the files, and a run compiles what the newest one lacks. GitHub drops a cache nobody read for a week.
+  # the only branch whose caches every run can read, for the browser checks. At most two a day (18 MB each): a day's merges
+  # change a sixth of the files, and a run compiles what the newest one lacks. GitHub drops one nobody read for a week.
   compiled-web:
     name: Keep the compiled web files
     needs: changes
@@ -564,13 +568,13 @@ jobs:
       REACT_COMPILER_CACHE: /tmp/react-compiler
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - id: quarter
-        run: echo "now=$(date -u +%F)-$(($(date -u +%-H) / 6))" >> "$GITHUB_OUTPUT"
+      - id: half-day
+        run: echo "now=$(LC_ALL=C date -u +%F-%p)" >> "$GITHUB_OUTPUT"
       - id: kept
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/react-compiler
-          key: react-compiler-${{ hashFiles('bun.lock', 'apps/web/vite.config.ts') }}-${{ steps.quarter.outputs.now }}
+          key: react-compiler-${{ hashFiles('bun.lock', 'apps/web/vite.config.ts') }}-${{ steps.half-day.outputs.now }}
           restore-keys: react-compiler-${{ hashFiles('bun.lock', 'apps/web/vite.config.ts') }}-
       - *setup-bun
       - *install
@@ -610,6 +614,12 @@ jobs:
           cmp none.txt cold.txt
           cmp cold.txt warm.txt
           sha256sum none.txt cold.txt warm.txt
+          git fetch -q --depth=2 origin "$GITHUB_SHA"
+          cp -r apps/web/dist /tmp/dist-before
+          git show HEAD^1:apps/web/scripts/compress-dist.ts > apps/web/scripts/compress-before.ts
+          time bun apps/web/scripts/compress-before.ts /tmp/dist-before
+          time bun apps/web/scripts/compress-dist.ts apps/web/dist
+          diff -r /tmp/dist-before apps/web/dist && echo "compressed files: identical"
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/react-compiler
@@ -1034,16 +1044,16 @@ jobs:
       URL: http://localhost:3000
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The machine is thrown away after the job: taking the builder down first took 17 s (2026-12-21).
+      # The runner's own Docker builds, straight into its image store: a builder in a container took 10 s to start and
+      # 40 s to send the image over (2026-12-22).
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
-          cleanup: false
+          driver: docker
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          # Into this machine's Docker, as `load: true` does, without compressing the layers first: that took 53 s of
-          # the build (2026-12-21), for an image that goes nowhere.
-          outputs: type=docker,compression=uncompressed
+          # Uncompressed: compressing the layers took 53 s (2026-12-21), for an image that goes nowhere.
+          outputs: type=image,compression=uncompressed
           tags: ${{ env.AGENTES_IMAGE }}
           cache-from: type=gha,scope=app-amd64
           cache-to: ${{ github.event_name == 'push' && 'type=gha,scope=app-amd64,mode=max' || '' }}
