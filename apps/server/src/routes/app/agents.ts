@@ -99,6 +99,7 @@ import { isCameraScene } from "@agenteschat/ui/camera/catalog";
 import { createRoute, z } from "@hono/zod-openapi";
 import {
   type AppDeps,
+  aiCheckOf,
   aiStatusDeps,
   body,
   createAppRouter,
@@ -872,7 +873,7 @@ export function agentRoutes(deps: AppDeps) {
       security,
       summary: "Whether each agent has an AI to think with, whether the organization has any, and who picks the agents",
       description:
-        "Per agent: `ready`; `no_ai` with why (`no_key`, `not_signed_in`, `no_computer`, `cli_missing`: nothing to think with; `own`: with `not_signed_in`, the CLI whose own sign-in isn't there on the computer, where the agent has no account); `waiting` (its computer is away for now). `any`: an agent that isn't archived is ready or waiting. `routing` (ADR 0074): who picks the agents for a message nobody mentioned, for the workspace (`by`) and for the caller's own messages (`mine`): Jev, the organization's small model (`model`), people's own plans (only for their own messages), rules, or `off` (only mentions). `noSmallModel`: with `rules`, the default key's provider, which has no small model. `apiKey`: a key of its own, or the server's own Claude key. Computed on each request; no key is read.",
+        "Per agent: `ready`; `no_ai` with why (`no_key`, `not_signed_in`, `no_computer`, `cli_missing`: nothing to think with; `own`: with `not_signed_in`, the CLI whose own sign-in isn't there on the computer, where the agent has no account); `waiting` (its computer is away for now). `any`: an agent that isn't archived is ready or waiting. `routing` (ADR 0074): who picks the agents for a message nobody mentioned, for the workspace (`by`) and for the caller's own messages (`mine`): Jev, the organization's small model (`model`), people's own plans (only for their own messages), rules, or `off` (only mentions). `checks`: what checks an agent's reply at its turn's end: Jev, the small model, a plan where neither is set up (`plan`: the caller's own, `claude` or `chatgpt`, null for each agent's own), or `off`; null with the router off. `noSmallModel`: with `rules`, the default key's provider, which has no small model. `apiKey`: a key of its own, or the server's own Claude key. Computed on each request; no key is read.",
       request: { params: OrgParams },
       responses: {
         200: json(
@@ -945,6 +946,13 @@ export function agentRoutes(deps: AppDeps) {
               model: z.string().nullable(),
               noSmallModel: z.string().nullable(),
             }),
+            checks: z
+              .object({
+                by: z.enum(["jev", "model", "plan", "off"]),
+                model: z.string().nullable(),
+                plan: z.enum(["claude", "chatgpt"]).nullable(),
+              })
+              .nullable(),
             apiKey: z.boolean(),
             /** Memory reflects on finished conversations: a summary model it can call (ADR 0167). */
             reflection: z.boolean(),
@@ -2353,10 +2361,17 @@ export function agentRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, agentId } = c.req.valid("param");
       const input = c.req.valid("json");
-      const view = await setAgentBrain({ db }, c.get("user").id, orgId, agentId, {
-        ...input,
-        scope: input.scope ?? "mine",
-      });
+      const ai = aiCheckOf(deps);
+      const view = await setAgentBrain(
+        { db, pubsub: adapters.pubsub, ...(ai ? { ai } : {}) },
+        c.get("user").id,
+        orgId,
+        agentId,
+        {
+          ...input,
+          scope: input.scope ?? "mine",
+        },
+      );
       // Its computers hear which account each agent thinks with (system mode lends the folders by it), on every save:
       // the one an old plan was on may be none the view shows (the team's right hand, which is on no computer).
       await publishMachineAgentsChanged(adapters.pubsub, orgId);

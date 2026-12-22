@@ -2539,10 +2539,15 @@ export const ptBR = {
     unreadMark: "Não lida",
     unreadMentions_one: "{{count}} menção a você",
     unreadMentions_other: "{{count}} menções a você",
+    unreadForYou_one: "{{count}} para você",
+    unreadForYou_other: "{{count}} para você",
     unreadThreads_one: "Threads: {{count}} com respostas não lidas",
     unreadThreads_other: "Threads: {{count}} com respostas não lidas",
     unreadNotifications_one: "{{count}} notificação não lida",
     unreadNotifications_other: "{{count}} notificações não lidas",
+    unreadHint: "Não lidas",
+    unreadHintNext: "Ir para a próxima conversa não lida",
+    unreadHintPrevious: "Ir para a conversa não lida anterior",
   },
   aiChoice: {
     autoEffort: "Escolhe quanto pensar em cada tarefa, no modelo que você escolheu.",
@@ -3403,6 +3408,8 @@ export const ptBR = {
       plan_not_shared: "a conta de IA dele não atende quem pediu",
       provider_no_credit: "sem crédito no {{provider}}",
       provider_invalid_key: "chave recusada pelo {{provider}}",
+      /** A plan sign-in its provider refused (Gemini, ChatGPT, Claude): the full words are behind the line's ⓘ. */
+      provider_plan_no_access: "a conta do {{provider}} foi recusada por enquanto",
       credential_unreadable: "a chave salva não abre",
     },
     popoverTitle: "Agentes",
@@ -3421,6 +3428,8 @@ export const ptBR = {
       hintNone: "A mensagem não pedia nada aos agentes, então nenhum respondeu. Todos leram.",
     },
     retry: "Tentar de novo",
+    /** A refused plan's way out on its line: the provider's own page its words named (`errorParams.link`). */
+    openProviderLink: "Abrir o link",
     /** On its way (`receipts.retry` pressed): the line says so until the server answers. */
     retrying: "Tentando de novo…",
     platformCap: "Mencione um agente com @ para ele responder.",
@@ -4111,20 +4120,7 @@ export const ptBR = {
     },
   },
   routing: {
-    title: "Quem escolhe os agentes",
-    reflectionOff:
-      "A memória ainda não aprende com as conversas encerradas: para isso, adicione uma chave de provedor acima.",
     how: "Como os agentes são escolhidos",
-    by: {
-      jev: "O Jev escolhe quem responde cada mensagem sem menção.",
-      model: "O {{model}} escolhe quem responde cada mensagem sem menção.",
-      plans: "Cada plano escolhe só nas mensagens de quem o conectou.",
-      rules:
-        "Os agentes respondem a menções, respostas e continuações. O responsável de um canal também responde ao que é dito para todos.",
-      off: "Os agentes só respondem quando mencionados.",
-      noSmall:
-        "{{provider}} não tem um modelo pequeno para isso. Os agentes respondem a menções, respostas e continuações. O responsável de um canal também responde ao que é dito para todos.",
-    },
   },
   /** No AI connected (ADR 0061): the banner, the agent's card, its chip and the receipt under a message. */
   noAi: {
@@ -4143,11 +4139,11 @@ export const ptBR = {
     signedOutAccount: "{{name}} não consegue pensar: o login de {{account}}\u00a0acabou.",
     signedOutVia: "O login de {{account}} acabou: {{name}} pensa com {{via}} por\u00a0enquanto.",
     /** Its provider put the account it thinks with on hold (`reason: account_on_hold`). */
-    accountOnHold: "{{name}} não vai responder: o Claude colocou a conta em\u00a0espera.",
-    /** On the agent's page and its computer's: its own account (`account`) is on hold by Claude. */
-    heldAccount: "{{name}} não consegue pensar: o Claude colocou {{account}} em\u00a0espera.",
+    accountOnHold: "{{name}} não vai responder: a conta com que pensa está em\u00a0espera.",
+    /** On the agent's page and its computer's: its own account (`account`) is on hold by its provider (Claude, Google). */
+    heldAccount: "{{name}} não consegue pensar: {{account}} está em\u00a0espera.",
     /** The same, while another account of the order (`via`) thinks for it. */
-    heldVia: "O Claude colocou {{account}} em espera: {{name}} pensa com {{via}} por\u00a0enquanto.",
+    heldVia: "{{account}} está em espera: {{name}} pensa com {{via}} por\u00a0enquanto.",
     /** The way out on such a line: another account for the agent. */
     heldSwitch: "Escolher outra conta",
     signedOut_female: "{{name}} não vai responder porque a IA dela saiu da\u00a0conta.",
@@ -4205,6 +4201,7 @@ export const ptBR = {
     action: "Conectar",
     locked: "Quem conecta a IA de {{name}}: um admin, com uma chave de API, ou {{owner}}, com o próprio plano.",
     lockedAdmins: "Só um admin pode conectar uma IA.",
+    useOwn: "Usar {{plan}} em {{computer}}",
     /** The agent's owner is a role: whoever holds it connects the AI too. */
     lockedRole: "Quem conecta a IA de {{name}}: um admin ou quem tem {{role}}.",
     lockedOwner: "Só o dono do agente conecta um plano para ele.",
@@ -4498,9 +4495,6 @@ export const ptBR = {
       ready: "O computador está pronto.",
       useKey: "Usar uma chave de API agora",
       connecting: "O computador deste servidor conecta em até um minuto. Você entra aqui assim que ele conectar.",
-      /** On the onboarding with no computer: one is connected only once the workspace opens. */
-      computerLater:
-        "As contas precisam de um computador, e este workspace ainda não tem. Dá para adicionar um assim que o workspace abrir.",
     },
     /** Without its article: the sentences carry it ("Enviar ao {{computer}}", "O {{computer}} está…"). */
     theComputer: "computador",
@@ -6602,10 +6596,13 @@ export const ptBR = {
       sign_in_other: "Os logins de {{names}} acabaram.",
       sign_in_soon_one: "O login de {{names}} acaba em até 3\u00a0dias. Entre de novo antes disso.",
       sign_in_soon_other: "Os logins de {{names}} acabam em até 3\u00a0dias. Entre de novo antes disso.",
-      /** Claude put a plan on hold (or restricted it): its appeal and another account for its agents are the ways out. */
-      sign_in_hold_one: "O Claude colocou {{names}} em espera. Recorra, ou escolha outra conta para os agentes dela.",
+      /**
+       * Its provider (Claude, Google) put a plan on hold, restricted or refused it: its appeal and another account for
+       * its agents are the ways out.
+       */
+      sign_in_hold_one: "O provedor colocou {{names}} em espera. Recorra, ou escolha outra conta para os agentes dela.",
       sign_in_hold_other:
-        "O Claude colocou {{names}} em espera. Recorra, ou escolha outras contas para os agentes delas.",
+        "O provedor colocou {{names}} em espera. Recorra, ou escolha outras contas para os agentes delas.",
       connector_one: "{{names}} precisa ser reconectado.",
       connector_other: "{{names}} precisam ser reconectados.",
       mailbox_one: "A caixa de email {{names}} precisa ser reconectada.",
@@ -8055,6 +8052,8 @@ export const ptBR = {
         provider_no_credit: "Sem crédito no {{provider}}. Adicione crédito lá ou use outra chave.",
         provider_invalid_key: "A chave foi recusada por {{provider}}: ela é inválida ou foi revogada. Use outra chave.",
         provider_no_access: "Recusado por {{provider}}: {{detail}}",
+        /** A plan sign-in its provider refused: its own words (`detail`), with its link when it gave one. */
+        provider_plan_no_access: "O {{provider}} recusou esta conta por enquanto: {{detail}}",
         provider_model_unavailable: "Este modelo não está disponível no {{provider}} agora. Escolha outro modelo.",
         provider_rate_limit: "Pedidos demais para {{provider}} agora. Peça de novo daqui a pouco.",
         provider_down: "A IA de {{provider}} está fora do ar ou sobrecarregada. Peça de novo daqui a pouco.",
@@ -10277,7 +10276,7 @@ export const ptBR = {
       addCriterion: "Adicionar critério",
       removeCriterion: "Tirar o critério",
       drop: "Solte para anexar à tarefa",
-      dropText: "Fotos, vídeos, PDFs, planilhas… até {{max}} MB cada.",
+      dropText: "Fotos, vídeos, PDFs, planilhas… até {{max}} cada.",
       createHint: "{{keys}} cria a tarefa",
     },
     back: "Tarefas",
@@ -11909,6 +11908,10 @@ export const ptBR = {
       unarchive: "Desarquivar",
       move: "Tirar do canal",
       return: "Devolver ao canal",
+      follow: "Seguir thread",
+      unfollow: "Deixar de seguir thread",
+      followed: "Agora você segue esta thread",
+      unfollowed: "Você não segue mais esta thread",
     },
     notes: {
       archivedTitle: "Só leitura.",
@@ -12886,11 +12889,11 @@ export const ptBR = {
       done: "{{label}} está conectada",
       another: "Adicionar outra conta {{brand}}",
     },
-    /** Claude put the account on hold or restricted it (`MachineAccount.hold`): no turn goes to it until it's back. */
+    /** Its provider put the account on hold or refused it (`MachineAccount.hold`): no turn goes to it until it's back. */
     held: {
       /** At a row's end, where its usage would be. */
       state: "Em espera",
-      /** `maker`: whose account it is ("Claude"). */
+      /** `maker`: who holds the account ("Claude", "Google" for a Gemini plan). */
       note: "O {{maker}} colocou esta conta em espera. Recorra, ou escolha outra conta para os agentes dela.",
       /** Opens the provider's appeal page. */
       appeal: "Recorrer",
@@ -13381,6 +13384,7 @@ export const ptBR = {
     blockedWeb: "O microfone está bloqueado. Libere pelo cadeado ao lado do endereço do site.",
     noMic: "Nenhum microfone encontrado.",
     failed: "Não deu para abrir o microfone. Tente de novo.",
+    asking: "O navegador está pedindo o microfone. Permita ao lado do endereço do site para começar a gravar.",
     noPlayback: "Não deu para tocar agora. Você ainda pode enviar ou continuar gravando.",
     cantPlay: "Não deu para tocar o áudio.",
     settings: {
@@ -13684,7 +13688,7 @@ export const ptBR = {
     connectionLost: "Conexão perdida. O trabalho pode continuar no {{app}}.",
     checkConnection: "Verificar conexão",
     retiring: "O modo Código será descontinuado.",
-    chat: "Use o T3 Code ou o Orca no chat.",
+    chat: "Use um app de programação pelo chat.",
     project: "Projeto padrão",
     automatic: "Deixar o agente escolher",
     autoApp: "Automático",
@@ -13692,6 +13696,29 @@ export const ptBR = {
     preference: "App preferido",
     storeT3: "Trabalhe nos seus projetos do T3 Code pelo chat.",
     storeOrca: "Trabalhe em repositórios locais no Orca pelo chat.",
+    storeMaestri: "Peça alterações pelo chat aos agentes dos seus espaços de trabalho no Maestri.",
+    storeCanMaestri: "Listar espaços de trabalho do Maestri",
+    maestriSetup:
+      "Na loja de apps, conecte o Maestri por um computador que você pareou e onde permitiu a execução de comandos.",
+    maestriCode: "Código de pareamento",
+    maestriPair:
+      "No Maestri, abra Settings → Wire. Ative o Wire e digite os seis números de Pairing. Escolha Full control sem acesso à tela.",
+    maestriAccess:
+      "O compartilhamento do computador e as permissões de execução de código definem quem pode usar esta conexão.",
+    maestriHost: "Endereço IPv4 do Tailscale (opcional)",
+    maestriKey: "Chave de segurança",
+    maestriKeyHint:
+      "Para usar outro computador, informe o IP dele no Tailscale e copie a chave de segurança em Settings → Wire → Manual no Maestri.",
+    maestriDisconnect:
+      "Desconectar o Maestri em {{computer}}? As novas mensagens deixarão de sincronizar. As tarefas em andamento podem continuar. Você também pode revogar o acesso em Settings → Wire → Devices no Maestri.",
+    maestriInvalidCode: "Confira os seis números ou gere um novo código em Wire → Pairing no Maestri.",
+    maestriUntrusted:
+      "Confira o IP do Tailscale e a chave de segurança no Maestri. Copie a chave completa, incluindo os dois-pontos.",
+    maestriReadOnly: "O Maestri liberou apenas a leitura. Pareie de novo com Full control para enviar instruções.",
+    maestriUnsupported: "Atualize o Maestri e o app do agentes.chat no computador pareado e tente de novo.",
+    maestriUnavailable:
+      "Confira se o computador está online e se o Wire está ativo no Maestri. Verifique o endereço e a porta.",
+    maestriFailed: "Não foi possível conectar ao Maestri. Confira as configurações do Wire e tente de novo.",
     storeOrcaSetup:
       "Abra o repositório no Orca em um Mac ou computador com Linux. Conecte esse computador aqui e permita a execução de comandos. A CLI do Orca precisa ter suporte ao Orchestration.",
     storeAfter: "Peça uma alteração no chat. Seu agente vai abrir uma thread para as perguntas e os resultados.",
@@ -13724,6 +13751,10 @@ export const ptBR = {
     openForDecision: "Abra o {{app}} para revisar o pedido.",
     launch: {
       worktree: "O {{app}} não conseguiu criar a worktree. A referência de base está ausente ou é inválida.",
+      chooseModel:
+        "O T3 Code está sem modelo padrão para {{project}}. Qual modelo você quer usar nesta sessão? Você pode digitar provedor/modelo.",
+      missingModel:
+        "O {{app}} não iniciou a sessão porque falta um modelo padrão. Escolha um nas configurações do projeto e tente de novo.",
       parameters: "O {{app}} recusou os parâmetros da sessão. Confira a integração antes de tentar de novo.",
       unconfirmed: "O {{app}} não confirmou se a sessão começou. Confira no app antes de tentar de novo.",
     },
@@ -15306,18 +15337,12 @@ export const ptBR = {
     },
   },
   access: {
-    matrixTitle: "Acesso dos agentes",
-    matrixHint:
-      "Por padrão, ações sensíveis (merge, deploy, compartilhar, pagar) pedem aprovação. Para ajustar ferramenta por ferramenta, abra o app em Aplicativos.",
-    matrixHow: "Clique numa célula para trocar o nível.",
     openConnectors: "Abrir Aplicativos",
-    kindLabel: "Mostrar",
     kind: { connectors: "Aplicativos", builtin: "Nativos" },
-    agentCol: "Agente",
     level: { none: "Sem acesso", read: "Ler", write: "Ler e escrever", custom: "Personalizado", files: "Só arquivos" },
     levelOf: "Nível em {{name}}",
-    cell: "{{agent}} em {{resource}}: {{level}}",
-    cellAsks: "{{agent}} em {{resource}}: {{level}}, ações sensíveis pedem aprovação",
+    /** A built-in tool's level just saved, said on its toast ("Ada em Drive: Ler"). */
+    levelNow: "{{agent}} em {{resource}}: {{level}}",
     /** What asks at this level, in one line: the actions, comma-separated. */
     asksList: "Pede aprovação: {{tools}}",
     asksMore_one: "e mais {{count}}",
@@ -15342,6 +15367,15 @@ export const ptBR = {
     noTools: "Nenhuma ferramenta ainda.",
     toolsMore_one: "{{tools}} e mais {{count}}",
     toolsMore_other: "{{tools}} e mais {{count}}",
+    /** What an agent's line in Agentes e acesso says of the workspace's apps, after its name and role. */
+    uses: {
+      none: "Nenhum app ainda",
+      all_one: "O {{count}} app",
+      all_other: "Todos os {{count}} apps",
+      /** `names`: apps, comma-separated; `count`: how many more. */
+      more_one: "{{names}} e mais {{count}}",
+      more_other: "{{names}} e mais {{count}}",
+    },
     noAgents: "Crie um agente para decidir os apps que ele usa e o que faz em cada um.",
     noAgentsTitle: "Dê a cada agente o acesso certo",
     noConnectors: "Conecte os apps do workspace uma vez e defina aqui o acesso de cada agente.",
@@ -15677,6 +15711,11 @@ export const ptBR = {
     uploadDone: "pronto",
     uploadFailed: "não foi",
     hideUploads: "Esconder envios",
+    /** The × of one file on its way up. */
+    cancelUpload: "Cancelar o envio de {{name}}",
+    /** Over the files that failed, each with "Try again". */
+    uploadsFailed_one: "{{count}} arquivo não foi enviado",
+    uploadsFailed_other: "{{count}} arquivos não foram enviados",
     dropText: "Imagens, PDFs, planilhas, qualquer arquivo. Para mandar num canal, solte na conversa.",
     trashNote: "Quem criou, quem pediu ao agente, o responsável pelo agente ou um admin pode restaurar.",
     trashEmptyText: "O que for apagado no Drive fica aqui por 30 dias.",
@@ -18525,7 +18564,7 @@ export const ptBR = {
     uploaded: "“{{name}}” está no Drive.",
     uploadVersion: "Enviar nova versão",
     uploadingVersion: "Enviando…",
-    tooLarge: "“{{name}}” passa de {{max}} MB, o limite por arquivo.",
+    tooLarge: "“{{name}}” passa de {{max}}, o limite por arquivo.",
     dropHint: "Solte para enviar ao Drive",
     previewLoading: "Carregando a prévia…",
     previewFailed: "Não deu para mostrar a prévia. Baixe o arquivo para abrir.",
@@ -18761,6 +18800,7 @@ export const ptBR = {
       testFirst: "Teste a conexão com estes dados antes de ligar.",
       voiceLength: "A gravação está longa ou curta demais.",
       sendAgain: "O arquivo não chegou inteiro. Envie de novo.",
+      tooManyUploads: "Há arquivos demais sendo enviados ao mesmo tempo. Espere alguns terminarem e tente de novo.",
       serverKey: "Esta chave está definida nas configurações do servidor.",
       input: "Não deu certo. Confira o que preencheu e tente de novo.",
       conflict: "Não dá para fazer isso agora. Atualize e tente de novo.",
@@ -19055,7 +19095,7 @@ export const ptBR = {
       answerForbidden: "Só quem pediu, o dono do agente ou um admin pode fazer isso.",
     },
     artifact: {
-      fileTooLarge: "O arquivo passa de {{max}} MB, o limite por arquivo.",
+      fileTooLarge: "O arquivo passa de {{max}}, o limite por arquivo.",
       notVersioned: "Imagem, vídeo ou gravação não tem versões. Envie como um arquivo novo.",
       fileRequired: "Escolha um arquivo para enviar.",
       fileNameRequired: "O arquivo precisa de um nome.",
@@ -19116,6 +19156,8 @@ export const ptBR = {
       invalidModel: "Essa IA não usa esse modelo. Escolha outro da lista.",
       invalidEffort: "Esse modelo não aceita esse nível de esforço. Escolha outro.",
       invalid: "Essa escolha de IA não está disponível. Escolha de novo na lista.",
+      workspaceNoAi:
+        "A IA do workspace ainda não consegue te responder: ela não tem chave de API nem um plano que te atenda. Fique com a sua IA ou adicione uma chave ou um plano antes.",
     },
     machine: {
       forbidden: "Só um admin, ou quem conectou o computador, pode fazer isso.",
@@ -19376,23 +19418,27 @@ export const ptBR = {
       late: "está levando um pouco mais que o previsto",
       slower: "pode ficar mais lento enquanto isso",
       slowerFor: "pode ficar mais lento por cerca de {{time}}",
-      why: {
-        moving: "Estamos mudando ele para um novo servidor.",
-        copying: "Estamos copiando os arquivos dele para um novo servidor enquanto ele trabalha.",
-        handover: "Estamos passando as últimas mudanças dele para o novo servidor.",
-        restarting: "Estamos reiniciando ele.",
-        unresponsive: "Ele parou de responder, então reiniciamos automaticamente.",
-        updating: "Estamos atualizando o software dele.",
-        converting: "Estamos passando o disco dele para um armazenamento mais rápido.",
-        host_maintenance: "O servidor onde ele roda está em manutenção.",
-        reconnecting: "A conexão dele caiu por um instante. Ela volta sozinha.",
-        other: "Estamos fazendo uma manutenção nele.",
+      tip: {
+        away: {
+          moving: "O computador está mudando de servidor, os agentes esperam e seguem sozinhos quando ele voltar",
+          restarting: "O computador está reiniciando, os agentes esperam e seguem sozinhos quando ele voltar",
+          unresponsive:
+            "O computador parou de responder e está reiniciando, os agentes esperam e seguem sozinhos quando ele voltar",
+          updating: "O computador está atualizando, os agentes esperam e seguem sozinhos quando ele voltar",
+          converting: "O computador está melhorando o disco, os agentes esperam e seguem sozinhos quando ele voltar",
+          host_maintenance:
+            "O servidor do computador está em manutenção, os agentes esperam e seguem sozinhos quando ele voltar",
+          reconnecting: "O computador está reconectando, os agentes esperam e seguem sozinhos quando ele voltar",
+          other: "O computador está em manutenção, os agentes esperam e seguem sozinhos quando ele voltar",
+        },
+        working: {
+          copying:
+            "O computador está sendo copiado para um novo servidor, os agentes continuam trabalhando enquanto isso",
+          other: "O computador está em manutenção, os agentes continuam trabalhando enquanto isso",
+        },
+        eta: "Previsão: {{time}}",
+        late: "Está levando um pouco mais que o previsto",
       },
-      since: "Desde {{time}}",
-      expectedBack: "Previsão de volta por volta de {{time}}",
-      expectedDone: "Previsão de término por volta de {{time}}",
-      meanwhile: "As mensagens para os agentes dele esperam e seguem sozinhas quando ele voltar.",
-      working: "Os agentes dele continuam trabalhando enquanto isso.",
       about: "O que está acontecendo",
     },
     online: "Online",
@@ -22990,7 +23036,7 @@ export const ptBR = {
       no_ai_plan_inactive:
         "Não consigo responder: o OpenCode Go não está ativo na conta do OpenCode da minha chave. Confira a assinatura do Go no OpenCode, ou conecte uma chave da conta que tem o Go.",
       no_ai_commands_off: "Agora não consigo responder: os comandos estão desligados no computador do meu plano.",
-      no_ai_account_on_hold: "Ainda não consigo responder: o Claude colocou em espera a conta com que eu penso.",
+      no_ai_account_on_hold: "Ainda não consigo responder: a conta com que eu penso está em espera.",
       no_ai_cli_missing: "Ainda não consigo responder: o programa da minha IA não está instalado no meu computador.",
       no_ai_plan_hold:
         "Guardei a sua mensagem. Eu respondo aqui quando o workspace tiver um plano do agentes.chat e uma IA conectada.",
@@ -24350,7 +24396,7 @@ export const ptBR = {
     /** The ⓘ on the computer's name. */
     users: "Um usuário para cada agente: cada um tem a própria pasta.",
     specs:
-      "{{cpus}}\u00a0CPUs\u00a0· {{memoryGb}}\u00a0GB\u00a0de\u00a0memória\u00a0· {{diskGb}}\u00a0GB\u00a0de\u00a0disco",
+      "{{cpus}}\u00a0CPUs\u00a0· {{memoryGb}}\u00a0GB\u00a0de\u00a0memória\u00a0· {{storage}}\u00a0de\u00a0armazenamento",
     chip: {
       preparing: "Sendo preparado",
       capacity: "Na fila",
@@ -25062,6 +25108,7 @@ export const ptBR = {
       status: "Saúde",
       funnel: "Funil",
       share: "Partes do todo",
+      custom: "Livre",
     },
     schedules: {
       half: "A cada 30 min",
@@ -25100,7 +25147,48 @@ export const ptBR = {
     /** In a card's foot while its agent works and no step is known, after its name ("Ada montando…"). */
     doing: { building: "montando…", updating: "atualizando…" },
     /** Words some kinds draw with: a funnel step's share that went on from the one before, the ends of the days' key. */
-    kindWords: { went: "{{pct}} seguiram", fewer: "menos", more: "mais" },
+    kindWords: {
+      went: "{{pct}} seguiram",
+      fewer: "menos",
+      more: "mais",
+      leftDays: "dias",
+      leftHours: "horas",
+      leftMinutes: "min",
+      leftSeconds: "seg",
+      leftDone: "Agora",
+      stars: "{{value}} de 5",
+      checked: "{{done}} de {{total}}",
+    },
+    look: {
+      label: "Visual",
+      standard: "Padrão",
+      hint: "Este fundo aparece ao abrir o widget ou fixá-lo na tela inicial do celular. Escolha Colorido para vê-lo também no seu painel neste dispositivo.",
+      ground: "Fundo",
+      voice: "Letra",
+      texture: "Textura",
+      layout: "Layout",
+      layouts: { agent: "Agente", score: "Placar", simple: "Simples" },
+      grounds: {
+        paper: "Papel",
+        graphite: "Grafite",
+        night: "Noite",
+        sea: "Mar",
+        leaf: "Folha",
+        lime: "Lima",
+        sun: "Sol",
+        clay: "Barro",
+        plum: "Ameixa",
+        sand: "Areia",
+      },
+      voices: { sans: "Sans", display: "Display", mono: "Mono", dots: "Pontos" },
+      textures: { plain: "Lisa", dots: "Pontilhada" },
+    },
+    press: {
+      button: "{{name}} apertou “{{label}}”",
+      ticked: "{{name}} marcou “{{item}}”",
+      unticked: "{{name}} desmarcou “{{item}}”",
+      someone: "Alguém",
+    },
     failure: {
       resolve: "Resolver",
       /** A failed widget's card, in its agent's balloon on one line (the reason is on the widget's screen). */
@@ -25205,6 +25293,16 @@ export const ptBR = {
       sent: "{{name}} está refazendo o widget.",
       updated: "Atualizado",
       rename: "Renomear",
+      edit: "Editar widget",
+      editShort: "Editar",
+      preview: "Prévia",
+      expanded: "Aberto",
+      boardStyle: "No meu painel",
+      clean: "Clean",
+      colorful: "Colorido",
+      showColor: "Deixar colorido",
+      showClean: "Voltar ao modo clean",
+      onBoard: "No painel",
       titleLabel: "Título do widget",
     },
     notice: {
@@ -25454,6 +25552,7 @@ export const ptBR = {
         status: "Como cada serviço está, com as últimas checagens",
         funnel: "Etapas que perdem gente pelo caminho",
         share: "As partes de um todo",
+        custom: "Partes e botões do jeito que você pedir",
       },
     },
     pinTop: "Fixar no topo",
@@ -25490,6 +25589,9 @@ export const ptBR = {
       promptRequired: "Diga o que o widget deve mostrar.",
       notTested: "Teste antes: o widget é criado quando o teste dá certo.",
       needsAi: "{{agentName}} ainda não consegue atualizar este widget. O widget diz por quê.",
+      invalidLook: "Esse visual não é um dos que um widget tem.",
+      pressInvalid: "Este widget mudou enquanto isso. Tente de novo.",
+      pressNotReady: "Espere o widget ficar pronto e aperte de novo.",
     },
     // end of dashboards
   },
@@ -28247,6 +28349,7 @@ export const ptBR = {
       chat: "Chat",
       beside: "Ao lado da chamada",
       fullScreen: "Tela cheia",
+      focus: "Modo foco",
       inCall: "Na chamada",
       hands: "Mãos levantadas",
       agent: "Agente",
@@ -28257,6 +28360,7 @@ export const ptBR = {
     popOut: "Abrir em janela",
     backToApp: "Voltar para o app",
     captionPending: "Anotando o que você diz",
+    captionPendingOf: "Anotando o que {{name}} diz",
     quiet: "Parou de falar. {{name}} continua ouvindo e responde no chat.",
     tile: {
       actions: "Ações para {{name}}",
@@ -28267,6 +28371,10 @@ export const ptBR = {
       letSpeak: "Deixar falar de novo",
       muteForMe: "Silenciar para mim",
       unmuteForMe: "Ativar som para mim",
+      pin: "Fixar para mim",
+      unpin: "Desafixar",
+      pinName: "Fixar {{name}} para mim",
+      unpinName: "Desafixar {{name}}",
       muteForAll: "Silenciar para todos",
       mutedForYou: "Silenciado para você",
       poorLink: "Conexão instável",

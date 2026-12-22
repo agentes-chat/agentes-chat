@@ -84,7 +84,7 @@ import {
   VAULT_SAVE_TOOL,
   VAULT_WRITE_SCOPE,
 } from "../tools/scopes";
-import type { CallCheck, ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
+import type { CallCheck, ListedFor, ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { SHARE_HINT, SHARE_INPUT, shareSavedFile } from "../uploads";
 import {
   checkVaultLogin,
@@ -129,6 +129,7 @@ import { noteBrowserRun } from "./pictures";
 import {
   agentBrowserProfiles,
   type BrowserProfileView,
+  browserProfilesFor,
   getBrowserProfile,
   holderOf,
   PROFILE_WAIT_MS,
@@ -884,9 +885,12 @@ export function createBrowserToolSource(
     }
   }
 
-  async function machineOf(ctx: ToolContext) {
-    const mission = await missionOfRun(ctx);
-    return agentBrowserStatus(ctx.db, hub, ctx.orgId, ctx.agentId, mission?.machineId ?? null, ctx);
+  async function machineOf(ctx: ToolContext, run?: ListedFor) {
+    const mission = await (run?.mission?.() ?? missionOfRun(ctx));
+    return agentBrowserStatus(ctx.db, hub, ctx.orgId, ctx.agentId, mission?.machineId ?? null, {
+      ...ctx,
+      computer: run?.computer,
+    });
   }
 
   /**
@@ -2452,21 +2456,23 @@ export function createBrowserToolSource(
     name: "browser",
     readPage,
     screens,
-    async tools(ctx) {
+    async tools(ctx, run) {
       if (!hub) return [];
       // Most agents have no browser: the cached grants decide before any machine lookup. Without them the
       // gateway keeps these from the agent, and `find_tools` names them as not allowed yet.
       const granted = await grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId);
       if (!definitions.some((t) => isAllowed(toolAccess(granted, t)))) return definitions;
-      const profiles = await agentBrowserProfiles(ctx.db, ctx.orgId, ctx.agentId);
-      const status = await machineOf(ctx);
+      const [{ granted: profiles }, status] = await Promise.all([
+        run?.profiles?.() ?? browserProfilesFor(ctx.db, ctx.orgId, ctx.agentId),
+        machineOf(ctx, run),
+      ]);
       if (!status.available && profiles.length === 0) return [];
       const offered = profiles.length > 0 ? [...definitions, profileTool(profiles)] : definitions;
       // A browser password needs `request_secret`: the computer's tools offer it when the agent may run code
       // there; otherwise this source does, bound to one site (one tool by that name either way).
       const sandboxOffers =
         isAllowed(toolAccess(granted, { name: REQUEST_SECRET_TOOL, scope: SANDBOX_SCOPE })) &&
-        (await getSandboxSettings(ctx.db, ctx.orgId)).enabled;
+        (await (run?.sandbox?.() ?? getSandboxSettings(ctx.db, ctx.orgId))).enabled;
       return sandboxOffers ? offered : [...offered, requestBrowserSecret];
     },
   };

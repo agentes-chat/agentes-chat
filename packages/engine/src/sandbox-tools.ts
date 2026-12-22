@@ -1625,7 +1625,7 @@ export function createSandboxToolSource(
     },
     {
       name: "upload_file",
-      description: `Share a file from your computer in this conversation: it goes to the Drive as is and is attached to your reply, so people in the channel or chat see it. Send or attach any file this way (an image, a screenshot, a PDF, a zip, Office files, anything), up to ${ARTIFACT_LIMITS.fileBytes / 1024 / 1024} MB; a folder goes as a .zip. The bytes go straight to the Drive and never through you. With artifact_id, saves a new version of that uploaded file (not of an image, a video or a recording, which have no versions: share a new one without artifact_id). The path is relative to your workspace; a file elsewhere on the machine must be copied into the workspace first (run_code, e.g. \`cp ~/x/report.pdf .\`). An .html file up to ${ARTIFACT_LIMITS.htmlBytes / 1_000_000} MB goes as a page people open here, as export_file saves it (a new version of an uploaded .html stays a file); to turn another text file into a native document, spreadsheet or diagram, use export_file. To file it in the Drive without posting it (organizing, archiving), set folder or shared_drive: filing never attaches the file to your reply unless you also set post.`,
+      description: `Share a file from your computer in this conversation: it goes to the Drive as is and is attached to your reply, so people in the channel or chat see it. Send or attach any file this way (an image, a screenshot, a PDF, a zip, Office files, anything), up to ${formatBytes(deps.artifacts.maxFileBytes ?? ARTIFACT_LIMITS.fileBytes)}; a folder goes as a .zip, up to ${formatBytes(ARTIFACT_LIMITS.fileBytes)}. The bytes go straight to the Drive and never through you. With artifact_id, saves a new version of that uploaded file (not of an image, a video or a recording, which have no versions: share a new one without artifact_id). The path is relative to your workspace; a file elsewhere on the machine must be copied into the workspace first (run_code, e.g. \`cp ~/x/report.pdf .\`). An .html file up to ${ARTIFACT_LIMITS.htmlBytes / 1_000_000} MB goes as a page people open here, as export_file saves it (a new version of an uploaded .html stays a file); to turn another text file into a native document, spreadsheet or diagram, use export_file. To file it in the Drive without posting it (organizing, archiving), set folder or shared_drive: filing never attaches the file to your reply unless you also set post.`,
       scope: SANDBOX_SCOPE,
       inputSchema: {
         type: "object",
@@ -1692,7 +1692,7 @@ export function createSandboxToolSource(
             ctx,
             async (c) => {
               await refuseSecretPath(ctx, c, path);
-              return uploadFromComputer(deps, ctx, c, path, {
+              return uploadFromComputer({ ...deps, maxFileBytes: deps.artifacts.maxFileBytes }, ctx, c, path, {
                 title: str(input.title) || str(input.name) || null,
                 note: str(input.note) || null,
                 targetArtifactId,
@@ -1922,7 +1922,7 @@ export function createSandboxToolSource(
   ): ToolDefinition[] => [
     {
       name: "start_task",
-      description: `Start a detached command or a parallel CLI job on the computer "${info.name}" (a build, a dev server, a second Claude Code or Codex on its own task) and return at once with its id. To step out of this conversation while you keep working yourself, use work_in_background instead. With a prompt and no executor, your own CLI works on it (Codex when you think with Codex, else Claude Code). With executor "claude" Claude Code works on \`prompt\` in your folder, in this conversation's session (it remembers earlier turns), editing files on its own; "codex" runs Codex the same way; "shell" runs \`command\`. With \`branch\` it works in its own git worktree on that new branch; when your folder isn't a git repository, claude and codex work in their own subfolder work/<branch>/ instead (no branch; shell needs a repository). It keeps running if the connection drops. If the computer itself restarts or moves, once it's back a "claude" task resumes where it stopped and a "shell" command starts again in its folder (unless resuming is turned off on that computer); "codex" tasks stop, and you are woken to tell the people. You are woken in this conversation when it finishes, with its result: don't poll it with task_status, don't wait; tell the people it started and end your turn. Use run_code for short commands.`,
+      description: `Start a detached command or a parallel CLI job on the computer "${info.name}" (a build, a dev server, a second Claude Code or Codex on its own task) and return at once with its id. To step out of this conversation while you keep working yourself, use work_in_background instead. With a prompt and no executor, your own CLI works on it (Codex when you think with Codex, else Claude Code). With executor "claude" Claude Code works on \`prompt\` in your folder, in this conversation's session (it remembers earlier turns), editing files on its own; "codex" runs Codex the same way; "shell" runs \`command\`. With \`branch\` it works in its own git worktree on that new branch; when your folder isn't a git repository, claude and codex work in their own subfolder work/<branch>/ instead (no branch; shell needs a repository). A claude or codex task can use your connections (Notion, GitHub and the rest you have) and your other tools through the agentes MCP server, with your access (on a computer whose agentes.chat is up to date); nobody can approve anything from inside it, so an action that needs a person's approval is refused there and it says so in its result: ask for it then. A shell command has none of your tools. It keeps running if the connection drops. If the computer itself restarts or moves, once it's back a "claude" task resumes where it stopped and a "shell" command starts again in its folder (unless resuming is turned off on that computer); "codex" tasks stop, and you are woken to tell the people. You are woken in this conversation when it finishes, with its result: don't poll it with task_status, don't wait; tell the people it started and end your turn. Use run_code for short commands.`,
       scope: SANDBOX_SCOPE,
       sensitive: requireApproval,
       whyAsks: true,
@@ -2464,7 +2464,7 @@ export function createSandboxToolSource(
 
   return {
     name: "sandbox",
-    async tools(ctx) {
+    async tools(ctx, run) {
       // Agents without the grant: the gateway hides these anyway; skip the settings lookup.
       const keys = await grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId);
       const granted =
@@ -2496,18 +2496,18 @@ export function createSandboxToolSource(
       const keep = (tools: ToolDefinition[]) =>
         secretsHere ? tools : tools.filter((t) => t.name !== REQUEST_SECRET_TOOL);
       if (!granted) return keep(build(false, 60));
-      const settings = await getSandboxSettings(ctx.db, ctx.orgId);
+      const settings = await (run?.sandbox?.() ?? getSandboxSettings(ctx.db, ctx.orgId));
       if (!settings.enabled) return [];
       // A mission's thread: its computer, and its rules (ADR 0029). A code session's (ADR 0215): its computer, where
       // each call works in the worktree (`sessionFolder`), as the agent's CLI does.
-      const mission = await missionOfRun(ctx);
+      const mission = await (run?.mission?.() ?? missionOfRun(ctx));
       const place = mission ? null : (ctx.codeSession?.place ?? null);
       const computer = await agentComputerInfo(
         deps,
         ctx.orgId,
         ctx.agentId,
         mission ? { machineId: mission.machineId } : place ? { machineId: place.machineId } : null,
-        ctx,
+        { ...ctx, computer: run?.computer },
       );
       const { others: devices } = rosterFacts(
         await deviceRoster(ctx.db, ctx.orgId),

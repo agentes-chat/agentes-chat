@@ -1,6 +1,7 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
+import { ProviderError } from "@agenteschat/providers";
 import {
   ACCOUNT_OPENED_JOB,
   answerQuestion,
@@ -563,6 +564,27 @@ test("every account at its limit with Continuar com a chave de API on: the works
   expect(await notes(fx, "plan_limit_all_wait")).toHaveLength(0);
   // The move is the run's: the agent keeps its own account as its first choice.
   expect((await agentRow(fx))?.brainAccountId).toBe(OWN1);
+});
+
+test("every account at its limit with Continuar com a chave de API on and the key out of credit: the run waits for the plan, never failed on that key", async () => {
+  const { fx, usage } = await world(
+    {},
+    { reply: () => new ProviderError("no prepaid credit left at the provider", false, 402) },
+  );
+  await usage(OWN1, 100);
+  await setPlanKeyFallback(fx.db, fx.owner.id, fx.org.id, true);
+  const { brain, seen } = scripted(() => answers);
+  await ask(fx);
+  await drainOutbox(fx.db, handlersWith(fx, brain));
+  expect(seen).toHaveLength(0);
+  const [run] = await runs(fx);
+  // As with the key off: the agent thinks with its plan, so the key's refusal is nobody's error to read.
+  expect(run).toMatchObject({ status: "waiting_input", error: null, brain: "claude_code" });
+  const kept = run?.transcript as { fallback?: unknown; standInRefused?: boolean; usageWait?: unknown };
+  expect(kept.fallback).toBeUndefined();
+  expect(kept.standInRefused).toBe(true);
+  expect(kept.usageWait).toBeDefined();
+  expect(await notes(fx, "plan_limit_wait")).toHaveLength(1);
 });
 
 test("an agent pinned to its account waits for it, as before", async () => {
@@ -2549,4 +2571,54 @@ test("a routine that ends on another account leaves the row open while another a
     [true, "waiting_input"],
   ]);
   expect((await planWaitRows(fx)).map((r) => r.doneAt)).toEqual([null]);
+});
+
+test("a member's routine parked on its plan's limit goes on with an account that answers them once it has room", async () => {
+  const { fx, walter, account, usage } = await world();
+  // The agent thinks on Walter's plan, which answers him; his other plan is full too when the routine fires.
+  await account(WALTER_ALL, walter.id);
+  await account(WALTER_ONLY, walter.id);
+  await fx.db.update(schema.agents).set({ brainAccountId: WALTER_ALL }).where(eq(schema.agents.id, fx.agent.id));
+  await usage(WALTER_ALL, 100, iso(3 * 24 * 3600_000));
+  await usage(WALTER_ONLY, 100);
+  const { brain, seen } = scripted(() => answers);
+  const handlers = handlersWith(fx, brain);
+  const { fire } = await routineOf(fx, walter.id, { type: "dm" });
+  await fire();
+  await drainOutbox(fx.db, handlers);
+  const [run] = await agentRunsOf(fx);
+  expect(run?.status).toBe("waiting_input");
+  expect(seen).toHaveLength(0);
+
+  // His other plan's window resets: the minute's look wakes the routine's run there, days before the first resets.
+  await usage(WALTER_ONLY, 10);
+  expect(await wakeParkedWithRoom(fx.db)).toEqual([run?.id ?? ""]);
+  await drainOutbox(fx.db, handlers);
+  expect(seen.map((t) => t.account?.id)).toEqual([WALTER_ONLY]);
+  expect((await runById(fx, run?.id ?? ""))?.status).toBe("done");
+  // Walter's row and the agent's owner's: nothing waits on that plan any more.
+  expect((await planWaitRows(fx)).map((r) => r.doneAt)).toEqual([expect.any(Date), expect.any(Date)]);
+});
+
+test("a member's routine parked with no account that answers them with room: woken once, it parks again and stays quiet", async () => {
+  const { fx, walter, account, usage } = await world();
+  // Only the owner's own plan has room, and it doesn't answer Walter: his routine's run waits for his plan.
+  await account(WALTER_ALL, walter.id);
+  await fx.db.update(schema.agents).set({ brainAccountId: WALTER_ALL }).where(eq(schema.agents.id, fx.agent.id));
+  await usage(WALTER_ALL, 100, iso(3 * 24 * 3600_000));
+  const { brain, seen } = scripted(() => answers);
+  const handlers = handlersWith(fx, brain);
+  const { fire } = await routineOf(fx, walter.id, { type: "dm" });
+  await fire();
+  await drainOutbox(fx.db, handlers);
+  const [run] = await agentRunsOf(fx);
+  expect(run?.status).toBe("waiting_input");
+
+  expect(await wakeParkedWithRoom(fx.db)).toEqual([run?.id ?? ""]);
+  await drainOutbox(fx.db, handlers);
+  expect(seen).toHaveLength(0);
+  expect((await runById(fx, run?.id ?? ""))?.status).toBe("waiting_input");
+  expect(await wakeParkedWithRoom(fx.db)).toEqual([]);
+  // Walter's row and the agent's owner's: the run still waits on that plan.
+  expect((await planWaitRows(fx)).map((r) => r.doneAt)).toEqual([null, null]);
 });

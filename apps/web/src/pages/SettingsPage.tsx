@@ -77,8 +77,8 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AboutSection } from "@/components/AboutSettings";
-import { AccessMatrixSection } from "@/components/AccessLevels";
 import { AccountSection } from "@/components/AccountSettings";
+import { AgentsAccessSection } from "@/components/AgentsAccess";
 import { AiAppsSection } from "@/components/AiApps";
 import { AppearanceSection } from "@/components/AppearanceSettings";
 import { ApprovalsSection } from "@/components/ApprovalCover";
@@ -88,7 +88,7 @@ import { AuditSection } from "@/components/Audit";
 import { AutoModelsRow } from "@/components/AutoModels";
 import { AiAccountsActions, AiAccountsTab } from "@/components/ai/AiHub";
 import { EndpointForm } from "@/components/ai/EndpointForm";
-import { WhoPicksSection } from "@/components/ai/Jev";
+import { JevSection } from "@/components/ai/Jev";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { CaptchaRecoverySwitch } from "@/components/CaptchaSettings";
@@ -277,7 +277,7 @@ function Settings({
       {current === "audit" && <AuditSection agent={agent} />}
       {current === "media" && <MediaSettingsSection />}
       {current === "voice" && <VoiceSettingsSection />}
-      {current === "access" && <AccessMatrixSection />}
+      {current === "access" && <AgentsAccessSection agent={agent} />}
       {current === "integrations" && <IntegrationAppsSection />}
       {current === "connectors" && (
         <ConnectorsSection
@@ -1168,7 +1168,7 @@ function UsageTabsSection({ person, opens }: { person?: string; opens?: "account
         accounts={
           <>
             <AiAccountsTab keys={<KeysGroup />} />
-            <WhoPicksSection />
+            <JevSection />
           </>
         }
         {...(summary ? { summary: <UsageSection /> } : {})}

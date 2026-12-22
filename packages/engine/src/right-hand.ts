@@ -11,6 +11,7 @@ import { recordAudit } from "./audit";
 import { accountablePerson, fedByRoutine, fedByWebhook, personOfMessage, runAuthorityById } from "./authority";
 import type { BrainUnavailability, ModelScope } from "./brains/select";
 import { isComputerBrain } from "./brains/types";
+import { caches } from "./cache";
 import { ForbiddenError } from "./errors";
 import type { ModelGateway } from "./gateway";
 import type { MachineStatus } from "./machine-hub";
@@ -239,11 +240,13 @@ export const RIGHT_HAND_EDITABLE: ReadonlySet<string> = new Set([
 
 /** Whether `agentId` is the workspace's right hand, for a caller that holds only its id. */
 export async function isRightHandId(db: Executor, orgId: string, agentId: string) {
-  const [row] = await db
-    .select({ builtin: agents.builtin })
-    .from(agents)
-    .where(and(eq(agents.orgId, orgId), eq(agents.id, agentId)));
-  return isRightHand(row);
+  return caches.rightHands.getOrLoad(`${orgId}:${agentId}`, async () => {
+    const [row] = await db
+      .select({ builtin: agents.builtin })
+      .from(agents)
+      .where(and(eq(agents.orgId, orgId), eq(agents.id, agentId)));
+    return isRightHand(row);
+  });
 }
 
 /** Refuses `what` for the right hand: archived, deleted. */
@@ -309,6 +312,20 @@ export async function rightHandReader(
   if (await readsAlone(ctx.db, ctx.channelId, creator, ctx.agentId)) return creator;
   const brief = authority?.kind === "routine" ? authority.brief : null;
   return brief && (await readByCreatorAlone(ctx.db, ctx.orgId, ctx.agentId, brief, creator)) ? creator : null;
+}
+
+/**
+ * The creator of the routine behind a run of any agent, where only they read what it says and nobody but them set what
+ * it does (`readByCreatorAlone`, its report to their own DM with this agent alone): a webhook's calls never feed it, and
+ * neither a widget's board nor the Drive takes its report. Null for any other run. Whether they are still a member is
+ * the caller's to check.
+ */
+export async function routineCreatorReader(db: Executor, orgId: string, agentId: string, runId: string | undefined) {
+  const authority = runId ? await runAuthorityById(db, orgId, runId) : null;
+  const brief = authority?.kind === "routine" && !fedByWebhook(authority) ? authority.brief : null;
+  if (!brief?.creatorUserId || brief.widget) return null;
+  const creator = brief.creatorUserId;
+  return (await readByCreatorAlone(db, orgId, agentId, brief, creator)) ? creator : null;
 }
 
 /**

@@ -2313,8 +2313,12 @@
     "notifications": "通知",
     "unreadMark": "未読",
     "unreadMentions_other": "あなたへのメンション {{count}} 件",
+    "unreadForYou_other": "あなた宛て {{count}} 件",
     "unreadThreads_other": "スレッド: 未読の返信あり {{count}} 件",
-    "unreadNotifications_other": "{{count}}件の未読の通知"
+    "unreadNotifications_other": "{{count}}件の未読の通知",
+    "unreadHint": "未読",
+    "unreadHintNext": "次の未読の会話へ移動",
+    "unreadHintPrevious": "前の未読の会話へ移動"
   },
   "aiChoice": {
     "autoEffort": "選んだモデルで、タスクごとにどれだけ考えるかを選びます。"
@@ -3074,6 +3078,7 @@
       "plan_not_shared": "AIアカウントが依頼した人に応答しません",
       "provider_no_credit": "{{provider}}のクレジットがありません",
       "provider_invalid_key": "{{provider}}にキーを拒否されました",
+      "provider_plan_no_access": "{{provider}}のアカウントが現在拒否されています",
       "credential_unreadable": "保存したキーを開けません"
     },
     "popoverTitle": "エージェント",
@@ -3090,6 +3095,7 @@
       "hintNone": "エージェントへの依頼はなかったため、どのエージェントも回答しませんでした。全員が読みました。"
     },
     "retry": "もう一度試す",
+    "openProviderLink": "リンクを開く",
     "retrying": "もう一度試しています…",
     "platformCap": "回答させるには、@でエージェントをメンションしてください。",
     "mentionNeeded": "@がないと、どのエージェントも回答しません",
@@ -3653,17 +3659,7 @@
     }
   },
   "routing": {
-    "title": "エージェントを選ぶ担当",
-    "reflectionOff": "メモリーはまだ終わった会話から学びません: そのためには上でプロバイダーのキーを追加してください。",
-    "how": "エージェントの選び方",
-    "by": {
-      "jev": "メンションのないメッセージには、Jevが回答するエージェントを選びます。",
-      "model": "メンションのないメッセージには、{{model}}が回答するエージェントを選びます。",
-      "plans": "各プランは、そのオーナーのメッセージに対してだけ選びます。",
-      "rules": "エージェントはメンション、返信、続きの会話に回答します。チャンネルの責任者は、全員に向けた発言にも回答します。",
-      "off": "エージェントはメンションされたときだけ回答します。",
-      "noSmall": "{{provider}}にはこの用途の小型モデルがありません。エージェントはメンション、返信、続きの会話に回答します。チャンネルの責任者は、全員に向けた発言にも回答します。"
-    }
+    "how": "エージェントの選び方"
   },
   "noAi": {
     "banner": {
@@ -3679,9 +3675,9 @@
     "signedOut_female": "{{name}}のAIがログアウトしているため、返信しません。",
     "signedOutAccount": "{{name}}は考えられません：{{account}}のサインインが切れています。",
     "signedOutVia": "{{account}}のサインインが切れています：{{name}}は当面{{via}}で考えます。",
-    "accountOnHold": "{{name}}は返信しません：Claudeがアカウントを保留にしました。",
-    "heldAccount": "{{name}}は考えられません：Claudeが{{account}}を保留にしました。",
-    "heldVia": "Claudeが{{account}}を保留にしました：{{name}}は当面{{via}}で考えます。",
+    "accountOnHold": "{{name}}は返信しません：使っているアカウントが保留中です。",
+    "heldAccount": "{{name}}は考えられません：{{account}}が保留中です。",
+    "heldVia": "{{account}}が保留中です：{{name}}は当面{{via}}で考えます。",
     "heldSwitch": "別のアカウントを選ぶ",
     "notSignedIn": {
       "claude_code": "このコンピューターでClaude Codeにログインしていません。{{name}}のページでClaudeアカウントを接続してください。",
@@ -3710,6 +3706,7 @@
     "action": "接続",
     "locked": "{{name}}のAIを接続できるのは、APIキーを使う管理者か、自分のプランを使う{{owner}}です。",
     "lockedAdmins": "AIを接続できるのは管理者だけです。",
+    "useOwn": "{{computer}} の {{plan}} を使う",
     "lockedRole": "{{name}}のAIを接続できるのは、管理者か{{role}}ロールを持つ人です。",
     "lockedOwner": "エージェントの持ち主だけがプランを接続できます。",
     "rightHand": {
@@ -3949,8 +3946,7 @@
       "email": "コンピューターの準備ができたらメールでお知らせします。このページは閉じてかまいません。",
       "ready": "コンピューターの準備ができました。",
       "useKey": "今すぐAPIキーを使う",
-      "connecting": "このサーバーのコンピューターは1分以内に接続します。接続しだい、ここでログインします。",
-      "computerLater": "アカウントにはコンピューターが必要ですが、このワークスペースにはまだありません。ワークスペースが開いたら追加できます。"
+      "connecting": "このサーバーのコンピューターは1分以内に接続します。接続しだい、ここでログインします。"
     },
     "theComputer": "コンピューター",
     "own": {
@@ -5845,7 +5841,7 @@
     "teamWatch": {
       "sign_in_other": "{{names}}のサインインが切れました。",
       "sign_in_soon_other": "{{names}}のサインインは3日以内に切れます。その前にもう一度サインインしてください。",
-      "sign_in_hold_other": "Claudeが{{names}}を保留にしました。異議を申し立てるか、エージェントに別のアカウントを選んでください。",
+      "sign_in_hold_other": "プロバイダーが{{names}}を保留にしました。異議を申し立てるか、エージェントに別のアカウントを選んでください。",
       "connector_other": "{{names}}の再接続が必要です。",
       "mailbox_other": "メールボックス {{names}} の再接続が必要です。",
       "database_other": "データベース {{names}} の再接続が必要です。",
@@ -7084,6 +7080,7 @@
         "provider_no_credit": "{{provider}}のクレジットがありません。そちらでクレジットを追加するか、別のキーを使ってください。",
         "provider_invalid_key": "{{provider}}がキーを拒否しました。無効か、取り消されています。別のキーを使ってください。",
         "provider_no_access": "{{provider}}に拒否されました: {{detail}}",
+        "provider_plan_no_access": "{{provider}}がこのアカウントを現在拒否しています：{{detail}}",
         "provider_model_unavailable": "このモデルは現在{{provider}}で利用できません。別のモデルを選んでください。",
         "provider_rate_limit": "現在{{provider}}へのリクエストが多すぎます。少し時間をおいてもう一度依頼してください。",
         "provider_down": "{{provider}}のAIが停止中か、過負荷です。少し時間をおいてもう一度依頼してください。",
@@ -9156,7 +9153,7 @@
       "addCriterion": "条件を追加",
       "removeCriterion": "条件を削除",
       "drop": "ドロップしてタスクに添付",
-      "dropText": "写真、動画、PDF、スプレッドシートなど。1ファイル{{max}} MBまで。",
+      "dropText": "写真、動画、PDF、スプレッドシートなど。1ファイル{{max}}まで。",
       "createHint": "{{keys}}でタスクを作成"
     },
     "back": "タスク",
@@ -10703,7 +10700,11 @@
       "archive": "アーカイブ",
       "unarchive": "アーカイブを解除",
       "move": "チャンネルから切り出す",
-      "return": "チャンネルに戻す"
+      "return": "チャンネルに戻す",
+      "follow": "スレッドをフォロー",
+      "unfollow": "スレッドのフォローをやめる",
+      "followed": "このスレッドをフォローしました",
+      "unfollowed": "このスレッドのフォローをやめました"
     },
     "notes": {
       "archivedTitle": "閲覧のみ。",
@@ -12040,6 +12041,7 @@
     "blockedWeb": "マイクがブロックされています。サイトのアドレスの横にある鍵アイコンから許可してください。",
     "noMic": "マイクが見つかりません。",
     "failed": "マイクを開けませんでした。もう一度試してください。",
+    "asking": "ブラウザがマイクの使用を求めています。サイトのアドレスの横で許可すると録音が始まります。",
     "noPlayback": "今は再生できません。このまま送信するか、録音を続けられます。",
     "cantPlay": "音声を再生できませんでした。",
     "settings": {
@@ -12324,7 +12326,7 @@
     "connectionLost": "接続が切れました。{{app}} では作業が続いている可能性があります。",
     "checkConnection": "接続を確認",
     "retiring": "コードモードは廃止予定です。",
-    "chat": "チャットで T3 Code または Orca を使ってください。",
+    "chat": "チャットでコーディングアプリを使ってください。",
     "project": "標準のプロジェクト",
     "automatic": "エージェントに任せる",
     "autoApp": "自動",
@@ -12332,6 +12334,22 @@
     "preference": "優先するアプリ",
     "storeT3": "チャットでエージェントに T3 Code のプロジェクトの作業を依頼できます。",
     "storeOrca": "チャットから Orca のローカルリポジトリで作業できます。",
+    "storeMaestri": "チャットから Maestri のワークスペースにいるエージェントにコーディングを依頼できます。",
+    "storeCanMaestri": "Maestri のワークスペースを一覧表示",
+    "maestriSetup": "ペアリング済みでコマンドの実行を許可したコンピュータを使って、アプリストアから Maestri に接続してください。",
+    "maestriCode": "ペアリングコード",
+    "maestriPair": "Maestri で Settings → Wire を開きます。Wire を有効にし、Pairing に表示される 6 桁のコードを入力してください。画面へのアクセスを許可せずに Full control を選択します。",
+    "maestriAccess": "この接続を利用できる人は、コンピュータの共有設定とコードの実行権限で決まります。",
+    "maestriHost": "Tailscale の IPv4 アドレス（任意）",
+    "maestriKey": "セキュリティキー",
+    "maestriKeyHint": "別のコンピュータを使う場合は、そのコンピュータの Tailscale IP アドレスを入力し、Maestri の Settings → Wire → Manual からセキュリティキーをコピーしてください。",
+    "maestriDisconnect": "{{computer}} で Maestri の接続を解除しますか？新しいメッセージの同期が停止します。実行中のタスクはそのまま続く場合があります。Maestri の Settings → Wire → Devices からアクセスを取り消すこともできます。",
+    "maestriInvalidCode": "6 桁のコードを確認するか、Maestri の Wire → Pairing で新しいコードを取得してください。",
+    "maestriUntrusted": "Maestri で Tailscale IP アドレスとセキュリティキーを確認してください。コロンを含めてキー全体をコピーします。",
+    "maestriReadOnly": "Maestri で許可されたのは読み取りのみです。指示を送るには、Full control を選択してもう一度ペアリングしてください。",
+    "maestriUnsupported": "ペアリングしたコンピュータで Maestri と agentes.chat アプリを更新し、もう一度お試しください。",
+    "maestriUnavailable": "コンピュータがオンラインで、Maestri で Wire が有効になっていることを確認してください。アドレスとポートも確認してください。",
+    "maestriFailed": "Maestri に接続できませんでした。Wire の設定を確認し、もう一度お試しください。",
     "storeOrcaSetup": "Mac または Linux コンピューターで Orca を開き、リポジトリを選択します。そのコンピューターをここで接続し、コマンドの実行を許可してください。Orchestration に対応した Orca CLI が必要です。",
     "storeAfter": "チャットで変更を依頼すると、エージェントが質問や結果を共有するスレッドを作成します。",
     "storeManage": "接続を管理",
@@ -12360,6 +12378,8 @@
     "openForDecision": "{{app}} を開いてリクエストを確認してください。",
     "launch": {
       "worktree": "{{app}} はワークツリーを作成できませんでした。ベースの参照が未指定または無効です。",
+      "chooseModel": "T3 Code で {{project}} のデフォルトモデルが設定されていません。このセッションではどのモデルを使いますか？「プロバイダー/モデル」の形式で入力できます。",
+      "missingModel": "デフォルトのモデルが設定されていないため、{{app}} でセッションを開始できませんでした。プロジェクトの設定でモデルを選び、もう一度お試しください。",
       "parameters": "{{app}} がセッションのパラメーターを拒否しました。再試行する前に連携設定を確認してください。",
       "unconfirmed": "{{app}} からセッション開始の確認が届きませんでした。再試行する前にアプリで確認してください。"
     },
@@ -13753,16 +13773,11 @@
     }
   },
   "access": {
-    "matrixTitle": "エージェントのアクセス",
-    "matrixHint": "既定では、重要な操作（マージ、デプロイ、共有、支払い）は承認を求めます。ツールごとに設定するには、設定 › アプリでそのアプリを開いてください。",
-    "matrixHow": "セルをクリックするとレベルを変更できます。",
     "openConnectors": "「アプリ」を開く",
-    "kindLabel": "表示",
     "kind": {
       "connectors": "アプリ",
       "builtin": "組み込み"
     },
-    "agentCol": "エージェント",
     "level": {
       "none": "アクセスなし",
       "read": "読み取り",
@@ -13771,8 +13786,7 @@
       "files": "ファイルのみ"
     },
     "levelOf": "{{name}}でのレベル",
-    "cell": "{{resource}}での{{agent}}: {{level}}",
-    "cellAsks": "{{resource}}での{{agent}}: {{level}}、重要な操作は承認が必要",
+    "levelNow": "{{resource}}での{{agent}}: {{level}}",
     "asksList": "承認が必要: {{tools}}",
     "asksMore_other": "ほか{{count}}件",
     "asksLegend": "承認が必要",
@@ -13787,6 +13801,11 @@
     },
     "noTools": "ツールはまだありません。",
     "toolsMore_other": "{{tools}}ほか{{count}}件",
+    "uses": {
+      "none": "まだアプリはありません",
+      "all_other": "{{count}}個のアプリすべて",
+      "more_other": "{{names}}ほか{{count}}個"
+    },
     "noAgents": "エージェントを作成すると、使うアプリとそこでできることを決められます。",
     "noAgentsTitle": "エージェントごとに適切なアクセスを",
     "noConnectors": "ワークスペースのアプリを一度接続し、ここで各エージェントのアクセスを設定します。",
@@ -14110,6 +14129,8 @@
     "uploadDone": "完了",
     "uploadFailed": "失敗",
     "hideUploads": "アップロードを隠す",
+    "cancelUpload": "{{name}}のアップロードをキャンセル",
+    "uploadsFailed_other": "{{count}}件のファイルをアップロードできませんでした",
     "dropText": "画像、PDF、スプレッドシートなど、どんなファイルでも。チャンネルに送るには、会話にドロップしてください。",
     "trashNote": "作成した人、エージェントに依頼した人、エージェントのオーナー、または管理者が復元できます。",
     "trashEmptyText": "Driveで削除したものは、ここに30日間残ります。",
@@ -17135,7 +17156,7 @@
     "uploaded": "「{{name}}」をDriveに追加しました。",
     "uploadVersion": "新しいバージョンをアップロード",
     "uploadingVersion": "アップロード中…",
-    "tooLarge": "「{{name}}」は1ファイルあたりの上限{{max}} MBを超えています。",
+    "tooLarge": "「{{name}}」は1ファイルあたりの上限{{max}}を超えています。",
     "dropHint": "ドロップしてDriveにアップロード",
     "previewLoading": "プレビューを読み込み中…",
     "previewFailed": "プレビューを表示できませんでした。ファイルをダウンロードして開いてください。",
@@ -17339,6 +17360,7 @@
       "testFirst": "オンにする前に、この設定で接続をテストしてください。",
       "voiceLength": "録音が長すぎるか短すぎます。",
       "sendAgain": "ファイルが完全に届きませんでした。もう一度送ってください。",
+      "tooManyUploads": "同時にアップロードしているファイルが多すぎます。いくつか終わるまで待ってから、もう一度お試しください。",
       "serverKey": "このキーはサーバーの設定で指定されています。",
       "input": "うまくいきませんでした。入力内容を確認して、もう一度お試しください。",
       "conflict": "今はできません。更新して、もう一度お試しください。",
@@ -17593,7 +17615,7 @@
       "answerForbidden": "これができるのは、依頼した人、エージェントのオーナー、または管理者だけです。"
     },
     "artifact": {
-      "fileTooLarge": "ファイルが1ファイルあたりの上限{{max}} MBを超えています。",
+      "fileTooLarge": "ファイルが1ファイルあたりの上限{{max}}を超えています。",
       "notVersioned": "画像、動画、録音にはバージョンがありません。新しいファイルとして送ってください。",
       "fileRequired": "アップロードするファイルを選んでください。",
       "fileNameRequired": "ファイルには名前が必要です。",
@@ -17651,7 +17673,8 @@
     "brain": {
       "invalidModel": "このAIではそのモデルを使えません。リストから別のモデルを選んでください。",
       "invalidEffort": "このモデルはその思考レベルに対応していません。別のレベルを選んでください。",
-      "invalid": "そのAIの選択は利用できません。リストからもう一度選んでください。"
+      "invalid": "そのAIの選択は利用できません。リストからもう一度選んでください。",
+      "workspaceNoAi": "ワークスペースのAIはまだあなたに返答できません。APIキーも、あなたが使えるプランもありません。自分のAIのままにするか、先にキーかプランを追加してください。"
     },
     "machine": {
       "forbidden": "それができるのは、管理者かコンピューターを接続した人だけです。",
@@ -17886,23 +17909,24 @@
       "late": "予定より少し時間がかかっています",
       "slower": "その間は遅くなることがあります",
       "slowerFor": "約{{time}}のあいだ遅くなることがあります",
-      "why": {
-        "moving": "新しいサーバーへ移しています。",
-        "copying": "作業を続けたまま、ファイルを新しいサーバーへコピーしています。",
-        "handover": "最後の変更を新しいサーバーへ引き継いでいます。",
-        "restarting": "再起動しています。",
-        "unresponsive": "応答しなくなったため、自動で再起動しました。",
-        "updating": "ソフトウェアをアップデートしています。",
-        "converting": "ディスクをより高速なストレージへ移しています。",
-        "host_maintenance": "稼働しているサーバーがメンテナンス中です。",
-        "reconnecting": "接続が一時的に切れました。自動で戻ります。",
-        "other": "作業を行っています。"
+      "tip": {
+        "away": {
+          "moving": "コンピューターは新しいサーバーへ移動中です。エージェントは待機し、戻りしだい自動で再開します",
+          "restarting": "コンピューターは再起動中です。エージェントは待機し、戻りしだい自動で再開します",
+          "unresponsive": "コンピューターが応答しなくなったため、再起動中です。エージェントは待機し、戻りしだい自動で再開します",
+          "updating": "コンピューターはアップデート中です。エージェントは待機し、戻りしだい自動で再開します",
+          "converting": "コンピューターのディスクを改善中です。エージェントは待機し、戻りしだい自動で再開します",
+          "host_maintenance": "コンピューターのサーバーはメンテナンス中です。エージェントは待機し、戻りしだい自動で再開します",
+          "reconnecting": "コンピューターは再接続中です。エージェントは待機し、戻りしだい自動で再開します",
+          "other": "コンピューターはメンテナンス中です。エージェントは待機し、戻りしだい自動で再開します"
+        },
+        "working": {
+          "copying": "コンピューターを新しいサーバーへコピー中です。その間もエージェントは作業を続けます",
+          "other": "コンピューターはメンテナンス中です。その間もエージェントは作業を続けます"
+        },
+        "eta": "残り時間：約{{time}}",
+        "late": "予定より少し時間がかかっています"
       },
-      "since": "{{time}}から",
-      "expectedBack": "{{time}}ごろに戻る予定",
-      "expectedDone": "{{time}}ごろに完了予定",
-      "meanwhile": "エージェントへのメッセージは待機し、戻りしだい自動で再開します。",
-      "working": "その間もエージェントは作業を続けます。",
       "about": "何が起きているか"
     },
     "online": "オンライン",
@@ -21180,7 +21204,7 @@
       "no_ai_model_off": "返信できません。OpenCodeが私のキーでの{{model}}を拒否しました。OpenCodeでモデルかアカウントをオンにするか、私のモデルを変えてください。",
       "no_ai_plan_inactive": "返信できません。私のキーのOpenCodeアカウントでOpenCode Goが有効になっていません。OpenCodeでGoのサブスクリプションを確認するか、Goがあるアカウントのキーを接続してください。",
       "no_ai_commands_off": "今は返信できません。私のプランのコンピューターでコマンドがオフになっています。",
-      "no_ai_account_on_hold": "まだ返信できません：Claudeが私の使うアカウントを保留にしました。",
+      "no_ai_account_on_hold": "まだ返信できません：私の使うアカウントが保留中です。",
       "no_ai_cli_missing": "まだ返信できません。私のAIのプログラムがコンピューターにインストールされていません。",
       "no_ai_plan_hold": "メッセージを保存しました。 ワークスペースにagentes.chatのプランとAIの接続が揃ったら、ここで返信します。",
       "no_ai_no_computer": "まだ返信できません。私のAIにはコンピューターが必要ですが、ありません。",
@@ -22350,7 +22374,7 @@
     "titleInSentence": "{{org}}のコンピューター",
     "titleInSentencePersonal": "エージェントのコンピューター",
     "users": "エージェントごとに1ユーザー。それぞれ専用のフォルダがあります。",
-    "specs": "CPU {{cpus}}個 · メモリ {{memoryGb}} GB · ディスク {{diskGb}} GB",
+    "specs": "CPU {{cpus}}個 · メモリ {{memoryGb}} GB · ストレージ {{storage}}",
     "chip": {
       "preparing": "準備中",
       "capacity": "順番待ち",
@@ -22927,7 +22951,8 @@
       "days": "日ごと",
       "status": "稼働状況",
       "funnel": "ファネル",
-      "share": "内訳"
+      "share": "内訳",
+      "custom": "自由形式"
     },
     "schedules": {
       "half": "30分ごと",
@@ -22973,7 +22998,56 @@
     "kindWords": {
       "went": "{{pct}} が次へ",
       "fewer": "少ない",
-      "more": "多い"
+      "more": "多い",
+      "leftDays": "日",
+      "leftHours": "時間",
+      "leftMinutes": "分",
+      "leftSeconds": "秒",
+      "leftDone": "今",
+      "stars": "5点中{{value}}点",
+      "checked": "{{total}}件中{{done}}件"
+    },
+    "look": {
+      "label": "見た目",
+      "standard": "標準",
+      "hint": "この背景はウィジェットを開いたときやスマートフォンのホーム画面に追加したときに表示されます。「カラフル」を選ぶと、この端末のダッシュボードにも表示されます。",
+      "ground": "背景",
+      "voice": "書体",
+      "texture": "質感",
+      "layout": "レイアウト",
+      "layouts": {
+        "agent": "エージェント",
+        "score": "スコアボード",
+        "simple": "シンプル"
+      },
+      "grounds": {
+        "paper": "紙",
+        "graphite": "グラファイト",
+        "night": "夜",
+        "sea": "海",
+        "leaf": "葉",
+        "lime": "ライム",
+        "sun": "太陽",
+        "clay": "粘土",
+        "plum": "プラム",
+        "sand": "砂"
+      },
+      "voices": {
+        "sans": "サンセリフ",
+        "display": "ディスプレイ",
+        "mono": "等幅",
+        "dots": "ドット"
+      },
+      "textures": {
+        "plain": "無地",
+        "dots": "ドット"
+      }
+    },
+    "press": {
+      "button": "{{name}}が「{{label}}」を押しました",
+      "ticked": "{{name}}が「{{item}}」にチェックを入れました",
+      "unticked": "{{name}}が「{{item}}」のチェックを外しました",
+      "someone": "誰か"
     },
     "failure": {
       "resolve": "解決",
@@ -23080,6 +23154,16 @@
       "sent": "{{name}}がウィジェットを作り直しています。",
       "updated": "更新済み",
       "rename": "名前を変更",
+      "edit": "ウィジェットを編集",
+      "editShort": "編集",
+      "preview": "プレビュー",
+      "expanded": "開いたとき",
+      "boardStyle": "自分のダッシュボードでの表示",
+      "clean": "シンプル",
+      "colorful": "カラフル",
+      "showColor": "カラーで表示",
+      "showClean": "シンプルな表示に戻す",
+      "onBoard": "ダッシュボード上",
       "titleLabel": "ウィジェットのタイトル"
     },
     "notice": {
@@ -23330,7 +23414,8 @@
         "days": "1日1マス、数週間分",
         "status": "各サービスの状況と直近のチェック",
         "funnel": "途中で人が離れていくステップ",
-        "share": "全体に占める内訳"
+        "share": "全体に占める内訳",
+        "custom": "頼んだとおりのパーツとボタン"
       }
     },
     "pinTop": "上部に固定",
@@ -23365,7 +23450,10 @@
       "notAgentMessage": "固定できるのはエージェントのグラフだけです。",
       "promptRequired": "ウィジェットに表示する内容を書いてください。",
       "notTested": "先にテストしてください。テストが成功するとウィジェットが作成されます。",
-      "needsAi": "{{agentName}}はまだこのウィジェットを更新できません。理由はウィジェットに表示されています。"
+      "needsAi": "{{agentName}}はまだこのウィジェットを更新できません。理由はウィジェットに表示されています。",
+      "invalidLook": "その見た目はウィジェットにはありません。",
+      "pressInvalid": "このウィジェットはその間に変わりました。もう一度お試しください。",
+      "pressNotReady": "ウィジェットの準備ができてから、もう一度押してください。"
     }
   },
   "teamPlan": {
@@ -26038,6 +26126,7 @@
       "chat": "チャット",
       "beside": "通話の横",
       "fullScreen": "全画面",
+      "focus": "フォーカス表示",
       "inCall": "通話中",
       "hands": "挙手",
       "agent": "エージェント",
@@ -26047,6 +26136,7 @@
     "popOut": "別ウィンドウで開く",
     "backToApp": "アプリに戻る",
     "captionPending": "発言を書き起こしています",
+    "captionPendingOf": "{{name}}さんの発言を書き起こしています",
     "quiet": "話すのを止められています。{{name}} は引き続き聞いていて、チャットで返答します。",
     "tile": {
       "actions": "{{name}} の操作",
@@ -26057,6 +26147,10 @@
       "letSpeak": "また話せるようにする",
       "muteForMe": "自分だけミュート",
       "unmuteForMe": "自分だけミュート解除",
+      "pin": "自分の画面で固定",
+      "unpin": "固定を解除",
+      "pinName": "{{name}}を自分の画面で固定",
+      "unpinName": "{{name}}の固定を解除",
       "muteForAll": "全員に対してミュート",
       "mutedForYou": "あなたにはミュート中",
       "poorLink": "接続が不安定です",

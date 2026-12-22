@@ -36,6 +36,12 @@ const INSTALL = "install-level settings of the server (self-hosted), not a works
 const OWN_WORDS = "the person's own words in the chat: Lodi speaks as itself, never as the person";
 
 const LODI_APP_ONLY: Record<string, string> = {
+  // A large file in parts (ADR 0328): bytes on their way from a device, never an agent's.
+  "POST /uploads": "bytes from a device, in parts",
+  "POST /uploads/:uploadId/links": "bytes from a device, in parts",
+  "PUT /uploads/:uploadId/parts/:number": "bytes from a device, in parts",
+  "POST /uploads/:uploadId/finish": "bytes from a device, in parts",
+  "DELETE /uploads/:uploadId": "bytes from a device, in parts",
   "PUT /captcha": WORKSPACE_SWITCH,
   "POST /captcha/:attemptId/cancel": WORKSPACE_SWITCH,
   "POST /api/app/account/email": PROVES_WHO,
@@ -187,6 +193,9 @@ const LODI_APP_ONLY: Record<string, string> = {
   "PUT /agents/:agentId/coding": AT_THE_SCREEN,
   "POST /agents/:agentId/coding/projects": AT_THE_SCREEN,
   "POST /coding-tasks/:id": AT_THE_SCREEN,
+  // The computer's owner enters the Wire code and controls disconnection in the app (ADR 0323).
+  "POST /maestri": AT_THE_SCREEN,
+  "DELETE /maestri/:id": AT_THE_SCREEN,
   "POST /code-sessions": AT_THE_SCREEN,
   "PATCH /code-sessions/:sessionId": AT_THE_SCREEN,
   "DELETE /code-sessions/:sessionId": AT_THE_SCREEN,
@@ -293,6 +302,7 @@ const LODI_APP_ONLY: Record<string, string> = {
   "POST /right-hand-decisions/:decisionId/undo": CARD_TAP,
   "POST /team-week/:messageId": CARD_TAP,
   "POST /widgets/:widgetId/confirm": CARD_TAP,
+  "POST /widgets/:widgetId/press": CARD_TAP,
   "POST /skills/:skillId/update/approve": CARD_TAP,
   "POST /skills/:skillId/update/dismiss": CARD_TAP,
   "POST /skills/:skillId/update/reopen": CARD_TAP,
