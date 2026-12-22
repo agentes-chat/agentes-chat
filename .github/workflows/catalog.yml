@@ -14,7 +14,7 @@ name: Screenshots
 # Nothing here writes to a pull request: what changed is in the run's summary.
 #
 # A pull request is pictured only while it has the label "pictures" (adding it starts a run): picturing every push took
-# about a third of all Actions minutes and held the runners the other checks queued for. ci.yml's check job runs the
+# about a third of all Actions minutes and held the runners the other checks queued for. ci.yml's catalog job runs the
 # catalog's type-check, build, index and script tests on every pull request that touches them. Main's runs are as before.
 on:
   pull_request:

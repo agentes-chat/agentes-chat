@@ -35,7 +35,7 @@ bun run check:catalog                              # what has no story yet, into
 ```
 
 On every pull request that touches the kit, the web app, the phone app, the desktop app, the tokens, the translations,
-the catalog or a dependency, CI's check job type-checks the stories, builds the catalog, checks that every story file is
+the catalog or a dependency, CI's catalog job type-checks the stories, builds the catalog, checks that every story file is
 in its index and runs the picture scripts' tests. You never need to build it to open a pull request.
 
 Pictures are taken of every commit on main. A pull request is pictured, web and phone, only while it has the label

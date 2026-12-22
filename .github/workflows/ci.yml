@@ -83,8 +83,18 @@ jobs:
       catalog: ${{ steps.groups.outputs.catalog }}
       image: ${{ steps.groups.outputs.image }}
       docker: ${{ steps.groups.outputs.docker }}
+      browser: ${{ steps.groups.outputs.browser }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # A tag publishes exactly the version /api/health reports; a tag that disagrees with
+      # apps/server/package.json is refused before anything runs. It must be strict semver
+      # (v1.2.3 or v1.2.3-rc.1, no leading zeros): the image tags come from metadata-action's
+      # semver patterns, which give nothing for any other shape.
+      - name: Tag must be semver and match the server version
+        if: github.ref_type == 'tag'
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]
+          test "v$(jq -r .version apps/server/package.json)" = "$GITHUB_REF_NAME"
       # A pull request: the files it changes. A push to main: what the push changed. A manual run on a branch: what
       # it changed since it left main (the merge base), which is what its pull request would change.
       - name: Changed files
@@ -146,6 +156,9 @@ jobs:
               - "tools/catalog/**"
               - "scripts/catalog/**"
               - ".github/actions/chrome-for-testing/**"
+            # The browser checks run on whatever is in the image, and on their own script.
+            browser:
+              - "scripts/work-conversation-e2e.ts"
             docker:
               - "Dockerfile"
               - ".dockerignore"
@@ -165,7 +178,9 @@ jobs:
           for g in code backend engine web mobile desktop catalog docker; do
             if changed "$g"; then echo "$g=true"; else echo "$g=false"; fi >> "$GITHUB_OUTPUT"
           done
-          if shared || changed backend || changed engine || changed web || changed docker; then echo image=true; else echo image=false; fi >> "$GITHUB_OUTPUT"
+          if shared || changed backend || changed engine || changed web || changed docker; then image=true; else image=false; fi
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          if [ "$image" = true ] || changed browser; then echo browser=true; else echo browser=false; fi >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
   discarded-groups:
@@ -199,31 +214,16 @@ jobs:
             gh api -X POST "repos/$GH_REPO/actions/runs/$id/cancel" >/dev/null || true
           done <<<"$runs"
 
-  check:
-    name: Lint, boundaries, typecheck, build
+  # The checks that need no build, on one runner. The typecheck, the build, the catalog and the browser checks have
+  # jobs of their own beside it: in one job they took 28 minutes (2026-12-21).
+  static:
+    name: Lint and static checks
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    # The conversation E2E shares this job's web build and has a ten-minute browser watchdog.
-    timeout-minutes: 40
-    env:
-      # What the stories show or the picture scripts read changed (catalog.yml and phone.yml picture a pull request
-      # only when it has the label "pictures"): the catalog's own checks run below.
-      CATALOG: >-
-        ${{ needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' ||
-        needs.changes.outputs.mobile == 'true' || needs.changes.outputs.desktop == 'true' ||
-        needs.changes.outputs.catalog == 'true' }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # A tag publishes exactly the version /api/health reports; a tag that disagrees with
-      # apps/server/package.json is refused before anything runs. It must be strict semver
-      # (v1.2.3 or v1.2.3-rc.1, no leading zeros): the image tags come from metadata-action's
-      # semver patterns, which give nothing for any other shape.
-      - name: Tag must be semver and match the server version
-        if: github.ref_type == 'tag'
-        run: |
-          [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]
-          test "v$(jq -r .version apps/server/package.json)" = "$GITHUB_REF_NAME"
       - &setup-bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -292,65 +292,6 @@ jobs:
         run: |
           bun test scripts/check-licenses.test.ts
           bun run check:licenses
-      - name: Typecheck
-        if: success() || failure()
-        # One package at a time, each within 5 minutes: a package whose check hangs is named here, instead of the whole
-        # job running out of time with no log.
-        run: |
-          set +e
-          status=0
-          for dir in $(git ls-files '*/package.json' | xargs -n1 dirname | sort); do
-            jq -e '.scripts.typecheck' "$dir/package.json" >/dev/null || continue
-            start=$(date +%s)
-            (cd "$dir" && timeout 300 bun run typecheck) > typecheck-one.log 2>&1
-            code=$?
-            cat typecheck-one.log | tee -a typecheck.log
-            echo "$dir: $(( $(date +%s) - start ))s, exit $code" | tee -a typecheck-times.log
-            if [ "$code" -ne 0 ]; then
-              echo "::error::Typecheck failed in $dir (exit $code; 124 = over 5 minutes)"
-              status=1
-            fi
-          done
-          exit $status
-      - name: Build web and server
-        id: build
-        if: success() || failure()
-        run: bun run build
-      # What the web app downloads before its first screen, against its budget (scripts/bundle-budget.ts).
-      - name: Web first-load budget
-        if: (success() || failure()) && steps.build.outcome == 'success'
-        run: bun scripts/bundle-budget.ts apps/web/dist
-      # Mermaid's bundle and mermaid-frame.js are files of their own, which only the sandboxed frame loads
-      # (apps/web/src/lib/mermaid.ts): the app's chunks name both, and none of mermaid's code is in them.
-      # Only those two files are left out of that check, not every name starting with mermaid: a chunk
-      # such as mermaid.core-*.js would be mermaid running in the page. An `if` rather than `!`: bash -e
-      # ignores a failure under `!`.
-      - name: Mermaid ships as the frame's own files
-        if: (success() || failure()) && steps.build.outcome == 'success'
-        working-directory: apps/web/dist
-        run: |
-          refs=$(grep -ohE 'assets/mermaid(\.min|-frame)-[A-Za-z0-9_-]+\.js' assets/*.js | sort -u)
-          echo "$refs"
-          test "$(wc -l <<<"$refs")" -eq 2
-          for f in $refs; do test -f "$f"; done
-          if grep -l mermaidAPI $(ls assets/*.js | grep -vxF "$refs"); then exit 1; fi
-      # Opens a channel, its thread, a DM and older messages in Chrome, against a local server (PGlite, the fakes) and the
-      # build above, at a desktop and a phone size, and fails when anything on screen moves by itself: a placeholder of
-      # the wrong size, a card growing when its data comes, a thread jumping to its end (scripts/geometry/shifts.ts).
-      - name: Layout shifts (conversations opening, cards loading)
-        if: (success() || failure()) && steps.build.outcome == 'success'
-        timeout-minutes: 12
-        run: bun run check:shifts --report shifts-report.md --shots shifts-shots
-      # Exercise the built app with the actual chat API, WebSocket and workers. The four-minute
-      # wall-clock check is opt-in locally. CI also covers its shorter clock cases in the engine tests.
-      - name: Background conversations (DM, channel, threads and interactive replies)
-        if: (success() || failure()) && steps.build.outcome == 'success'
-        timeout-minutes: 12
-        run: bun run check:work-conversation --shots work-conversation-shots
-      - name: Move background work into a thread and back (DM and channel)
-        if: (success() || failure()) && steps.build.outcome == 'success'
-        timeout-minutes: 5
-        run: bun run check:work-conversation --transfer --shots work-conversation-shots
       # A schema change without its migration fails here (drizzle-kit only diffs, no database). The
       # timeout covers drizzle-kit asking whether a column was renamed, which it can't in CI.
       - name: Migrations are up to date with the schema
@@ -374,15 +315,109 @@ jobs:
       - name: Speech server
         if: success() || failure()
         run: python3 -m unittest discover -s deploy/speech
+
+  typecheck:
+    name: Typecheck
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *setup-bun
+      - *cache-bun
+      - *install
+      - name: Typecheck
+        # One package at a time, each within 5 minutes: a package whose check hangs is named here, instead of the whole
+        # job running out of time with no log.
+        run: |
+          set +e
+          status=0
+          for dir in $(git ls-files '*/package.json' | xargs -n1 dirname | sort); do
+            jq -e '.scripts.typecheck' "$dir/package.json" >/dev/null || continue
+            start=$(date +%s)
+            (cd "$dir" && timeout 300 bun run typecheck) > typecheck-one.log 2>&1
+            code=$?
+            cat typecheck-one.log | tee -a typecheck.log
+            echo "$dir: $(( $(date +%s) - start ))s, exit $code" | tee -a typecheck-times.log
+            if [ "$code" -ne 0 ]; then
+              echo "::error::Typecheck failed in $dir (exit $code; 124 = over 5 minutes)"
+              status=1
+            fi
+          done
+          exit $status
+      # GitHub's log storage sometimes loses logs; keep the errors as an artifact and in the summary.
+      - name: Keep errors
+        if: always()
+        run: |
+          { echo '### Typecheck errors'; echo '```'; grep -E 'error TS' typecheck.log 2>/dev/null | head -80 || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### Typecheck time per package'; echo '```'; cat typecheck-times.log 2>/dev/null || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-logs-typecheck
+          path: |
+            typecheck.log
+            typecheck-times.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  bundle:
+    name: Build
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *setup-bun
+      - *cache-bun
+      - *install
+      - name: Build web and server
+        run: bun run build
+      # What the web app downloads before its first screen, against its budget (scripts/bundle-budget.ts).
+      - name: Web first-load budget
+        if: success() || failure()
+        run: bun scripts/bundle-budget.ts apps/web/dist
+      # Mermaid's bundle and mermaid-frame.js are files of their own, which only the sandboxed frame loads
+      # (apps/web/src/lib/mermaid.ts): the app's chunks name both, and none of mermaid's code is in them.
+      # Only those two files are left out of that check, not every name starting with mermaid: a chunk
+      # such as mermaid.core-*.js would be mermaid running in the page. An `if` rather than `!`: bash -e
+      # ignores a failure under `!`.
+      - name: Mermaid ships as the frame's own files
+        if: success() || failure()
+        working-directory: apps/web/dist
+        run: |
+          refs=$(grep -ohE 'assets/mermaid(\.min|-frame)-[A-Za-z0-9_-]+\.js' assets/*.js | sort -u)
+          echo "$refs"
+          test "$(wc -l <<<"$refs")" -eq 2
+          for f in $refs; do test -f "$f"; done
+          if grep -l mermaidAPI $(ls assets/*.js | grep -vxF "$refs"); then exit 1; fi
+
+  # What the stories show or the picture scripts read changed (catalog.yml and phone.yml picture a pull request only
+  # when it has the label "pictures"): the catalog's own checks run here.
+  catalog:
+    name: Catalog and picture scripts
+    needs: changes
+    if: >-
+      needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' ||
+      needs.changes.outputs.mobile == 'true' || needs.changes.outputs.desktop == 'true' ||
+      needs.changes.outputs.catalog == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *setup-bun
+      - *cache-bun
+      - *install
       # The catalog (tools/catalog) has its own lockfile, and Storybook needs Node 22.12 or newer.
       - name: Node for the catalog
-        if: (success() || failure()) && env.CATALOG == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
       - name: Install the catalog
         id: catalog
-        if: (success() || failure()) && env.CATALOG == 'true'
         working-directory: tools/catalog
         run: bun install --frozen-lockfile
       - name: Type-check the stories and the emails' samples
@@ -398,26 +433,62 @@ jobs:
         run: scripts/catalog/stories-indexed.sh
       # The picture jobs' Chrome: the capture tests' timings hold on it, not on the runner's own.
       - name: Chrome for the picture scripts
-        if: (success() || failure()) && env.CATALOG == 'true'
+        if: success() || failure()
         uses: ./.github/actions/chrome-for-testing
       # Not the fonts' test: it checks the picture jobs' machine, which installs a Chinese, Japanese and Korean font.
       - name: Picture scripts' own tests
-        if: (success() || failure()) && env.CATALOG == 'true'
+        if: success() || failure()
         run: bun test scripts/catalog --path-ignore-patterns=scripts/catalog/fonts.test.ts
-      # GitHub's log storage sometimes loses logs; keep the errors as an artifact and in the summary.
-      - name: Keep errors
-        if: always()
+
+  # The built app in Chrome, against a local server (PGlite, the fakes), one check at one screen size per runner: they
+  # took 17 minutes one after the other (2026-12-21). Each builds the web app itself: that takes about as long as the
+  # Build job, so waiting for its artifact would only add the hand-over. Nothing the phone, the desktop app or the
+  # catalog hold is on these pages, so a change to those alone skips them.
+  browser:
+    name: Browser (${{ matrix.check }}, ${{ matrix.size }})
+    needs: changes
+    if: needs.changes.outputs.browser == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [shifts, conversation, transfer]
+        size: [desktop, phone]
+    env:
+      SIZE: ${{ matrix.size }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *setup-bun
+      - *cache-bun
+      - *install
+      - name: Build the web app
+        run: bun run --filter '@agenteschat/web' build
+      # Opens a channel, its thread, a DM and older messages, and fails when anything on screen moves by itself: a
+      # placeholder of the wrong size, a card growing when its data comes, a thread jumping to its end
+      # (scripts/geometry/shifts.ts).
+      - name: Layout shifts (conversations opening, cards loading)
+        if: matrix.check == 'shifts'
+        timeout-minutes: 8
+        run: bun run check:shifts --size "$SIZE" --report shifts-report.md --shots shifts-shots
+      # The actual chat API, WebSocket and workers: background work in a DM, a channel, threads and interactive replies,
+      # and its move into a thread and back (`--transfer`). The four-minute wall-clock check is opt-in locally. CI also
+      # covers its shorter clock cases in the engine tests.
+      - name: Background conversations
+        if: matrix.check != 'shifts'
+        timeout-minutes: 12
+        env:
+          CHECK: ${{ matrix.check }}
         run: |
-          { echo '### Typecheck errors'; echo '```'; grep -E 'error TS' typecheck.log 2>/dev/null | head -80 || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          { echo '### Typecheck time per package'; echo '```'; cat typecheck-times.log 2>/dev/null || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload logs
+          flags=(--size "$SIZE")
+          if [ "$CHECK" = transfer ]; then flags+=(--transfer); fi
+          bun run check:work-conversation "${flags[@]}" --shots work-conversation-shots
+      - name: Upload the report and the screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ci-logs-check
+          name: ci-logs-browser-${{ matrix.check }}-${{ matrix.size }}
           path: |
-            typecheck.log
-            typecheck-times.log
             shifts-report.md
             shifts-shots
             work-conversation-shots
@@ -947,7 +1018,7 @@ jobs:
   # image.
   build:
     name: Image (${{ matrix.slug }})
-    needs: [changes, check, test-backend, secrets, compose]
+    needs: [changes, static, typecheck, bundle, catalog, browser, test-backend, secrets, compose]
     if: >-
       github.event_name == 'push' && needs.changes.outputs.image == 'true' &&
       (github.ref_type == 'tag' || !github.event.repository.private) &&
@@ -1093,7 +1164,7 @@ jobs:
   # `…/releases/download/v1.2.3/install.sh` is an installer the tests passed.
   release-install:
     name: Release install.sh
-    needs: [changes, check, test-backend, test-web, geometry, test-apps, secrets, compose]
+    needs: [changes, static, typecheck, bundle, catalog, browser, test-backend, test-web, geometry, test-apps, secrets, compose]
     if: >-
       github.ref_type == 'tag' && !cancelled() &&
       !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
@@ -1118,7 +1189,22 @@ jobs:
   # release-install, which makes the release.
   release-native:
     name: Release the native packages
-    needs: [changes, check, test-backend, test-web, geometry, test-apps, secrets, compose, release-install]
+    needs:
+      [
+        changes,
+        static,
+        typecheck,
+        bundle,
+        catalog,
+        browser,
+        test-backend,
+        test-web,
+        geometry,
+        test-apps,
+        secrets,
+        compose,
+        release-install,
+      ]
     if: >-
       github.ref_type == 'tag' && !cancelled() &&
       !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
@@ -1160,7 +1246,11 @@ jobs:
     needs:
       [
         changes,
-        check,
+        static,
+        typecheck,
+        bundle,
+        catalog,
+        browser,
         test-backend,
         test-web,
         geometry,
