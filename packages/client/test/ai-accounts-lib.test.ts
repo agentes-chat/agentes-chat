@@ -220,28 +220,32 @@ describe("existingAi: what a person already has for an agent with no AI", () => 
       r.kind === "key" ? ["key", r.key.id] : [r.act, r.choice.login.id],
     );
 
-  test("free accounts first, then those to sign in to or move, the keys, someone else's; never its own login", () => {
-    expect(
+  test("free accounts first, then those to sign in to or move, the keys, someone else's; its own login once it is out", () => {
+    const has = (own: MachineAccount["status"]) =>
       acts(
         [
           claude("theo", "walt@acme.com", { usedBy: ["Theo"] }),
           claude("plus", "walt@gmail.com", { kind: "codex", usedBy: ["Theo"] }),
           claude("out", "it@example.org", { status: "signed_out" }),
           claude("free", "team@example.com"),
-          claude("own", "ada@acme.com", { usedBy: ["Ada"], status: "signed_out" }),
+          claude("own", "ada@acme.com", { usedBy: ["Ada"], status: own }),
           claude("bia", "bia@acme.com", { mine: false, ownerId: "u_bia", email: null }),
         ],
         "own",
         [key("k1"), key("gone", "2026-10-20T00:00:00.000Z")],
-      ),
-    ).toEqual([
+      );
+    const others = [
       ["use", "free"],
       ["also", "theo"],
       ["also", "plus"],
       ["again", "out"],
       ["key", "k1"],
       ["locked", "bia"],
-    ]);
+    ];
+    // Signed in, picking it again changes nothing; out, it is the first thing to sign in to again.
+    expect(has("active")).toEqual(others);
+    expect(has("signed_out").filter(([, id]) => id === "own")).toEqual([["again", "own"]]);
+    expect(has("signed_out").filter(([, id]) => id !== "own")).toEqual(others);
   });
 
   test("a signed-out login another agent thinks with signs in again for this one; a free login of an account comes first", () => {

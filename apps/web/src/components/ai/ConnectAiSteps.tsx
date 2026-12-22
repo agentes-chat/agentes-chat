@@ -303,9 +303,7 @@ export function useExistingAi({
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<ReturnType<typeof keyRefusal>>(null);
   const view = gates.view?.agentId === agent.id ? gates.view : undefined;
-  // One still signed in is already what it thinks with, so picking it again changes nothing.
-  const own = view?.accounts.find((a) => a.id === view.account);
-  const rows = view ? existingAi(own?.status !== "active" ? { ...view, account: null } : view, credentials) : null;
+  const rows = view ? existingAi(view, credentials) : null;
   const save = async (run: () => Promise<ExistingUsed>) => {
     setBusy(true);
     setRefused(null);

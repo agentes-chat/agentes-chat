@@ -421,32 +421,37 @@ const EXISTING_RANK: Record<ExistingAct | "key", number> = { use: 0, also: 1, ag
 
 /**
  * What an account's row does (`ExistingAct`); null for a signed-out login another agent thinks with. Someone else's is
- * `use` where the viewer may use other people's plans (`others`) and it is `lendable`.
+ * `use` where the viewer may use other people's plans (`others`) and it is `lendable`. `own`: the agent's own login.
  */
-function existingAct({ login: a, also }: AccountChoice<MachineAccount>, others: boolean): ExistingAct | null {
+function existingAct(
+  { login: a, also }: AccountChoice<MachineAccount>,
+  others: boolean,
+  own: string | null,
+): ExistingAct | null {
   if (!a.mine) return others && lendable(a, "") ? "use" : "locked";
   if (also) return "also";
   // One made for all of its owner's agents there is never taken from the others.
-  const used = a.usedBy.length > 0 && a.shared !== true;
+  const used = a.id !== own && a.usedBy.length > 0 && a.shared !== true;
   if (a.status === "signed_out") return used ? null : "again";
   return used ? "move" : "use";
 }
 
 /**
  * What a person already has for an agent with no AI (Connect an AI, before its new sign-ins): the accounts on the
- * agent's computer but the one it thinks with now, one row per account (`accountChoices`), the workspace's API keys
- * the person may use (`keys`: none for someone who may not), then someone else's accounts. The free ones first. A
- * signed-out login another agent thinks with stays out: it thinks for nobody until its owner signs it in again.
+ * agent's computer, one row per account (`accountChoices`), its own only while signed out, to sign in to again (signed
+ * in, picking it changes nothing), the workspace's API keys the person may use (`keys`: none for someone who may not),
+ * then someone else's accounts. The free ones first. A signed-out login another agent thinks with stays out: it thinks
+ * for nobody until its owner signs it in again.
  */
 export function existingAi<A extends MachineAccount>(
   view: { accounts: readonly A[]; account: string | null; canUseOthersPlans?: boolean },
   keys: readonly Credential[],
 ): ExistingAi<A>[] {
   const accounts = accountChoices(
-    view.accounts.filter((a) => a.id !== view.account),
-    [],
+    view.accounts.filter((a) => a.id !== view.account || a.status !== "active"),
+    [view.account],
   ).flatMap((choice): ExistingAi<A>[] => {
-    const act = existingAct(choice, view.canUseOthersPlans === true);
+    const act = existingAct(choice, view.canUseOthersPlans === true, view.account);
     return act ? [{ kind: "account", choice, act }] : [];
   });
   const live = shownKeys(keys).map((key): ExistingAi<A> => ({ kind: "key", key }));
