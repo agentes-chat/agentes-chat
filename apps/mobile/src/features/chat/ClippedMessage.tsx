@@ -8,7 +8,15 @@ import { Easing, LinearTransition } from "react-native-reanimated";
 import { afterLaunch } from "@/lib/after-launch";
 import { haptics, Icon, motion, Text, useTheme } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
-import { keepSize, keptHeightAfter, keptSize, keptWordHeights, PAST_RULE, restoreWordHeights } from "./kept-sizes";
+import {
+  keepSize,
+  keptHeightAfter,
+  keptSize,
+  keptWordHeights,
+  PAST_RULE,
+  restoreWordHeights,
+  wordsKey,
+} from "./kept-sizes";
 import { isPage } from "./logic";
 import { useLayoutKey, useRowLook } from "./look";
 import { useRowFullMessages } from "./row-data";
@@ -181,8 +189,7 @@ export function ClippedMessage({
   // it as the person scrolled. Kept by what it shows: an agent's long message to another agent shows its start
   // (`lead`) in the conversation and whole on its thread's screen, and one size kept for both drew it whole for a frame
   // there, or faded its short start out here.
-  const sized = part === undefined ? id : `${id}:${part}`;
-  const sizeKey = `words:${sized}:${open || lead == null ? "whole" : "lead"}:${useLayoutKey()}`;
+  const sizeKey = wordsKey(id, part, open || lead == null, useLayoutKey());
   const [height, setHeight] = useState(() => keptSize(sizeKey) ?? 0);
   const cut = clippedHeight(height);
   const foldable = cut !== null || lead != null;

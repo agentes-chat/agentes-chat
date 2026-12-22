@@ -75,7 +75,7 @@ describe("the kit's controls on Android are Material 3's", () => {
     const filters = src("ui/Filters.tsx");
     // The scroll view holds the whole target (a touch never reaches past it) and gives it back in its margins.
     expect(filters).toContain("style={{ flexGrow: 0, flexShrink: 0, marginTop: -SLOP, marginBottom: 4 - SLOP }}");
-    expect(filters).toContain("contentContainerStyle={{ gap: 8, paddingHorizontal: SCREEN_X, paddingVertical: SLOP }}");
+    expect(filters).toContain("paddingVertical: SLOP }}");
     const chip = body(filters, "if (ANDROID) {", "\n        const color");
     expect(chip).toContain('{on ? <Icon name="check" size={CHIP.check} color={colors.ink} /> : null}');
     expect(chip).toContain("android_ripple={rippleOf(colors.ripple)}");

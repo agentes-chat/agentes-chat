@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { bodyKeyOf } from "../../src/features/chat/logic";
 import { chatScreenSource } from "./chat-screen-source";
 
 const src = (file: string) => readFileSync(join(import.meta.dir, "../../src", file), "utf8");
@@ -43,7 +44,7 @@ describe("long messages on the phone", () => {
     // Opened, its row mounts again at its whole height, no entrance played again: grown in place, the bubble's frame
     // stayed taller than its words, an empty block under the last line.
     expect(row).toContain("const opened = useContext(OpenedMessagesContext)?.has(id) === true;");
-    expect(row).toMatch(/<LayoutAnimationConfig key=\{[^}]*opened \? "opened" : "row"\} skipEntering>/);
+    expect(bodyKeyOf(true, false, 0)).not.toBe(bodyKeyOf(false, false, 0));
     expect(clip).toContain("focusOnOpen = id;");
   });
 
