@@ -973,6 +973,7 @@ function Chat({
                       timePull={timePull}
                       timePan={timePan}
                       attachList={attachList}
+                      listRef={follow.listRef}
                       listScroll={listScroll}
                       shownRows={shownRows}
                       readHold={readHold}

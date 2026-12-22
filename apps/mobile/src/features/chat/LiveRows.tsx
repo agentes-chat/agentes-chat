@@ -122,6 +122,7 @@ export function WorkingLine({
   onSeeConsult,
   stop,
   rest = null,
+  fades = true,
   style,
 }: {
   runs: LiveRun[];
@@ -137,6 +138,8 @@ export function WorkingLine({
   stop?: { runs: LiveRun[]; onStop: (run: LiveRun) => void } | undefined;
   /** What the line holds while nobody works here: a return (`ReturnLine`). Work comes first. */
   rest?: ReactNode;
+  /** Whether it fades out by itself as the work ends: not at the conversation's end, which takes it out (`WorkFooter`). */
+  fades?: boolean;
   /**
    * Its room where it is drawn, only while it says something: in the conversation a turn's gap above it and the
    * field's sides, which move with the keyboard (an animated style).
@@ -211,7 +214,7 @@ export function WorkingLine({
       <Animated.View
         // In and out on an ease-out, under 200 ms: the line is chrome that comes and goes many times a day.
         entering={reduced ? undefined : LINE_IN}
-        exiting={reduced ? undefined : LINE_OUT}
+        exiting={reduced || !fades ? undefined : LINE_OUT}
         style={page ? styles.pageLine : styles.pill}
         accessibilityLiveRegion="polite"
       >

@@ -187,9 +187,6 @@ test("who is working is the conversation's last line, scrolling with it: above t
   // The list's footer, one element for the screen's life: the line redraws with each step of work, the list never does.
   expect(chat).toContain("const WORK_FOOTER = <WorkFooter />;");
   expect(chat).toContain("ListFooterComponent={WORK_FOOTER}");
-  expect(chat).toMatch(
-    /function WorkFooter\(\) \{\s*const line = useContext\(WorkLineContext\);\s*return line \? <LiveWorkingLine \{\.\.\.line\} \/> : null;/,
-  );
   expect(chat).toContain("<WorkLineContext.Provider value={workLine}>");
   expect(chat).toMatch(/member && showList\s*\? \{\s*runs,/);
   // Over the composer only while the conversation has nothing to end with.

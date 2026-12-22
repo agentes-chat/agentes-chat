@@ -102,6 +102,38 @@ export function whenAtEnd(
   look();
 }
 
+/** How many frames a list is waited for as it comes down over a room at its end (`passRoom`): longer than its glide. */
+const PASS_FRAMES = 60;
+
+/**
+ * Takes a list that rests at its end down over `room` points there which are about to go, and says when they may: at
+ * once when its end is that far down already. Taken away under it, the system stops the list short, and the whole
+ * conversation dropped by as much in one frame. Returns what calls it off.
+ */
+export function passRoom(
+  room: number,
+  { gap, go, there }: { gap: () => number | undefined; go: () => void; there: () => void },
+  frame: (run: () => void) => void = requestAnimationFrame,
+): () => void {
+  let on = true;
+  let looks = 0;
+  const look = () => {
+    if (!on) return;
+    const down = gap();
+    if (down === undefined || room - down < 1 || looks === PASS_FRAMES) {
+      there();
+      return;
+    }
+    if (looks === 0) go();
+    looks++;
+    frame(look);
+  };
+  look();
+  return () => {
+    on = false;
+  };
+}
+
 /** How far before the screen opened a message may be dated and still be one arriving now (the clocks differ). */
 export const ARRIVING_SLACK_MS = 2000;
 

@@ -72,7 +72,7 @@ export const ChatMessage = memo(function ChatMessage({
   hands,
 }: {
   item: MessageItem;
-  /** Just arrived at the bottom: it rises in, an agent's reply too (it shows whole, once, with nothing to replace). */
+  /** Just arrived at the bottom: it rises in, but for a reply that starts with the face its working line had. */
   fresh: boolean;
   /** The message gone to, lit for a moment. */
   lit: boolean;
