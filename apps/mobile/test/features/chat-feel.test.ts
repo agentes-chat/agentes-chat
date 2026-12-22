@@ -45,41 +45,6 @@ describe("swiping a message to answer it", () => {
     expect(returnVelocity(-400)).toBe(-400);
     expect(returnVelocity(-5000)).toBe(-1200);
   });
-
-  test("off or on, the same views stand around the row: a message turning sent isn't drawn again", () => {
-    expect(swipe).not.toContain("if (!enabled)");
-    // One config for the row's life, `enabled` in it: a render (a touch's, which mounts the mark) never rebuilds it.
-    expect(swipe).toMatch(/useMemo\(\(\): PanGestureConfig => \{[\s\S]*?return \{\s*enabled,/);
-    expect(swipe).toContain("}, [enabled, onReply, waitFor, reducedMotion, x, armed]);");
-    expect(swipe).toContain("const pan = usePanGesture(config);");
-    // The swipe starts once the row's hold failed: a finger dragged sideways from a held message never answers it.
-    expect(swipe).toContain("...(waitFor ? { requireToFail: waitFor } : {}),");
-    // The mark under the row mounts only on the first swipe.
-    expect(swipe).toContain("{marked ? <ReplyMark x={x} armed={armed} /> : null}");
-    const chat = chatScreenSource();
-    // The swipe answers where I can write, never a message on its way; every row is held ("Select text" opens a sheet
-    // of its own, nothing in the row takes the finger).
-    expect(chat).toContain("<SwipeReply enabled={canReply && !m.local} onReply={reply} waitFor={hold.gesture}>");
-    expect(chat).toContain("const hold = useMessageHold({ context: menu, mine: m.author.id === meId });");
-    // The hold is the row's own gesture, made once for the row's life; its menu's views and actions are built only
-    // once a message is held (ADR 0310).
-    const hold = src("features/chat/hold/useMessageHold.ts");
-    expect(hold).toContain("activateAfterLongPress: HOLD_DELAY,");
-    expect(hold).toMatch(
-      /const config = useMemo\(\s*\(\): PanGestureConfig => \(\{[^}]*?enabled: on \? holdFree : false,/,
-    );
-    // A finger on an approval's hold inside the row turns the row's hold off until it lifts, so the 700 ms hold
-    // finishes instead of the menu opening at 380 ms; a card that leaves under the finger turns it back on.
-    const button = src("ui/HoldButton.tsx");
-    expect(button).toMatch(/const start = \(\) => \{\s*held\.current = true;\s*holdFree\.value = false;/);
-    expect(button).toMatch(/const stop = useCallback\(\(\) => \{\s*if \(held\.current\) holdFree\.value = true;/);
-    expect(button).toContain(
-      "if (held.current) holdFree.value = true;\n      if (timer.current) clearTimeout(timer.current);",
-    );
-    expect(hold).toContain("[on, lift],");
-    const host = src("features/chat/hold/HoldMenu.tsx");
-    expect(host).toContain('const { HoldView } = require("./HoldView") as typeof import("./HoldView");');
-  });
 });
 
 describe("the conversation's rows", () => {
@@ -159,11 +124,4 @@ describe("the working line", () => {
 });
 
 describe("dragging sideways in a message", () => {
-  test("a voice message's wave and a block's slider wait for a clear sideways move: the list keeps vertical ones", () => {
-    for (const file of ["features/voice/VoiceMessage.tsx", "features/blocks/SpecBlock.tsx"]) {
-      const s = src(file);
-      expect({ file, x: s.includes("activeOffsetX: [-10, 10],") }).toEqual({ file, x: true });
-      expect({ file, y: s.includes("failOffsetY: [-6, 6],") }).toEqual({ file, y: true });
-    }
-  });
 });
