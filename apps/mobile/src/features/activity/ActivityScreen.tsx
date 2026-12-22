@@ -460,7 +460,7 @@ function WaitingRow({ item: n, divider }: { item: AppNotification; divider: bool
         title={words.title}
         titleLines={2}
         time={when.short(asked)}
-        trailing={<Chip size="sm" label={words.badge} tone="wait" />}
+        trailing={<Chip size="sm" label={words.badge} />}
         sub={words.sub || null}
         divider={divider}
       />
