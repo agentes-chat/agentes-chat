@@ -431,7 +431,7 @@ test("someone whose app takes their seat again a minute after it asked is never 
   if (mine.op !== "open") throw new Error("expected open");
   later(300_000);
   await callToken(calls, bia.id, f.org.id, call.id);
-  later(59_000);
+  later(61_000);
   // The list the other device's heartbeat gets is from just before she is seated, and reaches core after it.
   const media = voice.media;
   voice.media = async (...args) => {

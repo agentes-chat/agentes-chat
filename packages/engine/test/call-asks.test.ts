@@ -644,10 +644,12 @@ test("told to stop, an agent stops what it was asked in the call: nothing else o
   expect(after[0]?.pendingMessageIds).toEqual([]);
   // What a member asked is theirs to stop, and only in this call: its work for another one goes on.
   const other = await callWithAgent("asks-stop-other");
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: other.room.id, userId: bia.id });
+  await startOrJoinCall(calls, bia.id, f.org.id, other.room.id);
   const elsewhere = await voiceHandoff(calls, {
     callId: other.call.id,
     agentId: f.agent.id,
-    speaker: `u:${f.owner.id}`,
+    speaker: `u:${bia.id}`,
     text: "Check the totals",
   });
   const hers = await voiceHandoff(calls, {
