@@ -4,6 +4,7 @@ import path from "node:path";
 import {
   type AgentScope,
   CHROME_FAILURES,
+  CHROME_LINUX_COMMAND,
   type MachineRequest,
   type RunnerAccess,
 } from "@agenteschat/adapters/machine-protocol";
@@ -561,6 +562,8 @@ test.if(posix)(
     expect(installs).toBe(0);
     expect(devtools.urls).toEqual(["GET http://127.0.0.1:9301/json/list"]);
     devtools.urls = [];
+    const startPage = last(t).args.at(-1) ?? "";
+    expect(startPage).toMatch(/^file:\/\/.*\/agentes-start\.html$/);
 
     // Already there: no other Chrome, its window to the front on its most recent page.
     await t.manager.show(dev, folder, installing);
@@ -569,14 +572,14 @@ test.if(posix)(
       "GET http://127.0.0.1:9301/json/list",
       "GET http://127.0.0.1:9301/json/activate/P7",
     ]);
-    // Its last tab closed and Chrome still up: the offline start page, in a window of its own.
+    // Its last tab closed and Chrome still up: the agent's start page, in a window of its own.
     devtools.targets = devtools.targets.filter((x) => x.type !== "page");
     devtools.urls = [];
     await t.manager.show(dev, folder, installing);
     expect(t.chromes).toHaveLength(1);
     expect(devtools.urls).toEqual([
       "GET http://127.0.0.1:9301/json/list",
-      "PUT http://127.0.0.1:9301/json/new?chrome://newtab/",
+      `PUT http://127.0.0.1:9301/json/new?${encodeURIComponent(startPage)}`,
     ]);
 
     // Headless while a person's turn is open and its live view is watched: a click from the desktop moves it there,
@@ -652,7 +655,11 @@ test.if(posix)(
         () => null,
         (e: unknown) => e as RunnerError,
       );
-    expect([err?.code, err?.message]).toEqual(["browser_unavailable", CHROME_FAILURES.missing]);
+    const missing =
+      process.platform === "linux"
+        ? `${CHROME_FAILURES.missing} On Debian or Ubuntu: ${CHROME_LINUX_COMMAND}`
+        : CHROME_FAILURES.missing;
+    expect([err?.code, err?.message]).toEqual(["browser_unavailable", missing]);
     expect(installing).toBe(0);
     expect(t.chromes).toHaveLength(0);
   },

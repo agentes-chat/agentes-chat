@@ -1,3 +1,5 @@
+import os from "node:os";
+import { isNewTabPage } from "@agenteschat/adapters/browser-start";
 import { BROWSER_DEVICE_SIZES, type BrowserViewport, isObject } from "@agenteschat/adapters/machine-protocol";
 import type { StreamSocket } from "./browser";
 import { urlCarries } from "./vault";
@@ -66,6 +68,14 @@ import { urlCarries } from "./vault";
  * Measured 2026-11-18 on Chrome for Testing 156: rejected within 40 ms, popups
  * too; back to hanging once this socket closed (Chrome drops a session's
  * authenticators when it detaches).
+ *
+ * It also takes a new tab a person opens (Chrome's + or its shortcut) to the
+ * agent's start page (`startPage`): a tab that opened while this connection
+ * was up and whose first address is Chrome's own new tab page goes there with
+ * `Page.navigate`, while its current entry is still that page (or blank). No
+ * flag, policy or extension: what sites see of the browser stays the same. A
+ * tab whose first address is anything else, or that the person already moved
+ * on, is never touched, nor one that was open before this connection.
  */
 
 /** What Chrome tells of at the browser's level: every target but its own UI and the tabs' wrappers. */
@@ -239,7 +249,7 @@ export function emulationCommands(viewport: NonNullable<BrowserViewport>, versio
     },
   ];
   const major = version ? /^(\d+)\./.exec(version)?.[1] : undefined;
-  if (!mobile || !major) return [...commands, NO_USER_AGENT];
+  if (!mobile || !major || !version) return [...commands, NO_USER_AGENT];
   const phone = viewport.device === "phone";
   return [
     ...commands,
@@ -249,11 +259,9 @@ export function emulationCommands(viewport: NonNullable<BrowserViewport>, versio
         userAgent: `Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 ${phone ? "Mobile " : ""}Safari/537.36`,
         platform: "Linux armv8l",
         userAgentMetadata: {
-          brands: [
-            { brand: "Google Chrome", version: major },
-            { brand: "Chromium", version: major },
-            { brand: "Not_A Brand", version: "24" },
-          ],
+          brands: chromeBrands(version),
+          fullVersionList: chromeBrands(version, true),
+          fullVersion: version,
           platform: "Android",
           platformVersion: "10.0.0",
           architecture: "",
@@ -262,6 +270,86 @@ export function emulationCommands(viewport: NonNullable<BrowserViewport>, versio
         },
       },
     },
+  ];
+}
+
+/**
+ * Google Chrome's client hint brands for `version`, in Chrome's own order and with its own GREASE brand for that major
+ * version (Chromium's `GenerateBrandVersionList`, seeded by the major version): Chrome 131 says "Google Chrome" 131,
+ * "Chromium" 131, "Not_A Brand" 24. `full`: full versions, as `fullVersionList` has them.
+ */
+export function chromeBrands(version: string, full = false): { brand: string; version: string }[] {
+  const seed = Number.parseInt(version, 10);
+  const grease = [" ", "(", ":", "-", ".", "/", ")", ";", "=", "?", "_"];
+  const greaseVersion = ["8", "99", "24"][seed % 3] as string;
+  const brands = [
+    {
+      brand: `Not${grease[seed % grease.length]}A${grease[(seed + 1) % grease.length]}Brand`,
+      version: full ? `${greaseVersion}.0.0.0` : greaseVersion,
+    },
+    { brand: "Chromium", version: full ? version : String(seed) },
+    { brand: "Google Chrome", version: full ? version : String(seed) },
+  ];
+  const order = [
+    [0, 1, 2],
+    [0, 2, 1],
+    [1, 0, 2],
+    [1, 2, 0],
+    [2, 0, 1],
+    [2, 1, 0],
+  ][seed % 6] as number[];
+  const shuffled = [...brands];
+  brands.forEach((b, i) => {
+    shuffled[order[i] as number] = b;
+  });
+  return shuffled;
+}
+
+/**
+ * What a headless Chrome says of itself, made to match the user agent it is started with (`--user-agent`): its client
+ * hints otherwise still name "HeadlessChrome", which sites compare with the user agent. Sent to every page (with the
+ * computer's time zone, which a headless Chrome may not read on a server) and, as `Network.setUserAgentOverride`, to
+ * every frame and worker. Null without Chrome's version.
+ */
+export function headlessIdentity(
+  userAgent: string | null,
+  version: string | null,
+  platform: string = process.platform,
+  arch: string = process.arch,
+  osRelease: string = os.release(),
+  timeZone: string | undefined = Intl.DateTimeFormat().resolvedOptions().timeZone,
+): CdpCommand[] | null {
+  if (!userAgent || !version || !/^\d+\.\d+\.\d+\.\d+$/.test(version)) return null;
+  const [major = 0, minor = 0] = osRelease.split(/[.-]/).map((n) => Number.parseInt(n, 10) || 0);
+  const mac = platform === "darwin";
+  const windows = platform === "win32";
+  const params = {
+    userAgent,
+    platform: mac ? "MacIntel" : windows ? "Win32" : arch === "arm64" ? "Linux aarch64" : "Linux x86_64",
+    userAgentMetadata: {
+      brands: chromeBrands(version),
+      fullVersionList: chromeBrands(version, true),
+      fullVersion: version,
+      platform: mac ? "macOS" : windows ? "Windows" : "Linux",
+      // Darwin 24.6 is macOS 15.6 and Darwin 25.6 macOS 26.6; Windows 11 (build 22000 on) says 15.0.0, Windows 10 10.0.0.
+      platformVersion: mac
+        ? `${major >= 25 ? major + 1 : Math.max(major - 9, 10)}.${minor}.0`
+        : windows
+          ? Number.parseInt(osRelease.split(".")[2] ?? "0", 10) >= 22000
+            ? "15.0.0"
+            : "10.0.0"
+          : osRelease.split("-")[0],
+      architecture: arch === "arm64" ? "arm" : "x86",
+      model: "",
+      mobile: false,
+      bitness: "64",
+      wow64: false,
+    },
+  };
+  return [
+    { method: "Emulation.setUserAgentOverride", params },
+    ...(timeZone ? [{ method: "Emulation.setTimezoneOverride", params: { timezoneId: timeZone } }] : []),
+    { method: "Network.setUserAgentOverride", params },
   ];
 }
 
@@ -315,7 +403,8 @@ function requestBytes(headers: unknown): number {
  * of each tab it has or opens, and whether another page opened it (a popup: `window.open`, a sign-in window);
  * `onPageClosed` of each that closes. `skipContext`: browser contexts that aren't the agent's (a screen's layout, ADR
  * 0276), whose targets it never attaches to, counts or resizes. `onReconnect` hears, the first time only, that the
- * connection had closed under a Chrome still running and was made again, with the close code.
+ * connection had closed under a Chrome still running and was made again, with the close code. `startPage`: the
+ * address a person's new tab goes to (null: it stays Chrome's).
  */
 export function countChromeTraffic(
   wsUrl: string,
@@ -325,6 +414,9 @@ export function countChromeTraffic(
   onPageClosed?: (targetId: string) => void,
   skipContext?: (browserContextId: string) => boolean,
   onReconnect?: (code: number | null) => void,
+  startPage?: () => string | null,
+  /** `headlessIdentity`: on every page first, its `Network` command on every other session too. */
+  identity?: CdpCommand[] | null,
 ): TrafficCounter {
   let up = 0;
   let down = 0;
@@ -364,6 +456,11 @@ export function countChromeTraffic(
   let guardTimer: ReturnType<typeof setTimeout> | undefined;
   /** What each new tab gets (`emulate`), while a size is emulated. */
   let emulation: CdpCommand[] | null = null;
+  const pageIdentity = (identity ?? []).filter((c) => c.method.startsWith("Emulation."));
+  const otherIdentity = (identity ?? []).filter((c) => c.method.startsWith("Network."));
+  /** Dropping a size's user agent goes back to this Chrome's own identity, not to what headless Chrome says. */
+  const ownUserAgent = (commands: CdpCommand[]) =>
+    commands.map((c) => (c === NO_USER_AGENT ? (pageIdentity[0] ?? c) : c));
   const send = (
     method: string,
     params: Params,
@@ -410,7 +507,33 @@ export function countChromeTraffic(
     for (const id of [...told]) if (!open.has(id)) pageClosed(id);
   };
   const pageClosed = (targetId: string) => {
+    opening.delete(targetId);
+    newTabs.delete(targetId);
     if (told.delete(targetId)) onPageClosed?.(targetId);
+  };
+  /** Tabs that opened while connected whose first address isn't known yet, and new tabs not attached yet. */
+  const opening = new Set<string>();
+  const newTabs = new Set<string>();
+  const toStartPage = (sessionId: string) => {
+    const url = startPage?.();
+    if (!url) return;
+    send("Page.getNavigationHistory", {}, sessionId, (history) => {
+      const entries = Array.isArray(history.entries) ? history.entries : [];
+      const current: unknown = entries[typeof history.currentIndex === "number" ? history.currentIndex : 0];
+      const at = isObject(current) && typeof current.url === "string" ? current.url : "";
+      if (at === "" || at === "about:blank" || isNewTabPage(at)) {
+        send("Page.navigate", { url, transitionType: "auto_toplevel" }, sessionId);
+      }
+    });
+  };
+  /** A tab that opened while connected has its first address: a new tab page goes to the start page. */
+  const firstAddress = (targetId: string, url: unknown) => {
+    if (!opening.has(targetId) || typeof url !== "string" || url === "" || url === "about:blank") return;
+    opening.delete(targetId);
+    if (!isNewTabPage(url)) return;
+    const sessionId = [...pages].find(([, t]) => t === targetId)?.[0];
+    if (sessionId) toStartPage(sessionId);
+    else newTabs.add(targetId);
   };
   const attach = (targetId: string) => {
     attaching++;
@@ -622,7 +745,17 @@ export function countChromeTraffic(
         const target = isObject(p.targetInfo) ? p.targetInfo : {};
         if (sessionId || typeof target.targetId !== "string" || !TOP_LEVEL.has(String(target.type))) return;
         if (typeof target.browserContextId === "string" && skipContext?.(target.browserContextId)) return;
+        // Chrome tells of the targets it already has before it answers `first`: only those after are new.
+        if (discovered && target.type === "page") {
+          opening.add(target.targetId);
+          firstAddress(target.targetId, target.url);
+        }
         attach(target.targetId);
+        return;
+      }
+      case "Target.targetInfoChanged": {
+        const target = isObject(p.targetInfo) ? p.targetInfo : {};
+        if (!sessionId && typeof target.targetId === "string") firstAddress(target.targetId, target.url);
         return;
       }
       case "Target.attachedToTarget": {
@@ -641,11 +774,17 @@ export function countChromeTraffic(
               typeof target.openerId === "string" && target.openerId !== "" && target.canAccessOpener !== false,
             );
           }
-          for (const c of [...NO_PASSKEYS, ...(emulation ?? [])]) send(c.method, c.params, p.sessionId);
+          for (const c of [...pageIdentity, ...NO_PASSKEYS, ...ownUserAgent(emulation ?? [])]) {
+            send(c.method, c.params, p.sessionId);
+          }
+          if (newTabs.delete(target.targetId)) toStartPage(p.sessionId);
+          else firstAddress(target.targetId, target.url);
         }
         if (NO_FETCH.has(String(target.type))) workers.add(p.sessionId);
         if (target.type === "page" || target.type === "iframe") framed.add(p.sessionId);
         send("Network.enable", NETWORK, p.sessionId);
+        if (!(!sessionId && target.type === "page"))
+          for (const c of otherIdentity) send(c.method, c.params, p.sessionId);
         // First, so Chrome tells of the frames it has there before it answers `Fetch.enable`: `fetchReady` waits for them.
         send("Target.setAutoAttach", AUTO_ATTACH_RELATED, p.sessionId);
         // A page or frame that opens while a password is guarded is guarded too; the next guard waits for it.
@@ -715,7 +854,19 @@ export function countChromeTraffic(
   const drop = (code: number | null) => {
     socket = null;
     for (const waiter of [...closeWaiters]) waiter();
-    for (const held of [closeWaiters, fetchStates, pages, topLevel, types, workers, framed, answers, acks])
+    for (const held of [
+      closeWaiters,
+      fetchStates,
+      pages,
+      topLevel,
+      types,
+      workers,
+      framed,
+      answers,
+      acks,
+      opening,
+      newTabs,
+    ])
       held.clear();
     sessions.clear();
     sessions.set("", new Map());
@@ -807,7 +958,8 @@ export function countChromeTraffic(
     },
     emulate(commands) {
       emulation = commands;
-      for (const id of pages.keys()) for (const c of commands ?? CLEAR_EMULATION) send(c.method, c.params, id);
+      for (const id of pages.keys())
+        for (const c of ownUserAgent(commands ?? CLEAR_EMULATION)) send(c.method, c.params, id);
     },
     async eachFrame(expression, ms = FRAME_CALL_MS) {
       const found: { at: FrameWorld; value: unknown }[] = [];
