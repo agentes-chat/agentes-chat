@@ -6777,8 +6777,7 @@ async function executeRunInner(
         }
         personWaiting =
           inCall ||
-          (!run.workId &&
-            (Boolean(transcript.roomPeople) || (!run.background && run.hop <= 1 && viaRoutine === null)));
+          (!run.workId && (Boolean(transcript.roomPeople) || (!run.background && run.hop <= 1 && viaRoutine === null)));
         // A routine's run: a person scheduled it.
         transcript.roomAsked ??=
           !personWaiting && (run.background || (await personAskedLately(db, run.orgId, runStretchOf(run))));

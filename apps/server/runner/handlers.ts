@@ -2526,7 +2526,8 @@ export class RequestRunner {
         .then((room) => {
           if (
             !this.closed &&
-            (room || (!controller.signal.aborted && (this.reserve(id, person, inCall) || this.pastFloor(id, req.runId))))
+            (room ||
+              (!controller.signal.aborted && (this.reserve(id, person, inCall) || this.pastFloor(id, req.runId))))
           )
             return this.run(id, req, controller);
           this.inflight.delete(id);
