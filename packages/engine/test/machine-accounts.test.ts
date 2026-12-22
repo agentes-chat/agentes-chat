@@ -1941,6 +1941,22 @@ test("refreshing usage: the caller's own accounts, and their computers' own sign
   expect(await refreshAiAccounts(live.deps, stranger.id, f.org.id).catch((e) => e)).toBeInstanceOf(ForbiddenError);
 });
 
+test("a sign-in that ends has its account's limits read at once, on a runner that knows usage", async () => {
+  f = await setup();
+  const account = () => ({ loggedIn: true, email: "ana@example.com", plan: "max" });
+  const asked = async (protocol: number) => {
+    const { machineId } = await ownedMachine(protocol);
+    const runner = signingRunner(machineId, account, { protocol });
+    const { login, status } = await signIn(runner, f.owner.id, machineId);
+    expect(status.state).toBe("done");
+    await settle();
+    return { id: login.loginId, lists: runner.calls.filter((c) => c.action === "list") };
+  };
+  const live = await asked(PLAN_USAGE_PROTOCOL);
+  expect(live.lists).toEqual([{ op: "account", action: "list", fresh: [live.id] }]);
+  expect((await asked(PLAN_USAGE_PROTOCOL - 1)).lists).toEqual([]);
+});
+
 test("a Grok sign-in is asked for all agents only from protocol 67 (issue #319)", async () => {
   f = await setup();
   const ask = async (protocol: number) => {

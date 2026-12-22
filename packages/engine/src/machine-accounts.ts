@@ -131,9 +131,10 @@ const { machineAccounts, agents, machines, rightHandBrains, users } = schema;
  * has signed the account out and deleted its folder, now or when it is back.
  *
  * Usage (protocol 19): what the runner says about each plan's limits, during
- * turns or when someone looks (`refreshAiAccounts`), is stored with the row
- * (the computer's own sign-ins' in `machines.executors.ownUsage`); pages hear
- * of it only when they would show something else (`usageMoved`).
+ * turns, as a sign-in ends or when someone looks (`refreshAiAccounts`), is
+ * stored with the row (the computer's own sign-ins' in
+ * `machines.executors.ownUsage`); pages hear of it only when they would show
+ * something else (`usageMoved`).
  *
  * Key accounts (protocol 20): a coding plan on Claude Code (`provider`, a plan
  * of `@agenteschat/providers/plans`). The key goes sealed from the browser to
@@ -1359,13 +1360,17 @@ export async function refreshAiAccounts(deps: MachineAccountHubDeps, userId: str
   // A computer's own Gemini sign-in isn't read: the runner reads Gemini's only in an account's folder.
   const own = [OWN_USAGE_ID.claude_code, OWN_USAGE_ID.codex];
   for (const m of paired) fresh.set(m.id, [...(fresh.get(m.id) ?? []), ...own]);
-  await Promise.all(
-    [...fresh].map(async ([machineId, ids]) => {
-      const status = await deps.hub.status(machineId);
-      if (!status?.online || status.protocol < PLAN_USAGE_PROTOCOL) return;
-      await deps.hub.call(machineId, { op: "account", action: "list", fresh: ids }).catch(() => undefined);
-    }),
-  );
+  await Promise.all([...fresh].map(([machineId, ids]) => askUsage(deps, machineId, ids)));
+}
+
+/**
+ * Asks a computer to read these accounts' limits now, in the background there (`list.fresh`); each comes back as
+ * `machine.updated`. Nothing goes to an offline computer nor to a runner that doesn't know usage.
+ */
+async function askUsage(deps: Pick<MachineAccountHubDeps, "hub">, machineId: string, ids: string[]) {
+  const status = await deps.hub.status(machineId);
+  if (!status?.online || status.protocol < PLAN_USAGE_PROTOCOL) return;
+  await deps.hub.call(machineId, { op: "account", action: "list", fresh: ids }).catch(() => undefined);
 }
 
 /**
@@ -2241,6 +2246,8 @@ export async function accountLoginStatus(
       .where(and(eq(schema.machineAccounts.orgId, orgId), eq(schema.machineAccounts.id, settled.row.id)));
   }
   if (settled.changed || settled.row.usage?.models) await publishAccountsChanged(deps.pubsub, orgId, machine.id);
+  // Whoever signed in looks at the account next: its limits are read now, not at its first turn.
+  if (USAGE_PROBE_KINDS.includes(info.kind)) void askUsage(deps, machine.id, [info.id]).catch(() => undefined);
   return { state, account: await accountViewOf(deps.db, orgId, settled.row, userId) };
 }
 
