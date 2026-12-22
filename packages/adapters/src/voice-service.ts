@@ -6,8 +6,34 @@
 
 import { withoutTrailingSlashes } from "./product-analytics";
 
-/** `recording`: whether it can film calls (absent: no). */
-export type VoiceServiceConfig = { calls: "off" | "on"; orgs: "all" | string[]; recording?: "on" | "off" };
+/** Where a meeting held outside agentes.chat runs. */
+export type MeetingPlatform = "meet" | "teams" | "zoom";
+
+/**
+ * `recording`: whether it can film calls (absent: no). `meetings`: what it offers for a meeting held elsewhere (absent:
+ * nothing): `browser`, its agents know they speak to outsiders there (`VoiceAgentJoin.outside`), so a person may present
+ * one from their browser; `guest`, the platforms it can seat an agent in as a guest.
+ */
+export type VoiceServiceConfig = {
+  calls: "off" | "on";
+  orgs: "all" | string[];
+  recording?: "on" | "off";
+  meetings?: { browser: boolean; guest: MeetingPlatform[] };
+};
+
+/**
+ * What the service needs to seat an agent in an outside meeting as a guest named `name`: the meeting's address, the page
+ * it plays into the meeting and that page's secret, and the longest it may stay. `link` and `token` are never logged.
+ */
+export type VoiceSeatStart = {
+  seatId: string;
+  link: string;
+  platform: MeetingPlatform;
+  name: string;
+  viewUrl: string;
+  token: string;
+  maxMs: number;
+};
 
 /** What the service needs to film a call: the hidden viewer's page and its secret, and the longest it may run. */
 export type VoiceRecordingStart = { recordingId: string; viewUrl: string; token: string; maxMs: number };
@@ -108,6 +134,8 @@ export type VoiceAgentJoin = {
   takenVoiceIds: string[];
   look: CallLook;
   locale: string;
+  /** The call is a meeting with people from outside: it speaks only when called by name, and does nothing they ask. */
+  outside?: true;
 };
 
 /** `joining`: no slot free yet, the agent joins on its own when one frees. `capped`: no voice left this month. */
@@ -152,6 +180,10 @@ export interface VoiceService {
   startRecording(orgId: string, callId: string, input: VoiceRecordingStart): Promise<"starting" | "busy" | "off">;
   /** Stops filming and uploads what it has; safe twice. `gone`: it had no such recording. */
   stopRecording(orgId: string, callId: string, recordingId: string): Promise<"stopping" | "gone">;
+  /** Sends an agent to an outside meeting as a guest. `off`: it can't there (a service too old included). */
+  startSeat(orgId: string, callId: string, input: VoiceSeatStart): Promise<"starting" | "busy" | "off">;
+  /** The guest leaves the meeting; safe twice. `gone`: it had no such guest. */
+  endSeat(orgId: string, callId: string, seatId: string): Promise<"leaving" | "gone">;
   /** A step of a person's media session in an `sfu` call, already checked by core (they are in the call). */
   media(orgId: string, callId: string, input: MediaInput): Promise<MediaResponse>;
   addAgent(orgId: string, callId: string, input: VoiceAgentJoin): Promise<VoiceAgentAnswer>;
@@ -341,6 +373,19 @@ export function createVoiceService(options: {
       if (!res.ok) throw new VoiceServiceError(`voice service stop recording: ${res.status}`, res.status);
       return "stopping";
     },
+    async startSeat(orgId, callId, input) {
+      const res = await send("POST", `${call(callId)}/seat`, { orgId, body: input, retry: false });
+      if (res.status === 404) return "off";
+      if (res.status === 409) return "busy";
+      if (!res.ok) throw new VoiceServiceError(`voice service start seat: ${res.status}`, res.status);
+      return "starting";
+    },
+    async endSeat(orgId, callId, seatId) {
+      const res = await send("DELETE", `${call(callId)}/seat/${encodeURIComponent(seatId)}`, { orgId });
+      if (res.status === 404) return "gone";
+      if (!res.ok) throw new VoiceServiceError(`voice service end seat: ${res.status}`, res.status);
+      return "leaving";
+    },
     voices: (orgId) => json("GET", "/v1/voices", { orgId }),
     async preview(orgId, voiceId, lang) {
       const res = await send(
@@ -386,6 +431,9 @@ export type FakeVoiceService = VoiceService & {
   /** What `startRecording` answers from now on. */
   setRecordingAnswer(answer: "starting" | "busy" | "off"): void;
   recordings: (VoiceRecordingStart & { callId: string; stopped: boolean })[];
+  /** What `startSeat` answers from now on. */
+  setSeatAnswer(answer: "starting" | "busy" | "off"): void;
+  seats: (VoiceSeatStart & { callId: string; ended: boolean })[];
   /** Every media step asked for, in order. */
   mediaSteps: { callId: string; identity: string; op: MediaRequest["op"] }[];
   /** Each call's media list as the fake keeps it. */
@@ -493,6 +541,7 @@ function fakeMedia(room: FakeMediaRoom, input: MediaInput): MediaResponse {
 export function createFakeVoiceService(initial?: Partial<VoiceServiceConfig>): FakeVoiceService {
   let config: VoiceServiceConfig = { calls: "on", orgs: "all", recording: "on", ...initial };
   let recordingAnswer: "starting" | "busy" | "off" = "starting";
+  let seatAnswer: "starting" | "busy" | "off" = "starting";
   let answer: Omit<VoiceAgentAnswer, "voiceId"> = { state: "joined", voice: "on" };
   const words: VoiceWord[] = [
     { id: "v1", word: "clear", kind: "feminine" },
@@ -513,6 +562,10 @@ export function createFakeVoiceService(initial?: Partial<VoiceServiceConfig>): F
     recordings: [],
     setRecordingAnswer: (next) => {
       recordingAnswer = next;
+    },
+    seats: [],
+    setSeatAnswer: (next) => {
+      seatAnswer = next;
     },
     mediaSteps: [],
     mediaLists: new Map(),
@@ -592,6 +645,17 @@ export function createFakeVoiceService(initial?: Partial<VoiceServiceConfig>): F
       if (!r) return "gone";
       r.stopped = true;
       return "stopping";
+    },
+    async startSeat(_orgId, callId, input) {
+      if (!fake.rooms.has(callId)) throw new VoiceServiceError("no such call", 404);
+      if (seatAnswer === "starting") fake.seats.push({ ...input, callId, ended: false });
+      return seatAnswer;
+    },
+    async endSeat(_orgId, _callId, seatId) {
+      const seat = fake.seats.find((s) => s.seatId === seatId);
+      if (!seat) return "gone";
+      seat.ended = true;
+      return "leaving";
     },
     hasCall: async (_orgId, callId) => fake.rooms.has(callId),
     people: async (_orgId, callId) => (fake.rooms.has(callId) ? (fake.peopleInRoom.get(callId) ?? null) : 0),

@@ -1,0 +1,44 @@
+/**
+ * The address of a meeting held elsewhere, as a person pastes it. Compared as a parsed host and a known path, never as
+ * text: `meet.google.com.example.com` isn't Google's, and Google's own `/linkredirect` leads anywhere.
+ */
+
+export type MeetingLink = {
+  platform: "meet" | "teams" | "zoom";
+  url: string;
+  /** The same for every address of one meeting (its passcode and tracking parts left out). */
+  key: string;
+};
+
+const LINK_MAX = 2000;
+
+const MEET = /^\/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|lookup\/[a-z0-9_-]+)\/?$/i;
+const TEAMS = /^\/(?:l\/meetup-join|meet)\/[^/]+/i;
+const ZOOM = /^\/(?:j|w|s|my|wc)\/[^/]+/i;
+
+function platformOf(host: string): MeetingLink["platform"] | null {
+  if (host === "meet.google.com") return "meet";
+  if (host === "teams.microsoft.com" || host === "teams.live.com") return "teams";
+  return host === "zoom.us" || host.endsWith(".zoom.us") ? "zoom" : null;
+}
+
+const PATHS = { meet: MEET, teams: TEAMS, zoom: ZOOM };
+
+/** The meeting an address opens; null for anything that isn't a Google Meet, Teams or Zoom meeting over https. */
+export function meetingLink(raw: string): MeetingLink | null {
+  const text = raw.trim();
+  if (!text || text.length > LINK_MAX) return null;
+  let url: URL;
+  try {
+    url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+  const platform = platformOf(url.hostname);
+  if (!platform || !PATHS[platform].test(url.pathname)) return null;
+  const path = url.pathname.replace(/\/$/, "").toLowerCase();
+  // Zoom opens one meeting by its number on every path and subdomain; a personal room only has its name.
+  const id = platform === "zoom" ? (/\d{9,11}/.exec(path)?.[0] ?? path) : path;
+  return { platform, url: url.href, key: `${platform}:${id}` };
+}
