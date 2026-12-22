@@ -37,6 +37,7 @@ export function Face({
   presence = false,
   ring,
   radius,
+  author = false,
 }: {
   who: { type: string; id: string | null } | null | undefined;
   size: number;
@@ -50,6 +51,8 @@ export function Face({
   ring?: string;
   /** The tile's corner (default 30% of the side, see AgentAvatar). */
   radius?: number | undefined;
+  /** It stands for who wrote what follows (see AgentAvatar). */
+  author?: boolean;
 }) {
   const dir = useRowDirectory();
   const member = who?.type !== "agent" && who?.id ? dir.memberById.get(who.id) : undefined;
@@ -64,6 +67,7 @@ export function Face({
         framed={framed}
         presence={presence}
         ring={ring}
+        author={author}
         radius={radius}
       />
     );
@@ -169,6 +173,7 @@ export function AgentFace({
   ground,
   nodKey,
   nodAmp,
+  author = false,
 }: {
   agentId: string | null | undefined;
   size: number;
@@ -200,6 +205,8 @@ export function AgentFace({
   /** A call's nods (see `AgentAvatar`). */
   nodKey?: number | undefined;
   nodAmp?: number | undefined;
+  /** It stands for who wrote what follows (see `AgentAvatar`). */
+  author?: boolean;
 }) {
   const dir = useRowDirectory();
   const look = agentLook(agentId ? dir.anyAgent(agentId) : undefined);
@@ -231,6 +238,7 @@ export function AgentFace({
       {...(bodyless ? { bodyless } : {})}
       {...(ground ? { ground } : {})}
       {...(nodKey ? { nodKey, ...(nodAmp ? { nodAmp } : {}) } : {})}
+      author={author}
       radius={radius}
     />
   );

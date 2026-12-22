@@ -74,6 +74,7 @@ import { chooseAction } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { FirstUse, LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useNow, useOrgId, usePullRefresh } from "../shared/hooks";
+import { saidOnce } from "../shared/logic";
 import { PickMark, successHaptic, Tile } from "../shared/parts";
 import { useWaitingApprovals, useWorkingNow } from "../shared/queries";
 import { StatusWord } from "../shared/StatusWord";
@@ -787,8 +788,29 @@ const AgentRow = memo(function AgentRow({
           : state === "routine"
             ? [a.name, t("mobile.agents.state.routineShort")].join(", ")
             : a.name;
+  // What it is on, beside "Working": how long it has been, or what the server or its work says it does.
+  const worksOn = work?.tone === "working" || !w ? work?.time : (statusText ?? workTitle(t, w));
   // What it asks stays under "Waiting on you"; anything else gives way to the call it is in.
   const calls = state === "asks" ? null : inCall;
+  // The same line in words, for the screen reader; away or on its routine, `said` has it already.
+  const lineSaid =
+    state === "asks"
+      ? asks
+      : calls
+        ? calls
+        : state === "works"
+          ? worksOn
+          : state === "waits" && waits
+            ? workLineText(waits)
+            : state === "away" || state === "routine"
+              ? null
+              : state === "noAi"
+                ? t("mobile.agents.state.noAi")
+                : state === "out" && statusText !== null
+                  ? statusText
+                  : seesFactsOnly(a)
+                    ? t("agentPage.facts.private")
+                    : role;
   const sub = (
     <Animated.View key={calls ? "call" : state} entering={reduced ? undefined : STATE_IN} style={styles.state}>
       {/* Its status in words, as the web's lists say it, then what follows (its time, what it asks). What it asks
@@ -807,11 +829,7 @@ const AgentRow = memo(function AgentRow({
           </Text>
         </>
       ) : state === "works" ? (
-        <StatusWord
-          text={t("agentWork.working")}
-          tone="working"
-          rest={work?.tone === "working" || !w ? work?.time : (statusText ?? workTitle(t, w))}
-        />
+        <StatusWord text={t("agentWork.working")} tone="working" rest={worksOn} />
       ) : state === "waits" && waits ? (
         <StatusWord text={waits.text} tone={waits.tone} rest={waits.time} />
       ) : state === "routine" && routine ? (
@@ -884,16 +902,7 @@ const AgentRow = memo(function AgentRow({
               accessibilityState: { checked: isPicked, disabled: !pickable },
             }
           : {})}
-        accessibilityLabel={[
-          said,
-          pinned ? t("sidebarFavorites.marked") : null,
-          a.role.trim() || null,
-          time,
-          calls,
-          state === "waits" && waits ? workLineText(waits) : state === "away" ? null : role,
-        ]
-          .filter(Boolean)
-          .join(", ")}
+        accessibilityLabel={saidOnce(said, pinned && t("sidebarFavorites.marked"), a.role.trim(), lineSaid, time)}
         divider={divider}
         leading={
           state === "routine" ? (

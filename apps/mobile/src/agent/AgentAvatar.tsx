@@ -10,6 +10,7 @@ import {
 } from "@agenteschat/ui/agent/engine";
 import { avatarSkyCell, avatarSkyCells, avatarSkyTones } from "@agenteschat/ui/sky/avatar";
 import { Canvas, createPicture, Picture, type SkPicture } from "@shopify/react-native-skia";
+import type { TFunction } from "i18next";
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PixelRatio, StyleSheet, View } from "react-native";
@@ -41,8 +42,10 @@ export interface AgentAvatarProps {
   mode?: AgentMode;
   /** false: one still frame (use it in long lists). Default true. */
   live?: boolean;
-  /** The agent's name, for screen readers. */
+  /** The agent's name, for screen readers. None beside words that say who it is: the face is then only a picture. */
   name?: string;
+  /** It stands for who wrote what follows, its name in the words beside it: a screen reader hears that an agent did. */
+  author?: boolean;
   /**
    * The agent standing in its own pixel sky, in a rounded tile (like the web's framed avatar). Default:
    * framed from 20 to 63pt; the tiny faces and the big hero stand on their own.
@@ -200,6 +203,25 @@ function kept(map: Map<string, SkPicture>, key: string, make: () => SkPicture, m
 }
 
 /**
+ * What a face says to a screen reader: who it is, that an agent wrote what stands beside it (`author`), or nothing. A
+ * row is read by the words in it, and every face with no name put "Agent" before them.
+ */
+function faceSpoken(tr: TFunction, mode: AgentMode, name: string | undefined, author: boolean) {
+  const label = name
+    ? tr(mode === "run" ? "mobile.a11y.agentWorking" : "mobile.a11y.agent", { name })
+    : author
+      ? tr("mobile.a11y.agentPlain")
+      : null;
+  return label
+    ? ({ accessible: true, accessibilityRole: "image", accessibilityLabel: label } as const)
+    : ({
+        accessible: false,
+        accessibilityElementsHidden: true,
+        importantForAccessibility: "no-hide-descendants",
+      } as const);
+}
+
+/**
  * Fast path for `live={false}` avatars (every chat message row, portrait, and off-top list row): skips
  * frame-clock subscriptions, Reanimated shared values, and per-row GPU Skia Canvases by blitting a once-rasterized
  * image through `StaticAvatarView`, falling back to a cached still `SkPicture` when the native view is absent.
@@ -209,6 +231,7 @@ function StaticAgentAvatar({
   size,
   mode = "idle",
   name,
+  author = false,
   framed,
   portrait = false,
   expression,
@@ -288,14 +311,10 @@ function StaticAgentAvatar({
     });
     return { sky, pic };
   }, [nativeReady, tile, drawn, size, dark, color, faceKey, makeFrame]);
-  const label = name
-    ? tr(mode === "run" ? "mobile.a11y.agentWorking" : "mobile.a11y.agent", { name })
-    : tr("mobile.a11y.agentPlain");
+  const spoken = faceSpoken(tr, mode, name, author);
   return (
     <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={label}
+      {...spoken}
       style={[
         { width: size, height: size },
         tile && {
@@ -324,6 +343,7 @@ function LiveAgentAvatar({
   mode = "idle",
   live = true,
   name,
+  author = false,
   framed,
   portrait = false,
   expression,
@@ -448,14 +468,10 @@ function LiveAgentAvatar({
     firstAt.current = null;
     return frameClock.subscribe(show, atWork);
   }, [running, atWork, faceKey, draw, moving]);
-  const label = name
-    ? tr(mode === "run" ? "mobile.a11y.agentWorking" : "mobile.a11y.agent", { name })
-    : tr("mobile.a11y.agentPlain");
+  const spoken = faceSpoken(tr, mode, name, author);
   return (
     <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={label}
+      {...spoken}
       style={[
         { width: size, height: size },
         tile && {
@@ -491,6 +507,7 @@ export const AgentAvatar = memo(
     a.mode === b.mode &&
     a.live === b.live &&
     a.name === b.name &&
+    a.author === b.author &&
     a.framed === b.framed &&
     a.portrait === b.portrait &&
     a.expression === b.expression &&

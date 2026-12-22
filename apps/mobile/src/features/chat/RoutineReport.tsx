@@ -308,7 +308,7 @@ export const ReportRow = memo(function ReportRow({
     <LayoutAnimationConfig skipEntering>
       <View style={[lookRows.pageRow, { marginTop: gap }]}>
         {headTime ? (
-          <PageHead face={look.faces ? <Face who={m.author} size={PAGE_FACE} live={false} /> : null}>
+          <PageHead face={look.faces ? <Face who={m.author} size={PAGE_FACE} live={false} author /> : null}>
             <PageName
               name={look.names ? dir.nameOf(m.author) || t("mobile.chat.someone") : null}
               about={about}

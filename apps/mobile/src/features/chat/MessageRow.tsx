@@ -1332,7 +1332,11 @@ function RowBody({
   const placement = bubbled && look.faces ? bubbleFaceAt(runAt, hasBubble || Boolean(attachments || media)) : null;
   const faceLane = placement === "base" || placement === "space";
   const face = (size: number) =>
-    app ? <AppMark color={app.color} name={app.name} size={size} /> : <Face who={m.author} size={size} live={false} />;
+    app ? (
+      <AppMark color={app.color} name={app.name} size={size} />
+    ) : (
+      <Face who={m.author} size={size} live={false} author />
+    );
   const endFace = placement === "base" ? <View style={lookRows.bubbleFace}>{face(BUBBLE_FACE_SIZE)}</View> : null;
   // Only the card gets these corners. A file or the work log in the same row keeps its own frame.
   const cardAt = (node: ReactNode, index: number, key?: string) => (
