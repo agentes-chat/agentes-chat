@@ -1,5 +1,5 @@
-import type { Agent, AgentSetup, CommandApproval } from "@agenteschat/client";
-import { keys, useAgents, useAgentsBulk, useAiChoice, useApi, useModels, useSetupPreview } from "@agenteschat/client";
+import type { Agent, AgentSetup, AgentSetupResult, CommandApproval } from "@agenteschat/client";
+import { keys, useAgentAi, useAgents, useAgentsBulk, useAiChoice, useApi, useSetupPreview } from "@agenteschat/client";
 import {
   autonomyName,
   changes,
@@ -10,9 +10,8 @@ import {
 } from "@agenteschat/client/lib/agent-setup";
 import { setupsBefore } from "@agenteschat/client/lib/agents-bulk";
 import { type AiChoice, aiChoiceSetup } from "@agenteschat/client/lib/ai-choice";
-import { brainLine } from "@agenteschat/client/lib/brain";
 import { firstName } from "@agenteschat/client/lib/format";
-import { isAuto } from "@agenteschat/client/lib/providers";
+import { WHO_SEARCH_FROM } from "@agenteschat/client/lib/who-uses";
 import {
   Button,
   Checkbox,
@@ -83,7 +82,7 @@ export function UseOnAgentsDialog({
   const qc = useQueryClient();
   const toast = useToast();
   const agents = useAgents(org.id);
-  const models = useModels();
+  const aiOf = useAgentAi(org.id);
   const dir = useDirectory(org.id);
   const all = agents.data ?? [];
   const others = agentIds
@@ -114,15 +113,10 @@ export function UseOnAgentsDialog({
   const shown = results.filter((r) => !query || byId.get(r.agentId)?.name.toLowerCase().includes(query));
   const row = rowOfChoice(state.rows, choice);
   const aiName = row ? rowName(t, row) : "";
-  const nowOf = (a: Agent) =>
-    a.brain && a.brain.kind !== "model"
-      ? brainLine(t, a.brain, "").text
-      : isAuto(a.model)
-        ? t("brain.auto.label")
-        : (models.data?.models.find((m) => m.id === a.model)?.label ?? a.model);
-  const ownerOf = (a: Agent) => {
-    const name = a.ownerUserId ? dir.memberById.get(a.ownerUserId)?.name : undefined;
-    return name ? firstName(name) : undefined;
+  /** What an agent thinks with now and what the setup would do to it. */
+  const lineOf = (a: Agent, r: AgentSetupResult) => {
+    const owner = a.ownerUserId ? dir.memberById.get(a.ownerUserId)?.name : undefined;
+    return setupResultLine(t, r, { now: aiOf(t, a).text, owner: owner ? firstName(owner) : undefined });
   };
   const toggle = (id: string, on: boolean) => {
     const next = new Set(chosenSet);
@@ -224,9 +218,7 @@ export function UseOnAgentsDialog({
                         <AgentAvatar agentId={a.id} name={a.name} size="sm" />
                         <span className="aa-stay__text">
                           <span>{a.name}</span>
-                          <span className="small muted">
-                            {setupResultLine(t, r, { now: nowOf(a), owner: ownerOf(a) })}
-                          </span>
+                          <span className="small muted">{lineOf(a, r)}</span>
                         </span>
                       </li>
                     );
@@ -288,7 +280,7 @@ export function UseOnAgentsDialog({
           <DialogSearchList
             query={q}
             onQueryChange={setQ}
-            search={others.length > 8}
+            search={others.length >= WHO_SEARCH_FROM}
             searchLabel={t("agentPage.work.brain.copy.search")}
             searchPlaceholder={t("agentPage.work.brain.copy.search")}
             listLabel={t("agentPage.work.brain.copy.title")}
@@ -317,7 +309,7 @@ export function UseOnAgentsDialog({
                     <AgentAvatar agentId={a.id} name={a.name} size="sm" />
                     <span className="scope-row__text">
                       <span>{a.name}</span>
-                      <span className="small muted">{setupResultLine(t, r, { now: nowOf(a), owner: ownerOf(a) })}</span>
+                      <span className="small muted">{lineOf(a, r)}</span>
                     </span>
                   </label>
                 );
