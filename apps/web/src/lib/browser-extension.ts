@@ -7,7 +7,7 @@ import {
 import { isUuid } from "@agenteschat/client/lib/format";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { APP_FRONT_LINK, BROWSER_SIGN_IN_PATH } from "./desktop";
-import { sessionStore } from "./storage";
+import { STORAGE_KEYS, sessionStore } from "./storage";
 
 const watch = (change: () => void) => {
   const seen = new MutationObserver(change);
@@ -34,6 +34,7 @@ export function useExtension(): ExtensionState | null {
 
 /** Tells the extension that what this page offers it changed (`EXTENSION_PAIRING`): a code, one on its way, or none. */
 export function useExtensionOffer(offer: string | undefined) {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the page's new offer is what the extension reads again
   useEffect(() => {
     const say = () => void document.dispatchEvent(new Event(EXTENSION_PAIRING_EVENT));
     say();
@@ -86,13 +87,12 @@ function inviteIn(text: string | null): BrowserInvite | null {
  * person reloads the page after installing an extension.
  */
 export function takeBrowserInvite(): BrowserInvite | null {
-  const KEY = "browser-invite";
   const carried = new URLSearchParams(window.location.hash.slice(1)).get("browser");
   if (carried !== null) {
     window.history.replaceState(window.history.state, "", window.location.pathname);
-    sessionStore.set(KEY, carried);
+    sessionStore.set(STORAGE_KEYS.browserInvite, carried);
   }
-  return inviteIn(carried ?? sessionStore.get(KEY));
+  return inviteIn(carried ?? sessionStore.get(STORAGE_KEYS.browserInvite));
 }
 
 /** The desktop app on what comes after: the conversation, or its own way to connect a browser (deep_link.rs). */

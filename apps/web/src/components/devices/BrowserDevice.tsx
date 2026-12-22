@@ -269,7 +269,7 @@ export function BrowserFlow({ onClose, setTitle }: FlowProps) {
               size="panel"
               title={t("devices.browser.busy")}
               actions={
-                <Stack gap={1} align="center">
+                <Stack gap={2} align="center">
                   {openExtension}
                   <Button variant="ghost" loading={make.isPending} onClick={connect}>
                     {t("devices.browser.another")}
@@ -291,7 +291,7 @@ export function BrowserFlow({ onClose, setTitle }: FlowProps) {
               size="panel"
               title={t("devices.browser.line")}
               actions={
-                <Stack gap={1} align="center">
+                <Stack gap={2} align="center">
                   {handheld ? nextAction : store}
                   {handheld ? store : nextAction}
                 </Stack>
