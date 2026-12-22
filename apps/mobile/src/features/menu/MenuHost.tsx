@@ -11,6 +11,7 @@ import { PERF_BENCH } from "@/lib/perf-bench";
 import { displayCornerRadius } from "@/ui/display-corner";
 import { haptics } from "@/ui/haptics";
 import { withAlpha } from "@/ui/palette";
+import { closeWaitingRows } from "@/ui/swipe-open";
 import { useWide } from "@/ui/TwoPane";
 import { useTheme } from "@/ui/theme";
 import { useAfterLaunch } from "../launch/after-launch";
@@ -87,6 +88,7 @@ export function MenuHost({ children }: { children: ReactNode }) {
     void queries.refetchQueries({ queryKey: [WORKSPACES_ACROSS], type: "active", stale: true });
   }, [queries]);
   const openMenu = useCallback(() => {
+    closeWaitingRows();
     wake();
     settle(true, 0);
   }, [wake, settle]);
@@ -149,7 +151,10 @@ export function MenuHost({ children }: { children: ReactNode }) {
     return () => back.remove();
   }, [open, focused, close]);
 
-  // A workspace picked: once its home is drawn and the plate has reached it, the home comes back as that one's.
+  // A workspace picked: once its home is drawn and the plate has reached it, the home comes back as that one's. One
+  // chosen anywhere else (the sheet, a notice) finds the menu closed, and nothing of the home moves.
+  const isOpen = useRef(open);
+  isOpen.current = open;
   const pickedAt = useRef(0);
   const onPick = useCallback(() => {
     pickedAt.current = Date.now();
@@ -160,7 +165,12 @@ export function MenuHost({ children }: { children: ReactNode }) {
     at.current = orgId;
     // The one left is one of the others now, with what was read there.
     void queries.invalidateQueries({ queryKey: [WORKSPACES_ACROSS] });
-    const timer = setTimeout(close, Math.max(0, PICK_MS - (Date.now() - pickedAt.current)));
+    const timer = setTimeout(
+      () => {
+        if (isOpen.current) close();
+      },
+      Math.max(0, PICK_MS - (Date.now() - pickedAt.current)),
+    );
     return () => clearTimeout(timer);
   }, [orgId, close, queries]);
 
@@ -205,8 +215,11 @@ export function MenuHost({ children }: { children: ReactNode }) {
               style={[StyleSheet.absoluteFill, styles.shade, { backgroundColor: colors.bg }, place, edge]}
             />
           ) : null}
+          {/* Open, nothing in the home hears the finger: a row's own swipe would go with the pull that closes the menu
+              (Android looks for gestures under the strip's button too). */}
           <Animated.View
             style={[styles.fill, styles.clip, place, rounded]}
+            pointerEvents={open ? "none" : "auto"}
             accessibilityElementsHidden={open}
             importantForAccessibility={open ? "no-hide-descendants" : "auto"}
           >
