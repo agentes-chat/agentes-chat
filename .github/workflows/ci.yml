@@ -43,6 +43,7 @@ env:
   APP_IMAGE: ghcr.io/agentes-chat/agentes
   BACKUP_IMAGE: ghcr.io/agentes-chat/backup
   SPEECH_IMAGE: ghcr.io/agentes-chat/speech
+  GITLEAKS: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
 
 # A newer push supersedes a running check of the same branch or pull request (on main only the newest
 # commit's image matters); a release tag's run is never cancelled. A pull request's runs and a manual run
@@ -771,38 +772,60 @@ jobs:
         working-directory: apps/desktop/src-tauri
         run: cargo test
 
-  # Whole-history secret scan with the pinned gitleaks image (the GitHub action needs a license key
-  # for organization repos; the CLI does not), and the boundaries check: no cloud/ or ee/ imports, no
-  # internal notes in public files. Every change runs this job, docs included; the check needs no install.
+  # Secret scan with the pinned gitleaks image (the GitHub action needs a license key for organization repos; the CLI
+  # does not), and the boundaries check: no cloud/ or ee/ imports, no internal notes in public files. Every change runs
+  # this job, docs included; the check needs no install.
   # --verbose with --redact names each finding's file, line, commit and rule, never its value.
   secrets:
     name: Secret scan and boundaries
     runs-on: ubuntu-latest
-    # main's whole-history scan passed 4.5 minutes on 2026-11-13 and grows with every migration snapshot.
-    timeout-minutes: 15
+    # A tag's whole history takes ten minutes (2026-12-21) and grows with every migration snapshot.
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Bun first: the boundaries check below still runs when the scan fails.
+      - *setup-bun
+      # A branch or a pull request scans the commits it adds to main, a push to main the commits it adds, a release tag
+      # the whole history. Commits and folders come first, then only the files' contents those commits touch: every
+      # branch's whole history took a minute and a half to fetch (2026-12-21). gitleaks says "no leaks" when git cannot
+      # read a file, so the same log is read here first, with nothing left to fetch: one missing file fails the job.
+      - name: Secret scan
+        env:
+          MAIN: ${{ github.event.repository.default_branch }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            git fetch --quiet --no-tags --unshallow origin "$GITHUB_SHA"
+            range=HEAD
+          else
+            git fetch --quiet --no-tags --unshallow --filter=blob:none origin "$GITHUB_SHA" "+refs/heads/$MAIN:refs/remotes/origin/$MAIN"
+            range="origin/$MAIN..HEAD"
+            if [ "$GITHUB_EVENT_NAME" = push ]; then range="$BEFORE..HEAD"; fi
+            git log --raw --no-abbrev --no-renames --format= "$range" | awk '{ print $3; print $4 }' | grep -v '^0*$' | sort -u > "$RUNNER_TEMP/blobs" || true
+            if [ -s "$RUNNER_TEMP/blobs" ]; then
+              git -c fetch.negotiationAlgorithm=noop fetch --quiet --no-tags --no-write-fetch-head --filter=blob:none --stdin origin < "$RUNNER_TEMP/blobs"
+            fi
+            GIT_NO_LAZY_FETCH=1 git log -p -U0 "$range" > /dev/null
+          fi
+          docker run --rm -v "$PWD:/repo" "$GITLEAKS" git --config /repo/.gitleaks.toml --no-banner --redact --verbose --exit-code 1 --log-opts="$range" /repo
+      - name: Boundaries (no cloud/ or ee/ imports, no internal notes in public files)
+        if: success() || failure()
+        run: bun run check:boundaries
+
+  # Main's whole history on every push: a new rule, or an exception taken
+  # out of .gitleaks.toml, applies to old commits too. The images don't wait for its eleven minutes: the commits a push
+  # adds are scanned above. HEAD is named because gitleaks' default is every ref, and the full checkout
+  # fetches every branch: an unmerged branch's made-up test token would turn main red.
+  secrets-history:
+    name: Secret scan (whole history)
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      # Bun first: the boundaries check below still runs when the scan fails.
-      - *setup-bun
-      # main and a release tag scan the whole history (about five minutes); a branch or a pull request scans the
-      # commits it adds to main, which main's own runs have already scanned up to there. HEAD is named because
-      # gitleaks' default is every ref, and the full checkout fetches every branch: an unmerged branch's
-      # made-up test token would turn main red, while that branch's own run is where it belongs.
-      - name: Secret scan
-        env:
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          range=(--log-opts=HEAD)
-          if [ "$GITHUB_REF_TYPE" = branch ] && [ "$GITHUB_REF_NAME" != "$DEFAULT_BRANCH" ] &&
-            git rev-parse --verify --quiet "origin/$DEFAULT_BRANCH" > /dev/null; then
-            range=(--log-opts="origin/$DEFAULT_BRANCH..HEAD")
-          fi
-          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git --config /repo/.gitleaks.toml --no-banner --redact --verbose --exit-code 1 "${range[@]}" /repo
-      - name: Boundaries (no cloud/ or ee/ imports, no internal notes in public files)
-        if: success() || failure()
-        run: bun run check:boundaries
+      - run: docker run --rm -v "$PWD:/repo" "$GITLEAKS" git --config /repo/.gitleaks.toml --no-banner --redact --verbose --exit-code 1 --log-opts=HEAD /repo
 
   # System mode's isolation on real kernels, as root (apps/server/test/runner/isolation.root.test.ts): real
   # agent users, slices, the loopback table and the bind policy, then what each agent reaches, with real Gradle,
@@ -1246,8 +1269,8 @@ jobs:
           gh release upload "$TAG" agentes-native-*.tar.gz native.json native.json.sig --clobber --repo "$GITHUB_REPOSITORY"
 
   # The one check main's rules require: red when any job failed or was cancelled. On a pull request a skipped job
-  # is fine (nothing it covers changed); a merge queue entry runs everything, so there every job but the push and
-  # tag ones must pass. The geometry alone may be skipped there: it is not in the queue.
+  # is fine (nothing it covers changed); a merge queue entry runs everything, so there every job but main's and
+  # the tags' must pass. The geometry alone may be skipped there: it is not in the queue.
   done:
     name: CI result
     if: always()
@@ -1265,6 +1288,7 @@ jobs:
         test-apps,
         test-desktop-rust,
         secrets,
+        secrets-history,
         isolation-root,
         compose,
         build,
@@ -1281,7 +1305,7 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
-          missed=$(jq -r 'del(.build, .publish, ."release-install", ."release-native") | to_entries[] |
+          missed=$(jq -r 'del(."secrets-history", .build, .publish, ."release-install", ."release-native") | to_entries[] |
             select(.value.result != "success") |
             select([.key, .value.result] != ["geometry", "skipped"]) | "\(.key): \(.value.result)"' <<<"$NEEDS")
           if [ -n "$missed" ]; then echo "::error::A merge queue run must run every job:"; echo "$missed"; exit 1; fi
