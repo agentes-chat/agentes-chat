@@ -1135,7 +1135,7 @@ export const envVars = {
   CLI_RELEASES: {
     schema: z.stringbool().default(true),
     description:
-      "Whether connected computers follow each coding CLI's vendor releases (ADR 0323): an hourly job reads them from each vendor's download site, sends a new one to the canary computers (`CLI_CANARY_ORGS`), then to every computer once they ran at least 20 turns with it over `CLI_SOAK_HOURS` with no rise in failed turns, and holds it on a rise. A computer is never sent a version older than this server's own pins, and its runner never switches to a version older than the one it runs: turning this off, or holding a release, only stops it from reaching more computers. Off: no vendor is read, and computers are sent the pins this server was built with.",
+      "Whether connected computers follow each coding CLI's vendor releases (ADR 0325): an hourly job reads them from each vendor's download site, sends a new one to the canary computers (`CLI_CANARY_ORGS`), then to every computer once they ran at least 20 turns with it over `CLI_SOAK_HOURS` with no rise in failed turns, and holds it on a rise. A computer is never sent a version older than this server's own pins, and its runner never switches to a version older than the one it runs: turning this off, or holding a release, only stops it from reaching more computers. Off: no vendor is read, and computers are sent the pins this server was built with.",
     section: "Agents",
   },
   CLI_CHANNEL: {

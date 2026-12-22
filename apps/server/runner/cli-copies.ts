@@ -45,7 +45,7 @@ import { envValue, isExecutable, ownCommand, setCliPick, windowsShellLine } from
  * asks again, and nothing here throws but `ensure`. Each fetch is told as it goes (`onFetch`, throttled by
  * `progressGate`). In system mode (`shared`) only where no agent's user reaches a copy of the CLI at all (the
  * computer's setup installs them, root's, so no agent updates them), or past an older one for a vendor
- * release the server moved to (`systemCopy`, ADR 0323): root's, nobody else may change it, each linked from
+ * release the server moved to (`systemCopy`, ADR 0325): root's, nobody else may change it, each linked from
  * `/usr/local/bin`, which is on every agent's PATH, where nothing else is there.
  */
 
@@ -167,7 +167,7 @@ export interface CliCopiesOptions {
   fetch?: typeof fetch;
   /**
    * The person's own copy of `cli` and its `--version` line; null: none. In system mode: the copy the agents reach,
-   * and `released`: its pin is a vendor release the server moved to (`clis.pins`), not the code's (ADR 0323).
+   * and `released`: its pin is a vendor release the server moved to (`clis.pins`), not the code's (ADR 0325).
    */
   own?: (cli: PinCli, pinned: string, released: boolean) => Promise<{ file: string; version: string } | null>;
   /**
@@ -214,9 +214,9 @@ export class CliCopies {
 
   /**
    * The server's pin list (`clis.pins`): each CLI it names replaces the built-in one, kept for the next start.
-   * `released`: the CLIs whose pin is a vendor release the server moved to (ADR 0323).
+   * `released`: the CLIs whose pin is a vendor release the server moved to (ADR 0325).
    *
-   * Never a downgrade (ADR 0323): a pin older than the one whose copy is here, or whose copy last ran while a newer
+   * Never a downgrade (ADR 0325): a pin older than the one whose copy is here, or whose copy last ran while a newer
    * one still downloads, is ignored (a release held, `CLI_RELEASES` turned off, a workspace out of the canary, a code
    * pin catching up), and a CLI once named released
    * stays so, or a system-mode runner would read its image's older copy as the pin again. Both are kept on disk for a
@@ -775,7 +775,7 @@ async function ownCopy(cli: PinCli, pinned: string): Promise<{ file: string; ver
 
 /**
  * System mode's copy as the agents reach it (`line`: its `--version` line, null: none). Read as the pin unless the
- * server moved the CLI to a vendor release (`released`, ADR 0323): then by its own version, so an image's older copy
+ * server moved the CLI to a vendor release (`released`, ADR 0325): then by its own version, so an image's older copy
  * gives way to the runner's and a newer one stays.
  */
 export function systemCopy(line: string | null, command: string, pinned: string, released: boolean) {

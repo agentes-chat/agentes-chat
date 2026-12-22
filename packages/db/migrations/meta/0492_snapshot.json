@@ -1,5 +1,5 @@
 {
-  "id": "f36509d0-b0cb-4690-9976-51346537a686",
+  "id": "b8e4de09-2cd3-43d5-8375-4d5e8e55a00d",
   "prevId": "f09027e1-4a0c-4fd8-8270-1a5274b81bb8",
   "version": "7",
   "dialect": "postgresql",
@@ -8096,6 +8096,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "machine_id": {
+          "name": "machine_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "server_url": {
           "name": "server_url",
           "type": "text",
@@ -8258,8 +8264,8 @@
         }
       },
       "indexes": {
-        "connector_connections_one_active": {
-          "name": "connector_connections_one_active",
+        "connector_connections_active_service": {
+          "name": "connector_connections_active_service",
           "columns": [
             {
               "expression": "org_id",
@@ -8281,7 +8287,35 @@
             }
           ],
           "isUnique": true,
-          "where": "\"connector_connections\".\"revoked_at\" is null",
+          "where": "\"connector_connections\".\"revoked_at\" is null and \"connector_connections\".\"machine_id\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "connector_connections_active_machine": {
+          "name": "connector_connections_active_machine",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "connector",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "machine_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"connector_connections\".\"revoked_at\" is null and \"connector_connections\".\"machine_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -8378,12 +8412,32 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "connector_connections_org_id_machine_id_machines_org_id_id_fk": {
+          "name": "connector_connections_org_id_machine_id_machines_org_id_id_fk",
+          "tableFrom": "connector_connections",
+          "tableTo": "machines",
+          "columnsFrom": [
+            "org_id",
+            "machine_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "connector_connections_transport": {
+          "name": "connector_connections_transport",
+          "value": "(\"connector_connections\".\"machine_id\" is null and \"connector_connections\".\"auth_type\" <> 'machine' and \"connector_connections\".\"connector\" not like 'machine:%')\n          or (\"connector_connections\".\"machine_id\" is not null and \"connector_connections\".\"auth_type\" = 'machine' and \"connector_connections\".\"owner_user_id\" is not null\n            and \"connector_connections\".\"connector\" like 'machine:%' and \"connector_connections\".\"server_url\" = ''\n            and \"connector_connections\".\"secret_ciphertext\" is null and \"connector_connections\".\"wrapped_data_key\" is null and \"connector_connections\".\"kek_id\" is null\n            and \"connector_connections\".\"oauth_client_id\" is null and \"connector_connections\".\"composio_account_id\" is null)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.connector_tool_pins": {
@@ -15203,95 +15257,6 @@
         "claude_auth_settings_org_ids": {
           "name": "claude_auth_settings_org_ids",
           "value": "coalesce(cardinality(\"claude_auth_settings\".\"org_ids\"), 0) <= 500"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.cli_releases": {
-      "name": "cli_releases",
-      "schema": "",
-      "columns": {
-        "cli": {
-          "name": "cli",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version": {
-          "name": "version",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "channel": {
-          "name": "channel",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "builds": {
-          "name": "builds",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "found_at": {
-          "name": "found_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "state": {
-          "name": "state",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'canary'"
-        },
-        "state_at": {
-          "name": "state_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "confirmed_at": {
-          "name": "confirmed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "alerted_at": {
-          "name": "alerted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "cli_releases_cli_version_pk": {
-          "name": "cli_releases_cli_version_pk",
-          "columns": [
-            "cli",
-            "version"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "cli_releases_state": {
-          "name": "cli_releases_state",
-          "value": "\"cli_releases\".\"state\" in ('canary', 'fleet', 'held', 'replaced')"
         }
       },
       "isRLSEnabled": false

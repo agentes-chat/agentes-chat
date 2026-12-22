@@ -3260,8 +3260,15 @@
     {
       "idx": 492,
       "version": "7",
+      "when": 1797864458644,
+      "tag": "0492_machine_connector_pairings",
+      "breakpoints": true
+    },
+    {
+      "idx": 495,
+      "version": "7",
       "when": 1797895131805,
-      "tag": "0492_cli_releases",
+      "tag": "0495_cli_releases",
       "breakpoints": true
     }
   ]

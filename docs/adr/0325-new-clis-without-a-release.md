@@ -1,4 +1,4 @@
-# 0323. New coding CLIs without a release: the server follows the vendors, behind a canary
+# 0325. New coding CLIs without a release: the server follows the vendors, behind a canary
 
 - Status: Accepted
 - Date: 2026-12-21
@@ -10,7 +10,7 @@
   `apps/server/src/workers.ts`, `engine.ts`; adapters `machine-protocol.ts` (`clis.pins` `released`,
   `CLI_RELEASES_PROTOCOL`); runner `apps/server/runner/cli-copies.ts` (`pinJitterMs`, `systemCopy`, `setPins`,
   `copiesToRemove`), `daemon.ts`, `connection.ts`; config `CLI_RELEASES`, `CLI_CHANNEL`,
-  `CLI_CANARY_ORGS`, `CLI_SOAK_HOURS`; db `cli_releases` (migration 0492)
+  `CLI_CANARY_ORGS`, `CLI_SOAK_HOURS`; db `cli_releases` (migration 0495)
 
 ## Context
 
