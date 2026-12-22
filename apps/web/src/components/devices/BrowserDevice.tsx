@@ -4,6 +4,7 @@ import { browserAccess, browserPairingText, browserStatus, LINK_POLL_MS } from "
 import { errorText } from "@agenteschat/client/lib/errors";
 import { isHandheld } from "@agenteschat/client/lib/machines";
 import { can } from "@agenteschat/client/lib/permissions";
+import { plainHttpServer } from "@agenteschat/client/lib/server";
 import {
   Button,
   Card,
@@ -22,13 +23,15 @@ import {
   Switch,
   useNow,
 } from "@agenteschat/ui";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { HelpLink } from "@/components/HelpLink";
 import { CommandBlock } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
-import { inDesktopApp } from "@/lib/desktop";
-import { isLoopbackOrigin } from "@/lib/public-origin";
+import { inDesktopApp, takesSignedInLink } from "@/lib/desktop";
+import { isLoopbackOrigin, ownOrigins } from "@/lib/public-origin";
 import { useToast } from "@/lib/toast";
 import type { FlowProps } from "./flow";
 import { AccessHint, StatusPill, useOwner } from "./parts";
@@ -36,10 +39,23 @@ import { useDevices, usePairBrowser, useRemoveBrowser, useUpdateBrowser } from "
 
 type Details = { browser: PersonalBrowser; list: DevicesList };
 
-type BrowserStep = "start" | "pair" | "code";
+type BrowserAgent = NonNullable<DevicesList["browserAgents"]>[number];
+
+type BrowserStep = "start" | "agents" | "pair" | "code";
+
+const sameIds = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((id) => b.includes(id));
 
 /** The extension's Chrome Web Store page in a new tab. A phone can't install it, so it copies the link instead. */
-function ExtensionStore({ variant = "default", onOpen }: { variant?: "primary" | "default"; onOpen?: () => void }) {
+export function ExtensionStore({
+  variant = "default",
+  size,
+  onOpen,
+}: {
+  variant?: "primary" | "default";
+  size?: "sm";
+  onOpen?: () => void;
+}) {
   const { t } = useTranslation();
   const toast = useToast();
   if (isHandheld(navigator.userAgent)) {
@@ -52,13 +68,13 @@ function ExtensionStore({ variant = "default", onOpen }: { variant?: "primary" |
       }
     };
     return (
-      <Button icon="copy" onClick={() => void copy()}>
+      <Button size={size} icon="copy" onClick={() => void copy()}>
         {t("devices.browser.copyLink")}
       </Button>
     );
   }
   return (
-    <Button asChild variant={variant}>
+    <Button asChild size={size} variant={variant}>
       <a href={BROWSER_EXTENSION_STORE_URL} target="_blank" rel="noopener noreferrer" onClick={onOpen}>
         <Icon name="external" /> {t("devices.browser.store")}
       </a>
@@ -66,7 +82,11 @@ function ExtensionStore({ variant = "default", onOpen }: { variant?: "primary" |
   );
 }
 
-/** Only a redemption of this very code advances the dialog, even with another profile joining concurrently. */
+/**
+ * Connects a browser: the extension, the agents, then the code. The agents go with the code, so the extension is ready
+ * as it connects and nobody has to come back here, or sign in to the web app, to choose them. Only a redemption of
+ * this very code advances the dialog, even with another profile joining concurrently.
+ */
 export function BrowserFlow({ onClose, setTitle }: FlowProps) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -75,33 +95,74 @@ export function BrowserFlow({ onClose, setTitle }: FlowProps) {
   const [steps, setSteps] = useState<BrowserStep[]>(["start"]);
   // Back from the store, "I've installed it" is the next thing to press.
   const [storeOpened, setStoreOpened] = useState(false);
+  const [chosen, setChosen] = useState<string[]>();
   const now = useNow(pair ? 1000 : false);
   const expired = !!pair && Date.parse(pair.expiresAt) <= now;
   const list = useDevices(org.id, pair && !expired ? LINK_POLL_MS : false);
   const browser = list.data?.browsers?.find((b) => b.id === pair?.id);
-  const title = t(browser ? "devices.browser.choose" : "devices.browser.connect");
-  useEffect(() => setTitle(title), [title, setTitle]);
-  if (browser && list.data) return <BrowserSettings browser={browser} list={list.data} onClose={onClose} joining />;
-  const handheld = isHandheld(navigator.userAgent);
+  const agents = list.data?.browserAgents ?? [];
+  const offered = agents.map((a) => a.id);
+  // The only agent there is comes on: it is still the person who continues with it.
+  const allowed = (chosen ?? (offered.length === 1 ? offered : [])).filter((id) => offered.includes(id));
   const step = steps.at(-1);
+  // Joined with its agents. Without any (none to offer, or a server that doesn't take them with the code), it asks now.
+  const ready = !!browser?.agentIds.length && !!make.variables?.agentIds?.length;
+  const title = t((browser && !ready) || step === "agents" ? "devices.browser.choose" : "devices.browser.connect");
+  useEffect(() => setTitle(title), [title, setTitle]);
+  if (browser && list.data)
+    return ready ? (
+      <BrowserReady agents={browserAccess(list.data, browser)} onClose={onClose} />
+    ) : (
+      <BrowserSettings browser={browser} list={list.data} onClose={onClose} joining />
+    );
+  const handheld = isHandheld(navigator.userAgent);
   const pairing = step === "pair" || step === "code";
   const push = (next: BrowserStep) => setSteps((stack) => [...stack, next]);
   const back = () => setSteps(steps.slice(0, -1));
   const connect = () => {
-    // Only the first screen moves on, once, and only while it still shows: an expired code is replaced in place.
+    if (step === "start" && agents.length) return push("agents");
+    // Only the screen before the code moves on, once, and only while it still shows: an expired code is replaced in place.
     const proceed = () => setSteps((current) => (current !== steps || pairing ? current : [...steps, "pair"]));
-    if (pair && !expired) proceed();
-    else make.mutate(undefined, { onSuccess: proceed });
+    if (pair && !expired && sameIds(make.variables?.agentIds ?? [], allowed)) proceed();
+    else make.mutate({ agentIds: allowed, desktopApp: inDesktopApp() && takesSignedInLink() }, { onSuccess: proceed });
   };
+  // The extension takes https, or this same computer: on any other server it would only refuse the code.
+  if (ownOrigins().every(plainHttpServer))
+    return (
+      <>
+        <DialogBody>
+          <p>
+            {t("devices.browser.https")}{" "}
+            <HelpLink slug="install-on-a-server" section="reach">
+              {t("devices.choose.httpHow")}
+            </HelpLink>
+          </p>
+        </DialogBody>
+        <DialogFooter>
+          <Button onClick={onClose}>{t("common.close")}</Button>
+        </DialogFooter>
+      </>
+    );
   // In development Vite proxies the API on the same computer. The extension opens the signed-in web app there.
   const local = pair && isLoopbackOrigin(pair.server) && isLoopbackOrigin(location.origin);
   const here = !!pair && (pair.server === location.origin || local) && !inDesktopApp() && !handheld;
   const showCode = step === "code" || !here;
   const leads = step === "start" && !storeOpened;
   const store = <ExtensionStore variant={leads ? "primary" : "default"} onOpen={() => setStoreOpened(true)} />;
+  const next =
+    step === "agents" || (handheld && step === "start" && agents.length)
+      ? "common.continue"
+      : handheld || pairing
+        ? "devices.browser.generate"
+        : "devices.browser.installed";
   const nextAction = (
-    <Button variant={leads && !handheld ? "ghost" : "primary"} loading={make.isPending} onClick={connect}>
-      {t(handheld || pairing ? "devices.browser.generate" : "devices.browser.installed")}
+    <Button
+      variant={leads && !handheld ? "ghost" : "primary"}
+      loading={make.isPending}
+      disabled={step === "agents" && !allowed.length}
+      onClick={connect}
+    >
+      {t(next)}
     </Button>
   );
   return (
@@ -138,6 +199,10 @@ export function BrowserFlow({ onClose, setTitle }: FlowProps) {
               </EmptyState>
             )}
           </div>
+        ) : step === "agents" ? (
+          <Locked when={make.isPending}>
+            <BrowserAgents agents={agents} allowed={allowed} onChange={setChosen} />
+          </Locked>
         ) : (
           <div className="dv-browser-step">
             <EmptyState
@@ -178,6 +243,87 @@ export function BrowserFlow({ onClose, setTitle }: FlowProps) {
         </DialogFooter>
       )}
     </>
+  );
+}
+
+/** The extension used the code: what to do next, right here in the app where the agents are. */
+function BrowserReady({ agents, onClose }: { agents: BrowserAgent[]; onClose: () => void }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const only = agents.length === 1 ? agents[0] : undefined;
+  return (
+    <>
+      <DialogBody>
+        <div className="dv-browser-step">
+          <EmptyState
+            size="panel"
+            agent
+            mood="celebrate"
+            title={<span role="status">{t("devices.browser.ready")}</span>}
+          >
+            {t("devices.browser.access")}
+          </EmptyState>
+        </div>
+      </DialogBody>
+      <DialogFooter>
+        <Button variant={only ? "default" : "primary"} onClick={onClose}>
+          {t("common.close")}
+        </Button>
+        {only && (
+          <Button asChild variant="primary">
+            <Link to="/org/$orgId/dm/agent/$agentId" params={{ orgId: org.id, agentId: only.id }} onClick={onClose}>
+              {t("devices.browser.talk", { name: only.name })}
+            </Link>
+          </Button>
+        )}
+      </DialogFooter>
+    </>
+  );
+}
+
+/** The agents that may use a browser of the person's, before its code is made and any time after. */
+function BrowserAgents({
+  agents,
+  allowed,
+  onChange,
+  titled,
+}: {
+  agents: BrowserAgent[];
+  allowed: string[];
+  onChange: (ids: string[]) => void;
+  /** With its own heading, where the dialog's title says something else. */
+  titled?: boolean;
+}) {
+  const { t } = useTranslation();
+  return (
+    <section className="ac-form dv-browser-step" aria-label={t("devices.browser.agents")}>
+      <div>
+        {titled && <GroupHeading level={3} title={t("devices.browser.agents")} />}
+        <p className="dv-browser-description small muted">{t("devices.browser.access")}</p>
+      </div>
+      {agents.length ? (
+        <Card aria-label={t("devices.browser.agents")}>
+          <SettingRows>
+            {agents.map((agent) => (
+              <SettingRow
+                key={agent.id}
+                title={agent.name}
+                lead={<AgentAvatar agent={agent} name={agent.name} size="sm" />}
+              >
+                <Switch
+                  checked={allowed.includes(agent.id)}
+                  onCheckedChange={(on) =>
+                    onChange(on ? [...allowed, agent.id] : allowed.filter((id) => id !== agent.id))
+                  }
+                />
+              </SettingRow>
+            ))}
+          </SettingRows>
+        </Card>
+      ) : (
+        <p className="small muted">{t("devices.browser.empty")}</p>
+      )}
+    </section>
   );
 }
 
@@ -258,34 +404,7 @@ function BrowserSettings({ browser, list, onClose, joining }: Details & { onClos
                 <Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
               </Field>
             )}
-            <section className="ac-form dv-browser-step" aria-label={t("devices.browser.agents")}>
-              <div>
-                {!joining && <GroupHeading level={3} title={t("devices.browser.agents")} />}
-                <p className="dv-browser-description small muted">{t("devices.browser.access")}</p>
-              </div>
-              {agents.length ? (
-                <Card aria-label={t("devices.browser.agents")}>
-                  <SettingRows>
-                    {agents.map((agent) => (
-                      <SettingRow
-                        key={agent.id}
-                        title={agent.name}
-                        lead={<AgentAvatar agent={agent} name={agent.name} size="sm" />}
-                      >
-                        <Switch
-                          checked={allowed.includes(agent.id)}
-                          onCheckedChange={(on) =>
-                            setAllowed((ids) => (on ? [...ids, agent.id] : ids.filter((id) => id !== agent.id)))
-                          }
-                        />
-                      </SettingRow>
-                    ))}
-                  </SettingRows>
-                </Card>
-              ) : (
-                <p className="small muted">{t("devices.browser.empty")}</p>
-              )}
-            </section>
+            <BrowserAgents agents={agents} allowed={allowed} onChange={setAllowed} titled={!joining} />
           </Locked>
         )}
         {error && <p role="alert">{errorText(t, error)}</p>}

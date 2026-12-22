@@ -2669,6 +2669,8 @@ export const ptBR = {
     howTo: "Como instalar",
     phone: "Celular",
     phoneText: "Os avisos no bolso, para responder de qualquer lugar.",
+    browser: "Navegador",
+    browserText: "A extensão do Chrome. Seus agentes trabalham nas abas que você compartilha com eles.",
     /** The iPhone app's public beta, only on agentes.chat's own servers. */
     testFlight: "TestFlight",
     googlePlay: "Google Play",
@@ -13650,6 +13652,7 @@ export const ptBR = {
     settingsKeywords: "configurações ajustes preferências",
     keysKeywords: "modelo ia chave api plano claude codex chatgpt provedor",
     vaultKeywords: "cofre senha login chave segredo credencial acesso vault password key",
+    extensionKeywords: "navegador extensão browser extension chrome edge brave chromium",
     themeOption: "Tema: {{theme}}",
     themeKeywords: "tema aparência claro escuro modo noturno",
     accountKeywords: "tema aparência claro escuro modo noturno idioma língua language",
@@ -19693,6 +19696,7 @@ export const ptBR = {
   devices: {
     browser: {
       title: "Navegador",
+      extension: "Extensão do navegador",
       line: "Compartilhe abas com seus agentes no Chrome ou em outro navegador Chromium.",
       connect: "Conectar um navegador",
       store: "Adicionar ao Chrome",
@@ -19704,9 +19708,13 @@ export const ptBR = {
       private: "O agente só age nas abas que ele abre ou que você compartilha.",
       generate: "Gerar código",
       setup: "Abra a extensão agentes.chat no perfil do navegador que você quer conectar.",
-      paste: "Cole este código na extensão em até 5 minutos. Ele só funciona uma vez. Não compartilhe com ninguém.",
+      paste:
+        "Abra o agentes.chat no menu de extensões do navegador e cole isto em até 5 minutos. É o endereço deste servidor com um código de uso único. Não compartilhe.",
+      https: "A extensão precisa deste servidor num endereço https.",
       expired: "O código expirou. Gere outro.",
       choose: "Escolha os agentes",
+      ready: "Navegador conectado",
+      talk: "Falar com {{name}}",
       agents: "Agentes autorizados",
       access: "Peça na conversa direta. O agente abre os sites que precisar e você pode assumir quando quiser.",
       none: "Nenhum agente autorizado",
