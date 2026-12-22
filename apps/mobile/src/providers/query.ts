@@ -24,6 +24,8 @@ export function createQueryClient() {
         retry: retryBusy((count) => count < 1),
         retryDelay: busyRetryDelay,
         refetchOnWindowFocus: false,
+        // By name: TanStack leaves it off where requests go out with no network.
+        refetchOnReconnect: true,
         networkMode: "always",
       },
       mutations: { retry: 0, networkMode: "always" },
