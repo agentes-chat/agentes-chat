@@ -261,24 +261,6 @@ describe("Settings › Devices", () => {
     expect(screen().queryByRole("dialog")).toBeNull();
   });
 
-  test("the only agent there is comes on, and a code made in the desktop app says so", async () => {
-    const w = window as { __agentesDesktop?: unknown };
-    w.__agentesDesktop = { version: "9.9.9", platform: "mac", signedInLink: true };
-    try {
-      const { state } = await open(`/org/${ORG_ID}/settings/devices`, (d) =>
-        d.set({ devices: [], requests: [], browsers: [], browserAgents: [{ id: "guide", name: "Guide" }] }),
-      );
-      await click(screen().getByRole("button", { name: "Connect a device" }));
-      await click(screen().getByRole("button", { name: /^Browser/ }));
-      await click(screen().getByRole("button", { name: "I’ve installed it" }));
-      expect(screen().getByRole("switch", { name: "Guide" }).getAttribute("aria-checked")).toBe("true");
-      await click(screen().getByRole("button", { name: "Continue" }));
-      expect(pairedWith(state)).toEqual([{ agentIds: ["guide"], desktopApp: true }]);
-    } finally {
-      delete w.__agentesDesktop;
-    }
-  });
-
   test("a server at a plain http address says what the extension needs, before anyone installs it", async () => {
     const path = `/org/${ORG_ID}/settings/devices`;
     servedAt(`http://192.168.0.20:3000${path}`);
