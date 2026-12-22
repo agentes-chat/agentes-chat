@@ -47,7 +47,7 @@ import { publishSecret, type SecretRequestRow, secretLabelOf, secretRequestView,
 import type { SurfaceViewRef } from "./surfaces/views";
 import { artifactToolDetail, promptAnswer, promptPoll, toolCode, toolCommand, toolDetail } from "./tool-detail";
 import { directoryRole, HARNESS_PREFIX, ON_DEMAND_USE, resolveDirectoryTool } from "./tools/directory";
-import { type Approval, type InvokeResult, isSensitive, type ToolGateway } from "./tools/gateway";
+import { type Approval, type InvokeResult, isSensitive, TASK_CANT_ASK, type ToolGateway } from "./tools/gateway";
 import { WIDGET_UP_FRONT_MAX, widgetUpFront, withWhy } from "./tools/run-policy";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
 import { withWikiLinks } from "./wiki-links";
@@ -153,6 +153,8 @@ export interface ToolSideEffects {
   tasks?: HandedTask[];
   /** Routine runs it started (`run_routine_now`): each one's card on its reply (`meta.routineRuns`). */
   routineRuns?: StartedRoutineRun[];
+  /** Widgets it made (`create_widget`, ADR 0324 §6): each one drawn on its reply for whoever sees its board. */
+  widgets?: MadeWidget[];
   /** A report it offered about the app (`offer_feedback`, ADR 0160 §12), for its next reply (`meta.feedbackOffer`). */
   feedbackOffer?: PendingFeedbackOffer;
   /** A Contact us button for its next reply (`offer_contact_us`, `meta.contactOffer`). */
@@ -173,6 +175,20 @@ export interface StartedRoutineRun {
   routineId: string;
   runId: string;
 }
+
+/**
+ * A widget an agent made in a conversation, as its reply carries it (`meta.widgets`): its ids, read again by the apps,
+ * and the size it was made at, so the reply holds its room while the widget loads.
+ */
+export interface MadeWidget {
+  id: string;
+  dashboardId: string;
+  w?: number;
+  h?: number;
+}
+
+/** The most widgets one reply draws. */
+export const REPLY_WIDGETS_MAX = 4;
 
 /** A task handed on, as a reply's chip reads it: the task, its agent and its conversation's root (the thread). */
 export interface HandedTask {
@@ -382,6 +398,15 @@ export function absorbToolData(t: ToolSideEffects, data: Record<string, unknown>
     const ref = { routineId: started.routineId, runId: started.runId };
     t.routineRuns = [...(t.routineRuns ?? []).filter((r) => r.runId !== ref.runId), ref];
   }
+  const made = data.madeWidget as Partial<MadeWidget> | undefined;
+  if (typeof made?.id === "string" && typeof made.dashboardId === "string") {
+    const ref: MadeWidget = {
+      id: made.id,
+      dashboardId: made.dashboardId,
+      ...(typeof made.w === "number" && typeof made.h === "number" ? { w: made.w, h: made.h } : {}),
+    };
+    t.widgets = [...(t.widgets ?? []).filter((w) => w.id !== ref.id), ref].slice(-REPLY_WIDGETS_MAX);
+  }
   const offer = pendingFeedbackOfferOf(data.feedbackOffer);
   if (offer) t.feedbackOffer = offer;
   const contact = data.contactOffer as Partial<ContactOffer> | undefined;
@@ -422,6 +447,7 @@ export function mergeToolEffects(t: ToolSideEffects, e: ToolSideEffects | null |
   if (e.phone?.length) t.phone = withTrail(t.phone, e.phone);
   if (e.tasks?.length) t.tasks = [...(t.tasks ?? []), ...e.tasks];
   if (e.routineRuns?.length) t.routineRuns = [...(t.routineRuns ?? []), ...e.routineRuns];
+  if (e.widgets?.length) t.widgets = [...(t.widgets ?? []), ...e.widgets].slice(-REPLY_WIDGETS_MAX);
   if (e.feedbackOffer) t.feedbackOffer = e.feedbackOffer;
   if (e.contactOffer) t.contactOffer = e.contactOffer;
   if (e.toolOff) t.toolOff = e.toolOff;
@@ -447,6 +473,7 @@ const hasEffects = (e: ToolSideEffects) =>
       e.phone?.length ||
       e.tasks?.length ||
       e.routineRuns?.length ||
+      e.widgets?.length ||
       e.feedbackOffer ||
       e.contactOffer ||
       e.toolOff ||
@@ -713,8 +740,11 @@ export async function invokeWithChip(
     });
   return scope.tools.invoke(ctx, call).then(
     async (outcome) => {
+      // A managed launch has already gone through the normal action audit, even when it needs a model.
+      const ask = outcome.type === "result" && outcome.output.waitForAnswer;
+      const modelQuestion = ask && ask.kind === "coding" ? ask : null;
       await ended(
-        outcome.type !== "result"
+        outcome.type !== "result" || modelQuestion
           ? { held: true }
           : prompt
             ? promptEnd(outcome.output)
@@ -730,6 +760,7 @@ export async function invokeWithChip(
       if (outcome.type === "result" && outcome.ran && deps.pubsub) {
         await publishApproval({ db: deps.db, pubsub: deps.pubsub }, outcome.ran, "approval.decided").catch(() => {});
       }
+      if (modelQuestion) return { type: "question" as const, why: "", ...modelQuestion };
       return outcome;
     },
     async (error: unknown) => {
@@ -822,6 +853,40 @@ const loadedGroupsOf = (state: unknown): string[] | null => {
 };
 
 /**
+ * What a background task outside a mission (`agentTools`) leaves out of the agent's tools, neither listed nor called:
+ * tools that ask a person, or that work from the run, the message or the thread a call comes from (a task has none of
+ * them, and such a call would fail on an empty id).
+ */
+const TASK_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
+  "ask_user",
+  "ask_choices",
+  "ask_location",
+  "request_secret",
+  "request_permission",
+  "request_folder_access",
+  "schedule_action",
+  "schedule_reminder",
+  "cancel_reminder",
+  "list_reminders",
+  "create_routine",
+  "update_routine",
+  "delete_routine",
+  "run_routine_now",
+  "follow_up",
+  "cancel_follow_up",
+  "start_task",
+  "task_status",
+  "cancel_task",
+  "list_tasks",
+  "post_message",
+  "send_dm",
+  "get_summary",
+  "remember",
+  "save_how_to",
+  "upload_file",
+]);
+
+/**
  * The tools of a bridge identity, as `BrainTool[]`: a run's (the Tool Gateway
  * list with its scopes, mission tools when in a mission thread) or a mission
  * task's (its own gateway). `machineId` marks the context as a bridge call.
@@ -832,7 +897,8 @@ export async function bridgeToolsFor(deps: RunToolsDeps, id: BridgeIdentity): Pr
   if (!deps.tools) return [];
   const { ctx, run } = await locate(deps.db, id);
   // A code session's hidden tools are left out by the gateway itself, for every brain (`ctx.codeSession`).
-  const tools = await deps.tools.list(ctx);
+  const all = await deps.tools.list(ctx);
+  const tools = id.agentTools ? all.filter((t) => !TASK_HIDDEN_TOOLS.has(t.name)) : all;
   // Our own tools before the connectors': a cap on the list (`MCP_TOOLS_MAX`) only ever drops connector tools.
   const ordered = [...tools.filter((t) => !t.connectionId), ...tools.filter((t) => t.connectionId)];
   const authority = run ? await runAuthorityById(deps.db, run.orgId, run.id) : null;
@@ -870,6 +936,9 @@ export async function invokeToolForRun(
 ): Promise<BridgeCallResult> {
   const tools = deps.tools;
   if (!tools) return { result: { content: "No tools are available in this run.", isError: true }, code: "tool.none" };
+  if (id.agentTools && TASK_HIDDEN_TOOLS.has(call.name)) {
+    return { result: { content: `Unknown tool ${call.name}`, isError: true }, code: "tool.unknown" };
+  }
   const { ctx, run } = await locate(deps.db, id);
   const input = (
     call.input && typeof call.input === "object" && !Array.isArray(call.input) ? call.input : {}
@@ -903,6 +972,7 @@ export async function invokeToolForRun(
     };
   }
   if (!run) {
+    if (id.taskId) return { result: { content: TASK_CANT_ASK, isError: true }, code: "task.needs_person" };
     return { result: { content: "This call can't wait for a person here.", isError: true }, code: "tool.not_allowed" };
   }
   return suspend(outcome, run);
@@ -936,8 +1006,8 @@ export interface PauseRequests {
     /** The person the agent said it is for; else `impliedAddressee` reads it from the run. */
     requestedForUserId?: string | null;
     why?: string;
-    /** Only the requester may give a location or choose who can see their skill. */
-    kind?: "location" | "skill";
+    /** Only the requester may give a location, choose a skill audience or select a coding model. */
+    kind?: "location" | "skill" | "coding";
   }[];
   secretRequestIds: string[];
 }
@@ -1115,9 +1185,9 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
   const reader = async (userId: string | null | undefined) =>
     userId && (await readableChannelIds(tx, run.orgId, userId, [asked.channelId])).size > 0 ? userId : null;
   for (const ask of requests.questions) {
-    // A location (ADR 0277) or a skill audience is the requester’s choice alone, even in a room they left.
+    // These choices are the requester’s alone, even in a room they left.
     const requestedForUserId =
-      ask.kind === "location" || ask.kind === "skill"
+      ask.kind === "location" || ask.kind === "skill" || ask.kind === "coding"
         ? (ask.requestedForUserId ?? null)
         : ((await reader(ask.requestedForUserId)) ??
           (await impliedAddressee(tx, run, asked, ask.text)) ??
@@ -1314,6 +1384,7 @@ export async function suspendRunForTool(
       inTurn: true,
       ...(gated.type === "approval" ? { approvalId: gated.approval.id } : {}),
       ...(questionId ? { questionId, askedAt: Date.now() } : {}),
+      ...(gated.type === "question" && gated.kind === "coding" ? { codingLaunch: gated.launch } : {}),
       ...(gated.type === "secret" ? { secretRequestId: gated.requestId } : {}),
       ...(gated.type === "wait" ? { waitId: gated.id } : {}),
     };

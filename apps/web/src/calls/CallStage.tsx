@@ -9,9 +9,10 @@ import {
   useStageLinger,
 } from "@agenteschat/client";
 import { callIdentity, parseCallIdentity, voiceBackDate } from "@agenteschat/client/lib/call-card";
+import { captionWaiting } from "@agenteschat/client/lib/call-faces";
 import { capTiles, fitSquares, fitTiles, raisedHands, screenOrder } from "@agenteschat/client/lib/call-grid";
 import { callInvitees } from "@agenteschat/client/lib/call-invite";
-import { myCaptionPending, speakerOrder } from "@agenteschat/client/lib/call-room";
+import { speakerOrder } from "@agenteschat/client/lib/call-room";
 import type { CallMember } from "@agenteschat/client/lib/call-store";
 import { nearBottom } from "@agenteschat/client/lib/chat";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -42,7 +43,7 @@ import { RecordingMark as VoiceBars } from "@/components/WorkingLine";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 import { useCallState, useCalls } from "./CallProvider";
-import { CallTile, useCallName } from "./CallTile";
+import { CallTile, StagePin, useCallName } from "./CallTile";
 import { CameraPanel } from "./CameraPanel";
 import { useOpenConversation } from "./conversation";
 import { cameraSupported, screenShareSupported } from "./media";
@@ -189,8 +190,10 @@ export function CallDrop({ inline = false }: { inline?: boolean }) {
 }
 
 /**
- * The captions under the tiles: each line the speaker's face, name and words, the newest at the bottom. A long call's
- * lines scroll in their box, which fades at a cut edge and follows the newest unless the person scrolled up to read.
+ * The captions under the tiles: each line the speaker's face, name and words, the newest at the bottom. A line shows
+ * as soon as the hearing hears someone speak, with the voice's bars until its first words, and grows while they talk.
+ * A long call's lines scroll in their box, which fades at a cut edge and follows the newest unless the person scrolled
+ * up to read.
  */
 export function CallCaptions() {
   const { t } = useTranslation();
@@ -200,14 +203,7 @@ export function CallCaptions() {
   const me = useOrg().me.user.id;
   const box = useRef<HTMLElement>(null);
   const pinned = useRef(true);
-  // My own words on their way: my face and the voice's bars while I speak, until the hearing writes them (agents
-  // hear). Bars, not a loader: nothing is loading, I am speaking.
-  const mySpeech = useCallState((s) => s.mySpeech);
-  const heard = useCallState((s) => s.members.some((m) => m.kind === "agent"));
-  const waiting = on && heard && mySpeech.since !== null && (mySpeech.captionAt ?? 0) < mySpeech.since;
-  const now = useNow(waiting && !mySpeech.speaking ? 1000 : false);
-  const pending = waiting && myCaptionPending(mySpeech, now);
-  const shown = on && (captions.length > 0 || pending);
+  const shown = on && captions.length > 0;
   // A box that just appeared (captions turned back on) opens on the newest line, whatever was scrolled before.
   useLayoutEffect(() => {
     if (shown) pinned.current = true;
@@ -216,7 +212,7 @@ export function CallCaptions() {
   useLayoutEffect(() => {
     const el = box.current;
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
-  }, [captions, shown, pending]);
+  }, [captions, shown]);
   if (!shown) return null;
   return (
     <ScrollArea
@@ -232,26 +228,34 @@ export function CallCaptions() {
       {captions.map((c) => {
         const who = parseCallIdentity(c.speaker);
         if (!who) return null;
+        const mine = who.kind === "person" && who.id === me;
         const whoName = name(who.kind, who.id);
+        // Bars, not a loader, while the words are on their way: nothing is loading, someone is speaking.
+        const waiting = captionWaiting(c);
         return (
-          <p key={c.id} className="call-captions__line ac-iconline" data-final={c.final || undefined}>
+          <p
+            key={c.id}
+            className="call-captions__line ac-iconline"
+            data-final={c.final || undefined}
+            data-pending={waiting || undefined}
+          >
             <ActorAvatar actor={{ type: who.kind, id: who.id }} name={whoName} size="xs" />
             <span className="call-captions__words">
-              <b>{who.kind === "person" && who.id === me ? t("call.you") : whoName}</b> {c.text}
+              <b>{mine ? t("call.you") : whoName}</b>
+              {waiting ? (
+                <>
+                  <VoiceBars />
+                  <span className="ac-visually-hidden">
+                    {mine ? t("call.captionPending") : t("call.captionPendingOf", { name: whoName })}
+                  </span>
+                </>
+              ) : (
+                ` ${c.text}`
+              )}
             </span>
           </p>
         );
       })}
-      {pending && (
-        <p className="call-captions__line ac-iconline" data-pending>
-          <ActorAvatar actor={{ type: "person", id: me }} name={name("person", me)} size="xs" />
-          <span className="call-captions__words">
-            <b>{t("call.you")}</b>
-            <VoiceBars />
-            <span className="ac-visually-hidden">{t("call.captionPending")}</span>
-          </span>
-        </p>
-      )}
     </ScrollArea>
   );
 }
@@ -350,7 +354,7 @@ function InviteDialog({
   );
 }
 
-/** The kit's call bar on this tab's call: mic, camera, screen, captions (with an agent in it), invite, leave. */
+/** The kit's call bar on this tab's call: mic, what I hear, camera, screen, captions (with an agent in it), invite, leave. */
 export function CallControls({
   compact = false,
   start,
@@ -362,15 +366,29 @@ export function CallControls({
 }) {
   const { t } = useTranslation();
   const calls = useCalls();
-  const s = useCallState((x) => x);
   const me = useOrg().me.user.id;
+  const meId = `u:${me}`;
+  // Each what the bar shows, by value: the call's state changes many times a second (who speaks, faces, captions).
+  const callId = useCallState((x) => x.callId);
+  const channelId = useCallState((x) => x.channelId);
+  const status = useCallState((x) => x.status);
+  const micOn = useCallState((x) => x.micOn);
+  const deafened = useCallState((x) => x.audio.deafened);
+  const cameraOn = useCallState((x) => x.cameraOn);
+  const screenOn = useCallState((x) => x.screenOn);
+  const captionsOn = useCallState((x) => x.captionsOn);
+  const agentIds = useCallState((x) =>
+    x.members
+      .filter((m) => m.kind === "agent")
+      .map((m) => m.id)
+      .join(" "),
+  );
+  const handUp = useCallState((x) => x.members.some((m) => m.identity === meId && m.hand !== null));
   const [inviting, setInviting] = useState(false);
   const record = useRecordControl();
-  if (!calls || !s.callId) return null;
-  const hasAgent = s.members.some((m) => m.kind === "agent");
-  const present = new Set(s.members.filter((m) => m.kind === "agent").map((m) => m.id));
-  const meId = `u:${me}`;
-  const handUp = s.members.some((m) => m.identity === meId && m.hand !== null);
+  if (!calls || !callId) return null;
+  const hasAgent = agentIds !== "";
+  const present = new Set(hasAgent ? agentIds.split(" ") : []);
   return (
     <>
       <KitCallControls
@@ -379,6 +397,7 @@ export function CallControls({
         end={end}
         words={{
           mute: t("call.mute"),
+          deafen: t("call.voice.deafen"),
           cameraOff: t("call.cameraOff"),
           share: hasAgent ? t("call.shareWithAgents") : t("call.shareOn"),
           captions: t("call.captions"),
@@ -388,15 +407,17 @@ export function CallControls({
           invite: t("call.invite"),
           leave: t("call.leave"),
         }}
-        muted={!s.micOn}
+        muted={!micOn}
         onMute={calls.toggleMic}
         afterMic={compact ? undefined : <MicPanel />}
-        cameraOff={!s.cameraOn}
+        deafened={deafened}
+        onDeafen={compact ? undefined : calls.toggleDeafen}
+        cameraOff={!cameraOn}
         onCamera={calls.toggleCamera}
         afterCamera={compact || !cameraSupported() ? undefined : <CameraPanel />}
-        sharing={compact ? undefined : s.screenOn}
+        sharing={compact ? undefined : screenOn}
         onShare={compact || !screenShareSupported() ? undefined : calls.toggleScreen}
-        captions={hasAgent && !compact ? s.captionsOn : undefined}
+        captions={hasAgent && !compact ? captionsOn : undefined}
         onCaptions={hasAgent && !compact ? calls.toggleCaptions : undefined}
         hand={handUp}
         onHand={calls.toggleHand}
@@ -404,13 +425,13 @@ export function CallControls({
         onRecord={compact ? undefined : record.onRecord}
         onInvite={compact ? undefined : () => setInviting(true)}
         onLeave={() => calls.leave()}
-        leaving={s.status === "connecting"}
+        leaving={status === "connecting"}
       />
       {record.dialog}
-      {inviting && s.channelId && (
+      {inviting && channelId && (
         <InviteDialog
-          callId={s.callId}
-          channelId={s.channelId}
+          callId={callId}
+          channelId={channelId}
           present={present}
           open={inviting}
           onOpenChange={setInviting}
@@ -563,17 +584,16 @@ function WorkStrip({ channelId, plain, except }: { channelId: string; plain: boo
   );
 }
 
-/** The newest screen someone else shares in the call, held across renders so an earlier one keeps its place. */
+/** The newest screen shared in the call (mine too), held across renders so an earlier one keeps its place. */
 function useSharedScreen(channelId: string): CallMember | null {
   const { members } = useStageMembers(channelId);
-  const me = `u:${useOrg().me.user.id}`;
   const order = useRef<string[]>([]);
-  order.current = screenOrder(order.current, members, me);
+  order.current = screenOrder(order.current, members);
   const newest = order.current.at(-1);
   return members.find((m) => m.identity === newest) ?? null;
 }
 
-/** A shared screen as the stage's main tile, as big as the room holds, the people in a strip under it. */
+/** A shared screen or a pinned tile as the stage's main tile, as big as the room holds, the people in a strip under it. */
 function ScreenStage({ channelId, member, plain }: { channelId: string; member: CallMember; plain: boolean }) {
   const back = useVoiceBackOn();
   return (
@@ -587,9 +607,9 @@ function ScreenStage({ channelId, member, plain }: { channelId: string; member: 
 }
 
 /**
- * The call on its page: every tile as big as the room allows, captions under them, the controls at the foot. An agent's
- * live file takes the stage while it works on it, the people a strip under it; so does a screen someone shares, the
- * newest when several do.
+ * The call on its page: every tile as big as the room allows, captions under them, the controls at the foot. A tile the
+ * person pinned (a click on it) takes the main place, the rest a strip under it. Else an agent's live file takes the
+ * stage while it works on it; so does a screen shared in the call, the newest when several are.
  */
 export function CallStage({
   channelId,
@@ -605,11 +625,21 @@ export function CallStage({
   const { org } = useOrg();
   const work = useStageWork(useStageLinger(useChannelCall(org.id, channelId)));
   const screen = useSharedScreen(channelId);
-  return (
-    <section className="call-stage" aria-label={t("call.stage")} data-work={work ? "" : undefined}>
+  const { members } = useStageMembers(channelId);
+  const [pinned, setPinned] = useState<string | null>(null);
+  const pin = useMemo(
+    () => ({ pinned, toggle: (identity: string) => setPinned((now) => (now === identity ? null : identity)) }),
+    [pinned],
+  );
+  // Pinned and still in the call (one who left lets the stage go back to itself).
+  const main = (pinned && members.find((m) => m.identity === pinned)) || null;
+  const stage = (
+    <section className="call-stage" aria-label={t("call.stage")} data-work={work && !main ? "" : undefined}>
       <CallDrop />
       <div className="call-stage__room">
-        {work ? (
+        {main ? (
+          <ScreenStage channelId={channelId} member={main} plain={!controls} />
+        ) : work ? (
           <>
             <StageWork channelId={channelId} work={work} />
             <WorkStrip channelId={channelId} plain={!controls} />
@@ -624,4 +654,6 @@ export function CallStage({
       {controls && <CallControls />}
     </section>
   );
+  // The recording view films the call as it goes: nothing there is pinned.
+  return controls ? <StagePin.Provider value={pin}>{stage}</StagePin.Provider> : stage;
 }
