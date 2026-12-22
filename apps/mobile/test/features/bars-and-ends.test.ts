@@ -199,8 +199,9 @@ test("who is working is the conversation's last line, scrolling with it: above t
   expect(src("features/chat/live.ts")).toContain("typing.expire(Date.now() - TYPING_LINGER_MS)");
   // A return at rest: the composer's edges and a turn's gap on both sides, under it the list's end air and the
   // composer's box giving way to that gap.
+  // On a page the line stands where its reply will: the page's margin, and a message's own room under it.
   expect(chat).toMatch(
-    /const lineInList = useMemo\(\s*\(\) => \(\{\s*paddingHorizontal: DOCK_SIDE,\s*paddingTop: rhythm\.turn,\s*paddingBottom: 0,\s*marginBottom: rhythm\.turn - LIST_END_AIR - DOCK_TOP,\s*\}\),\s*\[rhythm\.turn\],\s*\);/,
+    /const lineInList = useMemo\(\s*\(\) => \(\{\s*paddingHorizontal: page \? PAGE_X : DOCK_SIDE,\s*paddingTop: rhythm\.turn,\s*paddingBottom: 0,\s*marginBottom: page \? 0 : rhythm\.turn - LIST_END_AIR - DOCK_TOP,\s*\}\),\s*\[page, rhythm\.turn\],\s*\);/,
   );
   expect(chat).toContain("const DOCK_TOP = 6;");
   const dock = src("features/chat/screen/ChatDock.tsx");
@@ -212,10 +213,11 @@ test("who is working is the conversation's last line, scrolling with it: above t
   expect(chat).toContain(
     "const lineRest = useAnimatedStyle(() => ({ paddingHorizontal: DOCK_SIDE + restSide.get() }));",
   );
-  expect(chat).toContain("() => [{ paddingTop: rhythm.turn, marginBottom: -(LIST_END_AIR + DOCK_TOP) }, lineRest],");
+  expect(chat).toContain(": [{ paddingTop: rhythm.turn, marginBottom: -(LIST_END_AIR + DOCK_TOP) }, lineRest],");
+  expect(chat).toContain("? { paddingTop: rhythm.turn, paddingHorizontal: PAGE_X }");
   expect(chat).toContain("style: lineDocked,");
   expect(dock).toContain("lead={!lineAtEnd}");
-  expect(src("features/chat/LiveRows.tsx")).toContain("<View style={[styles.dock, style]}>");
+  expect(src("features/chat/LiveRows.tsx")).toContain("style={[page ? null : styles.dock, style]}>");
   expect(src("features/chat/Returns.tsx")).toContain("<View style={[styles.dock, style]}>");
 });
 

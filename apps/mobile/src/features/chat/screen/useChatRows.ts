@@ -29,7 +29,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { useTranslation } from "react-i18next";
 import { codingRequest } from "../../coding/logic";
 import { markRowId, receiptMessageId } from "../agent-receipts";
-import { buildRows, inTimeOrder, keepSameRows, sameItems } from "../logic";
+import { buildRows, inTimeOrder, isPage, keepSameRows, pausesSaid, sameItems } from "../logic";
 import type { Unseen } from "../scroll";
 import { movedOnKey, stoppedRunsKey, stoppedRunsOf } from "../stopped-runs";
 import { DIVIDER_KEY, type Row, visibleTurn, withLiveRows } from "./rows";
@@ -117,6 +117,7 @@ export function useChatRows({
   const request = useMemo(() => codingRequest(cached, channelId, requestId), [cached, channelId, requestId]);
   // Both the time dividers and which requests join the speaker's turn depend on the look.
   const style = rowLook.style;
+  const pauses = pausesSaid(rowLook);
   // Questions agents asked other agents from here, and work they handed over: each is one card in the conversation
   // (`placeConsults`), and the consulted agents' words draw nothing of their own. An asker at work that posted nothing
   // yet shows none: the line says them, and its reply brings the card. Out of the rows themselves, so what groups
@@ -228,12 +229,12 @@ export function useChatRows({
       if (acknowledgement)
         head.push({ kind: "message", key: acknowledgement.id, message: acknowledgement, grouped: false });
       const hidden = (m: Message) => superseded.has(m.id) || folded(m);
-      return withTalks(withRelays([...head, ...buildRows(replies, hidden, style)]));
+      return withTalks(withRelays([...head, ...buildRows(replies, hidden, style, pauses)]));
     }
     // A thread's replies live in the thread; the channel shows its link.
     const hidden = (m: Message) => superseded.has(m.id) || Boolean(m.threadId) || folded(m);
-    return withTalks(withRelays(buildRows(list, hidden, style)));
-  }, [isThread, threadId, list, replyCount, superseded, style, relays, t, coding, request]);
+    return withTalks(withRelays(buildRows(list, hidden, style, pauses)));
+  }, [isThread, threadId, list, replyCount, superseded, style, pauses, relays, t, coding, request]);
   // The thread header refreshes this task. Observe that same cache only while the dedicated thread is open.
   const api = useApi();
   const [session] = useQueries({
@@ -436,7 +437,11 @@ export function useRowReceipts({
         ? null
         : receiptMine
           ? receiptId
-          : markRowId(rows, receiptId, { faces: rowLook.faces, bubbles: rowLook.style === "bubbles" }),
+          : markRowId(rows, receiptId, {
+              // Compact's grouped rows keep a face's column for it. A page has none.
+              faces: rowLook.faces && !isPage(rowLook.style),
+              bubbles: rowLook.style === "bubbles",
+            }),
     [receiptId, receiptSteered, receiptMine, rows, rowLook.faces, rowLook.style],
   );
   // The line redraws when what it shows changes, not on every event that touches the receipt (typing).

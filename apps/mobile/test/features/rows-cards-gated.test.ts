@@ -96,9 +96,7 @@ describe("an agent's row mounts only the cards its message carries", () => {
     // The cache's listener tells only the rows of that message, after the write, as a query's observers are told.
     expect(reactions).toContain("for (const l of [...hit]) notifyManager.schedule(l);");
     // The pills take the row's reactions and its toggle.
-    expect(row).toContain(
-      "<Reactions message={m} reactions={reactions} meId={meId} end={onRight} onToggle={reacting.toggle} />",
-    );
+    expect(row).toMatch(/<Reactions\s+message=\{m\}\s+reactions=\{reactions\}[^>]*onToggle=\{reacting\.toggle\}/);
   });
 });
 

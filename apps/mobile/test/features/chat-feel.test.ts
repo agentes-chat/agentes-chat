@@ -160,7 +160,7 @@ describe("the conversation's rows", () => {
     // Only the thread head's words and count, the session's own request and the consulted agents' quotes.
     // The parent chat's messages and threads change independently.
     expect(messages).toContain(
-      "}, [isThread, threadId, list, replyCount, superseded, style, relays, t, coding, request]);",
+      "}, [isThread, threadId, list, replyCount, superseded, style, pauses, relays, t, coding, request]);",
     );
     expect(chat).toContain("const relays = useMemo(() => relaysNow, [relaysKey]);");
     expect(chat).toContain("[browsing, held, captchas, making, waits, progress, task?.provider],");
@@ -309,7 +309,7 @@ describe("the working line", () => {
     expect(lines).toContain('mode={atWork ? (asking ? "think" : "run") : "idle"}');
     expect(lines).toContain("auraSize={leadFace}");
     // Agents talking: a larger face beside its two lines, and no stack (the talk has its two agents).
-    expect(lines).toContain("const leadFace = talk ? TALK_FACE : LEAD_FACE;");
+    expect(lines).toContain("const leadFace = page ? PAGE_FACE : talk ? TALK_FACE : LEAD_FACE;");
     expect(lines).toContain("const faces = talk ? [] : barFaces(entries).filter((e) => e !== lead);");
     // The app it is in now on its face's corner; no trail of what it did, no pixel per call: its reply's block says so.
     expect(lines).toContain("const app = away && step !== null ? barApp(away, now) : null;");
@@ -360,8 +360,7 @@ describe("the working line", () => {
       "hitSlop={{ top: (TOUCH - seeLine) / 2, bottom: (TOUCH - seeLine) / 2, left: 12, right: 12 }}",
     );
     // Its line: the working line's words', or the small text's beside agents talking to one another.
-    expect(lines).toContain("const seeLine = talk ? TALK_LINE : SEE_LINE;");
-    expect(lines).toContain("const SEE_LINE = LINE_LINE;");
+    expect(lines).toContain("const seeLine = talk ? TALK_LINE : (said.text.lineHeight ?? LINE_LINE);");
     expect(lines).toContain("const LINE_LINE = 20;");
     expect(lines).toContain("const TALK_LINE = 20;");
   });
@@ -373,7 +372,7 @@ describe("the working line", () => {
     expect(lines).toContain(row);
     const returns = src("features/chat/Returns.tsx");
     expect(returns).toContain(row);
-    expect(lines).toContain("<Animated.View style={[styles.dock, style]}>");
+    expect(lines).toContain("<Animated.View style={[page ? null : styles.dock, style]}>");
     expect(returns).toContain("<View style={[styles.dock, style]}>");
   });
 

@@ -10,7 +10,7 @@ import { tapHaptic } from "../shared/parts";
 import { ChartCard } from "./ChartCard";
 import { CodeCard } from "./CodeCard";
 import { keepOpen, keptOpen } from "./kept-sizes";
-import { blockGap, blocksOf, CHAT_TEXT_MAX_SCALE, type ChatText, type Inline, stampRoom } from "./logic";
+import { blockGap, blocksOf, CHAT_TEXT_MAX_SCALE, chatHeadingOf, type Inline, isPage, stampRoom } from "./logic";
 import { chipLineOf, useRowLook, WordsSurfaceContext } from "./look";
 import { Spans } from "./MessageSpans";
 import { TableCard } from "./TableCard";
@@ -67,13 +67,15 @@ export const MessageText = memo(function MessageText({
   const variant = card ? "small" : small ? "footnote" : "body";
   // In a conversation, the person's Tamanho do texto, which the system's text size grows up to its cap.
   const sized = small || card ? null : look.text;
+  // Words that stand on the page itself (`isPage`): their own rhythm, and full ink.
+  const page = sized !== null && isPage(look.style);
   const line = card ? styles.lineCard : small ? undefined : (sized ?? styles.line);
   const fit = sized ? { maxFontSizeMultiplier: CHAT_TEXT_MAX_SCALE } : {};
   const textScale = useTextScale();
   // The line a block's words stand in, for a chip in them (a message's link): a heading's own.
   const chipLine = chipLineOf(sized, variant, line?.lineHeight, textScale);
   const chipHead = sized
-    ? chipLineOf(headingOf(sized), variant, undefined, textScale)
+    ? chipLineOf(chatHeadingOf(sized, page), variant, undefined, textScale)
     : card
       ? chipLine
       : small
@@ -82,13 +84,13 @@ export const MessageText = memo(function MessageText({
   const spans = (inline: Inline[], at: ChipLine = chipLine) => (
     <Spans inline={inline} channelRefs={channelRefs} everyone={everyone} ink={ink} line={at} />
   );
-  // A conversation's words in the near-black ink: the pure one read harsh on a bubble's gray, and left the name no
-  // darker than what it heads.
-  const tone = muted ? "muted" : sized ? "ink2" : "ink";
+  // In a bubble a conversation's words take the near-black ink: the pure one read harsh on its gray, and left the name
+  // no darker than what it heads. On a page they are the page's own.
+  const tone = muted ? "muted" : sized && !page ? "ink2" : "ink";
   // A list's marker stands in the middle of its first line.
   const lineHeight = sized?.lineHeight ?? (card ? CARD_LINE : small ? SMALL_LINE : styles.line.lineHeight);
   const headed = [
-    sized ? headingOf(sized) : card ? null : small ? styles.headingSmall : styles.headingBody,
+    sized ? chatHeadingOf(sized, page) : card ? null : small ? styles.headingSmall : styles.headingBody,
     styles.heading,
   ];
   // Nested Text is part of its parent's spoken text (accessibility props on it are ignored): the room is what a screen
@@ -104,7 +106,7 @@ export const MessageText = memo(function MessageText({
       {blocks.map((b, i) => {
         // The room above each block by what it follows (`blockGap`): a list's items close together, a heading apart
         // from what it ends and close to what it opens.
-        const gap = blockGap(blocks[i - 1]?.kind, b.kind);
+        const gap = blockGap(blocks[i - 1]?.kind, b.kind, page);
         const above = gap > 0 ? { marginTop: gap } : undefined;
         switch (b.kind) {
           case "code":
@@ -140,13 +142,18 @@ export const MessageText = memo(function MessageText({
               // biome-ignore lint/suspicious/noArrayIndexKey: the blocks of one text, in order
               <View key={i} style={[styles.bullet, above]}>
                 {b.ordinal ? (
-                  <Text variant={variant} tone="faint" style={[line, styles.ordinal, inked]} {...fit}>
+                  <Text
+                    variant={variant}
+                    tone={page ? "muted" : "faint"}
+                    style={[line, styles.ordinal, inked]}
+                    {...fit}
+                  >
                     {`${b.ordinal}.`}
                   </Text>
                 ) : (
-                  // The web's marker: a small square, in the middle of the item's first line.
+                  // The web's marker, a small square in the middle of the item's first line; on a page a round dot.
                   <View style={[styles.marker, { height: lineHeight }]}>
-                    <View style={[styles.square, { backgroundColor: ink ?? c.faint }]} />
+                    <View style={[styles.square, page && styles.dot, { backgroundColor: ink ?? c.faint }]} />
                   </View>
                 )}
                 <Text variant={variant} tone={tone} style={[line, styles.item, inked]} {...fit}>
@@ -193,9 +200,6 @@ const SMALL_LINE = 18;
 const CARD_LINE = 20;
 /** A collapsed block's summary: a line of words, 10 over and under it and 8 at its ends make the 44 a finger needs. */
 const SUMMARY_SLOP = { top: 10, bottom: 10, left: 8, right: 8 };
-
-/** A heading in a conversation: two points over its words, on their line and one point more. */
-const headingOf = (text: ChatText) => ({ fontSize: text.fontSize + 2, lineHeight: text.lineHeight + 1 });
 
 /** Charts as read from their block (`parseChart`), kept by their text (most recently used last). */
 const CHARTS_KEPT = 100;
@@ -303,6 +307,7 @@ const styles = StyleSheet.create({
   bullet: { flexDirection: "row" },
   marker: { width: 22, paddingLeft: 6, justifyContent: "center" },
   square: { width: 5, height: 5, borderRadius: 1 },
+  dot: { borderRadius: 2.5 },
   ordinal: { minWidth: 15, marginRight: 7, textAlign: "right", fontVariant: ["tabular-nums"] },
   // A plate in the words: the scale's item corner and the plates' room (12 at the sides, 10 above and under).
   quote: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: RADIUS.md },

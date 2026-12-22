@@ -122,15 +122,14 @@ describe("the event pill", () => {
   test("first under the name (a stopped reply with no words), its sentence sits where the words would start", () => {
     const pill = src("ui/EventPill.tsx");
     const row = src("features/chat/MessageRow.tsx");
-    expect(row).toMatch(/who: \{[^}]*marginBottom: NAME_GAP,/);
     // The row asks only for the stopped line, never in Compacta, nor under a part drawn before it.
-    expect(row).toContain("value={stopUnderName ? (bubbled ? 0 : rhythm.part - NAME_GAP) : null}");
+    expect(row).toContain("value={stopUnderName ? (bubbled ? 0 : rhythm.part - PAGE_UNDER_NAME) : null}");
     expect(row).toContain("const stopUnderName = nameLine && stopFirst;");
     const when = row.slice(row.indexOf("const stopFirst ="), row.indexOf("const stopUnderName ="));
     for (const not of ["!compact", "!words", "!pinLine", "!media", "!captioned", "!workFold", "!spilled", "!inBubble"])
       expect(when).toContain(not);
-    // It pays back the row's extra gap and the frame's room over its sentence (MAIN_Y): the sentence lands NAME_GAP
-    // under the name, or a bubble's edge under a byline.
+    // It pays back the row's extra gap and the frame's room over its sentence (MAIN_Y): the sentence lands
+    // `PAGE_UNDER_NAME` under the name, or a bubble's edge under a byline.
     expect(pill).toContain("over === null ? null : { marginTop: -(over + MAIN_Y) }");
   });
 

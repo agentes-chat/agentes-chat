@@ -56,6 +56,7 @@ export const ChatMessage = memo(function ChatMessage({
   aboveThread,
   markReceipt,
   seenBy,
+  tail,
   fanReceipt,
   line,
   lineReceipt,
@@ -82,6 +83,8 @@ export const ChatMessage = memo(function ChatMessage({
   /** The agents' receipt its mark shows, on the row that wears it. */
   markReceipt: MessageReceipt | undefined;
   seenBy: string | undefined;
+  /** The conversation's last message, on a page (`tailKeyOf`): mine says there when it was sent and who saw it. */
+  tail: boolean;
   /** The receipt of an agent's message that called several agents, or of a mention of everyone. */
   fanReceipt: MessageReceipt | undefined;
   /** Its receipt's line under it (the one message that has it), with that receipt. */
@@ -140,6 +143,7 @@ export const ChatMessage = memo(function ChatMessage({
       onQuote={hands.onQuote}
       receipt={markReceipt}
       seenBy={seenBy}
+      tail={tail}
     />
   );
   const parts = (

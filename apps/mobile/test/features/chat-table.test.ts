@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
   blockGap,
   fitTableColumns,
+  PAGE_TEXT_RHYTHM,
   TABLE_LINK_MAX,
   TABLE_LINK_MIN,
   TABLE_TEXT_MIN,
@@ -78,6 +79,16 @@ describe("a message's text has room by what each block follows", () => {
     expect(blockGap("paragraph", "heading")).toBe(TEXT_RHYTHM.heading);
     expect(blockGap("heading", "bullet")).toBe(TEXT_RHYTHM.underHeading);
     expect(blockGap("table", "paragraph")).toBe(TEXT_RHYTHM.block);
+  });
+
+  test("a page, whose lines stand further apart, takes the same steps a little wider", () => {
+    expect(blockGap(undefined, "paragraph", true)).toBe(0);
+    expect(blockGap("paragraph", "bullet", true)).toBe(PAGE_TEXT_RHYTHM.intoList);
+    for (const step of Object.keys(TEXT_RHYTHM) as (keyof typeof TEXT_RHYTHM)[])
+      expect(PAGE_TEXT_RHYTHM[step]).toBeGreaterThan(TEXT_RHYTHM[step]);
+    // Still one text: what a heading opens stays closer to it than any two blocks.
+    expect(PAGE_TEXT_RHYTHM.underHeading).toBeLessThan(PAGE_TEXT_RHYTHM.item);
+    expect(PAGE_TEXT_RHYTHM.item).toBeLessThan(PAGE_TEXT_RHYTHM.block);
   });
 
   test("a lighter bold, code on the plate and someone's bubble holding a table out to the screen's margin", () => {

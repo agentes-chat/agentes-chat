@@ -6,11 +6,8 @@ import { chatScreenSource } from "./chat-screen-source";
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
 
 describe("a conversation's rows say each thing once", () => {
-  test("in a DM the agent's role is in the bar under its name, not on every turn", () => {
-    expect(src("features/chat/MessageRow.tsx")).toContain(
-      "{!reminder && !routine && !talker && !helping && agent?.role && look.names && !bubbled && !compact ? (",
-    );
-    // `names` is off in a DM, whose bar says the agent's role under its name.
+  test("the agent's role is in the bar under its name in a DM, never on a turn's line", () => {
+    expect(src("features/chat/MessageRow.tsx")).not.toMatch(/agent\?\.role/);
     expect(src("features/chat/look.ts")).toContain("names: !dm");
     expect(chatScreenSource()).toContain("dir.agentById.get(dmAgentId)?.role || undefined");
   });

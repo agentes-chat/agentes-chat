@@ -13,7 +13,8 @@ import { issueTakenOf } from "@agenteschat/client/lib/issues";
 import { messageMediaOf } from "@agenteschat/client/lib/media";
 import { isEventLine } from "@agenteschat/client/lib/notices";
 import { voiceOf } from "@agenteschat/client/lib/voice";
-import { CHAT_TEXT, CHAT_TEXT_MAX_SCALE, type ChatRow, type ChatText } from "../logic";
+import { CHAT_TEXT, CHAT_TEXT_MAX_SCALE, type ChatRow, type ChatText, isPage } from "../logic";
+import type { RowLook } from "../look";
 import type { ListBox } from "./reach";
 
 export type Row =
@@ -58,6 +59,22 @@ export function threadPageLoading(
 ) {
   if (read.isLoading || (read.isPlaceholderData && (replyCount ?? 1) > 0)) return true;
   return read.isFetching && !!focusId && read.data?.length === 1 && read.data[0]?.id !== focusId;
+}
+
+/** Rows that say what goes on under the last message: it is still the last thing said. */
+const GOING_ON = new Set<Row["kind"]>(["wait", "image", "browser", "codingProgress"]);
+
+/**
+ * The conversation's last message, whatever goes on under it (its answer on the way, a browser at work): on a page
+ * mine says there when it was sent and who saw it, the one time and the one mark the page keeps.
+ */
+export function tailKeyOf(rows: readonly Row[]): string | null {
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const row = rows[i];
+    if (!row || GOING_ON.has(row.kind)) continue;
+    return row.kind === "message" ? row.key : null;
+  }
+  return null;
 }
 
 /** Use the same message for a page on the phone and one that arrives after the list mounts. */
@@ -110,14 +127,16 @@ export function openingRowSize(
   rows: readonly Row[],
   box: ListBox | null,
   fontScale: number,
-  text: ChatText | null,
+  { style, text }: { style: RowLook["style"]; text: ChatText | null },
   from = rows.length,
 ) {
   if (!box || !(box.width > 0 && box.height > 0) || rows.length * SHORT_ROW <= box.height) return SHORT_ROW;
   const { fontSize, lineHeight } = text ?? CHAT_TEXT.md;
   const scale = Math.min(CHAT_TEXT_MAX_SCALE, Math.max(1, fontScale));
-  // A bubble has about three quarters of the screen for words. An average letter is half an em.
-  const columns = Math.max(1, Math.floor((box.width * 1.5) / (fontSize * scale)));
+  // A bubble has about three quarters of the screen for words, a page nearly nine tenths. An average letter is half
+  // an em.
+  const wide = isPage(style) ? 0.9 : 0.75;
+  const columns = Math.max(1, Math.floor((box.width * wide * 2) / (fontSize * scale)));
   let sum = 0;
   let count = 0;
   // At "Novas" fill down from the line, then up if all the unread rows fit. At the end fill up as usual.

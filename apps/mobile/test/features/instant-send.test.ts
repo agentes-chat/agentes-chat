@@ -10,10 +10,10 @@ describe("a message I send reads as sent at once", () => {
     expect(row).toContain("muted={workOver}");
   });
 
-  test("its time is there from the start, under my rows or in my bubble, so nothing moves when the server's copy lands", () => {
+  test("its time is there from the start, under my newest or in my bubble, so nothing moves when the server's copy lands", () => {
     // In a bubble with words it stands after them, a send in flight's too; a pull to the left shows it otherwise.
-    expect(row).toMatch(/const swipeTime =\s+bubbled && m\.local !== "failed" && !stamped \? \(\s+<SwipeTime>/);
-    expect(row).toContain('{m.local !== "failed" && (run === "end" || run === "solo") && !bubbled ? (');
+    expect(row).toMatch(/const swipeTime =\s+m\.local !== "failed" && !stamped \? \(\s+<SwipeTime>/);
+    expect(row).toContain('{m.local !== "failed" && page && tail ? (');
   });
 
   test('"Sending" only when the server is really slow; offline it still says when it will go', () => {

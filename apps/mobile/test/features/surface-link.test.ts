@@ -298,13 +298,13 @@ describe("the mark on messages", () => {
   test("only a person's message carries it: a quiet line beside the time in every look, own and others'", () => {
     const src = readFileSync(join(import.meta.dir, "../../src/features/chat/MessageRow.tsx"), "utf8");
     expect(src).toMatch(/m\.author\.type === "person"\s*\?\s*surfaceTagText/);
-    // My own rows: before the time in the plain looks; under the bubble in bubbles, where the time waits on the pull.
-    const own = src.slice(src.indexOf("if (onRight) {"), src.indexOf("const who = (inBubble: boolean)"));
-    expect(own.indexOf("<ViaLine via={viaFoot} dot />")).toBeLessThan(own.lastIndexOf("when.time(m.createdAt)"));
-    expect(own).toContain("{bubbled && viaFoot ? (");
-    // Others' rows: before the clock on the name line, under the bubble in bubbles.
-    const who = src.slice(src.indexOf("const who = (inBubble: boolean)"), src.indexOf("const pinLine ="));
-    expect(who.indexOf("<ViaLine via={viaText}")).toBeLessThan(who.indexOf("clock(false)"));
+    // My own rows: under my words, over the time.
+    const own = src.slice(src.indexOf("if (onRight) {"), src.indexOf("const who = ()"));
+    expect(own.indexOf("<ViaLine via={viaFoot} />")).toBeGreaterThan(own.indexOf("{lead}"));
+    expect(own.indexOf("<ViaLine via={viaFoot} />")).toBeLessThan(own.lastIndexOf("when.time(m.createdAt)"));
+    // Others' rows: after the name and its time on their line, under the bubble in bubbles.
+    const who = src.slice(src.indexOf("const who = ()"), src.indexOf("const pinLine ="));
+    expect(who.indexOf("<ViaLine via={viaText}")).toBeGreaterThan(who.indexOf("look.names && !faceLane ? clock"));
     expect(src).toContain("{bubbled && viaFoot ? <ViaLine via={viaFoot} /> : null}");
     // The whole sentence: read aloud, and said on a tap, unless the tap opens the post it came from.
     expect(src).toMatch(/accessibilityLabel=\{via\.label\}\s+accessibilityHint=\{via\.hint\}/);

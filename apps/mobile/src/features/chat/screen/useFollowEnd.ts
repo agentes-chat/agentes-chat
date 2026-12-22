@@ -15,7 +15,6 @@ import { notificationHref } from "../../links/logic";
 import type { useAwayAsk } from "../asks";
 import type { OpenedMessages } from "../ClippedMessage";
 import { composerLift, createDockHeight } from "../dock-height";
-import { timesOnPull } from "../logic";
 import {
   afterLayout,
   appendedKeys,
@@ -77,7 +76,6 @@ export function useFollowEnd({
     | "list"
     | "org"
     | "peeking"
-    | "rowLook"
     | "roster"
     | "thread"
     | "threadMessages"
@@ -86,7 +84,7 @@ export function useFollowEnd({
     | "unlisted"
   >;
 }) {
-  const { atWork, channel, dm, focused, gap, isThread, list, org, peeking, rowLook, top, toLatest, unlisted } = data;
+  const { atWork, channel, dm, focused, gap, isThread, list, org, peeking, top, toLatest, unlisted } = data;
   const stillRows = useReducedMotion();
   const movement = scrollMotion(stillRows);
   // ── Following the end ──
@@ -297,9 +295,9 @@ export function useFollowEnd({
   useEffect(() => {
     prevKeysRef.current = rowKeys;
   }, [rowKeys]);
-  // The way to the times in a conversation of bubbles (they hold none): a pull to the left (`swipe-time.tsx`).
+  // The way to every message's time, in every look: a pull to the left (`swipe-time.tsx`).
   const timePull = useSharedValue(0);
-  const timePan = useSwipeTimePan(timePull, timesOnPull(rowLook.style), stillRows);
+  const timePan = useSwipeTimePan(timePull, true, stillRows);
   const isFresh = useCallback(
     (key: string) => {
       const t0 = freshRef.current.get(key);

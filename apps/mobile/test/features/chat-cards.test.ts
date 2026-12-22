@@ -30,10 +30,7 @@ describe("a done reply's work says itself on its name's line, its lines before t
 
   test("saved: opened, its lines come before the words; Compact's after the cards, before what waits for a click", () => {
     const row = source("MessageRow.tsx");
-    expect(row).toContain(
-      '{workAt === "name" ? workLine : null}\n          {look.names && !faceLane ? clock(true) : null}',
-    );
-    expect(row).toContain("{!inBubble && !compact ? clock(false) : null}");
+    expect(row).toContain('{workAt === "name" ? workLine : null}\n          {look.names && !faceLane ? clock : null}');
     expect(row).toContain('{workAt === "time" ? workLine : null}');
     expect(
       ascending(
@@ -98,9 +95,7 @@ describe("agents it asked first: the one talk line, before the reply", () => {
     expect(row).toContain("const grouped = groupedIn && !pairRow;");
     expect(row).toContain("<ConsultPairRow askerId={m.author.id} channelId={m.channelId} items={paired} />");
     // Before the reply's own row, never inside its bubble.
-    expect(ascending(at(row, ["<ConsultPairRow askerId={m.author.id}", "{quote && !inBubble ? <QuoteAbove"]))).toBe(
-      true,
-    );
+    expect(ascending(at(row, ["<ConsultPairRow askerId={m.author.id}", "<QuoteAbove"]))).toBe(true);
     expect(row).not.toContain("quoteInWords");
   });
 

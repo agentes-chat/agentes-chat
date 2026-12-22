@@ -173,6 +173,8 @@ import {
   bubbleFaceAt,
   bubbleInk,
   CHAT_TEXT_MAX_SCALE,
+  COMPACT_FACE,
+  cardMaterial,
   chatNameOf,
   chatTimeOf,
   codingLaunchOf,
@@ -182,15 +184,17 @@ import {
   HEADING_FACE,
   hangsUnder,
   incomingFill,
-  MSG_AVATAR,
-  MSG_GAP,
-  MSG_INSET,
+  isPage,
   mayStopRun,
   mentionPlateFrame,
   missionCardRef,
   missionLinkOf,
   missionPlanOf,
   nameInk,
+  PAGE_FACE,
+  PAGE_UNDER_NAME,
+  pageNameOf,
+  pageTimeOf,
   postedCardLayout,
   questionOf,
   ROW_BODY_INSET,
@@ -199,13 +203,15 @@ import {
   recoveryActions,
   replyCards,
   rowFrame,
+  rowGapOf,
   showBubbleAuthor,
   workPlaceOf,
   workStepsOf,
 } from "./logic";
 import { liftedEdge, lookRows, RowPartContext, useRhythm, useRowLook, WordsSurfaceContext } from "./look";
 import { MessageText } from "./MessageText";
-import { aboveInset, QuoteAbove, QuotePlate } from "./QuoteLine";
+import { PageHead } from "./PageHead";
+import { aboveInset, QuoteAbove, QuoteLine, QuotePlate } from "./QuoteLine";
 import { ReachLines } from "./ReachLines";
 import { Receipts } from "./Receipts";
 import {
@@ -237,18 +243,18 @@ import { HandedWorkLines, MessageWorkLine, RoutineRunBubble } from "./WorkLine";
 const TRAIL_RECENT_MS = 12 * 60 * 60_000;
 /** Only messages containing an `https://` address can produce link preview cards (`previewLinks`). */
 const HTTPS_LINK_RE = /https:\/\//i;
-/** Between a name and the words under it. */
-const NAME_GAP = 4;
-
 /**
  * One message: the face and name (dropped when grouped), a pin mark when
  * pinned, what it consulted, its text, the cards it carries and the reactions. Long press opens its
  * actions (the screen's sheet). An agent's reply takes its live block's place: its tools stay one closed
  * line under its words and what it changed ("Usou N ferramentas"), the same place live, kept and saved, and a
  * stopped one says so with "Continuar". A person's message's
- * receipt is a mark in a line the row already has (`ReceiptMark`), so it never changes the row's height: after the
- * time under my turn, whether an agent read it ("lê na próxima pausa", "leu") or who read it in a DM; at the end of
- * someone else's name line, the agents' receipt of their latest message.
+ * receipt is a mark in a line the row already has (`ReceiptMark`): after my newest message's time, whether an agent
+ * read it ("lê na próxima pausa", "leu") or who read it in a DM; at the end of someone else's name line, the agents'
+ * receipt of their latest message.
+ *
+ * On a page (`isPage`, ADR 0259, addendum of 2026-12-22) what others say stands on the page itself, under a line with
+ * their face, their name and the time, and mine in one quiet bubble on the right.
  *
  * What the row holds when it mounts just shows (`skipEntering`): the list mounts a row again each time it comes back
  * into view, and a part that fades in when it changes (a receipt's mark, a decided request's outcome, an undone
@@ -310,6 +316,8 @@ interface RowProps {
   answeredChoiceId?: string | undefined;
   /** The exchanges right above that its first hand-off card stands for. */
   before?: readonly ConsultPairItem[] | undefined;
+  /** The conversation's last message: on a page mine says under it when it went and who read it, until an answer. */
+  tail?: boolean;
 }
 
 function RowBody({
@@ -335,6 +343,7 @@ function RowBody({
   linedTasks,
   answeredChoiceId,
   before,
+  tail = false,
 }: RowProps) {
   // The app's words, language and clock, read once for every row (`RowEnv`).
   const { t, language, when, fontScale } = useRowEnv();
@@ -599,9 +608,14 @@ function RowBody({
     actionKind === "settings_proposal" || actionKind === "workspace_action" || actionKind === "rule_choice";
   // In bubbles every part of a message (a bubble, a card, its thread, its reactions) stands the one gap off the part
   // above it, as consecutive bubbles do, and so does a card in a row of its own: nothing joins closer, nothing stands
-  // further. The other looks give a card more room under loose words (`CHAT_RHYTHM.card`).
+  // further. The other looks give a card more room under loose words (`rhythmOf`'s `card`).
   const cardGap = rhythm.card;
-  const rowGap = !grouped ? rhythm.turn : cardRow ? cardGap : rhythm.part;
+  // My own message. In the styles that keep it apart, a bubble on the right with no face or name; in the others, a row
+  // like anyone's.
+  const mine = m.author.type === "person" && Boolean(meId) && m.author.id === meId;
+  const onRight = mine && mineOnRight(look.style);
+  const page = isPage(look.style);
+  const rowGap = rowGapOf(look.style, { grouped, card: cardRow, mine: onRight });
   const plateGap = rowGap < rhythm.turn || runAt === "start" || runAt === "mid" ? rhythm.part : rhythm.turn;
   const cardTop = body || media ? cardGap - rhythm.part : 0;
   // Where it browsed, or what it did on its desktop, after the run (as on the web): the steps' card.
@@ -630,14 +644,10 @@ function RowBody({
   const brainWait = isAgent && !deviceWait && Boolean(brainUnavailableOf(meta)?.machineId);
   // The root of an issue's work thread (asked an agent to implement it): the issue card.
   const issueWork = issueWorkOf(meta);
-  // My own message. In the styles that keep it apart, a bubble on the right with no face or name; in the others, a row
-  // like anyone's.
-  const mine = m.author.type === "person" && Boolean(meId) && m.author.id === meId;
-  const onRight = mine && mineOnRight(look.style);
   const bubbled = look.style === "bubbles";
   // The name over the words and its time follow the person's Tamanho do texto, as the words do.
-  const nameSize = look.text ? chatNameOf(look.text, bubbled) : undefined;
-  const timeSize = look.text ? chatTimeOf(look.text) : undefined;
+  const nameSize = look.text ? (page ? pageNameOf(look.text) : chatNameOf(look.text, bubbled)) : undefined;
+  const timeSize = look.text ? (page ? pageTimeOf(look.text) : chatTimeOf(look.text)) : undefined;
   const compact = look.style === "compact";
   const { scheme } = useTheme();
   // Over a background: someone else's bubble lifted off it, every bubble with the cards' light edge (`liftedEdge`).
@@ -735,7 +745,14 @@ function RowBody({
         </View>
       ) : null}
       {readOnly ? null : (
-        <Reactions message={m} reactions={reactions} meId={meId} end={onRight} onToggle={reacting.toggle} />
+        <Reactions
+          message={m}
+          reactions={reactions}
+          meId={meId}
+          end={onRight}
+          fill={bubbled ? otherFill : cardMaterial("lines", c, scheme).fill}
+          onToggle={reacting.toggle}
+        />
       )}
       {m.local === "pending" && meta?.voiceAccepted === true ? null : m.local === "pending" ||
         (m.local === "failed" && offline) ? (
@@ -815,7 +832,8 @@ function RowBody({
   // A voice message keeps its player and its words together in one bubble, under the byline.
   const voiced = bubbled && Boolean(voiceOf(meta)) && !brainWait && !deviceWait && !choiceReply;
   const inBubble = (bubbled && Boolean(body) && !brainWait && !deviceWait && !choiceReply) || voiced;
-  const quoteAbove = Boolean(quote && !inBubble);
+  // On a page a quote opens the message that answers it, under its writer's name.
+  const quoteAbove = Boolean(quote && !inBubble && !page);
   // In bubbles the time is the bubble's, after its words with the receipt beside it (where a phone's chat puts it),
   // always seen: in every bubble whose typed words end it. On their last line when they keep its room (`endsInWords`),
   // that line's height up; else on a line of its own. Anything else (a card, a file, a voice message) keeps the pull.
@@ -862,7 +880,7 @@ function RowBody({
 
   if (onRight) {
     const swipeTime =
-      bubbled && m.local !== "failed" && !stamped ? (
+      m.local !== "failed" && !stamped ? (
         <SwipeTime>
           <Text variant="caption" tone="muted">
             {when.time(m.createdAt)}
@@ -882,6 +900,13 @@ function RowBody({
         behind={[myFill]}
       />
     ) : null;
+    const quoted = !quote ? null : page ? (
+      <View style={styles.myQuote}>
+        <QuoteLine block reply={quote} onJump={onQuote} />
+      </View>
+    ) : (
+      <QuotePlate reply={quote} onJump={onQuote} {...(solidInk ? { ink: solidInk } : {})} />
+    );
     // A choice's answer or my bubble. Media and files keep their own place even when there are no typed words.
     const lead = choiceReply ? (
       <View style={styles.meFiles}>{choiceReply}</View>
@@ -898,7 +923,7 @@ function RowBody({
         ]}
       >
         <ThreadBubbleVeil corners={shape} />
-        {quote ? <QuotePlate reply={quote} onJump={onQuote} {...(solidInk ? { ink: solidInk } : {})} /> : null}
+        {quoted}
         {body ? (
           <ClippedMessage id={m.id} behind={[myFill]} ink={solidInk} stamp={stampOf(true, solidInk)} lift={stampLift}>
             <MessageText
@@ -924,13 +949,13 @@ function RowBody({
         accessibilityHint={press ? t("mobile.chat.longPressHint") : undefined}
         style={({ pressed }) => [
           styles.me,
-          bubbled && lookRows.myBubbles,
+          bubbled ? lookRows.myBubbles : lookRows.myPage,
           rowFrame(rhythm.block, rowGap),
           bubbled && styles.ownBox,
           pressed && press && styles.mePressed,
         ]}
       >
-        <SwipeSlide on={bubbled && !stamped} style={styles.meSlide}>
+        <SwipeSlide on={!stamped} style={styles.meSlide}>
           <RowParts top={cardTop} part={bubblePart}>
             <View style={[styles.meParts, { gap: rhythm.part }]}>
               {m.pinned ? (
@@ -945,7 +970,11 @@ function RowBody({
               {/* With no words there is no bubble to hold it. */}
               {quote && ((!body && !player) || choiceReply) ? (
                 <View style={styles.meEnd}>
-                  <QuotePlate reply={quote} onJump={onQuote} />
+                  {page ? (
+                    <QuoteLine block reply={quote} onJump={onQuote} />
+                  ) : (
+                    <QuotePlate reply={quote} onJump={onQuote} />
+                  )}
                 </View>
               ) : null}
               {captioned ? attachments : null}
@@ -959,8 +988,8 @@ function RowBody({
                 </View>
               ) : null}
               {captioned ? null : attachments}
-              {/* In bubbles the time waits on the pull: what it came through stays under it. */}
-              {bubbled && viaFoot ? (
+              {/* The time waits on the pull: what it came through stays under it. */}
+              {viaFoot ? (
                 <View style={styles.meEnd}>
                   <ViaLine via={viaFoot} />
                 </View>
@@ -970,13 +999,12 @@ function RowBody({
               {foot}
             </View>
           </RowParts>
-          {/* One time per run of my rows (they group a few minutes apart), under its last, the receipt's mark ending
-            its line; a send in flight has it too (its own clock), so nothing moves when the server's copy lands. In
-            bubbles a pull to the left shows it instead. */}
-          {m.local !== "failed" && (run === "end" || run === "solo") && !bubbled ? (
-            <View style={[styles.meTime, { marginTop: rhythm.part / 2 }]}>
-              {viaFoot ? <ViaLine via={viaFoot} dot /> : null}
-              <Text variant="caption" tone="faint">
+          {/* Under my newest message on a page, until something is said after it: when it went, the receipt's mark
+            ending its line. A send in flight has it too (its own clock), so nothing moves when the server's copy
+            lands. A pull to the left shows every other message's. */}
+          {m.local !== "failed" && page && tail ? (
+            <View style={styles.meTime}>
+              <Text variant="caption" tone="muted">
                 {when.time(m.createdAt)}
               </Text>
               <ReceiptMark message={m} mine receipt={receipt} seenBy={seenBy} />
@@ -994,7 +1022,7 @@ function RowBody({
   const authorName = (
     <Text
       variant="footnote"
-      tone={bubbled ? "muted" : "ink2"}
+      tone={bubbled ? "muted" : page ? "ink" : "ink2"}
       style={[styles.name, nameSize, nameColor ? { color: nameColor } : undefined]}
       numberOfLines={1}
       accessibilityLabel={name}
@@ -1003,12 +1031,12 @@ function RowBody({
       {name}
     </Text>
   );
-  const clock = (inBubble: boolean) => (
+  const clock = (
     <Text
       variant="footnote"
       numberOfLines={1}
-      tone={inBubble ? "muted" : "faint"}
-      style={timeSize}
+      tone="muted"
+      style={[styles.clock, timeSize]}
       maxFontSizeMultiplier={timeSize ? CHAT_TEXT_MAX_SCALE : undefined}
     >
       {when.time(m.createdAt)}
@@ -1016,31 +1044,25 @@ function RowBody({
   );
   // Keep the face with the author's name when a long source wraps onto a second line.
   const relayFace = source !== null && !look.faces ? <Face who={m.author} size={HEADING_FACE} live={false} /> : null;
-  // In channels the first bubble of each turn gets one byline. DMs keep just the tags that carry information.
-  const who = (inBubble: boolean) => (
+  // In channels each turn gets one byline: the name, then its time. DMs keep just the tags that carry information.
+  // Compact names every turn, on its words' first line.
+  const who = () => (
     <View
-      style={[
-        styles.who,
-        source !== null && styles.relayRow,
-        m.author.type === "person" && !inBubble && !compact && styles.whoRoom,
-        (inBubble || compact || !words || foldUnderName) && styles.whoTight,
-      ]}
+      style={[styles.who, source !== null && styles.relayRow, m.author.type === "person" && page && styles.whoRoom]}
     >
-      {inBubble && (source !== null || showBubbleAuthor(look.names, Boolean(helping))) ? (
+      {compact ? (
+        <>
+          {relayFace}
+          {authorName}
+        </>
+      ) : source !== null || showBubbleAuthor(look.names, Boolean(helping)) ? (
         <View style={[styles.byline, source !== null && styles.relayRow]}>
           {relayFace}
           {authorName}
           {/* A done reply's work, right after the name (`workPlaceOf`). */}
           {workAt === "name" ? workLine : null}
-          {look.names && !faceLane ? clock(true) : null}
+          {look.names && !faceLane ? clock : null}
         </View>
-      ) : !inBubble ? (
-        <>
-          {relayFace}
-          {authorName}
-          {/* Over a card that comes alone in bubbles, right after the name too. */}
-          {workAt === "name" ? workLine : null}
-        </>
       ) : workAt === "name" ? (
         workLine
       ) : null}
@@ -1097,20 +1119,12 @@ function RowBody({
         </Text>
       ) : null}
       {helping ? <HelpingTag consultation={helping} channelId={m.channelId} /> : null}
-      {/* The agent's role tells agents apart where several speak; in a DM (`look.names` off) the bar under its name
-          already says it, and it isn't said again on every turn. */}
-      {!reminder && !routine && !talker && !helping && agent?.role && look.names && !bubbled && !compact ? (
-        <Text variant="footnote" tone="faint" numberOfLines={1} style={styles.shrink}>
-          {agent.role}
-        </Text>
-      ) : null}
-      {viaText && !bubbled ? <ViaLine via={viaText} dot={!compact} /> : null}
-      {!inBubble && !compact ? clock(false) : null}
-      {/* A done reply's work, after the time (`workPlaceOf`). */}
+      {viaText && !bubbled ? <ViaLine via={viaText} /> : null}
+      {/* A done reply's work, after the time and what the message is (`workPlaceOf`). */}
       {workAt === "time" ? workLine : null}
       {brainWait ? <AwayPill message={m} /> : null}
       {m.pinned ? <PinMark /> : null}
-      {(receipt || seenBy) && !m.local && !inBubble ? (
+      {(receipt || seenBy) && !m.local && !bubbled ? (
         <View style={compact ? undefined : [styles.whoMark, nameSize ? { height: nameSize.lineHeight } : null]}>
           <ReceiptMark message={m} mine={mine} receipt={receipt} seenBy={seenBy} />
         </View>
@@ -1229,8 +1243,7 @@ function RowBody({
         quiet
       />
     ) : null;
-  // Opened under the name's line in the looks without bubbles: the name stands as far over its lines as they stand
-  // over the words.
+  // Opened under the name's line on a page: the name stands as far over its lines as they stand over the words.
   const foldUnderName = workAt === "time" && workFold !== null;
   // The words, receipts, work updates, summary and requests can occupy several bubbles in this row. They share a turn
   // with the neighbouring rows. Keep file tiles and reaction pills outside that run.
@@ -1269,14 +1282,16 @@ function RowBody({
     bubbled && nameLine ? (
       <View style={[lookRows.bubbleHead, faceLane && lookRows.bubbleLabel]}>
         {placement === "heading" ? face(HEADING_FACE) : null}
-        <View style={lookRows.bubbleAuthor}>{who(true)}</View>
+        <View style={lookRows.bubbleAuthor}>{who()}</View>
       </View>
     ) : null;
+  const quoteUnder = page && quote ? <QuoteLine block reply={quote} onJump={onQuote} /> : null;
   // A stopped reply with no words: its line is the first thing under the name (or a bubble's byline), where the words
   // would start.
   const stopFirst =
     !compact &&
     !inBubble &&
+    !quoteUnder &&
     !words &&
     !pinLine &&
     !reportOpened &&
@@ -1289,9 +1304,20 @@ function RowBody({
     !(isAgent && (meta?.speedFallback === true || standIn)) &&
     !spilled;
   const stopUnderName = nameLine && stopFirst;
+  const pageHead =
+    page && nameLine ? (
+      <PageHead
+        face={look.faces ? face(PAGE_FACE) : null}
+        over={Boolean(words || opener || reportOpened || quoteUnder) && !foldUnderName}
+      >
+        {who()}
+      </PageHead>
+    ) : null;
   // In Bolhas that line, with no bubble behind it, starts where the name does (a grouped row's where its turn's words do).
   const stopInset = bubbled && stopFirst ? bareLineInset(placement, nameLine, BUBBLE_X) : 0;
-  const nameOrWords = Boolean(inBubble || (nameLine && !bubbled) || pinLine || reportOpened || opener || words);
+  const nameOrWords = Boolean(
+    inBubble || (nameLine && !bubbled) || pinLine || reportOpened || opener || quoteUnder || words,
+  );
   return (
     <>
       {pairRow && m.author.id ? (
@@ -1304,7 +1330,9 @@ function RowBody({
           <MessageAbout liveRef={liveRef} messageId={m.id} />
         </View>
       ) : null}
-      {quote && !inBubble ? <QuoteAbove look={look} reply={quote} onJump={onQuote} gap={liveRef ? 0 : rowGap} /> : null}
+      {quote && quoteAbove ? (
+        <QuoteAbove look={look} reply={quote} onJump={onQuote} gap={liveRef ? 0 : rowGap} />
+      ) : null}
       <Pressable
         accessible={readAsOne}
         onPress={onTap}
@@ -1313,6 +1341,7 @@ function RowBody({
         accessibilityHint={press ? t("mobile.chat.longPressHint") : undefined}
         style={({ pressed }) => [
           styles.msg,
+          page && lookRows.pageRow,
           bubbled && lookRows.bubblesRow,
           faceLane && lookRows.bubbleTurn,
           // A bubble row paints nothing past its own box: the list puts the next row right under it, and a bubble
@@ -1340,16 +1369,16 @@ function RowBody({
         ) : null}
         {/* Its face and its body move together with the pull to the times (`RowLanes`): in bubbles they give way only
             when the bubble is too wide for them (its bubbles end sooner than mine at the screen's edge, so that much
-            room is there before it moves), so the bubble never runs under the face; a compact row runs to the screen's
-            edge, and its face and words slide over, for its time. The other looks hold still, with nothing to move. */}
+            room is there before it moves), so the bubble never runs under the face; a page's words and a compact row
+            run to the screen's edge, and slide over for their time. A bubble that holds its time stays. */}
         <RowLanes
-          move={bubbled && !stamped ? "giveWay" : compact ? "slide" : null}
+          move={!bubbled ? "slide" : stamped ? null : "giveWay"}
           bubble={cardCount ? "card" : inBubble ? "text" : null}
           spare={ROW_BODY_INSET.bubbles.right - BUBBLES_EDGE}
           slot={
-            look.faces && !bubbled
+            look.faces && compact
               ? {
-                  style: [styles.avslot, compact && lookRows.compactSlot],
+                  style: [styles.avslot, lookRows.compactSlot],
                   face: grouped ? (
                     // A grouped row's receipt in its face's place, on its first line: a tap opens who it went to.
                     (receipt || seenBy) && !m.local && !inBubble ? (
@@ -1358,7 +1387,7 @@ function RowBody({
                       </View>
                     ) : null
                   ) : (
-                    face(compact ? 18 : MSG_AVATAR)
+                    face(COMPACT_FACE)
                   ),
                 }
               : null
@@ -1418,7 +1447,7 @@ function RowBody({
                       ) : compact && !grouped ? (
                         <>
                           <View style={styles.compactLine}>
-                            {who(false)}
+                            {who()}
                             {!reportOpened && !opener ? words : null}
                           </View>
                           {reportOpened}
@@ -1427,18 +1456,21 @@ function RowBody({
                         </>
                       ) : (
                         <>
-                          {nameLine && !bubbled ? who(false) : null}
+                          {pageHead}
                           {foldUnderName ? (
                             <View
                               style={{
                                 marginTop: rhythm.part,
-                                marginBottom: reportOpened || opener || words ? rhythm.part : 0,
+                                marginBottom: reportOpened || opener || quoteUnder || words ? rhythm.part : 0,
                               }}
                             >
                               {workFold}
                             </View>
                           ) : null}
                           {pinLine}
+                          {quoteUnder ? (
+                            <View style={words || opener || reportOpened ? styles.quoteOver : null}>{quoteUnder}</View>
+                          ) : null}
                           {reportOpened}
                           {openerPart}
                           {words}
@@ -1456,7 +1488,9 @@ function RowBody({
                   {isAgent && standIn ? <ModelStandInLine message={m} text={standIn} /> : null}
                   {spilled ? <SpilledLine text={spilled} /> : null}
                   {(stopped || atLimit || providerCut) && m.agentRunId ? (
-                    <EventPillUnderName.Provider value={stopUnderName ? (bubbled ? 0 : rhythm.part - NAME_GAP) : null}>
+                    <EventPillUnderName.Provider
+                      value={stopUnderName ? (bubbled ? 0 : rhythm.part - PAGE_UNDER_NAME) : null}
+                    >
                       <StoppedLine
                         message={m}
                         runId={m.agentRunId}
@@ -1569,9 +1603,9 @@ function RowBody({
             </>
           )}
         </RowLanes>
-        {/* A bubble holds no time (its words alone set its width), nor does a compact row: a pull to the left shows it,
-            in the row's gutter (a compact row's mark stays on its first line). */}
-        {(hasBubble && !stamped) || compact ? (
+        {/* A pull to the left shows its time, in the row's gutter (a page's and a compact row's mark stays on its first
+            line). A bubble whose words end with it, and a bare file, have none to show. */}
+        {!bubbled || (hasBubble && !stamped) ? (
           <SwipeTime>
             <Text variant="caption" tone="muted">
               {when.time(m.createdAt)}
@@ -1993,12 +2027,15 @@ function Reactions({
   reactions,
   meId,
   end,
+  fill,
   onToggle,
 }: {
   message: Message;
   reactions: Message["reactions"];
   meId: string | null;
   end: boolean;
+  /** The message's own tone: a bubble's gray in bubbles, a card's a step off a page. */
+  fill: string;
   onToggle: (input: { reaction: string; on: boolean }) => void;
 }) {
   const { t } = useRowEnv();
@@ -2025,7 +2062,7 @@ function Reactions({
                       accessibilityRole="button"
                       accessibilityLabel={t("mobile.chat.reactionLabel", { emoji: p.emoji, count: p.people })}
                       accessibilityState={{ selected: p.mine }}
-                      contentStyle={[styles.react, { backgroundColor: c.sunken }, p.mine && { borderColor: c.outline }]}
+                      contentStyle={[styles.react, { backgroundColor: fill }, p.mine && { borderColor: c.outline }]}
                     >
                       <Text variant="subhead" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
                         {p.emoji}
@@ -2041,7 +2078,7 @@ function Reactions({
                 {...motion}
                 accessible
                 accessibilityLabel={t("mobile.chat.agentReacted", { emoji: p.emoji })}
-                style={[styles.react, { backgroundColor: c.sunken }]}
+                style={[styles.react, { backgroundColor: fill }]}
               >
                 <Text variant="subhead" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
                   {p.emoji}
@@ -2109,16 +2146,9 @@ function RowParts({ top, part, children }: { top: number; part: BubblePart | nul
 }
 
 const styles = StyleSheet.create({
-  // Readable turns: more room between turns, a quieter name and time.
-  msg: {
-    flexDirection: "row",
-    gap: MSG_GAP,
-    paddingLeft: MSG_INSET,
-    paddingRight: 16,
-  },
+  msg: { flexDirection: "row" },
   replied: { marginTop: 0, paddingTop: QUOTE_GAP },
   mentionPlate: { position: "absolute", borderRadius: 14 },
-  // Bubbles only: the other looks' cards cast shadows past the row.
   ownBox: { overflow: "hidden" },
   // The bubbles' whole column, to where they end (`BUBBLES_END`).
   wideBubble: { alignSelf: "stretch" },
@@ -2128,8 +2158,7 @@ const styles = StyleSheet.create({
   // My bubble holding a voice: as wide as the column gives it up to the player's, 8 over and under, as in Bolhas.
   myVoice: { width: "100%", maxWidth: VOICE_MAX_W + 28, paddingVertical: SPACE[2] },
   aboutAbove: { paddingRight: 16 },
-  // A quote of the agents' talk with no words to sit in: on the words' column, as wide as a bubble's.
-  avslot: { width: MSG_AVATAR, alignItems: "center", paddingTop: 2 },
+  avslot: { alignItems: "center" },
   body: { flex: 1, minWidth: 0 },
   // A long pick wraps: the check stays on its first line.
   choiceReply: { flexDirection: "row", alignItems: "flex-start", gap: 6, paddingVertical: 2 },
@@ -2141,15 +2170,14 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
     columnGap: 8,
     rowGap: 4,
-    marginBottom: NAME_GAP,
   },
+  quoteOver: { marginBottom: SPACE[2] },
   // A person's name line keeps room at its end for the receipt's mark, with or without one, so a mark that comes
   // never wraps the line.
   whoRoom: { paddingRight: 40 },
   whoMark: { position: "absolute", top: 0, right: 0, height: 19, justifyContent: "center" },
   // On the words' first line: the slot's 2 over the words' own 1.
   slotMark: { marginTop: -1, justifyContent: "center" },
-  whoTight: { marginBottom: 0 },
   byline: { flexDirection: "row", alignItems: "baseline", gap: SPACE[2], maxWidth: "100%", flexShrink: 1 },
   // Faces and the forwarding icon have no text baseline.
   relayRow: { alignItems: "center" },
@@ -2160,22 +2188,29 @@ const styles = StyleSheet.create({
   unsentActs: { flexDirection: "row", flexWrap: "wrap", columnGap: 24, rowGap: 8 },
   compactLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 6 },
   name: { fontWeight: "600", fontSize: 14, lineHeight: 19, flexShrink: 1 },
-  me: { paddingLeft: 64, paddingRight: BUBBLES_EDGE, alignItems: "flex-end" },
+  clock: { fontVariant: ["tabular-nums"] },
+  me: { alignItems: "flex-end" },
   meParts: { alignSelf: "stretch" },
   // What slides with a pull to the left (`SwipeSlide`): the row's whole width, as its parts were.
   meSlide: { alignSelf: "stretch" },
   // The bubble's time, at its end after the words: 8 off them, its receipt 4 after it, on the line's foot.
   stamp: { flexDirection: "row", alignItems: "flex-end", alignSelf: "flex-end", gap: 4, marginLeft: 8 },
   stampInk: { opacity: 0.75 },
-  meTime: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 4, minHeight: 16 },
+  meTime: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: 4,
+    minHeight: 16,
+    marginTop: SPACE[2],
+    marginRight: SPACE[1],
+  },
   mePressed: { opacity: 0.7 },
   meEnd: { alignSelf: "flex-end" },
-  bubble: {
-    maxWidth: "100%",
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-  },
+  // Mine on a page: one line of words 46 tall, the bubble round to its middle.
+  bubble: { maxWidth: "100%", paddingVertical: 10, paddingHorizontal: SPACE[4] },
+  // What it answers, over its words: no wider than a glance, so a short answer keeps a short bubble.
+  myQuote: { maxWidth: 240, marginTop: SPACE[1] / 2, marginBottom: SPACE[2] },
   meFiles: { alignSelf: "stretch" },
   meStatus: { textAlign: "right" },
   status: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 18 },

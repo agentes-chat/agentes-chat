@@ -14,8 +14,8 @@ import {
   type ChatRow,
   hangsUnder,
   PAUSE_MS,
+  pausesSaid,
   ROW_BODY_INSET,
-  timesOnPull,
 } from "../../src/features/chat/logic";
 import { type Row, visibleTurn } from "../../src/features/chat/screen/rows";
 import { chatScreenSource } from "./chat-screen-source";
@@ -76,9 +76,12 @@ describe("a conversation of bubbles breathes", () => {
         .map(visibleTurn)
         .flatMap((row) => (row.kind === "message" ? [runPosition(row.grouped, Boolean(row.continued))] : [])),
     ).toEqual(["start", "end", "start", "end"]);
-    for (const style of ["comfortable", "left", "compact"] as const) {
-      expect(buildRows(cards, undefined, style).some((row) => row.kind === "message" && row.grouped)).toBe(false);
-    }
+    // On a page they share one name too. Compact names each request.
+    for (const style of ["comfortable", "left"] as const)
+      expect(buildRows(cards, undefined, style).filter((row) => row.kind === "message" && !row.grouped)).toHaveLength(
+        1,
+      );
+    expect(buildRows(cards, undefined, "compact").some((row) => row.kind === "message" && row.grouped)).toBe(false);
   });
 
   test("requests continue the words around them, respecting reactions, bylines, speaker changes and pauses", () => {
@@ -177,26 +180,18 @@ describe("a conversation of bubbles breathes", () => {
     expect(PAUSE_MS).toBe(15 * 60_000);
   });
 
-  test("outside bubbles (every message shows its time) only the day's line, as before", () => {
-    const rows = buildRows([message({ id: "a", createdAt: at(15, 0) }), message({ id: "b", createdAt: at(17, 0) })]);
-    expect(shape(rows)).toEqual(["day", "a", "b"]);
-  });
-
-  test("the time line is the day and the time, quieter than a day's, only where messages hold no time", () => {
+  test("the time line is the day and the time, quieter than a day's, only where no name says a turn's time", () => {
     const chat = chatScreenSource();
-    for (const style of ["bubbles", "compact", "left", "comfortable"] as const) {
-      const pull = style === "bubbles" || style === "compact";
-      expect(timesOnPull(style)).toBe(pull);
-      const rows = buildRows(
-        [message({ id: "a", createdAt: at(15, 0) }), message({ id: "b", createdAt: at(16, 0) })],
-        undefined,
-        style,
-      );
-      expect(shape(rows)).toEqual(pull ? ["time", "a", "time", "b"] : ["day", "a", "b"]);
-    }
-    expect(chat).toContain(
-      'dayLine(t("mobile.chat.dayAt", { day: when.day(item.iso), time: when.time(item.iso) }), true)',
-    );
+    const messages = [message({ id: "a", createdAt: at(15, 0) }), message({ id: "b", createdAt: at(17, 0) })];
+    for (const style of ["bubbles", "compact", "left", "comfortable"] as const)
+      for (const names of [true, false]) {
+        // A page that names its speakers says the time beside each name. In a DM nobody is named.
+        const page = style === "left" || style === "comfortable";
+        expect(pausesSaid({ style, names })).toBe(!page || !names);
+        const rows = buildRows(messages, undefined, style, pausesSaid({ style, names }));
+        expect(shape(rows)).toEqual(page && names ? ["day", "a", "b"] : ["time", "a", "time", "b"]);
+      }
+    expect(chat).toContain('dayLine(t("mobile.chat.dayAt", { day, time: when.time(item.iso) }), { at: true, day })');
     expect(chat).toContain('dayAt: { fontWeight: "400" },');
     expect(chat).toContain("const TIME_LINE_AIR = 6;");
   });

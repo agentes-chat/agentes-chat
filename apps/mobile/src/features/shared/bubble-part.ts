@@ -36,4 +36,5 @@ export const BUBBLE_PART_CORNERS = bubbleCorners("solo", false);
  * there is no bubble to join (ADR 0273, addendum of 2026-12-14, the second round).
  */
 export const MESSAGE_CARD_CORNERS = corners(BUBBLE_RADIUS, BUBBLE_RADIUS, BUBBLE_RADIUS, BUBBLE_RADIUS);
-export const MY_BUBBLE_CORNERS = corners(24, RADIUS.sm, 24, 24);
+/** Mine on a page (ADR 0259, addendum of 2026-12-22): the only bubble there, round all the way at one line's height. */
+export const MY_BUBBLE_CORNERS = corners(22, 22, 22, 22);
