@@ -11,7 +11,7 @@ import {
 import { MACHINE_CONTROL_TOPIC } from "./machines";
 
 /**
- * The coding CLIs follow their vendors' releases behind a canary (ADR 0325): `clis.releases` finds a release newer
+ * The coding CLIs follow their vendors' releases behind a canary (ADR 0327): `clis.releases` finds a release newer
  * than every pin known, sends it to the canary computers (`CLI_CANARY_ORGS`' workspaces, or with none named every
  * computer of this server), then to every computer once it proved itself in `CANARY_TURNS` turns, and holds it on a
  * rise in failed turns. `effectivePins` is what one computer is sent: never older than the code's pins. A runner never

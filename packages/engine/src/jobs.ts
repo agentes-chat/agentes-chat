@@ -275,7 +275,7 @@ export interface JobDeps extends RunExecutorDeps {
   mail?: MailAdapters | null;
   /** Websites' icons (ADR 0278 §9): the sites a new message names; absent: none are fetched. */
   siteIcons?: SiteIcons;
-  /** The coding CLIs follow their vendors' releases (job `clis.releases`, ADR 0325); absent: never read. */
+  /** The coding CLIs follow their vendors' releases (job `clis.releases`, ADR 0327); absent: never read. */
   cliReleases?: Omit<CliReleaseDeps, "db" | "pubsub">;
   /** What a deleted workspace leaves in the server's log (job `org.delete`). */
   log?: {

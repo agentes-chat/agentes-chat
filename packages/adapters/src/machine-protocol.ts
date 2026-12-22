@@ -1078,7 +1078,7 @@ export const MAESTRI_PROTOCOL = 121;
 /** Orca requests can send a task or reply on stdin without embedding it in the shell command. */
 export const ORCA_STDIN_PROTOCOL = 121;
 /**
- * From this protocol on (ADR 0325): `clis.pins` may carry a vendor release the server moved to, with `released`. Such
+ * From this protocol on (ADR 0327): `clis.pins` may carry a vendor release the server moved to, with `released`. Such
  * a runner never takes a pin older than the copy it has and keeps `released` for good, both on disk; an older runner
  * would take any pin it is sent, so it only ever gets the server's own code pins.
  */
@@ -4887,7 +4887,7 @@ export type ServerFrame =
       type: "clis.pins";
       pins: Record<string, unknown>;
       /**
-       * The CLIs whose pin is a vendor release the server moved to (ADR 0325), not its own code's: a system-mode runner
+       * The CLIs whose pin is a vendor release the server moved to (ADR 0327), not its own code's: a system-mode runner
        * fetches past its image's copy for these alone. Absent (an older server): none.
        */
       released?: string[];

@@ -11,7 +11,7 @@ import {
 
 /**
  * Each coding CLI's newest release as its vendor publishes it, read the way `CLI_PINS` is written (ADR 0228 §6, ADR
- * 0325): the version and each system's build with its hash. The vendor's own hash where it publishes one (Claude
+ * 0327): the version and each system's build with its hash. The vendor's own hash where it publishes one (Claude
  * Code's manifest, Codex's, OpenCode's and MinGit's release assets, the Antigravity CLI's manifests per platform, the
  * Devin CLI's manifest); otherwise the build is downloaded and hashed here (Cursor's, Grok Build's), and a second
  * download later has to match before anyone is sent it (`HASHED_HERE`). Read by `scripts/cli-pins.ts` (the daily pull

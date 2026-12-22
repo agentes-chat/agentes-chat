@@ -1,4 +1,4 @@
-# 0325. New coding CLIs without a release: the server follows the vendors, behind a canary
+# 0327. New coding CLIs without a release: the server follows the vendors, behind a canary
 
 - Status: Accepted
 - Date: 2026-12-21

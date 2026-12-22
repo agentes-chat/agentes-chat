@@ -400,7 +400,7 @@ export function buildEngine(o: EngineOptions) {
     resolveHost: o.resolveHost,
   };
   const artifacts: ArtifactDeps = { db, blobs: createBlobStoreResolver(storage), pubsub: adapters.pubsub };
-  // The coding CLIs follow their vendors' releases behind a canary (ADR 0325).
+  // The coding CLIs follow their vendors' releases behind a canary (ADR 0327).
   const cliReleases: CliReleaseSettings = {
     on: config.CLI_RELEASES,
     channel: config.CLI_CHANNEL,

@@ -793,7 +793,7 @@ export class RunnerDaemon implements RequestObserver {
     holdCliSelfUpdates();
     // In system mode the computer's setup installs the agents' copies (the Cloud's image), root's, so they stay at the
     // image's version. The runner fetches where the agents reach no copy at all, and past an
-    // older one only for a vendor release the server moved to (`clis.pins` `released`, ADR 0325): never below the
+    // older one only for a vendor release the server moved to (`clis.pins` `released`, ADR 0327): never below the
     // image's own version, and nothing more until the server moves one.
     this.copies = opts.cliCopies
       ? new CliCopies({

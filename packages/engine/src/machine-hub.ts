@@ -440,7 +440,7 @@ export interface MachineHubDeps {
   errors?: ErrorReporter;
   /** Opens the proxy a workspace chose for its agents (ADR 0262), sent in `welcome`; none: no proxy is sent. */
   keyWrappers?: KeyWrapper[];
-  /** The coding CLIs follow their vendors' releases (`CLI_RELEASES`, ADR 0325); absent: the code's pins only. */
+  /** The coding CLIs follow their vendors' releases (`CLI_RELEASES`, ADR 0327); absent: the code's pins only. */
   cliReleases?: CliReleaseSettings;
   log?: { warn(message: string, data?: Record<string, unknown>): void };
 }
@@ -733,7 +733,7 @@ export function createMachineHub(deps: MachineHubDeps) {
   let hooks: MachineMissionHooks = {};
   let browserHooks: MachineBrowserHooks = {};
   const releases = cliReleaseRows(db);
-  /** The pin list its runner fetches the coding CLIs by (ADR 0228 §6, ADR 0325): a new pin needs no new runner. */
+  /** The pin list its runner fetches the coding CLIs by (ADR 0228 §6, ADR 0327): a new pin needs no new runner. */
   const sendPins = async (conn: MachineConnection) => {
     if (conn.protocol < CLI_COPIES_PROTOCOL) return;
     // An older runner would take a lower pin it is sent later: it gets the code's pins alone, as it always did.
