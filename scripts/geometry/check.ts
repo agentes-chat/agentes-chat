@@ -231,10 +231,11 @@ export async function bundleCss(out: string, order: "app" | "reverse" = "app") {
 export function writeFrame(out: string, css: string, reverse: string) {
   for (const file of ["rules.js", "fixture-a.css", "fixture-b.css"]) copyFileSync(join(HERE, file), join(out, file));
   const links = (sheets: string[]) => sheets.map((href) => `<link rel="stylesheet" href="${href}">`).join("");
-  // Layout only: no motion mid-measure, and scrollbars don't take width differently per machine. Their color stands
-  // still: the app sets it, inherited, on a scroller with the focus inside, and each focus restyled all it holds.
+  // Layout only: no motion mid-measure, scrollbars don't take width differently per machine, and nothing is painted (a
+  // clear page is measured the same). The scrollbars' color stands still: the app sets it, inherited, on a scroller
+  // with the focus inside, and each focus restyled all it holds.
   const frame = (sheets: string[]) =>
-    `<!doctype html><html lang="pt-BR" data-theme="light" data-pointer><head><meta charset="utf-8">${links(sheets)}<style>*,*::before,*::after{animation:none!important;transition:none!important}*{--scroll-thumb:transparent!important}</style><script src="rules.js"></script></head><body></body></html>`;
+    `<!doctype html><html lang="pt-BR" data-theme="light" data-pointer><head><meta charset="utf-8">${links(sheets)}<style>*,*::before,*::after{animation:none!important;transition:none!important}html{opacity:0!important}*{--scroll-thumb:transparent!important}</style><script src="rules.js"></script></head><body></body></html>`;
   writeFileSync(join(out, "frame.html"), frame([css, "fixture-a.css", "fixture-b.css"]));
   writeFileSync(join(out, "frame-rev.html"), frame(["fixture-b.css", "fixture-a.css", reverse]));
   return { url: `file://${join(out, "frame.html")}`, reverse: `file://${join(out, "frame-rev.html")}` };
@@ -602,7 +603,7 @@ async function main() {
 
   const out = mkdtempSync(join(tmpdir(), "geometry-"));
   const browsers = await Promise.all(
-    Array.from({ length: BROWSERS }, (_, i) => launch(findChrome(), join(out, `profile-${i}`), false, false)),
+    Array.from({ length: BROWSERS }, (_, i) => launch(findChrome(), join(out, `profile-${i}`))),
   );
   try {
     const frames = writeFrame(out, await bundleCss(out), await bundleCss(out, "reverse"));
