@@ -593,9 +593,9 @@ standIn("@expo/ui/swift-ui", () => ({
   Menu: (p: Props) => <Menu name={modified(p).accessibilityLabel}>{p.children}</Menu>,
 }));
 
-/** A native sheet: on screen between `present` and `dismiss`. */
+/** A native sheet: on screen between `present` (or as it mounts, with `initialDetentIndex`) and `dismiss`. */
 class TrueSheet extends React.Component<Props, { up: boolean }> {
-  override state = { up: false };
+  override state = { up: (this.props.initialDetentIndex ?? -1) >= 0 };
   present = async () => {
     this.setState({ up: true }, () => this.props.onDidPresent?.({ nativeEvent: {} }));
   };
