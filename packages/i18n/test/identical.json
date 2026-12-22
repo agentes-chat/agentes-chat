@@ -4852,7 +4852,8 @@
       "live.card.slides",
       "live.card.shapes",
       "aiHub.orderGroup",
-      "aiHub.choice.api"
+      "aiHub.choice.api",
+      "menu.title"
     ],
     "es": [
       "dashboards.example.share2",
@@ -4990,7 +4991,8 @@
       "sections.title",
       "settings.machine.agents",
       "settings.machine.version",
-      "files.album.photos"
+      "files.album.photos",
+      "menu.title"
     ],
     "de": [
       "arrival.tour.live",
@@ -5137,7 +5139,8 @@
       "aiHub.choice.api",
       "voice.nowPlayingFile",
       "taskManager.routine",
-      "files.album.videos"
+      "files.album.videos",
+      "menu.title"
     ],
     "nl": [
       "me.help",
@@ -5241,7 +5244,8 @@
       "taskManager.routine",
       "voice.nowPlayingFile",
       "settings.machine.agents",
-      "files.album.videos"
+      "files.album.videos",
+      "menu.title"
     ],
     "ja": [
       "devices.os.android",
@@ -5330,7 +5334,8 @@
       "aiHub.choice.model",
       "aiHub.choice.api",
       "aiHub.missionAi",
-      "voice.nowPlayingFile"
+      "voice.nowPlayingFile",
+      "menu.title"
     ],
     "tr": [
       "devices.os.android",
@@ -5386,7 +5391,8 @@
       "aiHub.choice.model",
       "aiHub.choice.api",
       "aiHub.missionAi",
-      "voice.nowPlayingFile"
+      "voice.nowPlayingFile",
+      "menu.title"
     ],
     "ru": [
       "devices.os.android",

@@ -116,9 +116,12 @@ export const featureKeysPtBR = {
     search: "Buscar",
     withCount: "{{label}}, {{count}}",
   },
-  dock: {
-    goTo: "Ir para",
-    goToWaiting: "{{label}}, {{waiting}}",
+  menu: {
+    title: "Menu",
+    withWaiting: "{{label}}, {{waiting}}",
+    close: "Fechar menu",
+    more: "Mais",
+    allWorkspaces: "Ver todos",
   },
   home: {
     greeting: {

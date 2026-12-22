@@ -105,9 +105,12 @@
     "search": "Suche",
     "withCount": "{{label}}, {{count}}"
   },
-  "dock": {
-    "goTo": "Gehe zu",
-    "goToWaiting": "{{label}}, {{waiting}}"
+  "menu": {
+    "title": "Menü",
+    "withWaiting": "{{label}}, {{waiting}}",
+    "close": "Menü schließen",
+    "more": "Mehr",
+    "allWorkspaces": "Alle ansehen"
   },
   "home": {
     "greeting": {

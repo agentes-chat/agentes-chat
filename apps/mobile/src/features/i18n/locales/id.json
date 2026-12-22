@@ -99,9 +99,12 @@
     "search": "Cari",
     "withCount": "{{label}}, {{count}}"
   },
-  "dock": {
-    "goTo": "Pergi ke",
-    "goToWaiting": "{{label}}, {{waiting}}"
+  "menu": {
+    "title": "Menu",
+    "withWaiting": "{{label}}, {{waiting}}",
+    "close": "Tutup menu",
+    "more": "Lainnya",
+    "allWorkspaces": "Lihat semua"
   },
   "home": {
     "greeting": {

@@ -117,9 +117,12 @@
     "search": "Поиск",
     "withCount": "{{label}}, {{count}}"
   },
-  "dock": {
-    "goTo": "Перейти",
-    "goToWaiting": "{{label}}, {{waiting}}"
+  "menu": {
+    "title": "Меню",
+    "withWaiting": "{{label}}, {{waiting}}",
+    "close": "Закрыть меню",
+    "more": "Ещё",
+    "allWorkspaces": "Показать все"
   },
   "home": {
     "greeting": {

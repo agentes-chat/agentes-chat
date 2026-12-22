@@ -12,6 +12,12 @@ interface Scrolls {
   scrollTo(options: { x?: number; y?: number; animated?: boolean }): void;
 }
 
+/** The menu under the home, as the preview uncovers it and puts the home back over it. */
+interface Menu {
+  open(): void;
+  close(): void;
+}
+
 /** The search in the bar at a tab root's foot, as the preview drives it. */
 interface Search {
   focus(): void;
@@ -23,6 +29,7 @@ interface Search {
 export const stage: {
   scroll: { current: Scrolls | null } | null;
   v: string;
+  menu: Menu | null;
   search: Search | null;
   /**
    * The list under a peek held as a finger holds it, or let go (`usePullPastEnd`): held, an offset the walk sets past
@@ -34,6 +41,7 @@ export const stage: {
 } = {
   scroll: null,
   v: "",
+  menu: null,
   search: null,
   hold: null,
   pullPastEnd: null,

@@ -1,0 +1,93 @@
+import { useEffect, useMemo } from "react";
+import { Platform } from "react-native";
+import { type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
+import { useSharedValue } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
+import { haptics } from "@/ui/haptics";
+import { closeWaitingRows, useRowWaitingOpen } from "@/ui/SwipeRow";
+import type { MenuControl } from "./control";
+import { ANDROID_EDGE, armedAt, follow, goesThrough, START as START_BY_OS, START_OFF } from "./logic";
+
+const ANDROID = Platform.OS === "android";
+const START = ANDROID ? START_BY_OS.android : START_BY_OS.ios;
+const FAR = 1e6;
+
+/** The line crossed on the way through, and back over it: a tap going in, a tick changing one's mind. */
+const through = ANDROID ? haptics.selection : haptics.light;
+const back = haptics.selection;
+
+/**
+ * The finger that moves the home: off the menu (`opening`, on Conversas) or back over it (on the menu itself). It takes
+ * a move of `START` to its side and leaves a scroll to the list; from there the home is under the finger, point for
+ * point, and a finger that catches it on its way takes it from where it is. Everything that moves is read and set on
+ * the UI thread; the JS thread hears of the line being crossed (`ARM`), of a first touch, and of where it settles.
+ *
+ * On Conversas a row waiting open on its swipe is closed first and the menu stays where it is, as the system's lists do
+ * on the next touch.
+ */
+export function usePull(menu: MenuControl, { opening, enabled }: { opening: boolean; enabled: boolean }) {
+  const from = useSharedValue(0);
+  const crossed = useSharedValue(false);
+  const touched = useSharedValue(false);
+  const rowOpen = useRowWaitingOpen();
+  const rowWaits = useSharedValue(false);
+  const closingRow = useSharedValue(false);
+  useEffect(() => {
+    rowWaits.set(opening && rowOpen);
+  }, [opening, rowOpen, rowWaits]);
+  // One config for as long as the menu is the same: a new one sends every setting and callback over again.
+  const config = useMemo((): PanGestureConfig => {
+    const { x, width, awake, wake, settle } = menu;
+    return {
+      enabled,
+      // Offsets are [to the left, to the right]: only a move its own way starts it.
+      activeOffsetX: opening ? [-FAR, START] : [-START, FAR],
+      failOffsetX: opening ? [-START_OFF, FAR] : [-FAR, START_OFF],
+      failOffsetY: [-START_OFF, START_OFF],
+      ...(ANDROID && opening ? { hitSlop: { left: -ANDROID_EDGE } } : {}),
+      onBegin: () => {
+        "worklet";
+        if (touched.get()) return;
+        touched.set(true);
+        scheduleOnRN(wake);
+      },
+      onActivate: (e) => {
+        "worklet";
+        closingRow.set(rowWaits.get());
+        if (closingRow.get()) {
+          scheduleOnRN(closeWaitingRows);
+          return;
+        }
+        crossed.set(false);
+        from.set(x.get() - e.translationX);
+        if (opening) scheduleOnRN(wake);
+      },
+      onUpdate: (e) => {
+        "worklet";
+        if (closingRow.get()) return;
+        const at = from.get() + e.translationX;
+        x.set(follow(at, width));
+        const next = armedAt(opening ? at : width - at, crossed.get());
+        if (next === crossed.get()) return;
+        crossed.set(next);
+        awake.set(next === opening);
+        scheduleOnRN(next ? through : back);
+      },
+      onDeactivate: (e) => {
+        "worklet";
+        if (closingRow.get()) {
+          closingRow.set(false);
+          return;
+        }
+        const at = from.get() + e.translationX;
+        const was = crossed.get();
+        crossed.set(false);
+        const goes = !e.canceled && goesThrough(opening ? at : width - at, opening ? e.velocityX : -e.velocityX, was);
+        // A flick goes through without having crossed the line: its tap comes with the release.
+        if (goes && !was) scheduleOnRN(through);
+        settle(goes === opening, e.velocityX);
+      },
+    };
+  }, [menu, opening, enabled, from, crossed, touched, rowWaits, closingRow]);
+  return usePanGesture(config);
+}

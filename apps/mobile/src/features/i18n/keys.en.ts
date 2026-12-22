@@ -113,13 +113,20 @@ export const featureKeysEn = {
     withCount: "{{label}}, {{count}}",
   },
   /** The iPhone's bottom toolbar (iOS 26 on): the button whose menu opens the places, each in a sheet. */
-  dock: {
-    goTo: "Go to",
+  /** The menu under Conversas: the workspaces, the places of the one open and you. */
+  menu: {
+    /** Read aloud with what opens it (the workspace's name over the list, the iPhone's toolbar button). */
+    title: "Menu",
     /**
-     * The button's name for VoiceOver with what waits on you ("Go to, 3 waiting for you"): `label` is goTo, `waiting`
+     * The button's name for VoiceOver with what waits on you ("Menu, 3 waiting for you"): `label` is title, `waiting`
      * the count in words (mission.waitingYou). The separator is the language's own, as in tabs.withCount.
      */
-    goToWaiting: "{{label}}, {{waiting}}",
+    withWaiting: "{{label}}, {{waiting}}",
+    close: "Close menu",
+    /** The row that unfolds the rest of the places. */
+    more: "More",
+    /** Under the workspaces, when there are more than it lists. */
+    allWorkspaces: "See all",
   },
   home: {
     greeting: {

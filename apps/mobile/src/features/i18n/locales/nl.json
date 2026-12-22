@@ -105,9 +105,12 @@
     "search": "Zoeken",
     "withCount": "{{label}}, {{count}}"
   },
-  "dock": {
-    "goTo": "Ga naar",
-    "goToWaiting": "{{label}}, {{waiting}}"
+  "menu": {
+    "title": "Menu",
+    "withWaiting": "{{label}}, {{waiting}}",
+    "close": "Menu sluiten",
+    "more": "Meer",
+    "allWorkspaces": "Alles bekijken"
   },
   "home": {
     "greeting": {

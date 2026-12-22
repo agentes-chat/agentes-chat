@@ -105,9 +105,12 @@
     "search": "Ara",
     "withCount": "{{label}}, {{count}}"
   },
-  "dock": {
-    "goTo": "Git",
-    "goToWaiting": "{{label}}, {{waiting}}"
+  "menu": {
+    "title": "Menü",
+    "withWaiting": "{{label}}, {{waiting}}",
+    "close": "Menüyü kapat",
+    "more": "Daha fazla",
+    "allWorkspaces": "Tümünü gör"
   },
   "home": {
     "greeting": {

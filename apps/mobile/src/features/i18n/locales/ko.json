@@ -99,9 +99,12 @@
     "search": "검색",
     "withCount": "{{label}}, {{count}}"
   },
-  "dock": {
-    "goTo": "이동",
-    "goToWaiting": "{{label}}, {{waiting}}"
+  "menu": {
+    "title": "메뉴",
+    "withWaiting": "{{label}}, {{waiting}}",
+    "close": "메뉴 닫기",
+    "more": "더 보기",
+    "allWorkspaces": "모두 보기"
   },
   "home": {
     "greeting": {

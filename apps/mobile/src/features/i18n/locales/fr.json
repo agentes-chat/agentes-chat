@@ -111,9 +111,12 @@
     "search": "Recherche",
     "withCount": "{{label}}, {{count}}"
   },
-  "dock": {
-    "goTo": "Aller à",
-    "goToWaiting": "{{label}}, {{waiting}}"
+  "menu": {
+    "title": "Menu",
+    "withWaiting": "{{label}}, {{waiting}}",
+    "close": "Fermer le menu",
+    "more": "Plus",
+    "allWorkspaces": "Tout voir"
   },
   "home": {
     "greeting": {

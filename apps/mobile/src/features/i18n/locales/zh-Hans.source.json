@@ -245,11 +245,20 @@
   "tabs.withCount": {
     "value": "{{label}}, {{count}}"
   },
-  "dock.goTo": {
-    "value": "Go to"
+  "menu.title": {
+    "value": "Menu"
   },
-  "dock.goToWaiting": {
+  "menu.withWaiting": {
     "value": "{{label}}, {{waiting}}"
+  },
+  "menu.close": {
+    "value": "Close menu"
+  },
+  "menu.more": {
+    "value": "More"
+  },
+  "menu.allWorkspaces": {
+    "value": "See all"
   },
   "home.greeting.morning": {
     "value": "Good morning, {{name}}"
