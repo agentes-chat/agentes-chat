@@ -253,6 +253,42 @@ test("an agent chosen with a code sees no browser until the code is used", async
   expect(await devices()).toContain(id);
 });
 
+test("the agent tells browsers apart by their computers' names, and a removed computer's name goes", async () => {
+  const { issue, orgId, agentId, invoke } = await chatting();
+  const [ada] = await t.db.select().from(schema.users).where(eq(schema.users.email, "ada@example.com"));
+  if (!ada) throw new Error("no owner");
+  const computer = async (name: string, os: string) => {
+    const [m] = await t.db
+      .insert(schema.machines)
+      .values({ orgId, name, os, pairedByUserId: ada.id })
+      .returning({ id: schema.machines.id });
+    if (!m) throw new Error("no machine");
+    return m.id;
+  };
+  const mac = await computer("Ada's Mac mini", "darwin");
+  await computer("Ada's PC", "windows");
+  const pairOn = async (agent: string) => {
+    const { code } = await issue({ agentIds: [agentId] });
+    const r = await t.app.request("/api/browser-devices/pair", {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: "chrome-extension://example", "user-agent": agent },
+      body: JSON.stringify({ code, name: "My browser" }),
+    });
+    return (await read<{ browser: PairedBrowser }>(r)).browser.id;
+  };
+  const onMac = await pairOn("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/143.0.0.0");
+  const onPc = await pairOn("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143.0.0.0");
+  const names = async () => {
+    const content = String((await invoke({ action: "devices" })).content);
+    const json = content.slice(content.indexOf("["), content.lastIndexOf("]") + 1);
+    const list = JSON.parse(json) as { id: string; name: string }[];
+    return Object.fromEntries(list.filter((d) => d.id === onMac || d.id === onPc).map((d) => [d.id, d.name]));
+  };
+  expect(await names()).toEqual({ [onMac]: "Ada's Mac mini", [onPc]: "Ada's PC" });
+  await t.db.update(schema.machines).set({ deletedAt: new Date() }).where(eq(schema.machines.id, mac));
+  expect((await names())[onMac]).toBe("Chrome");
+});
+
 for (const action of ["resetting the workspace", "deleting the agent"]) {
   test(`${action} keeps the browser paired but removes the grant and pending action`, async () => {
     const { orgId, owner, agentId, browser, token, extension, list, invoke, poll } = await chatting();

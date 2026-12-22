@@ -186,13 +186,13 @@ async function guessHost(db: Executor, orgId: string, userId: string, os: string
   return found.length === 1 ? (found[0]?.id ?? null) : null;
 }
 
-/** The name the extension shows: the given one, else its computer's. */
-async function shownName(db: Executor, device: BrowserDeviceRow) {
+/** The name the extension and the agents see: the given one, else its computer's while that one isn't removed. */
+export async function shownName(db: Executor, device: Pick<BrowserDeviceRow, "name" | "machineId" | "orgId">) {
   if (device.name || !device.machineId) return device.name || "Chrome";
   const [host] = await db
     .select({ name: machines.name })
     .from(machines)
-    .where(and(eq(machines.orgId, device.orgId), eq(machines.id, device.machineId)));
+    .where(and(eq(machines.orgId, device.orgId), eq(machines.id, device.machineId), isNull(machines.deletedAt)));
   return host?.name || "Chrome";
 }
 

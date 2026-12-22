@@ -113,5 +113,6 @@ unknown). Only a computer its owner paired qualifies: never someone else's, a se
 workspace's computer or this server's own. At pairing the server guesses it from the request's platform
 (`Sec-CH-UA-Platform`, else the User-Agent), and only when the owner has exactly one such computer of that system. The
 owner changes it in the browser's settings. A browser with a computer and no name of its own is shown as "Chrome on
-<that computer>". The devices list nests it under that computer, as a phone is, and lists the other browsers after
+<that computer>" in the apps; the extension and the agent's `personal_browser` devices list get that computer's name, and
+a removed computer's name is no longer used. The devices list nests it under that computer, as a phone is, and lists the other browsers after
 every computer. The computer link changes nothing about who may use the browser: §1 and §2 still decide that.
