@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { phone, press, pressable, show, words } from "./render";
+import { ORG_ID, on, phone, press, pressable, seedState, show, words } from "./render";
 
 const { Platform } = await import("react-native");
 const { CommandBlock } = await import("../src/features/settings/parts");
+const { WebhookCard } = await import("../src/features/routines/WebhookCard");
 
 test.each([
   ["ios", "26.0", true],
@@ -39,6 +40,40 @@ test("a token to copy is kept out of the system's preview of the copy, and its b
   await press("Copy");
   expect(words()).not.toContain("copied");
   expect(pressable("Copied")).toBeNull();
+});
+
+test("a webhook's example request is a secret to copy while it carries the signing secret", async () => {
+  const state = seedState();
+  const { api } = await show(null, { state });
+  const routine = await api.routines.create(ORG_ID, {
+    name: "Paid orders",
+    agentId: state.agents[0]?.id ?? "",
+    prompt: "Check the order.",
+    target: { type: "dm" },
+    trigger: { type: "webhook" },
+  });
+  const copyExample = async () => {
+    await press(
+      on()
+        .getAllByRole("button", { name: /^Cop(y|ied)$/ })
+        .at(-1) as HTMLElement,
+    );
+    return phone.copied.at(-1);
+  };
+  await show(<WebhookCard routine={routine} runs={[]} />, {
+    state,
+    server: (server) => {
+      const { newHookSecret } = api.routines;
+      const secret = "made-up-secret";
+      server.routines = {
+        ...api.routines,
+        newHookSecret: async (org, id) => ({ ...(await newHookSecret(org, id)), secret }),
+      };
+    },
+  });
+  expect(await copyExample()).toMatch(/^curl /);
+  await press("Require a signature");
+  expect(await copyExample()).toEqual({ secret: expect.stringContaining("SECRET='made-up-secret'") });
 });
 
 test("every token or secret on screen to be copied says it is one", () => {

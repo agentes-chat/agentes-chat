@@ -247,7 +247,7 @@ function View({ ref, children, ...p }: Props) {
   useEffect(() => p.onLayout?.({ nativeEvent: { layout: { x: 0, y: 0, width: phone.width, height: 0 } } }), []);
   return (
     // biome-ignore lint: the stand-in of a native view, whose role is the app's own
-    <div ref={own} {...aria(p)} onClick={activates ? activate : undefined}>
+    <div ref={own} {...aria(p)} onTouchStart={p.onTouchStart} onClick={activates ? activate : undefined}>
       {children}
     </div>
   );
@@ -968,7 +968,11 @@ standIn("better-auth/react", () => ({
       $fetch: (path: string, { body }: { body: unknown }) => signInRequest(path)(body),
       getCookie: () => "",
       signOut: async () => {},
-      signIn: only("authClient.signIn", { email: signInRequest("signIn") }),
+      signIn: only("authClient.signIn", {
+        email: signInRequest("signIn"),
+        social: signInRequest("signIn.social"),
+      }),
+      getSession: async () => ({ data: session.user && { user: session.user } }),
       signUp: only("authClient.signUp", { email: signInRequest("signUp") }),
       requestPasswordReset: signInRequest("requestPasswordReset"),
       resetPassword: signInRequest("resetPassword"),

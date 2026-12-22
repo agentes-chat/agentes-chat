@@ -1,14 +1,27 @@
 import { describe, expect, test } from "bun:test";
 import { useSkills } from "@agenteschat/client";
-import { asked, field, ORG_ID, on, press, pressable, seedState, show, submit, type, words } from "../render";
+import {
+  asked,
+  controls,
+  field,
+  meWithRole,
+  ORG_ID,
+  on,
+  press,
+  pressable,
+  seedState,
+  show,
+  submit,
+  type,
+  words,
+} from "../render";
 
 const { InstallSkillScreen, SkillScreen } = await import("../../src/features/settings/SkillsScreen");
 
 const WAS = "# Relatório semanal\n\nDecisões, entregas e pendências.";
 
 /** The page of a skill written by hand; `elsewhere` saves its text from another place meanwhile. */
-async function page() {
-  const state = seedState();
+async function page(state = seedState()) {
   let id = "";
   const Report = () => {
     id = useSkills(ORG_ID).data?.find((skill) => skill.source === "manual")?.id ?? "";
@@ -77,6 +90,15 @@ test("Lodi isn't asked over text not saved: Edit first would replace it", async 
   expect(field("Text").value).toBe("Mine.");
   await press("Discard");
   expect(field("Ask Lodi").value).toBe("");
+});
+
+test("who may not change a skill reads it, and is offered nothing that would", async () => {
+  const state = seedState();
+  meWithRole(state, ["post"]);
+  await page(state);
+  expect(words()).toContain("Decisões, entregas e pendências.");
+  expect(words()).not.toContain("Ask Lodi");
+  expect(controls().filter((name) => !name.endsWith("(off)"))).toEqual([]);
 });
 
 test("while a text is being saved it takes no typing, which the save would drop", async () => {

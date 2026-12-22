@@ -184,8 +184,8 @@ describe("an invitation's link, signed out", () => {
   const TOKEN = "00000000-0000-4000-8000-0000000000aa";
   const INVITED: InvitationPreview = { orgName: "Acme", email: ADDRESS, role: "member" };
   const LINK: InvitationPreview = { ...INVITED, kind: "link", email: "" };
-  const open = async (preview: InvitationPreview) => {
-    const state = signedOut();
+  const open = async (preview: InvitationPreview, config: Partial<AuthConfig> = {}) => {
+    const state = signedOut(config);
     state.previews = { [TOKEN]: preview };
     await show(
       <Stacked
@@ -218,6 +218,21 @@ describe("an invitation's link, signed out", () => {
     await settle(8);
     expect(session.asked).toMatchObject([["signUp", { name: "Ana", email: ADDRESS }]]);
     expect(phone.back).toBe(1);
+    expect(asked(state, "orgs.acceptInvitation")).toHaveLength(1);
+  });
+
+  test.each([
+    ["GitHub", { exists: true, password: false, providers: ["github"] }],
+    ["Apple", { exists: false, password: false, providers: [] }],
+  ] as const)("signed in with %s from it, the person joins, once", async (provider, account) => {
+    const state = await open(
+      { ...INVITED, account: { ...account, providers: [...account.providers] } },
+      { socialProviders: { google: false, github: true, apple: true } },
+    );
+    session.answer = letIn(state);
+    await press(`Continue with ${provider}`);
+    await session.read();
+    await settle(8);
     expect(asked(state, "orgs.acceptInvitation")).toHaveLength(1);
   });
 

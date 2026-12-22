@@ -191,7 +191,10 @@ const isOff = (el: HTMLElement) =>
 export async function press(target: string | RegExp | HTMLElement, { hold = 0 } = {}) {
   const el = typeof target === "string" || target instanceof RegExp ? pressable(target) : target;
   if (!el || isOff(el)) throw new Error(`nothing to press is named ${target}. On screen: ${controls().join(" | ")}`);
-  await act(async () => void fireEvent.mouseDown(el));
+  await act(async () => {
+    fireEvent.touchStart(el);
+    fireEvent.mouseDown(el);
+  });
   if (hold) await act(() => new Promise((r) => setTimeout(r, hold)));
   await act(async () => {
     if (hold) fireEvent.contextMenu(el);

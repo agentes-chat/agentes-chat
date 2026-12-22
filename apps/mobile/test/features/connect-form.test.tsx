@@ -172,6 +172,39 @@ describe("the headers an account already has", () => {
     expect(sent.map((request) => request.headers)).toEqual([[]]);
   });
 
+  test("stay when a new one typed is refused and taken back", async () => {
+    const state = seedState();
+    const { id, servers } = await connected(state);
+    const answer = refuse("connector.header_value", { header: "X-Region", index: 0 });
+    const sent = await form({ ...again, id }, { state, servers, answer });
+    await press("Automatic");
+    await press("Add header");
+    await type("Name of header 1", "X-Region");
+    await press("Connect");
+    expect(words()).toContain("Type a value for X-Region");
+    await press("Remove header 1");
+    expect(words()).toContain(STAY);
+    await press("Connect");
+    expect(sent.map((request) => request.headers)).toEqual([[{ name: "X-Region", value: "" }], undefined]);
+  });
+
+  test.each([
+    ["the server wanting a key", "Automatic", (): CustomConnectStart => ({ status: "needs_key" })],
+    ["the sign-in's page closed", "Automatic", (): CustomConnectStart => ({ status: "oauth", authorizeUrl: ADDRESS })],
+    ["a key refused", "API key", refuse("connector.unreachable")],
+  ])("stay after %s: a key sent next leaves them alone", async (_, way, answer) => {
+    const state = seedState();
+    const { id, servers } = await connected(state);
+    const sent = await form({ ...again, id }, { state, servers, answer });
+    await press(way);
+    if (way === "API key") await type(/ key$/, "made-up-key");
+    await press("Connect");
+    await press("API key");
+    await type(/ key$/, "made-up-key");
+    await press("Connect");
+    expect(sent.map((request) => request.headers)).toEqual([undefined, undefined]);
+  });
+
   test("a new key goes to the same account, which keeps them", async () => {
     const state = seedState();
     const { id, servers } = await connected(state);
