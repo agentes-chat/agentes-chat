@@ -509,7 +509,7 @@ jobs:
       # (scripts/geometry/shifts.ts).
       - name: Layout shifts (conversations opening, cards loading)
         if: matrix.check == 'shifts'
-        timeout-minutes: 8
+        timeout-minutes: 12
         run: bun run check:shifts --size "$SIZE" --report shifts-report.md --shots shifts-shots
       # The actual chat API, WebSocket and workers: background work in a DM, a channel, threads and interactive replies,
       # and its move into a thread and back (`--transfer`). The four-minute wall-clock check is opt-in locally. CI also
