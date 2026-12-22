@@ -1025,6 +1025,8 @@ test("brain.parked: root lists a worker's CLI only once it checked it, and takes
   const listed = () => JSON.parse(readFileSync(file, "utf8"));
   expect(listed()).toEqual({ version: 1, pid: process.pid, startTicks: "77", parked: [] });
   expect(statSync(file).mode & 0o777).toBe(0o600);
+  // A home where nothing can be written or removed: a turn must not fail for it.
+  expect(() => new ParkedClis({ home: file, log: () => {}, system: defaultSystem(proc) }).clear()).not.toThrow();
 
   const t = setup({ parked }, home);
   t.sup.boot();

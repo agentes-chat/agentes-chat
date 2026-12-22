@@ -1432,20 +1432,31 @@ test.if(posix)(
     await turn(1, "first");
     const pid = spawns()[0]?.pid ?? 0;
     expect(said).toEqual([[pid]]);
-    // Off the list before the turn begins on it; a dev server keeps it off after the turn.
-    await turn(2, "SERVE the app");
-    expect(said[1]).toEqual([]);
-    expect(during).toEqual([false, false]);
-    expect(m.process(AGENT.id, SESSION(1))?.holdsWork).toBe(true);
-    expect(said).toHaveLength(2);
-    await turn(3, "UNSERVE");
-    expect(said.slice(2)).toEqual([[pid]]);
+    // Off the list before the turn's prompt is written to it.
+    const proc = m.process(AGENT.id, SESSION(1));
+    if (!proc) throw new Error("no process");
+    const write = proc.write.bind(proc);
+    const atWrite: unknown[] = [];
+    proc.write = (text) => {
+      atWrite.push(said.at(-1));
+      write(text);
+    };
+    await turn(2, "second");
+    expect(atWrite).toEqual([[]]);
+    expect(said).toEqual([[pid], [], [pid]]);
+    // A dev server keeps it off after the turn.
+    await turn(3, "SERVE the app");
+    expect(said.slice(3)).toEqual([[]]);
+    expect(during).toEqual([false, false, false, false]);
+    expect(proc.holdsWork).toBe(true);
+    await turn(4, "UNSERVE");
+    expect(said.slice(4)).toEqual([[pid]]);
     process.kill(pid, "SIGKILL");
-    await waitFor(() => said.length === 4);
-    expect(said[3]).toEqual([]);
+    await waitFor(() => said.length === 6);
+    expect(said[5]).toEqual([]);
     // A background turn's one-shot is never listed.
-    await turn(4, "routine", { keepAlive: false });
-    expect(said).toHaveLength(4);
+    await turn(5, "routine", { keepAlive: false });
+    expect(said).toHaveLength(6);
   },
 );
 

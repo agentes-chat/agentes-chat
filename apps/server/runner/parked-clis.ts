@@ -115,7 +115,11 @@ export class ParkedClis {
       this.opts.log(`${PARKED_CLIS_FILE}: ${err instanceof Error ? err.message : String(err)}`);
       // A full disk: with no file nothing is parked, where the old one would still list a CLI that works again.
       this.saved = "";
-      rmSync(this.file, { force: true });
+      try {
+        rmSync(this.file, { force: true });
+      } catch {
+        // A read-only disk: the file can't change, and a turn must not fail for it.
+      }
     }
   }
 }
