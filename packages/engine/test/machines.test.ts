@@ -657,14 +657,16 @@ describe("a runner that dies mid-request (brain turns never stay working)", () =
       sharedGb: 2.5,
       sizeGb: null,
       parts: null,
+      agents: null,
     });
 
     await runner.frame({ type: "pong", at: 2, load: { ...base, diskFreeGb: 9, diskUse: 0.91, sharedGb: 30 } });
     const parts = { projects: 20, apps: 15, agents: 40, caches: 12, system: 6 };
+    const diskAgents = { "00000000-0000-4000-8000-00000000000a": 12.5 };
     await runner.frame({
       type: "pong",
       at: 3,
-      load: { ...base, diskFreeGb: 8, diskUse: 0.92, sharedGb: 31, diskGb: 100, diskParts: parts },
+      load: { ...base, diskFreeGb: 8, diskUse: 0.92, sharedGb: 31, diskGb: 100, diskParts: parts, diskAgents },
     });
     const [warned] = await warnings();
     expect(await warnings()).toHaveLength(1);
@@ -679,6 +681,7 @@ describe("a runner that dies mid-request (brain turns never stay working)", () =
       sharedGb: 31,
       sizeGb: 100,
       parts,
+      agents: diskAgents,
     });
     await runner.frame({ type: "pong", at: 5, load: { ...base, diskFreeGb: 8, diskUse: 0.92 } });
     // Hovering at the line: under 85% but not under 80% doesn't arm it again.

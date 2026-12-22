@@ -1053,6 +1053,7 @@ async function machineViews(db: Database, actorId: string, orgId: string, only?:
               sharedGb: m.load.sharedGb ?? null,
               sizeGb: m.load.diskGb ?? null,
               parts: m.load.diskParts ?? null,
+              agents: m.load.diskAgents ?? null,
             }
           : null,
       /** Whether the agent browser can run there (protocol 12, ADR 0040); null when its runner doesn't say. */
