@@ -9,9 +9,12 @@ import {
   HOLD_FEWEST,
   HOLD_FIRST,
   HOLD_GROUND,
+  HOLD_VEIL,
   type HoldBox,
   type HoldPress,
   headBox,
+  holdBehindOf,
+  holdBlurAt,
   holdLiftOf,
   holdMenuOf,
   holdRowsFor,
@@ -216,6 +219,29 @@ describe("what of the row is lifted", () => {
     expect(headBox(row, lift)).toEqual({ x: 0, y: 316, width: 390, height: 36 });
     // In bubbles the name goes with its bubble.
     expect(holdLiftOf({ ...theirs, emptyTop: 16, head }).head).toBe(0);
+  });
+});
+
+describe("what the screens under the menu do", () => {
+  test("the iPhone's own material, Android's live blur from 12 on, a veil alone before it", () => {
+    expect(holdBehindOf("ios", Number("26.1.2"))).toBe("material");
+    expect(holdBehindOf("android", 35)).toBe("blur");
+    expect(holdBehindOf("android", 31)).toBe("blur");
+    expect(holdBehindOf("android", 30)).toBe("veil");
+  });
+
+  test("with no blur under it, the veil hides more of the conversation", () => {
+    for (const scheme of ["light", "dark"] as const)
+      expect(HOLD_VEIL.veil[scheme]).toBeGreaterThan(2 * HOLD_VEIL.blur[scheme] - 0.1);
+  });
+
+  test("they blur as the menu comes in, and nothing is asked of them while no message is held", () => {
+    expect(holdBlurAt(0)).toEqual([]);
+    const [half] = holdBlurAt(0.5);
+    const [whole] = holdBlurAt(1);
+    expect(half?.blur).toBeGreaterThan(0);
+    expect(half?.blur).toBeLessThan(whole?.blur ?? 0);
+    expect(holdBlurAt(1.2)).toEqual(holdBlurAt(1));
   });
 });
 

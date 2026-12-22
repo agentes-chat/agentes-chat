@@ -1,5 +1,7 @@
-import type { RefObject } from "react";
-import { type NativeView, useFlight, useHeld, useHoldHost } from "./store";
+import { Platform, View, type ViewProps } from "react-native";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { holdBehindOf, holdBlurAt } from "./logic";
+import { holdIn, useFlight, useHeld, useHoldHost } from "./store";
 
 /** The lifted message's views, read the first time they are asked for. */
 const views = () => require("./HoldView") as typeof import("./HoldView");
@@ -11,11 +13,11 @@ export const warmHold = () => {
 
 /**
  * Where a held message is lifted (ADR 0310), over every screen like the lightbox. Nothing is drawn while no message
- * is held, and its views load for the first hold: the app's start doesn't evaluate them. `behind` is the app's own
- * view under it: Android blurs a picture of it (iOS blurs the screen live). A reaction picked there is still on its way
- * to its pill once the menu is gone (`ReactionFlight`).
+ * is held, and its views load for the first hold: the app's start doesn't evaluate them. The app's screens under it
+ * stand in a `HoldBehind`. A reaction picked there is still on its way to its pill once the menu is gone
+ * (`ReactionFlight`).
  */
-export function HoldMenu({ behind }: { behind?: RefObject<NativeView | null> }) {
+export function HoldMenu() {
   const host = useHoldHost();
   const held = useHeld();
   const flight = useFlight();
@@ -25,8 +27,20 @@ export function HoldMenu({ behind }: { behind?: RefObject<NativeView | null> }) 
   const { HoldView, ReactionFlight } = views();
   return (
     <>
-      {mine ? <HoldView key={mine.id} held={mine} behind={behind ?? null} /> : null}
+      {mine ? <HoldView key={mine.id} held={mine} /> : null}
       {flying ? <ReactionFlight key={flying.id} flight={flying} /> : null}
     </>
   );
+}
+
+/**
+ * The app's screens, which blur under a held message's menu as it comes in. On Android the system blurs them as they
+ * are drawn, on its own thread: a picture of them, taken for each hold, stopped the menu halfway in and showed the
+ * screen under the conversation. On the iPhone the menu's own material does it, over them.
+ */
+export const HoldBehind = holdBehindOf(Platform.OS, Number(Platform.Version)) === "blur" ? BlurredBehind : View;
+
+function BlurredBehind({ style, ...rest }: ViewProps) {
+  const blur = useAnimatedStyle(() => ({ filter: holdBlurAt(holdIn.value) }));
+  return <Animated.View {...rest} style={[style, blur]} />;
 }

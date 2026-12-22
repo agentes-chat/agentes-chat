@@ -86,6 +86,8 @@ export const pressTurn = makeMutable(0);
 export const pressRest = makeMutable(0);
 /** How small the message under the finger goes, and how far it moves for the finger's point to stay where it is. */
 export const pressTo = makeMutable({ scale: 1, x: 0, y: 0 });
+/** How far in the open menu is, 0 to 1: the app's screens under it blur with it on Android (`HoldBehind`). */
+export const holdIn = makeMutable(0);
 /** The open menu's reactions and rows, in the window's coordinates. */
 export const holdTargets = makeMutable<HoldTarget[]>([]);
 /** What the finger is over now (a reaction's emoji or an action's key), lit in the menu. */
@@ -137,6 +139,7 @@ function clear() {
   held?.restore();
   held = null;
   picker = null;
+  holdIn.value = 0;
   holdTargets.value = [];
   holdHover.value = null;
   say();

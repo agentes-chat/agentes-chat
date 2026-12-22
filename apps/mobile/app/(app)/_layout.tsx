@@ -2,14 +2,14 @@ import { RECENT_PREFETCH, type ReadyToSend, useBoot, usePrefetchRecent, useSendW
 import { errorText } from "@agenteschat/client/lib/errors";
 import { Sheet } from "@lodev09/react-native-true-sheet/navigation/expo-router";
 import type { ErrorBoundaryProps } from "expo-router";
-import { type ComponentRef, useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { useArrival } from "@/features/arrival/useArrival";
 import { usePlanTurnedOn } from "@/features/billing/PaidMoment";
 import { useCallRings } from "@/features/calls/entry";
 import { useCallRecordingSignals } from "@/features/calls/RecordingMark";
-import { HoldMenu } from "@/features/chat/hold/HoldMenu";
+import { HoldBehind, HoldMenu } from "@/features/chat/hold/HoldMenu";
 import { readyLocalFiles } from "@/features/chat/send-files";
 import { localFilesOf } from "@/features/files/local-files";
 import { NoticeIsland } from "@/features/island/NoticeIsland";
@@ -52,20 +52,18 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
 export default function AppLayout() {
   const { colors } = useTheme();
   const org = useOrgGate();
-  // The app's screens, which a held message's menu blurs under it on Android (a picture of them).
-  const screens = useRef<ComponentRef<typeof View>>(null);
   // Signed in, the organization not known yet (the splash or `Entering` covers this) or none (the first run's steps, pushed over this, cover it):
   // the screens need one, so they mount once it's chosen, at the URL the app opened with.
   if (!org.state) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   return (
     <>
-      <View ref={screens} collapsable={false} style={styles.screens}>
+      <HoldBehind collapsable={false} style={styles.screens}>
         <AppSheets />
-      </View>
+      </HoldBehind>
       <AppWork />
       <ArrivalWork />
       {/* A message held still, lifted over the conversation with its reactions and its actions (ADR 0310). */}
-      <HoldMenu behind={screens} />
+      <HoldMenu />
       {/* A message's pictures and videos, grown out of their tiles over every screen (a sheet that shows messages has
           its own, as it presents over this). Mounted at once (it draws nothing while closed): mounted later, it would
           register after a sheet's own and open pictures behind that sheet. */}

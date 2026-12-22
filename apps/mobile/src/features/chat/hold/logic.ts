@@ -25,6 +25,26 @@ export const HOLD_FEWEST = 3;
 /** Taller than this share of the screen, a message is lifted by its start, not whole. */
 export const HOLD_TALL = 1.2;
 
+/**
+ * What stands between the menu and the app's screens under it: the iPhone's own material, Android's blur of the
+ * screens themselves as they are drawn (from Android 12 on), or a deeper veil alone where a phone has neither. The veil
+ * is in the theme's ground: the menu reads over any conversation.
+ */
+export type HoldBehind = "material" | "blur" | "veil";
+export const holdBehindOf = (os: string, version: number): HoldBehind =>
+  os === "ios" ? "material" : version >= 31 ? "blur" : "veil";
+export const HOLD_VEIL: Record<HoldBehind, { light: number; dark: number }> = {
+  material: { light: 0.32, dark: 0.38 },
+  blur: { light: 0.32, dark: 0.38 },
+  veil: { light: 0.78, dark: 0.74 },
+};
+/** The screens' blur (in points) once the menu is in, and on its way there. None at all while nothing is held. */
+const HOLD_BLUR = 18;
+export function holdBlurAt(progress: number): { blur: number }[] {
+  "worklet";
+  return progress > 0 ? [{ blur: HOLD_BLUR * Math.min(progress, 1) }] : [];
+}
+
 /** The actions first in the menu, in this order: answering, the album's pictures, then keeping it. */
 const FIRST = ["reply", "album", "save", "thread", "copy", "pin", "resolve", "remind", "mission"];
 /** A message whose pictures are what it holds: its caption's copy and a mission from it wait behind "More". */

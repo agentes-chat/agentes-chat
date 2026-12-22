@@ -1,7 +1,6 @@
 import { usePinMessage, useResolveComment, useToggleReaction } from "@agenteschat/client";
 import {
   BlendMode,
-  Blur,
   Canvas,
   Group,
   LinearGradient,
@@ -16,7 +15,7 @@ import {
 } from "@shopify/react-native-skia";
 import { useQueryClient } from "@tanstack/react-query";
 import { BlurView } from "expo-blur";
-import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BackHandler, type LayoutChangeEvent, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
@@ -36,7 +35,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import {
   CHROME_MAX_SCALE,
-  FADE_IN,
   Glass,
   haptics,
   Icon,
@@ -59,11 +57,13 @@ import {
   albumActionsOf,
   albumWordOf,
   HOLD_GROUND,
+  HOLD_VEIL,
   type HoldBox,
   type HoldLift,
   type HoldPress,
   type HoldTarget,
   headBox,
+  holdBehindOf,
   holdMenuOf,
   holdMostOf,
   holdRowsFor,
@@ -72,12 +72,12 @@ import {
   placeMore,
   pressShift,
 } from "./logic";
-import { snapshotOf } from "./snapshot";
 import {
   endHold,
   flyReaction,
   type Held,
   holdHover,
+  holdIn,
   holdTargets,
   type NativeView,
   setHoldPicker,
@@ -144,11 +144,9 @@ const popOf = (order: number) =>
     .duration(POP)
     .delay(50 + order * 18);
 const POPS = Array.from({ length: QUICK_REACTIONS.length + 1 }, (_, i) => popOf(i));
-/** The conversation's picture under the menu, blurred on Android (iOS blurs the screen itself). */
-const BLUR = 18;
-/** The veil over the blur, in the theme's ground: the menu reads over any conversation. */
-const VEIL = { light: 0.32, dark: 0.38 };
-/** The blur's strength once in, in each theme (iOS). */
+/** The veil over the screens, which blur under it: Android's in `HoldBehind`, the iPhone's in the menu's material. */
+const VEIL = HOLD_VEIL[holdBehindOf(Platform.OS, Number(Platform.Version))];
+/** The material's strength once in, in each theme (iOS). */
 const BLURRED = { light: 40, dark: 50 };
 /** Drawn over a ground, what is darker than it is left to it. */
 const LIGHTER = Skia.Paint();
@@ -170,7 +168,7 @@ type Card = "reactions" | "menu";
  * A held message lifted (ADR 0310): over the blurred conversation, where it was, moved only as far as its reactions
  * above and its menu under it need; a tap outside, Back or a pick closes it, and it lands back in its row.
  */
-export function HoldView({ held, behind }: { held: Held; behind: RefObject<NativeView | null> | null }) {
+export function HoldView({ held }: { held: Held }) {
   const { t } = useTranslation();
   const { colors, scheme, reducedMotion, shadows } = useTheme();
   const insets = useSafeAreaInsets();
@@ -189,8 +187,6 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
   const [moreSize, setMoreSize] = useState<{ width: number; height: number } | null>(null);
   const [previewHeight, setPreviewHeight] = useState<number | null>(null);
   const [more, setMore] = useState(false);
-  const [backdrop, setBackdrop] = useState<SkImage | null>(null);
-  const progress = useSharedValue(0);
   /** How far pressed in it still is: it starts as its row is under the finger and grows to its size as it rises. */
   const pressed = useSharedValue(held.press ? 1 : 0);
   /** 1 once the lifted message stands for its row, on the very frame the row's own copy goes. */
@@ -215,7 +211,7 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
     holdTargets.value = [];
     holdHover.value = null;
     const out = () => {
-      progress.value = withTiming(0, reducedMotion ? QUIET : OUT, (done) => {
+      holdIn.value = withTiming(0, reducedMotion ? QUIET : OUT, (done) => {
         if (done) scheduleOnRN(finish);
       });
     };
@@ -341,20 +337,6 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
     root.current?.measureInWindow((x, y) => setOrigin({ x, y }));
   }, []);
 
-  // Android: the app under the menu, drawn once and blurred, faded in as soon as it's there.
-  useEffect(() => {
-    if (!ANDROID || !behind) return;
-    let live = true;
-    snapshotOf(behind)
-      .then((image) => {
-        if (live && image) setBackdrop(image);
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [behind]);
-
   const frame: HoldBox | null = origin
     ? { x: held.frame.x - origin.x, y: held.frame.y - origin.y, width: held.frame.width, height: held.frame.height }
     : null;
@@ -420,9 +402,9 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
     if (!placed) return;
     held.hide();
     taken.value = 1;
-    progress.value = reducedMotion ? withTiming(1, QUIET) : withSpring(1, SPRING_IN);
+    holdIn.value = reducedMotion ? withTiming(1, QUIET) : withSpring(1, SPRING_IN);
     pressed.value = reducedMotion ? 0 : withSpring(0, SPRING_IN);
-  }, [placed, held, taken, progress, pressed, reducedMotion]);
+  }, [placed, held, taken, pressed, reducedMotion]);
 
   // Back, a tap outside and the screen reader's escape close it (or close "More" first).
   const back = useLatestCallback(() => {
@@ -493,17 +475,17 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
   const strength = BLURRED[scheme];
   // Each part wears its animated style from the start, unseen by its opacity: one given to a view already there comes
   // on without its values, and the menu showed whole, the message at the top of the screen, for a frame.
-  const veil = useAnimatedStyle(() => ({ opacity: progress.value }));
-  const blurProps = useAnimatedProps(() => ({ intensity: progress.value * strength }));
+  const veil = useAnimatedStyle(() => ({ opacity: holdIn.value }));
+  const blurProps = useAnimatedProps(() => ({ intensity: holdIn.value * strength }));
   const lift = useAnimatedStyle(() => {
     // A long message's start comes in where it shows; a message lifted whole rises from its row and lands back there.
     const from = preview ? toY : (landing.value ?? fromY);
     const p = preview ? 0 : pressed.value;
     return {
-      opacity: preview ? progress.value : taken.value,
+      opacity: preview ? holdIn.value : taken.value,
       transform: [
         { translateX: shift.x * p },
-        { translateY: from + (toY - from) * progress.value + shift.y * p },
+        { translateY: from + (toY - from) * holdIn.value + shift.y * p },
         { scale: 1 - (1 - scale) * p },
       ],
     };
@@ -512,7 +494,7 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
     const p = pressed.value;
     const moved = landing.value === null ? 0 : landing.value - fromY;
     return {
-      opacity: taken.value * (1 - progress.value),
+      opacity: taken.value * (1 - holdIn.value),
       transform: [
         { translateX: headShift.x * p },
         { translateY: moved + headShift.y * p },
@@ -521,12 +503,12 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
     };
   });
   const reactionsIn = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ scale: interpolate(progress.value, [0, 1], [0.6, 1]) }],
+    opacity: holdIn.value,
+    transform: [{ scale: interpolate(holdIn.value, [0, 1], [0.6, 1]) }],
   }));
   const menuIn = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ scale: interpolate(progress.value, [0, 1], [0.7, 1]) }],
+    opacity: holdIn.value,
+    transform: [{ scale: interpolate(holdIn.value, [0, 1], [0.7, 1]) }],
   }));
   const side = held.mine ? "right" : "left";
   const shadow = ANDROID ? shadows.e2 : shadows.e3;
@@ -558,17 +540,7 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
           accessibilityRole="button"
           accessibilityLabel={t("mobile.common.close")}
         >
-          {ANDROID ? (
-            backdrop && area ? (
-              <Animated.View style={StyleSheet.absoluteFill} {...(reducedMotion ? {} : { entering: FADE_IN })}>
-                <Canvas style={StyleSheet.absoluteFill}>
-                  <SkiaImage image={backdrop} x={0} y={0} width={area.width} height={area.height} fit="cover">
-                    <Blur blur={BLUR} mode="clamp" />
-                  </SkiaImage>
-                </Canvas>
-              </Animated.View>
-            ) : null
-          ) : (
+          {ANDROID ? null : (
             <AnimatedBlur
               animatedProps={blurProps}
               tint={scheme === "dark" ? "systemUltraThinMaterialDark" : "systemUltraThinMaterialLight"}
@@ -631,7 +603,7 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
             // The page's own black under a table or a fold's fade would read as a patch on the ground: only what is
             // lighter than the ground is drawn over it. A picture keeps its own dark.
             lighter={scheme === "dark" && !held.album}
-            progress={progress}
+            progress={holdIn}
           />
         </Animated.View>
       ) : null}
@@ -769,7 +741,7 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
           widest={widest}
           tallest={area.height - clear.top - clear.bottom}
           shadow={shadow}
-          progress={progress}
+          progress={holdIn}
           onSize={(size) => setMoreSize((s) => (s && s.width === size.width && s.height === size.height ? s : size))}
           onBack={() => run("less")}
           onRun={run}

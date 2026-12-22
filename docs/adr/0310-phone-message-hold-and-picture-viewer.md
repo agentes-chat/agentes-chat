@@ -45,7 +45,7 @@ message in its conversation's composer. The ⋯ menu holds saving, copying, down
 
 The hold is the same code on both systems and owns its look, its haptics and its accessibility. The lifted message is
 a picture taken at the hold, so a reaction arriving meanwhile shows once the menu closes. Android blurs a picture of the
-app taken at the hold, while iOS blurs the live screen. The `message-bubble` preview kept in the router's patch serves
+app taken at the hold, while iOS blurs the live screen (both live since the second addendum of 2026-12-22). The `message-bubble` preview kept in the router's patch serves
 no message now and goes with that patch's next change. The decisions are values in `features/chat/hold/logic.ts`,
 held by `test/features/message-hold.test.ts`.
 
@@ -97,3 +97,12 @@ held by `test/features/message-hold.test.ts`.
   off the capsule, then down onto the pill, whose own emoji waits for it (someone's pill that already stood there keeps
   its own). It lands with a few pixels in the agents' tones. The pill is looked for a few times on the way, as the list
   makes room for it. A reaction taken back, one picked in the whole grid and Reduce Motion fly nothing.
+
+## Addendum (2026-12-22): Android blurs the screens themselves
+
+- The picture of the app Android blurred was drawn on its main thread, right as the menu came in: the menu stopped
+  halfway on a slow phone. Drawn by software it also showed the screen under the conversation in the status bar's
+  strip, and the header's title lower than it stands.
+- From Android 12 on the system blurs the app's screens as they are drawn, on its own thread, more as the menu comes in
+  (`HoldBehind`, React Native's `filter`). Nothing is asked of them while no message is held.
+- An older Android has no such blur: there the veil alone stands between the menu and the conversation, deeper.
