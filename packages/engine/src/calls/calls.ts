@@ -1,5 +1,5 @@
 import type { PubSub, VoiceService, VoiceServiceConfig } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, inArray, isNull, notInArray, schema, sql } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { isFeminineName } from "@agenteschat/i18n/format";
 import { isLiveKind } from "@agenteschat/live";
 import { audienceError, canTalkTo, speakerOf } from "../audience";
@@ -500,8 +500,8 @@ export async function callToken(deps: CallsDeps, userId: string, orgId: string, 
   return joinFor(deps, call, userId);
 }
 
-/** A person row that counts as in the call at `now`: connected, or handed a join within `graceMs`. */
-const present = (now: Date, graceMs: number) =>
+/** A row that counts as in the call at `now`: connected, or on its way for less than `graceMs`. */
+export const present = (now: Date, graceMs: number) =>
   sql`(${callParticipants.state} = 'in' or (${callParticipants.state} = 'joining' and ${callParticipants.updatedAt} > ${new Date(now.getTime() - graceMs).toISOString()}::timestamptz))`;
 
 /** People in the call now (their apps connected, or on their way). Agents never count: a call is its people's. */
@@ -531,11 +531,18 @@ export async function leaveCall(deps: CallsDeps, userId: string, orgId: string, 
 
 /**
  * A person left (their app, or the voice service saw them go): the call ends with its last person, unless they only
- * dropped; then the sweep ends it once `REJOIN_GRACE_MS` passes with nobody back.
+ * dropped; then the sweep ends it once `REJOIN_GRACE_MS` passes with nobody back. `seatedBy`: only if they took no
+ * seat after it.
  */
-export async function personLeft(deps: CallsDeps, call: CallRow, userId: string, how: "left" | "dropped" = "left") {
+export async function personLeft(
+  deps: CallsDeps,
+  call: CallRow,
+  userId: string,
+  how: "left" | "dropped" = "left",
+  seatedBy?: Date,
+) {
   const now = nowOf(deps);
-  await deps.db
+  const left = await deps.db
     .update(callParticipants)
     .set({ state: "left", leftAt: now, updatedAt: now, ...NO_MEDIA })
     .where(
@@ -543,8 +550,11 @@ export async function personLeft(deps: CallsDeps, call: CallRow, userId: string,
         eq(callParticipants.callId, call.id),
         eq(callParticipants.userId, userId),
         inArray(callParticipants.state, ["in", "joining"]),
+        seatedBy ? sql`${callParticipants.updatedAt} <= ${seatedBy.toISOString()}::timestamptz` : undefined,
       ),
-    );
+    )
+    .returning({ id: callParticipants.id });
+  if (seatedBy && left.length === 0) return;
   if (how === "left" && ((await peopleIn(deps.db, call.id, now)) === 0 || (await nobodyArriving(deps, call, now))))
     await endCall(deps, call.id, "empty");
   else await publishCall(deps, call, "call.updated");
@@ -776,7 +786,7 @@ async function bringAgent(
       target: [callParticipants.callId, callParticipants.agentId],
       targetWhere: sql`${callParticipants.kind} = 'agent'`,
       set: { state: "joining", invitedByUserId: userId, updatedAt: now, leftAt: null },
-      setWhere: notInArray(callParticipants.state, ["in", "joining"]),
+      setWhere: sql`not ${present(now, JOIN_GRACE_MS)}`,
     })
     .returning({ id: callParticipants.id });
   if (brought.length === 0) return;
