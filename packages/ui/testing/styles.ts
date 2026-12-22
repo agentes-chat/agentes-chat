@@ -19,10 +19,14 @@ function parts(list: string) {
   return out.map((part) => part.trim());
 }
 
-/** `:is(.a .b, .c) .d` as `.a .b .d` and `.c .d`: happy-dom matches no selector of several parts inside `:is()`. */
+/**
+ * `:is(.a .b, .c) .d` as `.a .b .d` and `.c .d`: happy-dom matches no selector of several parts inside `:is()`, nor
+ * inside `:where()`, whose parts keep their zero weight each in a `:where()` of its own.
+ */
 const written = (selector: string) => {
-  const [, list, rest] = /^:is\(([^()]*)\)(.*)$/s.exec(selector) ?? [];
-  return list?.includes(" ") ? parts(list).map((part) => part + rest) : [selector];
+  const [, name, list = "", rest] = /^:(is|where)\(([^()]*)\)(.*)$/s.exec(selector) ?? [];
+  if (!list.includes(" ")) return [selector];
+  return parts(list).map((part) => (name === "is" ? part : part.replace(/[^\s>+~]+/g, ":where($&)")) + rest);
 };
 
 /**
@@ -96,13 +100,15 @@ export function px(length: string) {
 
 /**
  * A finger's target on `el` under `applyStyles`: how tall it is (the element's own height, else its line's, and what
- * its `::after` grows past it) and how far it reaches past each side.
+ * its `::after` grows past it) and how far it reaches past each side. An `::after` on an element that isn't positioned
+ * spreads over whatever box around it is: no part of this target.
  */
 export function finger(el: Element) {
-  const { height, minHeight, lineHeight } = getComputedStyle(el);
+  const { height, minHeight, lineHeight, position: placed } = getComputedStyle(el);
   const own = [height, minHeight, lineHeight].map(px).find((n) => n > 0) ?? Number.NaN;
   const { content, position, inset } = drawn(el, "after");
-  if (!content || content === "none" || position !== "absolute") return { height: own, side: 0 };
+  const holds = placed !== "" && placed !== "static";
+  if (!holds || !content || content === "none" || position !== "absolute") return { height: own, side: 0 };
   const sides = inset.replaceAll("1lh", lineHeight);
   const [top = "", right = top, bottom = top] = sides.match(/calc\((?:[^()]|\([^()]*\))*\)|\S+/g) ?? [];
   return { height: own - px(top) - px(bottom), side: -px(right) };
