@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useContext, useEffect, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useRef } from "react";
 import { Platform, Pressable, Text as RNText, ScrollView, type ScrollViewInstance, View } from "react-native";
 import { Count } from "./Count";
 import { filterSurface } from "./field-surface";

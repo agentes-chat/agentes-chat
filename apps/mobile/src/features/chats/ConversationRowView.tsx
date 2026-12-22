@@ -1,7 +1,7 @@
 import { usePrefetchConversation } from "@agenteschat/client";
 import { upperFirst } from "@agenteschat/client/lib/format";
 import { Link } from "expo-router";
-import { memo, type ReactNode, useContext } from "react";
+import { memo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Dimensions, Platform, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";

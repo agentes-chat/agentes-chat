@@ -1,6 +1,6 @@
 import { formatInt } from "@agenteschat/client/lib/format";
 import type { NativeStackNavigationOptions } from "expo-router";
-import { createContext, type ReactNode, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { ScrollToTopGuard } from "react-native-screens/experimental";

@@ -2,7 +2,7 @@ import { useChannelsPick } from "@agenteschat/client";
 import { groupFaceOf } from "@agenteschat/client/lib/group-conversations";
 import * as Clipboard from "expo-clipboard";
 import { type NativeStackNavigationOptions, Stack, useIsFocused } from "expo-router";
-import { memo, type ReactNode, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, type TextLayoutEvent, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
