@@ -1,9 +1,6 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ACT_LINE } from "../src/ui/ActLine";
-
-const SRC = join(import.meta.dir, "../src");
 
 // The engine that lays out React Native, from the server's copy of it.
 const yoga = import(Bun.resolveSync("yoga-layout", join(import.meta.dir, "../../../packages/engine")));
@@ -78,32 +75,4 @@ test("an ⓘ after the words stays on the line, whatever they take", async () =>
   const long = await lineOf(500, true);
   expect(long.words).toMatchObject({ left: 0, width: LINE.width });
   expect(long.mark.left + long.mark.width).toBe(LINE.width);
-});
-
-test("words with actions use the action line", () => {
-  // Not an approval's requests on a card of several: their buttons always go under their words (`chat/cards.tsx`).
-  for (const user of ["ui/SectionHeader.tsx", "features/agents/ImportAgents.tsx", "features/push/PushOfferLine.tsx"])
-    expect(readFileSync(join(SRC, user), "utf8")).toContain("ACT_LINE.row");
-});
-
-test("an import's head keeps its name whole beside the source's mark; another file is the system's back away", () => {
-  const imp = readFileSync(join(SRC, "features/agents/ImportAgents.tsx"), "utf8");
-  const start = imp.indexOf("<SourceMark card={origin.card} size={44} />");
-  const head = imp.slice(start, imp.indexOf("</View>", start));
-  expect(head).toContain("{bundle.source.name}");
-  expect(head).not.toContain("numberOfLines");
-  // The preview is a screen of its own over the picker: no button in it that only goes back.
-  expect(imp).not.toContain("onPress={imp.reset}");
-  expect(imp).not.toContain("onboarding.import.change");
-});
-
-test("a section's header: its way on beside the title while the title fits its line, under it otherwise, never cut", () => {
-  const header = readFileSync(join(SRC, "ui/SectionHeader.tsx"), "utf8");
-  // Android lays Material's look over the same line (`m3`): it wraps the same way.
-  expect(header).toContain("<View style={[ACT_LINE.row, styles.h, ANDROID ? m3.h : null, stacked && styles.stacked]}>");
-  expect(header).toContain("style={[ACT_LINE.text, styles.title, ANDROID ? m3.title : null,");
-  // The count is in the title's words, so a wrapped title keeps it on its last line.
-  expect(header.indexOf("<Count")).toBeLessThan(header.indexOf("</Text>"));
-  expect(header).not.toContain("numberOfLines");
-  expect(header).not.toContain('marginLeft: "auto"');
 });

@@ -2548,6 +2548,10 @@
     "unreadMentions_few": "{{count}} wzmianki o tobie",
     "unreadMentions_many": "{{count}} wzmianek o tobie",
     "unreadMentions_other": "{{count}} wzmianki o tobie",
+    "unreadForYou_one": "{{count}} dla ciebie",
+    "unreadForYou_few": "{{count}} dla ciebie",
+    "unreadForYou_many": "{{count}} dla ciebie",
+    "unreadForYou_other": "{{count}} dla ciebie",
     "unreadThreads_one": "Wątki: {{count}} z nieprzeczytanymi odpowiedziami",
     "unreadThreads_few": "Wątki: {{count}} z nieprzeczytanymi odpowiedziami",
     "unreadThreads_many": "Wątki: {{count}} z nieprzeczytanymi odpowiedziami",
@@ -2555,7 +2559,10 @@
     "unreadNotifications_one": "{{count}} nieprzeczytane powiadomienie",
     "unreadNotifications_few": "{{count}} nieprzeczytane powiadomienia",
     "unreadNotifications_many": "{{count}} nieprzeczytanych powiadomień",
-    "unreadNotifications_other": "{{count}} nieprzeczytane powiadomienia"
+    "unreadNotifications_other": "{{count}} nieprzeczytane powiadomienia",
+    "unreadHint": "Nieprzeczytane",
+    "unreadHintNext": "Przejdź do następnej nieprzeczytanej rozmowy",
+    "unreadHintPrevious": "Przejdź do poprzedniej nieprzeczytanej rozmowy"
   },
   "aiChoice": {
     "autoEffort": "Wybiera, ile myśleć przy każdym zadaniu, na wybranym modelu."
@@ -11916,7 +11923,11 @@
       "archive": "Archiwizuj",
       "unarchive": "Przywróć z archiwum",
       "move": "Wyjmij z kanału",
-      "return": "Wróć do kanału"
+      "return": "Wróć do kanału",
+      "follow": "Obserwuj wątek",
+      "unfollow": "Przestań obserwować wątek",
+      "followed": "Obserwujesz teraz ten wątek",
+      "unfollowed": "Nie obserwujesz już tego wątku"
     },
     "notes": {
       "archivedTitle": "Tylko do odczytu.",

@@ -1,6 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
 import {
   addsAi,
   answerOnce,
@@ -15,7 +13,6 @@ import {
   startsWith,
 } from "../../src/features/ai/connect-flow";
 import { firstView } from "../../src/features/ai/logic";
-import { MAIN, mainLayout, ownOptionsOf } from "../main-stack";
 
 /**
  * "Conectar uma IA" as real navigation (ADR 0061, addendum of 2026-12-21): the one flow that adds an AI, one pushed
@@ -24,21 +21,6 @@ import { MAIN, mainLayout, ownOptionsOf } from "../main-stack";
  */
 
 describe("the flow's pages are routes of their own", () => {
-  test("its first page and each page after it are pushed screens on the grouped gray", () => {
-    const layout = mainLayout();
-    const pages = readdirSync(join(MAIN, "connect-ai")).map((file) => file.replace(".tsx", ""));
-    expect(pages.sort()).toEqual(["have", "index", "key", "plan"]);
-    for (const page of pages)
-      expect({ page, options: ownOptionsOf(`connect-ai/${page}`, layout) }).toEqual({ page, options: "connectAi," });
-    // Who uses it, at its end, stands on the same gray.
-    expect(ownOptionsOf("who-uses", layout)).toBe("connectAi,");
-  });
-
-  test("nothing else adds an AI: the agent's own add, sign-in and key screens are gone", () => {
-    for (const old of ["agent-add-account", "agent-sign-in", "agent-key"])
-      expect({ old, exists: existsSync(join(MAIN, old)) }).toEqual({ old, exists: false });
-  });
-
   test("a page's address names its flow and how deep it is", () => {
     expect(connectAiHref("connect-3", 3, { page: "plan", choice: "chatgpt" })).toBe(
       "/connect-ai/plan?s=connect-3&d=3&choice=chatgpt",

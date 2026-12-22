@@ -2469,12 +2469,18 @@
     "unreadMentions_one": "{{count}} mención a ti",
     "unreadMentions_many": "{{count}} menciones a ti",
     "unreadMentions_other": "{{count}} menciones a ti",
+    "unreadForYou_one": "{{count}} para ti",
+    "unreadForYou_many": "{{count}} para ti",
+    "unreadForYou_other": "{{count}} para ti",
     "unreadThreads_one": "Hilos: {{count}} con respuestas sin leer",
     "unreadThreads_many": "Hilos: {{count}} con respuestas sin leer",
     "unreadThreads_other": "Hilos: {{count}} con respuestas sin leer",
     "unreadNotifications_one": "{{count}} notificación sin leer",
     "unreadNotifications_many": "{{count}} notificaciones sin leer",
-    "unreadNotifications_other": "{{count}} notificaciones sin leer"
+    "unreadNotifications_other": "{{count}} notificaciones sin leer",
+    "unreadHint": "No leídas",
+    "unreadHintNext": "Ir a la siguiente conversación no leída",
+    "unreadHintPrevious": "Ir a la conversación no leída anterior"
   },
   "aiChoice": {
     "autoEffort": "Elige cuánto pensar en cada tarea, con el modelo que elegiste."
@@ -11470,7 +11476,11 @@
       "archive": "Archivar",
       "unarchive": "Desarchivar",
       "move": "Sacar del canal",
-      "return": "Devolver al canal"
+      "return": "Devolver al canal",
+      "follow": "Seguir hilo",
+      "unfollow": "Dejar de seguir hilo",
+      "followed": "Ahora sigues este hilo",
+      "unfollowed": "Ya no sigues este hilo"
     },
     "notes": {
       "archivedTitle": "Solo lectura.",
