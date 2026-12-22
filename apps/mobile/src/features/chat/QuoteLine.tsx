@@ -6,11 +6,12 @@ import { Icon, type IconName, liquidHere, Text, TOOL_H, TOUCH, useTheme } from "
 import { ComposerBackdrop } from "@/ui/Composer";
 import { composerGlass, quoteSurface } from "@/ui/field-surface";
 import { RADIUS } from "@/ui/radius";
+import { SPACE } from "@/ui/rhythm";
 import { rippleOf } from "@/ui/ripple";
 import { openLink } from "../links/open-link";
 import { Face } from "../shared/Face";
 import { useColors } from "../shared/hooks";
-import { COMPACT_FACE, MSG_INSET, ROW_BODY_INSET, rowBodyInset } from "./logic";
+import { COMPACT_FACE, MSG_INSET, rowBodyInset } from "./logic";
 import type { RowLook } from "./look";
 import { useRowDirectory } from "./row-data";
 import { useRowEnv } from "./row-env";
@@ -22,18 +23,25 @@ const ANDROID = Platform.OS === "android";
 /** The reply bar's side room, which the × pulls back on Android to sit at the bar's very end. */
 const BAR_X = 10;
 
-/** What a reply answers, in one line (the web's `QuotedMessage`): face, name and words; a tap goes to the original. */
+/**
+ * What a reply answers (the web's `QuotedMessage`); a tap goes to the original. In one line, the face, the name and the
+ * words; `block` (a page, ADR 0259, addendum of 2026-12-22), the name over a line of the words behind a thin rule, as
+ * the quiet start of the message that answers it.
+ */
 export function QuoteLine({
   reply,
   onJump,
   ink,
+  block = false,
 }: {
   reply: ReplyRef;
   onJump?: (reply: ReplyRef) => void;
   /** On my solid bubble. */
   ink?: string;
+  block?: boolean;
 }) {
   const { t } = useRowEnv();
+  const c = useColors();
   const dir = useRowDirectory();
   const color = ink ? { color: ink } : undefined;
   if (reply.deleted) {
@@ -65,38 +73,44 @@ export function QuoteLine({
         : {})}
       // A 20-point line: 12 above and below make the 44 a finger needs (the row under it keeps its own touches).
       hitSlop={{ top: (TOUCH - LINE) / 2, bottom: (TOUCH - LINE) / 2 }}
-      style={({ pressed }) => [styles.line, pressed && styles.pressed]}
+      style={({ pressed }) => [block ? styles.block : styles.line, pressed && styles.pressed]}
     >
-      {reply.author.id ? <Face who={reply.author} size={16} live={false} /> : null}
+      {block ? (
+        <View style={[styles.rule, { backgroundColor: c.lineStrong }]} />
+      ) : reply.author.id ? (
+        <Face who={reply.author} size={16} live={false} />
+      ) : null}
       <Text
-        variant="caption"
-        tone="ink2"
+        variant={block ? "footnote" : "caption"}
+        tone={block ? "ink" : "ink2"}
         numberOfLines={1}
-        style={[styles.who, color]}
+        style={[block ? styles.strong : styles.who, color]}
         {...(authorUrl ? { onPress: () => openLink(authorUrl), accessibilityRole: "link" as const } : {})}
       >
-        @{name}
+        {block ? name : `@${name}`}
       </Text>
-      <Text variant="caption" tone="muted" numberOfLines={1} style={[styles.words, color]}>
+      <Text
+        variant={block ? "footnote" : "caption"}
+        tone="muted"
+        numberOfLines={1}
+        style={[block ? undefined : styles.words, color]}
+      >
         {excerpt}
       </Text>
     </Pressable>
   );
 }
 
-/** Where each style's face and words stand in a row (`styles.msg`, `lookRows`): the curve runs from one to the other. */
-const FACE_MIDDLE = { comfortable: 31, left: 31, bubbles: 25, compact: MSG_INSET + COMPACT_FACE / 2 };
-const WORDS_START = {
-  comfortable: 59,
-  left: 59,
-  bubbles: ROW_BODY_INSET.bubbles.left,
-  compact: ROW_BODY_INSET.compact.left,
-};
+/** The middle of a compact row's face, where the curve to its quote starts. */
+const FACE_MIDDLE = MSG_INSET + COMPACT_FACE / 2;
 
 /** Where a line above a row starts: at the row's words. */
-export const aboveInset = (look: RowLook) => (look.faces ? WORDS_START[look.style] : rowBodyInset(look).left);
+export const aboveInset = (look: RowLook) => rowBodyInset(look).left;
 
-/** The line above a row, joined to its face by a small curve; a row with no face has it at its words, no curve. */
+/**
+ * The line above a row, joined to a compact row's face by a small curve; a row with no face beside its first line has
+ * it at its words, no curve. A page has it inside the message (`QuoteLine`'s `block`).
+ */
 export function QuoteAbove({
   look,
   reply,
@@ -110,12 +124,11 @@ export function QuoteAbove({
   onJump?: (reply: ReplyRef) => void;
 }) {
   const c = useColors();
-  const middle = FACE_MIDDLE[look.style];
   const start = aboveInset(look);
   return (
     <View style={[styles.above, { paddingLeft: start, marginTop: gap }]}>
-      {look.faces && look.style !== "bubbles" ? (
-        <View style={[styles.curve, { left: middle - 1, width: start - middle - 4, borderColor: c.line2 }]} />
+      {look.faces && look.style === "compact" ? (
+        <View style={[styles.curve, { left: FACE_MIDDLE - 1, width: start - FACE_MIDDLE - 4, borderColor: c.line2 }]} />
       ) : null}
       <QuoteLine reply={reply} onJump={onJump} />
     </View>
@@ -165,7 +178,7 @@ export function QuoteBar({ name, onCancel }: { name: string; onCancel: () => voi
   const { t } = useRowEnv();
   const c = useColors();
   return (
-    <ComposerQuote icon="reply" text={t("channel.replyingTo", { name })}>
+    <ComposerQuote icon="replyTo" text={t("channel.replyingTo", { name })}>
       <Pressable
         onPress={onCancel}
         accessibilityRole="button"
@@ -183,6 +196,10 @@ export function QuoteBar({ name, onCancel }: { name: string; onCancel: () => voi
 
 const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: LINE },
+  // Two lines on a page, the rule at their start; never wider than a quote needs, so a short answer keeps its bubble.
+  block: { alignSelf: "flex-start", maxWidth: "100%", paddingLeft: SPACE[3] },
+  rule: { position: "absolute", left: 0, top: 3, bottom: 3, width: 2, borderRadius: 1 },
+  strong: { fontWeight: "600" },
   pressed: { opacity: 0.6 },
   who: { flexShrink: 0, maxWidth: "50%", fontWeight: "600" },
   words: { flexShrink: 1 },

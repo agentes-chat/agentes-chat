@@ -19,7 +19,7 @@ import { REPLY_AT, replyArmed, replyOnRelease, returnVelocity, rubberband } from
 const TRAVEL = 72;
 const ANDROID = Platform.OS === "android";
 /** The reply mark: a plate at the row's left edge, under where the row slides from. */
-const MARK = 28;
+const MARK = 32;
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 
 /**
@@ -132,13 +132,13 @@ function ReplyMark({ x, armed }: { x: SharedValue<number>; armed: SharedValue<bo
   return (
     <Animated.View
       pointerEvents="none"
-      style={[styles.mark, { backgroundColor: colors.sunken }, mark]}
+      style={[styles.mark, { backgroundColor: colors.plate }, mark]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Icon name="reply" size={15} color={colors.ink2} />
-      <Animated.View style={[styles.ready, { backgroundColor: colors.ink }, ready]}>
-        <Icon name="reply" size={15} color={colors.bg} />
+      <Icon name="replyTo" size={16} color={colors.ink2} />
+      <Animated.View style={[styles.ready, { backgroundColor: colors.action }, ready]}>
+        <Icon name="replyTo" size={16} color={colors.onAction} />
       </Animated.View>
     </Animated.View>
   );

@@ -22,6 +22,7 @@ import { WallpaperUnder } from "../ChatWallpaper";
 import type { useComposerRequest } from "../composer-request";
 import { dockFade } from "../dock-height";
 import type { KeyboardValues } from "../list-end";
+import { isPage } from "../logic";
 import { insertRef, refQuery } from "../mentions";
 import { NoAiBanner } from "../NoAiBanner";
 import type { noAiBanner } from "../no-ai-banner";
@@ -63,6 +64,7 @@ export function ChatDock({
   atEnd,
   gap,
   readHold,
+  rowLook,
   unseen,
   jumpRest,
   toEnd,
@@ -135,6 +137,7 @@ export function ChatDock({
 }: Pick<
   ChatData,
   | "gap"
+  | "rowLook"
   | "walled"
   | "backdrop"
   | "org"
@@ -227,8 +230,11 @@ export function ChatDock({
   const sendTone = useMemo(() => (dmAgent ? actionTone(agentLook(dmAgent).color) : undefined), [dmAgent]);
   // Someone works here and the conversation ends with its line, docked right over the box (`ChatScreen`'s
   // `lineDocked`), the end in view: the box's soft edge starts at its top, so the line over it reads sharp. Read
-  // further up, the rows passing under the box soften past its top as ever.
-  const lineAtEnd = Boolean(member && showList && atEnd && (runs.length > 0 || lineBase.length > 0));
+  // further up, the rows passing under the box soften past its top as ever. On a page the line stands clear of the
+  // box, as a message does.
+  const lineAtEnd = Boolean(
+    member && showList && atEnd && !isPage(rowLook.style) && (runs.length > 0 || lineBase.length > 0),
+  );
   // What stands under the requests' dock in the box (the field, or what stands in its place), as laid out: the dock's
   // tray runs down behind it to the box's foot (`AskDock`'s `under` and `pad`). Until then, a one-line field. A shared
   // value, read by the tray alone: each layout of the field (a line more, the working line coming and going) never
