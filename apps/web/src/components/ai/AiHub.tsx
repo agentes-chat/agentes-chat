@@ -22,12 +22,18 @@ import {
   useSetKeyFallback,
   useSetPlanCredits,
 } from "@agenteschat/client";
-import { offersSignInAgain, orderAccounts, orderPlaces, removableLogins } from "@agenteschat/client/lib/ai-accounts";
-import { accountShortName, hubAccountsInOrder } from "@agenteschat/client/lib/ai-choice";
+import {
+  newestUsage,
+  offersSignInAgain,
+  orderAccounts,
+  orderPlaces,
+  removableLogins,
+} from "@agenteschat/client/lib/ai-accounts";
+import { accountShortName } from "@agenteschat/client/lib/ai-choice";
+import { accountAgentIds, hubBlocks, hubHasAi, hubNotes, idleAgents, leadLogin } from "@agenteschat/client/lib/ai-hub";
 import { computerNameOf } from "@agenteschat/client/lib/computer";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { firstName, formatTokensShort, formatUsd, joinNames } from "@agenteschat/client/lib/format";
-import { aiStateOf, connectsPlanFor } from "@agenteschat/client/lib/no-ai";
 import {
   accountName,
   accountShares,
@@ -39,7 +45,6 @@ import {
   shareCells,
 } from "@agenteschat/client/lib/plan-usage";
 import { planName, planOf } from "@agenteschat/client/lib/plans";
-import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
 import { type AiSource, whoName } from "@agenteschat/client/lib/who-uses";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
@@ -98,17 +103,6 @@ import "./ai-hub.css";
  * (Gerenciar, Usar em agentes, Atender todos), with its actions behind ⋯; the button at its end says who uses it and
  * opens "Quem usa?". "Adicionar IA" adds a plan or a key and asks the same.
  */
-
-/** The login that speaks for an account: the one shared by its agents, else its first. */
-const lead = <A extends MachineAccount>(logins: readonly A[]): A =>
-  logins.find((l) => l.shared === true) ?? (logins[0] as A);
-
-/** The newest usage any of an account's logins read: they share one plan's windows. */
-const newestUsage = (logins: readonly AiHubAccount[]) =>
-  logins
-    .map((l) => l.usage)
-    .filter((u): u is NonNullable<typeof u> => u !== null)
-    .sort((x, y) => Date.parse(y.at) - Date.parse(x.at))[0] ?? null;
 
 /** "Max · de João": its plan, whose it is (the viewer's own needs no name: it is in "Suas contas"). */
 function facts(t: TFunction, a: AiHubAccount): string {
@@ -266,17 +260,14 @@ function IdleRow({ hub }: { hub: AiHub }) {
   const status = useAiStatus(org.id);
   const connectAi = useConnectAi();
   const [picking, setPicking] = useState(false);
-  const idle = dir.agents.filter((x) => connectsPlanFor(x, me.user.id) && aiStateOf(status.data, x.id) === "no_ai");
+  const { idle, asked } = idleAgents(dir.agents, status.data, me.user.id);
   if (idle.length === 0 || !connectAi) return null;
-  // The team's right hand thinks with each person's own AI, so it is asked alone, once the others have theirs.
-  const others = idle.filter((x) => !isRightHand(x));
-  const asked = others.length > 0 ? others : idle;
   const names = joinNames(
     idle.map((x) => x.name),
     t,
   );
-  const some = hub.accounts.some((a) => a.status === "active" && a.rights.canUse) || hub.keys.length > 0;
-  const choose = () => (some ? setPicking(true) : connectAi.open({ account: true, agentIds: idle.map((x) => x.id) }));
+  const choose = () =>
+    hubHasAi(hub) ? setPicking(true) : connectAi.open({ account: true, agentIds: idle.map((x) => x.id) });
   return (
     <div className="ac-list__row ai-row">
       <span className="ai-row__main">
@@ -313,30 +304,9 @@ function IdleRow({ hub }: { hub: AiHub }) {
 function HubNotes({ blocks }: { blocks: AiHubAccount[][] }) {
   const { t, i18n } = useTranslation();
   const connectAi = useConnectAi();
-  const text = planMeterText(t, i18n.language);
-  const views = blocks.map((logins) => {
-    const usage = newestUsage(logins);
-    const agentIds = [...new Set(logins.flatMap((l) => l.usedByIds ?? []))];
-    return { logins, a: lead(logins), agentIds, line: usage ? planLine(usage, text) : null };
-  });
-  const used = views.filter((v) => v.agentIds.length > 0);
-  const out = used.find((v) => v.a.mine && v.a.status !== "active" && v.logins.some(offersSignInAgain));
-  const full = used.find((v) => v.a.status === "active" && v.line?.state === "limited");
+  const { out, full } = hubNotes(blocks);
   if (!out && !full) return null;
-  const free =
-    full &&
-    views
-      .filter(
-        (v) =>
-          v !== full &&
-          v.a.mine &&
-          v.a.machineId === full.a.machineId &&
-          v.a.status === "active" &&
-          !v.a.hold &&
-          v.a.rights.canUse &&
-          v.line?.state !== "limited",
-      )
-      .sort((x, y) => (x.line?.top?.used ?? 0) - (y.line?.top?.used ?? 0))[0];
+  const free = full?.free;
   return (
     <div className="ai-notes">
       {out && (
@@ -344,13 +314,13 @@ function HubNotes({ blocks }: { blocks: AiHubAccount[][] }) {
           icon="alert"
           action={
             connectAi && (
-              <Button size="sm" onClick={() => connectAi.open({ again: out.a.id })}>
-                {t(planOf(out.a.provider) ? "aiAccounts.page.newKey" : "aiAccounts.page.signInAgain")}
+              <Button size="sm" onClick={() => connectAi.open({ again: out.id })}>
+                {t(planOf(out.provider) ? "aiAccounts.page.newKey" : "aiAccounts.page.signInAgain")}
               </Button>
             )
           }
         >
-          <b>{accountShortName(t, out.a)}</b> {t("aiAccounts.useReason.signed_out")}
+          <b>{accountShortName(t, out)}</b> {t("aiAccounts.useReason.signed_out")}
         </SettingNote>
       )}
       {full && (
@@ -359,16 +329,13 @@ function HubNotes({ blocks }: { blocks: AiHubAccount[][] }) {
           action={
             free &&
             connectAi && (
-              <Button
-                size="sm"
-                onClick={() => connectAi.open({ who: { account: free.a.id }, agentIds: full.agentIds })}
-              >
-                {t("aiFlow.pass", { count: full.agentIds.length, name: accountShortName(t, free.a) })}
+              <Button size="sm" onClick={() => connectAi.open({ who: { account: free.id }, agentIds: full.agentIds })}>
+                {t("aiFlow.pass", { count: full.agentIds.length, name: accountShortName(t, free) })}
               </Button>
             )
           }
         >
-          <b>{accountShortName(t, full.a)}</b> {full.line?.alert}
+          <b>{accountShortName(t, full.account)}</b> {planLine(full.usage, planMeterText(t, i18n.language))?.alert}
         </SettingNote>
       )}
     </div>
@@ -454,9 +421,7 @@ export function AiAccountsTab({ keys, notes }: { keys?: ReactNode; notes?: React
         <ErrorState error={error} onRetry={() => void refetch()} />
       </Card>
     );
-  const blocks = hubAccountsInOrder(hub.accounts, me.data?.user.id ?? "").sort(
-    (x, y) => Number(lead(y).mine) - Number(lead(x).mine),
-  );
+  const blocks = hubBlocks(hub.accounts, me.data?.user.id ?? "");
   const grokLogins = removableLogins(ai.data?.accounts ?? [], "grok");
   const shown = blocks.find((b) => b.some((l) => l.id === open));
   // A computer's own sign-in ("Conta deste computador") is no account of the hub's: a line of its own, its use alone.
@@ -465,7 +430,7 @@ export function AiAccountsTab({ keys, notes }: { keys?: ReactNode; notes?: React
   // No plan yet: the empty state invites one (over the keys, if any), its button the way in.
   const nothing = blocks.length === 0 && own.length === 0;
   const row = (logins: AiHubAccount[]) => {
-    const a = lead(logins);
+    const a = leadLogin(logins);
     const title = accountShortName(t, a);
     return (
       <AiRow
@@ -480,7 +445,7 @@ export function AiAccountsTab({ keys, notes }: { keys?: ReactNode; notes?: React
         <UsesButton
           source={{ account: a.id }}
           name={title}
-          agentIds={[...new Set(logins.flatMap((l) => l.usedByIds ?? []))]}
+          agentIds={accountAgentIds(logins)}
           usable={a.status === "active" && !a.hold && a.rights.canUse}
         />
       </AiRow>
@@ -654,7 +619,7 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
   const save = useSetAccountPermissions(org.id);
   const [page, setPage] = useState<Page>("main");
   const [picking, setPicking] = useState<{ which: Permission; mode: "roles" | "people" } | null>(null);
-  const a = lead(logins);
+  const a = leadLogin(logins);
   const owner = a.mine ? null : firstName(a.ownerName ?? "");
   const roleName = (id: string) => roles.data?.roles.find((r) => r.id === id)?.name ?? "";
   const modeLabel = (which: Permission, mode: AccountAudienceMode) => {
@@ -706,7 +671,7 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
     ai.data,
   )[0];
   const money = planUsage.data?.money ?? false;
-  const agentIds = [...new Set(logins.flatMap((l) => l.usedByIds ?? []))];
+  const agentIds = accountAgentIds(logins);
   const main = page === "main";
   const back = () => setPage("main");
   const pageTitle =

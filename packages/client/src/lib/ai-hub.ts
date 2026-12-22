@@ -1,0 +1,87 @@
+import { planState } from "@agenteschat/ui/plan-state";
+import type { Agent, AiHub, AiHubAccount, AiStatus, MachineAccount, PlanUsage } from "../api/types";
+import { newestUsage, offersSignInAgain } from "./ai-accounts";
+import { hubAccountsInOrder } from "./ai-choice";
+import { aiStateOf, connectsPlanFor } from "./no-ai";
+import { isRightHand } from "./right-hand";
+
+/*
+ * "IA e uso" › Contas, the same on the web and the phone: the order of its list, and what on it needs a press.
+ */
+
+/** The login that speaks for an account: the one shared by its agents, else its first. */
+export const leadLogin = <A extends MachineAccount>(logins: readonly A[]): A =>
+  logins.find((l) => l.shared === true) ?? (logins[0] as A);
+
+/** Who thinks with an account, on any of its logins. */
+export const accountAgentIds = (logins: readonly Pick<AiHubAccount, "usedByIds">[]): string[] => [
+  ...new Set(logins.flatMap((l) => l.usedByIds ?? [])),
+];
+
+/** Every account's logins, the viewer's own first, each side by maker and then in the order of use. */
+export const hubBlocks = (accounts: readonly AiHubAccount[], viewerId: string): AiHubAccount[][] =>
+  hubAccountsInOrder(accounts, viewerId).sort((x, y) => Number(leadLogin(y).mine) - Number(leadLogin(x).mine));
+
+export interface HubNotes {
+  /** Signed out while its agents wait for it, and the viewer's own to sign in again. */
+  out: AiHubAccount | null;
+  /**
+   * At its limit, and the viewer's account on that computer its agents can go to: one of the same maker, where each
+   * keeps its model, then the one with the most room.
+   */
+  full: { account: AiHubAccount; usage: PlanUsage; agentIds: string[]; free: AiHubAccount | null } | null;
+}
+
+/** What needs a press on an account some agent uses: the first signed out, the first at its limit. */
+export function hubNotes(blocks: readonly (readonly AiHubAccount[])[], now = Date.now()): HubNotes {
+  const views = blocks.map((logins) => {
+    const usage = newestUsage(logins);
+    return {
+      account: leadLogin(logins),
+      agentIds: accountAgentIds(logins),
+      usage,
+      plan: usage ? planState(usage, now) : null,
+      again: logins.some(offersSignInAgain),
+    };
+  });
+  const used = views.filter((v) => v.agentIds.length > 0);
+  const out = used.find((v) => v.account.mine && v.account.status !== "active" && v.again)?.account ?? null;
+  const full = used.find((v) => v.account.status === "active" && v.plan?.state === "limited");
+  if (!full?.usage) return { out, full: null };
+  const far = (a: AiHubAccount) =>
+    Number(a.kind !== full.account.kind || (a.provider ?? null) !== (full.account.provider ?? null));
+  const [free] = views
+    .filter(
+      ({ account: a, plan }) =>
+        a !== full.account &&
+        a.mine &&
+        a.machineId === full.account.machineId &&
+        a.status === "active" &&
+        !a.hold &&
+        a.rights.canUse &&
+        plan?.state !== "limited",
+    )
+    .sort((x, y) => far(x.account) - far(y.account) || (x.plan?.used ?? 101) - (y.plan?.used ?? 101));
+  return {
+    out,
+    full: { account: full.account, usage: full.usage, agentIds: full.agentIds, free: free?.account ?? null },
+  };
+}
+
+/**
+ * The viewer's agents with no AI, and whom choosing one is for: the team's right hand thinks with each person's own
+ * AI, so it is asked alone, once the others have theirs.
+ */
+export function idleAgents(
+  agents: readonly Agent[],
+  status: AiStatus | undefined,
+  viewerId: string,
+): { idle: Agent[]; asked: Agent[] } {
+  const idle = agents.filter((a) => connectsPlanFor(a, viewerId) && aiStateOf(status, a.id) === "no_ai");
+  const others = idle.filter((a) => !isRightHand(a));
+  return { idle, asked: others.length > 0 ? others : idle };
+}
+
+/** Whether something here can already think for them: an account the viewer may use, or an API key. */
+export const hubHasAi = (hub: Pick<AiHub, "accounts" | "keys">): boolean =>
+  hub.keys.length > 0 || hub.accounts.some((a) => a.status === "active" && a.rights.canUse);
