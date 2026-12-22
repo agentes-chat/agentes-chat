@@ -263,7 +263,7 @@ export interface EngineOptions {
   integrationFetch?: typeof fetch;
 }
 
-/** How this server follows the coding CLIs' vendor releases (ADR 0325), from its settings. */
+/** How this server follows the coding CLIs' vendor releases (ADR 0327), from its settings. */
 export const cliReleaseSettingsOf = (config: Config): CliReleaseSettings => ({
   on: config.CLI_RELEASES,
   channel: config.CLI_CHANNEL,
@@ -408,7 +408,7 @@ export function buildEngine(o: EngineOptions) {
     resolveHost: o.resolveHost,
   };
   const artifacts: ArtifactDeps = { db, blobs: createBlobStoreResolver(storage), pubsub: adapters.pubsub };
-  // The coding CLIs follow their vendors' releases behind a canary (ADR 0325).
+  // The coding CLIs follow their vendors' releases behind a canary (ADR 0327).
   const cliReleases = cliReleaseSettingsOf(config);
   // Agents' computers (ADR 0025): connected machines, through the hub that holds their sockets.
   const machineHub = createMachineHub({

@@ -240,7 +240,7 @@ export interface MachineCaller {
   wake?(machineId: string, why: WakeWhy): Promise<void>;
   /** Who a workspace's computers serve changed (a new seat of the right hand): they are told before this resolves. */
   agentsChanged?(orgId: string): Promise<void>;
-  /** The coding CLIs' pins every computer is sent, no canary's (ADR 0325), from the hub's cached releases. */
+  /** The coding CLIs' pins every computer is sent, no canary's (ADR 0327), from the hub's cached releases. */
   fleetPins?(): Promise<CliPins>;
 }
 
@@ -443,7 +443,7 @@ export interface MachineHubDeps {
   errors?: ErrorReporter;
   /** Opens the proxy a workspace chose for its agents (ADR 0262), sent in `welcome`; none: no proxy is sent. */
   keyWrappers?: KeyWrapper[];
-  /** The coding CLIs follow their vendors' releases (`CLI_RELEASES`, ADR 0325); absent: the code's pins only. */
+  /** The coding CLIs follow their vendors' releases (`CLI_RELEASES`, ADR 0327); absent: the code's pins only. */
   cliReleases?: CliReleaseSettings;
   log?: { warn(message: string, data?: Record<string, unknown>): void };
 }
@@ -736,7 +736,7 @@ export function createMachineHub(deps: MachineHubDeps) {
   let hooks: MachineMissionHooks = {};
   let browserHooks: MachineBrowserHooks = {};
   const releases = cliReleaseRows(db);
-  /** The pin list its runner fetches the coding CLIs by (ADR 0228 §6, ADR 0325): a new pin needs no new runner. */
+  /** The pin list its runner fetches the coding CLIs by (ADR 0228 §6, ADR 0327): a new pin needs no new runner. */
   const sendPins = async (conn: MachineConnection) => {
     if (conn.protocol < CLI_COPIES_PROTOCOL) return;
     // An older runner would take a lower pin it is sent later: it gets the code's pins alone, as it always did.
@@ -1905,7 +1905,7 @@ export function createMachineHub(deps: MachineHubDeps) {
   const hub = {
     replicaId,
 
-    /** The pins every computer is sent, no canary's, from the rows cached for the hellos (ADR 0325). */
+    /** The pins every computer is sent, no canary's, from the rows cached for the hellos (ADR 0327). */
     async fleetPins() {
       return fleetPins(deps.cliReleases?.on ? await releases.rows() : [], deps.cliReleases);
     },

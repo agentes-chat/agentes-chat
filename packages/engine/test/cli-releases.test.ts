@@ -20,7 +20,7 @@ import { type Fixture, setup } from "./fixtures";
 import { fakeRunner, pairMachine, RUNNER } from "./machine-fixtures";
 
 /*
- * ADR 0325: the coding CLIs follow their vendors' releases. A new one goes to the canary computers (the named
+ * ADR 0327: the coding CLIs follow their vendors' releases. A new one goes to the canary computers (the named
  * workspaces', or with none named every computer), to every computer after a soak of at least 20 turns with no rise in
  * failures, and is held on a rise with one alert. A computer is never sent a pin older than the code's; its runner
  * never takes one older than the copy it has (`apps/server/test/runner/cli-copies.test.ts`).

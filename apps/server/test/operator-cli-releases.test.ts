@@ -7,7 +7,7 @@ import { createLogger } from "../src/logger";
 import { createOperatorApp } from "../src/operator/app";
 import { createTestServer, type TestServer } from "./harness";
 
-/** ADR 0325 through the operator API: the releases read, and a person's hold or promotion. */
+/** ADR 0327 through the operator API: the releases read, and a person's hold or promotion. */
 
 const TOKEN = "operator-test-token-".padEnd(48, "x");
 const READ = "operator-read-token-".padEnd(48, "x");

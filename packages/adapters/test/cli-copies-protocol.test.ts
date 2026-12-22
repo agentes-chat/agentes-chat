@@ -81,7 +81,7 @@ test("the server's pins and the retry op reach the runner", () => {
     type: "clis.pins",
   });
   expect(parseServerFrame(JSON.stringify({ type: "clis.pins", pins: "x" }))).toBeNull();
-  // ADR 0325: the CLIs whose pin is a vendor release the server moved to.
+  // ADR 0327: the CLIs whose pin is a vendor release the server moved to.
   expect(
     parseServerFrame(JSON.stringify({ type: "clis.pins", pins: { claude: {} }, released: ["claude"] })),
   ).toMatchObject({ released: ["claude"] });

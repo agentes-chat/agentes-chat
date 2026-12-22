@@ -699,7 +699,7 @@ export const claudeAuthSettings = pgTable(
 );
 
 /**
- * A coding CLI's vendor release newer than the code's pins (ADR 0325), as the `clis.releases` job found it: `canary`
+ * A coding CLI's vendor release newer than the code's pins (ADR 0327), as the `clis.releases` job found it: `canary`
  * goes to the canary computers, `fleet` to every computer, `held` to no computer new (one that has it keeps it: a
  * runner never takes an older pin), `replaced` is a canary a newer release took over. The installation's own, so no
  * `org_id`.

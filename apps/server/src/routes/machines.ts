@@ -1711,7 +1711,7 @@ export function registerMachinePublicRoutes(api: OpenAPIHono, deps: AppDeps) {
       tags,
       summary: "The coding CLIs every computer of this server is sent",
       description:
-        "Each coding CLI's version and builds, each at its vendor's address with its hash: this server's own pins, or a newer release that went to every computer (ADR 0325). A canary's isn't here. What a machine image installs before its runner connects.",
+        "Each coding CLI's version and builds, each at its vendor's address with its hash: this server's own pins, or a newer release that went to every computer (ADR 0327). A canary's isn't here. What a machine image installs before its runner connects.",
       responses: {
         200: json(
           z.object({

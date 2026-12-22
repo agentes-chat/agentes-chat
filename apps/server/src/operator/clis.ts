@@ -56,7 +56,7 @@ export function registerOperatorClis(api: OpenAPIHono, deps: OperatorDeps) {
       path: "/clis/releases",
       tags,
       summary: "The coding CLIs' vendor releases and where each went",
-      description: `How this server follows the coding CLIs' vendor releases (ADR 0325), and the ${RELEASES_LISTED} newest it found: \`canary\` goes to the canary computers (every computer when no canary workspace is named), \`fleet\` to every computer, \`held\` to no computer that doesn't have it, \`replaced\` is a canary a newer release took over. A computer that has a release keeps it whatever its state.`,
+      description: `How this server follows the coding CLIs' vendor releases (ADR 0327), and the ${RELEASES_LISTED} newest it found: \`canary\` goes to the canary computers (every computer when no canary workspace is named), \`fleet\` to every computer, \`held\` to no computer that doesn't have it, \`replaced\` is a canary a newer release took over. A computer that has a release keeps it whatever its state.`,
       responses: {
         200: json(
           z

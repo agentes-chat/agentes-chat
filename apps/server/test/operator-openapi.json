@@ -315,9 +315,28 @@
               "oldestQueuedMs": {
                 "type": ["integer", "null"],
                 "description": "How long the run waiting longest has waited. Null: none waits."
+              },
+              "held": {
+                "type": "object",
+                "properties": {
+                  "runs": {
+                    "type": "integer",
+                    "description": "Held runs claimed in the window plus those still waiting."
+                  },
+                  "queued": {
+                    "type": "integer",
+                    "description": "Held runs still waiting."
+                  },
+                  "oldestQueuedMs": {
+                    "type": ["integer", "null"],
+                    "description": "How long the held run waiting longest has waited. Null: none waits."
+                  }
+                },
+                "required": ["runs", "queued", "oldestQueuedMs"],
+                "description": "Runs their own workspace held back, in none of the counts beside this one: it had runs at work and waits past its share of the workers, while another workspace's later run was claimed at once. One workspace's burst, not slow workers."
               }
             },
-            "required": ["windowSeconds", "runs", "queued", "p50Ms", "p95Ms", "oldestQueuedMs"],
+            "required": ["windowSeconds", "runs", "queued", "p50Ms", "p95Ms", "oldestQueuedMs", "held"],
             "description": "How long agents' runs for people wait for a worker (routines' background runs, which wait behind them by design, left out): those claimed in the last 5 minutes and those still waiting (created in the last hour). Growing while every process looks idle: jobs aren't being claimed."
           }
         },
@@ -6106,7 +6125,7 @@
                 },
                 "code": {
                   "type": ["string", "null"],
-                  "description": "An error's, or a tool result's own (`tool.unknown`, `tool.invalid_input`, `tool.failed`, `tool.not_allowed`…). On an error whose `reason` is `no_ai`: why the run had nothing to think with, one of `no_key`, `not_signed_in`, `no_computer`, `cli_missing`, `computer_away`, `computer_failed`, `cli_failed`, `plan_limit`, `model_limit`, `model_region`, `model_off`, `plan_inactive`, `commands_off`, `plan_not_shared`, `plans_not_yours`, `runner_outdated`, `plan_tools`, `account_on_hold`, `plan_hold`, `plan_unattended`; null on a run from before the server kept it. On an error whose `reason` is `brain_stalled` (the computer stopped the CLI after it said nothing for too long): where it was, `model` (waiting for the model's answer), `tool` (in one of its own tools, `tool`) or `compacting`. On an error whose `reason` is `brain_refused` (the CLI refused a call of its own before it ran or reached the bridge): who refused it, `auto_review` (Codex's automatic approval review) or `codex` (Codex itself, as an MCP call it declined)."
+                  "description": "A script trial or firing uses the form `script.<phase>.<result>`, such as `script.trial.differs`, `script.shadow.widget_note` or `script.active.report`. Other codes are an error's or a tool result's own (`tool.unknown`, `tool.invalid_input`, `tool.failed`, `tool.not_allowed`…). On an error whose `reason` is `no_ai`: why the run had nothing to think with, one of `no_key`, `not_signed_in`, `no_computer`, `cli_missing`, `computer_away`, `computer_failed`, `cli_failed`, `plan_limit`, `model_limit`, `model_region`, `model_off`, `plan_inactive`, `commands_off`, `plan_not_shared`, `plans_not_yours`, `runner_outdated`, `plan_tools`, `account_on_hold`, `plan_hold`, `plan_unattended`; null on a run from before the server kept it. On an error whose `reason` is `brain_stalled` (the computer stopped the CLI after it said nothing for too long): where it was, `model` (waiting for the model's answer), `tool` (in one of its own tools, `tool`) or `compacting`. On an error whose `reason` is `brain_refused` (the CLI refused a call of its own before it ran or reached the bridge): who refused it, `auto_review` (Codex's automatic approval review) or `codex` (Codex itself, as an MCP call it declined)."
                 },
                 "errorClass": {
                   "type": ["string", "null"],
@@ -6606,7 +6625,7 @@
                             }
                           ]
                         },
-                        "description": "Its computer's measures, as in `computerTurns`."
+                        "description": "Its computer's measures, as in `computerTurns`, and `changed`: what made it start a new process, by name with commas between (`cwd`, `model` on warm_settings; a block of `system` on warm_mismatch)."
                       },
                       "evidence": {
                         "type": "array",
@@ -8785,6 +8804,63 @@
                   "type": "boolean",
                   "description": "On. Off: paused by a person, or by itself (`pausedReason`)."
                 },
+                "scriptsAllowed": {
+                  "type": "boolean",
+                  "description": "Whether people allow a script for this routine."
+                },
+                "script": {
+                  "type": ["object", "null"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["shadow", "active", "retired"]
+                    },
+                    "agreements": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Confirmed comparisons during validation."
+                    },
+                    "failuresInRow": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "finished": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Firings this version completed on its own while active."
+                    },
+                    "escalated": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Firings this version handed to the agent while active."
+                    },
+                    "retiredReason": {
+                      "type": ["string", "null"],
+                      "enum": ["failing", "disagreed", "edited", "agent_changed", "replaced", "undone", "off", null]
+                    },
+                    "sourceRunId": {
+                      "type": ["string", "null"],
+                      "format": "uuid",
+                      "description": "The agent run that proposed it."
+                    },
+                    "lastAttemptRunId": {
+                      "type": ["string", "null"],
+                      "format": "uuid",
+                      "description": "The latest run that tried this version. Its trace carries the result, even for an older firing."
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "agreements",
+                    "failuresInRow",
+                    "finished",
+                    "escalated",
+                    "retiredReason",
+                    "sourceRunId",
+                    "lastAttemptRunId"
+                  ],
+                  "description": "The latest script and its progress, without code, state or widget data."
+                },
                 "pausedReason": {
                   "type": ["string", "null"],
                   "description": "Why it paused itself, as a code."
@@ -8881,6 +8957,8 @@
                 "timezone",
                 "event",
                 "active",
+                "scriptsAllowed",
+                "script",
                 "pausedReason",
                 "target",
                 "nextRunAt",
@@ -18485,7 +18563,7 @@
       "get": {
         "tags": ["Operator"],
         "summary": "The coding CLIs' vendor releases and where each went",
-        "description": "How this server follows the coding CLIs' vendor releases (ADR 0325), and the 100 newest it found: `canary` goes to the canary computers (every computer when no canary workspace is named), `fleet` to every computer, `held` to no computer that doesn't have it, `replaced` is a canary a newer release took over. A computer that has a release keeps it whatever its state.",
+        "description": "How this server follows the coding CLIs' vendor releases (ADR 0327), and the 100 newest it found: `canary` goes to the canary computers (every computer when no canary workspace is named), `fleet` to every computer, `held` to no computer that doesn't have it, `replaced` is a canary a newer release took over. A computer that has a release keeps it whatever its state.",
         "responses": {
           "200": {
             "description": "OK",

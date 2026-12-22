@@ -1,6 +1,6 @@
 {
-  "id": "737ae431-fa51-4eb7-a0cc-fbcb2b73e615",
-  "prevId": "b8e4de09-2cd3-43d5-8375-4d5e8e55a00d",
+  "id": "7a2c66ae-aba1-4eef-b6b8-fe75ec02fa69",
+  "prevId": "664a9a1a-5d6c-4239-8dc9-0a5cdcc62105",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -11661,6 +11661,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "pressed_by_user_id": {
+          "name": "pressed_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "press": {
+          "name": "press",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "cost_nano_usd": {
           "name": "cost_nano_usd",
           "type": "bigint",
@@ -11731,6 +11743,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "dashboard_widget_updates_pressed_by_user_id_users_id_fk": {
+          "name": "dashboard_widget_updates_pressed_by_user_id_users_id_fk",
+          "tableFrom": "dashboard_widget_updates",
+          "tableTo": "users",
+          "columnsFrom": [
+            "pressed_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -11912,6 +11937,19 @@
         },
         "title_set_by_user": {
           "name": "title_set_by_user",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "look": {
+          "name": "look",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "look_set_by_user": {
+          "name": "look_set_by_user",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -29975,6 +30013,18 @@
         "external_hash": {
           "name": "external_hash",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "routed_by": {
+          "name": "routed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "switched": {
+          "name": "switched",
+          "type": "boolean",
           "primaryKey": false,
           "notNull": false
         }
