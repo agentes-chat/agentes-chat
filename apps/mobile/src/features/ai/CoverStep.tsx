@@ -28,9 +28,9 @@ const TITLE_UNDER_BAR = 70;
 const FIELD_CLEARANCE = 24;
 
 /**
- * A step under a night cover (Conectar uma IA's first page, an agent's own sign-in and its API key): the scene edge to
- * edge and up behind the clear bar (`scene`, given the scroll and its whole height), then the step's title, big, with
- * a small line over it (`over`: where a flow stands) and one under it (`line`: for whom, where), then the page. The
+ * A step under a night cover (every page of Adicionar IA, and "Quem usa?"): the scene edge to edge and up behind the
+ * clear bar (`scene`, given the scroll and its whole height), then the step's title, big, with a small line over it
+ * (`over`) and one under it (`line`: for whom, where, whom they answer; words, or a line of its own), then the page. The
  * bar takes the title once it has scrolled under it; over the night the clock reads in white, and on Android the back
  * arrow too until the bar's band comes over the night. `fields`: the page has a field, scrolled clear of the keyboard
  * on both systems. `foot`: the step's one action, pinned at the screen's foot over the keyboard. `day`: the scene is
@@ -49,7 +49,7 @@ export function CoverStep({
   scene: (y: SharedValue<number>, height: number) => ReactNode;
   over?: string | null;
   title: string;
-  line?: string | null;
+  line?: ReactNode;
   fields?: boolean;
   day?: boolean;
   foot?: ReactNode;
@@ -99,7 +99,9 @@ export function CoverStep({
           <Text variant="display2" accessibilityRole="header">
             {title}
           </Text>
-          {line ? (
+          {typeof line !== "string" ? (
+            line
+          ) : line ? (
             <Text variant="subhead" tone="muted">
               {line}
             </Text>

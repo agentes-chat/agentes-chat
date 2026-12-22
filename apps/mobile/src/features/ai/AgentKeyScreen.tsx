@@ -28,7 +28,7 @@ import { useDirectory, useMeId } from "../shared/hooks";
 import { changesAgentAi } from "../shared/owner";
 import { pickOne } from "../shared/PickerSheet";
 import { useConnectKey } from "./ConnectAi";
-import { AgentScene } from "./ConnectScene";
+import { ConnectScene } from "./ConnectScene";
 import { CoverStep } from "./CoverStep";
 import { answerOnce, type KeyDraft } from "./connect-flow";
 import { EndpointForm } from "./EndpointForm";
@@ -146,7 +146,9 @@ export function AgentKeyScreen({
   const saving = form.saving || busy;
   return (
     <CoverStep
-      scene={(y, height) => <AgentScene y={y} height={height} agentId={agentId} mark={<Icon name="key" size={18} />} />}
+      scene={(y, height) => (
+        <ConnectScene y={y} height={height} agents={agent ? [agent] : []} mark={<Icon name="key" size={18} />} />
+      )}
       title={t("connectAi.key.title")}
       fields
       {...(allowed && !hold && !form.custom

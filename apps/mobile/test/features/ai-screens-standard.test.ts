@@ -66,7 +66,6 @@ describe("headers: the native bar's, never one drawn in the content", () => {
     // The first page: the night edge to edge behind the clear bar, stretching on a pull; its question in the page, which
     // the bar takes as its title once it has gone under it. The cover is one (`CoverStep`), an agent's sign-in and key
     // under it too.
-    expect(sheet).toContain("<CoverStep scene={(y, height) => <ConnectScene y={y} height={height} />}");
     const cover = source("ai/CoverStep.tsx");
     expect(cover).toContain("{scene(y, barBottom + COVER_SCENE)}");
     // Under the bar the navigator reports on Android (its 64-point bar), iOS's 44 under the clock there.

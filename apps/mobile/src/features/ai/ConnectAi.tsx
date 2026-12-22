@@ -40,7 +40,7 @@ import { useColors, useDirectory, useMeId, useOwnerRoles } from "../shared/hooks
 import { ownerNameIn } from "../shared/owner";
 import { BottomBar, PushedHeader } from "../shared/parts";
 import { ConnectAiPage, viewOf } from "./ConnectAiSteps";
-import { AgentScene, ConnectScene } from "./ConnectScene";
+import { ConnectScene } from "./ConnectScene";
 import { CoverStep } from "./CoverStep";
 import {
   answerOnce,
@@ -408,13 +408,15 @@ function FlowScreen({
     const end = { day: ending.day, failed: !ending.day };
     return (
       <CoverStep
-        scene={(y, height) =>
-          one ? (
-            <AgentScene y={y} height={height} agentId={one.id} mark={<ProviderLogo id={mark} size="sm" />} {...end} />
-          ) : (
-            <ConnectScene y={y} height={height} {...end} />
-          )
-        }
+        scene={(y, height) => (
+          <ConnectScene
+            y={y}
+            height={height}
+            agents={one ? [one] : dir.agents}
+            mark={<ProviderLogo id={mark} size="sm" />}
+            {...end}
+          />
+        )}
         title={ending.title}
         line={ending.line}
         day={end.day}
@@ -448,7 +450,11 @@ function FlowScreen({
   if (home)
     return (
       // The question under the cover, then the ways: no line that only reassures.
-      <CoverStep scene={(y, height) => <ConnectScene y={y} height={height} />} over={stepLine} title={title}>
+      <CoverStep
+        scene={(y, height) => <ConnectScene y={y} height={height} agents={one ? [one] : dir.agents} asleep />}
+        over={stepLine}
+        title={title}
+      >
         {page}
       </CoverStep>
     );

@@ -1,4 +1,5 @@
 import type {
+  Agent,
   AgentBrain,
   AgentBrainInput,
   AiAccounts,
@@ -54,13 +55,35 @@ import {
 import { planWord, roomWord } from "@agenteschat/client/lib/plan-usage";
 import { brainPlan } from "@agenteschat/client/lib/plans";
 import { AUTO, isAuto, keyLine, keyThinks } from "@agenteschat/client/lib/providers";
-import { keyResult, type SavedKey } from "@agenteschat/client/lib/right-hand";
+import { isRightHand, keyResult, type SavedKey, sceneTeam } from "@agenteschat/client/lib/right-hand";
 import { planState, sortHave } from "@agenteschat/ui/plan-state";
 import type { TFunction } from "i18next";
 
 /*
  * What only the phone's "Conectar uma IA" decides. Pure, so it is unit-tested.
  */
+
+/** An address with its query, the empty and missing values left out. */
+export function withQuery(path: string, query: Record<string, string | undefined>): string {
+  const q = Object.entries(query)
+    .filter(([, v]) => Boolean(v))
+    .map(([k, v]) => `${k}=${encodeURIComponent(v as string)}`)
+    .join("&");
+  return q ? `${path}?${q}` : path;
+}
+
+/**
+ * Who stands on the sky over an AI's step (`ConnectScene`): the agents it is for, the team's right hand second, as many
+ * as fit beside the AI's mark on the narrowest phone (`tight`: the account's computer stands between them too, so two
+ * and no count), how many more there are, and the one drawn big: the right hand, or an agent alone.
+ */
+export function sceneCast<A extends Pick<Agent, "id" | "builtin">>(agents: readonly A[], tight: boolean) {
+  const lead = agents.find((a) => isRightHand(a));
+  const team = sceneTeam(agents, lead);
+  const shown = team.slice(0, tight ? 2 : agents.length > team.length ? 3 : 4);
+  const big = lead?.id ?? (agents.length === 1 ? agents[0]?.id : undefined);
+  return { shown, big, more: tight ? 0 : agents.length - shown.length };
+}
 
 /**
  * "Usar uma chave de API agora" under a plan that can't sign in on the agent's computer yet. On the phone the key's

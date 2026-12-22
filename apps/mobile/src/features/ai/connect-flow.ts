@@ -2,7 +2,7 @@ import { CUSTOM_PROVIDER } from "@agenteschat/client/lib/endpoints";
 import type { ExistingSignIn } from "@agenteschat/client/lib/no-ai";
 import { type ProviderId, providerGuess } from "@agenteschat/client/lib/providers";
 import { useSyncExternalStore } from "react";
-import type { FlowView } from "./logic";
+import { type FlowView, withQuery } from "./logic";
 
 /*
  * "Conectar uma IA" is one pushed screen per page (the two ways, the plans, a plan's page, the API key's, the key's
@@ -68,13 +68,7 @@ export function askOf(params: Partial<Record<string, string | string[]>>): Conne
 }
 
 /** The address of the flow's first page for `ask` (`openConnectAi`, a brain screen's step), empty values left out. */
-export function connectAiStartHref(ask: ConnectAiAsk = {}): string {
-  const query = Object.entries(ask)
-    .filter(([, v]) => Boolean(v))
-    .map(([k, v]) => `${k}=${encodeURIComponent(v as string)}`)
-    .join("&");
-  return query ? `/connect-ai?${query}` : "/connect-ai";
-}
+export const connectAiStartHref = (ask: ConnectAiAsk = {}): string => withQuery("/connect-ai", { ...ask });
 
 /** The API key being typed on the key's page, and whose it is (chosen on the makers' page). */
 export interface KeyDraft {

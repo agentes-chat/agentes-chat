@@ -15,7 +15,7 @@ import { useDirectory, useMeId } from "../shared/hooks";
 import { changesAgentAi } from "../shared/owner";
 import { agentKeyHref } from "./brain-flow";
 import { PlanSteps, usePlanGates } from "./ConnectAiSteps";
-import { AgentScene } from "./ConnectScene";
+import { ConnectScene } from "./ConnectScene";
 import { CoverStep } from "./CoverStep";
 import { answerOnce } from "./connect-flow";
 import { PLAN_POLL_MS, pollsPlan } from "./logic";
@@ -94,10 +94,10 @@ export function AgentSignInScreen({
   return (
     <CoverStep
       scene={(y, height) => (
-        <AgentScene
+        <ConnectScene
           y={y}
           height={height}
-          agentId={agentId}
+          agents={agent ? [agent] : []}
           computer={
             cloud
               ? { kind: WORKSPACE_COMPUTER_KIND, state: "online" }

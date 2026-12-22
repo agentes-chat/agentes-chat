@@ -248,17 +248,9 @@ describe("the agent's AI", () => {
       read("ai/ConnectScene.tsx"),
       read("agents/NewAgentScreen.tsx"),
     ]);
-    // Over the first page and a key's result only (`keyEnding`): the steps between keep the screen for their fields.
-    expect(sheet).toContain('const home = view.page === "home" && !done;');
-    expect(sheet.match(/<ConnectScene /g)).toHaveLength(2);
-    expect(sheet.indexOf("<ConnectScene ")).toBeGreaterThan(sheet.indexOf("  if (ending) {\n"));
-    expect(sheet.lastIndexOf("<ConnectScene ")).toBeGreaterThan(sheet.indexOf("  if (home)\n"));
-    // Decoration, as every sky is: asleep until an AI is there, hidden from screen readers.
+    expect(sheet).toContain("<ConnectScene");
+    // Decoration, as every sky is: hidden from screen readers. Who stands on it is `sceneCast` (who-uses.test.ts).
     expect(scene).toContain('accessibilityElementsHidden importantForAccessibility="no-hide-descendants"');
-    expect(scene).toContain('mode={day ? "idle" : "sleep"}');
-    expect(scene).toContain("sceneTeam(agents, lead).slice(0, 2)");
-    // No team yet: no trail ending in the air beside the computer.
-    expect(scene).toContain("{team.length > 0 ? trail : null}");
     expect(screen).toContain("{...(i.account ? { sub: i.account } : {})}");
   });
 

@@ -4,6 +4,7 @@ import { PLAN_CHOICES, type PlanChoice } from "@agenteschat/client/lib/no-ai";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { stillHref } from "../links/landing";
 import { changesAgentAi } from "../shared/owner";
+import { withQuery } from "./logic";
 
 /*
  * An agent's own brain screens, as the web's "Who thinks" holds everything in one dialog (ADR 0032 §5): "Thinks with"
@@ -72,14 +73,6 @@ export function addAccountOffers(
       plans && view !== undefined && !view.canManageAccounts && view.computer !== null && view.accountsSupported,
   };
 }
-
-const withQuery = (path: string, query: Record<string, string | undefined>) => {
-  const q = Object.entries(query)
-    .filter(([, v]) => Boolean(v))
-    .map(([k, v]) => `${k}=${encodeURIComponent(v as string)}`)
-    .join("&");
-  return q ? `${path}?${q}` : path;
-};
 
 /**
  * An agent's "Thinks with" (`/agent-ai/<id>`). `from`: the message a notice came from, answered once the agent can
