@@ -811,9 +811,9 @@ export const SESSION_MAX_INPUT_TOKENS = 150_000;
 
 /**
  * Whether a session already ran on the machine (plan usage recorded for one of its runs): resume it. A hint: the
- * runner checks its own disk. With what the last run that thought in it said of what holds there
- * (`BrainSession.partsRead`): one whose computer never took its turn told the session nothing. Not when that is this
- * very run, which read its own.
+ * runner checks its own disk. With what its last run said of what holds there (`BrainSession.partsRead`), unless that
+ * is this very run, which read its own. A run with no usage may have told the session (the person stopped it) or not
+ * (its computer never took the turn): where one said something else, what the session read last is unknown.
  */
 async function sessionRead(
   db: Executor,
@@ -822,25 +822,23 @@ async function sessionRead(
   sessionId: string,
 ): Promise<Pick<BrainSession, "resume" | "partsRead" | "refreshRead">> {
   const { agentRuns, usageRecords } = schema;
-  // Picked first, so only that run's transcript is read.
+  const inSession = and(
+    eq(agentRuns.orgId, run.orgId),
+    eq(agentRuns.agentId, run.agentId),
+    eq(agentRuns.brainSessionId, sessionId),
+  );
+  const used = sql<boolean>`exists (select 1 from ${usageRecords} u where u.org_id = "agent_runs"."org_id"
+    and u.run_id = "agent_runs"."id" and u.provider = ${kind})`;
+  // Picked first, so only the transcripts since then are read.
   const lastUse = db
-    .select({ id: agentRuns.id })
+    .select({ at: sql`max(${agentRuns.createdAt})` })
     .from(agentRuns)
-    .where(
-      and(
-        eq(agentRuns.orgId, run.orgId),
-        eq(agentRuns.agentId, run.agentId),
-        eq(agentRuns.brainSessionId, sessionId),
-        sql`exists (select 1 from ${usageRecords} u where u.org_id = "agent_runs"."org_id"
-          and u.run_id = "agent_runs"."id" and u.provider = ${kind})`,
-      ),
-    )
-    .orderBy(desc(agentRuns.createdAt))
-    .limit(1);
-  const [row] = await db
+    .where(and(inSession, used));
+  const rows = await db
     .select({
       id: agentRuns.id,
-      // Not in `state`: read on this one row only.
+      used,
+      // Not in `state`: read on these rows only.
       partsRead: sql<string | null>`${agentRuns.transcript}->>'sessionParts'`,
       refreshRead: sql<
         string[]
@@ -849,9 +847,17 @@ async function sessionRead(
       ),
     })
     .from(agentRuns)
-    .where(and(eq(agentRuns.orgId, run.orgId), inArray(agentRuns.id, lastUse)));
-  if (!row || row.id === run.id) return { resume: Boolean(row) };
-  return { resume: true, partsRead: row.partsRead, refreshRead: row.refreshRead };
+    .where(and(inSession, sql`${agentRuns.createdAt} >= coalesce((${lastUse}), '-infinity')`))
+    .orderBy(desc(agentRuns.createdAt));
+  const resume = rows.some((r) => r.used);
+  if (rows.some((r) => r.used && r.id === run.id)) return { resume };
+  // One stopped before it had a prompt said nothing.
+  const said = rows.filter((r) => r.id !== run.id && (r.used || r.partsRead !== null));
+  const [first] = said;
+  if (!first) return { resume };
+  if (said.every((r) => r.partsRead === first.partsRead))
+    return { resume, partsRead: first.partsRead, refreshRead: first.refreshRead };
+  return { resume, partsRead: null, refreshRead: said.flatMap((r) => r.refreshRead) };
 }
 
 /**

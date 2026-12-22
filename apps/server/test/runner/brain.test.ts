@@ -44,6 +44,7 @@ import {
   brainProfileLaunch,
   ClaudeStreamParser,
   CODE_SESSION_TOOLS,
+  COMPACTED_NOTE,
   carryClaudeSession,
   claudeBrainArgs,
   claudeCapabilities,
@@ -2787,6 +2788,38 @@ test.if(posix)(
       // The turn is over: nothing to steer.
       expect(m.steer(AGENT.id, { runId: RUN(1), session: SESSION(1), messages: [{ uuid: U(2), text: "x" }] })).toEqual({
         status: "no_turn",
+      });
+    });
+  },
+);
+
+test.if(posix)(
+  "compacted mid-turn: the conversation comes back with the next tool's result, once, and no read is told",
+  async () => {
+    const conversation = "# This conversation\n\n## Team memory\n- Reports go out on Mondays.";
+    await withCli({ version: "2.1.220", caps: CAPS_NEXT }, async () => {
+      const { m, turn } = setup();
+      await turn(1, "first", { conversation });
+      const { final, events } = await turn(2, "COMPACTWORK", { conversation });
+      // Never before the tool call: an answer without one would leave it queued, and answered on its own.
+      expect(final).toMatchObject({
+        type: "done",
+        text: `echo 2: COMPACTWORK early:0 +next/-: ${conversation}\n\n${COMPACTED_NOTE}`,
+      });
+      expect(events.filter((e) => e.type === "steer_read")).toEqual([]);
+      expect(m.size).toBe(1);
+      // The session has it: the next turn doesn't open with it.
+      expect((await turn(3, "after", { conversation })).final).toMatchObject({ text: "echo 3: after" });
+    });
+    // A Claude Code that doesn't say what it read: the next turn opens with it.
+    await withCli({ version: "2.1.175" }, async () => {
+      const { turn } = setup();
+      await turn(1, "first", { conversation });
+      expect((await turn(2, "COMPACTWORK", { conversation })).final).toMatchObject({
+        text: "echo 2: COMPACTWORK early:0",
+      });
+      expect((await turn(3, "after", { conversation })).final).toMatchObject({
+        text: `echo 3: ${conversation}\n\nafter`,
       });
     });
   },

@@ -8923,8 +8923,9 @@ function brainTurnOf(
     // The turn that starts the session taking over from a lost one reads why, whole; its later turns don't.
     const lost: ContextBlock[] =
       t.sessionLost && !plan.session?.resume ? [{ turn: true, found: true, text: sessionLostNote(t.sessionLost) }] : [];
-    // A session resumed with other tools or lines here than it last read: those again, rather than a new session.
-    const read = plan.session?.resume ? plan.session.partsRead : undefined;
+    // A session with other tools or lines here than it last read: those again, rather than a new session. Also one no
+    // turn was recorded in: the computer resumes it if a stopped turn began it, and it reads its start only once.
+    const read = plan.session?.partsRead;
     const again = read === undefined ? "" : changedForSession(t.system, read, plan.session?.refreshRead);
     const changed: ContextBlock[] = again
       ? [{ turn: true, found: true, text: isRightHand(agent) ? again : withComputerLimit(again) }]

@@ -4231,14 +4231,17 @@ describe("the team's memory edited while a conversation goes on", () => {
   });
   const usage: BrainEvent = { type: "usage", input: 40, output: 5, source: "plan", model: "claude-sonnet-5-5" };
   /** A conversation the agent answers on its computer: what each turn read, and `reply` to go on in it. */
-  async function conversationOn(kind: "claude_code" | "codex", script: (n: number) => BrainEvent[]) {
+  async function conversationOn(
+    kind: "claude_code" | "codex",
+    script: (n: number, turn: BrainTurn) => AsyncIterable<BrainEvent> | BrainEvent[],
+  ) {
     f = await setup();
     await computerAgent(f, { brain: kind });
     const [rule] = await f.db.insert(schema.contextItems).values(teamRule("Reports go out on Mondays.")).returning();
     const read: { system: string; conversation: string; prompt: string }[] = [];
     const { brain, seen } = scriptedComputerBrain((n, turn) => {
       read.push({ system: turn.system, conversation: turn.conversation ?? "", prompt: computerPrompt(turn) });
-      return script(n);
+      return script(n, turn);
     });
     const handlers = createJobHandlers({
       ...f.jobDeps,
@@ -4278,6 +4281,12 @@ describe("the team's memory edited while a conversation goes on", () => {
     };
     return { read, seen, reply, again, edit };
   }
+  const answered: BrainEvent[] = [usage, { type: "done", text: "ok" }];
+  /** The person stops the turn once its computer has it: no usage is ever told. */
+  async function* stopped(turn: BrainTurn): AsyncIterable<BrainEvent> {
+    await cancelRun({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, turn.runId);
+    yield { type: "error", code: "canceled", message: "The turn was canceled.", retryable: false };
+  }
 
   test("Claude Code's session goes on with the same system text and reads the edit once, even when a turn never reached its computer", async () => {
     const { read, seen, reply, again, edit } = await conversationOn("claude_code", (n) =>
@@ -4306,6 +4315,49 @@ describe("the team's memory edited while a conversation goes on", () => {
     await reply("@dev thanks, anything else?");
     expect(seen[3]?.session).toMatchObject({ id: seen[0]?.session?.id, resume: true });
     expect(read[3]?.prompt).not.toContain("Reports go out");
+  });
+
+  test("an edit undone after the person stopped the turn that read it is corrected on the next one", async () => {
+    const { read, seen, reply, edit } = await conversationOn("claude_code", (n, turn) =>
+      n === 1 ? stopped(turn) : answered,
+    );
+    await edit("Reports go out on Fridays.");
+    await reply("@dev and now?");
+    expect(read[1]?.prompt).toContain("Reports go out on Fridays.");
+    await edit("Reports go out on Mondays.");
+    await reply("@dev go on");
+    expect(seen[2]?.session).toMatchObject({ id: seen[0]?.session?.id, resume: true });
+    expect(read[2]?.prompt).toContain("### Team memory\n");
+    expect(read[2]?.prompt).toContain("Reports go out on Mondays.");
+    expect(read[2]?.prompt).not.toContain("Reports go out on Fridays.");
+    await reply("@dev thanks");
+    expect(read[3]?.prompt).not.toContain("Reports go out");
+  });
+
+  test("a rule only a stopped turn read is said gone once it is removed", async () => {
+    const { read, reply } = await conversationOn("claude_code", (n, turn) => (n === 2 ? stopped(turn) : answered));
+    const clear = () => f.db.delete(schema.contextItems).where(eq(schema.contextItems.orgId, f.org.id));
+    await clear();
+    await reply("@dev and now?");
+    expect(read[1]?.prompt).toContain("### Team memory\nNo longer holds here.");
+    await f.db.insert(schema.contextItems).values(teamRule("Reports go out on Fridays."));
+    await reply("@dev and after that?");
+    expect(read[2]?.prompt).toContain("Reports go out on Fridays.");
+    await clear();
+    await reply("@dev go on");
+    expect(read[3]?.prompt).toContain("### Team memory\nNo longer holds here.");
+  });
+
+  test("a conversation whose first turn was stopped reads an edit made since", async () => {
+    const { read, seen, reply, edit } = await conversationOn("claude_code", (n, turn) =>
+      n === 0 ? stopped(turn) : answered,
+    );
+    await edit("Reports go out on Fridays.");
+    await reply("@dev and now?");
+    // Nothing recorded, so not asked to resume: the computer does if that turn began the session.
+    expect(seen[1]?.session).toMatchObject({ id: seen[0]?.session?.id, resume: false });
+    expect(read[1]?.prompt).toContain("### Team memory (changed lines)");
+    expect(read[1]?.prompt).toContain("Reports go out on Fridays.");
   });
 
   test("a brain that never reads its conversation's part again starts a new session with it", async () => {

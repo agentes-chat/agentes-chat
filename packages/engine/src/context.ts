@@ -618,8 +618,8 @@ function changedLines(old: string, text: string): string {
 /**
  * For a computer session resumed with other tools or lines here than it last read (`read`, its last run's
  * `sessionPartsKey`; null: unknown): those parts again, as a found block of the turn. "" when they are the same. The
- * team, a brief or a summary are read once per session as before. With `before` (the last run's refresh blocks), a
- * block it also had says only its changed lines.
+ * team, a brief or a summary are read once per session as before. With `before` (the refresh blocks it may have read),
+ * a block it also had says only its changed lines (whole when `read` is unknown), and one gone since says so.
  */
 export function changedForSession(
   system: readonly SystemBlock[],
@@ -628,15 +628,15 @@ export function changedForSession(
 ): string {
   if (read === sessionPartsKey(system)) return "";
   const [how = HOW_HERE, ...rest] = sessionParts(system);
-  const was = read === null ? [] : (before ?? []);
+  const was = before ?? [];
   const parts = rest.flatMap((text) => {
-    const old = was.find((b) => headingOf(b) === headingOf(text));
+    const old = read === null ? undefined : was.find((b) => headingOf(b) === headingOf(text));
     if (old === undefined) return [text];
     return old === text ? [] : [changedLines(old, text)];
   });
-  const gone = was
-    .filter((b) => !rest.some((t) => headingOf(t) === headingOf(b)))
-    .map((b) => `${headingOf(b)}\nNo longer holds here.`);
+  const gone = [...new Set(was.map(headingOf))]
+    .filter((heading) => !rest.some((t) => headingOf(t) === heading))
+    .map((heading) => `${heading}\nNo longer holds here.`);
   return [
     "# This conversation, now",
     'What holds here changed since this session read "# This conversation". A part below replaces what it said of it; a part marked "(changed lines)" lists only its lines that are new or no longer hold.',

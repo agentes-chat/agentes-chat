@@ -700,6 +700,10 @@ test("a resumed session reads what it can do and how it works here again only wh
   );
   expect(diff).toContain("### Writing to the wiki\nNo longer holds here.");
   expect(diff).not.toContain("Only when asked");
+  // Which of these the session read last is unknown: what holds now goes whole, and what may be there still is said gone.
+  const unsure = changedForSession(before, null, [can("Calendar: `create_event`").text, wiki.text, wiki.text]);
+  expect(unsure).toContain("### What you can do\n- Calendar: `list_events`");
+  expect(unsure.split("### Writing to the wiki\nNo longer holds here.")).toHaveLength(2);
 });
 
 test("the devices in an agent's system text keep their order when a computer's row changes", async () => {

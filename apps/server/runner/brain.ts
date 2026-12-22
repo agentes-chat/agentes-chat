@@ -197,7 +197,8 @@ import { runnerVault } from "./vault";
  *   says `started` (`steer_read` at once); the result's `user_message_uuids`
  *   confirm the same (deduplicated). One it hadn't read when the turn ended
  *   starts the CLI's next turn: this request waits for that turn too and the
- *   answers join, so nothing runs unheard.
+ *   answers join, so nothing runs unheard. The conversation's own text goes in
+ *   the same way when the CLI compacts mid-turn (`afterCompaction`).
  * - Work moved to the background mid-turn (an urgent message) goes on after
  *   the turn's `result`, and when it ends Claude Code starts another turn by
  *   itself: the request stays open for it (bounded) and the answers join.
@@ -982,15 +983,24 @@ export class ClaudeStreamParser {
  * for a session whose kept text began without them (`repoInFirst`).
  */
 export function turnPrompt(
-  live: { opening: boolean; repoInFirst: boolean; cwd: string; proc: { parser: ClaudeStreamParser } },
+  live: ConversationHolder & { opening: boolean; proc: { parser: ClaudeStreamParser } },
   req: Pick<BrainTurnRequest, "prompt" | "conversation">,
 ): string {
   if (typeof req.conversation !== "string" || !(live.opening || live.proc.parser.compacted)) return req.prompt;
   live.opening = false;
   live.proc.parser.compacted = false;
-  const head = [req.conversation.trim(), live.repoInFirst ? repoInstructions(live.cwd).trim() : ""].filter(Boolean);
-  return head.length ? `${head.join("\n\n")}\n\n${req.prompt}` : req.prompt;
+  const head = conversationHead(live, req.conversation);
+  return head ? `${head}\n\n${req.prompt}` : req.prompt;
 }
+
+type ConversationHolder = { repoInFirst: boolean; cwd: string };
+
+const conversationHead = (live: ConversationHolder, conversation: string) =>
+  [conversation.trim(), live.repoInFirst ? repoInstructions(live.cwd).trim() : ""].filter(Boolean).join("\n\n");
+
+/** What follows the conversation's text when it goes into a turn that compacted: that text asks for nothing itself. */
+export const COMPACTED_NOTE =
+  "Your history was compacted, so agentes.chat repeats this here. Nobody wrote it now: don't answer it, go on with what you were doing.";
 
 // ── A CLI that holds a sign-in several agents share ──────────────────────────
 
@@ -1823,6 +1833,12 @@ export function runTurnOnProcess(
     onUrgent?: () => void;
     /** One-shot: stdin closes after the prompt. */
     endInput?: boolean;
+    /**
+     * What the session reads again when the CLI compacts it during the turn ("" for nothing). Written once the model
+     * calls its next tool, whose result it is then read with: any earlier, and an answer that needs no tool would
+     * leave it queued and the CLI would run another turn to answer it.
+     */
+    afterCompaction?: () => string;
     /** How long the CLI's next turn may take to start when it still has steered messages (`STEER_FOLLOW_UP_MS`). */
     followUpMs?: number;
     /** How long work moved to the background may run on after a result (`STEER_BACKGROUND_WAIT_MS`). */
@@ -1866,6 +1882,8 @@ export function runTurnOnProcess(
     let quietUntil = 0;
     /** Steered messages written to this turn and not yet said read. */
     const outstanding = new Set<string>();
+    /** The one among them that is `afterCompaction`'s. */
+    let repeated: string | null = null;
     /**
      * Answers of results that came while steered messages were still queued: they lead the final one (none when the
      * server takes each answer as it comes, `eachAnswer`).
@@ -2050,8 +2068,28 @@ export function runTurnOnProcess(
       if (parsed.task) noteTask(parsed.task);
       if (parsed.rateLimit) opts.onRateLimit?.(parsed.rateLimit);
       movedOver();
+      if (
+        opts.afterCompaction &&
+        proc.parser.compacted &&
+        !repeated &&
+        !opts.endInput &&
+        proc.parser.inFlight().length > 0 &&
+        steerSupport(proc.capabilities).next
+      ) {
+        const text = opts.afterCompaction();
+        if (text) {
+          repeated = crypto.randomUUID();
+          outstanding.add(repeated);
+          proc.write(userMessageLine(input(`${text}\n\n${COMPACTED_NOTE}`), { uuid: repeated, priority: "next" }));
+        }
+      }
       for (const e of parsed.events) {
         if (e.type === "steer_read") {
+          if (repeated && e.uuids.includes(repeated)) {
+            outstanding.delete(repeated);
+            repeated = null;
+            proc.parser.compacted = false;
+          }
           // Only ours (the list may name messages this turn never sent).
           const ours = e.uuids.filter((u) => outstanding.delete(u));
           if (ours.length) {
@@ -3304,6 +3342,9 @@ export class BrainManager {
             }
           : {}),
         endInput: !live.persistent,
+        ...(typeof req.conversation === "string"
+          ? { afterCompaction: () => conversationHead(live, req.conversation as string) }
+          : {}),
         onRateLimit: (info) => this.opts.accounts?.noteRateLimit?.(usageKey, info),
         ...(ctx.planKey
           ? { refused: "The plan refused its key. Paste a new key in AI accounts." }
