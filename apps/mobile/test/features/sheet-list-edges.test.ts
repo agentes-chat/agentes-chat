@@ -54,6 +54,9 @@ describe("a list gives its edges back: the next screen's bar keeps the system's 
       const src = read(path);
       const count = (set: RegExp) => src.match(set)?.length ?? 0;
       expect(count(/EdgeEffect\.isHidden = false/g)).toBeGreaterThanOrEqual(count(/EdgeEffect\.isHidden = true/g));
+      // A style of its own (the soft edge under the dock) is given back the same way.
+      const styled = count(/EdgeEffect\.style = \.(soft|hard)/g);
+      expect(count(/EdgeEffect\.style = \.automatic/g)).toBeGreaterThanOrEqual(styled);
     }
   });
 

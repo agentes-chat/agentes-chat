@@ -466,6 +466,10 @@ conversation above that band, and moved each time it came and went.
 - **It leaves as it came**: it rises 6 points in, and fades before the dock closes over its place (`useLeaving`).
 - **No band under what else stands over the field** (no AI, an agent that can't answer, the first message's working
   line): each has a surface of its own.
+- **The conversation goes soft under the dock, whatever stands in it.** iOS 26 picks a hard scroll edge as soon as the
+  dock holds words with no glass of their own (a waiting request's card): a flat band, cut straight across the screen at
+  the card's top. The list asks for the soft edge while it is paired with the dock, and has the system's again as it
+  leaves the screen (`ChatEdgeScope`).
 
 With the requests kept over the field (ADR 0273) there is no pill: the card is there.
 
