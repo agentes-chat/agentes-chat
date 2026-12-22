@@ -289,7 +289,9 @@ function MicTroubleCard({ trouble }: { trouble: MicTrouble }) {
         <b>{t(`call.micTrouble.${trouble}`)}</b> {t("call.micTrouble.body")}
       </p>
       <div className="call-notice__acts">
-        <DeviceSelect kind="audioinput" devices={inputs.list} label={t("call.voice.input")} size="sm" />
+        <div className="call-notice__pick">
+          <DeviceSelect kind="audioinput" devices={inputs.list} label={t("call.voice.input")} size="sm" />
+        </div>
         <CloseButton onClick={calls?.dismissMicTrouble} />
       </div>
     </div>

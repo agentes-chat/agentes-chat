@@ -74,8 +74,8 @@ class WorkerCutout {
       else if (data.type === "failed") this.settled?.reject(new Error(data.reason));
       else this.settled?.resolve();
     };
-    worker.onerror = (e) => {
-      this.settled?.reject(new Error(e.message || "the worker didn't start"));
+    worker.onerror = (event) => {
+      this.settled?.reject(new Error(event.message || "the worker didn't start"));
       this.drawn?.(null);
     };
     await this.ask({ type: "start", background: this.background, runtime: SEGMENTER_FILES, model: MODEL_URL });
