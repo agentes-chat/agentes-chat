@@ -51,6 +51,7 @@ import {
   personLeft,
   present,
   publishCall,
+  screenStopped,
   setCallMedia,
   setScreenBy,
 } from "./calls";
@@ -232,8 +233,12 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
       if (!who) return false;
       const { micOn, cameraOn, screenOn } = event;
       const changed = await setCallMedia(db, call.id, who, { micOn, cameraOn, screenOn });
-      if (event.screenAsked && screenOn !== null && who.kind === "agent")
-        await setScreenBy(db, call.id, who.id, screenOn ? "ask" : "stopped");
+      if (who.kind === "agent" && screenOn !== null) {
+        if (event.screenAsked) await setScreenBy(db, call.id, who.id, screenOn ? "ask" : "stopped", true);
+        // Its work turned it on as someone was asking it off: the stop wins.
+        else if (screenOn && changed && (await screenStopped(db, call.id, who.id)))
+          await deps.voice.shareAgent(call.orgId, call.id, who.id, false).catch(() => {});
+      }
       return changed;
     }
     case "activity": {
@@ -537,14 +542,17 @@ export async function voiceReply(
   const screen = input.screen ? await screenSeen(deps, call, input.screen) : null;
   const camera =
     input.camera && input.camera.speaker === input.speaker ? await screenSeen(deps, call, input.camera) : null;
-  const [stage, off] = await Promise.all([
+  const speaker = input.speaker?.startsWith("u:") ? input.speaker.slice(2) : null;
+  const [stage, off, zone] = await Promise.all([
     stageNote(deps, call, input.agentId),
     callScreenOff({ db: deps.db, orgId: call.orgId, agentId: input.agentId, channelId: call.channelId }),
+    zoneOf(deps.db, call.orgId, speaker),
+    // The workspace's standing is checked by the gateway; an agent on hold is checked here.
+    assertCanWork(deps.db, call.orgId, input.agentId),
   ]);
   const screenOff = off?.why === "permission" || off?.why === "switch" ? CALL_SCREEN_OFF_NOTE[off.why] : null;
-  const speaker = input.speaker?.startsWith("u:") ? input.speaker.slice(2) : null;
   // Every turn, after the cached conversation: the date, weekday and time stay right however long the call runs.
-  const now = nowLine(await zoneOf(deps.db, call.orgId, speaker), null, null);
+  const now = nowLine(zone, null, null);
   const notes = [input.notes, stage, screenOff, now].filter(Boolean).join("\n\n");
   // Next turn sends this same conversation with the reply and new words after it: a cache point on its end.
   const spoken: ModelMessage[] = input.messages.map((m, i, all) =>
@@ -558,8 +566,6 @@ export async function voiceReply(
           ],
         },
   );
-  // The workspace's standing is checked by the gateway; an agent on hold is checked here.
-  await assertCanWork(deps.db, call.orgId, input.agentId);
   const server = deps.serverModel;
   const model = server?.model ?? (await deps.replyModel(call.orgId));
   if (!model) throw new ConflictError("This workspace has no model to answer with", "call.no_model");

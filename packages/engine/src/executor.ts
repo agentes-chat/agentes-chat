@@ -8774,7 +8774,8 @@ async function executeRunInner(
           t.stuck?.endAt !== undefined ? "run.stuck" : t.wrapUpNoted ? "run.too_many_tool_calls" : undefined,
         );
         // Asked out loud in a call that still hears it: an answer said whole stays out of the chat (`saidWhole`).
-        // One that made changes (their receipts), saved files or memory, or stopped short, is posted for what it shows.
+        // One that made changes (their receipts), saved files or memory, needs a switch turned on (its card), or stopped
+        // short, is posted for what it shows.
         unsaid =
           text &&
           callAsk &&
@@ -8783,6 +8784,7 @@ async function executeRunInner(
           t.stuck?.endAt === undefined &&
           !(t.artifacts ?? []).length &&
           !(t.memoryUpdates ?? []).length &&
+          !t.toolOff &&
           saidWhole(text, {}) &&
           !(await hasUnpostedReceipts(tx, run)) &&
           (await callHears(tx, callAsk.callId, run.agentId))

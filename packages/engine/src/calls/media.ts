@@ -32,6 +32,8 @@ export async function callMediaStep(
   const me = people.find((p) => p.userId === userId);
   // A join on its way (`joining`) takes its steps too: its first `open` is how it reaches the call.
   if (me?.state !== "in" && me?.state !== "joining") throw new ForbiddenError("You aren't in this call", "call.not_in");
+  // From before the service is asked: whoever takes a seat meanwhile may not be on the list it answers with.
+  const seatedBy = new Date((deps.now?.() ?? new Date()).getTime() - JOIN_GRACE_MS);
   const answer = await mediaStep(deps, call, {
     identity: `u:${userId}`,
     name: await personName(deps.db, userId),
@@ -39,7 +41,7 @@ export async function callMediaStep(
     request,
   });
   if (answer.op === "open") await personSeated(deps, call, userId);
-  if (answer.op === "state") await clearGone(deps, call, people, answer.members);
+  if (answer.op === "state") await clearGone(deps, call, people, answer.members, seatedBy);
   return answer;
 }
 
@@ -53,8 +55,8 @@ async function clearGone(
   call: Parameters<typeof personLeft>[1],
   people: { userId: string | null; state: string; updatedAt: Date }[],
   members: string[],
+  seatedBy: Date,
 ) {
-  const seatedBy = new Date((deps.now?.() ?? new Date()).getTime() - JOIN_GRACE_MS);
   for (const p of people)
     if (p.userId && p.state === "in" && p.updatedAt <= seatedBy && !members.includes(`u:${p.userId}`))
       await personLeft(deps, call, p.userId, "dropped", seatedBy);

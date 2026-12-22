@@ -4,6 +4,7 @@ import { getAgentCached } from "../agents";
 import { agentUsesScreen, browserOnDesktop } from "../browser/handoff";
 import { runBrowserProfile } from "../browser/profiles";
 import { caches } from "../cache";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { clockOf } from "../format";
 import { getMachine } from "../machines";
 import { typedPersonBehindCall } from "../requester";
@@ -12,7 +13,7 @@ import { REQUEST_PERMISSION_TOOL } from "../tools/permission";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
 import { inviteByName } from "./bridge";
-import { CALL_SCREEN_OFF_JOB, type CallsDeps, setScreenBy } from "./calls";
+import { CALL_SCREEN_OFF_JOB, type CallsDeps, screenStopped, setScreenBy } from "./calls";
 import { callChannel, callTranscript, markedLine } from "./recap";
 
 const { agents, agentRuns, calls, callParticipants, messages } = schema;
@@ -166,6 +167,13 @@ function screenOffAnswer(off: CallScreenOff): ToolOutput {
   };
 }
 
+/** What it reads when it would show a screen someone asked off (`stopped`). */
+const SCREEN_STOPPED: ToolOutput = {
+  content:
+    "Someone asked you to stop showing your screen, so it stays off. Go on with your work without it. Only if someone asked to see it after that: call this again with asked_again: true.",
+  isError: true,
+};
+
 /** Runs whose screen went on already, so the next tool call reads nothing. */
 const shownRuns = new Set<string>();
 const SHOWN_RUNS_MAX = 2000;
@@ -190,8 +198,10 @@ export async function callScreenInUse(
     shownRuns.delete(ctx.runId);
     return;
   }
-  await setScreenBy(ctx.db, live.id, ctx.agentId, "work");
+  if (!(await setScreenBy(ctx.db, live.id, ctx.agentId, "work"))) return;
   await voice.shareAgent(ctx.orgId, live.id, ctx.agentId, true);
+  // Asked off while it was turning on.
+  if (await screenStopped(ctx.db, live.id, ctx.agentId)) await voice.shareAgent(ctx.orgId, live.id, ctx.agentId, false);
 }
 
 /**
@@ -312,17 +322,14 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
       const show = input.show !== false;
       const live = await liveCallOf(ctx.db, ctx.orgId, ctx.agentId, { channelId: ctx.channelId });
       if (!live) return { content: "You aren't in a call in this conversation now.", isError: true };
-      if (show && live.screenBy === "stopped" && input.asked_again !== true) {
-        return {
-          content:
-            "Someone asked you to stop showing your screen, so it stays off. Go on with your work without it. Only if someone asked to see it after that: call this again with asked_again: true.",
-          isError: true,
-        };
-      }
+      const again = input.asked_again === true;
+      if (show && live.screenBy === "stopped" && !again) return SCREEN_STOPPED;
       const off = show ? await callScreenOff(ctx) : null;
       if (off) return screenOffAnswer(off);
+      // The reason first: the voice service's word that it is on comes back while this still runs.
+      if (!(await setScreenBy(ctx.db, live.id, ctx.agentId, show ? "ask" : "stopped", !show || again)))
+        return SCREEN_STOPPED;
       await voice.shareAgent(ctx.orgId, live.id, ctx.agentId, show);
-      await setScreenBy(ctx.db, live.id, ctx.agentId, show ? "ask" : "stopped");
       return {
         content: show
           ? "Your screen shows in the call now. Your browser's page appears on it from your next browser step."
@@ -354,8 +361,14 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
       } catch (error) {
         // What the person may not do, or a name that is nobody's or already there: the agent says it.
         if (error instanceof VoiceServiceError) return { content: "It couldn't be done right now.", isError: true };
-        if (!(error instanceof Error && "code" in error)) throw error;
-        return { content: error.message, isError: true };
+        if (
+          error instanceof ForbiddenError ||
+          error instanceof NotFoundError ||
+          error instanceof ConflictError ||
+          error instanceof ValidationError
+        )
+          return { content: error.message, isError: true };
+        throw error;
       }
     },
   };

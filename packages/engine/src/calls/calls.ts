@@ -348,7 +348,7 @@ async function takeSeat(deps: CallsDeps, call: CallRow, userId: string, now: Dat
  * it are still on their way. Its `participant` event comes only when the person had no session there yet, so a
  * device taking the seat from their other one would otherwise stay `joining` until the sweep marked them gone.
  * Only from `joining`: an `open` answered after the person left must not put them back, and a real rejoin takes the
- * seat again first.
+ * seat again first. Someone in already only has their seat's stamp moved: what was heard of them before it is old.
  */
 export async function personSeated(deps: Pick<CallsDeps, "db" | "pubsub" | "now">, call: CallRow, userId: string) {
   const now = nowOf(deps);
@@ -363,7 +363,19 @@ export async function personSeated(deps: Pick<CallsDeps, "db" | "pubsub" | "now"
       ),
     )
     .returning({ id: callParticipants.id });
-  if (!seated.length) return;
+  if (!seated.length) {
+    await deps.db
+      .update(callParticipants)
+      .set({ updatedAt: now })
+      .where(
+        and(
+          eq(callParticipants.callId, call.id),
+          eq(callParticipants.userId, userId),
+          eq(callParticipants.state, "in"),
+        ),
+      );
+    return;
+  }
   await deps.db.update(calls).set({ lastActivityAt: now }).where(eq(calls.id, call.id));
   await publishCall(deps, call, "call.updated");
 }
@@ -667,25 +679,46 @@ export async function setCallMedia(
   return changed.length > 0;
 }
 
-/** Why an agent's screen shows in the call (`call_participants.screen_by`). `work` never replaces another reason. */
+/**
+ * Why an agent's screen shows in the call (`call_participants.screen_by`). `work` never replaces another reason, and
+ * `null` (its work is over) clears only `work`. `asked`: someone asked for this now, the one thing that undoes a stop.
+ * False, with nothing changed: a stop holds, so the screen stays off.
+ */
 export async function setScreenBy(
   db: Executor,
   callId: string,
   agentId: string,
   by: "ask" | "work" | "stopped" | null,
-) {
-  await db
+  asked = by === "stopped",
+): Promise<boolean> {
+  const now = callParticipants.screenBy;
+  const value =
+    by === "work"
+      ? sql`case when ${now} is null and ${callParticipants.screenOn} is not true then 'work' else ${now} end`
+      : by === null
+        ? sql`nullif(${now}, 'work')`
+        : by;
+  const set = await db
     .update(callParticipants)
-    .set({ screenBy: by })
+    .set({ screenBy: value })
     .where(
       and(
         eq(callParticipants.callId, callId),
         eq(callParticipants.agentId, agentId),
-        by === "work"
-          ? and(isNull(callParticipants.screenBy), sql`${callParticipants.screenOn} is not true`)
-          : undefined,
+        asked ? undefined : sql`${now} is distinct from 'stopped'`,
       ),
-    );
+    )
+    .returning({ id: callParticipants.id });
+  return set.length > 0;
+}
+
+/** Whether someone asked for the agent's screen to stay off in the call. */
+export async function screenStopped(db: Executor, callId: string, agentId: string): Promise<boolean> {
+  const [seat] = await db
+    .select({ screenBy: callParticipants.screenBy })
+    .from(callParticipants)
+    .where(and(eq(callParticipants.callId, callId), eq(callParticipants.agentId, agentId)));
+  return seat?.screenBy === "stopped";
 }
 
 /** My microphone, camera and screen in a live call, as my device says them. */

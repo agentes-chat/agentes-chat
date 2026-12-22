@@ -13,6 +13,8 @@ import {
   createCallVoiceToolSource,
   createChannel,
   createJobHandlers,
+  createToolGateway,
+  desktopStatus,
   desktopTarget,
   drainOutbox,
   endCall,
@@ -33,6 +35,7 @@ import {
   workEligible,
 } from "../src";
 import { saidWhole, voiceChat } from "../src/calls/bridge";
+import { setScreenBy } from "../src/calls/calls";
 import { CALL_SCREEN_OFF_NOTE } from "../src/calls/tools";
 import { isAgentOnlyNotice } from "../src/notices";
 import { activeRunsIn } from "../src/recovery";
@@ -61,9 +64,13 @@ beforeAll(async () => {
               },
             ],
           }
-        : JSON.stringify(req.messages.at(-1)?.content).includes("send me the link")
-          ? { chunks: ["It's in the chat now.\n\nhttps://example.com/report"] }
-          : { chunks: ["Sure."] },
+        : JSON.stringify(req.messages.at(-1)?.content).includes("see your screen")
+          ? { chunks: [], toolUses: [{ name: "share_call_screen", input: { show: true } }] }
+          : JSON.stringify(req.messages.at(-1)?.content).includes("desktop is switched off")
+            ? { chunks: ["The desktop is off on my computer."] }
+            : JSON.stringify(req.messages.at(-1)?.content).includes("send me the link")
+              ? { chunks: ["It's in the chat now.\n\nhttps://example.com/report"] }
+              : { chunks: ["Sure."] },
   });
 });
 afterAll(() => f.close());
@@ -412,6 +419,7 @@ async function onDesktopComputer() {
       orgId: f.org.id,
       name: "Desk",
       protocol: 200,
+      pairedByUserId: f.owner.id,
       access: { folders: [], tools: { claude: true, codex: true, commands: true, browser: true, desktop: true } },
       executors: { browser: { available: true }, desktop: { available: true } },
     })
@@ -504,13 +512,29 @@ test("a screen someone asked off stays off through the agent's work, until someo
   expect((await share.execute({ show: true, asked_again: true }, ctx)).isError).toBeFalsy();
   expect(voice.shared.at(-1)).toMatchObject({ on: true });
   await applyVoiceEvents(calls, [screenEvent("on-2", call.id, true)]);
-  // Stopped out loud: the service itself says someone asked. A late "on" from before it changes nothing.
+  // Stopped out loud: the service itself says someone asked. What its work turned on meanwhile goes off again.
   await applyVoiceEvents(calls, [screenEvent("said-off", call.id, false, true), screenEvent("late", call.id, true)]);
+  expect(voice.shared).toHaveLength(4);
+  expect(voice.shared.at(-1)).toMatchObject({ on: false });
   await applyVoiceEvents(calls, [screenEvent("late-off", call.id, false)]);
-  expect(await work()).toBe(3);
+  expect(await work()).toBe(4);
   // Asked for again out loud, then off for another reason: its work may show it again.
   await applyVoiceEvents(calls, [screenEvent("said-on", call.id, true, true), screenEvent("gone", call.id, false)]);
-  expect(await work()).toBe(4);
+  expect(await work()).toBe(5);
+  await applyVoiceEvents(calls, [screenEvent("gone-2", call.id, false)]);
+  // Asked off just as its work turns it on: the stop holds, whichever reaches the service last.
+  await setScreenBy(f.db, call.id, f.agent.id, null);
+  const shareAgent = voice.shareAgent;
+  voice.shareAgent = async (...args) => {
+    voice.shareAgent = shareAgent;
+    await applyVoiceEvents(calls, [screenEvent("said-off-2", call.id, false, true)]);
+    await shareAgent(...args);
+  };
+  expect(await work()).toBe(7);
+  expect(voice.shared.at(-1)).toMatchObject({ on: false });
+  // Its work's own end never undoes a stop.
+  await setScreenBy(f.db, call.id, f.agent.id, null);
+  expect(await work()).toBe(7);
   await endCall(calls, call.id, "empty");
 });
 
@@ -571,6 +595,11 @@ test("an agent that may use its browser alone shows it in a call; what's off is 
   const watched = () => desktopTarget(f.db, { isLocal: () => true }, f.org.id, f.agent.id, "desktop", f.owner.id);
   expect(await watched()).toMatchObject({ machineId: machine.id });
   expect(await agentUsesScreen(f.db, f.org.id, f.agent.id, "desktop")).toBe(false);
+  // Watched only: nobody is offered control the agent's own permissions refuse.
+  expect(await desktopStatus({ db: f.db }, f.owner.id, f.org.id, f.agent.id)).toMatchObject({
+    controlRefusal: null,
+    canControl: false,
+  });
   // The desktop switched off on the computer: its reply carries the card that turns it on.
   const access = machine.access as NonNullable<typeof machine.access>;
   await f.db
@@ -613,6 +642,26 @@ test("told to stop, an agent stops what it was asked in the call: nothing else o
   expect(after).toHaveLength(1);
   expect(after[0]?.status).toBe("canceled");
   expect(after[0]?.pendingMessageIds).toEqual([]);
+  // What a member asked is theirs to stop, and only in this call: its work for another one goes on.
+  const other = await callWithAgent("asks-stop-other");
+  const elsewhere = await voiceHandoff(calls, {
+    callId: other.call.id,
+    agentId: f.agent.id,
+    speaker: `u:${f.owner.id}`,
+    text: "Check the totals",
+  });
+  const hers = await voiceHandoff(calls, {
+    callId: call.id,
+    agentId: f.agent.id,
+    speaker: `u:${bia.id}`,
+    text: "Check the dates",
+  });
+  await stop(bia.id);
+  const statusOf = async (messageId: string) =>
+    (await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, messageId)))[0]?.status;
+  expect(await statusOf(hers.messageId)).toBe("canceled");
+  expect(await statusOf(elsewhere.messageId)).toBe("queued");
+  await endCall(calls, other.call.id, "empty");
   await endCall(calls, call.id, "empty");
 });
 
@@ -722,6 +771,29 @@ test("an answer said whole stays out of the call's chat: the call says it, and p
   // The voice service posts one it didn't say as the agent leaves or the call ends: still taken.
   await voiceChat(calls, { callId: call.id, agentId: f.agent.id, text: "The build is green." });
   expect((await chatOf(room.id)).map((m) => m.body)).toContain("The build is green.");
+});
+
+test("an answer that needs a switch turned on goes to the call's chat with its card, however short", async () => {
+  const machine = await onDesktopComputer();
+  const access = machine.access as NonNullable<typeof machine.access>;
+  await f.db
+    .update(schema.machines)
+    .set({ access: { ...access, tools: { ...access.tools, desktop: false } } })
+    .where(eq(schema.machines.id, machine.id));
+  const { room, call } = await callWithAgent("asks-switch-card");
+  const tools = createToolGateway({ sources: [createCallVoiceToolSource(calls)] });
+  await voiceHandoff(calls, {
+    callId: call.id,
+    agentId: f.agent.id,
+    speaker: `u:${f.owner.id}`,
+    text: "Can we see your screen?",
+  });
+  await drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, tools, calls }));
+  const [reply] = await chatOf(room.id);
+  expect(reply?.body).toBe("The desktop is off on my computer.");
+  expect(reply?.meta.toolOff).toEqual({ machineId: machine.id, tool: "desktop" });
+  await f.db.update(schema.agents).set({ machineId: null }).where(eq(schema.agents.id, f.agent.id));
+  await endCall(calls, call.id, "empty");
 });
 
 test("an answer with a link goes to the chat, its spoken lines to the call; a call that ended gets it all posted", async () => {

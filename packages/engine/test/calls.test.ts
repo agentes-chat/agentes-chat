@@ -418,6 +418,34 @@ test("someone whose app died as it joined again leaves within a minute, on the m
   await endCall(calls, call.id, "empty");
 });
 
+test("someone whose app takes their seat again a minute after it asked is never taken for gone", async () => {
+  const room = await channel("slow-rejoin");
+  const bia = await addMember(f.db, f.org.id, "member", "bia-slow");
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, userId: bia.id });
+  const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
+  const step = (userId: string, request: Parameters<typeof callMediaStep>[4]) =>
+    callMediaStep(calls, userId, f.org.id, call.id, request);
+  const mine = await step(f.owner.id, { op: "open" });
+  await startOrJoinCall(calls, bia.id, f.org.id, room.id);
+  await step(bia.id, { op: "open" });
+  if (mine.op !== "open") throw new Error("expected open");
+  later(300_000);
+  await callToken(calls, bia.id, f.org.id, call.id);
+  later(59_000);
+  // The list the other device's heartbeat gets is from just before she is seated, and reaches core after it.
+  const media = voice.media;
+  voice.media = async (...args) => {
+    voice.media = media;
+    const answer = await media(...args);
+    await step(bia.id, { op: "open" });
+    later(2_000);
+    return answer.op === "state" ? { ...answer, members: answer.members.filter((m) => m !== `u:${bia.id}`) } : answer;
+  };
+  await step(f.owner.id, { op: "state", sessionId: mine.sessionId, mic: true, camera: false, screen: false });
+  expect((await participants(call.id)).find((p) => p.userId === bia.id)?.state).toBe("in");
+  await endCall(calls, call.id, "empty");
+});
+
 test("an sfu call: a person's newer device takes the seat, and the older one is told so instead of taking it back", async () => {
   const room = await channel("standup-devices");
   const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
