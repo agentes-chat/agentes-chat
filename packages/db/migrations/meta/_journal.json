@@ -3312,6 +3312,13 @@
       "when": 1797961369539,
       "tag": "0502_browser_desktop_app",
       "breakpoints": true
+    },
+    {
+      "idx": 504,
+      "version": "7",
+      "when": 1797978193149,
+      "tag": "0504_call_meetings",
+      "breakpoints": true
     }
   ]
 }
