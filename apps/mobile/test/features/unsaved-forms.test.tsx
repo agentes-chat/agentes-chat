@@ -98,6 +98,20 @@ test.each(FORMS.filter((form) => form[3]))("%s: saved, it leaves and asks nothin
   expect(phone.back + phone.opened.length).toBe(1);
 });
 
+test("the files' own bucket: turned on, there is nothing left to discard", async () => {
+  await open(StorageScreen);
+  await press("Your own storage");
+  await type("Endpoint", "https://files.example.com");
+  await type("Region", "auto");
+  await type("Bucket", "files");
+  await type("Access key", "made-up-key");
+  await type("Secret", "made-up-secret");
+  await press("Test connection");
+  await press("Activate");
+  await swipeBack();
+  expect(phone.back).toBe(1);
+});
+
 test("a department deleted leaves without asking about the name typed on it", async () => {
   await open(() => <SectorScreen id="g1" />);
   await type("Name", "Grace");

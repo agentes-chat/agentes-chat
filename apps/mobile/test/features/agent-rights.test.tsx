@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { ApiError, type ApprovalRule } from "@agenteschat/client";
+import { ApiError, type ApprovalRule, type MachineAccount } from "@agenteschat/client";
+import { fakeAgentBrain, fakeMachinesOf } from "../../../web/test/fake-api";
 import {
   ADA_ID,
+  ATLAS_ID,
   agentFor,
   asked,
   controls,
@@ -17,6 +19,8 @@ import {
 } from "../render";
 
 const { AgentProfileScreen } = await import("../../src/features/agents/AgentProfileScreen");
+const { AgentAiScreen } = await import("../../src/features/ai/AgentAiScreen");
+const { AgentToolServersScreen } = await import("../../src/features/agents/AgentToolServersScreen");
 const { AgentEditorsScreen } = await import("../../src/features/agents/AgentEditorsScreen");
 const { EditorsSection } = await import("../../src/features/agents/EditorsSection");
 const { GeneralScreen } = await import("../../src/features/settings/GeneralScreen");
@@ -70,6 +74,26 @@ describe("who edits an agent", () => {
     await show(<AgentEditorsScreen agentId={ADA_ID} />, { state: as() });
     expect(controls().filter((name) => !name.endsWith("(off)"))).toEqual([]);
   });
+
+  test("whoever holds the role that answers for it changes it too, and that role is never a pick", async () => {
+    const state = as();
+    const [role] = state.members.find((m) => m.userId === state.me?.user.id)?.roleIds ?? [];
+    Object.assign(ada(state), { ownerUserId: null, ownerRoleId: role });
+    await row(state);
+    expect(pressable("Who can edit")).not.toBeNull();
+    await show(<AgentEditorsScreen agentId={ADA_ID} />, { state });
+    await press(/Also some people or roles/);
+    expect(controls().slice(-3)).toEqual(["Admin", "Walter", "João"]);
+  });
+
+  test("nobody edits how the right hand works: no row, and its address goes back", async () => {
+    const state = seedState();
+    ada(state).builtin = "right_hand";
+    await row(state);
+    expect(words()).not.toContain("Who can edit");
+    await show(<AgentEditorsScreen agentId={ADA_ID} />, { state });
+    expect([phone.back, controls()]).toEqual([1, []]);
+  });
 });
 
 describe("when an agent asks before acting", () => {
@@ -81,6 +105,11 @@ describe("when an agent asks before acting", () => {
     await press("Never ask");
     expect(asked(state, "agents.update").map((args) => args.slice(1))).toEqual([[ADA_ID, { approvalsLevel: "never" }]]);
     await show(page, { state: as("approve_actions") });
+    expect(controls()).toContain("Approvals, Only what is risky (off)");
+    // "Edit agents" doesn't reach every agent: the server says which ones.
+    const outOfReach = as("manage_agents");
+    ada(outOfReach).canManage = false;
+    await show(page, { state: outOfReach });
     expect(controls()).toContain("Approvals, Only what is risky (off)");
   });
 
@@ -131,5 +160,56 @@ describe("its computer on its page", () => {
 
   test("a failure to read its screen takes no card away: only a refusal does", async () => {
     expect(await watching(() => Promise.reject(new ApiError(500, "internal", "Down")))).toBe(true);
+  });
+});
+
+describe("what it thinks and works with", () => {
+  test("a login another agent thinks with is taken from it only as a move, once confirmed", async () => {
+    const login: MachineAccount = {
+      id: "acct_1",
+      kind: "claude_code",
+      label: "Team plan",
+      email: null,
+      plan: "Team",
+      status: "active",
+      ownerId: "u-joao",
+      ownerName: "João",
+      mine: false,
+      usedBy: ["Atlas"],
+      usedByIds: [ATLAS_ID],
+      usage: null,
+      provider: null,
+      keyHint: null,
+    };
+    const { state } = await show(<AgentAiScreen agentId={ADA_ID} />, {
+      server: (api) => {
+        const own = { machineId: "machine_1", computer: "MacBook" };
+        fakeMachinesOf.get(api)?.setAiAccounts({ accounts: [{ ...login, ...own }], computers: [] });
+        const brain = fakeAgentBrain(ADA_ID, { brain: "codex", canUsePlans: false, accounts: [login] });
+        api.agents.brain = async () => brain;
+      },
+    });
+    await press("MacBook's account");
+    await press("Team plan");
+    expect(asked(state, "agents.setBrain")).toEqual([]);
+    await press("Save");
+    expect(asked(state, "agents.setBrain").map((args) => args.slice(1))).toEqual([
+      [ADA_ID, expect.objectContaining({ brain: "claude_code", account: "acct_1", moveAccount: true })],
+    ]);
+  });
+
+  test("its computer's tool servers wait for the sign-in they need; on already, they still go off", async () => {
+    const servers = (on: boolean) =>
+      show(<AgentToolServersScreen agentId={ADA_ID} />, {
+        server: (api) => {
+          const target = { kind: "machine" as const, machineId: "m1", name: "Studio", online: true };
+          api.sandbox.computer = async () => ({ target, ownMcp: { on, blocked: "sign_in" } });
+        },
+      });
+    await servers(false);
+    expect(controls()).toContainEqual(expect.stringMatching(/^Use your MCP servers.*\(off\)$/s));
+    const { state } = await servers(true);
+    await press("Use your MCP servers");
+    expect(asked(state, "sandbox.setOwnMcp").map((args) => args.slice(1))).toEqual([[ADA_ID, false]]);
   });
 });
