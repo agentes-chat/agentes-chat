@@ -72,8 +72,10 @@ function MiniTiles({
  */
 function MiniBar() {
   const { t } = useTranslation();
-  const s = useCallState((x) => x);
-  const place = useConversationName()(s.channelId);
+  const channelId = useCallState((x) => x.channelId);
+  const status = useCallState((x) => x.status);
+  const startedAt = useCallState((x) => x.startedAt);
+  const place = useConversationName()(channelId);
   return (
     <CallControls
       compact
@@ -81,15 +83,15 @@ function MiniBar() {
         <span className="call-mini__who">
           <b>{place}</b>
           <span className="call-mini__time">
-            {s.status === "connected" ? (
-              <CallClock since={s.startedAt} />
-            ) : s.status === "reconnecting" || s.status === "lost" ? (
+            {status === "connected" ? (
+              <CallClock since={startedAt} />
+            ) : status === "reconnecting" || status === "lost" ? (
               <CallDrop inline />
             ) : (
               <span className="call-clock">{t("call.connecting")}</span>
             )}
             {/* Its dot alone: the word and its time would wrap to a third line the bar has no room for. */}
-            <RecordingBadge channelId={s.channelId} size="dot" />
+            <RecordingBadge channelId={channelId} size="dot" />
           </span>
         </span>
       }
@@ -287,10 +289,11 @@ function PoppedOut({ win }: { win: Window }) {
 function MiniCall() {
   const { t } = useTranslation();
   const calls = useCalls();
-  const s = useCallState((x) => x);
-  const inCall = Boolean(calls && s.callId && s.channelId);
+  const callId = useCallState((x) => x.callId);
+  const channelId = useCallState((x) => x.channelId);
+  const inCall = Boolean(calls && callId && channelId);
   const pop = usePopOut(inCall);
-  const shownHere = useCallShown(s.channelId);
+  const shownHere = useCallShown(channelId);
   const size = useWindowSize(pop.floating);
   if (!calls || !inCall) return null;
   if (pop.win) return <PoppedOut win={pop.win} />;
