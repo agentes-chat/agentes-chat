@@ -30,7 +30,7 @@ import { Icon, type IconName } from "./Icon";
 import { IconTile, ROW_TILE } from "./IconTile";
 import { InfoHint, useInfoHint } from "./InfoHint";
 import { InlineIcon } from "./InlineIcon";
-import { alignToLabel } from "./list-row";
+import { alignToLabel, buttonUnder } from "./list-row";
 import { MarkIcon } from "./MarkIcon";
 import { MEDIA_ROW } from "./media-row";
 import { PRESS_DELAY } from "./PressScale";
@@ -575,7 +575,8 @@ interface RowProps {
   labelTone?: "ok" | "amber" | "quiet";
   /**
    * A word button at the row's end, before its marks (an agent's "View screen" on a computer's page): the kit's small
-   * secondary button, on the label's line. `said` names it for VoiceOver, which has it as one of the row's actions.
+   * secondary button, on the label's line, or under the words it would squeeze past two lines (`buttonUnder`, for words
+   * asked whole). `said` names it for VoiceOver, which has it as one of the row's actions.
    * `disabled`: the button alone is off, the row stays whole (an app an agent will connect once it is named).
    */
   action?: { label: string; said?: string; onPress: () => void; disabled?: boolean };
@@ -675,7 +676,7 @@ function Row({
   labelAfter,
 }: RowProps & { said?: string; labelAfter?: ReactNode }) {
   const { colors: c } = useTheme();
-  const { fontScale, fullWidth } = useRowType();
+  const { width, fontScale, fullWidth } = useRowType();
   const { stacked, labelLines, subLines, summaryLines } = listTextLayout(
     ANDROID ? "android" : "ios",
     fontScale,
@@ -775,9 +776,13 @@ function Row({
   // otherwise.
   const [laid, setLaid] = useState({ label: 1, summary: 1, sub: 1 });
   const [belowLines, setBelowLines] = useState(1);
+  const measured = [width, fontScale, label, sub, action?.label].join("\n");
+  const [squeezed, setSqueezed] = useState<string | null>(null);
+  const actionUnder = action !== undefined && !flat && squeezed === measured;
   const linesOf = (part: "label" | "summary" | "sub") => (e: TextLayoutEvent) => {
     const n = Math.max(1, e.nativeEvent.lines.length);
     setLaid((was) => (was[part] === n ? was : { ...was, [part]: n }));
+    if (action) setSqueezed((was) => buttonUnder(was, measured, n));
   };
   // Where a wrapped label's last line ends, for the ⓘ after it (`labelAfter`): beside the first line it stood far from
   // the words that end the label, as if it were the switch's.
@@ -1004,6 +1009,32 @@ function Row({
       {beneath}
     </>
   );
+  // Beside the words the small button's middle is on the label's line, as the switch's: it overhangs the line into the
+  // row's padding.
+  const button = action ? (
+    <View
+      style={
+        actionUnder
+          ? styles.buttonUnder
+          : line
+            ? {
+                marginTop: line.middle - BUTTON_SIZES.sm.height / 2,
+                marginBottom: line.height - line.middle - BUTTON_SIZES.sm.height / 2,
+              }
+            : null
+      }
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+    >
+      <Button
+        variant="secondary"
+        size="sm"
+        label={action.label}
+        onPress={action.onPress}
+        disabled={disabled || Boolean(action.disabled)}
+      />
+    </View>
+  ) : null;
   const end = (
     <>
       {summary ? null : valueLeading || valueNote ? (
@@ -1034,29 +1065,7 @@ function Row({
           </Text>
         </View>
       ) : null}
-      {action ? (
-        // The small button's middle on the label's line, as the switch's: it overhangs the line into the row's padding.
-        <View
-          style={
-            line
-              ? {
-                  marginTop: line.middle - BUTTON_SIZES.sm.height / 2,
-                  marginBottom: line.height - line.middle - BUTTON_SIZES.sm.height / 2,
-                }
-              : null
-          }
-          importantForAccessibility="no-hide-descendants"
-          accessibilityElementsHidden
-        >
-          <Button
-            variant="secondary"
-            size="sm"
-            label={action.label}
-            onPress={action.onPress}
-            disabled={disabled || Boolean(action.disabled)}
-          />
-        </View>
-      ) : null}
+      {actionUnder ? null : button}
       {/* iOS's marks at the end. Android's list has none: the value is the summary, a choice its leading mark, and a row that
           opens a screen says so by opening it. */}
       {menu && !ANDROID ? (
@@ -1239,7 +1248,7 @@ function Row({
           {/* Under the face and the words, never under the choice's mark: the mark answers for the whole row. */}
           {hasUnder ? <View style={leadingChoice ? m3.underMark : null}>{under}</View> : null}
         </>
-      ) : action && (below || belowText) ? (
+      ) : action && (below || belowText || actionUnder) ? (
         <>
           {lead}
           <View style={styles.grow}>
@@ -1251,6 +1260,7 @@ function Row({
               {end}
             </View>
             {beneath}
+            {actionUnder ? button : null}
           </View>
         </>
       ) : (
@@ -1494,6 +1504,7 @@ const styles = StyleSheet.create({
   mediaHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   // The label's lines and the button beside them, over what runs on under both (`below`, `belowText`).
   buttonHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  buttonUnder: { marginTop: 8 },
   separateEnd: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 16, paddingTop: 8 },
   // A control taller than the label's line (the 28-point switch) is centred on it rather than pushed below it.
   onLine: { justifyContent: "center" },

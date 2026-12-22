@@ -1,7 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { LIST_ROW, type LineBox, listRowBand, listRowPlaces, pastTwoLines, ROOMY_ROW } from "../src/ui/list-row";
+import {
+  buttonUnder,
+  LIST_ROW,
+  type LineBox,
+  listRowBand,
+  listRowPlaces,
+  pastTwoLines,
+  ROOMY_ROW,
+} from "../src/ui/list-row";
 import {
   fullWidthRowText,
   leadBox,
@@ -326,4 +334,15 @@ describe("the app's other rows keep what leads them on the first line of words t
     );
     expect(approvals).toContain('byAgentWho: { flexDirection: "row", alignItems: "flex-start", gap: 8 },');
   });
+});
+
+test("a word button goes under the words it squeezes past two lines, and stays there while they are the same", () => {
+  expect(buttonUnder(null, "Conta do time", 1)).toBeNull();
+  expect(buttonUnder(null, "marina@example.com", 2)).toBeNull();
+  const long = "Conta reserva da equipe de atendimento";
+  expect(buttonUnder(null, long, 3)).toBe(long);
+  // The row's width back, it takes two lines: beside the button again, it would be squeezed again.
+  expect(buttonUnder(long, long, 2)).toBe(long);
+  // Another name, or another width, is measured beside the button anew.
+  expect(buttonUnder(long, "Conta do time", 1)).toBeNull();
 });
