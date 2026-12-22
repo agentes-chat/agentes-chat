@@ -3939,7 +3939,7 @@
       "testModels": "Uji model",
       "savedUnchecked": "Tersimpan, tetapi {{provider}} tidak menjawab, jadi kami tidak bisa memeriksa kuncinya. Jika gagal, percakapan memberi tahu alasannya.",
       "closed": "Kunci API terbuka bersama paket agentes.chat workspace.",
-      "notPlan": "Kunci paket coding dimasukkan di opsinya sendiri di atas.",
+      "notPlan": "Untuk kunci paket coding, pilih paketnya, bukan kunci API.",
       "billing": "Aktifkan penagihan untuk proyek kunci ini. Tanpa penagihan, Google bisa memakai apa yang dikirim agenmu.",
       "privacy": "{{provider}} meneruskan apa yang dikirim agenmu ke perusahaan yang membuat atau menghosting model, sesuai ketentuan dan pengaturan privasi {{provider}}."
     },
@@ -6614,6 +6614,7 @@
           "same": "Sudah berpikir dengan cara ini",
           "keeps": "Tetap memakai {{account}}",
           "keepsOwn": "Tetap memakai akun komputernya",
+          "computer": "akan bekerja di {{computer}}",
           "autonomy": "Otonomi: {{from}} → {{to}}",
           "withAutonomy": "Sertakan otonomi",
           "withAutonomyLine": "{{value}}, seperti di agen ini. Mati: masing-masing tetap dengan miliknya.",
@@ -11594,6 +11595,38 @@
       "title": "Hapus kunci Jev?",
       "text": "Agen tetap bekerja tanpanya."
     }
+  },
+  "aiFlow": {
+    "title": "Tambah AI",
+    "who": "Siapa yang memakai {{name}}?",
+    "selectAll": "Pilih semua",
+    "of": "{{count}} dari {{total}}",
+    "uses": "Sudah memakainya",
+    "none": "Tanpa AI",
+    "onlyYou": "Hanya di percakapanmu",
+    "yours": "AI milikmu",
+    "onKey": "Untuk yang tidak punya AI sendiri",
+    "spare": "Jadikan cadangan",
+    "spareSaved": "{{name}} siap sebagai cadangan.",
+    "connected": "{{name}} sudah terhubung.",
+    "choose": "Pilih AI",
+    "use": "Pakai",
+    "useIt": "Pakai {{name}}",
+    "more": "Pakai di lebih banyak agen",
+    "agents_other": "{{count}} agen",
+    "tabs": {
+      "accounts": "Akun",
+      "agents": "Agen",
+      "usage": "Pemakaian"
+    },
+    "limit": {
+      "title": "Saat sebuah akun mencapai batasnya",
+      "next": "Pindah ke akun berikutnya"
+    },
+    "pass_other": "Pindahkan {{count}} agen ke {{name}}",
+    "noAgents": "Belum ada agen.",
+    "eachOwner": "Dengan langganan ini, masing-masing hanya menjawab pemiliknya sendiri.",
+    "changeOf": "Ganti AI {{name}}, sekarang {{ai}}"
   },
   "aiHub": {
     "accounts": "Akun",
@@ -20015,7 +20048,7 @@
       "date": "pada {{date}}"
     },
     "daysHours": "{{days}} dan {{hours}}",
-    "connect": "Hubungkan akun lain",
+    "connect": "Tambah akun lain",
     "chart": {
       "label": "{{name}} sejauh ini dan dengan laju hari ini",
       "apiLabel": "Pengeluaran API bulan ini sejauh ini dan dengan laju hari ini",

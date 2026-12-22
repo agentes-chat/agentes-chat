@@ -2326,6 +2326,7 @@
     "audience": "Wem er antwortet",
     "audience_female": "Wem sie antwortet",
     "another": "Andere KI",
+    "whoUses": "Wer nutzt diese KI?",
     "useOn": "Für {{name}} verwenden",
     "useOn_female": "Für {{name}} verwenden"
   },

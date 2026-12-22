@@ -2434,6 +2434,7 @@
     "audience": "A chi risponde",
     "audience_female": "A chi risponde",
     "another": "Un'altra IA",
+    "whoUses": "Chi usa questa IA?",
     "useOn": "Usa per {{name}}",
     "useOn_female": "Usa per {{name}}"
   },

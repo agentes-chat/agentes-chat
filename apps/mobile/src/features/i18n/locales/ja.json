@@ -2214,6 +2214,7 @@
     "audience": "応答する相手",
     "audience_female": "応答する相手",
     "another": "別のAI",
+    "whoUses": "このAIを使うエージェント",
     "useOn": "{{name}}で使う",
     "useOn_female": "{{name}}で使う"
   },

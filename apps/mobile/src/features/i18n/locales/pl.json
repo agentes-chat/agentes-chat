@@ -2550,6 +2550,7 @@
     "audience": "Komu odpowiada",
     "audience_female": "Komu odpowiada",
     "another": "Inne AI",
+    "whoUses": "Kto używa tego AI?",
     "useOn": "Użyj dla {{name}}",
     "useOn_female": "Użyj dla {{name}}"
   },

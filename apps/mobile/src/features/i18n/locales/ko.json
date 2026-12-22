@@ -2214,6 +2214,7 @@
     "audience": "답할 대상",
     "audience_female": "답할 대상",
     "another": "다른 AI",
+    "whoUses": "누가 이 AI를 사용하나요?",
     "useOn": "{{name}}에 사용",
     "useOn_female": "{{name}}에 사용"
   },

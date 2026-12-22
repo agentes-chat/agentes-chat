@@ -2214,6 +2214,7 @@
     "audience": "他回复谁",
     "audience_female": "她回复谁",
     "another": "其他 AI",
+    "whoUses": "谁使用这个 AI？",
     "useOn": "用于 {{name}}",
     "useOn_female": "用于 {{name}}"
   },

@@ -10035,7 +10035,7 @@
     "value": "API keys open with the workspace's agentes.chat plan."
   },
   "connectAi.key.notPlan": {
-    "value": "A coding plan's key goes in its own option above."
+    "value": "For a coding plan's key, choose the plan instead of the API key."
   },
   "connectAi.key.billing": {
     "value": "Turn on billing for the key's project. Without billing, Google may use what your agents send."
@@ -16912,6 +16912,9 @@
   },
   "agentPage.work.brain.copy.keepsOwn": {
     "value": "Keeps its computer's account"
+  },
+  "agentPage.work.brain.copy.computer": {
+    "value": "will work on {{computer}}"
   },
   "agentPage.work.brain.copy.autonomy": {
     "value": "Autonomy: {{from}} → {{to}}"
@@ -29224,6 +29227,90 @@
   },
   "jev.remove.text": {
     "value": "Agents keep working without it."
+  },
+  "aiFlow.title": {
+    "value": "Add AI"
+  },
+  "aiFlow.who": {
+    "value": "Who uses {{name}}?"
+  },
+  "aiFlow.selectAll": {
+    "value": "Select all"
+  },
+  "aiFlow.of": {
+    "value": "{{count}} of {{total}}"
+  },
+  "aiFlow.uses": {
+    "value": "Already uses it"
+  },
+  "aiFlow.none": {
+    "value": "No AI"
+  },
+  "aiFlow.onlyYou": {
+    "value": "Only in your conversation"
+  },
+  "aiFlow.yours": {
+    "value": "Your AI"
+  },
+  "aiFlow.onKey": {
+    "value": "For whoever has no AI of their own"
+  },
+  "aiFlow.spare": {
+    "value": "Keep as backup"
+  },
+  "aiFlow.spareSaved": {
+    "value": "{{name}} is ready as backup."
+  },
+  "aiFlow.connected": {
+    "value": "{{name}} is connected."
+  },
+  "aiFlow.choose": {
+    "value": "Choose AI"
+  },
+  "aiFlow.use": {
+    "value": "Use"
+  },
+  "aiFlow.useIt": {
+    "value": "Use {{name}}"
+  },
+  "aiFlow.more": {
+    "value": "Use on more agents"
+  },
+  "aiFlow.agents": {
+    "value": {
+      "one": "{{count}} agent",
+      "other": "{{count}} agents"
+    }
+  },
+  "aiFlow.tabs.accounts": {
+    "value": "Accounts"
+  },
+  "aiFlow.tabs.agents": {
+    "value": "Agents"
+  },
+  "aiFlow.tabs.usage": {
+    "value": "Usage"
+  },
+  "aiFlow.limit.title": {
+    "value": "When an account hits its limit"
+  },
+  "aiFlow.limit.next": {
+    "value": "Move on to the next account"
+  },
+  "aiFlow.pass": {
+    "value": {
+      "one": "Move {{count}} agent to {{name}}",
+      "other": "Move {{count}} agents to {{name}}"
+    }
+  },
+  "aiFlow.noAgents": {
+    "value": "No agent yet."
+  },
+  "aiFlow.eachOwner": {
+    "value": "On this subscription, each one answers only its own owner."
+  },
+  "aiFlow.changeOf": {
+    "value": "Change {{name}}'s AI, now {{ai}}"
   },
   "aiHub.accounts": {
     "value": "Accounts"
@@ -50423,7 +50510,7 @@
     "value": "{{days}} and {{hours}}"
   },
   "usageOverview.connect": {
-    "value": "Connect another account"
+    "value": "Add another account"
   },
   "usageOverview.chart.label": {
     "value": "{{name}} so far and at today's pace"

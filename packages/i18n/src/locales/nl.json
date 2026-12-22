@@ -4103,7 +4103,7 @@
       "testModels": "Modellen testen",
       "savedUnchecked": "Opgeslagen, maar {{provider}} gaf geen antwoord, dus we konden de sleutel niet controleren. Als hij faalt, staat de reden in het gesprek.",
       "closed": "API-sleutels gaan open met het agentes.chat-abonnement van de workspace.",
-      "notPlan": "De sleutel van een codeerabonnement hoort bij die eigen optie hierboven.",
+      "notPlan": "Kies voor de sleutel van een codeerabonnement het abonnement in plaats van de API-sleutel.",
       "billing": "Zet facturering aan voor het project van de sleutel. Zonder facturering mag Google gebruiken wat je agents versturen.",
       "privacy": "{{provider}} geeft wat je agents sturen door aan het bedrijf dat het model maakt of host, volgens de privacyvoorwaarden en -instellingen van {{provider}}."
     },
@@ -6889,6 +6889,7 @@
           "same": "Denkt al zo",
           "keeps": "Houdt {{account}}",
           "keepsOwn": "Houdt het account van zijn computer",
+          "computer": "gaat werken op {{computer}}",
           "autonomy": "Autonomie: {{from}} → {{to}}",
           "withAutonomy": "Autonomie meenemen",
           "withAutonomyLine": "{{value}}, zoals bij deze agent. Uit: elk houdt de eigen autonomie.",
@@ -12071,6 +12072,40 @@
       "title": "De Jev-sleutel verwijderen?",
       "text": "Agents blijven ook zonder werken."
     }
+  },
+  "aiFlow": {
+    "title": "AI toevoegen",
+    "who": "Wie gebruikt {{name}}?",
+    "selectAll": "Alles selecteren",
+    "of": "{{count}} van {{total}}",
+    "uses": "Gebruikt dit al",
+    "none": "Geen AI",
+    "onlyYou": "Alleen in jouw gesprek",
+    "yours": "Jouw AI",
+    "onKey": "Voor wie geen eigen AI heeft",
+    "spare": "Als reserve houden",
+    "spareSaved": "{{name}} staat klaar als reserve.",
+    "connected": "{{name}} is verbonden.",
+    "choose": "AI kiezen",
+    "use": "Gebruiken",
+    "useIt": "{{name}} gebruiken",
+    "more": "Gebruiken bij meer agents",
+    "agents_one": "{{count}} agent",
+    "agents_other": "{{count}} agents",
+    "tabs": {
+      "accounts": "Accounts",
+      "agents": "Agents",
+      "usage": "Gebruik"
+    },
+    "limit": {
+      "title": "Als een account de limiet bereikt",
+      "next": "Doorgaan met het volgende account"
+    },
+    "pass_one": "{{count}} agent overzetten naar {{name}}",
+    "pass_other": "{{count}} agents overzetten naar {{name}}",
+    "noAgents": "Nog geen agent.",
+    "eachOwner": "Met dit abonnement antwoordt elke agent alleen de eigen eigenaar.",
+    "changeOf": "AI van {{name}} wijzigen, nu {{ai}}"
   },
   "aiHub": {
     "accounts": "Accounts",
@@ -20710,7 +20745,7 @@
       "date": "op {{date}}"
     },
     "daysHours": "{{days}} en {{hours}}",
-    "connect": "Ander account koppelen",
+    "connect": "Nog een account toevoegen",
     "chart": {
       "label": "{{name}} tot nu toe en in het tempo van vandaag",
       "apiLabel": "De uitgaven van deze maand via de API tot nu toe en in het tempo van vandaag",

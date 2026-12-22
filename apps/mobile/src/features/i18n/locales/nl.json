@@ -2326,6 +2326,7 @@
     "audience": "Wie hij helpt",
     "audience_female": "Wie zij helpt",
     "another": "Een andere AI",
+    "whoUses": "Wie gebruikt deze AI?",
     "useOn": "Gebruiken voor {{name}}",
     "useOn_female": "Gebruiken voor {{name}}"
   },

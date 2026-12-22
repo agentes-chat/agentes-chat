@@ -4106,7 +4106,7 @@
       "testModels": "Modelle testen",
       "savedUnchecked": "Gespeichert, aber {{provider}} hat nicht geantwortet, also konnten wir den Schlüssel nicht prüfen. Wenn er fehlschlägt, steht der Grund im Chat.",
       "closed": "API-Schlüssel gibt es mit dem agentes.chat-Tarif des Workspace.",
-      "notPlan": "Der Schlüssel eines Coding-Abos gehört in seine eigene Option oben.",
+      "notPlan": "Für den Schlüssel eines Coding-Abos wähle das Abo statt des API-Schlüssels.",
       "billing": "Aktiviere die Abrechnung für das Projekt des Schlüssels. Ohne Abrechnung darf Google nutzen, was deine Agenten senden.",
       "privacy": "{{provider}} leitet, was deine Agenten senden, an das Unternehmen weiter, das das Modell entwickelt oder hostet, gemäß den Datenschutzbedingungen und -einstellungen von {{provider}}."
     },
@@ -6872,6 +6872,7 @@
           "same": "Denkt schon so",
           "keeps": "Behält {{account}}",
           "keepsOwn": "Behält das Konto seines Computers",
+          "computer": "wird auf {{computer}} arbeiten",
           "autonomy": "Autonomie: {{from}} → {{to}}",
           "withAutonomy": "Autonomie übernehmen",
           "withAutonomyLine": "{{value}}, wie bei diesem Agenten. Aus: Jeder behält seine eigene.",
@@ -12032,6 +12033,40 @@
       "title": "Jev-Schlüssel löschen?",
       "text": "Die Agenten arbeiten ohne ihn weiter."
     }
+  },
+  "aiFlow": {
+    "title": "KI hinzufügen",
+    "who": "Wer nutzt {{name}}?",
+    "selectAll": "Alle auswählen",
+    "of": "{{count}} von {{total}}",
+    "uses": "Nutzt sie bereits",
+    "none": "Keine KI",
+    "onlyYou": "Nur in deiner Unterhaltung",
+    "yours": "Deine KI",
+    "onKey": "Für alle, die keine eigene KI haben",
+    "spare": "Als Reserve behalten",
+    "spareSaved": "{{name}} steht als Reserve bereit.",
+    "connected": "{{name}} ist verbunden.",
+    "choose": "KI wählen",
+    "use": "Nutzen",
+    "useIt": "{{name}} nutzen",
+    "more": "Für weitere Agenten nutzen",
+    "agents_one": "{{count}} Agent",
+    "agents_other": "{{count}} Agenten",
+    "tabs": {
+      "accounts": "Konten",
+      "agents": "Agenten",
+      "usage": "Verbrauch"
+    },
+    "limit": {
+      "title": "Wenn ein Konto sein Limit erreicht",
+      "next": "Zum nächsten Konto wechseln"
+    },
+    "pass_one": "{{count}} Agenten auf {{name}} umstellen",
+    "pass_other": "{{count}} Agenten auf {{name}} umstellen",
+    "noAgents": "Noch kein Agent.",
+    "eachOwner": "Mit diesem Abo antwortet jeder nur dem eigenen Inhaber.",
+    "changeOf": "KI von {{name}} ändern, jetzt {{ai}}"
   },
   "aiHub": {
     "accounts": "Konten",
@@ -20647,7 +20682,7 @@
       "date": "am {{date}}"
     },
     "daysHours": "{{days}} und {{hours}}",
-    "connect": "Weiteres Konto verbinden",
+    "connect": "Weiteres Konto hinzufügen",
     "chart": {
       "label": "{{name}} bisher und im heutigen Tempo",
       "apiLabel": "Die Ausgaben des Monats über die API, bisher und im heutigen Tempo",

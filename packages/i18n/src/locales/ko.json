@@ -3922,7 +3922,7 @@
       "testModels": "모델 테스트",
       "savedUnchecked": "저장했지만 {{provider}}에서 응답이 없어 키를 확인하지 못했어요. 실패하면 대화에서 이유를 알려드려요.",
       "closed": "API 키는 워크스페이스의 agentes.chat 요금제와 함께 열려요.",
-      "notPlan": "코딩 요금제 키는 위에 있는 전용 옵션에 넣으세요.",
+      "notPlan": "코딩 요금제의 키라면 API 키 대신 요금제를 선택하세요.",
       "billing": "키 프로젝트의 결제를 켜세요. 결제가 꺼져 있으면 Google이 에이전트가 보낸 내용을 사용할 수 있어요.",
       "privacy": "에이전트가 보내는 내용은 {{provider}}에서 모델을 만들거나 호스팅하는 회사로 전달돼요. {{provider}}의 개인정보 약관과 설정을 따라요."
     },
@@ -6591,6 +6591,7 @@
           "same": "이미 이렇게 생각해요",
           "keeps": "{{account}} 유지",
           "keepsOwn": "자기 컴퓨터의 계정 유지",
+          "computer": "{{computer}}에서 일하게 돼요",
           "autonomy": "자율성: {{from}} → {{to}}",
           "withAutonomy": "자율성 포함",
           "withAutonomyLine": "이 에이전트처럼 {{value}}. 끄면 각자 자기 설정을 유지해요.",
@@ -11536,6 +11537,38 @@
       "title": "Jev 키를 삭제할까요?",
       "text": "키가 없어도 에이전트는 계속 일해요."
     }
+  },
+  "aiFlow": {
+    "title": "AI 추가",
+    "who": "누가 {{name}}을(를) 사용하나요?",
+    "selectAll": "모두 선택",
+    "of": "{{count}} / {{total}}",
+    "uses": "이미 사용 중",
+    "none": "AI 없음",
+    "onlyYou": "나와의 대화에서만",
+    "yours": "내 AI",
+    "onKey": "자기 AI가 없는 사람용",
+    "spare": "예비로 두기",
+    "spareSaved": "{{name}}을(를) 예비로 두었어요.",
+    "connected": "{{name}}이(가) 연결됐어요.",
+    "choose": "AI 선택",
+    "use": "사용",
+    "useIt": "{{name}} 사용",
+    "more": "더 많은 에이전트에 사용",
+    "agents_other": "에이전트 {{count}}개",
+    "tabs": {
+      "accounts": "계정",
+      "agents": "에이전트",
+      "usage": "사용량"
+    },
+    "limit": {
+      "title": "계정이 한도에 도달하면",
+      "next": "다음 계정으로 넘어가기"
+    },
+    "pass_other": "에이전트 {{count}}개를 {{name}}(으)로 옮기기",
+    "noAgents": "아직 에이전트가 없어요.",
+    "eachOwner": "이 구독에서는 각자 자기 소유자에게만 답해요.",
+    "changeOf": "{{name}}의 AI 변경, 현재 {{ai}}"
   },
   "aiHub": {
     "accounts": "계정",
@@ -19951,7 +19984,7 @@
       "date": "{{date}}"
     },
     "daysHours": "{{days}} {{hours}}",
-    "connect": "다른 계정 연결",
+    "connect": "다른 계정 추가",
     "chart": {
       "label": "{{name}}: 지금까지와 오늘 속도로 본 예상",
       "apiLabel": "이번 달 API 지출: 지금까지와 오늘 속도로 본 예상",

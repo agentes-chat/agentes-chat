@@ -4250,7 +4250,7 @@
       "testModels": "Probar modelos",
       "savedUnchecked": "Guardada, pero {{provider}} no respondió y no pudimos comprobar la clave. Si falla, la conversación dice por qué.",
       "closed": "Las claves de API se abren con el plan de agentes.chat del workspace.",
-      "notPlan": "La clave de un plan de programación va en su propia opción, arriba.",
+      "notPlan": "Para la clave de un plan de programación, elige el plan en lugar de la clave de API.",
       "billing": "Activa la facturación del proyecto de la clave. Sin facturación, Google puede usar lo que envían tus agentes.",
       "privacy": "{{provider}} pasa lo que envían tus agentes a la empresa que crea o aloja el modelo, según los términos y la configuración de privacidad de {{provider}}."
     },
@@ -7088,6 +7088,7 @@
           "same": "Ya piensa así",
           "keeps": "Mantiene {{account}}",
           "keepsOwn": "Mantiene la cuenta de su computadora",
+          "computer": "trabajará en {{computer}}",
           "autonomy": "Autonomía: {{from}} → {{to}}",
           "withAutonomy": "Incluir la autonomía",
           "withAutonomyLine": "{{value}}, como en este agente. Desactivado: cada uno mantiene la suya.",
@@ -12414,6 +12415,42 @@
       "title": "¿Borrar la clave de Jev?",
       "text": "Los agentes siguen trabajando sin ella."
     }
+  },
+  "aiFlow": {
+    "title": "Agregar IA",
+    "who": "¿Quién usa {{name}}?",
+    "selectAll": "Seleccionar todos",
+    "of": "{{count}} de {{total}}",
+    "uses": "Ya la usa",
+    "none": "Sin IA",
+    "onlyYou": "Solo en tu conversación",
+    "yours": "Tu IA",
+    "onKey": "Para quien no tiene su propia IA",
+    "spare": "Dejar de reserva",
+    "spareSaved": "{{name}} quedó de reserva.",
+    "connected": "{{name}} está conectada.",
+    "choose": "Elegir IA",
+    "use": "Usar",
+    "useIt": "Usar {{name}}",
+    "more": "Usar en más agentes",
+    "agents_one": "{{count}} agente",
+    "agents_many": "{{count}} agentes",
+    "agents_other": "{{count}} agentes",
+    "tabs": {
+      "accounts": "Cuentas",
+      "agents": "Agentes",
+      "usage": "Uso"
+    },
+    "limit": {
+      "title": "Cuando una cuenta llega a su límite",
+      "next": "Pasar a la siguiente cuenta"
+    },
+    "pass_one": "Pasar {{count}} agente a {{name}}",
+    "pass_many": "Pasar {{count}} agentes a {{name}}",
+    "pass_other": "Pasar {{count}} agentes a {{name}}",
+    "noAgents": "Todavía no hay ningún agente.",
+    "eachOwner": "Con esta suscripción, cada uno responde solo a su propio dueño.",
+    "changeOf": "Cambiar la IA de {{name}}, ahora {{ai}}"
   },
   "aiHub": {
     "accounts": "Cuentas",
@@ -21196,7 +21233,7 @@
       "date": "el {{date}}"
     },
     "daysHours": "{{days}} y {{hours}}",
-    "connect": "Conectar otra cuenta",
+    "connect": "Agregar otra cuenta",
     "chart": {
       "label": "{{name}} hasta ahora y al ritmo de hoy",
       "apiLabel": "El gasto del mes por la API, hasta ahora y al ritmo de hoy",

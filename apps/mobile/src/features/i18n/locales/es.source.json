@@ -5690,6 +5690,9 @@
   "ai.another": {
     "value": "Another AI"
   },
+  "ai.whoUses": {
+    "value": "Who uses this AI?"
+  },
   "ai.useOn": {
     "value": "Use on {{name}}",
     "female": "Use on {{name}}"

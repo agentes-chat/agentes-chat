@@ -4083,7 +4083,7 @@
       "testModels": "Modelleri test et",
       "savedUnchecked": "Kaydedildi, ama {{provider}} yanıt vermedi, bu yüzden anahtarı kontrol edemedik. Başarısız olursa nedenini sohbet söyler.",
       "closed": "API anahtarları çalışma alanının agentes.chat planıyla açılır.",
-      "notPlan": "Bir kodlama planının anahtarı yukarıdaki kendi seçeneğine girilir.",
+      "notPlan": "Bir kodlama planının anahtarı için API anahtarı yerine planı seçin.",
       "billing": "Anahtarın projesi için faturalandırmayı açın. Faturalandırma olmadan Google, ajanlarınızın gönderdiklerini kullanabilir.",
       "privacy": "{{provider}}, ajanlarınızın gönderdiklerini modeli yapan veya barındıran şirkete iletir. Bu, {{provider}} gizlilik koşullarına ve ayarlarına göre olur."
     },
@@ -6842,6 +6842,7 @@
           "same": "Zaten böyle düşünüyor",
           "keeps": "{{account}} hesabını korur",
           "keepsOwn": "Kendi bilgisayarının hesabını korur",
+          "computer": "{{computer}} üzerinde çalışacak",
           "autonomy": "Özerklik: {{from}} → {{to}}",
           "withAutonomy": "Özerkliği de dahil et",
           "withAutonomyLine": "{{value}}, bu ajandaki gibi. Kapalıyken her biri kendininkini korur.",
@@ -11965,6 +11966,40 @@
       "title": "Jev anahtarı silinsin mi?",
       "text": "Ajanlar onsuz da çalışmaya devam eder."
     }
+  },
+  "aiFlow": {
+    "title": "Yapay zeka ekle",
+    "who": "{{name}} kullanan ajanlar",
+    "selectAll": "Tümünü seç",
+    "of": "{{count}}/{{total}}",
+    "uses": "Zaten kullanıyor",
+    "none": "Yapay zeka yok",
+    "onlyYou": "Yalnızca sizin sohbetinizde",
+    "yours": "Yapay zekanız",
+    "onKey": "Kendi yapay zekası olmayanlar için",
+    "spare": "Yedek olarak tut",
+    "spareSaved": "{{name}} yedek olarak hazır.",
+    "connected": "{{name}} bağlandı.",
+    "choose": "Yapay zeka seç",
+    "use": "Kullan",
+    "useIt": "{{name}} kullan",
+    "more": "Daha fazla ajanda kullan",
+    "agents_one": "{{count}} ajan",
+    "agents_other": "{{count}} ajan",
+    "tabs": {
+      "accounts": "Hesaplar",
+      "agents": "Ajanlar",
+      "usage": "Kullanım"
+    },
+    "limit": {
+      "title": "Bir hesap sınırına ulaştığında",
+      "next": "Sonraki hesaba geç"
+    },
+    "pass_one": "{{count}} ajanı {{name}} hesabına geçir",
+    "pass_other": "{{count}} ajanı {{name}} hesabına geçir",
+    "noAgents": "Henüz ajan yok.",
+    "eachOwner": "Bu abonelikte her biri yalnızca kendi sahibine yanıt verir.",
+    "changeOf": "{{name}} için yapay zekayı değiştir, şu an {{ai}}"
   },
   "aiHub": {
     "accounts": "Hesaplar",
@@ -20571,7 +20606,7 @@
       "date": "{{date}} tarihinde"
     },
     "daysHours": "{{days}} {{hours}}",
-    "connect": "Başka bir hesap bağla",
+    "connect": "Başka hesap ekle",
     "chart": {
       "label": "{{name}}: şimdiye kadar ve bugünkü hızla",
       "apiLabel": "Bu ay API'de yapılan harcama: şimdiye kadar ve bugünkü hızla",

@@ -2214,6 +2214,7 @@
     "audience": "Siapa yang dia layani",
     "audience_female": "Siapa yang dia layani",
     "another": "AI lain",
+    "whoUses": "Siapa yang memakai AI ini?",
     "useOn": "Pakai di {{name}}",
     "useOn_female": "Pakai di {{name}}"
   },

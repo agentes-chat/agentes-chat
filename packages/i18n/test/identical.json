@@ -1290,7 +1290,10 @@
       "routines.script.title",
       "call.background.choice.agents",
       "agentPackage.agents",
-      "agentPackage.instructions"
+      "agentPackage.instructions",
+      "aiFlow.agents",
+      "aiFlow.tabs.agents",
+      "aiFlow.tabs.usage"
     ],
     "de": [
       "connectors.store.apps",
@@ -3065,7 +3068,10 @@
       "routines.script.title",
       "call.background.choice.agents",
       "agentPackage.agents",
-      "agentPackage.skillsOf"
+      "agentPackage.skillsOf",
+      "aiFlow.agents",
+      "aiFlow.tabs.accounts",
+      "aiFlow.tabs.agents"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -4598,7 +4604,8 @@
       "live.conversation.what.element",
       "usageOverview.chart.limit",
       "agentPage.camera.scenes.studio",
-      "usageOverview.bar.minutes"
+      "usageOverview.bar.minutes",
+      "aiFlow.agents"
     ],
     "ru": [
       "artifacts.versionShort",
@@ -5231,7 +5238,6 @@
       "live.doc.styles.code",
       "coding.project",
       "coding.commit",
-      "aiHub.accounts",
       "aiHub.orderGroup",
       "aiHub.choice.account",
       "aiHub.choice.model",

@@ -3924,7 +3924,7 @@
       "testModels": "测试模型",
       "savedUnchecked": "已保存，但 {{provider}} 没有回应，因此我们无法检查这个密钥。如果它失败，对话里会说明原因。",
       "closed": "API 密钥随工作区的 agentes.chat 套餐开放。",
-      "notPlan": "编程套餐的密钥请填在上方它自己的选项里。",
+      "notPlan": "如果是编程套餐的密钥，请选择该套餐，而不是 API 密钥。",
       "billing": "请为密钥所属的项目开通结算。不开通结算的话，Google 可能会使用你的智能体发送的内容。",
       "privacy": "{{provider}} 会把你的智能体发送的内容转交给开发或托管该模型的公司，并遵循 {{provider}} 的隐私条款和设置。"
     },
@@ -6613,6 +6613,7 @@
           "same": "已经是这样思考的",
           "keeps": "保留 {{account}}",
           "keepsOwn": "保留其电脑的账号",
+          "computer": "将在 {{computer}} 上工作",
           "autonomy": "自主权限：{{from}} → {{to}}",
           "withAutonomy": "包括自主权限",
           "withAutonomyLine": "{{value}}，与这个智能体相同。关闭时，各自保留自己的设置。",
@@ -11584,6 +11585,38 @@
       "title": "删除 Jev 密钥？",
       "text": "没有它，智能体也会继续工作。"
     }
+  },
+  "aiFlow": {
+    "title": "添加 AI",
+    "who": "谁使用 {{name}}？",
+    "selectAll": "全选",
+    "of": "{{count}} / {{total}}",
+    "uses": "已在使用",
+    "none": "没有 AI",
+    "onlyYou": "仅限你的对话",
+    "yours": "你的 AI",
+    "onKey": "供没有自己 AI 的人使用",
+    "spare": "留作后备",
+    "spareSaved": "{{name}} 已留作后备。",
+    "connected": "{{name}} 已连接。",
+    "choose": "选择 AI",
+    "use": "使用",
+    "useIt": "使用 {{name}}",
+    "more": "用于更多智能体",
+    "agents_other": "{{count}} 个智能体",
+    "tabs": {
+      "accounts": "账号",
+      "agents": "智能体",
+      "usage": "用量"
+    },
+    "limit": {
+      "title": "当账号达到上限时",
+      "next": "换到下一个账号"
+    },
+    "pass_other": "把 {{count}} 个智能体换到 {{name}}",
+    "noAgents": "还没有智能体。",
+    "eachOwner": "使用此订阅时，每个智能体只回复自己的所有者。",
+    "changeOf": "更换 {{name}} 的 AI，目前为 {{ai}}"
   },
   "aiHub": {
     "accounts": "账号",
@@ -20027,7 +20060,7 @@
       "date": "{{date}}"
     },
     "daysHours": "{{days}}{{hours}}",
-    "connect": "连接其他账号",
+    "connect": "再添加一个账号",
     "chart": {
       "label": "{{name}}目前的用量和按今天速度的预计",
       "apiLabel": "本月 API 花费：目前和按今天速度的预计",
