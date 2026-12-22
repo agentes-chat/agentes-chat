@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 120;
+export const MACHINE_PROTOCOL_VERSION = 121;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1073,6 +1073,10 @@ export const CAPTCHA_SHOWN_PROTOCOL = 118;
  * tells a technical failure from a challenge it doesn't support.
  */
 export const BROWSER_CAPTCHA_ERROR_PROTOCOL = 120;
+/** A local Maestri Wire pairing and its coding sessions. The bearer token stays with the paired computer. */
+export const MAESTRI_PROTOCOL = 121;
+/** Orca requests can send a task or reply on stdin without embedding it in the shell command. */
+export const ORCA_STDIN_PROTOCOL = 121;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -1781,14 +1785,20 @@ export const isProviderFailureCause = (v: unknown): v is ProviderFailureCause =>
 export const ACCOUNT_DISABLED_TEXT =
   /\b(?:organization|account) (?:has been|is|was|is now) (?:disabled|suspended|banned|restricted|on hold)\b/i;
 
-/** Where the provider's appeal link may point: its own sites only, never another host a text names. */
+/**
+ * Where a plan provider's link (an appeal, a sign-in to confirm) may point: Claude's, Google's or OpenAI's own sites
+ * only, never another host a text names.
+ */
 const APPEAL_URL =
-  /https:\/\/(?:[\w-]+\.)*(?:claude\.ai|claude\.com|anthropic\.com)(?![\w.-]*[\w-])(?:[/?#][^\s"'<>)\]]*)?/i;
+  /https:\/\/(?:[\w-]+\.)*(?:claude\.ai|claude\.com|anthropic\.com|google\.com|openai\.com|chatgpt\.com)(?![\w.-]*[\w-])(?:[/?#][^\s"'<>)\]…]*)?/i;
 
 /** The appeal link a held account's text carries ("View details or appeal: https://claude.ai/…"), if any. */
 export function providerAppealUrl(text: string): string | undefined {
   // A CLI's error is short: a long text is cut before the match, so no input makes it slow.
-  let url = APPEAL_URL.exec(text.slice(0, 2000))?.[0] ?? "";
+  const found = APPEAL_URL.exec(text.slice(0, 2000));
+  // A link cut short where its text was ("…") leads nowhere.
+  if (found && text[found.index + found[0].length] === "…") return undefined;
+  let url = found?.[0] ?? "";
   // The sentence's own end ("…/restricted?ref=x."), trimmed without a regex anchored at the end.
   while (url && ".,;:!?".includes(url.at(-1) ?? "")) url = url.slice(0, -1);
   return url && url.length <= 500 ? url : undefined;
@@ -2933,6 +2943,12 @@ export interface TaskStart {
     mode?: "plan" | "work";
   };
   /**
+   * `claude` / `codex` outside a mission: the server's token for the agent's own tools (ADR 0032 addendum 2026-12-21),
+   * as `mission.mcpToken` is a mission task's. The runner gives the executor our `agentes` MCP server bound to the task
+   * and sends this with each `mcp.call` and `mcp.list`. A runner that doesn't read it runs the task without our tools.
+   */
+  mcpToken?: string;
+  /**
    * Protocol 14 (ADR 0044), for a task in a git folder: record `HEAD` when it
    * starts and, when it ends (any way: done, failed, canceled), `git add -A`
    * and commit what changed with this message (nothing when the tree is
@@ -4052,11 +4068,50 @@ export interface BrowserCaptchaApplyRequest {
   submit?: { formFingerprint: string; control: number | null };
 }
 
+/** Maestri sessions are dedicated to one coding task. The cursor is private to the adapter. */
+export interface MaestriSession {
+  id: string;
+  cursor?: string;
+  state: "working" | "waiting" | "completed" | "failed" | "stopped";
+  text?: string;
+  approvalRequired?: true;
+  branch?: string;
+  prUrl?: string;
+}
+
+/** Only the person pairing the computer can set an address. Work cannot name a host or an arbitrary Wire route. */
+export type MaestriAction =
+  | { kind: "pair"; code: string; port: number; host?: string; securityKey?: string }
+  | { kind: "forget" }
+  | { kind: "projects"; forLaunch?: boolean }
+  | { kind: "start"; projectId: string; title: string; prompt: string; requestId: string }
+  | { kind: "read" | "stop"; session: MaestriSession }
+  | { kind: "send"; session: MaestriSession; prompt: string; requestId: string };
+
+/** Pausing a computer still allows stopping an existing task, checking its status and removing access. */
+export const maestriStartsWork = (action: MaestriAction) =>
+  action?.kind !== "forget" && action?.kind !== "stop" && action?.kind !== "read";
+
+export type MaestriReply =
+  | {
+      ok: true;
+      projects?: { id: string; name: string; path?: string }[];
+      needsPreset?: true;
+      session?: MaestriSession;
+    }
+  | {
+      ok: false;
+      reason: "unavailable" | "invalid_code" | "read_only" | "untrusted" | "revoked" | "unsupported" | "failed";
+    };
+
 /** What the server asks. Paths are always relative to the workspace (the agent's folder when `agent` is set). */
 export type MachineRequest = (
+  | { op: "maestri"; pairingId: string; action: MaestriAction }
   | {
       op: "exec";
       command: string;
+      /** ORCA_STDIN_PROTOCOL. Only for a single Orca orchestration call that reads a message. */
+      orcaInput?: string;
       /** Relative to the workspace (default: the workspace). */
       cwd?: string;
       timeoutSeconds: number;
@@ -4348,6 +4403,7 @@ export interface BrowserBatchCommand {
 export type MachineOp = MachineRequest["op"];
 
 export const MACHINE_OPS: readonly MachineOp[] = [
+  "maestri",
   "exec",
   "read",
   "write",
@@ -4434,6 +4490,7 @@ export const MACHINE_OPS: readonly MachineOp[] = [
 
 /** What each op answers with `ok: true`. */
 export interface MachineReplies {
+  maestri: MaestriReply;
   exec: {
     exitCode: number;
     stdout: string;
