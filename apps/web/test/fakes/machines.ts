@@ -148,6 +148,8 @@ export interface FakeMachines {
   endLogin(loginId: string, status: AccountLoginStatus): void;
   /** What "Contas de IA" lists. */
   setAiAccounts(view: AiAccounts): void;
+  /** An agent now thinks with this account (`null`: with none of them), as the list says it from then on. */
+  putOn(agent: { id: string; name: string }, accountId: string | null): void;
 }
 
 let seq = 0;
@@ -574,6 +576,13 @@ export function createFakeMachines(ctx: MockContext, log: (method: string, ...ar
     },
     setAiAccounts: (view) => {
       ai = clone(view);
+    },
+    putOn: (agent, accountId) => {
+      for (const a of ai.accounts) {
+        const on = a.id === accountId;
+        a.usedBy = [...a.usedBy.filter((name) => name !== agent.name), ...(on ? [agent.name] : [])];
+        if (a.usedByIds) a.usedByIds = [...a.usedByIds.filter((id) => id !== agent.id), ...(on ? [agent.id] : [])];
+      }
     },
     addDevice: (userCode, input = {}) => {
       const now = ctx.now();

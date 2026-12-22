@@ -6185,6 +6185,24 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
   // unless a test's `setAiAccounts` gave one. Permissions start at their defaults (Gerenciar: its owner and admins,
   // Usar em agentes: as "Quem usa" was, Atender todos: the agent's owner) and keep what a test saved.
   const permissionsSaved = new Map<string, AccountPermissions>();
+  // Who thinks with each account, as the server lists it from then on.
+  const putOn = (agentId: string, accountId: string | null | undefined) =>
+    machines.putOn({ id: agentId, name: state.agents.find((a) => a.id === agentId)?.name ?? "" }, accountId ?? null);
+  const seededBrain = client.agents.setBrain;
+  client.agents.setBrain = async (...args) => {
+    const next = await seededBrain(...args);
+    putOn(args[1], next.brain === "model" ? null : next.account);
+    return next;
+  };
+  const seededSetup = client.agents.applySetup;
+  client.agents.applySetup = async (orgId, input) => {
+    const results = await seededSetup(orgId, input);
+    if (input.preview) return results;
+    const { setup } = input;
+    for (const r of results)
+      if (r.status === "applied" && !r.keeps) putOn(r.agentId, setup.brain === "model" ? null : setup.account);
+    return results;
+  };
   const seededPermissions = client.machines.setAccountPermissions;
   client.machines.setAccountPermissions = async (orgId, accountId, input) => {
     const saved = await seededPermissions(orgId, accountId, input);
