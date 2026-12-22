@@ -8090,8 +8090,15 @@ export interface AccountAudience {
   roleIds: string[];
 }
 
-/** Where an agent taken off an account thinks then (`POST …/ai-accounts/{id}/release`). */
-export type AccountReleaseTo = { kind: "account"; accountId: string; name: string } | { kind: "own" } | { kind: "api" };
+/**
+ * Where an agent taken off an account thinks then (`POST …/ai-accounts/{id}/release`). `none`: with nothing, its
+ * computer signed out or no key there (an older server says `own` or `api`).
+ */
+export type AccountReleaseTo =
+  | { kind: "account"; accountId: string; name: string }
+  | { kind: "own" }
+  | { kind: "api" }
+  | { kind: "none" };
 
 /** One agent of an account's "Agentes" taken off it: `moved` (in a preview, would be) and where, or why it stays. */
 export interface AccountReleaseResult {

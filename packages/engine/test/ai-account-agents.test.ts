@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { ACCOUNTS_PROTOCOL } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
-import { applyAgentSetup, releaseAccountAgents } from "../src";
+import { type AiStatusDeps, applyAgentSetup, releaseAccountAgents } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
 
@@ -100,6 +100,34 @@ describe("an account's Agentes: taking agents off it", () => {
     expect(done.map((r) => r.to)).toEqual([{ kind: "api" }, { kind: "own" }]);
     expect(await now(atlas)).toEqual({ brain: "model", account: null });
     expect(await now(lia)).toEqual({ brain: "claude_code", account: null });
+  });
+
+  test("where nothing can think for it, it says so: no key, or its owner's computer signed out", async () => {
+    const { fx, walter, ana, agent, deps } = await world();
+    const atlas = await agent("atlas", ana.id);
+    const lia = await agent("lia", fx.owner.id);
+    const { credentialId, model } = fx.agent;
+    await fx.db.update(schema.agents).set({ credentialId, model }).where(eq(schema.agents.id, atlas));
+    let loggedIn = true;
+    const status = async () => ({
+      name: "MacBook",
+      online: true,
+      execAllowed: true,
+      protocol: ACCOUNTS_PROTOCOL,
+      executors: { claude: { version: "2.1.300", loggedIn } },
+    });
+    const ai = { gateway: fx.gateway, machines: { status } } as unknown as Omit<AiStatusDeps, "db">;
+    const goes = async () =>
+      (
+        await releaseAccountAgents({ ...deps, ai }, walter.id, fx.org.id, WALTERS, {
+          agentIds: [atlas, lia],
+          preview: true,
+        })
+      ).map((r) => r.to?.kind);
+    expect(await goes()).toEqual(["api", "own"]);
+    loggedIn = false;
+    await fx.db.update(schema.providerCredentials).set({ revokedAt: new Date() });
+    expect(await goes()).toEqual(["none", "none"]);
   });
 
   test("what an agent thought with before comes back whole, its model and effort too", async () => {

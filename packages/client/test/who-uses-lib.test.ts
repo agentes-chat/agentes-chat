@@ -123,6 +123,8 @@ test("an agent's line: uses it, where it goes, why it can't, or what it thinks w
     davi: 'agentPage.work.brain.copy.reasons.other_computer {"computer":"Mac"}',
   });
   expect(lines({ picked: new Set() }).ana).toBe("aiHub.detail.movesApi");
+  const left = new Map([["ana", { ...moves("ana"), to: { kind: "none" as const } }]]);
+  expect(lines({ picked: new Set(), out: left }).ana).toBe("aiFlow.none");
   expect(lines({ out: new Map([["ana", { agentId: "ana", status: "skipped", reason: "not_allowed" }]]) }).ana).toBe(
     "aiHub.detail.cantMove",
   );

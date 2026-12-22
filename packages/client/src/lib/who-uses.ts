@@ -324,7 +324,7 @@ export function whoLine(
         ? t("aiHub.detail.movesOwn")
         : to?.kind === "api"
           ? t("aiHub.detail.movesApi")
-          : t("aiHub.detail.leaves");
+          : t(to?.kind === "none" ? "aiFlow.none" : "aiHub.detail.leaves");
   }
   if (row.fixed && row.into) return setupResultLine(t, row.into, { now: o.now, owner: o.owner });
   return withComputer(t, row.into, o.now);
