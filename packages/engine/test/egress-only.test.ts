@@ -83,14 +83,16 @@ test('"use only this computer\'s internet": its owner turns it on while it lends
   await until(() => told.length > 0, "egress.only off");
   expect(told).toEqual([{ machineId: managed.machineId, request: { op: "egress.only", on: false } }]);
   await expect(update(f.owner.id, { internetOnly: true })).rejects.toMatchObject({ code: "device.share_off" });
-  // Lending again, and not "only": told all the same, since their address changes now. Nothing changed: not told.
+  // Lending again, and not "only": told all the same, since their address changes now. So is picking it again over another lender.
   told.length = 0;
   await update(f.owner.id, { shareInternet: true });
   await until(() => told.length > 0, "lending told");
   await update(f.owner.id, { shareInternet: true });
+  await until(() => told.length > 1, "the pick told");
   await update(f.owner.id, { shareInternet: false });
-  await until(() => told.length > 1, "lending off told");
+  await until(() => told.length > 2, "lending off told");
   expect(told.map((t) => t.request)).toEqual([
+    { op: "egress.only", on: false },
     { op: "egress.only", on: false },
     { op: "egress.only", on: false },
   ]);

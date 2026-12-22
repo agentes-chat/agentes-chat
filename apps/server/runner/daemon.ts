@@ -254,10 +254,11 @@ const TASK_ROOM_REPORT_MS = 15_000;
 /** How often the agents' public address is looked up (a curl through an agent's whole launch). */
 const EGRESS_SAMPLE_MS = 30_000;
 /**
- * With no turn running and the address steady, looks passed over between two lookups. A lookup is also what shows a
- * lent connection in use on an idle computer, so they stay well under `EGRESS_VIA_SHOWN_MS` (`machines.ts`) apart.
+ * With no turn running and the address steady, looks passed over between two lookups. Few, since a lending computer
+ * that goes offline or comes back is noticed by the lookup alone. A lookup is also what shows a lent connection in use
+ * on an idle computer, so they stay well under `EGRESS_VIA_SHOWN_MS` (`machines.ts`) apart.
  */
-const EGRESS_IDLE_SKIPS = 3;
+const EGRESS_IDLE_SKIPS = 1;
 const IDLE_TMP_SWEEP_MS = 60 * 60_000;
 /** How often the desktops' packages are looked at again: a person who just installed them waits on the app. */
 const SCREENS_LOOK_MS = 60_000;
@@ -561,8 +562,8 @@ export class RunnerDaemon implements RequestObserver {
   private refused: { token: string; reason: ConnectionOutcome["reason"] } | null = null;
   private agents: MachineAgent[] = [];
   private egress = new EgressObservation();
-  /** The address every start page was last written with. */
-  private startPagesEgress: MachineEgress | null = null;
+  /** The address every start page was last written with; undefined after a write that failed. */
+  private startPagesEgress: MachineEgress | null | undefined = null;
   private probingEgress = false;
   /** The agent and network last looked through, and the regular looks passed over since (`EGRESS_IDLE_SKIPS`). */
   private egressLook = { through: "", skipped: 0 };
@@ -2463,6 +2464,7 @@ export class RunnerDaemon implements RequestObserver {
       } else this.session.browser.updateStartPages();
       this.startPagesEgress = this.egress.current;
     } catch {
+      this.startPagesEgress = undefined;
       this.opts.log("Could not update the browser start page");
     }
   }

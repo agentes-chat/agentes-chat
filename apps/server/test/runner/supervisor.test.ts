@@ -4033,27 +4033,38 @@ test.if(posix)("three idle samples clear the exit IP until an agent context resu
     expect(probes).toBe(sampled + 1);
     expect(workers).toBe(0);
 
-    // The timer's looks, idle: each one until the address repeats twice, then one in four.
+    // The timer's looks, idle: each one until the address repeats twice, then every other one.
     const looks = async (n: number) => {
       const from = probes;
       for (let i = 0; i < n; i++) await sample(true);
       return probes - from;
     };
     expect(await looks(2)).toBe(2);
-    expect(await looks(8)).toBe(2);
+    expect(await looks(4)).toBe(2);
     // A lookup that fails brings back every look.
     const known = answer;
     answer = { ip: "", country: "" };
-    expect(await looks(4)).toBe(1);
+    expect(await looks(2)).toBe(1);
     answer = known;
     expect(await looks(2)).toBe(2);
-    expect(await looks(3)).toBe(0);
+    expect(await looks(1)).toBe(0);
     // The server says the way out changed: looked up at once, then by each look until it is steady again.
     const before = probes;
     socket.frame({ type: "request", id: "r1", op: "egress.only", on: true });
     await waitFor(() => probes === before + 1);
     expect(await looks(1)).toBe(1);
-    expect(await looks(3)).toBe(0);
+    expect(await looks(1)).toBe(0);
+    // Pages that could not be written are written by the next lookup, though the address is the same.
+    pageUpdates.mockImplementationOnce(() => {
+      throw new Error("ENOSPC");
+    });
+    const tries = pageUpdates.mock.calls.length;
+    socket.frame({ type: "agents", agents: [{ ...ANA, name: "Ana Clara" }] });
+    await waitFor(() => pageUpdates.mock.calls.length === tries + 1);
+    await sample();
+    expect(pageUpdates.mock.calls).toHaveLength(tries + 2);
+    await sample();
+    expect(pageUpdates.mock.calls).toHaveLength(tries + 2);
     // No context to look through is seen by every look, as ever.
     context = undefined;
     await looks(3);

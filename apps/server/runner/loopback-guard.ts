@@ -266,7 +266,7 @@ export class LoopbackGuard {
   private readonly run: RunCommand;
   private readonly rulesetFile: string;
   private reject: boolean;
-  /** What the table loaded now was made of. */
+  /** What the table loaded now was made of; empty after a load that failed, so the next check tries again. */
   private applied = "";
   private timer: ReturnType<typeof setInterval> | null = null;
   /** One warning per failure streak, cleared on the next success. */
@@ -362,6 +362,7 @@ export class LoopbackGuard {
     // A slice that went between the stat and the load fails it: looked at again, once.
     const again = this.inputs(uids);
     if (again && again.key !== inputs.key && this.load(again)) return true;
+    this.applied = "";
     this.warnOnce(`couldn't apply the loopback guard (${this.lastError.slice(0, 300)}); it keeps its last rules`);
     return false;
   }

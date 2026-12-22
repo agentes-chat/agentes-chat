@@ -12,7 +12,7 @@ The public runner must support deployments with their own network isolation with
 
 Protocol 33 adds an optional `egress` observation to `pong`: `{ip: string | null, country?: string}`. The
 server grants `observeEgress` in `welcome` only to a database `kind: managed` computer. Its system runner
-samples the paired server’s unauthenticated `/api/machines/ip` every 30 seconds (every 2 minutes while no turn runs and the address stays the same), on welcome and
+samples the paired server’s unauthenticated `/api/machines/ip` every 30 seconds (every minute while no turn runs and the address stays the same), on welcome and
 when its route changes, using an
 existing agent UID inside its systemd slice and normal launcher, with no user creation, start-page preparation
 or machine credentials. Personal and server-hosted computers never sample, emit, store or display this field. Only public addresses survive validation; three failures report

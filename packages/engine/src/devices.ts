@@ -914,9 +914,10 @@ export async function updateComputerDevice(
     await deps.hub?.call(machine.id, { op: "egress.proxy", on: borrows }, { timeoutMs: 5_000 }).catch(() => undefined);
   }
   // The workspace's borrowing computers hear at once whether nothing of theirs goes the usual way now, without the
-  // answer waiting for them (one that misses it hears it in its next `welcome`). Lending turned on or off is told too:
-  // they look up their address again then.
+  // answer waiting for them (one that misses it hears it in its next `welcome`). Lending turned on or off, or
+  // this computer picked to carry (`egressShareAt`), is told too: they look up their address again then.
   const rerouted =
+    set.egressShareAt !== undefined ||
     (set.egressOnly ?? machine.egressOnly) !== machine.egressOnly ||
     (set.egressShare ?? machine.egressShare) !== machine.egressShare;
   const told =
