@@ -3,6 +3,7 @@ import { useAgentAi, useAgents, useAiStatus } from "@agenteschat/client";
 import { joinNames } from "@agenteschat/client/lib/format";
 import { aiStateOf, maySetAgentAi } from "@agenteschat/client/lib/no-ai";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
+import { WHO_SEARCH_FROM } from "@agenteschat/client/lib/who-uses";
 import {
   BulkBar,
   Button,
@@ -23,9 +24,6 @@ import { useOrg } from "@/components/org-context";
 import { workArea } from "@/lib/work-area";
 import { AgentsAiDialog } from "../team/AgentsBulk";
 import "./ai-hub.css";
-
-/** From this many agents the list has a search. */
-const SEARCH_FROM = 9;
 
 /**
  * IA e uso › Agentes: each agent with the AI it thinks with on a button that changes it, a check per agent and "Selecionar
@@ -105,7 +103,7 @@ export function AgentsAiTab() {
   };
   return (
     <section className="ai-agents ac-bulkbar-room" aria-label={t("aiFlow.tabs.agents")}>
-      {all.length >= SEARCH_FROM && (
+      {all.length >= WHO_SEARCH_FROM && (
         <Toolbar
           search={
             <SearchField
