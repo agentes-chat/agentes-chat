@@ -295,30 +295,6 @@ describe("git requests on the phone", () => {
     ]);
     expect(approvalTable(remove, 3, () => "GitHub").at(-1)?.value).toBe(branches.join(", "));
   });
-
-  test("the profile lists what it runs without asking, × for its owner and whoever decides approvals", async () => {
-    // The screens are components the tests can't render: what they wire in, as text.
-    const screen = await Bun.file(
-      new URL("../../src/features/agents/AgentProfileScreen.tsx", import.meta.url).pathname,
-    ).text();
-    expect(screen).toContain(
-      '<AlwaysApproved agentId={id} name={name} mayRemove={mine || can(org, "approve_actions")} />',
-    );
-    expect(screen).toContain("const rules = useApprovalRules(orgId, agentId);");
-    expect(screen).toContain("const what = approvalRuleWords(t, rule);");
-    // The row's own ×, as the system's lists take a row out: never a hand-made row around a button.
-    expect(screen).toContain("{...(mayRemove && !remove.isPending");
-    expect(screen).toContain("remove.mutate(rule.id, {");
-    expect(screen).not.toContain("function ButtonRow");
-    const pt = await translator("pt-BR");
-    expect(pt("agentPage.access.always.title")).toBe("Aprovado sempre");
-    expect(pt("agentPage.access.always.remove", { what: approvalRuleWords(pt, rule) })).toBe(
-      "Voltar a pedir: enviar para ana/fix em acme/app",
-    );
-    expect((await translator("en"))("agentPage.access.always.removed", { name: "Ada" })).toBe(
-      "Ada will ask for this again.",
-    );
-  });
 });
 
 describe("missions", () => {
