@@ -565,7 +565,7 @@ jobs:
     name: Keep the compiled web files
     needs: changes
     if: >-
-      github.ref == 'refs/heads/main' && (needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true')
+      needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
