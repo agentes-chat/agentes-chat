@@ -7,7 +7,7 @@
 - Code: engine `packages/engine/src/surfaces/place.ts` (`routeSurfacePost`, `PLACE_SURE`, `PLACE_MARGIN`,
   `PLACE_CANDIDATES`), called by `postFromSurface` in `inbound.ts`; `switchLinkWorkspace` in `links.ts` takes the
   surface; the turn's line in `context.ts` (`viaLine`, `surfacePlacesLine`); server `apps/server/src/surface/app.ts`
-  (`POST /messages` answers `workspace`; `surface_calls.routed_by` and `switched`, migration 0487); tests
+  (`POST /messages` answers `workspace`; `surface_calls.routed_by` and `switched`, migration 0494); tests
   `packages/engine/test/surfaces-place.test.ts`
 
 ## Context
