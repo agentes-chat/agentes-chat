@@ -96,6 +96,8 @@ function desktopAction(action: Exclude<ScreenAction, { kind: "launch" | "pause" 
       return BROWSER_HINT;
     case "back":
       return "a desktop has no back: press the app's own keys (alt+Left) or click its Back button";
+    case "focus_selector":
+      return "CSS selectors are only available in the browser";
     case "type_secret":
       return "passwords aren't typed into desktop apps: a person signs in (desktop_ask_person)";
     case "select":
