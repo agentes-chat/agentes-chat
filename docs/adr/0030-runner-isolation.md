@@ -74,7 +74,7 @@ and sign-ins are kept. A running browser picks up changed names and observed add
 
 Only a workspace’s managed computer reports its public address in settings and the screen footer. Personal
 and server-hosted computers do not measure or report it. A server-authorized managed system runner
-asks this server's `/api/machines/ip` without credentials every 30 seconds; configure `TRUSTED_PROXIES` for your
+asks this server's `/api/machines/ip` without credentials every 30 seconds (every 2 minutes while idle); configure `TRUSTED_PROXIES` for your
 reverse proxy as for other IP-based features. Private LAN and tailnet addresses are hidden, and three failed
 observations clear the display. A country mark appears only when the response includes a recognized country.
 

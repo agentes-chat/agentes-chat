@@ -3998,7 +3998,8 @@ test.if(posix)("three idle samples clear the exit IP until an agent context resu
     },
   });
   // Drive the regular 30-second sampler without wall-clock waits or starting an agent for a probe.
-  const sample = () => (daemon as unknown as { sampleEgress(): Promise<void> }).sampleEgress();
+  const sample = (regular = false) =>
+    (daemon as unknown as { sampleEgress(regular: boolean): Promise<void> }).sampleEgress(regular);
   daemon.start();
   try {
     await waitFor(() => sockets.length === 1);
@@ -4031,6 +4032,32 @@ test.if(posix)("three idle samples clear the exit IP until an agent context resu
     expect(socket.of("pong").at(-1)?.egress).toEqual(answer);
     expect(probes).toBe(sampled + 1);
     expect(workers).toBe(0);
+
+    // The timer's looks, idle: each one until the address repeats twice, then one in four.
+    const looks = async (n: number) => {
+      const from = probes;
+      for (let i = 0; i < n; i++) await sample(true);
+      return probes - from;
+    };
+    expect(await looks(2)).toBe(2);
+    expect(await looks(8)).toBe(2);
+    // A lookup that fails brings back every look.
+    const known = answer;
+    answer = { ip: "", country: "" };
+    expect(await looks(4)).toBe(1);
+    answer = known;
+    expect(await looks(2)).toBe(2);
+    expect(await looks(3)).toBe(0);
+    // The server says the way out changed: looked up at once, then by each look until it is steady again.
+    const before = probes;
+    socket.frame({ type: "request", id: "r1", op: "egress.only", on: true });
+    await waitFor(() => probes === before + 1);
+    expect(await looks(1)).toBe(1);
+    expect(await looks(3)).toBe(0);
+    // No context to look through is seen by every look, as ever.
+    context = undefined;
+    await looks(3);
+    expect(socket.of("pong").at(-1)?.egress).toEqual({ ip: null });
   } finally {
     pageUpdates.mockRestore();
     await daemon.stop();

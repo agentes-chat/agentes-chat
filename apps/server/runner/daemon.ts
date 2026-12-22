@@ -250,6 +250,13 @@ import { XcodeFixer, type XcodeFixOptions } from "./xcode-fix";
 const MEMORY_READ = process.platform === "linux";
 /** How often the tasks' room is read for the server (sent only when it changed). */
 const TASK_ROOM_REPORT_MS = 15_000;
+/** How often the agents' public address is looked up (a curl through an agent's whole launch). */
+const EGRESS_SAMPLE_MS = 30_000;
+/**
+ * With no turn running and the address steady, looks passed over between two lookups. A lookup is also what shows a
+ * lent connection in use on an idle computer, so they stay well under `EGRESS_VIA_SHOWN_MS` (`machines.ts`) apart.
+ */
+const EGRESS_IDLE_SKIPS = 3;
 const IDLE_TMP_SWEEP_MS = 60 * 60_000;
 /** How often the desktops' packages are looked at again: a person who just installed them waits on the app. */
 const SCREENS_LOOK_MS = 60_000;
@@ -556,6 +563,8 @@ export class RunnerDaemon implements RequestObserver {
   /** The address every start page was last written with. */
   private startPagesEgress: MachineEgress | null = null;
   private probingEgress = false;
+  /** The agent and network last looked through, and the regular looks passed over since (`EGRESS_IDLE_SKIPS`). */
+  private egressLook = { through: "", skipped: 0 };
   private observeEgress = false;
   /** ADR 0237: what this computer lends (a person's), and the socket the workspace's own computer offers its guard. */
   private egressShare: EgressShare | undefined;
@@ -1167,7 +1176,7 @@ export class RunnerDaemon implements RequestObserver {
     const room = setInterval(() => this.reportRoom(), TASK_ROOM_REPORT_MS);
     room.unref?.();
     this.timers.push(room);
-    const egress = setInterval(() => void this.sampleEgress(), 30_000);
+    const egress = setInterval(() => void this.sampleEgress(true), EGRESS_SAMPLE_MS);
     egress.unref?.();
     this.timers.push(egress);
     const network = setInterval(() => {
@@ -2045,9 +2054,9 @@ export class RunnerDaemon implements RequestObserver {
       xcodeOpen: () => this.iphoneSetup().open("xcode"),
       reportParts: () => this.reportParts(),
       egressShare: this.egressShare,
-      egressProxy: (on) => this.borrowEgress(on),
-      chooseProxy: (url) => this.chooseProxy(url),
-      egressOnly: (on) => this.useOnlyLent(on),
+      egressProxy: (on) => this.rerouted(this.borrowEgress(on)),
+      chooseProxy: (url) => this.rerouted(this.chooseProxy(url)),
+      egressOnly: (on) => this.rerouted(this.useOnlyLent(on)),
       streamStarting: (streamId) => void this.send({ type: "stream.starting", streamId }),
     };
     // `hello` lists the accounts it already knows; a fresh look (each runs its CLI) never delays connecting:
@@ -2374,7 +2383,16 @@ export class RunnerDaemon implements RequestObserver {
     }
   }
 
-  private async sampleEgress() {
+  /** The server changed the agents' way out: their address is looked up at once, and again until it is steady. */
+  private async rerouted(change: Promise<boolean>): Promise<boolean> {
+    const result = await change;
+    this.egress.doubt();
+    void this.sampleEgress();
+    return result;
+  }
+
+  /** `regular`: the timer's look, which an idle computer with a steady address mostly passes over. */
+  private async sampleEgress(regular = false) {
     const session = this.session;
     if (!session || !this.observeEgress || !session.agentUser || this.probingEgress || this.stopped) return;
     // Observe an existing agent context only: periodic probes must never create a user or prepare a desktop.
@@ -2395,6 +2413,20 @@ export class RunnerDaemon implements RequestObserver {
       user = { ...existing, ...networkConfig(pin ?? session.network) };
       break;
     }
+    const through = user ? `${user.uid} ${networkKey(user)}` : "";
+    const look = this.egressLook;
+    if (
+      regular &&
+      user &&
+      through === look.through &&
+      this.egress.steady &&
+      session.connection.turns === 0 &&
+      look.skipped < EGRESS_IDLE_SKIPS
+    ) {
+      look.skipped++;
+      return;
+    }
+    this.egressLook = { through, skipped: 0 };
     this.probingEgress = true;
     const before = this.egress.current;
     const generation = this.egressGeneration;
