@@ -109,7 +109,7 @@ describe("a secret an agent asks for", () => {
       },
     });
   };
-  const onSite: Partial<SecretRequest> = { target: { kind: "site", site: "https://www.acme.com" } };
+  const onSite: Partial<SecretRequest> = { target: { kind: "site", site: "https://www.example.com" } };
 
   test("sent, it opens on the computer alone, for this request and the name the agent gave, and shows nowhere", async () => {
     const { state } = await answering({});
@@ -128,7 +128,7 @@ describe("a secret an agent asks for", () => {
 
   test("its card says what it is, where only when the person knows the place, and which account", async () => {
     await answering({ ...onSite, username: "ada@example.com" });
-    expect(words()).toContain("acme.com · account ada@example.com");
+    expect(words()).toContain("example.com · account ada@example.com");
     await answering({ target: { kind: "file", path: "keys/pages.pem" } });
     expect(words()).toContain("keys/pages.pem");
     await answering({});
