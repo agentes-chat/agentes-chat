@@ -158,6 +158,8 @@ function aria(p: Props): Props {
     ...(style.display === "none" ? { hidden: true, style: { display: "none" } } : {}),
     // No finger reaches it, nor anything in it (`isOff`, render.tsx).
     "data-untouchable": (p.pointerEvents ?? style.pointerEvents) === "none" ? "" : undefined,
+    // A mark that loops by itself: "running", or "paused" where it is.
+    "data-loops": style.animationName ? style.animationPlayState : undefined,
     role: role && (ROLES[role] ?? role),
     id: p.nativeID ?? p.id,
     "data-testid": p.testID,
@@ -326,6 +328,8 @@ function FlatList({ data, renderItem, keyExtractor, ItemSeparatorComponent: _i, 
 const flatten = (style: Any): Props =>
   Array.isArray(style) ? Object.assign({}, ...style.map(flatten)) : style && typeof style === "object" ? style : {};
 
+/** Less motion is asked of the phone, so nothing plays in a test unless it says otherwise. */
+export const motion = { less: true };
 const WINDOW = { width: 390, height: 844, scale: 3, fontScale: 1 };
 const listener = () => ({ remove: noop });
 
@@ -376,7 +380,7 @@ standIn("react-native", () => ({
   AppState: { currentState: "active", addEventListener: listener },
   AccessibilityInfo: only("AccessibilityInfo", {
     announceForAccessibility: (text: string) => void phone.said.push(text),
-    isReduceMotionEnabled: async () => true,
+    isReduceMotionEnabled: async () => motion.less,
     isScreenReaderEnabled: async () => false,
     isReduceTransparencyEnabled: async () => false,
     isDarkerSystemColorsEnabled: async () => false,
@@ -834,13 +838,13 @@ standIn("expo-secure-store", () => ({
   deleteItemAsync: async (key: string) => void kept.delete(key),
 }));
 /** Signed in as the made-up workspace's person (`render.tsx` says who). */
-export const session = { user: null as { id: string; name: string; email: string } | null };
+export const session = { user: null as { id: string; name: string; email: string } | null, cookie: "" };
 standIn("@better-auth/expo/client", () => ({ expoClient: nothing }));
 standIn("better-auth/react", () => ({
   createAuthClient: () => ({
     useSession: () => ({ data: session.user && { user: session.user }, isPending: false, refetch: async () => {} }),
     $store: { listen: noop },
-    getCookie: () => "",
+    getCookie: () => session.cookie,
     signOut: async () => {},
   }),
 }));
