@@ -238,6 +238,12 @@ export const ICONS = {
     p("M3.6 9.6h16.8M8.4 2.4V6M15.6 2.4V6"),
   ],
   message: [p("M7.8 4.8h9a3.6 3.6 0 0 1 3.6 3.6v4.8a3.6 3.6 0 0 1-3.6 3.6H3.6V9a4.2 4.2 0 0 1 4.2-4.2z")],
+  // A conversation marked as read, and as not read: the message with a check, and with the dot of what is new.
+  read: [
+    p("M7.8 4.8h9a3.6 3.6 0 0 1 3.6 3.6v4.8a3.6 3.6 0 0 1-3.6 3.6H3.6V9a4.2 4.2 0 0 1 4.2-4.2z"),
+    p("m8.8 10.9 2.2 2.2 4.2-4.3"),
+  ],
+  unread: [p("M13.8 4.8h-6A4.2 4.2 0 0 0 3.6 9v7.8h13.2a3.6 3.6 0 0 0 3.6-3.6v-2.4"), c(18.6, 6, 2.4, true)],
   plug: [p("M9 3.6v4.8M15 3.6v4.8M6 8.4h12v3a6 6 0 0 1-12 0zM12 17.4v3")],
   // The web's app store on this grid: three apps and the place of one more (a plus).
   apps: [

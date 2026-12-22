@@ -115,6 +115,8 @@ export const MATERIAL_NAMES: Record<IconName, string | null> = {
   pullRequest: "fork_right",
   calendar: "calendar_today",
   message: "chat_bubble",
+  read: "mark_chat_read",
+  unread: "mark_chat_unread",
   plug: "power",
   apps: "dashboard_customize",
   audienceEveryone: "groups",

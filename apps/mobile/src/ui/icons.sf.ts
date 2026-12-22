@@ -118,6 +118,8 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   pullRequest: { sf: "arrow.triangle.branch" },
   calendar: { sf: "calendar" },
   message: { sf: "message", fill: "message.fill" },
+  read: { sf: "checkmark.message", fill: "checkmark.message.fill" },
+  unread: { sf: "message.badge", fill: "message.badge.filled.fill" },
   plug: { sf: "powerplug", fill: "powerplug.fill" },
   apps: { sf: "square.grid.2x2", fill: "square.grid.2x2.fill" },
   audienceEveryone: { sf: "person.3", fill: "person.3.fill" },
