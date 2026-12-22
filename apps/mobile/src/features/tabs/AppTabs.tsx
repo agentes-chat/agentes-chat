@@ -1,5 +1,5 @@
 import { useIsFocused } from "expo-router";
-import { type ReactNode, useContext, useLayoutEffect, useMemo, useState } from "react";
+import { type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { composerGlass } from "@/ui/field-surface";
@@ -16,7 +16,7 @@ import { BottomBar, CALL_ROOM } from "./BottomBar";
 import { BAR, barParts, barRoom } from "./bar";
 import { BarContext, type BarControl, createBarControl, TabsBase, useBarState } from "./control";
 import { ACCESSORY, SystemTabBar } from "./SystemTabBar";
-import { useBarMotion } from "./use-bar-motion";
+import { SEARCH_MOVES, useBarMotion } from "./use-bar-motion";
 
 const ANDROID = Platform.OS === "android";
 /** Material's navigation bar, on a wide window: 80 over the system's navigation inset. */
@@ -92,11 +92,28 @@ export function AppTabs({ chats, waiting, along, onCall, base = "" }: AppTabsPro
   );
 }
 
-/** Android: what the search covers is out of TalkBack's reach. The iPhone reads the bar's layer alone, as a modal. */
+/**
+ * Android: what the search covers is out of TalkBack's reach, and not drawn once the search's page is whole over it; it
+ * is back in the frame that closes the search. The iPhone reads the bar's layer alone, as a modal. A native view at all
+ * times (`collapsable`), so the tabs never move from one parent to another.
+ */
 function Under({ control, children }: { control: BarControl; children: ReactNode }) {
   const covered = useBarState(control, (s) => s.searching);
+  const [whole, setWhole] = useState(false);
+  useEffect(() => {
+    if (!covered) return;
+    const timer = setTimeout(() => setWhole(true), 2 * SEARCH_MOVES.duration);
+    return () => {
+      clearTimeout(timer);
+      setWhole(false);
+    };
+  }, [covered]);
   return (
-    <View style={styles.fill} importantForAccessibility={covered ? "no-hide-descendants" : "auto"}>
+    <View
+      collapsable={false}
+      style={[styles.fill, covered && whole ? styles.unseen : null]}
+      importantForAccessibility={covered ? "no-hide-descendants" : "auto"}
+    >
       {children}
     </View>
   );
@@ -117,4 +134,4 @@ function ToastRoom({ control, height, lift }: { control: BarControl; height: num
   return null;
 }
 
-const styles = StyleSheet.create({ fill: { flex: 1 } });
+const styles = StyleSheet.create({ fill: { flex: 1 }, unseen: { opacity: 0 } });
