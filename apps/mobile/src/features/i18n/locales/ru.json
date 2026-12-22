@@ -2603,7 +2603,7 @@
       "toolsHowOwner": "Коснитесь инструмента, чтобы включить или выключить его.",
       "agents": "Агенты",
       "seeScreen": "Смотреть экран",
-      "specs": "{{cpus}} CPU · {{memoryGb}} ГБ · диск {{diskGb}} ГБ",
+      "specs": "{{cpus}} CPU · {{memoryGb}} ГБ · хранилище {{storage}}",
       "folders": "Папки",
       "toolsOn_one": "{{count}} включён",
       "toolsOn_few": "{{count}} включено",
@@ -2631,7 +2631,7 @@
       "browserOnly": "Только {{sites}}",
       "browserHelping": "Управляет человек",
       "version": "Версия",
-      "disk": "Диск"
+      "disk": "Хранилище"
     },
     "import": {
       "preparing": "Готовим файл…",
@@ -3083,7 +3083,10 @@
       "share1": "Команда",
       "share2": "Личный",
       "share3": "Компания",
-      "share4": "Бесплатный"
+      "share4": "Бесплатный",
+      "customUnit": "дней",
+      "customCaption": "Рекорд: {record} дней",
+      "customButton": "Сбросить"
     },
     "formatAuto": "{{name}} выберет лучший",
     "newWidget": {
@@ -3641,6 +3644,12 @@
     "liveHere_few": "Здесь идёт звонок, в нём {{count}} человека",
     "liveHere_many": "Здесь идёт звонок, в нём {{count}} человек",
     "liveHere_other": "Здесь идёт звонок, в нём {{count}} человека",
+    "liveIn_one": "Идёт звонок, в нём {{count}} человек",
+    "liveIn_few": "Идёт звонок, в нём {{count}} человека",
+    "liveIn_many": "Идёт звонок, в нём {{count}} человек",
+    "liveIn_other": "Идёт звонок, в нём {{count}} человека",
+    "inElsewhere": "Вы в этом звонке на другом устройстве",
+    "inElsewhereHome": "Вы в звонке на другом устройстве",
     "minimize": "Свернуть звонок",
     "openChat": "Открыть чат",
     "mute": "Выключить звук",

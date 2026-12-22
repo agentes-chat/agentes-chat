@@ -68,7 +68,6 @@ test("only models newer than the provider's newest carried row, not carried, not
     prices: { input: 3000, output: 15000, cacheRead: 300, cacheWrite: 3000 },
     contextWindow: 400_000,
     maxOutputTokens: 64_000,
-    efforts: ["low", "high"],
     serverSideFallback: false,
   });
   expect(nova?.info).toMatchObject({ provider: "openai", reasoning: true });
@@ -90,7 +89,7 @@ test("a row renders as catalog source and lands after its provider's last row", 
   expect(renderRow(nova)).toBe(
     [
       "  // New on OpenRouter's public list, added for review: check the id, prices and window on the provider's own page,",
-      "  // then set tier, recommended and the rest by hand. Listed as `openai/gpt-9.1-nova` on 2027-01-13.",
+      "  // then set tier, recommended, efforts and the rest by hand. Listed as `openai/gpt-9.1-nova` on 2027-01-13.",
       '  "gpt-9.1-nova": {',
       '    provider: "openai",',
       '    label: "gpt-9.1-nova",',
@@ -101,7 +100,6 @@ test("a row renders as catalog source and lands after its provider's last row", 
       "    },",
       "    contextWindow: 400_000,",
       "    maxOutputTokens: 64_000,",
-      '    efforts: ["low", "high"],',
       "    serverSideFallback: false,",
       "    reasoning: true,",
       "  },",

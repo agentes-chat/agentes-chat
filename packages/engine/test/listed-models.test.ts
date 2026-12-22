@@ -8,7 +8,6 @@ import {
   ProviderError,
   routerModelOf,
   setEstimatedModels,
-  setLearnedModels,
 } from "@agenteschat/providers";
 import {
   agentSpendThisMonth,
@@ -17,7 +16,6 @@ import {
   createCredential,
   createOrganization,
   enableModelListing,
-  enablePlatformModels,
   modelInfoFor,
   pickerModels,
   refreshListedModels,
@@ -29,8 +27,6 @@ import { type Fixture, setup } from "./fixtures";
 let f: Fixture;
 afterEach(async () => {
   enableModelListing(null);
-  enablePlatformModels(null);
-  setLearnedModels({});
   if (f) setEstimatedModels(f.org.id, {});
   await f?.close();
 });
@@ -216,47 +212,4 @@ test("a key that can't be opened keeps its last list and waits the hour like any
     .from(schema.providerCredentials)
     .where(eq(schema.providerCredentials.provider, "openai"));
   expect(cred?.options.listed).toMatchObject({ at: expect.any(String), models: [] });
-});
-
-test("a model newer than the catalog that the platform's own key lists: learned with OpenRouter's prices, no pull request", async () => {
-  f = await setup();
-  const now = Math.floor(Date.now() / 1000);
-  const asked: string[] = [];
-  const http = (async (url: string) => {
-    asked.push(url);
-    if (url.startsWith("https://openrouter.ai/"))
-      return Response.json({
-        data: [
-          {
-            id: "anthropic/claude-example-9.1",
-            name: "Anthropic: Claude Example 9.1",
-            created: now - 3600,
-            context_length: 500_000,
-            architecture: { input_modalities: ["text", "image"], output_modalities: ["text"] },
-            endpoints: ["/api/v1/chat/completions"],
-            supported_parameters: ["tools", "structured_outputs"],
-            reasoning: { supported_efforts: ["high", "low"] },
-            pricing: { prompt: "0.000002", completion: "0.00001" },
-          },
-        ],
-      });
-    if (url.startsWith("https://api.anthropic.com/"))
-      return Response.json({ data: [{ id: "claude-example-9-1", display_name: "Claude Example 9.1" }] });
-    return Response.json({ data: [] });
-  }) as unknown as typeof fetch;
-  enablePlatformModels({ keys: { anthropic: { apiKey: "sk-ant-fake-platform-key" } }, fetch: http });
-
-  const models = new Map(await pickerModels(f.db, [f.org.id]));
-  expect(models.get("claude-example-9-1")).toMatchObject({
-    provider: "anthropic",
-    label: "Claude Example 9.1",
-    prices: { input: 2000, output: 10_000 },
-    efforts: ["low", "high"],
-  });
-  expect(models.get("claude-example-9-1")?.estimated).toBeUndefined();
-  expect(models.get("claude-example-9-1")?.tier).toBeUndefined();
-  expect((await modelInfoFor(f.db, "claude-example-9-1"))?.provider).toBe("anthropic");
-  // Read once, then not again within the hour.
-  await pickerModels(f.db, [f.org.id]);
-  expect(asked.filter((u) => u.startsWith("https://openrouter.ai/"))).toHaveLength(1);
 });

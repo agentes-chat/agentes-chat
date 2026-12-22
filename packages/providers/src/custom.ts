@@ -65,7 +65,7 @@ export function endpointOutputLimit(body: unknown, model: string): number | null
 }
 
 /** A response's body as JSON, read up to `max` bytes: a longer one fails. */
-async function cappedJson(res: Response, max: number): Promise<unknown> {
+export async function cappedJson(res: Response, max: number): Promise<unknown> {
   const reader = res.body?.getReader();
   if (!reader) return null;
   const chunks: Uint8Array[] = [];
@@ -107,14 +107,13 @@ async function endpointModelList(endpoint: Endpoint, apiKey: string, http: typeo
 }
 
 /**
- * A model list's JSON body, ten seconds and 2 MB at most (`maxBytes` for a list known to be longer). A refusal or an
- * unreadable answer throws a `ProviderError` whose message an admin may read.
+ * A model list's JSON body, ten seconds and 2 MB at most. A refusal or an unreadable answer throws a `ProviderError`
+ * whose message an admin may read.
  */
 export async function readModelList(
   url: string,
   headers: Record<string, string>,
   http: typeof fetch,
-  maxBytes = LIST_MAX_BYTES,
 ): Promise<unknown> {
   let res: Response;
   try {
@@ -127,7 +126,7 @@ export async function readModelList(
     throw new ProviderError(`the provider answered ${res.status}`, false, res.status);
   }
   try {
-    return await cappedJson(res, maxBytes);
+    return await cappedJson(res, LIST_MAX_BYTES);
   } catch (error) {
     if (error instanceof ProviderError) throw error;
     throw new ProviderError("could not read the model list", false);

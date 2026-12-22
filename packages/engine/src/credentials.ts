@@ -17,6 +17,7 @@ import {
   customModelId,
   customModelOf,
   customModelsOf,
+  disputedModels,
   type EndpointStyle,
   endpointReadsImages,
   ensureOpenRouterModels,
@@ -25,24 +26,22 @@ import {
   estimatedModelsOf,
   isAutoModel,
   isCustomModel,
-  isKnownModel,
   isKnownProvider,
   isOpenRouterModel,
   LISTED_PROVIDERS,
   type ListedProvider,
-  type ListKey,
   learnedModels,
   listEndpointModels,
   listedModels,
   listProviderModels,
   type ModelInfo,
+  modelFeedsOn,
   modelInfo,
   modelProvider,
-  OPENROUTER_API,
   PROVIDERS,
   type ProviderId,
   parseCustomModel,
-  readModelList,
+  readFeeds,
   setEstimatedModels,
   setLearnedModels,
 } from "@agenteschat/providers";
@@ -192,7 +191,6 @@ export async function modelInfoFor(db: Executor, model: string, orgId?: string):
     return customModelOf(orgId, model);
   }
   if (isOpenRouterModel(model) && (await openRouterInUse(db))) await ensureOpenRouterModels(model);
-  if (!modelInfo(model)) await ensurePlatformModels();
   const info = modelInfo(model);
   if (info && !info.estimated) return info;
   if (!orgId) return undefined;
@@ -206,13 +204,10 @@ export async function modelInfoFor(db: Executor, model: string, orgId?: string):
  */
 export async function pickerModels(db: Executor, orgIds: readonly string[] = []): Promise<[string, ModelInfo][]> {
   if (await openRouterInUse(db)) await ensureOpenRouterModels();
-  await ensurePlatformModels();
   for (const orgId of orgIds) await refreshListedModels(db, orgId);
-  // One id listed by several workspaces keeps every workspace's keys, so each picker still offers it. A model the
-  // platform learned is a priced row already: no estimate of it too.
+  // One id listed by several workspaces keeps every workspace's keys, so each picker still offers it.
   const estimated = new Map<string, ModelInfo>();
   for (const [id, info] of orgIds.flatMap((orgId) => estimatedModelsOf(orgId))) {
-    if (isKnownModel(id)) continue;
     const seen = estimated.get(id);
     estimated.set(id, seen ? { ...info, listedBy: [...(seen.listedBy ?? []), ...(info.listedBy ?? [])] } : info);
   }
@@ -234,59 +229,6 @@ const listingNow = new Map<string, Promise<void>>();
 /** Turns on reading workspaces' keys' model lists, with the wrappers that open the keys (tests pass a fake fetch). */
 export function enableModelListing(deps: typeof listing) {
   listing = deps;
-}
-
-/** The platform's own keys whose providers list models (`PLATFORM_*_API_KEY`), and how they are read. */
-let platform: { keys: Partial<Record<ListedProvider, ListKey>>; fetch: typeof fetch } | null = null;
-let learnedAt = 0;
-let learning: Promise<void> | null = null;
-/** Each platform key's last good list: a provider's bad hour doesn't take away a model an agent runs. */
-let platformLists: Partial<Record<ListedProvider, readonly { id: string; label?: string }[]>> = {};
-/** A failed read is tried again after this, not the hour. */
-const LEARN_RETRY_MS = 60_000;
-
-/**
- * Turns on learning new models from the platform's own keys (`ensurePlatformModels`): off until the server turns it
- * on, so tests make no call; a server with no platform key learns nothing.
- */
-export function enablePlatformModels(deps: typeof platform) {
-  platform = deps && Object.keys(deps.keys).length > 0 ? deps : null;
-  learnedAt = 0;
-  platformLists = {};
-}
-
-/**
- * The models newer than the catalog that the platform's keys list, learned at most hourly with no code change or
- * catalog pull request (`learnedModels`): each provider's own list says the model exists and its id, OpenRouter's
- * public list gives its prices, window and reasoning levels. Waited for only before the first read; then the last
- * models answer while a new read runs. A failed read keeps the last models.
- */
-export async function ensurePlatformModels(): Promise<void> {
-  const deps = platform;
-  if (!deps || Date.now() - learnedAt < MODEL_LIST_EVERY_MS) return;
-  const first = learnedAt === 0;
-  learning ??= learnPlatformModels(deps).finally(() => {
-    learning = null;
-  });
-  if (first) await learning;
-}
-
-async function learnPlatformModels(deps: NonNullable<typeof platform>) {
-  try {
-    const entries = Object.entries(deps.keys) as [ListedProvider, ListKey][];
-    const [body, ...lists] = await Promise.all([
-      // Every maker's models, about 1 MB in December 2026 and growing: room past the 2 MB an endpoint's list gets.
-      readModelList(`${OPENROUTER_API}/models`, { accept: "application/json" }, deps.fetch, 8_000_000),
-      ...entries.map(([provider, key]) =>
-        listProviderModels(provider, key, deps.fetch).catch(() => platformLists[provider] ?? []),
-      ),
-    ]);
-    platformLists = Object.fromEntries(entries.map(([provider], i) => [provider, lists[i]]));
-    setLearnedModels(learnedModels(body, platformLists));
-    learnedAt = Date.now();
-  } catch {
-    learnedAt = Date.now() - MODEL_LIST_EVERY_MS + LEARN_RETRY_MS;
-  }
 }
 
 type ListedRow = {
@@ -316,11 +258,60 @@ const listedRows = (db: Executor, orgId: string) =>
       ),
   ) as Promise<ListedRow[]>;
 
+const LEARNED_KEY = "learned-models";
+
+/**
+ * Puts in memory the models any process learned from the public price lists (`refreshLearnedModels`), so every one
+ * runs and prices them alike, a restarted one at once. Nothing with `MODEL_FEEDS=off`.
+ */
+export async function loadLearnedModels(db: Executor) {
+  if (!modelFeedsOn()) return;
+  const rows = (await caches.credentials.getOrLoad(LEARNED_KEY, () =>
+    db.select({ model: schema.learnedModels.model, info: schema.learnedModels.info }).from(schema.learnedModels),
+  )) as { model: string; info: Record<string, unknown> }[];
+  setLearnedModels(Object.fromEntries(rows.map((r) => [r.model, r.info as unknown as ModelInfo])));
+}
+
+/**
+ * Reads the public price lists and keeps what two of them agree on for every process (`learned_models`), then loads
+ * it here: hourly on each replica and at boot. A changed price replaces the row; a row whose price a list now disputes
+ * with no two agreeing is deleted (`disputedModels`), so no new call runs at it until two lists agree again.
+ */
+export async function refreshLearnedModels(db: Database) {
+  const feeds = await readFeeds();
+  if (feeds) {
+    const kept = await db
+      .select({ model: schema.learnedModels.model, info: schema.learnedModels.info })
+      .from(schema.learnedModels);
+    const disputed = disputedModels(
+      feeds,
+      Object.fromEntries(kept.map((r) => [r.model, (r.info as unknown as ModelInfo).prices])),
+    );
+    const agreed = Object.entries(learnedModels(feeds));
+    await db.transaction(async (tx) => {
+      if (disputed.length > 0)
+        await tx.delete(schema.learnedModels).where(inArray(schema.learnedModels.model, disputed));
+      if (agreed.length > 0)
+        await tx
+          .insert(schema.learnedModels)
+          .values(agreed.map(([model, info]) => ({ model, info: info as unknown as Record<string, unknown> })))
+          .onConflictDoUpdate({
+            target: schema.learnedModels.model,
+            set: { info: sql`excluded.info`, agreedAt: sql`now()` },
+            setWhere: sql`${schema.learnedModels.info} is distinct from excluded.info`,
+          });
+    });
+    caches.credentials.delete(LEARNED_KEY);
+  }
+  await loadLearnedModels(db);
+}
+
 /**
  * Puts in memory the models an organization's keys last listed that the catalog lacks (`setEstimatedModels`), priced by
- * estimate (`estimatedModelInfo`).
+ * estimate (`estimatedModelInfo`), after the learned ones (`loadLearnedModels`), which they never shadow.
  */
 export async function loadListedModels(db: Executor, orgId: string) {
+  await loadLearnedModels(db);
   const models: Record<string, ModelInfo> = {};
   for (const r of await listedRows(db, orgId))
     for (const m of r.options.listed?.models ?? []) {

@@ -12,22 +12,101 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { MODEL_CATALOG, type ModelInfo } from "../packages/providers/src/catalog";
-import { newModels as listNewModels, type NewModel } from "../packages/providers/src/new-models";
+import { MODEL_CATALOG, type ModelInfo, type ProviderId } from "../packages/providers/src/catalog";
 import { OPENROUTER_API, parseOpenRouterModels } from "../packages/providers/src/openrouter";
 
 const FILE = path.join(import.meta.dir, "../packages/providers/src/catalog.ts");
 
+/** OpenRouter's maker prefix → the catalog's provider. xAI has no API provider here: Grok goes through OpenRouter. */
+const MAKERS: Record<string, ProviderId> = {
+  anthropic: "anthropic",
+  openai: "openai",
+  google: "gemini",
+  deepseek: "deepseek",
+  moonshotai: "moonshot",
+  "z-ai": "zai",
+  minimax: "minimax",
+};
+
 /** OpenRouter ids a person chose not to carry: listed here, they are never proposed again. */
 export const IGNORED: readonly string[] = [];
 
-/** The catalog's new models (`newModels` in the providers package), less the ones a person chose not to carry. */
-export const newModels = (
+const FALLBACK_DAYS = 60;
+
+export interface NewModel {
+  id: string;
+  /** OpenRouter's id it came from. */
+  source: string;
+  /** When OpenRouter listed it (UTC day). */
+  listed: string;
+  info: ModelInfo;
+}
+
+const same = (id: string) => id.toLowerCase().replaceAll(".", "-");
+
+/**
+ * The provider's API id: Anthropic writes versions with dashes (`claude-opus-5-5`), MiniMax capitalizes each word
+ * (`minimax-m3.1-flash` → `MiniMax-M3.1-Flash`), the rest as OpenRouter does.
+ */
+const apiId = (provider: ProviderId, name: string) =>
+  provider === "anthropic"
+    ? name.replaceAll(".", "-")
+    : provider === "minimax"
+      ? name
+          .split("-")
+          .map((w) => (w === "minimax" ? "MiniMax" : w.charAt(0).toUpperCase() + w.slice(1)))
+          .join("-")
+      : name;
+
+export function newModels(
   body: unknown,
   catalog: Record<string, ModelInfo> = MODEL_CATALOG,
   ignored: readonly string[] = IGNORED,
   now = Date.now(),
-): NewModel[] => listNewModels(body, catalog, ignored, now);
+): NewModel[] {
+  const raw = (body as { data?: { id?: unknown; created?: unknown }[] } | null)?.data ?? [];
+  const created = new Map(
+    raw.flatMap((m) => (typeof m.id === "string" && typeof m.created === "number" ? [[m.id, m.created]] : [])),
+  );
+  const known = new Set(Object.entries(catalog).map(([id, m]) => `${m.provider} ${same(id)}`));
+  const candidates: (NewModel & { at: number })[] = [];
+  const newest = new Map<ProviderId, number>();
+  for (const [source, info] of Object.entries(parseOpenRouterModels(body))) {
+    const [maker, name] = source.split("/") as [string, string];
+    const provider = MAKERS[maker];
+    // Variants (`:free`), aliases (`~…-latest`) and dated snapshots (`-0731`, `-20261017`) of a line are no new model.
+    if (!provider || name.includes(":") || source.startsWith("~") || /-(\d{4}|\d{8})$/.test(name)) continue;
+    const at = created.get(source) ?? 0;
+    if (known.has(`${provider} ${same(name)}`)) {
+      newest.set(provider, Math.max(newest.get(provider) ?? 0, at));
+      continue;
+    }
+    if (ignored.includes(source)) continue;
+    const { label, prices, longContext, contextWindow, maxOutputTokens, reasoning } = info;
+    candidates.push({
+      id: apiId(provider, name),
+      source,
+      listed: new Date(at * 1000).toISOString().slice(0, 10),
+      at,
+      info: {
+        provider,
+        label: label.replace(/^[^:]+: /, ""),
+        prices,
+        ...(longContext ? { longContext } : {}),
+        ...(contextWindow ? { contextWindow } : {}),
+        ...(maxOutputTokens ? { maxOutputTokens } : {}),
+        serverSideFallback: false,
+        // Only OpenAI's rows take a reasoning effort.
+        ...(provider === "openai" && reasoning ? { reasoning } : {}),
+      },
+    });
+  }
+  const fallback = now / 1000 - FALLBACK_DAYS * 86_400;
+  return candidates
+    .filter((m) => m.at > (newest.get(m.info.provider) ?? fallback))
+    .sort((a, b) => a.at - b.at)
+    .map(({ at: _, ...m }) => m);
+}
 
 const num = (n: number) => (n >= 10_000 ? n.toLocaleString("en-US").replaceAll(",", "_") : String(n));
 const prices = (p: ModelInfo["prices"]) =>
@@ -37,7 +116,7 @@ const prices = (p: ModelInfo["prices"]) =>
 export function renderRow({ id, source, listed, info }: NewModel): string {
   const lines = [
     "  // New on OpenRouter's public list, added for review: check the id, prices and window on the provider's own page,",
-    `  // then set tier, recommended and the rest by hand. Listed as \`${source}\` on ${listed}.`,
+    `  // then set tier, recommended, efforts and the rest by hand. Listed as \`${source}\` on ${listed}.`,
     `  ${JSON.stringify(id)}: {`,
     `    provider: ${JSON.stringify(info.provider)},`,
     `    label: ${JSON.stringify(info.label)},`,
@@ -53,8 +132,6 @@ export function renderRow({ id, source, listed, info }: NewModel): string {
   }
   if (info.contextWindow) lines.push(`    contextWindow: ${num(info.contextWindow)},`);
   if (info.maxOutputTokens) lines.push(`    maxOutputTokens: ${num(info.maxOutputTokens)},`);
-  if (info.efforts) lines.push(`    efforts: [${info.efforts.map((e) => JSON.stringify(e)).join(", ")}],`);
-  if (info.images) lines.push("    images: true,");
   lines.push("    serverSideFallback: false,");
   if (info.reasoning) lines.push("    reasoning: true,");
   lines.push("  },");
@@ -82,7 +159,7 @@ const usd = (nano: number) => `$${+(nano / 1000).toFixed(4)}`;
 export function summary(models: readonly NewModel[]): string {
   return [
     "New models on OpenRouter's public list (`bun scripts/model-catalog.ts`), added with its prices and windows.",
-    "Check each against the provider's own model and pricing pages, set `tier`, `recommended` and the",
+    "Check each against the provider's own model and pricing pages, set `tier`, `recommended`, `efforts` and the",
     "rest by hand, then mark this ready. A model not to carry goes in `IGNORED` in the script: closing this pull",
     "request does not stop its rows from coming back once anything else is new.",
     "",
