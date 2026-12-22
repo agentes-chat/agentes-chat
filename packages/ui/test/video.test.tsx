@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, setSystemTime, test } from "bun:test";
-import { applyStyles, seen } from "../testing";
+import { applyStyles } from "../testing";
 import { setupDom } from "../testing/dom";
 
 setupDom();
@@ -278,7 +278,14 @@ describe("full screen", () => {
         player({ ratio, onOpen: () => undefined });
         const root = document.querySelector(".ac-video") as HTMLElement;
         const media = () => getComputedStyle(root.querySelector(".ac-video__media") as Element);
+        /** Out of the player; a changed attribute has happy-dom read its style again. */
+        const taken = (part: string) => {
+          const el = root.querySelector(part) as Element;
+          el.toggleAttribute("data-read");
+          return getComputedStyle(el).display === "none";
+        };
         expect(media().width).not.toBe("100%");
+        expect([taken(".ac-video__acts"), taken(".ac-video__total")]).toEqual([false, true]);
         root.setAttribute("data-full", "");
         const { width, height, objectFit } = media();
         expect({ ratio, width, height, objectFit }).toEqual({
@@ -287,8 +294,8 @@ describe("full screen", () => {
           height: "100%",
           objectFit: "contain",
         });
-        // The viewer and the menus the corner opens would land behind the full screen.
-        expect(seen(root.querySelector(".ac-video__acts") as Element)).toBe(false);
+        // The viewer and the menus the corner opens would land behind the full screen; the total time has its room.
+        expect([taken(".ac-video__acts"), taken(".ac-video__total")]).toEqual([true, false]);
         cleanup();
       }
     } finally {

@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { applyStyles, finger, kitCss, px } from "../testing";
+import { applyStyles, finger, kitCss, px, seen } from "../testing";
 import { setupDom } from "../testing/dom";
 
 setupDom();
@@ -998,6 +998,13 @@ describe("Menu", () => {
     ]);
     for (const part of [".ac-face-edit__glyph", ".ac-face-edit__badge"])
       expect(face.querySelector(part)?.getAttribute("aria-hidden")).toBe("true");
+    // A touch screen has no hover to show the glyph: the badge alone says the photo can be changed.
+    const css = await kitCss();
+    for (const touch of [false, true]) {
+      const undo = applyStyles(css, { touch });
+      expect([touch, seen(face.querySelector(".ac-face-edit__badge") as Element)]).toEqual([touch, touch]);
+      undo();
+    }
     await act(async () => fireEvent.keyDown(face, { key: "Enter" }));
     expect(changed).toBe(1);
     expect(body().queryByRole("menu")).toBeNull();
@@ -1681,6 +1688,8 @@ describe("Message on touch", () => {
     const html = document.documentElement;
     const shows = (touch: boolean) => {
       const undo = applyStyles(css, { touch });
+      // A changed attribute has happy-dom match the bar again: it doesn't see what changed inside it.
+      bar.toggleAttribute("data-read");
       try {
         const { opacity, pointerEvents } = getComputedStyle(bar);
         return opacity === "1" && pointerEvents !== "none";
@@ -1700,8 +1709,16 @@ describe("Message on touch", () => {
     expect(shows(true)).toBe(true);
     (document.activeElement as HTMLElement).blur();
     expect(shows(true)).toBe(false);
+    // A picker opened from the bar by a finger, then the dialog one opens.
+    row.setAttribute("data-hover", "");
+    html.setAttribute("data-pointer", "");
+    bar.querySelector("button")?.setAttribute("aria-expanded", "true");
+    expect(shows(true)).toBe(true);
+    bar.querySelector("button")?.removeAttribute("aria-expanded");
+    expect(shows(true)).toBe(false);
     bar.setAttribute("data-open", "true");
     expect(shows(true)).toBe(true);
+    html.removeAttribute("data-pointer");
   });
 });
 

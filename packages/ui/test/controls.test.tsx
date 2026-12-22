@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { applyStyles, kitCss } from "../testing";
 import { setupDom } from "../testing/dom";
 
 setupDom();
@@ -227,6 +228,24 @@ describe("RadioCard", () => {
     const head = document.querySelector(".ac-option__head");
     expect([...(head?.children ?? [])].map((c) => c.className)).toEqual(["ac-option__title", "ac-option__aside"]);
     expect(head?.nextElementSibling?.className).toBe("ac-option__desc");
+  });
+
+  test("an option that can't be picked looks faded, and the chip that says why stays clear", async () => {
+    render(
+      <RadioGroup value="disk" onValueChange={() => {}} aria-label="Onde ficam os arquivos">
+        <RadioCard value="disk" id="disk" checked title="Este servidor" aside={<Chip>Em uso</Chip>} />
+        <RadioCard value="s3" id="s3" checked={false} disabled title="Outro lugar" aside={<Chip>Em breve</Chip>} />
+      </RadioGroup>,
+    );
+    const undo = applyStyles(await kitCss());
+    try {
+      const faded = (part: string) =>
+        [...document.querySelectorAll(part)].map((el) => Number(getComputedStyle(el).opacity || 1) < 1);
+      expect(faded(".ac-option__title")).toEqual([false, true]);
+      expect(faded(".ac-option, .ac-option__head, .ac-option__aside, .ac-option__aside > *")).not.toContain(true);
+    } finally {
+      undo();
+    }
   });
 
   test("a detail is a line of its own under the description, in the same words' style", () => {

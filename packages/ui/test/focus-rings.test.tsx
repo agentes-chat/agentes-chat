@@ -95,6 +95,8 @@ describe("focus rings only for the keys", () => {
           const focused = drawnRing(el);
           const ring = focused.outline !== "" || (focused.shadow !== "" && focused.shadow !== rest.shadow);
           expect({ what, pointer, ring }).toEqual({ what, pointer, ring: !pointer });
+          // A browser draws its own ring unless a rule says none; happy-dom draws none and leaves this empty.
+          if (pointer) expect([what, getComputedStyle(el).outlineStyle]).toEqual([what, "none"]);
         }
       }
     } finally {
