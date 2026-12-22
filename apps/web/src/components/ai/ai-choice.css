@@ -169,6 +169,18 @@
   .aa-meta__plan {
     display: none;
   }
+  /* The closed field: the name keeps its width, what stops its account wraps beside it. */
+  .aa-value .aa-meta {
+    flex: 0 100 auto;
+    min-width: min-content;
+    margin-inline-start: auto;
+  }
+  .aa-value .aa-room {
+    flex: 0 1 auto;
+    line-height: 16px;
+    text-align: end;
+    white-space: normal;
+  }
   .aa-row__end .aa-room__bar {
     display: none;
   }
@@ -225,7 +237,7 @@
 .who-list .scope-row[data-off] {
   cursor: default;
 }
-.who-list .scope-row[data-off] > :not(.ac-checkbox) {
+.who-list .scope-row[data-off] > :not(:first-child) {
   opacity: 0.6;
 }
 .who-list__all {
