@@ -75,6 +75,10 @@ test("a routine that posts again in the same place the same day adds to its firs
   const posted = await messagesIn(f, f.general.id);
   expect(posted.map((m) => m.body)).toEqual([`${said[0]}\n\n${said[1]}`]);
   expect(posted[0]?.editedAt).not.toBeNull();
+  // Each addition says when it came and where it starts, so an app can show the day's reports apart.
+  expect(posted[0]?.meta.routineAdds).toEqual([
+    { at: posted[0]?.editedAt?.toISOString(), from: `${said[0]}\n\n`.length },
+  ]);
   const runs = await f.db.select().from(schema.routineRuns);
   expect(runs.map((r) => [r.status, r.messageId])).toEqual([
     ["reported", posted[0]?.id ?? null],
