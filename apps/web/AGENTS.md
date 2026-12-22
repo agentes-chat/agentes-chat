@@ -3,7 +3,7 @@
 Build screens from the kit (`packages/ui/AGENTS.md`). Each rule names its check. A counter is `test/ratchets/<name>.json`,
 a count per file (`test/ratchet.ts`): CI fails when a file's count rises above the committed one. `UPDATE_RATCHETS=1 bun
 test <its test>` writes today's counts, higher or lower, so a raised count shows only in the JSON's diff: lower a count
-after a fix, never raise one. A UI counter (`scripts/ui-counters.ts`, the step "UI counters" of CI's `check` job) has
+after a fix, never raise one. A UI counter (`scripts/ui-counters.ts`, the step "UI counters" of CI's `static` job) has
 no committed number: a pull request fails when it raises a counter's total over the commit it sits on, and the step names
 the new lines; moving code between files passes, and a commit line `ui-counters-accept: <counter id>` lets a
 deliberate rise (a revert) through. `bun scripts/ui-counters.ts --base "$(git merge-base HEAD origin/main)"` runs it here.
