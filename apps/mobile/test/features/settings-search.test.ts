@@ -135,14 +135,14 @@ describe("settings found by name (Você's magnifier, the Buscar tab)", () => {
     expect(findSettings("roles", prepareSettings(settingsIndex({ org: org(["read"]) }), english))).toEqual([]);
   });
 
-  test("Você's magnifier pushes the search; the Buscar tab lists Configurações before the conversations", () => {
+  test("Você's magnifier pushes the search; the search of the tabs has the settings too, after who and where", () => {
     const me = src("src/features/me/MeScreen.tsx");
     expect(me).toContain('sf: "magnifyingglass",');
     expect(me).toContain('onPress: () => pushScreen("/me/search"),');
     expect(me).toContain('{ action: { label: t("mobile.me.edit"), onPress: () => open("/me/account"), opens: true } }');
     expect(src("app/(app)/(main)/me/search.tsx")).toContain("<SettingsSearchScreen />");
     const results = src("src/features/search/SearchResults.tsx");
-    expect(results.indexOf('t("settings.title")')).toBeLessThan(results.indexOf('t("mobile.find.conversations")'));
+    expect(results.indexOf('t("settings.title")')).toBeGreaterThan(results.indexOf('t("mobile.find.people")'));
     expect(results).toContain("isEmpty(r) && settingItems.length === 0");
   });
 });

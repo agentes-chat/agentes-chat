@@ -273,7 +273,8 @@ and what Search finds stand.
 - **Search finds people and agents.** With words typed, Busca lists the workspace's people (name or handle) and its
   agents first, each group with its count: a person opens the DM with them (made on the tap if there is none yet), an
   agent what its row in Agents opens (its DM where I may write to it, else its page). A DM with someone listed there
-  is not listed again under Conversas. The field says so ("Search people, agents, messages").
+  is not listed again under Conversas. The field says so ("Search people, agents, messages"). Since 2026-12-22 the
+  conversations lead (the last addendum).
 
 ## Addendum (2026-12-05): a swipe right on Chats opens You through the sky
 
@@ -648,6 +649,14 @@ places under it as icons alone. Here that field is the search.
   the keyboard point for point and the page comes in as it goes. The place under it is never drawn again, and is there
   as it was when the search closes. The "+" turns into the one ×: it empties the words while they are being typed, and
   closes the search otherwise. A link to the search opens it over Conversas.
+- **The conversations lead what it finds.** A letter used to bring three actions and every setting before anyone to talk
+  to, with four rows over the keyboard. Now come my conversations, on the home's own rows with what they say there (the
+  last message, or what waits on you), those whose name starts with the words before those with a word that does and
+  those that only hold them, and last the ones found by a topic, a role or a handle, which their row then says. Then the
+  agents and the people I have none with, the actions and the settings, which answer to the start of a word, and what
+  the server finds, the words looked for in the ink instead of on a plate of colour.
+- **The field never waits for what it finds.** The page follows it a beat behind: a letter shows first, those typed on
+  its heels come in before anything is drawn for it, and what stood there stays until the new results take its place.
 - **Every place's title is set as the workspace's name** on Conversas: bold on both systems. Android's large titles were
   Material 3's regular, and side by side in one bar the places read as two apps.
 - **The places have no words**, and a dot in the ink instead of a count: how many is in the list a tap away, and a

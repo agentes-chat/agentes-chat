@@ -34,12 +34,10 @@ import { GroupFace } from "../shared/GroupFace";
 import { useColors, useOrgId } from "../shared/hooks";
 import { ChannelTile, PickMark } from "../shared/parts";
 import type { ConversationRow } from "./logic";
-import type { RowState } from "./now";
 import { chatPress, openChatRow, startChatPush } from "./push";
 import { lineWords, type RowFacts, type RowLine } from "./rowFacts";
 import { chatOfRow, useChatOpener, useIsChosen } from "./split";
 import { useOwnWords } from "./useOwnWords";
-import { useRowFacts } from "./useRows";
 
 /** The open conversation's row beside the list (ADR 0212): the ink this faint over the page, in both themes. */
 const CHOSEN_TINT = 0.08;
@@ -351,21 +349,6 @@ function LineWords({ line: l, fresh, lines }: { line: RowLine; fresh: boolean; l
       return say(fresh ? "ink" : "muted", l.lead ? `${l.lead}: ${l.text}` : l.text);
   }
 }
-
-/**
- * One conversation's row that works out what it says by itself, for a list that isn't one of Conversas' screens
- * (Search's results). The lists of conversations work it out once for all their rows and draw `ConversationItem`.
- */
-export const ConversationRowView = memo(function ConversationRowView({
-  state,
-  ...props
-}: Omit<ConversationItemProps, "facts"> & {
-  /** What waits on you there, or what its agent is doing (`useRowStates`). */
-  state?: RowState;
-}) {
-  const factsOf = useRowFacts();
-  return <ConversationItem {...props} facts={factsOf(props.row, state)} />;
-});
 
 /** A long press for screen readers and away from iOS: the row's menu (`onHold`'s sheet). */
 export interface HoldProps {

@@ -181,6 +181,7 @@ describe("the finger landing asks for what a row opens", () => {
       "onTouchStart={opener || !startsDm(org, a) ? () => warm(`/agent/${a.id}`) : undefined}",
     );
     expect(src("src/features/shared/parts.tsx")).toContain("onTouchStart={it.onWarm}");
-    expect(src("src/features/search/SearchResults.tsx").match(/onWarm: \(\) => warm\(/g)).toHaveLength(5);
+    // In the search, an agent's page, a message and a team's action; a conversation's row warms as the home's.
+    expect(src("src/features/search/SearchResults.tsx").match(/onWarm: \(\) => warm\(/g)).toHaveLength(3);
   });
 });
