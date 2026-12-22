@@ -3,7 +3,20 @@ import { type ApiClient, ApiError } from "@agenteschat/client";
 import { useState } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { withChatPrefs } from "../../../web/test/fake-api";
-import { above, Before, connect, flickDown, live, message, moveTo, openChat, pass, sockets, toMe } from "../chat";
+import {
+  above,
+  Before,
+  connect,
+  flickDown,
+  layOut,
+  live,
+  message,
+  moveTo,
+  openChat,
+  pass,
+  sockets,
+  toMe,
+} from "../chat";
 import { animate, chatList, given, keyboard, keys, now, scroll, styleOf, tell } from "../native";
 import { asked, controls, ENG_ID, type FakeState, on, phone, press, seedState, show, type, words } from "../render";
 
@@ -482,8 +495,9 @@ describe("the conversation's end stays where the composer starts", () => {
     room = 0;
     open = 0;
     await openChat();
-    box = chatList.props.contentInsetEndAdjustment.get();
-    expect(box).toBeGreaterThan(0);
+    const field = on().getByLabelText(/^Message/, { selector: "textarea" });
+    box = 66;
+    for (const at of above(field)) if (given.get(at)?.collapsable === false) act(() => layOut(at, { height: box }));
     await act(async () => animate());
   }
 

@@ -324,7 +324,17 @@ export interface MachineSize {
   cores?: number;
   /** The system and its version (`macOS 26.1`, `Ubuntu 24.04`, `Windows 11`). Absent from an older runner. */
   system?: string;
+  /** Its maker's model (`Mac mini`, `ThinkPad X1 Carbon Gen 9`), where the firmware says one. Absent: older runner. */
+  model?: string;
+  /** What kind of box it is, from the model on a Mac and the firmware's chassis type elsewhere. Absent: unknown. */
+  formFactor?: FormFactor;
 }
+
+export const FORM_FACTORS = ["laptop", "desktop", "server"] as const;
+export type FormFactor = (typeof FORM_FACTORS)[number];
+
+/** The part of a computer's size that says which one it is (`runner.state.device`). */
+export type ReportedDevice = Pick<MachineSize, "model" | "formFactor">;
 
 /** A memory size as `MachineSize` says it: in GB (2^30 bytes), to 0.5. */
 export const halfGb = (bytes: number) => Math.round((bytes / 2 ** 30) * 2) / 2;
@@ -3063,6 +3073,13 @@ export interface BrainTurnTimings {
    * model or effort), and on `warm_mismatch` the block of its system text (the server's to name, by `warmMismatchAt`).
    */
   changed?: string[];
+  /**
+   * Before the turn's own start, which every measure below counts from: how long the computer took to make room for it
+   * (idle CLIs closing; left out when it had room at once), and in all from the server's ask to that start (the room, the
+   * agent's worker coming up).
+   */
+  roomMs?: number;
+  beforeMs?: number;
   initMs?: number;
   /**
    * Until the turn was handed to its CLI: on a process already open, the runner's own waits before it (the process's
@@ -3134,6 +3151,8 @@ export type BrainColdCause = (typeof BRAIN_COLD_CAUSES)[number];
 
 /** The measures of `BrainTurnTimings` past `warm`, each a whole number from 0 up to a day. */
 export const BRAIN_TURN_MEASURES = [
+  "roomMs",
+  "beforeMs",
   "initMs",
   "sentMs",
   "firstEventMs",
@@ -4948,6 +4967,8 @@ export type RunnerFrame =
       maxTasks?: number;
       /** `TASK_ROOM_PROTOCOL`: the room for tasks, sent when it changed. */
       room?: TaskRoomReport;
+      /** Its model and kind of box, when they were read after `hello` went out. An older server leaves them out. */
+      device?: ReportedDevice;
     }
   /** Protocol 10: what the machine allows changed (the person granted, removed, or turned a tool on or off). */
   | { type: "access.changed"; access: RunnerAccess }
@@ -5758,11 +5779,13 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
       const paused = parsePause(f.paused);
       if (!paused) return null;
       const room = parseTaskRoom(f.room);
+      const device = parseReportedDevice(f.device);
       return {
         type: "runner.state",
         paused,
         ...(taskLimit(f.maxTasks) ? { maxTasks: f.maxTasks } : {}),
         ...(room ? { room } : {}),
+        ...(device.model || device.formFactor ? { device } : {}),
       };
     }
     case "access.changed": {
@@ -6498,10 +6521,19 @@ export function parseMachineSize(v: unknown): MachineSize | null {
     ...(cpuModel ? { cpuModel } : {}),
     ...(inRange(v.cores, [1, v.cpus]) ? { cores: v.cores } : {}),
     ...(system ? { system } : {}),
+    ...parseReportedDevice(v),
   };
 }
 
-/** `MachineSize.cpuModel` and `system`: one printable line of at most 80 characters, else none. */
+/** A computer's model and kind of box, each only when it is a sane one. */
+function parseReportedDevice(v: unknown): ReportedDevice {
+  if (!isObject(v)) return {};
+  const model = sizeName(v.model);
+  const formFactor = FORM_FACTORS.find((f) => f === v.formFactor);
+  return { ...(model ? { model } : {}), ...(formFactor ? { formFactor } : {}) };
+}
+
+/** `MachineSize.cpuModel`, `system` and `model`: one printable line of at most 80 characters, else none. */
 const sizeName = (v: unknown) => {
   const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 80) : "";
   return s && /^[\p{L}\p{N}\p{P}\p{Zs}+]+$/u.test(s) ? s : undefined;

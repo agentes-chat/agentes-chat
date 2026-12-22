@@ -303,9 +303,13 @@ describe("a drag along a control in the conversation", () => {
     ],
   ])("%s takes a clear sideways one, and leaves the list a scroll that drifts", async (_what, part) => {
     const control = await part();
-    const own = pansOf(control)[0];
-    expect((await drag(control, 30, 4))?.pan).toBe(own as object);
-    expect((await drag(control, -30, -4))?.pan).toBe(own as object);
+    for (const [x, y] of [
+      [30, 4],
+      [-30, -4],
+    ] as const) {
+      const own = pansOf(control)[0];
+      expect((await drag(control, x, y))?.pan).toBe(own as object);
+    }
     expect(await drag(control, 14, 60)).toBeNull();
     expect(await drag(control, -14, -60)).toBeNull();
   });

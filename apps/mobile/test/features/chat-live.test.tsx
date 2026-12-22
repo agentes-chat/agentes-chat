@@ -16,6 +16,7 @@ import {
   press,
   pressable,
   seedState,
+  session,
   show,
   type,
   words,
@@ -42,6 +43,7 @@ const thinking = () => words().split("thinking…").length - 1;
 
 // First here: the phone keeps the session it read, and later sockets would find it read.
 test("the first socket waits for the session to be read, and carries it", async () => {
+  session.cookie = "session=made-up";
   await openChat();
   expect(sockets.map((socket) => socket.options.headers.Cookie)).toEqual(["session=made-up"]);
 });
