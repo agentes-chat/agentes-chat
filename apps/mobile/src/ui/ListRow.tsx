@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { type LayoutChangeEvent, Platform, type PressableProps, StyleSheet, type TextStyle, View } from "react-native";
 import { Icon } from "./Icon";
 import { LIST_ROW, listRowAccessories, listRowBand, pastTwoLines, ROOMY_ROW, SIDE } from "./list-row";
+import { useRowSize } from "./RoomyPage";
 import { Disclosure } from "./RowMarks";
 import { RowPressable } from "./RowPressable";
 import { rippleOf } from "./ripple";
@@ -39,6 +40,7 @@ export interface ListRowProps extends Omit<PressableProps, "style" | "children">
   /**
    * A conversation's row (`ROOMY_ROW`): a 50-point face on the conversation's own margins, the name in one weight and
    * the time in one quiet tone whether it was read or not (its preview and its count say what is new), no hairline.
+   * Unsaid, its page's (`RoomyPage`).
    */
   roomy?: boolean;
   /** The avatar column's content. */
@@ -106,8 +108,8 @@ export interface ListRowProps extends Omit<PressableProps, "style" | "children">
  */
 export function ListRow({
   leading,
-  roomy = false,
-  leadingSize = roomy ? ROOMY_ROW.avatar : LIST_AVATAR,
+  roomy: asked,
+  leadingSize,
   title,
   titleLines = 1,
   titleAside,
@@ -127,7 +129,8 @@ export function ListRow({
 }: ListRowProps) {
   const { colors: c } = useTheme();
   const { fontScale, fullWidth } = useRowType();
-  const size = roomy ? ROOMY_ROW : LIST_ROW;
+  const size = useRowSize(asked);
+  const roomy = size === ROOMY_ROW;
   const { separate, showDivider, showChevron } = listRowAccessories(os, {
     fullWidth,
     titleLines,
@@ -150,7 +153,9 @@ export function ListRow({
         onLayout: (e: LayoutChangeEvent) => setPastTwo(pastTwoLines(e.nativeEvent.layout.height, twoLine, previewLine)),
       }
     : {};
-  const band = { maxHeight: listRowBand(os, leadingSize, { title: titleBox, twoLine, lines: pastTwo ? 3 : 2 }) };
+  const band = {
+    maxHeight: listRowBand(os, leadingSize ?? size.avatar, { title: titleBox, twoLine, lines: pastTwo ? 3 : 2 }),
+  };
   const dotMark = dot ? <View style={[styles.dot, { backgroundColor: c.ink }]} /> : null;
   // A conversation's pin stands where its count would, so the line of its name holds the name and the time alone.
   const pinMark = pinned ? <Icon name="pin" filled size={roomy ? 15 : 14} color={c.faint} /> : null;

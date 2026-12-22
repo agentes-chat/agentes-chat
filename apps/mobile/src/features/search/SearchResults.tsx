@@ -6,7 +6,7 @@ import { memo, useDeferredValue, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { LIST_AVATAR, Refreshing, SkeletonList } from "@/ui";
+import { Refreshing, SkeletonList, useRowSize } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useOpenFile } from "../files/open";
 import { chatHref } from "../links/logic";
@@ -66,6 +66,7 @@ const Results = memo(function Results({ q, onClear }: ResultProps) {
   const channels = useChannels(orgId);
   const dms = useDms(orgId);
   const hits = useSearchHits(orgId, q, SEARCH_KINDS);
+  const { avatar } = useRowSize();
   const labels = useMemo<Record<SearchAction, string>>(
     () => ({
       newConversation: t("mobile.find.action.newConversation"),
@@ -112,11 +113,11 @@ const Results = memo(function Results({ q, onClear }: ResultProps) {
     () =>
       actions.map((a) => ({
         key: a,
-        leading: <Tile icon={ACTION_ICON[a]} size={LIST_AVATAR} />,
+        leading: <Tile icon={ACTION_ICON[a]} size={avatar} />,
         label: labels[a],
         onPress: () => runAction(a),
       })),
-    [actions, labels],
+    [actions, labels, avatar],
   );
   // The settings the words name, the person's and the workspace's, as Você's search finds them: where each lives under
   // its name, a tap opening it as its row does.
@@ -126,24 +127,24 @@ const Results = memo(function Results({ q, onClear }: ResultProps) {
     () =>
       settings.map((f) => ({
         key: `s:${f.entry.id}`,
-        leading: <Tile icon={f.entry.icon} size={LIST_AVATAR} />,
+        leading: <Tile icon={f.entry.icon} size={avatar} />,
         label: f.name,
         hint: f.where.join(PATH_SEPARATOR),
         onPress: () => openSetting(f.entry),
       })),
-    [settings, openSetting],
+    [settings, openSetting, avatar],
   );
   // A person's handle identifies who matched, even when the query isn't in their name.
   const peopleItems = useMemo<NamedResult[]>(
     () =>
       local.people.map((m) => ({
         key: `p:${m.userId}`,
-        leading: <Face who={{ type: "person", id: m.userId }} size={LIST_AVATAR} live={false} />,
+        leading: <Face who={{ type: "person", id: m.userId }} size={avatar} live={false} />,
         label: m.name,
         ...(m.handle ? { hint: `@${m.handle}` } : {}),
         onPress: () => void openDm({ userId: m.userId }, { push: true }),
       })),
-    [local.people, openDm],
+    [local.people, openDm, avatar],
   );
   // An agent opens what its row in the Agents list opens: its DM where I write to it (`startsDm`, ADR 0085), else its
   // page, whose reads start as the finger lands (its DM warms as it opens).
@@ -151,20 +152,20 @@ const Results = memo(function Results({ q, onClear }: ResultProps) {
     () =>
       local.agents.map((a) => ({
         key: `a:${a.id}`,
-        leading: <AgentFace agentId={a.id} size={LIST_AVATAR} live={false} />,
+        leading: <AgentFace agentId={a.id} size={avatar} live={false} />,
         label: a.name,
         ...(a.role ? { hint: a.role } : {}),
         ...(startsDm(org, a)
           ? { onPress: () => void openDm({ agentId: a.id }, { push: true }) }
           : { onPress: () => router.push(`/agent/${a.id}`), onWarm: () => warm(`/agent/${a.id}`) }),
       })),
-    [local.agents, org, openDm, warm],
+    [local.agents, org, openDm, warm, avatar],
   );
   const chatItems = useMemo<NamedResult[]>(
     () => [
       ...local.dms.map((d) => ({
         key: `d:${d.channelId}`,
-        leading: <Face who={{ type: d.with.type, id: d.with.id }} size={LIST_AVATAR} live={false} />,
+        leading: <Face who={{ type: d.with.type, id: d.with.id }} size={avatar} live={false} />,
         label: d.with.name,
         ...(d.with.handle ? { hint: `@${d.with.handle}` } : {}),
         onPress: () => router.push(chatHref(d.channelId)),
@@ -172,14 +173,14 @@ const Results = memo(function Results({ q, onClear }: ResultProps) {
       })),
       ...local.channels.map((ch) => ({
         key: `c:${ch.id}`,
-        leading: <ChannelTile channelId={ch.id} size={LIST_AVATAR} />,
+        leading: <ChannelTile channelId={ch.id} size={avatar} />,
         label: `#${ch.name}`,
         ...(ch.topic ? { hint: ch.topic } : {}),
         onPress: () => router.push(chatHref(ch.id)),
         onWarm: () => warm(chatHref(ch.id)),
       })),
     ],
-    [local.dms, local.channels, warm],
+    [local.dms, local.channels, warm, avatar],
   );
   const teamItems = useMemo(
     () =>

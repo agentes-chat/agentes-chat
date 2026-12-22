@@ -4,7 +4,7 @@ import { markTerms } from "@agenteschat/client/lib/search-filters";
 import { memo, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
-import { LIST_AVATAR, LIST_PREVIEW, LIST_TITLE_VARIANT, ListRow, SectionHeader, Text, type TextVariant } from "@/ui";
+import { LIST_PREVIEW, LIST_TITLE_VARIANT, ListRow, SectionHeader, Text, type TextVariant, useRowSize } from "@/ui";
 import { withAlpha } from "@/ui/palette";
 import { Face } from "../shared/Face";
 import { useColors, useWhen } from "../shared/hooks";
@@ -58,6 +58,7 @@ interface GroupProps {
 export const ResultGroup = memo(function ResultGroup({ title, query, items, terms }: GroupProps) {
   const { t } = useTranslation();
   const when = useWhen();
+  const { avatar } = useRowSize();
   const [expandedFor, setExpandedFor] = useState<string | null>(null);
   if (expandedFor !== null && expandedFor !== query) setExpandedFor(null);
   if (!items.length) return null;
@@ -120,11 +121,11 @@ export const ResultGroup = memo(function ResultGroup({ title, query, items, term
             key={hit.sourceId}
             leading={
               file ? (
-                <Tile icon="doc" size={LIST_AVATAR} />
+                <Tile icon="doc" size={avatar} />
               ) : hit.author ? (
-                <Face who={hit.author} size={LIST_AVATAR} live={false} />
+                <Face who={hit.author} size={avatar} live={false} />
               ) : (
-                <Tile icon={hit.kind === "action" ? "reply" : "chat"} size={LIST_AVATAR} />
+                <Tile icon={hit.kind === "action" ? "reply" : "chat"} size={avatar} />
               )
             }
             title={context}

@@ -6,7 +6,7 @@ import { useKeyboardContext } from "react-native-keyboard-controller";
 import Animated, { useAnimatedStyle, useDerivedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LivePause } from "@/agent/live";
-import { FADE_IN, FADE_OUT, PAGE_X, RefreshControl, Text, useTheme } from "@/ui";
+import { FADE_IN, FADE_OUT, PAGE_X, RefreshControl, RoomyPage, Text, useTheme } from "@/ui";
 import { BarFade } from "@/ui/BarFade";
 import { SPACE } from "@/ui/rhythm";
 import { StartPullContext } from "@/ui/start-pull";
@@ -27,8 +27,9 @@ const END = SPACE[6];
 
 /**
  * The search over the place in front (`BottomBar`): the page, its name in the bar's row, and what the search shows
- * (`SearchBody`) in a list of its own that ends over the field, the keyboard up or put away. It fades in as the field
- * goes up with the keyboard, and gives the place back as it was. Android's back closes it, as its × does.
+ * (`SearchBody`) in a list of its own, on the conversations' measures, that ends over the field, the keyboard up or put
+ * away. It fades in as the field goes up with the keyboard, and gives the place back as it was. Android's back closes
+ * it, as its × does.
  */
 export function SearchLayer({ control, motion, parts }: { control: BarControl; motion: BarMotion; parts: BarParts }) {
   const { t } = useTranslation();
@@ -100,7 +101,9 @@ export function SearchLayer({ control, motion, parts }: { control: BarControl; m
         >
           {/* Its shelves keep every drag: a pull there is nobody's (`features/menu`). */}
           <StartPullContext value={null}>
-            <SearchBody model={model} />
+            <RoomyPage>
+              <SearchBody model={model} />
+            </RoomyPage>
           </StartPullContext>
           <Animated.View style={room} />
         </Animated.ScrollView>

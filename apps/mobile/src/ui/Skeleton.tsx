@@ -9,7 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useLivePaused } from "@/agent/live";
 import { useDrawingClock } from "@/sky/clock";
-import { LIST_ROW, ROOMY_ROW } from "./list-row";
+import { useRowSize } from "./RoomyPage";
 import { SCREEN_X } from "./rhythm";
 import { useReducedMotion, useTheme } from "./theme";
 
@@ -18,16 +18,8 @@ import { useReducedMotion, useTheme } from "./theme";
  * go, pulsing softly together. A list that loads this way changes nothing when the data lands (the rows are the
  * same height), where a spinner or the word "Loading" left a blank page. With reduced motion the bars stay still.
  */
-export function SkeletonRow({
-  name = 42,
-  preview = 80,
-  roomy = false,
-}: {
-  name?: number;
-  preview?: number;
-  roomy?: boolean;
-}) {
-  const size = roomy ? ROOMY_ROW : LIST_ROW;
+export function SkeletonRow({ name = 42, preview = 80, roomy }: { name?: number; preview?: number; roomy?: boolean }) {
+  const size = useRowSize(roomy);
   const { colors } = useTheme();
   const pulse = usePulse();
   const bone = { backgroundColor: colors.plate };
@@ -47,7 +39,7 @@ export function SkeletonRow({
 }
 
 /** A few rows of a list, as `SkeletonRow`, each a little different so it reads as a list and not a pattern. */
-export function SkeletonList({ rows = 4, roomy = false }: { rows?: number; roomy?: boolean }) {
+export function SkeletonList({ rows = 4, roomy }: { rows?: number; roomy?: boolean }) {
   return (
     <View>
       {SHAPES.slice(0, rows).map((s, i) => (

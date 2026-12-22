@@ -137,6 +137,7 @@ export { type BadgePresence, badgeCell } from "./presence-badge";
 export { type QuietTab, QuietTabs, type QuietTabsProps } from "./QuietTabs";
 export { RefreshControl } from "./RefreshControl";
 export { RoleMark } from "./RoleMark";
+export { RoomyPage, useRowSize } from "./RoomyPage";
 export { Row, type RowProps } from "./Row";
 export { ROW_CARD_INSET, RowAction } from "./RowAction";
 export { CheckMark, Disclosure, MenuMark, ROW_MARK } from "./RowMarks";

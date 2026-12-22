@@ -167,7 +167,7 @@ describe("a list row's face, dot and chevron stand on its words' first line, nev
 
   test("ListRow lays it out so: the row centres one line of parts, each lead and end a column down its band", () => {
     const row = src("ui/ListRow.tsx");
-    expect(row).toContain("maxHeight: listRowBand(os, leadingSize, {");
+    expect(row).toContain("maxHeight: listRowBand(os, leadingSize ?? size.avatar, {");
     expect(row).toContain("const twoLine = titleLine + LINE_GAP + previewLine;");
     // The parts' line, centred in the row's 72; the words centred in it, the face's column stretched down its band.
     expect(row).toContain('line: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },');

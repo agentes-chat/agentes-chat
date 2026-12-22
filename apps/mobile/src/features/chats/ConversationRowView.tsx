@@ -11,7 +11,6 @@ import {
   Count,
   FADE_IN,
   haptics,
-  LIST_AVATAR,
   LIST_PREVIEW,
   LIST_TITLE_VARIANT,
   LineIcon,
@@ -22,6 +21,7 @@ import {
   Text,
   type TextTone,
   useChanges,
+  useRowSize,
   useTheme,
   weights,
 } from "@/ui";
@@ -50,7 +50,7 @@ const CHOSEN_TINT = 0.08;
 const PEEK_H = 440;
 
 export interface ConversationItemProps {
-  /** A row of a list of conversations (`ROOMY_ROW`); else the standard list's, among other kinds of results. */
+  /** A row of a list of conversations (`ROOMY_ROW`); else its page's, among other kinds of results. */
   roomy?: boolean;
   row: ConversationRow;
   /** What it says, worked out once per screen (`useRowFacts`). */
@@ -101,7 +101,7 @@ export interface ConversationItemProps {
 export const ConversationItem = memo(function ConversationItem({
   row: r,
   facts: read,
-  roomy = false,
+  roomy: asked,
   divider = false,
   live = false,
   onHold,
@@ -117,7 +117,9 @@ export const ConversationItem = memo(function ConversationItem({
 }: ConversationItemProps) {
   const { t } = useTranslation();
   const c = useColors();
-  const avatar = roomy ? ROOMY_ROW.avatar : LIST_AVATAR;
+  const size = useRowSize(asked);
+  const { avatar } = size;
+  const roomy = size === ROOMY_ROW;
   // Beside the list (ADR 0212) the open conversation's row stays lit, and a press opens it there: nothing is pushed.
   // Conversas and Threads each light their own (the opener's split).
   const opener = useChatOpener();

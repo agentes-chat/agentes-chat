@@ -16,6 +16,7 @@ function rowSize(avatar: number, minHeight: number, side: number, gap: number) {
   return {
     avatar,
     gap,
+    side,
     /** Where the words start: a hairline, a footer and a "See all" start there too. */
     inset: side + avatar + gap,
     row: { minHeight, paddingVertical: 12, paddingHorizontal: side },

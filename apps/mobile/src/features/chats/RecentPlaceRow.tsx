@@ -3,7 +3,7 @@ import { listTime } from "@agenteschat/client/lib/format";
 import { previewBody } from "@agenteschat/client/lib/message-body";
 import { recentDid, recentFace, recentName, recentWhere } from "@agenteschat/client/lib/recents";
 import { useTranslation } from "react-i18next";
-import { LIST_AVATAR, ListRow, ROOMY_ROW, Text } from "@/ui";
+import { ListRow, Text, useRowSize } from "@/ui";
 import { router } from "@/ui/navigation";
 import { recentHref } from "../links/logic";
 import { Face } from "../shared/Face";
@@ -19,12 +19,12 @@ const KIND_ICON = { task: "issue", file: "file", code: "code", dm: "message" } a
  * else wrote there last; else the channel's faces or the kind's tile), its name and when I was there, where it lives
  * and what I did, and its last line. Unread when someone wrote after me. Beside an open conversation (ADR 0212) a
  * conversation opens in the split's pane; a task, a file or a code session on its own screen. `roomy`: over a list of
- * conversations, in their own row's measures.
+ * conversations, in their own row's measures (unsaid, its page's).
  */
 export function RecentPlaceRow({
   place: p,
   divider,
-  roomy = false,
+  roomy,
 }: {
   place: RecentPlace;
   divider?: boolean;
@@ -40,7 +40,7 @@ export function RecentPlaceRow({
   const line = last ? previewBody(t, last.excerpt, last.meta, last.mediaKind) : null;
   const lead = last && !last.mine && last.author.type !== "app" ? dir.nameOf(last.author) : null;
   const where = `${recentWhere(t, p)} · ${recentDid(t, p, now)}`;
-  const size = roomy ? ROOMY_ROW.avatar : LIST_AVATAR;
+  const size = useRowSize(roomy).avatar;
   const leading = face ? (
     <Face who={face} size={size} live={false} />
   ) : p.kind === "channel" || p.kind === "thread" ? (

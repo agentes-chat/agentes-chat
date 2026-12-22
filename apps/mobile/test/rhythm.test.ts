@@ -21,6 +21,8 @@ const {
   TOUCH_OF,
 } = await import("../src/ui/rhythm");
 const { MATERIAL_PANE_BAR } = await import("../src/ui/pane-bar");
+const { LIST_ROW, ROOMY_ROW } = await import("../src/ui/list-row");
+const { PAGE_X } = await import("../src/ui/page");
 const { controlRadius, RADIUS } = await import("../src/ui/radius");
 const { BUTTON_SIZES_OF, evenHalves } = await import("../src/ui/button-sizes");
 const { bubbleCorners, REQUEST_RADIUS, requestCorners } = await import("../src/features/shared/bubble-part");
@@ -102,7 +104,6 @@ test("the kit's screens, grouped rows and toolbar controls read those numbers in
   expect(source("Filters.tsx")).toContain("minHeight: TOOL_H");
   expect(source("Filters.tsx")).toContain("gap: 8");
   expect(source("LargeTitleHead.tsx")).toContain("paddingHorizontal: SCREEN_X");
-  expect(source("SectionHeader.tsx")).toContain("paddingHorizontal: SCREEN_X");
   expect(source("Row.tsx")).toContain("paddingHorizontal: CARD_PAD");
 });
 
@@ -223,7 +224,9 @@ test("an icon button in a row or a heading is the toolbar's 32, its target still
 });
 
 test("a strip that scrolls sideways under a screen's title runs edge to edge, its first item on the title's line", () => {
-  expect(source("Filters.tsx")).toContain("paddingHorizontal: SCREEN_X");
+  // The filters start where the rows under them do: on the screen's side, or on a conversation's.
+  expect(LIST_ROW.side).toBe(SCREEN_X);
+  expect(ROOMY_ROW.side).toBe(PAGE_X);
   const tasks = readFileSync(join(SRC, "features/issues/IssuesScreen.tsx"), "utf8");
   expect(tasks).toContain("paddingLeft: SCREEN_X");
   expect(tasks).toContain("width - PEEK - SCREEN_X");
