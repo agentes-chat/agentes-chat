@@ -29,8 +29,11 @@ CREATE TABLE "file_uploads" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+-- deploy-safe: a wider number of the same value; the previous version reads it through its integer column, which parses a bigint, and sums it as text
 ALTER TABLE "machine_file_pulls" ALTER COLUMN "size" SET DATA TYPE bigint;--> statement-breakpoint
+-- deploy-safe: a wider number of the same value; the previous version reads it through its integer column, which parses a bigint, and sums it as text
 ALTER TABLE "artifact_uploads" ALTER COLUMN "max_bytes" SET DATA TYPE bigint;--> statement-breakpoint
+-- deploy-safe: a wider number of the same value; the previous version reads it through its integer column, which parses a bigint, and sums it as text
 ALTER TABLE "artifact_versions" ALTER COLUMN "size" SET DATA TYPE bigint;--> statement-breakpoint
 ALTER TABLE "blobs" ADD COLUMN "parts" integer;--> statement-breakpoint
 ALTER TABLE "blob_parts" ADD CONSTRAINT "blob_parts_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
