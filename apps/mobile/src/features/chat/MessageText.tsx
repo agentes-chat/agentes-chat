@@ -10,7 +10,7 @@ import { tapHaptic } from "../shared/parts";
 import { ChartCard } from "./ChartCard";
 import { CodeCard } from "./CodeCard";
 import { keepOpen, keptOpen } from "./kept-sizes";
-import { blockGap, blocksOf, CHAT_TEXT_MAX_SCALE, type ChatText, type Inline } from "./logic";
+import { blockGap, blocksOf, CHAT_TEXT_MAX_SCALE, type ChatText, type Inline, stampRoom } from "./logic";
 import { chipLineOf, useRowLook, WordsSurfaceContext } from "./look";
 import { Spans } from "./MessageSpans";
 import { TableCard } from "./TableCard";
@@ -96,7 +96,7 @@ export const MessageText = memo(function MessageText({
   const room = (i: number) =>
     stamp && i === blocks.length - 1 ? (
       <Text variant="caption" style={styles.room}>
-        {`\u2002${stamp.time}${stamp.marks ? "\u2003\u2002" : ""}`}
+        {stampRoom(stamp)}
       </Text>
     ) : null;
   return (

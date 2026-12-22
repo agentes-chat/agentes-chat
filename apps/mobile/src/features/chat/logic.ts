@@ -1814,6 +1814,14 @@ export const endsInWords = (body: string) => {
   return last === "paragraph" || last === "bullet";
 };
 
+/**
+ * The unseen words that keep a bubble's time its room on the last line: a gap, the time and, after it, a receipt's
+ * mark. The mark's room is in figure spaces (a digit wide each): a line's end drops every other wide space from its
+ * width on Android, and the time then stood over the last word.
+ */
+export const stampRoom = (stamp: { time: string; marks: boolean }) =>
+  `\u2002${stamp.time}${stamp.marks ? "\u2007\u2007\u2007" : ""}`;
+
 function plainBlocks(body: string): Block[] {
   const out: Block[] = [];
   if (!body.includes("```")) {

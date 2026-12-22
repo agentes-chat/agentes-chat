@@ -110,6 +110,19 @@ describe("a bubble's time after its words", () => {
     expect(endsInWords("> a quote")).toBe(false);
   });
 
+  test("a receipt's mark keeps its room after the time in spaces Android counts at a line's end", async () => {
+    const { stampRoom } = await import("../../src/features/chat/logic");
+    // The spaces Android's line breaker leaves out of a line's width when they end it (`isLineEndSpace`).
+    const dropped = /[ \t\u1680\u2000-\u2006\u2008-\u200a\u205f\u3000]$/;
+    const plain = stampRoom({ time: "9:41", marks: false });
+    const marked = stampRoom({ time: "9:41", marks: true });
+    expect(plain.trim()).toBe("9:41");
+    expect(marked.startsWith(plain)).toBe(true);
+    expect(marked.length).toBeGreaterThan(plain.length);
+    expect(plain).not.toMatch(dropped);
+    expect(marked).not.toMatch(dropped);
+  });
+
   test("the last line keeps the time's room, unseen, and the time is read once; the fold puts it beside See more", () => {
     const text = src("features/chat/MessageText.tsx");
     expect(text).toContain("stamp && i === blocks.length - 1 ?");
