@@ -142,10 +142,15 @@ test("a small button and a card's footer button are 34 tall (Android: 40), their
   expect(button).toContain("export const BUTTON_SIZES = BUTTON_SIZES_OF[os];");
   expect(button).toContain("const grow = (TOUCH - height) / 2;");
   expect(button).toContain("return grow > 0 ? { top: grow, bottom: grow } : undefined;");
-  // The hold button takes its corner and its side padding from Button's sizes.
-  const hold = source("HoldButton.tsx");
-  expect(hold).toContain("const s = BUTTON_SIZES[size];");
-  expect(hold).toContain("style={[styles.face, { borderRadius: s.radius, paddingHorizontal: s.padding }]}");
+  expect(button).toContain("hitSlop={slopOf(s.height)}");
+  expect(source("HoldButton.tsx")).toContain("hitSlop={slopOf(s.height)}");
+  // A held button keeps its size's side room as a pressed one does: its words never touch its rounded ends.
+  expect(button).toContain("paddingHorizontal: sides");
+  // The small one grows to the finger's target on each system; Android's wide one (56) is already past it.
+  expect([(TOUCH_OF.ios - ios.sm.height) / 2, (TOUCH_OF.android - android.sm.height) / 2]).toEqual([5, 4]);
+  // Nothing sizes a button of its own past the kit's sizes.
+  const sized = files(SRC).filter((f) => /<(Button|HoldButton)\b[^>]*\bminHeight/.test(readFileSync(f, "utf8")));
+  expect(sized.map((f) => relative(SRC, f))).toEqual([]);
 });
 
 test("a request's keys are the only round buttons, as tall as a finger on each system, and its card rounds with them", () => {
@@ -184,6 +189,121 @@ test("a decision's keys are even halves while their words are short, else each a
     ["Recusar", undefined],
   ])
     expect([words, evenHalves(words)]).toEqual([words, false]);
+});
+
+test("a chip wraps with its icon on the first line, 24 tall by default and 20 when compact", () => {
+  const chip = source("Chip.tsx");
+  const label = chip.slice(chip.indexOf("<RNText maxFontSizeMultiplier"), chip.indexOf("{label}"));
+  expect(label).not.toContain("numberOfLines");
+  expect(chip).toContain('alignItems: "flex-start"');
+  expect(chip).toContain("const height = compact ? 20 : HEIGHT;");
+  expect(chip).toContain("paddingVertical: (height - LINE) / 2");
+  // The pill on iOS; on Android the same 24 with Material's small corner (8), the shape of its chips.
+  expect(chip).toContain("const CORNER = ANDROID ? 8 : HEIGHT / 2;");
+  expect(chip).toContain("borderRadius: compact ? 4 : CORNER,");
+  expect(chip).toContain('<View style={{ height: line, justifyContent: "center" }}>');
+});
+
+test("Android's pane bar sizes its title by its icon buttons' real width: the finger's target they are laid out in", () => {
+  // pane-bar.ts stays pure (no React Native), so its 48 is a number of its own: held to Android's target, which
+  // `IconButton` lays a bar's buttons out in there (`ICON_BUTTON_SIZE`). If either moved, the pane's title math would
+  // drift from the buttons beside it.
+  expect(MATERIAL_PANE_BAR.button).toBe(TOUCH_OF.android);
+  expect(source("IconButton.tsx")).toContain("export const ICON_BUTTON_SIZE = ANDROID ? TOUCH : CIRCLE;");
+});
+
+test("an icon button in a row or a heading is the toolbar's 32, its target still a finger's", () => {
+  const button = source("IconButton.tsx");
+  expect(button).toContain("const side = small ? TOOL_H : CIRCLE;");
+  // iOS: the circle, its target grown past it.
+  expect(button).toContain("hitSlop={small ? (TOUCH - TOOL_H) / 2 : 4}");
+  // Android: laid out in Material's 48 target (no slop a clipping bar could cut), the circle a ripple as wide as it.
+  expect(button).toContain("target: { width: TOUCH, height: TOUCH },");
+  expect(button).toContain("ripple={{ borderless: true, radius: side / 2 }}");
+  expect(button).toContain("export const ICON_BUTTON_SIZE = ANDROID ? TOUCH : CIRCLE;");
+});
+
+test("a strip that scrolls sideways under a screen's title runs edge to edge, its first item on the title's line", () => {
+  expect(source("Filters.tsx")).toContain("paddingHorizontal: SCREEN_X");
+  const tasks = readFileSync(join(SRC, "features/issues/IssuesScreen.tsx"), "utf8");
+  expect(tasks).toContain("paddingLeft: SCREEN_X");
+  expect(tasks).toContain("width - PEEK - SCREEN_X");
+});
+
+test("no screen keeps a 20-point side of its own: screens read SCREEN_X and cards CARD_PAD", () => {
+  // A button's own padding isn't a screen's side.
+  const NOT_A_SIDE = new Set(["ui/Button.tsx"]);
+  const offenders = files(SRC)
+    .filter((path) => !NOT_A_SIDE.has(relative(SRC, path)))
+    .flatMap((path) =>
+      readFileSync(path, "utf8")
+        .split("\n")
+        .flatMap((line, i) =>
+          /\b(padding|paddingHorizontal|marginHorizontal): 20\b/.test(line) ? [`${relative(SRC, path)}:${i + 1}`] : [],
+        ),
+    );
+  expect(offenders).toEqual([]);
+});
+
+test("a group's header can carry an ⓘ for the whole group, its text under the header", () => {
+  const grouped = source("Grouped.tsx");
+  expect(grouped).toMatch(/export function GroupedHeader\(\{ children, aside, hint, oneLine = false \}/);
+  // On the header's own line: the footnote on iOS, Material's 14/20 title small on Android.
+  expect(grouped).toContain("useInfoHint({ ...hint, variant: SMALL_TEXT.variant })");
+  expect(grouped).toMatch(
+    /const SMALL_TEXT = ANDROID\s*\? \(\{ variant: "subhead", tone: "muted" \} as const\)\s*: \(\{ variant: "footnote", tone: "faint" \} as const\);/,
+  );
+});
+
+test("a row's ⓘ sits right after its label, and a short fact about its value goes on the value's line", () => {
+  const grouped = source("Grouped.tsx");
+  expect(grouped).toContain("<Row {...props} said={hint.text} labelAfter={info.button} />");
+  // A labeled field's ⓘ never shares the label's column (a two-word label broke in two lines): after the value.
+  expect(grouped).toMatch(/\{children\}\n\s+<\/View>\n\s+\{info\.button\}/);
+  expect(grouped).toMatch(/<View style=\{styles\.labelLine\}>\s*<Text\s+variant="body"/);
+  // The label keeps to its words, never the line's whole room (that put the ⓘ under the switch at the row's end), with
+  // Android's hair space of slack so a label that just fits keeps its last word; wrapped, the ⓘ follows its last word
+  // by the one-line gap (the last line's reported width counts the hair space, as the one-line box does).
+  expect(grouped).toMatch(
+    /<View style=\{styles\.labelLine\}>\s*<Text[^>]*style=\{\[styles\.shrink, \{ color: tone \}\]\}\s*>[\s\S]*?: label\}\s*\{LABEL_SLACK\}\s*<\/Text>\s*\{\/\*[\s\S]*?\*\/\}\s*\{tail \? <View style=\{styles\.tailRoom\} \/> : null\}\s*\{tail \? \(\s*<View style=\{\[styles\.tail, \{ left: tail\.x \+ LABEL_GAP, top: tail\.y \}\]\}>\{labelAfter\}<\/View>\s*\) : \(\s*labelAfter\s*\)\}/,
+  );
+  expect(grouped).toContain('const LABEL_SLACK = ANDROID ? "\\u200A" : "";');
+  expect(grouped).toContain('labelLine: { flexDirection: "row", alignItems: "flex-start", gap: LABEL_GAP },');
+  // In the system's secondary label on iOS, the secondary ink on Android (4.5:1).
+  expect(grouped).toMatch(
+    /\{valueNote \? \(\s*<Text variant="footnote" numberOfLines=\{1\} style=\{\{ color: quiet \}\}>/,
+  );
+  expect(grouped).toContain("const quiet = ANDROID ? c.muted : c.label2;");
+});
+
+test("no screen keeps a grouped row of its own at the old 50: its rows and fields read GROUPED_ROW", () => {
+  // Not a grouped list's rows: the chat's receipt cards (a 50 row around a 32 action) and a new channel's bordered name
+  // field. The sheets' bars are the kit's `SheetBar` now.
+  const CARD_ROWS = new Set([
+    "features/chat/TeamChecks.tsx",
+    "features/chat/ReachLines.tsx",
+    "features/new/NewChannelForm.tsx",
+  ]);
+  const offenders = files(join(SRC, "features"))
+    .filter((path) => !CARD_ROWS.has(relative(SRC, path)))
+    .flatMap((path) =>
+      readFileSync(path, "utf8")
+        .split("\n")
+        .flatMap((line, i) => (/\bminHeight: 50\b/.test(line) ? [`${relative(SRC, path)}:${i + 1}`] : [])),
+    );
+  expect(offenders).toEqual([]);
+});
+
+test("a pressable control's corner is 30% of its height, the web's, whichever button draws it", () => {
+  // The web's `--control-r-*` for its 32, 40 and 48, and the phone's 34, 50 and Android's 56.
+  expect([32, 40, 48].map(controlRadius)).toEqual([10, 12, 14]);
+  expect([34, 50, 56].map(controlRadius)).toEqual([10, 15, 17]);
+  for (const file of ["Button.tsx", "HoldButton.tsx"])
+    expect([file, source(file).includes("RADIUS.full")]).toEqual([file, false]);
+  // The hold button takes its corner and its side padding from Button's sizes.
+  const hold = source("HoldButton.tsx");
+  expect(hold).toContain("const s = BUTTON_SIZES[size];");
+  expect(hold).toContain("style={[styles.face, { borderRadius: s.radius, paddingHorizontal: s.padding }]}");
 });
 
 test("a hold button rests as Button's primary, and the hold sweeps a lighter shade of the ink across it", () => {
