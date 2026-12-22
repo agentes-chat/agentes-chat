@@ -292,6 +292,17 @@ export function LevelRow({
   );
 }
 
+/** "Pessoal" under a personal app's name: it works only when its person asks. */
+export function PersonalTag() {
+  const { t } = useTranslation();
+  return (
+    <span className="level-row__owner ac-iconline">
+      <Icon name="lock" size={14} />
+      <span>{t("vault.tab.personal")}</span>
+    </span>
+  );
+}
+
 /** "Regras" on a row's name line: opens the row's rules under it, with how many there are. */
 export function RulesToggle({
   label,
