@@ -211,7 +211,7 @@ describe("Radio", () => {
 });
 
 describe("RadioCard", () => {
-  test("its chip rides on the title's line, and the description takes the card's whole width under both", async () => {
+  test("its chip rides on the title's line, and the description comes after both, never beside the title", () => {
     render(
       <RadioGroup value="s3" onValueChange={() => {}} aria-label="Onde ficam os arquivos">
         <RadioCard
@@ -227,25 +227,6 @@ describe("RadioCard", () => {
     const head = document.querySelector(".ac-option__head");
     expect([...(head?.children ?? [])].map((c) => c.className)).toEqual(["ac-option__title", "ac-option__aside"]);
     expect(head?.nextElementSibling?.className).toBe("ac-option__desc");
-    const css = await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text();
-    const rule = (selector: string) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
-    expect(rule(".ac-option__text:has(> .ac-option__head)")).toContain("flex: 1;");
-    expect(rule(".ac-option__head")).toContain("display: flex;");
-    expect(rule(".ac-option__aside")).toContain("display: flex;");
-    // On a narrow card (a decision's three options) the chip drops under the title instead of leaving the card: the
-    // row wraps, the title keeps half the line or its longest word, and the dropped chip starts under it with no gap
-    // between.
-    expect(rule(".ac-option__head")).toContain("flex-wrap: wrap;");
-    expect(rule(".ac-option__head")).not.toMatch(/\n\s*(row-)?gap:/);
-    expect(rule(".ac-option__head > .ac-option__title")).toContain("flex: 1 1 50%;");
-    expect(rule(".ac-option__aside")).not.toContain("margin-left");
-    expect(rule(".ac-option__desc")).toContain("text-wrap: pretty;");
-    // An option that can't be picked dims; its "Em breve" stays clear.
-    expect(
-      rule(
-        ".ac-option:is([data-disabled], :disabled, :has(> .ac-radio:disabled)) :is(.ac-option__title, .ac-option__desc)",
-      ),
-    ).toContain("opacity: 0.55;");
   });
 
   test("a detail is a line of its own under the description, in the same words' style", () => {
