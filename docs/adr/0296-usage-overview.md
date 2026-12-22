@@ -7,7 +7,7 @@
   way the usage views do from `plan-usage.ts`; route `GET /api/app/organizations/{orgId}/usage/overview?period=`
   (`apps/server/src/routes/app/plan-usage.ts`); words and chart data shared by the apps in
   `packages/client/src/lib/usage-overview.ts`; web `apps/web/src/components/usage/UsageOverview.tsx` (first tab of
-  `UsageTabs`); phone `apps/mobile/src/features/usage/overview.tsx` (Resumo of `UsageScreen`)
+  `UsageTabs`); phone `apps/mobile/src/features/usage/overview.tsx` (Consumo, `UsageTab` of `UsageScreen`)
 
 ## Context
 

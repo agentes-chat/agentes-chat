@@ -16,9 +16,9 @@
       "phone": ["apps/mobile/src/features/me/DeleteAccountScreen.tsx"]
     },
     {
-      "name": "AiAccounts",
-      "web": ["apps/web/src/components/ai/AiAccounts.tsx"],
-      "phone": ["apps/mobile/src/features/ai/AiAccountsScreen.tsx"]
+      "name": "AiHub",
+      "web": ["apps/web/src/components/ai/AiHub.tsx"],
+      "phone": ["apps/mobile/src/features/ai/AccountsTab.tsx", "apps/mobile/src/features/ai/AiHubScreens.tsx"]
     },
     {
       "name": "Audit",
