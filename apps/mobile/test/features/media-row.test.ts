@@ -101,11 +101,10 @@ describe("MediaRow", () => {
   });
 
   test("usage: an agent's API row and a plan account's head keep their mark on the name's line, the rest under", () => {
-    const usage = src("features/usage/UsageScreen.tsx");
+    const usage = src("features/usage/UsageTab.tsx");
     expect(usage).toMatch(
       /<MediaRow\s+size="row"\s+face=\{<AgentFace agentId=\{a\.agentId\} size=\{MEDIA_ROW\.row\.face\}/,
     );
-    expect(usage).toContain("api: { paddingVertical: 10 },");
     const parts = src("features/usage/parts.tsx");
     const head = parts.slice(parts.indexOf("export function AccountHead("), parts.indexOf("function Tag("));
     // Whose it is comes after the head's row, not in the logo's column.

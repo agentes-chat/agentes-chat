@@ -1,16 +1,12 @@
-import type { AccountOrderGroup, AiAccounts as AiAccountsView, Credential } from "@agenteschat/client";
+import type { AccountOrderGroup, AiAccounts as AiAccountsView } from "@agenteschat/client";
 import {
   keys,
   useAccountOrder,
   useAiAccounts,
   useAiStatus,
   useApi,
-  useCredentials,
   useMachines,
   useMoveAccountInOrder,
-  usePlatformKey,
-  useSettings,
-  useUpdateSettings,
 } from "@agenteschat/client";
 import { CLI_OF_BRAIN } from "@agenteschat/client/lib/activity";
 import {
@@ -20,7 +16,6 @@ import {
   agentsToGive,
   endsOnClaude,
   identityUnknown,
-  keyRemovalText,
   newestUsage,
   nextAccountOf,
   offersSignInAgain,
@@ -34,62 +29,46 @@ import {
   unnamedAccount,
 } from "@agenteschat/client/lib/ai-accounts";
 import { computerNameOf } from "@agenteschat/client/lib/computer";
-import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
-import { joinNames, relativeTime } from "@agenteschat/client/lib/format";
+import { errorText } from "@agenteschat/client/lib/errors";
+import { joinNames } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { agentAi, aiStateOf } from "@agenteschat/client/lib/no-ai";
-import { can } from "@agenteschat/client/lib/permissions";
-import { settingsSectionNameKey, settingsSectionTextKey } from "@agenteschat/client/lib/personal-view";
 import { notSharedText } from "@agenteschat/client/lib/plan-usage";
 import { planOf } from "@agenteschat/client/lib/plans";
-import { keyCopiesLine, keyName, keyNamedAfterProvider, keySource, shownKeys } from "@agenteschat/client/lib/providers";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Alert, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
-  Button,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
   GroupedRow,
   InfoHint,
-  Locked,
   ProviderLogo,
-  RefreshControl,
   SkeletonList,
   Text,
   useToast,
 } from "@/ui";
-import { router } from "@/ui/navigation";
-import { personalAiParts } from "../settings/logic";
-import { chooseAction, Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
+import { SPACE } from "@/ui/rhythm";
+import { chooseAction, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { FirstUse, LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, useMeId, usePullRefresh } from "../shared/hooks";
-import { SheetTitle } from "../shared/PromptForm";
-import { errorHaptic, goBack, PushedHeader, successHaptic } from "../shared/parts";
-import { SheetHostProvider, useSheet } from "../shared/SheetHost";
+import { useDirectory, useMeId } from "../shared/hooks";
+import { errorHaptic, goBack, successHaptic } from "../shared/parts";
 import { overLimit, TextArea } from "../shared/TextArea";
-import { PlanMeter, useUsageLink } from "../usage/parts";
+import { PlanMeter } from "../usage/parts";
 import { openKeyForAll } from "./AgentSetupScreen";
-import { HubList } from "./AiHubScreens";
 import { CliFetchNote } from "./CliFetchNote";
+import type { KeyRowsView } from "./KeyRows";
 import { orderMoves, ownAccountRows } from "./logic";
 import { openConnectAi } from "./NoAiCard";
-import { alertKeyRefused, Note, openRenameAiAccount, PasteField, PlanHoldNote, usePlanHold } from "./parts";
+import { Note, openRenameAiAccount, PlanHoldNote, usePlanHold } from "./parts";
 
 /*
- * Contas de IA, as the web's Settings › Contas de IA (ADR 0059, ADR 0061), as the settings screens are: grouped lists
- * under their headers. "Seus planos" (its ⓘ says where a plan lives): first the sign-ins of the computers the person
- * connected ("Conta deste computador", the agents there think with them), then their own accounts on every computer,
- * each with its plan's meter and the agents it thinks for, renamed (on a screen of its own), signed in again (a new key
- * for a coding plan) on its plan's page of Connect an AI, given to one more agent where it thinks for all of them, or
- * disconnected here. An account a run may move to at a limit sits instead in its plan's "Ordem de uso" (ADR 0041
- * §6), numbered. "Conectar uma IA" comes after every account (the same picker as everywhere). Then the workspace's API
- * keys (admins), the default one, a key swapped (in a sheet) or deleted, and "Adicionar chave" ending theirs.
+ * One's own AI accounts on the phone: `OlderAccounts`, IA e uso › Contas on a server that sends no list of every
+ * account; an account's actions, which its page shares (`useAccountActions`); and its name's screen.
  */
 
 type Account = AiAccountsView["accounts"][number];
@@ -102,47 +81,22 @@ const choose = chooseAction;
 
 /** An account's name, as the server keeps it. */
 const NAME_LIMIT = { max: 40 };
-/** No provider's key is shorter: a key cut short never goes. */
-const KEY_MIN = 8;
 
-export function AiAccountsScreen() {
-  return (
-    <SheetHostProvider>
-      <AiAccounts />
-    </SheetHostProvider>
-  );
-}
-
-function AiAccounts() {
-  const usageLink = useUsageLink("/usage");
+/**
+ * Contas on a server with no `hub`: the sign-ins of the computers the person connected ("Conta deste computador", the
+ * agents there think with them), then their own accounts on every computer, each with its plan's meter, the agents it
+ * thinks for and its actions. An account a run may move to at a limit sits instead in its plan's "Ordem de uso" (ADR
+ * 0041 §6), numbered. Then the workspace's API keys (`keyRows`).
+ */
+export function OlderAccounts({ keyRows }: { keyRows: KeyRowsView }) {
   const { t, i18n } = useTranslation();
   const { orgId, org } = useOrg();
   /** A computer's name in this workspace's words (a personal one's: its person's agents', ADR 0159). */
   const computerOf = (name: string) => computerNameOf(t, org?.name ?? "", name, isPersonal(org));
-  const api = useApi();
-  const qc = useQueryClient();
-  const c = useColors();
-  const insets = useSafeAreaInsets();
   const ai = useAiAccounts(orgId);
   const machines = useMachines(orgId);
-  const status = useAiStatus(orgId);
   const hold = usePlanHold(orgId, org);
   const order = useAccountOrder(orgId);
-  // Looking at the plans: their usage is looked up again (it comes back as `machine.updated`).
-  useEffect(() => {
-    void api.machines.refreshAccountUsage(orgId).catch(() => undefined);
-  }, [api, orgId]);
-  // A pull asks the plans for their usage again and reads the accounts and the keys again.
-  const pull = usePullRefresh(() => {
-    void api.machines.refreshAccountUsage(orgId).catch(() => undefined);
-    return Promise.allSettled([
-      ai.refetch(),
-      machines.refetch(),
-      status.refetch(),
-      order.refetch(),
-      qc.invalidateQueries({ queryKey: keys.credentials(orgId) }),
-    ]);
-  });
   // The viewer's logins of one account (one per agent) are one row; disconnecting it removes every one of them.
   const owned = ownAccountRows(ai.data?.accounts ?? []);
   const rows = owned.map((o) => o.account);
@@ -218,13 +172,7 @@ function AiAccounts() {
   };
 
   // Under a hold its note says what comes first: an invitation to connect a plan would contradict it.
-  const hub = ai.data?.hub ?? null;
-  const none = !hold && ai.isSuccess && (hub ? hub.accounts.length : rows.length) === 0 && own.length === 0;
-  const adds = !none && !hold;
-  const connect =
-    adds && ai.isSuccess ? (
-      <GroupedRow icon="plus" label={t("aiAccounts.page.connect")} onPress={() => openConnectAi({ add: "1" })} />
-    ) : null;
+  const none = !hold && rows.length === 0 && own.length === 0;
   const ownRows = own.map((o) => (
     <GroupedRow
       key={o.key}
@@ -241,112 +189,77 @@ function AiAccounts() {
     />
   ));
   return (
-    <View style={[styles.screen, { backgroundColor: c.grouped }]}>
-      <PushedHeader
-        title={t(isPersonal(org) ? "settings.section.keysPersonal" : "mobile.ai.row")}
-        {...usageLink}
-        solid={false}
-        grouped
-      />
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
-        contentContainerStyle={[styles.in, { paddingBottom: insets.bottom + 24 }]}
+    <View>
+      <GroupedHeader
+        hint={{ name: t("common.about", { label: t("aiAccounts.page.title") }), text: t("aiAccounts.page.hint") }}
       >
-        {hub ? null : (
-          <GroupedHeader
-            hint={{ name: t("common.about", { label: t("aiAccounts.page.title") }), text: t("aiAccounts.page.hint") }}
-          >
-            {t("aiAccounts.page.title")}
-          </GroupedHeader>
-        )}
-        {ai.isLoading ? <SkeletonList rows={2} /> : null}
-        {ai.isError && !ai.data ? <LoadFailed onRetry={() => void ai.refetch()} /> : null}
-        {none ? (
-          <FirstUse
-            place="ai"
-            size="panel"
-            acts
-            label={t("aiAccounts.page.connect")}
-            onPress={() => openConnectAi({ add: "1" })}
-          />
-        ) : null}
-        {hub ? (
-          <>
-            {hold ? <PlanHoldNote org={org} inset /> : null}
-            {none ? null : <HubList hub={hub} connect={adds && ai.isSuccess} before={ownRows} />}
-          </>
-        ) : (
-          <>
-            {/* One list, as Settings' own: the computers' sign-ins, the person's accounts not in an order, then the way to
-            one more, which follows the orders when there are any. The mark sits in the rows' leading column and the
-            hairlines start at the words. */}
-            <GroupedList>
-              {ownRows}
-              {rows.filter((a) => !placed.has(a.id)).map((a) => accountRow(a))}
-              {groups.length === 0 ? connect : null}
-            </GroupedList>
-            {hold ? <PlanHoldNote org={org} inset /> : null}
-            {/* A computer fetching the CLI of an account here (ADR 0228 §6), or why that failed. */}
-            {(machines.data ?? []).flatMap((m) =>
-              Object.keys(m.cliFetch ?? {})
-                .filter((cli) => rows.some((r) => r.machineId === m.id && CLI_OF_BRAIN[r.kind] === cli))
-                .map((cli) => <CliFetchNote key={`${m.id}:${cli}`} machineId={m.id} cli={cli} />),
-            )}
-            {groups.map((g) => (
-              <OrderSection
-                key={`${g.machineId}:${g.kind}`}
-                group={g}
-                computer={severalOrders ? computerOf(g.computer) : null}
-              >
-                {orderAccounts(g.accounts).map((block, i) => {
-                  const a = block.find((l) => rows.some((r) => r.id === l.id)) ?? block[0];
-                  if (!a) return null;
-                  const n = orderPlaces(g.accounts)[i] ?? null;
-                  const mine = rows.find((r) => r.id === a.id);
-                  if (mine) return accountRow(mine, g, n);
-                  const them = moves(g, a);
-                  const usage = newestUsage(block);
-                  return (
-                    <GroupedRow
-                      key={a.id}
-                      leading={
-                        <Text variant="callout" tone="muted" style={styles.place}>
-                          {n ?? ""}
-                        </Text>
-                      }
-                      leadingSaid={n?.toString()}
-                      label={accountTitle(t, a)}
-                      sub={a.ownerName ?? undefined}
-                      more={them.length > 0}
-                      disabled={moving}
-                      {...(them.length > 0
-                        ? { onPress: () => choose(accountTitle(t, a), them, t("common.cancel")) }
-                        : {})}
-                      below={
-                        usage ? (
-                          <View style={styles.below}>
-                            <PlanMeter usage={usage} compact />
-                          </View>
-                        ) : undefined
-                      }
-                    />
-                  );
-                })}
-              </OrderSection>
-            ))}
-          </>
-        )}
-        {ai.isSuccess && order.isError && !order.data ? <LoadFailed onRetry={() => void order.refetch()} /> : null}
-        {groups.length > 0 && connect ? (
-          <>
-            <Gap />
-            <GroupedList>{connect}</GroupedList>
-          </>
-        ) : null}
-        {can(org, "manage_credentials") ? <KeysSection locale={i18n.language} /> : null}
-        <PersonalParts />
-      </ScrollView>
+        {t("aiAccounts.page.title")}
+      </GroupedHeader>
+      {none ? (
+        <FirstUse place="ai" size="panel" acts label={t("aiFlow.title")} onPress={() => openConnectAi({ add: "1" })} />
+      ) : null}
+      {/* One list, as Settings' own: the computers' sign-ins, then the person's accounts not in an order. The mark sits
+          in the rows' leading column and the hairlines start at the words. */}
+      <GroupedList>
+        {ownRows}
+        {rows.filter((a) => !placed.has(a.id)).map((a) => accountRow(a))}
+      </GroupedList>
+      {hold ? <PlanHoldNote org={org} inset /> : null}
+      {/* A computer fetching the CLI of an account here (ADR 0228 §6), or why that failed. */}
+      {(machines.data ?? []).flatMap((m) =>
+        Object.keys(m.cliFetch ?? {})
+          .filter((cli) => rows.some((r) => r.machineId === m.id && CLI_OF_BRAIN[r.kind] === cli))
+          .map((cli) => <CliFetchNote key={`${m.id}:${cli}`} machineId={m.id} cli={cli} />),
+      )}
+      {groups.map((g) => (
+        <OrderSection
+          key={`${g.machineId}:${g.kind}`}
+          group={g}
+          computer={severalOrders ? computerOf(g.computer) : null}
+        >
+          {orderAccounts(g.accounts).map((block, i) => {
+            const a = block.find((l) => rows.some((r) => r.id === l.id)) ?? block[0];
+            if (!a) return null;
+            const n = orderPlaces(g.accounts)[i] ?? null;
+            const mine = rows.find((r) => r.id === a.id);
+            if (mine) return accountRow(mine, g, n);
+            const them = moves(g, a);
+            const usage = newestUsage(block);
+            return (
+              <GroupedRow
+                key={a.id}
+                leading={
+                  <Text variant="callout" tone="muted" style={styles.place}>
+                    {n ?? ""}
+                  </Text>
+                }
+                leadingSaid={n?.toString()}
+                label={accountTitle(t, a)}
+                sub={a.ownerName ?? undefined}
+                more={them.length > 0}
+                disabled={moving}
+                {...(them.length > 0 ? { onPress: () => choose(accountTitle(t, a), them, t("common.cancel")) } : {})}
+                below={
+                  usage ? (
+                    <View style={styles.below}>
+                      <PlanMeter usage={usage} compact />
+                    </View>
+                  ) : undefined
+                }
+              />
+            );
+          })}
+        </OrderSection>
+      ))}
+      {order.isError && !order.data ? <LoadFailed onRetry={() => void order.refetch()} /> : null}
+      {keyRows.rows.length > 0 ? (
+        <>
+          <GroupedHeader>{t("settings.keysTitle")}</GroupedHeader>
+          <GroupedList>{keyRows.rows}</GroupedList>
+          {hold ? <PlanHoldNote org={org} keys inset /> : null}
+        </>
+      ) : null}
+      {keyRows.retry ? <LoadFailed onRetry={keyRows.retry} /> : null}
     </View>
   );
 }
@@ -543,229 +456,6 @@ function OrderSection({
 }
 
 /**
- * AI and apps in a personal workspace (ADR 0159 §3): Apps and Skills at the foot of the AI accounts,
- * those this person opens, each a row to its own screen as in Settings. Nothing in a team's workspace.
- */
-function PersonalParts() {
-  const { t } = useTranslation();
-  const { org } = useOrg();
-  const parts = isPersonal(org) ? personalAiParts(org) : [];
-  if (parts.length === 0) return null;
-  return (
-    <>
-      <Gap />
-      <GroupedList>
-        {parts.map((s) => (
-          <GroupedRow
-            key={s.id}
-            icon={s.icon}
-            label={t(settingsSectionNameKey(org, s.id))}
-            sub={t(settingsSectionTextKey(org, s.id))}
-            subLines={2}
-            chevron
-            onPress={() => router.push(s.href as never)}
-          />
-        ))}
-      </GroupedList>
-    </>
-  );
-}
-
-/** The workspace's API keys (the web's "Chaves de provedor"): the default one, a key swapped or deleted. */
-function KeysSection({ locale }: { locale: string }) {
-  const { t } = useTranslation();
-  const { orgId, org } = useOrg();
-  const held = usePlanHold(orgId, org) !== null;
-  const api = useApi();
-  const qc = useQueryClient();
-  const toast = useToast();
-  const credentials = useCredentials(orgId);
-  const settings = useSettings(orgId);
-  const update = useUpdateSettings(orgId);
-  const all = (credentials.data ?? []).filter((k) => !k.revokedAt);
-  const live = shownKeys(credentials.data ?? []);
-  const refetch = () => void qc.invalidateQueries({ queryKey: keys.credentials(orgId) });
-  const failed = (error: unknown) => {
-    errorHaptic();
-    const refusal = keyRefusal(t, error);
-    if (refusal) alertKeyRefused(t, refusal);
-    else toast({ title: errorText(t, error), icon: "x" });
-  };
-  const platform = usePlatformKey(orgId);
-  const sheet = useSheet();
-
-  // Replacing a key in the app's own sheet, on every system: the new key hidden as it is typed or pasted. A refused
-  // key keeps the sheet open, with what it said.
-  const rotate = (k: Credential) =>
-    sheet.open(
-      <KeyPrompt
-        title={t("settings.rotateTitle", { label: k.label })}
-        intro={t("settings.rotateHelp")}
-        submitLabel={t("settings.saveKey")}
-        onSubmit={(apiKey) =>
-          api.agents.rotateCredential(orgId, k.id, { apiKey }).then((saved) => {
-            successHaptic();
-            toast({
-              title:
-                saved.check === "unchecked"
-                  ? t("connectAi.key.savedUnchecked", { provider: keyName(k) })
-                  : t("settings.rotated"),
-              icon: "check",
-            });
-            refetch();
-            sheet.close();
-          }, failed)
-        }
-      />,
-    );
-  const remove = (k: Credential) =>
-    Alert.alert(t("settings.removeTitle", { label: k.label }), keyRemovalText(t, k, all, platform.data === true), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("settings.remove"),
-        style: "destructive",
-        onPress: () =>
-          api.agents.removeCredential(orgId, k.id, true, true).then(() => {
-            successHaptic();
-            refetch();
-            void qc.invalidateQueries({ queryKey: keys.agents(orgId) });
-            void qc.invalidateQueries({ queryKey: keys.agentPages(orgId) });
-          }, failed),
-      },
-    ]);
-  const removeCopies = (k: Credential) =>
-    Alert.alert(t("settings.removeCopiesTitle", { label: k.label }), t("settings.removeCopiesText"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("settings.removeCopies"),
-        onPress: () =>
-          api.agents.removeCredentialCopies(orgId, k.id).then(({ removed }) => {
-            successHaptic();
-            toast({ title: t("settings.copiesRemoved", { count: removed }), icon: "check" });
-            refetch();
-            void qc.invalidateQueries({ queryKey: keys.agents(orgId) });
-            void qc.invalidateQueries({ queryKey: keys.agentPages(orgId) });
-          }, failed),
-      },
-    ]);
-  const actions = (k: Credential, isDefault: boolean) =>
-    choose(
-      k.label,
-      [
-        ...(isDefault
-          ? []
-          : [
-              {
-                label: t("settings.makeDefault"),
-                // The "Padrão" moves to its row; a refusal says why.
-                onPress: () => update.mutate({ defaultCredentialId: k.id }, { onError: failed }),
-              },
-            ]),
-        ...(held ? [] : [{ label: t("settings.rotate"), onPress: () => rotate(k) }]),
-        ...(k.copies ? [{ label: t("settings.removeCopies"), onPress: () => removeCopies(k) }] : []),
-        { label: t("settings.remove"), destructive: true, onPress: () => remove(k) },
-      ],
-      t("common.cancel"),
-    );
-
-  return (
-    <>
-      <GroupedHeader>{t("settings.keysTitle")}</GroupedHeader>
-      {credentials.isLoading ? <SkeletonList rows={2} /> : null}
-      {credentials.isError && !credentials.data ? <LoadFailed onRetry={() => void credentials.refetch()} /> : null}
-      <GroupedList>
-        {live.map((k) => {
-          const isDefault = settings.data?.defaultCredentialId === k.id;
-          return (
-            <GroupedRow
-              key={k.id}
-              leading={<ProviderLogo id={k.provider} size="row" />}
-              label={k.label}
-              labelLines={2}
-              sub={[
-                isDefault ? t("settings.default") : null,
-                keyNamedAfterProvider(k) ? null : keySource(k),
-                t("settings.keyEndsIn", { hint: k.keyHint }),
-                t("settings.keyAdded", { when: relativeTime(t, locale, k.createdAt) }),
-                keyCopiesLine(t, k),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-              subLines={0}
-              more
-              onPress={() => actions(k, isDefault)}
-            />
-          );
-        })}
-        {credentials.isSuccess && !held ? (
-          <GroupedRow icon="plus" label={t("settings.addKey")} onPress={() => openConnectAi({ intent: "api_key" })} />
-        ) : null}
-      </GroupedList>
-      {held ? (
-        <PlanHoldNote org={org} keys inset />
-      ) : credentials.isSuccess && live.length === 0 ? (
-        <GroupedFooter>{t("settings.noKeys")}</GroupedFooter>
-      ) : null}
-    </>
-  );
-}
-
-/**
- * One key asked in a sheet, as `PromptForm` asks one text: the title, a line of help, the key (hidden, with Paste while
- * the field is empty) and one button that waits for the save. Anything shorter than a key never goes.
- */
-function KeyPrompt({
-  title,
-  intro,
-  submitLabel,
-  onSubmit,
-}: {
-  title: string;
-  intro: string;
-  submitLabel: string;
-  onSubmit: (key: string) => Promise<unknown>;
-}) {
-  const [key, setKey] = useState("");
-  const [busy, setBusy] = useState(false);
-  const ready = key.trim().length >= KEY_MIN;
-  const submit = async () => {
-    if (!ready || busy) return;
-    setBusy(true);
-    try {
-      await onSubmit(key.trim());
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <>
-      <SheetTitle title={title} />
-      <Text variant="body" tone="muted">
-        {intro}
-      </Text>
-      <Locked when={busy}>
-        <PasteField
-          value={key}
-          onChangeText={setKey}
-          onPasted={setKey}
-          label={title}
-          secret
-          onSubmit={() => void submit()}
-        />
-      </Locked>
-      <Button
-        variant="primary"
-        wide
-        label={submitLabel}
-        loading={busy}
-        disabled={!ready}
-        onPress={() => void submit()}
-      />
-    </>
-  );
-}
-
-/**
  * Renaming an AI account, pushed from its row's actions: what the name is for, the name (one line, however it is typed
  * or pasted), Save in the bar. The field waits for a tap: a screen that opens never raises the keyboard by itself.
  */
@@ -845,11 +535,8 @@ export function RenameAiAccountScreen({ machineId, accountId }: { machineId: str
 const styles = StyleSheet.create({
   // Inside a grouped list: the list is its surface.
   bare: { borderWidth: 0, borderRadius: 0, backgroundColor: "transparent" },
-  screen: { flex: 1 },
-  // The settings screens' side margin: the groups on the same 16 pt edge as everywhere else.
-  in: { paddingHorizontal: 16, paddingTop: 8 },
-  below: { gap: 8, marginTop: 6 },
+  below: { gap: SPACE[2], paddingTop: SPACE[1] },
   // On the header's edge, above the group like a second header line.
-  terms: { paddingHorizontal: 16, paddingBottom: 8, marginTop: -2 },
+  terms: { paddingHorizontal: SPACE[4], paddingBottom: SPACE[2] },
   place: { minWidth: 24, textAlign: "center", fontVariant: ["tabular-nums"], fontWeight: "600" },
 });

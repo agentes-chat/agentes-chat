@@ -45,7 +45,7 @@ describe("the workspace's settings in two panes (ADR 0212)", () => {
     expect(screen).toMatch(
       /<PageSplitScreen\s+store=\{settingsSplit\}\s+pages=\{SETTINGS_PAGE_VIEWS\}\s+fallback=\{settingsFallback\(personal, org\)\}\s+list=\{<WorkspaceScreen \/>\}\s+testID="settings-split"/,
     );
-    // Every page has its view, as its route renders it (the audit with no agent, usage on its summary).
+    // Every page has its view, as its route renders it (the audit with no agent, AI and usage on its accounts).
     for (const page of SETTINGS_PAGES) {
       const file = routeFile(page);
       const route = file ? readFileSync(file, "utf8") : "";
@@ -53,7 +53,7 @@ describe("the workspace's settings in two panes (ADR 0212)", () => {
       expect({ page, view: screen.includes(`"${page}": () => <${view}`) }).toEqual({ page, view: true });
     }
     expect(screen).toContain('"/settings/audit": () => <AuditScreen agentId={null} />,');
-    expect(screen).toContain('"/usage": () => <UsageScreen initialView="summary" />,');
+    expect(screen).toContain('"/ai-accounts": () => <UsageScreen opens="accounts" />,');
     const route = readFileSync(join(MAIN, "settings/index.tsx"), "utf8");
     expect(route).toContain("return <SettingsScreen />;");
     // The list itself stays what the compact screen shows.

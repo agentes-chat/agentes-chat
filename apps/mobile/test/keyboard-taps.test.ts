@@ -61,8 +61,8 @@ test("a field low on a page scrolls clear of the keyboard on Android too, never 
 });
 
 test("the budget's number pad: Done over it, and Salvar puts the keyboard away and spins while it saves", () => {
-  const usage = source("features/usage/UsageScreen.tsx");
-  expect(usage).toContain("<KeyboardBar arrows={false} />");
+  expect(source("features/usage/UsageScreen.tsx")).toContain("<KeyboardBar arrows={false} />");
+  const usage = source("features/usage/UsageTab.tsx");
   const card = usage.slice(usage.indexOf("function DefaultBudgetCard("));
   expect(card).toContain("Keyboard.dismiss();");
   expect(card).toContain("loading={update.isPending}");

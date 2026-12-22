@@ -246,15 +246,6 @@ describe("the agent's AI", () => {
     expect(screen).toContain("{...(i.account ? { sub: i.account } : {})}");
   });
 
-  test("Uso lists no plan accounts, so it holds no plan card to say a hold on: AI accounts does", async () => {
-    // The screens are components the tests can't render: what they wire in, as text.
-    const read = (path: string) => Bun.file(new URL(`../../src/features/${path}`, import.meta.url).pathname).text();
-    const [usage, accounts] = await Promise.all([read("usage/UsageScreen.tsx"), read("ai/AiAccountsScreen.tsx")]);
-    expect(usage).not.toContain("<PlanHoldNote");
-    expect(usage).not.toContain('place="ai"');
-    expect(accounts).toContain("<PlanHoldNote");
-  });
-
   test("the agent's switch for whom it answers says what its state does, and nothing asks to accept the terms", async () => {
     // The screens are components the tests can't render: what they wire in, as text.
     const read = (file: string) => Bun.file(new URL(`../../src/features/ai/${file}`, import.meta.url).pathname).text();
@@ -329,32 +320,25 @@ describe("the agent's AI", () => {
       /again=\{hint \? hint\.again : signedOut\?\.id\}\s+email=\{hint \? hint\.email : signedOut\?\.email\}/,
     );
     expect(connect).toContain('const signedOut = !hint && current?.status === "signed_out" ? current : undefined;');
-    // An account already connected thinks for an agent only where one is in view: Connect an AI, never Settings.
+    // An account already connected thinks for the agent the flow was opened for.
     expect(connect).toContain("onUse={(a) => void assign(a)}");
-    const settings = await Bun.file(
-      new URL("../../src/features/ai/AiAccountsScreen.tsx", import.meta.url).pathname,
-    ).text();
-    expect(settings).not.toContain("onUse=");
   });
 
   test("Rename is a screen of its own and Replace the key asks in the app's own sheet, on Android as on iOS", async () => {
-    const settings = await Bun.file(
-      new URL("../../src/features/ai/AiAccountsScreen.tsx", import.meta.url).pathname,
-    ).text();
-    expect(settings).not.toMatch(/Alert\.prompt|Platform\.OS/);
-    // Renaming is pushed (screens, not sheets), its field waiting for a tap and Save in the bar.
-    expect(settings).not.toContain("<PromptForm");
-    // Its opener is shared: every list that shows an account (its pencil) pushes the same screen.
-    const parts = await Bun.file(new URL("../../src/features/ai/parts.tsx", import.meta.url).pathname).text();
+    const read = (file: string) => Bun.file(new URL(`../../src/features/ai/${file}`, import.meta.url).pathname).text();
+    const [accounts, rows, parts] = await Promise.all([read("AiAccounts.tsx"), read("KeyRows.tsx"), read("parts.tsx")]);
+    for (const file of [accounts, rows]) expect(file).not.toMatch(/Alert\.prompt|Platform\.OS|<PromptForm/);
+    // Renaming is pushed (screens, not sheets), its field waiting for a tap and Save in the bar. Its opener is shared:
+    // every list that shows an account (its pencil) pushes the same screen.
     expect(parts).toContain('router.push({ pathname: "/ai-account-rename", params: { machineId, accountId } });');
-    expect(settings).toContain('action={{ label: t("common.save"), disabled: !ready, onPress: () => void save() }}');
-    expect(settings).not.toContain("autoFocus");
-    expect(settings).toMatch(/sheet\.open\(\s*<KeyPrompt\s+title=\{t\("settings\.rotateTitle"/);
+    expect(accounts).toContain('action={{ label: t("common.save"), disabled: !ready, onPress: () => void save() }}');
+    expect(accounts).not.toContain("autoFocus");
+    expect(accounts).toContain('{ label: t("aiAccounts.page.rename"), onPress: () => rename(a) },');
+    expect(rows).toMatch(/sheet\.open\(\s*<KeyPrompt\s+title=\{t\("settings\.rotateTitle"/);
     // The key never shows as it is typed or pasted, and the button waits for the save.
-    expect(settings).toMatch(/<PasteField[^>]*\bsecret\b/);
-    expect(settings).toMatch(/label=\{submitLabel\}\s+loading=\{busy\}/);
-    expect(settings).toContain('{ label: t("aiAccounts.page.rename"), onPress: () => rename(a) },');
-    expect(settings).toContain('...(held ? [] : [{ label: t("settings.rotate"), onPress: () => rotate(k) }]),');
+    expect(rows).toMatch(/<PasteField[^>]*\bsecret\b/);
+    expect(rows).toMatch(/label=\{submitLabel\}\s+loading=\{busy\}/);
+    expect(rows).toContain('...(held ? [] : [{ label: t("settings.rotate"), onPress: () => rotate(k) }]),');
   });
 
   test("Claude's code goes by itself however it lands in the field; anything else waits for Enviar, with a line", async () => {
@@ -646,7 +630,7 @@ describe("the agent's AI", () => {
     const read = (file: string) => Bun.file(new URL(`../../src/features/${file}`, import.meta.url).pathname).text();
     expect(await read("ai/logic.ts")).toContain("label: accountTitle(t, choice.login),");
     // AI accounts' grouped rows take a `label`, the Me page's rows a `title`.
-    for (const [screen, row, prop] of [["ai/AiAccountsScreen.tsx", "a", "label"]]) {
+    for (const [screen, row, prop] of [["ai/AiAccounts.tsx", "a", "label"]]) {
       const source = await read(screen);
       expect(source).toContain(`${prop}={accountTitle(t, ${row})}`);
       expect(source).toContain(`${prop}={ownSignInTitle(t, o)}`);
@@ -1516,7 +1500,7 @@ describe("the order of use at a limit (ADR 0041 §6)", () => {
   test("the screens: the order with Move up and Move down, the pin switch, the limit's way out only when it waits", async () => {
     const read = (file: string) => Bun.file(new URL(`../../src/features/ai/${file}`, import.meta.url).pathname).text();
     const [accounts, ai, advanced] = await Promise.all([
-      read("AiAccountsScreen.tsx"),
+      read("AiAccounts.tsx"),
       read("AgentAiScreen.tsx"),
       read("AgentAdvancedScreen.tsx"),
     ]);

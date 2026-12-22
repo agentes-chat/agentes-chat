@@ -342,20 +342,10 @@ describe("a stretch's pause on the phone (ADR 0089)", () => {
 });
 
 describe("a plan account on the phone (IA e uso): its own usage screen, opened from the account", () => {
-  const screen = source("../usage/UsageScreen.tsx");
   const detail = source("../usage/UsageAccountScreen.tsx");
 
-  test("its row is in AI accounts, never Uso: the account's screen opens its usage screen", () => {
-    expect(screen).not.toContain("function AccountRow(");
-    expect(screen).not.toContain("openUsageAccount(");
-    expect(source("../ai/AiHubScreens.tsx")).toContain("openUsageAccount(used.key)");
-    expect(screen).not.toContain("function AgentShares(");
-  });
-
-  test("its screen: the bars, one Detalhes row that opens the agents and the month in place, then the way to the AI accounts screen", () => {
-    expect(
-      ascending(at(detail, ['t("common.details")', "{details ? (", 't("shell.agents")', "{tokens}", "mobile.ai.row"])),
-    ).toBe(true);
+  test("its screen: the bars, then one Detalhes row that opens the agents and the month in place", () => {
+    expect(ascending(at(detail, ['t("common.details")', "{details ? (", 't("shell.agents")', "{tokens}"]))).toBe(true);
     // Split by agent only while Detalhes shows the agents that explain the colours.
     expect(detail).toMatch(/details\s+\? splitUsage\(/);
     // The title says the account: the meter doesn't say where the plan stands again.
@@ -363,8 +353,6 @@ describe("a plan account on the phone (IA e uso): its own usage screen, opened f
     expect(detail).toContain('t("usageViews.monthTokens", {');
     // The logo names the maker: no line saying it again.
     expect(detail).not.toContain("brandOf(");
-    // Only its owner manages it, on the AI accounts screen.
-    expect(detail).toContain("account.mine && account.accountId ?");
     // Every agent, nothing folded, its share as the row's value, its tokens under its name, the row to its own usage.
     expect(detail).toContain("const agents = [...shares.shown, ...shares.rest];");
     expect(detail).not.toContain("usageViews.moreAgents");
@@ -385,11 +373,12 @@ describe("a plan account on the phone (IA e uso): its own usage screen, opened f
   });
 
   test("no budget on plans alone: the API per agent, its spend by kind and the default budget wait for the API", () => {
-    expect(screen).toContain("const usesApi = useWorkspaceUsesApi(orgId);");
-    expect(screen).toContain("{usesApi ? <ApiCard data={data} /> : null}");
-    expect(screen).toContain('{view === "summary" && allowed && usesApi && report.data ? (');
-    expect(screen).toContain('{view === "summary" && allowed && usesApi ? <DefaultBudgetCard /> : null}');
-    expect(screen).toContain("useUsageReport(orgId, allowed && usesApi)");
+    const usage = source("../usage/UsageTab.tsx");
+    expect(usage).toContain("const usesApi = useWorkspaceUsesApi(orgId);");
+    expect(usage).toContain("{usesApi ? <ApiCard data={usage.data} /> : null}");
+    expect(usage).toContain("{allowed && usesApi && report.data ? <SpendCard report={report.data} /> : null}");
+    expect(usage).toContain("{allowed && usesApi ? <DefaultBudgetCard /> : null}");
+    expect(usage).toContain("useUsageReport(orgId, allowed && usesApi)");
   });
 });
 

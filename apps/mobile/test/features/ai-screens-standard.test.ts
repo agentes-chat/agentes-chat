@@ -15,12 +15,14 @@ describe("loading is the list's shape, a failure asks again", () => {
       "ai/AgentAiScreen.tsx",
       "ai/AgentAdvancedScreen.tsx",
       "ai/AgentSetupScreen.tsx",
-      "ai/AiAccountsScreen.tsx",
+      "ai/AccountsTab.tsx",
+      "ai/AgentsAiTab.tsx",
+      "ai/AiAccounts.tsx",
       "ai/ConnectAi.tsx",
       "ai/ConnectHome.tsx",
       "ai/ConnectPlan.tsx",
       "ai/WhoUses.tsx",
-      "usage/UsageScreen.tsx",
+      "usage/UsageTab.tsx",
       "usage/AgentUsageScreen.tsx",
       "usage/people.tsx",
       "usage/UsageAccountScreen.tsx",
@@ -39,25 +41,12 @@ describe("loading is the list's shape, a failure asks again", () => {
 });
 
 describe("headers: the native bar's, never one drawn in the content", () => {
-  test("Contas de IA: its groups under grouped headers, the plans' ⓘ on the header, each list ending with its +", () => {
-    const screen = source("ai/AiAccountsScreen.tsx");
-    expect(screen).not.toContain('variant="title"');
-    expect(screen).toMatch(
-      /<GroupedHeader\s+hint=\{\{ name: t\("common\.about", \{ label: t\("aiAccounts\.page\.title"\)/,
-    );
-    expect(screen).toContain('<GroupedHeader>{t("settings.keysTitle")}</GroupedHeader>');
-    expect(screen).toContain('<GroupedRow icon="plus" label={t("aiAccounts.page.connect")}');
-    expect(screen).toContain('<GroupedRow icon="plus" label={t("settings.addKey")}');
-    // VoiceOver hears an account's place in its order, which only its leading mark shows.
-    expect(screen.match(/leadingSaid=\{n\?\.toString\(\)\}/g)).toHaveLength(2);
-    // The way to one more account comes after every account, also after the accounts each order of use holds.
-    expect(screen.indexOf("<GroupedList>{connect}</GroupedList>")).toBeGreaterThan(
-      screen.lastIndexOf("</OrderSection>"),
-    );
-    // No small button floating under a list.
-    expect(screen).not.toContain('size="sm"\n              variant={rows.length');
-    // Making a key the default says why when it fails.
-    expect(screen).toContain("update.mutate({ defaultCredentialId: k.id }, { onError: failed })");
+  test("VoiceOver hears an account's place in its order, which only its leading mark shows", () => {
+    expect(source("ai/AiAccounts.tsx").match(/leadingSaid=\{n\?\.toString\(\)\}/g)).toHaveLength(2);
+  });
+
+  test("making a key the default says why when it fails", () => {
+    expect(source("ai/KeyRows.tsx")).toContain("update.mutate({ defaultCredentialId: k.id }, { onError: failed })");
   });
 
   test("Conectar uma IA and Quem usa: every page under one cover, its question in the page until the bar takes it", () => {
@@ -170,7 +159,7 @@ test("Answer now that fails says why when the person pressed it", () => {
 
 describe("a plan whose usage isn't shown says whose it is", () => {
   test("every account and usage screen words it with the client's line, so a Gemini account names Google and its app", () => {
-    for (const file of ["ai/AiAccountsScreen.tsx", "ai/AiHubScreens.tsx"])
+    for (const file of ["ai/AiAccounts.tsx", "ai/AiHubScreens.tsx"])
       expect([file, source(file).includes("notSharedText(t, a)")]).toEqual([file, true]);
     for (const file of ["usage/AgentUsageScreen.tsx", "usage/UsageAccountScreen.tsx"])
       expect([file, source(file).includes("noWindowsText(t, ")]).toEqual([file, true]);
@@ -185,7 +174,6 @@ test("a signed-out account's screen leads with signing in again, full width, and
     /<Button\s+variant="primary"\s+wide\s+label=\{plan \? t\("aiAccounts\.page\.newKey"\) : t\("aiAccounts\.page\.signInAgain"\)\}/,
   );
   expect(screen).toContain("{signedOut ? null : (");
-  // Its agents' parts of its windows open from the account, as on the web: Uso lists no accounts.
+  // Its agents' parts of its windows open from the account, as on the web.
   expect(screen).toContain("openUsageAccount(used.key)");
-  expect(source("usage/UsageScreen.tsx")).not.toContain("usageViews.accounts.title");
 });

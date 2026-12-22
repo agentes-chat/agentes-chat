@@ -3,17 +3,10 @@ import type {
   AccountAudienceMode,
   AccountOrderGroup,
   AccountPermissions,
-  AiHub,
   AiHubAccount,
   MachineAccount,
 } from "@agenteschat/client";
-import {
-  ACCOUNT_KINDS,
-  compareInOrder,
-  orderAccounts,
-  runMayMoveTo,
-  shownLabel,
-} from "@agenteschat/client/lib/ai-accounts";
+import { orderAccounts, runMayMoveTo, shownLabel } from "@agenteschat/client/lib/ai-accounts";
 import type { AiChoice, AiChoiceRow } from "@agenteschat/client/lib/ai-choice";
 import { effortWithModel } from "@agenteschat/client/lib/brain-advanced";
 import { firstName } from "@agenteschat/client/lib/format";
@@ -24,8 +17,9 @@ import { planOwn, planState, planWindows } from "@agenteschat/ui/plan-state";
 import type { TFunction } from "i18next";
 
 /*
- * "Contas de IA" on the phone: an account's lines as the hub lists it (name, then plan and owner, then its state on a
- * line of its own), its permissions in words, and the order of use with signed-out accounts skipped at the end.
+ * An AI account on the phone (IA e uso › Contas, its detail, its place in the order of use): its lines (name, then plan
+ * and whose it is, then its state on a line of its own), its permissions in words, and the order with signed-out
+ * accounts skipped at the end.
  */
 
 export type Permission = keyof AccountPermissions;
@@ -41,16 +35,19 @@ export function hubTitle(t: TFunction, a: Titled): string {
   return a.email ?? t("aiAccounts.unnamed");
 }
 
-/** Its plan and whose it is ("Max · de João"); with `maker`, its maker first ("Claude · Max · de João"). */
+/**
+ * Its plan and, for someone else's, whose it is ("Max · de João"); with `maker`, its maker first ("Claude · Max · de
+ * João").
+ */
 export function hubLine(
   t: TFunction,
-  a: Pick<MachineAccount, "plan" | "ownerName" | "kind" | "provider">,
+  a: Pick<MachineAccount, "plan" | "mine" | "ownerName" | "kind" | "provider">,
   maker = false,
 ): string {
   return [
     maker ? (a.provider ? providerLabel(a.provider) : t(`aiAccounts.connect.${a.kind}`)) : null,
     a.plan ? planName(a.plan) : null,
-    a.ownerName ? t("usageViews.whose", { name: firstName(a.ownerName) }) : null,
+    a.ownerName && !a.mine ? t("usageViews.whose", { name: firstName(a.ownerName) }) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -82,6 +79,43 @@ export function hubState(
       ? { text: t("usageViews.serves.onlyYou"), tone: "muted" }
       : { text: t("usageViews.serves.only", { name: firstName(a.ownerName ?? "") }), tone: "muted" };
   return null;
+}
+
+/**
+ * Why an account can take no agent of the viewer's now, in the place of its meter on Contas: signed out, on hold by its
+ * provider, or not theirs to use. Null while they may.
+ */
+export function hubStop(
+  t: TFunction,
+  a: Pick<AiHubAccount, "status" | "hold" | "rights" | "ownerName">,
+): { text: string; tone: StateTone } | null {
+  if (a.status !== "active") return { text: t("aiAccounts.useReason.signed_out"), tone: "amber" };
+  if (a.hold) return { text: t("aiAccounts.held.state"), tone: "danger" };
+  const { canUse, useReason } = a.rights;
+  if (canUse || !useReason) return null;
+  return { text: t(`aiAccounts.useReason.${useReason}`, { owner: firstName(a.ownerName ?? "") }), tone: "muted" };
+}
+
+/**
+ * What an agent's row on Agentes says it thinks with: its AI by name, amber with none. The team's right hand thinks with
+ * each person's own AI, so its row is the viewer's ("Sua IA · Só na sua conversa").
+ */
+export function agentLine(
+  t: TFunction,
+  a: { hand: boolean; none: boolean; text: string },
+): { text: string; tone: "faint" | "amber" } {
+  if (a.none) return { text: t("aiFlow.none"), tone: "amber" };
+  return { text: a.hand ? `${t("aiFlow.yours")} · ${t("aiFlow.onlyYou")}` : a.text, tone: "faint" };
+}
+
+/** The agents chosen after `ids` are checked or let go, the others left as they were. */
+export function withPicks(was: ReadonlySet<string>, ids: readonly string[], on: boolean): ReadonlySet<string> {
+  const next = new Set(was);
+  for (const id of ids) {
+    if (on) next.add(id);
+    else next.delete(id);
+  }
+  return next;
 }
 
 /**
@@ -220,17 +254,4 @@ export function choiceText(t: TFunction, row: AiChoiceRow, locale: string, now =
 export function withModel(choice: AiChoice, model: string): AiChoice {
   const effort = effortWithModel(model, choice.effort);
   return { ...choice, model: isAuto(model) ? AUTO : model, ...(effort !== undefined ? { effort } : {}) };
-}
-
-const kindRank = (kind: string) => {
-  const i = (ACCOUNT_KINDS as readonly string[]).indexOf(kind);
-  return i < 0 ? ACCOUNT_KINDS.length : i;
-};
-
-/** One row per account (its logins together), by maker, then in the order of use with the viewer's own first. */
-export function hubAccounts(hub: Pick<AiHub, "accounts">, viewerId: string): AiHubAccount[] {
-  const inOrder = compareInOrder(viewerId);
-  return orderAccounts(hub.accounts)
-    .map((logins) => logins[0] as AiHubAccount)
-    .sort((x, y) => kindRank(x.kind) - kindRank(y.kind) || inOrder(x, y));
 }

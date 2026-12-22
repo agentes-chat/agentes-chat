@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { usageTabOf } from "../../src/features/usage/logic";
 import { pushedByDefault } from "../main-stack";
 
 /**
@@ -95,12 +96,11 @@ describe("forms are pushed screens, not sheets", () => {
 });
 
 describe("what loads from the server reads again on a pull", () => {
-  test("Uso, a plan account, an agent's usage, Contas de IA, an agent's AI and its model", () => {
+  test("IA e uso, a plan account, an agent's usage, an agent's AI and its model", () => {
     for (const file of [
       "usage/UsageScreen.tsx",
       "usage/UsageAccountScreen.tsx",
       "usage/AgentUsageScreen.tsx",
-      "ai/AiAccountsScreen.tsx",
       "ai/AgentAiScreen.tsx",
     ]) {
       const screen = src(file);
@@ -141,11 +141,9 @@ describe("the standard pieces", () => {
   });
 });
 
-test("a person's See my usage opens Uso on their own month, where the label says it goes", () => {
+test("a person's See my usage opens IA e uso on their own month, where the label says it goes", () => {
   expect(src("usage/people.tsx")).toContain('router.push({ pathname: "/usage", params: { view: "people" } })');
-  expect(src("usage/UsageScreen.tsx")).toContain('useState<"summary" | "people">(initialView)');
-  const route = readFileSync(new URL("../../app/(app)/(main,sheet)/usage.tsx", import.meta.url), "utf8");
-  expect(route).toContain('<UsageScreen initialView={view === "people" ? "people" : "summary"} />');
+  expect(usageTabOf("people")).toBe("people");
 });
 
 test("adding people to a cargo: Adicionar is the bar's word, never a docked button the search's keyboard hides", () => {
