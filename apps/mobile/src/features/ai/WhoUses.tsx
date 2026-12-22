@@ -189,8 +189,9 @@ export function WhoList({ who }: { who: WhoListState }) {
               key={r.agent.id}
               leading={<AgentLead agent={r.agent} />}
               label={r.agent.name}
+              labelLines={0}
               sub={line(r)}
-              subLines={2}
+              subLines={0}
               checked={r.checked}
               many
               disabled={r.fixed}

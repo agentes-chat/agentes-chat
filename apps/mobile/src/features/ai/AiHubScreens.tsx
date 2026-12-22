@@ -436,6 +436,7 @@ export function AccountAudienceScreen({
                 key={o.id}
                 leading={o.lead}
                 label={o.label}
+                labelLines={0}
                 checked={chosen.has(o.id)}
                 many
                 onPress={() =>
@@ -599,8 +600,10 @@ function OrderAccountRow({
         : {})}
       leadingSaid={row.place?.toString()}
       label={hubTitle(t, a)}
+      labelLines={0}
       faint={skipped}
       sub={accountFacts(t, a, false)}
+      subLines={0}
       {...(stateText ? { below: <StateLine text={stateText} tone={state?.tone ?? "amber"} /> } : {})}
       disabled={disabled || steps.length === 0}
       {...(steps.length > 0 ? { onPress: () => void pickSteps(hubTitle(t, a), steps) } : {})}

@@ -148,9 +148,10 @@ export function OlderAccounts({ keyRows }: { keyRows: KeyRowsView }) {
         }
         leadingSaid={n?.toString()}
         label={accountTitle(t, a)}
+        labelLines={0}
         faint={unnamedAccount(a)}
         sub={facts.join(" · ")}
-        subLines={2}
+        subLines={0}
         more
         disabled={g !== undefined && moving}
         onPress={() => actions(a, g)}
@@ -179,6 +180,7 @@ export function OlderAccounts({ keyRows }: { keyRows: KeyRowsView }) {
       key={o.key}
       leading={<ProviderLogo id={o.kind} size="row" />}
       label={ownSignInTitle(t, o)}
+      labelLines={0}
       sub={t("aiAccounts.page.ownOn", { computer: o.computer })}
       below={
         o.usage ? (
@@ -236,6 +238,7 @@ export function OlderAccounts({ keyRows }: { keyRows: KeyRowsView }) {
                 }
                 leadingSaid={n?.toString()}
                 label={accountTitle(t, a)}
+                labelLines={0}
                 sub={a.ownerName ?? undefined}
                 more={them.length > 0}
                 disabled={moving}

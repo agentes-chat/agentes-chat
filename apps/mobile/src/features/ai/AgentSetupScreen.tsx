@@ -153,8 +153,9 @@ export function AgentSetupScreen({
     return {
       leading: <AgentLead agent={a} />,
       label: a.name,
+      labelLines: 0,
       sub: setupResultLine(t, r, { now: aiOf(t, a).text, owner: owner ? firstName(owner) : undefined }),
-      subLines: 2,
+      subLines: 0,
     };
   };
   const use = async () => {

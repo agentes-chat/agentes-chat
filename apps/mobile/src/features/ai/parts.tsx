@@ -109,8 +109,10 @@ export function AiRow({
     <GroupedRow
       leading={<ProviderLogo id={row.mark} size="row" off={row.off} />}
       label={row.label}
+      labelLines={0}
       faint={row.unnamed === true}
       {...(row.sub ? { sub: row.sub } : {})}
+      subLines={0}
       {...(row.below ? { belowText: row.below } : {})}
       {...(checked !== undefined ? { checked } : {})}
       {...(onRename

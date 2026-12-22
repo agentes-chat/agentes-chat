@@ -170,6 +170,7 @@ function Detail({ account, money, several }: { account: PlanAccountUsage; money:
                       key={a.agentId}
                       leading={<AgentFace agentId={a.agentId} size={GROUPED_ROW.lead} live={false} />}
                       label={dir.agentById.get(a.agentId)?.name ?? a.name}
+                      labelLines={0}
                       {...(cells.tokens ? { sub: cells.tokens } : {})}
                       {...(cells.share ? { value: cells.share } : {})}
                       chevron

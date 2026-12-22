@@ -696,8 +696,9 @@ export function PlanSteps({
                 key={a.id}
                 leading={<ProviderLogo id={a.provider ?? a.kind} size="row" />}
                 label={accountTitle(t, a)}
+                labelLines={0}
                 faint={unnamedAccount(a)}
-                {...(sub ? { sub } : {})}
+                {...(sub ? { sub, subLines: 0 } : {})}
                 {...(machineId && a.mine
                   ? {
                       buttons: [

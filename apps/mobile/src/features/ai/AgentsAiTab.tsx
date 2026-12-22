@@ -84,8 +84,9 @@ export function AgentsAiTab({ picks }: { picks: AgentPicks }) {
         key={a.id}
         leading={<AgentLead agent={a} />}
         label={a.name}
+        labelLines={0}
         sub={line.text}
-        subLines={2}
+        subLines={0}
         subTone={line.tone}
         {...(mark ? { valueLeading: <ProviderLogo id={mark} size="xs" /> } : {})}
         {...(picks.picking
