@@ -265,6 +265,14 @@ export const withAlpha = (hex: string, alpha: number) =>
     .toString(16)
     .padStart(2, "0")}`;
 
+/**
+ * The ink of words that only hold their room: a bubble's time at the end of its last line, the label under a button's
+ * spinner. Never `transparent` on a text: Android gets a color as its number, `transparent` is 0, and React Native
+ * reads 0 there as no color given (`HostPlatformColor`'s `UndefinedColor`), so those words took the ink of the words
+ * around them, or the default black, and showed. This one is as unseen and has a number.
+ */
+export const UNSEEN_INK = "#00000001";
+
 export type ToastTone = "success" | "info" | "warning" | "danger" | "neutral";
 
 /**

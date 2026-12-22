@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { contrastRatio } from "../src/lib/nav";
-import { appColors, appShadows, cardEdge, disabledButton, sheetColors } from "../src/ui/palette";
+import { appColors, appShadows, cardEdge, disabledButton, sheetColors, UNSEEN_INK } from "../src/ui/palette";
 
 const SCHEMES = ["light", "dark"] as const;
 /** A ring: a layer with no blur that only spreads (the hairline edge iOS draws around a raised surface). */
@@ -32,6 +32,18 @@ test("disabled actions and holds stay legible on a page, a card and a sheet, inc
       }
     }
   }
+});
+
+test("words that only hold their room are unseen on both systems, in a color Android doesn't read as none given", () => {
+  // As the native side gets it: alpha, then red, green and blue in one number. 0 (`transparent`) is no color there, and
+  // the words then take the ink of the words around them: every bubble's time showed twice.
+  const [rgb, alpha] = [Number.parseInt(UNSEEN_INK.slice(1, 7), 16), Number.parseInt(UNSEEN_INK.slice(7, 9), 16)];
+  expect(alpha * 2 ** 24 + rgb).not.toBe(0);
+  for (const scheme of SCHEMES)
+    for (const behind of [appColors(scheme).bg, appColors(scheme).raised, appColors(scheme).ink]) {
+      const seen = over(`rgba(0, 0, 0, ${alpha / 255})`, behind);
+      expect(contrastRatio(seen, behind)).toBeLessThan(1.02);
+    }
 });
 
 describe("Android's colors (Material 3's roles where iOS's system colors stood)", () => {

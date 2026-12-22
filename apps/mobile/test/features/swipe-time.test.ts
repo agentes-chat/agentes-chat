@@ -114,7 +114,7 @@ describe("a bubble's time after its words", () => {
     const text = src("features/chat/MessageText.tsx");
     expect(text).toContain("stamp && i === blocks.length - 1 ?");
     expect(text).toContain('<Text variant="caption" style={styles.room}>');
-    expect(text).toContain('room: { color: "transparent" },');
+    expect(text).toContain("room: { color: UNSEEN_INK },");
     // The room, nested in the words, is read with them: the time drawn over it is hidden from a screen reader, unless
     // no room was drawn (words that end in code, or folded to an agent's lead).
     const row = src("features/chat/MessageRow.tsx");

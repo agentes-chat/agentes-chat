@@ -275,7 +275,7 @@ test("a hold button rests as Button's primary, and the hold sweeps a lighter sha
 
 test("a button that is working keeps its size: the spinner draws over its words, which stay laid out unseen", () => {
   const button = source("Button.tsx");
-  expect(button).toContain('const labelColor = loading ? "transparent" : textColor;');
+  expect(button).toContain("const labelColor = loading ? UNSEEN_INK : textColor;");
   expect(button).toMatch(
     /\{loading \? \(\s*<View pointerEvents="none" style=\{\[StyleSheet\.absoluteFill, styles\.spinner\]\}>\s*<ActivityIndicator size="small" color=\{textColor\} \/>/,
   );

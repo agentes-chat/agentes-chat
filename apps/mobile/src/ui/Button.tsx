@@ -3,7 +3,7 @@ import { ActivityIndicator, Text as RNText, StyleSheet, type TextStyle, View } f
 import { DecisionKeys } from "./Decision";
 import { Icon, type IconName } from "./Icon";
 import { PressScale } from "./PressScale";
-import { disabledButton, withAlpha } from "./palette";
+import { disabledButton, UNSEEN_INK, withAlpha } from "./palette";
 import { controlRadius, RADIUS } from "./radius";
 import { TOUCH } from "./rhythm";
 import { os, systemText } from "./Text";
@@ -222,7 +222,7 @@ export function Button({
   const pullBack = ANDROID && variant === "text";
   const sides = variant === "text" ? (pullBack ? TEXT_PAD : 0) : s.padding;
   const stretch = wide || Boolean(decision && (primary || key));
-  const labelColor = loading ? "transparent" : textColor;
+  const labelColor = loading ? UNSEEN_INK : textColor;
   return (
     <PressScale
       onPress={onPress}
