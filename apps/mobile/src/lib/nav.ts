@@ -22,6 +22,17 @@ export function needsHeaderBlur(os: string, version: string | number): boolean {
   return Number.isFinite(major) && major < 26;
 }
 
+/**
+ * How a pushed screen comes in: from the right on both systems (Android's own default rises from below), a cross-fade
+ * with less motion. Android's is react-native-screens' slide of one screen over another, on the times and the easing our
+ * patch gives it (350 ms in, 300 out, most of the way at once); its `slide_from_right` spent half of its 400 getting
+ * halfway. iOS reads `slide_from_right` as the system's push.
+ */
+export function pushAnimation(os: string, reducedMotion: boolean) {
+  if (reducedMotion) return "fade";
+  return os === "android" ? "ios_from_right" : "slide_from_right";
+}
+
 export interface NativeStackRoute {
   name: string;
   key?: string;

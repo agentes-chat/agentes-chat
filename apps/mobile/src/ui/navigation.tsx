@@ -26,7 +26,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, type ScrollEvent, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { isStill, landsOnRoot, overTabs, STILL_PARAM, withConversationUnder } from "@/features/links/landing";
-import { androidStackProps, needsHeaderBlur, pushOnce } from "@/lib/nav";
+import { androidStackProps, needsHeaderBlur, pushAnimation, pushOnce } from "@/lib/nav";
 import { withAlpha } from "./palette";
 import { useTheme } from "./theme";
 
@@ -221,8 +221,7 @@ export function usePushedOptions(): NativeStackNavigationOptions {
       headerTitleStyle: barTitleStyle(colors.ink),
       headerTintColor: colors.ink,
       gestureEnabled: true,
-      // From the right on both platforms (Android's default rises from below); a cross-fade with less motion.
-      animation: reducedMotion ? "fade" : "slide_from_right",
+      animation: pushAnimation(Platform.OS, reducedMotion),
       contentStyle: { backgroundColor: colors.bg, ...side },
     }),
     [colors, backTitle, reducedMotion, side],

@@ -319,11 +319,12 @@ gesture, so it carries nothing else around it (`features/you-sky`).
 
 Four of five crash reports on the Play Store (45 of 55 from November to December 6) were "The specified child already
 has a parent", from mounting a view's move (react-native-screens#5202). A popped screen holds its subtree in view
-transitions so that its content stays during the exit animation, and that starts on a `post` that runs before the frame
-mounting the transactions pulled just before the pop. expo-router dispatches `back()` one commit after the state update
-of the same press, so a press that changes a wrapper's `pointerEvents` or style (Fabric flattens or unflattens it, which
-moves its child) or reorders keyed children, then goes back, left the moved view held by its old parent. Upstream keeps
-it in Stack v4, so our react-native-screens patch handles it:
+transitions so that its content stays during the exit animation, and that started on a `post` that ran before the frame
+mounting the transactions pulled just before the pop (since 2026-12-22, right before that mount). expo-router
+dispatches `back()` one commit after the state update of the same press, so a press that changes a wrapper's
+`pointerEvents` or style (Fabric flattens or unflattens it, which moves its child) or reorders keyed children, then goes
+back, left the moved view held by its old parent. Upstream keeps it in Stack v4, so our react-native-screens patch
+handles it:
 
 - **Moves are known before they mount.** The screen removal listener, which already reads every pulled transaction,
   tells Java of each view a transaction removes and inserts again without deleting it (`PendingMoves`). The popped
@@ -679,3 +680,25 @@ Web: its sidebar holds the places and the search is in its header, both always i
 Code: `src/features/tabs/*`, `src/ui/tab-foot.ts`, `TabFoot.tsx`, `src/features/launch/tab-root.tsx`,
 `src/features/shared/beats.ts`; tests `apps/mobile/test/features/bottom-bar.test.ts`, `bar-control.test.ts`,
 `beats.test.ts`.
+
+## Addendum (2026-12-22): Android's way into a screen and out of it
+
+Leaving a conversation on Android, what was in it could be gone on the first frame, and only the bar with its arrow went
+on sliding over the list. The slide itself read as slow: half of its 400 ms went by before the screen was halfway in.
+
+- **What leaves is held before anything takes it out.** A popped screen keeps its views while it slides
+  (`Screen.startRemovalTransition`), and react-native-screens started that with a `post`. A frame already running mounts
+  what was pulled meanwhile before any posted work gets its turn, so a pop that landed in one (an agent's line moving, a
+  list settling) found the screen already empty. Our patch starts it in `willMountItems`, which React Native calls on
+  the main thread right before the mount: whatever the order, the views are held first. That mount can also carry a
+  transaction pulled before the pop, so the moves of the addendum of 2026-12-07 are still left out.
+- **Most of the way at once.** 350 ms in and 300 out on Material 3's standard easing: two thirds of the way at 100 ms,
+  where the old slide was at a seventh. Over the tabs, which stay where they are, the screen slides alone. Over another
+  screen, that one gives way by 30%, as on the iPhone, where both used to move the whole width. Less motion is still a
+  cross-fade (`pushAnimation`).
+- **Proof on the emulator.** android.yml's `screens` films a conversation left while its agent works, and
+  `app/preview/pop` still goes through its 24 pops.
+
+Web: its conversations change in place.
+
+Code: `patches/react-native-screens`, `src/lib/nav.ts`; test `apps/mobile/test/nav.test.ts`.

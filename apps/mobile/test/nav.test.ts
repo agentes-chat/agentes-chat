@@ -8,6 +8,7 @@ import {
   androidTabBadge,
   contrastRatio,
   needsHeaderBlur,
+  pushAnimation,
   pushOnce,
   TAB_BADGE,
   tabBadge,
@@ -33,6 +34,13 @@ describe("native navigation helpers", () => {
     expect(needsHeaderBlur("ios", "27.1")).toBe(false);
     expect(needsHeaderBlur("android", 35)).toBe(false);
     expect(needsHeaderBlur("ios", "unknown")).toBe(false);
+  });
+
+  test("a pushed screen comes from the right on both systems, and fades in with less motion", () => {
+    expect(pushAnimation("ios", false)).toBe("slide_from_right");
+    expect(pushAnimation("android", false)).toBe("ios_from_right");
+    expect(pushAnimation("ios", true)).toBe("fade");
+    expect(pushAnimation("android", true)).toBe("fade");
   });
 
   test("contrast ratio: WCAG values", () => {
