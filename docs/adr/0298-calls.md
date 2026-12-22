@@ -182,6 +182,16 @@ web as on the phone. A person who may not open the file keeps the tiles. The tal
 so the agent working in it can ask "are you seeing it?" as someone sharing a screen would. No screen is shared and
 nothing is recorded.
 
+**Outside meetings.** One agent can go to a Google Meet, Teams or Zoom meeting (`call_meetings`): a call of its own in
+the conversation, either presented from a person's browser (`browser`) or asking the meeting to let it in (`guest`, a
+seat of the voice service, which plays `/meeting/<id>` into it). Whoever brings it needs the role's
+`bring_agents_out`, on by default. A meeting is a crowd: it is one member of the call (`u:meet_<id>`) that sends sound
+and hears agents, nobody in it has any permission, and people of the workspace only watch. The agent gets its name, role
+and language and the words and files it was given for that meeting, and nothing of the workspace (`outsideContext`), since
+anyone there can ask for all it holds. The meeting's address is stored encrypted while it lasts, erased at its end, and
+never in a card, an event, an error or a log. Off (409 `meeting.off`) until `CallsEngine.meetings` is set and the voice
+service offers a way in (`meetings` in its configuration).
+
 **Realtime.** A call's roster goes only on its conversation's topic (`call.started`, `call.updated`, `call.ended`),
 where every subscriber passed the access check; rings on the callee's own topic; and the sidebar's lists hear an
 id-free `calls.changed`.

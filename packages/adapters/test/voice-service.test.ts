@@ -72,6 +72,26 @@ test("a step with an offer waits out a slow media server instead of giving up on
   expect(opened).toMatchObject({ op: "open", sessionId: "s1" });
 }, 10_000);
 
+test("a seat in an outside meeting: a service without the route offers none, and nobody knocks twice", async () => {
+  const seat = {
+    seatId: "m1",
+    link: "https://meet.google.com/abc-defg-hij",
+    platform: "meet" as const,
+    name: "Dev - AI",
+    viewUrl: "https://app.example.com/meeting/m1",
+    token: "t",
+    maxMs: 1000,
+  };
+  const older = service(() => new Response("no route", { status: 404 }));
+  expect(await older.voice.startSeat("o", "c", seat)).toBe("off");
+  expect(await older.voice.endSeat("o", "c", "m1")).toBe("gone");
+  expect(older.asked).toEqual(["/v1/calls/c/seat", "/v1/calls/c/seat/m1"]);
+  const down = service(() => new Response("down", { status: 503 }));
+  const failed = await down.voice.startSeat("o", "c", seat).catch((e: unknown) => String(e));
+  expect(failed).not.toContain("abc-defg-hij");
+  expect(down.asked).toHaveLength(1);
+});
+
 const ORG = "0193a3a0-0000-7000-8000-000000000001";
 
 test("the voice list and a voice's sample are asked for the workspace: each may have its own voices", async () => {
