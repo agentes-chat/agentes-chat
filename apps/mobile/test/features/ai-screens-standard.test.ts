@@ -167,6 +167,19 @@ describe("a plan whose usage isn't shown says whose it is", () => {
   });
 });
 
+test("IA e uso, an account and signing it in again keep that account's notices off the island, which covers the tabs", () => {
+  for (const [file, call] of [
+    ["usage/UsageScreen.tsx", "  useAiAccountsOnScreen();"],
+    ["ai/AiHubScreens.tsx", "  useAiAccountsOnScreen();"],
+    ["ai/ConnectAi.tsx", "  useAiAccountsOnScreen(flow?.ask.again !== undefined);"],
+  ] as const)
+    expect([file, source(file).includes(call)]).toEqual([file, true]);
+  // Only while the screen is in front: one pushed over it (an agent's chat) is told again.
+  const rule = source("island/island.ts");
+  expect(rule).toMatch(/useFocusEffect\(\s*useCallback\(\(\) => \{\s*if \(!on\) return;\s*aiAccounts \+= 1;/);
+  expect(rule).toContain("...(aiAccounts > 0 ? [{ aiAccounts: true as const }] : []),");
+});
+
 test("a signed-out account's screen leads with signing in again, full width, and shows no limits from before", () => {
   const hub = source("ai/AiHubScreens.tsx");
   const screen = hub.slice(hub.indexOf("export function AiAccountScreen"), hub.indexOf("function HeldRows"));

@@ -93,6 +93,7 @@ import { UsageOverview } from "@/components/usage/UsageOverview";
 import { useDirectory } from "@/hooks/useDirectory";
 import { usePersonalView } from "@/hooks/usePersonalView";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
+import { holdOnScreen, island } from "@/lib/island";
 import { useToast } from "@/lib/toast";
 import type { UsageTab } from "@/pages/settings-sections";
 import "./people-usage.css";
@@ -134,6 +135,11 @@ export function UsageTabs({
   const { solo } = usePersonalView();
   const money = can(org, "view_usage");
   const people = !solo || Boolean(person);
+  // On screen, an account's trouble shows no notice on the island (ADR 0071 §9): the account says it here.
+  useEffect(() => {
+    island.opened({ aiAccounts: true });
+    return holdOnScreen({ aiAccounts: true });
+  }, []);
   // The address holds the tab (one person's month is Pessoas): a reload stays on it, and a link opens its own.
   const asked = person ? "people" : opens;
   const tab = asked && (people || asked !== "people") ? asked : "accounts";

@@ -22,6 +22,7 @@ import { ToastKeyboardLift } from "@/ui/Toast";
 import { AccountsTab, useAddsAi } from "../ai/AccountsTab";
 import { AgentsAiTab, useAgentPicks } from "../ai/AgentsAiTab";
 import { openConnectAi } from "../ai/NoAiCard";
+import { useAiAccountsOnScreen } from "../island/island";
 import { usePersonalView } from "../settings/hooks";
 import { useColors, useMeId, usePullRefresh } from "../shared/hooks";
 import { BottomBar, PushedHeader } from "../shared/parts";
@@ -53,6 +54,7 @@ function AiAndUsage({ opens }: { opens: AiUsageTab }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const seesMoney = can(org, "view_usage");
+  useAiAccountsOnScreen();
   // Looking at the plans: their usage is looked up again (it comes back as `machine.updated`).
   useEffect(() => {
     void api.machines.refreshAccountUsage(orgId).catch(() => undefined);

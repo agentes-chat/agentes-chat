@@ -41,6 +41,7 @@ import {
 import { router } from "@/ui/navigation";
 import { ReorderList } from "@/ui/ReorderList";
 import { SCREEN_X, SPACE } from "@/ui/rhythm";
+import { useAiAccountsOnScreen } from "../island/island";
 import { CargoMark } from "../roles/parts";
 import { chooseAction, SettingsPage } from "../settings/parts";
 import { AgentFace, Face } from "../shared/Face";
@@ -130,6 +131,7 @@ export function AiAccountScreen({ accountId }: { accountId: string }) {
   const roles = useRoles(orgId);
   const set = useSetAccountPermissions(orgId);
   const planUsage = usePlanUsage(orgId);
+  useAiAccountsOnScreen();
   const a = hub?.accounts.find((x) => x.id === accountId || x.sameAs === accountId);
   const logins = hub && a ? loginsOf(hub, a) : [];
   const { remove, rename, signInAgain } = useAccountActions((x) => ({

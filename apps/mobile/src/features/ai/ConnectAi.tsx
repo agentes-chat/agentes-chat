@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Button, SkeletonList, useToast } from "@/ui";
+import { useAiAccountsOnScreen } from "../island/island";
 import { useOpenDm } from "../new/useOpenDm";
 import { useColors, useDirectory, useMeId, useOwnerRoles } from "../shared/hooks";
 import { ownerNameIn } from "../shared/owner";
@@ -69,6 +70,8 @@ function ConnectAiScreen({ flowId, depth, view }: { flowId: string; depth: numbe
   const last = useRef(live);
   if (live) last.current = live;
   const flow = live ?? last.current;
+  // The account it signs in again is this page's own.
+  useAiAccountsOnScreen(flow?.ask.again !== undefined);
   if (!flow)
     // Opened by its address alone, with no flow under it: the bar and its back, nothing to ask.
     return (
