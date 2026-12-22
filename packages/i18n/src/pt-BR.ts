@@ -714,6 +714,7 @@ export const ptBR = {
       doneLead: "Você entrou no app agentes.chat. Pode fechar esta aba.",
       back: "Voltando para o app.",
       openApp: "Abrir o app",
+      openHere: "Abrir neste navegador",
       expired: "Esse pedido expirou.",
       expiredLead: "Volte ao app e escolha {{provider}} de novo.",
       handover: "Entrando com a sua conta do outro aparelho…",
@@ -2669,6 +2670,8 @@ export const ptBR = {
     howTo: "Como instalar",
     phone: "Celular",
     phoneText: "Os avisos no bolso, para responder de qualquer lugar.",
+    browser: "Navegador",
+    browserText: "A extensão do Chrome. Seus agentes trabalham nas abas que você compartilha com eles.",
     /** The iPhone app's public beta, only on agentes.chat's own servers. */
     testFlight: "TestFlight",
     googlePlay: "Google Play",
@@ -4120,29 +4123,7 @@ export const ptBR = {
     },
   },
   routing: {
-    title: "Quem escolhe os agentes",
-    reflectionOff:
-      "A memória ainda não aprende com as conversas encerradas: para isso, adicione uma chave de provedor acima.",
     how: "Como os agentes são escolhidos",
-    by: {
-      jev: "O Jev escolhe quem responde cada mensagem sem menção.",
-      model: "O {{model}} escolhe quem responde cada mensagem sem menção.",
-      plans: "Cada plano escolhe só nas mensagens de quem o conectou.",
-      rules:
-        "Os agentes respondem a menções, respostas e continuações. O responsável de um canal também responde ao que é dito para todos.",
-      off: "Os agentes só respondem quando mencionados.",
-      noSmall:
-        "{{provider}} não tem um modelo pequeno para isso. Os agentes respondem a menções, respostas e continuações. O responsável de um canal também responde ao que é dito para todos.",
-    },
-    checks: {
-      label: "Conferência das respostas",
-      jev: "O Jev confere cada resposta antes de um agente terminar.",
-      model: "O {{model}} confere cada resposta antes de um agente terminar.",
-      plan: "Seu plano do {{plan}} confere cada resposta para você antes de um agente terminar.",
-      agentPlan: "O plano com que cada agente pensa confere as respostas dele antes de ele terminar.",
-      off: "As respostas não são conferidas antes de um agente terminar: adicione uma chave do Jev ou de um provedor.",
-      hint: "Antes de um agente terminar, uma segunda olhada rápida lê a resposta dele: fez mesmo o que foi pedido, ou parou no meio, disse que seguiria depois sem nada rodando, ou pediu sua aprovação para algo que nunca mostrou? Aí o agente volta e termina antes. Você recebe respostas completas e quase nunca precisa pedir de novo. Cada conferência usa um pouco do plano ou da chave que a faz.",
-    },
   },
   /** No AI connected (ADR 0061): the banner, the agent's card, its chip and the receipt under a message. */
   noAi: {
@@ -13651,6 +13632,7 @@ export const ptBR = {
     settingsKeywords: "configurações ajustes preferências",
     keysKeywords: "modelo ia chave api plano claude codex chatgpt provedor",
     vaultKeywords: "cofre senha login chave segredo credencial acesso vault password key",
+    extensionKeywords: "navegador extensão browser extension chrome edge brave chromium",
     themeOption: "Tema: {{theme}}",
     themeKeywords: "tema aparência claro escuro modo noturno",
     accountKeywords: "tema aparência claro escuro modo noturno idioma língua language",
@@ -19177,6 +19159,8 @@ export const ptBR = {
       invalidModel: "Essa IA não usa esse modelo. Escolha outro da lista.",
       invalidEffort: "Esse modelo não aceita esse nível de esforço. Escolha outro.",
       invalid: "Essa escolha de IA não está disponível. Escolha de novo na lista.",
+      workspaceNoAi:
+        "A IA do workspace ainda não consegue te responder: ela não tem chave de API nem um plano que te atenda. Fique com a sua IA ou adicione uma chave ou um plano antes.",
     },
     machine: {
       forbidden: "Só um admin, ou quem conectou o computador, pode fazer isso.",
@@ -19694,6 +19678,7 @@ export const ptBR = {
   devices: {
     browser: {
       title: "Navegador",
+      extension: "Extensão do navegador",
       line: "Compartilhe abas com seus agentes no Chrome ou em outro navegador Chromium.",
       connect: "Conectar um navegador",
       store: "Adicionar ao Chrome",
@@ -19702,12 +19687,38 @@ export const ptBR = {
       confirm: "Abra a extensão agentes.chat",
       toolbar: "No menu de extensões do navegador, escolha agentes.chat e clique em Conectar.",
       useCode: "Usar código",
+      go: "Conectar",
+      inBrowser: "Continuar no navegador",
+      inBrowserText: "Confirme na página que abriu.",
+      again: "Abrir de novo",
+      confirmHere: "Confirme na extensão",
+      confirmText: "Ela abriu ao lado, com o endereço deste servidor.",
+      open: "Abrir a extensão",
+      busy: "Este navegador já está conectado",
+      busyText: "Para usar em outro workspace, desconecte nas configurações da extensão.",
+      another: "Conectar outro navegador",
+      page: {
+        title: "Conectar este navegador",
+        install: "Adicione a extensão a este navegador",
+        installText: "Depois de instalar, volte para esta aba. Ela continua sozinha.",
+        chrome: "Abra esta página no Chrome",
+        chromeText: "A extensão também funciona no Edge, no Brave e em outros navegadores Chromium.",
+        copy: "Copiar link",
+        app: "Continue no app",
+        appText: "Em Dispositivos, escolha quais agentes podem usar este navegador.",
+        signIn: "Entrar por aqui",
+        doneText: "Volte ao app e peça por lá.",
+      },
       private: "O agente só age nas abas que ele abre ou que você compartilha.",
       generate: "Gerar código",
       setup: "Abra a extensão agentes.chat no perfil do navegador que você quer conectar.",
-      paste: "Cole este código na extensão em até 5 minutos. Ele só funciona uma vez. Não compartilhe com ninguém.",
+      paste:
+        "Abra o agentes.chat no menu de extensões do navegador e cole isto em até 5 minutos. É o endereço deste servidor com um código de uso único. Não compartilhe.",
+      https: "A extensão precisa deste servidor num endereço https.",
       expired: "O código expirou. Gere outro.",
       choose: "Escolha os agentes",
+      ready: "Navegador conectado",
+      talk: "Falar com {{name}}",
       agents: "Agentes autorizados",
       access: "Peça na conversa direta. O agente abre os sites que precisar e você pode assumir quando quiser.",
       none: "Nenhum agente autorizado",
@@ -20080,6 +20091,7 @@ export const ptBR = {
       noApp: "Não dá para instalar o app nele? Use uma linha no terminal",
     },
     thisApp: {
+      already: "Já conectado: {{name}}.",
       text: "O app do agentes.chat conecta com um clique, e pergunta a você antes.",
       open: "Abrir o app do agentes.chat",
       browserAsks: "O navegador pergunta se pode abrir: escolha Abrir, e Sempre permitir se ele oferecer.",
