@@ -189,12 +189,9 @@ function useScreenOptions(stack: "main" | "sheet") {
     const page = { ...solid, ...scrollUnder };
     // Over a full-bleed cover (a sky): a clear bar, the back button over the art.
     const cover = { ...solid, ...coverBarOptions };
-    // A transparent header can end up behind the list when Android reattaches a DM after a pop.
-    // Let the native stack reserve its space and give it the same surface as the pane's bar.
-    const chat = {
-      ...solid,
-      ...(Platform.OS === "android" ? { headerStyle: { backgroundColor: colors.chrome } } : chatBarOptions),
-    };
+    // A transparent header can end up behind the list when Android reattaches a DM after a pop: there the native stack
+    // reserves its space, in the page's own color, so the bar and the conversation are one ground.
+    const chat = { ...solid, ...chatBarOptions };
     // Screens that only find where to go and replace themselves: no bar, no slide.
     const bare = { ...base, animation: "none" as const };
     const connectAi = { ...page, contentStyle: { backgroundColor: colors.grouped, ...side } };

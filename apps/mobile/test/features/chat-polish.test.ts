@@ -157,13 +157,13 @@ describe("a conversation with a pinned message", () => {
 
   test("on Android a pinned mission's card stands under the bar's own band, as the conversation does", () => {
     const screen = chatScreenSource();
-    // First in the card's box, under the clear header: the bar's tone, exactly its height, nothing over the card.
+    // First in the card's box, under the clear header: the page's color, exactly its height, nothing over the card.
     const box = screen.indexOf("{hasPin ? (");
     const band = screen.indexOf("{barBand}", box);
     expect(box).toBeGreaterThan(0);
     expect(band).toBeGreaterThan(box);
     expect(screen.indexOf("<MissionCardView mission={pinned} pinned />", band)).toBeGreaterThan(band);
-    expect(screen).toContain("style={[styles.topFade, { height: headerHeight, backgroundColor: c.chrome }]}");
+    expect(screen).toContain("style={[styles.topFade, { height: headerHeight, backgroundColor: c.bg }]}");
   });
 });
 

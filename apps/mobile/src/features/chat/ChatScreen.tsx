@@ -34,6 +34,7 @@ import { useToast } from "@/ui";
 import { COMPOSER_FIELD, createComposerFloat } from "@/ui/Composer";
 import { ChatEdgeScope, EdgeBlur } from "@/ui/EdgeBlur";
 import { usePane } from "@/ui/pane";
+import { SPACE } from "@/ui/rhythm";
 import { ToastAnchorInView } from "@/ui/Toast";
 import { AgentSetupIntro } from "../agents/setup/SetupCard";
 import { OpenHandoffProvider } from "../browser/open";
@@ -60,7 +61,7 @@ import { LIST_END_AIR, openingDockHeight, rememberDockHeight } from "./dock-heig
 import { FirstDay } from "./FirstDay";
 import { GroupCover, useGroupConversation } from "./GroupCover";
 import { useListEnd } from "./list-end";
-import { replyTalkFile } from "./logic";
+import { isPage, PAGE_X, replyTalkFile } from "./logic";
 import { endsOnNoAiCard, noAiBanner } from "./no-ai-banner";
 import { placeKey, placeMessage, takeHandedPlace, useReadingPlace } from "./reading-place";
 import { ConversationRowData } from "./row-data";
@@ -109,6 +110,8 @@ const LIST_UP_MAX_MS = 120;
  * its own band. On iOS the conversation fades under the clear header.
  */
 const OPAQUE_BAR = Platform.OS === "android";
+/** Under that bar, how far the conversation's words take to fade into it: less than a line. */
+const UNDER_BAR_FADE = SPACE[4];
 const ANDROID = Platform.OS === "android";
 
 /** The window's size: what an iPhone's pushed conversation fills, its bar clear over it. */
@@ -688,10 +691,11 @@ function Chat({
     Platform.OS === "ios" && !pane && !isThread && (dm || channel) ? nameDropOf(insets.top, barHeight, !dm) : 0;
   const headerHeight = peeking || (OPAQUE_BAR && pane === null) ? 0 : barHeight + nameDrop;
   const { band: topBand, hold: topHold } = headerFade(headerHeight, insets.top, isThread);
-  // Android: the bar's own band, exactly its height, the same over a background, a pinned card or the conversation.
+  // Android: the bar's own band, exactly its height, in the page's color: the bar and the conversation are one ground,
+  // which its words fade into (`topEdge`). The same over a background or a pinned card.
   const barBand =
     OPAQUE_BAR && pane !== null ? (
-      <View pointerEvents="none" style={[styles.topFade, { height: headerHeight, backgroundColor: c.chrome }]} />
+      <View pointerEvents="none" style={[styles.topFade, { height: headerHeight, backgroundColor: c.bg }]} />
     ) : null;
   // In a pane whose foot stands above the window's (ADR 0212; Android's tabs end above their bar) the keyboard, rising
   // from the window's edge, covers that much less of the conversation.
@@ -727,14 +731,15 @@ function Chat({
   // composer only while there is no conversation to end with. At rest (the returns): the composer's edges, and a
   // turn's gap on both sides, above it from the last message, under it to the field; under it, the list's end air and
   // the composer's box give way to that gap.
+  const page = isPage(rowLook.style);
   const lineInList = useMemo(
     () => ({
-      paddingHorizontal: DOCK_SIDE,
+      paddingHorizontal: page ? PAGE_X : DOCK_SIDE,
       paddingTop: rhythm.turn,
       paddingBottom: 0,
-      marginBottom: rhythm.turn - LIST_END_AIR - DOCK_TOP,
+      marginBottom: page ? 0 : rhythm.turn - LIST_END_AIR - DOCK_TOP,
     }),
-    [rhythm.turn],
+    [page, rhythm.turn],
   );
   const listReturns = useMemo(
     () => <HereReturns channelId={channelId} threadId={threadId} onOpen={openReturns} style={lineInList} />,
@@ -743,9 +748,13 @@ function Chat({
   // Someone at work: the line docks over the field, as wide as it, its columns the field's (`WorkingLine`). A turn's
   // gap above it; under it, the list's end air and the box's top give way, so its own padding (8) is all between it
   // and the field. The box's soft edge starts at its top meanwhile (`DockBox`'s `lead`), so the line reads sharp.
+  // On a page it stands where its reply will, on the page's margin and with a message's room under it.
   const lineDocked = useMemo(
-    () => [{ paddingTop: rhythm.turn, marginBottom: -(LIST_END_AIR + DOCK_TOP) }, lineRest],
-    [rhythm.turn, lineRest],
+    () =>
+      page
+        ? { paddingTop: rhythm.turn, paddingHorizontal: PAGE_X }
+        : [{ paddingTop: rhythm.turn, marginBottom: -(LIST_END_AIR + DOCK_TOP) }, lineRest],
+    [page, rhythm.turn, lineRest],
   );
   const workLine = useMemo<WorkLine | null>(
     () =>
@@ -810,7 +819,15 @@ function Chat({
   // A typing update leaves the native blur and wallpaper alone.
   const topEdge = useMemo(
     () =>
-      OPAQUE_BAR ? null : walled && wallSize ? (
+      OPAQUE_BAR ? (
+        walled ? null : (
+          <LinearGradient
+            pointerEvents="none"
+            colors={[c.bg, withOpacity(c.bg, 0)]}
+            style={[styles.topFade, { top: headerHeight, height: UNDER_BAR_FADE }]}
+          />
+        )
+      ) : walled && wallSize ? (
         <>
           {isThread ? null : (
             <EdgeBlur edge="top" color={c.bg} hold={topHold} wash={false} style={{ top: 0, height: topBand }} />
@@ -834,13 +851,17 @@ function Chat({
       ) : (
         <EdgeBlur edge="top" color={c.bg} hold={topHold} style={{ top: 0, height: topBand }} />
       ),
-    [walled, wallSize, isThread, topHold, topBand, c.bg, backdrop.wallpaper, backdrop.strength],
+    [walled, wallSize, isThread, headerHeight, topHold, topBand, c.bg, backdrop.wallpaper, backdrop.strength],
   );
   // Over the conversation, under the header: the soft edge (`topEdge`) while the list doesn't draw it. Not under a
   // pinned bar or card: the list already starts below them, and a header-tall edge there was a dark band over the first
-  // messages (the pinned bar's own hairline is the edge). On Android the bar is opaque instead: its own band, exactly
-  // its height, over a background too, and no edge under it.
-  const underBar = hasPin ? null : OPAQUE_BAR ? barBand : edgeInList ? null : topEdge;
+  // messages (the pinned bar's own hairline is the edge). On Android the bar is opaque: in a pane its band is ours.
+  const underBar = hasPin ? null : (
+    <>
+      {edgeInList ? null : topEdge}
+      {barBand}
+    </>
+  );
   // A channel greets its members once the list stands: a newcomer under the bar, the first of a day on the composer.
   const greets = channel && !dm && !isThread && member && showList && settled ? channel : null;
 
@@ -1121,6 +1142,7 @@ function Chat({
                   atEnd={atEnd}
                   gap={gap}
                   readHold={readHold}
+                  rowLook={rowLook}
                   unseen={unseen}
                   jumpRest={jumpRest}
                   toEnd={toEnd}

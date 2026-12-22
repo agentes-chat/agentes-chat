@@ -74,11 +74,12 @@ test("the native Android stack reserves its header, only a pane draws a band ove
   );
   expect(chat).toContain("const headerHeight = peeking || (OPAQUE_BAR && pane === null) ? 0 : barHeight + nameDrop;");
   expect(chat).toMatch(
-    /const barBand =\s*OPAQUE_BAR && pane !== null \? \(\s*<View pointerEvents="none" style=\{\[styles\.topFade, \{ height: headerHeight, backgroundColor: c\.chrome \}\]\} \/>\s*\) : null;/,
+    /const barBand =\s*OPAQUE_BAR && pane !== null \? \(\s*<View pointerEvents="none" style=\{\[styles\.topFade, \{ height: headerHeight, backgroundColor: c\.bg \}\]\} \/>\s*\) : null;/,
   );
-  // In place of both the soft edge and a background's band (over a background too, no edge under it); iOS keeps them.
-  expect(chat).toContain("OPAQUE_BAR ? null : walled && wallSize ? (");
-  expect(chat).toContain("const underBar = hasPin ? null : OPAQUE_BAR ? barBand : edgeInList ? null : topEdge;");
+  // The bar is the page's own color, and the words fade into it; over a background the bar cuts the picture. iOS keeps
+  // its soft edge and a background's band.
+  expect(chat).toMatch(/OPAQUE_BAR \? \(\s*walled \? null : \(\s*<LinearGradient/);
+  expect(chat).toContain("colors={[c.bg, withOpacity(c.bg, 0)]}");
   expect(chat).toContain("band={topBand}");
   // A pinned mission's card stands under the same band, the first thing in its box under the bar.
   expect(chat).toMatch(/paddingTop: headerHeight \}\}>\s*\{barBand\}/);

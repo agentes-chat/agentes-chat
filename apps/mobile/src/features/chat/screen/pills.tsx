@@ -209,9 +209,9 @@ export const DmPill = memo(function DmPill({
   const { doing, line } = useDmWords({ withType, withId, agentId, says, roleLine, runs, consults, consultData });
   const isFar = useValueOf(far);
   const busy = Boolean(doing);
-  // The presence badge's ring is what the face stands on: the pill's glass on iOS, the bar itself on Android (its
-  // opaque band, in the bars' tone).
-  const ring = Platform.OS === "android" ? c.chrome : c.glassSolid;
+  // The presence badge's ring is what the face stands on: the pill's glass on iOS, the bar itself on Android (the
+  // page's color).
+  const ring = Platform.OS === "android" ? c.bg : c.glassSolid;
   // The aura comes and goes with the agent's work, here at the start and end of each reply.
   const glowing = Boolean(agentId) && (aura || busy);
   const lead = useMemo(() => {
