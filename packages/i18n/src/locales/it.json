@@ -3347,6 +3347,7 @@
       "plan_not_shared": "il suo account IA non risponde a chi ha chiesto",
       "provider_no_credit": "credito esaurito su {{provider}}",
       "provider_invalid_key": "chiave rifiutata da {{provider}}",
+      "provider_plan_no_access": "il suo account {{provider}} è stato rifiutato per ora",
       "credential_unreadable": "la chiave salvata non si apre"
     },
     "popoverTitle": "Agenti",
@@ -3365,6 +3366,7 @@
       "hintNone": "Il messaggio non chiedeva niente agli agenti, quindi nessuno ha risposto. Tutti l’hanno letto."
     },
     "retry": "Riprova",
+    "openProviderLink": "Apri il link",
     "retrying": "Nuovo tentativo…",
     "platformCap": "Menziona un agente con @ perché risponda.",
     "mentionNeeded": "Nessun agente risponderà senza una @",
@@ -3978,6 +3980,15 @@
       "rules": "Gli agenti rispondono a menzioni, risposte e seguiti. L'agente responsabile di un canale risponde anche a ciò che viene detto a tutti.",
       "off": "Gli agenti rispondono solo quando vengono menzionati.",
       "noSmall": "{{provider}} non ha un modello piccolo per questo. Gli agenti rispondono a menzioni, risposte e seguiti. L'agente responsabile di un canale risponde anche a ciò che viene detto a tutti."
+    },
+    "checks": {
+      "label": "Controllo delle risposte",
+      "jev": "Jev controlla ogni risposta prima che un agente finisca.",
+      "model": "{{model}} controlla ogni risposta prima che un agente finisca.",
+      "plan": "Il tuo piano {{plan}} controlla ogni risposta per te prima che un agente finisca.",
+      "agentPlan": "Il piano con cui ragiona ogni agente controlla le sue risposte prima che finisca.",
+      "off": "Le risposte non vengono controllate prima che un agente finisca: aggiungi una chiave Jev o una chiave di un fornitore.",
+      "hint": "Prima che un agente finisca, una rapida seconda occhiata legge la sua risposta: ha fatto davvero quello che era stato chiesto, o si è fermato a metà, ha detto che avrebbe continuato dopo senza niente in corso, o ti ha chiesto di approvare qualcosa che non ti ha mai mostrato? Allora l’agente torna indietro e finisce prima. Ricevi risposte complete e raramente devi chiedere due volte. Ogni controllo usa un po’ del piano o della chiave che lo esegue."
     }
   },
   "noAi": {
@@ -3994,9 +4005,9 @@
     "signedOut_female": "{{name}} non risponderà perché la sua IA è disconnessa.",
     "signedOutAccount": "{{name}} non può pensare: {{account}} è disconnesso.",
     "signedOutVia": "{{account}} è disconnesso: per ora {{name}} pensa con {{via}}.",
-    "accountOnHold": "{{name}} non risponderà: Claude ha sospeso l’account.",
-    "heldAccount": "{{name}} non può pensare: Claude ha sospeso {{account}}.",
-    "heldVia": "Claude ha sospeso {{account}}: per ora {{name}} pensa con {{via}}.",
+    "accountOnHold": "{{name}} non risponderà: l’account con cui pensa è sospeso.",
+    "heldAccount": "{{name}} non può pensare: {{account}} è sospeso.",
+    "heldVia": "{{account}} è sospeso: per ora {{name}} pensa con {{via}}.",
     "heldSwitch": "Scegli un altro account",
     "notSignedIn": {
       "claude_code": "Claude Code non ha effettuato l'accesso su questo computer. Collega un account Claude nella pagina di {{name}}.",
@@ -4039,6 +4050,7 @@
     "action": "Collega",
     "locked": "Chi collega l'IA di {{name}}: un admin, con una chiave API, oppure {{owner}}, con il proprio piano.",
     "lockedAdmins": "Solo un admin può collegare un'IA.",
+    "useOwn": "Usa {{plan}} su {{computer}}",
     "lockedRole": "Chi collega l'IA di {{name}}: un admin o chi ha il ruolo {{role}}.",
     "lockedOwner": "Solo il proprietario dell'agente collega un piano per lui.",
     "rightHand": {
@@ -4292,8 +4304,7 @@
       "email": "Ti scriveremo quando il computer sarà pronto. Puoi chiudere questa pagina.",
       "ready": "Il computer è pronto.",
       "useKey": "Usa una chiave API ora",
-      "connecting": "Il computer di questo server si collega entro un minuto. Accedi qui appena è collegato.",
-      "computerLater": "Gli account hanno bisogno di un computer, e questo spazio di lavoro non ne ha ancora. Puoi aggiungerne uno appena si apre lo spazio di lavoro."
+      "connecting": "Il computer di questo server si collega entro un minuto. Accedi qui appena è collegato."
     },
     "theComputer": "computer",
     "own": {
@@ -6287,9 +6298,9 @@
       "sign_in_soon_one": "L'accesso di {{names}} termina entro 3 giorni. Accedi di nuovo prima.",
       "sign_in_soon_many": "Gli accessi di {{names}} terminano entro 3 giorni. Accedi di nuovo prima.",
       "sign_in_soon_other": "Gli accessi di {{names}} terminano entro 3 giorni. Accedi di nuovo prima.",
-      "sign_in_hold_one": "Claude ha sospeso {{names}}. Fai ricorso, o scegli un altro account per i suoi agenti.",
-      "sign_in_hold_many": "Claude ha sospeso {{names}}. Fai ricorso, o scegli altri account per i loro agenti.",
-      "sign_in_hold_other": "Claude ha sospeso {{names}}. Fai ricorso, o scegli altri account per i loro agenti.",
+      "sign_in_hold_one": "Il provider ha sospeso {{names}}. Fai ricorso, o scegli un altro account per i suoi agenti.",
+      "sign_in_hold_many": "Il provider ha sospeso {{names}}. Fai ricorso, o scegli altri account per i loro agenti.",
+      "sign_in_hold_other": "Il provider ha sospeso {{names}}. Fai ricorso, o scegli altri account per i loro agenti.",
       "connector_one": "{{names}} va ricollegato.",
       "connector_many": "{{names}} vanno ricollegati.",
       "connector_other": "{{names}} vanno ricollegati.",
@@ -7243,6 +7254,7 @@
           "grokCode": "Codice per Grok",
           "deviceCodeText": "Inserisci questo codice nella pagina che si apre.",
           "starting": "Richiesta a {{computer}}…",
+          "startingBack": "Aggiornamento del computer… un attimo",
           "waiting": "In attesa",
           "reconnecting": "Riconnessione…",
           "failed": "Impossibile accedere a quell'account. Riprova.",
@@ -7674,6 +7686,7 @@
         "provider_no_credit": "Credito esaurito su {{provider}}. Aggiungi credito lì o usa un'altra chiave.",
         "provider_invalid_key": "La chiave è stata rifiutata da {{provider}}: non è valida o è stata revocata. Usa un'altra chiave.",
         "provider_no_access": "Rifiutato da {{provider}}: {{detail}}",
+        "provider_plan_no_access": "{{provider}} ha rifiutato questo account per ora: {{detail}}",
         "provider_model_unavailable": "Questo modello non è disponibile su {{provider}} al momento. Scegli un altro modello.",
         "provider_rate_limit": "Troppe richieste a {{provider}} in questo momento. Richiedilo tra poco.",
         "provider_down": "L'IA di {{provider}} è fuori servizio o sovraccarica. Richiedilo tra poco.",
@@ -13048,6 +13061,7 @@
     "blockedWeb": "Il microfono è bloccato. Consentilo dal lucchetto accanto all'indirizzo del sito.",
     "noMic": "Nessun microfono trovato.",
     "failed": "Impossibile aprire il microfono. Riprova.",
+    "asking": "Il browser sta chiedendo il microfono. Consentilo accanto all'indirizzo del sito per iniziare a registrare.",
     "noPlayback": "Ora non si può riprodurre. Puoi comunque inviarlo o continuare a registrare.",
     "cantPlay": "Impossibile riprodurre l'audio.",
     "settings": {
@@ -13335,7 +13349,7 @@
     "connectionLost": "Connessione interrotta. Il lavoro potrebbe essere ancora in corso in {{app}}.",
     "checkConnection": "Verifica connessione",
     "retiring": "La modalità Codice verrà dismessa.",
-    "chat": "Usa T3 Code o Orca in chat.",
+    "chat": "Usa un’app di programmazione in chat.",
     "project": "Progetto predefinito",
     "automatic": "Lascia scegliere all’agente",
     "autoApp": "Automatico",
@@ -13343,6 +13357,22 @@
     "preference": "App preferita",
     "storeT3": "Chiedi a un agente in chat di lavorare ai tuoi progetti T3 Code.",
     "storeOrca": "Lavora sui repository locali in Orca dalla chat.",
+    "storeMaestri": "Chiedi in chat agli agenti dei tuoi spazi di lavoro Maestri di scrivere codice.",
+    "storeCanMaestri": "Elencare gli spazi di lavoro Maestri",
+    "maestriSetup": "Collega Maestri nello store di app tramite un computer che hai abbinato e su cui hai autorizzato l’esecuzione dei comandi.",
+    "maestriCode": "Codice di abbinamento",
+    "maestriPair": "In Maestri, apri Settings → Wire. Attiva Wire e inserisci le sei cifre che vedi in “Pairing”. Scegli “Full control” senza accesso allo schermo.",
+    "maestriAccess": "La condivisione del computer e le autorizzazioni per l’esecuzione del codice determinano chi può usare questa connessione.",
+    "maestriHost": "Indirizzo IPv4 di Tailscale (facoltativo)",
+    "maestriKey": "Chiave di sicurezza",
+    "maestriKeyHint": "Per un altro computer, inserisci il suo indirizzo IP di Tailscale e copia la chiave di sicurezza da Settings → Wire → Manual in Maestri.",
+    "maestriDisconnect": "Scollegare Maestri su {{computer}}? I nuovi messaggi non verranno più sincronizzati. Le attività già avviate potrebbero continuare. Puoi anche revocare l’accesso in Maestri da Settings → Wire → Devices.",
+    "maestriInvalidCode": "Controlla le sei cifre oppure ottieni un nuovo codice da Wire → Pairing in Maestri.",
+    "maestriUntrusted": "Controlla l’indirizzo IP di Tailscale e la chiave di sicurezza in Maestri. Copia l’intera chiave, inclusi i due punti.",
+    "maestriReadOnly": "Maestri ha concesso l’accesso in sola lettura. Per inviare istruzioni, ripeti l’abbinamento scegliendo “Full control”.",
+    "maestriUnsupported": "Aggiorna Maestri e l’app agentes.chat sul computer abbinato, poi riprova.",
+    "maestriUnavailable": "Verifica che il computer sia online e che Wire sia attivo in Maestri. Controlla anche l’indirizzo e la porta.",
+    "maestriFailed": "Impossibile connettersi a Maestri. Controlla le impostazioni di Wire e riprova.",
     "storeOrcaSetup": "Apri il repository in Orca su un Mac o un computer Linux. Collega qui il computer e autorizza l’esecuzione dei comandi. La CLI di Orca deve supportare Orchestration.",
     "storeAfter": "Chiedi una modifica in chat. Il tuo agente aprirà un thread per le domande e i risultati.",
     "storeManage": "Gestisci connessione",
@@ -13371,6 +13401,8 @@
     "openForDecision": "Apri {{app}} per esaminare la richiesta.",
     "launch": {
       "worktree": "{{app}} non ha potuto creare l’albero di lavoro. Il riferimento di base è assente o non valido.",
+      "chooseModel": "T3 Code non ha un modello predefinito per {{project}}. Quale modello vuoi usare per questa sessione? Puoi digitare fornitore/modello.",
+      "missingModel": "{{app}} non ha potuto avviare la sessione senza un modello predefinito. Scegline uno nelle impostazioni del progetto e riprova.",
       "parameters": "{{app}} ha rifiutato i parametri della sessione. Controlla l’integrazione prima di riprovare.",
       "unconfirmed": "{{app}} non ha confermato l’avvio della sessione. Controlla nell’app prima di riprovare."
     },
@@ -14877,16 +14909,11 @@
     }
   },
   "access": {
-    "matrixTitle": "Accesso degli agenti",
-    "matrixHint": "Di norma le azioni sensibili (merge, deploy, condivisione, pagamento) chiedono l'approvazione. Per impostarlo strumento per strumento, apri l'app in App.",
-    "matrixHow": "Fai clic su una cella per cambiare il livello.",
     "openConnectors": "Apri App",
-    "kindLabel": "Mostra",
     "kind": {
       "connectors": "App",
       "builtin": "Integrati"
     },
-    "agentCol": "Agente",
     "level": {
       "none": "Nessun accesso",
       "read": "Lettura",
@@ -14895,8 +14922,7 @@
       "files": "Solo file"
     },
     "levelOf": "Livello in {{name}}",
-    "cell": "{{agent}} in {{resource}}: {{level}}",
-    "cellAsks": "{{agent}} in {{resource}}: {{level}}, le azioni sensibili chiedono l'approvazione",
+    "levelNow": "{{agent}} in {{resource}}: {{level}}",
     "asksList": "Chiede l'approvazione: {{tools}}",
     "asksMore_one": "e {{count}} altro",
     "asksMore_many": "e altri {{count}}",
@@ -14915,6 +14941,15 @@
     "toolsMore_one": "{{tools}} e {{count}} altro",
     "toolsMore_many": "{{tools}} e altri {{count}}",
     "toolsMore_other": "{{tools}} e altri {{count}}",
+    "uses": {
+      "none": "Ancora nessuna app",
+      "all_one": "{{count}} app",
+      "all_many": "Tutte le {{count}} app",
+      "all_other": "Tutte le {{count}} app",
+      "more_one": "{{names}} e {{count}} altra",
+      "more_many": "{{names}} e altre {{count}}",
+      "more_other": "{{names}} e altre {{count}}"
+    },
     "noAgents": "Crea un agente per decidere quali app usa e cosa fa in ognuna.",
     "noAgentsTitle": "Dai a ogni agente l'accesso giusto",
     "noConnectors": "Collega le app dello spazio di lavoro una volta e imposta qui l'accesso di ogni agente.",
@@ -19162,23 +19197,24 @@
       "late": "ci vuole un po’ più del previsto",
       "slower": "può essere più lento nel frattempo",
       "slowerFor": "può essere più lento per circa {{time}}",
-      "why": {
-        "moving": "Lo stiamo spostando su un nuovo server.",
-        "copying": "Stiamo copiando i suoi file su un nuovo server mentre lavora.",
-        "handover": "Stiamo passando le sue ultime modifiche al nuovo server.",
-        "restarting": "Lo stiamo riavviando.",
-        "unresponsive": "Ha smesso di rispondere, quindi lo abbiamo riavviato automaticamente.",
-        "updating": "Stiamo aggiornando il suo software.",
-        "converting": "Stiamo spostando il suo disco su uno spazio più veloce.",
-        "host_maintenance": "Il server su cui gira è in manutenzione.",
-        "reconnecting": "La sua connessione è caduta per un attimo. Torna da sola.",
-        "other": "Ci stiamo lavorando."
+      "tip": {
+        "away": {
+          "moving": "Il computer si sta spostando su un nuovo server, gli agenti aspettano e ripartono da soli quando torna",
+          "restarting": "Il computer si sta riavviando, gli agenti aspettano e ripartono da soli quando torna",
+          "unresponsive": "Il computer ha smesso di rispondere e si sta riavviando, gli agenti aspettano e ripartono da soli quando torna",
+          "updating": "Il computer si sta aggiornando, gli agenti aspettano e ripartono da soli quando torna",
+          "converting": "Il disco del computer è in fase di miglioramento, gli agenti aspettano e ripartono da soli quando torna",
+          "host_maintenance": "Il server del computer è in manutenzione, gli agenti aspettano e ripartono da soli quando torna",
+          "reconnecting": "Il computer si sta riconnettendo, gli agenti aspettano e ripartono da soli quando torna",
+          "other": "Il computer è in manutenzione, gli agenti aspettano e ripartono da soli quando torna"
+        },
+        "working": {
+          "copying": "Il computer viene copiato su un nuovo server, gli agenti continuano a lavorare nel frattempo",
+          "other": "Il computer è in manutenzione, gli agenti continuano a lavorare nel frattempo"
+        },
+        "eta": "Tempo rimanente: {{time}}",
+        "late": "Ci sta mettendo un po' più del previsto"
       },
-      "since": "Dalle {{time}}",
-      "expectedBack": "Previsto di ritorno verso le {{time}}",
-      "expectedDone": "Previsto pronto verso le {{time}}",
-      "meanwhile": "I messaggi ai suoi agenti aspettano e ripartono da soli quando torna.",
-      "working": "I suoi agenti continuano a lavorare nel frattempo.",
       "about": "Cosa sta succedendo"
     },
     "online": "Online",
@@ -22575,7 +22611,7 @@
       "no_ai_model_off": "Non posso rispondere: OpenCode ha rifiutato {{model}} con la mia chiave. Attiva il modello o l'account in OpenCode, oppure cambia il mio modello.",
       "no_ai_plan_inactive": "Non posso rispondere: OpenCode Go non è attivo sull'account OpenCode della mia chiave. Controlla l'abbonamento Go in OpenCode, oppure collega una chiave dell'account che ha Go.",
       "no_ai_commands_off": "Ora non posso rispondere: i comandi sono disattivati sul computer del mio piano.",
-      "no_ai_account_on_hold": "Non posso ancora rispondere: Claude ha sospeso l’account con cui penso.",
+      "no_ai_account_on_hold": "Non posso ancora rispondere: l’account con cui penso è sospeso.",
       "no_ai_cli_missing": "Non posso ancora rispondere: il programma della mia IA non è installato sul mio computer.",
       "no_ai_plan_hold": "Ho conservato il tuo messaggio. Risponderò qui quando il workspace avrà un piano agentes.chat e un'IA collegata.",
       "no_ai_no_computer": "Non posso ancora rispondere: la mia IA ha bisogno di un computer e non ne ho nessuno.",
@@ -23814,7 +23850,7 @@
     "titleInSentence": "il computer di {{org}}",
     "titleInSentencePersonal": "il computer dei tuoi agenti",
     "users": "Un utente per agente: ognuno ha la sua cartella.",
-    "specs": "{{cpus}} CPU · {{memoryGb}} GB di memoria · {{diskGb}} GB di disco",
+    "specs": "{{cpus}} CPU · {{memoryGb}} GB di memoria · {{storage}} di archiviazione",
     "chip": {
       "preparing": "In preparazione",
       "capacity": "In coda",
@@ -24504,7 +24540,8 @@
       "days": "Giorni",
       "status": "Stato",
       "funnel": "Imbuto",
-      "share": "Parti di un tutto"
+      "share": "Parti di un tutto",
+      "custom": "Libero"
     },
     "schedules": {
       "half": "Ogni 30 minuti",
@@ -24552,7 +24589,56 @@
     "kindWords": {
       "went": "{{pct}} ha proseguito",
       "fewer": "meno",
-      "more": "più"
+      "more": "più",
+      "leftDays": "giorni",
+      "leftHours": "ore",
+      "leftMinutes": "min",
+      "leftSeconds": "s",
+      "leftDone": "Ora",
+      "stars": "{{value}} su 5",
+      "checked": "{{done}} su {{total}}"
+    },
+    "look": {
+      "label": "Aspetto",
+      "standard": "Standard",
+      "hint": "Questo sfondo appare quando apri il widget o lo aggiungi alla schermata iniziale del telefono. Scegli Colorato per vederlo anche nel pannello su questo dispositivo.",
+      "ground": "Sfondo",
+      "voice": "Carattere",
+      "texture": "Trama",
+      "layout": "Disposizione",
+      "layouts": {
+        "agent": "Agente",
+        "score": "Tabellone",
+        "simple": "Semplice"
+      },
+      "grounds": {
+        "paper": "Carta",
+        "graphite": "Grafite",
+        "night": "Notte",
+        "sea": "Mare",
+        "leaf": "Foglia",
+        "lime": "Lime",
+        "sun": "Sole",
+        "clay": "Argilla",
+        "plum": "Prugna",
+        "sand": "Sabbia"
+      },
+      "voices": {
+        "sans": "Sans",
+        "display": "Display",
+        "mono": "Mono",
+        "dots": "Punti"
+      },
+      "textures": {
+        "plain": "Liscia",
+        "dots": "Puntinata"
+      }
+    },
+    "press": {
+      "button": "{{name}} ha premuto “{{label}}”",
+      "ticked": "{{name}} ha spuntato “{{item}}”",
+      "unticked": "{{name}} ha tolto la spunta a “{{item}}”",
+      "someone": "Qualcuno"
     },
     "failure": {
       "resolve": "Risolvi",
@@ -24659,6 +24745,16 @@
       "sent": "{{name}} sta rifacendo il widget.",
       "updated": "Aggiornato",
       "rename": "Rinomina",
+      "edit": "Modifica widget",
+      "editShort": "Modifica",
+      "preview": "Anteprima",
+      "expanded": "Aperto",
+      "boardStyle": "Nel mio pannello",
+      "clean": "Sobrio",
+      "colorful": "Colorato",
+      "showColor": "Mostra a colori",
+      "showClean": "Torna allo stile sobrio",
+      "onBoard": "Nella dashboard",
       "titleLabel": "Titolo del widget"
     },
     "notice": {
@@ -24919,7 +25015,8 @@
         "days": "Un quadrato al giorno, per settimane",
         "status": "Come sta ogni servizio, con gli ultimi controlli",
         "funnel": "Passaggi che perdono persone per strada",
-        "share": "Le parti di un tutto"
+        "share": "Le parti di un tutto",
+        "custom": "Parti e pulsanti suoi, come li chiedi"
       }
     },
     "pinTop": "Fissa in alto",
@@ -24954,7 +25051,10 @@
       "notAgentMessage": "Si può fissare solo il grafico di un agente.",
       "promptRequired": "Di' cosa deve mostrare il widget.",
       "notTested": "Provalo prima: il widget viene creato quando la prova va a buon fine.",
-      "needsAi": "{{agentName}} non può ancora aggiornare questo widget. Il widget dice perché."
+      "needsAi": "{{agentName}} non può ancora aggiornare questo widget. Il widget dice perché.",
+      "invalidLook": "Questo aspetto non è tra quelli di un widget.",
+      "pressInvalid": "Questo widget è cambiato nel frattempo. Riprova.",
+      "pressNotReady": "Aspetta che il widget sia pronto, poi premi di nuovo."
     }
   },
   "teamPlan": {
@@ -27693,6 +27793,7 @@
       "chat": "Chat",
       "beside": "Accanto alla chiamata",
       "fullScreen": "Schermo intero",
+      "focus": "Vista focus",
       "inCall": "Nella chiamata",
       "hands": "Mani alzate",
       "agent": "Agente",
@@ -27704,6 +27805,7 @@
     "popOut": "Apri in una finestra",
     "backToApp": "Torna all'app",
     "captionPending": "Sto trascrivendo quello che dici",
+    "captionPendingOf": "Sto trascrivendo quello che dice {{name}}",
     "quiet": "Non parla più. {{name}} continua ad ascoltare e risponde nella chat.",
     "tile": {
       "actions": "Azioni per {{name}}",
@@ -27714,6 +27816,10 @@
       "letSpeak": "Lascia parlare di nuovo",
       "muteForMe": "Silenzia per me",
       "unmuteForMe": "Riattiva l'audio per me",
+      "pin": "Fissa per me",
+      "unpin": "Sblocca",
+      "pinName": "Fissa {{name}} per me",
+      "unpinName": "Sblocca {{name}}",
       "muteForAll": "Silenzia per tutti",
       "mutedForYou": "Silenziato per te",
       "poorLink": "Connessione debole",

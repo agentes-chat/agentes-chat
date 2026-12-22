@@ -279,7 +279,7 @@ export function fakeSteps(
 export function fakeUsageOverview(money: boolean, period: UsageOverview["period"] = "month"): UsageOverview {
   const { usage, agents: _a, monthTokens: _m, equivalentUsd: _e, ...account } = fakePlanAccount(money);
   const now = Date.now();
-  // The phone pictures use this server too. Only the current month has days left to project.
+  // Only the current month has days left to project.
   const dayMs = 86_400_000;
   const date = (ms: number) => new Date(ms).toISOString().slice(0, 10);
   const at = new Date(now);
@@ -6031,6 +6031,9 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
     calls: createFakeCalls(state, (method, ...args) => state.calls.push({ method, args })),
     // Code sessions (ADR 0215): none in these tests.
     code: {
+      maestri: async () => ({ computers: [], links: [] }),
+      pairMaestri: async () => {},
+      forgetMaestri: async () => {},
       conversationTasks: async () => [],
       task: async () => {
         throw new Error("no external coding task");

@@ -22,6 +22,7 @@ import {
 import { publicOrigin } from "@/lib/public-origin";
 import { useToast } from "@/lib/toast";
 import { CorrectionDialog } from "./MessageFeedback";
+import { selectionSource } from "./QuoteSelection";
 import { DOWN, type MessageReactionState, ReactButton, reactionOf } from "./Reactions";
 import { SaveToWikiDialog } from "./SaveToWiki";
 import { useFollowToggle } from "./threads/ThreadBits";
@@ -192,6 +193,7 @@ export function useMessageMenu(
     });
     if (selected) {
       // "Citar": the selected words into the composer, as a quote (the Q key does the same).
+      const source = selectionSource(message.id);
       const quote: MenuEntry[] = actions?.quote
         ? [
             {
@@ -199,7 +201,7 @@ export function useMessageMenu(
               id: "quote",
               label: t("contextMenu.quote"),
               icon: "quote",
-              run: () => actions.quote?.(selected, { kind: "message", messageId: message.id }),
+              run: () => actions.quote?.(selected, source),
             },
           ]
         : [];

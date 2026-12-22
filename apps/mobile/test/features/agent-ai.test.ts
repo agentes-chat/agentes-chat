@@ -669,6 +669,12 @@ describe("the agent's AI", () => {
     );
   });
 
+  test("self-host: the one-press move to the owner's own signed-in computer reads as the web's", async () => {
+    // Which computer and whether it may are pinned by the client's tests of `ownSignInElsewhere`.
+    const pt = await translator("pt-BR");
+    expect(pt("noAi.useOwn", { plan: "Claude", computer: "MacBook" })).toBe("Usar Claude em MacBook");
+  });
+
   test("nothing to pick on someone else's computer says who adds sign-ins there; Conectar opens on the agent's plan", async () => {
     const read = (path: string) => Bun.file(new URL(`../../src/${path}`, import.meta.url).pathname).text();
     const [screen, grouped, card, connect, profile] = await Promise.all([
@@ -688,7 +694,7 @@ describe("the agent's AI", () => {
     // Still waiting, a waiting pill (its sentence wraps to two or three lines on a phone): the breathing mark and
     // Connect tinted for who may connect, a quiet bolt and who can for anyone else.
     expect(card).toMatch(
-      /<AskWaiting\s+forMe=\{action !== null\}\s+mark="bolt"\s+words=\{title\}\s+actions=\{action\}\s+below=\{action \|\| fix === "retry" \? null : locked\}\s+\/>/,
+      /<AskWaiting\s+forMe=\{action !== null\}\s+mark="bolt"\s+words=\{title\}\s+actions=\{ownAction \? \[ownAction, action\] : action\}\s+below=\{action \|\| fix === "retry" \? null : locked\}\s+\/>/,
     );
     // No kit button in the pill: the only ones in the file are the kept card's, a house note (the plan hold), where
     // Conectar is again only for who may connect and anyone else reads who can.
@@ -1113,11 +1119,15 @@ describe("the agent's AI", () => {
     );
     expect(flow).toContain('result?.state === "failed" || result?.state === "expired"');
     // Its computer offline mid-sign-in: the steps stay, with no offline card or key over them, and nothing restarts.
-    expect(connect).toContain(
-      'const steps = ready || gate.state === "preparing" || (gate.state === "offline" && signingIn);',
+    // The server's own computer connecting for the first time keeps them too, with no key offered over the wait.
+    expect(connect).toMatch(
+      /const steps =\s*ready \|\|\s*gate\.state === "preparing" \|\|\s*\(gate\.state === "offline" && \(signingIn \|\| hostConnecting\(gate, machineRow\)\)\);/,
     );
     expect(connect).toContain('} else if (why && !(gate.state === "offline" && signingIn)) {');
-    expect(connect).toContain("offersKeyNow(gate, hold !== null) && !signingIn");
+    expect(connect).toContain(
+      "offersKeyNow(gate, hold !== null) && !signingIn && !hostConnecting(gate, machineRow) ? useKey : null",
+    );
+    expect(connect).toContain("} else if (hostConnecting(gate, row) && !signingIn && !hold) {");
     expect(connect).toContain("onSigningIn={setSigningIn}");
     expect(flow).toMatch(
       /useEffect\(\(\) => \{\s*onSigningIn\?\.\(begun\);\s*return \(\) => onSigningIn\?\.\(false\);/,
@@ -1346,9 +1356,12 @@ describe("the agent's AI", () => {
     expect(screen).toMatch(/<AiChoiceFields\s+target=\{NEW_AGENT\}/);
     expect(screen).toContain("onChange={(next) => editNewAgent({ aiPick: next, optionsBefore: null })}");
     expect(screen).not.toContain('from "./brain-pick"');
-    // No last setup: a plan account of mine (one connected before I had an agent) thinks for it, as on the web.
+    // No last setup: a plan account of mine (one connected before I had an agent) thinks for it, as on the web, else
+    // a computer of mine whose Claude Code or Codex is signed in on its own.
     expect(screen).toContain("(proposed || start ? null : (ownPlan ?? null))");
-    expect(screen).toContain("const ownPlan = planAccountOption(brainOptions);");
+    expect(screen).toContain(
+      "const ownPlan = planAccountOption(brainOptions) ?? ownSignInOption(brainOptions, aiAccounts.data?.computers);",
+    );
   });
 
   test("Criar agente's one AI choice: what it shows first, and what a pick sends, as the web's", () => {
@@ -1410,7 +1423,10 @@ describe("the agent's AI", () => {
     expect(screen).toContain("connectedHere ?? (pick ? null : (askedPlan ??");
     // Someone else's computer: a computer of their own is the way on, for whoever may connect one.
     expect(steps).toContain('elsewhere && can(org, "pair_computers") ?');
-    expect(steps).toContain('label={t("connectAi.connectMine")} onPress={onComputer}');
+    expect(steps).toContain('label={t("connectAi.connectMine")} onPress={connectComputer}');
+    // No computer at all on a self-hosted server: Connect a device's chooser; the Cloud's own computer has its wait.
+    expect(steps).toContain('const connectComputer = () => router.push("/settings/devices/connect");');
+    expect(steps).toContain('onPress={edition === "cloud" ? onComputer : connectComputer}');
   });
 });
 
