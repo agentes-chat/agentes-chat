@@ -470,11 +470,15 @@ heading a step larger than the names over each group. What it needs to say is wh
   the row keeps it, and the 40 face (`LIST_ROW`), as the other lists do.
 - **A group's name is a quiet word** over its rows (`CollapsibleSection`'s `roomy`), on their edge, its chevron right
   after it. The loading rows, the notices over the list and Threads stand on the same edge.
+- **A row held on the iPhone shows its conversation on a plate.** The system gives what it shows there no edge of its
+  own, so a black page over the dimmed black list only cut the rows behind it. Peeked at, a conversation (an agent's
+  profile too) is one step lighter than what is behind it, as a sheet is (`PeekPlate`), and 440 tall: its last messages,
+  over the row's actions. As tall as the screen, a short one stood at the foot of an empty plate.
 
 Web: its sidebar is one line per conversation, a different list with its own density.
 
-Code: `src/ui/list-row.ts`, `ListRow.tsx`, `Count.tsx` (`inRow`), `src/features/chats/HomeSection.tsx`; tests
-`apps/mobile/test/list-row.test.ts`, `features/home-rows.test.ts`.
+Code: `src/ui/list-row.ts`, `ListRow.tsx`, `Count.tsx` (`inRow`), `PeekPlate.tsx`, `src/features/chats/HomeSection.tsx`;
+tests `apps/mobile/test/list-row.test.ts`, `features/home-rows.test.ts`.
 
 ## Addendum (2026-12-22): three words over the list, and a list that grows
 

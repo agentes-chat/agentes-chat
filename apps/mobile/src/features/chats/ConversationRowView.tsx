@@ -3,7 +3,7 @@ import { upperFirst } from "@agenteschat/client/lib/format";
 import { Link } from "expo-router";
 import { memo, type ReactNode, useContext } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, View } from "react-native";
+import { Dimensions, Platform, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { TAB_BADGE } from "@/lib/nav";
 import { hydrateSavedChat } from "@/lib/snapshot";
@@ -44,6 +44,11 @@ import { useRowFacts } from "./useRows";
 
 /** The open conversation's row beside the list (ADR 0212): the ink this faint over the page, in both themes. */
 const CHOSEN_TINT = 0.08;
+/**
+ * How tall the conversation shows in the iPhone's press preview: its last messages, over its actions. As tall as the
+ * screen, which is what the system asks for by itself, a short one stood at the foot of an empty plate.
+ */
+const PEEK_H = 440;
 
 export interface ConversationItemProps {
   /** A row of a list of conversations (`ROOMY_ROW`); else the standard list's, among other kinds of results. */
@@ -476,7 +481,7 @@ export function OpensConversation({
             direct={r.kind === "dm" || r.kind === "channel"}
           />
         </Link.Trigger>
-        <Link.Preview />
+        <Link.Preview {...(starts ? {} : { style: { width: Dimensions.get("window").width, height: PEEK_H } })} />
         {starts || actions.length > 0 ? (
           <Link.Menu>
             {starts ? (

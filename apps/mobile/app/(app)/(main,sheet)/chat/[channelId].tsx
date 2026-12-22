@@ -8,6 +8,7 @@ import { isSafeId } from "@/features/shared/logic";
 import { ScreenError } from "@/features/shared/ScreenError";
 import { useOrgId } from "@/providers/org";
 import { useConversationUnder, useSettleStill } from "@/ui/navigation";
+import { PeekPlate } from "@/ui/PeekPlate";
 
 /** A conversation that breaks while drawing shows what happened in its own screen; back still goes back. */
 export function ErrorBoundary(props: ErrorBoundaryProps) {
@@ -49,7 +50,7 @@ export default function ChatRoute() {
   // Where "Onde você parou" opens the next time the app starts (ADR 0108).
   useRememberPlace(chatHref(channelId, threadId));
   return (
-    <>
+    <PeekPlate>
       {threadId ? <ThreadParent channelId={channelId} threadId={threadId} /> : null}
       <ChatScreen
         key={`${channelId}:${thread ?? ""}`}
@@ -60,6 +61,6 @@ export default function ChatRoute() {
         focusId={isSafeId(m) ? m : null}
         openAtEnd={end === "1"}
       />
-    </>
+    </PeekPlate>
   );
 }
