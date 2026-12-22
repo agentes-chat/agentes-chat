@@ -332,7 +332,14 @@ test("a file is shown only by who could make it public, only a live one, and sto
   expect((await show(f.owner.id, doc.id)).shownFileId).toBe(doc.id);
   expect(await code(show(f.owner.id, page.id))).toBe("meeting.file_kind");
   const caio = await addMember(f.db, f.org.id, "member", `caio-${rooms}`);
-  expect(await code(show(caio.id, doc.id))).not.toBe("ok");
+  const { channelId } = (await f.db.select().from(schema.calls).where(eq(schema.calls.id, m.callId)))[0] ?? {};
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: channelId ?? "", userId: caio.id });
+  // He reads the file and writes in the conversation; only who may edit it shares it.
+  await f.db
+    .update(schema.artifacts)
+    .set({ editorsLimited: true, conversationEdits: false })
+    .where(eq(schema.artifacts.id, doc.id));
+  expect(await code(show(caio.id, doc.id))).toBe("artifact.sharing_forbidden");
   expect((await show(f.owner.id, null)).shownFileId).toBeNull();
   await leaveMeeting(deps, f.owner.id, f.org.id, m.meetingId);
   expect(await code(show(f.owner.id, doc.id))).toBe("meeting.ended");
@@ -392,11 +399,11 @@ test("a meeting ends with its agent's or its bringer's place in the workspace, a
 
   // The first one's end fails: the next one's call is still marked, so nothing ends it for being quiet.
   const next = await start();
-  await seat(next, "in");
   await f.db
     .update(schema.callMeetings)
     .set({ updatedAt: new Date(0) })
     .where(eq(schema.callMeetings.id, kept.meetingId));
+  await seat(next, "in");
   later(60_000);
   await f.db.execute(
     sql.raw(`alter table calls add constraint no_end check (id <> '${kept.callId}' or state = 'live')`),
