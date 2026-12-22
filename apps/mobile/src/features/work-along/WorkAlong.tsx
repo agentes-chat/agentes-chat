@@ -10,7 +10,18 @@ import { AppState, Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, { Easing, SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LivePause } from "@/agent/live";
-import { CHROME_MAX_SCALE, haptics, Text, TextCap, useReducedMotion, useTheme, weights } from "@/ui";
+import {
+  CHROME_MAX_SCALE,
+  FADE_OUT,
+  haptics,
+  POP_IN,
+  PressScale,
+  Text,
+  TextCap,
+  useReducedMotion,
+  useTheme,
+  weights,
+} from "@/ui";
 import { Glass } from "@/ui/Glass";
 import { router } from "@/ui/navigation";
 import { rippleOf } from "@/ui/ripple";
@@ -224,6 +235,49 @@ export function AlongStrip() {
         {call ? <CallLine session={call} /> : along ? <WorkAlongLine lead={along.lead} others={along.others} /> : null}
       </Animated.View>
     </View>
+  );
+}
+
+/** The face's side in the bar's field, and how much more a finger has around it. */
+const FACE_IN_BAR = 28;
+const FACE_REACH = 8;
+
+/**
+ * In the bar at the tabs' foot (`features/tabs`), the line is the face alone of who is at work, in the aura that says so
+ * (ADR 0084 §26), at the end of the search's field: a tap opens the work, or the task manager when there are several,
+ * and a long press its steps and "Parar", as the line's own. What waits on you isn't work going on: the list and the
+ * Inbox's dot say it. Nothing when nobody is at work. It reads its own clock, so its ticks redraw only it.
+ */
+export function AlongFace() {
+  const { t } = useTranslation();
+  const dir = useDirectory();
+  const runMenu = useRunMenu();
+  const reduced = useReducedMotion();
+  const focused = useIsFocused();
+  const pool = useAlongPool();
+  const working = useMemo(() => pool.filter((w) => !w.waiting), [pool]);
+  const along = workAlong(working, useSyncExternalStore(alongClock.subscribe, alongClock.now));
+  if (!along) return null;
+  const { lead, others } = along;
+  const name = dir.anyAgent(lead.agentId)?.name ?? t("mobile.along.agent");
+  const words = alongWords(t, lead, name, lead.forAgentId ? dir.anyAgent(lead.forAgentId)?.name : undefined);
+  const runId = alongRunId(lead);
+  return (
+    <LivePause paused={!focused}>
+      <Animated.View entering={reduced ? undefined : POP_IN} exiting={reduced ? undefined : FADE_OUT}>
+        <PressScale
+          to={0.92}
+          onPress={() => router.push(alongHref(lead, others))}
+          onLongPress={runId ? () => void runMenu(lead, runId, words) : undefined}
+          hitSlop={FACE_REACH}
+          accessibilityRole="button"
+          accessibilityLabel={others > 0 ? `${words}, ${t("mobile.along.more", { count: others })}` : words}
+          ripple={{ borderless: true, radius: FACE_IN_BAR / 2 + FACE_REACH / 2 }}
+        >
+          <AgentFace agentId={lead.agentId} size={FACE_IN_BAR} mode="run" live />
+        </PressScale>
+      </Animated.View>
+    </LivePause>
   );
 }
 

@@ -30,6 +30,7 @@ export interface BarState {
 export interface BarFieldDoor {
   focus: () => void;
   blur: () => void;
+  focused: () => boolean;
 }
 
 /** The open search, as the field knows it: what is typed goes through its filters, and "Search" on the keyboard. */
@@ -84,8 +85,9 @@ export function createBarControl() {
     open() {
       set({ searching: true });
     },
+    /** Out of the search, its words with it: the bar stands whole over the place under it. */
     close() {
-      set({ searching: false, words: "" });
+      set({ searching: false, folded: false, words: "" });
     },
     fold(folded: boolean) {
       set({ folded });
