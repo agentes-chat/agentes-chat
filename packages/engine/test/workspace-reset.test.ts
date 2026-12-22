@@ -1,11 +1,15 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { createPostgresBlobStore, singleStoreResolver } from "@agenteschat/adapters";
 import { and, eq, isNull, like, rowsOf, schema, sql } from "@agenteschat/db";
+import { UPLOAD_PART_BYTES } from "@agenteschat/tokens/files";
 import {
   createDriveLink,
   createFileArtifact,
   drainOutbox,
   enqueue,
   enqueueWaitingResets,
+  filePartSlot,
+  finishFileUpload,
   insertMessage,
   inspectDriveLink,
   listMachineRequests,
@@ -13,6 +17,7 @@ import {
   type OutboxJob,
   openPublicDrive,
   postPersonMessage,
+  putFilePart,
   RESET_ERASES,
   RESET_KEEPS,
   RESET_KEEPS_JOBS,
@@ -22,6 +27,7 @@ import {
   resetWorkspace,
   scheduleDeletion,
   setDeletionHold,
+  startFileUpload,
 } from "../src";
 import { addMember, type Fixture, SECRET, setup } from "./fixtures";
 
@@ -75,6 +81,34 @@ describe("workspace reset", () => {
   test("the jobs it keeps are jobs the server runs", async () => {
     f = await setup();
     for (const kind of RESET_KEEPS_JOBS) expect(f.handlers[kind]).toBeFunction();
+  });
+
+  test("files uploaded in parts go with their bytes, and so do the parts of one still on its way", async () => {
+    f = await setup();
+    const actor = { type: "person" as const, userId: f.owner.id };
+    const owner = { userId: f.owner.id };
+    // The store that keeps a workspace's files in Postgres: what is left of them can be counted.
+    const deps = { ...f.artifactDeps, blobs: singleStoreResolver(createPostgresBlobStore(f.db)) };
+    const size = UPLOAD_PART_BYTES + 10;
+    const begin = (name: string) =>
+      startFileUpload(deps, actor, owner, f.org.id, { name, size, channelId: f.general.id });
+    const send = async (id: string, n: number, bytes: number) =>
+      putFilePart(deps, await filePartSlot(deps, owner, f.org.id, id, n), new Uint8Array(bytes));
+    const done = await begin("feito.bin");
+    await send(done.id, 1, UPLOAD_PART_BYTES);
+    await send(done.id, 2, 10);
+    await finishFileUpload(deps, actor, owner, f.org.id, done.id);
+    const open = await begin("no-meio.bin");
+    await send(open.id, 1, UPLOAD_PART_BYTES);
+    const parts = await f.db.select({ number: schema.blobParts.number }).from(schema.blobParts);
+    expect(parts.filter((p) => p.number > 0)).toHaveLength(3);
+
+    await requestReset(f.db, f.owner.id, f.org.id);
+    expect(await resetWorkspace({ ...resetDeps(), blobs: deps.blobs }, f.org.id)).toBe(true);
+
+    expect(await f.db.select().from(schema.fileUploads)).toEqual([]);
+    expect(await f.db.select({ key: schema.blobParts.key }).from(schema.blobParts)).toEqual([]);
+    expect(await f.db.select({ key: schema.blobs.key }).from(schema.blobs)).toEqual([]);
   });
 
   test("jobs still waiting for what it erased go with it and do nothing if they ran; the kept ones stay", async () => {

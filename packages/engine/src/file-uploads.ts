@@ -409,6 +409,19 @@ export async function cancelFileUpload(deps: ArtifactDeps, owner: UploadOwner, o
   if (row.status !== "done") await dropUpload(deps, row);
 }
 
+/** A workspace's uploads still open: their parts are in a store, under no file yet. */
+export const openUploads = (db: Database, orgId: string) =>
+  db
+    .select()
+    .from(fileUploads)
+    .where(and(eq(fileUploads.orgId, orgId), eq(fileUploads.status, "open")));
+
+/** Drops what the store holds of an upload that never finished. */
+export async function abortParts(blobs: ArtifactDeps["blobs"], row: FileUploadRow) {
+  const store = await blobs.forConfig(row.orgId, row.storageConfigId);
+  await store.parts.abort(atStore(row));
+}
+
 /** Deletes an upload no request is finishing, then what the store holds of it. */
 async function dropUpload(deps: Pick<ArtifactDeps, "db" | "blobs">, row: FileUploadRow): Promise<boolean> {
   const [gone] = await deps.db
