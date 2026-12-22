@@ -263,8 +263,15 @@ export async function pairBrowser(deps: BrowserDeviceDeps, code: string, name: s
         .update(devices)
         .set({ machineId, name: "" })
         .where(and(eq(devices.orgId, device.orgId), eq(devices.id, device.id)));
-    await audit(tx, device, "paired", machineId ? { machineId } : undefined);
-    return { device, workspace: member.orgName, name: await shownName(tx, device) };
+    // On by default for the owner's agents. Only the owner's own request in their DM still drives it (ADR 0303 §2).
+    const agents = await eligible(tx, member, device.ownerUserId);
+    if (agents.length)
+      await tx
+        .insert(grants)
+        .values(agents.map((a) => ({ orgId: device.orgId, deviceId: device.id, agentId: a.id })))
+        .onConflictDoNothing();
+    await audit(tx, device, "paired", { agentIds: agents.map((a) => a.id), ...(machineId ? { machineId } : {}) });
+    return { device, workspace: member.orgName, name: await shownName(tx, device), agents };
   });
   await notifyBrowser(deps, result.device);
   return {
@@ -274,7 +281,7 @@ export async function pairBrowser(deps: BrowserDeviceDeps, code: string, name: s
       name: result.name,
       workspace: result.workspace,
       orgId: result.device.orgId,
-      agents: [],
+      agents: result.agents,
     } satisfies PairedBrowser,
   };
 }
