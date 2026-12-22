@@ -221,6 +221,39 @@ describe("in the channel", () => {
     expect(person.querySelector("em")?.textContent).toBe("amanhã");
     expect(person.querySelector(".ac-mention")?.textContent).toBe("@Ada");
   });
+
+  test("the workspace's own emoji show as pictures in the words, never inside code; an unknown name stays text", async () => {
+    const state = seedState();
+    state.customEmoji = [
+      {
+        id: "e1",
+        name: "parrot",
+        url: "/api/app/organizations/x/custom-emoji/files/p.gif",
+        animated: true,
+        aliasOf: null,
+      },
+    ];
+    state.messages.push({
+      id: "m-emoji",
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "person", id: "u-joao" },
+      body: "Shipped :parrot: at 10:30:45, `:parrot:` in code and :nope: too",
+      mentionedAgentIds: [],
+      agentRunId: null,
+      createdAt: new Date().toISOString(),
+    });
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(6);
+    const row = screen()
+      .getAllByRole("article")
+      .find((r) => r.textContent?.includes("Shipped")) as HTMLElement;
+    const pictures = [...row.querySelectorAll<HTMLImageElement>("img.ac-custom-emoji")];
+    expect(pictures.map((img) => img.getAttribute("alt"))).toEqual([":parrot:"]);
+    expect(row.querySelector("code")?.textContent).toBe(":parrot:");
+    expect(row.textContent).toContain(":nope:");
+    expect(row.textContent).toContain("10:30:45");
+  });
 });
 
 describe("```json fences", () => {

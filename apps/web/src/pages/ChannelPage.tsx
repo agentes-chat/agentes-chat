@@ -460,7 +460,13 @@ import { AuthorStatus } from "@/components/Presence";
 import { ProfileTrigger } from "@/components/ProfileCard";
 import { QuoteSelection } from "@/components/QuoteSelection";
 import { ReachLines } from "@/components/ReachLines";
-import { ConversationEmojiLabels, MessageReactions, useEmojiLabels, useMessageReactions } from "@/components/Reactions";
+import {
+  ConversationEmojiLabels,
+  MessageReactions,
+  useCustomEmojiSection,
+  useEmojiLabels,
+  useMessageReactions,
+} from "@/components/Reactions";
 import { ReportProblem } from "@/components/ReportProblem";
 import {
   type AskRegistry,
@@ -2905,6 +2911,8 @@ function ChannelView({
   };
   const sendMedia = useCallback((media: MessageMedia) => sendMediaNow.current(media), []);
   const mediaTabs = useMediaTabs(sendMedia);
+  // The workspace's own emoji (ADR 0329) atop the picker's Emojis panel: a pick writes `:name:` in the box.
+  const customEmoji = useCustomEmojiSection();
   // Voice messages (ADR 0100), where this person can write and the workspace has them; a reply to a mission goes in
   // text, to the mission. The recording goes in the box's thread with what was typed and the finished files, in one
   // message. A key pasted in the text stays in the box for the person to choose (`KeyGuardDialog`).
@@ -3894,6 +3902,7 @@ function ChannelView({
                                   emoji={mediaTabs ? { ...emojiLabels, button: mediaTabs.button } : emojiLabels}
                                   pickerTabs={mediaTabs?.tabs}
                                   pickerLabels={mediaTabs?.labels}
+                                  customEmoji={customEmoji}
                                   id={`composer-${thread?.id ?? channel.id}`}
                                   textareaRef={composer}
                                   keepsEsc={Boolean(stopTarget) && !chrome?.panel}

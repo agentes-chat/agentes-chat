@@ -311,6 +311,7 @@ export function useMessageMenu(
           open
           onOpenChange={setPicking}
           labels={reactions.labels}
+          custom={reactions.custom}
           onPick={(emoji) => reactions.toggle(reactionOf(emoji))}
           side="bottom"
           align="end"

@@ -1,17 +1,22 @@
 import type { ReactionCount } from "@agenteschat/client";
-import { useReactions, useToggleReaction } from "@agenteschat/client";
+import { useCustomEmoji, useReactions, useToggleReaction } from "@agenteschat/client";
 import { formatInt, joinNames, keepWhole } from "@agenteschat/client/lib/format";
+import { can } from "@agenteschat/client/lib/permissions";
 import {
   AvatarStack,
   Button,
+  CustomEmoji,
   EMOJI_CATEGORIES,
   type EmojiCategoryId,
   type EmojiPickerLabels,
   EmojiPickerPopover,
   Icon,
+  type PickerCustomSection,
   Reaction,
   Reactions,
 } from "@agenteschat/ui";
+import { customEmojiNameOf } from "@agenteschat/ui/custom-emoji";
+import { useNavigate } from "@tanstack/react-router";
 import { createContext, useContext, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -62,6 +67,39 @@ export function useEmojiLabels(): EmojiPickerLabels {
 }
 
 /**
+ * The workspace's own emoji for a picker (ADR 0329): first in its Emojis panel, and for who configures the workspace a
+ * way to Settings › Custom emoji. None for a member while the workspace has none.
+ */
+export function useCustomEmojiSection(): PickerCustomSection | undefined {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const navigate = useNavigate();
+  const { list } = useCustomEmoji(org.id);
+  const admin = can(org, "configure");
+  return useMemo(() => {
+    if (list.length === 0 && !admin) return undefined;
+    const manage = {
+      label: t("emoji.manage"),
+      onSelect: () =>
+        void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section: "emoji" } }),
+    };
+    return { label: t("emoji.custom"), items: list, ...(admin ? { manage } : {}) };
+  }, [list, admin, t, navigate, org.id]);
+}
+
+/**
+ * How a stored reaction shows: one of the workspace's own emoji as its picture; one deleted since, or another
+ * workspace's, as its `:name:` (ADR 0329); a unicode one as itself.
+ */
+export function ReactionGlyph({ reaction }: { reaction: string }) {
+  const { org } = useOrg();
+  const { byName } = useCustomEmoji(org.id);
+  const name = customEmojiNameOf(reaction);
+  const own = name ? byName.get(name) : undefined;
+  return own ? <CustomEmoji name={own.name} url={own.url} /> : reactionEmoji(reaction);
+}
+
+/**
  * A message's reactions: the list from the message (server) until this
  * client loaded or heard newer ones (`message.reactions`), and `toggle`.
  * On an agent's reply (`feedback`), 👍 and 👎 are one opinion: one replaces the other,
@@ -90,7 +128,8 @@ export function useMessageReactions(
     mutation.mutate({ reaction, on: !mine });
   };
   const labels = useEmojiLabels();
-  return { list, toggle, pending: mutation.isPending, userId: me.user.id, labels };
+  const custom = useCustomEmojiSection();
+  return { list, toggle, pending: mutation.isPending, userId: me.user.id, labels, custom };
 }
 
 /** The row's menu, toolbar and pills all act on the same snapshot and pending mutation. */
@@ -102,6 +141,7 @@ export function ReactButton({ reactions }: { reactions: MessageReactionState }) 
   return (
     <EmojiPickerPopover
       labels={reactions.labels}
+      custom={reactions.custom}
       onPick={(emoji) => reactions.toggle(reactionOf(emoji))}
       align="end"
       trigger={<Button variant="ghost" size="sm" iconOnly icon="smile" aria-label={t("reactions.react")} />}
@@ -117,7 +157,7 @@ export function MessageReactions({ reactions }: { reactions: MessageReactionStat
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
-  const { list, toggle, userId, labels } = reactions;
+  const { list, toggle, userId, labels, custom } = reactions;
   const shown = list.filter((r) => r.count > 0);
   if (shown.length === 0) return null;
   const nameOf = (id: string) =>
@@ -144,7 +184,7 @@ export function MessageReactions({ reactions }: { reactions: MessageReactionStat
             onClick={() => toggle(r.reaction)}
           >
             <span className="ac-react__emoji" aria-hidden="true">
-              {emoji}
+              <ReactionGlyph reaction={r.reaction} />
             </span>
             {agentIds.length > 0 && (
               // Agents that reacted instead of replying: their mini avatars, in the same pill.
@@ -159,6 +199,7 @@ export function MessageReactions({ reactions }: { reactions: MessageReactionStat
       })}
       <EmojiPickerPopover
         labels={labels}
+        custom={custom}
         onPick={(emoji) => toggle(reactionOf(emoji))}
         side="top"
         align="start"

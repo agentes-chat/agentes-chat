@@ -35,6 +35,7 @@ export type SettingsSection =
   | "billing"
   | "import"
   | "media"
+  | "emoji"
   | "voice"
   | "about";
 
@@ -70,6 +71,8 @@ export const SETTINGS_SECTIONS: {
   { id: "general", icon: "settings", allowed: (o) => can(o, "configure") },
   // GIFs and stickers in chat (ADR 0091): who configures the workspace.
   { id: "media", icon: "sticker", allowed: (o) => can(o, "configure") },
+  // The workspace's own emoji (ADR 0329): who configures the workspace adds and removes them; everyone uses them.
+  { id: "emoji", icon: "smile", allowed: (o) => can(o, "configure") },
   // Voice messages (ADR 0100): who configures the workspace, on a self-hosted server only. agentes.chat Cloud runs its
   // own speech engine, so the section has nothing to offer there (product decision).
   { id: "voice", icon: "mic", allowed: (o, server) => selfHosted(server) && can(o, "configure") },
