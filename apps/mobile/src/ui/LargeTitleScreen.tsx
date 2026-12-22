@@ -1,15 +1,18 @@
 import { type NativeStackNavigationOptions, Stack, useIsFocused } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { Platform, type ScrollEvent, StyleSheet, View } from "react-native";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { type LayoutChangeEvent, Platform, type ScrollEvent, StyleSheet, View } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
   type AnimatedRef,
   type SharedValue,
+  useAnimatedReaction,
   useAnimatedRef,
   useAnimatedStyle,
+  useSharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
 import { frameClock } from "@/agent/clock";
 import { LivePause, useStillWhileScrolling } from "@/agent/live";
 import { CoverBarBackdrop, CoverParallax, FadingHeaderTitle } from "./cover";
@@ -77,6 +80,11 @@ export interface LargeTitleScreenProps {
   onScrollBeginDrag?: () => void;
   /** The list came to rest after a scroll (let go without a glide, or at the glide's end): the Drive's cards look. */
   onScrollEnd?: () => void;
+  /**
+   * The end of what the list holds comes near (`NEAR_END`): told once for each length it has, so a list that grows by a
+   * few rows there (Conversas) is asked again at its new end. Used with `drawnTitle`.
+   */
+  onNearEnd?: () => void;
   /**
    * Drawn fixed over the screen's foot, under the bar's band and the tab foot, never scrolling: what shows as the list
    * is pulled past its end (Conversas: the team peeking up from behind the tab bar), handed the list's scroll view to
@@ -306,6 +314,7 @@ function DrawnTitleScreen({
   onScrollEnd,
   grouped = false,
   collapsed = false,
+  onNearEnd,
   pastEnd,
   slot,
 }: ScreenProps) {
@@ -332,6 +341,7 @@ function DrawnTitleScreen({
   });
   const scroll = { ...titled, ...still };
   const { y } = scroll;
+  const nearEnd = useNearEnd(y, onNearEnd);
   const actionOptions = useHeaderActionOptions(searchItems(search) ?? { right: actions, left, leftActions });
   // The bar's plain title: the search's while it is on; the screen's, folded or under the search's content.
   const plainTitle = search?.title ?? (collapsed || searching ? title : null);
@@ -391,6 +401,8 @@ function DrawnTitleScreen({
           onScrollEndDrag={scroll.onScrollEndDrag}
           onMomentumScrollBegin={scroll.onMomentumScrollBegin}
           onMomentumScrollEnd={scroll.onMomentumScrollEnd}
+          onLayout={nearEnd.onLayout}
+          onContentSizeChange={nearEnd.onContentSizeChange}
           scrollEventThrottle={16}
           // The pixel orbit stands in for the wheel, hidden on iOS (Android keeps its own over the content). Android's
           // comes down under the clear bar (the list starts under it, at the top of the screen: from there it stopped
@@ -451,6 +463,39 @@ function DrawnTitleScreen({
       {searching ? null : foot?.node}
     </View>
   );
+}
+
+/** How much of the list is left under the screen when its end counts as near, in screens: read ahead of a fling. */
+const NEAR_END = 1.5;
+
+/**
+ * Tells when the end of what a list holds comes within reach (`onNearEnd`), read from its scroll on the UI thread and
+ * told once for each length its content has.
+ */
+function useNearEnd(y: SharedValue<number>, onNearEnd: (() => void) | undefined) {
+  const screen = useSharedValue(0);
+  const content = useSharedValue(0);
+  const told = useSharedValue(0);
+  const latest = useRef(onNearEnd);
+  latest.current = onNearEnd;
+  const [tell] = useState(() => () => latest.current?.());
+  useAnimatedReaction(
+    () => {
+      const length = content.get();
+      const tall = screen.get();
+      const near = length > 0 && tall > 0 && length - y.get() - tall < tall * NEAR_END;
+      return near && length !== told.get() ? length : 0;
+    },
+    (length) => {
+      if (length === 0) return;
+      told.set(length);
+      scheduleOnRN(tell);
+    },
+  );
+  return {
+    onLayout: (e: LayoutChangeEvent) => screen.set(e.nativeEvent.layout.height),
+    onContentSizeChange: (_width: number, height: number) => content.set(height),
+  };
 }
 
 /** Keep the outgoing title, cover and scroll view out of a focus change. The clock already holds the
