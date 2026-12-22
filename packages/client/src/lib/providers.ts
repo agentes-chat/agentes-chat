@@ -117,6 +117,10 @@ export const providerOf = (id: string): ProviderEntry | undefined =>
   PROVIDERS.find((p) => p.id === id || p.label === id);
 export const providerLabel = (id: string) => providerOf(id)?.label ?? id;
 
+/** The maker of what an agent thinks with, by name; null with none to say: a workspace's own endpoint has no maker. */
+export const makerName = (maker: string | null | undefined) =>
+  maker && maker !== CUSTOM_PROVIDER ? providerLabel(maker) : null;
+
 type NamedKey = Pick<Credential, "label" | "provider"> & Partial<Pick<Credential, "endpoint">>;
 
 /** A saved key in a sentence: a workspace endpoint by its own name ("Gateway Sul"), any other by its provider's. */
@@ -333,10 +337,10 @@ export const autoMakerOf = (
 /**
  * What an agent on an API key thinks with, by name: its model ("Sonnet 5.5"), or on Automático the maker of the key it
  * runs on (`autoMakerOf`: "Claude"), the way the right hand's panel names its key. "Automático" only while no key is
- * known. `label`: the model's label in the catalog.
+ * known, or on a workspace's own endpoint. `label`: the model's label in the catalog.
  */
 export const apiModelName = (t: TFunction, model: string, label: string | undefined, maker: string | undefined) =>
-  isAuto(model) ? (maker ? providerLabel(maker) : t("brain.auto.label")) : (label ?? model);
+  isAuto(model) ? (makerName(maker) ?? t("brain.auto.label")) : (label ?? model);
 
 /** Automático's sizes and the server's own tier rule (`modelForTier`): a tier's default reads as the one that runs. */
 export { MODEL_TIERS, nearestTier } from "@agenteschat/providers/catalog";

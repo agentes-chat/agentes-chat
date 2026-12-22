@@ -155,7 +155,10 @@ test("an agent's AI by name: its account, a key with its maker, or none", () => 
   expect(agentAi(t, null, plan, { idle: false })).toMatchObject({ mark: "claude", name: "Trabalho" });
   const key = { id: "k", provider: "openai", label: "Time", usedBy: [{ id: "a", name: "a" }] } as AiHubKey;
   const hub = { accounts: [], keys: [key], order: [], keyFallback: false, canManageKeys: true, canConfigure: true };
-  expect(agentAi(t, hub, agent("a"), { idle: false })).toMatchObject({ mark: "openai", name: "Time", key });
+  expect(agentAi(t, hub, agent("a"), { idle: false })).toMatchObject({ mark: "openai", text: "OpenAI · Time", key });
+  // A workspace's own endpoint goes by its name alone.
+  const own = { ...key, provider: "custom", label: "Gateway" };
+  expect(agentAi(t, { ...hub, keys: [own] }, agent("a"), { idle: false }).text).toBe("Gateway");
   expect(agentAi(t, hub, agent("a"), { idle: true })).toEqual({
     mark: null,
     name: "aiFlow.none",

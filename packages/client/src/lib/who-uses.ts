@@ -17,7 +17,7 @@ import { brainLine } from "./brain";
 import { planLabel, planMark, planOfAccount } from "./no-ai";
 import { accountName } from "./plan-usage";
 import { planOf, planReplies } from "./plans";
-import { AUTO, isAuto, providerLabel } from "./providers";
+import { AUTO, apiModelName, makerName } from "./providers";
 import { isRightHand } from "./right-hand";
 
 /*
@@ -174,8 +174,8 @@ export function agentAi(
   agent: Pick<Agent, "id" | "brain" | "model">,
   o: { idle: boolean; modelLabel?: string | undefined; maker?: string | undefined },
 ): AgentAi {
-  const withMaker = (maker: string, name: string) =>
-    name.toLowerCase().includes(maker.toLowerCase()) ? name : `${maker} · ${name}`;
+  const withMaker = (maker: string | null, name: string) =>
+    !maker || name.toLowerCase().includes(maker.toLowerCase()) ? name : `${maker} · ${name}`;
   const { brain } = agent;
   if (brain && brain.kind !== "model") {
     const plan = planOfAccount({ kind: brain.kind, provider: brain.provider ?? null });
@@ -185,12 +185,8 @@ export function agentAi(
   }
   if (o.idle) return { mark: null, name: t("aiFlow.none"), text: t("aiFlow.none"), none: true };
   const key = hub?.keys.find((k) => k.usedBy?.some((u) => u.id === agent.id));
-  if (key) return { mark: key.provider, name: key.label, text: withMaker(providerLabel(key.provider), key.label), key };
-  const name = brainLine(
-    t,
-    brain,
-    isAuto(agent.model) ? (o.maker ? providerLabel(o.maker) : t("brain.auto.label")) : (o.modelLabel ?? agent.model),
-  ).text;
+  if (key) return { mark: key.provider, name: key.label, text: withMaker(makerName(key.provider), key.label), key };
+  const name = brainLine(t, brain, apiModelName(t, agent.model, o.modelLabel, o.maker)).text;
   return { mark: brain?.maker ?? o.maker ?? null, name, text: name };
 }
 

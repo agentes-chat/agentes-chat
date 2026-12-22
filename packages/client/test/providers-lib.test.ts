@@ -164,6 +164,8 @@ describe("what an agent on a key thinks with, by name", () => {
     // No key known yet (or no AI): the mode's own name.
     expect(apiModelName(t, "auto", undefined, autoMakerOf(status, "otto"))).toBe("Automático");
     expect(apiModelName(t, "auto", undefined, autoMakerOf(undefined, "iara"))).toBe("Automático");
+    // A workspace's own endpoint has no maker to say.
+    expect(apiModelName(t, "auto", undefined, "custom")).toBe("Automático");
     // A model picked by name keeps it.
     expect(apiModelName(t, "claude-sonnet-5-5", "Sonnet 5.5", "anthropic")).toBe("Sonnet 5.5");
     expect(apiModelName(t, "my-model", undefined, undefined)).toBe("my-model");
