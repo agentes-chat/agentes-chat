@@ -6,6 +6,7 @@ import {
   brainTopic,
   CLAUDE_SHARED_PROTOCOL,
   CLI_COPIES_PROTOCOL,
+  CLI_RELEASES_PROTOCOL,
   CO_AUTHOR_CASE_PROTOCOL,
   CUSTOM_PROXY_PROTOCOL,
   EGRESS_ONLY_PROTOCOL,
@@ -20,6 +21,7 @@ import {
   type KeyWrapper,
   listenResumedTopic,
   MACHINE_CLOSE,
+  MAESTRI_PROTOCOL,
   MAX_FRAME_BYTES,
   type MachineErrorCode,
   type MachineOp,
@@ -30,6 +32,7 @@ import {
   MIN_RUNNER_PROTOCOL,
   machineRpcReplyTopic,
   machineRpcTopic,
+  maestriStartsWork,
   PAUSE_PROTOCOL,
   PHONE_PAIRING_PROTOCOL,
   PHONES_PROTOCOL,
@@ -46,13 +49,24 @@ import {
 } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, lt, schema, sql } from "@agenteschat/db";
 import type { ToolImage } from "@agenteschat/providers";
-import { CLI_PINS } from "@agenteschat/providers/cli-pins";
+import type { CliPins } from "@agenteschat/providers/cli-pins";
 import { proxyForMachine } from "./agent-proxies";
 import { getAgentCached } from "./agents";
 import { UUID } from "./authority";
+import { noteCaptchaSent } from "./browser/captcha-jobs";
 import { TtlCache } from "./cache";
 import { CLI_OF_KIND, storeCliFetch } from "./cli-fetch";
+import {
+  CLI_RELEASES_EVENT,
+  type CliReleaseSettings,
+  cliReleaseRows,
+  effectivePins,
+  FETCH_STAGE,
+  fleetPins,
+  reportCliFailure,
+} from "./cli-releases";
 import { noticeComputerBack, queueDownChecks } from "./computer-down";
+import { openSecret, type SealedSecret, sealSecret } from "./crypto";
 import { internetSharedGroup, type MachinePhoneRow, publishDevicesChanged, syncMachinePhones } from "./devices";
 import { queueDiskFullEmail } from "./email";
 import { cutText } from "./format";
@@ -234,6 +248,8 @@ export interface MachineCaller {
   wake?(machineId: string, why: WakeWhy): Promise<void>;
   /** Who a workspace's computers serve changed (a new seat of the right hand): they are told before this resolves. */
   agentsChanged?(orgId: string): Promise<void>;
+  /** The coding CLIs' pins every computer is sent, no canary's (ADR 0327), from the hub's cached releases. */
+  fleetPins?(): Promise<CliPins>;
 }
 
 /** How long a run waits, still working, for a computer just gone: a runner dialing again is back within seconds. */
@@ -315,22 +331,57 @@ export async function callWhenBack<T>(
 export const PERSON_WAKE_WAIT_MS = 45_000;
 
 /**
- * Whether a person's request may go to the computer now: online, or in standby and woken for it within
- * `PERSON_WAKE_WAIT_MS` (people never see it sleep, ADR 0161). Once per request; jobs never wait.
+ * How long a person's request waits for a computer away for our own work (a restart, an update, a move) or just gone
+ * (its runner dialing again): under Cloudflare's 100 s for an origin's answer, leaving room for the request itself.
+ */
+export const PERSON_BACK_WAIT_MS = 60_000;
+
+/** Away for what we do to it, or just gone (`shownReconnecting`): it comes back by itself. */
+const comingBack = (status: Pick<MachineStatus, "online" | "lastSeenAt" | "maintenance">) =>
+  !status.online && (status.maintenance?.away === true || Date.now() < reconnectEnds(status));
+
+/**
+ * Whether a person's request may go to the computer now: online; in standby and woken for it within
+ * `PERSON_WAKE_WAIT_MS` (people never see it sleep, ADR 0161); or back within `PERSON_BACK_WAIT_MS` from our own
+ * restart or update or a blip, which people see as "Reconnecting", never offline. Once per request; jobs never wait.
  */
 export async function awakeForPerson(
   machines: Pick<MachineCaller, "status" | "wake">,
-  status: Pick<MachineStatus, "id" | "online" | "standby"> | null | undefined,
+  status: Pick<MachineStatus, "id" | "online" | "standby" | "lastSeenAt" | "maintenance"> | null | undefined,
 ): Promise<boolean> {
   if (!status) return false;
   if (status.online) return true;
-  if (!status.standby) return false;
-  const back = await computerBackSoon(machines, status.id, {
-    justGone: false,
-    wakeWaitMs: PERSON_WAKE_WAIT_MS,
-    why: "call",
-  });
-  return back === true;
+  if (status.standby) {
+    const back = await computerBackSoon(machines, status.id, {
+      justGone: false,
+      wakeWaitMs: PERSON_WAKE_WAIT_MS,
+      why: "call",
+    });
+    return back === true;
+  }
+  const until = Date.now() + PERSON_BACK_WAIT_MS;
+  let now: typeof status | null = status;
+  while (now && comingBack(now) && Date.now() < until) {
+    await sleep(Math.min(1_000, until - Date.now()));
+    now = await machines.status(status.id).catch(() => null);
+    if (now?.online) return true;
+  }
+  return false;
+}
+
+/**
+ * The computer as `awakeForPerson` leaves it for a person's request, or `MachineOfflineError` saying why it is away
+ * (what we do to it) or that it is off.
+ */
+export async function requireAwakeForPerson(
+  machines: Pick<MachineCaller, "status" | "wake">,
+  machine: { id: string; name: string; kind?: string | null },
+): Promise<MachineStatus> {
+  const status = await machines.status(machine.id);
+  if (!status || !(await awakeForPerson(machines, status))) {
+    throw new MachineOfflineError(machine.name, machine.kind, status?.maintenance);
+  }
+  return status.online ? status : ((await machines.status(machine.id)) ?? status);
 }
 
 interface Pending {
@@ -400,6 +451,8 @@ export interface MachineHubDeps {
   errors?: ErrorReporter;
   /** Opens the proxy a workspace chose for its agents (ADR 0262), sent in `welcome`; none: no proxy is sent. */
   keyWrappers?: KeyWrapper[];
+  /** The coding CLIs follow their vendors' releases (`CLI_RELEASES`, ADR 0327); absent: the code's pins only. */
+  cliReleases?: CliReleaseSettings;
   log?: { warn(message: string, data?: Record<string, unknown>): void };
 }
 
@@ -438,6 +491,7 @@ export function requestTimeoutMs(request: MachineRequest) {
 }
 
 type RpcReply = { ok: true; data: unknown } | { ok: false; error: { code: string; message: string } };
+const pairsMaestri = (request: MachineRequest) => request.op === "maestri" && request.action.kind === "pair";
 
 /** What a tool of the right hand reads when its request would go out under its own id: nothing was sent. */
 export const RIGHT_HAND_OWN_ID_MESSAGE =
@@ -458,6 +512,8 @@ export const isLockedTurn = (request: MachineRequest) =>
  */
 export function isNewWork(request: MachineRequest) {
   switch (request.op) {
+    case "maestri":
+      return maestriStartsWork(request.action);
     case "task.status":
     case "task.cancel":
     case "task.output":
@@ -687,6 +743,18 @@ export function createMachineHub(deps: MachineHubDeps) {
   const subscriptions: Unsubscribe[] = [];
   let hooks: MachineMissionHooks = {};
   let browserHooks: MachineBrowserHooks = {};
+  const releases = cliReleaseRows(db);
+  /** The pin list its runner fetches the coding CLIs by (ADR 0228 §6, ADR 0327): a new pin needs no new runner. */
+  const sendPins = async (conn: MachineConnection) => {
+    if (conn.protocol < CLI_COPIES_PROTOCOL) return;
+    // An older runner would take a lower pin it is sent later: it gets the code's pins alone, as it always did.
+    const follows = deps.cliReleases?.on && conn.protocol >= CLI_RELEASES_PROTOCOL;
+    // Unread, nothing is sent: the runner keeps the list it was sent last.
+    const rows = follows ? await releases.rows().catch(() => null) : [];
+    if (!rows) return;
+    const { pins, released } = effectivePins(rows, deps.cliReleases);
+    send(conn, { type: "clis.pins", pins: pins as unknown as Record<string, unknown>, released });
+  };
 
   const send = (conn: MachineConnection, frame: ServerFrame) => {
     if (conn.closed) return;
@@ -1053,10 +1121,7 @@ export function createMachineHub(deps: MachineHubDeps) {
     }
     // Pings start with `welcome` (the runner's watchdog starts there), not after the slower work below.
     startPings(conn);
-    // The pin list its runner fetches the coding CLIs by (ADR 0228 §6): this server's, so a new pin needs no new runner.
-    if (conn.protocol >= CLI_COPIES_PROTOCOL) {
-      send(conn, { type: "clis.pins", pins: CLI_PINS as unknown as Record<string, unknown> });
-    }
+    await sendPins(conn);
     // The workspace's own computer (ADR 0056 §10): ready on its first hello, with its agents, before they are listed.
     const readyEmail = deps.readyEmail ? { ...deps.readyEmail, machines: hub } : null;
     await onManagedMachineHello({ db, pubsub, readyEmail }, machine).catch((error) =>
@@ -1217,6 +1282,8 @@ export function createMachineHub(deps: MachineHubDeps) {
     protocol: number,
     machineId: string | null,
   ): Promise<R> {
+    if (request.op === "maestri" && protocol < MAESTRI_PROTOCOL)
+      throw new MachineRequestError("unsupported", "Update the computer before connecting Maestri.");
     const scope = request.agent;
     if (!scope || !orgId) return request;
     // A read that fails sends nothing: who the id is must be known before it goes out. An id that is no row's
@@ -1571,9 +1638,19 @@ export function createMachineHub(deps: MachineHubDeps) {
     options: MachineCallOptions = {},
   ): Promise<MachineReplies[Op]> {
     void pruneRows();
+    // The short-lived Wire code can authorize a new device. Seal it for the replica holding the socket.
+    let stored = request as unknown as Record<string, unknown>;
+    if (pairsMaestri(request)) {
+      const wrapper = deps.keyWrappers?.[0];
+      if (!wrapper) throw new MachineRequestError("unsupported", "This server cannot protect a pairing code.");
+      stored = {
+        op: "maestri",
+        pairing: await sealSecret(wrapper, JSON.stringify(request), `maestri|${machine.orgId}|${machine.id}`),
+      };
+    }
     const [rpc] = await db
       .insert(machineRpc)
-      .values({ orgId: machine.orgId, machineId: machine.id, request: request as unknown as Record<string, unknown> })
+      .values({ orgId: machine.orgId, machineId: machine.id, request: stored })
       .returning({ id: machineRpc.id });
     if (!rpc) throw new Error("machine_rpc insert returned nothing");
     let wake: (() => void) | null = null;
@@ -1598,10 +1675,10 @@ export function createMachineHub(deps: MachineHubDeps) {
           .catch(() => []);
         if (row && (row.status === "done" || row.status === "failed")) {
           const reply = row.reply as RpcReply | null;
-          if (SCREEN_PICTURE_OPS.has(request.op)) {
+          if (SCREEN_PICTURE_OPS.has(request.op) || request.op === "maestri") {
             await db
               .update(machineRpc)
-              .set({ reply: null })
+              .set({ reply: null, ...(request.op === "maestri" ? { request: { op: "maestri" } } : {}) })
               .where(eq(machineRpc.id, rpc.id))
               .catch(() => undefined);
           }
@@ -1682,7 +1759,18 @@ export function createMachineHub(deps: MachineHubDeps) {
       const controller = new AbortController();
       running.set(rpcId, controller);
       try {
-        const request = row.request as unknown as MachineRequest;
+        let request = row.request as unknown as MachineRequest;
+        if (request.op === "maestri") {
+          if (conn.protocol < MAESTRI_PROTOCOL) throw new MachineRequestError("unsupported", "Update the computer.");
+          if (row.request.pairing) {
+            const raw = await openSecret(
+              deps.keyWrappers ?? [],
+              row.request.pairing as SealedSecret,
+              `maestri|${row.orgId}|${row.machineId}`,
+            );
+            request = JSON.parse(raw) as MachineRequest;
+          }
+        }
         const data = await callLocal(conn, request, { signal: controller.signal });
         reply = { ok: true, data };
       } catch (error) {
@@ -1802,6 +1890,11 @@ export function createMachineHub(deps: MachineHubDeps) {
         );
         return;
       }
+      if (event.type === CLI_RELEASES_EVENT) {
+        releases.forget();
+        for (const conn of local.values()) queueMicrotask(() => void sendPins(conn).catch(() => undefined));
+        return;
+      }
       if (event.type === "machine.agents" && typeof event.orgId === "string") {
         // The org's agents changed: its machines here list them again (outside the publisher's call stack).
         for (const conn of local.values()) {
@@ -1821,6 +1914,11 @@ export function createMachineHub(deps: MachineHubDeps) {
 
   const hub = {
     replicaId,
+
+    /** The pins every computer is sent, no canary's, from the rows cached for the hellos (ADR 0327). */
+    async fleetPins() {
+      return fleetPins(deps.cliReleases?.on ? await releases.rows() : [], deps.cliReleases);
+    },
 
     /** Hellos turned away busy (`maxHellos`) since the last call, for the process's vitals. */
     takeBusyHellos() {
@@ -1883,7 +1981,12 @@ export function createMachineHub(deps: MachineHubDeps) {
       else if (frame.type === "browser.pointer") browserHooks.pointer?.(conn.machineId, frame);
       else if (frame.type === "desktop.pointer") browserHooks.desktopPointer?.(conn.machineId, frame);
       else if (frame.type === "stream.starting") browserHooks.streamStarting?.(conn.machineId, frame.streamId);
-      else if (frame.type === "desktop.started") {
+      else if (frame.type === "browser.captcha.sent") {
+        if (conn.orgId && UUID.test(frame.attemptId)) {
+          const at = { orgId: conn.orgId, machineId: conn.machineId, attemptId: frame.attemptId };
+          await noteCaptchaSent({ db, pubsub }, at).catch(() => undefined);
+        }
+      } else if (frame.type === "desktop.started") {
         const { type: _, ...start } = frame;
         await recordDesktopStarted(db, { orgId: conn.orgId, machineId: conn.machineId, ...start }).catch(
           () => undefined,
@@ -1958,6 +2061,16 @@ export function createMachineHub(deps: MachineHubDeps) {
             p.touch?.();
             runIds.push(brain.runId);
           }
+        }
+        if (frame.fetch.state === "failed") {
+          const { reason, version } = frame.fetch;
+          // Each computer's own report (its id in the message), so a release that fails on many shows how many.
+          const message = `${frame.cli} ${version}: ${reason} on computer ${conn.machineId}`;
+          // Offline and no build here are the computer's, not the release's: warnings.
+          reportCliFailure(deps.errors, FETCH_STAGE[reason], frame.cli, version, message, {
+            level: reason === "offline" || reason === "no_build" ? "warning" : "error",
+            tags: { reason, machine_id: conn.machineId ?? undefined, org_id: conn.orgId ?? undefined },
+          });
         }
         await storeCliFetch({ db, pubsub }, conn.machineId as string, frame.cli, frame.fetch, runIds).catch((error) =>
           deps.log?.warn("cli.fetch failed", { machineId: conn.machineId, cli: frame.cli, error: String(error) }),

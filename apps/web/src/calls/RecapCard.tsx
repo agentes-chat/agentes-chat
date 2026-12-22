@@ -3,8 +3,10 @@ import {
   parseCallIdentity,
   recapCanMakeTasks,
   recapStateOf,
+  recordingLength,
   transcriptCsv,
   transcriptFileName,
+  transcriptShown,
   transcriptText,
   transcriptTurns,
 } from "@agenteschat/client/lib/call-card";
@@ -76,7 +78,7 @@ function RecapFaces({ card }: { card: CallRecapCard }) {
   );
 }
 
-/** The call's recordings, one line each ("Recorded · 32 minutes"), Watch opening the video in the viewer. */
+/** The call's recordings, one line each ("Recorded · 32 minutes", "Recorded · 22 seconds"), Watch opening the video in the viewer. */
 function RecapRecordings({ card }: { card: CallRecapCard }) {
   const { t } = useTranslation();
   const viewer = useMaybeArtifactViewer();
@@ -84,21 +86,19 @@ function RecapRecordings({ card }: { card: CallRecapCard }) {
   if (saved.length === 0) return null;
   return (
     <ul className="call-recap__recordings">
-      {saved.map((r) => (
-        <li key={r.recordingId} className="call-recap__recording">
-          <span>
-            {[
-              t("callRecap.recorded"),
-              t("callRecap.minutes", { count: Math.max(1, Math.round((r.durationMs ?? 0) / 60_000)) }),
-            ].join(" · ")}
-          </span>
-          {viewer && r.artifactId && (
-            <Button size="sm" variant="ghost" icon="play" onClick={() => r.artifactId && viewer.open(r.artifactId)}>
-              {t("callRecap.watch")}
-            </Button>
-          )}
-        </li>
-      ))}
+      {saved.map((r) => {
+        const length = recordingLength(r.durationMs ?? 0);
+        return (
+          <li key={r.recordingId} className="call-recap__recording">
+            <span>{[t("callRecap.recorded"), t(`callRecap.${length.unit}`, { count: length.count })].join(" · ")}</span>
+            {viewer && r.artifactId && (
+              <Button size="sm" variant="ghost" icon="play" onClick={() => r.artifactId && viewer.open(r.artifactId)}>
+                {t("callRecap.watch")}
+              </Button>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -150,7 +150,9 @@ function RecapDialog({
     const who = parseCallIdentity(speaker);
     return (who && card.participants.find((p) => p.kind === who.kind && p.id === who.id)?.name) ?? "";
   };
-  const turns = transcriptTurns(transcript.data?.items ?? []);
+  const turns = transcriptTurns(
+    transcriptShown(transcript.data?.items ?? [], { handUp: t("callRecap.handUp"), handDown: t("callRecap.handDown") }),
+  );
   const title = card.title || t("callRecap.titleDm");
   // The transcript to keep, made here from what the tab shows: plain text, or a CSV a spreadsheet opens.
   const download = (ext: "txt" | "csv") => {

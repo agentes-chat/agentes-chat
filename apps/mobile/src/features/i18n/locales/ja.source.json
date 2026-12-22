@@ -494,6 +494,9 @@
   "chats.view.sections": {
     "value": "Sections"
   },
+  "chats.view.sectors": {
+    "value": "Sectors"
+  },
   "chats.view.dms": {
     "value": "Direct messages"
   },
@@ -2226,6 +2229,12 @@
       "other": "Routine paused"
     }
   },
+  "activity.kind.routine_script": {
+    "value": {
+      "one": "Routine became a habit",
+      "other": "Routines became habits"
+    }
+  },
   "activity.kind.routine_stalled": {
     "value": {
       "one": "Routine waiting for the computer",
@@ -2678,6 +2687,12 @@
   "settingsSearch.words.audit": {
     "value": "log, history"
   },
+  "settingsSearch.words.contact": {
+    "value": "help, support, contact, question, chat"
+  },
+  "settingsSearch.words.feedback": {
+    "value": "bug, problem, idea, suggestion, report"
+  },
   "homeLayout.title": {
     "value": "Customize Chats"
   },
@@ -2860,6 +2875,15 @@
   },
   "me.workspace": {
     "value": "Workspace"
+  },
+  "me.help": {
+    "value": "Help"
+  },
+  "me.helpCenter": {
+    "value": "Help center"
+  },
+  "me.whatsNew": {
+    "value": "What's new"
   },
   "me.workspaceMore": {
     "value": {
@@ -5792,7 +5816,7 @@
     "value": "View screen"
   },
   "settings.machine.specs": {
-    "value": "{{cpus}} CPUs · {{memoryGb}} GB · {{diskGb}} GB disk"
+    "value": "{{cpus}} CPUs · {{memoryGb}} GB · {{storage}} storage"
   },
   "settings.machine.folders": {
     "value": "Folders"
@@ -5870,7 +5894,7 @@
     "value": "Version"
   },
   "settings.machine.disk": {
-    "value": "Disk"
+    "value": "Storage"
   },
   "settings.import.preparing": {
     "value": "Preparing the file…"
@@ -6907,6 +6931,15 @@
   },
   "dashboards.example.share4": {
     "value": "Free"
+  },
+  "dashboards.example.customUnit": {
+    "value": "days"
+  },
+  "dashboards.example.customCaption": {
+    "value": "Record: {record} days"
+  },
+  "dashboards.example.customButton": {
+    "value": "Reset"
   },
   "dashboards.formatAuto": {
     "value": "{{name}} picks the best one"
@@ -7958,6 +7991,12 @@
   "surface.orType": {
     "value": "Or send this code there"
   },
+  "surface.appCodeText": {
+    "value": "Sign in with {{surface}} on the page that opens, then come back here."
+  },
+  "surface.appOpenFailed": {
+    "value": "Couldn't open the page on this phone. Try again, or link from a computer."
+  },
   "arrival.ai.more": {
     "value": "More options"
   },
@@ -8077,6 +8116,18 @@
       "one": "A call is on here with {{count}} person",
       "other": "A call is on here with {{count}} people"
     }
+  },
+  "phoneCall.liveIn": {
+    "value": {
+      "one": "A call is on with {{count}} person",
+      "other": "A call is on with {{count}} people"
+    }
+  },
+  "phoneCall.inElsewhere": {
+    "value": "You're in this call on another device"
+  },
+  "phoneCall.inElsewhereHome": {
+    "value": "You're in a call on another device"
   },
   "phoneCall.minimize": {
     "value": "Minimize the call"
@@ -8244,6 +8295,12 @@
     "value": {
       "one": "{{count}} minute",
       "other": "{{count}} minutes"
+    }
+  },
+  "phoneCall.recap.seconds": {
+    "value": {
+      "one": "{{count}} second",
+      "other": "{{count}} seconds"
     }
   },
   "phoneCall.recap.actionItems": {

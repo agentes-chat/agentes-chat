@@ -207,6 +207,7 @@ type WhatKey =
   | "runFailedMany"
   | "runFailedManyAny"
   | "routinePaused"
+  | "routineScript"
   | "routineStalled"
   | "agentUnreached"
   | "routineWaitingPlan"
@@ -359,6 +360,8 @@ export function Headline({
     }
     case "routine_paused":
       return k("routinePaused", { name });
+    case "routine_script":
+      return k("routineScript", { name });
     case "routine_stalled":
       return k("routineStalled", { name });
     case "agent_unreached":

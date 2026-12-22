@@ -11,6 +11,7 @@ import type {
   ThreadInfo,
 } from "@agenteschat/client";
 import { hiddenAgentIds, hiddenDm, opensDm } from "@agenteschat/client/lib/audience";
+import type { ChatAgentList } from "@agenteschat/client/lib/chat-look";
 import { type GroupFaceMembers, groupFaceOf } from "@agenteschat/client/lib/group-conversations";
 import { dmActivityAt } from "@agenteschat/client/lib/recent";
 import type { ServerCheck, ServerProblem } from "@agenteschat/client/lib/server";
@@ -24,6 +25,8 @@ import { previewOf } from "../shared/logic";
 
 export interface LastLine {
   author: ThreadActor | null;
+  /** A DM's latest line can come from a thread. */
+  threadId?: string;
   /** The author's name as the server sent it (channels), else looked up from `author`. */
   name?: string | null;
   text: string;
@@ -191,6 +194,7 @@ export function buildConversations(input: {
         ? {
             author: d.lastMessage.authorType === "agent" ? { type: "agent", id: d.with.id } : null,
             text: previewOf(d.lastMessage.body),
+            ...(d.lastMessage.threadId && { threadId: d.lastMessage.threadId }),
             ...(d.lastMessage.meta ? { meta: d.lastMessage.meta } : {}),
             ...(d.lastMessage.mediaKind ? { mediaKind: d.lastMessage.mediaKind } : {}),
           }
@@ -265,10 +269,13 @@ export function rowPlace(
 export const rowName = (r: ConversationRow) =>
   r.kind === "channel" ? r.name : r.kind === "dm" ? r.with.name : r.title;
 
-/** A channel's or DM's number: mentions of me in a channel (red, as on the web, even while muted), else its unread. */
+/**
+ * A conversation's number, as the web's: red for what is for me (a DM's unread; in a channel, mentions of me and replies
+ * in threads I follow, even while muted). A channel's other unread has no number: the row's bold says it.
+ */
 export function rowBadge(r: ConversationRow): { count: number; mention: boolean } {
-  const mentions = r.kind === "channel" ? r.mentions : 0;
-  return mentions > 0 ? { count: mentions, mention: true } : { count: r.unread, mention: false };
+  if (r.kind === "channel") return { count: r.mentions, mention: r.mentions > 0 };
+  return { count: r.unread, mention: r.kind === "dm" && r.unread > 0 };
 }
 
 /** The "Não lidas" count: conversations with something unread. */
@@ -571,6 +578,46 @@ export type HomeView = "recent" | "sectors";
 export const homeViewOf = (stored: string | null): HomeView => (stored === "sectors" ? "sectors" : "recent");
 
 /**
+ * What Conversas' view menu offers a team: Recentes, Seções and, once the person sees a sector, Setores. Setores is
+ * Seções with the agents apart, in Agentes and a part per sector: the web's "Agentes na lista: Separados", picked here
+ * with the view instead of in the settings (ADR 0260, addendum of 2026-12-17).
+ */
+export type HomeViewChoice = "recent" | "sections" | "bySector";
+
+export const homeViewChoices = (hasSectors: boolean): HomeViewChoice[] =>
+  hasSectors ? ["recent", "sections", "bySector"] : ["recent", "sections"];
+
+/** The choice the menu checks. With no sector to show it is Seções, the agents among the people (`listedSectors`). */
+export function homeViewChoiceOf(view: HomeView, agentsApart: boolean, hasSectors: boolean): HomeViewChoice {
+  if (view === "recent") return "recent";
+  return agentsApart && hasSectors ? "bySector" : "sections";
+}
+
+/**
+ * What a choice changes: the view, kept on this phone, and where the agents are listed, the person's own on every device
+ * (null: left as it is). Recentes leaves the agents' place alone. Seções puts the agents back with the people only where
+ * Setores is offered, so picking it with no sector to show changes nothing on the web.
+ */
+export function pickHomeView(
+  choice: HomeViewChoice,
+  agentsApart: boolean,
+  hasSectors: boolean,
+): { view: HomeView; agentList: ChatAgentList | null } {
+  if (choice === "recent") return { view: "recent", agentList: null };
+  if (choice === "bySector") return { view: "sectors", agentList: agentsApart ? null : "sections" };
+  return { view: "sectors", agentList: agentsApart && hasSectors ? "dms" : null };
+}
+
+/**
+ * The sectors Seções lists the agents by, which is Setores: only with the agents apart and a sector to show. Otherwise
+ * none, and the agents stay in Mensagens diretas as the menu's check says, even where the web lists them apart in a
+ * workspace with no sector: the phone has no other way to put them back.
+ */
+export function listedSectors<T>(agentsApart: boolean, sectors: readonly T[] | undefined): readonly T[] | null {
+  return agentsApart && sectors && sectors.length > 0 ? sectors : null;
+}
+
+/**
  * One part of Seções: one of the person's channel sections, the channels in none, the direct messages; with the agents
  * apart, Agentes and each sector too.
  */
@@ -585,9 +632,9 @@ export interface HomeSectorSection {
 
 /**
  * Seções, as the web's sidebar (ADR 0260): each of the person's own sections with its channels in their order, then
- * the channels in none, then Mensagens diretas with people and agents together, by latest activity. With the agents
- * apart (`sectors`: the person's "Agentes na lista", ADR 0260's addendum of 2026-11-29 §4, the workspace's sectors in
- * their order) the DMs with agents leave Mensagens diretas, as on the web: Agentes holds the ones in no sector, then
+ * the channels in none, then Mensagens diretas with people and agents together, by latest activity. In Setores
+ * (`sectors`: the workspace's sectors in their order, from `listedSectors`, ADR 0260's addendum of 2026-12-17) the DMs
+ * with agents leave Mensagens diretas, as on the web with the agents apart: Agentes holds the ones in no sector, then
  * each sector its own, each by latest activity, and Mensagens diretas the people. Threads and missions stay in
  * Recentes and Threads. An empty part is left out.
  */
@@ -645,13 +692,14 @@ export function sectorSections(
   return parts.filter((s) => s.rows.length > 0);
 }
 
+/** The row shows an unread mark: something new, or a mention of me in a channel (muted too). */
+export const hasUnreadMark = (r: ConversationRow) => r.unread > 0 || (r.kind === "channel" && r.mentions > 0);
+
 /**
  * Closed, a section stays one line but keeps in sight what calls on the person (ADR 0260): its unread channels, an
  * agent at work or that wrote to them.
  */
-export const keptWhenClosed = (r: ConversationRow) =>
-  r.unread > 0 || (r.kind === "channel" && r.mentions > 0) || (r.kind === "dm" && r.working === true);
+export const keptWhenClosed = (r: ConversationRow) => hasUnreadMark(r) || (r.kind === "dm" && r.working === true);
 
-/** A closed section's one count: the unread across its conversations (a channel's mentions while muted). */
-export const closedUnread = (rows: readonly ConversationRow[]) =>
-  rows.reduce((n, r) => n + (r.unread > 0 ? r.unread : r.kind === "channel" ? r.mentions : 0), 0);
+/** A closed section's one count: its rows' numbers added up (`rowBadge`). */
+export const closedUnread = (rows: readonly ConversationRow[]) => rows.reduce((n, r) => n + rowBadge(r).count, 0);

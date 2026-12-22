@@ -11,15 +11,20 @@ import { insertMessage, messageView } from "../messages";
 import { can } from "../organizations";
 import { PermanentJobError } from "../outbox";
 import { personLocale } from "../requester";
+import { callVocabulary } from "./bridge";
 import { callRoomTitle } from "./calls";
 import { recapRecordings } from "./recordings";
-import type { CallOwner, CallRecapCard } from "./types";
+import { type CallOwner, type CallRecapCard, UTTERANCE_MARKS, type UtteranceMark } from "./types";
 
 const { calls, callParticipants, callUtterances, channels, agents, users, messages } = schema;
 
-/** Fewer words than this and there is nothing to sum up. */
+/** Fewer words than this and there is nothing to sum up, unless an agent answered someone (`worthARecap`). */
 export const RECAP_MIN_WORDS = 40;
+/** A question and its answer: below this, an exchange with an agent is a greeting. */
+const ANSWERED_MIN_WORDS = 8;
 const TRANSCRIPT_CHARS = 120_000;
+/** Every distinct problem, ask or to-do a call raises: a long working call raises dozens. */
+const RECAP_ITEMS = 40;
 /**
  * Room for the card's JSON, then twice that once: an hour's call filled 3,000 tokens, and a card cut off there is no
  * card at all.
@@ -37,9 +42,10 @@ export interface RecapDeps {
 }
 
 const RECAP_SYSTEM = `You write the recap of a call between people and AI agents, from its transcript.
-Each line of the transcript is "[m:ss] <speaker id> <name>: <words>".
+Each line of the transcript is "[m:ss] <speaker id> <name>: <words>". A line that ends in "[cut off]" or "—" was cut off there by someone talking over it: what comes before was heard. "[raised a hand]" and "[lowered the hand]" are someone's raised hand, no words.
+The lines come from speech recognition, which mishears names: a word that sounds like one of the names and products listed before the transcript is that one, written as listed.
 Answer in the language most of the call was spoken in.
-- actionItems: what someone agreed to do, at most 15, each one short and concrete. owner is the speaker id ("u:..." or "a:...") of who will do it, or null when nobody took it. due is a date (YYYY-MM-DD) only when one was said, else null.
+- actionItems: every distinct problem, request, idea to build and to-do raised in the call, each its own item even when nobody took it, at most ${RECAP_ITEMS}, each one short and concrete. Two mentions of the same thing are one item. owner is the speaker id ("u:..." or "a:...") of who said they would do it or agreed when asked, else null: null too when the call says the people in it won't act on it themselves (feedback or reports for someone else). due is a date (YYYY-MM-DD) only when one was said, else null.
 - decisions: what was decided, at most 10, one line each.
 - sections: the call's parts in order, at most 8, each with a short title, two or three sentences, and atMs, the milliseconds of the line where it starts.
 Never invent anything that wasn't said.`;
@@ -110,6 +116,24 @@ async function rosterOf(db: Database, callId: string) {
 
 const wordsIn = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
+/**
+ * Whether a call has something to sum up: `RECAP_MIN_WORDS` words, or an agent that answered someone out loud (a
+ * call of a few quick answers still gets its recap; a greeting doesn't).
+ */
+function worthARecap(lines: { speaker: string; text: string; startMs: number }[], words: number) {
+  if (words >= RECAP_MIN_WORDS) return true;
+  const spoken = lines.filter((l) => l.text);
+  const firstPerson = Math.min(...spoken.filter((l) => l.speaker.startsWith("u:")).map((l) => l.startMs));
+  return words >= ANSWERED_MIN_WORDS && spoken.some((l) => l.speaker.startsWith("a:") && l.startMs > firstPerson);
+}
+
+/** A transcript row's words as a model reads them: a line cut short says so, and a hand is a hand, not words. */
+export function markedLine(l: { text: string; mark: string | null }) {
+  if (l.mark === "hand") return "[raised a hand]";
+  if (l.mark === "hand_down") return "[lowered the hand]";
+  return l.mark === "cut" ? `${l.text} [cut off]` : l.text;
+}
+
 /** Who posts a call's recap (and its recordings' cards): the right hand, else the first agent in the call; null: neither. */
 export async function recapAuthor(db: Database, orgId: string, firstAgent: string | null) {
   const [lodi] = await db
@@ -160,7 +184,7 @@ async function recapMessageOf(db: Database, messageId: string | null) {
 /**
  * The moment a call with an agent ends: its recap card in the call's conversation at once, "writing" (who was in it
  * and for how long), which the `call.recap` job fills in, so people see the recap coming and no second message ever
- * appears. A call with fewer than `RECAP_MIN_WORDS` words heard so far gets none here (the job may still post one
+ * appears. A call with nothing to sum up so far (`worthARecap`) gets none here (the job may still post one
  * when the last words take it past). Returns the message's id, or null when none was posted.
  */
 export async function openCallRecap(deps: Pick<RecapDeps, "db" | "pubsub">, callId: string): Promise<string | null> {
@@ -168,11 +192,11 @@ export async function openCallRecap(deps: Pick<RecapDeps, "db" | "pubsub">, call
   const [call] = await db.select().from(calls).where(eq(calls.id, callId));
   if (call?.state !== "ended" || call.recapMessageId || !call.hadAgent) return null;
   const lines = await db
-    .select({ text: callUtterances.text })
+    .select({ speaker: callUtterances.speaker, text: callUtterances.text, startMs: callUtterances.startMs })
     .from(callUtterances)
     .where(eq(callUtterances.callId, callId));
   const words = lines.reduce((n, l) => n + wordsIn(l.text), 0);
-  if (words < RECAP_MIN_WORDS) return null;
+  if (!worthARecap(lines, words)) return null;
   const [channel] = await db.select().from(channels).where(eq(channels.id, call.channelId));
   if (!channel) return null;
   const roster = await rosterOf(db, callId);
@@ -224,8 +248,8 @@ export async function failCallRecap(deps: Pick<RecapDeps, "db" | "pubsub">, call
 
 /**
  * The `call.recap` job: once a call with an agent ended, its transcript summed up into the card the right hand posted
- * in the call's conversation at its end (`openCallRecap`), or a new one when it posted none. Calls of fewer than
- * `RECAP_MIN_WORDS` words get none. Safe to run twice: a written recap is never written again.
+ * in the call's conversation at its end (`openCallRecap`), or a new one when it posted none. Calls with nothing to
+ * sum up (`worthARecap`) get none. Safe to run twice: a written recap is never written again.
  */
 export async function postCallRecap(deps: RecapDeps, callId: string): Promise<string | null> {
   const { db } = deps;
@@ -239,12 +263,18 @@ export async function postCallRecap(deps: RecapDeps, callId: string): Promise<st
     .where(eq(callUtterances.callId, callId))
     .orderBy(asc(callUtterances.startMs));
   const words = lines.reduce((n, l) => n + wordsIn(l.text), 0);
-  if (!waiting && words < RECAP_MIN_WORDS) return null;
+  if (!waiting && !worthARecap(lines, words)) return null;
   const roster = await rosterOf(db, callId);
   const names = new Map(roster.map((r) => [r.speaker, r.name]));
   const firstAgent = roster.find((r) => r.kind === "agent")?.id ?? null;
-  const transcript = lines
-    .map((l) => `[${clockOf(l.startMs / 1000)}] ${l.speaker} ${names.get(l.speaker) ?? ""}: ${l.text}`)
+  const vocabulary = [...new Set([...roster.map((r) => r.name), ...(await callVocabulary(db, call.orgId))])]
+    .filter(Boolean)
+    .slice(0, 300);
+  const transcript = [
+    `Names and products: ${vocabulary.join(", ")}`,
+    "",
+    ...lines.map((l) => `[${clockOf(l.startMs / 1000)}] ${l.speaker} ${names.get(l.speaker) ?? ""}: ${markedLine(l)}`),
+  ]
     .join("\n")
     .slice(0, TRANSCRIPT_CHARS);
   const server = deps.serverModel;
@@ -281,7 +311,7 @@ export async function postCallRecap(deps: RecapDeps, callId: string): Promise<st
   const card: CallRecapCard = {
     ...emptyCard(call, title, roster, words, "posted", await recapRecordings(db, callId)),
     actionItems: list(raw.actionItems)
-      .slice(0, 15)
+      .slice(0, RECAP_ITEMS)
       .flatMap((i, n) => {
         const text = str(i.text, 1000);
         const due = str(i.due, 10);
@@ -434,6 +464,7 @@ export async function callTranscript(db: Database, orgId: string, callId: string
     endMs: l.endMs,
     text: l.text,
     lang: l.lang,
+    mark: (UTTERANCE_MARKS as readonly string[]).includes(l.mark ?? "") ? (l.mark as UtteranceMark) : null,
   }));
 }
 

@@ -13,30 +13,48 @@ import {
   MoreMenu,
   PixelSpinner,
   ScrollArea,
-  Segmented,
 } from "@agenteschat/ui";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
 import { MenuEntries } from "@/components/DesktopMenus";
 import { NavToggle } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
+import { type GripDock, PanelGrip } from "@/components/PanelGrip";
 import { ProfileTrigger } from "@/components/ProfileCard";
 import { useDirectory } from "@/hooks/useDirectory";
+import { nearerEsc } from "@/hooks/useEscClose";
 import { lookOf } from "@/lib/look";
 import { usePageTitle } from "@/lib/page-title";
+import { STORAGE_KEYS } from "@/lib/storage";
 import { ChannelPage } from "@/pages/ChannelPage";
+import { useChannelRealtime } from "@/realtime/context";
 import { useCallState, useCalls } from "./CallProvider";
 import { CallClock, CallStage, useStageMembers } from "./CallStage";
 import { useCallName, useTileMenu } from "./CallTile";
 import { ConversationCall } from "./ConversationCall";
 import { useConversationName, useIsDm, useOpenConversation } from "./conversation";
+import { askPopOut, popOutKind } from "./pop-out";
 import { RecordingBadge } from "./recording";
 
 type Side = "chat" | "people";
 
 /** A window this wide opens the call with its chat beside it; a narrower one gives the tiles the whole page. */
 const SIDE_OPEN = "(min-width: 1024px)";
+/** The column beside the call: its narrowest, its widest, and the room the tiles keep however wide it is dragged. */
+const SIDE_MIN = 340;
+const SIDE_MAX = 720;
+const SIDE_STAGE = 420;
+
+/** The column beside the call's tiles, dragged by its left edge (`PanelGrip`), its width the person's. */
+const CALL_SIDE_DOCK: GripDock = {
+  prop: "--call-side-w",
+  key: STORAGE_KEYS.callSideWidth,
+  panel: ":scope > .call-page__side",
+  min: SIDE_MIN,
+  max: (work) => Math.max(SIDE_MIN, Math.min(SIDE_MAX, work.clientWidth - SIDE_STAGE)),
+  fallback: () => null,
+};
 
 /** One person or agent in the call's people: face, name, their marks, and what can be done to them (the tile's menu). */
 function CallPerson({
@@ -155,12 +173,35 @@ function useFullScreen(el: RefObject<HTMLElement | null>) {
   return { on, supported, toggle };
 }
 
+/** Esc leaves the focus view, unless something nearer takes it (a menu, a dialog, a field with words in it). */
+function useEscLeaves(on: boolean, leave: () => void) {
+  useEffect(() => {
+    if (!on) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || document.fullscreenElement || nearerEsc(e)) return;
+      e.preventDefault();
+      leave();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [on, leave]);
+}
+
 /**
  * A conversation's call on a page of its own: the tiles as big as the room allows under the call's header, its chat or
  * its people in the column beside them (over the tiles on a narrow window). Not in this call: Join, how the last one
- * ended or what stopped it, as over the conversation.
+ * ended or what stopped it, as over the conversation. `focus`: its focus view, the call alone in the app's window (the
+ * sidebar stepped aside), apart from the screen's full screen.
  */
-export function CallPage({ channelId }: { channelId: string }) {
+export function CallPage({
+  channelId,
+  focus = false,
+  onFocus,
+}: {
+  channelId: string;
+  focus?: boolean;
+  onFocus?: (on: boolean) => void;
+}) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const calls = useCalls();
@@ -176,6 +217,9 @@ export function CallPage({ channelId }: { channelId: string }) {
       s.status !== "connecting" &&
       (s.ended !== null || s.problem !== null),
   );
+  // The conversation's live events while in its call, whatever the column beside it shows: a chat opened later
+  // knows what its agents are doing now (a step's card), which no later read can tell it.
+  useChannelRealtime(org.id, channelId, inCall);
   const openConversation = useOpenConversation();
   useEffect(() => {
     if (left) openConversation(channelId, undefined, { replace: true });
@@ -187,6 +231,7 @@ export function CallPage({ channelId }: { channelId: string }) {
   // The tab reads as the conversation's own does: "#eng", or a DM's "Call with Ada".
   usePageTitle(title ? [dm || isPersonal(org) ? title : `#${title}`] : null);
   const page = useRef<HTMLElement>(null);
+  const [body, setBody] = useState<HTMLDivElement | null>(null);
   const full = useFullScreen(page);
   const [side, setSide] = useState<Side | null>(() =>
     typeof window !== "undefined" && window.matchMedia?.(SIDE_OPEN).matches ? "chat" : null,
@@ -202,24 +247,35 @@ export function CallPage({ channelId }: { channelId: string }) {
         ? "lock"
         : "channel";
   const toggle = (to: Side) => setSide((now) => (now === to ? null : to));
+  const leaveFocus = useCallback(() => onFocus?.(false), [onFocus]);
+  useEscLeaves(focus && inCall, leaveFocus);
+  // Its focus view opened while not in the call (a reload, a restored or shared address) would have no way out: the
+  // sidebar, the menu button and the focus button are all gone until Join.
+  useEffect(() => {
+    if (focus && !inCall && !left) leaveFocus();
+  }, [focus, inCall, left, leaveFocus]);
+  const pops = inCall && popOutKind() !== null;
   return (
     <main ref={page} className="shell__main shell__main--chat call-page" aria-label={title}>
       <header className="channel__header">
-        <NavToggle />
+        {!focus && <NavToggle />}
         <div className="ac-actline channel__line">
           <div className="channel__head-text">
             <h1 className="channel__title">
-              <span className="call-page__title">
-                <Icon name={icon} className="channel__title-hash" />
-                <span>{title}</span>
-              </span>
+              {/* Its mark with its name: before the name loads, a mark alone would stand beside the call's facts. */}
+              {title && (
+                <span className="call-page__title">
+                  <Icon name={icon} className="channel__title-hash" />
+                  <span>{title}</span>
+                </span>
+              )}
             </h1>
             {inCall && (
               <span className="call-page__facts">
                 {status === "connected" ? (
                   <CallClock since={startedAt} />
                 ) : (
-                  <span className="call-clock">
+                  <span className="call-clock" role="status">
                     {status === "reconnecting" ? t("call.reconnecting") : t("call.connecting")}
                   </span>
                 )}
@@ -230,12 +286,37 @@ export function CallPage({ channelId }: { channelId: string }) {
           </div>
           {inCall && (
             <div className="channel__acts">
+              {pops && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  iconOnly
+                  icon="external"
+                  className="channel__icon"
+                  aria-label={t("call.popOut")}
+                  title={t("call.popOut")}
+                  onClick={askPopOut}
+                />
+              )}
+              {onFocus && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  iconOnly
+                  icon="sidebar"
+                  className="channel__icon"
+                  aria-pressed={focus}
+                  aria-label={t("call.page.focus")}
+                  title={t("call.page.focus")}
+                  onClick={() => onFocus(!focus)}
+                />
+              )}
               {full.supported && (
                 <Button
                   size="sm"
                   variant="ghost"
                   iconOnly
-                  icon="fullscreen"
+                  icon={full.on ? "fullscreenExit" : "fullscreen"}
                   className="channel__icon"
                   aria-pressed={full.on}
                   aria-label={t("call.page.fullScreen")}
@@ -269,7 +350,7 @@ export function CallPage({ channelId }: { channelId: string }) {
           )}
         </div>
       </header>
-      <div className="call-page__body">
+      <div ref={setBody} className="call-page__body">
         {inCall ? (
           <CallStage channelId={channelId} onMore={() => setSide("people")} />
         ) : left ? null : (
@@ -279,17 +360,12 @@ export function CallPage({ channelId }: { channelId: string }) {
         )}
         {inCall && side && (
           <aside className="call-page__side" aria-label={t("call.page.beside")}>
+            {/* Which column it is, by name: the header's Chat and People buttons switch it. */}
             <header className="call-page__side-head">
-              <Segmented
-                size="sm"
-                value={side}
-                onValueChange={setSide}
-                label={t("call.page.beside")}
-                options={[
-                  { value: "chat", label: t("call.page.chat") },
-                  { value: "people", label: t("call.page.people"), hint: count },
-                ]}
-              />
+              <h2 className="call-page__side-title">
+                {side === "chat" ? t("call.page.chat") : t("call.page.people")}
+                {side === "people" && <span className="call-page__side-count">{count}</span>}
+              </h2>
               <CloseButton onClick={() => setSide(null)} />
             </header>
             {side === "chat" ? (
@@ -312,6 +388,15 @@ export function CallPage({ channelId }: { channelId: string }) {
               <CallPeople channelId={channelId} />
             )}
           </aside>
+        )}
+        {inCall && side && body && (
+          <PanelGrip
+            work={body}
+            dock={CALL_SIDE_DOCK}
+            label={t("sideColumn.resize")}
+            hint={t("live.conversation.resizeHint")}
+            className="call-page__grip"
+          />
         )}
       </div>
     </main>
