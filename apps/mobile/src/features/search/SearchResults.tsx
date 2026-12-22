@@ -46,8 +46,9 @@ const nameIn = (names: ReadonlyMap<string, string>, id: string | undefined) => (
 export function SearchResults({ q, onClear }: ResultProps) {
   const settled = useDeferredValue(q);
   const stale = q !== settled;
+  // A native view at all times (`collapsable`): else each letter typed moved every row out of its parent and back.
   return (
-    <View pointerEvents={stale ? "none" : "auto"} aria-hidden={stale}>
+    <View collapsable={false} pointerEvents={stale ? "none" : "auto"} aria-hidden={stale}>
       <Results q={settled} onClear={onClear} />
     </View>
   );
@@ -229,7 +230,11 @@ const Results = memo(function Results({ q, onClear }: ResultProps) {
         </>
       ) : null}
       <Refreshing busy={hits.isPlaceholderData} label={t("common.loading")}>
-        <View pointerEvents={hits.isPlaceholderData ? "none" : "auto"} aria-hidden={hits.isPlaceholderData}>
+        <View
+          collapsable={false}
+          pointerEvents={hits.isPlaceholderData ? "none" : "auto"}
+          aria-hidden={hits.isPlaceholderData}
+        >
           <ResultGroup {...group} title={t("mobile.find.messages")} items={messageItems} />
           <ResultGroup {...group} title={t("mobile.find.files")} items={fileItems} />
           <ResultGroup {...group} title={t("searchPage.kinds.action")} items={teamItems} />

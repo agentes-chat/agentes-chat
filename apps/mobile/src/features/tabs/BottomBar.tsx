@@ -36,6 +36,10 @@ export interface BottomBarProps {
  * search's field over the four places. Reading down a list the places step aside and the field comes down to their
  * line; the search opens from the field, on the keyboard, over whatever place is in front. It draws over the tabs and
  * holds none of them, so nothing it does draws a root again.
+ *
+ * Its box is a native view at all times (`collapsable`): one that only lays out is none until it is a modal, and as
+ * the search opened its children, the focused field among them, were moved into the new one, which took the keyboard
+ * down on the iPhone.
  */
 export const BottomBar = memo(function BottomBar({
   control,
@@ -50,7 +54,12 @@ export const BottomBar = memo(function BottomBar({
   const { lift } = motion;
   const rides = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.get() }] }), [lift]);
   return (
-    <View pointerEvents="box-none" accessibilityViewIsModal={searching} style={StyleSheet.absoluteFill}>
+    <View
+      collapsable={false}
+      pointerEvents="box-none"
+      accessibilityViewIsModal={searching}
+      style={StyleSheet.absoluteFill}
+    >
       {searching ? <SearchLayer control={control} motion={motion} parts={parts} /> : null}
       <BarPlaces control={control} motion={motion} parts={parts} chats={chats} waiting={waiting} />
       <Animated.View pointerEvents="box-none" style={[styles.field, { bottom: parts.field }, rides]}>

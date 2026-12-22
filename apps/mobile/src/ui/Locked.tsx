@@ -9,6 +9,8 @@ import { Keyboard, type StyleProp, View, type ViewStyle } from "react-native";
  * `keepKeyboard`: the keyboard stays up. The screens before the app ask one thing after another on the same keyboard;
  * closing it while a step's request ran and reopening it on the next field made the whole screen jump twice.
  * `readable`: a lock that lasts (a workspace being deleted), so screen readers still read what it holds.
+ * `collapsable`: a native view before it locks too. One that only lays out is none until then, and moving the fields
+ * into the new one took the keyboard down on the iPhone, `keepKeyboard` or not.
  */
 export function Locked({
   when,
@@ -28,6 +30,7 @@ export function Locked({
   }, [when, keepKeyboard]);
   return (
     <View
+      collapsable={false}
       pointerEvents={when ? "none" : "auto"}
       aria-hidden={when && !readable}
       style={[style, when ? { opacity: 0.6 } : null]}
