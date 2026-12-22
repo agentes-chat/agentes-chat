@@ -45,6 +45,7 @@ import {
   textOf,
   toolLimitOf,
 } from "@agenteschat/providers";
+import { codingToolBaseName } from "@agenteschat/providers/coding";
 import {
   autoPlanModel,
   droppedPlanModel,
@@ -194,6 +195,8 @@ import {
   recordCodeSessionPlan,
 } from "./code-sessions";
 import { type CodeSuggestion, SUGGEST_CODE_SESSION_TOOL } from "./code-suggestions";
+import type { PendingCodingLaunch } from "./coding/provider";
+import { resumeCodingLaunch } from "./coding/tasks";
 import {
   fullSignIns,
   kickRoomQueue,
@@ -212,6 +215,7 @@ import {
   thinksAsThread,
   threadIsConfidential,
 } from "./confidential";
+import type { ConnectorDeps } from "./connectors/connections";
 import { serverInstructionsPrompt } from "./connectors/mcp";
 import {
   announceConsultationChange,
@@ -223,6 +227,7 @@ import {
   onConsultedRunFinished,
 } from "./consultations";
 import {
+  agentSystemPartAt,
   agentSystemParts,
   agentSystemText,
   buildRunContext,
@@ -437,6 +442,7 @@ import {
   type HandedTask,
   invokeToolForRun,
   invokeWithChip,
+  type MadeWidget,
   mergeToolEffects,
   type PauseRequests,
   postPauseCards,
@@ -667,6 +673,8 @@ export interface EngineDeps {
   contextMessages: number;
   /** Tool Gateway. Without it agents can only chat. */
   tools?: ToolGateway;
+  /** The original supervised launch resumes on this same connection after a model choice. */
+  connectors?: ConnectorDeps;
   /** Model calls one run may make (tool loops). */
   maxToolTurns?: number;
   /** Long work's safety net (ADR 0121 §1): active time and model calls before a person's run moves, and how often it looks. */
@@ -849,6 +857,8 @@ export interface Transcript {
   tasks?: HandedTask[];
   /** Routine runs it started, not yet on a posted message (`meta.routineRuns`, their cards). */
   routineRuns?: StartedRoutineRun[];
+  /** Widgets it made, not yet on a posted message (`meta.widgets`, drawn for whoever sees their boards). */
+  widgets?: MadeWidget[];
   /** A report it offered about the app, not yet on a posted message (`meta.feedbackOffer`, ADR 0160 §12). */
   feedbackOffer?: PendingFeedbackOffer;
   /** A Contact us button it offered (`offer_contact_us`), not yet on a posted message (`meta.contactOffer`). */
@@ -1139,6 +1149,7 @@ export interface Transcript {
       approvalId?: string;
       /** `ask_user`: the question this call waits on. */
       questionId?: string;
+      codingLaunch?: PendingCodingLaunch;
       /** `request_secret`: the request this call waits on (ADR 0027). */
       secretRequestId?: string;
       /** Made by a computer brain through the runner bridge (`suspendRunForTool`): resumed as text. */
@@ -2460,7 +2471,7 @@ async function executeRunInner(
   }
   const every = listsEveryTool(ctx);
   let behind: ReturnType<typeof runAuthority> | undefined;
-  const authority = () => (behind ??= runAuthority(db, run));
+  const authority = () => (behind ??= runAuthority(db, run, claimedTrigger ?? undefined));
   /**
    * The trigger's query vector is asked as soon as the trigger is read, so the provider's answer comes while the reads
    * below run; memory and the wiki search ask the same words later and share the call (`gateway.embed`). Not for a
@@ -2505,7 +2516,7 @@ async function executeRunInner(
             .from(schema.messages)
             .where(and(eq(schema.messages.orgId, run.orgId), eq(schema.messages.id, run.triggerMessageId)))
             .then(embedEarly),
-    deps.tools ? deps.tools.granted(ctx, heldBack) : Promise.resolve([]),
+    deps.tools ? deps.tools.granted(ctx, heldBack, { run, authority: authority() }) : Promise.resolve([]),
     needsContext && agent && !agent.archivedAt
       ? agentAiState({ db, gateway: deps.gateway, machines: deps.machines }, agent, run)
       : null,
@@ -3293,8 +3304,8 @@ async function executeRunInner(
             : "",
         ]).then((parts) => parts.filter(Boolean).join(" ")),
         // Listed in every run of the agent (`EVERY_TOOL`): the prompt speaks of them only where they apply.
-        every ? workMayStart(ctx) : true,
-        every ? someoneAnswers(ctx) : true,
+        every ? workMayStart(ctx, run) : true,
+        every ? someoneAnswers(ctx, authority()) : true,
         // Listed in every run with an id: the line before slow work is spoken of only where people read it as it goes.
         tools.some((t) => t.name === SAY_NOW_TOOL)
           ? sayNowApplies(db, run, sealedAtClaim, triggerMessage?.meta ?? null).catch(() => false)
@@ -3771,6 +3782,7 @@ async function executeRunInner(
     const settled: Approval[] = [];
     /** An approved call started a wait: the run waits on it before going on. */
     let waitsAgain = false;
+    const followUpQuestions: PauseRequests["questions"] = [];
     for (const call of transcript.pending.calls) {
       let result = call.result;
       const mootText = moot[call.questionId ?? call.secretRequestId ?? call.waitId ?? call.approvalId ?? ""];
@@ -3799,14 +3811,38 @@ async function executeRunInner(
           if (question.answeredByUserId)
             addDecider(question.answeredByUserId, await deciderName(db, question.answeredByUserId, null));
         }
-        result =
-          question?.status === "canceled" && mootText
-            ? { isError: false, content: mootText }
-            : { isError: false, ...questionResult(question, call.name) };
+        if (call.codingLaunch) {
+          const pending = call.codingLaunch;
+          // These grants were resolved for this resume, including changes to the agent's approval policy.
+          const mayLaunch = (id: string) =>
+            granted.some(
+              (tool) =>
+                tool.connectionId === id &&
+                codingToolBaseName(tool.name) === "start_coding_task" &&
+                (pending.approved || !isSensitive(tool)),
+            );
+          result = deps.connectors
+            ? await resumeCodingLaunch(
+                { db, pubsub: deps.pubsub, connectors: deps.connectors },
+                { ...ctx, toolUseId: call.toolUseId },
+                pending,
+                question,
+                mayLaunch,
+              )
+            : { isError: true, content: "The coding connection is unavailable. Do not retry." };
+          if (!result.isError && pending.posted)
+            absorbToolData(transcript, { mediaSent: true, saidNow: pending.posted });
+          delete call.codingLaunch;
+        } else {
+          result =
+            question?.status === "canceled" && mootText
+              ? { isError: false, content: mootText }
+              : { isError: false, ...questionResult(question, call.name) };
+        }
         await addRunStep(db, run, "tool_result", {
           toolUseId: call.toolUseId,
           name: call.name,
-          isError: false,
+          isError: result.isError,
           content: cutText(result.content, 4000),
           data: { questionId: call.questionId },
         });
@@ -3834,6 +3870,15 @@ async function executeRunInner(
           // The approvals screen shows it ran (and what came back).
           const [ran] = await db.select().from(approvals).where(eq(approvals.id, approval.id));
           if (ran) await publishApproval({ db, pubsub: deps.pubsub }, ran, "approval.decided").catch(() => {});
+          if (output.waitForAnswer?.kind === "coding") {
+            const { launch, ...question } = output.waitForAnswer;
+            delete call.approvalId;
+            call.questionId = Bun.randomUUIDv7();
+            call.codingLaunch = launch;
+            followUpQuestions.push({ id: call.questionId, toolUseId: call.toolUseId, ...question });
+            waitsAgain = true;
+            continue;
+          }
           // An approved call that starts a wait (`browser_solve`'s attempt) is waited on as in the live tool loop.
           const wait = !call.bridged && !output.isError ? waitOf(output.data) : null;
           if (wait) {
@@ -3876,8 +3921,20 @@ async function executeRunInner(
     await wakeLine(db, settled).catch(() => {});
     if (waitsAgain) {
       if (byPerson) transcript.answerOwed = true;
-      if (!(await transitionRun(db, run.id, "running", "waiting_input", { transcript: storedTranscript(transcript) })))
-        throw new PermanentJobError("run changed state while executing");
+      const pause = await db.transaction(async (tx) => {
+        const posted = await postPauseCards(tx, run, {
+          approvals: [],
+          questions: followUpQuestions,
+          secretRequestIds: [],
+        });
+        transcript.postedCount += posted.messages.length;
+        if (
+          !(await transitionRun(tx, run.id, "running", "waiting_input", { transcript: storedTranscript(transcript) }))
+        )
+          throw new PermanentJobError("run changed state while executing");
+        return posted;
+      });
+      await publishPauseCards(deps, run, pause);
       await publishChannelEvent(deps.pubsub, event("waiting_input"));
       await widgetRunWaitChanged({ db, pubsub: deps.pubsub }, run).catch(() => {});
       await finished("waiting_input");
@@ -7595,7 +7652,8 @@ async function executeRunInner(
         if (turnAbort) unregisterTurnAbort(run.id, turnAbort);
         if (trace) {
           const system = turnPlan.kind !== "model" ? agentSystemParts(transcript.system) : undefined;
-          prof.turns.push(trace.finish(traceEnd, { model: turnPlan.model, system }));
+          const partAt = (at: number) => agentSystemPartAt(transcript?.system ?? [], at);
+          prof.turns.push(trace.finish(traceEnd, { model: turnPlan.model, system, partAt }));
           trace = undefined;
         }
         // A turn ended on the computer and its memory is free: the next in its line asks now.
@@ -7804,7 +7862,12 @@ async function executeRunInner(
               secretAsks.push(outcome.requestId);
             } else if (outcome.type === "question") {
               const questionId = Bun.randomUUIDv7();
-              calls.push({ toolUseId: use.id, name: use.name, questionId });
+              calls.push({
+                toolUseId: use.id,
+                name: use.name,
+                questionId,
+                ...(outcome.kind === "coding" && { codingLaunch: outcome.launch }),
+              });
               asks.push({
                 id: questionId,
                 toolUseId: use.id,
@@ -9710,7 +9773,7 @@ const FEEDBACK_SEND = "feedbackSend";
  * message being posted (the "memory updated", file preview, mission link, code session,
  * "message from @agent", browser and desktop cards, the phone lines), a report it offered about the app (its row under
  * the reply), the views it sent a link to on the outside chat (their buttons in the app), the routine runs it started
- * (their cards) and that a file it opened reached it as text only.
+ * (their cards), the widgets it made (drawn on the reply) and that a file it opened reached it as text only.
  */
 function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   const updates = t.memoryUpdates ?? [];
@@ -9723,6 +9786,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   const phone = t.phone ?? [];
   const tasks = t.tasks ?? [];
   const routineRuns = t.routineRuns ?? [];
+  const widgets = t.widgets ?? [];
   const offer = t.feedbackOffer;
   const contact = t.contactOffer;
   const textOnly = t.filesTextOnly === true;
@@ -9743,6 +9807,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
     phone.length === 0 &&
     tasks.length === 0 &&
     routineRuns.length === 0 &&
+    widgets.length === 0 &&
     views.length === 0
   )
     return undefined;
@@ -9756,6 +9821,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   t.phone = [];
   t.tasks = [];
   t.routineRuns = [];
+  t.widgets = [];
   t.feedbackOffer = undefined;
   t.contactOffer = undefined;
   t.filesTextOnly = undefined;
@@ -9775,6 +9841,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   if (phone.length > 0) meta.phone = { steps: phone };
   if (tasks.length > 0) meta.tasks = tasks;
   if (routineRuns.length > 0) meta.routineRuns = routineRuns;
+  if (widgets.length > 0) meta.widgets = widgets;
   // The outside chat sends at most `VIEWS_PER_REPLY` links: the app shows the same ones.
   if (views.length > 0) meta.views = views.slice(0, VIEWS_PER_REPLY);
   if (contact) meta.contactOffer = contact;

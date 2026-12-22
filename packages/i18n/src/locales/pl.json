@@ -13819,6 +13819,8 @@
     "openForDecision": "Otwórz {{app}}, aby sprawdzić prośbę.",
     "launch": {
       "worktree": "Nie udało się utworzyć drzewa roboczego w {{app}}. Brakuje odwołania do podstawy lub jest ono nieprawidłowe.",
+      "chooseModel": "W T3 Code nie ustawiono domyślnego modelu dla projektu {{project}}. Którego modelu użyć w tej sesji? Możesz wpisać dostawca/model.",
+      "missingModel": "Nie udało się rozpocząć sesji w {{app}}, bo brakuje modelu domyślnego. Wybierz go w ustawieniach projektu i spróbuj ponownie.",
       "parameters": "Odrzucono parametry sesji w {{app}}. Sprawdź integrację przed ponowną próbą.",
       "unconfirmed": "Brak potwierdzenia rozpoczęcia sesji w {{app}}. Sprawdź to w aplikacji przed ponowną próbą."
     },
@@ -15422,16 +15424,11 @@
     }
   },
   "access": {
-    "matrixTitle": "Dostęp agentów",
-    "matrixHint": "Domyślnie wrażliwe akcje (merge, deploy, udostępnianie, płatności) proszą o zatwierdzenie. Aby ustawić to narzędzie po narzędziu, otwórz aplikację w Aplikacjach.",
-    "matrixHow": "Kliknij komórkę, aby zmienić poziom.",
     "openConnectors": "Otwórz Aplikacje",
-    "kindLabel": "Pokaż",
     "kind": {
       "connectors": "Aplikacje",
       "builtin": "Wbudowane"
     },
-    "agentCol": "Agent",
     "level": {
       "none": "Brak dostępu",
       "read": "Odczyt",
@@ -15440,8 +15437,7 @@
       "files": "Tylko pliki"
     },
     "levelOf": "Poziom w {{name}}",
-    "cell": "{{agent}} w {{resource}}: {{level}}",
-    "cellAsks": "{{agent}} w {{resource}}: {{level}}, wrażliwe akcje proszą o zatwierdzenie",
+    "levelNow": "{{agent}} w {{resource}}: {{level}}",
     "asksList": "Prosi o zatwierdzenie: {{tools}}",
     "asksMore_one": "i jeszcze {{count}}",
     "asksMore_few": "i jeszcze {{count}}",
@@ -15462,6 +15458,17 @@
     "toolsMore_few": "{{tools}} i jeszcze {{count}}",
     "toolsMore_many": "{{tools}} i jeszcze {{count}}",
     "toolsMore_other": "{{tools}} i jeszcze {{count}}",
+    "uses": {
+      "none": "Jeszcze żadnej aplikacji",
+      "all_one": "{{count}} aplikacja",
+      "all_few": "Wszystkie {{count}} aplikacje",
+      "all_many": "Wszystkie {{count}} aplikacji",
+      "all_other": "Wszystkie {{count}} aplikacji",
+      "more_one": "{{names}} i jeszcze {{count}}",
+      "more_few": "{{names}} i jeszcze {{count}}",
+      "more_many": "{{names}} i jeszcze {{count}}",
+      "more_other": "{{names}} i jeszcze {{count}}"
+    },
     "noAgents": "Utwórz agenta, aby zdecydować, jakich aplikacji używa i co w nich robi.",
     "noAgentsTitle": "Daj każdemu agentowi właściwy dostęp",
     "noConnectors": "Połącz aplikacje przestrzeni roboczej raz i ustaw tutaj dostęp każdego agenta.",
@@ -25188,7 +25195,8 @@
       "days": "Dni",
       "status": "Stan",
       "funnel": "Lejek",
-      "share": "Części całości"
+      "share": "Części całości",
+      "custom": "Dowolny"
     },
     "schedules": {
       "half": "Co 30 minut",
@@ -25237,7 +25245,56 @@
     "kindWords": {
       "went": "{{pct}} poszło dalej",
       "fewer": "mniej",
-      "more": "więcej"
+      "more": "więcej",
+      "leftDays": "dni",
+      "leftHours": "godz.",
+      "leftMinutes": "min",
+      "leftSeconds": "sek.",
+      "leftDone": "Teraz",
+      "stars": "{{value}} z 5",
+      "checked": "{{done}} z {{total}}"
+    },
+    "look": {
+      "label": "Wygląd",
+      "standard": "Standardowy",
+      "hint": "To tło widać po otwarciu widżetu lub przypięciu go do ekranu głównego telefonu. Wybierz opcję Kolorowy, aby zobaczyć je też na swoim pulpicie na tym urządzeniu.",
+      "ground": "Tło",
+      "voice": "Czcionka",
+      "texture": "Faktura",
+      "layout": "Układ",
+      "layouts": {
+        "agent": "Agent",
+        "score": "Wynik",
+        "simple": "Prosty"
+      },
+      "grounds": {
+        "paper": "Papier",
+        "graphite": "Grafit",
+        "night": "Noc",
+        "sea": "Morze",
+        "leaf": "Liść",
+        "lime": "Limonka",
+        "sun": "Słońce",
+        "clay": "Glina",
+        "plum": "Śliwka",
+        "sand": "Piasek"
+      },
+      "voices": {
+        "sans": "Sans",
+        "display": "Display",
+        "mono": "Mono",
+        "dots": "Kropki"
+      },
+      "textures": {
+        "plain": "Gładka",
+        "dots": "Kropkowana"
+      }
+    },
+    "press": {
+      "button": "{{name}} naciska „{{label}}”",
+      "ticked": "{{name}} odhacza „{{item}}”",
+      "unticked": "{{name}} odznacza „{{item}}”",
+      "someone": "Ktoś"
     },
     "failure": {
       "resolve": "Rozwiąż",
@@ -25344,6 +25401,16 @@
       "sent": "{{name}} tworzy widżet od nowa.",
       "updated": "Zaktualizowano",
       "rename": "Zmień nazwę",
+      "edit": "Edytuj widżet",
+      "editShort": "Edytuj",
+      "preview": "Podgląd",
+      "expanded": "Po otwarciu",
+      "boardStyle": "Na moim pulpicie",
+      "clean": "Prosty",
+      "colorful": "Kolorowy",
+      "showColor": "Pokaż w kolorze",
+      "showClean": "Wróć do prostego stylu",
+      "onBoard": "Na pulpicie",
       "titleLabel": "Tytuł widżetu"
     },
     "notice": {
@@ -25609,7 +25676,8 @@
         "days": "Jeden kwadrat na dzień, przez tygodnie",
         "status": "Stan każdej usługi z ostatnimi sprawdzeniami",
         "funnel": "Kroki, na których ludzie odpadają",
-        "share": "Części całości"
+        "share": "Części całości",
+        "custom": "Własne części i przyciski, tak jak poprosisz"
       }
     },
     "pinTop": "Przypnij na górze",
@@ -25644,7 +25712,10 @@
       "notAgentMessage": "Przypiąć można tylko wykres agenta.",
       "promptRequired": "Napisz, co ma pokazywać widżet.",
       "notTested": "Najpierw przetestuj: widżet powstaje, gdy test się uda.",
-      "needsAi": "{{agentName}} nie może jeszcze zaktualizować tego widżetu. Widżet podaje powód."
+      "needsAi": "{{agentName}} nie może jeszcze zaktualizować tego widżetu. Widżet podaje powód.",
+      "invalidLook": "Widżety nie mają takiego wyglądu.",
+      "pressInvalid": "Ten widżet w międzyczasie się zmienił. Spróbuj ponownie.",
+      "pressNotReady": "Poczekaj, aż widżet będzie gotowy, i naciśnij ponownie."
     }
   },
   "teamPlan": {
@@ -28446,6 +28517,7 @@
     "popOut": "Otwórz w oknie",
     "backToApp": "Wróć do aplikacji",
     "captionPending": "Zapisywanie tego, co mówisz",
+    "captionPendingOf": "Zapisywanie tego, co mówi {{name}}",
     "quiet": "Nie mówi. {{name}} nadal słucha i odpowiada na czacie.",
     "tile": {
       "actions": "Działania: {{name}}",

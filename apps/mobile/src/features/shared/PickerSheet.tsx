@@ -21,6 +21,7 @@ import { useColors } from "./hooks";
 import { SheetTitle } from "./PromptForm";
 import { ActionList } from "./parts";
 import { sectionsOf } from "./picker-sections";
+import { setSheetUp } from "./sheet-up";
 
 /**
  * What leads an option: a person's photo (or initial), an agent's living face, an icon's tile, a mark of the caller's
@@ -190,6 +191,8 @@ export function PickerHost() {
       present = null;
     };
   }, []);
+
+  useEffect(() => setSheetUp(open), [open]);
 
   const finish = (key: string | null) => {
     const pending = current.current;

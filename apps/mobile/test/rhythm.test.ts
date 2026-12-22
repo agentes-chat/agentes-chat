@@ -130,12 +130,13 @@ test("a small button and a card's footer button are 34 tall (Android: 40), their
   // A card's footer and a word in the top bar are the small one on each system.
   for (const sizes of [ios, android]) expect([sizes.card, sizes.bar]).toEqual([sizes.sm, sizes.sm]);
   const button = source("Button.tsx");
-  // The primary uses ink by default, with an optional tint for notifications. A request's other choices use the keys of
-  // its card (`DecisionKeys`) in place of the usual tonal fill.
+  // The primary uses ink by default, with an optional tint for notifications, its words white unless the tint asks for
+  // its own (`tintInk`: a widget's ground's main button, ADR 0324). A request's other choices use the keys of its card
+  // (`DecisionKeys`) in place of the usual tonal fill.
   expect(button).toContain(
     'const fill = primary ? (tint ?? colors.ink) : key ? key.fill : variant === "secondary" ? colors.tonal : null;',
   );
-  expect(button).toMatch(/tint\s*\? TINT_TEXT\s*:\s*look\.text/);
+  expect(button).toMatch(/tint\s*\?\s*\(tintInk \?\? TINT_TEXT\)\s*:\s*look\.text/);
   expect(button).not.toContain("LinearGradient");
   expect(button).toContain("export const BUTTON_SIZES = BUTTON_SIZES_OF[os];");
   expect(button).toContain("const grow = (TOUCH - height) / 2;");

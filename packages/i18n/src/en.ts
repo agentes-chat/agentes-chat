@@ -14045,6 +14045,10 @@ export const en = {
     openForDecision: "Open {{app}} to review the request.",
     launch: {
       worktree: "{{app}} couldn't create the worktree. The base reference is missing or invalid.",
+      chooseModel:
+        "T3 Code has no default model for {{project}}. Which model should I use for this session? You can enter provider/model.",
+      missingModel:
+        "{{app}} couldn't start the session without a default model. Choose one in the project settings and try again.",
       parameters: "{{app}} rejected the session parameters. Check the integration before trying again.",
       unconfirmed: "{{app}} didn't confirm whether the session started. Check the app before trying again.",
     },
@@ -15644,18 +15648,12 @@ export const en = {
     },
   },
   access: {
-    matrixTitle: "Agent access",
-    matrixHint:
-      "By default, sensitive actions (merge, deploy, share, pay) ask for approval. To set it tool by tool, open the app in Apps.",
-    matrixHow: "Click a cell to change its level.",
     openConnectors: "Open Apps",
-    kindLabel: "Show",
     kind: { connectors: "Apps", builtin: "Built-in" },
-    agentCol: "Agent",
     level: { none: "No access", read: "Read", write: "Read and write", custom: "Custom", files: "Files only" },
     levelOf: "Level in {{name}}",
-    cell: "{{agent}} in {{resource}}: {{level}}",
-    cellAsks: "{{agent}} in {{resource}}: {{level}}, sensitive actions ask for approval",
+    /** A built-in tool's level just saved, said on its toast ("Ada in Drive: Read"). */
+    levelNow: "{{agent}} in {{resource}}: {{level}}",
     /** What asks at this level, in one line: the actions, comma-separated. */
     asksList: "Asks for approval: {{tools}}",
     asksMore_one: "and {{count}} more",
@@ -15679,6 +15677,15 @@ export const en = {
     noTools: "No tools yet.",
     toolsMore_one: "{{tools}} and {{count}} more",
     toolsMore_other: "{{tools}} and {{count}} more",
+    /** What an agent's line in Agents and access says of the workspace's apps, after its name and role. */
+    uses: {
+      none: "No apps yet",
+      all_one: "The {{count}} app",
+      all_other: "All {{count}} apps",
+      /** `names`: apps, comma-separated; `count`: how many more. */
+      more_one: "{{names}} and {{count}} more",
+      more_other: "{{names}} and {{count}} more",
+    },
     noAgents: "Create an agent to decide which apps it uses and what it does in each.",
     noAgentsTitle: "Give each agent the right access",
     noConnectors: "Connect the workspace's apps once and set each agent's access here.",
@@ -25703,6 +25710,7 @@ export const en = {
       status: "Health",
       funnel: "Funnel",
       share: "Parts of a whole",
+      custom: "Custom",
     },
     schedules: {
       half: "Every 30 min",
@@ -25747,7 +25755,60 @@ export const en = {
     /** In a card's foot while its agent works and no step is known, after its name ("Ada building…"). */
     doing: { building: "building…", updating: "updating…" },
     /** Words some kinds draw with: a funnel step's share that went on from the one before, the ends of the days' key. */
-    kindWords: { went: "{{pct}} went on", fewer: "fewer", more: "more" },
+    kindWords: {
+      went: "{{pct}} went on",
+      fewer: "fewer",
+      more: "more",
+      /** A custom widget's countdown (ADR 0324 §4): the time left, as "2 d 4 h", "3 h 12 min", "8 min" or "40 s". */
+      leftDays: "days",
+      leftHours: "hours",
+      leftMinutes: "min",
+      leftSeconds: "sec",
+      /** Its time came, and its agent wrote nothing for it. */
+      leftDone: "Now",
+      /** A custom widget's stars, for a screen reader. */
+      stars: "{{value}} of 5",
+      /** A custom widget's checklist: how many of its items are done. */
+      checked: "{{done}} of {{total}}",
+    },
+    /**
+     * A widget's look (ADR 0324): its ground, the type of its large numbers and words, and its texture. Whoever edits
+     * its board sets it in its Visual. Its agent may give one too.
+     */
+    look: {
+      label: "Look",
+      /** The first ground: the standard card, with no look of its own. */
+      standard: "Standard",
+      /** Behind the ⓘ beside `label`. */
+      hint: "The widget shows this background when opened or pinned to your phone. Choose Colorful to see it on your dashboard on this device, too.",
+      ground: "Background",
+      voice: "Type",
+      texture: "Texture",
+      layout: "Layout",
+      layouts: { agent: "Agent", score: "Scoreboard", simple: "Simple" },
+      grounds: {
+        paper: "Paper",
+        graphite: "Graphite",
+        night: "Night",
+        sea: "Sea",
+        leaf: "Leaf",
+        lime: "Lime",
+        sun: "Sun",
+        clay: "Clay",
+        plum: "Plum",
+        sand: "Sand",
+      },
+      voices: { sans: "Sans", display: "Display", mono: "Mono", dots: "Dots" },
+      textures: { plain: "Plain", dots: "Dithered" },
+    },
+    /** A custom widget's buttons and ticks (ADR 0324 §5), as its history tells them. */
+    press: {
+      button: "{{name}} pressed “{{label}}”",
+      ticked: "{{name}} ticked “{{item}}”",
+      unticked: "{{name}} unticked “{{item}}”",
+      /** Who pressed, once their account is gone. */
+      someone: "Someone",
+    },
     failure: {
       resolve: "Resolve",
       /** A failed widget's card, in its agent's balloon on one line (the reason is on the widget's screen). */
@@ -25866,6 +25927,16 @@ export const en = {
       sent: "{{name}} is redoing the widget.",
       updated: "Updated",
       rename: "Rename",
+      edit: "Edit widget",
+      editShort: "Edit",
+      preview: "Preview",
+      expanded: "Open widget",
+      boardStyle: "On my dashboard",
+      clean: "Neutral",
+      colorful: "Colorful",
+      showColor: "Show in color",
+      showClean: "Use neutral style",
+      onBoard: "On dashboard",
       titleLabel: "Widget title",
     },
     notice: {
@@ -26128,6 +26199,7 @@ export const en = {
         status: "How each service stands, with its last checks",
         funnel: "Steps that lose people on the way",
         share: "The parts of a whole",
+        custom: "Its own parts and buttons, the way you ask",
       },
     },
     pinTop: "Pin to the top",
@@ -26165,6 +26237,12 @@ export const en = {
       notTested: "Test it first: the widget is created once its test works.",
       /** Update now or Ask for a change on a widget waiting for an AI: the widget itself says the cause and the way out. */
       needsAi: "{{agentName}} can't update this widget yet. The widget says why.",
+      /** A look that isn't one of the widgets' own (ADR 0324). */
+      invalidLook: "That look isn't one a widget has.",
+      /** A custom widget's button or tick that no longer matches it: its agent changed it meanwhile. */
+      pressInvalid: "This widget changed meanwhile. Try again.",
+      /** Pressed while its agent still builds it. */
+      pressNotReady: "Wait for the widget to be ready, then press it again.",
     },
     // end of dashboards
   },
@@ -29118,6 +29196,8 @@ export const en = {
     backToApp: "Back to the app",
     /** The loader on my own caption line while my words are being written down. */
     captionPending: "Writing down what you say",
+    /** The same, on someone else's caption line. */
+    captionPendingOf: "Writing down what {{name}} says",
     /** The mark on an agent someone stopped from speaking. */
     quiet: "Stopped from speaking. {{name}} still listens and answers in the chat.",
     /** A tile's ⋯ and right click. */

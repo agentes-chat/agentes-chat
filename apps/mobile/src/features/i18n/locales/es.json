@@ -2972,7 +2972,10 @@
       "share1": "Equipo",
       "share2": "Personal",
       "share3": "Empresa",
-      "share4": "Gratis"
+      "share4": "Gratis",
+      "customUnit": "días",
+      "customCaption": "Récord: {record} días",
+      "customButton": "Reiniciar"
     },
     "formatAuto": "{{name}} elige el mejor",
     "newWidget": {
@@ -3513,6 +3516,11 @@
     "liveHere_one": "Hay una llamada aquí con {{count}} persona",
     "liveHere_many": "Hay una llamada aquí con {{count}} personas",
     "liveHere_other": "Hay una llamada aquí con {{count}} personas",
+    "liveIn_one": "Hay una llamada con {{count}} persona",
+    "liveIn_many": "Hay una llamada con {{count}} personas",
+    "liveIn_other": "Hay una llamada con {{count}} personas",
+    "inElsewhere": "Estás en esta llamada en otro dispositivo",
+    "inElsewhereHome": "Estás en una llamada en otro dispositivo",
     "minimize": "Minimizar la llamada",
     "openChat": "Abrir el chat",
     "mute": "Silenciar",

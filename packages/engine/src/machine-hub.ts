@@ -6,6 +6,7 @@ import {
   brainTopic,
   CLAUDE_SHARED_PROTOCOL,
   CLI_COPIES_PROTOCOL,
+  CLI_RELEASES_PROTOCOL,
   CO_AUTHOR_CASE_PROTOCOL,
   CUSTOM_PROXY_PROTOCOL,
   EGRESS_ONLY_PROTOCOL,
@@ -48,13 +49,14 @@ import {
 } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, lt, schema, sql } from "@agenteschat/db";
 import type { ToolImage } from "@agenteschat/providers";
-import { CLI_PINS } from "@agenteschat/providers/cli-pins";
+import type { CliPins } from "@agenteschat/providers/cli-pins";
 import { proxyForMachine } from "./agent-proxies";
 import { getAgentCached } from "./agents";
 import { UUID } from "./authority";
 import { noteCaptchaSent } from "./browser/captcha-jobs";
 import { TtlCache } from "./cache";
 import { CLI_OF_KIND, storeCliFetch } from "./cli-fetch";
+import { CLI_RELEASES_EVENT, type CliReleaseSettings, cliReleaseRows, effectivePins, fleetPins } from "./cli-releases";
 import { noticeComputerBack, queueDownChecks } from "./computer-down";
 import { openSecret, type SealedSecret, sealSecret } from "./crypto";
 import { internetSharedGroup, type MachinePhoneRow, publishDevicesChanged, syncMachinePhones } from "./devices";
@@ -238,6 +240,8 @@ export interface MachineCaller {
   wake?(machineId: string, why: WakeWhy): Promise<void>;
   /** Who a workspace's computers serve changed (a new seat of the right hand): they are told before this resolves. */
   agentsChanged?(orgId: string): Promise<void>;
+  /** The coding CLIs' pins every computer is sent, no canary's (ADR 0327), from the hub's cached releases. */
+  fleetPins?(): Promise<CliPins>;
 }
 
 /** How long a run waits, still working, for a computer just gone: a runner dialing again is back within seconds. */
@@ -439,6 +443,8 @@ export interface MachineHubDeps {
   errors?: ErrorReporter;
   /** Opens the proxy a workspace chose for its agents (ADR 0262), sent in `welcome`; none: no proxy is sent. */
   keyWrappers?: KeyWrapper[];
+  /** The coding CLIs follow their vendors' releases (`CLI_RELEASES`, ADR 0327); absent: the code's pins only. */
+  cliReleases?: CliReleaseSettings;
   log?: { warn(message: string, data?: Record<string, unknown>): void };
 }
 
@@ -729,6 +735,18 @@ export function createMachineHub(deps: MachineHubDeps) {
   const subscriptions: Unsubscribe[] = [];
   let hooks: MachineMissionHooks = {};
   let browserHooks: MachineBrowserHooks = {};
+  const releases = cliReleaseRows(db);
+  /** The pin list its runner fetches the coding CLIs by (ADR 0228 §6, ADR 0327): a new pin needs no new runner. */
+  const sendPins = async (conn: MachineConnection) => {
+    if (conn.protocol < CLI_COPIES_PROTOCOL) return;
+    // An older runner would take a lower pin it is sent later: it gets the code's pins alone, as it always did.
+    const follows = deps.cliReleases?.on && conn.protocol >= CLI_RELEASES_PROTOCOL;
+    // Unread, nothing is sent: the runner keeps the list it was sent last.
+    const rows = follows ? await releases.rows().catch(() => null) : [];
+    if (!rows) return;
+    const { pins, released } = effectivePins(rows, conn.orgId, deps.cliReleases);
+    send(conn, { type: "clis.pins", pins: pins as unknown as Record<string, unknown>, released });
+  };
 
   const send = (conn: MachineConnection, frame: ServerFrame) => {
     if (conn.closed) return;
@@ -1093,10 +1111,7 @@ export function createMachineHub(deps: MachineHubDeps) {
     }
     // Pings start with `welcome` (the runner's watchdog starts there), not after the slower work below.
     startPings(conn);
-    // The pin list its runner fetches the coding CLIs by (ADR 0228 §6): this server's, so a new pin needs no new runner.
-    if (conn.protocol >= CLI_COPIES_PROTOCOL) {
-      send(conn, { type: "clis.pins", pins: CLI_PINS as unknown as Record<string, unknown> });
-    }
+    await sendPins(conn);
     // The workspace's own computer (ADR 0056 §10): ready on its first hello, with its agents, before they are listed.
     const readyEmail = deps.readyEmail ? { ...deps.readyEmail, machines: hub } : null;
     await onManagedMachineHello({ db, pubsub, readyEmail }, machine).catch((error) =>
@@ -1865,6 +1880,11 @@ export function createMachineHub(deps: MachineHubDeps) {
         );
         return;
       }
+      if (event.type === CLI_RELEASES_EVENT) {
+        releases.forget();
+        for (const conn of local.values()) queueMicrotask(() => void sendPins(conn).catch(() => undefined));
+        return;
+      }
       if (event.type === "machine.agents" && typeof event.orgId === "string") {
         // The org's agents changed: its machines here list them again (outside the publisher's call stack).
         for (const conn of local.values()) {
@@ -1884,6 +1904,11 @@ export function createMachineHub(deps: MachineHubDeps) {
 
   const hub = {
     replicaId,
+
+    /** The pins every computer is sent, no canary's, from the rows cached for the hellos (ADR 0327). */
+    async fleetPins() {
+      return fleetPins(deps.cliReleases?.on ? await releases.rows() : [], deps.cliReleases);
+    },
 
     /** Hellos turned away busy (`maxHellos`) since the last call, for the process's vitals. */
     takeBusyHellos() {
