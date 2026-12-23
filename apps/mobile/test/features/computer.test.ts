@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import type { BrowserHandoff, ComputerSetup } from "@agenteschat/client";
 import {
   type AgentComputerFacts,
@@ -429,13 +428,4 @@ describe("the workspace's computer on its way, on Conversas", () => {
     expect(pollsPlan({ state: "unsupported", reason: "not_installed" }, "selfhost")).toBe(false);
     expect(pollsPlan({ state: "unsupported", reason: "not_reported" }, "selfhost")).toBe(true);
   });
-});
-
-test("opened from a call, control is taken for that call, and the screen says everyone in it sees", () => {
-  const src = (f: string) => readFileSync(new URL(`../../src/features/${f}`, import.meta.url), "utf8");
-  expect(src("calls/CallScreen.tsx")).toContain("openComputer(agentId, seat?.seat, session.callId)");
-  expect(src("computer/AgentScreen.tsx")).toContain(
-    'if (callId && status?.canControl) await actions.takeover(agentId, run?.runId, "desktop", callId);',
-  );
-  expect(src("computer/ComputerScreen.tsx")).toContain('<Banner icon="video" text={t("call.control.shared")} />');
 });

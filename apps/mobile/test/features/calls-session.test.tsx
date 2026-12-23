@@ -1,17 +1,23 @@
 import { afterEach, expect, mock, test } from "bun:test";
+import { NO_MARKS } from "@agenteschat/client/lib/call-room";
+import type { ReactNode } from "react";
+import { LODI_ID, withRightHand } from "../../../web/test/fake-api";
+import type { RoomMember } from "../../src/features/calls/logic";
 import type { CallsApi } from "../../src/features/calls/routes";
 import type { MediaRequest } from "../../src/features/calls/types";
-import { controls, press, show } from "../render";
+import { controls, phone, press, seedState, settle, show, words } from "../render";
 
 /** The server as the screen asks it. */
 let screenCalls: Partial<CallsApi> = {};
 let connects: () => Promise<unknown> = async () => ({ disconnect: async () => undefined });
 let signal: AbortSignal | undefined;
 let media: (req: MediaRequest) => Promise<unknown> = async () => undefined;
+let roomIs: (members: RoomMember[]) => void = () => undefined;
 const order: string[] = [];
 mock.module("../../src/features/calls/room-sfu", () => ({
-  connectSfuRoom: (o: { signal: AbortSignal; media: typeof media }) => {
+  connectSfuRoom: (o: { signal: AbortSignal; media: typeof media }, h: { onMembers: typeof roomIs }) => {
     order.push("connect");
+    roomIs = h.onMembers;
     signal = o.signal;
     media = o.media;
     return connects();
@@ -28,6 +34,11 @@ mock.module("expo-audio", () => ({
 }));
 mock.module("expo-network", () => ({ addNetworkStateListener: () => ({ remove: () => undefined }) }));
 mock.module("../../src/features/calls/api", () => ({ callsApiOf: () => screenCalls }));
+/** A raised hand's own motion, which has no phone here. */
+mock.module("../../src/features/calls/hand", () => ({
+  HandFace: ({ children }: { children: ReactNode }) => children,
+  HandChip: () => null,
+}));
 const { callLeft, callNow, forgetCall, joinCall, leaveCall } = await import("../../src/features/calls/session");
 const { CallScreen } = await import("../../src/features/calls/CallScreen");
 
@@ -150,4 +161,35 @@ test("Try again on a call I started starts it again: leaving it alone ended it",
   await show(<CallScreen callId="call" />);
   await press("Try again");
   expect(asked).toEqual(["start channel"]);
+});
+
+test("an agent's shown computer in someone's control says who; a tap opens the place this call shows, for this call", async () => {
+  connects = async () => ({ disconnect: async () => undefined });
+  const s = server("in");
+  screenCalls = {
+    get: async () =>
+      ({
+        id: "call",
+        channelId: "channel",
+        kind: "channel",
+        state: "live",
+        participants: [
+          { kind: "person", id: "me", state: "in", voice: null },
+          { kind: "agent", id: LODI_ID, state: "in", voice: "on", controlledBy: "u-joao" },
+        ],
+      }) as never,
+  };
+  await join(s.calls);
+  const on = { speaking: false, mic: true, camera: false, attributes: {} };
+  roomIs([
+    { ...on, identity: "u:me", marks: NO_MARKS },
+    { ...on, identity: `a:${LODI_ID}`, marks: { ...NO_MARKS, screen: true } },
+  ]);
+  await show(<CallScreen callId="call" />, { state: withRightHand(seedState()) });
+  await settle(4);
+  expect(words()).toContain("João is in control");
+  await press(/^Lodi, João is in control/);
+  expect(phone.opened).toEqual([
+    { pathname: "/computer/[agentId]", params: { agentId: LODI_ID, seat: "shared", call: "call" } },
+  ]);
 });

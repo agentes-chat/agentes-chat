@@ -336,6 +336,7 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
   align-self: flex-start;
 }
 .ac-iconline > :first-child,
+.ac-call-tile__chip[data-control] > svg,
 .ac-call-tile__name > [role="img"] {
   flex: none;
   /* Browsers without the lh unit: the page's 22px line. */
@@ -345,6 +346,7 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
    unknown, so it would replace the fallback there and then compute to none. */
 @supports (top: 1lh) {
   .ac-iconline > :first-child,
+  .ac-call-tile__chip[data-control] > svg,
   .ac-call-tile__name > [role="img"] {
     translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
   }
@@ -17873,6 +17875,11 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
   color: var(--danger);
 }
 /* Who is in control gives way before the button does: two lines at most beside it, one without. */
+.ac-call-tile__chip[data-control] {
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: 0;
+}
 .ac-call-tile[data-foot="under"] .ac-call-tile__chip[data-control] {
   flex: 0 1 auto;
   min-width: 0;
@@ -17899,15 +17906,36 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
   display: flex;
   margin-inline-start: auto;
 }
+/* Narrower, the band has room for two: the button, and who is in control or, while nobody is, the name. */
 @container (max-width: 479px) {
+  .ac-call-tile[data-foot-action] .ac-call-tile__chip:not([data-control]),
   .ac-call-tile[data-foot-action] .ac-call-tile__foot:has([data-control]) > .ac-call-tile__name {
     display: none;
+  }
+}
+/* Beside the button its words would run to three lines: the icon stays, the words for a screen reader. */
+@container (max-width: 339px) {
+  .ac-call-tile[data-foot-action] .ac-call-tile__chip[data-control] > svg {
+    translate: 0;
+  }
+  .ac-call-tile[data-foot-action] .ac-call-tile__chip[data-control] > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 /* A narrow tile (the phone-sized grid, a mini window) keeps the name: the chip's words would cover the face. The
    joining face still shows it waiting. With a button, the button has the room and the mark stays as its icon. */
 @container (max-width: 279px) {
-  .ac-call-tile[data-foot-action] .ac-call-tile__name,
+  .ac-call-tile[data-foot-action] .ac-call-tile__name {
+    display: none;
+  }
+  .ac-call-tile__chip[data-control] > svg {
+    translate: 0;
+  }
   .ac-call-tile__chip:not([data-control]),
   .ac-call-tile__chip[data-control] > span {
     position: absolute;
@@ -17918,6 +17946,29 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+/* Smaller still, the button keeps its words over its icon, and Hand back says who is in control by itself. */
+@container (max-width: 199px) {
+  .ac-call-tile__act {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .ac-call-tile__act > .ac-btn {
+    min-width: 0;
+  }
+  .ac-call-tile__act .ac-icon {
+    display: none;
+  }
+  .ac-call-tile__act .ac-btn__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@container (max-width: 159px) {
+  .ac-call-tile[data-foot-action] .ac-call-tile__chip[data-control] {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
