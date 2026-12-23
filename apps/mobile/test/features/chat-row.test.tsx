@@ -80,6 +80,20 @@ describe("the time of each message", () => {
     expect(times()).toEqual([all[0], all[2]]);
   });
 
+  test.each([
+    ["a GIF", GIF],
+    ["a sticker", { media: { kind: "sticker", agentId: ADA_ID, mood: "wave" } }],
+    ["a file", { artifacts: [{ id: "file-1", version: 1, title: "plan.pdf", kind: "file" }] }],
+  ])("in bubbles, %s someone sent with no words holds its time, like their words", async (_what, meta) => {
+    const state = withChatPrefs(seedState(), { channelStyle: "bubbles" });
+    state.messages = [message({ body: "words of João" }), message({ body: "", meta })];
+    const all = state.messages.map(timeOf);
+    await openChat({ state });
+    expect(times()).toEqual(all);
+    await drag(said("words of João"), -80);
+    expect(times()).toEqual(all);
+  });
+
   test("in compact rows, a pull shows every one, and every row slides over for it", async () => {
     const { state, all } = talk({ channelStyle: "compact" });
     await openChat({ state });
