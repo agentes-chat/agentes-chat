@@ -169,10 +169,12 @@ export function useFollowEnd({
   const [touched] = useState(() => createValueStore(false));
   const markTouched = useCallback(() => touched.set(true), [touched]);
   // The person is at the end of what they were reading (they scrolled there, or the list landed there): the list
-  // follows again, and the round button, with nothing below to go to, goes.
+  // follows again, and the round button, with nothing below to go to, goes. Says whether they are.
   const releaseAtEnd = useCallback(() => {
     const state = listRef.current?.getState();
-    if (state && state.distanceFromEnd <= READ_RELEASE_PX) setReadHold(false);
+    const there = Boolean(state && state.distanceFromEnd <= READ_RELEASE_PX);
+    if (there) setReadHold(false);
+    return there;
   }, []);
   const grows = useCallback(
     (open: boolean) => {

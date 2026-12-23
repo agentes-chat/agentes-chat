@@ -389,6 +389,18 @@ describe("opening", () => {
     expect(chatList.props.maintainScrollAtEnd).toEqual({ animated: true });
   });
 
+  test("all that is new in sight but for a few points: it opens at its end, taken there before it shows", async () => {
+    const short = () => {
+      chatList.gap = 19;
+      chatList.moves.splice(0);
+      watchMoves(() => Object.assign(chatList, { gap: 0 }));
+    };
+    await openTwice({}, { state: unread(), between: short });
+    await pass();
+    expect(chatList.moves.map((move) => ({ ...move }))).toEqual([{ to: "end", animated: false, shown: HIDDEN }]);
+    expect(shown()).toBe(1);
+  });
+
   test("not when it was opened at a message, or for its latest", async () => {
     const lines = () => chatList.props.data.filter((row: { key: string }) => row.key === "unseen-divider");
     const state = unread();

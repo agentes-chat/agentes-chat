@@ -396,6 +396,8 @@ export function useListPlacement({
   useEffect(() => (empty ? undefined : holdWhileOpening(listPlaced, frameClock.holdIdle)), [empty, listPlaced]);
   // Opening at the latest message (no "Novas" line to open at, no message asked for): set once the lists say so.
   const opensAtEnd = useRef(false);
+  // At its "Novas" line, all that came since fits but for a few points (`releaseAtEnd`): it opens at its end too.
+  const fitsAtEnd = useRef(false);
   // Where the person left off is settled: nothing unread, its line is here, or the fresh page came without one.
   const atReadDone = useRef(false);
   // On its way to that line (`openAtLine`).
@@ -478,7 +480,7 @@ export function useListPlacement({
   if (showList && initial.current === undefined)
     initial.current = openingDivider(shownRows, readHold ? openingKey : null, band.current.top + BAND_GAP);
   const openingLine = initial.current ?? null;
-  opensAtEnd.current = openFrom === null && !focusId;
+  opensAtEnd.current = (openFrom === null || fitsAtEnd.current) && !focusId;
   // A request sure to be out of view at that end (`asksOverEnd`) has its pill over the field, and the pill its room,
   // before the list first places itself. Found only by the look at the placed list (`revealList`), it sent the list to
   // its end a second time with the conversation still hidden.
@@ -644,8 +646,14 @@ export function useListPlacement({
     void openAtLine(key).then(() => {
       goingToLine.current = false;
       if (PERF_BENCH) markChatOpening("atLine");
-      // All that came since fits above the dock: at the end already, it follows it.
-      releaseAtEnd();
+      // All that came since fits above the dock: it opens at its end, and follows it. Left the few points short of it
+      // where its line stood, it went there by itself a second later, as the rows above were measured.
+      if (releaseAtEnd()) {
+        fitsAtEnd.current = true;
+        opensAtEnd.current = true;
+        const short = (listRef.current?.getState().distanceFromEnd ?? 0) >= 1;
+        if (short && listPlaced.get()) void listRef.current?.scrollToEnd(movement);
+      }
       revealOpened();
     });
   }, [
@@ -658,6 +666,8 @@ export function useListPlacement({
     list,
     meId,
     listPlaced,
+    listRef,
+    movement,
     openAtLine,
     releaseAtEnd,
     revealOpened,
