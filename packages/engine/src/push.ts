@@ -763,7 +763,8 @@ export async function deliverPush(
   }
   const personal = await isPersonalWorkspace(db, row.orgId);
   const workspace = await workspaceOf(db, row.orgId, row.userId);
-  const workspaceOn = (d: { elsewhere: boolean }) => (workspace.several || d.elsewhere ? workspace.name : null);
+  const workspaceOn = (d: { elsewhere: boolean }) =>
+    workspace.name && (workspace.several || d.elsewhere) ? { workspace: workspace.name } : {};
   const computer = stalled?.machine;
   const text: PushTextInput = {
     kind: row.kind,
@@ -815,7 +816,7 @@ export async function deliverPush(
       ...renderPush(pushLocale(d.locale), text),
       // Their face in place of the app's icon (ADR 0071, addendum of 2026-12-10).
       ...withFrom(pushFrom(pushLocale(d.locale), text, actor, image)),
-      ...(workspaceOn(d) ? { workspace: workspaceOn(d) as string } : {}),
+      ...workspaceOn(d),
       data,
       priority: row.waiting ? "high" : "default",
       // A device's notice has buttons on the lock screen (Stop; Allow once, Always, No), by its kind; a call that
@@ -853,7 +854,7 @@ export async function deliverPush(
       browsers.map(async (d): Promise<[string, WebPushResult]> => {
         const { title, body } = renderPush(pushLocale(d.locale), text);
         // A browser's notification has a title and a text, nothing between them: the workspace ends the title.
-        const workspace = workspaceOn(d);
+        const { workspace } = workspaceOn(d);
         const result = await web
           .send({
             endpoint: d.token,

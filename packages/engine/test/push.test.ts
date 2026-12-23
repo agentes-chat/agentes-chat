@@ -1185,7 +1185,7 @@ describe("web push delivery", () => {
     await createOrganization(f.db, bia.id, { name: "Padaria do Zé" });
     await postPersonMessage(deps(), f.owner.id, f.org.id, f.general.id, { body: "@bia pode revisar?" });
     await drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, webPush }));
-    expect(webPush.sent[0]?.payload.title).toBe(`ana mencionou você · ${f.org.name}`);
+    expect(webPush.sent[0]).toMatchObject({ payload: { title: `ana mencionou você · ${f.org.name}` } });
   });
 
   test("a subscription its push service says is gone is deleted; the phone still gets it", async () => {
