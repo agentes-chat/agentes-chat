@@ -29,6 +29,10 @@ const SKY: Color = Color(10, 63, 156, 255);
 /// Written when the window opens, removed when the site paints: still there at the next opening, the last one
 /// never painted. It holds how that opening drew (graphics.rs `marker`), and whether its page arrived.
 pub const PENDING_FILE: &str = "page-pending";
+/// An opening on the graphics card that lasted this long wasn't refused by the compositor: that ends the app within a
+/// second or two of its first window.
+#[cfg(target_os = "linux")]
+const STARTED: Duration = Duration::from_secs(5);
 /// The marker is removed (`page_ready`) and moved on (`site_loaded`) from different threads.
 static MARKER: Mutex<()> = Mutex::new(());
 
@@ -252,8 +256,9 @@ pub fn page_ready(
 pub fn site_loaded(app: &AppHandle, page: &tauri::WebviewWindow) {
     #[cfg(target_os = "linux")]
     {
+        use crate::graphics::{GPU_LOADING, GPU_STARTING};
         fn loading(path: &std::path::Path) -> bool {
-            std::fs::read_to_string(path).is_ok_and(|m| m == crate::graphics::GPU_LOADING)
+            std::fs::read_to_string(path).is_ok_and(|m| m == GPU_LOADING || m == GPU_STARTING)
         }
         let Some(path) = pending_path(app).filter(|p| loading(p)) else { return };
         let _ = page.with_webview(move |view| {
@@ -301,6 +306,25 @@ pub fn opening(app: &AppHandle) {
         let _ = std::fs::create_dir_all(dir);
     }
     let _ = std::fs::write(&path, crate::graphics::marker());
+    #[cfg(target_os = "linux")]
+    if crate::graphics::marker() == crate::graphics::GPU_STARTING {
+        let app = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(STARTED);
+            started(&app);
+        });
+    }
+}
+
+/// The app got through its first seconds on the graphics card, or is quitting as asked: had the compositor refused its
+/// windows, it would have ended by itself before (graphics.rs `GPU_STARTING`).
+#[cfg(target_os = "linux")]
+pub fn started(app: &AppHandle) {
+    let Some(path) = pending_path(app) else { return };
+    let _marker = MARKER.lock();
+    if std::fs::read_to_string(&path).is_ok_and(|m| m == crate::graphics::GPU_STARTING) {
+        let _ = std::fs::write(&path, crate::graphics::GPU_LOADING);
+    }
 }
 
 /// The site, from its server again (a first load that never arrived leaves nothing to reload).
