@@ -1296,7 +1296,8 @@ export class Supervisor {
       );
     }
     const slow = setTimeout(() => {
-      if (w.proc !== proc || w.ready) return;
+      // Not `ready`: that is also false for a moment as the server's drop ends its session.
+      if (w.proc !== proc || w.spawnedAt === null) return;
       this.opts.log(`${tag} didn't say hello in time; stopping it`);
       proc.kill();
     }, WORKER_START_TIMEOUT_MS);
