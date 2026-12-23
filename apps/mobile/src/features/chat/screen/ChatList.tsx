@@ -380,7 +380,8 @@ export function useListPlacement({
   // Read at placement, even if it took another frame to reach the end. The slide is already revealing
   // this content. Stacking a second fade on it made a ready conversation look empty halfway through the push.
   const revealDuration = useLatest(() => listRevealMs(movement, !settled));
-  // Until then the conversation's skeleton stands where the messages will (`ChatSkeleton`), and leaves as they fade in.
+  // Until then the conversation's skeleton stands where the messages will, and gives way to them as they fade in
+  // (`ChatSkeleton`, by `listShown`).
   const placed = useValueOf(cachedSlide ? WAITING_FOR_SLIDE : listPlaced);
   // An empty one is there at once: held, the right hand's hello was over before anything moved.
   useEffect(() => (empty ? undefined : holdWhileOpening(listPlaced, frameClock.holdIdle)), [empty, listPlaced]);
@@ -742,6 +743,7 @@ export function useListPlacement({
     listFade,
     listFrame,
     listScroll,
+    listShown,
     onListReady,
     onListScroll,
     openingLine,

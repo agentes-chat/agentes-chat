@@ -2,7 +2,7 @@ import { mineOnRight } from "@agenteschat/client/lib/chat-look";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { usePulse, useReducedMotion, useTheme } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { BUBBLE_RADIUS, MY_BUBBLE_CORNERS } from "../shared/bubble-part";
@@ -27,7 +27,8 @@ interface SkeletonProps {
   look: RowLook;
   top: number;
   bottom: number;
-  sliding?: boolean;
+  /** The opacity of the list that comes in where the shapes stand. */
+  shown?: SharedValue<number>;
 }
 
 /** Only a slow opening shows the shapes of the last messages, in this conversation's own look.
@@ -45,7 +46,7 @@ export function ChatSkeleton(props: SkeletonProps) {
  * The skeleton's shapes and their pulse, mounted only once it shows: a conversation opens with it waiting, and its
  * pulse started in the opening's first frame for a skeleton that a conversation already held never shows.
  */
-function Bones({ look, top, bottom, sliding }: SkeletonProps) {
+function Bones({ look, top, bottom, shown }: SkeletonProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const reduced = useReducedMotion();
@@ -53,51 +54,55 @@ function Bones({ look, top, bottom, sliding }: SkeletonProps) {
   const bone = { backgroundColor: colors.sunken };
   const rhythm = rhythmOf(look.style);
   const inset = rowBodyInset(look);
+  // One value for the shapes and the words that take their place: a fade of their own left them over words already at
+  // full contrast, for as long as a slow phone took to draw it.
+  const givesWay = useAnimatedStyle(() => ({ opacity: shown ? 1 - shown.value : 1 }));
   return (
     <Animated.View
       entering={reduced ? undefined : FadeIn.duration(160)}
-      // During the slide the list appears at full contrast. Don't leave a ghost of the skeleton over it.
-      exiting={reduced || sliding ? undefined : FadeOut.duration(140)}
+      exiting={reduced || shown ? undefined : FadeOut.duration(140)}
       pointerEvents="none"
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={t("mobile.common.loading")}
       style={[StyleSheet.absoluteFill, styles.frame, { paddingTop: top, paddingBottom: bottom + 8 }]}
     >
-      <Animated.View style={[{ gap: rhythm.turn }, pulse]}>
-        {look.style === "bubbles"
-          ? BUBBLES.map((b, i) => (
-              <View
-                // biome-ignore lint/suspicious/noArrayIndexKey: fixed shapes, never reordered
-                key={i}
-                style={[
-                  styles.bubble,
-                  bone,
-                  { width: `${b.width}%`, height: b.lines * (look.text?.lineHeight ?? LINE) + 2 * BUBBLE_PAD_V },
-                  b.mine
-                    ? { alignSelf: "flex-end", marginRight: BUBBLES_EDGE }
-                    : { alignSelf: "flex-start", marginLeft: inset.left },
-                ]}
-              />
-            ))
-          : isPage(look.style)
-            ? PAGE.map((said, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: fixed shapes, never reordered
-                <PageBone key={i} said={said} look={look} bone={bone} />
+      <Animated.View style={givesWay}>
+        <Animated.View style={[{ gap: rhythm.turn }, pulse]}>
+          {look.style === "bubbles"
+            ? BUBBLES.map((b, i) => (
+                <View
+                  // biome-ignore lint/suspicious/noArrayIndexKey: fixed shapes, never reordered
+                  key={i}
+                  style={[
+                    styles.bubble,
+                    bone,
+                    { width: `${b.width}%`, height: b.lines * (look.text?.lineHeight ?? LINE) + 2 * BUBBLE_PAD_V },
+                    b.mine
+                      ? { alignSelf: "flex-end", marginRight: BUBBLES_EDGE }
+                      : { alignSelf: "flex-start", marginLeft: inset.left },
+                  ]}
+                />
               ))
-            : TURNS.map((turn, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: fixed shapes, never reordered
-                <View key={i} style={[lookRows.compactRow, { flexDirection: "row" }]}>
-                  {look.faces ? <View style={[styles.face, bone]} /> : null}
-                  <View style={styles.body}>
-                    <View style={[styles.name, bone, { width: `${turn.name}%` }]} />
-                    {turn.lines.map((width, j) => (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: fixed shapes, never reordered
-                      <View key={j} style={[styles.line, bone, { width: `${width}%` }]} />
-                    ))}
+            : isPage(look.style)
+              ? PAGE.map((said, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: fixed shapes, never reordered
+                  <PageBone key={i} said={said} look={look} bone={bone} />
+                ))
+              : TURNS.map((turn, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: fixed shapes, never reordered
+                  <View key={i} style={[lookRows.compactRow, { flexDirection: "row" }]}>
+                    {look.faces ? <View style={[styles.face, bone]} /> : null}
+                    <View style={styles.body}>
+                      <View style={[styles.name, bone, { width: `${turn.name}%` }]} />
+                      {turn.lines.map((width, j) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: fixed shapes, never reordered
+                        <View key={j} style={[styles.line, bone, { width: `${width}%` }]} />
+                      ))}
+                    </View>
                   </View>
-                </View>
-              ))}
+                ))}
+        </Animated.View>
       </Animated.View>
     </Animated.View>
   );

@@ -752,6 +752,7 @@ function Chat({
   const {
     isPlaced,
     listFade,
+    listShown,
     listFrame,
     listScroll,
     onListReady,
@@ -1097,7 +1098,7 @@ function Chat({
                       look={rowLook}
                       top={hasPin ? 0 : headerHeight}
                       bottom={dockHeight}
-                      sliding={Platform.OS === "ios" && !settled}
+                      shown={showList ? listShown : undefined}
                     />
                   )}
                 </DockRoom>
