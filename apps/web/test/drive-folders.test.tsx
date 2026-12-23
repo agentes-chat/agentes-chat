@@ -45,6 +45,18 @@ async function newFolder(name: string) {
   await settle(6);
 }
 
+/** "Mover para", in the selection bar's ⋯. */
+async function moveFromBar() {
+  const more = within(screen().getByRole("toolbar", { name: "Seleção" })).getByRole("button", { name: /^Mais/ });
+  more.focus();
+  await act(async () => {
+    fireEvent.keyDown(more, { key: "Enter" });
+    fireEvent.keyUp(more, { key: "Enter" });
+  });
+  await settle(2);
+  await click(within(screen().getByRole("menu")).getByRole("menuitem", { name: "Mover para" }));
+}
+
 /** What a drag of Drive items hands a drop. */
 const carrying = (drag: { files: string[]; folders: string[] }) => ({
   dataTransfer: { types: [DRIVE_DRAG_TYPE], getData: () => JSON.stringify(drag), dropEffect: "" },
@@ -57,10 +69,10 @@ describe("Drive folders", () => {
     expect(folderNames()).toEqual(["Relatórios"]);
     expect(screen().getByRole("region", { name: "Pastas" })).toBeTruthy();
 
-    // Select a file, then "Mover" in the selection bar.
+    // Select a file, then "Mover para" in the selection bar's ⋯.
     const first = names()[0] ?? "";
     await click(screen().getByRole("checkbox", { name: `Selecionar ${first}` }));
-    await click(screen().getByRole("button", { name: "Mover" }));
+    await moveFromBar();
     const dialog = screen().getByRole("dialog", { name: "Mover 1 item" });
     await click(within(dialog).getByRole("radio", { name: /Relatórios/ }));
     await click(within(dialog).getByRole("button", { name: "Mover para Relatórios" }));
@@ -219,7 +231,7 @@ describe("Drive move dialog", () => {
     await settle(8);
     const first = names()[0] ?? "";
     await click(screen().getByRole("checkbox", { name: `Selecionar ${first}` }));
-    await click(screen().getByRole("button", { name: "Mover" }));
+    await moveFromBar();
     const dialog = screen().getByRole("dialog", { name: "Mover 1 item" });
     expect(dialog.querySelector(".ac-optlist--list")).toBeTruthy();
     const deepest = within(dialog).getByRole("radio", { name: new RegExp(long) });

@@ -660,8 +660,9 @@ describe("switching between the page and the screen, and watching the page", () 
     const stage = box().querySelector(".brw-ac__stage") as HTMLElement;
     const img = stage.querySelector(".brw-ac__page img") as HTMLElement;
     const prompt = () => box().querySelector(".dsk-ask") as HTMLElement | null;
-    // Take control waits on the picture, out of the head.
-    expect(stage.querySelector(".cmp-over button")?.textContent).toBe("Assumir o controle");
+    // Take control is in the head, nothing over the picture.
+    expect(view().getByRole("button", { name: "Assumir o controle" })).toBeTruthy();
+    expect(within(stage).queryByRole("button", { name: "Assumir o controle" })).toBeNull();
     stage.focus();
     await act(async () => void fireEvent.keyDown(stage, { key: "a" }));
     expect(prompt()?.textContent).toContain("Quer assumir o controle?");
@@ -778,7 +779,6 @@ describe("the computer dialog, self-host", () => {
   test("no computer yet: choose one for her", async () => {
     await dialog({ machine: null, desktop: { available: false, reason: "no_computer" } });
     expect(sub()).toBe("Sem computador ainda");
-    expect(box().textContent).toContain("Escolha um computador para a Ada.");
     expect(view().getByRole("button", { name: "Escolher um computador" })).toBeTruthy();
   });
 

@@ -428,8 +428,7 @@ describe("uploaded files in the Drive", () => {
     await renderApp(`/org/${ORG_ID}/drive?artifact=${file.id}`, { api });
     await settle(8);
     const dialog = screen().getByRole("dialog", { name: "vendas.csv" });
-    // In the name's menu.
-    const menu = await openMenu(within(dialog).getByRole("button", { name: "vendas.csv" }));
+    const menu = await openMenu(within(dialog).getByRole("button", { name: "Mais ações: vendas.csv" }));
     expect(within(menu).getByRole("menuitem", { name: "Enviar nova versão" })).toBeTruthy();
     await key(menu, "Escape");
     await choose(dialog.querySelector("input[data-upload-input]") as HTMLInputElement, [csv("vendas-v2.csv")]);
@@ -442,7 +441,7 @@ describe("uploaded files in the Drive", () => {
     expect(screen().getByText("Versão 2 salva.")).toBeTruthy();
     // Ver versões lists both.
     const latest = screen().getByRole("dialog");
-    const again = await openMenu(within(latest).getByRole("button", { name: "vendas.csv" }));
+    const again = await openMenu(within(latest).getByRole("button", { name: "Mais ações: vendas.csv" }));
     await click(within(again).getByRole("menuitem", { name: "Ver versões" }));
     await settle(2);
     const history = within(latest).getByRole("navigation", { name: "Versões" });
