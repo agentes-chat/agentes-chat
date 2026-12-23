@@ -7,20 +7,28 @@ import {
   type VaultItemDetail,
 } from "@agenteschat/client";
 import { type ComponentType, useState } from "react";
-import { ADA_ID, ENG_ID, ORG_ID, phone, press, seedState, show, swipeBack, type } from "../render";
+import { notification } from "../../../web/test/fakes/notifications";
+import { ADA_ID, ATLAS_ID, ENG_ID, field, ORG_ID, phone, press, seedState, show, swipeBack, type } from "../render";
 
+const { QuestionScreen } = await import("../../src/features/activity/QuestionScreen");
 const { AgentEditScreen } = await import("../../src/features/agents/AgentEditScreen");
 const { AgentEditorsScreen } = await import("../../src/features/agents/AgentEditorsScreen");
+const { SetupStepScreen } = await import("../../src/features/agents/setup/SetupStepScreen");
+const { EndpointForm } = await import("../../src/features/ai/EndpointForm");
 const { NewMissionScreen } = await import("../../src/features/chat/NewMissionScreen");
+const { NewCodingScreen } = await import("../../src/features/coding/NewCodingScreen");
 const { RenameConnectionScreen } = await import("../../src/features/connectors/ConnectionScreen");
 const { NewIssueForm } = await import("../../src/features/issues/NewIssueForm");
 const { AccountPage } = await import("../../src/features/me/AccountPage");
+const { FeedbackSheet } = await import("../../src/features/me/FeedbackSheet");
+const { SuggestPersonScreen } = await import("../../src/features/members/SuggestPerson");
 const { RenameMachineScreen } = await import("../../src/features/settings/MachineScreen");
 const { openTeamAdjust, TeamAdjustScreen } = await import("../../src/features/right-hand/TeamAdjustScreen");
-const { SkillScreen } = await import("../../src/features/settings/SkillsScreen");
+const { InstallSkillScreen, SkillScreen } = await import("../../src/features/settings/SkillsScreen");
 const { StorageScreen } = await import("../../src/features/settings/StorageScreen");
 const { SectorScreen } = await import("../../src/features/team/SectorScreen");
 const { VaultAccessScreen } = await import("../../src/features/vault/VaultAccessScreen");
+const { VaultConnectScreen } = await import("../../src/features/vault/VaultConnectScreen");
 const { VaultEnvScreen } = await import("../../src/features/vault/VaultEnvScreen");
 const { VaultItemScreen } = await import("../../src/features/vault/VaultItemScreen");
 const { VaultNewScreen } = await import("../../src/features/vault/VaultNewScreen");
@@ -44,6 +52,21 @@ const login = {
   can: { edit: true, delete: true },
 } as unknown as VaultItemDetail;
 
+const passwords = {
+  kind: "passwords",
+  name: "Passwords",
+  kinds: ["login"],
+  steps: [],
+  fields: [{ id: "token", label: "Token", kind: "secret", required: true }],
+};
+const question = notification({
+  id: "q1",
+  kind: "agent_question",
+  waiting: true,
+  source: { questionId: "q1", agentId: ATLAS_ID },
+  latest: { title: "Which color?" },
+});
+
 const draft = {
   handle: "nina",
   name: "Nina",
@@ -65,18 +88,27 @@ const ReportSkill = () => {
 const open = async (Screen: ComponentType) => {
   const state = seedState();
   state.agentGroups = [group as unknown as AgentGroup];
+  state.notifications = [structuredClone(question)];
+  for (const agent of state.agents) if (agent.id === ATLAS_ID) agent.setup = { role: null, done: [] };
   return show(<Screen />, {
     state,
     server: (api) => {
       const own = machine as unknown as Machine;
       api.machines = { ...api.machines, list: async () => [own], rename: async () => own };
       api.vault = {
-        overview: async () => ({ items: [login], connections: [], sources: [], canManageTeam: true }),
+        overview: async () => ({ items: [login], connections: [], sources: [passwords], canManageTeam: true }),
         item: async () => login,
         create: async () => login,
         update: async () => login,
         remove: async () => {},
+        connect: async () => ({ id: "c1", scope: "team", access: login.access }),
       } as unknown as NonNullable<typeof api.vault>;
+      api.questions = { ...api.questions, answer: async () => ({ id: "q1" }) } as unknown as typeof api.questions;
+      api.code = {
+        ...api.code,
+        start: async () => ({ agents: [{ agentId: ATLAS_ID, repos: ["acme/shop"], any: false }] }),
+        create: async () => ({ id: "s1", agentId: ATLAS_ID, channelId: "code-1" }),
+      } as unknown as typeof api.code;
     },
   });
 };
@@ -84,6 +116,18 @@ const open = async (Screen: ComponentType) => {
 const pick = async (person: string) => {
   await press(/Also some people or roles/);
   await press(person);
+};
+
+const writeSkill = async () => {
+  await press("Write");
+  await type("Name", "Weekly report");
+  await type(/When to use/, "On Fridays.");
+  await type("Instructions (Markdown)", "Only what changed.");
+};
+
+const suggest = async () => {
+  await type("Email", "nina@example.com");
+  await type(/^Who they are/, "She runs sales");
 };
 
 const fillLogin = async () => {
@@ -106,6 +150,18 @@ const FORMS: [string, ComponentType, () => Promise<void>, string?][] = [
   ["who uses a Vault item", () => <VaultAccessScreen itemId="v1" />, () => press("Ada"), "Save"],
   ["a .env pasted for the Vault", () => <VaultEnvScreen scope="personal" />, () => type(/paste/, "API_KEY=made-up")],
   ["a skill's text", ReportSkill, () => press("Edit").then(() => type("Text", "Only what changed."))],
+  ["a new skill, written by hand", InstallSkillScreen, writeSkill, "Install"],
+  [
+    "how a new agent works",
+    () => <SetupStepScreen agentId={ATLAS_ID} step="how" />,
+    () => type("Instructions", "Be brief."),
+    "Save",
+  ],
+  ["the answer to an agent's question", () => <QuestionScreen id="q1" />, () => type("Reply", "Blue"), "Send"],
+  ["what a coding session starts on", NewCodingScreen, () => type("What to do", "Fix the cart"), "Start"],
+  ["a person suggested", SuggestPersonScreen, suggest, "Send"],
+  ["an AI provider of one's own", () => <EndpointForm orgId={ORG_ID} onDone={() => {}} />, () => type("Name", "Lab")],
+  ["a password app's token", () => <VaultConnectScreen kind="passwords" />, () => type("Token", "made-up"), "Connect"],
   ["a new task", NewIssueForm, () => type("Title", "Ship it"), "Create"],
   ["the files' own bucket", StorageScreen, () => press("Your own storage").then(() => type("Bucket", "files"))],
 ];
@@ -165,5 +221,29 @@ test("a Vault item deleted leaves without asking about the name typed on it", as
   await type("Name", "Invoices");
   await press("Delete");
   await press(/Delete/);
+  expect(phone.back).toBe(1);
+});
+
+test("feedback half written is there again when its sheet, flicked away, is opened again, and gone once sent", async () => {
+  const { state } = await open(FeedbackSheet);
+  await type(/./, "The list jumps");
+  await show(<FeedbackSheet />, { state });
+  expect((field(/./) as HTMLTextAreaElement).value).toBe("The list jumps");
+  await press("Send");
+  await show(<FeedbackSheet />, { state });
+  expect((field(/./) as HTMLTextAreaElement).value).toBe("");
+});
+
+test("a personal workspace's sentence about its person is asked about too, and saved leaves", async () => {
+  const state = seedState();
+  Object.assign(state.me?.organizations[0] ?? {}, { mode: "personal" });
+  const lodi = state.agents.find((agent) => agent.id === ATLAS_ID);
+  if (lodi) Object.assign(lodi, { builtin: "right_hand", setup: { role: null, done: [] } });
+  await show(<SetupStepScreen agentId={ATLAS_ID} step="about" />, { state });
+  await type(/about you/i, "I run a bakery");
+  await swipeBack();
+  await press("Keep editing");
+  expect(phone.back).toBe(0);
+  await press("Save");
   expect(phone.back).toBe(1);
 });

@@ -15,6 +15,9 @@ import { FEEDBACK_MAX, feedbackReady, phoneFeedbackFacts } from "./logic";
 
 const LIMIT: TextLimit = { max: FEEDBACK_MAX };
 
+/** What each person wrote and hasn't sent: a flick takes the sheet away with no question, and opened again it is there. */
+const unsent = new Map<string, string>();
+
 /**
  * Send feedback (ADR 0160) on the phone: the web's form in words alone, by email to whoever reads this server's
  * feedback (the agentes.chat team on its own servers), with what the app knows of the phone. Sent, it thanks and says
@@ -29,7 +32,8 @@ export function FeedbackSheet() {
   const { scheme } = useTheme();
   const config = useAuthConfig().data;
   const team = config?.cloud === true || config?.feedbackRelay === true;
-  const [text, setText] = useState("");
+  const meId = me?.user.id ?? "";
+  const [text, setText] = useState(() => unsent.get(meId) ?? "");
   const [sent, setSent] = useState(false);
   // One id per feedback: sent again after a failure, the server sends it once.
   const id = useRef(newClientId());
@@ -53,6 +57,7 @@ export function FeedbackSheet() {
     onError: (error) => toast({ title: errorText(t, error, i18n.language), icon: "x" }),
     onSuccess: () => {
       id.current = newClientId();
+      unsent.delete(meId);
       setSent(true);
     },
   });
@@ -89,7 +94,10 @@ export function FeedbackSheet() {
       <View>
         <TextArea
           value={text}
-          onChangeText={setText}
+          onChangeText={(next) => {
+            unsent.set(meId, next);
+            setText(next);
+          }}
           placeholder={t("feedback.ask")}
           accessibilityLabel={t("feedback.ask")}
           editable={!send.isPending}
