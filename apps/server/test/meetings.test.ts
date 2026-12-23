@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { createFakeVoiceService } from "@agenteschat/adapters";
-import { schema } from "@agenteschat/db";
-import { forgetVoiceConfig, rightHandId, type ToolContext } from "@agenteschat/engine";
+import { eq, schema } from "@agenteschat/db";
+import { forgetVoiceConfig, grantScopes, rightHandId, showInMeeting, type ToolContext } from "@agenteschat/engine";
 import { createLogger } from "../src/logger";
 import { operatorFetch } from "../src/operator/app";
 import { RECORDER_PROTOCOL } from "../src/realtime/streams";
@@ -302,4 +302,54 @@ test("told to go in the meeting, its agent's leaving ends the meeting; leaving f
   expect(await left()).toMatchObject({ state: "starting" });
   expect(await left("dropped")).toMatchObject({ state: "starting" });
   expect(await left("asked_to_leave")).toMatchObject({ state: "ended", reason: "asked_to_leave" });
+});
+
+test("the page opens the screen the meeting is shown, watch only, saying nothing of who has it, until it is hidden", async () => {
+  const s = await start();
+  s.on();
+  http = listen(s.server);
+  const { meetingId, callId } = (await (await s.bring()).json()) as { meetingId: string; callId: string };
+  const token = s.voice.seats.at(-1)?.token ?? "";
+  const url = (path: string, agentId: string, mode: string) =>
+    `ws://127.0.0.1:${http?.port}/api/${path}?orgId=${s.orgId}&agentId=${agentId}&mode=${mode}`;
+  const view = { origin: ORIGIN, "sec-websocket-protocol": `${RECORDER_PROTOCOL}, ${token}` };
+  const desktop = (agentId: string) => s.page(`/api/meeting/v1/desktop/${agentId}`, token);
+  expect((await desktop(s.agentId)).status).toBe(403);
+  expect(await upgradeStatus(url("desktop", s.agentId, "watch"), view)).toBe(403);
+
+  const ownerId = (await s.server.db.select().from(schema.users))[0]?.id ?? "";
+  if (!s.server.engine.calls) throw new Error("no calls");
+  await grantScopes(s.server.db, s.orgId, s.agentId, [{ connectionId: null, scope: "desktop:use" }]);
+  await showInMeeting(s.server.engine.calls, ownerId, s.orgId, meetingId, { kind: "screen", id: s.agentId });
+  const seen = await desktop(s.agentId);
+  expect(seen.status).toBe(200);
+  expect(await seen.json()).toMatchObject({ detail: null, controllerUserId: null, handoff: null, canControl: false });
+  expect((await s.page(`/api/meeting/v1/agents/${s.agentId}`, token)).status).toBe(200);
+  expect(await upgradeStatus(url("desktop", s.agentId, "watch"), view)).toBe(101);
+  expect(await upgradeStatus(url("desktop", s.agentId, "control"), view)).toBe(403);
+  expect(await upgradeStatus(url("terminal", s.agentId, "watch"), view)).toBe(403);
+  expect(await upgradeStatus(url("desktop", s.lodi, "watch"), view)).toBe(403);
+
+  // At work where who showed it can't read: covered, and its picture closed.
+  const run = {
+    orgId: s.orgId,
+    agentId: s.agentId,
+    channelId: crypto.randomUUID(),
+    threadRootId: crypto.randomUUID(),
+    triggerMessageId: crypto.randomUUID(),
+    trigger: "mention" as const,
+    hop: 1,
+    status: "running" as const,
+  };
+  await s.server.db.insert(schema.agentRuns).values(run);
+  expect(await (await desktop(s.agentId)).json()).toMatchObject({ available: false, reason: "busy_elsewhere" });
+  expect(await upgradeStatus(url("desktop", s.agentId, "watch"), view)).toBe(403);
+  await s.server.db.delete(schema.agentRuns).where(eq(schema.agentRuns.channelId, run.channelId));
+
+  // Someone there says "stop showing".
+  const media = { micOn: null, cameraOn: null, screenOn: false, screenAsked: true };
+  const stop = { id: "stop", type: "media", callId, identity: `a:${s.lodi}`, ...media, at: new Date().toISOString() };
+  expect((await s.voiceApi("/events", { events: [stop] })).ok).toBe(true);
+  expect((await desktop(s.agentId)).status).toBe(403);
+  expect(await upgradeStatus(url("desktop", s.agentId, "watch"), view)).toBe(403);
 });

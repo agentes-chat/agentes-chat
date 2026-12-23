@@ -5,6 +5,7 @@ import {
   ForbiddenError,
   NotFoundError,
   type RunnerLink,
+  meetingAgentViewer,
   recorderAgentViewer,
   requireCodeSession,
   SHARED_SEAT,
@@ -177,11 +178,13 @@ export function createStreamSockets(deps: { db: Database; auth: Auth; config: Co
     return { id: view.userId, control: view.control === true };
   }
 
-  /** The person a recording view watches an agent's desktop as; null for anything else. */
-  async function recorderViewer(token: string, orgId: string, agentId: string, request: StreamRequest | null) {
+  /** The person a hidden view (a recording's, an outside meeting's page) watches an agent's desktop as; null for anything else. */
+  async function hiddenViewer(token: string, orgId: string, agentId: string, request: StreamRequest | null) {
     if (request?.kind !== "desktop" || request.mode !== "watch") return null;
-    const viewer = await recorderAgentViewer({ db: deps.db }, token, agentId).catch(() => null);
-    return viewer?.orgId === orgId ? viewer : null;
+    const viewer =
+      (await recorderAgentViewer({ db: deps.db }, token, agentId).catch(() => null)) ??
+      (await meetingAgentViewer({ db: deps.db }, token, agentId).catch(() => null));
+    return viewer?.orgId === orgId && !("busy" in viewer && viewer.busy) ? viewer : null;
   }
 
   async function liveViewerSession(ws: Socket, force = false): Promise<boolean> {
@@ -200,8 +203,8 @@ export function createStreamSockets(deps: { db: Database; auth: Auth; config: Co
       try {
         if (data.recorderToken) {
           const { orgId, agentId, request } = data.input;
-          if (!(await recorderViewer(data.recorderToken, orgId, agentId, request))) {
-            closeViewer(ws, STREAM_CLOSE.forbidden, "recording over");
+          if (!(await hiddenViewer(data.recorderToken, orgId, agentId, request))) {
+            closeViewer(ws, STREAM_CLOSE.forbidden, "not shown now");
             return false;
           }
           data.sessionValidatedAt = Date.now();
@@ -256,8 +259,8 @@ export function createStreamSockets(deps: { db: Database; auth: Auth; config: Co
         }
         const agentId = q.get("agentId") ?? "";
         const request = viewerRequest(url.pathname, q);
-        const viewer = await recorderViewer(recorderToken, orgId, agentId, request);
-        if (!viewer || !request) return new Response("This recording can't open that", { status: 403 });
+        const viewer = await hiddenViewer(recorderToken, orgId, agentId, request);
+        if (!viewer || !request) return new Response("This view can't open that", { status: 403 });
         const data: ViewerSocketData = {
           kind: "stream.viewer",
           input: { userId: viewer.userId, orgId, agentId, request, sessionToken: "", preview: true },

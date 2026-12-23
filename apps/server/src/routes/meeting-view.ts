@@ -2,9 +2,11 @@ import { channelTopic, recorderTopic } from "@agenteschat/adapters";
 import {
   type CallMediaList,
   type CallsEngine,
+  desktopStatus,
   guestMediaStep,
   MEETING_CHANGED,
   meetingAgent,
+  meetingAgentViewer,
   meetingAuth,
   meetingCard,
   meetingFile,
@@ -70,6 +72,34 @@ export function registerMeetingRoutes(api: OpenAPIHono, deps: AppDeps) {
     const token = bearer(c);
     if (!(await allowed("agent", token, SESSIONS))) return apiError(c, 429, "rate_limited", "Slow down");
     return c.json(await meetingAgent(engine(), token, c.req.param("agentId")), 200);
+  });
+
+  // The agent's screen people in the meeting see now, watch only (`/api/desktop` takes the same secret). It says only
+  // whether it can be seen: never who else watches or drives it, or what its computer lacks.
+  api.get("/meeting/v1/desktop/:agentId", async (c) => {
+    const token = bearer(c);
+    if (!(await allowed("desktop", token, SESSIONS))) return apiError(c, 429, "rate_limited", "Slow down");
+    const agentId = c.req.param("agentId");
+    const { userId, orgId, busy } = await meetingAgentViewer(engine(), token, agentId);
+    const desktop = { db: deps.db, hub: deps.extras?.sandbox?.machines?.hub, streams: deps.extras?.streams };
+    const status = await desktopStatus(desktop, userId, orgId, agentId);
+    return c.json(
+      {
+        available: status.available && !busy,
+        reason: busy ? "busy_elsewhere" : status.reason,
+        detail: null,
+        running: status.running,
+        startedAt: null,
+        controllerUserId: null,
+        handoff: null,
+        viewers: 0,
+        canControl: false,
+        controlRefusal: null,
+        held: status.held,
+        browserOnDesktop: status.browserOnDesktop,
+      },
+      200,
+    );
   });
 
   // `ready`, then `meeting` each time it changes (a file shown, its end), what its agent's voice and face do (`call`),
