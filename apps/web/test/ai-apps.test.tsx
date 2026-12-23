@@ -271,8 +271,8 @@ describe("Configurações › Apps de IA (ADR 0119)", () => {
         c.querySelector(".ac-brand")?.getAttribute("data-mark") ?? null,
       ]);
     expect(groupCards("Apps de chat")).toEqual([
-      ["ChatGPT", "openai"],
       ["Claude", "claude"],
+      ["ChatGPT", "openai"],
       ["Gemini", "gemini"],
       ["Grok", "grok"],
       ["Perplexity", "perplexity"],
@@ -356,8 +356,8 @@ describe("Configurações › Apps de IA (ADR 0119)", () => {
     const TOKEN = "Crie um token pessoal e coloque no lugar de <token>.";
     // How each app signs in: OAuth through this server's page, or a personal token where the app documents no OAuth.
     const auth: Record<string, string> = {
-      ChatGPT: SIGN_IN,
       Claude: "autorize na página que abrir",
+      ChatGPT: SIGN_IN,
       Gemini: SIGN_IN,
       Grok: SIGN_IN,
       Perplexity: SIGN_IN,
