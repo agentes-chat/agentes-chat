@@ -1335,7 +1335,7 @@ export function buildEngine(o: EngineOptions) {
     speechLocal,
     voice,
     calls,
-    /** A person typing where an agent on Claude Code answers: its CLI starts now (`warmWhileTyping`). */
+    /** A person typing where an agent on Claude Code or Codex answers: its CLI starts now (`warmWhileTyping`). */
     warmWhileTyping: (where: Parameters<typeof warmWhileTyping>[1]) => warmWhileTyping(jobDeps, where),
     /** A sign from a person's app that a message to an agent comes soon: its computer wakes on a guess. */
     noteWakeIntent: (signal: IntentSignal, where: IntentWhere) => noteWakeIntent(jobDeps, signal, where),

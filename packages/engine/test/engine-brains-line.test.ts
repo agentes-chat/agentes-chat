@@ -1889,6 +1889,28 @@ test("a conversation's run warms its Claude Code at claim with the session and m
   expect(warmed.every((t) => t.system === "" && t.messages.length === 0)).toBe(true);
 });
 
+test("a conversation's run warms its Codex at claim, once, with the session its turn gets", async () => {
+  f = await setup();
+  await computerAgent(f, { brain: "codex" });
+  const { brain: scripted, seen } = scriptedComputerBrain(() => [{ type: "done", text: "ok" }]);
+  const warmed: BrainTurn[] = [];
+  const brain: Brain = { ...scripted, kind: "codex", warm: async (turn) => void warmed.push(turn) };
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { codex: () => brain },
+    machines: {
+      status: async (id) =>
+        statusOf(id, {
+          executors: { codex: { version: "codex-cli 0.170.0", loggedIn: true }, detectedAt: new Date().toISOString() },
+        }),
+    },
+  });
+  await post(f, "@dev oi");
+  await drainOutbox(f.db, handlers);
+  expect(seen).toHaveLength(1);
+  expect(warmed.map((t) => t.session)).toEqual(seen.map((t) => t.session));
+});
+
 test("Automático: the run warms on a guess, then again with the model and effort the judge chose for its turn", async () => {
   f = await setup({ judge: (kind, id) => (kind === "auto_model" ? (id === "tier" ? "large" : "high") : undefined) });
   await computerAgent(f, { brainModel: "auto", brainEffort: "auto" });

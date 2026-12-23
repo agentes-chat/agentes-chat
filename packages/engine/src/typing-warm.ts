@@ -4,6 +4,7 @@ import { audienceSql } from "./audience";
 import { fallbackChoice, keptAutoChoice } from "./auto-model";
 import { brainOf } from "./brain-settings";
 import { brainSessionId } from "./brains/claude-code";
+import { warmsAhead } from "./brains/types";
 import { dmAgents } from "./dms";
 import { type EngineDeps, warmAtClaim } from "./executor";
 import { isRightHand, withPersonalBrain } from "./right-hand";
@@ -69,14 +70,14 @@ async function typingReplier(deps: EngineDeps, where: TypingWhere): Promise<stri
 
 /**
  * A person types (`user.typing` from an app's socket, never a connected app's message, `meta.via`) where an agent
- * thinking with Claude Code will answer: its computer starts the CLI the next turn uses, as `warmAtClaim` would, so
+ * thinking with Claude Code or Codex will answer: its computer starts the CLI the next turn uses, as `warmAtClaim` would, so
  * it is open when the message is sent. Only for a session the conversation already has: a new conversation's turn
  * names its session after its own run, unknown before the send, and the runner's ready process serves it. A computer
  * in standby is woken, as the message's run would wake it. The runner starts nothing without room in memory, never
  * closes a busy process for it, and an unused one closes on its idle timer.
  */
 export async function warmWhileTyping(deps: EngineDeps, where: TypingWhere, now = Date.now()) {
-  if (!deps.brains?.claude_code) return;
+  if (!deps.brains) return;
   const key = `${where.orgId}:${where.channelId}:${where.threadId ?? ""}`;
   const last = warmedAt.get(key);
   if (last !== undefined && now - last < TYPING_WARM_EVERY_MS) return;
@@ -86,7 +87,8 @@ export async function warmWhileTyping(deps: EngineDeps, where: TypingWhere, now 
   const stored = agentId ? await getAgentCached(deps.db, where.orgId, agentId) : null;
   // The right hand thinks for the person who will send the message: their own AI, as their run's would.
   const agent = stored && isRightHand(stored) ? (await withPersonalBrain(deps.db, stored, where.userId)).agent : stored;
-  if (!agent || brainOf(agent.brain) !== "claude_code") return;
+  const kind = agent && brainOf(agent.brain);
+  if (!agent || !warmsAhead(kind)) return;
   // The run the message will start, as far as its session and its kept choices go: nothing of it is written.
   const id = crypto.randomUUID();
   const run = {
@@ -105,7 +107,7 @@ export async function warmWhileTyping(deps: EngineDeps, where: TypingWhere, now 
     .then((previous) => keptAutoChoice(fallbackChoice("none"), previous));
   const conversation = where.threadId ?? where.channelId;
   // What `resolveBrain` names a session it found none to pick up for: this run's own, which the real one won't get.
-  const ownId = brainSessionId(agent.id, `${conversation}:${run.id}`, "claude_code");
+  const ownId = brainSessionId(agent.id, `${conversation}:${run.id}`, kind);
   await warmAtClaim(
     deps,
     agent,

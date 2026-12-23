@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import {
+  BRAIN_WARM_PROTOCOL,
   brainTopic,
   CODEX_FOLDER_PROTOCOL,
   CODEX_WINDOWS_PROTOCOL,
@@ -108,6 +109,65 @@ test("on Windows a runner before CODEX_WINDOWS_PROTOCOL refuses every Codex turn
   const mac = link({ os: "darwin", protocol: CODEX_WINDOWS_PROTOCOL - 1, events: done });
   await collect(brain(mac).run(turn(), io()));
   expect(mac.sent).toHaveLength(1);
+});
+
+test("brain.warm: Codex starts ahead with what starts its turn's process; nothing for a locked-down turn or an old runner", async () => {
+  const calls: MachineRequest[] = [];
+  const warmWith = async (over: {
+    protocol?: number;
+    online?: boolean;
+    mode?: "work" | "chat";
+    keepAlive?: boolean;
+  }) => {
+    calls.length = 0;
+    const hub = {
+      status: async () => ({
+        id: "m1",
+        orgId: "org",
+        name: "MacBook",
+        os: "darwin",
+        online: over.online ?? true,
+        execAllowed: true,
+        protocol: over.protocol ?? BRAIN_WARM_PROTOCOL,
+        executors: { codex: { version: "codex-cli 0.170.0" } },
+      }),
+      call: async (_machineId: string, request: MachineRequest) => {
+        calls.push(request);
+        return { open: true, started: true } as never;
+      },
+    };
+    const brain = new CodexBrain({
+      link: hubBrainLink({ hub, pubsub: createMemoryPubSub() }),
+      mcp: async () => ({ token: "t" }),
+      agent: async () => ({ id: "agent", handle: "dev" }),
+      permissions: async () => ({ mode: over.mode ?? "work" }),
+      keepAlive: over.keepAlive ?? true,
+    });
+    return brain.warm(turn({ model: "gpt-5.5", contextTokens: 300_000, system: "", messages: [] }));
+  };
+  expect(await warmWith({})).toBe(true);
+  // No words, no token and no model: each turn names its own on the open process.
+  expect(calls).toEqual([
+    {
+      op: "brain.warm",
+      runId: turn().runId,
+      kind: "codex",
+      session: { id: SESSION, resume: false },
+      cwd: "app",
+      permissions: { mode: "work" },
+      contextTokens: 300_000,
+      agent: { id: "agent", handle: "dev" },
+    } as MachineRequest,
+  ]);
+  for (const over of [
+    { protocol: BRAIN_WARM_PROTOCOL - 1 },
+    { online: false },
+    { mode: "chat" as const },
+    { keepAlive: false },
+  ]) {
+    expect(await warmWith(over)).toBe(false);
+    expect(calls).toEqual([]);
+  }
 });
 
 test("on Windows a runner before OPENCODE_ACP_PROTOCOL refuses every OpenCode turn: too old there, nothing sent", async () => {

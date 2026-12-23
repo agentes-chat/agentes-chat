@@ -137,6 +137,7 @@ import {
   type BrainTurn,
   isComputerBrain,
   type ToolResult,
+  warmsAhead,
 } from "./brains/types";
 import { splitLastQuestion } from "./brakes";
 import { takeBrowserRun } from "./browser/pictures";
@@ -2602,7 +2603,7 @@ async function executeRunInner(
     needsContext &&
     fresh &&
     !run.background &&
-    brainOf(agent.brain) === "claude_code" &&
+    warmsAhead(brainOf(agent.brain)) &&
     !runMessageMeta(run, trigger).viaRoutine;
   if (!askingForRoom) await publishChannelEvent(deps.pubsub, event("running"));
   // Tools on demand (ADR 0043): a new run lists the core tools and the groups the judge expects it to need.
@@ -8844,10 +8845,10 @@ async function executeRunInner(
 }
 
 /**
- * A conversation's run that will think with Claude Code: its computer starts the session's CLI now, while the
+ * A conversation's run that will think with Claude Code or Codex: its computer starts the session's CLI now, while the
  * context, the judges and the computer's line run (`Brain.warm`). Its session is picked without the prompt key
- * (nothing kept on the run). With "Automático" it starts on `guess` (the conversation's kept choice, else the medium
- * tier) and, once the run's own choice (`chosen`) gives another model or effort, warms again with that: the runner
+ * (nothing kept on the run). Codex takes each turn's model on its open process; Claude Code with "Automático" starts on
+ * `guess` (the conversation's kept choice, else the medium tier) and, once the run's own choice (`chosen`) gives another model or effort, warms again with that: the runner
  * replaces a process no turn used yet, so the turn finds the one it would start. `gate`: whether to warm on the plan
  * found (`warmWhileTyping`'s, which has no run yet). Returns the computer that holds the CLI the turn will take open now.
  */
@@ -8865,15 +8866,16 @@ export async function warmAtClaim(
   /** The right hand's person when `run` has no row to read them from (`warmWhileTyping`'s). */
   person?: string | null,
 ): Promise<string | null> {
-  const factory = deps.brains?.claude_code;
-  if (!factory) return null;
+  if (!deps.brains) return null;
   const base = await resolveBrain(deps, agent, run, conversation, {
     peek: true,
     codeSession,
     ...(person !== undefined ? { person } : {}),
   });
   if (gate && !(await gate(base))) return null;
-  if (base.kind !== "claude_code" || base.unavailable || !base.session) return null;
+  if (!warmsAhead(base.kind) || base.unavailable || !base.session) return null;
+  const factory = deps.brains[base.kind];
+  if (!factory) return null;
   const session = sessionSent(base.session, false);
   const brain = factory(agent, run, { mcpToken: () => "" });
   const timeZone = await zoneOf(deps.db, run.orgId, author);
@@ -8902,7 +8904,7 @@ export async function warmAtClaim(
       ...(agent.contextTokens ? { contextTokens: agent.contextTokens } : {}),
       timeZone,
     });
-  const auto = needsAutoChoice(agent, base);
+  const auto = base.kind === "claude_code" && needsAutoChoice(agent, base);
   // A pinned model needs no guess: its warm doesn't wait for the conversation's previous run to be read.
   const first = auto ? planFor(await guess) : base;
   const again = auto && chosen;
