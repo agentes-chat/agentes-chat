@@ -21,6 +21,14 @@ export const FADE_IN = new Keyframe({ 0: { opacity: 0 }, 100: { opacity: 1, easi
   motion.base,
 );
 
+/**
+ * Comes in where something else just stood (a row's new words, the list as another choice of it): seen from its first
+ * frame, so the place is never empty between the two.
+ */
+export const TAKES_OVER = new Keyframe({ 0: { opacity: 0.4 }, 100: { opacity: 1, easing: motion.easeOut } }).duration(
+  motion.base,
+);
+
 /** Lands with a click: from 0.94, no overshoot (a state that just turned on, as "Travado"). */
 export const CLICK_IN = new Keyframe({
   0: { opacity: 0, transform: [{ scale: 0.94 }] },

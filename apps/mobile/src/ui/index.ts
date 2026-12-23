@@ -45,7 +45,7 @@ export {
   EventPillText,
   EventPillUnderName,
 } from "./EventPill";
-export { CLICK_IN, FADE_IN, FADE_OUT, POP_IN, RISE_IN } from "./entrances";
+export { CLICK_IN, FADE_IN, FADE_OUT, POP_IN, RISE_IN, TAKES_OVER } from "./entrances";
 export { FacePile } from "./FacePile";
 export { type FilterItem, Filters, type FiltersProps } from "./Filters";
 export { focusField } from "./focus-field";

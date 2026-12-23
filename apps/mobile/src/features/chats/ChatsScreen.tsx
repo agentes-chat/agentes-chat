@@ -18,12 +18,12 @@ import { STORED } from "@/lib/storage";
 import { useOrg } from "@/providers/org";
 import { useRealtime } from "@/providers/realtime";
 import {
-  FADE_IN,
   LargeTitleScreen,
   ListRow,
   ROOMY_ROW,
   SkeletonList,
   SkeletonOver,
+  TAKES_OVER,
   useFirstLoad,
   useOwnFoot,
   useTheme,
@@ -547,7 +547,7 @@ function Home() {
         {/* Another choice of conversations is another list: it comes in whole, fading, rather than rows crossing each
             other on their way to new places. */}
         <LayoutAnimationConfig skipEntering>
-          <Animated.View key={listed} entering={reducedMotion ? undefined : FADE_IN}>
+          <Animated.View key={listed} entering={reducedMotion ? undefined : TAKES_OVER}>
             {recent.length === 0 ? (
               // The team's agents are in Agentes and on the strip, never talked to yet: the first conversation.
               <FirstUse

@@ -9,7 +9,6 @@ import { TAB_BADGE } from "@/lib/nav";
 import { hydrateSavedChat } from "@/lib/snapshot";
 import {
   Count,
-  FADE_IN,
   haptics,
   LIST_PREVIEW,
   LIST_TITLE_VARIANT,
@@ -17,6 +16,7 @@ import {
   ListRow,
   POP_IN,
   ROOMY_ROW,
+  TAKES_OVER,
   Tag,
   Text,
   type TextTone,
@@ -268,7 +268,7 @@ function SecondLine({ line, fresh, lines }: { line: RowLine; fresh: boolean; lin
   const words = <LineWords line={line} fresh={fresh} lines={lines} />;
   if (changes === 0) return words;
   return (
-    <Animated.View key={changes} entering={reducedMotion ? undefined : FADE_IN}>
+    <Animated.View key={changes} entering={reducedMotion ? undefined : TAKES_OVER}>
       {words}
     </Animated.View>
   );
