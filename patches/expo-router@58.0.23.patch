@@ -224,7 +224,7 @@ index 28b0c28..7ba8dc4 100644
  
    func updateMenu() {
 diff --git a/ios/LinkPreview/LinkPreviewNativeView.swift b/ios/LinkPreview/LinkPreviewNativeView.swift
-index 1b7d9be..d0279a3 100644
+index 1b7d9be..9e49da6 100644
 --- a/ios/LinkPreview/LinkPreviewNativeView.swift
 +++ b/ios/LinkPreview/LinkPreviewNativeView.swift
 @@ -1,11 +1,17 @@
@@ -395,7 +395,7 @@ index 1b7d9be..d0279a3 100644
    // still active and UIKit delivers touchesCancelled after this returns — resetting first
    // desyncs the touch registry (NSAssert in -[RCTSurfaceTouchHandler _updateTouches:]).
    private func cancelReactNativeTouches() {
-@@ -249,6 +335,48 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+@@ -249,6 +335,53 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
    }
  }
  
@@ -432,6 +432,11 @@ index 1b7d9be..d0279a3 100644
 +  }
 +
 +  override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
++    // A second finger's tap on the row: the one that holds it is still down.
++    let down = event.touches(for: self)?.contains { $0.phase != .ended && $0.phase != .cancelled } ?? false
++    if down {
++      return
++    }
 +    fingerLifted = touches.contains { $0.type == .direct }
 +    state = .failed
 +  }
