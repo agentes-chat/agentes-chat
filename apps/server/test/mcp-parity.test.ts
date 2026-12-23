@@ -670,6 +670,7 @@ const APP_ONLY: Record<string, string> = {
   "POST /widgets/:widgetId/confirm": GAP_DASHBOARDS,
   "POST /widgets/:widgetId/press": GAP_DASHBOARDS,
   "POST /widgets/:widgetId/refresh": GAP_DASHBOARDS,
+  "POST /widgets/:widgetId/allow": GAP_DASHBOARDS,
   // GAP_ENDPOINTS
   "PUT /credentials/:credentialId/models": GAP_ENDPOINTS,
   "POST /credentials/:credentialId/remove-copies": GAP_ENDPOINTS,
@@ -744,6 +745,7 @@ const APP_ONLY: Record<string, string> = {
   "POST /calls/:callId/people": AT_THE_DEVICE,
   "DELETE /calls/:callId/agents/:agentId": AT_THE_DEVICE,
   "POST /calls/:callId/agents/:agentId/quiet": AT_THE_DEVICE,
+  "DELETE /calls/:callId/agents/:agentId/screen": AT_THE_DEVICE,
   "DELETE /calls/:callId/people/:userId": AT_THE_DEVICE,
   "POST /calls/:callId/people/:userId/mute": AT_THE_DEVICE,
   "POST /calls/:callId/recordings": AT_THE_DEVICE,
