@@ -1,5 +1,5 @@
 import type { Dirent } from "node:fs";
-import { lstat, mkdir, readdir, realpath, stat, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readdir, realpath, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { ASK_AGAIN, inBrowserProfile } from "@agenteschat/adapters/command-policy";
@@ -39,9 +39,11 @@ import { type AntigravityBrainTurnRequest, handleAntigravityBrainTurn } from "./
 import {
   type CodexBrainEvent,
   type CodexBrainTurnRequest,
+  CodexThreads,
   type CodexTurnStart,
   codexAttempt,
   handleCodexBrainTurn,
+  type SpokenAnswer,
 } from "./brain-codex";
 import type { CodexAppServers } from "./brain-codex-app";
 import { type CursorBrainTurnRequest, handleCursorBrainTurn } from "./brain-cursor";
@@ -1779,8 +1781,18 @@ async function doSpokenTurn(
   runId: string,
 ): Promise<MachineReplies["brain.turn"]> {
   if (!req.agent) throw new RunnerError("bad_request", "A brain turn belongs to an agent");
-  if (req.kind !== "claude_code" || !ctx.voice)
-    throw new RunnerError("unsupported", "This runner can't speak in calls with that CLI");
+  if (!ctx.voice) throw new RunnerError("unsupported", "This runner can't speak in calls");
+  if (req.kind !== "claude_code") {
+    const one = ctx.voice.oneTurn(req);
+    const emit = (frame: RunnerFrame) => {
+      if (!scope.signal.aborted || (frame.type === "brain.event" && frame.event.type === "usage")) scope.emit?.(frame);
+    };
+    try {
+      return await doCodexTurn(ctx, { ...one.req, op: req.op }, { ...scope, emit }, runId, true, one.spoken);
+    } finally {
+      await rm(one.spoken.dir, { recursive: true, force: true }).catch(() => {});
+    }
+  }
   const final = await ctx.voice.turn(req, {
     agent: req.agent,
     folder: ctx.workspaceReal,
@@ -1910,6 +1922,7 @@ async function doCodexTurn(
   scope: RequestScope,
   runId: string,
   chat: boolean,
+  spoken?: SpokenAnswer,
 ): Promise<MachineReplies["brain.turn"]> {
   const codex = ctx.codex;
   const cursor = req.kind === "cursor";
@@ -1952,6 +1965,8 @@ async function doCodexTurn(
   // A Codex turn's timings on its final event, as Claude Code turns give them: its first event, whether a process
   // already open took it (`warm`, an app-server's), and its marks (`CodexTurnMark`). Only Codex says `warm` here:
   // another CLI's would read as a cold start (Antigravity times its own turns).
+  // Its thread is kept where it goes with the answer.
+  const kept = spoken && new CodexThreads(path.join(spoken.dir, "threads.json"));
   const timedHere = !cursor && !opencode && !grok && !agy && !devin;
   const startedAt = Date.now();
   let firstEventMs: number | undefined;
@@ -1976,6 +1991,7 @@ async function doCodexTurn(
         {
           folder,
           exec: toolOn(ctx, "devin"),
+          ...(kept ? { spoken, sessions: kept } : {}),
           runnerHome: codex.runnerHome,
           ...(ctx.secretsDir && !chat ? { secretsDir: ctx.secretsDir } : {}),
           ...(codex.mcp ? { mcp: codex.mcp } : {}),
@@ -1993,6 +2009,7 @@ async function doCodexTurn(
         {
           folder,
           exec: toolOn(ctx, "antigravity"),
+          ...(kept ? { spoken, chats: kept } : {}),
           runnerHome: codex.runnerHome,
           ...(ctx.secretsDir && !chat ? { secretsDir: ctx.secretsDir } : {}),
           ...(codex.mcp ? { mcp: codex.mcp } : {}),
@@ -2009,6 +2026,7 @@ async function doCodexTurn(
         {
           folder,
           exec: toolOn(ctx, "grok"),
+          ...(kept ? { spoken, chats: kept } : {}),
           runnerHome: codex.runnerHome,
           ...(ctx.secretsDir && !chat ? { secretsDir: ctx.secretsDir } : {}),
           ...(codex.mcp ? { mcp: codex.mcp } : {}),
@@ -2025,6 +2043,7 @@ async function doCodexTurn(
         {
           folder,
           exec: toolOn(ctx, "opencode"),
+          ...(kept ? { spoken, sessions: kept } : {}),
           runnerHome: codex.runnerHome,
           ...(ctx.secretsDir && !chat ? { secretsDir: ctx.secretsDir } : {}),
           ...(codex.mcp ? { mcp: codex.mcp } : {}),
@@ -2041,6 +2060,7 @@ async function doCodexTurn(
         {
           folder,
           exec: toolOn(ctx, "cursor"),
+          ...(kept ? { spoken, chats: kept } : {}),
           runnerHome: codex.runnerHome,
           ...(ctx.secretsDir && !chat ? { secretsDir: ctx.secretsDir } : {}),
           ...(codex.mcp ? { mcp: codex.mcp } : {}),
@@ -2056,6 +2076,7 @@ async function doCodexTurn(
         {
           folder,
           exec: toolOn(ctx, "codex"),
+          ...(kept ? { spoken, threads: kept, usage: kept } : {}),
           runnerHome: codex.runnerHome,
           ...(ctx.secretsDir && !chat ? { secretsDir: ctx.secretsDir } : {}),
           ...(codex.mcp ? { mcp: codex.mcp } : {}),
@@ -2475,13 +2496,15 @@ export class RequestRunner {
   /**
    * Room to open the process an agent speaks in a call with, on its own small floor. Its answers on an open one ask
    * for none, so a call never takes the room of the agents' work. Three per agent at most (`VoiceBrains`), so where
-   * memory isn't known there is no count.
+   * memory isn't known there is no count. Another CLI starts for each answer (`oneTurn`) and takes a coding CLI's room.
    */
-  private admitVoice(): boolean {
+  private admitVoice(oneTurn: boolean) {
     const free = this.memAvailable();
-    if (free !== null && free - this.settling() < VOICE_MIN_FREE_BYTES) return false;
-    this.admitted.push({ at: (this.admission.now ?? Date.now)(), bytes: VOICE_BYTES });
-    return true;
+    const floor = oneTurn ? PERSON_TURN_MIN_FREE_BYTES : VOICE_MIN_FREE_BYTES;
+    if (free !== null && free - this.settling() < floor) return null;
+    const taken = { at: (this.admission.now ?? Date.now)(), bytes: oneTurn ? TURN_BYTES : VOICE_BYTES };
+    this.admitted.push(taken);
+    return taken;
   }
 
   /**
@@ -2492,20 +2515,30 @@ export class RequestRunner {
     const controller = new AbortController();
     this.inflight.set(id, controller);
     const key = brainKey(req.agent?.id ?? "", String((req as { session?: { id?: unknown } }).session?.id ?? ""));
-    const end = req.op === "brain.warm" && req.voice?.end === true;
+    const oneTurn = req.kind !== "claude_code";
+    const nothing = req.op === "brain.warm" && (oneTurn || req.voice?.end === true);
     const { reclaimBrains: close, warmBrain } = this.ctx;
-    let room = end || (await warmBrain?.(key).catch(() => false)) || this.admitVoice();
+    let taken: ReturnType<typeof this.admitVoice> = null;
+    const admit = () => {
+      taken = this.admitVoice(oneTurn);
+      return taken !== null;
+    };
+    let room = nothing || (!oneTurn && (await warmBrain?.(key).catch(() => false))) || admit();
     if (!room && req.op === "brain.turn" && close) {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const late = new Promise<false>((resolve) => {
         timer = setTimeout(() => resolve(false), this.admission.reclaimMs ?? RECLAIM_MS);
       });
-      while (!room && !controller.signal.aborted && (await Promise.race([close(key, 1), late])))
-        room = this.admitVoice();
+      while (!room && !controller.signal.aborted && (await Promise.race([close(key, 1), late]))) room = admit();
       clearTimeout(timer);
     }
     if (this.closed) return;
-    if (room && !controller.signal.aborted) return this.run(id, req, controller);
+    if (room && !controller.signal.aborted) {
+      await this.run(id, req, controller);
+      // Its CLI is gone with its answer: the room is there again.
+      if (oneTurn) this.admitted = this.admitted.filter((a) => a !== taken);
+      return;
+    }
     this.inflight.delete(id);
     if (req.op === "brain.warm") this.reply(id, { ok: true, data: { open: false, started: false } });
     else if (room || controller.signal.aborted)

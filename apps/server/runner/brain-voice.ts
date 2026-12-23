@@ -43,6 +43,7 @@ import {
   turnModel,
   userMessageLine,
 } from "./brain";
+import type { SpokenAnswer } from "./brain-codex";
 import type { RouteHolder } from "./brain-route";
 import { RunnerError } from "./errors";
 import { voiceToolsBreach } from "./mcp";
@@ -530,6 +531,39 @@ export class VoiceBrains implements RouteHolder {
     if (seat.next || this.left(seat) || this.count(seat.agentId) >= VOICE_MAX_PROCESSES) return;
     const launch = await this.launch(voice.system, req, ctx);
     if (!("type" in launch)) seat.next = await this.start(seat, launch);
+  }
+
+  /**
+   * One answer by a CLI that starts for each: its locked `chat` turn, given the whole call every time. The folder is
+   * the caller's to delete; a runner that died before that clears it with the rest.
+   */
+  oneTurn(req: BrainTurnRequest): { req: BrainTurnRequest; spoken: SpokenAnswer } {
+    const voice = voiceOf(req);
+    const dir = path.join(this.o.root, randomUUID());
+    const cwd = path.join(dir, "empty");
+    mkdirSync(cwd, { recursive: true, mode: 0o700 });
+    const shown = voice.pictures ?? [];
+    // Codex alone takes an image file; another CLI's agent says it can't see rather than make up what is shown.
+    const sees = req.kind === "codex";
+    const pictures = (sees ? shown : []).map((p, i) => {
+      const file = path.join(dir, `${i + 1}.${p.mediaType === "image/png" ? "png" : "jpg"}`);
+      writeFileSync(file, Buffer.from(p.data, "base64"), { mode: 0o600 });
+      return file;
+    });
+    const named = shown.map((p, i) => (sees ? `Picture ${i + 1}: ${p.name}.` : p.name));
+    const seen = sees ? named.join("\n") : `You can't see pictures here: ${named.join(", ")}.`;
+    return {
+      req: {
+        ...req,
+        session: { id: req.session.id, resume: false },
+        cwd: "",
+        system: voiceSystem(voice),
+        prompt: [...(shown.length > 0 ? [seen] : []), voicePrompt(newVoiceMemory(), voice)?.text].join("\n\n"),
+        mcp: { token: "" },
+        permissions: { mode: "chat" },
+      },
+      spoken: { dir, cwd, pictures },
+    };
   }
 
   /** `brain.warm`: opens the seat's process, so the first answer finds it; `end` closes it. */

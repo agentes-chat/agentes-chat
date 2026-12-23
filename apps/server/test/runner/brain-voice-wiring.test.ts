@@ -20,6 +20,7 @@ import {
   type HandlerContext,
   HeldTurns,
   handleRequest,
+  PERSON_TURN_MIN_FREE_BYTES,
   RequestRunner,
   type RequestScope,
   VOICE_MIN_FREE_BYTES,
@@ -65,9 +66,10 @@ const answer = (notes = "Answer Ana.", over: Record<string, unknown> = {}) =>
     },
     ...over,
   }) as unknown as Extract<MachineRequest, { op: "brain.turn" }>;
-const warm = (end?: true) =>
+const warm = (end?: true, kind = "claude_code") =>
   ({
     ...base,
+    kind,
     op: "brain.warm",
     account: ACCOUNT,
     voice: { callId: "call-1", system: "You are Pico.", ...(end ? { end } : {}) },
@@ -366,9 +368,25 @@ test("starting a process needs its own small room; short of it idle CLIs close f
   await t.runner.start("w", warm());
   expect(t.sent.at(-1)).toMatchObject({ id: "w", ok: true, data: { open: false, started: false } });
   expect(t.closed).toEqual([1]);
-  // Leaving needs no room.
+  // Leaving needs no room, nor does a CLI that opens nothing early.
   void t.runner.start("e", warm(true));
-  await waitFor(() => t.ran.length === 2);
+  void t.runner.start("c", warm(undefined, "codex"));
+  await waitFor(() => t.ran.length === 3);
+});
+
+test("an answer by a CLI that starts for each takes a coding CLI's room, and only while it runs", async () => {
+  const free = { now: PERSON_TURN_MIN_FREE_BYTES };
+  const t = admission(free, { now: false });
+  for (let i = 0; i < 3; i++) {
+    const done = t.runner.start(`c${i}`, answer("Answer.", { kind: "codex" }));
+    await waitFor(() => t.release.length === i + 1);
+    t.release[i]?.();
+    await done;
+  }
+  free.now = VOICE_MIN_FREE_BYTES;
+  await t.runner.start("c3", answer("Answer.", { kind: "codex" }));
+  expect(t.sent.at(-1)).toMatchObject({ id: "c3", ok: false, error: { code: "no_slot" } });
+  expect(t.sent.filter((f) => f.ok)).toHaveLength(3);
 });
 
 test("a dropped link stops an answer at once, while the agent's own turn runs on", async () => {
