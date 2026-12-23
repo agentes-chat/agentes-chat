@@ -392,6 +392,7 @@ test("the recap names who was there from outside, and who said each line; an old
       { ...at(0), name: "Rui Prado", text: "The dates look good." },
       { ...at(600), name: "Bia Lemos", text: "I agree." },
       { ...at(1200), text: "Who was that?" },
+      { ...at(1800), speaker: `u:${ME}`, text: "It was me." },
     ];
     await show(<RecapScreen callId="call-1" />, {
       server: (api) => {
@@ -405,7 +406,9 @@ test("the recap names who was there from outside, and who said each line; an old
   expect(await drawn([{ name: "R" }, { name: long }])).toContain(`From outside: R, ${long}`);
   await press("Transcript");
   await settle();
-  expect(words()).toMatch(/Rui Prado.*The dates look good\..*Bia Lemos.*I agree\..*Someone.*Who was that\?/);
+  expect(words()).toMatch(
+    /Rui Prado.*The dates look good\..*Bia Lemos.*I agree\..*Someone.*Who was that\?.*Walter.*It was me\./,
+  );
   for (const none of [undefined, []]) expect(await drawn(none)).not.toContain("From outside");
   const forty = await drawn(Array.from({ length: 40 }, (_, i) => ({ name: `Guest ${i}` })));
   expect([forty.includes("Guest 0,"), forty.includes("Guest 39")]).toEqual([true, true]);

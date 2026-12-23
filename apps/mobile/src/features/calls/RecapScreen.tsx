@@ -46,8 +46,7 @@ export function RecapScreen({ callId }: { callId: string }) {
   const nameOf = (line: { speaker: string; name?: string }) => {
     if (line.name) return line.name;
     const who = identityOf(line.speaker);
-    if (card.outside && who?.kind === "person") return t("threads.someone");
-    return who ? dir.nameOf({ type: who.kind, id: who.id }) : "";
+    return (who && dir.nameOf({ type: who.kind, id: who.id })) || (card.outside ? t("threads.someone") : "");
   };
   // The transcript to keep, made here from what the tab shows: text through the share sheet, or a CSV file.
   const shareText = () => void Share.share({ title, message: transcriptText(title, turns, nameOf) }).catch(() => {});
