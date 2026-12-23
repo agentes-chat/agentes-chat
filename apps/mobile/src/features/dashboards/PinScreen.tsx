@@ -23,6 +23,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useFailed } from "../routines/hooks";
+import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { goBack, PushedHeader, successHaptic } from "../shared/parts";
 import { useAgentLook } from "./hooks";
@@ -183,11 +184,15 @@ export function PinScreen() {
               <View style={styles.gap} />
               <GroupedList>
                 {/* With My Home alone, nothing to pick: the row says where it goes. */}
-                <GroupedRow
-                  label={t("dashboards.newWidget.destination")}
-                  value={where}
-                  {...(destinations.length > 1 ? { chevron: true, onPress: openDestinations } : {})}
-                />
+                {list.isError && !list.data ? (
+                  <LoadFailed onRetry={() => void list.refetch()} />
+                ) : (
+                  <GroupedRow
+                    label={t("dashboards.newWidget.destination")}
+                    value={where}
+                    {...(destinations.length > 1 ? { chevron: true, onPress: openDestinations } : {})}
+                  />
+                )}
               </GroupedList>
             </>
           ) : (

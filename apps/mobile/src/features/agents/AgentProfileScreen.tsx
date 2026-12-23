@@ -678,6 +678,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
           </GroupedList>
         </>
       ) : null}
+      {access.isError && !access.data ? <LoadFailed onRetry={() => void access.refetch()} /> : null}
       {access.data || mailboxes.length > 0 ? (
         <>
           <GroupedHeader>{t("mobile.agent.canUse")}</GroupedHeader>
@@ -1279,7 +1280,13 @@ export function AlwaysApproved({ agentId, name, mayRemove }: { agentId: string; 
   const rules = useApprovalRules(orgId, agentId);
   const remove = useRemoveApprovalRule(orgId, agentId);
   const list = rules.data ?? [];
-  if (list.length === 0) return null;
+  if (list.length === 0)
+    return rules.isError ? (
+      <>
+        <GroupedHeader>{t("agentPage.access.always.title")}</GroupedHeader>
+        <LoadFailed onRetry={() => void rules.refetch()} />
+      </>
+    ) : null;
   return (
     <>
       <GroupedHeader>{t("agentPage.access.always.title")}</GroupedHeader>
@@ -1344,7 +1351,13 @@ function GivenRules({ agentId, name, rightHand }: { agentId: string; name: strin
   const memory = useMemory(orgId, agentId);
   const remove = useMemoryAction(orgId, agentId);
   const list = (memory.data ?? []).filter((m) => m.kind === "rule" && !m.archived);
-  if (list.length === 0) return null;
+  if (list.length === 0)
+    return memory.isError && !memory.data ? (
+      <>
+        <GroupedHeader>{t("agentPage.memory.rules")}</GroupedHeader>
+        <LoadFailed onRetry={() => void memory.refetch()} />
+      </>
+    ) : null;
   const ask = (m: Memory) =>
     Alert.alert(t("mobile.intentAgents.knows.ruleTitle"), t("mobile.intentAgents.knows.ruleBody", agentGrammar(name)), [
       { text: t("common.cancel"), style: "cancel" },

@@ -175,7 +175,17 @@ export function AgentWhoScreen({ roleId, agentId }: { roleId: string; agentId: s
   useEffect(() => () => closePersonChoose(), []);
   const title = agent?.name ?? t("audience.section");
   if (!data || !people || !agents.data)
-    return <Waiting title={title} failed={failed || agents.isError} error={loadError ?? agents.error} retry={retry} />;
+    return (
+      <Waiting
+        title={title}
+        failed={failed || agents.isError}
+        error={loadError ?? agents.error}
+        retry={() => {
+          retry();
+          void agents.refetch();
+        }}
+      />
+    );
   const from = data.roles.find((r) => r.id === roleId);
   if (!from || !agent) return <Gone title={title} />;
   const intent = agentIntent(from, agent, data.roles);

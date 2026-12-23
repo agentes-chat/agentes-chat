@@ -44,6 +44,7 @@ import {
 } from "@/ui";
 import { SCREEN_X, SPACE } from "@/ui/rhythm";
 import { ToolOffWayOut } from "../devices/ToolOneClick";
+import { LoadFailed } from "../shared/FirstUse";
 import { PickList } from "../shared/PickList";
 import { useGatesWithoutAgent, usePlanGates } from "./ConnectAiSteps";
 import { AgentThinks, type Thinks } from "./ConnectEnd";
@@ -165,6 +166,11 @@ function useHave(f: Flow, one: Agent) {
     rows: view ? existingRows(t, view, stored, one.name, i18n.language) : [],
     notes: view ? existingNotes(t, view, stored) : [],
     loading: (!view && !gates.failed) || credentials.isLoading,
+    failed: gates.failed || (credentials.isError && !credentials.data),
+    retry: () => {
+      if (gates.failed) gates.retry();
+      if (credentials.isError) void credentials.refetch();
+    },
     at,
     edition: gates.edition,
     busy,
@@ -176,7 +182,7 @@ function useHave(f: Flow, one: Agent) {
 /** Few rows by whose they are, many the three with most room and a row to the rest, then a new one. */
 function ForAgent({ f, one }: { f: Flow; one: Agent }) {
   const { t } = useTranslation();
-  const { rows, notes, loading, at, edition, busy, now, pick } = useHave(f, one);
+  const { rows, notes, loading, failed, retry, at, edition, busy, now, pick } = useHave(f, one);
   if (now) return <AgentThinks f={f} agent={one} now={now} />;
   const layout = haveLayout(rows, notes);
   const row = (r: HaveRow) => <AiRow key={r.key} row={r} disabled={dims(r, at)} onPress={() => pick(r.row)} />;
@@ -190,6 +196,7 @@ function ForAgent({ f, one }: { f: Flow; one: Agent }) {
         <SkeletonList rows={4} />
       ) : (
         <Locked when={busy}>
+          {failed ? <LoadFailed onRetry={retry} /> : null}
           {layout.best ? (
             <>
               <GroupedHeader>{t("connectAi.chat.best")}</GroupedHeader>
@@ -228,7 +235,7 @@ function ForAgent({ f, one }: { f: Flow; one: Agent }) {
 
 function AllHave({ f, one }: { f: Flow; one: Agent }) {
   const { t } = useTranslation();
-  const { rows, notes, loading, at, busy, now, pick } = useHave(f, one);
+  const { rows, notes, loading, failed, retry, at, busy, now, pick } = useHave(f, one);
   if (now) return <AgentThinks f={f} agent={one} now={now} />;
   const { groups } = haveLayout(rows, notes, true);
   return (
@@ -239,8 +246,11 @@ function AllHave({ f, one }: { f: Flow; one: Agent }) {
     >
       {loading ? (
         <SkeletonList rows={5} />
+      ) : failed && rows.length === 0 ? (
+        <LoadFailed onRetry={retry} />
       ) : (
         <Locked when={busy}>
+          {failed ? <LoadFailed onRetry={retry} /> : null}
           <PickList
             options={groups.flatMap((g) =>
               g.rows.map((r) => ({
@@ -296,6 +306,7 @@ function ForAny({ f }: { f: Flow }) {
         <SkeletonList rows={4} />
       ) : (
         <>
+          {gates.failed ? <LoadFailed onRetry={gates.retry} /> : null}
           {first ? (
             <>
               <GroupedHeader>{first.group.label}</GroupedHeader>

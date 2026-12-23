@@ -14,10 +14,12 @@ import { useTranslation } from "react-i18next";
 import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Gap, SettingsPage } from "../settings/parts";
+import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { errorHaptic } from "../shared/parts";
 import { vaultHref } from "../vault/logic";
+import { AgentMissing } from "./AgentMissing";
 
 type Change = { on?: boolean; keys?: string[]; hidden?: string[] };
 
@@ -43,10 +45,14 @@ export function AgentToolServersScreen({ agentId, server }: { agentId: string; s
   if (!agent || !value || target?.kind !== "machine") {
     return (
       <SettingsPage title={t("agentPage.toolServers.add")}>
-        {pc.isLoading || dir.loading ? (
+        {!agent ? (
+          <AgentMissing />
+        ) : pc.isLoading ? (
           <SkeletonList rows={3} />
+        ) : pc.isError && !pc.data ? (
+          <LoadFailed onRetry={() => void pc.refetch()} />
         ) : (
-          <EmptyState icon="plug" title={t("mobile.agentEdit.missing")} />
+          <EmptyState icon="plug" title={t("common.gone")} />
         )}
       </SettingsPage>
     );

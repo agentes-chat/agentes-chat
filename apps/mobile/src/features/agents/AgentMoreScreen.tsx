@@ -4,9 +4,10 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { EmptyState, GroupedList, GroupedRow } from "@/ui";
+import { GroupedList, GroupedRow } from "@/ui";
 import { Gap, SettingsPage } from "../settings/parts";
 import { useDirectory, useOwnsAgent } from "../shared/hooks";
+import { AgentMissing } from "./AgentMissing";
 import { AlwaysApproved } from "./AgentProfileScreen";
 import { BrakesSection } from "./BrakesSection";
 import { openAgentDelete } from "./DeleteAgentScreen";
@@ -34,7 +35,7 @@ export function AgentMoreScreen({ agentId }: { agentId: string }) {
   if (!agent)
     return (
       <SettingsPage title={t("agentPage.tabs.advanced")}>
-        <EmptyState icon="agent" title={t("mobile.agentEdit.missing")} />
+        <AgentMissing />
       </SettingsPage>
     );
   return (

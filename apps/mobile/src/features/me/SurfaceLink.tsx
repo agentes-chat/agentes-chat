@@ -41,10 +41,22 @@ import { ActivityIndicator, Linking, StyleSheet, TextInput, View } from "react-n
 import { serverUrl } from "@/lib/server";
 import { useAppActive } from "@/lib/useAppActive";
 import { useOrg } from "@/providers/org";
-import { Button, GroupedList, GroupedRow, haptics, PersonAvatar, rowFace, Sheet, Text, useToast } from "@/ui";
+import {
+  Button,
+  GroupedList,
+  GroupedRow,
+  haptics,
+  PersonAvatar,
+  rowFace,
+  Sheet,
+  SkeletonList,
+  Text,
+  useToast,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { iconUri } from "../connectors/logic";
 import { confirmAction } from "../settings/parts";
+import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useNow } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { MONO } from "../shared/parts";
@@ -74,9 +86,13 @@ export function LinkedAccountsPage() {
   return (
     <Page title={t("settings.section.links")}>
       <View style={styles.gap} />
-      {surfacesOf(links.data).map((entry) => (
-        <SurfaceLinkRow key={entry.id} entry={entry} />
-      ))}
+      {links.data ? (
+        surfacesOf(links.data).map((entry) => <SurfaceLinkRow key={entry.id} entry={entry} />)
+      ) : links.isError ? (
+        <LoadFailed onRetry={() => void links.refetch()} />
+      ) : links.isLoading ? (
+        <SkeletonList rows={3} />
+      ) : null}
     </Page>
   );
 }

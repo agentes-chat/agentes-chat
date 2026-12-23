@@ -51,6 +51,7 @@ import { boardHref } from "../links/logic";
 import { useFailed } from "../routines/hooks";
 import { SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
+import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useNow, useOrgId } from "../shared/hooks";
 import { goBack, successHaptic } from "../shared/parts";
 import { closeAgentPick, openAgentPick } from "./agent-pick";
@@ -615,6 +616,8 @@ export function NewWidgetScreen({ dashboardId }: { dashboardId: string }) {
             />
           ) : null}
         </GroupedList>
+        {/* Without the boards there is nowhere to add it. */}
+        {list.isError && !list.data ? <LoadFailed onRetry={() => void list.refetch()} /> : null}
       </Locked>
     </SettingsPage>
   );

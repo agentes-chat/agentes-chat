@@ -235,9 +235,18 @@ export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channe
   const [error, setError] = useState<unknown>(null);
   const title = t("mobile.roles.channels.whoSees");
   const channel = channels.data?.find((c) => c.id === channelId);
-  if (!data || !people || !channels.data)
+  if (!data || !people || !channels.data || !members.data)
     return (
-      <Waiting title={title} failed={failed || channels.isError} error={loadError ?? channels.error} retry={retry} />
+      <Waiting
+        title={title}
+        failed={failed || channels.isError || members.isError}
+        error={loadError ?? channels.error ?? members.error}
+        retry={() => {
+          retry();
+          void channels.refetch();
+          void members.refetch();
+        }}
+      />
     );
   const from = data.roles.find((r) => r.id === roleId);
   if (!from || !channel) return <Gone title={title} />;
@@ -249,7 +258,7 @@ export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channe
     input.visibility !== channel.visibility ||
     !sameList(input.audienceRoleIds ?? [], now.mode === "roles" ? now.roleIds : []);
   const roles: OrgRole[] = sortRoles(data.roles.filter((r) => !isEveryone(r)));
-  const memberIds = (members.data ?? []).filter((m) => m.type === "person").map((m) => m.id);
+  const memberIds = members.data.filter((m) => m.type === "person").map((m) => m.id);
   const choice = (mode: WhoSees["mode"], label: string) => (
     <GroupedRow
       key={mode}
@@ -266,7 +275,7 @@ export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channe
       title={title}
       action={{
         label: t("common.save"),
-        disabled: !changed || !members.data,
+        disabled: !changed,
         onPress: () =>
           save.mutate(
             { channelId, input },
@@ -322,11 +331,9 @@ export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channe
           </GroupedList>
         </>
       ) : null}
-      {members.data
-        ? whoSeesLines(t, channel, who, memberIds, people, data.roles, viewer.userId).map((line) => (
-            <GroupedFooter key={line}>{line}</GroupedFooter>
-          ))
-        : null}
+      {whoSeesLines(t, channel, who, memberIds, people, data.roles, viewer.userId).map((line) => (
+        <GroupedFooter key={line}>{line}</GroupedFooter>
+      ))}
     </SettingsPage>
   );
 }

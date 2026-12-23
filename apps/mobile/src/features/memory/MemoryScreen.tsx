@@ -199,9 +199,11 @@ function RightHandLearning({ agentId }: { agentId: string }) {
   const orgId = useOrgId();
   const { org } = useOrg();
   const toast = useToast();
-  const prefs = useTeamWeekPrefs(orgId).data;
+  const prefsQ = useTeamWeekPrefs(orgId);
+  const prefs = prefsQ.data;
   const setPrefs = useSetTeamWeekPrefs(orgId);
-  const settings = useSettings(orgId).data;
+  const settingsQ = useSettings(orgId);
+  const settings = settingsQ.data;
   const setSettings = useUpdateSettings(orgId);
   const forget = useForgetRightHandLearned(orgId, agentId);
   const failed = (e: unknown) => toast({ title: errorText(t, e), icon: "x" });
@@ -209,6 +211,16 @@ function RightHandLearning({ agentId }: { agentId: string }) {
   const fromYou = t("agentPage.memory.learning.fromYou");
   const workspace = t("agentPage.memory.learning.workspace");
   const forgetAll = t("agentPage.memory.learning.forgetAll");
+  const lost = [prefsQ, settingsQ].filter((q) => q.isError && !q.data);
+  if (lost.length > 0)
+    return (
+      <LoadFailed
+        onRetry={() => {
+          for (const q of lost) void q.refetch();
+        }}
+      />
+    );
+  if (!prefs || !settings) return <SkeletonList rows={2} />;
   return (
     <>
       <Gap />
@@ -218,9 +230,9 @@ function RightHandLearning({ agentId }: { agentId: string }) {
           labelLines={2}
           hint={{ name: t("common.about", { label: fromYou }), text: t("agentPage.memory.learning.fromYouHint") }}
           {...(!workspaceOn ? { status: t("agentPage.memory.learning.workspaceOff") } : {})}
-          toggle={workspaceOn && !prefs?.learnOff}
-          disabled={!prefs || !workspaceOn}
-          onPress={() => setPrefs.mutate({ learnOff: !prefs?.learnOff }, { onError: failed })}
+          toggle={workspaceOn && !prefs.learnOff}
+          disabled={!workspaceOn}
+          onPress={() => setPrefs.mutate({ learnOff: !prefs.learnOff }, { onError: failed })}
         />
         <GroupedRow
           label={forgetAll}
@@ -241,7 +253,7 @@ function RightHandLearning({ agentId }: { agentId: string }) {
             })
           }
         />
-        {can(org, "configure") && settings ? (
+        {can(org, "configure") ? (
           <GroupedRow
             label={workspace}
             labelLines={2}

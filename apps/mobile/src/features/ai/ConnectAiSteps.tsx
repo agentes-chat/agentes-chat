@@ -78,6 +78,7 @@ import { SPACE } from "@/ui/rhythm";
 import { SetupWait } from "../computer/SetupWait";
 import { ToolOffWayOut } from "../devices/ToolOneClick";
 import { CommandBlock } from "../settings/parts";
+import { LoadFailed } from "../shared/FirstUse";
 import { useMeId } from "../shared/hooks";
 import { AddAccount } from "./AddAccount";
 import { offersKeyNow } from "./logic";
@@ -177,7 +178,21 @@ export function useGatesWithoutAgent(orgId: string, machineId: string | undefine
       ...(machineId ? { machineId } : {}),
       standing: org?.standing,
     });
-  return { at, edition, accounts: ai.data?.accounts, loading: ai.isPending, pinned: machineId !== undefined };
+  // A read that failed with nothing to show ends the page's wait with a retry, as `usePlanGates`.
+  const reads = [ai, machines, setupQ];
+  const failed = reads.some((q) => q.isError && !q.data);
+  const retry = () => {
+    for (const q of reads) if (q.isError) void q.refetch();
+  };
+  return {
+    at,
+    edition,
+    accounts: ai.data?.accounts,
+    loading: ai.isPending,
+    failed,
+    retry,
+    pinned: machineId !== undefined,
+  };
 }
 
 type GatesWithoutAgent = ReturnType<typeof useGatesWithoutAgent>;
@@ -473,6 +488,7 @@ export function PlanWithoutAgent({
     : (gates.accounts ?? []).filter(
         (a) => a.mine && a.machineId === computer?.machineId && planOfAccount(a) === choice,
       );
+  if (gates.failed) return <LoadFailed onRetry={gates.retry} />;
   return (
     <View style={styles.gap}>
       <GateWait
@@ -631,15 +647,7 @@ export function PlanSteps({
     }
   };
 
-  if (gates.failed)
-    return (
-      <InfoCard
-        icon="x"
-        action={<Button size="sm" variant="secondary" label={t("common.retry")} onPress={gates.retry} />}
-      >
-        {t("common.loadFailed")}
-      </InfoCard>
-    );
+  if (gates.failed) return <LoadFailed onRetry={gates.retry} />;
   if (saving) return <SkeletonList rows={2} />;
   if (failedAccount) {
     return (

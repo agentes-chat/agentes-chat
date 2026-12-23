@@ -21,7 +21,6 @@ import { StyleSheet, TextInput, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   AgentAvatar,
-  EmptyState,
   fieldText,
   GROUPED_ROW,
   GroupedFooter,
@@ -40,6 +39,7 @@ import { Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/part
 import { useColors, useDirectory, useOrgId, useOwnsAgent } from "../shared/hooks";
 import { FocusLive, successHaptic } from "../shared/parts";
 import { overLimit, TextArea } from "../shared/TextArea";
+import { AgentMissing } from "./AgentMissing";
 import { BrakesSection } from "./BrakesSection";
 import { BudgetSection } from "./BudgetSection";
 import { openAgentDelete } from "./DeleteAgentScreen";
@@ -119,7 +119,7 @@ export function AgentEditScreen({ id }: { id: string }) {
   if (!agent || !draft) {
     return (
       <SettingsPage title={t("agent.edit")}>
-        <EmptyState icon="agent" title={t("mobile.agentEdit.missing")} />
+        <AgentMissing />
       </SettingsPage>
     );
   }

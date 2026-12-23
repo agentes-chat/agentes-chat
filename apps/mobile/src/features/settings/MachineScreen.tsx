@@ -5,7 +5,6 @@ import {
   isOpenHandoff,
   keys,
   machineProfiles,
-  useAgentsBrowserHandoffs,
   useAllAgents,
   useAllowMachineTool,
   useApi,
@@ -89,6 +88,7 @@ import {
   GroupedRow,
   Icon,
   ProviderLogo,
+  RowBones,
   rowFace,
   SkeletonList,
   Text,
@@ -990,7 +990,13 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
   const oneClick = toolOneClick(m, useMeId());
   const actions = useBrowserHandoffMutations(orgId);
   const agentIds = m.agents.map((a) => a.id);
-  const handoffs = useAgentsBrowserHandoffs(orgId, agentIds);
+  const handoffs = useQueries({
+    queries: agentIds.map((id) => ({
+      queryKey: keys.agentBrowserHandoff(orgId, id),
+      queryFn: () => api.browser.agentHandoff(orgId, id),
+      retry: false,
+    })),
+  });
   const scopes = useQueries({
     queries: agentIds.map((id) => ({
       queryKey: keys.scopes(orgId, id),
@@ -1007,6 +1013,25 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
       enabled: m.canManage,
     })),
   });
+  /** One read per agent: the rows' shape until they are all in, or the way to ask again; "nobody" only after. */
+  const reading = (reads: { isError: boolean; isPending: boolean; refetch: () => unknown }[]) => {
+    const lost = reads.filter((q) => q.isError);
+    if (lost.length > 0)
+      return (
+        <LoadFailed
+          onRetry={() => {
+            for (const q of lost) void q.refetch();
+          }}
+        />
+      );
+    if (reads.some((q) => q.isPending))
+      return (
+        <GroupedList>
+          <RowBones />
+        </GroupedList>
+      );
+    return null;
+  };
   const access = m.access;
   if (!access && !m.browser) return null;
   const switchedOn = access?.tools.browser === true;
@@ -1024,7 +1049,7 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
           ? "needsCommand"
           : "notReady";
   const uses = m.agents.flatMap((a, i) => {
-    const h = handoffs[i];
+    const h = handoffs[i]?.data;
     return h && isOpenHandoff(h) ? [{ agent: a, open: h }] : [];
   });
   const allowed = m.agents.flatMap((a, i) => {
@@ -1133,30 +1158,31 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
       {ready ? (
         <>
           <GroupedHeader>{t("browser.machine.inUse")}</GroupedHeader>
-          {uses.length === 0 ? (
-            <GroupedFooter>{t("browser.machine.nobody")}</GroupedFooter>
-          ) : (
-            <GroupedList>
-              {uses.map(({ agent, open }) => {
-                const waiting = open.status === "pending";
-                return (
-                  <GroupedRow
-                    key={agent.id}
-                    leading={<AgentFace agentId={agent.id} size={rowFace(30)} mode={waiting ? "idle" : "think"} />}
-                    label={agent.name}
-                    {...(open.kind === "ask" && open.instructions
-                      ? { sub: open.instructions }
-                      : waiting
-                        ? {}
-                        : { sub: t("mobile.settings.machine.browserHelping") })}
-                    {...(waiting ? { value: t("browser.machine.waitingChip") } : {})}
-                    more
-                    onPress={() => use(agent.id, agent.name)}
-                  />
-                );
-              })}
-            </GroupedList>
-          )}
+          {reading(handoffs) ??
+            (uses.length === 0 ? (
+              <GroupedFooter>{t("browser.machine.nobody")}</GroupedFooter>
+            ) : (
+              <GroupedList>
+                {uses.map(({ agent, open }) => {
+                  const waiting = open.status === "pending";
+                  return (
+                    <GroupedRow
+                      key={agent.id}
+                      leading={<AgentFace agentId={agent.id} size={rowFace(30)} mode={waiting ? "idle" : "think"} />}
+                      label={agent.name}
+                      {...(open.kind === "ask" && open.instructions
+                        ? { sub: open.instructions }
+                        : waiting
+                          ? {}
+                          : { sub: t("mobile.settings.machine.browserHelping") })}
+                      {...(waiting ? { value: t("browser.machine.waitingChip") } : {})}
+                      more
+                      onPress={() => use(agent.id, agent.name)}
+                    />
+                  );
+                })}
+              </GroupedList>
+            ))}
         </>
       ) : null}
       {m.canManage ? (
@@ -1166,6 +1192,7 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
           >
             {t("browser.machine.who")}
           </GroupedHeader>
+          {reading([...scopes, ...settings])}
           {allowed.length > 0 ? (
             <GroupedList>
               {allowed.map(({ agent, domains }) => (
@@ -1183,7 +1210,7 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
             </GroupedList>
           ) : null}
           {/* Nobody yet: what to do now, under the header. */}
-          {allowed.length > 0 ? null : (
+          {allowed.length > 0 || reading([...scopes, ...settings]) ? null : (
             <GroupedFooter>
               {t("common.joinSentences", { a: t("browser.machine.whoNone"), b: t("browser.machine.whoHelp") })}
             </GroupedFooter>
@@ -1348,6 +1375,7 @@ export function FolderScreen({ machineId, path }: { machineId: string; path: str
       <GroupedFooter>{path}</GroupedFooter>
       {machines.isLoading ? <SkeletonList rows={2} /> : null}
       {machines.isError && !machines.data ? <LoadFailed onRetry={() => void machines.refetch()} /> : null}
+      {machines.data && !grant ? <EmptyState size="inline" title={t("common.gone")} /> : null}
       {grant && m && canReduceAccess(m) ? (
         <>
           <GroupedHeader>{t("machines.access.usedBy", { folder })}</GroupedHeader>

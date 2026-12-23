@@ -83,6 +83,9 @@ export function TeamScreen() {
   const pull = usePullRefresh(() =>
     Promise.allSettled([team.refetch(), groups.refetch(), channels.refetch(), members.refetch(), roles.refetch()]),
   );
+  // Without its channels and roles the chart would put everyone in "no channel" under nameless heads.
+  const reads = [team, channels, roles];
+  const lost = reads.filter((q) => q.isError && !q.data);
   const lodi = rightHandOf(dir.agents);
   const agents = (team.data?.agents ?? []).filter((a) => a.id !== lodi?.id);
   const people = new Set((members.data ?? []).map((m) => m.userId));
@@ -123,12 +126,17 @@ export function TeamScreen() {
         : {})}
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
     >
-      {team.isPending ? (
+      {lost.length > 0 ? (
+        // A team that didn't load is not an empty one: what happened, and the way to ask again.
+        <LoadFailed
+          onRetry={() => {
+            for (const q of lost) void q.refetch();
+          }}
+          size="page"
+        />
+      ) : reads.some((q) => q.isPending) ? (
         // The rows' own shape while the team loads, never an empty chart counting nobody.
         <SkeletonList rows={4} />
-      ) : team.isError && !team.data ? (
-        // A team that didn't load is not an empty one: what happened, and the way to ask again.
-        <LoadFailed onRetry={() => void team.refetch()} size="page" />
       ) : (
         <TeamBody
           lodi={lodi}

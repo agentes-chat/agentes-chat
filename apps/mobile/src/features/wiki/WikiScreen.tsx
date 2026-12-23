@@ -63,7 +63,7 @@ import { Constellation } from "../constellation/Constellation";
 import { aroundStar, linksOutOf, pagesMap } from "../constellation/logic";
 import { chatHref } from "../links/logic";
 import { useFailed } from "../routines/hooks";
-import { chooseAction, NEXT_FIELD, SettingsPage } from "../settings/parts";
+import { chooseAction, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { FirstUse, LoadFailed, NoResults, useEmptyLook } from "../shared/FirstUse";
 import { useColors, useDirectory, useOrgId, usePullRefresh } from "../shared/hooks";
@@ -297,7 +297,8 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
       ) : null}
       <View style={styles.grow}>
         <Button
-          variant="primary"
+          variant="secondary"
+          danger
           wide
           label={chosen.size ? t("wiki.bulk.deleteGo", { count: chosen.size }) : t("wiki.bulk.delete")}
           loading={bulkDelete.pending}
@@ -1148,6 +1149,7 @@ export function WikiMoveScreen({ slug }: { slug: string }) {
         current = await action.mutateAsync({ type: "rename", slug: current.slug, title: nextTitle });
       successHaptic();
       toast({ title: nextTitle !== p.title ? t("wiki.renamed") : t("wiki.saved") });
+      leave();
       router.dismissTo(`/wiki/${encodeURIComponent(current.slug)}`);
     } catch (e) {
       failed(e);
@@ -1158,17 +1160,24 @@ export function WikiMoveScreen({ slug }: { slug: string }) {
   const words = useFieldText("body");
   const input = [styles.input, words, { color: c.ink }];
   const dirty = Boolean(p) && (nextTitle !== p?.title || nextFolder !== p?.folder);
+  const leave = useUnsavedGuard(dirty && !saving);
+  if (!p)
+    return (
+      <SettingsPage title={t("wiki.renameOrMove")}>
+        {page.isError ? <LoadFailed onRetry={() => void page.refetch()} /> : <SkeletonList rows={2} />}
+      </SettingsPage>
+    );
   return (
     // A settings form: the fields in a group on the grouped gray, Salvar in the bar.
     <SettingsPage
       title={t("wiki.renameOrMove")}
-      action={{ label: t("common.save"), onPress: () => void save(), disabled: saving || !p || !dirty }}
+      action={{ label: t("common.save"), onPress: () => void save(), disabled: saving || !dirty }}
       busy={saving}
     >
       <GroupedList>
         <GroupedField label={t("wiki.form.title")}>
           <TextInput
-            value={title ?? p?.title ?? ""}
+            value={title ?? p.title}
             onChangeText={setTitle}
             accessibilityLabel={t("wiki.form.title")}
             placeholder={t("wiki.form.titlePlaceholder")}
@@ -1179,7 +1188,7 @@ export function WikiMoveScreen({ slug }: { slug: string }) {
         </GroupedField>
         <GroupedField label={t("wiki.form.folder")}>
           <TextInput
-            value={folder ?? p?.folder ?? ""}
+            value={folder ?? p.folder}
             onChangeText={setFolder}
             accessibilityLabel={t("wiki.form.folder")}
             placeholder={t("wiki.form.folderPlaceholder")}

@@ -211,7 +211,7 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
           ? {
               actions: [
                 {
-                  icon: "play" as const,
+                  icon: "replay" as const,
                   sf: "arrow.clockwise" as const,
                   label: t("widgets.menu.refresh"),
                   disabled: busy,
