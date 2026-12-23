@@ -95,6 +95,7 @@ import {
   createMachineHub,
   createMailToolSource,
   createMediaToolSource,
+  createMeetingToolSource,
   createMissionHooks,
   createMissionRunToolSource,
   createMissionToolSource,
@@ -171,6 +172,7 @@ import {
   platformCapJudge,
   prepareAgentCode,
   probeMcpServer,
+  publishRecorderEvent,
   publishUserEvent,
   queueBudgetEmail,
   type ResolveHost,
@@ -606,6 +608,8 @@ export function buildEngine(o: EngineOptions) {
       ...(adapters.voice
         ? [createCallVoiceToolSource({ db, pubsub: adapters.pubsub, voice: adapters.voice, hub: machineHub })]
         : []),
+      // The right hand in meetings held elsewhere: `calls` is made below, from the same parts as these tools.
+      ...(adapters.voice ? [createMeetingToolSource(() => calls)] : []),
       // The agents' own line on their commits, off or on again when a person asks any agent (ADR 0156).
       createCoAuthorToolSource(),
       // A person's feedback, sent by the agent they asked or offered by it when the app fails, where the server takes
@@ -845,7 +849,10 @@ export function buildEngine(o: EngineOptions) {
   // The agent's pointer on its desktop (ADR 0062): to each person who has that screen open, the newest kept here.
   const desktopPointers = createDesktopPointers({
     viewers: (screenId, machineId) => streams.desktopViewers(screenId, machineId),
-    send: (viewer, event) => void publishUserEvent(adapters.pubsub, viewer.orgId, viewer.userId, event),
+    send: (viewer, event) =>
+      void (viewer.recording
+        ? publishRecorderEvent(adapters.pubsub, viewer.recording, event)
+        : publishUserEvent(adapters.pubsub, viewer.orgId, viewer.userId, event)),
   });
   machineHub.setBrowserHooks({
     ...browserLive.hubHooks,
@@ -878,9 +885,13 @@ export function buildEngine(o: EngineOptions) {
       if (input.request.kind === "desktop" && "machineId" in target && !target.held && !input.preview) {
         warmBrowser({ orgId: input.orgId, agentId: input.agentId, machineId: target.machineId });
       }
-      // A call's tile and its recording watch as a card does. Not asked of the share itself: the apps hear of it from
-      // the voice service, maybe before it is written here.
-      if (input.preview && "machineId" in target && (await agentInCall(db, input.orgId, input.agentId)))
+      // A call's tile and its hidden views watch as a card does; the agent an outside meeting is shown is in no call.
+      // Not asked of the share itself: the apps hear of it from the voice service, maybe before it is written here.
+      if (
+        input.preview &&
+        "machineId" in target &&
+        (input.recording || (await agentInCall(db, input.orgId, input.agentId)))
+      )
         return { ...target, inCall: true };
       return target;
     },
@@ -895,6 +906,7 @@ export function buildEngine(o: EngineOptions) {
       return sessions?.ready(stream);
     },
     onClosed: (stream) => Promise.all([streamClosed(db, stream), sessions?.closed(stream)]),
+    onPointer: desktopPointers.person,
     log: o.log,
   });
   const desktops = createDesktopControl({ db, pubsub: adapters.pubsub, hub: machineHub, streams });
@@ -1085,6 +1097,8 @@ export function buildEngine(o: EngineOptions) {
         recapModel: (orgId) => resolveSummaryModel(context, orgId),
         files: artifacts,
         recordings: { blobs: artifacts.blobs, appUrl: config.PUBLIC_URL },
+        // Agentes Cloud alone: its voice service seats the guest.
+        ...(isAgentesCloud(config.PUBLIC_URL) ? { meetings: { keyWrappers, appUrl: config.PUBLIC_URL } } : {}),
         ...(config.VOICE_REPLY_URL &&
         config.VOICE_REPLY_API_KEY &&
         config.VOICE_REPLY_MODEL &&

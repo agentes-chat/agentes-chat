@@ -2,6 +2,7 @@ import type { PubSub, VoiceService, VoiceServiceConfig } from "@agenteschat/adap
 import { and, type Database, type Executor, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { isFeminineName } from "@agenteschat/i18n/format";
 import { isLiveKind } from "@agenteschat/live";
+import { cameraSceneMeta, defaultCameraScenes } from "@agenteschat/ui/camera/catalog";
 import { audienceError, canTalkTo, speakerOf } from "../audience";
 import { addChannelMember, postRefusal, readableChannelIds, readsOrMayJoin, requireChannelAccess } from "../channels";
 import { dmPeople, noDmRefusal } from "../dms";
@@ -12,9 +13,10 @@ import { notify, resolveNotifications } from "../notifications";
 import { can, type Membership } from "../organizations";
 import { enqueue } from "../outbox";
 import { personLocale } from "../requester";
-import { isRightHand } from "../right-hand";
+import { isRightHand, RIGHT_HAND_AUTO, RIGHT_HAND_DEFAULTS } from "../right-hand";
 import { closedRefusal, standingRefusal } from "../standing";
 import { officeGroups } from "./camera";
+import { callControls } from "./control";
 import { openCallRecap } from "./recap";
 import { liveRecordingOf, type RecordingDeps, stopCallRecording } from "./recordings";
 import type {
@@ -28,7 +30,7 @@ import type {
   CallWork,
 } from "./types";
 
-const { calls, callParticipants, channels, agents, users, artifacts } = schema;
+const { calls, callMeetings, callParticipants, channels, agents, users, artifacts } = schema;
 
 export const CALL_RECAP_JOB = "call.recap";
 export const CALL_SWEEP_JOB = "call.sweep";
@@ -76,6 +78,25 @@ export interface CallsDeps {
 }
 
 type CallRow = typeof calls.$inferSelect;
+/** The outside meeting this call is, or null: people who aren't of the workspace hear and speak in it. */
+export async function outsideMeetingOf(db: Executor, call: Pick<CallRow, "id" | "orgId">) {
+  const [row] = await db
+    .select({
+      id: callMeetings.id,
+      agentId: callMeetings.agentId,
+      byUserId: callMeetings.byUserId,
+      state: callMeetings.state,
+    })
+    .from(callMeetings)
+    .where(and(eq(callMeetings.orgId, call.orgId), eq(callMeetings.callId, call.id)));
+  return row ?? null;
+}
+
+/** The meeting as a member of its call: what is heard in it, whoever says it. Never a person of the workspace. */
+export const meetingIdentity = (meetingId: string) => `u:meet_${meetingId}`;
+/** That member's name: the voice service seats nobody without one. */
+export const MEETING_NAME = "Someone in the meeting";
+
 type ChannelRow = typeof channels.$inferSelect;
 
 const nowOf = (deps: Pick<CallsDeps, "now">) => deps.now?.() ?? new Date();
@@ -142,6 +163,7 @@ export async function callView(db: Executor, call: CallRow, channelKind?: string
     .orderBy(callParticipants.updatedAt);
   const agentIds = rows.flatMap((p) => (p.agentId && (p.state === "in" || p.state === "joining") ? [p.agentId] : []));
   const offices = call.state === "live" ? await officeGroups(db, call.orgId, call.channelId, agentIds) : new Map();
+  const controls = agentIds.length > 0 && call.state === "live" ? await callControls(db, call.id) : new Map();
   return {
     id: call.id,
     channelId: call.channelId,
@@ -157,7 +179,11 @@ export async function callView(db: Executor, call: CallRow, channelKind?: string
         state: p.state,
         voice: p.kind === "agent" ? (p.voice ?? "on") : null,
         ...(p.kind === "agent"
-          ? { office: offices.get(p.agentId ?? "") ?? null, screenAsked: p.screenBy === "ask" }
+          ? {
+              office: offices.get(p.agentId ?? "") ?? null,
+              screenAsked: p.screenBy === "ask",
+              controlledBy: controls.get(p.agentId ?? "") ?? null,
+            }
           : {}),
         micOn: p.micOn,
         cameraOn: p.cameraOn,
@@ -166,6 +192,7 @@ export async function callView(db: Executor, call: CallRow, channelKind?: string
     ),
     work: await stageWork(db, call, rows),
     recording: call.state === "live" ? await liveRecordingOf(db, call.id) : null,
+    meetingId: (await outsideMeetingOf(db, call))?.id ?? null,
   };
 }
 
@@ -243,6 +270,17 @@ const callableKind = (channel: ChannelRow): CallKind => {
   throw new ValidationError("Calls happen in channels and direct conversations", "call.not_here");
 };
 
+/** Hands back the controls taken from the call, never in the way of leaving or ending it: one that stays ends with its grace. */
+async function handBack(
+  deps: Pick<CallsDeps, "db" | "pubsub">,
+  callId: string,
+  left: { userId: string } | { agentId: string } | null,
+) {
+  // Here and not at the top: it loads most of the engine, which loads this file.
+  const { endCallControls } = await import("../browser/handoff");
+  await endCallControls(deps, callId, left).catch(() => {});
+}
+
 /** The person may talk in this conversation: a call is one more way of posting in it. */
 async function requireCaller(db: Database, userId: string, orgId: string, channelId: string) {
   const access = await requireChannelAccess(db, userId, orgId, channelId);
@@ -293,13 +331,15 @@ export async function callRoomTitle(db: Executor, channel: Pick<ChannelRow, "kin
 
 /** What a person in a call may publish: every person may send their mic, camera and screen. */
 export const PERSON_PUBLISH = { audio: true, video: true, screen: true } as const;
+/** People from outside would hear the agent answer what is said to it here: a person only watches their meeting. */
+export const WATCH_ONLY = { audio: false, video: false, screen: false } as const;
 
 async function joinFor(deps: CallsDeps, call: CallRow, userId: string): Promise<CallJoin> {
   return deps.voice.token(call.orgId, call.id, {
     identity: `u:${userId}`,
     name: await personName(deps.db, userId),
     kind: "person",
-    publish: PERSON_PUBLISH,
+    publish: (await outsideMeetingOf(deps.db, call)) ? WATCH_ONLY : PERSON_PUBLISH,
   });
 }
 
@@ -586,9 +626,16 @@ export async function personLeft(
     )
     .returning({ id: callParticipants.id });
   if (seatedBy && left.length === 0) return;
+  if (how === "left") await handBack(deps, call.id, { userId });
   if (how === "left" && ((await peopleIn(deps.db, call.id, now)) === 0 || (await nobodyArriving(deps, call, now))))
-    await endCall(deps, call.id, "empty");
+    await endEmpty(deps, call);
   else await publishCall(deps, call, "call.updated");
+}
+
+/** Ends a call its people left. An outside meeting goes on: they only watched it. */
+async function endEmpty(deps: CallsDeps, call: CallRow) {
+  if (await outsideMeetingOf(deps.db, call)) await publishCall(deps, call, "call.updated");
+  else await endCall(deps, call.id, "empty");
 }
 
 /**
@@ -625,8 +672,7 @@ async function endIfNobodyLeftToAnswer(deps: CallsDeps, call: CallRow, channel: 
     .select({ id: callParticipants.id })
     .from(callParticipants)
     .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.state, "ringing")));
-  if (waiting.length === 0 && (await peopleIn(deps.db, call.id, nowOf(deps))) <= 1)
-    await endCall(deps, call.id, "empty");
+  if (waiting.length === 0 && (await peopleIn(deps.db, call.id, nowOf(deps))) <= 1) await endEmpty(deps, call);
   else await publishCall(deps, call, "call.updated");
 }
 
@@ -809,6 +855,40 @@ async function requireAgentCaller(
 }
 
 /**
+ * The right hand as people outside meet it: as every workspace starts with it. Its row's name, look and voice may be the
+ * workspace's own, and say something of it.
+ */
+export const outsideLodi = () => ({
+  name: RIGHT_HAND_DEFAULTS.name,
+  role: RIGHT_HAND_AUTO.role,
+  appearance: RIGHT_HAND_DEFAULTS.appearance,
+  look: "calm" as const,
+});
+
+/** The room of an outside meeting: the one the right hand starts with, whatever this workspace changed it to. */
+export function outsideCamera() {
+  const { name, role } = outsideLodi();
+  const [scene] = defaultCameraScenes([{ id: name, role }]);
+  const meta = cameraSceneMeta(scene) as NonNullable<ReturnType<typeof cameraSceneMeta>>;
+  return { scene: meta.id, name: meta.name, line: meta.line };
+}
+
+/** How the right hand joins an outside meeting, whatever its row says: with no voice taken, the service picks its own. */
+const outsideJoin = () => {
+  const { name, role, look } = outsideLodi();
+  return {
+    name,
+    role,
+    look,
+    voiceId: null,
+    voiceSource: "auto" as const,
+    voiceHint: isFeminineName(name) ? ("feminine" as const) : ("masculine" as const),
+    takenVoiceIds: [],
+    outside: true as const,
+  };
+};
+
+/**
  * Brings an agent into the call: the voice service answers whether it is in, or joins in a moment. One in it already,
  * or on its way, is left as it is.
  */
@@ -820,8 +900,12 @@ async function bringAgent(
   userId: string,
   agentId: string,
 ) {
+  const outside = await outsideMeetingOf(deps.db, call);
+  if (outside && outside.agentId !== agentId) {
+    throw new ConflictError("Only Lodi joins outside meetings.", "meeting.one_agent");
+  }
   const agent = await requireAgentCaller(deps, channel, membership, userId, agentId);
-  if (await seatAgent(deps, call, agentId, userId)) await voiceAgent(deps, call, agent, userId);
+  if (await seatAgent(deps, call, agentId, userId)) await voiceAgent(deps, call, agent, userId, outside !== null);
 }
 
 /** The agent's seat, `joining`; false when it is in the call already, or on its way. */
@@ -852,8 +936,14 @@ async function seatAgent(deps: CallsDeps, call: CallRow, agentId: string, userId
   return true;
 }
 
-/** The voice service takes a seated agent; one it doesn't take leaves its seat. */
-async function voiceAgent(deps: CallsDeps, call: CallRow, agent: typeof agents.$inferSelect, userId: string) {
+/** The voice service takes a seated agent, as people `outside` know it in their meeting; one it doesn't take leaves its seat. */
+async function voiceAgent(
+  deps: CallsDeps,
+  call: CallRow,
+  agent: typeof agents.$inferSelect,
+  userId: string,
+  outside = false,
+) {
   const { db } = deps;
   const agentId = agent.id;
   const now = nowOf(deps);
@@ -873,14 +963,15 @@ async function voiceAgent(deps: CallsDeps, call: CallRow, agent: typeof agents.$
       takenVoiceIds: taken.flatMap((t) => (t.voiceId ? [t.voiceId] : [])),
       look: agent.callLook,
       locale,
+      ...(outside ? outsideJoin() : {}),
     })
     .catch(async (error) => {
       // Never a tile stuck on "joining" for an agent the service never took.
-      await agentLeft(db, call.id, agentId, nowOf(deps));
+      await agentLeft(deps, call.id, agentId, nowOf(deps));
       throw error;
     });
   // A first voice, or an automatic one the service picked again; a person's choice stays.
-  if (answer.voiceId && answer.voiceId !== agent.voiceId && agent.voiceSource !== "chosen") {
+  if (!outside && answer.voiceId && answer.voiceId !== agent.voiceId && agent.voiceSource !== "chosen") {
     await db
       .update(agents)
       .set({ voiceId: answer.voiceId, voiceSource: "auto" })
@@ -982,8 +1073,10 @@ export async function removeAgent(deps: CallsDeps, userId: string, orgId: string
   if (!agent) throw new NotFoundError("Agent not found", "agent.not_found");
   if (!canTalkTo(agent, userId, speakerOf(membership))) throw await audienceError(deps.db, agent, userId);
   if (call.state === "live") await deps.voice.removeAgent(orgId, call.id, agentId);
-  await agentLeft(deps.db, call.id, agentId, nowOf(deps));
-  await publishCall(deps, call, "call.updated");
+  await agentLeft(deps, call.id, agentId, nowOf(deps));
+  // An outside meeting's call is that agent there: someone took it out, it didn't drop.
+  if ((await outsideMeetingOf(deps.db, call))?.agentId === agentId) await endCall(deps, call.id, "empty");
+  else await publishCall(deps, call, "call.updated");
   return callView(deps.db, call, channel.kind);
 }
 
@@ -1072,7 +1165,8 @@ export async function mutePerson(deps: CallsDeps, userId: string, orgId: string,
   return callView(deps.db, call, channel.kind);
 }
 
-export async function agentLeft(db: Executor, callId: string, agentId: string, now: Date) {
+export async function agentLeft(deps: Pick<CallsDeps, "db" | "pubsub">, callId: string, agentId: string, now: Date) {
+  const { db } = deps;
   await db
     .update(callParticipants)
     .set({ state: "left", leftAt: now, updatedAt: now, ...NO_MEDIA })
@@ -1087,6 +1181,7 @@ export async function agentLeft(db: Executor, callId: string, agentId: string, n
     .update(calls)
     .set({ stageAgentId: null, stageFileId: null })
     .where(and(eq(calls.id, callId), eq(calls.stageAgentId, agentId)));
+  await handBack(deps, callId, { agentId });
 }
 
 /**
@@ -1131,6 +1226,7 @@ export async function endCall(
     return { call, missed };
   });
   if (!ended) return false;
+  await handBack(deps, callId, null);
   deps.wake?.();
   // The recap's card shows at once, "writing", before the room closes and its last words come in.
   if (ended.call.hadAgent) await openCallRecap(deps, callId).catch(() => null);

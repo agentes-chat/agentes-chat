@@ -28,6 +28,9 @@ export const CallParticipant = z
     screenAsked: z.boolean().optional().openapi({
       description: "Agents only: someone asked for its screen, so it goes before one its work opened by itself.",
     }),
+    controlledBy: z.string().max(64).nullable().optional().openapi({
+      description: "Agents only: the person in control of its desktop from this call; null while nobody is.",
+    }),
   })
   .extend(CallMedia.shape)
   .openapi("CallParticipant");
@@ -54,6 +57,10 @@ export const CallView = z
       .object({ id: z.uuid(), startedAt: Iso.nullable(), state: z.enum(["starting", "recording"]) })
       .nullable()
       .openapi({ description: "The recording running now (`startedAt`: when filming began); null: none." }),
+    meetingId: z.uuid().nullable().openapi({
+      description:
+        "The call is this outside meeting (`GET /meetings/{meetingId}`), which people only watch; null: none.",
+    }),
   })
   .openapi("Call");
 
