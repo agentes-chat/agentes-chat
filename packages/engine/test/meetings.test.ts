@@ -6,6 +6,7 @@ import {
   applySeatEvent,
   applyVoiceEvents,
   askAgain,
+  type CallMediaList,
   type CallMeetingCard,
   type CallRecapCard,
   type CallsEngine,
@@ -220,7 +221,7 @@ test("the meeting hears agents only, and people of the workspace only watch it",
   // Itself it finds there, or after a reconnect it would send its sound twice.
   expect(opened.members).toContain(`u:meet_${m.meetingId}`);
   // Lodi's camera is off there until the voice service says it is on, even before its marks came.
-  const lodiIn = (marks: object) =>
+  const lodiIn = (marks: CallMediaList["marks"]) =>
     meetingMediaList({ version: 1, members: [`a:${lodi}`], tracks: [], marks }, m.meetingId).marks?.[`a:${lodi}`];
   expect(lodiIn({})).toEqual({ camera: false });
   expect(lodiIn({ [`a:${lodi}`]: { camera: true, scene: "attic" } })).toEqual({ camera: true, scene: "attic" });
