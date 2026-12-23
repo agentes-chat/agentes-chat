@@ -45,6 +45,7 @@ import {
   SPEAKING_HOLD_MS,
   sfuMembers,
   speakingFrom,
+  stageScreens,
   stageTiles,
   stripFaces,
   tileActions,
@@ -228,6 +229,17 @@ describe("tiles", () => {
     expect(main("u:ana", "a:rex")).toBe("u:ana");
     expect(main("u:ana", "a:ada", "a:rex")).toBe("a:ada");
     expect(sharing("u:ana").find((x) => x.id === "ana")?.chip).toBe("sharing");
+    // An agent's waits for its picture, and whatever had the place keeps it meanwhile; a person's never waits.
+    const stage = (live: string[], ...order: string[]) => {
+      const { main, opening } = stageScreens(order, sharing(...order), live);
+      return [main?.identity ?? null, opening?.identity ?? null];
+    };
+    expect(stage([], "a:ada")).toEqual([null, "a:ada"]);
+    expect(stage(["a:ada"], "a:ada")).toEqual(["a:ada", null]);
+    expect(stage(["a:rex"], "a:rex", "a:ada")).toEqual(["a:rex", "a:ada"]);
+    expect(stage([], "u:ana", "a:ada")).toEqual(["u:ana", "a:ada"]);
+    expect(stage([], "u:ana", "a:rex")).toEqual(["u:ana", null]);
+    expect(stage([])).toEqual([null, null]);
   });
 
   test("another person whose connection dropped says so on their tile; never my own", () => {
@@ -354,11 +366,16 @@ describe("tiles", () => {
 
   test("a tile's long press offers what the web's ⋯ does, by what the person may do", () => {
     const may = { talk: true, manage: false };
-    const person = { kind: "person", me: false, muted: false, chip: null } as const;
-    const agent = { kind: "agent", me: false, muted: false, chip: null } as const;
+    const person = { kind: "person", me: false, muted: false, chip: null, screen: false } as const;
+    const agent = { kind: "agent", me: false, muted: false, chip: null, screen: false } as const;
     expect(tileActions({ ...person, me: true }, may)).toEqual(["hand"]);
     expect(tileActions(agent, may)).toEqual(["quiet", "camera", "silence", "profile", "remove"]);
     expect(tileActions(agent, { ...may, talk: false })).toEqual(["camera", "silence", "profile"]);
+    // The screen it shows, by anyone in the call; a person's own is theirs to stop.
+    const showing = { ...agent, screen: true };
+    expect(tileActions(showing, may)).toEqual(["quiet", "camera", "screen", "silence", "profile", "remove"]);
+    expect(tileActions(showing, { ...may, talk: false })).toEqual(["camera", "screen", "silence", "profile"]);
+    expect(tileActions({ ...person, screen: true }, { ...may, manage: true })).not.toContain("screen");
     // Its camera only once it is in the call.
     expect(tileActions({ ...agent, chip: "joining" }, may)).toEqual(["quiet", "silence", "profile", "remove"]);
     expect(tileActions(person, may)).toEqual(["silence"]);

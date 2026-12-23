@@ -209,7 +209,8 @@ every key is the computer's, Esc too (in full screen through the Keyboard Lock).
 the recording's view only watch. Everyone else sees who is in control on the tile and that person's named pointer (on a
 small tile, that person's face and an arrow with no name). An app
 offers it only when the call's view carries `controlledBy`, which an older server leaves out. The phone opens the
-computer from the call with its `callId` and takes control there; its tiles name who is in control, with no pointer yet.
+computer from the call with its `callId` and takes control there, from another person in the call too, by its button
+alone (a tap on the screen never takes it from someone); its tiles show who is in control, with no pointer yet.
 
 **Taking an agent's screen off the call.** Anyone in the call may, from its tile's menu (`DELETE
 …/calls/{callId}/agents/{agentId}/screen`), as its camera: the seat keeps `screen_by = stopped`, so its work going on
@@ -217,8 +218,9 @@ doesn't bring it back and only someone asking to see it does. A control taken th
 computer, so a frozen one is no obstacle.
 
 **What takes the main place.** A person's shared screen at once; an agent's only once its picture is up, waiting on its
-own tile until then. The recording films a screen or a live file at the page's whole height, with the call's name, the
-people and the captions in a column beside it, and only captions that fit whole.
+own tile until then (the phone's tiles draw no screen: there it opens out of sight). The recording films a screen or a
+live file at the page's whole height, with the call's name, the people and the captions in a column beside it, and only
+captions that fit whole.
 
 **What an agent needs to show its screen.** Its tile shows its desktop, so its browser has to run there. For an agent
 in a live call `browser:use` is enough: `showsDesktop` puts its browser on its desktop and lets who may watch the

@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { ripplesMove } from "@agenteschat/ui/sky/ripples";
 import { onSheetUp, setSheetUp, sheetUpNow } from "../../src/features/shared/sheet-up";
 
@@ -19,4 +21,12 @@ test("a sheet coming up or going tells what moves under it, once per change", ()
   setSheetUp(true);
   expect(seen).toEqual([true, false]);
   setSheetUp(false);
+});
+
+test("the captions' box has its whole room from the first line, the newest at its foot: the stage never moves as it fills", () => {
+  const screen = readFileSync(join(import.meta.dir, "../../src/features/calls/CallScreen.tsx"), "utf8");
+  const style = (name: string) => new RegExp(`\\b${name}: \\{([^}]*)\\}`).exec(screen)?.[1];
+  expect(style("captions")).toMatch(/ height: /);
+  expect(style("captions")).not.toContain("maxHeight");
+  expect(style("captionsInner")).toMatch(/flexGrow: 1, justifyContent: "flex-end"/);
 });
