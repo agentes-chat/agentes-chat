@@ -8,6 +8,7 @@ import {
   capsMiddle,
   capWithin,
   countBadge,
+  countSide,
   countStyle,
   initialText,
   inlineFigure,
@@ -381,6 +382,11 @@ describe("count badge", () => {
       expect(box).not.toHaveProperty("paddingLeft");
       expect(box).not.toHaveProperty("paddingTop");
     }
+  });
+
+  test("the pill grows both ways with the text size, as far as chrome does, so one digit stays in a circle", () => {
+    expect([0.85, 1, 1.15, 1.3, 2].map((scale) => countSide(20, scale))).toEqual([20, 20, 23, 26, 26]);
+    expect(countSide(16, 2)).toBe(21);
   });
 
   test("a face's initial is one line the tile's height, centred both ways, as a count sits in its pill", () => {

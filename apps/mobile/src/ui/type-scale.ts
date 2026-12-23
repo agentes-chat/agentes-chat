@@ -359,6 +359,13 @@ export function countBadge(fontSize: number) {
 }
 
 /**
+ * A count's pill at the system's text size: it grows both ways with its figures, as far as chrome does. A line that grew
+ * by itself left one digit in a standing oval.
+ */
+export const countSide = (side: number, fontScale: number) =>
+  Math.round(side * Math.min(CHROME_MAX_SCALE, Math.max(1, fontScale)));
+
+/**
  * A tile's initial (a person's face, a maker without a mark, a voter): one line exactly the tile's height, centred both
  * ways, Android's extra font padding off, as a count sits in its pill (`countBadge`). With no line height the line box
  * centres instead of the letter.

@@ -96,7 +96,7 @@ describe("the kit's controls on Android are Material 3's", () => {
     expect(badge).toContain("paddingHorizontal: 4,");
     expect(badge).toContain("...countStyle(11, weights.medium),");
     expect(badge).toContain("lineHeight: 16,");
-    expect(count).toContain("<View style={[MATERIAL_BADGE.box, { backgroundColor: fill ?? colors.ink }]}>");
+    expect(count).toContain("const badge = material ? MATERIAL_BADGE : countBadge(size);");
   });
 
   test("a count's figures are medium on Android, where the type has no semibold; iOS keeps semibold", () => {

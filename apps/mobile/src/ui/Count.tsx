@@ -1,12 +1,12 @@
 import { formatInt } from "@agenteschat/client/lib/format";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, View } from "react-native";
+import { Platform, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { os } from "./Text";
 import { useTheme } from "./theme";
-import { CHROME_MAX_SCALE, countBadge, countStyle, type Weight, weights } from "./type-scale";
+import { CHROME_MAX_SCALE, countBadge, countSide, countStyle, type Weight, weights } from "./type-scale";
 
 export interface CountProps {
   value: number;
@@ -47,8 +47,8 @@ const ANDROID = Platform.OS === "android";
 
 /**
  * Android's badge: Material 3's large badge (BadgeTokens): 16 tall and at least as wide, fully round, 4 at its sides,
- * the figures in LabelSmall (11/16, medium). The line grows with the person's text size (up to the
- * chrome's cap) and the pill with it, as the iOS pill does.
+ * the figures in LabelSmall (11/16, medium). The pill grows with the person's text size (up to the chrome's cap), as the
+ * iOS pill does (`countSide`).
  */
 const MATERIAL_BADGE = {
   box: {
@@ -67,6 +67,9 @@ const MATERIAL_BADGE = {
     textAlignVertical: "center" as const,
   },
 };
+
+/** Android caps a text's letters but not its line, so at a larger text size the pill holds the figures' own line. */
+const OWN_LINE = ANDROID ? { lineHeight: undefined } : null;
 
 /**
  * Every counter in the app: the system font, semibold (medium on Android, whose type has no semibold), tabular figures
@@ -87,6 +90,7 @@ export function Count({
 }: CountProps) {
   const { colors, fonts, motion, reducedMotion } = useTheme();
   const { i18n } = useTranslation();
+  const { fontScale } = useWindowDimensions();
   // In the person's language ("1.284" in Portuguese).
   const label =
     max !== undefined && value > max ? `${formatInt(i18n.language, max)}+` : formatInt(i18n.language, value);
@@ -120,24 +124,14 @@ export function Count({
   const face = hero
     ? { fontFamily: fonts.dot, fontSize: size, lineHeight: Math.round(size * 1.2) }
     : countStyle(size, weight, os);
-  if (inverted && ANDROID && !inRow) {
-    return (
-      <View style={[MATERIAL_BADGE.box, { backgroundColor: fill ?? colors.ink }]}>
-        <Animated.Text
-          style={[MATERIAL_BADGE.text, { color: color ?? colors.bg }, roll]}
-          maxFontSizeMultiplier={CHROME_MAX_SCALE}
-        >
-          {shown}
-        </Animated.Text>
-      </View>
-    );
-  }
   if (inverted) {
-    const badge = countBadge(size);
+    const material = ANDROID && !inRow;
+    const badge = material ? MATERIAL_BADGE : countBadge(size);
+    const side = countSide(badge.box.minHeight, fontScale);
     return (
-      <View style={[badge.box, { backgroundColor: fill ?? colors.ink }]}>
+      <View style={[badge.box, { backgroundColor: fill ?? colors.ink, minWidth: side, minHeight: side }]}>
         <Animated.Text
-          style={[face, badge.text, { color: color ?? colors.bg }, roll]}
+          style={[material ? null : face, badge.text, fontScale > 1 && OWN_LINE, { color: color ?? colors.bg }, roll]}
           maxFontSizeMultiplier={CHROME_MAX_SCALE}
         >
           {shown}
