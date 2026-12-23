@@ -70,10 +70,10 @@ p.uso-status,
   grid-template-columns: minmax(0, 1fr) var(--uso-side);
   gap: var(--space-6) var(--uso-gap);
 }
-/* On the line of what the number counts, the comparison's 20px free under it. */
+/* Centred on the line of what the number counts, the comparison's free under it. */
 .uso-main > .uso-by {
   align-self: end;
-  margin-bottom: calc(20px - (var(--control-h-sm) - 20px) / 2);
+  margin-bottom: var(--space-4);
 }
 .uso-main > :is(.uso-days, .uso-who-used) {
   grid-column: 1 / -1;
@@ -81,7 +81,7 @@ p.uso-status,
 /* The comparison fits in it: the chart under it never moves. */
 .uso-say {
   min-width: 0;
-  min-height: 118px;
+  min-height: 120px;
 }
 .uso-say p {
   margin: 0;
