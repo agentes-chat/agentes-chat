@@ -188,11 +188,22 @@ const FORMS: [string, ComponentType, () => Promise<void>, string?][] = [
     () => type("Instructions", "Be brief."),
     "Save",
   ],
+  [
+    "what a new agent may spend",
+    () => <SetupStepScreen agentId={ATLAS_ID} step="how" />,
+    () => type("Monthly limit", "40"),
+    "Save",
+  ],
   ["the answer to an agent's question", () => <QuestionScreen id="q1" />, () => type("Reply", "Blue"), "Send"],
   ["what a coding session starts on", NewCodingScreen, () => type("What to do", "Fix the cart"), "Start"],
   ["a person suggested", SuggestPersonScreen, suggest, "Send"],
   ["a suggestion with only who they are", SuggestPersonScreen, () => type(/^Who they are/, "She runs sales")],
   ["an AI provider of one's own", () => <EndpointForm orgId={ORG_ID} onDone={() => {}} />, () => type("Name", "Lab")],
+  [
+    "a model of one's own not added yet",
+    () => <EndpointForm orgId={ORG_ID} onDone={() => {}} />,
+    () => type("Add a model", "lab-1"),
+  ],
   ["a password app's token", () => <VaultConnectScreen kind="passwords" />, () => type("Token", "made-up"), "Connect"],
   ["a new task", NewIssueForm, () => type("Title", "Ship it"), "Create"],
   ["agents pasted to import", NewAgentImportScreen, () => type(PASTE_FIELD, "Nina, sales")],
@@ -255,6 +266,15 @@ test("agents pasted and imported: there is nothing left to discard", async () =>
   await press(/^Import/);
   await swipeBack();
   expect(phone.back).toBe(1);
+});
+
+test("a skill installed from a link leaves without asking about one half written by hand", async () => {
+  await open(InstallSkillScreen);
+  await writeOnlyItsText();
+  await press("GitHub link");
+  await type(/./, "https://github.com/acme/skills/tree/main/report");
+  await press("Install");
+  expect(phone.opened).toEqual([expect.stringMatching(/^\/settings\/skills\//)]);
 });
 
 test("a department deleted leaves without asking about the name typed on it", async () => {
