@@ -44,6 +44,7 @@ import { firstName, joinNames, nextLabel, whenAt } from "@agenteschat/client/lib
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { MAX_MESSAGE_LENGTH } from "@agenteschat/client/lib/message-length";
 import { breaksAfterSlashes } from "@agenteschat/client/lib/text";
+import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { type ReactNode, useContext, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -116,6 +117,7 @@ import {
   WhereLine,
 } from "./asks";
 import { useRowGrows } from "./ClippedMessage";
+import { cacheQuestion } from "./live";
 import { approvalAsksMe, markName, parseInline, threadFaces } from "./logic";
 import { useCardWell, useMessageCardCorners, useRhythm } from "./look";
 import { Spans } from "./MessageSpans";
@@ -772,11 +774,17 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
   const dir = useRowDirectory();
   const toast = useToast();
   const sheet = useSheet();
+  const qc = useQueryClient();
   const asks = useAskStore();
   const [answered, setAnswered] = useState<AgentQuestion | null>(null);
   const [picking, setPicking] = useState<string | null>(null);
   const q = answered ?? question;
   const choices = q.choices ?? [];
+  const close = (res: AgentQuestion) => {
+    asks?.settle(q.id);
+    setAnswered(res);
+    cacheQuestion(qc, orgId, q.channelId, res);
+  };
   // Refused because it ended (someone answered, its run stopped): the card closes here, even if no event came.
   const [ended, setEnded] = useState(false);
   const refused = (err: unknown, failed: string): boolean => {
@@ -797,8 +805,7 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
       .answer(orgId, q.id, input)
       .then(
         (res) => {
-          asks?.settle(q.id);
-          setAnswered({ ...res, answer: res.answer ?? ("choice" in input ? input.choice : input.text) });
+          close({ ...res, answer: res.answer ?? ("choice" in input ? input.choice : input.text) });
           return true;
         },
         (err: unknown) => refused(err, t("mobile.app.failed")),
@@ -810,10 +817,7 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
     setSkipping(true);
     api.questions
       .dismiss(orgId, q.id)
-      .then((res) => {
-        asks?.settle(q.id);
-        setAnswered(res);
-      })
+      .then(close)
       .catch((err: unknown) => refused(err, t("question.skipFailed")))
       .finally(() => setSkipping(false));
   };

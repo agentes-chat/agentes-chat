@@ -4,7 +4,7 @@ import { act } from "../../../../packages/ui/node_modules/@testing-library/react
 import { meAsAdmin, withChatPrefs } from "../../../web/test/fake-api";
 import { above, drag, message, openChat, pass } from "../chat";
 import { chatList, styleOf } from "../native";
-import { ADA_ID, asked, ENG_ID, field, on, press, seedState, toPress, type } from "../render";
+import { ADA_ID, asked, controls, ENG_ID, field, on, press, seedState, toPress, type, words } from "../render";
 import { approval } from "./fixtures";
 
 /** Ada asks me for a secret in this message of #eng. */
@@ -73,6 +73,19 @@ describe("the requests over the field", () => {
     expect(asked(state, "questions.answer")).toEqual([]);
     await press(/Green$/);
     expect(asked(state, "questions.answer")).toHaveLength(1);
+  });
+
+  test("answered over the field, a question is answered in the conversation too, with no word from the server", async () => {
+    const state = withChatPrefs(seedState(), { dockRequests: true });
+    const at = { channelId: ENG_ID, threadId: null, messageId: "m-q" };
+    const question = { id: "q1", agentId: ADA_ID, text: "Which color?", choices: ["Blue"], status: "open", ...at };
+    state.messages = [message({ id: "m-q", author: { type: "agent", id: ADA_ID }, meta: { question } as never })];
+    await openChat({ state });
+    await press(/Blue$/);
+    // The card over the field says it for a moment, then leaves the conversation's own to say it.
+    await pass(1_600);
+    expect(controls()).not.toContain("Skip");
+    expect(words()).toContain("You answered: Blue");
   });
 
   test("an administrator who reads a channel they aren't in decides in the message: no field stands there", async () => {
