@@ -164,7 +164,7 @@ async function world(
   } as unknown as MachineHub;
 
   forgetVoiceConfig();
-  const voice: FakeVoiceService = createFakeVoiceService(config);
+  const voice: FakeVoiceService = createFakeVoiceService({ ownAiOrgs: "all", ...config });
   const calls: CallsEngine & Pick<VoiceAiDeps, "voiceDeadlines"> = {
     db: fx.db,
     pubsub: fx.pubsub,
@@ -969,7 +969,7 @@ test("a warm that can't be done says nothing on the call", async () => {
 
 // ── The switch ───────────────────────────────────────────────────────────────
 
-test("the server's key answers only where the switch was read and leaves the workspace out", async () => {
+test("agents answer on their own AI only where the switch lists the workspace: with no list or no answer, nobody's do", async () => {
   const asked = async (config: Partial<VoiceServiceConfig>, broken = false) => {
     const w = await world({ config, reply: () => ({ chunks: ["Served."] }) });
     forgetVoiceConfig();
@@ -984,8 +984,9 @@ test("the server's key answers only where the switch was read and leaves the wor
   };
   expect(await asked({ ownAiOrgs: [] })).toBe("Served.");
   expect(await asked({ ownAiOrgs: "all" })).toBe("On it.");
-  expect(await asked({})).toBe("On it.");
-  expect(await asked({ ownAiOrgs: [] }, true)).toBe("On it.");
+  expect(await asked({ ownAiOrgs: ["another workspace"] })).toBe("Served.");
+  expect(await asked({ ownAiOrgs: undefined })).toBe("Served.");
+  expect(await asked({ ownAiOrgs: "all" }, true)).toBe("Served.");
 });
 
 test("back on the server's key, what its own AI left on its seat goes, and warming does nothing", async () => {

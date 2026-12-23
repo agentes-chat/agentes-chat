@@ -145,12 +145,12 @@ function seenOf(callId: string, agentId: string): Seen {
 }
 
 /**
- * Whether the workspace's agents speak on their own AI: always, but where the voice service's switch was read and its
- * list leaves the workspace out. A switch nobody could read, or with no list, never puts them on the server's key.
+ * Whether the workspace's agents speak on their own AI: only where the voice service's switch lists it. A voice service
+ * older than the list, or one never read since this process started, turns it on for nobody.
  */
 export async function ownAi(deps: Pick<CallsDeps, "voice" | "now">, orgId: string) {
   const { ownAiOrgs } = await voiceConfig(deps);
-  return !ownAiOrgs || ownAiOrgs === "all" || ownAiOrgs.includes(orgId);
+  return ownAiOrgs === "all" || !!ownAiOrgs?.includes(orgId);
 }
 
 /**
