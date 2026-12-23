@@ -562,8 +562,14 @@ export async function personLeft(deps: CallsDeps, call: CallRow, userId: string,
       ),
     );
   if (how === "left" && ((await peopleIn(deps.db, call.id, now)) === 0 || (await nobodyArriving(deps, call, now))))
-    await endCall(deps, call.id, "empty");
+    await endEmpty(deps, call);
   else await publishCall(deps, call, "call.updated");
+}
+
+/** Ends a call its people left. An outside meeting goes on: they only watched it. */
+async function endEmpty(deps: CallsDeps, call: CallRow) {
+  if (await outsideMeetingOf(deps.db, call)) await publishCall(deps, call, "call.updated");
+  else await endCall(deps, call.id, "empty");
 }
 
 /**
@@ -600,8 +606,7 @@ async function endIfNobodyLeftToAnswer(deps: CallsDeps, call: CallRow, channel: 
     .select({ id: callParticipants.id })
     .from(callParticipants)
     .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.state, "ringing")));
-  if (waiting.length === 0 && (await peopleIn(deps.db, call.id, nowOf(deps))) <= 1)
-    await endCall(deps, call.id, "empty");
+  if (waiting.length === 0 && (await peopleIn(deps.db, call.id, nowOf(deps))) <= 1) await endEmpty(deps, call);
   else await publishCall(deps, call, "call.updated");
 }
 
@@ -943,7 +948,9 @@ export async function removeAgent(deps: CallsDeps, userId: string, orgId: string
   if (!canTalkTo(agent, userId, speakerOf(membership))) throw await audienceError(deps.db, agent, userId);
   if (call.state === "live") await deps.voice.removeAgent(orgId, call.id, agentId);
   await agentLeft(deps.db, call.id, agentId, nowOf(deps));
-  await publishCall(deps, call, "call.updated");
+  // An outside meeting's call is that agent there: someone took it out, it didn't drop.
+  if ((await outsideMeetingOf(deps.db, call))?.agentId === agentId) await endCall(deps, call.id, "empty");
+  else await publishCall(deps, call, "call.updated");
   return callView(deps.db, call, channel.kind);
 }
 

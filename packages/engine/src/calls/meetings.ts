@@ -123,8 +123,10 @@ export const meetingCard = (m: MeetingRow): CallMeetingCard => ({
 
 /** Where Lodi can join a meeting from this workspace now: nowhere while the server or its voice service offers none. */
 export async function meetingPlatforms(deps: CallsEngine, orgId: string): Promise<MeetingPlatform[]> {
-  if (!deps.meetings || !(await callsAvailable(deps, orgId))) return [];
-  return (await voiceConfig(deps)).meetings?.guest ?? [];
+  if (!deps.meetings) return [];
+  // The service's word first, kept in memory: every run lists its tools, and most servers offer none of this.
+  const offered = (await voiceConfig(deps)).meetings?.guest ?? [];
+  return offered.length && (await callsAvailable(deps, orgId)) ? offered : [];
 }
 
 export const MEETING_PLATFORM = { meet: "Google Meet", teams: "Teams" } as const;
@@ -292,7 +294,11 @@ export async function askAgain(deps: CallsEngine, userId: string, orgId: string,
     throw new ConflictError("Send the meeting's link again.", "meeting.link_gone");
   }
   const link = await openSecret(deps.meetings.keyWrappers, meeting.linkEnc, linkAad(meeting));
-  return startMeeting(deps, userId, orgId, call.channelId, { link, brief: meeting.brief, fileIds: meeting.fileIds });
+  const { brief, fileIds } = meeting;
+  const next = await startMeeting(deps, userId, orgId, call.channelId, { link, brief, fileIds });
+  // The new card asks from now on: from the old one, a host's no to it could be gone round.
+  await change(deps, meeting.id, { linkEnc: null }, ["ended"]);
+  return next;
 }
 
 export const meetingPage = (settings: MeetingSettings, meetingId: string) =>

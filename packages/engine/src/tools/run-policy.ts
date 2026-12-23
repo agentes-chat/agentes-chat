@@ -509,14 +509,16 @@ const runsCode = (tool: PolicyTool) =>
   !tool.connectionId && RUNS_CODE.get(codingToolBaseName(tool.name)) === tool.scope;
 
 /**
- * A write to a connected app, or code run on the computer (`runsCode`), on a run outside text feeds (`outsideFed`):
+ * A write to a connected app, code run on the computer (`runsCode`), or Lodi sent to a meeting where strangers hear what
+ * it was told, on a run outside text feeds (`outsideFed`):
  * only a person's yes for this call, or the routine's own action (`routines.own_actions`, never code), lets it run. No
  * "Aprovar sempre" rule or merge list covers it, and an agent that never asks has it refused (`outsideRefusal`)
  * instead of run: "Nunca perguntar" lifts asking, and this is no question to lift. A person's own request is untouched
  * (their run isn't fed).
  */
 export const outsideWrite = (authority: RunAuthority | null, tool: PolicyTool): boolean =>
-  outsideFed(authority) && (toolKind(tool).kind === "external" || runsCode(tool));
+  outsideFed(authority) &&
+  (toolKind(tool).kind === "external" || runsCode(tool) || (tool.name === "join_meeting" && tool.scope === ""));
 
 /** `data.refusal` of an `outsideWrite` call refused at "never" (`chat.work.refusal.outsideFed`). */
 export const OUTSIDE_REFUSAL = "outsideFed";

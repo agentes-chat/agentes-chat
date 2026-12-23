@@ -17,11 +17,14 @@ import {
   createLocalKeyWrapper,
   createMeetingToolSource,
   createToolGateway,
+  declineCall,
   endCall,
   forgetVoiceConfig,
   guestMediaStep,
   insertMessage,
   inviteAgent,
+  invitePerson,
+  leaveCall,
   leaveMeeting,
   MEETING_MAX_MS,
   MEETINGS_A_DAY,
@@ -29,10 +32,12 @@ import {
   meetingAuth,
   meetingPlatforms,
   meetingSession,
+  openDm,
   outsideContext,
   postCallRecap,
   RIGHT_HAND_AUTO,
   RIGHT_HAND_DEFAULTS,
+  removeAgent,
   rightHandId,
   type SeatEvent,
   showMeetingFile,
@@ -45,6 +50,7 @@ import {
   voiceControl,
   voiceHandoff,
 } from "../src";
+import { REFUSALS } from "../src/tools/run-policy";
 import type { ToolContext } from "../src/tools/types";
 import { addMember, everyoneWithout, type Fixture, SECRET, setup } from "./fixtures";
 
@@ -214,6 +220,27 @@ test("the meeting hears agents only, and people of the workspace only watch it",
   expect(await code(guestMediaStep(deps, token, { op: "subscribe", sessionId, tracks: [person] }))).toBe(
     "meeting.media",
   );
+});
+
+test("people who watch it come and go without ending it; taking Lodi out of its call does", async () => {
+  const here = await room();
+  const m = await start({}, here.id);
+  await seat(m, "in");
+  await startOrJoinCall(deps, f.owner.id, f.org.id, here.id);
+  await callMediaStep(deps, f.owner.id, f.org.id, m.callId, { op: "open" });
+  await leaveCall(deps, f.owner.id, f.org.id, m.callId);
+  expect([await callState(m.callId), (await row(m.meetingId)).state]).toEqual(["live", "in"]);
+  await removeAgent(deps, f.owner.id, f.org.id, m.callId, lodi);
+  await sweepMeetings(deps);
+  expect(await row(m.meetingId)).toMatchObject({ state: "ended", reason: "left" });
+
+  // In two people's DM, the other one rung to watch says no.
+  const bia = await addMember(f.db, f.org.id, "member", `watch-${rooms}`);
+  const dm = await openDm(f.db, f.owner.id, f.org.id, { userId: bia.id });
+  const there = await start({}, dm.id);
+  await invitePerson(deps, f.owner.id, f.org.id, there.callId, bia.id);
+  await declineCall(deps, bia.id, f.org.id, there.callId);
+  expect(await callState(there.callId)).toBe("live");
 });
 
 test("who may: the role's permission, the conversation, and only the address of a real meeting", async () => {
@@ -473,14 +500,24 @@ test("one press asks again, only for who sent it, and only after an end nobody d
   expect(next.meetingId).not.toBe(m.meetingId);
   expect(voice.seats.at(-1)?.link).toBe(LINK);
   expect((await row(next.meetingId)).brief).toBe(BRIEF);
+  // The new card is the one to press from now on: a no there is not gone round from the old one.
+  const [old] = await f.db
+    .select()
+    .from(schema.messages)
+    .where(eq(schema.messages.id, (await row(m.meetingId)).messageId ?? ""));
+  expect((old?.meta as { callMeeting?: CallMeetingCard } | undefined)?.callMeeting?.againUntil).toBeNull();
 
   // The host said no: that is an answer, and the address goes at once.
   await seat(next, "ended", "refused_by_host");
   expect((await row(next.meetingId)).linkEnc).toBeNull();
-  // The other one's is forgotten within the hour.
+  expect(await code(askAgain(deps, f.owner.id, f.org.id, m.meetingId))).toBe("meeting.link_gone");
+  // One nobody asks again from is forgotten within the hour.
+  const dropped = await start();
+  await seat(dropped, "ended", "lost");
+  expect((await row(dropped.meetingId)).linkEnc).not.toBeNull();
   later(3600_000 + 1);
   await sweepMeetings(deps);
-  expect((await row(m.meetingId)).linkEnc).toBeNull();
+  expect((await row(dropped.meetingId)).linkEnc).toBeNull();
 });
 
 test("outside it is always the original Lodi, with the sender's words and files and nothing of the workspace", async () => {
@@ -744,11 +781,16 @@ test("a routine joins at its hour, in the conversation it reports to, unless out
       ...extra,
     },
   });
-  const fire = async (body: string, extra?: Record<string, unknown>) => {
+  const fire = async (body: string, extra?: Record<string, unknown>, approvals?: ApprovalsLevel) => {
     report = await room();
-    return joinWith(await runOn(quiet.id, body, { meta: routine(extra) }));
+    return joinWith(await runOn(quiet.id, body, { meta: routine(extra) }), LINK, approvals);
   };
   expect(await fire(`Join ${LINK}`, { webhook: true })).toBe("asks");
+  // Never asking lifts a question, and whoever holds the webhook's address isn't one: nobody goes.
+  expect(await fire(`Join ${LINK}`, { webhook: true }, "never")).toMatchObject({
+    isError: true,
+    content: REFUSALS.outsideWrite,
+  });
   expect(await fire(`Join ${LINK}`, { inbound: true })).toBe("asks");
   expect(await fire("Join the meeting of the week")).toBe("asks");
   expect(await fire(`Join ${LINK}`)).toMatchObject({ data: { meetingId: expect.any(String) } });
