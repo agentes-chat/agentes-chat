@@ -389,7 +389,7 @@
 /* Beside the QR code the first step's capitals start at its top. `.ac-captop` can't: it stands down for any pill it
    holds, and the first step's stores may hold one on their own line. */
 .dk-sx__devicetext > .dk-sx__steps {
-  margin-top: calc(var(--cap-top) - 0.5lh);
+  margin-top: calc(var(--cap-top) - 10px);
 }
 .dk-sx__steps > li {
   counter-increment: dk-sx-step;
