@@ -16047,10 +16047,10 @@ html:not([data-pointer]) .ac-setrow--open:focus-visible {
   margin: 0;
   padding: var(--space-4) var(--card-pad) var(--space-2);
 }
-/* `SettingRows dialog`: a dialog's settings rows in its body, after its fields, with no card around them. On the
-   dialog's inset and from edge to edge, so a row's hover reaches the dialog's sides; in a body with nothing under it,
-   the last ends on the dialog's bottom edge. */
-.ac-dialog__body > .ac-setrows--dialog {
+/* `SettingRows dialog`: a dialog's settings rows in its body, after its fields, or in its list, with no card around
+   them. On the dialog's inset and from edge to edge, so a row's hover reaches the dialog's sides; in a body with
+   nothing under it, the last ends on the dialog's bottom edge. */
+:is(.ac-dialog__body, .ac-dialog__list) > .ac-setrows--dialog {
   --card-pad: var(--dialog-pad);
   margin: 0 calc(-1 * var(--dialog-pad));
 }

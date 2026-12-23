@@ -11,7 +11,7 @@ import {
   Switch,
 } from "@agenteschat/ui";
 import { type PosterData, type PosterFormat, type PosterId, postersOf } from "@agenteschat/ui/usage/posters";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { fileSaver } from "@/components/artifacts/fileSaver";
 import { canCopyImage, copyImage } from "@/lib/context-menu";
@@ -175,7 +175,7 @@ function Choices({
             ]}
           />
         </div>
-        <div className="uso-share__tells">
+        <div className="uso-share__tells" style={{ "--card-pad": "var(--space-2)" } as CSSProperties}>
           <SettingRows>
             <SettingRow title={t("usageShare.workspace")}>
               <Switch checked={workspace} onCheckedChange={setWorkspace} aria-label={t("usageShare.workspace")} />

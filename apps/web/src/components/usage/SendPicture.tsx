@@ -110,7 +110,7 @@ function Places({ onClose, make }: { onClose: () => void; make: () => Promise<Fi
         isEmpty={shown.length === 0}
         emptyText={t("filters.noResults")}
       >
-        <SettingRows>
+        <SettingRows dialog>
           {shown.map((p) => (
             <SettingRow
               key={p.channelId}
