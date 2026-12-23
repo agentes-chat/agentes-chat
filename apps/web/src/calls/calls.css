@@ -1211,18 +1211,14 @@
   }
 }
 
-/* Invite: the kit's `MediaRowButton`s, their plates reaching out by their padding so the faces line up with the
-   search field over them. Their padding alone keeps them apart: one plate shows at a time. People, then agents, each
-   under its eyebrow on the rows' text edge. */
 /* Why an agent isn't answering (`CallAiDetails`): what a tile's chip says, one sentence, then the one way out. */
-.call-ai.ac-popover {
-  --menu-pad: var(--space-3);
-  max-width: min(300px, calc(100vw - 24px));
-}
 .call-ai__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  max-width: min(290px, calc(100vw - 34px));
+  box-sizing: border-box;
+  padding: var(--space-2);
   font-size: var(--text-base);
   overflow-wrap: anywhere;
 }
@@ -1232,11 +1228,16 @@
 .call-ai__title {
   font-weight: 600;
 }
-.call-ai__body > .ac-acts {
+.call-ai__acts {
+  display: flex;
   flex-wrap: wrap;
+  gap: var(--space-2);
   margin-block-start: var(--space-1);
 }
 
+/* Invite: the kit's `MediaRowButton`s, their plates reaching out by their padding so the faces line up with the
+   search field over them. Their padding alone keeps them apart: one plate shows at a time. People, then agents, each
+   under its eyebrow on the rows' text edge. */
 .call-invite {
   display: flex;
   flex-direction: column;

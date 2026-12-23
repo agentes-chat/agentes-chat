@@ -81,7 +81,7 @@ export function CallAiDetails({
   const card = useHoverCard(HOVER_OPEN_MS);
   const label = t("call.ai.details", { status: useCallAiWords()(ai), name });
   return (
-    <Popover hover={card} label={label} side="top" className="call-ai" trigger={children(label)}>
+    <Popover hover={card} label={label} side="top" trigger={children(label)}>
       {card.open && <Details agentId={agentId} name={name} ai={ai} onDone={card.close} />}
     </Popover>
   );
@@ -139,7 +139,7 @@ function Details({
         {shared?.text ?? callAiLine(t, ai, agent ?? { name, ownerUserId: null }, (id) => dir.memberById.get(id)?.name)}
       </p>
       {agent && fix === "ask" && <p className="muted">{callAiAsk(t, ai, agent, dir.ownerName(agent))}</p>}
-      {actions && <div className="ac-acts">{actions}</div>}
+      {actions && <div className="call-ai__acts">{actions}</div>}
     </div>
   );
 }

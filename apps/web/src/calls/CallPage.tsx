@@ -110,9 +110,9 @@ function CallPerson({
             {member.ai && !joining ? (
               <CallAiDetails agentId={member.id} name={name} ai={member.ai}>
                 {(label) => (
-                  <button type="button" className="ac-link" aria-label={label} aria-haspopup="dialog">
+                  <Button variant="link" wrap aria-label={label} aria-haspopup="dialog">
                     {member.ai && aiWords(member.ai)}
-                  </button>
+                  </Button>
                 )}
               </CallAiDetails>
             ) : (

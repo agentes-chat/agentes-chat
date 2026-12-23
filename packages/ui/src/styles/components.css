@@ -17680,6 +17680,7 @@ html:not([data-pointer]) .ac-resize:focus-visible::after {
 /* Why an agent can't answer (`CallTileNotice`): the chip as a button, its press reaching past its 24 of height. */
 .ac-call-tile__chip[data-notice] {
   position: relative;
+  gap: var(--icon-gap-sm);
   border: 0;
   color: var(--on-dark);
   font-family: inherit;
