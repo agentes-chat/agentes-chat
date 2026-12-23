@@ -67,6 +67,31 @@ function isPlain(name: string, member: string | null, scope: Scope, path: string
   return exportsPlain(file, taken ? ("name" in taken ? taken.name : taken.value) : "default", member);
 }
 
+/** The libraries whose functions run on the UI thread. */
+const ON_UI =
+  /^(?:react-native-(?:reanimated|worklets|gesture-handler|keyboard-controller)|@shopify\/react-native-skia)$/;
+/** What an array, a text or a shared value answers to on either thread. */
+const isData = (member: string) => [[], "", 0, new Map()].some((one) => member in Object(one)) || member === "modify";
+
+/** Whether what a worklet calls was handed over on the app's thread: a prop, a state's setter, what a hook, a library or another call gives. */
+function isHanded(name: string, member: string | null, scope: Scope, path: string): boolean {
+  const held = scope.getBinding(name);
+  if (!held || (member && isData(member))) return false;
+  if (held.kind === "param")
+    return !isFactory(held.scope.path.parent) || isHanded(name, member, held.scope.parent, path);
+  const from = held.path.parentPath;
+  if (from?.isImportDeclaration()) return !fileOf(from.node.source.value, path) && !ON_UI.test(from.node.source.value);
+  if (!held.path.isVariableDeclarator()) return false;
+  const { init } = held.path.node;
+  if (init?.type === "Identifier") return isHanded(init.name, member, held.path.scope, path);
+  if (init?.type === "MemberExpression" && init.object.type === "Identifier")
+    return isHanded(init.object.name, null, held.path.scope, path);
+  // `useCallback` hands on what it is given, which `plainValue` reads.
+  if (init?.type !== "CallExpression" || !("name" in init.callee) || /Callback$/.test(init.callee.name)) return false;
+  const hook = held.path.scope.getBinding(init.callee.name)?.path.parentPath;
+  return !hook?.isImportDeclaration() || !ON_UI.test(hook.node.source.value);
+}
+
 function plainValue(value: t.Node | null | undefined, member: string | null, scope: Scope, path: string): boolean {
   if (!value) return false;
   if (value.type === "Identifier") return isPlain(value.name, member, scope, path);
@@ -77,6 +102,8 @@ function plainValue(value: t.Node | null | undefined, member: string | null, sco
     return own?.type === "ObjectMethod" || (own?.type === "ObjectProperty" && plainValue(own.value, null, scope, path));
   }
   if (member) return false;
+  if (value.type === "ConditionalExpression")
+    return [value.consequent, value.alternate].some((one) => plainValue(one, null, scope, path));
   // `useCallback` and the like hand the function on.
   if (value.type === "CallExpression" && "name" in value.callee && /^use[A-Z]/.test(value.callee.name))
     return /Callback$/.test(value.callee.name) && plainValue(value.arguments[0], null, scope, path);
@@ -133,7 +160,8 @@ function strays(path: string, program = file(path)) {
           )
             continue;
           const member = of && "name" in of.node.property ? String(of.node.property.name) : null;
-          if (isPlain(held.name, member, factory.scope.parent, path))
+          const called = whole.key === "callee" && isHanded(held.name, member, factory.scope.parent, path);
+          if (called || isPlain(held.name, member, factory.scope.parent, path))
             found.add(`${path}: ${held.name}${member ? `.${member}` : ""}`);
         }
       }
@@ -152,9 +180,22 @@ test("what runs on the UI thread calls only worklets: a plain function of the ap
 const DRAG = (body: string) => `
   import { haptics as taps } from "@/ui/haptics";
   import * as nav from "@/lib/nav";
+  import { router } from "expo-router";
+  import { useAnimatedRef, useSharedValue } from "react-native-reanimated";
   const plain = (n: number) => n;
   const fine = (n: number) => { "worklet"; return n; };
-  export function Card({ onDone }: { onDone: () => void }) {
+  export function Card({ onDone, ...rest }: { onDone: () => void; onDrop: () => void }) {
+    const [, setOpen] = useState(false);
+    const [, send] = useReducer(reduce, 0);
+    const { t } = useTranslation();
+    const toast = useToast();
+    const latest = useRef(onDone);
+    const list = useAnimatedRef();
+    const x = useSharedValue(0);
+    const either = rest.onDrop ? () => 1 : null;
+    const made = useMemo(() => () => 1, []);
+    const drop = rest.onDrop;
+    const later = debounce(onDone, 100);
     const inside = (n: number) => n;
     const kept = useCallback((n: number) => n, []);
     const moved = { settle: () => 1, glide() {}, ease: (n: number) => { "worklet"; return n; } };
@@ -176,6 +217,16 @@ test.each([
   ["one the builder's gestures call", DRAG("Gesture.Pan().minDistance(4).onUpdate((e) => kept(e.x));"), ["kept"]],
   ["one a reaction calls", DRAG("useAnimatedReaction(() => 1, (n) => plain(n));"), ["plain"]],
   ["one sent to the UI thread", DRAG("scheduleOnUI(() => { plain(1); });"), ["plain"]],
+  ["a state's setter", PAN("setOpen(true)"), ["setOpen"]],
+  ["a reducer's dispatch", PAN("send(1)"), ["send"]],
+  ["a prop", PAN("onDone(); rest.onDrop(); drop()"), ["onDone", "rest.onDrop", "drop"]],
+  ["what a hook gives", PAN("t('a'); toast({}); made()"), ["t", "toast", "made"]],
+  ["what another call made", PAN("later()"), ["later"]],
+  ["a function kept in a ref", PAN("latest.current()"), ["latest.current"]],
+  ["one or another", PAN("either?.()"), ["either"]],
+  ["the router", PAN("router.back()"), ["router.back"]],
+  ["a shared value and a list's ref", PAN("x.set(x.get() + 1); list()"), []],
+  ["a setter sent back to the app's thread", PAN("scheduleOnRN(setOpen, true); scheduleOnRN(rest.onDrop)"), []],
   ["one sent back to the app's thread", PAN("scheduleOnRN(plain, e.x); scheduleOnRN(moved.settle)"), []],
   ["a worklet", PAN("fine(e.x); moved.ease(e.x); withTiming(1, {}, () => { scheduleOnRN(plain, 1); })"), []],
   ["a plain function on the app's own thread", DRAG("onDone(); plain(1);"), []],
