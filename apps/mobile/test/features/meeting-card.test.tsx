@@ -45,6 +45,7 @@ const cardOf = (patch: Partial<CallMeetingCard> = {}): CallMeetingCard => ({
   state: "waiting",
   reason: null,
   shown: null,
+  asks: [],
   startedAt: ago(5 * MIN),
   stateAt: ago(42_500),
   joinedAt: null,
@@ -78,6 +79,9 @@ const draw = (
     options,
   );
 
+/** The service's own mark, drawn from the server's `/brands/`. */
+const mark = () => document.querySelector("[data-picture*='/brands/']")?.getAttribute("data-picture") ?? "";
+
 /** The card from the conversation's own messages, as its list draws it: an answer changes it there. */
 let client: QueryClient;
 function Conversation() {
@@ -101,6 +105,7 @@ test("while Lodi asks to be let in: the words, the clock, where the host admits,
     },
   });
   expect(words()).toContain("Lodi · Google Meet");
+  expect(mark()).toContain("/brands/googlemeet.svg");
   expect(words()).toContain("Lodi is asking to join. The host has to let Lodi in.");
   expect(words()).toMatch(/0:4[2-9]/);
   expect(words()).toContain("press ⋮ beside Lodi AI, then Admit entry");
@@ -116,6 +121,7 @@ test("while Lodi asks to be let in: the words, the clock, where the host admits,
 test("Teams says where its own host looks, from the first second", async () => {
   await draw(cardOf({ platform: "teams", state: "starting", stateAt: ago(0) }));
   expect(words()).toContain("Lodi · Teams");
+  expect(mark()).toContain("/brands/microsoftteams.svg");
   expect(words()).toContain("Lodi is on the way");
   expect(words()).toContain("Look under “Suspected threats” too.");
 });

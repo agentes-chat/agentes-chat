@@ -11,6 +11,7 @@ import {
   type CallTranscriptItem,
   MEETING_REASONS,
   MEETING_STATES,
+  type MeetingPlatform,
 } from "../calls/types";
 import { toCsv } from "./artifacts";
 import { taskClock } from "./task-manager";
@@ -122,6 +123,15 @@ export function callRecordingOf(meta: unknown): CallRecordingCard | null {
     reason: RECORDING_FAILURES.find((r) => r === c.reason) ?? null,
   };
 }
+
+/** The services an outside meeting is held on: the name people know each by, and its own mark. */
+export const MEETING_PLATFORMS = {
+  meet: { name: "Google Meet", mark: "/brands/googlemeet.svg" },
+  teams: { name: "Teams", mark: "/brands/microsoftteams.svg" },
+} as const satisfies Record<MeetingPlatform, { name: string; mark: string }>;
+
+/** The option of a company's Teams that keeps AI guests out, as its admin finds it (and in PowerShell). */
+export const TEAMS_BOTS_SETTING = "Manage external bots and their access to meetings (ExternalBotAccessMode)";
 
 /** An outside meeting's card from its message's `meta.callMeeting`, checked like the recap (null when broken). */
 export function callMeetingOf(meta: unknown): CallMeetingCard | null {

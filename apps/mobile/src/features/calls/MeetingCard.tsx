@@ -7,7 +7,13 @@ import {
   useApi,
   useMessages,
 } from "@agenteschat/client";
-import { callMeetingOf, recapStateOf, recordingLength } from "@agenteschat/client/lib/call-card";
+import {
+  callMeetingOf,
+  MEETING_PLATFORMS,
+  recapStateOf,
+  recordingLength,
+  TEAMS_BOTS_SETTING,
+} from "@agenteschat/client/lib/call-card";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -17,19 +23,12 @@ import { SPACE } from "@/ui/rhythm";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { AskButtons } from "../chat/asks";
 import { requestComposerText } from "../chat/composer-request";
+import { ConnectorIcon } from "../connectors/ConnectorIcon";
 import { useArtifacts } from "../files/source";
-import { Face } from "../shared/Face";
 import { useDirectory, useMeId, useNow, useOrgId } from "../shared/hooks";
 import { copyText } from "../shared/parts";
 import { callClock, callRecapOf } from "./logic";
-import {
-  MEETING_PLACE,
-  type MeetingAct,
-  meetingActs,
-  meetingClockFrom,
-  meetingWords,
-  TEAMS_BOTS_SETTING,
-} from "./meeting";
+import { type MeetingAct, meetingActs, meetingClockFrom, meetingWords } from "./meeting";
 import { callKeys } from "./queries";
 import { openRecap } from "./RecapCard";
 
@@ -70,7 +69,7 @@ export function MeetingCard({
   const dir = useDirectory();
   const now = useNow(60_000);
   const over = card.state === "ended";
-  const place = MEETING_PLACE[card.platform];
+  const { name: place, mark } = MEETING_PLATFORMS[card.platform];
   // What the conversation already holds: this card asks for none of it.
   const messages = useMessages(orgId, message.channelId, false).data;
   const recap = over
@@ -148,7 +147,7 @@ export function MeetingCard({
       <View style={styles.head}>
         <View style={styles.line}>
           <LineIcon variant="cardTitle" size={20}>
-            <Face who={{ type: "agent", id: card.agentId }} size={20} live={false} />
+            <ConnectorIcon def={{ iconUrl: mark, brandColor: null }} label={place} size={20} bare />
           </LineIcon>
           <Text variant="cardTitle" style={styles.words}>
             {`Lodi · ${place}`}
@@ -232,7 +231,7 @@ function OtherPlace({ card }: { card: CallMeetingCard }) {
     meta: { quiet: true },
   });
   const other = ways.data?.guest.find((p) => p !== card.platform);
-  return other ? ` ${t("mobile.phoneCall.meeting.otherWorks", { place: MEETING_PLACE[other] })}` : null;
+  return other ? ` ${t("mobile.phoneCall.meeting.otherWorks", { place: MEETING_PLATFORMS[other].name })}` : null;
 }
 
 const styles = StyleSheet.create({
