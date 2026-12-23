@@ -112,6 +112,8 @@ export type CallMeetingCard = {
   reason: MeetingRow["reason"];
   /** What people in the meeting see on its shared window now. */
   shown: MeetingThing | null;
+  /** Phone apps from before a member could just ask there read a list. */
+  asks: [];
   startedAt: string;
   /** When `state` last changed. */
   stateAt: string;
@@ -124,7 +126,7 @@ export type CallMeetingCard = {
 const shownThing = (m: Pick<MeetingRow, "shownFileId" | "shownAgentId">): MeetingThing | null =>
   m.shownAgentId ? { kind: "screen", id: m.shownAgentId } : m.shownFileId ? { kind: "file", id: m.shownFileId } : null;
 
-export const meetingCard = (m: MeetingRow): CallMeetingCard & { asks: [] } => ({
+export const meetingCard = (m: MeetingRow): CallMeetingCard => ({
   v: 1,
   meetingId: m.id,
   callId: m.callId,
@@ -134,7 +136,6 @@ export const meetingCard = (m: MeetingRow): CallMeetingCard & { asks: [] } => ({
   state: m.state,
   reason: m.reason,
   shown: shownThing(m),
-  // Phone apps from before anyone of the workspace could just ask there read a list.
   asks: [],
   startedAt: m.startedAt.toISOString(),
   stateAt: m.updatedAt.toISOString(),
