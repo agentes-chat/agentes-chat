@@ -33,7 +33,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BackHandler, Platform, Pressable, StyleSheet, View } from "react-native";
+import { BackHandler, Platform, StyleSheet, View } from "react-native";
 import { LayoutAnimationConfig } from "react-native-reanimated";
 import { signOut } from "@/features/account";
 import { markArrival } from "@/features/arrival/marker";
@@ -1039,18 +1039,15 @@ function ConfirmationNote({ email }: { email: string }) {
           {sent === "sent" ? t("auth.newLinkSent", { email }) : t("onboarding.confirmation.sent", { email })}
         </Text>
         {sent === "sent" ? null : (
-          <Pressable
-            onPress={() => void resend()}
-            disabled={sent === "sending"}
-            accessibilityRole="button"
-            // A 20-point line: 12 of slop around it reaches the 44-point target.
-            hitSlop={12}
-            style={({ pressed }) => [styles.linkButton, pressed ? styles.pressed : null]}
-          >
-            <Text variant="small" style={styles.bold}>
-              {t("auth.sendNewLink")}
-            </Text>
-          </Pressable>
+          <View style={styles.linkButton}>
+            <Button
+              variant="text"
+              size="sm"
+              label={t("auth.sendNewLink")}
+              loading={sent === "sending"}
+              onPress={() => void resend()}
+            />
+          </View>
         )}
         {sent === "failed" ? (
           <Text variant="small" tone="danger">
@@ -1064,8 +1061,6 @@ function ConfirmationNote({ email }: { email: string }) {
 
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
-  bold: { fontWeight: "600" },
   note: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingTop: 8 },
   linkButton: { alignSelf: "flex-start", marginTop: 4 },
-  pressed: { opacity: 0.6 },
 });
