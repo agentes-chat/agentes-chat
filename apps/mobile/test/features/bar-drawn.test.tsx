@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { motion as preference } from "../native";
-import { show } from "../render";
+import { press, show } from "../render";
 
 const { barParts } = await import("../../src/features/tabs/bar");
 const { BottomBar } = await import("../../src/features/tabs/BottomBar");
@@ -48,4 +48,22 @@ test("another workspace gives the four places back, wherever the list before it 
   expect(motion.fold.get()).toBe(1);
   await act(async () => control.close());
   expect({ fold: motion.fold.get(), folded: control.get().folded }).toEqual({ fold: 0, folded: false });
+});
+
+test("two quick taps on a place take the one being left nowhere, and one drawn on the way is never in front", async () => {
+  const { control } = await overChats();
+  let tops = 0;
+  control.onTop(() => {
+    tops++;
+  });
+  await press("Drive");
+  await press("Drive");
+  expect(tops).toBe(0);
+  await press("Agents");
+  await act(async () => control.arrive("drive"));
+  expect(control.get().tab).toBe("chats");
+  await act(async () => control.arrive("agents"));
+  expect(control.get().tab).toBe("agents");
+  await press("Agents");
+  expect(tops).toBe(1);
 });

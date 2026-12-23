@@ -110,14 +110,17 @@ export const BarPlaces = memo(function BarPlaces({
   }, [on, send, from, to, aim]);
 
   // In view on the next frame, as from the system's own bar: the place's screen is there already. What the app draws
-  // for it comes after, and gives way to the next touch.
+  // for it comes after, and gives way to the next touch: a place asked for meanwhile is drawn at once, the one before it
+  // left out, or that one came back into view on the way.
   const go = useCallback(
     (i: number) => {
       const place = BAR_TABS[i];
       if (!place || i === front.current) return;
       front.current = i;
+      const late = control.ask(place);
       control.tabs.get()?.(BAR_ROUTE[place]);
-      startTransition(() => goTo(place));
+      if (late) goTo(place);
+      else startTransition(() => goTo(place));
     },
     [control, goTo],
   );

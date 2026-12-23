@@ -67,6 +67,8 @@ export function createBarControl() {
   const search = door<BarSearchDoor>();
   const top = door<() => void>();
   let own: (() => void) | null = null;
+  // The place the bar asked the tabs for, until its root comes to the front.
+  let asked: BarTab | null = null;
   return {
     get: () => state,
     subscribe(listener: () => void): () => void {
@@ -75,12 +77,24 @@ export function createBarControl() {
         listeners.delete(listener);
       };
     },
-    /** A place's root came to the front. Another place closes the search; the same one again (a screen closed over it) keeps it. */
+    /**
+     * A place's root came to the front. Another place closes the search; the same one again (a screen closed over it)
+     * keeps it. One that isn't the place asked for last was drawn on the way to it, and is on its way out already.
+     */
     arrive(tab: BarTab) {
+      if (asked !== null && tab !== asked) return;
+      asked = null;
       if (tab !== state.tab) set({ tab, searching: false, folded: false, words: "" });
+    },
+    /** The bar asks the tabs for a place. True while the one it asked for before is still being drawn. */
+    ask(tab: BarTab): boolean {
+      const late = asked !== null;
+      asked = tab === state.tab ? null : tab;
+      return late;
     },
     /** The search, opened from outside its field (a link, a shortcut): over the conversations. */
     land() {
+      asked = null;
       set({ tab: "chats", searching: true });
     },
     open() {
@@ -125,8 +139,9 @@ export function createBarControl() {
     field,
     search,
     onTop: top.hand,
+    /** The place in front, tapped again. One still being drawn has the list that is leaving in its place: not that one. */
     toTop() {
-      top.get()?.();
+      if (asked === null) top.get()?.();
     },
   };
 }
