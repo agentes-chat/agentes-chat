@@ -3,6 +3,7 @@ import { CALL_AI_ICON, callAiShort } from "@agenteschat/client/lib/call-ai";
 import { captionWaiting } from "@agenteschat/client/lib/call-faces";
 import { fitSquares, raisedHands, screenOrder } from "@agenteschat/client/lib/call-grid";
 import { callInvitees, type InviteBusy } from "@agenteschat/client/lib/call-invite";
+import { rejoinIsOver } from "@agenteschat/client/lib/call-reconnect";
 import { RING_EVERY_MS } from "@agenteschat/client/lib/call-sounds";
 import { captionsFollow } from "@agenteschat/client/lib/call-store";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -120,6 +121,8 @@ export function CallScreen({ callId, answer = false }: { callId: string; answer?
     );
   if (mine) return <Ended session={mine} />;
   if (call.isPending) return <SheetSurface>{null}</SheetSurface>;
+  // Not mine to see (any more): a guest taken out while it rang, or whose call ended. The last answer stays in the cache.
+  if (call.isError && rejoinIsOver(call.error)) return <Ended session={null} />;
   if (!call.data) return <SheetSurface>{<LoadFailed onRetry={() => void call.refetch()} />}</SheetSurface>;
   if (ringsHere(call.data, meId)) return <Ring call={call.data} meId={meId} answer={answer} />;
   if (call.data.state === "live") return <Join call={call.data} />;

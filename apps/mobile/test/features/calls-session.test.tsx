@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import type { Agent, ApiClient, DesktopStatus, DesktopViewState } from "@agenteschat/client";
+import { type Agent, type ApiClient, ApiError, type DesktopStatus, type DesktopViewState } from "@agenteschat/client";
 import { NO_MARKS } from "@agenteschat/client/lib/call-room";
 import { useSeat } from "@agenteschat/client/lib/seat-context";
 import { environmentManager, type QueryClient, useQueryClient } from "@tanstack/react-query";
@@ -620,6 +620,58 @@ test("a guest's call says Direct call, has nothing to invite, record or take out
   await settle(4);
   expect(pressable("Mute for me") === null).toBe(false);
   expect(pressable("Remove from the call") === null).toBe(true);
+});
+
+test("a guest taken out is told so: the server knows them no more, which isn't the call's end", async () => {
+  connects = async () => ({ disconnect: async () => undefined });
+  const s = server("in");
+  s.calls.get = async () => {
+    throw new ApiError(404, "call.not_found", "Not found");
+  };
+  await join(s.calls, undefined, true);
+  room?.onStatus("connected");
+  room?.onStatus("removed");
+  await settle(4);
+  expect(callNow()?.end).toBe("removed");
+});
+
+test("a ring for a guest stops once the call is no longer theirs to see", async () => {
+  let gone = false;
+  screenCalls = {
+    available: async () => ({ available: true }),
+    get: async () => {
+      if (gone) throw new ApiError(404, "call.not_found", "Not found");
+      return {
+        id: "call",
+        channelId: "channel",
+        kind: "dm",
+        state: "live",
+        guest: true,
+        participants: [
+          { kind: "person", id: "u-joao", state: "in", voice: null },
+          { kind: "person", id: seedState().me?.user.id, state: "ringing", voice: null, guest: true },
+        ],
+      } as never;
+    },
+  };
+  let qc: QueryClient | undefined;
+  const Client = () => {
+    qc = useQueryClient();
+    return null;
+  };
+  await show(
+    <>
+      <CallScreen callId="call" />
+      <Client />
+    </>,
+  );
+  await settle(4);
+  expect(controls()).toContain("Answer");
+  gone = true;
+  await qc?.invalidateQueries({ queryKey: callKeys.call(ORG_ID, "call") });
+  await settle(4);
+  expect(controls()).not.toContain("Answer");
+  expect(words()).toContain("Call ended");
 });
 
 test("a guest is marked in the people list, and anyone of the conversation takes them out", async () => {

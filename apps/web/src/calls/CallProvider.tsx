@@ -536,7 +536,8 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       const settle = (why: "removed" | "moved" | "ended") => store.get().callId === callId && finish(why);
       void api.calls.get(now.orgId ?? orgId, callId).then(
         (call) => settle(takenOut(call, me) ? "removed" : "moved"),
-        () => settle("ended"),
+        // A guest taken out sees nothing of the call any more; its end comes as `ended`.
+        () => settle(now.guest ? "removed" : "ended"),
       );
     } else if (status === "lost") {
       rejoin(now.droppedAt ?? Date.now());

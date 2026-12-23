@@ -417,10 +417,13 @@ export function fakeCallMedia(api: ApiClient): ConnectCallMedia {
       if (room.letGo && fake && calls) {
         if (room.letGo === "out") {
           const mine = (p: CallView["participants"][number]) => p.kind === "person" && p.id === fake.me();
-          calls.live = calls.live.map((c) =>
-            c.id === call.id
-              ? { ...c, participants: c.participants.map((p) => (mine(p) ? { ...p, state: "left" as const } : p)) }
-              : c,
+          // A guest taken out may see nothing of the call any more.
+          calls.live = calls.live.flatMap((c) =>
+            c.id !== call.id
+              ? [c]
+              : c.guest
+                ? []
+                : [{ ...c, participants: c.participants.map((p) => (mine(p) ? { ...p, state: "left" as const } : p)) }],
           );
         }
         on.status("removed");

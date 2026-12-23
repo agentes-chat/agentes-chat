@@ -378,7 +378,7 @@ function connectMedia(join: CallJoin, mic: boolean, muted = false): Promise<Room
       if (!live() || !now) return;
       if (status === "moved") void leaveCall("moved");
       else if (status === "removed") {
-        if (api) void whyLetGo(api, now.orgId, now.callId, now.me, () => !live());
+        if (api) void whyLetGo(api, now, () => !live());
         else void leaveCall("ended");
       }
       // While a rejoin runs, a room that failed to connect is that try's failure, not a new drop.
@@ -551,10 +551,11 @@ export function reconnectCall() {
 }
 
 /** Let go by the media server: taken out by an owner or admin, or my other device took the seat (no removal). */
-async function whyLetGo(calls: CallsApi, orgId: string, callId: string, me: string, stale: () => boolean) {
-  const why = await calls.get(orgId, callId).then(
-    (now): CallEnd => (takenOut(now, me) ? "removed" : "moved"),
-    (): CallEnd => "ended",
+async function whyLetGo(calls: CallsApi, was: CallSession, stale: () => boolean) {
+  const why = await calls.get(was.orgId, was.callId).then(
+    (now): CallEnd => (takenOut(now, was.me) ? "removed" : "moved"),
+    // A guest taken out sees nothing of the call any more; its end comes as `ended`.
+    (): CallEnd => (was.guest ? "removed" : "ended"),
   );
   if (!stale()) await leaveCall(why);
 }
