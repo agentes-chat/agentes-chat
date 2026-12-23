@@ -305,10 +305,10 @@ export const mayChangeTasks = (d: ComputerDevice, viewerId: string, admin: boole
   d.machineKind !== "managed" && (d.ownerUserId === viewerId || (d.ownerUserId === null && admin));
 
 /**
- * Under a busy computer's pill: its limit and where it changes, so a full one doesn't read as stuck. `maxTasks` null:
- * an app too old to say it or change it from here.
+ * Under a busy computer's pill: why no more fits, so a full one doesn't read as stuck. A set limit is its own row's
+ * ("Tasks at once"). `maxTasks` null: an app too old to say it or change it from here.
  */
-export function taskLimitLine(t: TFunction, d: ComputerDevice, mayChange: boolean): string | null {
+export function taskLimitLine(t: TFunction, d: ComputerDevice): string | null {
   if (d.status.kind !== "busy") return null;
   const room = d.taskRoom;
   if (room) {
@@ -316,8 +316,7 @@ export function taskLimitLine(t: TFunction, d: ComputerDevice, mayChange: boolea
     if (room.more === 0) return t("devices.line.tasksNoMemory", { gb: room.freeGb });
     return room.cpuBusy ? t("devices.line.tasksNoCpu") : null;
   }
-  if (d.maxTasks === null) return t("devices.line.tasksUpdate", { max: d.status.max });
-  return t(mayChange ? "devices.line.tasksChange" : "devices.line.tasksOwner", { max: d.maxTasks });
+  return d.maxTasks === null ? t("devices.line.tasksUpdate", { max: d.status.max }) : null;
 }
 
 /** The Tasks at once row where tasks start on room: "Automatic · 3 running · room for about 8 more". */

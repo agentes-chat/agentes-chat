@@ -57,6 +57,8 @@ export interface MuralTile {
   body: ReactNode;
   /** Only a list gets the horizon under its rows. */
   horizon?: boolean;
+  /** Nothing in it: its head and one line, in as little height as they take, as a folded one. */
+  quiet?: boolean;
   fold: TileFold;
 }
 
@@ -154,7 +156,9 @@ export function WidgetBoard({ orgId, board, arranging, tiles, homeTiles, onOpen,
       className={cx("wb-cell", state === "picked" && "is-picked")}
       data-w={item.w}
       data-h={item.h}
-      data-folded={(!organizing && item.type === "tile" && tiles?.[item.id].fold.folded) || undefined}
+      data-folded={
+        (!organizing && item.type === "tile" && (tiles?.[item.id].fold.folded || tiles?.[item.id].quiet)) || undefined
+      }
       data-item={item.id}
       data-slot={item.id}
       hidden={state === "hidden" || undefined}
@@ -393,6 +397,7 @@ export function BoardTile({
   count,
   action,
   horizon = true,
+  quiet = false,
   organize,
   fold,
   children,
@@ -406,7 +411,7 @@ export function BoardTile({
   const [open, setOpen] = useState(false);
   const bodyId = useId();
   const folded = !organize && fold.folded;
-  const capped = !organize && !folded;
+  const capped = !organize && !folded && !quiet;
   const cut = useCardCut(body, capped);
   const badge = count !== undefined && count > 0 && <span className="wg__badge">{count}</span>;
   return (

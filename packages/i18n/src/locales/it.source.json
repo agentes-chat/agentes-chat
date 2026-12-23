@@ -14825,9 +14825,6 @@
   "home.waiting.title": {
     "value": "Waiting on you"
   },
-  "home.waiting.hint": {
-    "value": "Approval requests, questions and mentions appear here."
-  },
   "home.working.title": {
     "value": "Working now"
   },
@@ -28781,18 +28778,6 @@
   "skills.page.fromZip": {
     "value": "Upload a .zip"
   },
-  "skills.page.haveOne": {
-    "value": "Have a skill ready?"
-  },
-  "skills.page.fromLinkLower": {
-    "value": "Bring it from a GitHub link"
-  },
-  "skills.page.or": {
-    "value": "or"
-  },
-  "skills.page.fromZipLower": {
-    "value": "upload a .zip"
-  },
   "skills.page.filters": {
     "value": "Filter skills"
   },
@@ -28850,9 +28835,6 @@
   "skills.teach.help": {
     "value": "Explain it as you would to someone new on the team. {{name}} writes the skill."
   },
-  "skills.teach.writer": {
-    "value": "Your right hand"
-  },
   "skills.teach.placeholder": {
     "value": "E.g.: every Monday, take the refund requests from the support inbox, check they're within 7 days and answer each customer."
   },
@@ -28861,12 +28843,6 @@
   },
   "skills.teach.nobody": {
     "value": "No agent yet"
-  },
-  "skills.teach.forTeam": {
-    "value": "The whole team"
-  },
-  "skills.teach.forMe": {
-    "value": "Just me"
   },
   "skills.teach.haveOne": {
     "value": "Have one ready?"
@@ -28952,9 +28928,6 @@
   "skills.one.nobody": {
     "value": "No agent yet"
   },
-  "skills.one.change": {
-    "value": "Change"
-  },
   "skills.one.week": {
     "value": "This week"
   },
@@ -28966,18 +28939,6 @@
   },
   "skills.one.notUsed": {
     "value": "Not used yet"
-  },
-  "skills.one.lastChange": {
-    "value": "Last change"
-  },
-  "skills.one.byLink": {
-    "value": "From its link, {{when}}"
-  },
-  "skills.one.someone": {
-    "value": "Someone"
-  },
-  "skills.one.never": {
-    "value": "None yet"
   },
   "skills.one.from": {
     "value": "Where it came from"
@@ -31544,12 +31505,6 @@
   "codeSessions.list.empty": {
     "value": "Sessions you start or join show up here."
   },
-  "codeSessions.home.mode": {
-    "value": "Coding mode"
-  },
-  "codeSessions.home.was": {
-    "value": "Chat mode"
-  },
   "codeSessions.home.beta": {
     "value": "Beta"
   },
@@ -33013,9 +32968,6 @@
   "wiki.useStarter": {
     "value": "Use the suggested structure"
   },
-  "wiki.starter": {
-    "value": "Suggested structure"
-  },
   "wiki.starterPages.overview": {
     "value": "Overview"
   },
@@ -33257,7 +33209,7 @@
     "value": "See the graph"
   },
   "wiki.graphText": {
-    "value": "Each dot is a page and each line a [[link]]. Click to open."
+    "value": "Each dot is a page and each line a link. Click to open."
   },
   "wiki.graphAgents": {
     "value": "Written by agents"
@@ -33522,9 +33474,6 @@
   },
   "wiki.trash.none": {
     "value": "The trash is empty."
-  },
-  "wiki.trash.restore": {
-    "value": "Restore"
   },
   "wiki.trash.restoreMany": {
     "value": {
@@ -35795,7 +35744,7 @@
     "value": "Clear selection"
   },
   "drive.copyLinks": {
-    "value": "Copy internal links"
+    "value": "Copy links"
   },
   "drive.linksCopied": {
     "value": {
@@ -35956,12 +35905,6 @@
   "drive.trashBy": {
     "value": "{{name}} · deleted {{when}}"
   },
-  "drive.daysLeft": {
-    "value": {
-      "one": "{{count}} day",
-      "other": "{{count}} days"
-    }
-  },
   "drive.goneIn": {
     "value": {
       "one": "gone in {{count}} day",
@@ -36001,9 +35944,6 @@
   "drive.path": {
     "value": "Folder path"
   },
-  "drive.up": {
-    "value": "Up one level"
-  },
   "drive.folderEmptyTitle": {
     "value": "This folder is empty"
   },
@@ -36012,9 +35952,6 @@
   },
   "drive.folderEmptyViewer": {
     "value": "Files put in this folder show up here."
-  },
-  "drive.move": {
-    "value": "Move"
   },
   "drive.moveToMenu": {
     "value": "Move to"
@@ -46417,9 +46354,6 @@
   "devices.belongsHint": {
     "value": "It stays when the person who connected it leaves, and everyone can use it while nobody owns it."
   },
-  "devices.spillOwn": {
-    "value": "Help when the team's computer is full or away"
-  },
   "devices.spillOwnHint": {
     "value": "When the team's computer is full or away, your agents' replies, asks and routines can think here, using the AI accounts signed in on this computer."
   },
@@ -46430,7 +46364,7 @@
     "value": "An admin turned this off for the workspace."
   },
   "devices.helpUse": {
-    "value": "How it helps your agents"
+    "value": "Help your agents"
   },
   "devices.helpUses.off": {
     "value": "Doesn't help"
@@ -46672,11 +46606,8 @@
       "other": "{{count}} of {{max}} tasks running"
     }
   },
-  "devices.line.tasksChange": {
-    "value": "Tasks at once here: {{max}}. Change it below."
-  },
   "devices.line.tasksOwner": {
-    "value": "Tasks at once here: {{max}}. The person who connected it can change that."
+    "value": "The person who connected it can change that."
   },
   "devices.line.tasksUpdate": {
     "value": "Tasks at once here: {{max}}. Update its app to change that from here."
@@ -55714,9 +55645,6 @@
   "browser.inCard.chromeOutdated": {
     "value": "Google Chrome on {{computer}} is older than the one this browser last ran on. Update it there, then try again."
   },
-  "browser.inCard.backTitle": {
-    "value": "Hand back to {{name}}"
-  },
   "browser.inCard.backLabel": {
     "value": "Note for {{name}}"
   },
@@ -58364,9 +58292,6 @@
   "widgets.panel.updated": {
     "value": "Updated"
   },
-  "widgets.panel.rename": {
-    "value": "Rename"
-  },
   "widgets.panel.edit": {
     "value": "Edit widget"
   },
@@ -58499,9 +58424,6 @@
   "widgets.pin.doneUpdating": {
     "value": "Pinned to {{where}} · {{name}} redoes it {{schedule}}"
   },
-  "widgets.pin.subtitle": {
-    "value": "It keeps the chart's data. Its agent can also keep it up to date."
-  },
   "widgets.pin.open": {
     "value": "Open"
   },
@@ -58616,17 +58538,8 @@
   "dashboards.audience.workspace": {
     "value": "Whole workspace"
   },
-  "dashboards.audience.workspaceHint": {
-    "value": {
-      "one": "{{count}} member sees it and finds it in Dashboards",
-      "other": "All {{count}} members see it and find it in Dashboards"
-    }
-  },
   "dashboards.audience.roles": {
     "value": "Roles"
-  },
-  "dashboards.audience.rolesHint": {
-    "value": "Only people with one of the chosen roles"
   },
   "dashboards.audience.private": {
     "value": "Only you"
@@ -58642,36 +58555,6 @@
       "one": "{{count}} person",
       "other": "{{count}} people"
     }
-  },
-  "dashboards.edit.label": {
-    "value": "Who edits"
-  },
-  "dashboards.edit.viewers": {
-    "value": "Whoever sees it"
-  },
-  "dashboards.edit.owner": {
-    "value": "Only you and admins"
-  },
-  "dashboards.edit.roles": {
-    "value": "Or people with these roles"
-  },
-  "dashboards.edit.twoRoles": {
-    "value": "{{first}} and {{second}}"
-  },
-  "dashboards.edit.manyRoles": {
-    "value": {
-      "one": "{{count}} role",
-      "other": "{{count}} roles"
-    }
-  },
-  "dashboards.edit.cantSee": {
-    "value": "Doesn't see this dashboard"
-  },
-  "dashboards.edit.someRoles": {
-    "value": "Some roles"
-  },
-  "dashboards.edit.rolesNote": {
-    "value": "People with these roles edit it when they also see it. You and admins always do."
   },
   "dashboards.meta.by": {
     "value": "Created by {{name}}"
@@ -58691,32 +58574,8 @@
   "dashboards.share.action": {
     "value": "Share"
   },
-  "dashboards.share.title": {
-    "value": "Share “{{title}}”"
-  },
-  "dashboards.share.access": {
-    "value": "Who has access"
-  },
-  "dashboards.share.you": {
-    "value": "{{name}} (you)"
-  },
-  "dashboards.share.owner": {
-    "value": "Workspace owner"
-  },
-  "dashboards.share.edits": {
-    "value": "Edits"
-  },
-  "dashboards.share.sees": {
-    "value": "Sees"
-  },
-  "dashboards.share.none": {
-    "value": "Doesn't see"
-  },
-  "dashboards.share.copyLink": {
-    "value": "Copy link"
-  },
-  "dashboards.share.copied": {
-    "value": "Link copied"
+  "dashboards.share.addRole": {
+    "value": "Add a role"
   },
   "dashboards.share.save": {
     "value": "Save"
@@ -58758,7 +58617,7 @@
     "value": "Track your numbers"
   },
   "dashboards.empty.text": {
-    "value": "Ask an agent for a widget or pin a block from the chat, and it stays up to date here."
+    "value": "Ask an agent for a widget or pin a chart from the chat, and it stays up to date here."
   },
   "dashboards.empty.viewer": {
     "value": "Whoever edits this dashboard adds widgets, and they show up here."
@@ -58774,9 +58633,6 @@
   },
   "dashboards.create.title": {
     "value": "New dashboard"
-  },
-  "dashboards.create.subtitle": {
-    "value": "Widgets together on one page, for you or for the team."
   },
   "dashboards.create.name": {
     "value": "Name"
@@ -58827,7 +58683,7 @@
     "value": "Pin"
   },
   "dashboards.newWidget.fromChat": {
-    "value": "Blocks the agents sent in chat"
+    "value": "Charts the agents sent in chat"
   },
   "dashboards.newWidget.keepUpdated": {
     "value": "Keep it updated"
@@ -58880,9 +58736,6 @@
   "dashboards.newWidget.steps.redoesHint": {
     "value": "With a routine, no chat message"
   },
-  "dashboards.newWidget.steps.noRedoHint": {
-    "value": "You can ask for an update in the menu"
-  },
   "dashboards.newWidget.created": {
     "value": "Widget added to {{where}}"
   },
@@ -58908,25 +58761,25 @@
     "value": "Title"
   },
   "dashboards.newWidget.titlePlaceholder": {
-    "value": "Title · {{name}} suggests one on the test"
+    "value": "Title (optional)"
   },
   "dashboards.newWidget.cardSubtitle": {
     "value": "Write on the card what you want to see."
   },
   "dashboards.newWidget.pinTitle": {
-    "value": "Pin a block from the chat"
+    "value": "Pin a chart from the chat"
   },
   "dashboards.newWidget.pinSubtitle": {
     "value": "The card comes from the chat. You choose its title and whether it is redone."
   },
   "dashboards.newWidget.pickFromChat": {
-    "value": "Choose a block an agent already sent:"
+    "value": "Choose a chart an agent already sent:"
   },
   "dashboards.newWidget.orPin": {
-    "value": "Or pin a block that already came in the chat"
+    "value": "Or pin a chart from the chat"
   },
   "dashboards.newWidget.repick": {
-    "value": "Choose another block"
+    "value": "Choose another chart"
   },
   "dashboards.newWidget.formatAuto": {
     "value": "Automatic format"
@@ -59597,9 +59450,6 @@
   "publicLink.manualCopy": {
     "value": "Copy the selected link manually."
   },
-  "publicLink.workspace": {
-    "value": "Copy internal link"
-  },
   "publicLink.create": {
     "value": "Create public link"
   },
@@ -59637,7 +59487,7 @@
     "value": "Checking the link"
   },
   "publicLink.failed": {
-    "value": "Couldn’t check this link. Try again."
+    "value": "Couldn’t check this link."
   },
   "publicLink.review": {
     "value": "The file or its link changed. Review it before creating a new link."
@@ -59721,7 +59571,7 @@
     "value": "People outside this conversation won't open the link."
   },
   "share.readOnly": {
-    "value": "Only who's in the conversation changes who sees it."
+    "value": "Only people in this conversation can change who sees it."
   },
   "share.onlyYouLink": {
     "value": "Only you can open this link."
@@ -61736,9 +61586,6 @@
   },
   "live.doc.body": {
     "value": "Document text"
-  },
-  "live.doc.title": {
-    "value": "Document title"
   },
   "live.doc.placeholder": {
     "value": "Start writing, or ask an agent in the conversation"

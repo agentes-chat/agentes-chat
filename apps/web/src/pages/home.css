@@ -27,7 +27,7 @@
 }
 @media (max-width: 760px) {
   .home-board-picker {
-    flex: 1 1 100%;
+    flex: 1 1 0;
     max-width: 100%;
   }
 }
@@ -37,6 +37,13 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+/* An empty tile's one line, under its title's words (past the fold's chevron). */
+.home-quiet {
+  margin: 0;
+  padding: 0 calc(var(--space-4) + var(--space-1)) var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--muted);
 }
 /* "Ver tudo" and "Ocultar": quiet, at the head's end. */
 .home-sec__more {
