@@ -264,11 +264,12 @@ test("a recording tapped again while its parts are made one file loses nothing a
 });
 
 test.each([
-  ["deleted", () => press("Delete recording")],
-  ["left with its conversation", () => withVoice()],
+  ["deleted", () => press("Delete recording"), 400],
+  ["deleted, its bar still folding,", () => press("Delete recording"), 0],
+  ["left with its conversation", () => withVoice(), 400],
 ])(
   "a recording %s while its parts are made one file leaves nothing on the phone, nor in the next one",
-  async (_, go) => {
+  async (_, go, readAfter) => {
     const kept = [...files.keys()];
     await pauseAt(3000);
     await press("Keep recording");
@@ -279,8 +280,9 @@ test.each([
     const second = slowReads();
     await first();
     await go();
-    await pass(400);
+    await pass(readAfter);
     await second();
+    await pass(400);
     expect([...files.keys()]).toEqual(kept);
     audio.reads = null;
     const sent = voiceUploads();
@@ -289,6 +291,28 @@ test.each([
     expect(sent.map((take) => take.durationMs)).toEqual(["3000"]);
   },
 );
+
+test("a conversation left while it records keeps none of the recording", async () => {
+  const kept = [...files.keys()];
+  await pauseAt(3000);
+  await press("Keep recording");
+  await pass(200);
+  await withVoice();
+  expect([...files.keys()]).toEqual(kept);
+});
+
+test("a conversation left while its recording is being sent still sends the whole of it", async () => {
+  await pauseAt(3000);
+  const sent = voiceUploads();
+  await press("Keep recording");
+  await pass(200);
+  const read = slowReads();
+  await press("Send");
+  await withVoice();
+  await read();
+  await pass(200);
+  expect(sent.map((take) => take.durationMs)).toEqual(["6000"]);
+});
 
 /** The speaker is `s` into the file it plays, or at its end. */
 const playsTo = async (s: number) => {

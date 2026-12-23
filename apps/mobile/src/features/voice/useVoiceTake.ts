@@ -159,18 +159,6 @@ export function useVoiceTake(target: VoiceTarget) {
     const recorder = recorderNow();
     if (mustPrepare(Platform.OS, recorder.getStatus())) await recorder.prepareToRecordAsync();
   }, [recorderNow]);
-  useEffect(() => {
-    gone.current = false;
-    return () => {
-      gone.current = true;
-      try {
-        recorderRef.current?.release();
-      } catch {
-        // Already gone with the native module.
-      }
-      recorderRef.current = null;
-    };
-  }, []);
   const [phase, setPhaseState] = useState<VoicePhase>("idle");
   const [seconds, setSeconds] = useState(0);
   const [listening, setListening] = useState(false);
@@ -448,6 +436,8 @@ export function useVoiceTake(target: VoiceTarget) {
       stopTimer();
       await finishStretch().catch(() => undefined);
       for (const s of stretches.current) removeFile(s.uri);
+      // Now, not once it has folded: parts still being made one file (`joined`) see it is thrown away.
+      stretches.current = [];
       if (notice) {
         AccessibilityInfo.announceForAccessibility(t("voice.deleted"));
         void appAudio().then(() => playSound("discard"));
@@ -711,22 +701,31 @@ export function useVoiceTake(target: VoiceTarget) {
     return () => sub.remove();
   }, [pause]);
 
-  // Leaving the conversation: a recording nobody finished is kept nowhere. One being sent still goes: its files are
-  // the send's, which queues them once what goes with it is uploaded (`prepare`).
-  useEffect(
-    () => () => {
+  // Leaving the conversation: a recording nobody finished is kept nowhere, the part still being recorded included. One
+  // being sent still goes: its files are the send's, which queues them once what goes with it is uploaded (`prepare`).
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
       stopTimer();
-      if (phaseRef.current !== "idle" || warming.current) {
-        void recorderRef.current?.stop().catch(() => undefined);
-        if (phaseRef.current !== "sending") {
-          for (const s of stretches.current) removeFile(s.uri);
-          stretches.current = [];
-        }
-        void appAudio();
+      const phaseNow = phaseRef.current;
+      const active = phaseNow !== "idle" || warming.current;
+      const recorder = recorderRef.current;
+      const parts = stretches.current.map((s) => s.uri);
+      try {
+        // The part still being recorded, or the last take's address: its file has been moved out or deleted by then.
+        if (recorder?.uri) parts.push(recorder.uri);
+        recorder?.release();
+      } catch {
+        // Already gone with the native module.
       }
-    },
-    [stopTimer],
-  );
+      recorderRef.current = null;
+      if (active) void appAudio();
+      if (phaseNow === "sending") return;
+      for (const uri of parts) removeFile(uri);
+      stretches.current = [];
+    };
+  }, [stopTimer]);
 
   // The permission read ahead, so a hold that is allowed starts with no wait on the system.
   useEffect(() => {
