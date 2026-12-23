@@ -363,7 +363,7 @@ html:not([data-pointer]) .tm-more:focus-visible {
   /* A wait's mark leads its words, on the middle of their capitals. */
   .tm-hit__state > .tm-mark {
     margin-inline-end: var(--space-1);
-    vertical-align: calc(var(--cap-top) - var(--cap-mid) - 7px);
+    vertical-align: calc(var(--cap-top) - var(--cap-mid) - 6px);
   }
   /* The mark keeps the kit's 8 from the time's shaded box after it. */
   .tm-row--ended > .tm-cell--state {
