@@ -15,9 +15,19 @@ import {
 } from "@shopify/react-native-skia";
 import { useQueryClient } from "@tanstack/react-query";
 import { BlurView } from "expo-blur";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BackHandler, Keyboard, type LayoutChangeEvent, Platform, ScrollView, StyleSheet, View } from "react-native";
+import {
+  BackHandler,
+  Keyboard,
+  type LayoutChangeEvent,
+  Platform,
+  ScrollView,
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -174,12 +184,15 @@ type Lit = {
 };
 type Card = "reactions" | "menu";
 
+/** How long the menu waits for the lifted copy's drawing at most: it comes in without it rather than not at all. */
+const DRAWN_BY = 500;
+
 /** Written before `rise`, which takes it along to the UI thread as it is made. */
 const dismissKeyboard = () => Keyboard.dismiss();
 
 /**
- * The lifted copy stands over its row for two frames before the row goes and the copy rises: with the row gone at once
- * the message blinked. On Android a canvas may show nothing for longer still (`warm`).
+ * The lifted copy, drawn by now (`CopyCanvas`), stands over its row for two frames before the row goes and the copy
+ * rises: with the row gone at once the message blinked.
  */
 function rise(id: number, row: SharedValue<number>, pressed: SharedValue<number>, quiet: boolean) {
   "worklet";
@@ -236,10 +249,13 @@ export function HoldView({ held }: { held: Held }) {
   const [more, setMore] = useState(false);
   /** How far pressed in it still is: it starts as its row is under the finger and grows to its size as it rises. */
   const pressed = useSharedValue(held.press ? 1 : 0);
-  /** 1 once the lifted message stands over its row, which goes right after (`rise`). */
+  /** 1 once the lifted message stands over its row, drawn: the row goes right after (`rise`). */
   const taken = useSharedValue(0);
   /** Where the lifted message lands as it closes: the row's place then. */
   const landing = useSharedValue<number | null>(null);
+  const risen = useRef(false);
+  /** How many of the lifted copy's canvases have their drawing. */
+  const drawn = useRef(0);
   const closing = useRef(false);
   /** On its way out: the conversation under it takes the touches again. */
   const [leaving, setLeaving] = useState(false);
@@ -442,9 +458,6 @@ export function HoldView({ held }: { held: Held }) {
         })
       : null;
   const placed = place !== null;
-  // Android: a canvas has a surface of its own, which a busy phone fills some frames late. As the copy takes over, it
-  // is painted into the screen itself under that surface, so its row never goes from under nothing.
-  const warm = placed && !leaving;
   const morePlace =
     more && place && area && menuSize && moreSize
       ? placeMore({
@@ -458,12 +471,29 @@ export function HoldView({ held }: { held: Held }) {
         })
       : null;
 
-  // In once placed.
-  useEffect(() => {
-    if (!placed) return;
+  // The line that names who said a page's words stays where it is, and fades as they leave it.
+  const headAt = held.image && held.lift.head > 0 ? headBox(frame, held.lift) : null;
+  const canvases = held.image ? (headAt ? 2 : 1) : 0;
+  // In once placed, with its copy drawn there.
+  const goUp = useLatestCallback(() => {
+    if (risen.current) return;
+    risen.current = true;
     taken.value = 1;
     scheduleOnUI(rise, held.id, held.row, pressed, reducedMotion);
-  }, [placed, held, taken, pressed, reducedMotion]);
+  });
+  const onDrawn = useCallback(() => {
+    drawn.current += 1;
+    if (drawn.current >= canvases) goUp();
+  }, [canvases, goUp]);
+  useEffect(() => {
+    if (!placed) return;
+    if (canvases === 0) {
+      goUp();
+      return;
+    }
+    const late = setTimeout(goUp, DRAWN_BY);
+    return () => clearTimeout(late);
+  }, [placed, canvases, goUp]);
 
   // Back, a tap outside and the screen reader's escape close it (or close "More" first).
   const back = useLatestCallback(() => {
@@ -524,8 +554,6 @@ export function HoldView({ held }: { held: Held }) {
   const fromY = lifted?.y ?? 0;
   const toY = place?.rowY ?? 0;
   const preview = !held.image;
-  // The line that names who said a page's words stays where it is, and fades as they leave it.
-  const headAt = held.image && held.lift.head > 0 ? headBox(frame, held.lift) : null;
   const scale = held.press?.scale ?? 1;
   const press = held.press && inHost(held.press, origin);
   const still = { x: 0, y: 0 };
@@ -627,7 +655,7 @@ export function HoldView({ held }: { held: Held }) {
             headOut,
           ]}
         >
-          <Canvas style={StyleSheet.absoluteFill} androidWarmup={warm}>
+          <CopyCanvas style={StyleSheet.absoluteFill} placed={placed} leaving={leaving} onDrawn={onDrawn}>
             <UnderBar edge={edge} from={headHome} width={headAt.width} height={headAt.height}>
               <SkiaImage
                 image={held.image}
@@ -638,7 +666,7 @@ export function HoldView({ held }: { held: Held }) {
                 fit="fill"
               />
             </UnderBar>
-          </Canvas>
+          </CopyCanvas>
         </Animated.View>
       ) : null}
       {/* The message, where it was, moved only as far as its reactions and its menu need. */}
@@ -672,7 +700,9 @@ export function HoldView({ held }: { held: Held }) {
             edge={edge}
             from={home}
             progress={holdIn}
-            warm={warm}
+            placed={placed}
+            leaving={leaving}
+            onDrawn={onDrawn}
           />
         </Animated.View>
       ) : null}
@@ -884,6 +914,47 @@ function UnderBar({
 }
 
 /**
+ * A canvas of the lifted copy, which says when it has the drawing it leaves its row with (`onDrawn`): Skia reads what
+ * a canvas holds in tasks of its own, after the screen has the canvas, and on a busy phone the row went from under an
+ * empty one. On Android its surface may show the drawing some frames later still: until the copy goes back, it is
+ * painted into the screen itself under that surface.
+ */
+function CopyCanvas({
+  placed,
+  leaving,
+  onDrawn,
+  style,
+  children,
+}: {
+  placed: boolean;
+  leaving: boolean;
+  onDrawn: () => void;
+  style: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    if (drawn) onDrawn();
+  }, [drawn, onDrawn]);
+  return (
+    <Canvas style={style} androidWarmup={drawn && !leaving}>
+      {children}
+      <Handed when={placed} to={setDrawn} />
+    </Canvas>
+  );
+}
+
+/** Drawn with the rest of its canvas, whose drawing is handed over as Skia ends that commit: the next task has it. */
+function Handed({ when, to }: { when: boolean; to: (handed: true) => void }) {
+  useLayoutEffect(() => {
+    if (!when) return;
+    const next = setTimeout(() => to(true), 0);
+    return () => clearTimeout(next);
+  }, [when, to]);
+  return null;
+}
+
+/**
  * The held row's picture without what is left out of it (`lift`), on its ground when it has one, which comes in as the
  * message rises and goes as it lands; a tall one's start, fading at its foot.
  */
@@ -899,7 +970,9 @@ function Lifted({
   edge,
   from,
   progress,
-  warm,
+  placed,
+  leaving,
+  onDrawn,
 }: {
   image: SkImage;
   row: HoldBox;
@@ -914,7 +987,9 @@ function Lifted({
   edge: HoldEdge | null;
   from: SharedValue<number>;
   progress: SharedValue<number>;
-  warm: boolean;
+  placed: boolean;
+  leaving: boolean;
+  onDrawn: () => void;
 }) {
   const { crop, top, reach } = lift;
   const picture = (
@@ -923,7 +998,7 @@ function Lifted({
     </Group>
   );
   return (
-    <Canvas style={{ width, height: shown }} androidWarmup={warm}>
+    <CopyCanvas style={{ width, height: shown }} placed={placed} leaving={leaving} onDrawn={onDrawn}>
       <UnderBar edge={edge} from={from} out={progress} width={width} height={shown}>
         {reach > 0 ? (
           <RoundedRect
@@ -952,7 +1027,7 @@ function Lifted({
           )}
         </Group>
       </UnderBar>
-    </Canvas>
+    </CopyCanvas>
   );
 }
 

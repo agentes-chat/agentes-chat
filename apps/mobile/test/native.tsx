@@ -1151,8 +1151,26 @@ const SKIA_ENUMS = [
   "StrokeJoin",
   "BlendMode",
 ];
+const readers = new Set<() => void>();
+let behind = false;
+/** Skia reads what a canvas holds in its own time: on a busy phone (`wait`) long after the screen has the canvas. */
+export const canvases = {
+  wait: () => {
+    behind = true;
+  },
+  read: () => {
+    behind = false;
+    for (const reader of readers) reader();
+  },
+};
+const readsIt = (reader: () => void) => {
+  readers.add(reader);
+  return () => void readers.delete(reader);
+};
+/** Its drawings show nothing, but a component among them runs. */
+const Canvas = ({ children }: Props) => (useSyncExternalStore(readsIt, () => behind) ? null : children);
 standIn("@shopify/react-native-skia", () => ({
-  Canvas: nothing,
+  Canvas,
   ...Object.fromEntries([...SKIA, ...SKIA_MORE].map((name) => [name, nothing])),
   ...inertAll([...SKIA_VALUES, ...SKIA_ENUMS, "makeImageFromView", "usePathValue"]),
 }));

@@ -4,7 +4,7 @@ import type { ChatPrefs } from "@agenteschat/client/lib/chat-look";
 import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { seedDm, withChatPrefs } from "../../../web/test/fake-api";
 import { above, drag, layOut, message, openChat, pansOf, pass, say } from "../chat";
-import { given, styleOf } from "../native";
+import { canvases, given, styleOf } from "../native";
 import {
   ADA_ID,
   controls,
@@ -326,8 +326,15 @@ describe("a finger on a message", () => {
     const frames: (() => void)[] = [];
     const frame = () => act(async () => frames.splice(0).forEach((draw) => void draw()));
     globalThis.requestAnimationFrame = ((draw: () => void) => frames.push(draw)) as never;
+    canvases.wait();
     try {
       await act(async () => holdOf(row)?.onActivate({ absoluteX: 0, absoluteY: 0 }));
+      await pass();
+      // Its copy has nothing drawn yet.
+      await frame();
+      await frame();
+      expect(now()).toEqual([true, true]);
+      await act(async () => canvases.read());
       await pass();
       expect(now()).toEqual([true, true]);
       await frame();
@@ -342,6 +349,7 @@ describe("a finger on a message", () => {
       await frame();
       expect(now()).toEqual([true, false]);
     } finally {
+      canvases.read();
       globalThis.requestAnimationFrame = requestAnimationFrame;
     }
   });
