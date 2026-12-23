@@ -7,6 +7,7 @@
 import type {
   ApiClient,
   CallJoin,
+  CallMeetingCard,
   CallRecapCard,
   CallRecordingView,
   CallsApi,
@@ -98,6 +99,9 @@ export interface FakeVoiceCalls {
   recordAnswer?: "recording" | "starting" | `recording.${string}`;
   /** Whether the server records calls (`GET …/calls/available`'s `recording`); true unless a test turns it off. */
   recordable?: boolean;
+  /** Outside meetings by id, on a server that offers them; `meetingRefuses` refuses what is asked with this code. */
+  meetings?: Record<string, CallMeetingCard>;
+  meetingRefuses?: `meeting.${string}`;
 }
 
 export const fakeVoiceCalls = (patch: Partial<FakeVoiceCalls> = {}): FakeVoiceCalls => ({
@@ -134,6 +138,12 @@ export function createFakeCalls(
     const next = { ...call, ...patch };
     calls().live = calls().live.map((c) => (c.id === call.id ? next : c));
     return next;
+  };
+  const meeting = (id: string, patch: Partial<CallMeetingCard> = {}) => {
+    const card = calls().meetings?.[id];
+    const code = calls().meetingRefuses ?? "meeting.off";
+    if (!card || calls().meetingRefuses) throw new ApiError(409, code, "Refused");
+    return { ...card, ...patch };
   };
   const client: CallsApi = {
     available: async () => ({
@@ -272,13 +282,22 @@ export function createFakeCalls(
         stoppedAt: new Date().toISOString(),
       };
     },
-    // Outside meetings are off here, as on a server that offers none.
-    meetingWays: async () => ({ guest: [] }),
+    // Off unless a test gives `meetings`, as on a server that offers none.
+    meetingWays: async () => ({ guest: calls().meetings ? ["meet", "teams"] : [] }),
     startMeeting: noMeetings,
-    meeting: noMeetings,
-    leaveMeeting: noMeetings,
-    meetingAgain: noMeetings,
-    showInMeeting: noMeetings,
+    meeting: async (_orgId, id) => meeting(id),
+    leaveMeeting: async (_orgId, id) => {
+      record("calls.leaveMeeting", id);
+      return meeting(id, { state: "ended", reason: "left", shown: null });
+    },
+    meetingAgain: async (_orgId, id) => {
+      record("calls.meetingAgain", id);
+      return { ...meeting(id), meetingId: `${id}-again`, state: "starting", reason: null };
+    },
+    showInMeeting: async (_orgId, id, fileId) => {
+      record("calls.showInMeeting", id, fileId);
+      return meeting(id, { shown: fileId ? { kind: "file", id: fileId } : null });
+    },
     voices: async () => calls().voices,
     voicePreviewUrl: (orgId, voiceId, lang) => `/api/app/organizations/${orgId}/voices/${voiceId}/preview?lang=${lang}`,
   };

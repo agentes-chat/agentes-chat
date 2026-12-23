@@ -32,6 +32,7 @@ import { StageActs } from "@/calls/stage-work";
 import { PeerFace, peerWorking, usePeerLooks } from "@/components/live/peers";
 import { OrgProvider, useOrg } from "@/components/org-context";
 import { useAfterDrawn } from "@/hooks/useAfterDrawn";
+import { useDirectory } from "@/hooks/useDirectory";
 import { SocketFactoryContext } from "@/realtime/context";
 import { recorderApi, recorderQueryClient } from "@/recorder/RecordingView";
 import { meetingHandle } from "./handle";
@@ -108,6 +109,7 @@ function ShownFile({
   const { t } = useTranslation();
   const looks = usePeerLooks();
   const { org } = useOrg();
+  const { anyAgent } = useDirectory(org.id);
   const kind = useArtifact(org.id, fileId).data?.kind;
   if (!kind || !isLiveFileKind(kind)) return null;
   return (
@@ -115,7 +117,8 @@ function ShownFile({
       work={{ agentId: null, fileId, kind }}
       onReady={onReady}
       head={(title, agents) => {
-        const [at] = agents;
+        // Named once the page has its name.
+        const at = agents.find((a) => anyAgent(a.user.id));
         return (
           <Strip
             client={client}

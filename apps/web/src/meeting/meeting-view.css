@@ -19,7 +19,7 @@
   margin: 0 auto;
   padding: var(--space-3) var(--space-6);
   border-radius: var(--radius-md);
-  font-size: calc(var(--text-lg) * 2);
+  font-size: var(--text-display);
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
@@ -39,7 +39,8 @@
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
   min-width: 0;
-  font-size: var(--text-lg);
+  min-height: var(--space-8);
+  font-size: var(--text-h2);
   overflow-wrap: anywhere;
 }
 

@@ -1,0 +1,210 @@
+import {
+  type CallMeetingCard,
+  cacheMessageMeta,
+  type Message,
+  type OrgSummary,
+  useApi,
+  useArtifact,
+  useMessages,
+} from "@agenteschat/client";
+import {
+  callRecapOf,
+  MEETING_PLATFORMS,
+  meetingClock,
+  meetingLine,
+  meetingWay,
+  TEAMS_BOTS_SETTING,
+} from "@agenteschat/client/lib/call-card";
+import { errorText } from "@agenteschat/client/lib/errors";
+import { can } from "@agenteschat/client/lib/permissions";
+import { Button, Card, CardHeader, Notice, PixelSpinner, useNow } from "@agenteschat/ui";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { lazy, Suspense, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import { ConnectorIcon } from "@/components/ConnectorIcon";
+import { useChannelActions } from "@/components/channel-actions";
+import { useOrg } from "@/components/org-context";
+import { useDirectory } from "@/hooks/useDirectory";
+import { TYPED_VALUES } from "@/i18n";
+import { copyText } from "@/lib/context-menu";
+import { CallClock } from "./CallStage";
+import { useCallName } from "./CallTile";
+import { useIsDm } from "./conversation";
+
+const AgentScreen = lazy(() => import("./AgentScreen"));
+
+type Act = "leave" | "again" | "stop";
+
+/**
+ * Lodi in a meeting held elsewhere, in the conversation it was sent from: on the way, asking to be let in (and where
+ * its host does that), in, what people there are shown, and why it ended. One card that changes in place, always with
+ * a way on.
+ */
+export function MeetingCard({
+  message,
+  card,
+  time,
+}: {
+  message: Pick<Message, "id" | "channelId">;
+  card: CallMeetingCard;
+  /** Posted with no sender: its time is its head's. */
+  time?: string;
+}) {
+  const { t } = useTranslation();
+  const { org, me } = useOrg();
+  const platform = MEETING_PLATFORMS[card.platform];
+  const title = `Lodi · ${platform.name}`;
+  const asking = card.state === "starting" || card.state === "waiting";
+  return (
+    <Card className="call-meeting" aria-label={title}>
+      <CardHeader
+        mark={<ConnectorIcon def={{ iconUrl: platform.mark, brandColor: null }} label={platform.name} size="line" />}
+        title={title}
+        subtitle={time}
+      />
+      <div className="call-meeting__state">
+        <p className={asking ? "ac-iconline" : undefined} role="status">
+          {asking && <PixelSpinner size={14} />}
+          <span>
+            {meetingLine(t, card)}
+            <OtherPlatform card={card} />
+          </span>
+        </p>
+        <CallClock since={meetingClock(card)} />
+      </div>
+      {asking && (
+        <p className="call-meeting__how">
+          {t(card.platform === "meet" ? "callMeeting.admitMeet" : "callMeeting.admitTeams")}
+        </p>
+      )}
+      {card.state === "in" && card.shown && <Shown shown={card.shown} />}
+      {can(org, "post") && <Ways org={org} me={me.user.id} message={message} card={card} />}
+    </Card>
+  );
+}
+
+/** " A Teams link works.", when Meet itself is the trouble and this server offers the other one. */
+function OtherPlatform({ card }: { card: CallMeetingCard }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const api = useApi();
+  const down = card.state === "ended" && card.reason === "page_changed";
+  const ways = useQuery({
+    queryKey: ["org", org.id, "meeting-ways"],
+    queryFn: () => api.calls.meetingWays(org.id),
+    enabled: down,
+  });
+  const other = down && ways.data?.guest.find((p) => p !== card.platform);
+  return other ? ` ${t("callMeeting.otherWorks", { platform: MEETING_PLATFORMS[other].name })}` : null;
+}
+
+/** What people in the meeting see now; an agent's screen with its live picture, as it may turn to anything. */
+function Shown({ shown }: { shown: NonNullable<CallMeetingCard["shown"]> }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const name = useCallName()("agent", shown.id);
+  const file = useArtifact(org.id, shown.kind === "file" ? shown.id : null);
+  const [hidden, setHidden] = useState(false);
+  // Still loading: no words that would change a moment later.
+  if (shown.kind === "file" && file.isPending) return null;
+  const what =
+    shown.kind === "screen" ? t("callMeeting.screenOf", { name }) : (file.data?.title ?? t("callMeeting.aFile"));
+  return (
+    <>
+      <p className="call-meeting__shown">
+        <Trans i18nKey="callMeeting.sees" values={{ what }} components={{ b: <b /> }} {...TYPED_VALUES} />
+      </p>
+      {shown.kind === "screen" && !hidden && (
+        <div className="call-meeting__screen">
+          <Suspense fallback={null}>
+            <AgentScreen agentId={shown.id} name={name} onView={(view) => setHidden(view === "forbidden")} />
+          </Suspense>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Ways({
+  org,
+  me,
+  message,
+  card,
+}: {
+  org: OrgSummary;
+  me: string;
+  message: Pick<Message, "id" | "channelId">;
+  card: CallMeetingCard;
+}) {
+  const { t } = useTranslation();
+  const api = useApi();
+  const qc = useQueryClient();
+  const actions = useChannelActions();
+  const dm = useIsDm()(message.channelId);
+  const handle = useDirectory(org.id).anyAgent(card.agentId)?.handle;
+  const [copied, setCopied] = useState(false);
+  const now = useNow(card.againUntil ? 60_000 : false);
+  // What the conversation already holds: the recap is posted in it as the meeting ends.
+  const recap = useMessages(org.id, message.channelId, false).data?.find(
+    (m) => callRecapOf(m.meta)?.callId === card.callId,
+  );
+  const act = useMutation({
+    mutationFn: (what: Act) =>
+      what === "leave"
+        ? api.calls.leaveMeeting(org.id, card.meetingId)
+        : what === "again"
+          ? api.calls.meetingAgain(org.id, card.meetingId)
+          : api.calls.showInMeeting(org.id, card.meetingId, null),
+    onSuccess: (next) => {
+      // Asked again is a meeting of its own, with a card of its own.
+      if (next.meetingId === card.meetingId)
+        cacheMessageMeta(qc, org.id, message.channelId, message.id, () => ({ callMeeting: next }));
+    },
+  });
+  const press = (what: Act) => ({
+    size: "sm" as const,
+    loading: act.isPending && act.variables === what,
+    disabled: act.isPending,
+    onClick: () => act.mutate(what),
+  });
+  const way = meetingWay(card, { me, now, recap: Boolean(recap && actions?.jumpTo) });
+  const asked = act.isSuccess && act.variables === "again";
+  const button =
+    way === "cancel" ? (
+      <Button {...press("leave")}>{t("common.cancel")}</Button>
+    ) : way === "leave" ? (
+      <Button {...press("leave")}>{t("call.leave")}</Button>
+    ) : way === "again" ? (
+      asked ? null : (
+        <Button {...press("again")}>{t("callMeeting.askAgain")}</Button>
+      )
+    ) : way === "setting" ? (
+      <Button size="sm" icon="copy" onClick={() => void copyText(TEAMS_BOTS_SETTING, () => setCopied(true))}>
+        {copied ? t("common.copied") : t("callMeeting.copySetting")}
+      </Button>
+    ) : way === "recap" ? (
+      <Button size="sm" onClick={() => recap && actions?.jumpTo?.(recap.id)}>
+        {t("callMeeting.seeRecap")}
+      </Button>
+    ) : actions ? (
+      <Button size="sm" onClick={() => (dm || !handle ? actions.focusComposer() : actions.insertMention(handle))}>
+        {t("callMeeting.anotherLink")}
+      </Button>
+    ) : null;
+  const showing = card.state === "in" && card.shown;
+  return (
+    <>
+      {act.isError && (
+        <Notice tone="warn" icon="alert">
+          {errorText(t, act.error)}
+        </Notice>
+      )}
+      {(button || showing) && (
+        <div className="ac-acts">
+          {showing && <Button {...press("stop")}>{t("callMeeting.stopShowing")}</Button>}
+          {button}
+        </div>
+      )}
+    </>
+  );
+}
