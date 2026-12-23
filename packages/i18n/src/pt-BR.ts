@@ -21741,13 +21741,10 @@ export const ptBR = {
       /** What a bar of the chart added: its day or week, and how much of the limit it used. */
       added: "{{when}}: +{{value}}",
     },
-    others: "Outras contas",
     /** Who used a window so far, under the chart and an account's bar. */
     parts: "Quem usou até agora",
     /** The part of agents the viewer may not see. */
     otherAgents: "outros agentes",
-    /** The heading over the accounts no agent thinks with now. */
-    idle: "Sem agentes agora",
     usedBy: "usada por {{names}}",
     usedByCount_one: "usada por {{count}} agente",
     usedByCount_other: "usada por {{count}} agentes",
@@ -21757,12 +21754,6 @@ export const ptBR = {
     /** The API's month at this pace, after what it spent. */
     apiPace: "~{{value}} no fim do mês",
     apiPaceShort: "passa do orçamento {{day}}",
-    total: {
-      month: "tokens em {{month}}",
-      last7: "tokens nos últimos 7 dias",
-      last30: "tokens nos últimos 30 dias",
-      lastMonth: "tokens em {{month}}",
-    },
     responses_one: "{{n}} resposta",
     responses_other: "{{n}} respostas",
     change: {
@@ -21776,17 +21767,10 @@ export const ptBR = {
       last30: "que nos 30 dias antes",
       lastMonth: "que em {{month}}",
     },
-    cost: {
-      mixed: "{{total}} pelo preço da API: {{billed}} pagos pela chave, o resto já vem nos planos.",
-      billed: "{{billed}} cobrados pela chave de API.",
-      plans: "{{total}} pelo preço da API, que os planos já cobrem.",
-    },
     days: {
       label: "Tokens por dia e por modelo",
       byAccount: "Tokens por dia e por conta",
       byAgent: "Tokens por dia e por agente",
-      average: "média de dia útil · {{value}}",
-      ahead: "os dias que faltam, no ritmo de hoje",
       today: "hoje",
       soFar: "até agora",
     },
@@ -21802,13 +21786,9 @@ export const ptBR = {
     kinds: {
       label: "Tokens por tipo",
       input: "Entrada",
-      inputHint: "o que os modelos leram de novo",
       cacheRead: "Lido do cache",
-      cacheReadHint: "{{percent}} de tudo que leram",
       cacheWrite: "Gravado no cache",
-      cacheWriteHint: "para reaproveitar depois",
       output: "Saída",
-      outputHint: "o que os modelos escreveram",
     },
     /** Over the period's number while the month goes on: "Dezembro até agora". */
     soFar: "{{month}} até agora",
