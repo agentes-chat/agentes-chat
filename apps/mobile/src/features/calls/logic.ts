@@ -9,6 +9,7 @@ import { type AgentColorName, gradientOf } from "@agenteschat/ui/agent/engine";
 import { isCameraReaction } from "@agenteschat/ui/camera/catalog";
 import { callOffices, type OfficeView, officeWalks, type Walk } from "@agenteschat/ui/camera/office";
 import type { RippleMode } from "@agenteschat/ui/sky/ripples";
+import type { TFunction } from "i18next";
 import type { Gaze } from "@/agent/AgentAvatar";
 import { videoClock } from "../files/logic";
 import type {
@@ -116,6 +117,8 @@ export interface Tile {
   atWork: boolean;
   /** An agent showing its computer's screen in the call (a tap opens it). */
   screen: boolean;
+  /** Who is in control of that computer from the call, if anyone. */
+  controlledBy: string | null;
   /** An agent's office group from the server: with others of it on office rooms, they share an office on camera. */
   office: string | null;
 }
@@ -123,6 +126,27 @@ export interface Tile {
 /** The marks beside a tile's name, as on the web's tile: microphone off, and a camera that is on (an agent's drawn one once it has joined). */
 export function nameMarks(tile: Tile): { micOff: boolean; cameraOn: boolean } {
   return { micOff: tile.muted || tile.quiet, cameraOn: tile.camera || (tile.agentCamera && tile.chip !== "joining") };
+}
+
+/**
+ * What a tile says under the name: who is in control of the agent's computer, an agent's state, someone ringing or
+ * still joining. `viewer`: this phone's own identity in the call.
+ */
+export function chipText(
+  t: TFunction,
+  tile: Pick<Tile, "chip" | "controlledBy">,
+  name: string,
+  viewer: string,
+  personOf: (id: string) => string | undefined,
+): string | null {
+  const by = tile.controlledBy;
+  if (by) {
+    if (personIdentity(by) === viewer) return t("browser.live.inControl");
+    return t("desktop.sub.hidden", { person: personOf(by) || t("channel.unknownPerson") });
+  }
+  if (!tile.chip) return null;
+  if (tile.chip === "joining") return t("mobile.phoneCall.chip.joining", { name });
+  return t(`mobile.phoneCall.chip.${tile.chip}`);
 }
 
 /** What an agent's tile sky draws (`RippleSky`): rings while it speaks, motes while it thinks, the field alone joining. */
@@ -175,6 +199,7 @@ export function tilesOf(call: CallView | undefined, room: readonly RoomMember[],
       quiet: kind === "agent" && Boolean(member?.marks.quiet),
       atWork: kind === "agent" && Boolean(member) && isAtWork(activityOf(member?.attributes.state)),
       screen: kind === "agent" && Boolean(member?.marks.screen),
+      controlledBy: (member?.marks.screen && p?.controlledBy) || null,
       office: kind === "agent" ? (p?.office ?? null) : null,
     });
   };

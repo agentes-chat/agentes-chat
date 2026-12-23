@@ -1,10 +1,12 @@
-import { useChannelMembers, useChannels, useStageLinger } from "@agenteschat/client";
+import { useChannelMembers, useChannels, useDms, useStageLinger } from "@agenteschat/client";
 import { captionWaiting } from "@agenteschat/client/lib/call-faces";
 import { fitSquares, raisedHands } from "@agenteschat/client/lib/call-grid";
 import { callInvitees } from "@agenteschat/client/lib/call-invite";
 import { RING_EVERY_MS } from "@agenteschat/client/lib/call-sounds";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
+import { isRightHand } from "@agenteschat/client/lib/right-hand";
+import { conversationSeat } from "@agenteschat/client/lib/seat";
 import { playSound } from "@agenteschat/client/lib/sounds";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -36,6 +38,7 @@ import { goBack, router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { SHEET_TOP } from "@/ui/Sheet";
 import { RecordingBars } from "../chat/LiveRows";
+import { openComputer } from "../computer/AgentComputerRow";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
@@ -554,6 +557,16 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
     const ok = await setCamera(!session.camera);
     if (ok === false) toast({ title: t("mobile.phoneCall.cameraBlocked"), icon: "x" });
   };
+  // Its screen as this call shows it: control taken there is shared with everyone here, and the right hand's is the
+  // place its work in this conversation is on.
+  const dms = useDms(orgId).data;
+  const watch = (agentId: string) => {
+    const ownDm = dms?.some((d) => d.channelId === session.channelId && d.with.id === agentId);
+    const seat = isRightHand(dir.anyAgent(agentId))
+      ? conversationSeat(agentId, ownDm ?? call?.kind === "dm")
+      : undefined;
+    openComputer(agentId, seat?.seat, session.callId);
+  };
   const tileOf = (tile: Tile, size: number) => (
     <CallTile
       key={tile.identity}
@@ -568,7 +581,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
       silenced={session.silenced.includes(tile.identity)}
       onCapped={setTipFor}
       onMenu={() => tileMenu(tile)}
-      onWatch={(agentId) => router.push(`/computer/${agentId}`)}
+      onWatch={watch}
       handPlace={hands.indexOf(tile.identity) + 1}
       office={offices.get(tile.identity) ?? null}
     />

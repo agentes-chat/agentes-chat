@@ -12,7 +12,7 @@ import { useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { AgentCamera, reactionFace } from "./AgentCamera";
 import { HandChip, HandFace } from "./hand";
-import { faceGaze, gazeOf, nameMarks, rippleModeOf, type Tile, tileRing } from "./logic";
+import { chipText, faceGaze, gazeOf, nameMarks, rippleModeOf, type Tile, tileRing } from "./logic";
 import { type FaceState, videoOf, watchVideo } from "./session";
 
 /** A round call control: 56 across, its words under it; on while `on` (it keeps its plate), red for leaving. */
@@ -67,13 +67,6 @@ function CallVideo({ identity, mirror, width }: { identity: string; mirror: bool
   return <RTCView streamURL={source.streamURL} style={StyleSheet.absoluteFill} objectFit="cover" mirror={mirror} />;
 }
 
-/** What a tile says under the name: an agent's state, someone ringing or still joining. */
-export function chipText(t: TFunction, tile: Tile, name: string): string | null {
-  if (!tile.chip) return null;
-  if (tile.chip === "joining") return t("mobile.phoneCall.chip.joining", { name });
-  return t(`mobile.phoneCall.chip.${tile.chip}`);
-}
-
 /**
  * One tile of the call: a person's camera or face, an agent's live face looking where its worker says, the name and
  * its chip under it, a ring while speaking, and the marks: a person's microphone off, an agent's voice used up for the
@@ -124,7 +117,8 @@ export function CallTile({
   const name = tile.me
     ? t("mobile.phoneCall.you")
     : (tile.kind === "agent" ? agent?.name : dir.memberById.get(tile.id)?.name) || t("channel.unknownPerson");
-  const chip = chipText(t, tile, name);
+  const { controlledBy } = tile;
+  const chip = chipText(t, tile, name, viewer, (id) => dir.memberById.get(id)?.name);
   const look = agent ? agentLook(agent) : null;
   // The agent's own tone: its colour's name ("sky", "violet") is no colour React Native draws as ours.
   const ring = tileRing(tile.speaking, tile.hand !== null, look?.color, scheme === "dark", colors);
@@ -213,8 +207,13 @@ export function CallTile({
         </Text>
         {chip ? (
           <View style={styles.chip}>
-            {tile.atWork ? <InkOrbit size={12} /> : null}
-            {tile.chip === "sharing" ? <Icon name="laptop" size={16} color={colors.muted} /> : null}
+            {controlledBy ? (
+              <Icon name="person" size={16} color={colors.muted} />
+            ) : tile.atWork ? (
+              <InkOrbit size={12} />
+            ) : tile.chip === "sharing" ? (
+              <Icon name="laptop" size={16} color={colors.muted} />
+            ) : null}
             <Text variant="caption" tone="muted" numberOfLines={2} style={styles.chipWords}>
               {chip}
             </Text>
