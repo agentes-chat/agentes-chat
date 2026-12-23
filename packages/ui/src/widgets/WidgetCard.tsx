@@ -219,7 +219,12 @@ export function WidgetCard({
           <span className="ac-visually-hidden">{`${agent.name}: `}</span>
           <span className="wg__line">
             {line}
-            {failed?.detail && <span className="wg__why">{failed.detail}</span>}
+            {failed?.detail && (
+              <>
+                {" "}
+                <span className="wg__why">{failed.detail}</span>
+              </>
+            )}
           </span>
         </p>
         {change && <Delta delta={change} />}

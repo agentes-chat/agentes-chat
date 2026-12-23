@@ -688,11 +688,7 @@ function blockLine(t: TFunction, locale: string, l: ToolLine, logo: ReactNode): 
     logo,
     label: lineLabel(t, locale, l),
     hint: toolLineHint(t, l),
-    time: l.stopped
-      ? t("run.canceled")
-      : l.ms !== null && l.state !== "run"
-        ? formatLineTime(locale, l.ms)
-        : undefined,
+    time: l.stopped ? t("run.canceled") : l.ms !== null && l.state !== "run" ? formatLineTime(locale, l.ms) : undefined,
     count: l.count > 1 ? t("chat.work.times", { count: l.count }) : undefined,
     why: l.state === "fail" ? toolWhy(t, l) : null,
     detail: lineDetail(t, l),

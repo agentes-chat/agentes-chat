@@ -607,7 +607,7 @@ describe("a widget's states", () => {
     );
     const say = view.getByRole("status");
     expect(say.classList.contains("wg__say")).toBe(true);
-    expect(say.querySelector(".wg__line")?.textContent).toBe(`Não consegui atualizar${reason}`);
+    expect(say.querySelector(".wg__line")?.textContent).toBe(`Não consegui atualizar ${reason}`);
     expect(say.querySelector(".wg__why")?.textContent).toBe(reason);
     expect(say.querySelector(".wg__saybub")?.getAttribute("title")).toBe(reason);
     // The note it had gives way; the way out sits beside the balloon.

@@ -64,13 +64,7 @@ export interface EventPillActionProps extends ButtonHTMLAttributes<HTMLButtonEle
 }
 
 /** One action of an `EventPill` ("Continue", "Cancel", "Show"): the house link, set apart from the next by space. */
-export function EventPillAction({
-  lead,
-  primary = false,
-  className,
-  children,
-  ...rest
-}: EventPillActionProps) {
+export function EventPillAction({ lead, primary = false, className, children, ...rest }: EventPillActionProps) {
   // A plated button like every other (32 tall, 8 from a tab's edges), so the geometry check's `edge` rule holds it too.
   if (primary)
     return (
