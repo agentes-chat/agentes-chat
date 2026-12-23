@@ -264,7 +264,7 @@ export function SettingsTab({
               <button
                 key={s}
                 type="button"
-                className="agp-subnav__item"
+                className="agp-subnav__item ac-iconline"
                 aria-current={has(s) ? "true" : undefined}
                 onClick={() => onSection(s)}
               >
