@@ -35,6 +35,7 @@ import { TextCap } from "./text-scale";
 import { useTheme } from "./theme";
 import { systemHoldsTitle, titleFold } from "./title-snap";
 import { CONTENT_MAX_SCALE } from "./type-scale";
+import { useRestingBar } from "./useRestingBar";
 
 /** A pull to refresh: whether it is reloading, and what a pull does (`usePullRefresh`). */
 export interface PullRefresh {
@@ -227,8 +228,17 @@ function SystemTitleScreen({
   const covered = useCovered(ownBar);
   const barLook = useScrollUnderPushedOptions();
   const actionOptions = useHeaderActionOptions({ right: actions, tail, left, leftActions });
-  const still = useStillList({ onScrollBeginDrag, onScrollEnd });
-  const headerHeight = useHeaderHeight();
+  const { rest, hold, release } = useRestingBar(useHeaderHeight(), pull?.refreshing ?? false);
+  const still = useStillList({
+    onScrollBeginDrag: useCallback(() => {
+      hold();
+      onScrollBeginDrag?.();
+    }, [hold, onScrollBeginDrag]),
+    onScrollEnd: useCallback(() => {
+      release();
+      onScrollEnd?.();
+    }, [release, onScrollEnd]),
+  });
   const list = useAnimatedRef<Animated.ScrollView>();
   // Stable options: `setOptions` runs when the title or the actions change, not on every render.
   const options = useMemo<NativeStackNavigationOptions>(
@@ -281,7 +291,7 @@ function SystemTitleScreen({
       </TitleFocus>
       {ownBar ? (
         <>
-          <FootFollow bar={ownBar} list={list} header={headerHeight} under={safe.bottom} />
+          <FootFollow bar={ownBar} list={list} header={rest} under={safe.bottom} />
           <FootGround bar={ownBar} color={ground} />
         </>
       ) : null}

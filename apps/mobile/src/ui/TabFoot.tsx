@@ -20,7 +20,7 @@ interface ViewEvents {
 /**
  * Tells our bar how the root's list moves (`FootBar`) while the root is in front: on the UI thread, from the list's own
  * scroll events, so nothing renders as it scrolls. A leaf that draws nothing: a change of tab renders it alone.
- * `header` is the bar's height over the list, `under` the room at the list's end that is not its content's.
+ * `header` is how far under its top the list rests, `under` the room at the list's end that is not its content's.
  */
 export function FootFollow({
   bar,
@@ -34,15 +34,12 @@ export function FootFollow({
   under: number;
 }) {
   const focused = useIsFocused();
-  // Where the list rests: the system's large title folds as it scrolls, so its bar's full height is the tallest seen.
   const rest = useRef(header);
   const top = useSharedValue(header);
   const foot = useSharedValue(under);
   useEffect(() => {
-    if (header > rest.current) {
-      rest.current = header;
-      top.set(header);
-    }
+    rest.current = header;
+    top.set(header);
     foot.set(under);
   }, [header, under, top, foot]);
   const { follow, onTop } = bar;
