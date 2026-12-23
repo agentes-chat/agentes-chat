@@ -16366,6 +16366,10 @@
       },
       "motherduck": {
         "1": "Consultar bases de datos de MotherDuck"
+      },
+      "valorbrain": {
+        "1": "Consultar qué se decidió, cuándo y quién lo decidió",
+        "2": "Guardar decisiones y datos con fecha"
       }
     },
     "connected": "Conectado",
@@ -16561,7 +16565,8 @@
       "ramp": "Gastos, tarjetas, recibos, facturas y reembolsos, solo lectura.",
       "hex": "Proyectos: consultar datos y ejecutarlos.",
       "clickhouse": "Consultas en servicios de ClickHouse Cloud.",
-      "motherduck": "Consultas sobre datos de MotherDuck y DuckDB."
+      "motherduck": "Consultas sobre datos de MotherDuck y DuckDB.",
+      "valorbrain": "Memoria del equipo: decisiones y datos con fecha, compartidos con Claude Code, Codex y Cursor."
     },
     "needsApp": "Este servidor aún no tiene una app de {{name}}: quien lo administra registra una en {{name}} y define sus variables (docs/social-apps-checklist.md)."
   },

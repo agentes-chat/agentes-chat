@@ -38210,6 +38210,12 @@
   "connectors.can.motherduck.1": {
     "value": "Query MotherDuck databases"
   },
+  "connectors.can.valorbrain.1": {
+    "value": "Look up what was decided, when and by whom"
+  },
+  "connectors.can.valorbrain.2": {
+    "value": "Save decisions and dated facts"
+  },
   "connectors.connected": {
     "value": "Connected"
   },
@@ -38752,6 +38758,9 @@
   },
   "connectors.descriptions.motherduck": {
     "value": "Queries on MotherDuck and DuckDB data."
+  },
+  "connectors.descriptions.valorbrain": {
+    "value": "Team memory: decisions and dated facts, shared with Claude Code, Codex and Cursor."
   },
   "connectors.needsApp": {
     "value": "This server has no {{name}} app yet: whoever runs it registers one with {{name}} and sets its variables (docs/social-apps-checklist.md)."

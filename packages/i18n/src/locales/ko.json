@@ -15264,6 +15264,10 @@
       },
       "motherduck": {
         "1": "MotherDuck 데이터베이스 쿼리"
+      },
+      "valorbrain": {
+        "1": "무엇을 언제 누가 결정했는지 찾기",
+        "2": "결정과 날짜가 있는 사실 저장"
       }
     },
     "connected": "연결됨",
@@ -15451,7 +15455,8 @@
       "ramp": "지출, 카드, 영수증, 청구서, 환급(읽기 전용).",
       "hex": "프로젝트: 데이터를 조회하고 실행.",
       "clickhouse": "ClickHouse Cloud 서비스 쿼리.",
-      "motherduck": "MotherDuck과 DuckDB 데이터 쿼리."
+      "motherduck": "MotherDuck과 DuckDB 데이터 쿼리.",
+      "valorbrain": "팀 메모리: Claude Code, Codex, Cursor와 공유하는 결정과 날짜가 있는 사실."
     },
     "needsApp": "이 서버에는 아직 {{name}} 앱이 없습니다. 서버 운영자가 {{name}}에 앱을 등록하고 변수를 설정해야 합니다(docs/social-apps-checklist.md)."
   },

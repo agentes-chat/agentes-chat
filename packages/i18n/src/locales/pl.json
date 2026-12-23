@@ -17030,6 +17030,10 @@
       },
       "motherduck": {
         "1": "Odpytywać bazy MotherDuck"
+      },
+      "valorbrain": {
+        "1": "Sprawdzać, kto, co i kiedy postanowił",
+        "2": "Zapisywać decyzje i fakty z datą"
       }
     },
     "connected": "Połączono",
@@ -17229,7 +17233,8 @@
       "ramp": "Wydatki, karty, paragony, rachunki i zwroty, tylko odczyt.",
       "hex": "Projekty: odpytywanie danych i uruchamianie.",
       "clickhouse": "Zapytania do usług ClickHouse Cloud.",
-      "motherduck": "Zapytania do danych MotherDuck i DuckDB."
+      "motherduck": "Zapytania do danych MotherDuck i DuckDB.",
+      "valorbrain": "Pamięć zespołu: decyzje i fakty z datą, dostępne też w Claude Code, Codex i Cursor."
     },
     "needsApp": "Ten serwer nie ma jeszcze aplikacji {{name}}: osoba, która nim zarządza, rejestruje ją w {{name}} i ustawia zmienne (docs/social-apps-checklist.md)."
   },

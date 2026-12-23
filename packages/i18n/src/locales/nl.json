@@ -15950,6 +15950,10 @@
       },
       "motherduck": {
         "1": "MotherDuck-databases bevragen"
+      },
+      "valorbrain": {
+        "1": "Opzoeken wat er is besloten, wanneer en door wie",
+        "2": "Besluiten en feiten met een datum opslaan"
       }
     },
     "connected": "Gekoppeld",
@@ -16141,7 +16145,8 @@
       "ramp": "Uitgaven, kaarten, bonnetjes, facturen en terugbetalingen, alleen lezen.",
       "hex": "Projecten: data opvragen en ze uitvoeren.",
       "clickhouse": "Query's op ClickHouse Cloud-services.",
-      "motherduck": "Query's op MotherDuck- en DuckDB-data."
+      "motherduck": "Query's op MotherDuck- en DuckDB-data.",
+      "valorbrain": "Teamgeheugen: besluiten en feiten met een datum, gedeeld met Claude Code, Codex en Cursor."
     },
     "needsApp": "Deze server heeft nog geen {{name}}-app: wie hem beheert registreert er een bij {{name}} en zet de variabelen (docs/social-apps-checklist.md)."
   },

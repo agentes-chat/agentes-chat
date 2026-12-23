@@ -15887,6 +15887,10 @@
       },
       "motherduck": {
         "1": "MotherDuck-Datenbanken abfragen"
+      },
+      "valorbrain": {
+        "1": "Nachschlagen, was wann und von wem entschieden wurde",
+        "2": "Entscheidungen und datierte Fakten speichern"
       }
     },
     "connected": "Verbunden",
@@ -16078,7 +16082,8 @@
       "ramp": "Ausgaben, Karten, Belege, Rechnungen und Erstattungen, nur lesen.",
       "hex": "Projekte: Daten abfragen und sie ausführen.",
       "clickhouse": "Abfragen auf ClickHouse-Cloud-Diensten.",
-      "motherduck": "Abfragen auf MotherDuck- und DuckDB-Daten."
+      "motherduck": "Abfragen auf MotherDuck- und DuckDB-Daten.",
+      "valorbrain": "Teamgedächtnis: Entscheidungen und datierte Fakten, geteilt mit Claude Code, Codex und Cursor."
     },
     "needsApp": "Dieser Server hat noch keine {{name}}-App: Wer ihn betreibt, registriert eine bei {{name}} und setzt ihre Variablen (docs/social-apps-checklist.md)."
   },

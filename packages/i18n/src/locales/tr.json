@@ -15810,6 +15810,10 @@
       },
       "motherduck": {
         "1": "MotherDuck veritabanlarını sorgulama"
+      },
+      "valorbrain": {
+        "1": "Neye, ne zaman ve kimin karar verdiğini bulma",
+        "2": "Kararları ve tarihli bilgileri kaydetme"
       }
     },
     "connected": "Bağlı",
@@ -16001,7 +16005,8 @@
       "ramp": "Harcamalar, kartlar, fişler, faturalar ve geri ödemeler, salt okunur.",
       "hex": "Projeler: verileri sorgulama ve çalıştırma.",
       "clickhouse": "ClickHouse Cloud hizmetlerinde sorgular.",
-      "motherduck": "MotherDuck ve DuckDB verilerinde sorgular."
+      "motherduck": "MotherDuck ve DuckDB verilerinde sorgular.",
+      "valorbrain": "Ekip belleği: Claude Code, Codex ve Cursor ile paylaşılan kararlar ve tarihli bilgiler."
     },
     "needsApp": "Bu sunucunun henüz bir {{name}} uygulaması yok: sunucuyu yöneten kişi {{name}}'de bir uygulama kaydeder ve değişkenlerini ayarlar (docs/social-apps-checklist.md)."
   },

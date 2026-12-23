@@ -15270,6 +15270,10 @@
       },
       "motherduck": {
         "1": "MotherDuck のデータベースを照会"
+      },
+      "valorbrain": {
+        "1": "何を、いつ、誰が決めたかを調べる",
+        "2": "決定と日付つきの事実を保存する"
       }
     },
     "connected": "接続済み",
@@ -15457,7 +15461,8 @@
       "ramp": "支出、カード、領収書、請求書、立替精算（読み取り専用）。",
       "hex": "プロジェクト：データを照会して実行。",
       "clickhouse": "ClickHouse Cloud のサービスへのクエリ。",
-      "motherduck": "MotherDuck と DuckDB のデータへのクエリ。"
+      "motherduck": "MotherDuck と DuckDB のデータへのクエリ。",
+      "valorbrain": "チームのメモリ。決定と日付つきの事実を Claude Code、Codex、Cursor と共有。"
     },
     "needsApp": "このサーバーにはまだ{{name}}のアプリがありません。運用者が{{name}}でアプリを登録し、変数を設定します（docs/social-apps-checklist.md）。"
   },

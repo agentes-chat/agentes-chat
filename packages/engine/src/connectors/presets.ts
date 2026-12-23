@@ -1835,6 +1835,15 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     icon: "motherduck",
     serverUrl: "https://api.motherduck.com/mcp",
   },
+  {
+    id: "valorbrain",
+    category: "docs",
+    label: "ValorBrain",
+    description: "ValorBrain team memory: decisions and dated facts, shared with Claude Code, Codex and Cursor.",
+    icon: "valorbrain",
+    // `profile=team`: the 15 tools of its public listings. Without it the server answers with its own agents' set.
+    serverUrl: "https://mcpbrain.valor.digital/mcp?profile=team",
+  },
 ];
 
 export const mcpPreset = (id: string) => MCP_PRESETS.find((p) => p.id === id) ?? null;

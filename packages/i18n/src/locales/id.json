@@ -15326,6 +15326,10 @@
       },
       "motherduck": {
         "1": "Kueri database MotherDuck"
+      },
+      "valorbrain": {
+        "1": "Cari apa yang diputuskan, kapan, dan oleh siapa",
+        "2": "Simpan keputusan dan fakta bertanggal"
       }
     },
     "connected": "Terhubung",
@@ -15513,7 +15517,8 @@
       "ramp": "Pengeluaran, kartu, struk, tagihan, dan penggantian, hanya baca.",
       "hex": "Proyek: kueri data dan jalankan.",
       "clickhouse": "Kueri di layanan ClickHouse Cloud.",
-      "motherduck": "Kueri pada data MotherDuck dan DuckDB."
+      "motherduck": "Kueri pada data MotherDuck dan DuckDB.",
+      "valorbrain": "Memori tim: keputusan dan fakta bertanggal, dibagikan dengan Claude Code, Codex, dan Cursor."
     },
     "needsApp": "Server ini belum punya aplikasi {{name}}: pengelolanya mendaftarkan satu di {{name}} dan mengatur variabelnya (docs/social-apps-checklist.md)."
   },

@@ -17059,6 +17059,7 @@ export const en = {
       hex: { "1": "Query data and run projects" },
       clickhouse: { "1": "Query ClickHouse Cloud services" },
       motherduck: { "1": "Query MotherDuck databases" },
+      valorbrain: { "1": "Look up what was decided, when and by whom", "2": "Save decisions and dated facts" },
     },
     connected: "Connected",
     connectedAs: "Connected as {{account}}",
@@ -17257,6 +17258,7 @@ export const en = {
       hex: "Projects: query data and run them.",
       clickhouse: "Queries on ClickHouse Cloud services.",
       motherduck: "Queries on MotherDuck and DuckDB data.",
+      valorbrain: "Team memory: decisions and dated facts, shared with Claude Code, Codex and Cursor.",
     },
     needsApp:
       "This server has no {{name}} app yet: whoever runs it registers one with {{name}} and sets its variables (docs/social-apps-checklist.md).",

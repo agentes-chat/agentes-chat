@@ -130,6 +130,7 @@ export const CONNECTOR_BRANDS: Record<string, { file: string; color: string | nu
   hex: { file: "hex", color: "#473982" },
   clickhouse: { file: "clickhouse", color: null },
   motherduck: { file: "motherduck", color: "#FF9538" },
+  valorbrain: { file: "valorbrain", color: null },
   "meta-ads": { file: "meta", color: "#0467DF" },
 };
 

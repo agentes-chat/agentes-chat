@@ -15338,6 +15338,10 @@
       },
       "motherduck": {
         "1": "查询 MotherDuck 数据库"
+      },
+      "valorbrain": {
+        "1": "查询决定了什么、何时决定、由谁决定",
+        "2": "保存决策和带日期的事实"
       }
     },
     "connected": "已连接",
@@ -15525,7 +15529,8 @@
       "ramp": "支出、卡片、收据、账单和报销，只读。",
       "hex": "项目：查询数据并运行项目。",
       "clickhouse": "查询 ClickHouse Cloud 服务。",
-      "motherduck": "查询 MotherDuck 和 DuckDB 数据。"
+      "motherduck": "查询 MotherDuck 和 DuckDB 数据。",
+      "valorbrain": "团队记忆：决策和带日期的事实，与 Claude Code、Codex 和 Cursor 共享。"
     },
     "needsApp": "此服务器还没有 {{name}} 应用：运维者需在 {{name}} 注册一个应用并设置其变量（docs/social-apps-checklist.md）。"
   },

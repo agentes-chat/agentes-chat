@@ -16691,6 +16691,7 @@ export const ptBR = {
       hex: { "1": "Consultar dados e executar projetos" },
       clickhouse: { "1": "Consultar serviços do ClickHouse Cloud" },
       motherduck: { "1": "Consultar bancos do MotherDuck" },
+      valorbrain: { "1": "Consultar o que foi decidido, quando e por quem", "2": "Guardar decisões e fatos com data" },
     },
     connected: "Conectado",
     connectedAs: "Conectado como {{account}}",
@@ -16885,6 +16886,7 @@ export const ptBR = {
       hex: "Projetos: consultar dados e executá-los.",
       clickhouse: "Consultas nos serviços do ClickHouse Cloud.",
       motherduck: "Consultas em dados do MotherDuck e DuckDB.",
+      valorbrain: "Memória do time: decisões e fatos com data, compartilhados com o Claude Code, o Codex e o Cursor.",
     },
     needsApp:
       "Este servidor ainda não tem um app do {{name}}: quem o administra registra um no {{name}} e define as variáveis (docs/social-apps-checklist.md).",
