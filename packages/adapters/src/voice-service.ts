@@ -171,7 +171,8 @@ export interface VoiceService {
    * Speaks a finished run's reply in the call when the room goes quiet, in `voiceId` when given (the agent's voice
    * now). An empty `text`: the run ended with nothing to say, and the agent stops showing it works. `unposted`: the
    * reply isn't in the call's chat, so the service posts it there when it can't say it (the agent stopped speaking, or
-   * its moment never came).
+   * its moment never came). `askedBy`: whose ask it answers (`u:<id>`), when known: an agent works for several people
+   * at once, and only this one's work ended. An older service reads neither.
    */
   say(
     orgId: string,
@@ -179,7 +180,7 @@ export interface VoiceService {
     agentId: string,
     text: string,
     voiceId?: string | null,
-    options?: { unposted?: boolean },
+    options?: { unposted?: boolean; askedBy?: string },
   ): Promise<void>;
   /**
    * Whether the service still holds the call's room (`GET /v1/calls/{callId}`). Anything but a clear 404 counts as
@@ -307,7 +308,12 @@ export function createVoiceService(options: {
     async say(orgId, callId, agentId, text, voiceId, options) {
       await json("POST", `${call(callId)}/agents/${encodeURIComponent(agentId)}/say`, {
         orgId,
-        body: { text, ...(voiceId ? { voiceId } : {}), ...(options?.unposted ? { unposted: true } : {}) },
+        body: {
+          text,
+          ...(voiceId ? { voiceId } : {}),
+          ...(options?.unposted ? { unposted: true } : {}),
+          ...(options?.askedBy ? { askedBy: options.askedBy } : {}),
+        },
       });
     },
     async hasCall(orgId, callId) {
@@ -371,7 +377,7 @@ export type FakeVoiceService = VoiceService & {
   setAgentAnswer(answer: Partial<Omit<VoiceAgentAnswer, "voiceId">>): void;
   rooms: Set<string>;
   agentsIn: Map<string, Set<string>>;
-  said: { callId: string; agentId: string; text: string; voiceId?: string | null; unposted?: true }[];
+  said: { callId: string; agentId: string; text: string; voiceId?: string | null; unposted?: true; askedBy?: string }[];
   /** Agents kept quiet, as `callId:agentId`. */
   quiet: Set<string>;
   /** Agents' screens turned on or off by `shareAgent`, in order. */
@@ -580,6 +586,7 @@ export function createFakeVoiceService(initial?: Partial<VoiceServiceConfig>): F
         text,
         ...(voiceId ? { voiceId } : {}),
         ...(options?.unposted ? { unposted: true } : {}),
+        ...(options?.askedBy ? { askedBy: options.askedBy } : {}),
       });
     },
     async startRecording(_orgId, callId, input) {

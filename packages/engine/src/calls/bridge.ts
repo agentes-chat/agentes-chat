@@ -1169,6 +1169,7 @@ export async function sayRunAnswer(
         .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.agentId, input.agentId)))
     : [];
   const status = input.status ?? "done";
+  const asker = input.personId ? { askedBy: `u:${input.personId}` } : {};
   // Its work for the call is over: its screen leaves its tile a moment later, said or not (a failed `say` included).
   if (
     call?.state === "live" &&
@@ -1183,7 +1184,7 @@ export async function sayRunAnswer(
   if (unsaid && call) {
     if (call.state === "live" && p?.state === "in") {
       const said = await deps.voice
-        .say(call.orgId, call.id, input.agentId, unsaid, p.voiceId, { unposted: true })
+        .say(call.orgId, call.id, input.agentId, unsaid, p.voiceId, { unposted: true, ...asker })
         .then(() => true)
         .catch(() => false);
       if (said) return;
@@ -1228,7 +1229,7 @@ export async function sayRunAnswer(
     text = asked ? await line("question", { question: spokenPart(asked.text, {}) }) : await line("input");
   } else if (status === "waiting_approval") text = await line("approval");
   else if (status === "failed") text = await line("failed");
-  await deps.voice.say(call.orgId, call.id, input.agentId, text, p.voiceId);
+  await deps.voice.say(call.orgId, call.id, input.agentId, text, p.voiceId, asker);
 }
 
 /** The language a person speaks in a call: the one most of their last lines are in, which need not be their app's. */
