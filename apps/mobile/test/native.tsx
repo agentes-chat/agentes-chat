@@ -1262,7 +1262,7 @@ standIn("expo-screen-orientation", () => ({
   lockAsync: async () => {},
 }));
 /** A web page inside the app: nothing of it runs here. */
-standIn("react-native-webview", () => ({ WebView: () => <div /> }));
+standIn("react-native-webview", () => ({ WebView: ({ ref: _, ...p }: Props) => <div ref={useNative(null, p)} /> }));
 standIn("expo-router/native-tabs", () => ({ NativeTabs: ({ children }: Props) => <>{children}</> }));
 /** A permission the person was never asked for. */
 const unasked = async () => ({ status: "undetermined", granted: false, canAskAgain: true });

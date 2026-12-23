@@ -682,8 +682,7 @@ export function AskCard({
   const grows = useRowGrows();
   const toggle = () => {
     tapHaptic();
-    // An email or a text opens whole where its preview was.
-    if (preview) grows?.(!open);
+    grows?.(!open);
     if (well?.more?.onToggle) well.more.onToggle();
     else setOpen((o) => !o);
   };
@@ -790,6 +789,7 @@ export function AskCard({
       label={t("choices.fold")}
       onPress={() => {
         tapHaptic();
+        grows?.(false);
         setUnfolded(false);
       }}
     />
@@ -950,6 +950,7 @@ export function AskCard({
           <Pressable
             onPress={() => {
               tapHaptic();
+              grows?.(true);
               setUnfolded(true);
             }}
             accessibilityRole="button"

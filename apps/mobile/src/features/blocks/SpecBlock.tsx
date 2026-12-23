@@ -604,6 +604,7 @@ function More({
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const grows = useRowGrows();
   return (
     <View>
       {/* Its chevron says which way it goes; the text lines up with the block's (a button's own inset taken back). */}
@@ -613,7 +614,10 @@ function More({
           size="sm"
           icon={open ? "chev" : "right"}
           label={label || t("mobile.blocks.more")}
-          onPress={() => setOpen((o) => !o)}
+          onPress={() => {
+            grows?.(!open);
+            setOpen(!open);
+          }}
         />
       </View>
       {open ? (

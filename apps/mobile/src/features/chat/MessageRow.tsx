@@ -381,6 +381,7 @@ function RowBody({
   // A done reply's work, opened from its quiet line (`WorkViaLine`): it comes back open with its row.
   const [workOpen, setWorkOpen] = useState(() => keptOpen(`tools:${m.id}`));
   const toggleWork = () => {
+    grows?.(!workOpen);
     keepOpen(`tools:${m.id}`, !workOpen);
     setWorkOpen(!workOpen);
   };
