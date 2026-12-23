@@ -4,6 +4,7 @@
  * themselves come from `../sky/chart`, DOM-free, as the phone draws them.
  */
 import {
+  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
@@ -99,14 +100,17 @@ export type ChartTipAt = { x: number; y: number; text: ReactNode } | null;
  * changes size.
  */
 export function ChartTip({ tip, width, above = false }: { tip: ChartTipAt; width?: number; above?: boolean }) {
-  const side = !tip || !width ? undefined : tip.x < width * 0.2 ? "start" : tip.x > width * 0.8 ? "end" : undefined;
+  const part = tip && width ? tip.x / width : null;
+  const side = part === null ? undefined : part < 0.2 ? "start" : part > 0.8 ? "end" : undefined;
   return (
     <span
       className="chart-tip"
       data-on={Boolean(tip)}
       data-below={tip && !above ? tip.y < 44 : undefined}
       data-side={side}
-      style={tip ? { left: width ? `${(tip.x / width) * 100}%` : tip.x, top: tip.y } : undefined}
+      style={
+        tip ? ({ "--tip-at": part === null ? `${tip.x}px` : `${part * 100}%`, top: tip.y } as CSSProperties) : undefined
+      }
       aria-hidden="true"
     >
       {tip?.text}
