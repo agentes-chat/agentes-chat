@@ -195,7 +195,7 @@ function Mission({ id }: { id: string }) {
           </Text>
           {m.branch ? (
             <View style={[styles.row, styles.baseline]}>
-              <Text style={[styles.mono, styles.shrink, { color: c.muted }]} numberOfLines={1}>
+              <Text variant="caption" style={[styles.mono, styles.shrink, { color: c.muted }]} numberOfLines={1}>
                 {m.branch}
               </Text>
               {m.baseBranch ? (
@@ -334,7 +334,7 @@ function Mission({ id }: { id: string }) {
                         : t("mobile.mission.minutes", { count: sessionMinutes(s, now) })}
                     </Text>
                     {s.branch ? (
-                      <Text style={[styles.mono, { color: c.faint }]} numberOfLines={1}>
+                      <Text variant="caption" style={[styles.mono, { color: c.faint }]} numberOfLines={1}>
                         {s.branch}
                       </Text>
                     ) : null}
@@ -428,7 +428,7 @@ const styles = StyleSheet.create({
   portrait: { alignSelf: "center" },
   caret: { width: 2, height: 12 },
   meta: { alignItems: "flex-end", gap: 4, maxWidth: 110 },
-  mono: { fontFamily: MONO, fontSize: 12 },
+  mono: { fontFamily: MONO },
   dec: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
   decText: { fontWeight: "500" },
 });

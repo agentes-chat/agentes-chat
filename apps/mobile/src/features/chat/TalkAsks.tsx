@@ -19,7 +19,7 @@ import { ComposerBackdrop } from "@/ui/Composer";
 import { composerGlass } from "@/ui/field-surface";
 import { useOrgId } from "../shared/hooks";
 import { tapHaptic } from "../shared/parts";
-import { useCardTop, useMessageCardFrame } from "./look";
+import { CUT_CARD, useCardTop, useMessageCardFrame } from "./look";
 import { usePlanShare } from "./PlanOwnerOnly";
 import { useWidenAsk } from "./ReachLines";
 import { useRowDirectory, useRowMeId } from "./row-data";
@@ -234,11 +234,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 12,
     ...ROW_CARD_INSET,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 14,
-    borderBottomRightRadius: 14,
-    borderBottomLeftRadius: 14,
+    ...CUT_CARD,
   },
   head: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   words: { flexShrink: 1, minWidth: 0 },

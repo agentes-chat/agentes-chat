@@ -1025,10 +1025,13 @@ const PLAN_PLACES = 4;
 function ConfirmationNote({ email }: { email: string }) {
   const { t } = useTranslation();
   const { colors: c } = useTheme();
-  const [sent, setSent] = useState<"no" | "sending" | "sent" | "failed">("no");
+  const [sent, setSent] = useState<"no" | "sending" | "sent">("no");
+  const [refused, setRefused] = useState<string | null>(null);
   const resend = async () => {
     setSent("sending");
-    setSent((await sendConfirmationLink(email)) ? "sent" : "failed");
+    const why = await sendConfirmationLink(t, email);
+    setRefused(why);
+    setSent(why ? "no" : "sent");
   };
   return (
     <View style={styles.note} accessibilityLiveRegion="polite">
@@ -1051,9 +1054,9 @@ function ConfirmationNote({ email }: { email: string }) {
             </Text>
           </Pressable>
         )}
-        {sent === "failed" ? (
+        {refused ? (
           <Text variant="small" tone="danger">
-            {t("mobile.app.failed")}
+            {refused}
           </Text>
         ) : null}
       </View>

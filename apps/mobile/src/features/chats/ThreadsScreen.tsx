@@ -221,14 +221,15 @@ function useBulkClose() {
       const closed = await Promise.all(
         threads.map((thread) =>
           mutation.mutateAsync({ type: "action", thread, action: "close" }).then(
-            () => true,
-            () => false,
+            () => null,
+            (error: unknown) => errorText(t, error),
           ),
         ),
       );
-      const count = closed.filter(Boolean).length;
+      const why = closed.find((said) => said !== null);
+      const count = closed.filter((said) => said === null).length;
       if (count > 0) toast({ title: t("threads.toast.closeMany", { count }), icon: "check" });
-      if (count < threads.length) toast({ title: t("mobile.app.failed"), icon: "x" });
+      if (why) toast({ title: why, icon: "x" });
     };
     askThreadWork(t, threads, "close", (stop) => void close(stop));
   };

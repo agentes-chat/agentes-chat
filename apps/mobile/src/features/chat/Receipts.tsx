@@ -35,7 +35,7 @@ import { ActionList, copyText, tapHaptic } from "../shared/parts";
 import { useSheetIfAny } from "../shared/SheetHost";
 import { groupStart, receiptIcon, receiptLayout, targetHref } from "./actions";
 import { DOUBLE_TAP_MS } from "./logic";
-import { useCardTop, useMessageCardFrame } from "./look";
+import { CUT_CARD, useCardTop, useMessageCardFrame } from "./look";
 import { useRowDirectory, useRowMeId } from "./row-data";
 
 /**
@@ -401,11 +401,7 @@ const styles = StyleSheet.create({
   card: {
     alignSelf: "flex-start",
     maxWidth: "100%",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 14,
-    borderBottomRightRadius: 14,
-    borderBottomLeftRadius: 14,
+    ...CUT_CARD,
   },
   // The icon on the sentence's line (as the conversation's event lines): a list row's 12 above and below, one line 44.
   one: {

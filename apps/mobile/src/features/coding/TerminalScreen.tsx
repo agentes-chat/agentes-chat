@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { lastCookie } from "@/lib/auth";
 import { serverUrl } from "@/lib/server";
-import { Button, GROUPED_ROW, KeyCap, SkeletonList, Text, useTheme } from "@/ui";
+import { Button, EmptyState, GROUPED_ROW, KeyCap, SkeletonList, Text, useTheme } from "@/ui";
 import { sessionCookieScript } from "../computer/screen-page";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
@@ -54,9 +54,7 @@ export function TerminalScreen({ sessionId }: { sessionId: string }) {
           {session.isError ? (
             <LoadFailed onRetry={() => void session.refetch()} />
           ) : (
-            <Text variant="callout" tone="muted" style={styles.note}>
-              {t("codeSessions.view.gone")}
-            </Text>
+            <EmptyState size="page" icon="code" title={t("codeSessions.view.gone")} />
           )}
         </ScrollView>
       ) : s.worktree.state !== "ready" ? (
@@ -64,9 +62,7 @@ export function TerminalScreen({ sessionId }: { sessionId: string }) {
           {s.worktree.state === "failed" ? (
             <WorktreeFailed session={s} />
           ) : (
-            <Text variant="callout" tone="muted" style={styles.note}>
-              {t("codeSessions.panel.notReady")}
-            </Text>
+            <EmptyState size="page" icon="clock" title={t("codeSessions.panel.notReady")} />
           )}
         </ScrollView>
       ) : (

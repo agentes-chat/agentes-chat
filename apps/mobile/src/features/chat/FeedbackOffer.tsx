@@ -10,7 +10,7 @@ import { Icon, LineIcon, PressScale, ROW_CARD_INSET, RowAction, Text, useTheme, 
 import { router } from "@/ui/navigation";
 import { boldRuns } from "./actions";
 import { useRowGrows } from "./ClippedMessage";
-import { useCardTop, useMessageCardFrame } from "./look";
+import { CUT_CARD, useCardTop, useMessageCardFrame } from "./look";
 import { useRowMeId } from "./row-data";
 
 /**
@@ -175,11 +175,7 @@ const styles = StyleSheet.create({
     paddingTop: (50 - 32) / 2,
     paddingBottom: 4,
     ...ROW_CARD_INSET,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 14,
-    borderBottomRightRadius: 14,
-    borderBottomLeftRadius: 14,
+    ...CUT_CARD,
   },
   // The "small" line (20) on a 32 row's middle, as the other cards' first line.
   tx: { paddingTop: (32 - 20) / 2 },

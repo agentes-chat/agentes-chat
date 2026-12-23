@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { FlatList, type ListRenderItemInfo, Platform, Pressable, Text as RNText, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CHROME_MAX_SCALE, Glass, Icon, PictureEdge, PressScale, SCREEN_X, Text } from "@/ui";
+import { CHROME_MAX_SCALE, Glass, Icon, PictureEdge, PressScale, SCREEN_X, systemText, Text } from "@/ui";
 import { EdgeBlur } from "@/ui/EdgeBlur";
 import { NavBarScrim, router, useScrolledBar } from "@/ui/navigation";
 import { useContentWidth, usePane, useReadableSide } from "@/ui/pane";
@@ -455,5 +455,5 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: "rgba(0,0,0,0.42)",
   },
-  lengthText: { color: "#fff", fontSize: 13, lineHeight: 18, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  lengthText: { ...systemText("footnote", "600"), color: "#fff", fontVariant: ["tabular-nums"] },
 });

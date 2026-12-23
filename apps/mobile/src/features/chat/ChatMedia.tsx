@@ -11,7 +11,7 @@ import { CHROME_MAX_SCALE, Icon, Text } from "@/ui";
 import { useReducedMotion } from "@/ui/theme";
 import { useColors, useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
-import { useKeptWidth, useMessageCardCorners } from "./look";
+import { CUT_CARD, useKeptWidth, useMessageCardCorners } from "./look";
 import { gifBox, MESSAGE_STICKER } from "./media";
 import { useRowDirectory } from "./row-data";
 
@@ -190,11 +190,7 @@ const styles = StyleSheet.create({
   endSelf: { alignSelf: "flex-end" },
   // The app's cut corner ("tato com canto"): a hairline, small top-left corner.
   gif: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 14,
-    borderBottomRightRadius: 14,
-    borderBottomLeftRadius: 14,
+    ...CUT_CARD,
     overflow: "hidden",
   },
   offTitle: {

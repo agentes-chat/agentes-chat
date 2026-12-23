@@ -1,4 +1,5 @@
 import { useSetMyStatus } from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
 import {
   AVAILABILITIES,
   clearsText,
@@ -75,7 +76,7 @@ function StatusEditor() {
         successHaptic();
         toast({ title: t("presence.saved") });
       },
-      () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+      (error: unknown) => toast({ title: errorText(t, error), icon: "x" }),
     );
     leavePage();
   };
@@ -83,7 +84,7 @@ function StatusEditor() {
     if (!meId) return;
     set.mutateAsync({ status: null }).then(
       () => toast({ title: t("mobile.status.cleared") }),
-      () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+      (error: unknown) => toast({ title: errorText(t, error), icon: "x" }),
     );
     leavePage();
   };

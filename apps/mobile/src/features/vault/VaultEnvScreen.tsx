@@ -16,7 +16,7 @@ import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
+import { fieldText, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
 import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
@@ -228,5 +228,5 @@ function EnvReview({ draft }: { draft: EnvDraft }) {
 
 const styles = StyleSheet.create({
   note: { paddingHorizontal: 4, paddingTop: 10 },
-  mono: { fontFamily: MONO, fontSize: 14 },
+  mono: { ...fieldText("footnote"), fontFamily: MONO },
 });

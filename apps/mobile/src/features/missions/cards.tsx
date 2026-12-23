@@ -26,6 +26,7 @@ import {
   LineIcon,
   MESSAGE_CARD_X,
   PlanTrack,
+  systemText,
   Text,
   useTheme,
   useToast,
@@ -658,7 +659,7 @@ function Findings({ findings }: { findings: MissionFinding[] }) {
                       <RNText
                         numberOfLines={1}
                         maxFontSizeMultiplier={CHROME_MAX_SCALE}
-                        style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.ink2 }}
+                        style={{ ...systemText("caption"), fontFamily: fonts.mono, color: colors.ink2 }}
                       >
                         {ref}
                       </RNText>
@@ -690,7 +691,7 @@ const styles = StyleSheet.create({
   ft: { marginTop: 8, gap: 6 },
   askcard: { paddingVertical: 12, paddingHorizontal: MESSAGE_CARD_X, borderRadius: 20 },
   summary: { marginBottom: 10 },
-  log: { fontSize: 12, lineHeight: 17, marginBottom: 10 },
+  log: { ...systemText("caption"), marginBottom: 10 },
   acts: { flexDirection: "row", gap: 8, marginTop: 4 },
   // Its words wrap to two lines: the icons stay on the first.
   done: {

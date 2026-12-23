@@ -7,7 +7,7 @@ import { Keyboard, StyleSheet, TextInput, type TextInputInstance, View } from "r
 import { KeyboardAvoidingView, useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { confirmAction, EmptyState, Locked, SCREEN_X, SkeletonList, useToast } from "@/ui";
+import { confirmAction, EmptyState, Locked, SCREEN_X, SkeletonList, systemText, useToast } from "@/ui";
 import { useFailed } from "../routines/hooks";
 import { LoadFailed } from "../shared/FirstUse";
 import { useHoldScreen } from "../shared/hold-screen";
@@ -131,5 +131,5 @@ function Writer({ issue: i }: { issue: Issue }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  source: { flex: 1, paddingHorizontal: SCREEN_X, paddingTop: 12, fontSize: 17, lineHeight: 24 },
+  source: { ...systemText("body"), flex: 1, paddingHorizontal: SCREEN_X, paddingTop: 12 },
 });

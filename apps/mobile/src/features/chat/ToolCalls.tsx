@@ -84,7 +84,7 @@ import { useRowGrows } from "./ClippedMessage";
 import { CodeCard } from "./CodeCard";
 import { keepOpen, keptOpen } from "./kept-sizes";
 import { CHAT_TEXT_MAX_SCALE } from "./logic";
-import { useMessageCardFrame } from "./look";
+import { CUT_CARD, useMessageCardFrame } from "./look";
 import { MessageText } from "./MessageText";
 import { useRowEnv } from "./row-env";
 import { outputTail } from "./turn";
@@ -626,7 +626,7 @@ function Plate({ rows }: { rows: { label?: string; text: string; danger?: boolea
               {r.label}
             </Text>
           ) : null}
-          <Text selectable style={[styles.mono, { color: r.danger ? c.danger : c.muted }]}>
+          <Text variant="caption" selectable style={[styles.mono, { color: r.danger ? c.danger : c.muted }]}>
             {r.text}
           </Text>
         </View>
@@ -1328,11 +1328,7 @@ const styles = StyleSheet.create({
   link: { textDecorationLine: "underline" },
   // Flat: a hairline and the cut corner (the app's "tato com canto"), no shadow.
   block: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 14,
-    borderBottomRightRadius: 14,
-    borderBottomLeftRadius: 14,
+    ...CUT_CARD,
     overflow: "hidden",
   },
   // The block opens from here, 44 tall (a finger's target); its logos and words in the rows' columns (the lines'
@@ -1391,7 +1387,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   plateRow: { gap: 2 },
-  mono: { fontFamily: MONO, fontSize: 12, lineHeight: 18 },
+  mono: { fontFamily: MONO },
   // What it said between calls: under the phrases, muted.
   note: { marginTop: 2, marginBottom: 4, marginLeft: PHRASE_AT, marginRight: 8 },
   loading: { flexDirection: "row", alignItems: "center", gap: 8 },

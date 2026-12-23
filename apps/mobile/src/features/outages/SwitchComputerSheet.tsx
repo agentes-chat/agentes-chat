@@ -1,3 +1,4 @@
+import { errorText } from "@agenteschat/client/lib/errors";
 import {
   moveErrorOf,
   pickedTargetKey,
@@ -130,7 +131,7 @@ function SwitchForm({
           toast({
             title: code
               ? t(`mobile.outage.error.${code.slice("machine.".length)}`, { computer: o.name })
-              : t("mobile.app.failed"),
+              : errorText(t, err),
             icon: "x",
           });
         },

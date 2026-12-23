@@ -10,7 +10,7 @@ import {
   type TextInputSelectionChangeEvent,
   View,
 } from "react-native";
-import { Button, IconButton, SCREEN_X, slopOf, Text, useFieldText, useTheme } from "@/ui";
+import { Button, fieldText, IconButton, SCREEN_X, slopOf, Text, useFieldText, useTheme } from "@/ui";
 
 /**
  * The cell bar under a spreadsheet (ADR 0196): the active cell's address and what it holds as the person would type it
@@ -179,6 +179,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 10,
   },
-  keyText: { fontSize: 17, fontWeight: "500" },
+  keyText: { ...fieldText("body", "500") },
   input: { flex: 1, minWidth: 0, height: 40, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 0 },
 });

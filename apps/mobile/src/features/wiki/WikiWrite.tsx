@@ -41,6 +41,7 @@ import {
   SCREEN_X,
   Segmented,
   SheetScreen,
+  systemText,
   Text,
   useFieldText,
   useReducedMotion,
@@ -479,7 +480,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   head: { paddingHorizontal: SCREEN_X, paddingTop: 10, gap: 2 },
   folder: { flexDirection: "row", alignItems: "center", gap: 6 },
-  source: { flex: 1, paddingHorizontal: SCREEN_X, paddingTop: 10, fontFamily: MONO, fontSize: 15, lineHeight: 23 },
+  source: { ...systemText("subhead"), flex: 1, paddingHorizontal: SCREEN_X, paddingTop: 10, fontFamily: MONO },
   suggest: {
     marginHorizontal: 12,
     marginBottom: 8,
