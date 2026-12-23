@@ -1100,6 +1100,8 @@ export interface EndpointModel {
   /** Absent: unpriced (its calls cost 0, so no budget limits them). */
   prices?: EndpointPrices;
   check?: EndpointCheckResult;
+  /** Tools' pictures go to it. Absent: as the endpoint's list says (none: they don't). */
+  images?: boolean;
 }
 
 export interface EndpointCheck {
@@ -4259,6 +4261,7 @@ export const AGENT_ACTION_KINDS = [
   "skill.scope_changed",
   "agent.settings_changed",
   "pr.merged",
+  "approval.unasked",
   "workspace.changed",
 ] as const;
 export type AgentActionKind = (typeof AGENT_ACTION_KINDS)[number];
@@ -4376,6 +4379,7 @@ export interface AgentActionTarget {
  *   responsible agent now), `self` (the agent made itself responsible), `previousAgentId`, `previousAgentName`
  * - `channel.created`: `name` (undo archives it)
  * - `pr.merged`: `repo`, and `number` (a pull request) or `ref` (a branch); nothing undoes it
+ * - `approval.unasked`: `summary`, `people` (who it would have asked: they get Undo and "Ask me next time")
  * - `wiki.page_created` / `wiki.page_edited`: `title`, `slug`
  * - `thread.renamed`: `from`, `to`; `thread.closed`: `title`
  * - `agent.settings_changed` (ADR 0137): `agentName`, `fields`, `proposalId` (the right hand's card, applied by the
@@ -6550,6 +6554,8 @@ export interface Machine {
     sizeGb?: number | null;
     /** What takes it by kind (GB), measured every few hours on the workspace's own computer; null elsewhere. */
     parts?: DiskParts | null;
+    /** What each agent's home holds (GB by agent id, the largest few hundred), measured with `parts`; null elsewhere. */
+    agents?: Record<string, number> | null;
   } | null;
 }
 
@@ -8100,8 +8106,15 @@ export interface AccountAudience {
   roleIds: string[];
 }
 
-/** Where an agent taken off an account thinks then (`POST …/ai-accounts/{id}/release`). */
-export type AccountReleaseTo = { kind: "account"; accountId: string; name: string } | { kind: "own" } | { kind: "api" };
+/**
+ * Where an agent taken off an account thinks then (`POST …/ai-accounts/{id}/release`). `none`: with nothing, its
+ * computer signed out or no key there (an older server says `own` or `api`).
+ */
+export type AccountReleaseTo =
+  | { kind: "account"; accountId: string; name: string }
+  | { kind: "own" }
+  | { kind: "api" }
+  | { kind: "none" };
 
 /** One agent of an account's "Agentes" taken off it: `moved` (in a preview, would be) and where, or why it stays. */
 export interface AccountReleaseResult {
@@ -8109,6 +8122,8 @@ export interface AccountReleaseResult {
   status: "moved" | "skipped";
   reason?: "not_allowed" | "not_on_account";
   to?: AccountReleaseTo;
+  /** Moved: what it thought with before, a setup that puts it back (Desfazer). */
+  before?: AgentSetup;
 }
 
 /**
@@ -8283,6 +8298,10 @@ export interface AgentSetup {
   onlyOwner?: boolean;
   /** Its Autonomia, wherever the caller may set it by hand, whatever the AI takes; omitted = each keeps its own. */
   autonomy?: CommandApproval;
+  /** Only in what puts an agent back (`AgentSetupResult.before`): it had no computer. */
+  noComputer?: true;
+  /** Only the account or the key changes: each agent keeps how it thinks where the new one runs its model. */
+  accountOnly?: true;
 }
 
 /** Why an agent can't take a setup. */
@@ -8302,6 +8321,8 @@ export interface AgentSetupResult {
   status: "applied" | "same" | "skipped";
   /** It keeps the account it has (another person's plan) and takes the rest: its name; null = its computer's own. */
   keeps?: { account: string | null };
+  /** It had no computer: it works on the account's from now on (in a preview, would). */
+  computer?: { id: string; name: string };
   reason?: AgentSetupReason;
   /** `owner` (account_owner, not the caller's), `agent` (account_single), `computer`, `plan` and `model`. */
   params?: Record<string, string>;
@@ -8840,6 +8861,11 @@ export type NotificationKind =
    */
   | "plan_model_dropped"
   /**
+   * Someone else's plan left an agent and its owner's own sign-in answers only them, so only its owner talks to it now
+   * (the agent's owner, one per agent while unread). `source.agentId` and its name in `source.label`.
+   */
+  | "audience_narrowed"
+  /**
    * ADR 0119: an AI app connected as this person created things for them. One per connection while unread;
    * `latest.title` the app's name, `latest.created` how many of each kind; opens `source.agentId` or `source.routineId`.
    */
@@ -9053,6 +9079,8 @@ export interface NotificationLatest {
   steps?: { done: number; total: number; failedAt?: number };
   /** An agent's question with options. */
   suggestions?: string[];
+  /** An agent's question: the message its run posted just before asking (markdown), what the question refers to. */
+  context?: string;
   /** Approvals. */
   expiresAt?: string;
   /**
@@ -9897,6 +9925,11 @@ export interface BrowserHandoff {
    * person's own (ADR 0175). Absent for every other handoff.
    */
   seat?: Seat;
+  /**
+   * The live call this desktop was taken from: the people in it who may watch the desktop see it meanwhile, with this
+   * person's pointer (`personPointerFrame`). Absent: private, and from older servers, which know no pointer frame.
+   */
+  callId?: string;
   /** What the person told the agent when it ended ("Não consegui"'s reason, or a note on "Pronto"/"Devolver"). */
   note: string | null;
   /** While nobody has opened it: when it expires. Null once someone is in control (no deadline then). */
@@ -9941,6 +9974,8 @@ export interface DesktopStatus {
   startedAt: string | null;
   /** Who is in control (of the desktop, or of the browser showing the same window), and that handoff. */
   controllerUserId: string | null;
+  /** Someone else is in control from a call this person is in, so they go on watching. Absent from older servers. */
+  controlShared?: boolean;
   handoff: BrowserHandoff | null;
   viewers: number;
   /** This person may take control. */
@@ -10668,11 +10703,14 @@ export interface DeviceJoinRequest {
 
 export interface PersonalBrowser {
   id: string;
+  /** Empty: named after its computer ("Chrome on Sam's Mac", `browserName`). */
   name: string;
   agentIds: string[];
   paused: boolean;
   online: boolean;
   lastSeenAt: string | null;
+  /** The owner's computer it runs on; null: not known. Absent from an older server. */
+  machineId?: string | null;
 }
 
 /** What a browser's code is made with: the agents it connects for, and whether the desktop app made it. */

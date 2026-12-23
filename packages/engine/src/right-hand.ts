@@ -219,14 +219,17 @@ export async function ensureRightHands(db: Database, batch = 200): Promise<numbe
 export const rightHandPermanent = (what: string) =>
   new ForbiddenError(`The team's right hand can't be ${what}`, "agent.right_hand_permanent");
 
+/** 403 `agent.right_hand_name`: its name and handle stay as they are (ADR 0137, addendum of 2026-12-21). */
+export const rightHandNameFixed = () =>
+  new ForbiddenError("The team's right hand keeps its name and handle", "agent.right_hand_name");
+
 /**
- * What may change on it, as on any agent and by whoever may (ADR 0137, addendum of 2026-12-02): its name and handle,
- * its instructions, AI and model, budget, how much it asks. Look and audience have their own calls. Its role, owner
- * and built-in powers are the product's.
+ * What may change on it, as on any agent and by whoever may (ADR 0137, addendum of 2026-12-02): its instructions, AI
+ * and model, budget, how much it asks. Look and audience have their own calls. Its name and handle are fixed
+ * (addendum of 2026-12-21): linked chats and help pages reach it by them, and one renamed before keeps its own. Its
+ * role, owner and built-in powers are the product's.
  */
 export const RIGHT_HAND_EDITABLE: ReadonlySet<string> = new Set([
-  "name",
-  "handle",
   "instructions",
   "model",
   "credentialId",
@@ -363,6 +366,10 @@ export async function soleReader(db: Executor, channelId: string, agentId?: stri
 /** Whether `person` is the one person who reads `channelId` (`soleReader`). */
 export const readsAlone = async (db: Executor, channelId: string, person: string, agentId?: string) =>
   (await soleReader(db, channelId, agentId)) === person;
+
+/** Whether a person looks at the right hand's shared place from this conversation (ADR 0175): others read it too. */
+export const seesSharedSeat = async (db: Executor, orgId: string, channelId: string, person: string, agentId: string) =>
+  (await isRightHandId(db, orgId, agentId)) && !(await readsAlone(db, channelId, person, agentId));
 
 /** The right hand anywhere but a person's own DM with it: what only reads or writes for that person stays out. */
 export async function rightHandAway(

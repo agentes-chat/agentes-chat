@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { QueryClient } from "@tanstack/react-query";
-import { applyCallEvent, callKeys, callRingEndedOf, callRingingOf } from "../src/calls";
+import { applyCallEvent, callKeys, callPointerOf, callRingEndedOf, callRingingOf } from "../src/calls";
 import {
   callIdentity,
   callRecapOf,
@@ -224,6 +224,21 @@ describe("call store and events", () => {
     expect(list.map((c) => c.id)).toEqual(["u:1:0"]);
   });
 
+  test("two people talking at once are two runs of lines; answers and an agent talked over keep their order", () => {
+    const say = (list: readonly CaptionLine[], id: string, final = true) =>
+      withCaption(list, { id, speaker: `${id[0]}:${id[1]}`, text: "x", final, lang: null }, 0);
+    const ids = (list: readonly CaptionLine[]) => list.map((c) => c.id);
+    // u1 goes on over u2's open line, twice, then u2 over u1's.
+    let list = say(say(say([], "u1-a"), "u2-a", false), "u1-b");
+    expect(ids(list)).toEqual(["u1-a", "u1-b", "u2-a"]);
+    list = say(say(list, "u2-a"), "u2-b", false);
+    expect(ids(say(list, "u1-c"))).toEqual(["u1-a", "u1-b", "u1-c", "u2-a", "u2-b"]);
+    // One after the other: each line answers the one before it.
+    expect(ids(say(say(say([], "u1-a"), "u2-a"), "u1-b"))).toEqual(["u1-a", "u2-a", "u1-b"]);
+    // Cutting in on an agent.
+    expect(ids(say(say(say([], "u1-a"), "a1-a", false), "u1-b"))).toEqual(["u1-a", "a1-a", "u1-b"]);
+  });
+
   test("bars whose final never came go after their wait; a rejoin takes every waiting line away", () => {
     let list = withCaption([], { id: "u:1:0", speaker: "u:1", text: "", final: false, lang: null }, 1000);
     list = withCaption(list, { id: "u:2:0", speaker: "u:2", text: "", final: false, lang: null }, 5000);
@@ -361,6 +376,46 @@ test("a call event carries the whole call: the live list takes it, an ended one 
   expect(
     callRecapUpdateOf({ type: "call_recap.updated", channelId: "ch", messageId: "m", recap: {} } as never),
   ).toBeNull();
+});
+
+test("an agent's computer changes hands in a call: whether this person sees it is asked again, and only then", async () => {
+  const { QueryClient } = await import("@tanstack/react-query");
+  const { keys } = await import("../src");
+  const qc = new QueryClient();
+  const call = (controlledBy?: string | null) => ({
+    id: "c1",
+    channelId: "ch",
+    state: "live",
+    participants: [{ kind: "agent", id: "a1", ...(controlledBy === undefined ? {} : { controlledBy }) }],
+  });
+  const key = keys.agentDesktop("o", "a1");
+  qc.setQueryData(callKeys.live("o"), [call()]);
+  const askedAgain = (controlledBy?: string | null) => {
+    qc.setQueryData(key, {});
+    applyCallEvent(qc, "o", { type: "call.updated", call: call(controlledBy) } as never);
+    return qc.getQueryState(key)?.isInvalidated;
+  };
+  expect([askedAgain(null), askedAgain("ana"), askedAgain("ana"), askedAgain(null)]).toEqual([
+    false,
+    true,
+    false,
+    true,
+  ]);
+});
+
+test("the pointer of the person in control: only for that call and computer, and only a point on it", () => {
+  const event = { type: "call.desktop.pointer", callId: "c1", agentId: "a1", userId: "ana", x: 0.2, y: 1, act: "move" };
+  expect(callPointerOf(event, "c1", "a1")).toEqual({ userId: "ana", x: 0.2, y: 1, act: "move" });
+  expect(callPointerOf({ ...event, shared: true } as never, "c1", "a1", true)).not.toBeNull();
+  const others = [
+    { callId: "c2" },
+    { agentId: "a2" },
+    { shared: true },
+    { x: 2 },
+    { act: "type" },
+    { type: "call.room" },
+  ];
+  for (const other of others) expect(callPointerOf({ ...event, ...other }, "c1", "a1")).toBeNull();
 });
 
 test("an agent finds its voice under the listed voice that sounds the same", async () => {

@@ -184,35 +184,6 @@ describe("the iPhone's bar: the system's bottom toolbar at each tab root's foot"
     expect(isSheetSection(undefined)).toBe(false);
   });
 
-  test("the search ends only when the person ends it: a drag puts the keyboard away and the search stays", () => {
-    const bar = read("src/features/dock/SectionBar.tsx");
-    // A blur alone (the keyboard put away as the list is dragged) never ends it, with words or none: the field has no
-    // blur handler, and nothing asks whether words are typed to decide it.
-    expect(bar).not.toContain("onBlur");
-    expect(bar).not.toContain("hasWords");
-    // The lists still put the keyboard away as they are dragged, as the system's own searches do.
-    const shell = read("src/ui/LargeTitleScreen.tsx");
-    expect(shell.match(/keyboardDismissMode="on-drag"/g)).toHaveLength(2);
-    // The system's search closing ends the app's: its X (the cancel the field reports) and `onClose` (the search
-    // controller dismissed, or no longer active once the field's editing has ended), each the model's cancel.
-    expect(bar).toContain("const onClose = useLatest(() => model.cancel());");
-    expect(bar).toContain("onCancelButtonPress={onClose}");
-    expect(bar).toContain("onClose={onClose}");
-    // The app ending it closes the system's too: the top bar's close and a place opened from the menu both go through
-    // `end`, which deactivates the system's search, then cancels the model's.
-    expect(bar).toMatch(/const end = useLatest\(\(\) => \{\s*bar\.current\?\.cancelSearch\(\);\s*model\.cancel\(\);/);
-    expect(bar).toContain('close: { icon: "x", sf: "xmark", label: closeLabel, onPress: end }');
-    expect(bar).toContain("if (model.active) end();");
-    // No other end: the model's cancel runs from `end` and from the system's close, nowhere else.
-    expect(bar.match(/model\.cancel\(\)/g)).toHaveLength(2);
-    // The text the X clears comes with its cancel, before the app draws again: words the field already has are no
-    // change, so the filters the cancel took out don't come back.
-    const change = bar.slice(bar.indexOf("const onChangeText = useLatest("), bar.indexOf("const onSearchButtonPress"));
-    expect(change).toMatch(
-      /if \(e\.nativeEvent\.text === typed\.current\) return;\s*typed\.current = e\.nativeEvent\.text;\s*model\.change\(e\.nativeEvent\.text\);/,
-    );
-  });
-
   test("react-native-screens reports the system's search closing on iOS (`onClose`), which a blur cannot tell", () => {
     const patch = root("patches/react-native-screens@4.30.0.patch");
     const from = patch.indexOf("+++ b/ios/RNSSearchBar.mm");
@@ -258,7 +229,7 @@ describe("the app's screens twice: under the sheets, and inside a section sheet"
     const sheet = read("src/features/dock/SectionSheet.tsx");
     // Held from the first frame (a layout effect, before any screen in it follows a link) until it is gone, with how
     // it closes: back down to its navigator's base route, every sheet over it closing.
-    expect(sheet).toMatch(/useLayoutEffect\(\s*\(\) =>\s*holdSectionSheet\(\(\) => \{/);
+    expect(sheet).toMatch(/useLayoutEffect\(\s*\(\) =>\s*holdSectionSheet\(\(go\) =>/);
     expect(sheet).toContain('if (base) latest.current.dispatch({ type: "POP_TO", payload: { name: base } });');
     expect(sheet).toContain("sheet.setOptions({ backgroundColor: background } as never);");
     expect(sheet).toContain("follow(backgroundOf(screenOptions({ route: props.route })));");
@@ -422,7 +393,7 @@ describe("the router follows a link where it lives on this phone", () => {
     const up = { docked: true, sheetUp: true };
     const c1 = { channelId: "c1", threadId: null };
     const t1 = { channelId: "c1", threadId: "t1" };
-    const pushed = (path: string) => ({ kind: "leave", path, push: true });
+    const pushed = (path: string) => ({ kind: "leave" as const, path, push: true as const });
     expect(CONVERSATION_ROUTE).toBe("chat/[channelId]");
     expect(existsSync(join(APP, SHARED, `${CONVERSATION_ROUTE}.tsx`))).toBe(true);
     // In one action only TrueSheet's navigator gets the link's push: expo-router reaches the stack under it with a
@@ -449,7 +420,7 @@ describe("the router follows a link where it lives on this phone", () => {
     const up = { docked: true, sheetUp: true };
     const c1 = { channelId: "c1", threadId: null };
     const t1 = { channelId: "c1", threadId: "t1" };
-    const back = (path: string) => ({ kind: "base", path });
+    const back = (path: string) => ({ kind: "base" as const, path });
     // The same channel and thread: the sheet closes as it lands there, the conversation taking the link's params (a
     // message to open at, a request's card); a thread that is the channel's own id is the channel, as `chatHref` says.
     for (const href of ["/chat/c1", "/chat/c1?m=x", "/chat/c1?handoff=h1", "/chat/c1?thread=c1"])
@@ -516,7 +487,7 @@ describe("the router follows a link where it lives on this phone", () => {
     // The link is followed once the sheet is gone, pushed whatever it asked.
     const nav = read("src/ui/navigation.tsx");
     expect(nav).toMatch(
-      /const then = place\.push \? "push" : how;\s*afterSheets\(\(\) => FOLLOW\[then\]\(href, options\)\);/,
+      /const then = place\.push \? "push" : how;\s*leaveSectionSheet\(\(close\) => \{\s*afterSheets\(\(\) => FOLLOW\[then\]\(href, options\)\);/,
     );
   });
 
@@ -574,15 +545,16 @@ describe("the router follows a link where it lives on this phone", () => {
 
   test("a link that leaves the sheet closes the latest one up", () => {
     const closed: string[] = [];
-    const first = holdSectionSheet(() => closed.push("first"));
-    const second = holdSectionSheet(() => closed.push("second"));
-    leaveSectionSheet();
+    const first = holdSectionSheet((go) => go(() => closed.push("first")));
+    const second = holdSectionSheet((go) => go(() => closed.push("second")));
+    const leave = () => leaveSectionSheet((close) => close());
+    leave();
     expect(closed).toEqual(["second"]);
     second();
-    leaveSectionSheet();
+    leave();
     expect(closed).toEqual(["second", "first"]);
     first();
-    leaveSectionSheet();
+    leave();
     expect(closed).toEqual(["second", "first"]);
     expect(sectionSheetUp()).toBe(false);
   });

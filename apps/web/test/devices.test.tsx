@@ -14,7 +14,20 @@ import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { deviceTarget } from "@/components/devices/DeviceNotice";
 import { createFakeApi, ENG_ID, fakeDevicesOf, fakeMachinesOf } from "./fake-api";
 import { notification } from "./fakes/notifications";
-import { ANA, acmeDevices, acmeState, BUILD_PC, IMAC, IPHONE, LIA, MAC, ORG_ID, PIXEL, RUI } from "./fixtures/devices";
+import {
+  ANA,
+  acmeDevices,
+  acmeState,
+  BUILD_PC,
+  IMAC,
+  IPHONE,
+  LIA,
+  MAC,
+  ORG_ID,
+  PIXEL,
+  RUI,
+  SAM,
+} from "./fixtures/devices";
 import { renderApp, screen, settle, showIn } from "./render";
 
 let home: string | undefined;
@@ -313,6 +326,65 @@ describe("Settings › Devices", () => {
     expect(screen().queryByRole("dialog")).toBeNull();
   });
 
+  test("a browser sits under the computer it runs on, named after it; the others under Other browsers", async () => {
+    const browser = (id: string, name: string, machineId: string | null, agentIds: string[] = []) => ({
+      id,
+      name,
+      agentIds,
+      online: true,
+      paused: false,
+      lastSeenAt: null,
+      machineId,
+    });
+    const { state, devices } = await open(`/org/${ORG_ID}/settings/devices`, (d) =>
+      d.set({
+        ...acmeDevices(),
+        browserAgents: [{ id: "guide", name: "Guide" }],
+        browsers: [browser("on-mac", "", MAC, ["guide"]), browser("work", "Work", null)],
+      }),
+    );
+    const names = (list: HTMLElement) => [...list.querySelectorAll(".dv-row__name")].map((n) => n.textContent);
+    const main = screen().getByRole("list", { name: "Devices" });
+    expect(names(main).slice(1, 5)).toEqual([
+      "Sam's MacBook Pro",
+      "Pixel 8",
+      "Sam's iPhone 16",
+      "Chrome on Sam's MacBook Pro",
+    ]);
+    const nested = main.querySelectorAll(".dv-row")[4] as HTMLElement;
+    expect(nested.classList.contains("dv-row--child")).toBe(true);
+    expect(nested.querySelector(".dv-row__kind")?.textContent).toBe("Browser · 1 agent");
+    const others = screen().getByRole("list", { name: "Other browsers" });
+    expect(names(others)).toEqual(["Work"]);
+    expect(others.querySelector(".dv-row__kind")?.textContent).toBe("Browser · No agents");
+    // Its ⋯ menu: Settings and Remove, as every device's.
+    const menu = await openMenu(screen().getByRole("button", { name: "Work actions" }));
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((i) => i.textContent),
+    ).toEqual(["Settings", "Remove"]);
+    await click(within(menu).getByRole("menuitem", { name: "Settings" }));
+    const dialog = within(screen().getByRole("dialog", { name: "Work" }));
+    // Runs on: the viewer's own computers (not Rui's, a server or the workspace's), or another one.
+    const runsOn = dialog.getByRole("combobox", { name: "Runs on" });
+    expect(runsOn.textContent).toBe("Another computer");
+    await act(async () => {
+      runsOn.focus();
+      fireEvent.keyDown(runsOn, { key: "Enter" });
+    });
+    await settle(2);
+    expect(
+      screen()
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Sam's MacBook Pro", "Another computer"]);
+    await click(screen().getByRole("option", { name: "Sam's MacBook Pro" }));
+    await click(dialog.getByRole("button", { name: "Save" }));
+    expect(calls(state, "devices.updateBrowser").at(-1)?.args.at(-1)).toEqual({ agentIds: [], machineId: MAC });
+    expect(devices.list().browsers?.find((b) => b.id === "work")?.machineId).toBe(MAC);
+  });
+
   test("old Computers links land on Devices, and so does the desktop app's ?open=devices", async () => {
     const { router } = await open(`/org/${ORG_ID}/settings/computers`);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/devices`);
@@ -322,7 +394,7 @@ describe("Settings › Devices", () => {
     expect(old.router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/devices/${MAC}`);
   });
 
-  test("the list: computers with their phones nested, states with their detail, whose and who can use it", async () => {
+  test("the list: computers with their phones nested, states with their detail, who can use it in words", async () => {
     await open(`/org/${ORG_ID}/settings/devices`);
     const list = screen().getByRole("list", { name: "Devices" });
     const rows = [...list.querySelectorAll(".dv-row")];
@@ -339,9 +411,10 @@ describe("Settings › Devices", () => {
     // Each computer drawn as what it is: the iMac an iMac, not the MacBook every Mac was.
     const kinds = rows.map((r) => r.querySelector("canvas.ac-computer")?.getAttribute("data-kind"));
     expect(kinds).toEqual(["linux", "mac", "android", "iphone", "windows", "linux", "imac", "iphone"]);
-    // Whose it is and who can use it: one icon, its hint's words.
-    const access = (r: Element | undefined) => r?.querySelector(".dv-row__people [hidden]")?.textContent;
-    expect(rows[2]?.querySelector(".dv-row__people button")?.getAttribute("aria-label")).toBe("Who can use it");
+    // Who can use it: the last words of its line, no icon column.
+    const access = (r: Element | undefined) => r?.querySelector(".dv-row__kind")?.textContent;
+    expect(list.querySelector(".dv-row__people")).toBeNull();
+    expect(access(rows[1])).toBe("macOS · Only Sam");
     const pixel = rows[2] as HTMLElement;
     expect(pixel.classList.contains("dv-row--child")).toBe(true);
     expect(pixel.querySelector(".dv-status")?.textContent).toBe("In use by Lia");
@@ -350,9 +423,10 @@ describe("Settings › Devices", () => {
     const iphone = rows[3] as HTMLElement;
     expect(iphone.querySelector(".dv-status")?.getAttribute("data-status")).toBe("needs");
     expect(iphone.querySelector(".dv-row__detail")?.textContent).toBe("Turn on Developer Mode");
-    expect(access(iphone)).toEndWith("Same as its Mac");
+    // An iPhone follows its Mac, as its place under the Mac says.
+    expect(access(iphone)).not.toContain("Only");
     expect(rows[4]?.querySelector(".dv-status")?.textContent).toBe("Busy 1/1");
-    expect(access(rows[4])).toStartWith("Workspace");
+    expect(access(rows[4])).toBe("Windows · Everyone");
     expect(rows[6]?.querySelector(".dv-row__detail")?.textContent).toMatch(/^last seen /);
     expect(rows[7]?.querySelector(".dv-row__detail")?.textContent).toBe("with Ana's iMac");
     // The workspace computer has no menu.
@@ -1991,6 +2065,66 @@ describe("In the chat and the inbox", () => {
     );
     await settle(4);
     expect(document.querySelector(".rq-done")?.textContent).toContain("Ana's iPhone 15 is back");
+  });
+
+  const askedWait = (ownerUserId: string) => ({
+    id: "m-ask",
+    channelId: ENG_ID,
+    threadId: null,
+    author: { type: "agent", id: LIA },
+    body: "",
+    mentionedAgentIds: [],
+    agentRunId: "run-3",
+    createdAt: new Date().toISOString(),
+    meta: {
+      deviceWait: {
+        runId: "run-3",
+        agentId: LIA,
+        requesterUserId: RUI,
+        requestId: "ar-9",
+        device: {
+          kind: "computer",
+          id: MAC,
+          name: "Sam's MacBook Pro",
+          platform: null,
+          hostId: MAC,
+          hostName: "Sam's MacBook Pro",
+          ownerUserId,
+        },
+        deviceName: "Sam's MacBook Pro",
+        hostName: "Sam's MacBook Pro",
+        reason: "asked",
+        detail: null,
+        lastSeenAt: null,
+        state: "waiting",
+      },
+    },
+  });
+
+  test("an agent waits on my yes for my computer: Allow and Not now right on its card, one click each", async () => {
+    const state = acmeState();
+    state.messages.push(askedWait(SAM) as never);
+    const { sockets } = await open(`/org/${ORG_ID}/c/${ENG_ID}`, undefined, state);
+    await act(async () => sockets.last().open());
+    const card = document.querySelector(".rq-open") as HTMLElement;
+    expect(card.textContent).toContain("Lia (for Rui) asks to use Sam's MacBook Pro");
+    expect(within(card).queryByRole("button", { name: "Try now" })).toBeNull();
+    await click(within(card).getByRole("button", { name: "Allow" }));
+    expect(calls(state, "devices.decideAccess")[0]?.args).toEqual([ORG_ID, "ar-9", "once"]);
+    await click(within(card).getByRole("button", { name: "Not now" }));
+    expect(calls(state, "devices.decideAccess")[1]?.args).toEqual([ORG_ID, "ar-9", "no"]);
+  });
+
+  test("an agent waits on someone else's yes: no Allow for me, who can is in its details", async () => {
+    const state = acmeState();
+    state.messages.push(askedWait(ANA) as never);
+    const { sockets } = await open(`/org/${ORG_ID}/c/${ENG_ID}`, undefined, state);
+    await act(async () => sockets.last().open());
+    const card = document.querySelector(".rq-open") as HTMLElement;
+    expect(within(card).queryByRole("button", { name: "Allow" })).toBeNull();
+    expect(card.textContent).not.toContain("can allow it");
+    await click(within(card).getByRole("button", { name: /Details/ }));
+    expect(card.textContent).toContain("Only Ana can allow it");
   });
 
   test("someone's agent asks for my phone: Allow once, Always or No, in the inbox", async () => {
