@@ -15,8 +15,8 @@ import {
 } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import { isLiveKind } from "@agenteschat/live";
-import type { ModelMessage } from "@agenteschat/providers";
-import { modelInfo } from "@agenteschat/providers";
+import type { ContentBlock, ModelMessage } from "@agenteschat/providers";
+import { modelInfo, modelProvider } from "@agenteschat/providers";
 import { CAMERA_SCENES } from "@agenteschat/ui/camera/catalog";
 import { plainLine } from "@agenteschat/ui/markdown";
 import { type ArtifactDeps, createFileArtifact } from "../artifacts";
@@ -542,6 +542,31 @@ export async function voiceContext(deps: BridgeDeps, callId: string, agentId: st
   };
 }
 
+/** Claude's cache looks this many blocks back from each cache point for one an earlier request wrote. */
+const CACHE_LOOKBACK = 20;
+
+/**
+ * The call's conversation as blocks, a cache point on its end: the next turn sends it again with new words after it.
+ * `lines` (Claude): a block per line, since one speaker's run of lines grows into the same message and a longer block is
+ * a new one to the cache; the second cache point finds the last turn's end behind more than `CACHE_LOOKBACK` new lines.
+ * Claude reads a message's blocks as one text. The other adapters put blank lines between them or send each as a message
+ * of its own, and those providers cache by the text alone: they get each message whole.
+ */
+export function spokenMessages(messages: { role: "user" | "assistant"; content: string }[], lines: boolean) {
+  const spoken = messages.map(({ role, content }) => ({
+    role,
+    content: ((lines && content.match(/\s*\S[^]*?(?=\n\S|$)/g)) || [content]).map(
+      (text): ContentBlock & { type: "text" } => ({ type: "text", text }),
+    ),
+  }));
+  const blocks = spoken.flatMap((m) => m.content);
+  for (const at of lines ? [1, 1 + CACHE_LOOKBACK] : [1]) {
+    const block = blocks.at(-at);
+    if (block) block.cache = true;
+  }
+  return spoken;
+}
+
 /**
  * An agent's spoken answer, through the Model Gateway on the server's model for calls, else the workspace's small
  * model: recorded as `voice` usage with the workspace and the agent, never held to the agent's budget. `onDelta` gets
@@ -582,21 +607,14 @@ export async function voiceReply(
   // Every turn, after the cached conversation: the date, weekday and time stay right however long the call runs.
   const now = nowLine(zone, null, null);
   const notes = [input.notes, stage, screenOff, now].filter(Boolean).join("\n\n");
-  // Next turn sends this same conversation with the reply and new words after it: a cache point on its end.
-  const spoken: ModelMessage[] = input.messages.map((m, i, all) =>
-    i < all.length - 1
-      ? m
-      : {
-          role: m.role,
-          content: [
-            { type: "text" as const, text: m.content, cache: true },
-            ...(notes ? [{ type: "text" as const, text: notes }] : []),
-          ],
-        },
-  );
   const server = deps.serverModel;
   const model = server?.model ?? (await deps.replyModel(call.orgId));
   if (!model) throw new ConflictError("This workspace has no model to answer with", "call.no_model");
+  const spoken = spokenMessages(
+    input.messages,
+    server ? server.endpoint.style === "anthropic" : modelProvider(model) === "anthropic",
+  );
+  if (notes) spoken.at(-1)?.content.push({ type: "text", text: notes });
   const result = await deps.gateway.complete({
     orgId: call.orgId,
     agentId: input.agentId,
