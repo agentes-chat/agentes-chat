@@ -402,7 +402,9 @@ DM, and joins as its guest (`call_participants.guest`). They get the call itself
 after: `callFor` stays the rule of whoever reads the conversation, so a route nobody thought of refuses them, and only what
 the call needs takes `callHere`. They never subscribe to the conversation: the call's events reach them on their own topic,
 as a view with no file they can't open and nobody who didn't come. Bringing people or agents, removing an agent and
-recording stay with the conversation's people, any of whom takes a guest out.
+recording stay with the conversation's people, any of whom takes a guest out. One taken out stays a guest until the media
+server has let them go, and is there as before if it couldn't. Whoever has no right to a seat any more gets none from a late
+event of the media server: their session is let go.
 
 An agent can't be asked to be discreet, so it isn't given what it shouldn't say. As a guest comes in, `calls.fresh_at` is
 set and the voice service makes every agent there forget what it knew, before the join is answered; one that can't
