@@ -114,7 +114,16 @@ describe("coding apps in the store", () => {
   const t3: CustomServer = {
     ...server("https://mcp.example.com/t3"),
     label: "Studio projects",
-    tools: [{ name: "t3_thread_launch", description: "", access: null, readOnlyHint: false }],
+    tools: [
+      {
+        name: "t3_thread_launch",
+        label: "Launch",
+        description: "",
+        access: null,
+        readOnlyHint: false,
+        firstSeenAt: "2026-10-23T12:00:00.000Z",
+      },
+    ],
   };
 
   test("coding apps live in Development and each is searchable by name or command", async () => {
@@ -536,22 +545,6 @@ test("icons only from our own path; brand colors only as #rrggbb; https addresse
   expect(isServerUrl("HTTPS://mcp.acme.dev")).toBe(true);
   expect(isServerUrl("ftp://mcp.acme.dev")).toBe(false);
   expect(isServerUrl("mcp.acme.dev")).toBe(false);
-});
-
-describe("Ferramentas: each pick saves at once (ADR 0016 addendum of 2026-12-09)", () => {
-  const read = (path: string) =>
-    Bun.file(new URL(`../../src/features/connectors/${path}`, import.meta.url).pathname).text();
-
-  test("no Salvar and nothing to decide: a pick saves that tool alone, as a person's decision", async () => {
-    const [screen, review] = await Promise.all([read("ToolsScreen.tsx"), read("ToolReview.tsx")]);
-    expect(screen).not.toContain("ChangedTools");
-    expect(screen).not.toMatch(/bottom: \(\s+<Button/);
-    expect(review).not.toContain("onSaveBar");
-    expect(review).toContain("tools: reviewDecisions([tool], { [tool.name]: level }, new Set([tool.name])),");
-    // Tools work as they come in: no group waiting for a decision, no accepting the suggestions.
-    for (const key of ["toolReview.decideTitle", "toolReview.acceptAll", "toolReview.review", "toolReview.missing"])
-      expect(review).not.toContain(key);
-  });
 });
 
 describe("GitHub through the agentes.chat app (ADR 0156), as the web shows it", () => {

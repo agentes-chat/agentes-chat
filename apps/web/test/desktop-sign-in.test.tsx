@@ -319,7 +319,7 @@ describe("in the browser, for the app", () => {
     });
   });
 
-  test("for an app that takes the link back: once done, back to the app, with a button for when the browser didn't", async () => {
+  test("for an app that takes the link back: once done, back to the app, and the tab says it can be closed", async () => {
     const first = createFakeAuth();
     await renderApp(`/desktop/sign-in?provider=github&request=${request}&back=1`, {
       api: createFakeApi(seedState({ me: null })),
@@ -342,11 +342,12 @@ describe("in the browser, for the app", () => {
       await act(async () => fireEvent.click(screen().getByRole("button", { name: /Sim, entrar no app/ })));
       await settle(3);
       expect(heading()).toBe("Tudo certo.");
-      expect(document.querySelector(".auth__lead")?.textContent).toBe("Voltando para o app.");
-      expect(assign.urls).toEqual(["agenteschat://desktop/signed-in"]);
-      expect(screen().getByRole("link", { name: "Abrir o app" }).getAttribute("href")).toBe(
-        "agenteschat://desktop/signed-in",
+      expect(document.querySelector(".auth__lead")?.textContent).toBe(
+        "Você entrou no app agentes.chat. Pode fechar esta aba.",
       );
+      expect(assign.urls).toEqual(["agenteschat://desktop/signed-in"]);
+      // The app's window signed itself in and comes forward on its own: no button to open it.
+      expect(screen().queryByRole("link", { name: "Abrir o app" })).toBeNull();
     } finally {
       assign.restore();
     }
@@ -373,6 +374,34 @@ describe("in the browser, for the app", () => {
       expect(screen().getByRole("link", { name: "Abrir o app" }).getAttribute("href")).toBe(
         "agenteschat://desktop/signed-in",
       );
+    } finally {
+      assign.restore();
+    }
+  });
+
+  test("the browser extension's way to the app: the conversation opens there, or here without the app", async () => {
+    const assign = recordAssign();
+    const org = "0197f0a2-5b1c-7c3e-9a10-2f4b6c8d0e12";
+    const agent = "0197f0a2-6d2e-7f41-8b20-3a5c7d9e1f34";
+    const link = (query: Record<string, string>) => `agenteschat://desktop/signed-in?${new URLSearchParams(query)}`;
+    const server = window.location.origin;
+    try {
+      for (const [query, here] of [
+        [{ server, org, agent }, `/org/${org}/dm/agent/${agent}`],
+        [{ server, org }, `/org/${org}/settings/devices`],
+        [{ server: "https://other.example.com", org, agent }, undefined],
+        [{ server, org: "../admin" }, undefined],
+      ] as const) {
+        await renderApp(`/desktop/back#${encodeURIComponent(link(query))}`, {
+          api: createFakeApi(seedState({ me: null })),
+        });
+        await settle(3);
+        expect(assign.urls.at(-1)).toBe(link(query));
+        expect(screen().queryByRole("link", { name: "Abrir neste navegador" })?.getAttribute("href") ?? undefined).toBe(
+          here,
+        );
+        cleanup();
+      }
     } finally {
       assign.restore();
     }

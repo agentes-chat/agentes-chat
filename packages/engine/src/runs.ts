@@ -107,6 +107,63 @@ export function usageWaitOf(run: Pick<AgentRun, "status" | "waitingMachineId" | 
   return null;
 }
 
+/** A wait that ends by itself this soon is no news to someone waiting on the answer (`longWaitOf`). */
+const SHORT_WAIT_MS = 90_000;
+
+/** Its computer gone for now: any other refusal of one (signed out, its AI switched off there) a person puts right. */
+const COMPUTER_AWAY: ReadonlySet<string> = new Set([
+  "machine_offline",
+  "machine_paused",
+  "lent_offline",
+  "lent_stalled",
+  "no_internet",
+]);
+
+/** A model its plan refuses for good (`refusalScope`): no reset ends it. */
+const NEVER_RESETS: ReadonlySet<string> = new Set(["region", "off", "inactive"]);
+
+/**
+ * What a parked run waits on, and when it goes on, when known (ISO). `ai`: it has nothing to think with until a person
+ * puts right what its note in the chat says; every other one ends by itself.
+ */
+export interface LongWait {
+  on: "plan" | "budget" | "computer" | "provider" | "ai";
+  until?: string;
+}
+
+/**
+ * What a loaded run is parked on for long: its plan's limit, its budget, its computer, its provider or having no AI.
+ * Null for one at work or that asked a person something, and for a wait that ends in moments: in a line for room, a computer just gone or
+ * waking, a budget held only by calls under way, a try or a reset within `SHORT_WAIT_MS`.
+ */
+export function longWaitOf(
+  run: Pick<AgentRun, "status" | "waitingMachineId" | "transcript">,
+  now = new Date(),
+): LongWait | null {
+  if (run.status !== "waiting_input") return null;
+  const t = run.transcript as {
+    waitingForBrain?: { code?: string; quiet?: boolean; resetsAt?: string; scope?: string };
+    outage?: { since?: number; at?: number };
+  } | null;
+  const soon = now.getTime() + SHORT_WAIT_MS;
+  const usage = usageWaitOf(run);
+  if (usage) {
+    if (NEVER_RESETS.has(t?.waitingForBrain?.scope ?? "")) return { on: "ai" };
+    const until = t?.waitingForBrain?.resetsAt;
+    if (until ? Date.parse(until) <= soon : usage === "budget") return null;
+    return { on: usage, ...(until ? { until } : {}) };
+  }
+  if (run.waitingMachineId) {
+    const wait = t?.waitingForBrain;
+    if (!wait || wait.quiet || wait.code === "busy" || wait.code === "machine_dropped") return null;
+    return { on: COMPUTER_AWAY.has(wait.code ?? "") ? "computer" : "ai" };
+  }
+  if (!outageParkedOf(run)) return null;
+  // One down for a while is said however soon the next try comes.
+  const { since = 0, at = 0 } = t?.outage ?? {};
+  return at <= soon && now.getTime() - since < SHORT_WAIT_MS ? null : { on: "provider" };
+}
+
 /**
  * Where a run's replies go: asked in the main timeline (a channel or a
  * DM), it answers in the main timeline; asked in a thread, in
@@ -392,7 +449,7 @@ const PLAN_BRAINS: ReadonlySet<ComputerBrainKind> = new Set(["claude_code", "cod
 
 /** `cause@Provider: detail`, after a stored `provider_error:` or `gave_up:`. Older rows hold only the detail. */
 const PROVIDER_FAILURE =
-  /^(no_credit|invalid_key|no_access|plan_no_access|model_unavailable|rate_limit|down|timeout|unreachable|said|ours)@(.*?): ([\s\S]*)$/;
+  /^(no_credit|invalid_key|no_access|plan_no_access|model_unavailable|rate_limit|down|timeout|unreachable|too_many_tools|said|ours)@(.*?): ([\s\S]*)$/;
 
 /** A provider failure as a run stores it (`runErrorDetail` reads it back). */
 export function providerFailureText(kind: "provider_error" | "gave_up", error: ProviderError) {
@@ -639,18 +696,13 @@ export const canceledBySql = (error: SQL) =>
     then split_part(substring(${error} from ${sql.raw(String(CANCELED_BY.length + 1))}), '|', 1) end)`;
 
 /**
- * Whether Continuar can go on from how a run ended (`continueRun`): a person stopped it, its reply says it reached its
- * step limit or was stuck (`meta.stepLimit`), or its AI provider cut its background work off. A work that ended any
- * other way is followed up instead (`endWork`).
+ * Whether Continuar can go on from how a run ended (`continueRun`): a person stopped it, or its AI provider cut its
+ * background work off. A work that ended any other way is followed up instead (`endWork`).
  */
-export function continuableEnd(
-  run: Pick<AgentRun, "status" | "error" | "workId" | "transcript">,
-  reply: { meta: Record<string, unknown> } | null | undefined,
-) {
+export function continuableEnd(run: Pick<AgentRun, "status" | "error" | "workId" | "transcript">) {
   if (!run.transcript) return false;
   if (run.status === "canceled") return canceledBy(run.error) !== null;
-  if (run.status === "failed") return Boolean(run.workId) && providerFailure(run.error) !== null;
-  return run.status === "done" && Boolean(reply?.meta.stepLimit);
+  return run.status === "failed" && Boolean(run.workId) && providerFailure(run.error) !== null;
 }
 
 export const isTerminal = (status: RunStatus) => RUN_TRANSITIONS[status].length === 0;

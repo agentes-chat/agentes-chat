@@ -430,6 +430,12 @@ const GAP_WEBHOOKS = "not in the MCP yet: incoming webhooks (GitHub, Sentry)";
 
 /** Write routes that stay in the app, with why. The `GAP_` ones are owed: the next tool actions to add. */
 const APP_ONLY: Record<string, string> = {
+  // A large file in parts (ADR 0328): bytes on their way from a device. An AI app sends its files with file_upload.
+  "POST /uploads": "bytes from a device, in parts",
+  "POST /uploads/:uploadId/links": "bytes from a device, in parts",
+  "PUT /uploads/:uploadId/parts/:number": "bytes from a device, in parts",
+  "POST /uploads/:uploadId/finish": "bytes from a device, in parts",
+  "DELETE /uploads/:uploadId": "bytes from a device, in parts",
   "POST /runs/:runId/work-thread": WORK_DESTINATION,
   "PUT /captcha": WORKSPACE_SWITCH,
   "POST /captcha/:attemptId/cancel": WORKSPACE_SWITCH,
@@ -738,10 +744,17 @@ const APP_ONLY: Record<string, string> = {
   "POST /calls/:callId/people": AT_THE_DEVICE,
   "DELETE /calls/:callId/agents/:agentId": AT_THE_DEVICE,
   "POST /calls/:callId/agents/:agentId/quiet": AT_THE_DEVICE,
+  "DELETE /calls/:callId/agents/:agentId/screen": AT_THE_DEVICE,
   "DELETE /calls/:callId/people/:userId": AT_THE_DEVICE,
   "POST /calls/:callId/people/:userId/mute": AT_THE_DEVICE,
   "POST /calls/:callId/recordings": AT_THE_DEVICE,
   "DELETE /calls/:callId/recordings/:recordingId": AT_THE_DEVICE,
+  "POST /channels/:channelId/meetings": AT_THE_DEVICE,
+  "POST /meetings/:meetingId/leave": AT_THE_DEVICE,
+  "POST /meetings/:meetingId/again": AT_THE_DEVICE,
+  "POST /meetings/:meetingId/asks/:askId": AT_THE_DEVICE,
+  "PUT /meetings/:meetingId/file": AT_THE_DEVICE,
+  "POST /meeting-invites/:inviteId": AT_THE_DEVICE,
   "POST /calls/:callId/recap/tasks": GAP_STEP,
   "PUT /first-delivery": GAP_STEP,
   "POST /plugins/:pluginId/restart": GAP_STEP,

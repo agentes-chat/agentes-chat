@@ -36,6 +36,12 @@ const INSTALL = "install-level settings of the server (self-hosted), not a works
 const OWN_WORDS = "the person's own words in the chat: Lodi speaks as itself, never as the person";
 
 const LODI_APP_ONLY: Record<string, string> = {
+  // A large file in parts (ADR 0328): bytes on their way from a device, never an agent's.
+  "POST /uploads": "bytes from a device, in parts",
+  "POST /uploads/:uploadId/links": "bytes from a device, in parts",
+  "PUT /uploads/:uploadId/parts/:number": "bytes from a device, in parts",
+  "POST /uploads/:uploadId/finish": "bytes from a device, in parts",
+  "DELETE /uploads/:uploadId": "bytes from a device, in parts",
   "PUT /captcha": WORKSPACE_SWITCH,
   "POST /captcha/:attemptId/cancel": WORKSPACE_SWITCH,
   "POST /api/app/account/email": PROVES_WHO,
@@ -216,10 +222,17 @@ const LODI_APP_ONLY: Record<string, string> = {
   "POST /calls/:callId/people": AT_THE_SCREEN,
   "DELETE /calls/:callId/agents/:agentId": AT_THE_SCREEN,
   "POST /calls/:callId/agents/:agentId/quiet": AT_THE_SCREEN,
+  "DELETE /calls/:callId/agents/:agentId/screen": AT_THE_SCREEN,
   "DELETE /calls/:callId/people/:userId": AT_THE_SCREEN,
   "POST /calls/:callId/people/:userId/mute": AT_THE_SCREEN,
   "POST /calls/:callId/recordings": AT_THE_SCREEN,
   "DELETE /calls/:callId/recordings/:recordingId": AT_THE_SCREEN,
+  "POST /channels/:channelId/meetings": AT_THE_SCREEN,
+  "POST /meetings/:meetingId/leave": AT_THE_SCREEN,
+  "POST /meetings/:meetingId/again": CARD_TAP,
+  "POST /meetings/:meetingId/asks/:askId": CARD_TAP,
+  "PUT /meetings/:meetingId/file": AT_THE_SCREEN,
+  "POST /meeting-invites/:inviteId": CARD_TAP,
   "POST /calls/:callId/recap/tasks": CARD_TAP,
   "PUT /artifacts/:artifactId/wave": AT_THE_SCREEN,
   "POST /blocks/:artifactId/draw": AT_THE_SCREEN,

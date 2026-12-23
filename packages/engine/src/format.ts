@@ -339,6 +339,12 @@ export function clockOf(seconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
+/** The seconds the first clock like `clockOf`'s in a text says ("4:05", "[1:02:03]", "4:05-4:12"); null: it has none. */
+export function clockSeconds(clock: string): number | null {
+  const parts = /(?:\d+:)?\d+:\d{2}/.exec(clock)?.[0].split(":");
+  return parts ? parts.reduce((total, part) => total * 60 + Number(part), 0) : null;
+}
+
 /** A coordinate as an SVG the server writes holds it: two decimals at most, no trailing zeros. */
 export const svgNumber = (v: number) => String(Math.round(v * 100) / 100);
 
@@ -392,6 +398,12 @@ export function getOrMake<K, V>(map: Map<K, V>, key: K, make: () => V): V {
   const made = make();
   map.set(key, made);
   return made;
+}
+
+export function groupBy<T>(rows: readonly T[], key: (row: T) => string) {
+  const groups = new Map<string, T[]>();
+  for (const r of rows) getOrMake(groups, key(r), () => []).push(r);
+  return groups;
 }
 
 /** Letters and digits without accents, as the apps make a handle from a name (`handleFrom` in packages/client). */

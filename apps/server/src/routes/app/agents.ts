@@ -99,6 +99,7 @@ import { isCameraScene } from "@agenteschat/ui/camera/catalog";
 import { createRoute, z } from "@hono/zod-openapi";
 import {
   type AppDeps,
+  aiCheckOf,
   aiStatusDeps,
   body,
   createAppRouter,
@@ -731,7 +732,7 @@ export function agentRoutes(deps: AppDeps) {
         200: json(
           z.object({
             baseURL: z.string().openapi({ description: "The address as it will be stored." }),
-            models: z.array(z.object({ id: z.string(), label: z.string().optional() })),
+            models: z.array(z.object({ id: z.string(), label: z.string().optional(), images: z.boolean().optional() })),
             error: z.string().optional(),
           }),
         ),
@@ -2360,10 +2361,17 @@ export function agentRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, agentId } = c.req.valid("param");
       const input = c.req.valid("json");
-      const view = await setAgentBrain({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, agentId, {
-        ...input,
-        scope: input.scope ?? "mine",
-      });
+      const ai = aiCheckOf(deps);
+      const view = await setAgentBrain(
+        { db, pubsub: adapters.pubsub, ...(ai ? { ai } : {}) },
+        c.get("user").id,
+        orgId,
+        agentId,
+        {
+          ...input,
+          scope: input.scope ?? "mine",
+        },
+      );
       // Its computers hear which account each agent thinks with (system mode lends the folders by it), on every save:
       // the one an old plan was on may be none the view shows (the team's right hand, which is on no computer).
       await publishMachineAgentsChanged(adapters.pubsub, orgId);
@@ -2415,7 +2423,7 @@ export function agentRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId } = c.req.valid("param");
       const input = c.req.valid("json");
-      const results = await applyAgentSetup({ db }, c.get("user").id, orgId, input);
+      const results = await applyAgentSetup({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, input);
       // Their computers hear which account each agent thinks with now (system mode lends the folders by it).
       if (!input.preview && results.some((r) => r.status === "applied")) {
         await publishMachineAgentsChanged(adapters.pubsub, orgId);

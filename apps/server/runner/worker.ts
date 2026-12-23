@@ -36,7 +36,7 @@ import { readLines } from "./lines";
 import { McpBridge, type McpTaskInfo, mcpSocketPath } from "./mcp";
 import { type ParkedCli, parkedClis } from "./parked-clis";
 import { agentWorkspace } from "./paths";
-import type { FetchLike } from "./push";
+import { type FetchLike, PUSH_STEP_HEADER } from "./push";
 import { ENTER_MS, type ScopeKind, type Spawn, spawnGated } from "./scope-gate";
 import { type ActivatedSecret, agentSecrets, handleSecret, secretValue } from "./secrets";
 import { AGENTS_CGROUP, agentCgroup, systemdBooted } from "./service";
@@ -84,7 +84,7 @@ export interface WorkerOptions {
   /** Tests: how `agent-browser` and Chrome start, and Chrome's debugging endpoint. */
   browser?: Pick<
     BrowserManagerOptions,
-    "command" | "chrome" | "startChrome" | "isOurChrome" | "fetch" | "windowDrawMs"
+    "command" | "chrome" | "startChrome" | "isOurChrome" | "fetch" | "connectDevtools" | "windowDrawMs"
   >;
 }
 
@@ -127,6 +127,7 @@ function parseWorkerState(f: Record<string, unknown>): WorkerState | null {
         paused,
         limits,
         desktopViewers: viewers,
+        ...(f.desktopInCall === true ? { desktopInCall: true } : {}),
         ...(f.browserKept === true ? { browserKept: true } : {}),
         privateNetwork: f.privateNetwork === true,
         egressProxy,
@@ -515,6 +516,7 @@ export class WorkerLink {
           contentType: headers.get("content-type") ?? "",
           name: headers.get("x-agentes-file-name") ?? "",
           sha256: headers.get("x-agentes-sha256") ?? "",
+          ...(headers.has(PUSH_STEP_HEADER) ? { step: headers.get(PUSH_STEP_HEADER) ?? "" } : {}),
         } satisfies WorkerLinkFrame),
       );
     });
@@ -740,6 +742,7 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
       ensure: ensureDesktop("browser"),
       session: () => desktop,
       status: () => ({ running: desktop !== null, streams: state.desktopViewers ?? 0 }),
+      inCall: () => state.desktopInCall === true,
     },
     onChange: () => queueMicrotask(lease),
     kept: () => state.browserKept === true,
@@ -870,7 +873,9 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
     // Desktop use needs both switches: its helpers stop with either.
     const use = (s: WorkerState) => s.access.tools.desktop === true && s.access.tools.commands;
     if (use(state) && !use(next)) desktopUse.stopAll();
+    const tabs = state.desktopInCall !== next.desktopInCall;
     state = next;
+    if (tabs) browser.hideTabs(o.agentId);
     setEgressProxy(next.egressProxy ?? null);
     tasks.setLimits({
       maxConcurrent: next.limits.maxConcurrentTasks,

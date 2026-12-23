@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  bigint,
   boolean,
   check,
   foreignKey,
@@ -236,6 +237,9 @@ export interface MachineSizeRecord {
   system?: string;
   /** Physical cores (`MachineSize.cores`); `cpus` counts logical CPUs. Absent from an older runner and Windows. */
   cores?: number;
+  /** Its maker's model and what kind of box it is (`MachineSize.model`, `formFactor`); absent from an older runner. */
+  model?: string;
+  formFactor?: "laptop" | "desktop" | "server";
 }
 
 /** How busy a computer got over the last day (protocol 22: `MachineLoad` in the protocol), and when it said so. */
@@ -254,6 +258,8 @@ export interface MachineLoadRecord {
   /** The workspace disk's size in GB, and what takes it by kind (`MachineLoad.diskGb`, `diskParts`). */
   diskGb?: number;
   diskParts?: { projects: number; apps: number; agents: number; caches: number; system: number };
+  /** What each agent's home holds, GB by agent id (`MachineLoad.diskAgents`). */
+  diskAgents?: Record<string, number>;
   /** What the agents' temporary folders held in memory, GB (`MachineLoad.agentTmpRamGb`). */
   agentTmpRamGb?: number;
   /**
@@ -654,6 +660,12 @@ export const machineAccounts = pgTable(
     lastSuccessAt: timestamp({ withTimezone: true }),
     /** When it last became signed in (a sign-in finished, or a signed-out one came back); null: since `createdAt`. */
     signedInAt: timestamp({ withTimezone: true }),
+    /**
+     * Since when the computer's list of its accounts leaves this one out (`syncMachineAccounts`): it goes, and its
+     * agents are released, only once it is still missing `ACCOUNT_MISSING_GRACE_MS` later, never on one list a runner
+     * sent while starting or moving. Null: the last list had it.
+     */
+    missingSince: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     lastUsedAt: timestamp({ withTimezone: true }),
@@ -852,7 +864,7 @@ export const machineFilePulls = pgTable(
       .references(() => machines.id, { onDelete: "cascade" }),
     storageConfigId: uuid(),
     blobKey: text().notNull(),
-    size: integer().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

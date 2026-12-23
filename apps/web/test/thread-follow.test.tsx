@@ -3,14 +3,19 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { Message } from "@agenteschat/client";
+import type { ApiClient, CodingTask, Message } from "@agenteschat/client";
+import { applyStyles, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { appCss } from "./app-css";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
-import { renderApp, screen, settle } from "./render";
+import { click, press } from "./new-agent-flow";
+import { renderApp, screen, settle, showIn } from "./render";
 
-/** Following a thread on the web: the thread header's bell and the root's right click. */
+/** Following a thread on the web: the thread header's bell, a coding session's menu and the root's right click. */
 
 afterEach(() => cleanup());
+
+const PULL = "https://example.com/acme/shop/pull/42";
 
 const withThread = async () => {
   const state = seedState();
@@ -103,4 +108,79 @@ test("the thread's header has a bell, pushed in while I follow it", async () => 
   await settle(4);
   expect(calls(state).at(-1)).toEqual(["threadFollows.unfollow", "m-1"]);
   expect(within(panel).getByRole("button", { name: "Seguir thread" }).getAttribute("aria-pressed")).toBe("false");
+});
+
+/** The thread of a coding session, open beside its channel. */
+const withSession = async (over: Partial<CodingTask> = {}, prepare?: (api: ApiClient) => Promise<unknown>) => {
+  const { state, api } = await withThread();
+  const root = state.messages.find((m) => m.id === "m-1") as Message;
+  // An agent's message that started a coding task: its thread is the session's.
+  root.author = { type: "agent", id: ADA_ID };
+  root.meta = { codingTask: { id: "ct1" } };
+  api.code.task = async () =>
+    ({
+      id: "ct1",
+      threadId: "m-1",
+      provider: "t3",
+      title: "Corrigir o total do carrinho",
+      project: "acme/shop",
+      state: "working",
+      text: null,
+      url: null,
+      prUrl: null,
+      prState: null,
+      ci: null,
+      canControl: true,
+      updatedAt: new Date().toISOString(),
+      ...over,
+    }) satisfies CodingTask;
+  await prepare?.(api);
+  const { services } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}?thread=m-1`, { api });
+  await settle(10);
+  return { state, services };
+};
+
+test("a coding session's thread is followed and unfollowed from its bar's menu", async () => {
+  const { state } = await withSession();
+  const panel = within(screen().getByRole("complementary", { name: "Thread" }));
+  // The bar has no bell here, so the menu is the only way.
+  expect(panel.queryAllByRole("button", { name: "Seguir thread" }).length).toBe(0);
+  const choose = async (name: string) => {
+    await press(panel.getByRole("button", { name: "Mais ações da thread" }), "Enter");
+    await settle(4);
+    await click(within(screen().getByRole("menu")).getByRole("menuitem", { name }));
+    await settle(6);
+  };
+
+  await choose("Seguir thread");
+  expect(calls(state)).toEqual([["threadFollows.follow", "m-1"]]);
+  await choose("Deixar de seguir thread");
+  expect(calls(state)).toEqual([
+    ["threadFollows.follow", "m-1"],
+    ["threadFollows.unfollow", "m-1"],
+  ]);
+});
+
+test("a closed coding session's bar gives the agent's line its room on a phone: Closed goes under it", async () => {
+  const { services } = await withSession({ state: "completed", prUrl: PULL, prState: "open", ci: "pending" }, (api) =>
+    api.threads.act(ORG_ID, "m-1", "close"),
+  );
+  const undo = applyStyles(await appCss("components/threads/threads.css", "components/code/coding-thread.css"), {
+    width: 320,
+    height: 700,
+    touch: true,
+  });
+  await showIn(services, "de");
+  await settle(4);
+  const bar = document.querySelector(".thread-head__bar") as Element;
+  const state = bar.querySelector(".thread-head__place") as Element;
+  // No "·" with nothing before it.
+  expect(state.textContent).toBe("Geschlossen");
+  expect([styleOf(bar, "flex-wrap"), styleOf(state, "flex-basis"), styleOf(state, "order")]).toEqual([
+    "wrap",
+    "100%",
+    "1",
+  ]);
+  (globalThis as { geometrySnapshot?: () => void }).geometrySnapshot?.();
+  undo();
 });

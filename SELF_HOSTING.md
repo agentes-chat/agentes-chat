@@ -505,8 +505,8 @@ point the proxy at `127.0.0.1:3000`. The proxy must:
 
 - upgrade WebSockets on `/api/ws` (browsers), `/api/machines/connect` (connected computers), and
   `/api/desktop`, `/api/terminal` and `/api/machines/stream` (agents' screens and terminals);
-- allow request bodies of at least 257 MiB for Drive uploads (256 MiB per file plus multipart headers).
-  Skill archives can use about 194 MiB on the wire, including base64. A smaller proxy limit still blocks those requests;
+- allow request bodies of at least 32 MiB. A Drive file of any size goes up in parts of 8 MiB. Skill archives can use
+  about 194 MiB on the wire, including base64, and agent packages 257 MiB: a smaller limit blocks the larger ones;
 - keep sockets open: the app and its clients exchange a ping at least every 30 s, so a read timeout
   of 60 s (nginx's default) or more works;
 - send the client's address in `X-Forwarded-For`.
@@ -983,7 +983,8 @@ ones a self-hosted instance usually touches:
 | `EMAIL_FROM`, `EMAIL_REPLY_TO` | `agentes.chat <ping@HOST>`, HOST being the host of `PUBLIC_URL` | Sender of the app's emails. Its domain must be verified with your email provider. |
 | `EMAIL_ART` | `auto` | Where emails get their pictures (the logo, agents' faces): from this server's `/email/` when its address is public, else attached to each message. `attach` always attaches them, for a public address people outside still can't open (an access proxy, a VPN, an IP allowlist). |
 | `FILES_DIR` | `/data/files`, set by the compose file | Folder for uploaded files, on the `files` volume. |
-| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | | Files in an S3-compatible bucket instead, when all four are set. `S3_REGION` (default `auto`); `S3_PATH_STYLE=true` for MinIO and Garage. Videos and downloads then come straight from the bucket by short-lived signed links (an `https` endpoint only; an `http` one always goes through the server): set `S3_PRESIGNED_URLS=false` when browsers can't reach `S3_ENDPOINT` (a bucket on a private network), and the server sends every file itself. |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | | Files in an S3-compatible bucket instead, when all four are set. `S3_REGION` (default `auto`); `S3_PATH_STYLE=true` for MinIO and Garage. Videos and downloads then come straight from the bucket by short-lived signed links (an `https` endpoint only; an `http` one always goes through the server): set `S3_PRESIGNED_URLS=false` when browsers can't reach `S3_ENDPOINT` (a bucket on a private network), and the server sends every file itself. Uploads over 8 MB go straight to the bucket too, once it has a CORS rule for your address (below, **Files**). |
+| `MAX_FILE_MB` | `10240`, or `1024` with files in Postgres | The largest file people and agents may add, in MB. |
 | `RUN_MIGRATIONS_ON_BOOT` | `true` | `false` only if you run `docker compose run --rm agentes migrate` yourself before each start. |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
 | `LOG_FORMAT` | `json` | `gcp` for Google Cloud Logging (`severity` and `message`). |
@@ -1117,6 +1118,26 @@ The model may give at most 1024 numbers per vector; fewer are padded with zeros.
 volume. With all four `S3_*` variables set they go to that bucket instead, and with neither, into
 Postgres. Choose before the first upload: a file stays in the store it was written to. An
 organization can also keep its files in a bucket of its own (**Settings → Storage**).
+
+A file can have up to 10 GB (`MAX_FILE_MB`), 1 GB when files are in Postgres. Over 8 MB it goes up in parts, so the
+server never holds one whole, a proxy's body limit (Cloudflare's 100 MB) doesn't stop it, and a dropped connection sends
+again only the part that failed. With a bucket the parts go straight from the browser to it, when the bucket has a CORS
+rule for your address. Without the rule they go through the server, which works too and uses its bandwidth. The rule, on
+Cloudflare R2 (**Settings → CORS policy**; other stores take the same fields):
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://chat.example.com"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["*"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+An upload nobody finished leaves the bucket after 24 hours by itself. A lifecycle rule that aborts incomplete multipart
+uploads after 2 days covers a server that was off meanwhile (R2 has one of 7 days already).
 
 **Social and ads connectors of our own (optional).** Telegram needs nothing from you: each workspace makes a bot with
 @BotFather and pastes its token in **Add connector → Telegram**. X, Threads, Meta Ads and TikTok each need a developer
@@ -1611,8 +1632,9 @@ with its browser, files and a terminal, that you watch live and take control of 
 The details (memory, the look, who may take control) are under **Desktops and terminal (Linux)** below.
 
 The computer runs the agents' commands and their browser. Each agent uses a profile of its own.
-The desktop app can download Chrome for Testing when it finds no compatible browser. In **Folders
-and tools**, you can also install the coding programs available for your platform.
+Agents' browsers run on Google Chrome, the one people use every day (never Chrome for Testing or Chromium).
+On a Mac or a PC without it, the runner installs Google Chrome stable from Google's own installer (checking
+Google's signature first), and it keeps itself up to date. In **Folders and tools**, you can also install the coding programs available for your platform.
 These include Claude Code, Codex, Cursor CLI, OpenCode, xAI's Grok Build, Google's Antigravity CLI and
 Cognition's Devin CLI. Sign in to the subscription you want your agents to use. OpenCode's free models
 need no sign-in.
@@ -1674,15 +1696,18 @@ On a Linux server, the installer's `--system` option (below) installs Google Chr
 repository (its signing key checked against its fingerprint) when the computer has none, with a
 systemd timer (`agentes-chrome-update.timer`) that upgrades it, and nothing else, every 6 hours. With the command
 above, install Google Chrome yourself (on Debian and Ubuntu, the `.deb` from google.com/chrome adds
-Google's repository). Computers that ran Chrome for Testing for their agents move to Google Chrome when
-the installer runs again (or the runner updates, outside `--system`), and the agents stay signed in.
-Without root nothing installs Chrome for you: `agentes-runner update` and the installer say so, with
-where to get it, and when a computer's runner connects without a Chrome, whoever connected it gets a
-notification once (with the browser switched on there).
+Google's repository). Computers that ran Chrome for Testing or Chromium for their agents move to Google
+Chrome when the installer runs again (or the runner updates, outside `--system`), and the agents stay
+signed in. Without root on Linux nothing installs Chrome for you: `agentes-runner update`,
+`agentes-runner doctor` and the installer say so, with the command that installs it:
 
-Google makes no Chrome for Linux on ARM, so there (an arm64 server or VM) the agents' browser is the
-computer's Chromium: Debian's (`sudo apt install chromium`) or Ubuntu's snap (`sudo snap install chromium`).
-`--system` installs Debian's with the same update timer, and agent-browser's arm64 build.
+```sh
+curl -fsSLo /tmp/google-chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_$(dpkg --print-architecture).deb && sudo apt-get install -y /tmp/google-chrome.deb
+```
+
+When a computer's runner connects without a Chrome, whoever connected it gets a notification once (with
+the browser switched on there). Linux on ARM (an arm64 server or VM) gets Google Chrome too, from the same
+repository; `--system` also installs agent-browser's arm64 build.
 
 **Desktops and terminal (Linux).** On a Linux computer each agent can have a desktop of its own, with
 its browser on it, that people watch live from the agent's page and take control of when it needs a
@@ -2018,7 +2043,7 @@ it takes the defaults. Use `--requirements all`, `--requirements none` or a comm
 
 | Group | What the setup prepares |
 | --- | --- |
-| `browser` | Google Chrome, or on ARM Chromium from Debian's apt or Ubuntu's snap. |
+| `browser` | Google Chrome stable from Google's apt repository (x86_64 and arm64). |
 | `desktop` | TigerVNC (the Xvnc server is called `Xtigervnc`), XFCE, the file manager and terminal. The runner starts a screen when needed. |
 | `claude` | Claude Code from Anthropic's installer, copied to `/usr/local/bin`. |
 | `codex` | The latest Codex release from OpenAI's GitHub, including its helpers, in `/usr/local/lib/codex` and linked from `/usr/local/bin`. |
@@ -2352,8 +2377,9 @@ that restarts a stuck process.
 <summary><b>From source</b></summary>
 
 To run your own changes, or before anything is published to GHCR and npm, build the image and the
-setup from a checkout. You need Git, Docker and [Bun](https://bun.sh) (`packageManager` in
-package.json names the version):
+setup from a checkout. You need Git, Docker with its buildx plugin (`docker buildx version` answers;
+the older builder can't build this image) and [Bun](https://bun.sh) (`packageManager` in package.json
+names the version):
 
 ```sh
 git clone https://github.com/agentes-chat/agentes-chat.git
@@ -2603,7 +2629,7 @@ that computer: its `Desktops` and `Terminal` lines say what is missing (the runn
 newer, the packages, or the switch), as in Agent computers above.
 
 **An agent says "Google Chrome isn't installed on this computer".** Install Google Chrome there
-(google.com/chrome), or Chromium on Linux on ARM (as the message says); on a computer installed with
+(google.com/chrome, or the command the message gives on Linux); on a computer installed with
 `--system`, run that same install command again.
 The next request works, no restart needed. "Google Chrome didn't start" names the system libraries it
 lacks when that is why, and the runner's log keeps what Chrome printed. Each of these is also sent to
