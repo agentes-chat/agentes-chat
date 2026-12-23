@@ -62,10 +62,8 @@ export type RequestKind =
   | "event";
 
 /**
- * The kinds where an agent asks a person for something (`.rq--ask`): the decision's buttons side by side, its main
- * action the kit's own, the one strong button of the card, and the others plates of the card's well (`ButtonTint ink`,
- * ADR 0273, addendum of 2026-12-14, second round). The others (a proposal, a new agent, a team, a first task) offer
- * changes with the kit's own buttons. Every request in a message takes one width (request-card.css).
+ * The kinds where an agent asks a person for something: with no title of its own, the agent's words are what it asks.
+ * The others (a proposal, a new agent, a team, a first task) offer changes.
  */
 const ASKS: ReadonlySet<RequestKind> = new Set<RequestKind>([
   "approval",
@@ -456,14 +454,14 @@ export function RequestCard({
     <RequestResult answer={answer} />
   ) : (
     (acts || end) && (
-      <div className="rq__foot ac-tailrow">
-        {/* An agent asking a person: its main action the kit's own, the others plates of the card's well, side by side
-            (request-card.css). */}
-        <ButtonTint ink={ASKS.has(kind)} color={null}>
-          {acts}
-          {end && <span className="rq__end ac-tail">{end}</span>}
-        </ButtonTint>
-      </div>
+      <RequestFoot>
+        {acts}
+        {end && (
+          <ButtonTint color={null}>
+            <span className="rq__end ac-tail">{end}</span>
+          </ButtonTint>
+        )}
+      </RequestFoot>
     )
   );
   // Decided, a card with a heading keeps what it is about and folds away what asked; how it ended takes the buttons'
@@ -664,7 +662,6 @@ export function RequestCard({
         ref={root}
         className={cx(
           "rq ac-msgcard rq--ended rq--titled rq--receipt",
-          ASKS.has(kind) && "rq--ask",
           alone && "rq--alone",
           dated && "rq--dated",
           bubbled && "rq--bubble ac-msgcard--bubble",
@@ -695,8 +692,6 @@ export function RequestCard({
         "rq ac-msgcard",
         docks && "rq--docked",
         elsewhere && "wait-review",
-        // An agent asking a person: in a message, one of its bubbles.
-        ASKS.has(kind) && "rq--ask",
         muted && "rq--muted",
         ended && "rq--ended",
         heading && "rq--headed",
@@ -736,6 +731,21 @@ export function RequestCard({
       />
       {docked.slot && createPortal(card, docked.slot)}
     </>
+  );
+}
+
+/**
+ * The one row of actions of every card in a conversation, written in this order: the main action (`primary`), one
+ * other, the card's ⋯ (`MoreMenu`) with the rest, and last what puts the card away. The main one ends the row
+ * (request-card.css) and the others are plates of the card's well.
+ */
+export function RequestFoot({ children }: { children: ReactNode }) {
+  return (
+    <div className="rq__foot ac-tailrow">
+      <ButtonTint ink color={null}>
+        {children}
+      </ButtonTint>
+    </div>
   );
 }
 
@@ -1039,7 +1049,7 @@ export function RequestNote({
   label?: string;
   /** Behind the ⓘ beside the title: plain sentences only. */
   hint?: ReactNode;
-  /** The footer's kit buttons: one primary, the others ghosts. */
+  /** The footer's kit buttons, as `RequestFoot` takes them. */
   actions?: ReactNode;
   /** The one sentence. */
   children?: ReactNode;
@@ -1058,7 +1068,7 @@ export function RequestNote({
       )}
       {lead && <p className="rq__lead">{inlineWords(lead, "rq")}</p>}
       {children && <p className="rq__note">{children}</p>}
-      {actions && <div className="rq__foot">{actions}</div>}
+      {actions && <RequestFoot>{actions}</RequestFoot>}
     </div>
   );
 }

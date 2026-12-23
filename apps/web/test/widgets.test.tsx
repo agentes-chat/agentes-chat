@@ -111,8 +111,8 @@ const live = () => mural().querySelector("p.ac-visually-hidden[aria-live]")?.tex
  * paragraph, which is its hover text (`why`).
  */
 const said = (card: HTMLElement) => ({
-  line: card.querySelector(".wg__say .wg__line")?.firstChild?.textContent ?? "",
-  why: card.querySelector(".wg__say .wg__why")?.textContent ?? "",
+  line: card.querySelector(".wg__say .wg__line")?.textContent ?? "",
+  why: card.querySelector(".wg__say .wg__saybub")?.getAttribute("title") ?? "",
 });
 const COULDNT = "Não consegui atualizar";
 const NEEDS_AI = "Preciso de uma IA para atualizar";
@@ -126,6 +126,14 @@ const panelMenu = async (panel: HTMLElement) => {
   await act(async () => fireEvent.pointerDown(more, { button: 0, ctrlKey: false }));
   await settle(2);
   return within(screen().getByRole("menu", { name: "Mais" }));
+};
+
+/** The page header's ⋯, open. */
+const headerMenu = async () => {
+  const more = within(document.querySelector(".ac-pagehead") as HTMLElement).getByRole("button", { name: /^Mais/ });
+  await act(async () => fireEvent.pointerDown(more, { button: 0, ctrlKey: false }));
+  await settle(2);
+  return within(screen().getByRole("menu"));
 };
 
 /** happy-dom lays nothing out: the cells in the board's order, 4 a row, 200×160 with 10px between them. */
@@ -174,19 +182,23 @@ describe("My Home as a mural (ADR 0135)", () => {
     expect(card.querySelector(".wg__head")?.nextElementSibling?.classList.contains("wg__say")).toBe(true);
     expect(card.querySelector(".wg__foot")).toBeNull();
     expect(card.getAttribute("data-w")).toBe("2");
-    // The bars, and the failed one: its agent says it couldn't update, and why, with Resolve beside it.
+    // The bars, and the failed one: its agent says it couldn't update (why on hover), with Resolve beside it.
     expect(widget("Pedidos por status").querySelectorAll(".wk-bar")).toHaveLength(3);
     const failed = widget("Tempo de build");
     expect(failed.getAttribute("data-state")).toBe("failed");
     expect(said(failed)).toEqual({ line: COULDNT, why: "A última atualização terminou sem dados." });
+    expect(failed.textContent).not.toContain("terminou sem dados");
     expect(within(failed).getByRole("button", { name: "Resolver" }).closest(".wg__sayact")).toBeTruthy();
     expect(failed.querySelector(".wg__foot")).toBeNull();
-    // A widget is added from Início's page header (Organize and + Widget, as a board's page has them, then Painéis):
+    // A widget is added from Início's page header (+ Widget, then a ⋯ with Organize and the boards' list):
     // the board has no add tile, and the mural no title of its own (the greeting is the page's one).
     const head = document.querySelector(".ac-pagehead__actions") as HTMLElement;
-    expect(within(head).getByRole("button", { name: "Organizar" }).getAttribute("aria-pressed")).toBe("false");
     expect(within(head).getByRole("button", { name: "Adicionar widget" }).textContent).toBe("Widget");
-    expect(within(head).getByRole("link", { name: "Painéis" }).getAttribute("href")).toBe(`/org/${ORG_ID}/dashboards`);
+    const more = await headerMenu();
+    expect(more.getByRole("menuitem", { name: "Organizar" })).toBeTruthy();
+    expect(more.getByRole("menuitem", { name: "Ver todos os painéis" })).toBeTruthy();
+    await act(async () => fireEvent.keyDown(screen().getByRole("menu"), { key: "Escape" }));
+    await settle(2);
     expect(screen().getAllByRole("button", { name: "Adicionar widget" })).toHaveLength(1);
     expect(mural().querySelector(".ac-grouphead")).toBeNull();
     expect(mural().querySelector(".wgrid")?.querySelector("button[aria-label='Adicionar widget']")).toBeNull();
@@ -243,6 +255,44 @@ describe("My Home as a mural (ADR 0135)", () => {
     expect(widget("Vendas hoje").getAttribute("data-state")).toBe("updating");
     // The last data stays under the sweep while it updates.
     expect(widget("Vendas hoje").querySelector(".wk-num")?.textContent).toBe("R$18.420");
+  });
+
+  test("Allow stands in for Resolve when only a permission is missing, and says what it covers first", async () => {
+    const s = setup();
+    Object.assign(s.builds, {
+      status: "failed",
+      failure: {
+        code: "agent_reported",
+        detail: "I need permission to run the report.",
+        allow: [
+          { key: "k1", app: "Acme CRM", tool: "Run report", reads: false, target: null },
+          { key: "k2", app: "Banco", tool: "Execute SQL", reads: true, target: "projeto acme" },
+        ],
+      },
+    });
+    const { state, builds } = await open(`/org/${ORG_ID}/home`, s);
+    const card = widget("Tempo de build");
+    expect(within(card).queryByRole("button", { name: "Resolver" })).toBeNull();
+    await click(within(card).getByRole("button", { name: "Permitir" }));
+    const dialog = await screen().findByRole("dialog", { name: "Deixar Ada usar isto sem perguntar?" });
+    const text = dialog.textContent ?? "";
+    // Each tool with its app, what it covers, where to undo it; only the one not proven a read is cautioned.
+    expect(text).toContain("“Run report” em Acme CRM");
+    expect(text).toContain("Acme CRM não marca isto como só leitura");
+    expect(text).toContain("projeto acme");
+    expect(text).toContain("na página da Ada");
+    expect(text).not.toContain("Banco não marca");
+    // Nothing is allowed before the person says so.
+    await click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    await settle(3);
+    expect(calls(state, "dashboards.allowWidget")).toEqual([]);
+    await click(within(widget("Tempo de build")).getByRole("button", { name: "Permitir" }));
+    const again = await screen().findByRole("dialog", { name: "Deixar Ada usar isto sem perguntar?" });
+    await click(within(again).getByRole("button", { name: "Permitir" }));
+    await settle(3);
+    expect(last(state, "dashboards.allowWidget")).toEqual([ORG_ID, builds.id, ["k1", "k2"]]);
+    expect(calls(state, "dashboards.refreshWidget")).toEqual([]);
+    expect(widget("Tempo de build").getAttribute("data-state")).toBe("updating");
   });
 
   test("a widget stopped after failing in a row says so, then the last failure and that failure's one way out", async () => {
@@ -522,7 +572,7 @@ describe("My Home as a mural (ADR 0135)", () => {
 
   test("Organize: size, grip arrows and drag, each saved at once; Remove takes it off", async () => {
     const { state, home, sales, orders, builds } = await open(`/org/${ORG_ID}/home`);
-    await click(screen().getByRole("button", { name: "Organizar" }));
+    await click((await headerMenu()).getByRole("menuitem", { name: "Organizar" }));
     // The fixed tiles say so; widgets show their size, remove and grip instead of their actions.
     expect(within(mural()).getAllByText("Fixo")).toHaveLength(2);
     expect(within(widget("Vendas hoje")).queryByRole("button", { name: "Atualizar agora" })).toBeNull();
@@ -601,7 +651,7 @@ describe("My Home as a mural (ADR 0135)", () => {
     expect(document.body.textContent).toContain("“Pedidos por status” saiu do Início e a rotina de Ada parou");
 
     await click(screen().getByRole("button", { name: "Pronto" }));
-    expect(screen().getByRole("button", { name: "Organizar" })).toBeTruthy();
+    expect((await headerMenu()).getByRole("menuitem", { name: "Organizar" })).toBeTruthy();
   });
 
   test("Remove from a card's menu asks first; Cancel keeps the widget", async () => {
@@ -627,7 +677,7 @@ describe("My Home as a mural (ADR 0135)", () => {
 
   test("Organize with the keys: Space picks a widget up, the arrows carry it, Enter drops it and saves", async () => {
     const { state, sales, orders, builds } = await open(`/org/${ORG_ID}/home`);
-    await click(screen().getByRole("button", { name: "Organizar" }));
+    await click((await headerMenu()).getByRole("menuitem", { name: "Organizar" }));
     const grip = gripIn("Pedidos por status");
     grip.focus();
     await press(" ", grip);
@@ -662,7 +712,7 @@ describe("My Home as a mural (ADR 0135)", () => {
 
   test("Organize: Esc while dragging sends the widget back and saves nothing", async () => {
     const { state, sales, orders, builds } = await open(`/org/${ORG_ID}/home`);
-    await click(screen().getByRole("button", { name: "Organizar" }));
+    await click((await headerMenu()).getByRole("menuitem", { name: "Organizar" }));
     layGrid();
     await dragTo(cellOf(builds.id), 110, 380);
     expect(mural().querySelector("[data-spot]")).toBeTruthy();
@@ -744,7 +794,7 @@ describe("a widget's side panel", () => {
     expect(within(panel).queryByRole("button", { name: "Tirar do Início" })).toBeNull();
     expect(within(panel).queryByRole("button", { name: "Organizar" })).toBeNull();
 
-    await pick(within(how).getByRole("combobox", { name: "Mudar quando atualiza" }), "Todo dia · 8h");
+    await pick(within(how).getByRole("combobox", { name: "Mudar quando atualiza" }), "Todo dia às 8h");
     expect(last(state, "dashboards.updateWidget")).toEqual([ORG_ID, sales.id, { schedule: "day" }]);
 
     const ask = within(panel).getByRole("textbox", { name: "Pedir mudança" });
@@ -895,9 +945,7 @@ describe("a widget's side panel", () => {
     const s = setup();
     const { state } = await open(`/org/${ORG_ID}/home?widget=${s.sales.id}`, s);
     const panel = screen().getByRole("dialog", { name: "Vendas hoje" });
-    const menu = await panelMenu(panel);
-    await click(menu.getByRole("menuitem", { name: "Renomear" }));
-    await settle(2);
+    await click(panel.querySelector(".wd__title") as HTMLElement);
     const field = within(panel).getByRole("textbox", { name: "Título do widget" }) as HTMLInputElement;
     expect(field.value).toBe("Vendas hoje");
     await act(async () => fireEvent.change(field, { target: { value: "Vendas do dia" } }));
@@ -907,7 +955,7 @@ describe("a widget's side panel", () => {
     expect(within(panel).queryByRole("textbox", { name: "Título do widget" })).toBeNull();
     expect(screen().getByRole("dialog", { name: "Vendas do dia" })).toBeTruthy();
 
-    // A press on the title opens the field too; Esc leaves it as it was.
+    // Esc leaves it as it was.
     await click(panel.querySelector(".wd__title") as HTMLElement);
     const again = within(panel).getByRole("textbox", { name: "Título do widget" });
     await act(async () => fireEvent.change(again, { target: { value: "Outra coisa" } }));
@@ -1220,7 +1268,6 @@ describe("Pin from the chat", () => {
     // The chart as it will look: bars with its numbers, Ada's.
     expect([...dialog.querySelectorAll(".wk-bar__v")].map((v) => v.textContent)).toEqual(["41", "26", "9"]);
     await click(within(dialog).getByRole("switch", { name: "Manter atualizado" }));
-    expect(dialog.textContent).toContain("Ada refaz todo dia às 8h");
     await click(within(dialog).getByRole("button", { name: "Fixar" }));
     await settle(4);
     const pinned = last(state, "dashboards.pinWidget");

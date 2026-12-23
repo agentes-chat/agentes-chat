@@ -315,7 +315,7 @@ function VoiceSetupOffer({ card }: { card: Extract<Card, { kind: "voice_setup" }
 /**
  * The web's offer to open a screen, in the agent's turn as one of its messages: the step the person takes there in its
  * words (`openPageWords`), then a button that names where it goes (the page on the website where the phone has none).
- * Who can't reads it under the button, which stays off.
+ * Who can't reads whom to ask, in the button's place.
  */
 function OpenScreen({ message, card }: { message: Message; card: Extract<Card, { kind: "open_page" }> }) {
   const { t, i18n } = useTranslation();
@@ -344,7 +344,6 @@ function OpenScreen({ message, card }: { message: Message; card: Extract<Card, {
       lead={lead}
       foot={
         <AskFoot>
-          {/* Who may not open it reads why, with no dead button over the line that says it. */}
           {allowed ? (
             <AskButtons
               primary={
@@ -360,7 +359,7 @@ function OpenScreen({ message, card }: { message: Message; card: Extract<Card, {
             />
           ) : (
             <Text variant="footnote" tone="muted">
-              {t("rightHand.open.notAllowed")}
+              {t("rightHand.open.notAllowed", { screen })}
             </Text>
           )}
         </AskFoot>

@@ -256,9 +256,8 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
         <AskFoot>
           {mine && pending && item ? (
             // The request cards' decision, as the web's: "Save" (or "Next" once this one is done), the card's one
-            // strong button, then Skip, Back and Decline (Stop once one is answered), two to a line.
+            // strong button, then Skip, Back and "Not now" (Stop once one is answered), two to a line.
             <AskButtons
-              request
               primary={
                 item.state || typing ? (
                   <Button

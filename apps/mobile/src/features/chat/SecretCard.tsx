@@ -359,10 +359,9 @@ export function SecretCard({ request }: { request: SecretRequest }) {
         foot={
           <AskFoot>
             {mine ? (
-              // The request cards' decision: "Send", the card's one strong button, and "Decline" beside it; with what
-              // the Vault keeps to pick from, "Decline" alone.
+              // The request cards' decision: "Send", the card's one strong button, and "Not now" beside it; with what
+              // the Vault keeps to pick from, "Not now" alone.
               <AskButtons
-                request
                 primary={
                   typing ? (
                     <Button

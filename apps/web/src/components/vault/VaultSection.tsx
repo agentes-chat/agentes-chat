@@ -181,8 +181,6 @@ export function VaultSection() {
   // The kind filter only where it can narrow something: a view that holds more than one kind.
   const kinds = new Set(inTab.map((i) => i.kind)).size;
   const open = (which: "new" | "import" | "env") => () => setDialog(which);
-  const addsInList =
-    !!data && current !== "connections" && inTab.length === 0 && (current === "personal" || canManageTeam);
   // Only who edits this view's items chooses them: their own, or the team's with the permission.
   const choosable = current === "personal" || (current === "team" && canManageTeam);
   const chosen = picked ? shown.filter((i) => picked.has(i.id)) : [];
@@ -233,14 +231,9 @@ export function VaultSection() {
           {t("vault.list.noMatch")}
         </EmptyState>
       );
-    const adds = (
-      <Button variant="primary" icon="plus" onClick={open("new")}>
-        {t("vault.new.open")}
-      </Button>
-    );
     if (current === "personal")
       return (
-        <EmptyState size="page" agent={look} title={t("vault.list.personalEmpty")} actions={adds}>
+        <EmptyState size="page" agent={look} title={t("vault.list.personalEmpty")}>
           {t("vault.list.personalEmptyText")}
         </EmptyState>
       );
@@ -249,7 +242,6 @@ export function VaultSection() {
         size="page"
         agent={look}
         title={canManageTeam ? t(modeKey(org, "vault.list.teamEmpty")) : t("vault.list.sharedEmpty")}
-        actions={canManageTeam && adds}
       >
         {canManageTeam ? t("vault.list.teamEmptyText") : t(modeKey(org, "vault.list.sharedEmptyText"))}
       </EmptyState>
@@ -268,12 +260,9 @@ export function VaultSection() {
             {t("vault.env.open")}
           </MenuItem>
         </MoreMenu>
-        {/* The empty list takes over this button: one way in, in the middle of the page. */}
-        {!addsInList && (
-          <Button variant="primary" icon="plus" onClick={open("new")}>
-            {t("vault.new.open")}
-          </Button>
-        )}
+        <Button variant="primary" icon="plus" onClick={open("new")}>
+          {t("vault.new.open")}
+        </Button>
       </SettingsHeadActions>
       {vault.isPending ? (
         <LoadingList count={4} trailing />

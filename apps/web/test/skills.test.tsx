@@ -93,7 +93,7 @@ describe("Skills, a page of its own", () => {
       within(views())
         .getAllByRole("radio")
         .map((tab) => tab.textContent),
-    ).toEqual(["Tudo 3", "Só minhas 0"]);
+    ).toEqual(["Tudo3", "Só minhas0"]);
 
     await click(within(list()).getByRole("link", { name: "Revisão de PR" }));
     await settle(6);

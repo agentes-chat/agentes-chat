@@ -1643,11 +1643,10 @@ test("confirming the watching prompt takes control once and never replays the fi
   expect(rfb().log).toEqual([]);
 });
 
-test("an idle agent: Take control is on the picture, and one click anywhere on it takes it, with no question", async () => {
+test("an idle agent: Take control is in the head, and one click anywhere on the picture takes it, with no question", async () => {
   const t = await dialog();
   await connected();
-  expect(document.querySelector(".dsk-stage > .cmp-over button")?.textContent).toBe("Assumir o controle");
-  expect(document.querySelector(".cmp-take")).toBeNull();
+  expect(document.querySelector(".cmp-take")?.textContent).toBe("Assumir o controle");
   const watching = rfb();
   await act(async () => fireEvent.pointerDown(watching.canvas, { pointerType: "mouse", button: 0 }));
   await settle(3);

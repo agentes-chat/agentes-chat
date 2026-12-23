@@ -58,7 +58,6 @@ export const featureKeysEn = {
   },
   chart: {
     table: "Table",
-    item: "Item",
     share: "Share",
     gone: "This chart is no longer open.",
   },
@@ -192,8 +191,8 @@ export const featureKeysEn = {
     refused: "Refused",
     refusedSubF: "{{name}} will remember next time.",
     refusedSubM: "{{name}} will remember next time.",
-    alwaysUndoF: "To undo it, open her profile, in Always approved.",
-    alwaysUndoM: "To undo it, open his profile, in Always approved.",
+    alwaysUndoF: "To undo it, open its profile, in Always approved.",
+    alwaysUndoM: "To undo it, open its profile, in Always approved.",
     via: "Through",
     answers: "Answers “{{subject}}”",
     answersFrom: "Answers “{{subject}}”, from {{from}}",
@@ -1859,8 +1858,7 @@ export const featureKeysEn = {
     owner: "Owner: {{name}}",
     ownerYou: "Owner: you",
     did: {
-      title: "What he did for you",
-      title_female: "What she did for you",
+      title: "What it did for you",
       month_one: "{{count}} this month",
       month_other: "{{count}} this month",
       seeAll: "See all",
@@ -1894,8 +1892,7 @@ export const featureKeysEn = {
       },
     },
     knows: {
-      title: "What he knows about you",
-      title_female: "What she knows about you",
+      title: "What it knows about you",
       /** For who may edit: a tap corrects, a swipe forgets (the system's list gesture). */
       footSwipe: "Tap to correct. Swipe to forget.",
       forgetTitle: "Forget this?",
@@ -1930,8 +1927,7 @@ export const featureKeysEn = {
     },
     thinks: "Thinks with",
     uses: {
-      title: "What he can use",
-      title_female: "What she can use",
+      title: "What it can use",
       level: { read: "Read", write: "Read and write", some: "Partly" },
       area: {
         context: "Memory",
@@ -2586,8 +2582,7 @@ export const featureKeysEn = {
     taskNoAi: "{{name}} has no AI yet: the task waits until one is connected.",
     connect: "Connect an AI",
     moveHere: "Move it here",
-    audience: "Who he answers",
-    audience_female: "Who she answers",
+    audience: "Who it answers",
     another: "Another AI",
     /** "Who uses X?" until the AI's name is in. */
     whoUses: "Who uses this AI?",

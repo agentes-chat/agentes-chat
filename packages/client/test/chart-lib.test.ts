@@ -75,8 +75,8 @@ describe("formatting and the table", () => {
     );
     if (!pie) throw new Error("expected a chart");
     expect(chartShares(pie)).toEqual([0.75, 0.25]);
-    expect(chartTable(pie, "pt-BR", { item: "Item", share: "Parte" })).toEqual({
-      header: ["Item", "Compras", "Parte"],
+    expect(chartTable(pie, "pt-BR", { share: "Parte" })).toEqual({
+      header: ["", "Compras", "Parte"],
       rows: [
         ["a", "3", "75%"],
         ["b", "1", "25%"],

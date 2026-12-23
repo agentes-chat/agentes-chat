@@ -540,8 +540,8 @@ function MemberChanges({ message, card }: { message: Message; card: MemberChange
 /**
  * The right hand's offer to open a screen (`offer_open_page`), in its turn as one of its messages: the step the person
  * takes there in its words (`openPageWords`), then a button that names where it goes. The screen asks what it always
- * asks (a deletion's code and typed name, Stripe, our key dialogs) and checks who may: who can't reads it beside the
- * button, which stays off.
+ * asks (a deletion's code and typed name, Stripe, our key dialogs) and checks who may: who can't reads whom to ask in
+ * the button's place.
  */
 export function OpenPageCardView({ message, card }: { message: Message; card: OpenPageCard }) {
   const { t, i18n } = useTranslation();
@@ -581,14 +581,15 @@ export function OpenPageCardView({ message, card }: { message: Message; card: Op
       label={t("chat.body.action_open_page")}
       lead={lead}
       actions={
-        <>
-          <Button size="sm" variant="primary" wrap disabled={!go} onClick={go}>
+        go && (
+          <Button size="sm" variant="primary" wrap onClick={go}>
             {button}
           </Button>
-          {!go && <span className="rq__waits">{t("rightHand.open.notAllowed")}</span>}
-        </>
+        )
       }
-    />
+    >
+      {!go && t("rightHand.open.notAllowed", { screen })}
+    </RequestNote>
   );
 }
 
@@ -685,7 +686,7 @@ export function WorkspaceActionCardView({
     </span>
   ) : (
     mine && (
-      <Button size="sm" variant="primary" icon="arrowUp" loading={decide.isPending} onClick={() => act("ask")}>
+      <Button size="sm" variant="primary" loading={decide.isPending} onClick={() => act("ask")}>
         {t("rightHand.action.ask")}
       </Button>
     )
