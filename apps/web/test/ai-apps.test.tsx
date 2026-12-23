@@ -84,12 +84,6 @@ const openMenu = async (trigger: HTMLElement) => {
   await key(trigger, "Enter");
   return within(screen().getByRole("menu"));
 };
-const pickTab = async (tab: HTMLElement) => {
-  tab.focus();
-  await key(tab, "Enter");
-  await act(async () => fireEvent.mouseDown(tab));
-  await settle(4);
-};
 const calls = (state: FakeState, method: string) => state.calls.filter((c) => c.method === method).map((c) => c.args);
 const section = () => within(document.querySelector(".settings__body") as HTMLElement);
 const dialog = () => within(screen().getByRole("dialog"));
@@ -539,7 +533,7 @@ describe("Configurações › Apps de IA (ADR 0119)", () => {
     await go(state, (apps) => {
       apps.connect({ name: "Cursor", brand: "cursor", displayKind: "app_scheme" });
     });
-    await pickTab(section().getByRole("radio", { name: "Todo o workspace" }));
+    await click(section().getByRole("radio", { name: "Todo o workspace" }));
     expect(calls(state, "apps.list").at(-1)).toEqual([ORG_ID, true]);
     const list = section().getByRole("region", { name: "Conectados" });
     expect(list.textContent).toContain("De João");
@@ -558,7 +552,7 @@ describe("Configurações › Apps de IA (ADR 0119)", () => {
     await go(state, (apps) => {
       apps.connect({ name: "Cursor", brand: "cursor", displayKind: "app_scheme", person: me });
     });
-    await pickTab(section().getByRole("radio", { name: "Todo o workspace" }));
+    await click(section().getByRole("radio", { name: "Todo o workspace" }));
     const list = section().getByRole("region", { name: "Conectados" });
     expect(list.textContent).not.toContain(`De ${me.name}`);
     await click(
