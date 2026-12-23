@@ -137,7 +137,6 @@ const PLAIN = [
   "features/settings/AppsScreen.tsx: data.serverUrl",
   "features/settings/AuditScreen.tsx: row.id",
   "features/settings/IntegrationsScreen.tsx: addresses.api",
-  "features/settings/IntegrationsScreen.tsx: addresses.mcp",
   "features/settings/MachineScreen.tsx: RUNNER_UPDATE_COMMAND",
   "features/settings/MachineScreen.tsx: pairCommand(serverUrl())",
   "features/settings/MachineScreen.tsx: RUNNER_DOCTOR_COMMAND",
