@@ -83,18 +83,17 @@
     grid-area: 1 / 3;
   }
 }
-/* What is wrong with it has no room beside the name here. */
+/* What is wrong with it has no room beside the name here: it takes the row's width under it. */
 @container calpage (max-width: 480px) {
   .routine-row__next:has(.ac-chip) {
-    grid-area: 3 / 2 / auto / -1;
+    grid-area: 3 / 1 / auto / -1;
     justify-content: flex-start;
     margin-top: var(--space-1);
   }
 }
-/* On the narrowest phone the words wrap: what is under the name takes the row's width. */
+/* On the narrowest phone the name wraps too, and so does the sentence. */
 @container calpage (max-width: 340px) {
-  .routine-row__when,
-  .routine-row__next:has(.ac-chip) {
+  .routine-row__when {
     grid-column-start: 1;
     margin-top: 2px;
   }

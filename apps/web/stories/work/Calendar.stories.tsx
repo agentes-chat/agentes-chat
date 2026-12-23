@@ -1,4 +1,5 @@
 import type { ApiClient, CalendarEventInput, CallView } from "@agenteschat/client";
+import { PHONE_QUERY } from "@agenteschat/ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { type FakeState, withRightHand } from "../../test/fake-api";
@@ -178,6 +179,8 @@ export const MonthDayOverflow: StoryObj = screen(`${path}?day=2026-10-20&view=mo
     ]),
   play: async (context) => {
     const { t } = storyI18n(context);
+    // The phone's month is the small one, each day's icons with no "More".
+    if (matchMedia(PHONE_QUERY).matches) return;
     // Its count is the words' own number.
     const words = new RegExp(`^${t("calendar.more", { count: 2 }).replace(/\d+/, "\\d+")}`);
     const [more] = await page().findAllByRole("button", { name: words }, { timeout: 5000 });
