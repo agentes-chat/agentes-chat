@@ -460,7 +460,8 @@ const ASK_LOOK_MS = 80;
  * 40 points of its card do, between the floating header and the composer. A look is asked for on a scroll (one every
  * `ASK_LOOK_MS` at most, and one after the last), on layout and when the list's size changes; it measures only the
  * waiting requests' cards, and the store publishes only when the set changes. Nothing runs while no request waits.
- * `watch` asks for a look, `lookNow` takes one.
+ * `watch` asks for a look, and for one more when it finds a card gone from view (`AskStore.look`); `lookNow` takes one
+ * whose word is the last.
  */
 export function useAskWatch(store: AskStore, view: AskView): { watch: () => void; lookNow: () => void } {
   const viewRef = useRef(view);
@@ -469,17 +470,24 @@ export function useAskWatch(store: AskStore, view: AskView): { watch: () => void
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastLook = useRef(0);
   const look = useRef(0);
-  const lookNow = useCallback(() => {
-    lastLook.current = Date.now();
-    look.current += 1;
-    lookAtAsks(store, viewRef.current, look.current, () => look.current);
-  }, [store]);
+  const again = useRef(() => {});
+  const take = useCallback(
+    (say: (hidden: string[], going: boolean) => void) => {
+      lastLook.current = Date.now();
+      look.current += 1;
+      lookAtAsks(store, viewRef.current, look.current, () => look.current, say);
+    },
+    [store],
+  );
+  const lookNow = useCallback(() => take((hidden, going) => store.setHidden(hidden, going)), [store, take]);
   const watch = useCallback(() => {
     if (frame.current !== null || timer.current !== null || !store.hasWaiting()) return;
     const lookNext = () => {
       frame.current = requestAnimationFrame(() => {
         frame.current = null;
-        lookNow();
+        take((hidden, going) => {
+          if (store.look(hidden, going)) again.current();
+        });
       });
     };
     // While the list moves, a look at most every `ASK_LOOK_MS`; the last ask always gets one.
@@ -490,7 +498,8 @@ export function useAskWatch(store: AskStore, view: AskView): { watch: () => void
         timer.current = null;
         lookNext();
       }, wait);
-  }, [store, lookNow]);
+  }, [store, take]);
+  again.current = watch;
   // A request came, or its card was drawn or went.
   useEffect(() => store.watch(watch), [store, watch]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `view.insets` changes when the band's edges move
@@ -508,7 +517,13 @@ export function useAskWatch(store: AskStore, view: AskView): { watch: () => void
 }
 
 /** One look at the waiting requests' cards against the list's band; a newer look drops an older one's answers. */
-function lookAtAsks(store: AskStore, view: AskView, look: number, latest: () => number) {
+function lookAtAsks(
+  store: AskStore,
+  view: AskView,
+  look: number,
+  latest: () => number,
+  say: (hidden: string[], going: boolean) => void,
+) {
   const waiting = store.waiting();
   const insets = view.insets();
   const box = view.frame();
@@ -520,7 +535,7 @@ function lookAtAsks(store: AskStore, view: AskView, look: number, latest: () => 
     let left = waiting.length;
     const counted = () => {
       left -= 1;
-      if (left === 0 && look === latest()) store.setHidden(hidden, view.going());
+      if (left === 0 && look === latest()) say(hidden, view.going());
     };
     const see = (since: number) => {
       for (const ask of waiting) {

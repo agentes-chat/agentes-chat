@@ -96,6 +96,37 @@ describe("the requests waiting in a conversation", () => {
     expect(store.getAway()?.ask.id).toBe("a");
   });
 
+  test("in use, a request in view is said to be out of it only when two looks in a row find it so", () => {
+    const store = new AskStore();
+    store.put(ask("a", 1));
+    store.setHidden([]);
+    // The keyboard came up and the list has not said it moved: one more look is owed, and nothing said.
+    expect(store.look(["a"], false)).toBe(true);
+    expect(store.getAway()).toBeNull();
+    expect(store.look([], false)).toBe(false);
+    // Read up for good.
+    expect(store.look(["a"], false)).toBe(true);
+    expect(store.look(["a"], false)).toBe(false);
+    expect(store.getAway()?.ask.id).toBe("a");
+    // Back in view: at once.
+    expect(store.look([], false)).toBe(false);
+    expect(store.getAway()).toBeNull();
+  });
+
+  test("sent to its end, a list that rests short of a request says so at its second look there", () => {
+    const store = new AskStore();
+    store.put(ask("a", 1));
+    store.setHidden(["a"]);
+    store.headFor(["a"]);
+    // On the way it is no news, however often it is looked at.
+    expect(store.look(["a"], true)).toBe(false);
+    expect(store.look(["a"], true)).toBe(false);
+    expect(store.look(["a"], false)).toBe(true);
+    expect(store.getAway()).toBeNull();
+    expect(store.look(["a"], false)).toBe(false);
+    expect(store.getAway()?.ask.id).toBe("a");
+  });
+
   test("a card shows at the list's end when what comes after its message leaves 40 points of it", () => {
     const bottoms: Record<string, number | null> = { "m-near": 1000, "m-far": 300, "m-unmeasured": null };
     const at = { bottomOf: (id: string) => bottoms[id] ?? null, end: 1200, room: 500 };

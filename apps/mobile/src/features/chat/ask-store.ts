@@ -108,6 +108,8 @@ export class AskStore {
   private hidden = new Set<string>();
   /** The waiting requests in view where the list is on its way to (`headFor`). */
   private ahead = new Set<string>();
+  /** The ones in view until the last look, which found them out of view (`look`). */
+  private doubted: ReadonlySet<string> = new Set();
   /** The screen looked at least once: before that every request would look out of view. */
   private measured = false;
   private away: AwayAsk | null = null;
@@ -420,6 +422,25 @@ export class AskStore {
     if (landed) this.ahead.clear();
     this.hidden = next;
     this.update();
+  }
+
+  /**
+   * A look taken while the conversation is in use (`useAskWatch`). One back in view is told at once; one that was in
+   * view and is found out of it, only when the next look finds it there too. The list says where it is a moment after it
+   * moves: as the keyboard came up on a busy phone, a card in full view was measured where it had been, under the
+   * field, and the line over the field came and went. Says whether that next look is owed.
+   */
+  look(ids: Iterable<string>, going: boolean): boolean {
+    const found = [...ids];
+    // Told already; one that shows where the list goes, only while it goes.
+    const known = (id: string) => (this.ahead.has(id) ? going : this.hidden.has(id));
+    const doubts = this.measured ? found.filter((id) => !known(id) && !this.doubted.has(id)) : [];
+    this.doubted = new Set(doubts);
+    this.setHidden(
+      found.filter((id) => !this.doubted.has(id)),
+      going || doubts.length > 0,
+    );
+    return doubts.length > 0;
   }
 
   private changed() {
