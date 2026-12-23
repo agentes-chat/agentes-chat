@@ -469,7 +469,7 @@ describe("the look", () => {
   test("a closing line's last words move down together: no word alone on the last line, no e-mail split at its hyphen", () => {
     const code = EMAIL_SAMPLES["join_code.en"] as EmailTemplate;
     expect(renderEmail(code, art).html).toContain(
-      'ask, <span style="display:inline-block">ignore this email.</span></p>',
+      'you, <span style="display:inline-block">ignore this email.</span></p>',
     );
     expect(renderEmail({ ...code, locale: "pt-BR" }, art).html).toContain(
       'você, <span style="display:inline-block">ignore este e-mail.</span></p>',
@@ -488,7 +488,7 @@ describe("the look", () => {
   test("every text keeps its last two words together, in every email: none ends on a word alone", () => {
     const nobr = '<span style="display:inline-block">';
     const html = (id: string) => renderEmail(EMAIL_SAMPLES[id] as EmailTemplate, art).html;
-    expect(html("verify_email.pt-BR")).toContain(`pode ignorar ${nobr}este e-mail.</span></p>`);
+    expect(html("verify_email.pt-BR")).toContain(`ignore ${nobr}este e-mail.</span></p>`);
     expect(html("join_request.pt-BR")).toContain(`e pediu ${nobr}para entrar.</span></p>`);
     expect(html("join_code.en")).toContain(`Souza Bakery ${nobr}on agentes.chat.</span></p>`);
     // A name in bold moves down with its period, still bold.
@@ -516,7 +516,7 @@ describe("the look", () => {
       expect({ id, loose }).toEqual({ id, loose: [] });
     }
     expect(renderEmail(EMAIL_SAMPLES["verify_email.pt-BR"] as EmailTemplate, art).text).toContain(
-      "Se não foi você que se cadastrou, pode ignorar este e-mail.\n",
+      "Se não foi você, ignore este e-mail.\n",
     );
   });
 
