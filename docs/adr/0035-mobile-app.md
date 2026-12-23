@@ -675,6 +675,11 @@ places under it as icons alone. Here that field is the search.
   Sent as a link (`router.navigate`), the change went through a queue, a match against every route of the app and one
   more render before the native side heard of it, and the plate got there up to half a second before the screen did. Our
   patch of expo-router drops that last render where the system's bar is hidden.
+- **What isn't saved is asked about first.** With the places as tabs, a link takes a screen away only by taking it off
+  the stack, and the router holds one with something not saved until its person answers (`useHoldScreen`). A
+  notification or a link to another workspace or server takes them all, so each is asked, the one in front first, and
+  the workspace changes only when all of them go (`leaveHeldScreens`). A screen that is sending has nothing to ask: what
+  was tapped opens once it went through (`useHoldWhileBusy`).
 - **Changing tabs draws no screen again.** A tab's screen used to be drawn whole as it came to the front and once more
   as it left. What follows the focus is now a leaf (`TabRoot`, `TitleFocus`), and the clocks ("2 min ago") beat together,
   one timer for each pace, and don't read the time again for a glance at another tab (`beats.ts`).

@@ -13,6 +13,7 @@ import { landsOnRoot } from "@/features/links/landing";
 import { hrefForPush, notificationWebPath, pushAsNotification } from "@/features/links/logic";
 import { openWebPath } from "@/features/links/open-web";
 import { openWorkspace } from "@/features/server";
+import { leaveHeldScreens } from "@/features/shared/hold-screen";
 import { pushOpens } from "@/lib/org-choice";
 import {
   configureForegroundPush,
@@ -162,9 +163,11 @@ export function PushProvider({ children }: { children: ReactNode }) {
       });
       if (place.kind === "gone") return;
       if (place.kind === "switch") {
-        afterSwitch = response;
-        opened.delete(id);
-        void openWorkspace(place.server, data.orgId ?? null);
+        leaveHeldScreens(() => {
+          afterSwitch = response;
+          opened.delete(id);
+          void openWorkspace(place.server, data.orgId ?? null);
+        });
         return;
       }
       const orgId = data.orgId;
@@ -200,11 +203,16 @@ export function PushProvider({ children }: { children: ReactNode }) {
         setTimeout(() => {
           // The workspace on screen leaves with its screens, as choosing another one in the workspaces list does
           // (`closeToHome`): left under the notification's screen, Back landed on them read in the new workspace, a
-          // conversation with no name and no messages. The switch, the close and the push go in one change.
-          if (orgId) setOrgRef.current?.(orgId);
-          if (switching) closeToHome();
-          if (web) openWebPath(web);
-          else router.push(to, anchor);
+          // conversation with no name and no messages. The switch, the close and the push go in one change, once what
+          // isn't saved there was asked about (`leaveHeldScreens`).
+          const show = () => {
+            if (orgId) setOrgRef.current?.(orgId);
+            if (switching) closeToHome();
+            if (web) openWebPath(web);
+            else router.push(to, anchor);
+          };
+          if (switching) leaveHeldScreens(show);
+          else show();
         }, 0);
       });
     };
