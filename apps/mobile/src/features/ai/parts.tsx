@@ -242,8 +242,8 @@ export function AnswersLine({
   onPress,
 }: {
   line: string;
-  /** The plan's terms, behind the ⓘ. */
-  text: string;
+  /** The plan's terms, behind the ⓘ; null: no plan. */
+  text: string | null;
   action?: string | null | undefined;
   saving: boolean;
   disabled?: boolean;
@@ -251,14 +251,25 @@ export function AnswersLine({
   onPress: () => void;
 }) {
   const { t } = useTranslation();
+  const words = (
+    <Text variant="subhead" tone="muted">
+      {line}
+    </Text>
+  );
   return (
     <View style={[ACT_LINE.row, styles.answers, inset && styles.noteInset]}>
       <View style={ACT_LINE.text}>
-        <InfoHint name={t("common.about", { label: t("aiAccounts.share.terms.about") })} text={text} variant="subhead">
-          <Text variant="subhead" tone="muted">
-            {line}
-          </Text>
-        </InfoHint>
+        {text === null ? (
+          words
+        ) : (
+          <InfoHint
+            name={t("common.about", { label: t("aiAccounts.share.terms.about") })}
+            text={text}
+            variant="subhead"
+          >
+            {words}
+          </InfoHint>
+        )}
       </View>
       {action ? (
         <Button

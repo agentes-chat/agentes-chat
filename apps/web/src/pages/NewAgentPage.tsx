@@ -510,19 +510,20 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
     setOptionsBefore(ownerId === me.user.id ? new Set(brainOptions.map((o) => o.value)) : null);
     connect.open({
       forNewAgent: true,
-      onAdded: keyAddedHere,
+      onAdded: addedHere,
       ...(ownerId === me.user.id ? {} : { start: "key" as const }),
     });
   };
-  // A key saved there is what the agent thinks with, at once; a plan account once its computer lists it.
-  const keyAddedHere = (ai: AiChoice) => {
-    if (ai.brain !== "model") return;
+  // A key saved there, or OpenCode's free models, is what the agent thinks with, at once; a plan account once its
+  // computer lists it.
+  const addedHere = (ai: AiChoice) => {
+    if (ai.account || (ai.brain !== "model" && !ai.machineId)) return;
     setOptionsBefore(null);
     setAiPicked(true);
-    setPlan(null);
     setConnectPlan(null);
+    setPlan(ai.brain !== "model" && ai.machineId ? { kind: ai.brain, machineId: ai.machineId, model: AUTO } : null);
     setModel(ai.model ?? AUTO);
-    setKey(ai.key ?? DEFAULT_KEY);
+    if (ai.brain === "model") setKey(ai.key ?? DEFAULT_KEY);
   };
   const connectedHere = optionsBefore ? newPlanAccountOption(brainOptions, optionsBefore) : undefined;
   // A plan account of mine that can think for it (one connected in place from the model step, or before I had any

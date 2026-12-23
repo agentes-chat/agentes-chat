@@ -11595,7 +11595,7 @@
     },
     "pass_other": "에이전트 {{count}}개를 {{name}}(으)로 옮기기",
     "noAgents": "아직 에이전트가 없어요.",
-    "eachOwner": "이 구독에서는 각자 자기 소유자에게만 답해요.",
+    "eachOwner": "이 AI에서는 각자 자기 소유자에게만 답해요.",
     "changeOf": "{{name}}의 AI 변경, 현재 {{ai}}"
   },
   "aiHub": {

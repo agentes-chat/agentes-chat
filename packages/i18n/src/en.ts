@@ -13162,7 +13162,7 @@ export const en = {
     pass_other: "Move {{count}} agents to {{name}}",
     noAgents: "No agent yet.",
     /** Whom the agents checked answer on a plan's account, when some of them aren't the viewer's. */
-    eachOwner: "On this subscription, each one answers only its own owner.",
+    eachOwner: "With this AI, each one answers only its own owner.",
     /** An agent's AI in the Agents tab, for a screen reader. */
     changeOf: "Change {{name}}'s AI, now {{ai}}",
   },

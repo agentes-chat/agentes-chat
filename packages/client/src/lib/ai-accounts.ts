@@ -586,10 +586,12 @@ export const ownSignInReady = (
   accountOnlyBrain(kind)
     ? false
     : kind === "opencode"
-      ? row?.brains?.opencode === true &&
-        row.canAdd === true &&
-        (brain?.ownSignIn === true || (brain !== undefined && row.mine === false))
+      ? runsFreeModels(row) && (brain?.ownSignIn === true || (brain !== undefined && row?.mine === false))
       : brain?.ownSignIn === true && row?.own?.[kind] !== undefined;
+
+/** OpenCode's free models can think there for some of the viewer's agents, with no sign-in (`ownSignInReady`). */
+export const runsFreeModels = (row: Partial<Pick<AiComputer, "brains" | "canAdd">> | undefined): boolean =>
+  row?.brains?.opencode === true && row.canAdd === true;
 
 /**
  * An agent's account choice lists the computer's own sign-in where it is ready (`ownSignInReady`), and while the

@@ -12027,7 +12027,7 @@
     "pass_one": "{{count}} ajanı {{name}} hesabına geçir",
     "pass_other": "{{count}} ajanı {{name}} hesabına geçir",
     "noAgents": "Henüz ajan yok.",
-    "eachOwner": "Bu abonelikte her biri yalnızca kendi sahibine yanıt verir.",
+    "eachOwner": "Bu yapay zekayla her biri yalnızca kendi sahibine yanıt verir.",
     "changeOf": "{{name}} için yapay zekayı değiştir, şu an {{ai}}"
   },
   "aiHub": {

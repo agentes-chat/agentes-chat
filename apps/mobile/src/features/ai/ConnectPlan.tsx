@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import { ProviderLogo, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
+import { editNewAgent } from "../agents/new-agent-flow";
 import { PlanSteps, PlanWithoutAgent, useGatesWithoutAgent, usePlanGates } from "./ConnectAiSteps";
 import { AgentThinks, type Thinks } from "./ConnectEnd";
 import { ConnectScene } from "./ConnectScene";
@@ -168,6 +169,11 @@ function PlanForAny({ f, flow, choice }: { f: Flow; flow: ConnectAiFlow; choice:
     toast({ title: t("aiFlow.connected", { name: accountInLine(t, a) }), icon: "check" });
     f.leave();
   };
+  const onFree = (machineId: string) => {
+    if (f.ask.forNew !== "1") return f.added({ own: { kind: "opencode", machineId } });
+    editNewAgent({ aiPick: { brain: "opencode", machineId, account: null, model: null }, optionsBefore: null });
+    f.leave();
+  };
   const scene = useSceneComputer(computer?.machineId);
   return (
     <CoverStep
@@ -191,6 +197,7 @@ function PlanForAny({ f, flow, choice }: { f: Flow; flow: ConnectAiFlow; choice:
         {...(f.mayAddKey ? { onKey: () => f.go({ page: "key" }) } : {})}
         onComputer={toComputer}
         onDone={done}
+        onFree={onFree}
       />
     </CoverStep>
   );

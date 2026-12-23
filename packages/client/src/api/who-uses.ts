@@ -11,6 +11,7 @@ import {
   type AgentAi,
   type AiSource,
   agentAi,
+  freeModelsOn,
   handAi,
   type WhoAi,
   type WhoRow,
@@ -28,6 +29,7 @@ import {
   useAgentBrain,
   useAgents,
   useAgentsBulk,
+  useAiAccounts,
   useAiStatus,
   useModels,
   usePlanUsage,
@@ -89,6 +91,8 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
   const status = useAiStatus(orgId, on);
   const asksOwn = source && "own" in source ? source.own : null;
   const used = usePlanUsage(orgId, asksOwn !== null);
+  const asksFree = asksOwn?.kind === "opencode";
+  const free = useAiAccounts(orgId, asksFree);
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -102,9 +106,10 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
   const key: AiHubKey | null = (source && "key" in source && hub?.keys.find((k) => k.id === source.key)) || null;
   const own =
     asksOwn &&
-    used.data?.accounts.find(
+    (used.data?.accounts.find(
       (a) => a.accountId === null && a.machineId === asksOwn.machineId && a.kind === asksOwn.kind,
-    );
+    ) ??
+      (asksFree ? freeModelsOn(free.data?.computers.find((c) => c.machineId === asksOwn.machineId)) : null));
   const ai: WhoAi | null = account ? { account } : key ? { key } : own ? { own } : null;
 
   const listed = (agents.data ?? []).filter((a) => a.listed !== false);
@@ -172,7 +177,7 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
     }
   }
   if (hand && handKey && !onIt.has(hand.id)) into.set(hand.id, { agentId: hand.id, status: "applied" });
-  const finding = hubLoading || (asksOwn !== null && used.isPending);
+  const finding = hubLoading || (asksOwn !== null && used.isPending) || (asksFree && free.isPending);
   const loading =
     on &&
     (finding ||

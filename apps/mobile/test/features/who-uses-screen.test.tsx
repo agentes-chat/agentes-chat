@@ -16,6 +16,8 @@ import {
 } from "../render";
 
 const { WhoUsesScreen } = await import("../../src/features/ai/WhoUses");
+const { ConnectAiPushed } = await import("../../src/features/ai/ConnectAi");
+const { startConnectAi } = await import("../../src/features/ai/connect-flow");
 const { UsageScreen } = await import("../../src/features/usage/UsageScreen");
 
 type Account = AiAccounts["accounts"][number];
@@ -39,6 +41,17 @@ const account = (id: string, label: string, usedBy: string[]): Account => ({
   computer: "MacBook",
 });
 
+/** It runs OpenCode, whose free models no agent uses yet. */
+const MAC: AiAccounts["computers"][number] = {
+  machineId: "machine_1",
+  name: "MacBook",
+  online: true,
+  mine: true,
+  canAdd: true,
+  keys: true,
+  brains: { claude_code: true, codex: true, opencode: true },
+};
+
 /** Ada, Atlas and Lodi, all mine: Ada on Work, the others on nothing of these. Spare has nobody. */
 function team(): { state: FakeState; server: (api: ApiClient) => void } {
   const state = withRightHand(seedState());
@@ -50,7 +63,7 @@ function team(): { state: FakeState; server: (api: ApiClient) => void } {
       fake?.pair({ id: "machine_1", name: "MacBook" });
       fake?.setAiAccounts({
         accounts: [account("work", "Work", ["Ada"]), account("spare", "Spare", [])],
-        computers: [],
+        computers: [MAC],
       });
     },
   };
@@ -95,6 +108,39 @@ test("as the end of adding an AI, whom it was for starts checked, and the messag
   await press("Use on 1 agent");
   expect(setups(state).map((s) => s.agentIds)).toEqual([[ATLAS_ID]]);
   expect(asked(state, "chat.answerNow")).toEqual([[ORG_ID, "m1"]]);
+});
+
+test("Start for free asks for no key: the free models open who uses them, and one press puts everyone on them", async () => {
+  const { state, server } = team();
+  const id = startConnectAi({ add: "1" });
+  await show(<ConnectAiPushed page="plan" />, { state, server, params: { s: id, d: "2", choice: "zen" } });
+  expect(controls()).toEqual(expect.arrayContaining(["OpenCode's free models", "Add an OpenCode key"]));
+  await press("OpenCode's free models");
+  expect(phone.opened).toEqual(["/who-uses?kind=opencode&machineId=machine_1&idle=1&added=1"]);
+
+  const own = { machineId: "machine_1", kind: "opencode" as const };
+  const mine = team();
+  await show(<WhoUsesScreen source={{ own }} start="none" added={{}} />, mine);
+  expect(words()).toContain("Who uses OpenCode's free models?");
+  // Nobody's subscription, and nothing added that could wait with nobody on it.
+  expect(words()).toContain("With this AI, each one answers only its own owner.");
+  expect(controls()).toContain("Save (off)");
+  await press("Select all");
+  await press("Use on 2 agents");
+  expect(setups(mine.state)).toEqual([
+    {
+      agentIds: [ADA_ID, ATLAS_ID],
+      setup: expect.objectContaining({ brain: "opencode", account: null, machineId: "machine_1", accountOnly: true }),
+    },
+  ]);
+});
+
+test("a computer's Claude sign-in that is gone offers nobody the free models in its place", async () => {
+  const { state, server } = team();
+  const own = { machineId: "machine_1", kind: "claude_code" as const };
+  await show(<WhoUsesScreen source={{ own }} start="none" added={null} />, { state, server });
+  expect(words()).not.toContain("Who uses OpenCode's free models?");
+  expect(controls().some((c) => c.startsWith("Select all"))).toBe(false);
 });
 
 test("on Agents, Select all then one button change the AI of everyone but the right hand", async () => {

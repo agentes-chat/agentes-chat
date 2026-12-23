@@ -12978,7 +12978,7 @@
     "pass_many": "Przenieś {{count}} agentów na {{name}}",
     "pass_other": "Przenieś {{count}} agenta na {{name}}",
     "noAgents": "Nie ma jeszcze żadnego agenta.",
-    "eachOwner": "W tej subskrypcji każdy odpowiada tylko swojemu właścicielowi.",
+    "eachOwner": "Z tym AI każdy odpowiada tylko swojemu właścicielowi.",
     "changeOf": "Zmień AI agenta {{name}}, teraz {{ai}}"
   },
   "aiHub": {

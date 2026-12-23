@@ -86,7 +86,8 @@ export function AnswersLine({
   line: string;
   action: string | null;
   about: string;
-  text: string;
+  /** The plan's terms; null: no plan. */
+  text: string | null;
   busy: boolean;
   onAction: () => void;
 }) {
@@ -102,7 +103,7 @@ export function AnswersLine({
             </button>{" "}
           </>
         )}
-        <InfoHint name={about}>{text}</InfoHint>
+        {text && <InfoHint name={about}>{text}</InfoHint>}
       </span>
     </p>
   );

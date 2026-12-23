@@ -5,11 +5,13 @@ import type {
   Agent,
   AgentBrain,
   AgentSetupResult,
+  AiComputer,
   AiHubAccount,
   AiHubKey,
 } from "../src/api/types";
 import {
   agentAi,
+  freeModelsOn,
   handAi,
   type WhoInput,
   type WhoStart,
@@ -280,5 +282,42 @@ describe("whom they answer on a plan", () => {
       opened: false,
     });
     expect(own).toMatchObject({ on: false, line: "connectAi.team.audience.offAll", action: null });
+  });
+
+  test("OpenCode's free models are nobody's subscription: no plan is named, nor the terms of one", () => {
+    const free = whoAnswers(t, {
+      ai: { own: { kind: "opencode", plan: null, provider: null } },
+      agents: mineOnly,
+      meId: "me",
+      opened: false,
+    });
+    expect(free).toMatchObject({ on: false, line: "aiFlow.eachOwner", action: null, text: null });
+  });
+});
+
+describe("OpenCode's free models before any agent uses them", () => {
+  const computer = (over: Partial<AiComputer> = {}): AiComputer => ({
+    machineId: "machine_1",
+    name: "MacBook",
+    online: true,
+    mine: false,
+    canAdd: true,
+    keys: true,
+    brains: { claude_code: true, codex: true, opencode: true },
+    ...over,
+  });
+
+  test("a computer that runs them has them to use, on the account of nobody", () => {
+    const own = freeModelsOn(computer());
+    if (!own) throw new Error("not found");
+    expect(whoSetup({ own })).toMatchObject({ brain: "opencode", account: null, machineId: "machine_1" });
+    // On a computer nobody connected too, they read inside the question ("Quem usa os modelos grátis…?").
+    expect(whoName(t, { own }).inline).toBe("connectAi.own.freeLower");
+  });
+
+  test("not where the program is missing, nor on a computer that takes no agent of the viewer's", () => {
+    expect(freeModelsOn(computer({ brains: { claude_code: true, codex: true, opencode: false } }))).toBeNull();
+    expect(freeModelsOn(computer({ canAdd: false }))).toBeNull();
+    expect(freeModelsOn(undefined)).toBeNull();
   });
 });

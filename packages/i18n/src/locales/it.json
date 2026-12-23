@@ -12557,7 +12557,7 @@
     "pass_many": "Passa {{count}} agenti a {{name}}",
     "pass_other": "Passa {{count}} agenti a {{name}}",
     "noAgents": "Ancora nessun agente.",
-    "eachOwner": "Con questo abbonamento, ognuno risponde solo al proprio proprietario.",
+    "eachOwner": "Con questa IA, ognuno risponde solo al proprio proprietario.",
     "changeOf": "Cambia l'IA di {{name}}, ora {{ai}}"
   },
   "aiHub": {

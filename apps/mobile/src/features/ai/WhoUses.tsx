@@ -336,6 +336,12 @@ export function WhoUsesScreen({
   const just = useAddedAi(added ? source : null);
   const name = who.name || just.name;
   if (!added) return <WhoUsesStep who={who} onEnd={() => router.back()} />;
+  const end = () => {
+    answer();
+    router.back();
+  };
+  // A computer's own sign-in was there before: nothing was added that could wait with nobody on it.
+  if (source && "own" in source) return <WhoUsesStep who={who} onEnd={end} />;
   // Nobody to ask about: no agent yet, or a server that lists no accounts.
   const nobody = !who.loading && !who.error && (who.missing || who.rows.length === 0);
   const said = added.said ?? [];
@@ -368,10 +374,7 @@ export function WhoUsesScreen({
           {line}
         </Note>
       ))}
-      onEnd={() => {
-        answer();
-        router.back();
-      }}
+      onEnd={end}
     />
   );
 }

@@ -14,6 +14,7 @@ import {
   accountTitle,
   groupPlans,
   planWordOf,
+  runsFreeModels,
   unnamedAccount,
   withSub,
 } from "@agenteschat/client/lib/ai-accounts";
@@ -36,6 +37,7 @@ import {
   behindComputer,
   catchUp,
   type ExistingSignIn,
+  FREE_PLAN,
   gateLine,
   hostConnecting,
   kindOf,
@@ -416,7 +418,8 @@ function InfoCard({
 
 /**
  * A plan's sign-in for nobody in particular (who uses it is asked at its end): always a new one, on a computer the person
- * may add accounts to, waiting and saying why as `PlanSteps` does.
+ * may add accounts to, waiting and saying why as `PlanSteps` does. OpenCode's free models need none: they come first,
+ * before its key (`onFree`).
  */
 export function PlanWithoutAgent({
   choice,
@@ -425,6 +428,7 @@ export function PlanWithoutAgent({
   onKey,
   onComputer,
   onDone,
+  onFree,
 }: {
   choice: PlanChoice;
   gates: GatesWithoutAgent;
@@ -434,11 +438,14 @@ export function PlanWithoutAgent({
   onKey?: () => void;
   onComputer: () => void;
   onDone: (account: MachineAccount) => void;
+  /** OpenCode's free models, on the computer that runs them. */
+  onFree: (machineId: string) => void;
 }) {
   const { t } = useTranslation();
   const { orgId, org } = useOrg();
   const machines = useMachines(orgId, gates.edition !== null);
   const [signingIn, setSigningIn] = useState(false);
+  const [withKey, setWithKey] = useState(false);
   const { gate, computer } = gates.at(choice);
   const kind = kindOf(choice);
   const cloud = gates.edition === "cloud";
@@ -451,6 +458,7 @@ export function PlanWithoutAgent({
       ? machineTitle(row, t("machines.host.label"))
       : (computer?.name ?? "");
   const ready = gate.state === "ready";
+  const free = ready && choice === FREE_PLAN && runsFreeModels(computer) ? computer : undefined;
   const connecting = hostConnecting(gate, row);
   // The steps stay in view, their computer actions off, while the computer reconnects under a sign-in or connects for
   // the first time.
@@ -490,7 +498,17 @@ export function PlanWithoutAgent({
           })}
         </Note>
       ) : null}
-      {steps ? (
+      {free ? (
+        <GroupedList>
+          <GroupedRow label={t("connectAi.own.free")} chevron onPress={() => onFree(free.machineId)} />
+          <GroupedRow
+            label={t("agentPage.work.brain.add.title.opencode")}
+            checked={withKey}
+            onPress={() => setWithKey(true)}
+          />
+        </GroupedList>
+      ) : null}
+      {steps && (!free || withKey) ? (
         <AddAccount
           machineId={computer?.machineId ?? ""}
           kind={kind}

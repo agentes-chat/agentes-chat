@@ -12095,7 +12095,7 @@
     "pass_one": "{{count}} Agenten auf {{name}} umstellen",
     "pass_other": "{{count}} Agenten auf {{name}} umstellen",
     "noAgents": "Noch kein Agent.",
-    "eachOwner": "Mit diesem Abo antwortet jeder nur dem eigenen Inhaber.",
+    "eachOwner": "Mit dieser KI antwortet jeder nur dem eigenen Inhaber.",
     "changeOf": "KI von {{name}} ändern, jetzt {{ai}}"
   },
   "aiHub": {

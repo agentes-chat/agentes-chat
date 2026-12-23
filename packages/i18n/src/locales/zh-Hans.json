@@ -11643,7 +11643,7 @@
     },
     "pass_other": "把 {{count}} 个智能体换到 {{name}}",
     "noAgents": "还没有智能体。",
-    "eachOwner": "使用此订阅时，每个智能体只回复自己的所有者。",
+    "eachOwner": "使用此 AI 时，每个智能体只回复自己的所有者。",
     "changeOf": "更换 {{name}} 的 AI，目前为 {{ai}}"
   },
   "aiHub": {

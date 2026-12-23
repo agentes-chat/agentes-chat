@@ -139,6 +139,8 @@ Adding an AI and choosing who thinks with it read as two flows for one thing. "A
 - An agent still being made: nothing is asked, and that agent starts on the AI.
 - A key asked for by a message, or pasted (§7): on the key's step, the maker picked.
 
+"Começar grátis" is OpenCode's free models, which need no sign-in where its program runs (ADR 0132 §6). Its step offers them first and OpenCode's key second, as an agent's own steps do, and the free models go straight to "Quem usa?". Nothing was added by then: Back returns to the choice, and the button waits for an agent.
+
 With nobody to ask about (no agent yet), it says the AI is connected and offers an agent that thinks with it. The key's step asks for the maker and the key; on the web a name for it and its Claude Console workspace wait behind "Mais opções". On a billing hold the flow is its notice alone.
 
 **"Quem usa?" is one list**, wherever agents go onto an AI or come off it (`useWhoUses` and `lib/who-uses.ts` in `packages/client`, drawn by the web's `ai/WhoUses.tsx` and the phone's `features/ai/WhoUses.tsx`): the end of adding one, the button at the end of each AI's row in IA e uso ("3 agentes", or "Usar" with none), an account's Agentes page and "Usar em mais agentes".
@@ -148,7 +150,7 @@ With nobody to ask about (no agent yet), it says the AI is connected and offers 
 - One button says how many agents it goes to. One toast says how many changed and how many didn't, and its Desfazer puts every one of them back on what it had.
 - Only the account or the key changes (`accountOnly`, ADR 0094 §2): each agent keeps its model where the new AI runs it.
 - The team's right hand thinks with each person's own AI (ADR 0137 §11). On an account its row is the viewer's own choice, and says so; on a key, the workspace's AI for it, for whoever manages it. With none chosen it thinks by itself with a plan that serves the person (ADR 0137 §7), so its check stays on the only AI there is, and its line says there is no other. A computer's own sign-in leaves it out.
-- On a plan whose agents answer only their own owner, one line over the list says so, and opens the viewer's own account to the team in place (ADR 0059 §5).
+- On a plan whose agents answer only their own owner, one line over the list says so, and opens the viewer's own account to the team in place (ADR 0059 §5). OpenCode's free models are nobody's plan: their line names no subscription and has no terms behind it.
 
 **Connect is for the agents that wait for an AI**: a notice, the first-run list, a team just made. It knows whom it is for, so it doesn't ask who uses it: what the person already has comes first, then the choices, and the agent wakes with it (ADR 0160's addenda). Its end offers "Usar em mais agentes", the same list, or, with no other agent to offer, one more account of that maker. A team that waits signs in through its own steps on the web, one login per agent where the plan can't share one; on the phone it ends in "Quem usa?" with those agents checked. With nobody of the person's waiting, the same doors open "Adicionar IA". Which of the two opens is one rule for both apps (`connectWay` in `lib/no-ai.ts`), decided once: connecting changes who waits.
 

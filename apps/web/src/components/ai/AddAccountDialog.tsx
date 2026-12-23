@@ -121,6 +121,8 @@ export function AddAccountDialog({
   const [added, setAdded] = useState<AiSource | null>(null);
   const [account, setAccount] = useState<MachineAccount | null>(null);
   const source = opened ?? added;
+  // An AI that was there before: the list is asked over it, and nothing was added that could wait with nobody on it.
+  const there = source !== null && (source === opened || "own" in source);
   const who = useWhoList(source, spare ? "none" : agentIds?.length ? agentIds : opened ? "none" : "idle");
   const forDraft = (ai: AgentAiChoice, label: string) => {
     toast.show(t("aiFlow.connected", { name: label }));
@@ -152,13 +154,18 @@ export function AddAccountDialog({
     setAccount(signedIn);
     setAdded({ account: signedIn.id });
   };
+  const onFree = (machineId: string) => {
+    if (!onAdded) return setAdded({ own: { kind: "opencode", machineId } });
+    onClose();
+    onAdded({ brain: "opencode", machineId, account: null, model: null });
+  };
   const toKey = () => {
     setChoice(null);
     setKeyOn(true);
   };
   const name = who.name || (account ? accountInLine(t, account) : (key.saved?.label ?? ""));
   // Nobody to ask about (no agent yet, or a server that lists no accounts): it is connected, and that's it.
-  const nobody = source !== null && !who.loading && (who.missing || who.rows.length === 0);
+  const nobody = source !== null && !("own" in source) && !who.loading && (who.missing || who.rows.length === 0);
   const screen = source ? (nobody ? "done" : "who") : keyOn ? (failed ? "failed" : "steps") : choice ? "steps" : "pick";
   // Then a plan's next step is an agent that thinks with it, for whoever may make one.
   const plan = who.ai && "account" in who.ai ? who.ai.account : account;
@@ -201,8 +208,15 @@ export function AddAccountDialog({
     setKeyOn(false);
     setChoice(null);
   };
-  const back =
-    source || failed ? undefined : keyOn || choice ? ((keyOn ? "key" : choice) === start && leave) || picks : leave;
+  const back = added
+    ? "own" in added
+      ? () => setAdded(null)
+      : undefined
+    : source || failed
+      ? undefined
+      : keyOn || choice
+        ? ((keyOn ? "key" : choice) === start && leave) || picks
+        : leave;
   const end = () => {
     onClose();
     if (mark) onConnected?.(mark);
@@ -260,18 +274,18 @@ export function AddAccountDialog({
         ) : (
           screen === "who" && (
             <DialogFooter bar>
-              {opened && (
+              {there && (
                 <Button disabled={who.saving} onClick={onClose}>
                   {t("common.cancel")}
                 </Button>
               )}
               <Button
                 variant="primary"
-                disabled={who.loading || who.saving || (opened !== undefined && who.count === 0)}
+                disabled={who.loading || who.saving || (there && who.count === 0)}
                 loading={who.saving}
                 onClick={() => void finish()}
               >
-                {opened || who.loading || who.count > 0
+                {there || who.loading || who.count > 0
                   ? who.action
                   : who.rows.some((r) => r.on)
                     ? t("connectAi.done")
@@ -319,6 +333,7 @@ export function AddAccountDialog({
           onKey={toKey}
           {...(onPairComputer ? { onComputer: onPairComputer } : {})}
           onDone={done}
+          onFree={onFree}
           actionsAt={footAt}
         />
       ) : (

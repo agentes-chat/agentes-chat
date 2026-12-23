@@ -16,6 +16,7 @@ import {
   groupPlans,
   pickable,
   planWordOf,
+  runsFreeModels,
   unnamedAccount,
   withSub,
 } from "@agenteschat/client/lib/ai-accounts";
@@ -33,6 +34,7 @@ import {
   catchUp,
   dimmedLine,
   type ExistingSignIn,
+  FREE_PLAN,
   firstDimmed,
   gateLine,
   hostConnecting,
@@ -612,7 +614,7 @@ export type GatesWithoutAgent = ReturnType<typeof useGatesWithoutAgent>;
 /**
  * One more account of a plan (`AddAccountDialog`, which asks who uses it at the end): it signs in on a computer the
  * person may add accounts to, waiting and saying why as `PlanPanel` does. Always a new sign-in, even where they already
- * have an account of this plan there.
+ * have an account of this plan there. OpenCode's free models need none: they come first, before its key (`onFree`).
  */
 export function PlanWithoutAgent({
   choice,
@@ -621,6 +623,7 @@ export function PlanWithoutAgent({
   onKey,
   onComputer,
   onDone,
+  onFree,
   actionsAt,
 }: {
   choice: PlanChoice;
@@ -631,6 +634,8 @@ export function PlanWithoutAgent({
   /** Connect a computer, in place (`PlanPanelProps.onComputer`). */
   onComputer?: () => void;
   onDone: (account: MachineAccount) => void;
+  /** OpenCode's free models, on the computer that runs them. */
+  onFree: (machineId: string) => void;
   /** The dialog's footer, where the sign-in's buttons go. */
   actionsAt?: HTMLElement | null;
 }) {
@@ -638,7 +643,9 @@ export function PlanWithoutAgent({
   const { org } = useOrg();
   const machines = useMachines(org.id, gates.edition !== null);
   const [signingIn, setSigningIn] = useState(false);
+  const [withKey, setWithKey] = useState(false);
   const { gate, computer } = gates.at(choice);
+  const free = choice === FREE_PLAN && gate.state === "ready" && runsFreeModels(computer) ? computer : undefined;
   const cloud = gates.edition === "cloud";
   const row = machines.data?.find((m) => m.id === computer?.machineId);
   // The server's own computer has no name until its runner's first sync: said as that computer meanwhile.
@@ -695,7 +702,23 @@ export function PlanWithoutAgent({
           })}
         </SettingNote>
       )}
-      {steps && (
+      {free && (
+        // The same two as in an agent's own steps (`PlanSteps`): the free models, or a key.
+        // biome-ignore lint/a11y/useSemanticElements: pressable cards, not a native fieldset
+        <div className="grid-options grid-options--sm" role="group" aria-label={planTitle(t, choice)}>
+          <OptionCard pressed={false} onClick={() => onFree(free.machineId)}>
+            <span className="ac-option__text">
+              <span className="ac-option__title">{t("connectAi.own.free")}</span>
+            </span>
+          </OptionCard>
+          <OptionCard pressed={withKey} onClick={() => setWithKey(true)}>
+            <span className="ac-option__text">
+              <span className="ac-option__title">{t("agentPage.work.brain.add.title.opencode")}</span>
+            </span>
+          </OptionCard>
+        </div>
+      )}
+      {steps && (!free || withKey) && (
         <AddAccount
           machineId={computer?.machineId ?? ""}
           kind={kind}
@@ -771,11 +794,14 @@ export function PlanAudience({
   brain,
   plan,
   coding,
+  free = false,
 }: {
   agents: readonly PlanAgent[];
   brain: MachineAccountKind;
   plan?: string | null;
   coding?: ReturnType<typeof planOf>;
+  /** OpenCode's free models: nobody's subscription, so no terms of one. */
+  free?: boolean;
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -817,15 +843,18 @@ export function PlanAudience({
   };
   const line =
     agents.length === 1
-      ? t(on ? "connectAi.team.audience.on" : "connectAi.team.audience.off", agentGrammar(one.name))
-      : t(on ? "connectAi.team.audience.onAll" : "connectAi.team.audience.offAll");
+      ? t(
+          on ? "connectAi.team.audience.on" : free ? "aiAccounts.share.savedOwner" : "connectAi.team.audience.off",
+          agentGrammar(one.name),
+        )
+      : t(on ? "connectAi.team.audience.onAll" : free ? "aiFlow.eachOwner" : "connectAi.team.audience.offAll");
   return (
     <AnswersLine
       on={on}
       line={line}
       action={t(on ? "connectAi.team.audience.unshare" : "connectAi.team.audience.share")}
       about={says.about}
-      text={says.text}
+      text={free ? null : says.text}
       busy={busy}
       onAction={() => void toggle(!on)}
     />

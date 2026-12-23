@@ -90,6 +90,7 @@ async function hub({
   member = false,
   bare = false,
   keyed = [],
+  free = false,
   tab,
 }: {
   accounts?: Account[];
@@ -102,6 +103,8 @@ async function hub({
   bare?: boolean;
   /** The agents that hold the API key too, as the server lists them on it. */
   keyed?: string[];
+  /** The Mac runs OpenCode, whose free models no agent uses yet. */
+  free?: boolean;
   tab?: "agents";
 } = {}) {
   const state = hand ? withRightHand(seedState(), { canManage: true }) : seedState();
@@ -131,7 +134,10 @@ async function hub({
     name: "MacBook",
     agents: state.agents.filter((a) => a.id !== LODI_ID).map((a) => ({ id: a.id, name: a.name, handle: a.handle })),
   });
-  machines?.setAiAccounts({ accounts, computers: [MAC] });
+  machines?.setAiAccounts({
+    accounts,
+    computers: [free ? { ...MAC, brains: { ...MAC.brains, opencode: true } } : MAC],
+  });
   // What each thinks with, as its own view says it: what Desfazer puts back.
   for (const a of accounts)
     for (const name of a.usedBy) {
@@ -276,6 +282,31 @@ describe("Contas: who uses each AI is its row's button", () => {
     expect(adds().map((b) => b.closest(".ac-empty") !== null)).toEqual([true]);
     expect(invite()).not.toBeNull();
     expect(aiRows()).toEqual([]);
+  });
+
+  test("Começar grátis asks for no key: the free models go straight to who uses them, all in one press", async () => {
+    const { state } = await hub({ free: true });
+    await click(button(document.body, "Adicionar IA"));
+    await click(button(dialog(), "Começar grátis"));
+    expect(within(dialog()).queryByText("Cole a chave aqui")).toBeNull();
+    await click(button(dialog(), "Modelos grátis do OpenCode"));
+    expect(within(dialog()).getByRole("heading", { name: "Quem usa os modelos grátis do OpenCode?" })).toBeTruthy();
+    // Nobody's subscription; and nothing was added yet, so there is nothing to keep with nobody on it.
+    expect(dialog().textContent).toContain("Com esta IA, cada um responde só ao próprio dono.");
+    expect(dialog().textContent).not.toContain("assinatura");
+    expect(button(dialog(), "Salvar").hasAttribute("disabled")).toBe(true);
+    // Back is the choice again, where a key still is.
+    await click(button(dialog(), "Voltar"));
+    await click(button(dialog(), "Adicionar chave do OpenCode"));
+    expect(within(dialog()).getByText("Cole a chave aqui")).toBeTruthy();
+    await click(button(dialog(), "Modelos grátis do OpenCode"));
+    await check(dialog(), /^Selecionar todos/);
+    await click(button(dialog(), "Usar em 2 agentes"));
+    expect(applied(state).map((x) => [x.agentIds, x.setup.brain, x.setup.account, x.setup.machineId])).toEqual([
+      [[ADA_ID, ATLAS_ID], "opencode", null, "machine_1"],
+    ]);
+    expect(screen().getByText("2 agentes agora pensam com os modelos grátis do OpenCode.")).toBeTruthy();
+    expect(screen().queryAllByRole("dialog")).toHaveLength(0);
   });
 
   test("who doesn't manage the keys sees which there are, with nothing to press on them", async () => {

@@ -29394,7 +29394,7 @@
     "value": "No agent yet."
   },
   "aiFlow.eachOwner": {
-    "value": "On this subscription, each one answers only its own owner."
+    "value": "With this AI, each one answers only its own owner."
   },
   "aiFlow.changeOf": {
     "value": "Change {{name}}'s AI, now {{ai}}"

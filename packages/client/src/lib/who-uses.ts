@@ -5,14 +5,16 @@ import type {
   AgentBrain,
   AgentSetup,
   AgentSetupResult,
+  AiComputer,
   AiHub,
   AiHubAccount,
   AiHubKey,
   MachineAccountKind,
   PlanAccountInfo,
+  PlanAccountUsage,
 } from "../api/types";
 import { changes, setupResultLine, withComputer } from "./agent-setup";
-import { ownSignInLower } from "./ai-accounts";
+import { ownSignInLower, runsFreeModels } from "./ai-accounts";
 import { accountShortInLine, accountShortName, aiChoiceSetup } from "./ai-choice";
 import { brainLine } from "./brain";
 import { errorText } from "./errors";
@@ -32,6 +34,34 @@ export type AiSource = { account: string } | { key: string } | { own: { machineI
 
 /** The same AI once found: what the list names and puts agents on. */
 export type WhoAi = { account: AiHubAccount } | { key: AiHubKey } | { own: PlanAccountInfo };
+
+/**
+ * OpenCode's free models on a computer where no agent uses them yet, for the list to name and put agents on: the usage
+ * views tell of a computer's own sign-in only once one does. Null where they don't run.
+ */
+export const freeModelsOn = (c: AiComputer | undefined): PlanAccountUsage | null =>
+  c && runsFreeModels(c)
+    ? {
+        key: `${c.machineId}:opencode:computer`,
+        machineId: c.machineId,
+        machineName: c.name,
+        kind: "opencode",
+        accountId: null,
+        label: null,
+        plan: null,
+        provider: null,
+        ownerName: null,
+        mine: c.mine,
+        email: null,
+        signedOut: false,
+        usage: null,
+        agents: [],
+        monthTokens: 0,
+      }
+    : null;
+
+/** OpenCode's free models: nobody's sign-in, so nobody's plan. */
+const isFree = (ai: WhoAi | PlanAi) => "own" in ai && ai.own.kind === "opencode";
 
 /**
  * Who starts checked besides the agents already on it: `idle`, the ones with no AI yet (an AI just added); ids, the
@@ -147,7 +177,7 @@ export function whoName(t: TFunction, ai: WhoAi): { title: string; inline: strin
   if ("key" in ai) return { title: ai.key.label, inline: ai.key.label };
   if ("own" in ai) {
     const title = accountName(t, ai.own);
-    return { title, inline: ai.own.mine ? ownSignInLower(t, ai.own.kind) : title };
+    return { title, inline: ai.own.mine || isFree(ai) ? ownSignInLower(t, ai.own.kind) : title };
   }
   return { title: accountShortName(t, ai.account), inline: accountShortInLine(t, ai.account) };
 }
@@ -234,9 +264,9 @@ interface WhoAnswers {
   line: string;
   /** The words that change it, where the viewer may do it here. */
   action: string | null;
-  /** What the plan's terms say about it, for the line's ⓘ (`about` names it). */
+  /** What the plan's terms say about it, for the line's ⓘ (`about` names it); null with no plan (free models). */
   about: string;
-  text: string;
+  text: string | null;
 }
 
 /**
@@ -265,13 +295,19 @@ export function whoAnswers(
   });
   return {
     on,
-    line: t(on ? "connectAi.team.audience.onAll" : theirs ? "aiFlow.eachOwner" : "connectAi.team.audience.offAll"),
+    line: t(
+      on
+        ? "connectAi.team.audience.onAll"
+        : theirs || isFree(o.ai)
+          ? "aiFlow.eachOwner"
+          : "connectAi.team.audience.offAll",
+    ),
     action:
       account?.mine && account.rights.canReplyAll
         ? t(on ? "connectAi.team.audience.unshare" : "connectAi.team.audience.share")
         : null,
     about,
-    text,
+    text: isFree(o.ai) ? null : text,
   };
 }
 

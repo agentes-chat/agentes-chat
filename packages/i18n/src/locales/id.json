@@ -11653,7 +11653,7 @@
     },
     "pass_other": "Pindahkan {{count}} agen ke {{name}}",
     "noAgents": "Belum ada agen.",
-    "eachOwner": "Dengan langganan ini, masing-masing hanya menjawab pemiliknya sendiri.",
+    "eachOwner": "Dengan AI ini, masing-masing hanya menjawab pemiliknya sendiri.",
     "changeOf": "Ganti AI {{name}}, sekarang {{ai}}"
   },
   "aiHub": {

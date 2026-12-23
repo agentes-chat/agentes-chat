@@ -12480,7 +12480,7 @@
     "pass_many": "Pasar {{count}} agentes a {{name}}",
     "pass_other": "Pasar {{count}} agentes a {{name}}",
     "noAgents": "Todavía no hay ningún agente.",
-    "eachOwner": "Con esta suscripción, cada uno responde solo a su propio dueño.",
+    "eachOwner": "Con esta IA, cada uno responde solo a su propio dueño.",
     "changeOf": "Cambiar la IA de {{name}}, ahora {{ai}}"
   },
   "aiHub": {

@@ -2,7 +2,7 @@ import type { Agent, Credential, MachineAccount } from "@agenteschat/client";
 import { keys, useAgentBrain, useApi } from "@agenteschat/client";
 import { accountInLine, ownSignInLower } from "@agenteschat/client/lib/ai-accounts";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { kindOf, maySetAgentAi, type PlanChoice, planLabel } from "@agenteschat/client/lib/no-ai";
+import { FREE_PLAN, kindOf, maySetAgentAi, type PlanChoice, planLabel } from "@agenteschat/client/lib/no-ai";
 import { geminiPersonal, planOf, planReplies } from "@agenteschat/client/lib/plans";
 import { isRightHand, type SavedKey } from "@agenteschat/client/lib/right-hand";
 import type { AiSource } from "@agenteschat/client/lib/who-uses";
@@ -143,6 +143,8 @@ function AgentAnswers({
   if (view?.brain !== kind) return null;
   const on = !view.onlyOwner;
   if (!showPlanReplies({ solo, on })) return null;
+  // OpenCode's free models: nobody's subscription, so no terms of one.
+  const free = choice === FREE_PLAN && account === null;
   const g = agentGrammar(agent.name);
   const says = planReplies(t, {
     on,
@@ -167,8 +169,11 @@ function AgentAnswers({
   };
   return (
     <AnswersLine
-      line={t(on ? "connectAi.team.audience.on" : "connectAi.team.audience.off", g)}
-      text={says.text}
+      line={t(
+        on ? "connectAi.team.audience.on" : free ? "aiAccounts.share.savedOwner" : "connectAi.team.audience.off",
+        g,
+      )}
+      text={free ? null : says.text}
       action={t(on ? "connectAi.team.audience.unshare" : "connectAi.team.audience.share")}
       saving={busy}
       onPress={() => void change()}

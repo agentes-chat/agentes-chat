@@ -28,6 +28,7 @@ import {
   connectWay,
   defaultTarget,
   type ExistingSignIn,
+  FREE_PLAN,
   gateDims,
   kindOf,
   maySetAgentAi,
@@ -957,6 +958,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
               brain={kindOf(choice)}
               plan={thinksWith ? thinksWith.plan : ownPlanOf(choice)}
               coding={planOf(choice)}
+              free={!thinksWith && choice === FREE_PLAN}
             />
           </div>
         ) : thought || failed ? (
@@ -1189,7 +1191,13 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
               <SettingNote icon="alert">{t("connectAi.plan.gemini.warning")}</SettingNote>
             )}
             {plan && !rightHand && (
-              <PlanAudience agents={faces(ends)} brain={kindOf(plan)} plan={seat} coding={planOf(plan)} />
+              <PlanAudience
+                agents={faces(ends)}
+                brain={kindOf(plan)}
+                plan={seat}
+                coding={planOf(plan)}
+                free={!at && plan === FREE_PLAN}
+              />
             )}
           </div>
         ) : chosen ? (

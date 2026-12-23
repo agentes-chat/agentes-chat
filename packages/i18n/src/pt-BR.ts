@@ -12822,7 +12822,7 @@ export const ptBR = {
     pass_one: "Passar {{count}} agente para {{name}}",
     pass_other: "Passar {{count}} agentes para {{name}}",
     noAgents: "Nenhum agente ainda.",
-    eachOwner: "Com esta assinatura, cada um responde só ao próprio dono.",
+    eachOwner: "Com esta IA, cada um responde só ao próprio dono.",
     changeOf: "Mudar a IA de {{name}}, hoje {{ai}}",
   },
   /** "Contas" (IA e uso's first tab), an account's permissions, the order of use, and the one "Quem pensa" picker. */

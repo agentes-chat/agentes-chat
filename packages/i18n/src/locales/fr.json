@@ -12529,7 +12529,7 @@
     "pass_many": "Passer {{count}} agents sur {{name}}",
     "pass_other": "Passer {{count}} agents sur {{name}}",
     "noAgents": "Aucun agent pour l'instant.",
-    "eachOwner": "Avec cet abonnement, chacun ne répond qu'à son propre propriétaire.",
+    "eachOwner": "Avec cette IA, chacun ne répond qu'à son propre propriétaire.",
     "changeOf": "Changer l'IA de {{name}}, actuellement {{ai}}"
   },
   "aiHub": {
