@@ -2,11 +2,11 @@ import {
   BRAIN_LIMITS,
   type BrainTurnTimings,
   CODEX_FOLDER_PROTOCOL,
+  leavesNothing,
   PERMISSION_TOOL,
   type PlanUsage,
   type ProviderFailureCause,
   type PubSub,
-  leavesNothing,
   SHARED_LOGIN_SETTLE_MS,
   saysDiskFull,
   sharedLoginRefused,
@@ -326,7 +326,7 @@ import type { PendingFeedbackOffer } from "./feedback-offers";
 import type { ContactOffer } from "./feedback-tools";
 import { deliverySummary } from "./first-delivery";
 import { cancelRunReturns, comesBackHere, FOLLOW_UP_TOOL, runReturns, wakesLater } from "./follow-through";
-import { cutMarked, cutText, dropRestated, hasQuestionMark, withoutShown } from "./format";
+import { cutMarked, cutText, dropRestated, hasQuestionMark, isJsonObject, withoutShown } from "./format";
 import type { ModelGateway } from "./gateway";
 import { type CodeSetup, codeStart } from "./git/machine";
 import { agentRepositoryList, repositoriesPrompt } from "./git/repos";
