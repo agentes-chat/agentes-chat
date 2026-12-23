@@ -175,8 +175,7 @@ const SCREEN_STOPPED: ToolOutput = {
 };
 
 /** Runs whose screen went on already, so the next tool call reads nothing. */
-const shownRuns = new Set<string>();
-const SHOWN_RUNS_MAX = 2000;
+const shownRuns = caches.callScreens;
 
 /**
  * A run's browser or desktop tool just worked: when that run is work asked out loud in a call, the agent's tile there
@@ -188,9 +187,8 @@ export async function callScreenInUse(
   ctx: Pick<ToolContext, "db" | "orgId" | "agentId" | "channelId" | "runId" | "triggerMessageId">,
   tool: string,
 ) {
-  if (!ctx.runId || shownRuns.has(ctx.runId)) return;
-  if (shownRuns.size >= SHOWN_RUNS_MAX) shownRuns.clear();
-  shownRuns.add(ctx.runId);
+  if (!ctx.runId || shownRuns.get(ctx.runId)) return;
+  shownRuns.set(ctx.runId, true);
   const live = await askedCallOf(ctx.db, ctx);
   if (!live || live.screenBy === "stopped") return;
   if (!tool.startsWith("desktop_") && !(await callScreenShows(ctx))) {
@@ -205,9 +203,9 @@ export async function callScreenInUse(
 }
 
 /**
- * The `call.screen_off` job, `SCREEN_KEPT_MS` after an agent's work for the call ended: the screen that work opened
- * leaves its tile, unless other work of its in that conversation still runs (that one's end turns it off). One someone
- * asked for stays.
+ * The `call.screen_off` job, `SCREEN_KEPT_MS` after an agent's work for the call ended or began to wait: the screen that
+ * work opened leaves its tile, unless work of its in that conversation runs (that one's end turns it off). One someone
+ * asked for stays. Work that goes on after its wait shows it again.
  */
 export async function callScreenIdle(
   deps: { db: Executor; voice: Pick<VoiceService, "shareAgent"> },
@@ -223,7 +221,6 @@ export async function callScreenIdle(
         eq(agentRuns.orgId, input.orgId),
         eq(agentRuns.agentId, input.agentId),
         eq(agentRuns.channelId, live.channelId),
-        ne(agentRuns.id, input.runId),
         inArray(agentRuns.status, ["queued", "running"]),
       ),
     )
@@ -231,17 +228,18 @@ export async function callScreenIdle(
   if (busy) return;
   await deps.voice.shareAgent(input.orgId, input.callId, input.agentId, false);
   await setScreenBy(deps.db, input.callId, input.agentId, null);
+  shownRuns.delete(input.runId);
 }
 
-/** What `call.say` enqueues once a run's work for the call is over: its screen goes off a moment later. */
+/** Queued once a run's work for the call is over, or waits (`wait`: which one): its screen goes off a moment later. */
 export const callScreenOffJob = (
-  input: { orgId: string; callId: string; agentId: string; runId: string },
+  input: { orgId: string; callId: string; agentId: string; runId: string; wait?: string },
   now: Date,
 ) => ({
   orgId: input.orgId,
   kind: CALL_SCREEN_OFF_JOB,
   payload: { callId: input.callId, agentId: input.agentId, runId: input.runId },
-  dedupeKey: `${CALL_SCREEN_OFF_JOB}:${input.runId}`,
+  dedupeKey: `${CALL_SCREEN_OFF_JOB}:${input.runId}${input.wait ? `:${input.wait}` : ""}`,
   runAt: new Date(now.getTime() + SCREEN_KEPT_MS),
   maxAttempts: 3,
 });

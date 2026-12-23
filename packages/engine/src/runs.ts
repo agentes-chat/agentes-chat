@@ -107,6 +107,46 @@ export function usageWaitOf(run: Pick<AgentRun, "status" | "waitingMachineId" | 
   return null;
 }
 
+/** A wait that ends by itself this soon is no news to someone waiting on the answer (`longWaitOf`). */
+const SHORT_WAIT_MS = 90_000;
+
+/** What a parked run waits on when no person is asked anything, and when it goes on, when known (ISO). */
+export interface LongWait {
+  on: "plan" | "budget" | "computer" | "provider";
+  until?: string;
+}
+
+/**
+ * What a loaded run is parked on for long: its plan's limit, its budget, its computer or its provider. Null for one at
+ * work or waiting on a person, and for a wait that ends in moments: in a line for room, a computer just gone or
+ * waking, a budget held only by calls under way, a try or a reset within `SHORT_WAIT_MS`.
+ */
+export function longWaitOf(
+  run: Pick<AgentRun, "status" | "waitingMachineId" | "transcript">,
+  now = new Date(),
+): LongWait | null {
+  if (run.status !== "waiting_input") return null;
+  const t = run.transcript as {
+    waitingForBrain?: { code?: string; quiet?: boolean; resetsAt?: string };
+    outage?: { since?: number; at?: number };
+  } | null;
+  const soon = now.getTime() + SHORT_WAIT_MS;
+  const usage = usageWaitOf(run);
+  if (usage) {
+    const until = t?.waitingForBrain?.resetsAt;
+    if (until ? Date.parse(until) <= soon : usage === "budget") return null;
+    return { on: usage, ...(until ? { until } : {}) };
+  }
+  if (run.waitingMachineId) {
+    const wait = t?.waitingForBrain;
+    return !wait || wait.quiet || wait.code === "busy" || wait.code === "machine_dropped" ? null : { on: "computer" };
+  }
+  if (!outageParkedOf(run)) return null;
+  // One down for a while is said however soon the next try comes.
+  const { since = 0, at = 0 } = t?.outage ?? {};
+  return at <= soon && now.getTime() - since < SHORT_WAIT_MS ? null : { on: "provider" };
+}
+
 /**
  * Where a run's replies go: asked in the main timeline (a channel or a
  * DM), it answers in the main timeline; asked in a thread, in

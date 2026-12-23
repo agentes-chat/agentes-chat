@@ -43,6 +43,7 @@ import { enqueue } from "../outbox";
 import { personLocale } from "../requester";
 import { toolMachineId } from "../right-hand-seats";
 import { ACTIVE_RUN_STATUSES } from "../run-inbox";
+import { NO_AI } from "../runs";
 import { accountInUse, assertCanWork } from "../standing";
 import {
   agentLeft,
@@ -66,6 +67,7 @@ import { markedLine } from "./recap";
 import { applyRecordingEvent, liveRecordingOf, startRecording, stopRecording } from "./recordings";
 import { CALL_SCREEN_OFF_NOTE, callScreenOff, callScreenOffJob, callScreenShows } from "./tools";
 import type { CallRoomEvent, VoiceEvent } from "./types";
+import { callWorkWait, callWorkWaits, ownZone, runWaitNow, waitLine, waitNote } from "./waits";
 import {
   parseAside,
   parseWho,
@@ -498,6 +500,7 @@ export async function voiceContext(deps: BridgeDeps, callId: string, agentId: st
     ...(await callVocabulary(db, call.orgId)),
   ].filter(Boolean);
   const camera = await agentCamera(db, call.orgId, agentId);
+  const workWaits = await callWorkWait(db, call, agentId);
   const [inChannel] = await db
     .select({ id: channelMembers.id })
     .from(channelMembers)
@@ -522,6 +525,8 @@ export async function voiceContext(deps: BridgeDeps, callId: string, agentId: st
       ...(camera ? { camera } : {}),
       // Another agent in the call with a link in common sits in its shared office, when both rooms are offices.
       officeWith: officeLinks(agent, Boolean(inChannel)),
+      // Work asked in this call that can't go on now, and until when. Every spoken answer's notes say it too.
+      ...(workWaits ? { workWaits } : {}),
     },
     org: { name: (org?.name ?? "").slice(0, 200), context: (org?.context ?? "").slice(0, CONTEXT_TEXT) },
     // Every room it may move to in the call when someone asks.
@@ -571,17 +576,18 @@ export async function voiceReply(
   const camera =
     input.camera && input.camera.speaker === input.speaker ? await screenSeen(deps, call, input.camera) : null;
   const speaker = input.speaker?.startsWith("u:") ? input.speaker.slice(2) : null;
-  const [stage, off, zone] = await Promise.all([
+  const [stage, off, zone, wait] = await Promise.all([
     stageNote(deps, call, input.agentId),
     callScreenOff({ db: deps.db, orgId: call.orgId, agentId: input.agentId, channelId: call.channelId }),
     zoneOf(deps.db, call.orgId, speaker),
+    callWorkWait(deps.db, call, input.agentId),
     // The workspace's standing is checked by the gateway; an agent on hold is checked here.
     assertCanWork(deps.db, call.orgId, input.agentId),
   ]);
   const screenOff = off?.why === "permission" || off?.why === "switch" ? CALL_SCREEN_OFF_NOTE[off.why] : null;
   // Every turn, after the cached conversation: the date, weekday and time stay right however long the call runs.
   const now = nowLine(zone, null, null);
-  const notes = [input.notes, stage, screenOff, now].filter(Boolean).join("\n\n");
+  const notes = [input.notes, stage, screenOff, wait && waitNote(wait, zone), now].filter(Boolean).join("\n\n");
   // Next turn sends this same conversation with the reply and new words after it: a cache point on its end.
   const spoken: ModelMessage[] = input.messages.map((m, i, all) =>
     i < all.length - 1
@@ -874,6 +880,23 @@ export async function voiceHandoff(
     }),
   );
   await publishDelivery(deps.pubsub, delivered);
+  // It joined work of the agent's that is parked already: nothing else would say why nothing happens.
+  if (delivered.runs.length === 0) {
+    const [held] = await deps.db
+      .select({ id: agentRuns.id })
+      .from(agentRuns)
+      .where(
+        and(
+          eq(agentRuns.orgId, call.orgId),
+          eq(agentRuns.channelId, call.channelId),
+          eq(agentRuns.agentId, agent.id),
+          eq(agentRuns.status, "waiting_input"),
+          sql`${delivered.message.id}::uuid = any(${agentRuns.pendingMessageIds})`,
+        ),
+      );
+    // The work is taken either way: failing here would have it handed over twice.
+    if (held && (await callWorkWaits(deps.db, held.id, nowOf(deps)).catch(() => false))) deps.wake?.();
+  }
   return { messageId: delivered.message.id };
 }
 
@@ -1145,7 +1168,8 @@ export async function callAnswer(
  * The `call.say` job: what the call hears from a run in the agent's voice now (a voice it changed during the run
  * included), if the call and the agent are still there. Done: its answer. Stopped on a question: the question, answered in the chat. Waiting
  * on an approval or something else from them, or failed: a line saying so, in the language of who asked. Canceled:
- * nothing, someone stopped it. Every one of them ends the agent's work there.
+ * nothing, someone stopped it. Every one of them ends the agent's work there. `parked` (`call.wait`): what its work
+ * waits on and until when, unless it went on meanwhile; the agent stops showing it works until it does.
  */
 export async function sayRunAnswer(
   deps: CallsDeps,
@@ -1153,7 +1177,7 @@ export async function sayRunAnswer(
     callId: string;
     agentId: string;
     runId: string;
-    status?: SpokenEnd;
+    status?: SpokenEnd | "parked";
     personId?: string | null;
     /** Its answer, kept out of the chat (`saidWhole`): posted there after all when the call can't say it. */
     text?: string;
@@ -1192,14 +1216,10 @@ export async function sayRunAnswer(
     return;
   }
   if (call?.state !== "live" || p?.state !== "in") return;
-  const line = async (key: string, vars?: Record<string, string>) => {
-    const person = input.personId ?? null;
-    return serverText(
-      await personLocale(db, person, await spokenLang(db, call.id, person)),
-      `call.spoken.${key}`,
-      vars,
-    );
-  };
+  const person = input.personId ?? null;
+  const localeOf = async () => personLocale(db, person, await spokenLang(db, call.id, person));
+  const line = async (key: string, vars?: Record<string, string>) =>
+    serverText(await localeOf(), `call.spoken.${key}`, vars);
   let text = "";
   if (status === "done") {
     const [answer] = await db
@@ -1227,7 +1247,15 @@ export async function sayRunAnswer(
       .limit(1);
     text = asked ? await line("question", { question: spokenPart(asked.text, {}) }) : await line("input");
   } else if (status === "waiting_approval") text = await line("approval");
-  else if (status === "failed") text = await line("failed");
+  else if (status === "failed") {
+    const [run] = await db.select({ error: agentRuns.error }).from(agentRuns).where(eq(agentRuns.id, input.runId));
+    // Asked again it would fail the same way: its card in the chat is the way out.
+    text = await line(run?.error === NO_AI ? "noAi" : "failed");
+  } else if (status === "parked") {
+    const wait = await runWaitNow(db, input.runId, nowOf(deps));
+    if (!wait) return;
+    text = waitLine(await localeOf(), wait, await ownZone(db, call.orgId, person), nowOf(deps));
+  }
   await deps.voice.say(call.orgId, call.id, input.agentId, text, p.voiceId);
 }
 
