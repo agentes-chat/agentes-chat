@@ -4722,6 +4722,7 @@ export const ptBR = {
     back: "{{agent}} volta {{when}}",
     backPlan: "{{agent}} volta quando o plano renovar",
     backBudget: "{{agent}} volta quando o orçamento renovar",
+    waits: "{{agent}} está esperando",
     resuming: "{{agent}} está retomando",
     shared_one: "{{agents}} usa o mesmo plano do {{plan}}. As conversas dos dois entram na mesma fila.",
     shared_other: "{{agents}} usam o mesmo plano do {{plan}}. As conversas de todos entram na mesma fila.",
@@ -5149,6 +5150,7 @@ export const ptBR = {
       active: "o estado",
       access: "o que pode fazer sozinha",
       report: "quando posta",
+      model: "o modelo",
     },
     someFields: "alguns campos",
     someone: "alguém",
@@ -5570,6 +5572,8 @@ export const ptBR = {
     label: "Mensagem de {{author}} em #{{name}}",
     threadLabel: "Mensagem de {{author}} em uma thread de #{{name}}",
     dmLabel: "Mensagem de {{author}} na DM com {{name}}",
+    /** A file's or a task's conversation, by the file's or the task's title. */
+    conversationLabel: "Mensagem de {{author}} na conversa de {{name}}",
     noAccess: "Mensagem sem acesso",
   },
   linkPills: {
@@ -6269,6 +6273,13 @@ export const ptBR = {
     },
     waitingFor: "Aguardando {{name}}",
     waitingAdmin: "Aguardando um admin",
+    /**
+     * The action uses the access of the person whose message the agent answers (a public link to their file): only
+     * they decide, and someone else asks the agent to ask them instead (`askForMeBody`, posted in the conversation).
+     */
+    askerOnly: "Só {{name}} pode decidir: o agente usa o acesso de quem pediu",
+    askForMe: "Pedir para mim",
+    askForMeBody: "@{{handle}} pede para mim decidir “{{title}}”",
     reasonLine: "Motivo: {{reason}}",
     origin: {
       routine: "Pedido pela rotina «{{name}}» enquanto ninguém acompanhava",
@@ -10682,6 +10693,12 @@ export const ptBR = {
       /** Under each "Quando posta" answer. */
       reportHint: { always: "Mesmo sem novidade", when_new: "Silêncio quando não há nada novo" },
       ownActions: "Faz sozinha",
+      model: "Modelo",
+    },
+    /** The model its runs think with (ADR 0331): its agent's, or one of its own. */
+    model: {
+      agents: "O mesmo de {{name}}",
+      hint: "Só as execuções desta rotina usam. Um modelo mais leve gasta menos e dá conta de checagens simples.",
     },
     ownActions: {
       hint: "Cada execução faz isso nos seus apps conectados sem pedir, e as outras mudanças comuns também. Outros envios, exclusões, pagamentos e convites pedem aprovação antes. Se o agente sempre pergunta, tudo pede aprovação. Se nunca pergunta, nada pede.",
@@ -25979,6 +25996,9 @@ export const ptBR = {
     permission: "Qualquer pessoa poderá abrir “{{name}}” sem login por {{minutes}} min. Arquivos incluídos · {{total}}",
     permissionPeriod:
       "{{duration}} · Qualquer pessoa poderá abrir “{{name}}” sem login. Arquivos incluídos · {{total}}",
+    /** One file: its name says everything the count would. */
+    permissionOne: "Qualquer pessoa poderá abrir “{{name}}” sem login por {{minutes}} min.",
+    permissionPeriodOne: "{{duration}} · Qualquer pessoa poderá abrir “{{name}}” sem login.",
     replace: "Isso substitui o link atual.",
   },
   share: {
@@ -28466,6 +28486,7 @@ export const ptBR = {
     invitePeople: "Pessoas",
     inviteAgents: "Agentes",
     inviteJoins: "Ainda não está neste canal",
+    inviteIn: "Já está na chamada",
     ringing: "Chamando",
     inProgress: "Chamada em andamento",
     nobody: "Ninguém está na chamada",
@@ -28542,6 +28563,7 @@ export const ptBR = {
     control: {
       shared: "Você está no controle. Todos na chamada veem esta tela.",
       alone: "Você está no controle. Só você vê esta tela.",
+      takenOver: "{{person}} agora controla o computador de {{agent}}",
     },
     popOut: "Abrir em janela",
     backToApp: "Voltar para o app",
@@ -28563,6 +28585,7 @@ export const ptBR = {
       unpinName: "Desafixar {{name}}",
       muteForAll: "Silenciar para todos",
       mutedForYou: "Silenciado para você",
+      stopScreen: "Parar de compartilhar a tela de {{name}}",
       poorLink: "Conexão instável",
       weakLink: "A conexão de {{name}} está instável",
       cameraStuck: "Os outros não veem sua câmera",
@@ -28637,6 +28660,7 @@ export const ptBR = {
       input: "Preciso de algo seu no chat para continuar.",
       failed: "Não consegui terminar isso. Me peça de novo daqui a pouco.",
       noAi: "Estou sem uma IA para trabalhar agora, então ainda não consigo fazer isso. O chat mostra o que falta.",
+      inTurn: "Estou terminando outra coisa antes. Faço isso logo em seguida.",
       wait: {
         plan: "Meu plano chegou ao limite. Faço isso assim que ele renovar.",
         planAt: "Meu plano chegou ao limite. Faço isso {{when}}, quando ele renovar.",

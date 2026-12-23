@@ -3146,7 +3146,8 @@
       "usageShare.formats.post",
       "usagePoster.agent",
       "usagePoster.receipt.agent",
-      "usagePoster.receipt.tokens"
+      "usagePoster.receipt.tokens",
+      "routines.panel.model"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -4088,7 +4089,8 @@
       "widgets.look.voices.mono",
       "usageShare.format",
       "usageShare.formats.story",
-      "usagePoster.receipt.total"
+      "usagePoster.receipt.total",
+      "routines.panel.model"
     ],
     "tr": [
       "artifacts.versionShort",
@@ -4326,7 +4328,8 @@
       "settings.sounds.volumeNormal",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "routines.panel.model"
     ],
     "pl": [
       "call.page.agent",
@@ -4698,7 +4701,8 @@
       "usageShare.format",
       "usageShare.formats.post",
       "usagePoster.agent",
-      "usagePoster.receipt.agent"
+      "usagePoster.receipt.agent",
+      "routines.panel.model"
     ],
     "ru": [
       "artifacts.versionShort",
