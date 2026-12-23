@@ -255,7 +255,10 @@
       if (
         p !== el &&
         [...p.children].some(
-          (c) => !c.contains(el) && c.matches("canvas,img,video,picture") && style(c).position === "absolute",
+          (c) =>
+            !c.contains(el) &&
+            style(c).position === "absolute" &&
+            (c.matches("canvas,img,video,picture") || Number(style(c).zIndex) < 0),
         )
       )
         return null;
@@ -3444,6 +3447,8 @@
       if (innerWidth < 640) return;
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       const done = new Set();
+      // On its way in or out: read when it is still.
+      const moving = new Set(document.getAnimations().map((a) => a.effect?.target));
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         const el = n.parentElement;
         if (done.has(el) || !/[\p{L}\p{N}]/u.test(n.textContent)) continue;
@@ -3459,9 +3464,13 @@
         const grounds = groundsOf(el);
         if (!grounds || !a) continue;
         let shown = a;
-        for (let p = el; p !== document.documentElement; p = p.parentElement) shown *= Number(style(p).opacity);
+        let still = true;
+        for (let p = el; p !== document.documentElement; p = p.parentElement) {
+          shown *= Number(style(p).opacity);
+          still &&= !moving.has(p);
+        }
         // Out of sight until the pointer is on its row: read when it shows.
-        if (shown < 0.05) continue;
+        if (!still || shown < 0.05) continue;
         const ratio = Math.max(...grounds.map((ground) => ratioOf(over([r, g, b, shown], ground), ground)));
         const want = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5;
         if (ratio < want - 0.05)
