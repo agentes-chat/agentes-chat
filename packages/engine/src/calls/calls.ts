@@ -138,6 +138,12 @@ export async function guestsAvailable(deps: Pick<CallsDeps, "voice" | "now">) {
   return (await voiceConfig(deps)).guests === true;
 }
 
+/** Whether this workspace's agents think on their own AI in calls; unlisted, the server's answers there for them. */
+export async function callsOnOwnAi(deps: Pick<CallsDeps, "voice" | "now">, orgId: string) {
+  const { ownAiOrgs } = await voiceConfig(deps);
+  return ownAiOrgs === "all" || !!ownAiOrgs?.includes(orgId);
+}
+
 /** Whether people of this workspace may start calls now: the service lists it, and the workspace may work. */
 export async function callsAvailable(deps: Pick<CallsDeps, "db" | "voice" | "now">, orgId: string): Promise<boolean> {
   const config = await voiceConfig(deps);
@@ -535,7 +541,8 @@ async function setPerson(
  * which let the newer one go in turn, and the two took the seat from each other until one dropped out of the call.
  * The stamp moves either way, so a leave the media server stamped before this join doesn't take them out.
  *
- * A guest comes in only once every agent there has forgotten the conversation, except back from a short drop.
+ * A guest comes in only once every agent there has forgotten the conversation, except back from a short drop: one who
+ * pressed Leave (no `joinedAt`, `personLeft`) was taken for gone by the people who went on talking.
  */
 async function takeSeat(deps: CallsDeps, call: CallRow, userId: string, now: Date) {
   const theirs = and(eq(callParticipants.callId, call.id), eq(callParticipants.userId, userId));
@@ -563,9 +570,16 @@ async function takeSeat(deps: CallsDeps, call: CallRow, userId: string, now: Dat
     await agentsForget(deps, call, now);
   } catch {
     const { state, leftAt, updatedAt } = row;
-    await deps.db.update(callParticipants).set({ state, leftAt, updatedAt }).where(theirs);
+    await deps.db
+      .update(callParticipants)
+      .set({ state, leftAt, updatedAt })
+      .where(and(theirs, eq(callParticipants.guest, true)));
+    // A device of theirs may have opened its session on this seat already.
+    await deps.voice.removePerson(call.orgId, call.id, `u:${userId}`).catch(() => {});
     throw unavailable();
   }
+  // Taken out while the agents were told.
+  if (!(await isGuest(deps.db, call.id, userId))) throw noCall();
 }
 
 /** A guest is coming in: every agent in the call forgets what it heard, read and was doing. Throws when one may not have. */
@@ -846,7 +860,15 @@ export async function personLeft(
   const now = nowOf(deps);
   const left = await deps.db
     .update(callParticipants)
-    .set({ state: "left", leftAt: now, updatedAt: now, ...NO_MEDIA })
+    .set({
+      state: "left",
+      leftAt: now,
+      updatedAt: now,
+      ...NO_MEDIA,
+      ...(how === "left"
+        ? { joinedAt: sql`case when ${callParticipants.guest} then null else ${callParticipants.joinedAt} end` }
+        : {}),
+    })
     .where(
       and(
         eq(callParticipants.callId, call.id),

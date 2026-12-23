@@ -14,7 +14,7 @@ import { machineScope, type RunRef, screenPersonOf, toolMachineId } from "../rig
 import { REQUEST_PERMISSION_TOOL } from "../tools/permission";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
-import { callAskBehind, otherWork } from "./asked";
+import { askedBeforeGuest, callAskBehind, otherWork } from "./asked";
 import { type CallsEngine, inviteByName } from "./bridge";
 import {
   CALL_SCREEN_OFF_JOB,
@@ -305,6 +305,11 @@ export async function callScreenInUse(
   if (!live || live.screenBy === "stopped" || (await outsideMeetingOf(ctx.db, { ...live, orgId: ctx.orgId }))) return;
   if ((!tool.startsWith("desktop_") && !(await callScreenShows(ctx))) || !(await leftSomethingToSee(ctx, tool, seen))) {
     // Out of sight now, or nothing open: it may still go on to its desktop, or back from a profile to its own browser.
+    shownRuns.delete(ctx.runId);
+    return;
+  }
+  // Asked before a guest came in, it is the conversation's: it never puts itself in front of them.
+  if (await askedBeforeGuest(ctx.db, live.id, ctx)) {
     shownRuns.delete(ctx.runId);
     return;
   }

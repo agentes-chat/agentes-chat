@@ -9934,7 +9934,7 @@ export const ptBR = {
     gitlab_git_write: {
       label: "Enviar branches (git push)",
       description:
-        "Enviar commits para branches agentes/{agent}/…: nunca para o branch padrão, sem force push, sem tags. Apagar branches e enviar para o branch de outra pessoa pedem aprovação antes.",
+        "Enviar commits para branches agentes/{agent}/…: nunca para o branch padrão, sem force push, sem tags. Apagar branches e enviar para o branch de outra pessoa pedem aprovação antes, a não ser que o agente nunca pergunte.",
     },
     gitlab_pr_write: {
       label: "Abrir merge requests",
@@ -9948,7 +9948,7 @@ export const ptBR = {
     bitbucket_git_write: {
       label: "Enviar branches (git push)",
       description:
-        "Enviar commits para branches agentes/{agent}/…: nunca para o branch padrão, sem force push, sem tags. Apagar branches e enviar para o branch de outra pessoa pedem aprovação antes.",
+        "Enviar commits para branches agentes/{agent}/…: nunca para o branch padrão, sem force push, sem tags. Apagar branches e enviar para o branch de outra pessoa pedem aprovação antes, a não ser que o agente nunca pergunte.",
     },
     bitbucket_pr_write: {
       label: "Abrir pull requests",
@@ -9962,7 +9962,7 @@ export const ptBR = {
     git_git_write: {
       label: "Enviar branches (git push)",
       description:
-        "Enviar commits para branches agentes/{agent}/…: nunca para o branch padrão, sem force push, sem tags. Enviar para o branch de outra pessoa pede aprovação antes.",
+        "Enviar commits para branches agentes/{agent}/…: nunca para o branch padrão, sem force push, sem tags. Enviar para o branch de outra pessoa pede aprovação antes, a não ser que o agente nunca pergunte.",
     },
     github_git_read: {
       label: "Clonar repositórios (git)",
@@ -9972,7 +9972,7 @@ export const ptBR = {
     github_git_write: {
       label: "Enviar branches (git push)",
       description:
-        "Enviar commits para branches agentes/{agente}/…: nunca na branch principal, sem force push, sem tags. Apagar branches e enviar para a branch de outra pessoa pedem aprovação antes.",
+        "Enviar commits para branches agentes/{agente}/…: nunca na branch principal, sem force push, sem tags. Apagar branches e enviar para a branch de outra pessoa pedem aprovação antes, a não ser que o agente nunca pergunte.",
     },
     telegram_messages_read: {
       label: "Ler mensagens",
@@ -22859,7 +22859,7 @@ export const ptBR = {
         testingOnPhone: "Testou num celular",
         waitingForDevice: "Esperou um dispositivo",
         readingDashboards: "Olhou os painéis",
-        pushingBranch: "Pediu para enviar código",
+        pushingBranch: "Preparou o envio de código",
         deletingBranches: "Apagou branches",
         postingMessage: "Postou uma mensagem",
         sendingDm: "Enviou uma mensagem direta",
@@ -22999,7 +22999,7 @@ export const ptBR = {
       testingOnPhone: "testando num celular",
       waitingForDevice: "esperando um dispositivo",
       readingDashboards: "olhando os painéis",
-      pushingBranch: "pedindo para enviar código",
+      pushingBranch: "preparando o envio de código",
       deletingBranches: "apagando branches",
       postingMessage: "postando uma mensagem",
       sendingDm: "enviando uma mensagem direta",
@@ -25400,6 +25400,13 @@ export const ptBR = {
     },
     failure: {
       resolve: "Resolver",
+      allow: {
+        action: "Permitir",
+        title: "Deixar {{name}} usar isto sem perguntar?",
+        body: "Este widget se atualiza sozinho, sem ninguém por perto para aprovar. Se você permitir, {{name}} para de pedir isto, nas conversas também.",
+        tool: "“{{tool}}” em {{app}}",
+        changes: "{{app}} não marca isto como só leitura, então também pode mudar coisas lá.",
+      },
       /** A failed widget's card, in its agent's balloon on one line (the reason is on the widget's screen). */
       said: "Não consegui atualizar",
       saidNoAi: "Preciso de uma IA para atualizar",
@@ -25801,6 +25808,7 @@ export const ptBR = {
       invalidLook: "Esse visual não é um dos que um widget tem.",
       pressInvalid: "Este widget mudou enquanto isso. Tente de novo.",
       pressNotReady: "Espere o widget ficar pronto e aperte de novo.",
+      allowChanged: "O que este widget precisa mudou. Confira de novo.",
     },
     // end of dashboards
   },

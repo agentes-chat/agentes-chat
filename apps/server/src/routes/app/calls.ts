@@ -7,6 +7,7 @@ import {
   callMediaStep,
   callPresence,
   callsAvailable,
+  callsOnOwnAi,
   callToken,
   callTranscript,
   declineCall,
@@ -128,7 +129,7 @@ export function callRoutes(deps: AppDeps) {
       const user = c.get("user");
       if (!(await allowed("read", user.id, READS))) return slow(c);
       const calls = deps.extras?.calls;
-      const none = { available: false, recording: false, guests: false };
+      const none = { available: false, recording: false, guests: false, ownAi: false };
       if (!calls || !joinsCalls(c.req.raw.headers)) return c.json(none, 200);
       // Each app asks this when it opens: a phone updated since it last registered its push rings from now on.
       const version = c.req.header(APP_CLIENT_HEADER) === MOBILE_CLIENT ? appVersionOf(c.req.raw.headers) : null;
@@ -140,6 +141,7 @@ export function callRoutes(deps: AppDeps) {
           available,
           recording: available && (await recordingAvailable(calls)),
           guests: available && (await guestsAvailable(calls)),
+          ownAi: available && (await callsOnOwnAi(calls, orgId)),
         },
         200,
       );

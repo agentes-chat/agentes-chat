@@ -271,6 +271,10 @@ export const CallsAvailable = z
     guests: z.boolean().openapi({
       description: "Anyone in the workspace can be brought into a direct call. False: only its conversation's people.",
     }),
+    ownAi: z.boolean().openapi({
+      description:
+        "Agents here speak on their own AI in calls. False: one without AI answers there too, so don't say it won't.",
+    }),
   })
   .openapi("CallsAvailable");
 
