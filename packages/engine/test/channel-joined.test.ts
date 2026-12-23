@@ -8,6 +8,7 @@ import {
   createPassToolSource,
   drainOutbox,
   joinChannel,
+  type OutboxJob,
   removeChannelMember,
   setBillingHold,
 } from "../src";
@@ -110,6 +111,19 @@ describe("an agent added to a channel", () => {
       "Iara and Bento joined this channel, added by ana",
     ]);
     expect(f.provider.calls.length).toBe(calls);
+  });
+
+  test("joins a moment apart whose jobs run at once are said once", async () => {
+    f = await setup();
+    const channel = await room();
+    const iara = await bot("Iara", "iara");
+    await addChannelMember(f.db, f.owner.id, f.org.id, channel.id, { agentId: iara.id });
+    const [job] = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, CHANNEL_JOINED_JOB));
+    await Promise.all([1, 2].map(() => f.handlers[CHANNEL_JOINED_JOB]?.(job as OutboxJob, { finalAttempt: false })));
+    expect((await notices(channel.id)).filter((l) => l.kind === "joined").map((l) => l.body)).toEqual([
+      "Dev joined this channel, added by ana",
+      "Iara joined this channel, added by ana",
+    ]);
   });
 
   test("on a billing hold the line comes and no model is called", async () => {
