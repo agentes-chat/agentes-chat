@@ -6,19 +6,7 @@ import {
   recorderTopic,
   type SeatAnswer,
 } from "@agenteschat/adapters";
-import {
-  and,
-  type Executor,
-  eq,
-  gt,
-  inArray,
-  isNotNull,
-  lt,
-  ne,
-  type SQL,
-  schema,
-  sql,
-} from "@agenteschat/db";
+import { and, type Executor, eq, gt, inArray, isNotNull, lt, ne, type SQL, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { liveText } from "@agenteschat/live";

@@ -151,6 +151,57 @@ test("in the meeting: its own clock and Leave; what it shows is named, with Stop
   expect(words()).toContain("The meeting sees a file");
 });
 
+test("something asked there is quoted, and only its sender says do it or not now; a long one takes no yes", async () => {
+  const joined = { state: "in", stateAt: ago(MIN), joinedAt: ago(MIN) } as const;
+  const long = "Show the plan. ".repeat(20).trim();
+  const asks = [
+    { id: "one", text: "How much is {{it}}?", at: ago(MIN) },
+    { id: "two", text: long, at: ago(MIN) },
+  ];
+  const slow = Promise.withResolvers<CallMeetingCard>();
+  const answers: unknown[] = [];
+  const state = seedState();
+  state.messages.push(line({ bodyCode: "call_meeting", callMeeting: cardOf({ ...joined, asks }) } as Message["meta"]));
+  await show(<Conversation />, {
+    state,
+    server: (api) => {
+      api.calls.decideMeetingAsk = (_, id, ask, yes) => {
+        answers.push([id, ask, yes]);
+        return slow.promise;
+      };
+    },
+  });
+  expect(words()).toContain("Someone in the meeting asked: “How much is {{it}}?”");
+  expect(words()).toContain(long);
+  expect(controls()).toEqual(["Do it", "Not now", "Not now", "Leave"]);
+  await press("Do it");
+  expect(controls()).toEqual(["Do it (off)", "Not now (off)", "Not now (off)", "Leave (off)"]);
+  slow.resolve(cardOf({ ...joined, asks: asks.slice(1) }));
+  await settle();
+  expect(answers).toEqual([["m1", "one", true]]);
+  expect(controls()).toEqual(["Not now", "Leave"]);
+  expect(words()).toContain("Write to Lodi what you want done.");
+  await draw(cardOf({ ...joined, asks, byUserId: "u-other" }));
+  expect(words()).toContain("How much is {{it}}?");
+  expect(controls()).toEqual(["Leave"]);
+});
+
+test("refused because Lodi is there already, it opens where", async () => {
+  await draw(ended("not_admitted", again), {
+    server: (api) => {
+      api.calls.meetingAgain = async () => {
+        throw new ApiError(409, "meeting.already_there", "Lodi is in that meeting.", {
+          channelId: ENG_ID,
+          messageId: "msg-there",
+        });
+      };
+    },
+  });
+  await press("Ask again");
+  await press("Open it");
+  expect(phone.opened).toEqual([`/chat/${ENG_ID}?m=msg-there`]);
+});
+
 test("at the largest text sizes the clock goes under the words, never beside them", async () => {
   const beside = () => on().getByText("Lodi is in the meeting").parentElement?.textContent ?? "";
   const card = cardOf({ state: "in", joinedAt: ago(170 * MIN) });
