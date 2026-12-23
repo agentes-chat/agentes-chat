@@ -150,7 +150,7 @@ import { FailureActions, FilesTextOnlyFix, ReceiptMark } from "./AgentReceipts";
 import { secretRequestOf } from "./ask-store";
 import { useBubbleCap } from "./bubble-cap";
 import { ChatMedia } from "./ChatMedia";
-import { ClippedMessage, OpenedMessagesContext } from "./ClippedMessage";
+import { ClippedMessage, OpenedMessagesContext, useRowGrows } from "./ClippedMessage";
 import { ConsultPairRow, useRunConsults } from "./ConsultGroup";
 import { ApprovalInline, CodingThreadLink, QuestionCard, ThreadLink, ThreadReplyingLink } from "./cards";
 import { ContactOfferRow, FeedbackOfferRow } from "./FeedbackOffer";
@@ -372,7 +372,9 @@ function RowBody({
   // (that report's own line folds into this message). Unfolded, it comes back unfolded with its row (`keptOpen`).
   const routine = routineReplyOf(m);
   const [reportOpen, setReportOpen] = useState(() => keptOpen(`report:${m.id}`));
+  const grows = useRowGrows();
   const toggleReport = () => {
+    grows?.(!reportOpen);
     keepOpen(`report:${m.id}`, !reportOpen);
     setReportOpen(!reportOpen);
   };

@@ -1236,6 +1236,8 @@ function LegendList({ ref, refScrollView: _s, ...props }: Props) {
 }
 standIn("@legendapp/list/keyboard", () => ({ KeyboardAwareLegendList: LegendList }));
 
+/** A web page inside the app: nothing of it runs here. */
+standIn("react-native-webview", () => ({ WebView: () => <div /> }));
 standIn("expo-router/native-tabs", () => ({ NativeTabs: ({ children }: Props) => <>{children}</> }));
 /** A permission the person was never asked for. */
 const unasked = async () => ({ status: "undetermined", granted: false, canAskAgain: true });

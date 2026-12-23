@@ -1,9 +1,22 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { LONG_MESSAGE, shownWhole } from "@agenteschat/client/lib/message-length";
 import { withChatPrefs } from "../../../web/test/fake-api";
-import { above, live, message, openChat, roomOf, settleAt } from "../chat";
+import { above, live, message, openChat, pass, roomOf, settleAt } from "../chat";
 import { chatList, given, styleOf } from "../native";
-import { ADA_ID, ATLAS_ID, controls, ENG_ID, on, phone, press, pressable, seedState, show, words } from "../render";
+import {
+  ADA_ID,
+  ATLAS_ID,
+  controls,
+  ENG_ID,
+  ORG_ID,
+  on,
+  phone,
+  press,
+  pressable,
+  seedState,
+  show,
+  words,
+} from "../render";
 
 const { SpecBlock } = await import("../../src/features/blocks/SpecBlock");
 const { INLINE_HEIGHT } = await import("../../src/features/blocks/logic");
@@ -174,5 +187,63 @@ describe("a live block taller than its card", () => {
     await block("b-9", true);
     expect(roomOf(parts())).toBe(Infinity);
     expect(settleAt(parts(), 900)).toBe(900);
+  });
+});
+
+describe("what a press opens in the last message", () => {
+  const follows = () => chatList.props.maintainScrollAtEnd !== false;
+  /** Opens a conversation that ends with a block. */
+  const withBlock = async (content: Record<string, unknown>) => {
+    const state = seedState();
+    state.messages = [];
+    await openChat({
+      state,
+      server: async (api) => {
+        const made = api.artifacts.create(ORG_ID, {
+          title: "Prices",
+          channelId: ENG_ID,
+          content: { kind: "block", subtitle: "", ...content } as never,
+        });
+        const { id } = await made;
+        state.messages.push(
+          message({ author: { type: "agent", id: ADA_ID }, meta: { artifacts: [{ id, version: 1 }] } }),
+        );
+      },
+    });
+  };
+
+  test("an agent's page grows down from where it was opened, the list not following its end", async () => {
+    await withBlock({ html: "<p>hi</p>" });
+    expect(follows()).toBe(true);
+    await press("Open block");
+    expect(follows()).toBe(false);
+  });
+
+  test("so does a block cut at its card's height", async () => {
+    await withBlock({
+      spec: { parts: [{ type: "slider", name: "price", label: "Price", min: 50, max: 200, step: 10, value: 100 }] },
+    });
+    const parts = [...above(on().getByRole("slider"))].filter((at) => given.get(at)?.onLayout)[1] as Element;
+    settleAt(parts, 900);
+    expect(follows()).toBe(true);
+    await press(MORE);
+    expect(follows()).toBe(false);
+  });
+
+  test("a routine's report opens so too, and the list follows its end again once it is closed there", async () => {
+    const state = seedState();
+    const report = message({
+      body: "three errors, one by one",
+      author: { type: "agent", id: ADA_ID },
+      meta: { notice: { kind: "routine_handoff", text: "three errors, one by one", refs: { routineName: "Errors" } } },
+    });
+    const routine = { id: "rt-1", name: "Errors", noticeId: report.id };
+    state.messages = [report, message({ author: { type: "agent", id: ADA_ID }, meta: { routine } })];
+    await openChat({ state });
+    await press(/the report/);
+    expect([words().includes("three errors, one by one"), follows()]).toEqual([true, false]);
+    await press(/report/);
+    await pass();
+    expect(follows()).toBe(true);
   });
 });

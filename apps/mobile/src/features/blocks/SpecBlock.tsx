@@ -32,6 +32,7 @@ import {
   useToast,
 } from "@/ui";
 import { ChartView } from "../chat/ChartCard";
+import { useRowGrows } from "../chat/ClippedMessage";
 import { keepSize, keptHeightAfter, keptSize, PAST_RULE } from "../chat/kept-sizes";
 import { useCardWell, useLayoutKey } from "../chat/look";
 import { Table } from "../chat/MessageSpans";
@@ -90,6 +91,7 @@ export function SpecBlock({
       return null;
     }
   }, [raw]);
+  const grows = useRowGrows();
   const values = useBlockValues(orgId, id, version);
   const reply = useBlockReply(orgId, id);
   const thousand = t("mobile.blocks.thousand");
@@ -128,6 +130,7 @@ export function SpecBlock({
   // long text read short cut, showed whole, read tall and was cut again, on every layout. Opened, it has no cap at all.
   const capped = !screen && !open && (tall || height === 0);
   const openWhole = () => {
+    grows?.(true);
     keptOf(blockKey).open = true;
     setOpen(true);
   };

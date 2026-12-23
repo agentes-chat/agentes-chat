@@ -101,6 +101,7 @@ import {
   secretRequestOf,
   timerDelay,
 } from "./ask-store";
+import { useRowGrows } from "./ClippedMessage";
 import { LineStop } from "./LiveRows";
 import {
   approvalIdOf,
@@ -678,8 +679,11 @@ export function AskCard({
   const slot = useRef<ComponentRef<typeof View>>(null);
   const [openHere, setOpen] = useState(false);
   const open = well?.more?.open ?? openHere;
+  const grows = useRowGrows();
   const toggle = () => {
     tapHaptic();
+    // An email or a text opens whole where its preview was.
+    if (preview) grows?.(!open);
     if (well?.more?.onToggle) well.more.onToggle();
     else setOpen((o) => !o);
   };
