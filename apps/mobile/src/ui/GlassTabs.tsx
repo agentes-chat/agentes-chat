@@ -63,7 +63,8 @@ export interface GlassTabsProps<K extends string = string> {
  * Which part of a list shows, as words in one capsule over it: the system's Liquid Glass where the iPhone has it, and
  * elsewhere the message field's own fill, edge and shadow. A plate slides under the word in effect. A count stands after
  * its word in a faint round of its own: the words say what is there, and how many is one glance more. The capsule takes
- * the row's width and its words share it; at a text size where they don't fit, they scroll inside it.
+ * the row's width and its words share it; where they don't fit (large text, high counts), they scroll inside it, the one
+ * in effect always whole in sight.
  */
 export function GlassTabs<K extends string>({ label, items, value, onChange, end }: GlassTabsProps<K>) {
   const { colors, fieldEdges, reducedMotion } = useTheme();
@@ -80,6 +81,7 @@ export function GlassTabs<K extends string>({ label, items, value, onChange, end
         >
           <SideScroll
             fade={null}
+            reveal={at}
             alwaysBounceHorizontal={false}
             style={styles.strip}
             contentContainerStyle={styles.words}

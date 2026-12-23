@@ -1,5 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { type ReactElement, type ReactNode, useContext, useRef } from "react";
+import { type ReactElement, type ReactNode, useContext, useEffect, useRef } from "react";
 import {
   type LayoutChangeEvent,
   Platform,
@@ -12,11 +12,14 @@ import {
 import { GestureDetector, type PanGesture, useExclusiveGestures, useNativeGesture } from "react-native-gesture-handler";
 import Animated, {
   type SharedValue,
+  scrollTo,
   useAnimatedRef,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
+import { scheduleOnUI } from "react-native-worklets";
+import { revealFilter } from "./filter-layout";
 import { withAlpha } from "./palette";
 import { type StartPull, StartPullContext } from "./start-pull";
 import { useTheme } from "./theme";
@@ -24,6 +27,8 @@ import { useTheme } from "./theme";
 const IOS = Platform.OS === "ios";
 /** How wide each edge's fade is, and how far a scroll takes it from nothing to whole. */
 const FADE = 28;
+/** What shows past what is brought into sight: more of the strip waits there. */
+const PAST = 24;
 
 export interface SideScrollProps
   extends Omit<ScrollViewProps, "horizontal" | "onScroll" | "onLayout" | "onContentSizeChange" | "style"> {
@@ -38,6 +43,8 @@ export interface SideScrollProps
    * start, also after a stand-in alone (a card holding the place of files still coming) gave `false`.
    */
   endOnGrow?: boolean;
+  /** What of it is in effect (the word a list goes by): brought in whole as it changes, the least the strip can move. */
+  reveal?: { x: number; width: number } | undefined;
 }
 
 /**
@@ -84,6 +91,7 @@ function Strip({
   fade,
   style,
   endOnGrow = false,
+  reveal,
   atStart,
   pull,
   ...props
@@ -104,6 +112,15 @@ function Strip({
       width.value = e.layoutMeasurement.width;
     },
   });
+  useEffect(() => {
+    if (!reveal) return;
+    const glides = !reducedMotion;
+    scheduleOnUI(() => {
+      "worklet";
+      const to = revealFilter(reveal, x.get(), width.get(), PAST);
+      if (to !== null) scrollTo(scroller, to, 0, glides);
+    });
+  }, [reveal, reducedMotion, scroller, x, width]);
   const left = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, x.value / FADE)) }));
   const right = useAnimatedStyle(() => {
     const past = room.value - width.value - x.value;

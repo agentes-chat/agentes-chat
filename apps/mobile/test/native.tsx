@@ -225,6 +225,7 @@ export function resetPhone() {
   Object.assign(now, { app: "active", focused: true, peeking: false, keyboard: false, path: "/" });
   keyboard.height.set(0);
   keyboard.progress.set(0);
+  scrolled.length = 0;
   setAlerts([]);
 }
 
@@ -1015,6 +1016,8 @@ export const animate = () => {
   }
 };
 /** What listens to a list's scroll on the UI thread, sent `event` as the phone would. */
+/** Where a scroll view was sent from the UI thread. */
+export const scrolled: { x: number; y: number }[] = [];
 const scrollHears = new Map<(event: Props) => void, string[]>();
 /** Gives how many heard it. */
 export const scroll = (event: Props) => {
@@ -1098,7 +1101,7 @@ standIn("react-native-reanimated", () => ({
   withSequence: (...to: unknown[]) => to.at(-1),
   withRepeat: (to: unknown) => to,
   cancelAnimation: noop,
-  scrollTo: noop,
+  scrollTo: (_view: unknown, x: number, y: number) => void scrolled.push({ x, y }),
   setNativeProps: noop,
   measure: () => null,
   interpolate: () => 0,
