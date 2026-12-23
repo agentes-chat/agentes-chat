@@ -2,6 +2,7 @@ name: Temporary CI measure
 on: pull_request
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: tmp-measure-${{ github.ref }}
   cancel-in-progress: true
@@ -9,71 +10,45 @@ defaults:
   run:
     shell: bash
 jobs:
-  apt-fill:
+  geometry:
+    name: Screens ${{ matrix.order }} ${{ matrix.shard }}
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        packages:
-          - libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
-          - --no-install-recommends qemu-system-x86 qemu-utils genisoimage
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/apt-packages
-        with:
-          packages: ${{ matrix.packages }}
-      - id: key
-        env:
-          PACKAGES: ${{ matrix.packages }}
-        run: echo "key=apt-$ImageOS-$(sha256sum <<<"$PACKAGES" | cut -c1-16)-$ImageVersion" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/apt-packages
-          key: ${{ steps.key.outputs.key }}
-  apt-hit:
-    needs: apt-fill
-    runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        packages:
-          - libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
-          - --no-install-recommends qemu-system-x86 qemu-utils genisoimage
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # With no way to Ubuntu's mirror, only a real hit passes.
-      - run: echo '127.0.0.1 azure.archive.ubuntu.com archive.ubuntu.com security.ubuntu.com' | sudo tee -a /etc/hosts
-      - uses: ./.github/actions/apt-packages
-        with:
-          packages: ${{ matrix.packages }}
-      - run: dpkg -l | grep -E 'libwebkit2gtk-4.1-dev|qemu-system-x86|libxdo-dev|genisoimage'
-  record:
-    name: Record ${{ matrix.round }} ${{ matrix.shard }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        round: [1, 2, 3]
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-    env:
-      PATHS: >-
-        packages/engine/test/*.test.ts packages/adapters packages/analytics packages/config packages/db packages/modules
-        packages/providers packages/client packages/i18n packages/tokens packages/setup packages/live apps/server
-        apps/mobile/test/features/roles.test.ts
+        order: [round, back]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
-      - run: bun packages/db/test/warm-template.ts
-      - name: Test
-        run: |
-          bun test --parallel --retry=1 --shard=${{ matrix.shard }}/16 --timings="$RUNNER_TEMP/timings.json" \
-            --timings=scripts/test-timings/backend.json --update-timings $PATHS 2>&1 | tee test.log | tail -3
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: rec-${{ matrix.round }}-${{ matrix.shard }}
-          path: |
-            ${{ runner.temp }}/timings.json
-            test.log
+          path: ${{ runner.temp }}/packs
+          pattern: geometry-screens-*
+          run-id: 51230891292
+          github-token: ${{ github.token }}
+      - run: |
+          mkdir -p "$RUNNER_TEMP/geometry"
+          for pack in "$RUNNER_TEMP"/packs/*/screens.tgz; do tar -xzf "$pack" -C "$RUNNER_TEMP/geometry"; done
+          python3 - "${{ matrix.order }}" <<'P'
+          import sys
+          f='scripts/geometry/check.ts'
+          s=open(f).read()
+          a="          const raw = read(name);\n"
+          assert a in s
+          s=s.replace(a,a+"          const t0 = performance.now();\n")
+          b="              for (const finding of await findingsAt(tab, width)) hits.push({ width, screen, finding });\n            }\n          }\n"
+          assert b in s
+          s=s.replace(b,b+"          console.log('T', i, Math.round(t0), Math.round(performance.now() - t0), raw.length, name);\n")
+          if sys.argv[1]=='round':
+              c="    return Math.min(turn, 2 * shard.count - 1 - turn) === shard.index - 1;"
+              assert c in s
+              s=s.replace(c,"    return turn % shard.count === shard.index - 1;")
+          open(f,'w').write(s)
+          P
+      - name: Geometry
+        run: GEOMETRY_BROWSERS=$(nproc) bun run check:geometry "$RUNNER_TEMP/geometry" --shard ${{ matrix.shard }}/8 --report r.md --text-size xs,xl
