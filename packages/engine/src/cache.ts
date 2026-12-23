@@ -166,8 +166,16 @@ export const caches = {
    * (a follow-up, CI, an approval) walks only its newest links, never the whole chain again (2 queries a link).
    */
   messageRoots: new TtlCache<unknown>(24 * 3600_000, 20_000),
-  /** The call a message asked work in (`callOfRun`), null for any other: written once, read by each tool list of its run. */
-  callAsks: new TtlCache<{ callId: string; agentId: string } | null>(3600_000, 20_000),
+  /** What a run was started by (`runTrigger`), which never changes: noted as it is claimed, read at each message it writes. */
+  runTriggers: new TtlCache<{ triggerMessageId: string; background: boolean } | undefined>(24 * 3600_000, 20_000),
+  /**
+   * The ask out loud behind a message (`callAskBehind`; `later`: through another agent's reply), null for any other:
+   * written once, read by each tool list of its run.
+   */
+  callAsks: new TtlCache<{ callId: string; personId: string | null; agentId: string; later: boolean } | null>(
+    3600_000,
+    20_000,
+  ),
   /** Runs whose screen went on in their call already (`callScreenInUse`), until it leaves the tile (`callScreenIdle`). */
   callScreens: new TtlCache<true>(6 * 3600_000, 2000),
   /**

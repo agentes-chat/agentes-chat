@@ -350,6 +350,42 @@ describe("an event held as a call", () => {
     expect(await seat(third)).toBeNull();
   });
 
+  test("taken out while the job that read the call still brings others: it isn't brought back", async () => {
+    const hall = await room();
+    const { id: _, ...look } = f.agent;
+    const crowd = await f.db
+      .insert(schema.agents)
+      .values(Array.from({ length: 9 }, (_, i) => ({ ...look, handle: `guest-${i}`, name: `Guest ${i}` })))
+      .returning();
+    const guests: CalendarActor[] = crowd.map((a) => ({ type: "agent", id: a.id }));
+    await event({ call: true, channelId: hall.id, participants: guests });
+    const callId = await callIn(hall.id);
+    let open = () => {};
+    const gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    const slow = runCalendarJoins(
+      {
+        ...deps,
+        voice: Object.assign(Object.create(voice), {
+          addAgent: async (...args: Parameters<FakeVoiceService["addAgent"]>) => {
+            await gate;
+            return voice.addAgent(...args);
+          },
+        }),
+      },
+      callId,
+    );
+    const seats = () => Promise.all(guests.map((g) => seat(callId, g)));
+    while ((await seats()).filter(Boolean).length < 8) await Bun.sleep(5);
+    await run(callId);
+    const last = guests[(await seats()).indexOf("in")] as CalendarActor;
+    await removeAgent(deps, f.owner.id, f.org.id, callId, last.id);
+    open();
+    await slow;
+    expect(await seat(callId, last)).toBe("left");
+  });
+
   test("who invited it lost the channel: it isn't brought on their word", async () => {
     const secret = await room("private");
     const bia = await addMember(f.db, f.org.id, "member", "bia-out");

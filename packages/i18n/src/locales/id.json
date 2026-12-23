@@ -4161,6 +4161,7 @@
     "back": "{{agent}} kembali {{when}}",
     "backPlan": "{{agent}} kembali saat paketnya diperbarui",
     "backBudget": "{{agent}} kembali saat anggarannya diperbarui",
+    "waits": "{{agent}} sedang menunggu",
     "resuming": "{{agent}} sedang melanjutkan",
     "shared_other": "{{agents}} memakai paket {{plan}} yang sama. Percakapan mereka masuk ke antrean yang sama.",
     "about": "Tentang antrean",
@@ -4562,7 +4563,8 @@
       "schedule": "jadwal",
       "active": "status",
       "access": "apa yang boleh dilakukannya sendiri",
-      "report": "kapan memposting"
+      "report": "kapan memposting",
+      "model": "model"
     },
     "someFields": "beberapa kolom",
     "someone": "seseorang",
@@ -4946,6 +4948,7 @@
     "label": "Pesan dari {{author}} di #{{name}}",
     "threadLabel": "Pesan dari {{author}} di utas #{{name}}",
     "dmLabel": "Pesan dari {{author}} di DM dengan {{name}}",
+    "conversationLabel": "Pesan dari {{author}} di percakapan {{name}}",
     "noAccess": "Pesan tanpa akses"
   },
   "linkPills": {
@@ -5576,6 +5579,9 @@
     },
     "waitingFor": "Menunggu {{name}}",
     "waitingAdmin": "Menunggu admin",
+    "askerOnly": "Hanya {{name}} yang bisa memutuskan: agen memakai akses orang yang meminta",
+    "askForMe": "Minta ke saya",
+    "askForMeBody": "@{{handle}} minta saya saja untuk memutuskan “{{title}}”",
     "reasonLine": "Alasan: {{reason}}",
     "origin": {
       "routine": "Diminta oleh rutinitas “{{name}}” saat tidak ada yang memantau",
@@ -8835,7 +8841,7 @@
     },
     "gitlab_git_write": {
       "label": "Push branch (git push)",
-      "description": "Push commit ke branch agentes/{agent}/…: tidak pernah ke branch default, tanpa force push, tanpa tag. Menghapus branch dan push ke branch orang lain minta persetujuan dulu."
+      "description": "Push commit ke branch agentes/{agent}/…: tidak pernah ke branch default, tanpa force push, tanpa tag. Menghapus branch dan push ke branch orang lain minta persetujuan dulu, kecuali agen diatur untuk tidak pernah bertanya."
     },
     "gitlab_pr_write": {
       "label": "Buka merge request",
@@ -8847,7 +8853,7 @@
     },
     "bitbucket_git_write": {
       "label": "Push branch (git push)",
-      "description": "Push commit ke branch agentes/{agent}/…: tidak pernah ke branch default, tanpa force push, tanpa tag. Menghapus branch dan push ke branch orang lain minta persetujuan dulu."
+      "description": "Push commit ke branch agentes/{agent}/…: tidak pernah ke branch default, tanpa force push, tanpa tag. Menghapus branch dan push ke branch orang lain minta persetujuan dulu, kecuali agen diatur untuk tidak pernah bertanya."
     },
     "bitbucket_pr_write": {
       "label": "Buka pull request",
@@ -8859,7 +8865,7 @@
     },
     "git_git_write": {
       "label": "Push branch (git push)",
-      "description": "Push commit ke branch agentes/{agent}/…: tidak pernah ke branch default, tanpa force push, tanpa tag. Menghapus branch dan push ke branch orang lain minta persetujuan dulu."
+      "description": "Push commit ke branch agentes/{agent}/…: tidak pernah ke branch default, tanpa force push, tanpa tag. Push ke branch orang lain minta persetujuan dulu, kecuali agen diatur untuk tidak pernah bertanya."
     },
     "github_git_read": {
       "label": "Kloning repositori (git)",
@@ -8867,7 +8873,7 @@
     },
     "github_git_write": {
       "label": "Push branch (git push)",
-      "description": "Push commit ke branch agentes/{agent}/…: tidak pernah ke branch default, tanpa force push, tanpa tag. Menghapus branch dan push ke branch orang lain minta persetujuan dulu."
+      "description": "Push commit ke branch agentes/{agent}/…: tidak pernah ke branch default, tanpa force push, tanpa tag. Menghapus branch dan push ke branch orang lain minta persetujuan dulu, kecuali agen diatur untuk tidak pernah bertanya."
     },
     "telegram_messages_read": {
       "label": "Baca pesan",
@@ -9598,7 +9604,12 @@
         "always": "Meski tidak ada yang baru",
         "when_new": "Diam kalau tidak ada yang baru"
       },
-      "ownActions": "Dilakukan sendiri"
+      "ownActions": "Dilakukan sendiri",
+      "model": "Model"
+    },
+    "model": {
+      "agents": "Sama dengan {{name}}",
+      "hint": "Hanya dipakai saat rutinitas ini berjalan. Model yang lebih ringan memakai lebih sedikit dan cukup untuk pemeriksaan sederhana."
     },
     "ownActions": {
       "hint": "Setiap jalannya melakukan ini di aplikasi terhubung kamu tanpa bertanya, begitu juga perubahan biasa lainnya. Pengiriman, penghapusan, pembayaran, dan undangan lainnya meminta persetujuan seseorang dulu. Jika agen selalu bertanya, semuanya meminta persetujuan. Jika agen tidak pernah bertanya, tidak ada yang meminta.",
@@ -20171,10 +20182,8 @@
       "renews": "diperbarui {{when}}",
       "added": "{{when}}: +{{value}}"
     },
-    "others": "Akun lain",
     "parts": "Yang memakainya sejauh ini",
     "otherAgents": "agen lain",
-    "idle": "Belum ada agen sekarang",
     "usedBy": "dipakai oleh {{names}}",
     "usedByCount_other": "dipakai oleh {{count}} agen",
     "api": "Kunci API",
@@ -20182,12 +20191,6 @@
     "apiSpent": "{{spent}} dari {{budget}}",
     "apiPace": "~{{value}} di akhir bulan",
     "apiPaceShort": "melewati anggaran {{day}}",
-    "total": {
-      "month": "token pada bulan {{month}}",
-      "last7": "token dalam 7 hari terakhir",
-      "last30": "token dalam 30 hari terakhir",
-      "lastMonth": "token pada bulan {{month}}"
-    },
     "responses_other": "{{n}} balasan",
     "change": {
       "more": "{{percent}} lebih banyak {{than}}",
@@ -20200,16 +20203,10 @@
       "last30": "dibanding 30 hari sebelumnya",
       "lastMonth": "dibanding bulan {{month}}"
     },
-    "cost": {
-      "mixed": "{{total}} dengan harga API: {{billed}} dibayar lewat kunci, sisanya sudah termasuk dalam paket.",
-      "billed": "{{billed}} ditagihkan lewat kunci API.",
-      "plans": "{{total}} dengan harga API, sudah ditanggung paket."
-    },
     "days": {
       "label": "Token per hari dan per model",
       "byAccount": "Token per hari dan per akun",
-      "average": "rata-rata hari kerja · {{value}}",
-      "ahead": "sisa hari, dengan laju hari ini",
+      "byAgent": "Token per hari dan per agen",
       "today": "hari ini",
       "soFar": "sejauh ini"
     },
@@ -20222,15 +20219,101 @@
     "kinds": {
       "label": "Token per jenis",
       "input": "Masukan",
-      "inputHint": "yang dibaca model dari awal",
       "cacheRead": "Dibaca dari cache",
-      "cacheReadHint": "{{percent}} dari semua yang dibaca",
       "cacheWrite": "Ditulis ke cache",
-      "cacheWriteHint": "untuk dipakai lagi nanti",
-      "output": "Keluaran",
-      "outputHint": "yang ditulis model"
+      "output": "Keluaran"
+    },
+    "soFar": "{{month}} sejauh ini",
+    "tokensIn": "token dalam {{responses}}",
+    "tokensOnly": "token",
+    "shareOf": "{{percent}} dari pemakaian tim",
+    "shareOfAccount": "{{percent}} dari pemakaian akun ini",
+    "renewsOnly": "Baru direset {{day}}.",
+    "by": {
+      "label": "Lihat per",
+      "agents": "Agen",
+      "models": "Model",
+      "accounts": "Akun"
+    },
+    "first": {
+      "title": "Hari pertama",
+      "note": "Setiap kotak berarti {{tokens}} token. Setiap hari bulan ini bertambah satu kolom."
+    },
+    "facts": {
+      "label": "Dalam angka",
+      "record": "Hari rekor",
+      "night": "Tengah malam sampai pukul 7",
+      "each": "Per balasan",
+      "tokens": "{{n}} token",
+      "price": "Harga API",
+      "billed": "Ditagih oleh API",
+      "keys": "{{billed}} dibayar lewat kunci"
+    },
+    "when": {
+      "title": "Kapan tim bekerja",
+      "titleOf": "Kapan {{name}} bekerja",
+      "line": "Puncak: {{peak}}. {{percent}} balasan datang di luar jam kantor.",
+      "label": "Balasan per hari dan jam"
+    },
+    "inside": {
+      "title": "Di dalam token",
+      "saved": "Dengan harga API, cache menghemat sekitar {{usd}}.",
+      "cached": "{{percent}} dari yang dibaca model berasal dari cache."
     },
     "empty": "Tidak ada penggunaan AI di periode ini."
+  },
+  "usageShare": {
+    "title": "Bagikan",
+    "picture": "Gambar",
+    "pictures": {
+      "city": "Kota",
+      "team": "Tim",
+      "night": "Dini hari",
+      "receipt": "Struk"
+    },
+    "format": "Format",
+    "formats": {
+      "post": "Postingan",
+      "story": "Story",
+      "wide": "Lanskap"
+    },
+    "light": "Cahaya",
+    "day": "Siang",
+    "dark": "Malam",
+    "workspace": "Nama ruang kerja",
+    "names": "Nama agen",
+    "cost": "Nilai dolar",
+    "toChat": "Kirim ke percakapan",
+    "search": "Cari percakapan",
+    "sent": "Gambar terkirim.",
+    "failed": "Gambar tidak bisa dibuat. Coba lagi.",
+    "recap": "Kilas balik",
+    "shareThis": "Bagikan yang ini",
+    "previous": "Sebelumnya",
+    "next": "Berikutnya",
+    "pause": "Jeda",
+    "play": "Putar"
+  },
+  "usagePoster": {
+    "unit": "token di tagihan tim AI kami",
+    "line_other": "{{responses}} dalam {{count}} hari",
+    "lead": "{{name}} jadi andalan tim.",
+    "leadAnonymous": "Satu agen jadi andalan tim.",
+    "leadLine": "{{n}} dari {{total}} balasan tim",
+    "agent": "Agen {{n}}",
+    "others": "Lainnya",
+    "night_other": "balasan saat kami tidur.",
+    "receipt": {
+      "title": "STRUK",
+      "bill": "Tagihan tim AI kami.",
+      "agent": "AGEN",
+      "responses": "BALASAN",
+      "tokens": "TOKEN",
+      "night": "Dini hari",
+      "sleep": "Jam tidur",
+      "total": "TOTAL",
+      "thanks": "terima kasih, datang lagi ya"
+    }
   },
   "peopleUsage": {
     "tabs": {
@@ -21029,7 +21112,7 @@
         "testingOnPhone": "Menguji di ponsel",
         "waitingForDevice": "Menunggu perangkat",
         "readingDashboards": "Melihat dasbor",
-        "pushingBranch": "Meminta untuk mengirim kode",
+        "pushingBranch": "Menyiapkan pengiriman kode",
         "deletingBranches": "Menghapus branch",
         "postingMessage": "Memposting pesan",
         "sendingDm": "Mengirim pesan langsung",
@@ -21169,7 +21252,7 @@
       "testingOnPhone": "menguji di ponsel",
       "waitingForDevice": "menunggu perangkat",
       "readingDashboards": "melihat dasbor",
-      "pushingBranch": "meminta untuk mengirim kode",
+      "pushingBranch": "menyiapkan pengiriman kode",
       "deletingBranches": "menghapus branch",
       "postingMessage": "memposting pesan",
       "sendingDm": "mengirim pesan langsung",
@@ -23255,6 +23338,13 @@
     },
     "failure": {
       "resolve": "Selesaikan",
+      "allow": {
+        "action": "Izinkan",
+        "title": "Biarkan {{name}} memakai ini tanpa bertanya?",
+        "body": "Widget ini diperbarui sendiri, tanpa ada orang yang bisa menyetujui. Jika Anda mengizinkan, {{name}} tidak akan menanyakannya lagi, termasuk di percakapan.",
+        "tool": "“{{tool}}” di {{app}}",
+        "changes": "{{app}} tidak menandai ini sebagai hanya baca, jadi ini juga bisa mengubah sesuatu di sana."
+      },
       "said": "Aku tidak bisa memperbarui ini",
       "saidNoAi": "Aku butuh AI untuk memperbarui ini",
       "agent_reported": "{{detail}}",
@@ -23657,7 +23747,8 @@
       "needsAi": "{{agentName}} belum bisa memperbarui widget ini. Widget-nya menjelaskan alasannya.",
       "invalidLook": "Tampilan itu tidak ada untuk widget.",
       "pressInvalid": "Widget ini berubah sementara itu. Coba lagi.",
-      "pressNotReady": "Tunggu sampai widget siap, lalu tekan lagi."
+      "pressNotReady": "Tunggu sampai widget siap, lalu tekan lagi.",
+      "allowChanged": "Yang dibutuhkan widget ini sudah berubah. Periksa lagi."
     }
   },
   "teamPlan": {
@@ -23854,6 +23945,8 @@
     "noPreview": "Unduh file untuk membukanya di perangkat Anda.",
     "permission": "Siapa pun bisa membuka “{{name}}” tanpa masuk selama {{minutes}} menit. File yang disertakan · {{total}}",
     "permissionPeriod": "{{duration}} · Siapa pun bisa membuka “{{name}}” tanpa masuk. File yang disertakan · {{total}}",
+    "permissionOne": "Siapa pun bisa membuka “{{name}}” tanpa masuk selama {{minutes}} menit.",
+    "permissionPeriodOne": "{{duration}} · Siapa pun bisa membuka “{{name}}” tanpa masuk.",
     "replace": "Tautan saat ini akan diganti."
   },
   "share": {
@@ -26267,6 +26360,7 @@
     "invitePeople": "Orang",
     "inviteAgents": "Agen",
     "inviteJoins": "Belum ada di kanal ini",
+    "inviteIn": "Sudah dalam panggilan",
     "ringing": "Berdering",
     "inProgress": "Panggilan berlangsung",
     "nobody": "Tidak ada orang di panggilan",
@@ -26339,7 +26433,8 @@
     "raiseHand": "Angkat tangan",
     "control": {
       "shared": "Kamu mengendalikan. Semua di panggilan melihat layar ini.",
-      "alone": "Kamu mengendalikan. Hanya kamu yang melihat layar ini."
+      "alone": "Kamu mengendalikan. Hanya kamu yang melihat layar ini.",
+      "takenOver": "{{person}} sekarang mengendalikan komputer {{agent}}"
     },
     "popOut": "Buka di jendela",
     "backToApp": "Kembali ke aplikasi",
@@ -26361,10 +26456,21 @@
       "unpinName": "Lepas sematan {{name}}",
       "muteForAll": "Bisukan untuk semua",
       "mutedForYou": "Dibisukan untukmu",
+      "stopScreen": "Berhenti membagikan layar {{name}}",
       "poorLink": "Koneksi lemah",
       "weakLink": "Koneksi {{name}} lemah",
       "cameraStuck": "Orang lain tidak bisa melihat kamera Anda",
       "remove": "Keluarkan dari panggilan"
+    },
+    "ai": {
+      "notYou": "Tidak bisa menjawabmu",
+      "gettingReady": "Sedang disiapkan",
+      "failing": "AI tidak merespons",
+      "gettingReadyLine": "Komputer {{name}} sedang disiapkan. Tanyakan lagi sebentar lagi.",
+      "failingLine": "AI {{name}} tidak menjawab tepat waktu. Tanyakan lagi sebentar lagi.",
+      "fixOwner": "{{owner}} atau admin bisa memperbaikinya.",
+      "fixAdmins": "Hanya admin yang bisa memperbaikinya.",
+      "details": "{{status}}. Alasan {{name}} tidak menjawab"
     },
     "joiningSoon": "{{name}} akan bergabung sebentar lagi",
     "capped": "Waktu suara bulan ini sudah habis. {{name}} tetap mendengarkan, mencatat, dan menjawab di chat. Suara kembali pada {{date}}.",
@@ -26433,6 +26539,7 @@
       "input": "Aku perlu sesuatu darimu di chat sebelum lanjut.",
       "failed": "Aku tidak bisa menyelesaikannya. Minta lagi sebentar lagi, ya.",
       "noAi": "Saat ini aku tidak punya AI untuk bekerja, jadi ini belum bisa kulakukan. Chat menunjukkan apa yang kurang.",
+      "inTurn": "Aku selesaikan hal lain dulu. Setelah itu langsung kukerjakan ini.",
       "wait": {
         "plan": "Paketku mencapai batasnya. Aku akan melakukannya begitu batasnya direset.",
         "planAt": "Paketku mencapai batasnya. Aku akan melakukannya {{when}}, saat batasnya direset.",
@@ -26440,6 +26547,14 @@
         "computer": "Komputerku sedang tidak tersedia. Aku akan melakukannya begitu komputernya kembali.",
         "provider": "AI yang kupakai sedang tidak merespons. Aku akan melakukannya begitu AI-nya kembali."
       }
+    },
+    "aiSay": {
+      "gettingReady": "Aku sedang bersiap. Tanya lagi sebentar lagi, ya.",
+      "failing": "Aku tidak sempat menjawab tepat waktu. Tanya lagi, ya.",
+      "outside": "Aku tidak bisa menjawab sekarang.",
+      "budget": "Aku tidak bisa menjawab sekarang: anggaranku untuk bulan ini sudah habis.",
+      "personLimit": "Aku tidak bisa menjawabmu sekarang: kamu sudah mencapai batas pemakaianmu bulan ini.",
+      "notYours": "Aku tidak bisa menjawabmu: di sini aku hanya menjawab orang tertentu."
     },
     "outside": {
       "hello": "Halo, saya {{name}}, sebuah AI, hadir untuk {{sender}}. Saya mendengarkan rapat ini dan menulis ringkasannya untuk {{sender}}. Saya diam kecuali dipanggil: sebut \"{{name}}\" lalu bertanya. Agar saya pergi, katakan \"{{name}}, keluar dari rapat\".",
