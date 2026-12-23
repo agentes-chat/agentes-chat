@@ -29362,6 +29362,12 @@ export const en = {
     },
     /** The call bar's hand toggle (pressed while raised). */
     raiseHand: "Raise your hand",
+    /** Under an agent's computer this person took control of in the call: who sees what they do there. */
+    control: {
+      shared: "You're in control. Everyone in the call sees this screen.",
+      /** Taken outside the call, or a place of their own nobody else has. */
+      alone: "You're in control. Only you see this screen.",
+    },
     /** The small window's button: the call in a window of its own, over other tabs and apps. */
     popOut: "Pop out",
     /** The desktop app's floating call window: the app's window back as it was. */
@@ -29393,6 +29399,8 @@ export const en = {
       muteForAll: "Mute for everyone",
       mutedForYou: "Muted for you",
       poorLink: "Weak connection",
+      /** The mark beside someone else's name, for everyone in the call. */
+      weakLink: "{{name}}'s connection is weak",
       cameraStuck: "Others can't see your camera",
       remove: "Remove from the call",
     },
@@ -29479,6 +29487,19 @@ export const en = {
       /** A key, a location or a decision it waits on. */
       input: "I need something from you in the chat before I go on.",
       failed: "I couldn't finish that. Ask me again in a moment.",
+      /** Its work couldn't start: it has no AI signed in. A card in the chat says what to do. */
+      noAi: "I have no AI to work with right now, so I can't do this yet. The chat shows what's missing.",
+      /**
+       * Its work can't go on for now, and goes on by itself later. {{when}}: "at 3:00 PM", "Friday at 3:00 PM", "on
+       * January 1", "in 2 hours".
+       */
+      wait: {
+        plan: "My plan is at its limit. I'll do this as soon as it resets.",
+        planAt: "My plan is at its limit. I'll do this {{when}}, when it resets.",
+        budgetAt: "My budget for the month is used up. I'll do this {{when}}, when it renews.",
+        computer: "My computer isn't available right now. I'll do this as soon as it's back.",
+        provider: "The AI I work with isn't answering right now. I'll do this as soon as it's back.",
+      },
     },
     /** Written once by the agent in the chat of a meeting held elsewhere, as it is let in; people from outside read it. */
     outside: {

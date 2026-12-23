@@ -82,9 +82,9 @@ export function registerMeetingRoutes(api: OpenAPIHono, deps: AppDeps) {
     const token = bearer(c);
     if (!(await allowed("desktop", token, SCREEN_READS))) return apiError(c, 429, "rate_limited", "Slow down");
     const agentId = c.req.param("agentId");
-    const { userId, orgId, busy } = await meetingAgentViewer(engine(), token, agentId);
+    const { userId, orgId, recording, shared, busy } = await meetingAgentViewer(engine(), token, agentId);
     const desktop = { db: deps.db, hub: deps.extras?.sandbox?.machines?.hub, streams: deps.extras?.streams };
-    const status = await desktopStatus(desktop, userId, orgId, agentId);
+    const status = await desktopStatus(desktop, userId, orgId, agentId, shared, false, recording);
     return c.json(
       {
         available: status.available && !busy,
@@ -93,6 +93,7 @@ export function registerMeetingRoutes(api: OpenAPIHono, deps: AppDeps) {
         running: status.running,
         startedAt: null,
         controllerUserId: null,
+        controlShared: false,
         handoff: null,
         viewers: 0,
         canControl: false,

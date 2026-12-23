@@ -64,6 +64,8 @@ export interface ViewerSocketData {
   viewSecret?: string;
   /** A call's recording view: the recording's secret, checked again as a session would be. */
   recorderToken?: string;
+  /** The hidden view is an outside meeting's page, not a recording's. */
+  meeting?: boolean;
   stream: Stream | null;
   sessionValidatedAt: number;
   sessionCheckInFlight: Promise<boolean> | null;
@@ -263,8 +265,18 @@ export function createStreamSockets(deps: { db: Database; auth: Auth; config: Co
         if (!viewer || !request) return new Response("This view can't open that", { status: 403 });
         const data: ViewerSocketData = {
           kind: "stream.viewer",
-          input: { userId: viewer.userId, orgId, agentId, request, sessionToken: "", preview: true },
+          input: {
+            userId: viewer.userId,
+            orgId,
+            agentId,
+            request,
+            sessionToken: "",
+            preview: true,
+            recording: viewer.recording,
+            ...(viewer.shared ? { shared: true } : {}),
+          },
           recorderToken,
+          meeting: "busy" in viewer,
           stream: null,
           sessionValidatedAt: 0,
           sessionCheckInFlight: null,
@@ -372,8 +384,8 @@ export function createStreamSockets(deps: { db: Database; auth: Auth; config: Co
         if (!(await liveViewerSession(ws, true))) return;
         if (ws.readyState !== 1) return;
         ws.data.stream = broker.open(socketOf(ws), ws.data.input);
-        // A hidden view may be silent while pictures reach it, and strangers may be watching: always the short wait.
-        const every = ws.data.recorderToken ? SESSION_FRAME_RECHECK_MS : SESSION_RECHECK_MS;
+        // A meeting's page is silent while pictures reach it, and strangers are watching: always the short wait.
+        const every = ws.data.meeting ? SESSION_FRAME_RECHECK_MS : SESSION_RECHECK_MS;
         ws.data.sessionTimer = setInterval(() => void liveViewerSession(ws, true), every);
       }
     },

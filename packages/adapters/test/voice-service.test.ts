@@ -150,10 +150,48 @@ function serviceAnswering(status: number, body?: unknown) {
   });
 }
 
+test("what an agent's work is on goes to its seat in the call; a service that doesn't know the route changes nothing", async () => {
+  const asked: { url: string; body: unknown }[] = [];
+  const voice = createVoiceService({
+    url: "https://voice.example.com/",
+    token: "test-token-not-real",
+    fetch: (async (url: string, init: RequestInit) => {
+      asked.push({ url, body: JSON.parse(String(init.body)) });
+      return Response.json({ error: "no such route" }, { status: 404 });
+    }) as unknown as typeof fetch,
+  });
+  await voice?.agentNow("org", CALL, "agent", { step: null, page: { title: "Dashboard", host: "example.com" } });
+  expect(asked).toEqual([
+    {
+      url: `https://voice.example.com/v1/calls/${CALL}/agents/agent/now`,
+      body: { step: null, page: { title: "Dashboard", host: "example.com" } },
+    },
+  ]);
+  await expect(serviceAnswering(400)?.agentNow("org", CALL, "agent", { step: null })).rejects.toThrow();
+});
+
 test("people: the room's count; no room is nobody; anything unclear is null, never 0", async () => {
   expect(await serviceAnswering(200, { people: 2 })?.people("org", CALL)).toBe(2);
   expect(await serviceAnswering(404, { error: "no such call" })?.people("org", CALL)).toBe(0);
   // An older service with no such route, or one that answers without a count.
   expect(await serviceAnswering(405)?.people("org", CALL)).toBeNull();
   expect(await serviceAnswering(200, {})?.people("org", CALL)).toBeNull();
+});
+
+test("say: the words, and whose ask they answer when core knows", async () => {
+  const bodies: unknown[] = [];
+  const voice = createVoiceService({
+    url: "https://voice.example.com/",
+    token: "test-token-not-real",
+    fetch: (async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return Response.json({});
+    }) as unknown as typeof fetch,
+  });
+  await voice?.say("org", CALL, "agent", "It is done.", "v1", { unposted: true, askedBy: "u:abc" });
+  await voice?.say("org", CALL, "agent", "It is done.");
+  expect(bodies).toEqual([
+    { text: "It is done.", voiceId: "v1", unposted: true, askedBy: "u:abc" },
+    { text: "It is done." },
+  ]);
 });

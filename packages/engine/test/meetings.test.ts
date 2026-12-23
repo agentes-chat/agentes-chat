@@ -13,7 +13,10 @@ import {
   type CallsEngine,
   callMediaStep,
   callScreenInUse,
+  callScreenShows,
+  callStep,
   callTranscript,
+  callWorkWait,
   createArtifact,
   createCallVoiceToolSource,
   createChannel,
@@ -35,6 +38,7 @@ import {
   keepMeetingAsk,
   leaveCall,
   leaveMeeting,
+  type MachineCaller,
   MEETING_MAX_MS,
   MEETINGS_A_DAY,
   type MeetingInput,
@@ -61,12 +65,14 @@ import {
   startRecording,
   sweepCalls,
   sweepMeetings,
+  type ToolDefinition,
   ToolOffError,
   toldToHide,
   toldToLeave,
   voiceChat,
   voiceControl,
   voiceHandoff,
+  voiceReply,
 } from "../src";
 import { runAuthorityById } from "../src/authority";
 import { callAnswer } from "../src/calls/bridge";
@@ -1084,6 +1090,33 @@ async function withScreen(input: Partial<MeetingInput> = {}, channelId?: string)
     },
   };
 }
+/** A computer with a desktop, for an agent to work on. */
+async function computer(kind: "connected" | "managed" = "connected") {
+  const [machine] = await f.db
+    .insert(schema.machines)
+    .values({
+      orgId: f.org.id,
+      name: "Desk",
+      kind,
+      protocol: 200,
+      pairedByUserId: f.owner.id,
+      tokenHash: crypto.randomUUID(),
+      access: { folders: [], tools: { claude: true, codex: true, commands: true, browser: true, desktop: true } },
+      executors: { browser: { available: true }, desktop: { available: true } },
+    })
+    .returning();
+  if (!machine) throw new Error("no machine");
+  return machine;
+}
+/** A run whose plan is at its limit for two hours. */
+const park = (runId: string) => {
+  const resetsAt = new Date(Math.max(clock.getTime(), Date.now()) + 2 * 3600_000).toISOString();
+  const state = { waitingForBrain: { code: "plan_limit", waitId: "w1", resetsAt } };
+  return f.db
+    .update(schema.agentRuns)
+    .set({ status: "waiting_input", transcript: sql`${JSON.stringify(state)}::jsonb` })
+    .where(eq(schema.agentRuns.id, runId));
+};
 const hideAloud = (m: CallMeetingCard) => toldToHide(deps, { callId: m.callId, identity: `a:${lodi}` });
 /** A judge that hears one of the things allowed named (by its place in the list), and how sure it is. */
 const hears = (n: number, p = 1) =>
@@ -1098,6 +1131,9 @@ test("one agent's screen is shown at a time, only by who may watch it, and only 
   expect(await meetingAgentViewer(deps, token, f.agent.id)).toEqual({
     userId: f.owner.id,
     orgId: f.org.id,
+    // No call's id: a control taken from any call hides the screen here.
+    recording: m.meetingId,
+    shared: false,
     busy: false,
   });
   expect((await meetingAgent(deps, token, f.agent.id)).name).toBe("Dev");
@@ -1174,23 +1210,28 @@ test("a shown screen is covered while its agent works where who showed it can't 
   expect(await busy()).toBe(true);
   await f.db.delete(schema.browserHandoffs);
 
-  // Lodi's screen is the seat of who shows it, and so is who has it in hand.
+  // Lodi's screen from a channel is its shared place, never the own one of who shows it, whoever has either in hand.
   await grantScopes(f.db, f.org.id, lodi, [{ connectionId: null, scope: "desktop:use" }]);
   await show({ kind: "screen", id: lodi });
   const seatBusy = async () => (await meetingAgentViewer(deps, token, lodi)).busy;
   expect(await seatBusy()).toBe(false);
-  await f.db.insert(schema.browserHandoffs).values({
-    orgId: f.org.id,
-    agentId: lodi,
-    machineId: machine?.id ?? "",
-    seatUserId: f.owner.id,
-    kind: "takeover",
-    screen: "desktop",
-    status: "active",
-    controllerUserId: f.owner.id,
-    expiresAt: new Date(Date.now() + 600_000),
-  });
+  const inHand = (seatUserId: string | null) =>
+    f.db.insert(schema.browserHandoffs).values({
+      orgId: f.org.id,
+      agentId: lodi,
+      machineId: machine?.id ?? "",
+      seatUserId,
+      kind: "takeover",
+      screen: "desktop",
+      status: "active",
+      controllerUserId: f.owner.id,
+      expiresAt: new Date(Date.now() + 600_000),
+    });
+  await inHand(f.owner.id);
+  expect(await seatBusy()).toBe(false);
+  await inHand(null);
   expect(await seatBusy()).toBe(true);
+  expect((await meetingAgentViewer(deps, token, lodi)).shared).toBe(true);
   await f.db.delete(schema.browserHandoffs);
 });
 
@@ -1225,6 +1266,93 @@ test("asked for aloud, only what was allowed is shown, and nothing the workspace
   await hideAloud(m);
   await askIn(m, "back", "Show it again");
   expect(await shown()).toBe(f.agent.id);
+});
+
+test("an agent's desktop with nothing on it is never shown there: its browser opens, or whoever asked hears no", async () => {
+  const machine = await computer();
+  await f.db.update(schema.agents).set({ machineId: machine.id }).where(eq(schema.agents.id, f.agent.id));
+  const desk = { hasWindow: false, opens: false };
+  deps.hub = {
+    status: async () => null,
+    call: async (_id: string, req: { op: string }) => {
+      if (req.op === "desktop.session.status") return { running: true, streams: 0, hasWindow: desk.hasWindow };
+      if (desk.opens) desk.hasWindow = true;
+      return { answers: [{ success: true, data: null }], ...(desk.opens ? {} : { offDesktop: true }) };
+    },
+  } as unknown as MachineCaller;
+  try {
+    const { m, screen, show, shown } = await withScreen({ screenIds: [f.agent.id] });
+    await grantScopes(f.db, f.org.id, f.agent.id, [
+      { connectionId: null, scope: "browser:use" },
+      { connectionId: null, scope: "desktop:use" },
+    ]);
+    expect(await code(show(screen))).toBe("meeting.no_screen");
+    deps.judge = hears(1);
+    await askIn(m, "empty", "Show Dev's screen");
+    expect([await shown(), voice.shared]).toEqual([null, []]);
+    expect((await row(m.meetingId)).asks.map((a) => a.id)).toEqual(["empty"]);
+    desk.opens = true;
+    await askIn(m, "opens", "Show Dev's screen");
+    expect([await shown(), desk.hasWindow]).toEqual([f.agent.id, true]);
+  } finally {
+    await f.db.update(schema.agents).set({ machineId: null }).where(eq(schema.agents.id, f.agent.id));
+  }
+});
+
+test("the talker there knows nothing of the workspace's own work: no step, no limit, no screen of its own", async () => {
+  const here = await room();
+  const m = await start({}, here.id);
+  await seat(m, "in");
+  await f.db.update(schema.callParticipants).set({ state: "in" }).where(eq(schema.callParticipants.callId, m.callId));
+  await askIn(m, "one", "How many red chairs are left?");
+  await decideMeetingAsk(deps, f.owner.id, f.org.id, m.meetingId, "one", true);
+  const [asked] = await noticesIn(here.id);
+  const [run] = await f.db
+    .select()
+    .from(schema.agentRuns)
+    .where(eq(schema.agentRuns.triggerMessageId, asked?.id ?? ""));
+  const ctx = { db: f.db, orgId: f.org.id, agentId: lodi, channelId: here.id, runId: run?.id ?? "" };
+  const tool = { name: "browser_do", scope: "browser:use" } as ToolDefinition;
+  await callStep(voice, { ...ctx, triggerMessageId: asked?.id ?? "" }, tool);
+  expect(voice.nows).toEqual([]);
+
+  // Its work waits for a plan, and it said it turned its screen on: neither is told, nor is its own computer opened.
+  await park(run?.id ?? "");
+  const [call] = await f.db
+    .update(schema.calls)
+    .set({ startedAt: new Date(0) })
+    .where(eq(schema.calls.id, m.callId))
+    .returning();
+  if (!call) throw new Error("no call");
+  const home = await computer("managed");
+  const scopes = ["browser:use", "desktop:use"].map((scope) => ({ connectionId: null, scope }));
+  await grantScopes(f.db, f.org.id, lodi, scopes);
+  const at = { db: f.db, orgId: f.org.id, agentId: lodi, channelId: here.id };
+  expect([await callScreenShows(at), (await callWorkWait(f.db, call, lodi))?.on]).toEqual([true, "plan"]);
+  const on = { micOn: null, cameraOn: null, screenOn: true, screenAsked: true };
+  let opened = false;
+  const hub = { call: async () => (opened = true) } as unknown as MachineCaller;
+  await applyVoiceEvents({ ...deps, hub }, [
+    { id: crypto.randomUUID(), type: "media", callId: m.callId, identity: `a:${lodi}`, ...on },
+  ]);
+  await Bun.sleep(50);
+  const heard: boolean[] = [];
+  await voiceReply(
+    deps,
+    {
+      callId: m.callId,
+      agentId: lodi,
+      system: "In a meeting.",
+      messages: [{ role: "user", content: "Hi" }],
+      maxTokens: 50,
+    },
+    (_, screen) => heard.push(screen),
+  );
+  const notes = f.provider.calls.at(-1)?.request.messages.at(-1)?.content.at(-1);
+  expect(notes).toMatchObject({ type: "text", text: expect.stringMatching(/^# Now\n[^\n]*$/) });
+  expect(heard).not.toContain(true);
+  expect([opened, voice.shared]).toEqual([false, []]);
+  await f.db.delete(schema.machines).where(eq(schema.machines.id, home.id));
 });
 
 test("stopped by the workspace while the words asking for it are weighed, it stays off", async () => {
@@ -1362,15 +1490,22 @@ test("sent from the outside chat, its sender hears each change there, and none t
       })
       .returning();
     const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: lodi }, { pubsub: f.pubsub });
+    const via = { kind: "surface", surface: "example chat", linkId: link?.id };
     await insertMessage(f.db, {
       orgId: f.org.id,
       channelId: dm.id,
       author: { type: "person", userId: f.owner.id },
       body: "join this",
-      meta: { via: { kind: "surface", surface: "example chat", linkId: link?.id } },
+      meta: { via },
     });
     const said = async () =>
-      (await f.db.select().from(schema.messages).where(eq(schema.messages.channelId, dm.id)))
+      (
+        await f.db
+          .select()
+          .from(schema.messages)
+          .where(eq(schema.messages.channelId, dm.id))
+          .orderBy(schema.messages.createdAt, schema.messages.id)
+      )
         .filter((x) => x.meta.bodyCode === "surfaceMeeting")
         .map((x) => x.body);
     const m = await start({}, dm.id);
@@ -1386,8 +1521,15 @@ test("sent from the outside chat, its sender hears each change there, and none t
     expect(lines[0]).toContain("Lodi AI");
     expect(lines[2]).toContain("How many red chairs are left?");
     const left = await start({}, dm.id);
+    // What work asked there waits on is theirs to know, and nobody's in the meeting.
+    await seat(left, "in");
+    const { runId } = await runOn(dm.id, "count the chairs", { agentId: lodi, meta: { via } });
+    await park(runId);
+    await sayRunAnswer(deps, { callId: left.callId, agentId: lodi, runId, status: "parked", personId: f.owner.id });
+    expect((await said()).at(-1)).toMatch(/^Meu plano chegou ao limite\./);
+    expect(voice.said).toEqual([]);
     await leaveMeeting(deps, f.owner.id, f.org.id, left.meetingId);
-    expect(await said()).toHaveLength(4);
+    expect(await said()).toHaveLength(6);
   } finally {
     setSurface(null);
   }

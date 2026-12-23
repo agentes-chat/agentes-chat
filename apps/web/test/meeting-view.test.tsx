@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -8,6 +8,7 @@ import {
   type CallMeetingCard,
   closeAllLiveRooms,
   createMeetingClient,
+  DESKTOP_CLOSE,
   type MeetingSession,
 } from "@agenteschat/client";
 import type { CallMember } from "@agenteschat/client/lib/call-store";
@@ -22,6 +23,12 @@ import { onMeetingView } from "@/meeting/handle";
 import { MeetingCamera, TALK_ENDS_MS } from "@/meeting/MeetingCamera";
 import { MeetingStageRoot } from "@/meeting/MeetingStage";
 import { settle } from "./render";
+
+mock.module("@novnc/novnc", () => ({
+  default: class extends EventTarget {
+    disconnect() {}
+  },
+}));
 
 /** The two pages an outside meeting's guest films: its agent's face, and what the meeting is shown. */
 
@@ -255,7 +262,12 @@ describe("the camera", () => {
 
 describe("the stage", () => {
   /** An agent's screen on its way: its socket never opens. */
-  const opening = () => Object.assign(new EventTarget(), { readyState: 0, send() {}, close() {} }) as never;
+  const sockets: EventTarget[] = [];
+  const opening = () => {
+    const socket = Object.assign(new EventTarget(), { readyState: 0, send() {}, close() {} });
+    sockets.push(socket);
+    return socket as never;
+  };
   async function stage() {
     const live = new FakeLiveServer();
     live.addFile(FILE, { kind: "spreadsheet", mode: "view" });
@@ -338,5 +350,25 @@ describe("the stage", () => {
     await s.show(shown);
     await waitFor(() => expect(s.view.querySelector(".call-agent-screen")).not.toBeNull());
     expect(s.view.textContent).not.toContain("busy");
+  });
+
+  test("a screen closed for a moment in someone's hands, over before the page could ask why, opens again by itself", async () => {
+    const { setTimeout: real } = globalThis;
+    globalThis.setTimeout = ((run: () => void, ms?: number) => real(run, ms === 5000 ? 40 : ms)) as typeof setTimeout;
+    try {
+      const s = await stage();
+      Object.assign(s.screen, { available: true, reason: null });
+      sockets.length = 0;
+      await s.show({ kind: "screen", id: NORA });
+      await waitFor(() => expect(sockets).toHaveLength(1));
+      await act(async () => {
+        sockets[0]?.dispatchEvent(
+          new CloseEvent("close", { code: DESKTOP_CLOSE.hidden, reason: "someone_in_control" }),
+        );
+      });
+      await waitFor(() => expect(sockets).toHaveLength(2));
+    } finally {
+      globalThis.setTimeout = real;
+    }
   });
 });

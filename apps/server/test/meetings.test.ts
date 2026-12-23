@@ -92,6 +92,9 @@ test("a self-hosted server offers none of it, even with a voice service that doe
   expect(await keys()).not.toContain("bring_agents_out");
   s.on();
   expect(await keys()).toContain("bring_agents_out");
+  s.voice.setConfig({ calls: "on", orgs: "all" });
+  forgetVoiceConfig();
+  expect(await keys()).not.toContain("bring_agents_out");
   expect(s.voice.rooms.size).toBe(0);
 });
 
@@ -320,7 +323,9 @@ test("the page opens the screen the meeting is shown, watch only, saying nothing
   const ownerId = (await s.server.db.select().from(schema.users))[0]?.id ?? "";
   if (!s.server.engine.calls) throw new Error("no calls");
   await grantScopes(s.server.db, s.orgId, s.agentId, [{ connectionId: null, scope: "desktop:use" }]);
-  await showInMeeting(s.server.engine.calls, ownerId, s.orgId, meetingId, { kind: "screen", id: s.agentId });
+  // Its computer is none here: whether its desktop has anything on it is the engine's own test.
+  const { hub: _, ...calls } = s.server.engine.calls;
+  await showInMeeting(calls, ownerId, s.orgId, meetingId, { kind: "screen", id: s.agentId });
   const seen = await desktop(s.agentId);
   expect(seen.status).toBe(200);
   expect(await seen.json()).toMatchObject({ detail: null, controllerUserId: null, handoff: null, canControl: false });

@@ -17,6 +17,7 @@ import { insertMessage, messageView } from "../messages";
 import { can } from "../organizations";
 import { enqueue } from "../outbox";
 import { personLocale } from "../requester";
+import { seesSharedSeat } from "../right-hand";
 import { type CallsDeps, callFor, callRoomTitle, callView, outsideMeetingOf, publishCall, voiceConfig } from "./calls";
 import { callRecapOf, recapAuthor } from "./recap";
 import type {
@@ -678,7 +679,10 @@ export async function recorderAgentViewer(deps: Pick<CallsDeps, "db" | "now">, t
       ),
     );
   if (!inCall || !recording.startedByUserId) throw refuse();
-  return { userId: recording.startedByUserId, orgId: call.orgId };
+  const userId = recording.startedByUserId;
+  // The right hand's screen in a call others are in is its shared place (ADR 0175): the starter's own stays theirs.
+  const shared = await seesSharedSeat(deps.db, call.orgId, call.channelId, userId, agentId);
+  return { userId, orgId: call.orgId, recording: call.id, shared };
 }
 
 /** What the recording view loads: the call as everyone sees it, how to draw it, and a hidden, receive-only join. */

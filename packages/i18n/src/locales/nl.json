@@ -27209,6 +27209,10 @@
       "more_other": "Nog {{count}} in het gesprek"
     },
     "raiseHand": "Hand opsteken",
+    "control": {
+      "shared": "Jij hebt de controle. Iedereen in het gesprek ziet dit scherm.",
+      "alone": "Jij hebt de controle. Alleen jij ziet dit scherm."
+    },
     "popOut": "In eigen venster openen",
     "backToApp": "Terug naar de app",
     "captionPending": "Schrijft op wat je zegt",
@@ -27230,6 +27234,7 @@
       "muteForAll": "Dempen voor iedereen",
       "mutedForYou": "Gedempt voor jou",
       "poorLink": "Zwakke verbinding",
+      "weakLink": "De verbinding van {{name}} is zwak",
       "cameraStuck": "Anderen zien je camera niet",
       "remove": "Uit het gesprek halen"
     },
@@ -27298,7 +27303,15 @@
       "question": "{{question}} Je kunt in de chat antwoorden.",
       "approval": "Ik heb je OK in de chat nodig voordat ik verder ga.",
       "input": "Ik heb iets van je nodig in de chat voordat ik verder ga.",
-      "failed": "Dat lukte me niet. Vraag het me zo nog een keer."
+      "failed": "Dat lukte me niet. Vraag het me zo nog een keer.",
+      "noAi": "Ik heb nu geen AI om mee te werken, dus dit kan nog niet. De chat laat zien wat er ontbreekt.",
+      "wait": {
+        "plan": "Mijn abonnement heeft de limiet bereikt. Ik doe dit zodra de limiet reset.",
+        "planAt": "Mijn abonnement heeft de limiet bereikt. Ik doe dit {{when}}, als de limiet is gereset.",
+        "budgetAt": "Mijn budget voor deze maand is op. Ik doe dit {{when}}, als het wordt vernieuwd.",
+        "computer": "Mijn computer is nu niet beschikbaar. Ik doe dit zodra hij terug is.",
+        "provider": "De AI waarmee ik werk reageert nu niet. Ik doe dit zodra die terug is."
+      }
     },
     "outside": {
       "hello": "Hallo, ik ben {{name}}, een AI, en ik ben hier voor {{sender}}. Ik luister naar deze vergadering en schrijf er een samenvatting van voor {{sender}}. Ik blijf stil tenzij jullie me roepen: zeg \"{{name}}\" en stel je vraag. Om me weg te sturen, zeg \"{{name}}, verlaat de vergadering\".",

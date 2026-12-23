@@ -1,6 +1,6 @@
 {
-  "id": "9ccd6467-ea8b-4cef-93cb-67ef4decab68",
-  "prevId": "4880477b-ea4c-411a-b22b-b6f33e5427b7",
+  "id": "fd671d69-7591-4110-95ff-7f81c091e3a0",
+  "prevId": "58543000-02b1-4b0a-bf7a-665d020a0fce",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2873,6 +2873,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "call_id": {
+          "name": "call_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "note": {
           "name": "note",
           "type": "text",
@@ -2944,6 +2950,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "browser_handoffs_call_id_index": {
+          "name": "browser_handoffs_call_id_index",
+          "columns": [
+            {
+              "expression": "call_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"browser_handoffs\".\"call_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -3041,6 +3063,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "browser_handoffs_call_id_calls_id_fk": {
+          "name": "browser_handoffs_call_id_calls_id_fk",
+          "tableFrom": "browser_handoffs",
+          "tableTo": "calls",
+          "columnsFrom": [
+            "call_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "browser_handoffs_org_id_agent_id_agents_org_id_id_fk": {

@@ -1,5 +1,5 @@
 {
-  "id": "4880477b-ea4c-411a-b22b-b6f33e5427b7",
+  "id": "58543000-02b1-4b0a-bf7a-665d020a0fce",
   "prevId": "f63dc092-01c6-4e5f-842a-5742b1f188bf",
   "version": "7",
   "dialect": "postgresql",
@@ -2873,6 +2873,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "call_id": {
+          "name": "call_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "note": {
           "name": "note",
           "type": "text",
@@ -2944,6 +2950,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "browser_handoffs_call_id_index": {
+          "name": "browser_handoffs_call_id_index",
+          "columns": [
+            {
+              "expression": "call_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"browser_handoffs\".\"call_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -3041,6 +3063,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "browser_handoffs_call_id_calls_id_fk": {
+          "name": "browser_handoffs_call_id_calls_id_fk",
+          "tableFrom": "browser_handoffs",
+          "tableTo": "calls",
+          "columnsFrom": [
+            "call_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "browser_handoffs_org_id_agent_id_agents_org_id_id_fk": {
@@ -3765,251 +3800,6 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.call_meetings": {
-      "name": "call_meetings",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "org_id": {
-          "name": "org_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "call_id": {
-          "name": "call_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "agent_id": {
-          "name": "agent_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "by_user_id": {
-          "name": "by_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "platform": {
-          "name": "platform",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "link_enc": {
-          "name": "link_enc",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "brief": {
-          "name": "brief",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "file_ids": {
-          "name": "file_ids",
-          "type": "uuid[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::uuid[]"
-        },
-        "state": {
-          "name": "state",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'starting'"
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "token_hash": {
-          "name": "token_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "shown_file_id": {
-          "name": "shown_file_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "asks": {
-          "name": "asks",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "message_id": {
-          "name": "message_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "started_at": {
-          "name": "started_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "joined_at": {
-          "name": "joined_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "ended_at": {
-          "name": "ended_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "call_meetings_org_id_started_at_index": {
-          "name": "call_meetings_org_id_started_at_index",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "started_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "call_meetings_org_id_organizations_id_fk": {
-          "name": "call_meetings_org_id_organizations_id_fk",
-          "tableFrom": "call_meetings",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "org_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "call_meetings_agent_id_agents_id_fk": {
-          "name": "call_meetings_agent_id_agents_id_fk",
-          "tableFrom": "call_meetings",
-          "tableTo": "agents",
-          "columnsFrom": [
-            "agent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "call_meetings_by_user_id_users_id_fk": {
-          "name": "call_meetings_by_user_id_users_id_fk",
-          "tableFrom": "call_meetings",
-          "tableTo": "users",
-          "columnsFrom": [
-            "by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "call_meetings_shown_file_id_artifacts_id_fk": {
-          "name": "call_meetings_shown_file_id_artifacts_id_fk",
-          "tableFrom": "call_meetings",
-          "tableTo": "artifacts",
-          "columnsFrom": [
-            "shown_file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "call_meetings_org_id_call_id_calls_org_id_id_fk": {
-          "name": "call_meetings_org_id_call_id_calls_org_id_id_fk",
-          "tableFrom": "call_meetings",
-          "tableTo": "calls",
-          "columnsFrom": [
-            "org_id",
-            "call_id"
-          ],
-          "columnsTo": [
-            "org_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "call_meetings_orgId_callId_unique": {
-          "name": "call_meetings_orgId_callId_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "org_id",
-            "call_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "call_meetings_platform": {
-          "name": "call_meetings_platform",
-          "value": "\"call_meetings\".\"platform\" in ('meet', 'teams')"
-        },
-        "call_meetings_state": {
-          "name": "call_meetings_state",
-          "value": "\"call_meetings\".\"state\" in ('starting', 'waiting', 'in', 'ended')"
-        },
-        "call_meetings_reason": {
-          "name": "call_meetings_reason",
-          "value": "\"call_meetings\".\"reason\" in ('not_admitted', 'refused_by_host', 'refused_by_platform', 'sign_in_needed', 'check_needed', 'bots_blocked', 'removed', 'meeting_ended', 'asked_to_leave', 'alone', 'quiet', 'time_limit', 'lost', 'page_changed', 'left')"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.call_participants": {

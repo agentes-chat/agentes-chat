@@ -28455,6 +28455,10 @@ export const ptBR = {
       more_other: "Mais {{count}} na chamada",
     },
     raiseHand: "Levantar a mão",
+    control: {
+      shared: "Você está no controle. Todos na chamada veem esta tela.",
+      alone: "Você está no controle. Só você vê esta tela.",
+    },
     popOut: "Abrir em janela",
     backToApp: "Voltar para o app",
     captionPending: "Anotando o que você diz",
@@ -28476,6 +28480,7 @@ export const ptBR = {
       muteForAll: "Silenciar para todos",
       mutedForYou: "Silenciado para você",
       poorLink: "Conexão instável",
+      weakLink: "A conexão de {{name}} está instável",
       cameraStuck: "Os outros não veem sua câmera",
       remove: "Tirar da chamada",
     },
@@ -28547,6 +28552,14 @@ export const ptBR = {
       approval: "Preciso do seu OK no chat para continuar.",
       input: "Preciso de algo seu no chat para continuar.",
       failed: "Não consegui terminar isso. Me peça de novo daqui a pouco.",
+      noAi: "Estou sem uma IA para trabalhar agora, então ainda não consigo fazer isso. O chat mostra o que falta.",
+      wait: {
+        plan: "Meu plano chegou ao limite. Faço isso assim que ele renovar.",
+        planAt: "Meu plano chegou ao limite. Faço isso {{when}}, quando ele renovar.",
+        budgetAt: "Meu orçamento do mês acabou. Faço isso {{when}}, quando ele renovar.",
+        computer: "Meu computador não está disponível agora. Faço isso assim que ele voltar.",
+        provider: "A IA que eu uso não está respondendo agora. Faço isso assim que ela voltar.",
+      },
     },
     outside: {
       hello:

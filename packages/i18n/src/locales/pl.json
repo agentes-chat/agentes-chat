@@ -28622,6 +28622,10 @@
       "more_other": "Jeszcze {{count}} osoby w rozmowie"
     },
     "raiseHand": "Podnieś rękę",
+    "control": {
+      "shared": "Masz kontrolę. Wszyscy w rozmowie widzą ten ekran.",
+      "alone": "Masz kontrolę. Tylko ty widzisz ten ekran."
+    },
     "popOut": "Otwórz w oknie",
     "backToApp": "Wróć do aplikacji",
     "captionPending": "Zapisywanie tego, co mówisz",
@@ -28643,6 +28647,7 @@
       "muteForAll": "Wycisz dla wszystkich",
       "mutedForYou": "Wyciszone dla ciebie",
       "poorLink": "Słabe połączenie",
+      "weakLink": "{{name}}: słabe połączenie",
       "cameraStuck": "Inni nie widzą twojej kamery",
       "remove": "Usuń z rozmowy"
     },
@@ -28711,7 +28716,15 @@
       "question": "{{question}} Możesz odpowiedzieć na czacie.",
       "approval": "Potrzebuję twojej zgody na czacie, zanim pójdę dalej.",
       "input": "Potrzebuję czegoś od ciebie na czacie, zanim pójdę dalej.",
-      "failed": "Nie udało mi się tego dokończyć. Poproś mnie jeszcze raz za chwilę."
+      "failed": "Nie udało mi się tego dokończyć. Poproś mnie jeszcze raz za chwilę.",
+      "noAi": "Nie mam teraz AI, z którą mogę pracować, więc jeszcze tego nie zrobię. Czat pokazuje, czego brakuje.",
+      "wait": {
+        "plan": "Mój plan osiągnął limit. Zrobię to, gdy tylko się odnowi.",
+        "planAt": "Mój plan osiągnął limit. Odnowienie: {{when}}, wtedy to zrobię.",
+        "budgetAt": "Skończył mi się budżet na ten miesiąc. Zrobię to {{when}}, gdy się odnowi.",
+        "computer": "Mój komputer jest teraz niedostępny. Zrobię to, gdy tylko wróci.",
+        "provider": "AI, z której korzystam, teraz nie odpowiada. Zrobię to, gdy tylko wróci."
+      }
     },
     "outside": {
       "hello": "Cześć, tu {{name}}, AI. Wysyła mnie {{sender}}. Słucham tego spotkania i piszę z niego podsumowanie, które dostanie {{sender}}. Nie odzywam się, chyba że mnie zawołacie: powiedzcie „{{name}}” i zapytajcie. Żeby mnie odesłać, powiedzcie „{{name}}, wyjdź ze spotkania”.",

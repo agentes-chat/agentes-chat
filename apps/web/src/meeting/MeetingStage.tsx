@@ -197,7 +197,7 @@ function ShownScreen({
               onShape={setShape}
               onView={(state) => {
                 onReady(state === "live");
-                setClosed(state === "forbidden");
+                setClosed(state === "forbidden" || state === "hidden");
               }}
             />
           )

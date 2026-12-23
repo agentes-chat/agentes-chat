@@ -12,6 +12,7 @@ import type { AppLocale } from "@agenteschat/i18n/locale";
 import { liveText } from "@agenteschat/live";
 import { CAMERA_SCENES } from "@agenteschat/ui/camera/catalog";
 import { meetingAskTakesYes, meetingLink } from "@agenteschat/ui/meeting-link";
+import { withTimeout } from "../agent-media";
 import { artifactText } from "../artifact-tools";
 import { type ArtifactDeps, fileForModel, getArtifact, isLiveArtifactKind, publicLinkFile } from "../artifacts";
 import { UUID } from "../authority";
@@ -28,7 +29,8 @@ import { docOf, loadStored } from "../live/store";
 import { insertMessage, messageView } from "../messages";
 import { can } from "../organizations";
 import { personLocale } from "../requester";
-import { rightHandId } from "../right-hand";
+import { rightHandId, seesSharedSeat } from "../right-hand";
+import { viewerSeat } from "../right-hand-seats";
 import { ACTIVE_RUN_STATUSES } from "../run-inbox";
 import { tellSurfaceMeeting } from "../surfaces/deliveries";
 import { neutralizeUntrusted, untrustedBlock } from "../untrusted";
@@ -47,6 +49,7 @@ import {
   setScreenBy,
   voiceConfig,
 } from "./calls";
+import { somethingToShow } from "./tools";
 
 const { agentRuns, agents, artifacts, calls, callMeetings, callParticipants, channels, messages } = schema;
 
@@ -91,6 +94,8 @@ const HELLO_CHARS = 400;
 /** How sure the judge is that words said there name one thing the meeting may see. Less, and its sender is asked. */
 const NAMED_P = 0.7;
 const NAMED_TIMEOUT_MS = 2800;
+/** The voice service waits on the answer to an ask: a screen that takes longer to have something on it is its sender's to show. */
+const SCREEN_READY_MS = 5000;
 
 const nowOf = (deps: Pick<CallsEngine, "now">) => deps.now?.() ?? new Date();
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -241,7 +246,7 @@ export async function startMeeting(
   if (fileIds.length && !deps.files) throw new NotFoundError("File not found", "artifact.not_found");
   for (const id of fileIds) await getArtifact(deps.files as ArtifactDeps, { type: "person", userId }, orgId, id);
   const screenIds = [...new Set(input.screenIds ?? [])].slice(0, MEETING_FILES);
-  for (const id of screenIds) await requireShowable(deps, userId, orgId, { kind: "screen", id });
+  for (const id of screenIds) await requireShowable(deps, userId, { orgId, channelId }, { kind: "screen", id }, false);
 
   const now = nowOf(deps);
   const callId = crypto.randomUUID();
@@ -527,18 +532,26 @@ export async function leaveMeeting(deps: CallsEngine, userId: string, orgId: str
 
 /**
  * Whether this person may show `thing` to people from outside: a file only as who could give it a public link, a
- * screen only as who may watch it. A file in the meeting is a live one: the page draws no other.
+ * screen only as who may watch it, and shown `now` never with an empty desktop. A file in the meeting is a live one:
+ * the page draws no other.
  */
 async function requireShowable(
-  deps: Pick<CallsEngine, "db" | "files">,
+  deps: Pick<CallsEngine, "db" | "files" | "hub">,
   userId: string,
-  orgId: string,
+  { orgId, channelId }: { orgId: string; channelId: string },
   t: MeetingThing,
+  now = true,
 ) {
   if (t.kind === "screen") {
-    await requireDesktopAccess(deps.db, userId, orgId, t.id);
-    if (!(await showsDesktop(deps.db, orgId, t.id)))
+    const { db, hub } = deps;
+    await requireDesktopAccess(db, userId, orgId, t.id, await seesSharedSeat(db, orgId, channelId, userId, t.id));
+    if (!(await showsDesktop(db, orgId, t.id)))
       throw new ConflictError("That agent has no screen to show.", "meeting.no_screen");
+    if (now && !(await somethingToShow(hub, { db, orgId, agentId: t.id, channelId })))
+      throw new ConflictError(
+        "Nothing is open on that agent's screen, or its computer didn't answer.",
+        "meeting.no_screen",
+      );
     return;
   }
   if (!deps.files) throw new NotFoundError("File not found", "artifact.not_found");
@@ -566,9 +579,9 @@ export async function showInMeeting(
   meetingId: string,
   thing: MeetingThing | null,
 ) {
-  const { meeting, membership } = await meetingFor(deps, userId, orgId, meetingId);
+  const { meeting, call, membership } = await meetingFor(deps, userId, orgId, meetingId);
   if (!can(membership, "post")) throw new ForbiddenError();
-  if (thing) await requireShowable(deps, userId, orgId, thing);
+  if (thing) await requireShowable(deps, userId, call, thing);
   const row = thing
     ? await setShown(deps, meeting.id, thing, {
         mayShow: sql`${mayShowBut(sql`${thing.id}::text`)} || ${JSON.stringify([{ ...thing, by: userId }])}::jsonb`,
@@ -666,14 +679,19 @@ async function showAsked(deps: CallsEngine, meeting: MeetingRow, askId: string, 
     });
     const pick = options.find((o) => o.key === wanted?.choice);
     if (!pick || (wanted?.probabilities?.[pick.key] ?? 0) < NAMED_P) return false;
-    await requireShowable(deps, pick.thing.by, meeting.orgId, pick.thing);
+    const [call] = await deps.db
+      .select({ orgId: calls.orgId, channelId: calls.channelId })
+      .from(calls)
+      .where(eq(calls.id, meeting.callId));
+    if (!call) return false;
+    await withTimeout(requireShowable(deps, pick.thing.by, call, pick.thing), SCREEN_READY_MS, "the screen");
     const { kind, id } = pick.thing;
     // One of ours may have stopped it while the judge thought: then it needs a new yes.
     const allowed = sql`${callMeetings.mayShow} @> ${JSON.stringify([pick.thing])}::jsonb`;
     const once = askOnce(askId);
     return Boolean(await setShown(deps, meeting.id, { kind, id }, once.set, and(allowed, once.where)));
   } catch {
-    // No answer from the judge, or a right that is gone: the ask waits for its sender as any other does.
+    // No answer from the judge, a right that is gone, or nothing on that screen yet: the ask waits for its sender as any other does.
     return false;
   }
 }
@@ -747,16 +765,19 @@ const STARTED = ACTIVE_RUN_STATUSES.filter((s) => s !== "queued");
  * The meeting's look at the screen it is shown, watch only and only while it is shown, as the person who allowed it:
  * their right to watch it still decides. `busy`: nobody outside sees it now, since the agent is on work in a conversation
  * that person doesn't read or in a confidential thread, or someone has the screen in hand (a password may be typed there).
+ * `recording`: the stream is no person's (`ControlViewer`), and a meeting's id is no call's, so it closes the moment
+ * anyone takes that control, from a call included.
  */
 export async function meetingAgentViewer(deps: Pick<CallsEngine, "db" | "now">, token: string, agentId: string) {
   const { db } = deps;
-  const { meeting } = await meetingAuth(deps, token);
+  const { meeting, call } = await meetingAuth(deps, token);
   const by = meeting.mayShow.find((t) => t.kind === "screen" && t.id === agentId)?.by;
   if (!by || meeting.shownAgentId !== agentId) {
     throw new ForbiddenError("This meeting doesn't show that agent's screen", "meeting.not_shown");
   }
   const { orgId } = meeting;
-  await requireDesktopAccess(db, by, orgId, agentId);
+  const shared = await seesSharedSeat(db, orgId, call.channelId, by, agentId);
+  await requireDesktopAccess(db, by, orgId, agentId, shared);
   // One that waits left its half-done work on the screen.
   const working = await db
     .selectDistinct({
@@ -773,8 +794,8 @@ export async function meetingAgentViewer(deps: Pick<CallsEngine, "db" | "now">, 
   );
   const busy =
     working.some((r) => r.confidential || !readable.has(r.channelId)) ||
-    (await openHandoffOn(db, orgId, agentId, "desktop", by))?.status === "active";
-  return { userId: by, orgId, busy };
+    (await openHandoffOn(db, orgId, agentId, "desktop", viewerSeat({ userId: by, shared })))?.status === "active";
+  return { userId: by, orgId, recording: meeting.id, shared, busy };
 }
 
 /** The meeting sends its sound into the call and nothing else. */

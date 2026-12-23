@@ -51,6 +51,8 @@ export interface FakeRoom {
   moved?: boolean;
   /** People whose connection to the call dropped. */
   away?: string[];
+  /** People on a weak connection. */
+  weak?: string[];
   /** Raised hands: when each went up (ms). */
   hands?: Record<string, number>;
   /** Agents walking over to another's desk in their shared office: to whom, and how long ago they set off (ms). */
@@ -358,6 +360,7 @@ export function fakeCallMedia(api: ApiClient): ConnectCallMedia {
             voice: p.kind === "agent" ? (room.capped ? "capped" : "on") : null,
             hand: hands[identity] ?? null,
             reconnecting: room.away?.includes(identity) ?? false,
+            weak: room.weak?.includes(identity) ?? false,
             quiet: room.quiet?.includes(identity) ?? false,
           };
         });

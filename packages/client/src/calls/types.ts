@@ -42,6 +42,8 @@ export interface CallParticipant extends CallMediaState {
    * server.
    */
   screenAsked?: boolean;
+  /** Agents only: the person in control of its computer from this call (null: nobody). Absent from an older server. */
+  controlledBy?: string | null;
 }
 
 /** An agent's live file on the call's stage: everyone in the call sees it there, following the agent. */
@@ -111,7 +113,7 @@ export interface CallMediaList {
   version: number;
   members: string[];
   tracks: CallTrack[];
-  /** Each one's marks (a raised hand, an agent quieted, on its screen or camera), read with `marksOf`. */
+  /** Each one's marks (a raised hand, a weak connection, an agent quieted, on its screen or camera), read with `marksOf`. */
   marks?: Record<string, Partial<CallMarks>>;
 }
 
@@ -137,6 +139,8 @@ export type MediaRequest =
       screen: boolean;
       /** My raised hand (when it went up, ms), null while down. */
       hand?: number | null;
+      /** My connection has been poor for a while: everyone sees it by my name. */
+      weak?: boolean;
     }
   /** Turns an agent's camera on or off for everyone in the call. */
   | { op: "agent_camera"; sessionId: string; agentId: string; on: boolean }
@@ -407,6 +411,16 @@ export const CALLS_CHANGED = "calls.changed";
 /** User events for a call I am in: its media list changed; agents' faces, captions and activity. */
 export const CALL_MEDIA = "call.media";
 export const CALL_ROOM = "call.room";
+/** User event while I watch an agent's computer in a call: the pointer of the person in control of it. */
+export const CALL_DESKTOP_POINTER = "call.desktop.pointer";
+
+/** Where the person in control of an agent's computer points, as shares (0 to 1) of its screen. */
+export interface CallPointer {
+  userId: string;
+  x: number;
+  y: number;
+  act: "move" | "click";
+}
 
 /** `call.ringing`: who calls me, from which conversation. */
 export interface CallRinging {
