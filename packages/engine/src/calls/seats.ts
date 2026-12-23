@@ -42,7 +42,7 @@ export async function guestsHere(db: Executor, callId: string, now: Date): Promi
       and(
         eq(callParticipants.callId, callId),
         eq(callParticipants.guest, true),
-        sql`(${callParticipants.state} in ('in', 'joining') or (${callParticipants.state} = 'left' and ${callParticipants.leftAt} > ${new Date(now.getTime() - REJOIN_GRACE_MS).toISOString()}::timestamptz))`,
+        sql`(${callParticipants.state} in ('in', 'joining') or (${callParticipants.state} = 'left' and ${callParticipants.updatedAt} > ${new Date(now.getTime() - REJOIN_GRACE_MS).toISOString()}::timestamptz))`,
       ),
     );
 }

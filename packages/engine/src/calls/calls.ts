@@ -1,5 +1,16 @@
 import type { PubSub, VoiceService, VoiceServiceConfig } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  type Executor,
+  eq,
+  inArray,
+  isNull,
+  notInArray,
+  type SQL,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { isFeminineName } from "@agenteschat/i18n/format";
 import { isLiveKind } from "@agenteschat/live";
 import { cameraSceneMeta, defaultCameraScenes } from "@agenteschat/ui/camera/catalog";
@@ -377,6 +388,7 @@ async function loadCall(db: Executor, orgId: string, callId: string): Promise<Ca
 }
 
 const noCall = () => new NotFoundError("Call not found", "call.not_found");
+export const notInCall = () => new ForbiddenError("You aren't in this call", "call.not_in");
 
 /** Access to the call's conversation, null for someone who has none. */
 async function conversationAccess(db: Database, userId: string, orgId: string, channelId: string) {
@@ -542,9 +554,10 @@ async function setPerson(
  * The stamp moves either way, so a leave the media server stamped before this join doesn't take them out.
  *
  * A guest comes in only once every agent there has forgotten the conversation, except back from a short drop: one who
- * pressed Leave (no `joinedAt`, `personLeft`) was taken for gone by the people who went on talking.
+ * pressed Leave was taken for gone by the people who went on talking. `asGuest`: only that lets them in, so once taken
+ * out they get no seat.
  */
-async function takeSeat(deps: CallsDeps, call: CallRow, userId: string, now: Date) {
+async function takeSeat(deps: CallsDeps, call: CallRow, userId: string, now: Date, asGuest = false) {
   const theirs = and(eq(callParticipants.callId, call.id), eq(callParticipants.userId, userId));
   const [row] = await deps.db
     .select({
@@ -556,16 +569,21 @@ async function takeSeat(deps: CallsDeps, call: CallRow, userId: string, now: Dat
     })
     .from(callParticipants)
     .where(theirs);
+  if (asGuest && !row?.guest) throw noCall();
   if (row?.state === "in") {
     await deps.db.update(callParticipants).set({ updatedAt: now }).where(theirs);
     return;
   }
   // Seated before the agents are told: from here on core gives them nothing of the conversation, so none of it can come
   // in behind their forgetting.
-  await setPerson(deps.db, call, userId, "joining", now);
-  const dropped =
-    row?.state === "left" && row.joinedAt && row.leftAt && now.getTime() - row.leftAt.getTime() < REJOIN_GRACE_MS;
-  if (!row?.guest || dropped) return;
+  if (!row?.guest) return setPerson(deps.db, call, userId, "joining", now);
+  const seated = await deps.db
+    .update(callParticipants)
+    .set({ state: "joining", leftAt: null, updatedAt: now })
+    .where(and(theirs, eq(callParticipants.guest, true)))
+    .returning({ id: callParticipants.id });
+  if (seated.length === 0) throw noCall();
+  if (row.joinedAt && justDropped(row, now)) return;
   try {
     await agentsForget(deps, call, now);
   } catch {
@@ -573,13 +591,42 @@ async function takeSeat(deps: CallsDeps, call: CallRow, userId: string, now: Dat
     await deps.db
       .update(callParticipants)
       .set({ state, leftAt, updatedAt })
-      .where(and(theirs, eq(callParticipants.guest, true)));
+      // Not one being taken out meanwhile.
+      .where(and(theirs, eq(callParticipants.guest, true), inArray(callParticipants.state, ["in", "joining"])));
     // A device of theirs may have opened its session on this seat already.
     await deps.voice.removePerson(call.orgId, call.id, `u:${userId}`).catch(() => {});
     throw unavailable();
   }
   // Taken out while the agents were told.
   if (!(await isGuest(deps.db, call.id, userId))) throw noCall();
+}
+
+/** Out by a drop a moment ago, so back without anyone letting them in. A guest who pressed Leave has no `leftAt`. */
+const justDropped = (seat: { state: string; leftAt: Date | null }, now: Date) =>
+  seat.state === "left" && seat.leftAt !== null && now.getTime() - seat.leftAt.getTime() < REJOIN_GRACE_MS;
+
+/**
+ * Lets go the media session of someone who may not have it: taken out with no right to the conversation, or a guest who
+ * holds no seat (the agents haven't forgotten for them). `true`: they are to get no seat from it.
+ */
+export async function turnedAway(
+  deps: Pick<CallsDeps, "db" | "voice" | "now">,
+  call: CallRow,
+  userId: string,
+  { evenDropped = false } = {},
+): Promise<boolean> {
+  const [seat] = await deps.db
+    .select({ state: callParticipants.state, guest: callParticipants.guest, leftAt: callParticipants.leftAt })
+    .from(callParticipants)
+    .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.userId, userId)));
+  // No row: the meeting's own session, nobody of the workspace.
+  if (!seat) return false;
+  const stays = seat.guest
+    ? seat.state === "in" || seat.state === "joining" || (!evenDropped && justDropped(seat, nowOf(deps)))
+    : (await conversationAccess(deps.db, userId, call.orgId, call.channelId)) !== null;
+  if (stays) return false;
+  await deps.voice.removePerson(call.orgId, call.id, `u:${userId}`).catch(() => {});
+  return true;
 }
 
 /** A guest is coming in: every agent in the call forgets what it heard, read and was doing. Throws when one may not have. */
@@ -607,9 +654,10 @@ async function agentsForget(deps: CallsDeps, call: CallRow, now: Date) {
  * device taking the seat from their other one would otherwise stay `joining` until the sweep marked them gone.
  * Only from `joining`: an `open` answered after the person left must not put them back, and a real rejoin takes the
  * seat again first. Someone in already only has their seat's stamp moved: what was heard of them before it is old.
+ * One taken out while it opened is let go and refused.
  */
 export async function personSeated(
-  deps: Pick<CallsDeps, "db" | "pubsub" | "now" | "wake">,
+  deps: Pick<CallsDeps, "db" | "pubsub" | "now" | "wake" | "voice">,
   call: CallRow,
   userId: string,
 ) {
@@ -626,7 +674,7 @@ export async function personSeated(
     )
     .returning({ id: callParticipants.id });
   if (!seated.length) {
-    await deps.db
+    const already = await deps.db
       .update(callParticipants)
       .set({ updatedAt: now })
       .where(
@@ -635,7 +683,10 @@ export async function personSeated(
           eq(callParticipants.userId, userId),
           eq(callParticipants.state, "in"),
         ),
-      );
+      )
+      .returning({ id: callParticipants.id });
+    // Being taken out reads as a drop until the media server has let them go, and this session may be a newer one.
+    if (!already.length && (await turnedAway(deps, call, userId, { evenDropped: true }))) throw notInCall();
     return;
   }
   await deps.db.update(calls).set({ lastActivityAt: now }).where(eq(calls.id, call.id));
@@ -812,7 +863,7 @@ export async function callToken(deps: CallsDeps, userId: string, orgId: string, 
   if (call.state !== "live") throw new ConflictError("This call has ended", "call.ended");
   mayPost(here);
   await requireAvailable(deps, orgId);
-  await takeSeat(deps, call, userId, nowOf(deps));
+  await takeSeat(deps, call, userId, nowOf(deps), here.guest);
   await stopRinging(deps, call, userId, "answered");
   await publishCall(deps, call, "call.updated");
   return joinFor(deps, call, userId);
@@ -862,12 +913,12 @@ export async function personLeft(
     .update(callParticipants)
     .set({
       state: "left",
-      leftAt: now,
+      leftAt:
+        how === "left"
+          ? sql`case when ${callParticipants.guest} then null else ${now.toISOString()}::timestamptz end`
+          : now,
       updatedAt: now,
       ...NO_MEDIA,
-      ...(how === "left"
-        ? { joinedAt: sql`case when ${callParticipants.guest} then null else ${callParticipants.joinedAt} end` }
-        : {}),
     })
     .where(
       and(
@@ -1411,33 +1462,80 @@ async function requireHost(
  * admins) may, and never themselves (that is Leave). A guest, anyone of the conversation may take out, still ringing
  * included, and they come back only if brought in again.
  *
- * Their seat is marked left before the media server lets their session go: the media server tells the app only that
- * it was let go, the same as when the person's newer device takes the seat, and the app reads which from the call.
+ * A guest stays one until the media server has let them go, so the agents are given nothing of the conversation
+ * meanwhile. Only ringing, they have no session to wait for.
  */
 export async function removePerson(deps: CallsDeps, userId: string, orgId: string, callId: string, personId: string) {
   const refused = new ForbiddenError("Only owners and admins can take someone out of a call", "call.remove_forbidden");
   const { call, channel, guest } = await requireHost(deps, userId, orgId, callId, refused, personId);
   if (personId === userId) throw new ValidationError("Leave the call instead", "call.remove_self");
-  const now = nowOf(deps);
   const theirs = and(eq(callParticipants.callId, call.id), eq(callParticipants.userId, personId));
-  await deps.db
-    .update(callParticipants)
-    .set({ state: "left", leftAt: now, updatedAt: now })
-    .where(
-      and(
-        theirs,
-        sql`(${callParticipants.state} in ('in', 'joining') or (${callParticipants.guest} and ${callParticipants.state} = 'ringing'))`,
-      ),
-    );
-  const uninvited = await deps.db
-    .update(callParticipants)
-    .set({ guest: false })
-    .where(and(theirs, eq(callParticipants.guest, true)))
-    .returning({ id: callParticipants.id });
-  if (uninvited.length) await stopRinging(deps, call, personId, "ended");
-  await deps.voice.removePerson(orgId, call.id, `u:${personId}`);
+  const uninvite = async (set: Partial<typeof callParticipants.$inferInsert>, where: SQL) => {
+    const done = await deps.db
+      .update(callParticipants)
+      .set({ ...set, guest: false })
+      .where(and(theirs, eq(callParticipants.guest, true), where))
+      .returning({ id: callParticipants.id });
+    if (done.length) await stopRinging(deps, call, personId, "ended");
+    return done.length > 0;
+  };
+  // Again for a guest who took a seat while the media server let the last one go.
+  do {
+    const now = nowOf(deps);
+    const rang = await uninvite({ state: "left", leftAt: now, updatedAt: now }, eq(callParticipants.state, "ringing"));
+    await letGo(deps, call, personId).catch((error) => {
+      if (!rang) throw error;
+    });
+    if (!rang) await uninvite({}, notInArray(callParticipants.state, ["in", "joining", "ringing"]));
+  } while (await isGuest(deps.db, call.id, personId));
   await personLeft(deps, call, personId);
   return callViewFor(deps.db, call, { userId, guest }, channel.kind);
+}
+
+/**
+ * The media server lets a person's session go. Their seat is marked left before that: the media server tells the app only
+ * that it was let go, the same as when the person's newer device takes the seat, and the app reads which from the call.
+ * When it fails they are still there: their seat is as it was, and everyone sees it.
+ */
+async function letGo(deps: CallsDeps, call: CallRow, userId: string) {
+  const { db } = deps;
+  const theirs = and(eq(callParticipants.callId, call.id), eq(callParticipants.userId, userId));
+  const now = nowOf(deps);
+  const was = await db.transaction(async (tx) => {
+    const [seat] = await tx
+      .select({
+        state: callParticipants.state,
+        guest: callParticipants.guest,
+        leftAt: callParticipants.leftAt,
+        updatedAt: callParticipants.updatedAt,
+      })
+      .from(callParticipants)
+      .where(and(theirs, inArray(callParticipants.state, ["in", "joining"])))
+      .for("update");
+    if (seat) await tx.update(callParticipants).set({ state: "left", leftAt: now, updatedAt: now }).where(theirs);
+    return seat;
+  });
+  try {
+    await deps.voice.removePerson(call.orgId, call.id, `u:${userId}`);
+  } catch (error) {
+    if (was) {
+      const { guest, ...seat } = was;
+      await db
+        .update(callParticipants)
+        .set(seat)
+        .where(
+          and(
+            theirs,
+            eq(callParticipants.guest, guest),
+            eq(callParticipants.state, "left"),
+            eq(callParticipants.leftAt, now),
+            sql`${callParticipants.callId} in (select id from calls where state = 'live')`,
+          ),
+        );
+      await publishCall(deps, call, "call.updated");
+    }
+    throw error;
+  }
 }
 
 /** Turns someone's microphone off for everyone in the call (owners and admins); they turn it back on themselves. */

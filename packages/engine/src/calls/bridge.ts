@@ -69,6 +69,7 @@ import {
   screenStopped,
   setCallMedia,
   setScreenBy,
+  turnedAway,
   workChannel,
 } from "./calls";
 import { agentCamera, officeLinks } from "./camera";
@@ -206,6 +207,7 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
         await personLeft(deps, call, who.id, "dropped");
         return false;
       }
+      if (await turnedAway(deps, call, who.id)) return false;
       const joined = await db
         .update(callParticipants)
         .set({ state: "in", joinedAt: stamp, leftAt: null, updatedAt: stamp })
