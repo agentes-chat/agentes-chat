@@ -123,6 +123,7 @@ export { OPTION_ROW } from "./option-row";
 export { PictureCarousel, type PictureCarouselProps } from "./PictureCarousel";
 export { PictureEdge } from "./PictureEdge";
 export { PresenceBadge, type PresenceBadgeProps, WithPresence } from "./PresenceBadge";
+export { Pressable } from "./Pressable";
 export {
   PRESS_DELAY,
   PRESS_IN,

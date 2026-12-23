@@ -2,13 +2,27 @@ import { afterAll, expect, setSystemTime, test } from "bun:test";
 import { focusManager } from "@tanstack/react-query";
 import { startTransition, use, useReducer, useState } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
-import { actionsOf, asked, controls, on, press, pressAction, seedState, settle, show, words } from "../render";
+import {
+  ATLAS_ID,
+  actionsOf,
+  asked,
+  controls,
+  on,
+  press,
+  pressAction,
+  seedState,
+  settle,
+  show,
+  toPress,
+  words,
+} from "../render";
 
 const { ChatsScreen } = await import("../../src/features/chats/ChatsScreen");
 const { CollapsibleSection } = await import("../../src/features/chats/HomeSection");
 const { ConversationListScreen } = await import("../../src/features/chats/ConversationListScreen");
 const { noteLaunched } = await import("../../src/lib/after-launch");
 const { ActionList } = await import("../../src/features/shared/parts");
+const { Button } = await import("../../src/ui/Button");
 const { Sheet } = await import("../../src/ui/Sheet");
 const { Text } = await import("../../src/ui/Text");
 const { noteWaitingRow } = await import("../../src/ui/swipe-open");
@@ -88,6 +102,24 @@ test("a finger that moved the list presses nothing on the row it began on, one t
   await press("Archive", { slides: 40 });
   expect(ran).toBe(0);
   await press("Archive", { slides: 6 });
+  expect(ran).toBe(1);
+});
+
+test("a finger that moved the favorites aside opens none of them, one that taps a favorite does", async () => {
+  const state = seedState();
+  state.sidebarView = { agentSort: "workspace", pins: null, favorites: [`agent:${ATLAS_ID}`] };
+  await show(<ChatsScreen />, { state });
+  const favorite = toPress("Atlas", on().getByLabelText("Favorites"));
+  await press(favorite, { across: 40 });
+  expect(asked(state, "dms.open")).toEqual([]);
+  await press(favorite, { across: 6 });
+  expect(asked(state, "dms.open")).toHaveLength(1);
+});
+
+test("a button on a page that stands still takes the thumb that rolled on it", async () => {
+  let ran = 0;
+  await show(<Button label="Continue" onPress={() => void ran++} />);
+  await press("Continue", { slides: 18 });
   expect(ran).toBe(1);
 });
 

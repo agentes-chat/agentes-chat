@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { Platform, Pressable, type PressableProps, type StyleProp, StyleSheet, type ViewStyle } from "react-native";
+import { Platform, type PressableProps, type StyleProp, StyleSheet, type ViewStyle } from "react-native";
 import Animated, { type AnimatedStyle, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { haptics } from "./haptics";
 import { heldTouch } from "./held-touch";
+import { Pressable } from "./Pressable";
 import { rippleOf } from "./ripple";
-import { useTap } from "./tap";
 import { motion, useTheme } from "./theme";
 
 const ANDROID = Platform.OS === "android";
@@ -20,11 +20,7 @@ export interface PressScaleProps extends Omit<PressableProps, "style" | "childre
    * a menu.
    */
   haptic?: boolean;
-  /**
-   * Only a tap presses it: a finger that went up or down was moving the list it stands in (`tap`). For what must never
-   * be pressed by a flick (a request's decision) or opens a screen from a list; elsewhere a thumb that rolls still
-   * presses, as the system's buttons take it.
-   */
+  /** Only a tap presses it, wherever it stands (`Pressable`): what a flick must never press, such as a decision. */
   tapOnly?: boolean;
   /**
    * The press area fills the view (default true: a sized circle or tile centers its content). Off for
@@ -106,13 +102,11 @@ function PressTarget({
   sink: _sink,
   animated,
   haptic = !ANDROID,
-  tapOnly = false,
   fill = true,
   ripple,
   contentStyle,
   style,
   children,
-  onTouchStart,
   onPress,
   onLongPress,
   disabled,
@@ -120,7 +114,6 @@ function PressTarget({
   ...rest
 }: PressScaleProps & { animated?: PressScaleProps["style"] }) {
   const { colors } = useTheme();
-  const tap = useTap();
   const bounded = ANDROID && !ripple?.borderless;
   // The wrapper reaches as far as the press does: iOS never asks a view's children about a touch outside it (unless
   // they overflow it), so a `hitSlop` only on the Pressable, which fills the wrapper, was never reached there. Android
@@ -143,14 +136,9 @@ function PressTarget({
         {...rest}
         disabled={disabled}
         style={[fill ? styles.fill : undefined, contentStyle, bounded && rounds(contentStyle) ? styles.clip : null]}
-        onTouchStart={(e) => {
-          tap.landed(e);
-          onTouchStart?.(e);
-        }}
         {...(onPress
           ? {
               onPress: (e: Parameters<NonNullable<PressableProps["onPress"]>>[0]) => {
-                if (tapOnly && tap.slid(e)) return;
                 if (haptic && !disabled) haptics.light();
                 onPress(e);
               },

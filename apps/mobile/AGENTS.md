@@ -6,6 +6,10 @@ search, widgets), never a component. Each rule names its check. [advisory]: noth
 
 - Build screens from `src/ui` (`Button`, `IconButton`, `Toggle`, `Segmented`, `SearchField`, `Grouped`, `ListRow`,
   `Sheet`, `Text`), never a raw `Pressable`, `TextInput` or `Switch` in a feature. [advisory]
+- What none of those draws is pressed through the kit's `Pressable`, not React Native's: where something scrolls, a
+  short flick can lift before the list takes it over, and React Native's presses what it began on. The kit's tells a
+  tap by how far the finger went (`src/ui/tap.ts`). What stands over a list without being in it says so with
+  `OverList`. [advisory]
 - Spacing is `SPACE` (4, 8, 12, 16, 24, 32) and the rhythm in `src/ui/rhythm.ts` (`SCREEN_X`, `CARD_PAD`, `TOOL_H`,
   `TOUCH`, `GROUPED_ROW`, `SHEET_X`, `SHEET_GAP`). [`test/rhythm.test.ts`]
 - The spacing counter: per file, the paddings, margins and gaps written as a number off `SPACE`, in

@@ -186,9 +186,9 @@ export function pressable(name: string | RegExp, part = inFront()): HTMLElement 
   return found[0] && !isOff(found[0]) ? found[0] : null;
 }
 /** What can be pressed under this name, there to be pressed: none fails. */
-export function toPress(name: string | RegExp): HTMLElement {
-  const el = pressable(name);
-  if (!el) throw new Error(`nothing to press is named ${name}. On screen: ${controls().join(" | ")}`);
+export function toPress(name: string | RegExp, part = inFront()): HTMLElement {
+  const el = pressable(name, part);
+  if (!el) throw new Error(`nothing to press is named ${name}. On screen: ${controls(part).join(" | ")}`);
   return el;
 }
 /** Off, or in a part no finger reaches: folded away, or `pointerEvents="none"` (what `Locked` holds). */
@@ -199,9 +199,11 @@ const isOff = (el: HTMLElement) =>
 
 /**
  * Presses what has this name (or this element), as a finger does; one that is missing or off fails. `hold`: the finger
- * stays down for this long (ms), a long press. `slides`: it lifts this far down from where it landed (points).
+ * stays down for this long (ms), a long press. `slides`, `across`: it lifts this far down, or aside, from where it
+ * landed (points).
  */
-export async function press(target: string | RegExp | HTMLElement, { hold = 0, slides = 0 } = {}) {
+export async function press(target: string | RegExp | HTMLElement, { hold = 0, slides = 0, across = 0 } = {}) {
+  const lift = { clientX: across, clientY: slides };
   const el = typeof target === "string" || target instanceof RegExp ? toPress(target) : target;
   if (isOff(el)) throw new Error(`${target} is off. On screen: ${controls().join(" | ")}`);
   await act(async () => {
@@ -211,8 +213,8 @@ export async function press(target: string | RegExp | HTMLElement, { hold = 0, s
   if (hold) await act(() => new Promise((r) => setTimeout(r, hold)));
   await act(async () => {
     if (hold) fireEvent.contextMenu(el);
-    fireEvent.mouseUp(el, { clientY: slides });
-    if (!hold) fireEvent.click(el, { clientY: slides });
+    fireEvent.mouseUp(el, lift);
+    if (!hold) fireEvent.click(el, lift);
   });
   await settle();
 }

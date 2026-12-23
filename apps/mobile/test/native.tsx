@@ -270,9 +270,9 @@ function aria(p: Props): Props {
   };
 }
 
-/** A finger's event, this far down the page. */
-const press = (y = 0) => ({
-  nativeEvent: { locationX: 0, locationY: 0, pageX: 0, pageY: y },
+/** A finger's event, this far across and down the page. */
+const press = (x = 0, y = 0) => ({
+  nativeEvent: { locationX: 0, locationY: 0, pageX: x, pageY: y },
   stopPropagation: noop,
   preventDefault: noop,
 });
@@ -369,9 +369,10 @@ function Pressable({ ref, children, onPress, onPressIn, onPressOut, onLongPress,
   const saidOff = p["aria-disabled"] ?? p.accessibilityState?.disabled;
   if (saidOff && p.disabled == null && (onPress || onPressIn || onLongPress))
     throw new Error(`"${p["aria-label"] ?? p.accessibilityLabel}" is said to be off and can be pressed: set disabled`);
-  const finger = (run?: (e: unknown) => void) => (e: { stopPropagation: () => void; clientY: number }) => {
+  const finger = (run?: (e: unknown) => void) => (e: MouseEvent | { stopPropagation: () => void }) => {
     e.stopPropagation();
-    if (!p.disabled) run?.(press(e.clientY));
+    const { clientX, clientY } = e as MouseEvent;
+    if (!p.disabled) run?.(press(clientX, clientY));
   };
   useSpokenActions(own, p);
   return (
@@ -425,10 +426,14 @@ function ScrollView({ children, refreshControl, stickyHeaderIndices: _s, ...p }:
   return (
     <View {...p}>
       {refreshControl}
-      {children}
+      <ScrollView.Context.Provider value={{ horizontal: Boolean(p.horizontal) }}>
+        {children}
+      </ScrollView.Context.Provider>
     </View>
   );
 }
+/** What React Native's own says to what stands in it. */
+ScrollView.Context = React.createContext<{ horizontal: boolean } | null>(null);
 
 const part = (value: Any) => (typeof value === "function" ? h(value) : (value ?? null));
 

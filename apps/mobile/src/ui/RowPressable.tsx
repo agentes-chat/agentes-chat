@@ -81,7 +81,7 @@ export function RowPressable({
   // The screen's own navigation, read without following its state (a row never redraws when the stack moves).
   const navigation = useContext(NavigationContext);
   const [lit, setLit] = useState(false);
-  const tap = useTap();
+  const tap = useTap(true);
   const held = useRef<Held>("no");
   const wait = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lights = light && !ANDROID;
