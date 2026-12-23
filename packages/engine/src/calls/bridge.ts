@@ -797,7 +797,6 @@ export async function voiceWarm(
   input: { callId: string; agentId: string; system: string; own?: string; end?: boolean },
 ) {
   const { call, seat } = await liveCallWith(deps, input.callId, input.agentId, input.end);
-  if (!(await ownAi(deps, call.orgId))) return;
   const meeting = await outsideMeetingOf(deps.db, call);
   // The service waits on this answer, never on the computer.
   void ownVoiceWarm(deps, { ...input, call, seat, meeting }).catch(() => {});
