@@ -116,6 +116,9 @@ const filesIn = (dir: string): string =>
     )
     .join("\n");
 
+/** The conversations the fakes keep, by the ids they give. */
+const SESSION_FILES = /c0ffee00-|sessions\/.*9a0c0000-|c3b60000-.*\.db|opencode-sessions/;
+
 for (const kind of KINDS) {
   test.if(posix)(
     `${kind}: speaks with the whole call, no bridge, and nothing of the call left on the disk`,
@@ -134,7 +137,7 @@ for (const kind of KINDS) {
       // Nor a file of the CLI's own named after it, but for a list the fakes keep of the ids they gave.
       const left = filesIn(t.account) + filesIn(t.runnerHome);
       expect(left).not.toContain("zebra");
-      expect(left).not.toMatch(/c0ffee00-|sessions\/.*9a0c0000-|c3b60000-.*\.db|opencode-sessions/);
+      expect(left).not.toMatch(SESSION_FILES);
       if (kind === "codex") expect(log).toContain("--ephemeral");
       if (kind === "devin") expect(log).toContain('"signedIn":true');
     },
@@ -149,7 +152,7 @@ for (const kind of KINDS) {
 
   test.if(posix)(`${kind}: canceled, its process dies and nothing more goes out`, async () => {
     const t = setup(kind);
-    const run = t.say("SLOW");
+    const run = t.say("SLOW zebra");
     await waitFor(() => (kind === "codex" ? t.logged() !== "" : t.words().length > 0));
     const sent = t.frames.length;
     t.stop.abort();
@@ -157,6 +160,9 @@ for (const kind of KINDS) {
     expect(t.frames.length).toBe(sent);
     await waitFor(() => t.pids.every((pid) => !alive(pid)));
     expect(existsSync(t.voiceRoot) ? readdirSync(t.voiceRoot) : []).toEqual([]);
+    const left = filesIn(t.account) + filesIn(t.runnerHome);
+    expect(left).not.toContain("zebra");
+    expect(left).not.toMatch(SESSION_FILES);
   });
 }
 
