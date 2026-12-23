@@ -7,6 +7,7 @@ const { barParts } = await import("../../src/features/tabs/bar");
 const { BottomBar } = await import("../../src/features/tabs/BottomBar");
 const { createBarControl } = await import("../../src/features/tabs/control");
 const { useBarMotion } = await import("../../src/features/tabs/use-bar-motion");
+const { router } = await import("../../src/ui/navigation");
 
 const PARTS = barParts("ios", 34);
 /** A list with plenty to read, from its top. */
@@ -48,6 +49,15 @@ test("another workspace gives the four places back, wherever the list before it 
   expect(motion.fold.get()).toBe(1);
   await act(async () => control.close());
   expect({ fold: motion.fold.get(), folded: control.get().folded }).toEqual({ fold: 0, folded: false });
+});
+
+test("a link to the place under the search shows that place; a screen opened from the search leaves it to come back to", async () => {
+  const { control } = await overChats();
+  await act(async () => control.open());
+  await act(async () => router.push("/chat/geral"));
+  expect(control.get().searching).toBe(true);
+  await act(async () => router.navigate("/"));
+  expect(control.get().searching).toBe(false);
 });
 
 test("two quick taps on a place take the one being left nowhere, and one drawn on the way is never in front", async () => {

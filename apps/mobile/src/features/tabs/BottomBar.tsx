@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { PERF_BENCH } from "@/lib/perf-bench";
 import { Glass, useTheme } from "@/ui";
 import { liftedSurface } from "@/ui/field-surface";
+import { onPlaceAsked } from "@/ui/navigation";
 import { CallLine, useCallOn } from "../calls/CallLine";
 import { stage } from "../preview/stage";
 import { useOrgId } from "../shared/hooks";
@@ -90,8 +91,8 @@ function CallOver({ glass }: { glass: boolean }) {
 }
 
 /**
- * What puts the search away besides its ×, in a leaf that draws nothing: another workspace. A screen opened from it
- * leaves it as it was, to come back to, its keyboard down.
+ * What puts the search away besides its ×, in a leaf that draws nothing: another workspace, and whatever goes to one of
+ * the places by its name. A screen opened from it leaves it as it was, to come back to, its keyboard down.
  */
 function SearchEnds({ control }: { control: BarControl }) {
   const focused = useIsFocused();
@@ -101,6 +102,7 @@ function SearchEnds({ control }: { control: BarControl }) {
   }, [focused, control]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the workspace is what ends it
   useEffect(() => () => control.close(), [orgId, control]);
+  useEffect(() => onPlaceAsked(control.linked), [control]);
   // A measuring build's preview types and leaves the search with nobody at the screen.
   useEffect(() => {
     if (!PERF_BENCH) return;

@@ -25,7 +25,14 @@ import {
 import { useTranslation } from "react-i18next";
 import { Platform, type ScrollEvent, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { isStill, landsOnRoot, overTabs, STILL_PARAM, withConversationUnder } from "@/features/links/landing";
+import {
+  isStill,
+  landsOnRoot,
+  namesPlace,
+  overTabs,
+  STILL_PARAM,
+  withConversationUnder,
+} from "@/features/links/landing";
 import { androidStackProps, needsHeaderBlur, pushAnimation, pushOnce } from "@/lib/nav";
 import { withAlpha } from "./palette";
 import { useTheme } from "./theme";
@@ -51,15 +58,43 @@ export function barTitleStyle(color: string): NativeStackNavigationOptions["head
   return ANDROID ? { color, fontFamily: "sans-serif", fontWeight: "400", fontSize: 22 } : { color };
 }
 
-const push = pushOnce((...args: Parameters<typeof expoRouter.push>) => expoRouter.push(...args));
+const placeAsked = new Set<() => void>();
+
+/**
+ * Hears that something of the app goes to one of the places at the tabs' foot by its name, as it goes. The place may be
+ * the one in front already: nothing else says it was asked for.
+ */
+export function onPlaceAsked(hear: () => void): () => void {
+  placeAsked.add(hear);
+  return () => {
+    placeAsked.delete(hear);
+  };
+}
+
+/** One of the router's ways to a screen, which says so when the screen is a place (`onPlaceAsked`). */
+const going =
+  <A extends [href: Href, ...rest: unknown[]]>(go: (...args: A) => void) =>
+  (...args: A) => {
+    if (namesPlace(args[0] as string | { pathname?: string })) for (const hear of [...placeAsked]) hear();
+    go(...args);
+  };
+
+const WAYS = {
+  push: pushOnce(going((...args: Parameters<typeof expoRouter.push>) => expoRouter.push(...args))),
+  navigate: going((...args: Parameters<typeof expoRouter.navigate>) => expoRouter.navigate(...args)),
+  replace: going((...args: Parameters<typeof expoRouter.replace>) => expoRouter.replace(...args)),
+  dismissTo: going((...args: Parameters<typeof expoRouter.dismissTo>) => expoRouter.dismissTo(...args)),
+};
 
 /**
  * The app's router: expo-router's, whose screens a quick double tap would push twice (its stack only folds a push of a
- * screen marked `singular`), pushing each screen once per tap (`pushOnce`). expo-router binds its methods after the
- * first render, so each is read when called. Every screen imports this one, never expo-router's.
+ * screen marked `singular`), pushing each screen once per tap (`pushOnce`) and saying when a place is asked for
+ * (`onPlaceAsked`). expo-router binds its methods after the first render, so each is read when called. Every screen
+ * imports this one, never expo-router's.
  */
 export const router: typeof expoRouter = new Proxy(expoRouter, {
-  get: (target, key, receiver) => (key === "push" ? push : Reflect.get(target, key, receiver)),
+  get: (target, key, receiver) =>
+    Object.hasOwn(WAYS, key) ? WAYS[key as keyof typeof WAYS] : Reflect.get(target, key, receiver),
 });
 
 /** A piece of the native header that changes with the screen (actions, a custom title). */

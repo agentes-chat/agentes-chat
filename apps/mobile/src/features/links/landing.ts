@@ -23,6 +23,12 @@ export function landsOnRoot(href: string | { pathname?: string }): boolean {
   return path === SIGN_IN || (TAB_ROOTS as readonly string[]).includes(path);
 }
 
+/** Whether `href` names one of the places at the tabs' foot: its own list is what the person expects to see. */
+export function namesPlace(href: string | { pathname?: string }): boolean {
+  const path = pathOf(href);
+  return path !== "/search" && (TAB_ROOTS as readonly string[]).includes(path);
+}
+
 /** A pushed screen shown in place, without its slide (the start screen restored at launch, ADR 0108): its param. */
 export const STILL_PARAM = "still";
 

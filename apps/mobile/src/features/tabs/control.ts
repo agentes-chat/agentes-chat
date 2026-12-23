@@ -97,6 +97,14 @@ export function createBarControl() {
       asked = null;
       set({ tab: "chats", searching: true });
     },
+    /**
+     * Something of the app goes to a place by its name (a link, a notice, a button). It may be the one in front already,
+     * under the search, and no root would come to the front to say so: the search is put away for it here.
+     */
+    linked() {
+      asked = null;
+      set({ searching: false, folded: false, words: "" });
+    },
     open() {
       set({ searching: true });
     },
