@@ -3,8 +3,6 @@ import { and, type Database, type Executor, eq, or, schema } from "@agenteschat/
 import { plainLine } from "@agenteschat/ui/markdown";
 import { ConflictError, ForbiddenError } from "../errors";
 import { enqueue } from "../outbox";
-import { publishCall } from "./calls";
-import { callScreenOffJob } from "./tools";
 
 /*
  * Control of an agent's desktop taken from a live call (ADR 0298): the people in that call who may already watch the
@@ -95,6 +93,8 @@ export async function callControlChanged(deps: { db: Database; pubsub?: PubSub }
   if (!row.callId) return;
   const [call] = await deps.db.select().from(calls).where(eq(calls.id, row.callId));
   if (call?.state !== "live") return;
+  // Here and not at the top: `browser/handoff.ts` loads this file, and these two load most of the engine.
+  const [{ publishCall }, { callScreenOffJob }] = await Promise.all([import("./calls"), import("./tools")]);
   if (row.status !== "active") {
     const { orgId, callId, agentId, id } = { ...row, callId: row.callId };
     await enqueue(deps.db, callScreenOffJob({ orgId, callId, agentId, runId: id }, new Date()));
