@@ -118,7 +118,6 @@ export function RightHandIntro({ agent, channelId }: { agent: Agent; channelId: 
       )}
       {cards.includes("connect") && connect && (
         <RequestNote
-          agent={agent}
           title={t(modeKey(org, "rightHand.intro.connect.title"))}
           hint={t(modeKey(org, "rightHand.intro.connect.hint"))}
           actions={
