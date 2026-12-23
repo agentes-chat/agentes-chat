@@ -37,7 +37,7 @@ export const RESUME_AFTER_MS = 30_000;
 export const RESUME_GAP_MS = 60_000;
 /**
  * A wait parked again this soon after its last park was woken into the same limit (`steady`): no wake for this long
- * after that park, only its own timer.
+ * after that park, only its own timer. It stays so each time a wake finds the limit still there.
  */
 export const REPARK_STEADY_MS = 10 * 60_000;
 /** A plan still silent about its reset after this long: the agent's owner hears it once. */
@@ -598,7 +598,7 @@ const WHENLESS: Record<string, string> = {
 };
 
 /** A budget's renewal (the first of a month, UTC) as `chat.usageWhen.date` says it. */
-const renewalWhen = (locale: AppLocale, at: string | undefined) =>
+export const renewalWhen = (locale: AppLocale, at: string | undefined) =>
   at
     ? serverText(locale, "chat.usageWhen.date", {
         date: new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(at)),

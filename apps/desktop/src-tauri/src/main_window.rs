@@ -3,7 +3,8 @@
 //! gets no access to this computer: no app command, only dragging the window by its title bar and `this_mac`
 //! (capabilities/main.json, and the same one added at runtime for another server's origin). Links to
 //! anywhere else open in the person's browser, and so does social sign-in (Google and Apple refuse embedded
-//! web views): the site hands the session back through `/desktop/sign-in` and `/desktop/signed-in`
+//! web views; on macOS the system's sign-in sheet, `sign_in_sheet.rs`): the site hands the session back through
+//! `/desktop/sign-in` and `/desktop/signed-in`
 //! (apps/server desktop-sign-in.ts). What the site may ask of this computer is `this_mac` (see `Bridge`).
 
 use std::collections::{HashMap, VecDeque};
@@ -159,6 +160,15 @@ const BLANK: &str = "about:blank";
 
 fn open_outside(app: &AppHandle, url: &Url) {
     if url.as_str().len() > 8192 || outside_or_drop(url) == Route::Drop {
+        return;
+    }
+    // The server's own social sign-in: the system's sign-in sheet, which closes itself once done (sign_in_sheet.rs).
+    #[cfg(target_os = "macos")]
+    if url.path() == BROWSER_SIGN_IN
+        && matches!(url.scheme(), "http" | "https")
+        && site(app).is_some_and(|site| same_site(url, &site))
+    {
+        crate::sign_in_sheet::open(app, url.clone());
         return;
     }
     // A page of the server here at its address for people (a link the site hands out): this computer opens it at its
@@ -381,10 +391,11 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
         // it catches a connector's sign-in that comes back to this computer (`connectorRelay`, oauth_relay.rs), and
         // that the window has no title bar of the system's and its page draws the window's buttons (`windowButtons`,
         // Windows: title_bar.rs), and that it takes the language the site shows, which the app's own windows follow
-        // (`locale`), and that it frames the server's support chat (`supportChat`, asked first with `this_mac`);
-        // nothing else.
+        // (`locale`), that it frames the server's support chat (`supportChat`, asked first with `this_mac`), and that
+        // it floats its window for a call (`callFloat`, call_float.rs: 2, as apps that said `true` could stop for good
+        // doing it, so the site no longer asks those); nothing else.
         .initialization_script(format!(
-            "window.__agentesDesktop = Object.freeze({{ version: {version:?}, platform: {PLATFORM:?}, servers: true, files: true, connectorReturn: true, signedInLink: true, workspaces: true, appIcon: true, settings: 1, connectorRelay: true, cache: true, callFloat: true, locale: true, supportChat: true, renderer: {renderer:?}, system: {system}, osVersion: {os_version}, arch: {arch:?}, seen: {seen}, windowButtons: {window_buttons} }});\n{cache_preload}",
+            "window.__agentesDesktop = Object.freeze({{ version: {version:?}, platform: {PLATFORM:?}, servers: true, files: true, connectorReturn: true, signedInLink: true, workspaces: true, appIcon: true, settings: 1, connectorRelay: true, cache: true, callFloat: 2, locale: true, supportChat: true, renderer: {renderer:?}, system: {system}, osVersion: {os_version}, arch: {arch:?}, seen: {seen}, windowButtons: {window_buttons} }});\n{cache_preload}",
             renderer = crate::graphics::renderer(),
             system = serde_json::to_string(&crate::graphics::system()).unwrap_or_else(|_| "null".into()),
             os_version = serde_json::to_string(&crate::prepare::system_version()).unwrap_or_else(|_| "null".into()),
@@ -398,6 +409,8 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
                 let app = on_nav.clone();
                 // Not from inside the navigation callback: the window's own thread is busy with it.
                 std::thread::spawn(move || {
+                    #[cfg(target_os = "macos")]
+                    crate::sign_in_sheet::close(&app);
                     let _ = front(&app);
                 });
                 true

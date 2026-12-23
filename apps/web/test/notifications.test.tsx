@@ -630,6 +630,55 @@ describe("Notificações", () => {
     expect(document.body.textContent).toContain("Ada recebeu sua resposta");
   });
 
+  test("an agent's short question shows the message it refers to, whole on demand, and opens its conversation", async () => {
+    const plan = "**Plano de lançamento:**\n\n1. Revisar o changelog.\n2. Gerar o build.\n3. Avisar o suporte.";
+    const { router } = await go(
+      seed([
+        notification({
+          id: "n-steps",
+          kind: "agent_question",
+          waiting: true,
+          actors: [{ type: "agent", id: ADA_ID }],
+          source: { channelId: ENG_ID, threadId: "m-1", messageId: "m-q", questionId: "q-1" },
+          latest: { text: "Posso publicar a versão nova?", context: plan },
+          createdAt: ago(60),
+          updatedAt: ago(60),
+        }),
+      ]),
+    );
+    const item = await open("n-steps");
+    const preview = item.querySelector(".rq__preview") as HTMLElement;
+    expect([...preview.querySelectorAll("li")].map((li) => li.textContent)).toEqual([
+      "Revisar o changelog.",
+      "Gerar o build.",
+      "Avisar o suporte.",
+    ]);
+    // Short, it reads whole: nothing more to open.
+    expect(within(item).queryByRole("button", { name: "Ver a mensagem inteira" })).toBeNull();
+    await click(within(item).getByRole("button", { name: "Abrir a conversa" }));
+    await settle(4);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
+  });
+
+  test("a long message before a question opens whole from its preview", async () => {
+    const report = `**A migração terminou.**\n\n${"Um parágrafo sobre as tabelas copiadas e os índices refeitos. ".repeat(12)}\n\nFim do resumo.`;
+    await go(
+      seed([
+        notification({
+          id: "n-long",
+          kind: "agent_question",
+          waiting: true,
+          actors: [{ type: "agent", id: ADA_ID }],
+          source: { channelId: ENG_ID, questionId: "q-1" },
+          latest: { text: "Posso apagar as tabelas antigas?", context: report },
+        }),
+      ]),
+    );
+    const item = await open("n-long");
+    await click(within(item).getByRole("button", { name: "Ver a mensagem inteira" }));
+    expect(item.querySelector(".rq__details")?.textContent).toContain("Fim do resumo.");
+  });
+
   test("Atalhos, in the filters' menu: each row does what its key does, on the open item", async () => {
     const { state } = await go();
     // No destructive shortcut acts on the summary.
@@ -1050,6 +1099,29 @@ describe("an agent's model left its plan's list", () => {
   });
 });
 
+describe("someone else's plan left an agent and only its owner talks to it now (ADR 0059 §3)", () => {
+  test("never silent: the owner reads why, and Abrir opens the agent's Quem pode falar", async () => {
+    const narrowed = notification({
+      id: "n-narrowed",
+      kind: "audience_narrowed",
+      actors: [{ type: "agent", id: ADA_ID }],
+      source: { agentId: ADA_ID, label: "Ada" },
+      latest: {},
+      updatedAt: ago(3),
+    });
+    const { router } = await go(seed([narrowed]));
+    expect(row("n-narrowed").textContent).toContain(
+      "Só você fala com Ada agora: o plano de outra pessoa saiu, e o seu só responde a você.",
+    );
+    expect(row("n-narrowed").querySelector(".ib-row__sub")?.textContent).toBe("Quem pode falar");
+    await open("n-narrowed");
+    await click(within(read()).getByRole("button", { name: "Abrir" }));
+    await settle(8);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/agents/${ADA_ID}`);
+    expect(router.state.location.search).toMatchObject({ sec: "audience" });
+  });
+});
+
 describe("agents that failed for one cause (ADR 0097)", () => {
   const failure = (agentId: string, messageId: string) => ({
     key: `run_failed:${agentId}:${ENG_ID}:${messageId}`,
@@ -1214,8 +1286,9 @@ describe("its computer is ready: what comes next", () => {
     // Opening the computer notice from the summary goes straight to the same setup flow.
     await click(within(read()).getByRole("button", { name: /computador do seu workspace está pronto/ }));
     await settle(8);
-    // Connect for the team; Claude's steps say the computer is ready first.
-    const dialog = screen().getByRole("dialog", { name: "Conectar uma IA para o time" });
+    // Ada alone waits: hers, past what he has already. Claude's steps say the computer is ready first.
+    const dialog = screen().getByRole("dialog", { name: "Conectar uma IA para a Ada" });
+    await click(within(dialog).getByRole("button", { name: "Conectar outra IA" }));
     await click(within(dialog).getByRole("button", { name: /^Claude/ }));
     await settle(4);
     const panel = within(dialog).getByRole("region", { name: "Seu plano do Claude" });
@@ -1248,8 +1321,8 @@ describe("its computer is ready: what comes next", () => {
     await settle(8);
     await click(row("n-ready"));
     await settle(8);
-    // Nobody named: Connect for the team (ADR 0160, addendum), Ada being the one without an AI.
-    expect(screen().getByRole("dialog", { name: "Conectar uma IA para o time" })).toBeTruthy();
+    // Nobody named, and Ada is the one without an AI: hers.
+    expect(screen().getByRole("dialog", { name: "Conectar uma IA para a Ada" })).toBeTruthy();
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/notifications`);
     expect(state.calls.filter((c) => c.method === "notifications.read").map((c) => c.args)).toEqual([
       [ORG_ID, "n-ready", true],

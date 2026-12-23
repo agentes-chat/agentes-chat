@@ -2579,7 +2579,9 @@
     },
     /**
      * A call tile's camera or sky (a canvas, a video) is the tile's size: a canvas drawn for another shape (a square on
-     * a narrow stage) that sizes its box by its own pixels keeps that shape in a wider tile, its picture cropped.
+     * a narrow stage) that sizes its box by its own pixels keeps that shape in a wider tile, its picture cropped. An
+     * agent's screen keeps its own shape and covers the tile: smaller than it, it leaves dark bars. The stage's main
+     * tile gives a shared screen its whole shape, whatever the name under it, and room to be seen over tall captions.
      */
     tilefill(out) {
       for (const box of document.querySelectorAll(".ac-call-tile__video, .ac-call-tile__backdrop")) {
@@ -2589,6 +2591,65 @@
           const r = el.getBoundingClientRect();
           if (Math.abs(r.width - b.width) > 1 || Math.abs(r.height - b.height) > 1)
             out.push({ rule: "tilefill", node: el, el: sig(el), box: sig(box), px: +(r.height - b.height).toFixed(1) });
+        }
+      }
+      for (const box of document.querySelectorAll(".call-agent-screen")) {
+        const el = box.querySelector(".dsk-screen");
+        if (!el || !seen(el)) continue;
+        const b = box.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        const px = Math.min(r.width - b.width, r.height - b.height);
+        if (px < -1) out.push({ rule: "tilefill", node: el, el: sig(el), box: sig(box), px: +px.toFixed(1) });
+      }
+      for (const slot of document.querySelectorAll(".call-tile-slot[data-main][data-sharing]")) {
+        const box = slot.querySelector(".ac-call-tile__video");
+        const shape = Number.parseFloat(slot.style.getPropertyValue("--screen-shape"));
+        if (!box || !shape || !seen(slot)) continue;
+        const r = box.getBoundingClientRect();
+        const px = Math.min(r.height - r.width / shape, r.height - 48);
+        if (px < -2) out.push({ rule: "tilefill", node: slot, el: sig(slot), box: sig(box), px: +px.toFixed(1) });
+      }
+    },
+    /**
+     * Rule 30: what scrolls inside a column whose thumb is clear (`scroll-column` in layout.css) has a clear one too. The
+     * color doesn't inherit there, so a box in neither list of names (layout.css, the kit's components.css) shows its
+     * thumb while the column hides its own.
+     */
+    scrollthumb(out) {
+      const thumb = (el) => style(el).getPropertyValue("--scroll-thumb");
+      const columns = [...document.querySelectorAll("body *")].filter(
+        (el) => style(el).containerName.split(" ").includes("scroll-column") && thumb(el) === "transparent",
+      );
+      const scrolls = (s) =>
+        s.scrollbarWidth !== "none" && [s.overflowX, s.overflowY].some((o) => o === "auto" || o === "scroll");
+      const found = new Map();
+      for (const column of columns)
+        for (const el of column.querySelectorAll("*"))
+          if (scrolls(style(el)) && thumb(el) !== "transparent") found.set(el, column);
+      for (const [el, column] of found) out.push({ rule: "scrollthumb", node: el, el: sig(el), box: sig(column) });
+    },
+    /**
+     * A call's tiles stand in rows centred in their box within 1 px, the last one too: fewer tiles than the row above
+     * them stand under its middle, never under its start.
+     */
+    tilerow(out) {
+      for (const box of document.querySelectorAll(".call-grid[data-fit], .call-mini__tiles")) {
+        if (!seen(box)) continue;
+        const b = box.getBoundingClientRect();
+        const rows = new Map();
+        for (const tile of box.children) {
+          const r = tile.getBoundingClientRect();
+          const row = rows.get(Math.round(r.top)) ?? { left: r.left, right: r.right, tile };
+          rows.set(Math.round(r.top), {
+            ...row,
+            left: Math.min(row.left, r.left),
+            right: Math.max(row.right, r.right),
+          });
+        }
+        for (const { left, right, tile } of rows.values()) {
+          const px = (left + right) / 2 - (b.left + box.clientLeft + box.clientWidth / 2);
+          if (Math.abs(px) > 1)
+            out.push({ rule: "tilerow", node: tile, el: sig(tile), box: sig(box), px: +px.toFixed(1) });
         }
       }
     },
@@ -2971,6 +3032,20 @@
         const parent = layoutParent(el);
         if (parent && /flex|grid/.test(style(parent).display))
           out.push({ rule: "undoinline", node: el, el: sig(el), box: sig(parent), text: words(el) });
+      }
+    },
+    /**
+     * An ⓘ follows its label's last word (`.ac-hintline`), never a line of its own under the label: a label a page's
+     * sheet makes a block or a flex box takes the line's whole width and leaves the ⓘ alone under it.
+     */
+    hintalone(out) {
+      for (const hint of document.querySelectorAll(".ac-hintline > .ac-hint")) {
+        const line = hint.parentElement;
+        const label = line.firstElementChild;
+        if (label === hint || !seen(hint) || !seen(label)) continue;
+        const h = hint.getBoundingClientRect();
+        if ((h.top + h.bottom) / 2 > label.getBoundingClientRect().bottom)
+          out.push({ rule: "hintalone", node: hint, el: sig(label), box: sig(line), text: words(label) });
       }
     },
     /**
@@ -3500,6 +3575,38 @@
         const line = dialog.getBoundingClientRect().right - parseFloat(style(dialog).borderRightWidth) - pad;
         if (Math.abs(ink - line) > 1)
           out.push({ ...base, box: sig(dialog), side: "ink", px: +(ink - line).toFixed(1) });
+      }
+    },
+    /**
+     * The docked column's header ends where the conversation's header beside it does, within 0.5px, so the lines under
+     * the two meet, before any script has measured either. Loading, what a conversation's header holds never makes it
+     * taller than a header's own least height, within 1px, or its line moves as the conversation comes.
+     */
+    headmeet(out) {
+      for (const head of document.querySelectorAll(".channel__skeleton > .channel__header:not(.thread-head)")) {
+        const px = seen(head) ? head.getBoundingClientRect().height - (parseFloat(style(head).minHeight) || 0) : 0;
+        if (px > 1) out.push({ rule: "headmeet", node: head, el: sig(head), px: +px.toFixed(1) });
+      }
+      for (const head of document.querySelectorAll(".shell__pages > .members-side > .side-col__head")) {
+        const pages = head.closest(".shell__pages");
+        const page = [...pages.querySelectorAll(":scope > .shell__main > .channel__header")].find(seen);
+        if (!page || !seen(head)) continue;
+        const px = head.getBoundingClientRect().bottom - page.getBoundingClientRect().bottom;
+        if (Math.abs(px) > 0.5)
+          out.push({ rule: "headmeet", node: head, el: sig(head), box: sig(page), px: +px.toFixed(1) });
+      }
+    },
+    /**
+     * Over a phone's whole screen, the least height of the details' header is a page's header there (56), or the height it
+     * sets for itself (`--side-head-h`). Words that wrap may still grow it. Phone widths only (`PHONE_ONLY` in check.ts).
+     */
+    sidehead(out) {
+      if (innerWidth >= 640) return;
+      for (const head of document.querySelectorAll(".side-col__head")) {
+        if (!seen(head)) continue;
+        const own = parseFloat(style(head).getPropertyValue("--side-head-h")) || 56;
+        const px = parseFloat(style(head).minHeight) - own;
+        if (px) out.push({ rule: "sidehead", node: head, el: sig(head), px: +px.toFixed(1) });
       }
     },
     /**
