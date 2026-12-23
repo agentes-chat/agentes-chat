@@ -293,6 +293,21 @@ function Period({
     <div className="uso-page" style={{ "--tone": tone ?? "var(--ink)" } as CSSProperties}>
       <section className="uso-main" aria-label={t("usageOverview.title")}>
         <Say view={view} cut={cut} first={first} profile={by === "agents" && cut?.key === pinned} aside={aside} />
+        {ways.length > 1 && (
+          <Segmented
+            size="sm"
+            block
+            className="uso-by"
+            label={t("usageOverview.by.label")}
+            value={by}
+            onValueChange={(next) => {
+              setOver(null);
+              setPinned(null);
+              setBy(next);
+            }}
+            options={ways.map((value) => ({ value, label: t(`usageOverview.by.${value}`) }))}
+          />
+        )}
         <DayChart
           view={view}
           cuts={cuts}
@@ -306,20 +321,6 @@ function Period({
             <p className="uso-say__more">
               {t("usageOverview.first.note", { tokens: formatTokensShort(t, locale, unit) })}
             </p>
-          )}
-          {ways.length > 1 && (
-            <Segmented
-              size="sm"
-              block
-              label={t("usageOverview.by.label")}
-              value={by}
-              onValueChange={(next) => {
-                setOver(null);
-                setPinned(null);
-                setBy(next);
-              }}
-              options={ways.map((value) => ({ value, label: t(`usageOverview.by.${value}`) }))}
-            />
           )}
           <CutList
             view={view}

@@ -28,7 +28,7 @@ const LIST_TITLE = {
 const RAW_LONG = 24;
 
 /**
- * Who used the period, beside its chart (ADR 0296, addendum of 2026-12-23): the pointer on one shows it alone on the
+ * Who used the period, under its chart (ADR 0296, addendum of 2026-12-23): the pointer on one shows it alone on the
  * whole page, a press keeps it there. An account's press opens its own view.
  */
 export function CutList({
@@ -120,7 +120,13 @@ function CutWords({ cut: c, by, tone, money }: { cut: UsageCut; by: UsageBy; ton
         {softBreaks(c.name, "@")}
       </span>
       <b className="uso-cut__value tabular">{formatTokensShort(t, locale, c.tokens)}</b>
-      <small className="uso-cut__sub">{c.sub}</small>
+      {c.sub && <small className="uso-cut__sub">{c.sub}</small>}
+      {/* Not beside an account's limit, a bar too, which says what is left. */}
+      {by !== "accounts" && tone && (
+        <span className="uso-cut__part" aria-hidden="true">
+          <i style={{ "--part": `${c.share * 100}%`, "--color": tone } as CSSProperties} />
+        </span>
+      )}
       <small className="uso-cut__share tabular">
         {by !== "agents" && swatch}
         {money ? partLine(locale, c, c.share > 0 ? c.tokens / c.share : 0) : formatPercent(locale, c.share * 100)}

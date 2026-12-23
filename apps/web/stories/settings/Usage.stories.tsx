@@ -41,7 +41,7 @@ export const Member: StoryObj = settingsScreen(URL_OF, { state: asMember });
 /** The ways to look, by place: agents, models, accounts. Found by where they are: long-text stories play in German too. */
 const lookBy = async (at: 1 | 2 | 3) => {
   await onPage(".uso-cuts");
-  await userEvent.click(await onPage(`.uso-who-used [role="radio"]:nth-of-type(${at})`));
+  await userEvent.click(await onPage(`.uso-by [role="radio"]:nth-of-type(${at})`));
 };
 
 /** Eleven agents: the biggest ones with a tone each in the days' chart, the others folded in one gray part. */

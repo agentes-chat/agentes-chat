@@ -185,10 +185,11 @@ columns, `tones.ts`, `posters.ts` and `city.ts` the pictures, `pen.ts` what they
    card of its own to read alone. Nothing on it said who did the work, nothing changed when it was pressed, and nobody
    had a reason to show it to anyone.
 2. **One page.** Whether the AI lasts is one line on top. Then the period's number, its days as columns of squares (each
-   a round number of tokens), and beside them who used them, by agent, model or account. One of them pressed is left
-   alone on the page: the number, the columns, the facts, the hours and the kinds are then its own, with no request
-   (`UsagePart`: every part carries its runs, kinds, hours and savings). Under the pointer a day reads in the number's
-   place, so no tip floats over the chart. The outlook's chart opens from its line; every account's limits stay in the
+   a round number of tokens) across the whole width, and under them who used them, by agent, model or account, each with
+   its part of the period in the same squares where there is room. Beside the chart the list left both of them narrow on
+   a laptop. One of them pressed is left alone on the page: the number, the columns, the facts, the hours and the kinds are then its own, with no request
+   (`UsagePart`: every part carries its runs, kinds, hours and savings). Under the finger a day reads in the number's
+   place, and under a pointer in the chart's tip. The outlook's chart opens from its line; every account's limits stay in the
    list by account.
 3. **Ink first.** The page is ink on the page's own ground, and colour means someone: an agent keeps its colour, and
    models and accounts, which have none, are steps of the ink. Only the status line takes the danger tone.
