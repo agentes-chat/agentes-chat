@@ -5,7 +5,7 @@
 //! On Linux the person chooses it (Compatibility mode in Preferences › General): on, WebKitGTK draws without the
 //! graphics card (`WEBKIT_DISABLE_DMABUF_RENDERER`); off, with it. Until they choose, it is off on a stack known to
 //! draw well with the graphics card (`good_stack`: Intel's or AMD's cards on their Mesa drivers, from a package; NVIDIA's
-//! driver on Wayland) and on anywhere else. NVIDIA's driver on Wayland needs two variables of its own to draw with the
+//! driver on Wayland) and on anywhere else. NVIDIA's driver on Wayland needs a few variables of its own to draw with the
 //! card (`NVIDIA_VARS`), set with the choice. The choice is read before anything starts (`choose`), since WebKitGTK
 //! reads them once. An
 //! opening with the graphics card whose page arrived from its server and never painted turns it on for the next one,
@@ -37,8 +37,12 @@ const ARG_TAKEN_VAR: &str = "AGENTES_DESKTOP_COMPAT_ARG_TAKEN";
 /// GTK 3's surfaces there, and GDK ends the app with `Error 71 (Protocol error)` (WebKit bug 280210): off for this app.
 /// Debian's and Ubuntu's WebKitGTK, the AppImage's too, keep the renderer off on NVIDIA unless it is forced
 /// (`disable-nvidia-dmabuf.patch`); elsewhere forcing it changes nothing.
+/// WebKitGTK painting the page's tiles on the card leaks `sync_file` descriptors with this driver, tens a second in a
+/// conversation being read, until the page's process has none left: the tiles are painted on the CPU, and the card
+/// still puts the frame together.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-const NVIDIA_VARS: [&str; 2] = ["__NV_DISABLE_EXPLICIT_SYNC", "WEBKIT_FORCE_DMABUF_RENDERER"];
+const NVIDIA_VARS: [&str; 3] =
+    ["__NV_DISABLE_EXPLICIT_SYNC", "WEBKIT_FORCE_DMABUF_RENDERER", "WEBKIT_SKIA_ENABLE_CPU_RENDERING"];
 /// Which of `NVIDIA_VARS` the app set, by name: a reopened app inherits them, and they are not the person's.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 const NVIDIA_SET_VAR: &str = "AGENTES_DESKTOP_NVIDIA_BY_APP";
@@ -206,7 +210,7 @@ pub fn choose() {
         }
     }
     if !cpu && wayland && drivers.iter().any(|d| d == "nvidia") {
-        // The person's own value of either wins.
+        // The person's own value of any of them wins.
         let ours: Vec<&str> = NVIDIA_VARS.into_iter().filter(|name| std::env::var_os(name).is_none()).collect();
         ours.iter().for_each(|name| std::env::set_var(name, "1"));
         std::env::set_var(NVIDIA_SET_VAR, ours.join(","));
