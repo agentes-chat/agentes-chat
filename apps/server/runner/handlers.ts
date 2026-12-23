@@ -40,6 +40,7 @@ import {
   type CodexBrainEvent,
   type CodexBrainTurnRequest,
   CodexThreads,
+  type CodexTurnOptions,
   type CodexTurnStart,
   codexAttempt,
   handleCodexBrainTurn,
@@ -447,6 +448,8 @@ export interface HandlerContext {
     accounts?: AccountFolders;
     /** How `codex exec` starts (a worker under systemd: in the agent's AI CLIs slice, `scope-gate.ts`). */
     spawn?: Spawn;
+    /** What `codex --version` says here; without it, asked and kept a while (`cachedCodexVersion`). */
+    codexVersion?: CodexTurnOptions["codexVersion"];
   };
   /** Protocol 9: whether the owner paused this computer (new work is refused with `paused`). */
   paused?: () => boolean;
@@ -2083,6 +2086,7 @@ async function doCodexTurn(
           ...(ctx.grants && !chat ? { grants: ctx.grants } : {}),
           ...(ctx.accounts || codex.accounts ? { accounts: ctx.accounts ?? codex.accounts } : {}),
           ...(codex.app ? { app: codex.app } : {}),
+          ...(codex.codexVersion ? { codexVersion: codex.codexVersion } : {}),
           ...(codex.spawn ? { spawn: codex.spawn } : {}),
           ...(ctx.grant ? { grant: ctx.grant } : {}),
         },

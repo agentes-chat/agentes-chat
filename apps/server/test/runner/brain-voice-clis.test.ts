@@ -73,8 +73,7 @@ function setup(kind: Kind) {
     voice: new VoiceBrains({ root: voiceRoot }),
     accounts: { accountDir: () => account, listedModels: () => undefined },
     codex: {
-      // Looked for before anything is started, by the machine's PATH where none is given.
-      bin: fake,
+      codexVersion: () => "codex-cli 0.163.0",
       runnerHome,
       runs: new Map(),
       spawn: fakeSpawn,
