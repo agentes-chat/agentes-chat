@@ -249,13 +249,15 @@ const withQueue = edited((s) => {
   };
 });
 
-/** An agent at its plan's limit with no other account: its note, and one more account as the way out. */
+/** An agent at its plan's limit with no other account: its note, and one more account as the way out, behind its ⋯. */
 export const PlanLimitNote: StoryObj = screen(ENG, {
   state: edited((s) => {
     s.messages.push(waitingNote);
   }),
   play: async () => {
-    await expect(await page().findByRole("button", { name: "Add AI" }, { timeout: 5000 })).toBeVisible();
+    const line = await onPage('article[data-message-id="w-line"] .rq-open');
+    await userEvent.click(within(line).getByRole("button", { name: "More options" }));
+    await expect(await page().findByRole("menuitem", { name: "Add AI" }, { timeout: 5000 })).toBeVisible();
   },
 });
 
