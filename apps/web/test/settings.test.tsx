@@ -830,7 +830,7 @@ describe("Buscar no workspace", () => {
     ];
     const { state } = await go(seeded, "search");
     const box = screen().getByRole("combobox", { name: "Buscar" });
-    expect(box.getAttribute("placeholder")).toBe("Mensagens, decisões, resumos…");
+    expect(box.getAttribute("placeholder")).toBe("Buscar mensagens, decisões, ações");
     expect(document.body.textContent).toContain("Busca nos canais em que você está.");
     await type(box, "login");
     await act(() => new Promise((r) => setTimeout(r, 300)));
