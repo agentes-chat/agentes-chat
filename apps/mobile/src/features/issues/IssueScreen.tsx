@@ -1196,19 +1196,11 @@ function useIssueMenu(i: Issue): HeaderMenuItem[] {
     });
   if (w?.state === "running" && w.runId) {
     const runId = w.runId;
-    const agentName = dir.nameOf({ type: "agent", id: w.agentId });
     items.push({
       label: t("issues.work.stop"),
       icon: "pause",
       sf: "stop.circle",
-      // Asked first, as a task's stop: the work it ends can't be taken back.
-      onPress: () =>
-        confirmAction({
-          title: t("mobile.taskManager.stopTitle", { title: i.title }),
-          text: t("mobile.taskManager.stopBody", agentGrammar(agentName)),
-          action: t("taskManager.confirm.stop", { count: 1 }),
-          onConfirm: () => stop.mutate(runId, { onError: failed }),
-        }),
+      onPress: () => stop.mutate(runId, { onError: failed }),
     });
   }
   if (isOpen(i))

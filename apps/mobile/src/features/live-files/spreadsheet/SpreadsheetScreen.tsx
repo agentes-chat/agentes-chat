@@ -33,12 +33,12 @@ import {
 import * as Clipboard from "expo-clipboard";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Keyboard, StyleSheet, type TextInputInstance, View } from "react-native";
+import { Keyboard, StyleSheet, type TextInputInstance, View } from "react-native";
 import { KeyboardAvoidingView, useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type * as Y from "yjs";
-import { Filters, type HeaderMenuItem, useTheme, useToast } from "@/ui";
+import { confirmAction, Filters, type HeaderMenuItem, useTheme, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { showActionSheet } from "../../shared/PickerSheet";
 import { copyText, errorHaptic, successHaptic } from "../../shared/parts";
@@ -534,18 +534,12 @@ function LiveSheet({
                   label: t("mobile.live.sheet.deleteSheet"),
                   destructive: true,
                   onPress: () =>
-                    Alert.alert(
-                      t("mobile.live.sheet.deleteSheetTitle", { name: sheetName(doc, sheetId) }),
-                      t("mobile.live.sheet.deleteSheetText"),
-                      [
-                        { text: t("mobile.common.cancel"), style: "cancel" },
-                        {
-                          text: t("mobile.live.sheet.deleteSheet"),
-                          style: "destructive",
-                          onPress: () => attempt(() => deleteSheet(doc, sheetId, LOCAL)),
-                        },
-                      ],
-                    ),
+                    confirmAction({
+                      title: t("mobile.live.sheet.deleteSheetTitle", { name: sheetName(doc, sheetId) }),
+                      text: t("mobile.live.sheet.deleteSheetText"),
+                      action: t("mobile.live.sheet.deleteSheet"),
+                      onConfirm: () => attempt(() => deleteSheet(doc, sheetId, LOCAL)),
+                    }),
                 },
               ]
             : []),

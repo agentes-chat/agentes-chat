@@ -16,7 +16,7 @@ import { memoryLine } from "@agenteschat/client/lib/proposals";
 import { memoryAudienceGroups, rightHandOf } from "@agenteschat/client/lib/right-hand";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
@@ -304,25 +304,23 @@ function MemoryDetail({ id }: { id: string }) {
     );
   }
   const forget = () =>
-    Alert.alert(t("mobile.memory.forgetTitle"), t("mobile.memory.forgetText", { name }), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("mobile.intentAgents.fix.forget"),
-        style: "destructive",
-        onPress: () =>
-          action.mutate(
-            { type: "archive", id: m.id, archived: true },
-            {
-              onSuccess: () => {
-                successHaptic();
-                toast({ title: t("mobile.intentAgents.fix.forgotten"), agentId });
-                goBack();
-              },
-              onError: failed,
+    confirmAction({
+      title: t("mobile.memory.forgetTitle"),
+      text: t("mobile.memory.forgetText", { name }),
+      action: t("mobile.intentAgents.fix.forget"),
+      onConfirm: () =>
+        action.mutate(
+          { type: "archive", id: m.id, archived: true },
+          {
+            onSuccess: () => {
+              successHaptic();
+              toast({ title: t("mobile.intentAgents.fix.forgotten"), agentId });
+              goBack();
             },
-          ),
-      },
-    ]);
+            onError: failed,
+          },
+        ),
+    });
   // Tornar do time (ADR 0167): who reviews memory makes it every agent's, its copies archived.
   const teams = can(org, "review_memory") && !m.howTo && !m.playbook && m.kind !== "lesson";
   const makeTeam = () =>

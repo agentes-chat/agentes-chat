@@ -125,8 +125,7 @@ interface Ask {
   /** What is pressed, one after the other, to be asked. */
   press: (string | RegExp)[];
   title: string;
-  /** What the alert's two buttons say. */
-  keep?: string;
+  /** What the alert's button that goes on says. */
   yes: string;
   /** What goes to the server once agreed. */
   method: string;
@@ -138,22 +137,11 @@ const stopTask = { ...stop, sent: [["r1", undefined, true]] };
 
 const ASKS: [string, Ask][] = [
   [
-    "stopping a task's work from its menu",
-    {
-      ...stop,
-      ui: <IssueScreen number={129} />,
-      server: running,
-      press: ["More options", "Stop"],
-      title: "Stop “Timeout no agendamento em horários de pico”?",
-    },
-  ],
-  [
     "cancelling a task",
     {
       ui: <IssueScreen number={129} />,
       press: ["More options", "Cancel task"],
       title: "Cancel task #129?",
-      keep: "Back",
       yes: "Cancel task",
       method: "issues.update",
       sent: [[expect.any(String), { status: "canceled" }]],
@@ -180,16 +168,6 @@ const ASKS: [string, Ask][] = [
       yes: "Stop",
       method: "routines.stop",
       sent: [["rt"]],
-    },
-  ],
-  [
-    "stopping a run in a computer's line",
-    {
-      ...stopTask,
-      ui: inSheet(<QueueSheet machineId="m1" />),
-      server: queued,
-      press: ["Stop"],
-      title: "Stop “answering João”?",
     },
   ],
   [
@@ -220,7 +198,6 @@ const ASKS: [string, Ask][] = [
       seed: usageLine,
       press: ["Don't run any"],
       title: "Don't run this one?",
-      keep: "Keep",
       yes: "Yes, don't run",
       method: "agents.cancelUsageQueue",
       sent: [[ADA_ID]],
@@ -251,30 +228,6 @@ const ASKS: [string, Ask][] = [
     },
   ],
   [
-    "stopping who uses a phone, on its page",
-    {
-      ui: <PhoneScreen phoneId="p1" />,
-      server: phoneInUse,
-      press: ["Stop Ada"],
-      title: "Stop Ada on Pixel 8?",
-      yes: "Stop",
-      method: "devices.stopPhone",
-      sent: [["p1"]],
-    },
-  ],
-  [
-    "stopping who uses a phone, from the inbox",
-    {
-      ui: <DeviceNoticeActions item={inUse} />,
-      server: phoneInUse,
-      press: ["Stop"],
-      title: "Stop the use of Pixel 8?",
-      yes: "Stop",
-      method: "devices.stopPhone",
-      sent: [["p1"]],
-    },
-  ],
-  [
     "forgetting a memory",
     {
       ui: fix,
@@ -285,13 +238,54 @@ const ASKS: [string, Ask][] = [
       sent: [["k1", true]],
     },
   ],
+];
+
+/** An agent stops at once: Continue picks it up. */
+const STOPS: [string, Pick<Ask, "ui" | "seed" | "server" | "press" | "method" | "sent">][] = [
+  [
+    "stopping a task's work from its menu",
+    {
+      ...stop,
+      ui: <IssueScreen number={129} />,
+      server: running,
+      press: ["More options", "Stop"],
+    },
+  ],
+  [
+    "stopping a run in a computer's line",
+    {
+      ...stopTask,
+      ui: inSheet(<QueueSheet machineId="m1" />),
+      server: queued,
+      press: ["Stop"],
+    },
+  ],
+  [
+    "stopping who uses a phone, on its page",
+    {
+      ui: <PhoneScreen phoneId="p1" />,
+      server: phoneInUse,
+      press: ["Stop Ada"],
+      method: "devices.stopPhone",
+      sent: [["p1"]],
+    },
+  ],
+  [
+    "stopping who uses a phone, from the inbox",
+    {
+      ui: <DeviceNoticeActions item={inUse} />,
+      server: phoneInUse,
+      press: ["Stop"],
+      method: "devices.stopPhone",
+      sent: [["p1"]],
+    },
+  ],
   [
     "stopping work from its card in a message",
     {
       ...stop,
       ui: inMessage(longWork({ agentId: ADA_ID, channelId: ENG_ID })),
       press: ["Stop"],
-      title: "Stop “Move the reminders”?",
     },
   ],
   [
@@ -301,7 +295,6 @@ const ASKS: [string, Ask][] = [
       ui: <TaskScreen runId="r1" />,
       seed: tasks(task({})),
       press: ["Stop task"],
-      title: "Stop “Check the invoices”?",
     },
   ],
   [
@@ -311,8 +304,6 @@ const ASKS: [string, Ask][] = [
       ui: <AgentTasksScreen agentId={ADA_ID} from={null} />,
       seed: tasks(task({}), task({ runId: "r2", label: "Send the report" }), task({ runId: "r3", canStop: false })),
       press: ["Stop all 2 tasks"],
-      title: "Stop Ada's 2 tasks?",
-      yes: "Stop 2",
       sent: [
         ["r1", undefined, undefined],
         ["r2", undefined, undefined],
@@ -321,7 +312,8 @@ const ASKS: [string, Ask][] = [
   ],
 ];
 
-test.each(ASKS)("%s asks first, and sends nothing until agreed", async (_, ask) => {
+/** Shows `ask` with what it sends written down. */
+async function shown(ask: (typeof STOPS)[number][1]) {
   const calls: unknown[][] = [];
   const state = seedState();
   ask.seed?.(state);
@@ -339,13 +331,25 @@ test.each(ASKS)("%s asks first, and sends nothing until agreed", async (_, ask) 
       Object.assign(api, { [area]: { ...part, [method]: send } });
     },
   });
+  return calls;
+}
+
+test.each(ASKS)("%s asks first, and sends nothing until agreed", async (_, ask) => {
+  const calls = await shown(ask);
   for (const name of ask.press) await press(name);
   expect(on().getByRole("alertdialog").getAttribute("aria-label")).toBe(ask.title);
-  await press(ask.keep ?? "Cancel");
+  await press("Cancel");
   expect(calls).toEqual([]);
   for (const name of ask.press) await press(name);
   await press(ask.yes);
   expect(calls).toEqual(ask.sent);
+});
+
+test.each(STOPS)("%s stops it at once", async (_, stop) => {
+  const calls = await shown(stop);
+  for (const name of stop.press) await press(name);
+  expect(on().queryByRole("alertdialog")).toBeNull();
+  expect(calls).toEqual(stop.sent);
 });
 
 test("nobody takes out the agent or who opened a code session, and only who runs it takes out the others", async () => {
