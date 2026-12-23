@@ -182,6 +182,7 @@ export {
   useFieldText,
   useSystemText,
 } from "./Text";
+export { CODE_INPUT, TextField, type TextFieldProps } from "./TextField";
 export { ToastHost, type ToastInput, useToast } from "./Toast";
 export { Toggle, type ToggleProps, ToggleSwitch } from "./Toggle";
 export { TOKEN_GAP, TOKEN_H, Token, type TokenProps, TokenWrap } from "./Token";
