@@ -31,7 +31,7 @@ import {
   SKILL_ZIP_BYTES,
   SKILL_ZIP_MB,
 } from "@agenteschat/client/lib/files";
-import { formatPercent, relativeTime } from "@agenteschat/client/lib/format";
+import { formatInt, formatPercent, relativeTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { ownerTabOf } from "@agenteschat/client/lib/owner-split";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -82,7 +82,6 @@ import {
   GroupedHeader,
   GroupedList,
   GroupedRow,
-  rowFace,
   SCREEN_X,
   SearchField,
   Segmented,
@@ -92,11 +91,11 @@ import {
 } from "@/ui";
 import { SocialMark } from "@/ui/auth/SocialMarks";
 import { router } from "@/ui/navigation";
+import { closeAgentChoose, openAgentChoose } from "../agents/agent-choose";
 import { Note } from "../ai/parts";
 import { MessageText } from "../chat/MessageText";
 import { useConnectNow } from "../connectors/connect";
-import { AgentFace } from "../shared/Face";
-import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
+import { FirstUse, LoadFailed, NoMatch } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast } from "../shared/hooks";
 import { useKeptText } from "../shared/kept-text";
 import { goBack, successHaptic } from "../shared/parts";
@@ -247,13 +246,7 @@ export function SkillsScreen() {
           ) : none ? (
             <FirstUse place="skills" size="panel" acts label={t("skills.install")} onPress={install} />
           ) : null}
-          {list.length > 0 && shown.length === 0 ? (
-            <NoResults
-              title={t("common.noMatch", { q: q.trim() })}
-              label={t("filters.clearSearch")}
-              onPress={() => setQ("")}
-            />
-          ) : null}
+          {list.length > 0 && shown.length === 0 ? <NoMatch q={q} onClear={() => setQ("")} /> : null}
           {shown.length > 0 ? (
             <GroupedList>
               {shown.map((s) => (
@@ -724,42 +717,53 @@ function AskLodi({
   );
 }
 
-/** Which agents have the skill on, each switched on or off here as on its agent's page (the web's "Escolher agentes"). */
+/** How many agents have the skill on: a row that opens the list of them all, each tap saved (the web's "Escolher agentes"). */
 function SkillAgents({ skill, users }: { skill: SkillDetail; users: { id: string }[] }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { orgId } = useOrg();
   const dir = useDirectory();
   const action = useSkillAction(orgId);
   const failed = useErrorToast();
-  const on = new Set(users.map((u) => u.id));
-  const v = action.isPending && action.variables?.type === "assign" ? action.variables : undefined;
+  useEffect(() => () => closeAgentChoose(), []);
+  const choose = (picked: readonly string[]) =>
+    openAgentChoose({
+      title: t("skills.agents.title"),
+      ids: dir.agents.map((a) => a.id),
+      picked,
+      multi: true,
+      apply: (ids) => {
+        // One tap, one agent: the one that came in or went out.
+        const agentId = ids.find((id) => !picked.includes(id)) ?? picked.find((id) => !ids.includes(id));
+        if (!agentId) return;
+        choose(ids);
+        action.mutate(
+          { type: "assign", agentId, skills: [{ skillId: skill.id, enabled: ids.includes(agentId) }] },
+          {
+            onError: (error) => {
+              failed(error);
+              choose(picked);
+            },
+          },
+        );
+      },
+    });
   return (
     <>
-      <GroupedHeader>{t("skills.agents.title")}</GroupedHeader>
+      <Gap />
       {dir.agents.length === 0 ? (
         <GroupedFooter>{t("skills.agents.none")}</GroupedFooter>
       ) : (
         <GroupedList>
-          {dir.agents.map((a) => {
-            // What is being saved shows at once, as the library's switches do.
-            const saving = v?.agentId === a.id ? v.skills[0]?.enabled : undefined;
-            const checked = saving ?? on.has(a.id);
-            return (
-              <GroupedRow
-                key={a.id}
-                label={a.name}
-                leading={<AgentFace agentId={a.id} size={rowFace(36)} live={false} />}
-                toggle={checked}
-                disabled={action.isPending}
-                onPress={() =>
-                  action.mutate(
-                    { type: "assign", agentId: a.id, skills: [{ skillId: skill.id, enabled: !checked }] },
-                    { onError: failed },
-                  )
-                }
-              />
-            );
-          })}
+          <GroupedRow
+            icon="agent"
+            label={t("skills.agents.title")}
+            value={formatInt(i18n.language, users.length)}
+            chevron
+            onPress={() => {
+              choose(users.map((u) => u.id));
+              router.push("/agent-choose");
+            }}
+          />
         </GroupedList>
       )}
     </>

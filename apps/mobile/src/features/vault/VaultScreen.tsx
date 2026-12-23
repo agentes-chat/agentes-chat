@@ -5,11 +5,12 @@ import { webSettingsUrl } from "@agenteschat/client/lib/server";
 import { vaultNoAgents } from "@agenteschat/client/lib/vault";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { serverUrl } from "@/lib/server";
 import {
   Button,
   Chip,
+  confirmAction,
   Filters,
   GroupedFooter,
   GroupedHeader,
@@ -48,7 +49,7 @@ import {
   vaultList,
 } from "./logic";
 import { useVaultNames } from "./parts";
-import { openBulkAccess } from "./VaultAccessScreen";
+import { openDraftAccess } from "./VaultAccessScreen";
 
 /** Above this many items a tab gets its search (a few rows read faster than a search box). */
 const SEARCH_FROM = 6;
@@ -99,36 +100,34 @@ export function VaultScreen() {
     });
   const failed = (err: unknown) => toast({ title: errorText(t, err, i18n.language), icon: "x" });
   const remove = () =>
-    Alert.alert(t("vault.bulk.deleteTitle", { count: chosen.length }), t("vault.bulk.deleteText"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("vault.bulk.deleteGo", { count: chosen.length }),
-        style: "destructive",
-        onPress: () =>
-          bulk.mutate(
-            { type: "delete", ids: chosen.map((i) => i.id) },
-            {
-              onSuccess: (r) => {
-                successHaptic();
-                toast({
-                  title: [
-                    t("vault.bulk.deleted", { count: r.count }),
-                    r.kept ? t("vault.bulk.kept", { count: r.kept }) : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" "),
-                });
-                setPicked(null);
-              },
-              onError: failed,
+    confirmAction({
+      title: t("vault.bulk.deleteTitle", { count: chosen.length }),
+      text: t("vault.bulk.deleteText"),
+      action: t("vault.bulk.deleteGo", { count: chosen.length }),
+      onConfirm: () =>
+        bulk.mutate(
+          { type: "delete", ids: chosen.map((i) => i.id) },
+          {
+            onSuccess: (r) => {
+              successHaptic();
+              toast({
+                title: [
+                  t("vault.bulk.deleted", { count: r.count }),
+                  r.kept ? t("vault.bulk.kept", { count: r.kept }) : "",
+                ]
+                  .filter(Boolean)
+                  .join(" "),
+              });
+              setPicked(null);
             },
-          ),
-      },
-    ]);
+            onError: failed,
+          },
+        ),
+    });
   const changeAccess = () => {
     const first = chosen[0];
     if (!first || current === "connections") return;
-    openBulkAccess({ ids: chosen.map((i) => i.id), scope: current, access: first.access });
+    openDraftAccess({ ids: chosen.map((i) => i.id), scope: current, access: first.access });
     setPicked(null);
   };
   const addChoices: HeaderMenuItem[] =

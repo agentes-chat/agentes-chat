@@ -25,7 +25,8 @@ import { MONO, successHaptic } from "../shared/parts";
 import { TextArea } from "../shared/TextArea";
 import { closeEnvDraft, type EnvDraft, envDraftNow, openEnvDraft } from "./env-draft";
 import { defaultAccess, vaultHref } from "./logic";
-import { AgentRows, ScopeRows } from "./parts";
+import { AccessRows, ScopeRows } from "./parts";
+import { openDraftAccess } from "./VaultAccessScreen";
 
 const DOTS = "••••••••••";
 
@@ -221,7 +222,7 @@ function EnvReview({ draft }: { draft: EnvDraft }) {
       ) : (
         <GroupedFooter>{t("vault.import.asPersonal")}</GroupedFooter>
       )}
-      <AgentRows scope={scope} access={access} onChange={setTouched} disabled={save.isPending} />
+      <AccessRows scope={scope} access={access} onPress={() => openDraftAccess({ scope, access, apply: setTouched })} />
     </SettingsPage>
   );
 }

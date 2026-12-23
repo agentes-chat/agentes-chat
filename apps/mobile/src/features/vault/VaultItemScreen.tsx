@@ -23,7 +23,6 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useNow, useOrgId } from "../shared/hooks";
 import { goBack, successHaptic } from "../shared/parts";
 import {
-  agentsSummary,
   CONTACT_FIELDS,
   editProblem,
   formOf,
@@ -33,14 +32,13 @@ import {
   LIMITS,
   PROBLEM_KEY,
   patchEmpty,
-  peopleSummary,
   usageFacts,
   usageWords,
   type VaultForm,
   vaultHref,
   websiteOrigin,
 } from "./logic";
-import { InputField, SavedValue, useVaultNames } from "./parts";
+import { AccessRows, InputField, SavedValue, useVaultNames } from "./parts";
 
 /**
  * An item's page (ADR 0144), the web's item dialog as a pushed screen: its fields by kind (a password or a key only
@@ -310,24 +308,11 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
         </>
       ) : null}
 
-      <GroupedHeader>{t("mobile.vault.access.title")}</GroupedHeader>
-      <GroupedList>
-        {item.scope === "team" ? (
-          <GroupedRow
-            icon="person"
-            label={t("mobile.vault.access.people")}
-            value={peopleSummary(t, item.scope, item.access, names)}
-            chevron={editable}
-            {...(editable ? { onPress: () => router.push(vaultHref.itemAccess(item.id) as never) } : {})}
-          />
-        ) : null}
-        <GroupedRow
-          icon="agent"
-          label={t("mobile.vault.access.agents")}
-          value={agentsSummary(t, item.access, names)}
-          chevron={editable}
-          {...(editable ? { onPress: () => router.push(vaultHref.itemAccess(item.id) as never) } : {})}
-        />
+      <AccessRows
+        scope={item.scope}
+        access={item.access}
+        onPress={editable ? () => router.push(vaultHref.itemAccess(item.id) as never) : undefined}
+      >
         {movable ? <GroupedRow icon="swap" label={moveLabel} disabled={move.isPending} onPress={askMove} /> : null}
         {external && editable && !item.accessFromConnection ? (
           <GroupedRow
@@ -337,7 +322,7 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
             onPress={followConnection}
           />
         ) : null}
-      </GroupedList>
+      </AccessRows>
       {external && item.accessFromConnection ? (
         <GroupedFooter>{t("mobile.vault.access.followsConnection")}</GroupedFooter>
       ) : null}
