@@ -19,7 +19,7 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { everyoneOf, sortRoles } from "@agenteschat/client/lib/roles";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Share, StyleSheet, View } from "react-native";
+import { Alert } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   GroupedFooter,
@@ -28,19 +28,20 @@ import {
   GroupedRow,
   Locked,
   PersonAvatar,
+  RowBones,
   rowFace,
-  Text,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
-import { CargoMark, RowBones } from "../roles/parts";
+import { CargoMark } from "../roles/parts";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
-import { type ActionItem, ActionList, copyText, Loaded, successHaptic } from "../shared/parts";
+import { ActionList, copyText, Loaded, successHaptic } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { useStartFields } from "./InviteFields";
+import { InviteLinkList } from "./InviteLinkList";
 import { InvitationSheet } from "./InviteSheets";
 import {
   draftFrom,
@@ -257,12 +258,12 @@ function LinkRow({ link, onPress }: { link: InviteLink; onPress: () => void }) {
 
 /**
  * A link's sheet: its address (selectable), what it gives (Cargo, Canais, Agentes, as their fields show them), then
- * Copiar link, Compartilhar, Editar and Desativar link behind the system's confirmation, which counts the requests it
+ * its Copy and Share, Editar and Desativar link behind the system's confirmation, which counts the requests it
  * closes too. A link made before links could be shown again can only be turned off.
  */
 function LinkSheet({ link }: { link: InviteLink }) {
   const { t, i18n } = useTranslation();
-  const { orgId, org } = useOrg();
+  const { orgId } = useOrg();
   const sheet = useSheet();
   const toast = useToast();
   const meId = useMeId();
@@ -286,60 +287,24 @@ function LinkSheet({ link }: { link: InviteLink }) {
       { text: t("mobile.common.cancel"), style: "cancel" },
       { text: t("members.link.turnOff"), style: "destructive", onPress: () => void off() },
     ]);
-  const actions: ActionItem[] = url
-    ? [
-        {
-          key: "copy",
-          icon: "copy",
-          label: t("members.copyLink"),
-          // A copy the system refused says so, as any button that did nothing would leave the person guessing. The
-          // app's word that it copied waits for the sheet to go, and only where the system says nothing (`copyText`).
-          onPress: () => {
-            let said = false;
-            void copyText(url, {
-              confirm: () => {
-                said = true;
-              },
-            }).then((ok) => {
-              sheet.close();
-              if (!ok) return toast({ title: t("mobile.app.failed"), icon: "x" });
-              successHaptic();
-              if (said) toast({ title: t("common.copied") });
-            });
-          },
-        },
-        {
-          key: "share",
-          icon: "share",
-          label: t("mobile.joinRequests.share"),
-          onPress: () =>
-            void Share.share({ message: t("mobile.onb.shareMessage", { org: org?.name ?? "", url }) })
-              .catch(() => undefined)
-              .finally(sheet.close),
-        },
-        {
-          key: "edit",
-          icon: "pen",
-          label: t("invites.edit"),
-          // Pushed once the sheet is gone: a screen opened under its modal would wait behind it.
-          onPress: () => sheet.close(() => router.push({ pathname: "/invite-link", params: { id: link.id } })),
-        },
-      ]
-    : [];
   return (
     <>
       <SheetTitle title={t("members.link.title")} subtitle={linkLine(t, i18n.language, link, meId)} />
-      {url ? (
-        <View style={styles.url}>
-          <Text variant="callout" selectable>
-            {url}
-          </Text>
-        </View>
-      ) : null}
+      {url ? <InviteLinkList url={url} /> : null}
       <GroupedList>{gives.fields}</GroupedList>
-      {actions.length > 0 ? <ActionList items={actions} /> : null}
       <ActionList
         items={[
+          ...(url
+            ? [
+                {
+                  key: "edit",
+                  icon: "pen" as const,
+                  label: t("invites.edit"),
+                  // Pushed once the sheet is gone: a screen opened under its modal would wait behind it.
+                  onPress: () => sheet.close(() => router.push({ pathname: "/invite-link", params: { id: link.id } })),
+                },
+              ]
+            : []),
           {
             key: "off",
             icon: "x",
@@ -353,7 +318,3 @@ function LinkSheet({ link }: { link: InviteLink }) {
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  url: { paddingHorizontal: 16 },
-});
