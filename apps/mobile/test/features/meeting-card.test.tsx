@@ -346,7 +346,7 @@ test("the end of a meeting missed while offline shows once back, and a slower an
   await act(async () => sockets.at(-1)?.drop());
   await until(() => expect(sockets.length).toBe(2));
   await connect(ENG_ID);
-  expect(words()).toContain("The meeting ended");
+  await until(() => expect(words()).toContain("The meeting ended"));
   slow.resolve(joined);
   await pass();
   expect(words()).toContain("The meeting ended");
