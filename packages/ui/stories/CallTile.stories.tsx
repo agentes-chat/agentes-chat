@@ -112,12 +112,12 @@ export const VoiceTimeUsedUp: Story = {
 };
 export const Notice: Story = {
   name: "Why it can't answer",
-  args: { state: "joining", notice: <CallTileNotice icon="alert" words="Claude is signed out" /> },
+  args: { state: "listening", notice: <CallTileNotice icon="alert" words="Claude is signed out" /> },
 };
 export const NoticeNarrow: Story = {
   name: "Why it can't answer, on a narrow tile",
   parameters: { cell: 150 },
-  args: { state: "joining", notice: <CallTileNotice plain icon="clock" words="Out of plan usage until 6:20 PM" /> },
+  args: { state: "listening", notice: <CallTileNotice plain icon="clock" words="Out of plan usage until 6:20 PM" /> },
 };
 export const Person: Story = {
   args: {
