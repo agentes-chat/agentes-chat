@@ -555,7 +555,7 @@ const CACHE_LOOKBACK = 20;
 export function spokenMessages(messages: { role: "user" | "assistant"; content: string }[], lines: boolean) {
   const spoken = messages.map(({ role, content }) => ({
     role,
-    content: ((lines && content.match(/\s*\S[^]*?(?=\n\S|$)/g)) || [content]).map(
+    content: ((lines && content.match(/\s*\S.*?(?=\n\S|$)/gs)) || [content]).map(
       (text): ContentBlock & { type: "text" } => ({ type: "text", text }),
     ),
   }));
