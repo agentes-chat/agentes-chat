@@ -332,6 +332,7 @@ function MePage() {
           icon="archive"
           label={t("channel.archivedTitle")}
           value={String(archived)}
+          figure
           chevron
           onPress={() => open("/archived-channels")}
         />
@@ -497,7 +498,7 @@ function MePage() {
                 label={org.org.name}
                 sub={workspaceSub}
                 // What's unread in the other workspaces (ADR 0154).
-                {...(elsewhere > 0 ? { value: String(elsewhere) } : {})}
+                {...(elsewhere > 0 ? { value: String(elsewhere), figure: true } : {})}
                 chevron
                 onPress={() => open("/me/workspaces")}
               />
