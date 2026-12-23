@@ -1424,7 +1424,10 @@ class AudioRecorder {
     this.on = audio.on = false;
     this.ready = false;
   };
-  release = noop;
+  release = () => {
+    this.on = audio.on = false;
+    this.ready = false;
+  };
 }
 standIn("expo-audio", () => ({
   RecordingPresets: { HIGH_QUALITY: {} },

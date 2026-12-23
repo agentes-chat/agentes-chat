@@ -96,6 +96,9 @@ export async function settle(times = 4) {
   for (let i = 0; i < times; i++) await act(() => new Promise((r) => setTimeout(r, 0)));
 }
 
+/** Leaves the screen drawn: everything on it goes. */
+export const leave = () => cleanup();
+
 /** Waits for `check` to pass: for what takes real time (sealing a secret). */
 export const until = (check: () => void) => testing.waitFor(check, { timeout: 10_000 });
 

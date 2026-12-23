@@ -148,25 +148,29 @@ export function useVoiceTake(target: VoiceTarget) {
   // conversation opens: making one sets up the audio session, and it held every conversation's first render (and so
   // its push) for a tenth of a second to seconds. Released with the composer.
   const recorderRef = useRef<AudioRecorder | null>(null);
+  /** The composer left the screen: a recorder made from here on would have nothing to stop it. */
+  const gone = useRef(false);
   const recorderNow = useCallback((): AudioRecorder => {
     if (!recorderRef.current) recorderRef.current = new AudioModule.AudioRecorder(nativeRecording(RECORDING));
     return recorderRef.current;
   }, []);
   const prepare = useCallback(async () => {
+    if (gone.current) return;
     const recorder = recorderNow();
     if (mustPrepare(Platform.OS, recorder.getStatus())) await recorder.prepareToRecordAsync();
   }, [recorderNow]);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
       try {
         recorderRef.current?.release();
       } catch {
         // Already gone with the native module.
       }
       recorderRef.current = null;
-    },
-    [],
-  );
+    };
+  }, []);
   const [phase, setPhaseState] = useState<VoicePhase>("idle");
   const [seconds, setSeconds] = useState(0);
   const [listening, setListening] = useState(false);
@@ -479,12 +483,21 @@ export function useVoiceTake(target: VoiceTarget) {
     else void pause();
   }, [pause, setWave, recorderNow, send]);
 
-  /** Records from now: `ready` when the recorder got ready while the finger was down (`warm`). */
+  /**
+   * Records from now: `ready` when the recorder got ready while the finger was down (`warm`). False when nobody waits
+   * for it any more (the conversation left, the take deleted, the app in the background while the recorder got ready):
+   * it never starts then, since nothing on screen could stop it.
+   */
   const record = useCallback(
-    async (ready = false) => {
+    async (ready = false): Promise<boolean> => {
       if (!ready) {
         await voiceAudio(true);
         await prepare();
+      }
+      const wanted = phaseRef.current === "hold" || phaseRef.current === "locked";
+      if (gone.current || !wanted || AppState.currentState === "background") {
+        void appAudio();
+        return false;
       }
       // Again after the recorder set the session up itself: the take's haptics reach the hand.
       allowFeedbackWhileRecording();
@@ -492,6 +505,7 @@ export function useVoiceTake(target: VoiceTarget) {
       stretchAt.current = Date.now();
       progress.value = 1;
       timer.current = setInterval(tick, TICK_MS);
+      return true;
     },
     [prepare, progress, recorderNow, tick],
   );
@@ -565,11 +579,11 @@ export function useVoiceTake(target: VoiceTarget) {
       setPhase("hold");
       // The recorder starts once the sound has rung (ready by then: it got ready while the finger was down).
       const [ready] = await Promise.all([warmed ?? false, wait(START_SOUND_MS)]);
-      await record(ready);
-      // Deleted while the recorder was starting (`cancel` found nothing to stop yet): it stops here, not never.
-      if (phaseRef.current === "idle") return void (await cancel(false));
-      recording = true;
+      recording = await record(ready);
+      // Being deleted, `cancel` ends it once its wave has folded.
+      if (!recording && !gone.current && (phaseRef.current as VoicePhase) !== "discarding") void reset();
     } catch (error) {
+      if (gone.current) return;
       if (deviceFailure(error)) reportError(error, { where: "voice.record" });
       toast({ title: t("voice.failed"), icon: "x" });
       void reset();
@@ -577,7 +591,7 @@ export function useVoiceTake(target: VoiceTarget) {
       starting.current = false;
     }
     if (recording && released.current) await send();
-  }, [cancel, record, reset, sayRefusal, send, setPhase, t, toast]);
+  }, [record, reset, sayRefusal, send, setPhase, t, toast]);
 
   /** The finger came up: a hold sends; a lock already took over. */
   const release = useCallback(() => {
@@ -610,17 +624,9 @@ export function useVoiceTake(target: VoiceTarget) {
     setWave(wavePaths(levels.current, width.current, LIVE_WAVE, true));
     setPhase("locked");
     try {
-      await record();
-      // Deleted while the recorder was starting (`cancel` found nothing to stop yet): it stops here, not never.
-      if (phaseRef.current !== "locked") {
-        stopTimer();
-        stretchAt.current = 0;
-        const recorder = recorderNow();
-        await recorder.stop();
-        if (recorder.uri) removeFile(recorder.uri);
-        void appAudio();
-      }
+      if (!(await record()) && !gone.current && phaseRef.current === "locked") await held();
     } catch (error) {
+      if (gone.current) return;
       if (deviceFailure(error)) reportError(error, { where: "voice.resume" });
       toast({ title: t("voice.failed"), icon: "x" });
       void appAudio();
@@ -628,7 +634,7 @@ export function useVoiceTake(target: VoiceTarget) {
     } finally {
       ending.current = false;
     }
-  }, [setWave, record, recorderNow, held, sayRefusal, setPhase, stopTimer, t, toast]);
+  }, [setWave, record, held, sayRefusal, setPhase, t, toast]);
 
   const listen = useCallback(async () => {
     if (phaseRef.current !== "paused" || ending.current) return;
