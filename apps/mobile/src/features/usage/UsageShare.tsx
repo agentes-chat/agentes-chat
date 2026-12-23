@@ -239,6 +239,7 @@ function Small({ shot, picked, onPick }: { shot: PosterShot; picked: boolean; on
         onPick();
       }}
       style={[styles.small, picked ? { backgroundColor: c.plate } : null]}
+      contentStyle={styles.smallContent}
     >
       <View style={[styles.thumb, { backgroundColor: c.plate }]}>
         <Dusk before={null} after={image} k={still} {...SMALL} />
@@ -288,7 +289,8 @@ const styles = StyleSheet.create({
   stage: { height: STAGE, alignItems: "center", justifyContent: "center" },
   poster: { borderRadius: 12, overflow: "hidden" },
   pictures: { flexDirection: "row", justifyContent: "center", gap: 8 },
-  small: { alignItems: "center", gap: 4, padding: 4, borderRadius: 12 },
+  small: { borderRadius: 12 },
+  smallContent: { alignItems: "center", gap: 4, padding: 4 },
   thumb: { ...SMALL, borderRadius: 8, overflow: "hidden" },
   picked: { fontWeight: "600" },
   acts: { gap: 8 },
