@@ -752,11 +752,16 @@ went to one end, then aimed again for each thing learned meanwhile, behind the s
   (on Android too), the pill of a request sure to be out of view, and the request that waited over the field the last
   time this conversation was open, with the room it took then. One decided meanwhile is gone before anything shows. A
   scroll with nowhere to go ends at once, where it waited for an event that never comes (our patch of Legend List).
-- **A conversation comes in with its slide** on both systems, never faded in on top of it.
+- **A conversation's words are there before its screen slides**, or come in softly over it: ready within 50 ms of the
+  screen they show at once, later they take 160 ms to come in, slide or not. All at once in the middle of the slide they
+  read as the screen blinking. What was kept here shows without waiting more than 120 ms for what came since, which
+  comes in under the "Novas" line, and the shapes of a conversation not here stand only past 450 ms. What makes most
+  openings the first kind is ADR 0268's reading ahead.
 
 Web: its canvases are the browser's, and its conversations change in place.
 
 Code: `src/agent/{AgentAvatar.tsx,AuraFace.tsx,aura-layout.ts,native-still.ts}`, `src/lib/app-perf.ts`,
 `src/agent/clock.ts`, `src/sky/clock.ts`, `src/features/chat/{ask-store.ts,dock-height.ts}`,
-`src/features/chat/screen/{ChatList.tsx,rows.ts,useDockFollow.ts,useFollowEnd.ts}`, `patches/@legendapp%2Flist`; tests
-`apps/mobile/test/{drawing-numbers,aura-layout,clock}.test.ts`, `features/{asks,chat-prepare,chat-open-send}.test.ts`.
+`src/features/chat/screen/{ChatList.tsx,rows.ts,useDockFollow.ts,useFollowEnd.ts}`, `src/features/chat/scroll.ts`,
+`patches/@legendapp%2Flist`; tests `apps/mobile/test/{drawing-numbers,aura-layout,clock}.test.ts`,
+`features/{asks,chat-prepare,chat-open-send}.test.ts`, `features/chat-reading.test.tsx`.

@@ -329,6 +329,46 @@ describe("opening", () => {
     expect(shown()).toBe(1);
   });
 
+  test("what came since still on its way: the words here show, and it glides to the line once in, unless I touched it", async () => {
+    const late = async (then: () => void) => {
+      const state = unread();
+      const newer = state.messages.splice(6);
+      let answer = () => {};
+      await openTwice(
+        {},
+        {
+          state,
+          between: (api) => {
+            const read = api.chat.messages;
+            const came = new Promise<void>((r) => {
+              answer = r;
+            });
+            api.chat.messages = async (...asks) => came.then(() => read(...asks));
+            state.messages.push(...newer);
+            chatList.moves.splice(0);
+          },
+        },
+      );
+      await pass(150);
+      expect([chatList.moves, shown(/line 5/)]).toEqual([[], 1]);
+      await act(async () => {
+        tell("reduceMotionChanged", false);
+        then();
+      });
+      answer();
+      await pass();
+      const { data } = chatList.props;
+      expect(data.map((row: { key: string }) => row.key)).toContain("unseen-divider");
+      return chatList.moves.map(({ to, animated, index }) => [to, animated, data[index]?.key]);
+    };
+    expect(await late(() => {})).toEqual([["index", true, "unseen-divider"]]);
+    const touch = () => {
+      const down = { nativeEvent: { identifier: 0, pageX: 20, pageY: 400 } };
+      for (const at of above(on().getAllByText(/line 5/)[0] as Element)) given.get(at)?.onTouchStart?.(down);
+    };
+    expect(await late(touch)).toEqual([]);
+  });
+
   test("not when it was opened at a message, or for its latest", async () => {
     const lines = () => chatList.props.data.filter((row: { key: string }) => row.key === "unseen-divider");
     const state = unread();
@@ -420,7 +460,7 @@ describe("opening", () => {
     expect([shown(), shapes()]).toEqual([HIDDEN, true]);
     await goBy(2000);
     expect([shown(), shapes()]).toEqual([1, true]);
-    await goBy(100);
+    await goBy(200);
     expect([shown(), shapes()]).toEqual([1, false]);
   });
 

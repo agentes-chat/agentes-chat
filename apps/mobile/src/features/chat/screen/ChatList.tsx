@@ -30,6 +30,7 @@ import {
 } from "react-native";
 import { KeyboardEvents, type useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
+  Easing,
   type SharedValue,
   useAnimatedRef,
   useAnimatedStyle,
@@ -148,6 +149,11 @@ const SHOW_LIST_MS = 700;
  * sooner, it stood empty, or jumped to the line under the person's eyes. Its skeleton stands until then.
  */
 const SHOW_LIST_LATE_MS = 2500;
+/**
+ * How long the words kept here wait for what came since (ms), as the page starts to slide: in by then, the conversation
+ * opens at the "Novas" line. Past it they show, and what is new comes in under them.
+ */
+const NEWS_WAIT_MS = 120;
 /**
  * How long the threads' links and the agents' questions (rows the list waits for, `rowsComplete`) may hold the
  * conversation once its messages are in (ms): past it, it shows and a late one grows its row.
@@ -377,9 +383,12 @@ export function useListPlacement({
   // shows. From a little opacity, not none, so the glass inside rows keeps drawing.
   const listShown = useSharedValue(0.05);
   const listFade = useAnimatedStyle(() => ({ opacity: listShown.value }));
-  // Read at placement, even if it took another frame to reach the end. The slide is already revealing
-  // this content. Stacking a second fade on it made a ready conversation look empty halfway through the push.
-  const revealDuration = useLatest(() => listRevealMs(movement, !settled));
+  const committedAt = useRef(0);
+  useLayoutEffect(() => {
+    committedAt.current = Date.now();
+  }, []);
+  // Read at placement, even if it took another frame to reach the end.
+  const revealDuration = useLatest(() => listRevealMs(movement, Date.now() - committedAt.current));
   // Until then the conversation's skeleton stands where the messages will, and gives way to them as they fade in
   // (`ChatSkeleton`, by `listShown`).
   const placed = useValueOf(cachedSlide ? WAITING_FOR_SLIDE : listPlaced);
@@ -387,6 +396,10 @@ export function useListPlacement({
   useEffect(() => (empty ? undefined : holdWhileOpening(listPlaced, frameClock.holdIdle)), [empty, listPlaced]);
   // Opening at the latest message (no "Novas" line to open at, no message asked for): set once the lists say so.
   const opensAtEnd = useRef(false);
+  // Where the person left off is settled: nothing unread, its line is here, or the fresh page came without one.
+  const atReadDone = useRef(false);
+  // On its way to that line (`openAtLine`).
+  const goingToLine = useRef(false);
   const revealing = useRef(false);
   const revealList = useCallback(() => {
     if (revealing.current) return;
@@ -394,7 +407,7 @@ export function useListPlacement({
     if (PERF_BENCH) markChatOpening("reveal");
     const show = () => {
       const duration = revealDuration();
-      listShown.value = duration ? withTiming(1, { duration }) : 1;
+      listShown.value = duration ? withTiming(1, { duration, easing: Easing.out(Easing.cubic) }) : 1;
       listPlaced.set(true);
       inPlace.current = true;
       watchList();
@@ -402,7 +415,9 @@ export function useListPlacement({
       // Measuring builds only: how long it took to show, and a scripted scroll when a bench link asked (`perf-bench`).
       if (PERF_BENCH) chatShown(listRef.current);
     };
-    if (!opensAtEnd.current) {
+    // Placed already, at the "Novas" line or at a message asked for. With what came since still on its way, the words
+    // here show at their end, where the line will be.
+    if (!opensAtEnd.current && atReadDone.current) {
       show();
       return;
     }
@@ -412,6 +427,8 @@ export function useListPlacement({
     const atEnd = (there: () => void) =>
       whenAtEnd({
         gap: () => {
+          // What is new came in these very frames: the list goes to its line, no longer to its end.
+          if (goingToLine.current) return 0;
           const gap = listRef.current?.getState().distanceFromEnd;
           if (PERF_BENCH) noteChatOpeningValue(`endGap${looks++}`, gap);
           return gap;
@@ -435,7 +452,6 @@ export function useListPlacement({
     revealList();
   }, [revealList]);
   const listReady = useRef(false);
-  const goingToLine = useRef(false);
   useEffect(() => {
     if (!showList) return;
     let timer = setTimeout(() => {
@@ -481,13 +497,13 @@ export function useListPlacement({
   // The list laid out (`onReady`) shows only once where it opens is settled: placed at its end and taken to the line
   // after, it showed its end and then jumped. `SHOW_LIST_LATE_MS` still shows it whatever happens.
   const checkInitialLine = useRef<(() => void) | null>(null);
-  const atReadDone = useRef(false);
+  const newsWaitOver = useRef(false);
   // The rows' own reads (`rowsComplete`) hold it no longer than `ROWS_WAIT_MS` once the messages are in.
   const rowsWaitOver = useRef(false);
   const revealOpened = useCallback(() => {
     if (
       listReady.current &&
-      atReadDone.current &&
+      (atReadDone.current || newsWaitOver.current) &&
       !goingToLine.current &&
       (rowsCompleteRef.current || rowsWaitOver.current)
     )
@@ -515,6 +531,16 @@ export function useListPlacement({
     if (PERF_BENCH) markChatOpening("rowsComplete");
     revealOpened();
   }, [rowsComplete, revealOpened]);
+  const knowsWhereToOpen = openFrom !== undefined;
+  useEffect(() => {
+    if (!showList || !knowsWhereToOpen) return;
+    const timer = setTimeout(() => {
+      newsWaitOver.current = true;
+      if (PERF_BENCH) markChatOpening("newsWaitOver");
+      revealOpened();
+    }, NEWS_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [showList, knowsWhereToOpen, revealOpened]);
   useEffect(() => {
     if (!showList || rowsComplete) return;
     const timer = setTimeout(() => {
@@ -542,10 +568,10 @@ export function useListPlacement({
       });
     });
   }, [showList, reader, listRef, touched, aimed, listPlaced, movement]);
-  // The line at the top of the room under the bar, with no glide, what came since right under it (sent to the top as
-  // is, it landed under the bar, the line and the first new message hidden). The list stops following its end there,
-  // as when reading a long message from its top. The line is a row this same render puts in: the list has it a frame
-  // or two on.
+  // The line at the top of the room under the bar, what came since right under it (sent to the top as is, it landed
+  // under the bar, the line and the first new message hidden): with no glide before the conversation shows, gliding
+  // once it does. The list stops following its end there, as when reading a long message from its top. The line is a
+  // row this same render puts in: the list has it a frame or two on.
   const openAtLine = useCallback(
     (key: string) =>
       new Promise<void>((landed) => {
@@ -567,7 +593,8 @@ export function useListPlacement({
             return;
           }
           const viewOffset = band.current.top + BAND_GAP;
-          void list.scrollToIndex({ index, animated: false, viewPosition: 0, viewOffset }).finally(landed);
+          const animated = listPlaced.get() && movement.animated;
+          void list.scrollToIndex({ index, animated, viewPosition: 0, viewOffset }).finally(landed);
         };
         if (openingLine && key === openingKey) {
           const check = () => {
@@ -586,7 +613,7 @@ export function useListPlacement({
           requestAnimationFrame(go);
         }
       }),
-    [aimed, letGo, band, listRef, openingKey, openingLine, setAtEnd, setReadHold],
+    [aimed, letGo, band, listPlaced, listRef, movement, openingKey, openingLine, setAtEnd, setReadHold],
   );
   useEffect(() => {
     if (atReadDone.current || openFrom === undefined) return;
@@ -610,6 +637,9 @@ export function useListPlacement({
       return;
     }
     setPlacedDivider(key);
+    // It showed without the line and is already in the person's hands: what came joins it as anything said while it is
+    // open, under the line.
+    if (listPlaced.get() && touched.get()) return;
     goingToLine.current = true;
     void openAtLine(key).then(() => {
       goingToLine.current = false;
@@ -627,11 +657,13 @@ export function useListPlacement({
     rows,
     list,
     meId,
+    listPlaced,
     openAtLine,
     releaseAtEnd,
     revealOpened,
     setPlacedDivider,
     setReadHold,
+    touched,
   ]);
 
   // Opened with something unread that isn't at its end: a reply in a thread, one link under its root in the latest
@@ -659,7 +691,8 @@ export function useListPlacement({
       opened.at,
       meId,
     );
-    if (!root) return;
+    // It may already show and be in the person's hands: they stay where they are.
+    if (!root || (listPlaced.get() && touched.get())) return;
     settling.current = false;
     seekQuietly(root);
   }, [
@@ -671,7 +704,9 @@ export function useListPlacement({
     channelThreads.data,
     top.data,
     meId,
+    listPlaced,
     seekQuietly,
+    touched,
   ]);
 
   // ── Reading from the top ──

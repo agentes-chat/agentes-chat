@@ -24,11 +24,10 @@ test("a conversation opens with the dock's room known before the list places its
   // from the UI thread that landed after the list said it was placed: Legend List #586).
 });
 
-test("placed messages are fully visible during a push and with reduced motion", () => {
-  expect(listRevealMs(scrollMotion(false), true)).toBe(0);
-  expect(listRevealMs(scrollMotion(false), false)).toBe(80);
-  expect(listRevealMs(scrollMotion(true), true)).toBe(0);
-  expect(listRevealMs(scrollMotion(true), false)).toBe(0);
+test("words in place before the page moves are there at once; later they come in softly, never with less motion", () => {
+  expect(listRevealMs(scrollMotion(false), 20)).toBe(0);
+  expect(listRevealMs(scrollMotion(false), 120)).toBeGreaterThan(0);
+  expect(listRevealMs(scrollMotion(true), 120)).toBe(0);
 });
 
 test("sending and following the end share the motion setting and never pull a reader out of history", () => {

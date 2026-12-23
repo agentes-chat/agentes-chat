@@ -21,8 +21,12 @@ import {
 import { lookRows, type RowLook } from "./look";
 import { LIST_REVEAL_MS } from "./scroll";
 
-/** A conversation that is ready sooner than this never shows its skeleton (no flash on one already loaded). */
-export const SKELETON_AFTER_MS = 150;
+/**
+ * A conversation that is ready sooner than this never shows its skeleton: about the screen's slide and a phone's
+ * answer. Shown while the page still slid, the shapes stood there for a moment and gave way: two changes where one
+ * soft arrival of the words is enough.
+ */
+export const SKELETON_AFTER_MS = 450;
 
 interface SkeletonProps {
   look: RowLook;

@@ -23,12 +23,17 @@ const INSTANT = { animated: false } as const;
 /** Stable options for the list and for explicit jumps. Reduced motion still follows a conversation at its end. */
 export const scrollMotion = (reduced: boolean) => (reduced ? INSTANT : GLIDE);
 
-/** How long the list takes to come in where its shapes stand. */
-export const LIST_REVEAL_MS = 80;
+/** How long the words take to come in, most of it in their first half (`withTiming`'s ease out). */
+export const LIST_REVEAL_MS = 160;
+/** Placed this soon after the screen was committed (ms), the words are there before the page moves. */
+const AT_ONCE_MS = 50;
 
-/** A native push already brings the placed rows in. Fade only when the list appears on a stationary screen. */
-export const listRevealMs = (motion: ReturnType<typeof scrollMotion>, sliding: boolean) =>
-  motion.animated && !sliding ? LIST_REVEAL_MS : 0;
+/**
+ * How long the words take to come in, placed `after` ms from the screen's commit: at once before the page moves, else
+ * softly, also while it still slides. All at once in the middle of the slide, they read as the screen blinking.
+ */
+export const listRevealMs = (motion: ReturnType<typeof scrollMotion>, after: number) =>
+  motion.animated && after > AT_ONCE_MS ? LIST_REVEAL_MS : 0;
 
 /** While the first rows are being measured, an estimated height changing above the viewport
  * is a layout correction. Animating it can pull the entire conversation down and then back up. */
