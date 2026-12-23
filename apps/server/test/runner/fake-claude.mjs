@@ -94,7 +94,7 @@ if (flag("--json-schema") !== undefined) {
   process.exit(0);
 }
 if (flag("--input-format") === undefined) await task();
-if (args.includes("--no-session-persistence")) {
+if (args.includes("--system-prompt-file")) {
   (await import("./fake-claude-voice.mjs")).speak();
   await new Promise(() => {});
 }
