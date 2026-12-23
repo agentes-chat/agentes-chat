@@ -242,9 +242,10 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
       const { micOn, cameraOn, screenOn } = event;
       const changed = await setCallMedia(db, call.id, who, { micOn, cameraOn, screenOn });
       if (who.kind === "agent" && screenOn !== null) {
-        if (event.screenAsked) await setScreenBy(db, call.id, who.id, screenOn ? "ask" : "stopped", true);
+        // A screen on already is told again: now someone asked for it.
+        if (event.screenAsked) return setScreenBy(db, call.id, who.id, screenOn ? "ask" : "stopped", true);
         // Its work turned it on as someone was asking it off: the stop wins.
-        else if (screenOn && changed && (await screenStopped(db, call.id, who.id)))
+        if (screenOn && changed && (await screenStopped(db, call.id, who.id)))
           await deps.voice.shareAgent(call.orgId, call.id, who.id, false).catch(() => {});
       }
       return changed;

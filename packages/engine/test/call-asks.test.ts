@@ -485,6 +485,38 @@ test("a screen someone asked for stays when the agent's work ends; one only its 
   await endCall(calls, call.id, "empty");
 });
 
+test("the apps hear that an agent's screen was asked for, also when its work had it on already", async () => {
+  await onDesktopComputer();
+  const { room, call } = await callWithAgent("asks-who-asked");
+  const ctx = { db: f.db, orgId: f.org.id, agentId: f.agent.id, channelId: room.id, runId: "" } as ToolContext;
+  const share = (await createCallVoiceToolSource(calls).tools(ctx)).find((t) => t.name === "share_call_screen");
+  if (!share) throw new Error("not listed in the call");
+  const heard: unknown[] = [];
+  f.pubsub.subscribe(channelTopic(room.id), (e) => {
+    if (e.type !== "call.updated") return;
+    const { participants } = (e as unknown as { call: { participants: { id: string }[] } }).call;
+    heard.push(participants.find((p) => p.id === f.agent.id));
+  });
+  await setScreenBy(f.db, call.id, f.agent.id, "work");
+  await applyVoiceEvents(calls, [screenEvent("who-work", call.id, true)]);
+  expect(heard.at(-1)).toMatchObject({ screenOn: true, screenAsked: false });
+  // By the agent's own tool: the voice service has nothing new to say.
+  await share.execute({ show: true }, ctx);
+  expect(heard.at(-1)).toMatchObject({ screenOn: true, screenAsked: true });
+  await applyVoiceEvents(calls, [screenEvent("who-stop", call.id, false, true)]);
+  expect(heard.at(-1)).toMatchObject({ screenOn: false, screenAsked: false });
+  // Said by the voice service, of a screen it had turned on by itself.
+  await applyVoiceEvents(calls, [
+    screenEvent("who-again", call.id, true, true),
+    screenEvent("who-gone", call.id, false),
+    screenEvent("who-self", call.id, true),
+  ]);
+  expect(heard.at(-1)).toMatchObject({ screenOn: true, screenAsked: false });
+  await applyVoiceEvents(calls, [screenEvent("who-said", call.id, true, true)]);
+  expect(heard.at(-1)).toMatchObject({ screenOn: true, screenAsked: true });
+  await endCall(calls, call.id, "empty");
+});
+
 test("a screen someone asked off stays off through the agent's work, until someone asks for it again", async () => {
   await onDesktopComputer();
   const { room, call } = await callWithAgent("asks-stop-sticks");

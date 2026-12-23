@@ -151,7 +151,9 @@ export async function callView(db: Executor, call: CallRow, channelKind?: string
         id: (p.kind === "person" ? p.userId : p.agentId) ?? "",
         state: p.state,
         voice: p.kind === "agent" ? (p.voice ?? "on") : null,
-        ...(p.kind === "agent" ? { office: offices.get(p.agentId ?? "") ?? null } : {}),
+        ...(p.kind === "agent"
+          ? { office: offices.get(p.agentId ?? "") ?? null, screenAsked: p.screenBy === "ask" }
+          : {}),
         micOn: p.micOn,
         cameraOn: p.cameraOn,
         screenOn: p.screenOn,

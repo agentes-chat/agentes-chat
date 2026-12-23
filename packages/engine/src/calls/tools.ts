@@ -13,7 +13,7 @@ import { REQUEST_PERMISSION_TOOL } from "../tools/permission";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
 import { inviteByName } from "./bridge";
-import { CALL_SCREEN_OFF_JOB, type CallsDeps, screenStopped, setScreenBy } from "./calls";
+import { CALL_SCREEN_OFF_JOB, type CallsDeps, publishCall, screenStopped, setScreenBy } from "./calls";
 import { callChannel, callTranscript, markedLine } from "./recap";
 
 const { agents, agentRuns, calls, callParticipants, messages } = schema;
@@ -330,6 +330,11 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
       if (!(await setScreenBy(ctx.db, live.id, ctx.agentId, show ? "ask" : "stopped", !show || again)))
         return SCREEN_STOPPED;
       await voice.shareAgent(ctx.orgId, live.id, ctx.agentId, show);
+      // One on already changes nothing at the voice service, so nothing else tells the apps it was asked for.
+      if (show && live.screenBy !== "ask") {
+        const [call] = await ctx.db.select().from(calls).where(eq(calls.id, live.id));
+        if (call?.state === "live") await publishCall(deps, call, "call.updated");
+      }
       return {
         content: show
           ? "Your screen shows in the call now. Your browser's page appears on it from your next browser step."

@@ -165,7 +165,7 @@ not said yet), cleared when the person or agent leaves, and travel in the call's
 ends. One its own work opened (`work`) leaves a minute after that work ends (`call.screen_off`). One someone asked off
 (`stopped`: the same tool with `show: false`, or a `media` event with `screenAsked` and the screen off) stays off
 whatever the agent works on, until someone asks for it again. A screen the voice service turned on by itself is not
-core's to take down.
+core's to take down. The call's view tells the apps which screens someone asked for (`screenAsked`).
 
 **What an agent needs to show its screen.** Its tile shows its desktop, so its browser has to run there. For an agent
 in a live call `browser:use` is enough: `showsDesktop` puts its browser on its desktop and lets who may watch the
