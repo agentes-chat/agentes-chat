@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { type ApiClient, ApiError } from "@agenteschat/client";
 import { useState } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
-import { withChatPrefs } from "../../../web/test/fake-api";
+import { meWithRole, withChatPrefs } from "../../../web/test/fake-api";
 import {
   above,
   Before,
@@ -128,6 +128,33 @@ describe("what is on screen is read, and nothing else", () => {
     await toMe({ type: "channel.activity", channelId: ENG_ID, threadId: "m-1", dm: false } as never);
     expect(asked(state, "dms.markRead")).toHaveLength(1);
   });
+});
+
+test("a public channel I'm not in says so, never that it is empty; joined, its messages show", async () => {
+  const state = seedState();
+  meWithRole(state, ["post"]);
+  const eng = state.channels.find((c) => c.id === ENG_ID);
+  if (!eng) throw new Error("no channel");
+  eng.isMember = false;
+  await openChat({
+    state,
+    server: (api) => {
+      const read = api.chat.messages;
+      api.chat.messages = async (...asks) => {
+        if (!eng.isMember) throw new ApiError(404, "not_found", "Channel not found");
+        return read(...asks);
+      };
+    },
+  });
+  expect(words()).toContain("You're not in this channel");
+  expect(words()).toContain("Join to read the messages");
+  expect(words()).not.toContain("Achei a causa");
+  expect(words()).not.toContain("Messages show up here");
+  await press("Join the channel");
+  await pass();
+  expect(asked(state, "chat.join")).toHaveLength(1);
+  expect(words()).toContain("Achei a causa");
+  expect(words()).not.toContain("You're not in this channel");
 });
 
 describe("older messages", () => {
