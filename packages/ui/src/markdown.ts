@@ -94,7 +94,8 @@ const FENCE = /^\s*```/;
 
 /**
  * A `#` heading line's level and title, without the `#`s and spaces that may close it (`## Title ##` → "Title"), or
- * null. Read by index past the opening `#`s: a lazy title followed by `\s*#*\s*$` takes time cubic in a long line.
+ * null. Ones right after a word are its own ("C#"). Read by index past the opening `#`s: a lazy title followed by
+ * `\s*#*\s*$` takes time cubic in a long line.
  */
 export function headingOf(line: string): { level: number; title: string } | null {
   const level = /^#{1,6}(?=\s)/.exec(line)?.[0].length;
@@ -103,6 +104,7 @@ export function headingOf(line: string): { level: number; title: string } | null
   if (/[\n\r\u2028\u2029]/.test(title)) return null;
   let end = title.length;
   while (end > 0 && title[end - 1] === "#") end--;
+  if (/\S/.test(title[end - 1] ?? " ")) end = title.length;
   return { level, title: title.slice(0, end).trimEnd() };
 }
 

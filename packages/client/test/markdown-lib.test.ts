@@ -267,6 +267,9 @@ describe("long lines", () => {
     expect(headingOf("## Notes ##")).toEqual({ level: 2, title: "Notes" });
     expect(headingOf("### Plan #")).toEqual({ level: 3, title: "Plan" });
     expect(headingOf("# Título  ")).toEqual({ level: 1, title: "Título" });
+    // A word's own mark stays.
+    expect(headingOf("## Notes on C#")).toEqual({ level: 2, title: "Notes on C#" });
+    expect(headingOf("## C# ##")).toEqual({ level: 2, title: "C#" });
     expect(headingOf("#NoSpace")).toBeNull();
     expect(headingOf("####### seven")).toBeNull();
   });
