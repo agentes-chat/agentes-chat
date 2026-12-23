@@ -4,6 +4,7 @@ import {
   isZoomed,
   type Point,
   panBy,
+  sameShape,
   stepZoom,
   wheelIntent,
   wheelZoom,
@@ -32,11 +33,6 @@ const FITTED: ZoomView = { scale: 1, x: 0, y: 0 };
 const DOUBLE_CLICK_ZOOM = 2;
 /** Arrow keys move the zoomed picture this share of it. */
 const ARROW_STEP = 0.1;
-/**
- * A picture whose shape moves less than this is the same one: the media sends it at several sizes, each rounded to
- * whole pixels, and zooming in asks for a bigger one.
- */
-const SAME_SHAPE = 0.02;
 
 const to = (v: ZoomView, scale: number, at: Point) => zoomAt(v, scale, at, UNIT, UNIT, ZOOM_VIEW_MAX);
 const pan = (v: ZoomView, dx: number, dy: number) => panBy(v, dx, dy, UNIT, UNIT);
@@ -88,7 +84,7 @@ export function ZoomScreen({
   const seen = useRef(shape);
   // biome-ignore lint/correctness/useExhaustiveDependencies: fitted again when it goes off or shows another picture
   useEffect(() => {
-    const other = shape !== null && (seen.current === null || Math.abs(shape / seen.current - 1) > SAME_SHAPE);
+    const other = shape !== null && (seen.current === null || !sameShape(seen.current, shape));
     if (other) seen.current = shape;
     if (on && !other) return;
     pointers.current.clear();
