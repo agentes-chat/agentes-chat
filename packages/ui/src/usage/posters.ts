@@ -271,30 +271,40 @@ function city(s: Scene) {
     roster(s, side, h - 118, 1010, 58);
     brand(s, w - side, h - 76, 32, "right");
   } else {
-    roster(s, side, base + 84, w - 2 * side + 30, 68);
+    roster(s, side, base + 84, w - 2 * side, 68);
     brand(s, side, h - (story ? 250 : 74), 36);
   }
 }
 
-/** Who used how much, by face: the city's legend. */
+/**
+ * Who used how much, by face: the city's legend, a line of its own. Each takes the room its words need, and the ones that
+ * used the least stay out when the line is full: a name whole says more than one more cut short.
+ */
 function roster(s: Scene, x: number, y: number, width: number, size: number) {
   const { pen, data, r } = s;
-  const step = width / Math.max(4, data.agents.length);
-  data.agents.forEach((a, i) => {
+  const lead = size * 1.36;
+  const apart = size * 0.32;
+  const share = sans(s, size * 0.5, 700);
+  const name = sans(s, size * 0.4, 400, { alpha: 0.8 });
+  const all = data.agents.map((a) => {
+    const said = Math.min(pen.measure(nameOf(s, a), name), size * 3.4);
+    return { a, words: Math.max(pen.measure(data.words.percent(a.share), share), said) };
+  });
+  const taken = (n: number) => all.slice(0, n).reduce((sum, { words }) => sum + lead + words, (n - 1) * apart);
+  let n = all.length;
+  while (n > 1 && taken(n) > width) n--;
+  const gap = apart + Math.min(size * 0.5, (width - taken(n)) / Math.max(1, n - 1));
+  let left = x;
+  all.slice(0, n).forEach(({ a, words }, i) => {
     const k = stretch(r, 0.55 + i * 0.05, 0.8 + i * 0.05);
+    const at = left;
     pen.group({ alpha: k }, () => {
-      const left = x + i * step;
-      face(pen, a, left, y + (1 - k) * 14, size);
-      const words = left + size * 1.36;
-      pen.text(data.words.percent(a.share), words, y + size * 0.44, sans(s, size * 0.5, 700));
-      const [name, style] = fitted(
-        pen,
-        nameOf(s, a),
-        step - size * 1.36 - 12,
-        sans(s, size * 0.4, 400, { alpha: 0.8 }),
-      );
-      pen.text(name, words, y + size * 0.96, style);
+      face(pen, a, at, y + (1 - k) * 14, size);
+      pen.text(data.words.percent(a.share), at + lead, y + size * 0.44, share);
+      const [line, style] = fitted(pen, nameOf(s, a), words, name);
+      pen.text(line, at + lead, y + size * 0.96, style);
     });
+    left += lead + words + gap;
   });
 }
 

@@ -160,6 +160,17 @@ describe("the pictures", () => {
         }
       });
 
+  test("the city's legend says each name whole, and leaves out who used the least when they don't all fit", () => {
+    const said = (names: string[]) => draw("city", "post", data({ agents: agents(names) })).map((l) => l.words);
+    expect(said(["Ada", "Lodi", "Iris", "Pensadora", "Theo"])).toEqual(
+      expect.arrayContaining(["Ada", "Lodi", "Iris", "Pensadora", "Theo"]),
+    );
+    const names = ["Pesquisadora", "Atendimento", "Financeiro", "Coordenadora", "Theo"];
+    const some = said(names);
+    expect(some).toEqual(expect.arrayContaining(names.slice(0, 3)));
+    expect(some).not.toContain("Theo");
+  });
+
   test("what the person left out is on none of them", () => {
     for (const id of ["city", "team", "night", "receipt"] as const) {
       const words = draw(id, "post", data(), { workspace: false, names: false, cost: false })
