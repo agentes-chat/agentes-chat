@@ -231,6 +231,21 @@ test("a LISTEN made again is judged by the heartbeats sent since: a slow NOTIFY 
   await pubsub.close?.();
 });
 
+test("a LISTEN made again that dies too is found deaf and made again as the first was", async () => {
+  jest.useFakeTimers();
+  const { notifier, state, killListen } = flakyPostgres({ restart: true });
+  const troubles: PubSubTrouble[] = [];
+  const pubsub = await createPostgresPubSub(notifier, { heartbeatMs: 10, onTrouble: (kind) => troubles.push(kind) });
+  const { resumed } = watch(pubsub);
+  for (const deaths of [1, 2]) {
+    killListen();
+    await passUntil(() => resumed.length === deaths);
+    expect(state.restarts).toBe(deaths);
+  }
+  expect(troubles).toEqual(["deaf", "resumed", "deaf", "resumed"]);
+  await pubsub.close?.();
+});
+
 test("a LISTEN the driver made again by itself stays, though a heartbeat went out while it was gone", async () => {
   jest.useFakeTimers();
   const { notifier, state, dropListen, relistened } = flakyPostgres({ restart: true });
