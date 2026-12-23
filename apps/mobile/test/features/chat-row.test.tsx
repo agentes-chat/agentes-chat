@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Message } from "@agenteschat/client";
+import type { ApiClient, Message, MessagePin } from "@agenteschat/client";
 import type { ChatPrefs } from "@agenteschat/client/lib/chat-look";
 import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { seedDm, withChatPrefs } from "../../../web/test/fake-api";
@@ -27,6 +27,18 @@ const { UNDRAWN } = await import("../../src/ui/palette");
 
 const GIF = { media: { kind: "gif", provider: "giphy", id: "g1", title: "a cat waves", width: 200, height: 100 } };
 const VOICE = { voice: { clipId: "c1", durationMs: 3000, peaks: [0.1, 0.5] } };
+/** A server that pins a message, once `asked` lets it. */
+const pinning = (state: FakeState, asked?: () => Promise<void>) => (api: ApiClient) => {
+  const pins: MessagePin[] = [];
+  const pin = async (_orgId: string, channelId: string, messageId: string) => {
+    await asked?.();
+    const m = state.messages.find((x) => x.id === messageId) as Message;
+    m.pinned = true;
+    pins.push({ messageId, channelId, threadId: null, pinnedByUserId: null, pinnedAt: m.createdAt, message: m });
+    return pins[0] as MessagePin;
+  };
+  api.pins = { list: async () => [...pins], pin, unpin: async () => {} };
+};
 const mine = (state: FakeState) => ({ type: "person" as const, id: state.me?.user.id ?? "" });
 const said = (text: string) => on().getAllByText(text)[0] as HTMLElement;
 
@@ -398,6 +410,31 @@ describe("a finger on a message", () => {
       expect(looks.slice(2)).toEqual(waits ? Array(4).fill([false, ...waits]) : []);
     },
   );
+
+  test.each([
+    ["Message pinned", true],
+    ["That didn't work", false],
+  ])("a pin's answer is said after the menu is gone: %s; its mark stays only with a yes", async (says, yes) => {
+    const state = seedState();
+    state.messages = [message({ body: "words of João" })];
+    let answer = () => {};
+    const asked = () =>
+      new Promise<void>((done, failed) => {
+        answer = () => (yes ? done() : failed(new Error("refused")));
+      });
+    await openChat({ state, server: pinning(state, asked), over: <HoldMenu /> });
+    const marked = () => on().queryAllByText("Pinned").length > 0;
+    await act(async () => holdOf(said("words of João"))?.onActivate({ absoluteX: 0, absoluteY: 0 }));
+    await pass();
+    await act(async () => layOut(sized(toPress("Close")), { width: 390, height: 844 }));
+    await pass();
+    await press("Pin");
+    await until(() => expect(on().queryByLabelText("Close")).toBeNull());
+    expect([marked(), words().includes(says)]).toEqual([true, false]);
+    await act(async () => answer());
+    await until(() => expect(words()).toContain(says));
+    expect(marked()).toBe(yes);
+  });
 
   test("on an approval's hold, the row's own waits: until it lifts, or the card leaves under it", async () => {
     const state = seedState();

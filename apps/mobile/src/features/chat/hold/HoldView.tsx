@@ -246,8 +246,9 @@ export function HoldView({ held }: { held: Held }) {
   const orgId = useOrgId();
   const m = held.context.message;
   const toggle = useToggleReaction(orgId, m.id).mutate;
-  const pin = usePinMessage(orgId).mutate;
-  const resolve = useResolveComment(orgId).mutate;
+  // Asked of the promise: the menu is gone before either is answered.
+  const pin = usePinMessage(orgId).mutateAsync;
+  const resolve = useResolveComment(orgId).mutateAsync;
   const saveAll = useSaveAll();
   const root = useRef<NativeView>(null);
   const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);

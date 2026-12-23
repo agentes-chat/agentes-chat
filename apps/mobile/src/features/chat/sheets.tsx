@@ -1,7 +1,6 @@
 import {
   ApiError,
   type Channel,
-  cachePinned,
   channelsQuery,
   type DirectMessage,
   dmsQuery,
@@ -121,9 +120,9 @@ export interface MessageActionHands {
   /** Adds or takes back a reaction of mine (`useToggleReaction`). */
   toggle: ReturnType<typeof useToggleReaction>["mutate"];
   /** Pins or unpins (`usePinMessage`). */
-  pin: ReturnType<typeof usePinMessage>["mutate"];
+  pin: ReturnType<typeof usePinMessage>["mutateAsync"];
   /** Resolves a comment on a picture, a video or a PDF, or opens it again (`useResolveComment`, ADR 0208). */
-  resolve: ReturnType<typeof useResolveComment>["mutate"];
+  resolve: ReturnType<typeof useResolveComment>["mutateAsync"];
 }
 
 /**
@@ -144,17 +143,12 @@ export function messageActionsOf(
   const togglePin = () => {
     close();
     const next = !pinned;
-    // The mark shows at once; the server's answer (or its event) confirms it.
-    cachePinned(qc, orgId, m.channelId, m.id, next);
-    pin(
-      { channelId: m.channelId, messageId: m.id, pinned: next },
-      {
-        onSuccess: () => toast({ title: t(next ? "mobile.pins.pinned" : "mobile.pins.unpinned"), icon: "pin" }),
-        onError: (e) => {
-          cachePinned(qc, orgId, m.channelId, m.id, pinned);
-          const full = e instanceof ApiError && e.code === "pins.limit";
-          toast({ title: t(full ? "mobile.pins.full" : "mobile.app.failed"), icon: "x" });
-        },
+    // The mark shows at once, and goes if the server refuses it (`usePinMessage`).
+    pin({ channelId: m.channelId, messageId: m.id, pinned: next }).then(
+      () => toast({ title: t(next ? "mobile.pins.pinned" : "mobile.pins.unpinned"), icon: "pin" }),
+      (e) => {
+        const full = e instanceof ApiError && e.code === "pins.limit";
+        toast({ title: t(full ? "mobile.pins.full" : "mobile.app.failed"), icon: "x" });
       },
     );
   };
@@ -164,10 +158,12 @@ export function messageActionsOf(
   const resolved = resolvable && resolvedOf(m.meta) !== null;
   const toggleResolved = () => {
     close();
-    resolve(
-      { channelId: m.channelId, messageId: m.id, resolved: !resolved, by: { type: "person", id: meId ?? "" } },
-      { onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }) },
-    );
+    resolve({
+      channelId: m.channelId,
+      messageId: m.id,
+      resolved: !resolved,
+      by: { type: "person", id: meId ?? "" },
+    }).catch(() => toast({ title: t("mobile.app.failed"), icon: "x" }));
   };
   const agentName = m.author.type === "agent" ? dir.nameOf(m.author) : "";
   const rootId = m.threadId ?? m.id;
