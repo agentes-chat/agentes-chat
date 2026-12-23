@@ -6507,9 +6507,8 @@ html:not([data-pointer]) .composer-reply__close:focus-visible {
   box-shadow: var(--focus-ring);
 }
 /* "Respondendo a Ana" at the top of the composer card; its × or Esc drops it. */
+/* Laid out by .ac-iconline: its icon stays on the first of the lines it may wrap to. */
 .composer-quote {
-  display: flex;
-  align-items: center;
   gap: var(--icon-gap-sm);
   /* Its close's × as far from the right edge as the icon from the left. */
   padding: 4px 8px 4px 10px;
@@ -6519,11 +6518,7 @@ html:not([data-pointer]) .composer-reply__close:focus-visible {
   line-height: 18px;
   color: var(--muted);
 }
-.composer-quote > .ac-icon {
-  flex: none;
-}
-/* A note over the composer about the draft (an agent it names that doesn't answer me): the quote bar's look, laid out
-   by .ac-iconline so its icon stays on the first of the lines it may wrap to. */
+/* A note over the composer about the draft (an agent it names that doesn't answer me): the quote bar's look. */
 .composer-hint {
   gap: var(--icon-gap-sm);
   padding: 4px 10px;
