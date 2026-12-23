@@ -94,7 +94,9 @@
   flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-6) var(--space-6) 0;
+  /* Its last control's focus ring has room under it, taken back from the gap to the buttons. */
+  margin-bottom: calc(-1 * var(--space-1));
+  padding: var(--space-6) var(--space-6) var(--space-1);
   display: flex;
   flex-direction: column;
 }

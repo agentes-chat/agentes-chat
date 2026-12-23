@@ -166,10 +166,12 @@ export function Updates({ update }: { update: UpdateCheck }) {
           {manual && (
             <Section title={t("desktop.prefs.updates.howTitle")}>
               {host.platform === "mac" ? (
-                <ol className="dk-steps-list">
-                  <li>{t("desktop.prefs.updates.step1")}</li>
-                  <li>{t("desktop.prefs.updates.step2")}</li>
-                  <li>{t("desktop.prefs.updates.step3")}</li>
+                <ol className="dk-sx__steps">
+                  {(["step1", "step2", "step3"] as const).map((step) => (
+                    <li key={step}>
+                      <span>{t(`desktop.prefs.updates.${step}`)}</span>
+                    </li>
+                  ))}
                 </ol>
               ) : (
                 <p className="dk-help">{t("desktop.prefs.updates.installerNote")}</p>
@@ -208,33 +210,14 @@ function Out({ href, children }: { href: string; children?: ReactNode }) {
 }
 
 /**
- * App settings › About: with the server here, the way to Jev's key (its versions are in its Copy details) (its owner sets it on the web,
- * and the app has no session there to read it with); then AGPL-3.0's Appropriate Legal Notices and the attribution
- * the section 7(b) term in NOTICE requires, with no setting that hides them.
+ * App settings › About: AGPL-3.0's Appropriate Legal Notices and the attribution the section 7(b) term in NOTICE
+ * requires, with no setting that hides them.
  */
 export function About() {
   const { t } = useTranslation();
-  const host = useHost();
-  const local = useLocalServer();
-  const address = local.publicUrl ?? local.url ?? "";
-  const running = local.phase === "running";
   return (
     <div className="dk-group" data-focus="about">
       <Section title={t("settings.section.about")}>
-        {local.run && (
-          <SettingRow
-            title={t("desktop.server.jev")}
-            hint={hintFor(t, t("desktop.server.jev"), t("desktop.server.jevText"))}
-          >
-            <Button
-              size="sm"
-              disabled={!running}
-              onClick={() => void host.openExternal(`${address}/?open=jev`).catch(() => {})}
-            >
-              {t("desktop.servers.open")}
-            </Button>
-          </SettingRow>
-        )}
         {/* AGPL-3.0's Appropriate Legal Notices and the 7(b) attribution (NOTICE): always in sight, as one line. */}
         <p className="dk-help">
           <Trans i18nKey="settings.about.basedOn" components={{ site: <Out href={DOCS_SITE} /> }} />

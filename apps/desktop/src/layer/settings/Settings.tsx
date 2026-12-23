@@ -283,7 +283,7 @@ export function Settings({
         onEscapeKeyDown={(e) => {
           if (e.target instanceof Element && e.target.closest("[data-own-escape]")) e.preventDefault();
         }}
-        actions={HEAD_ACTIONS.has(open) ? <span ref={setActs} className="dk-sx__acts" /> : undefined}
+        actions={HEAD_ACTIONS.has(open) ? <span ref={setActs} className="ac-acts" /> : undefined}
       >
         <DialogSections
           label={t("desktop.settings.nav.label")}

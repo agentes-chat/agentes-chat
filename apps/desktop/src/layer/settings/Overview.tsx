@@ -63,6 +63,8 @@ export function Overview({ ctx }: { ctx: SettingsContext }) {
   };
 
   const needs = essentials.needs;
+  // With no workspace here, or the open one out of reach, "All set" would deny what the page says beside it.
+  const settled = ctx.siteThere && !empty;
   const access = t("desktop.settings.overview.who");
   const cancelRename = () => {
     setName(current);
@@ -124,7 +126,7 @@ export function Overview({ ctx }: { ctx: SettingsContext }) {
               )}
             </h2>
           )}
-          {essentials.read && offers !== null && (
+          {essentials.read && offers !== null && (needs > 0 || settled) && (
             <p className={needs > 0 ? "dk-sx__warn" : "dk-sx__ok"} aria-live="polite">
               <Icon name={needs > 0 ? "alert" : "check"} tone={needs > 0 ? "warn" : "muted"} size={16} />
               {needs > 0 ? t("desktop.settings.nav.needs", { count: needs }) : t("desktop.settings.overview.allSet")}

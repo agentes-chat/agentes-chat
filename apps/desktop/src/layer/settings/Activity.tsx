@@ -302,7 +302,15 @@ function EntryRow({ entry, showOrg }: { entry: HomeEntry; showOrg: boolean }) {
         )}
       </span>
       <span className="dk-ev__tx">
-        {agent && <b>{agent.name} </b>}
+        {agent ? (
+          <b>{agent.name} </b>
+        ) : (
+          // The line is said of a third person in many languages: "You" labels it, never starts its sentence.
+          <>
+            <b>{t("desktop.prefs.activity.you")}</b>
+            {" · "}
+          </>
+        )}
         {said}
         {entry.where && <span className="dk-faint"> · {entry.where}</span>}
         {showOrg && home && <small>{orgName(home)}</small>}

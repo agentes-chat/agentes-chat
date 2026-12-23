@@ -123,6 +123,10 @@
 }
 .dk-flow[data-step="programs"] .dk-flow__body {
   overflow-y: auto;
+  /* Room for its controls' focus rings, which its scroll would cut at its edges. */
+  margin-inline: calc(-1 * var(--space-1));
+  margin-bottom: calc(-1 * var(--space-1));
+  padding: 0 var(--space-1) var(--space-1);
 }
 .dk-flow[data-step="programs"] :is(.dk-flow__foot, .dk-flow__acts) {
   flex-wrap: wrap;
@@ -210,6 +214,11 @@
   place-items: center;
   width: 20px;
   color: var(--muted);
+}
+/* Two lines beside it: on the first one's middle. */
+.dk-first__foundrow > .dk-first__glyph {
+  align-self: flex-start;
+  height: 20px;
 }
 .dk-first__rows {
   display: flex;
@@ -412,7 +421,8 @@ label.dk-first__pick {
   margin: 0;
   gap: var(--space-3);
 }
-.dk-first__steps .dk-fr__stepname b {
+.dk-first__steps li {
+  font-size: var(--text-md);
   line-height: 20px;
 }
 .dk-first__steps .dk-fr__stepname small,
