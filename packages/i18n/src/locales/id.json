@@ -493,7 +493,6 @@
       "server": "Kamu yang mengurus server dan Postgres",
       "care": "Pembaruan dan cadangan jadi tanggunganmu",
       "off": "Agen berhenti saat server mati",
-      "license": "Lisensi AGPL",
       "continue": "Lanjut di server saya",
       "address": "Alamat server",
       "connect": "Hubungkan",
@@ -644,7 +643,7 @@
       "browserLead": "Kita kembali ke sini setelah kamu masuk dengan {{provider}}.",
       "codeHint": "Browsermu akan menampilkan kode ini. Pastikan sama sebelum melanjutkan.",
       "reopen": "Buka browser lagi",
-      "timedOut": "Waktu masuk habis",
+      "timedOut": "Waktu masuk habis.",
       "timedOutLead": "Tidak ada balasan dari browser dalam 10 menit. Mulai lagi kalau sudah siap.",
       "startAgain": "Mulai lagi",
       "otherWay": "Masuk dengan cara lain",
@@ -664,7 +663,7 @@
       "handover": "Masuk dengan akunmu dari perangkat lain…",
       "handoverFailed": "Kode ini sudah tidak berlaku.",
       "handoverFailedLead": "Masuk di sini, atau tampilkan kode baru di perangkat lain.",
-      "notFinished": "{{service}} tidak selesai",
+      "notFinished": "{{service}} tidak selesai.",
       "signInService": "Proses masuk",
       "noAnswerIn": "Tidak ada yang kembali dalam 3 menit.",
       "noAnswer": "Server tidak menjawab.",
@@ -796,21 +795,21 @@
       "as": "Kamu akan meminta sebagai {{email}}.",
       "notYou": "Bukan kamu? Keluar",
       "haveAccount": "Sudah punya akun?",
-      "sentTitle": "Permintaan terkirim",
-      "sentEmail": "Kami akan mengirim email ke {{email}} saat Admin menjawab.",
+      "sentTitle": "Permintaan terkirim.",
+      "sentEmail": "Saya akan mengirim email ke {{email}} saat Admin menjawab.",
       "sentNoEmail": "Saat Admin menyetujui, mereka akan mengirimimu tautan untuk menyelesaikannya.",
       "sentAccount": "Kamu langsung masuk begitu Admin menyetujui.",
-      "inTitle": "Kamu sudah ada di {{org}}",
-      "memberTitle": "Kamu sudah ada di {{org}}",
+      "inTitle": "Kamu sudah ada di {{org}}.",
+      "memberTitle": "Kamu sudah ada di {{org}}.",
       "open": "Buka {{org}}",
-      "approvedTitle": "Disetujui",
-      "approvedEmail": "Untuk menyelesaikan, buka undangan yang kami kirim ke {{email}}.",
+      "approvedTitle": "Disetujui.",
+      "approvedEmail": "Untuk menyelesaikan, buka undangan yang saya kirim ke {{email}}.",
       "approvedNoEmail": "Admin akan mengirimimu tautan untuk menyelesaikannya.",
-      "deniedTitle": "Permintaanmu tidak disetujui",
+      "deniedTitle": "Permintaanmu tidak disetujui.",
       "deniedText": "Kalau menurutmu ini keliru, minta seseorang di {{org}} mengundangmu.",
       "reason": "Catatan mereka: “{{reason}}”",
       "reasonSaid": "<b>Catatan mereka:</b> “{{reason}}”",
-      "closedTitle": "Tautan ini sudah tidak berlaku",
+      "closedTitle": "Tautan ini sudah tidak berlaku.",
       "closedText": "Minta tautan baru ke orang yang mengirimnya.",
       "fullTitle": "Tautan ini sudah menerima semua orang yang bisa diterimanya.",
       "fullLead": "Minta tautan baru ke {{name}}.",
@@ -843,8 +842,8 @@
       "helloPersonal": "Hai. Ini undangan ke ruang kerja pribadi.",
       "waitTitlePersonal": "Beres. Permintaanmu sudah dikirim.",
       "waitCardPersonal": "Menunggu jawaban",
-      "inTitlePersonal": "Kamu sudah masuk",
-      "memberTitlePersonal": "Kamu sudah ada di dalam",
+      "inTitlePersonal": "Kamu sudah masuk.",
+      "memberTitlePersonal": "Kamu sudah ada di dalam.",
       "openPersonal": "Buka",
       "approvedInPersonal": "Disetujui. Kamu sudah masuk.",
       "deniedTextPersonal": "Kalau menurutmu ini keliru, minta orang yang mengirim link ini untuk mengundangmu."
@@ -908,7 +907,6 @@
       },
       "ai": {
         "title": "Sekarang, AI yang sudah kamu bayar",
-        "later": "Hubungkan nanti",
         "skipTitle": "Lanjut tanpa AI?",
         "skipText": "Tanpa AI, {{name}} tidak menjawab dan tidak mengerjakan hasil kerja pertama.",
         "skipGo": "Lanjut tanpa AI",
@@ -1460,8 +1458,7 @@
       "lead": "agentes.chat bekerja paling baik dengan Jev, model cepat dari TypeSafe yang mengambil keputusan kecil tim.",
       "without": "Tanpanya agen tetap bekerja, dan kamu memanggil masing-masing dengan @.",
       "viaOpenRouter": "Saya pilih OpenRouter",
-      "viaTypesafe": "Saya pilih TypeSafe",
-      "later": "Nanti saja"
+      "viaTypesafe": "Saya pilih TypeSafe"
     },
     "budget": {
       "title": "Batas pengeluaran per agen",
@@ -1746,6 +1743,7 @@
       "customTitle": "Buat agenmu",
       "name": "Nama",
       "does": "Apa yang dikerjakannya?",
+      "doesPlaceholder": "Mis. Menjawab pelanggan dan menata permintaan mereka",
       "appsUsed": "Aplikasi yang dipakai",
       "search": "Cari aplikasi"
     },
@@ -1803,8 +1801,7 @@
       "noPermission": "Minta admin untuk mengizinkanmu membuat agen.",
       "enter": "Buka ruang kerja",
       "later": "Nanti saja, buka {{org}}",
-      "laterPersonal": "Nanti saja, buka ruang kerja",
-      "laterShort": "Nanti saja"
+      "laterPersonal": "Nanti saja, buka ruang kerja"
     }
   },
   "desktopNotice": {
@@ -2470,17 +2467,17 @@
       "closes": "Berlaku sampai {{when}}",
       "opening": "Membuka halaman",
       "gone": {
-        "title": "Tautan ini sudah kedaluwarsa",
+        "title": "Tautan ini sudah kedaluwarsa.",
         "lead": "Minta tautan baru di chat."
       },
       "done": {
-        "title": "Ini sudah selesai di sini"
+        "title": "Ini sudah selesai di sini."
       },
       "closed": {
-        "title": "Halaman ini sudah ditutup"
+        "title": "Halaman ini sudah ditutup."
       },
       "failed": {
-        "title": "Halaman ini gagal dimuat"
+        "title": "Halaman ini gagal dimuat."
       },
       "board": {
         "empty": "Belum ada tugas di sini."
@@ -2492,7 +2489,7 @@
         "lead": "Kamu bayar di halaman tagihan kami, lalu kembali ke sini.",
         "choose": "Pilih paket",
         "paid": {
-          "title": "Pembayaran diterima",
+          "title": "Pembayaran diterima.",
           "waiting": "Menyiapkan {{org}}",
           "ready": "{{org}} sudah siap. Aku akan menjawabmu di {{surface}}."
         },
@@ -2512,8 +2509,8 @@
         "send": "Kirim",
         "notNow": "Nanti saja",
         "done": {
-          "saved": "Tersimpan di Vault",
-          "sent": "Terkirim ke {{agent}}",
+          "saved": "Tersimpan di Vault.",
+          "sent": "Terkirim ke {{agent}}.",
           "notSaved": "Tidak tersimpan di Vault."
         },
         "back": "Kembali ke {{surface}}"
@@ -2613,11 +2610,11 @@
       "title": "Lepas tautan aplikasi chat?",
       "lead": "Akunmu baru saja ditautkan ke aplikasi chat. Kalau itu bukan kamu, lepas tautannya di sini.",
       "button": "Lepas tautan",
-      "done": "Tautan {{surface}} dilepas",
+      "done": "Tautan {{surface}} dilepas.",
       "doneLead": "{{display}} tidak bisa lagi menjangkau akunmu.",
-      "ended": "Tautan sudah dilepas",
+      "ended": "Tautan sudah dilepas.",
       "endedLead": "{{display}} di {{surface}} tidak bisa lagi menjangkau akunmu.",
-      "gone": "Tautan pembatalan ini sudah tidak berfungsi",
+      "gone": "Tautan pembatalan ini sudah tidak berfungsi.",
       "sender": "Pengirim itu"
     },
     "via": "via {{surface}}",
@@ -3862,17 +3859,9 @@
     },
     "billing": "Paket masuk di komputer workspace, dan komputer itu datang dengan paket agentes.chat yang aktif.",
     "billingWeb": "Pilih satu di web, di agentes.chat.",
-    "pay": {
-      "label": "Bagaimana kamu membayar?",
-      "plan": "Dengan paket",
-      "key": "Dengan kunci API"
-    },
     "offSystem": "Belum berjalan di {{system}}",
-    "offSystemGroup": "Belum berjalan di {{system}}",
     "offSystemSome_other": "{{names}} belum berjalan di {{system}}",
     "pick": {
-      "plan": "Paket",
-      "placeholder": "Pilih paket",
       "search": "Cari penyedia",
       "searchPlaceholder": "Nama penyedia",
       "list": "Penyedia"
@@ -8516,6 +8505,7 @@
     "byEmail": "Email",
     "byLink": "Tautan",
     "to": "Kepada",
+    "more": "Channel, agen, dan lainnya",
     "role": "Peran",
     "rolePersonal": "Bisa",
     "rolesFoot": "Kanal dan agen dari peran sudah dicentang.",
@@ -13037,6 +13027,7 @@
       "connection": "Akun Git",
       "chooseConnection": "Pilih akun tim",
       "repository": "Repositori",
+      "choose": "Pilih repositori",
       "repositoryExample": "Masukkan jalur repositori, misalnya acme/handbook.",
       "enterManually": "Masukkan jalur repositori secara manual",
       "chooseFromList": "Pilih dari daftar repositori",
@@ -14538,11 +14529,11 @@
       "title": "Lepas tautan akun GitHub?",
       "lead": "Sebuah akun GitHub baru saja ditautkan ke akunmu. Kalau bukan kamu, lepas tautannya. Semua sesi juga dikeluarkan.",
       "button": "Lepas tautan",
-      "done": "Tautan @{{login}} dilepas",
+      "done": "Tautan @{{login}} dilepas.",
       "doneLead": "Akun itu tidak bisa lagi bertindak atas namamu di GitHub. Semua sesi sudah dikeluarkan.",
-      "ended": "Tautan sudah dilepas",
+      "ended": "Tautan sudah dilepas.",
       "endedLead": "@{{login}} tidak bisa bertindak atas namamu di GitHub. Semua sesi sudah dikeluarkan.",
-      "gone": "Tautan ini sudah tidak berlaku",
+      "gone": "Tautan ini sudah tidak berlaku.",
       "goneLead": "Tautan ini sudah dipakai atau kedaluwarsa. Lepas tautan GitHub dari cara masuk di akunmu."
     },
     "manifestPage": {
@@ -16560,8 +16551,7 @@
       "retryAction": "Hubungkan lewat komputer",
       "tab": {
         "done": "Terhubung. Kamu bisa menutup tab ini.",
-        "back": "Kembali ke agentes.chat untuk mencoba lagi.",
-        "home": "Kembali ke agentes.chat"
+        "back": "Kembali ke agentes.chat untuk mencoba lagi."
       },
       "phone": {
         "text": "{{name}} hanya terhubung lewat aplikasi di komputer. Buka agentes.chat di komputermu untuk menghubungkan.",
@@ -18247,6 +18237,7 @@
         "title": "Hubungkan browser ini",
         "install": "Tambahkan ekstensi ke browser ini",
         "installText": "Setelah menginstal, kembali ke tab ini. Langkahnya berlanjut sendiri.",
+        "paste": "Tempelkan ini ke ekstensi",
         "chrome": "Buka halaman ini di Chrome",
         "chromeText": "Ekstensi juga berfungsi di Edge, Brave, dan browser Chromium lainnya.",
         "copy": "Salin tautan",
@@ -19041,26 +19032,24 @@
     "movesAway": "Komputer ini terhubung ke ruang kerja lain. Menghubungkannya di sini akan melepasnya dari sana.",
     "near": "Dekat {{place}}",
     "org": "Ruang kerja",
-    "noOrgsTitle": "Kamu tidak bisa menghubungkan komputer",
+    "noOrgsTitle": "Kamu tidak bisa menghubungkan komputer.",
     "noOrgsAsk": "Minta Admin ruang kerja untuk menghubungkannya, atau untuk mengizinkanmu.",
     "confirm": "Hubungkan",
-    "deny": "Bukan saya",
     "loading": "Mencari komputer…",
-    "expiredTitle": "Kode kedaluwarsa",
-    "expired": "Kode ini sudah kedaluwarsa. Mulai lagi dari komputer.",
-    "missingTitle": "Kodenya tidak ada",
+    "expiredTitle": "Kode kedaluwarsa.",
+    "expired": "Mulai lagi dari komputer.",
+    "missingTitle": "Kodenya tidak ada.",
     "missingText": "Buka tautan yang tampil di komputer.",
-    "doneTitle": "Komputer terhubung",
+    "doneTitle": "Komputer terhubung.",
     "doneLine": "{{name}} bergabung ke {{org}}. Untuk memakainya, pilih di halaman agen.",
     "openComputer": "Lihat komputer",
     "reconnectTitle": "Hubungkan ulang {{name}}?",
     "reconnectLead": "Komputer ini kembali ke {{org}} dengan nama dan izin yang sama, dan agennya memakainya lagi.",
     "reconnectConfirm": "Hubungkan ulang",
-    "reconnectDoneTitle": "Komputer terhubung kembali",
+    "reconnectDoneTitle": "Komputer terhubung kembali.",
     "reconnectDoneText": "{{name}} kembali ke {{org}}.",
-    "deniedTitle": "Tidak terhubung",
-    "denied": "Kalau bukan kamu yang membukanya, tidak ada yang mendapat akses.",
-    "home": "Ke agentes"
+    "deniedTitle": "Tidak terhubung.",
+    "denied": "Kalau bukan kamu yang membukanya, tidak ada yang mendapat akses."
   },
   "integrations": {
     "badge": "App",
@@ -19320,43 +19309,39 @@
       "manageHelp": "Juga mengubah agen, rutinitas, kanal, dan pengaturan untukmu, hanya di mana izinmu mengizinkan.",
       "read": "Hanya baca",
       "readHelp": "Melihat agen, kanal, halaman wiki, dan balasan, tanpa mengirim apa pun.",
-      "neverApprove": "Memutuskan persetujuan yang tidak bisa kamu putuskan sendiri.",
-      "neverSettings": "Mengubah apa pun yang tidak diizinkan oleh izinmu.",
-      "neverHidden": "Melihat yang tidak bisa kamu lihat.",
-      "neverLine": "Tidak pernah lebih dari yang bisa kamu lakukan sendiri.",
+      "neverLine": "Tidak pernah lebih dari yang bisa kamu lakukan sendiri: tidak memutuskan persetujuan yang tidak bisa kamu putuskan, tidak mengubah yang tidak diizinkan izinmu, dan tidak melihat yang tidak bisa kamu lihat.",
       "startedNow": "Lanjutkan hanya jika kamu baru saja memulai koneksi ini.",
       "startedIn": "Lanjutkan hanya jika kamu baru saja memulai ini di {{app}}.",
       "returnsTo": "Kembali ke {{place}}",
       "allow": "Izinkan",
       "cancel": "Batal",
       "loading": "Memuat permintaan",
-      "doneTitle": "Selesai",
+      "doneTitle": "Selesai.",
       "done": "Kamu bisa kembali ke {{app}}.",
       "doneNameless": "Kamu bisa kembali ke program.",
-      "cancelledTitle": "Koneksi dibatalkan",
+      "cancelledTitle": "Koneksi dibatalkan.",
       "cancelled": "Tidak ada yang dibagikan.",
-      "goHome": "Ke agentes.chat",
       "language": "Bahasa",
       "error": {
-        "app_desconhecido": "Kami tidak mengenali aplikasi ini",
+        "app_desconhecido": "Kami tidak mengenali aplikasi ini.",
         "app_desconhecidoText": "Aplikasi menyimpan pendaftaran yang sudah tidak berlaku. Hapus koneksi yang tersimpan lalu hubungkan lagi.",
         "app_desconhecidoHow": "Di Claude Code, ketik /mcp, pilih agentes, lalu Clear authentication. Di Cursor, keluar dari server agentes di Settings › MCP.",
-        "endereco_de_retorno": "Alamat kembali tidak terdaftar",
+        "endereco_de_retorno": "Alamat kembali tidak terdaftar.",
         "endereco_de_retornoText": "Aplikasi ini meminta kembali ke alamat yang tidak didaftarkannya. Demi keamanan, kami berhenti di sini.",
-        "pedido_invalido": "Kami tidak bisa memakai permintaan ini",
+        "pedido_invalido": "Kami tidak bisa memakai permintaan ini.",
         "pedido_invalidoText": "Aplikasi mengirim permintaan koneksi yang tidak lengkap. Kembali ke aplikasi lalu hubungkan lagi. Jika terjadi lagi, beri tahu pembuat aplikasinya.",
-        "expirado": "Permintaan ini sudah kedaluwarsa",
+        "expirado": "Permintaan ini sudah kedaluwarsa.",
         "expiradoText": "Kembali ke aplikasi lalu hubungkan lagi.",
-        "indisponivel": "Kami tidak bisa melanjutkan sekarang",
+        "indisponivel": "Kami tidak bisa melanjutkan sekarang.",
         "indisponivelText": "Coba lagi sebentar lagi.",
-        "muitas_tentativas": "Terlalu banyak percobaan",
+        "muitas_tentativas": "Terlalu banyak percobaan.",
         "muitas_tentativasText": "Tunggu sebentar lalu coba lagi.",
         "workspace_paused": "Ruang kerja ini sedang dijeda. Pilih yang lain.",
         "not_member": "Kamu sudah tidak ada di ruang kerja ini. Pilih yang lain.",
         "onlyPaused": "Ruang kerja ini sedang dijeda. Aktifkan lagi untuk menghubungkan aplikasi.",
         "allPaused": "Semua ruang kerjamu sedang dijeda. Aktifkan lagi salah satunya untuk menghubungkan aplikasi.",
         "openWorkspace": "Buka ruang kerja",
-        "noWorkspace": "Kamu belum ada di ruang kerja mana pun",
+        "noWorkspace": "Kamu belum ada di ruang kerja mana pun.",
         "noWorkspaceText": "Buat ruang kerja, lalu kembali ke aplikasi untuk menghubungkan.",
         "createWorkspace": "Buat ruang kerja"
       }
@@ -22331,11 +22316,11 @@
     "moreAbout": "Apa lagi yang berubah",
     "more": "Alamat yang menerima tautan ini kembali menjadi email akunmu. Aplikasi AI diputuskan, dan cara masuk yang ditambahkan sejak perubahan itu tidak berfungsi lagi.",
     "button": "Kembalikan",
-    "done": "Emailmu sudah kembali",
+    "done": "Emailmu sudah kembali.",
     "doneLead": "{{email}} kembali menjadi email akunmu. Untuk masuk, buat kata sandi baru lewat “Lupa kata sandi”.",
-    "gone": "Tautan ini sudah tidak berlaku",
+    "gone": "Tautan ini sudah tidak berlaku.",
     "goneLead": "Tautan ini sudah dipakai, atau 7 harinya sudah lewat.",
-    "taken": "Akun lain memakai email ini",
+    "taken": "Akun lain memakai email ini.",
     "takenLead": "{{email}} sekarang adalah email akun lain, jadi tidak bisa kembali. Tidak ada yang berubah."
   },
   "proof": {
@@ -24270,13 +24255,12 @@
         "routineTextPersonal": "3 email perlu dibalas, 1 tagihan jatuh tempo hari ini",
         "askPersonal": "Bayar tagihan listrik Rp890.000?",
         "asks": "{{name}} minta persetujuanmu",
-        "refuse": "Tolak",
         "approve": "Setujui"
       },
       "ready": {
         "title": "Semua siap untuk mulai",
         "word": "BETA",
-        "left_other": "Tinggal {{count}} hal lagi.",
+        "left_other": "Tinggal {{count}} hal lagi",
         "noAi": "{{name}} belum punya AI untuk berpikir. Hubungkan satu agar hasil kerja pertama bisa dimulai.",
         "feedback": "Ceritakan apa yang kurang lewat {{where}}, di menu Bantuan (?) di kiri bawah.",
         "delivery": {
@@ -24312,7 +24296,7 @@
     "connect": {
       "title": "Hubungkan AI supaya timmu bisa berpikir",
       "others": "Paket lain",
-      "free": "Mulai gratis",
+      "free": "Mulai gratis dengan OpenCode",
       "later": "Nanti saja"
     }
   },

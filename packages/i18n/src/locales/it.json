@@ -506,7 +506,7 @@
     "cloud": {
       "name": "agentes.chat Cloud",
       "short": "Sempre acceso, niente da installare.",
-      "on": "Il computer degli agenti sempre acceso",
+      "on": "Il computer degli agenti è sempre acceso",
       "care": "Aggiornamenti e backup a carico nostro",
       "ready": "Pronto in pochi minuti, senza installare nulla",
       "price": "Piano mensile per spazio di lavoro",
@@ -519,7 +519,6 @@
       "server": "Ti occupi tu del server e di Postgres",
       "care": "Aggiornamenti e backup restano a te",
       "off": "Gli agenti si fermano quando si spegne",
-      "license": "Licenza AGPL",
       "continue": "Continua sul mio server",
       "address": "Indirizzo del server",
       "connect": "Connetti",
@@ -676,7 +675,7 @@
       "browserLead": "Torneremo qui dopo che avrai effettuato l'accesso con {{provider}}.",
       "codeHint": "Il browser mostrerà questo codice. Verifica che corrisponda prima di continuare.",
       "reopen": "Apri di nuovo il browser",
-      "timedOut": "L'accesso è scaduto",
+      "timedOut": "L'accesso è scaduto.",
       "timedOutLead": "Dal browser non è arrivato nulla in 10 minuti. Ricomincia quando vuoi.",
       "startAgain": "Ricomincia",
       "otherWay": "Accedi in un altro modo",
@@ -696,7 +695,7 @@
       "handover": "Accesso con il tuo account dall'altro dispositivo…",
       "handoverFailed": "Questo codice non è più valido.",
       "handoverFailedLead": "Accedi qui, oppure mostra un nuovo codice sull'altro dispositivo.",
-      "notFinished": "{{service}} non è terminato",
+      "notFinished": "{{service}} non è terminato.",
       "signInService": "L'accesso",
       "noAnswerIn": "Non è tornato niente in 3 minuti.",
       "noAnswer": "Il server non ha risposto.",
@@ -836,21 +835,21 @@
       "as": "Farai la richiesta come {{email}}.",
       "notYou": "Non sei tu? Esci",
       "haveAccount": "Hai già un account?",
-      "sentTitle": "Richiesta inviata",
-      "sentEmail": "Ti scriveremo a {{email}} quando un admin risponderà.",
+      "sentTitle": "Richiesta inviata.",
+      "sentEmail": "Ti scriverò a {{email}} quando un admin risponderà.",
       "sentNoEmail": "Quando un admin approva, ti invierà un link per completare.",
       "sentAccount": "Entri appena un admin approva.",
-      "inTitle": "Sei in {{org}}",
-      "memberTitle": "Sei già in {{org}}",
+      "inTitle": "Sei in {{org}}.",
+      "memberTitle": "Sei già in {{org}}.",
       "open": "Apri {{org}}",
-      "approvedTitle": "Approvata",
-      "approvedEmail": "Per completare, apri l'invito che abbiamo inviato a {{email}}.",
+      "approvedTitle": "Approvata.",
+      "approvedEmail": "Per completare, apri l'invito che ho inviato a {{email}}.",
       "approvedNoEmail": "Un admin ti invierà un link per completare.",
-      "deniedTitle": "La tua richiesta non è stata approvata",
+      "deniedTitle": "La tua richiesta non è stata approvata.",
       "deniedText": "Se pensi che sia un errore, chiedi a qualcuno di {{org}} di invitarti.",
       "reason": "La sua nota: “{{reason}}”",
       "reasonSaid": "<b>La sua nota:</b> “{{reason}}”",
-      "closedTitle": "Questo link non funziona più",
+      "closedTitle": "Questo link non funziona più.",
       "closedText": "Chiedine uno nuovo a chi te l'ha inviato.",
       "fullTitle": "Questo link ha già accolto tutte le persone che poteva.",
       "fullLead": "Chiedi un link nuovo a {{name}}.",
@@ -883,8 +882,8 @@
       "helloPersonal": "Ciao. Questo è un invito in uno spazio di lavoro personale.",
       "waitTitlePersonal": "Fatto. La tua richiesta è stata inviata.",
       "waitCardPersonal": "In attesa di una risposta",
-      "inTitlePersonal": "Sei dentro",
-      "memberTitlePersonal": "Sei già dentro",
+      "inTitlePersonal": "Sei dentro.",
+      "memberTitlePersonal": "Sei già dentro.",
       "openPersonal": "Apri",
       "approvedInPersonal": "Approvata. Sei dentro.",
       "deniedTextPersonal": "Se pensi che sia un errore, chiedi a chi ti ha mandato il link di invitarti."
@@ -948,7 +947,6 @@
       },
       "ai": {
         "title": "Ora, l'IA che paghi già",
-        "later": "Collega dopo",
         "skipTitle": "Continuare senza un'IA?",
         "skipText": "Senza un'IA, {{name}} non risponde e non fa la prima consegna.",
         "skipGo": "Continua senza IA",
@@ -1595,8 +1593,7 @@
       "lead": "agentes.chat funziona meglio con Jev, un modello veloce di TypeSafe che prende le piccole decisioni del team.",
       "without": "Senza, gli agenti continuano a lavorare e chiami ognuno con @.",
       "viaOpenRouter": "Preferisco OpenRouter",
-      "viaTypesafe": "Preferisco TypeSafe",
-      "later": "Più tardi"
+      "viaTypesafe": "Preferisco TypeSafe"
     },
     "budget": {
       "title": "Limite di spesa per agente",
@@ -1883,6 +1880,7 @@
       "customTitle": "Crea il tuo agente",
       "name": "Nome",
       "does": "Cosa fa?",
+      "doesPlaceholder": "Es.: Risponde ai clienti e ordina le richieste",
       "appsUsed": "App che usa",
       "search": "Cerca app"
     },
@@ -1947,8 +1945,7 @@
       "noPermission": "Chiedi a un admin di farti creare agenti.",
       "enter": "Apri lo spazio di lavoro",
       "later": "Non ora, apri {{org}}",
-      "laterPersonal": "Non ora, apri lo spazio di lavoro",
-      "laterShort": "Non ora"
+      "laterPersonal": "Non ora, apri lo spazio di lavoro"
     }
   },
   "desktopNotice": {
@@ -2648,17 +2645,17 @@
       "closes": "Funziona fino a {{when}}",
       "opening": "Apertura della pagina",
       "gone": {
-        "title": "Questo link è scaduto",
+        "title": "Questo link è scaduto.",
         "lead": "Chiedi un nuovo link nella chat."
       },
       "done": {
-        "title": "È già stato fatto qui"
+        "title": "È già stato fatto qui."
       },
       "closed": {
-        "title": "Questa pagina si è chiusa"
+        "title": "Questa pagina si è chiusa."
       },
       "failed": {
-        "title": "Questa pagina non si è caricata"
+        "title": "Questa pagina non si è caricata."
       },
       "board": {
         "empty": "Qui non ci sono ancora attività."
@@ -2670,7 +2667,7 @@
         "lead": "Paghi sulla nostra pagina di fatturazione, poi torni qui.",
         "choose": "Scegli un piano",
         "paid": {
-          "title": "Pagamento ricevuto",
+          "title": "Pagamento ricevuto.",
           "waiting": "Avvio di {{org}}",
           "ready": "{{org}} è pronto. Ti rispondo su {{surface}}."
         },
@@ -2690,8 +2687,8 @@
         "send": "Invia",
         "notNow": "Non ora",
         "done": {
-          "saved": "Salvato nel Vault",
-          "sent": "Inviato a {{agent}}",
+          "saved": "Salvato nel Vault.",
+          "sent": "Inviato a {{agent}}.",
           "notSaved": "Non è stato salvato nel Vault."
         },
         "back": "Torna a {{surface}}"
@@ -2791,11 +2788,11 @@
       "title": "Scollegare l'app di chat?",
       "lead": "Il tuo account è appena stato collegato a un'app di chat. Se non sei stato tu, scollegala qui.",
       "button": "Scollega",
-      "done": "{{surface}} scollegato",
+      "done": "{{surface}} scollegato.",
       "doneLead": "{{display}} non può più raggiungere il tuo account.",
-      "ended": "Già scollegato",
+      "ended": "Già scollegato.",
       "endedLead": "{{display}} su {{surface}} non può più raggiungere il tuo account.",
-      "gone": "Questo link per annullare non funziona più",
+      "gone": "Questo link per annullare non funziona più.",
       "sender": "Quel mittente"
     },
     "via": "tramite {{surface}}",
@@ -4188,19 +4185,11 @@
     },
     "billing": "Un piano accede sul computer del workspace, e il computer arriva con un piano agentes.chat attivo.",
     "billingWeb": "Scegline uno sul web, su agentes.chat.",
-    "pay": {
-      "label": "Come paghi?",
-      "plan": "Con un piano",
-      "key": "Con una chiave API"
-    },
     "offSystem": "Non funziona ancora su {{system}}",
-    "offSystemGroup": "Non funzionano ancora su {{system}}",
     "offSystemSome_one": "{{names}} non funziona ancora su {{system}}",
     "offSystemSome_many": "{{names}} non funzionano ancora su {{system}}",
     "offSystemSome_other": "{{names}} non funzionano ancora su {{system}}",
     "pick": {
-      "plan": "Piano",
-      "placeholder": "Scegli un piano",
       "search": "Cerca provider",
       "searchPlaceholder": "Nome del provider",
       "list": "Provider"
@@ -9157,6 +9146,7 @@
     "byEmail": "Email",
     "byLink": "Link",
     "to": "A",
+    "more": "Canali, agenti e altro",
     "role": "Ruolo",
     "rolePersonal": "Può",
     "rolesFoot": "I canali e gli agenti del ruolo sono già spuntati.",
@@ -14014,6 +14004,7 @@
       "connection": "Account Git",
       "chooseConnection": "Scegli un account del team",
       "repository": "Archivio",
+      "choose": "Scegli un repository",
       "repositoryExample": "Inserisci il percorso del repository, per esempio acme/manuale.",
       "enterManually": "Inserisci manualmente il percorso del repository",
       "chooseFromList": "Scegli dall'elenco dei repository",
@@ -15661,11 +15652,11 @@
       "title": "Scollegare l’account GitHub?",
       "lead": "Un account GitHub è appena stato collegato al tuo. Se non sei stato tu, scollegalo. Vengono chiuse anche tutte le sessioni.",
       "button": "Scollega",
-      "done": "@{{login}} scollegato",
+      "done": "@{{login}} scollegato.",
       "doneLead": "Non può più agire a tuo nome su GitHub. Tutte le sessioni sono state chiuse.",
-      "ended": "Già scollegato",
+      "ended": "Già scollegato.",
       "endedLead": "@{{login}} non può agire a tuo nome su GitHub. Tutte le sessioni sono state chiuse.",
-      "gone": "Questo link non funziona più",
+      "gone": "Questo link non funziona più.",
       "goneLead": "È già stato usato o è scaduto. Scollega GitHub dai metodi di accesso del tuo account."
     },
     "manifestPage": {
@@ -17739,8 +17730,7 @@
       "retryAction": "Collega dal computer",
       "tab": {
         "done": "Collegato. Puoi chiudere questa scheda.",
-        "back": "Torna su agentes.chat per riprovare.",
-        "home": "Torna ad agentes.chat"
+        "back": "Torna su agentes.chat per riprovare."
       },
       "phone": {
         "text": "{{name}} si collega solo tramite un'app su un computer. Apri agentes.chat sul tuo computer per collegarlo.",
@@ -19478,6 +19468,7 @@
         "title": "Connetti questo browser",
         "install": "Aggiungi l’estensione a questo browser",
         "installText": "Dopo l’installazione torna a questa scheda. Continua da sola.",
+        "paste": "Incolla questo nell’estensione",
         "chrome": "Apri questa pagina in Chrome",
         "chromeText": "L’estensione funziona anche in Edge, Brave e altri browser Chromium.",
         "copy": "Copia link",
@@ -20302,26 +20293,24 @@
     "movesAway": "Questo computer è collegato a un altro spazio di lavoro. Collegarlo qui lo toglie da lì.",
     "near": "Vicino a {{place}}",
     "org": "Spazio di lavoro",
-    "noOrgsTitle": "Non puoi collegare computer",
+    "noOrgsTitle": "Non puoi collegare computer.",
     "noOrgsAsk": "Chiedi a un admin dello spazio di lavoro di collegarlo, o di permetterti di farlo.",
     "confirm": "Collega",
-    "deny": "Non sono stato io",
     "loading": "Ricerca del computer…",
-    "expiredTitle": "Codice scaduto",
-    "expired": "Questo codice è scaduto. Ricomincia dal computer.",
-    "missingTitle": "Manca il codice",
+    "expiredTitle": "Codice scaduto.",
+    "expired": "Ricomincia dal computer.",
+    "missingTitle": "Manca il codice.",
     "missingText": "Apri il link mostrato sul computer.",
-    "doneTitle": "Computer collegato",
+    "doneTitle": "Computer collegato.",
     "doneLine": "{{name}} è entrato in {{org}}. Per usarlo, sceglilo nella pagina di un agente.",
     "openComputer": "Vedi il computer",
     "reconnectTitle": "Ricollegare {{name}}?",
     "reconnectLead": "Torna in {{org}} con lo stesso nome e gli stessi permessi, e i suoi agenti lo usano di nuovo.",
     "reconnectConfirm": "Ricollega",
-    "reconnectDoneTitle": "Computer ricollegato",
+    "reconnectDoneTitle": "Computer ricollegato.",
     "reconnectDoneText": "{{name}} è di nuovo in {{org}}.",
-    "deniedTitle": "Non collegato",
-    "denied": "Se non l'hai aperto tu, nessuno ha avuto accesso.",
-    "home": "Vai ad agentes"
+    "deniedTitle": "Non collegato.",
+    "denied": "Se non l'hai aperto tu, nessuno ha avuto accesso."
   },
   "integrations": {
     "badge": "App",
@@ -20593,43 +20582,39 @@
       "manageHelp": "Cambia anche agenti, routine, canali e impostazioni per te, solo dove i tuoi permessi lo consentono.",
       "read": "Sola lettura",
       "readHelp": "Vede agenti, canali, pagine della wiki e risposte, senza inviare nulla.",
-      "neverApprove": "Decidere un'approvazione che non potresti decidere tu.",
-      "neverSettings": "Cambiare ciò che i tuoi permessi non consentono.",
-      "neverHidden": "Vedere ciò che non puoi vedere tu.",
-      "neverLine": "Mai più di quanto puoi fare tu.",
+      "neverLine": "Mai più di quanto puoi fare tu: non decide un'approvazione che non potresti decidere, non cambia ciò che i tuoi permessi non consentono e non vede ciò che non puoi vedere.",
       "startedNow": "Continua solo se hai avviato questo collegamento proprio ora.",
       "startedIn": "Continua solo se hai appena avviato questo collegamento in {{app}}.",
       "returnsTo": "Torna a {{place}}",
       "allow": "Consenti",
       "cancel": "Annulla",
       "loading": "Caricamento della richiesta",
-      "doneTitle": "Fatto",
+      "doneTitle": "Fatto.",
       "done": "Puoi tornare a {{app}}.",
       "doneNameless": "Puoi tornare al programma.",
-      "cancelledTitle": "Collegamento annullato",
+      "cancelledTitle": "Collegamento annullato.",
       "cancelled": "Non è stato condiviso nulla.",
-      "goHome": "Vai su agentes.chat",
       "language": "Lingua",
       "error": {
-        "app_desconhecido": "Non riconosciamo questa app",
+        "app_desconhecido": "Non riconosciamo questa app.",
         "app_desconhecidoText": "L'app ha conservato una registrazione non più valida. Cancella il collegamento salvato e collegati di nuovo.",
         "app_desconhecidoHow": "In Claude Code, scrivi /mcp, scegli agentes e Clear authentication. In Cursor, esci dal server agentes in Settings › MCP.",
-        "endereco_de_retorno": "Indirizzo di ritorno non registrato",
+        "endereco_de_retorno": "Indirizzo di ritorno non registrato.",
         "endereco_de_retornoText": "Questa app ha chiesto di tornare a un indirizzo che non ha registrato. Per sicurezza, ci siamo fermati qui.",
-        "pedido_invalido": "Non abbiamo potuto usare questa richiesta",
+        "pedido_invalido": "Non abbiamo potuto usare questa richiesta.",
         "pedido_invalidoText": "L'app ha inviato una richiesta di collegamento incompleta. Torna all'app e collegati di nuovo. Se succede ancora, avvisa chi sviluppa l'app.",
-        "expirado": "Questa richiesta è scaduta",
+        "expirado": "Questa richiesta è scaduta.",
         "expiradoText": "Torna all'app e collegati di nuovo.",
-        "indisponivel": "Al momento non possiamo continuare",
+        "indisponivel": "Al momento non possiamo continuare.",
         "indisponivelText": "Riprova tra un attimo.",
-        "muitas_tentativas": "Troppi tentativi",
+        "muitas_tentativas": "Troppi tentativi.",
         "muitas_tentativasText": "Aspetta un minuto e riprova.",
         "workspace_paused": "Questo spazio di lavoro è in pausa. Scegline un altro.",
         "not_member": "Non fai più parte di questo spazio di lavoro. Scegline un altro.",
         "onlyPaused": "Questo spazio di lavoro è in pausa. Riattivalo per collegare app.",
         "allPaused": "Tutti i tuoi spazi di lavoro sono in pausa. Riattivane uno per collegare app.",
         "openWorkspace": "Apri lo spazio di lavoro",
-        "noWorkspace": "Non fai ancora parte di uno spazio di lavoro",
+        "noWorkspace": "Non fai ancora parte di uno spazio di lavoro.",
         "noWorkspaceText": "Crea uno spazio di lavoro, poi torna all'app per collegarti.",
         "createWorkspace": "Crea spazio di lavoro"
       }
@@ -23738,11 +23723,11 @@
     "moreAbout": "Cos’altro cambia",
     "more": "L’indirizzo che ha ricevuto questo link torna a essere l’email del tuo account. Le app di IA vengono scollegate, e i modi di accesso aggiunti dopo la modifica smettono di funzionare.",
     "button": "Riprendila",
-    "done": "La tua email è tornata",
+    "done": "La tua email è tornata.",
     "doneLead": "{{email}} è di nuovo l’email del tuo account. Per accedere, imposta una nuova password con “Ho dimenticato la password”.",
-    "gone": "Questo link non vale più",
+    "gone": "Questo link non vale più.",
     "goneLead": "È già stato usato, o i suoi 7 giorni sono passati.",
-    "taken": "Un altro account usa questa email",
+    "taken": "Un altro account usa questa email.",
     "takenLead": "{{email}} ora è l’email di un altro account, quindi non può tornare. Non è cambiato nulla."
   },
   "proof": {
@@ -25773,14 +25758,13 @@
         "routineTextPersonal": "3 email aspettano risposta, 1 bolletta scade oggi",
         "askPersonal": "Pagare la bolletta della luce da 89 €?",
         "asks": "{{name}} chiede il tuo ok",
-        "refuse": "Rifiuta",
         "approve": "Approva"
       },
       "ready": {
         "title": "Tutto pronto per iniziare",
         "word": "BETA",
-        "left_one": "Manca solo una cosa.",
-        "left_other": "Mancano {{count}} cose.",
+        "left_one": "Manca solo una cosa",
+        "left_other": "Mancano {{count}} cose",
         "noAi": "{{name}} non ha ancora un'IA per pensare. Collegane una perché la prima consegna cominci.",
         "feedback": "Dicci cosa manca in {{where}}, nel menu Aiuto (?) in basso a sinistra.",
         "delivery": {
@@ -25819,7 +25803,7 @@
     "connect": {
       "title": "Collega un'IA per far ragionare il tuo team",
       "others": "Un altro piano",
-      "free": "Inizia gratis",
+      "free": "Inizia gratis con OpenCode",
       "later": "Non ora"
     }
   },

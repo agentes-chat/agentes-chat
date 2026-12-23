@@ -506,7 +506,6 @@
       "server": "Sunucu ve Postgres sizde",
       "care": "Güncellemeler ve yedekler sizde",
       "off": "Kapandığında ajanlar da durur",
-      "license": "AGPL lisansı",
       "continue": "Kendi sunucumla devam et",
       "address": "Sunucu adresi",
       "connect": "Bağlan",
@@ -660,7 +659,7 @@
       "browserLead": "{{provider}} ile giriş yaptığınızda buraya döneceğiz.",
       "codeHint": "Tarayıcınız bu kodu gösterecek. Devam etmeden önce eşleştiğini doğrulayın.",
       "reopen": "Tarayıcıyı yeniden aç",
-      "timedOut": "Girişin süresi doldu",
+      "timedOut": "Girişin süresi doldu.",
       "timedOutLead": "Tarayıcıdan 10 dakika içinde bir şey gelmedi. Hazır olduğunuzda yeniden başlayın.",
       "startAgain": "Yeniden başla",
       "otherWay": "Başka bir yolla giriş yap",
@@ -680,7 +679,7 @@
       "handover": "Diğer cihazdaki hesabınızla giriş yapılıyor…",
       "handoverFailed": "Bu kod artık geçerli değil.",
       "handoverFailedLead": "Buradan giriş yapın veya diğer cihazda yeni bir kod gösterin.",
-      "notFinished": "{{service}} tamamlanmadı",
+      "notFinished": "{{service}} tamamlanmadı.",
       "signInService": "Oturum açma",
       "noAnswerIn": "3 dakika içinde hiçbir şey geri gelmedi.",
       "noAnswer": "Sunucu yanıt vermedi.",
@@ -816,21 +815,21 @@
       "as": "{{email}} olarak isteyeceksiniz.",
       "notYou": "Siz değil misiniz? Çıkış yapın",
       "haveAccount": "Zaten bir hesabınız var mı?",
-      "sentTitle": "İstek gönderildi",
-      "sentEmail": "Bir yönetici yanıt verdiğinde size {{email}} adresinden e-posta göndereceğiz.",
+      "sentTitle": "İstek gönderildi.",
+      "sentEmail": "Bir yönetici yanıt verdiğinde size {{email}} adresinden e-posta göndereceğim.",
       "sentNoEmail": "Bir yönetici onayladığında, tamamlamanız için size bir bağlantı gönderir.",
       "sentAccount": "Bir yönetici onaylar onaylamaz içeri girersiniz.",
-      "inTitle": "{{org}} çalışma alanındasınız",
-      "memberTitle": "Zaten {{org}} çalışma alanındasınız",
+      "inTitle": "{{org}} çalışma alanındasınız.",
+      "memberTitle": "Zaten {{org}} çalışma alanındasınız.",
       "open": "{{org}} aç",
-      "approvedTitle": "Onaylandı",
-      "approvedEmail": "Tamamlamak için {{email}} adresine gönderdiğimiz daveti açın.",
+      "approvedTitle": "Onaylandı.",
+      "approvedEmail": "Tamamlamak için {{email}} adresine gönderdiğim daveti açın.",
       "approvedNoEmail": "Bir yönetici tamamlamanız için size bir bağlantı gönderecek.",
-      "deniedTitle": "İsteğiniz onaylanmadı",
+      "deniedTitle": "İsteğiniz onaylanmadı.",
       "deniedText": "Bir hata olduğunu düşünüyorsanız {{org}} çalışma alanından birinin sizi davet etmesini isteyin.",
       "reason": "Notları: “{{reason}}”",
       "reasonSaid": "<b>Notları:</b> “{{reason}}”",
-      "closedTitle": "Bu bağlantı artık çalışmıyor",
+      "closedTitle": "Bu bağlantı artık çalışmıyor.",
       "closedText": "Gönderen kişiden yenisini isteyin.",
       "fullTitle": "Bu bağlantı alabileceği herkesi zaten aldı.",
       "fullLead": "{{name}} kişisinden yeni bir bağlantı isteyin.",
@@ -863,8 +862,8 @@
       "helloPersonal": "Merhaba. Bu, kişisel bir çalışma alanına davet.",
       "waitTitlePersonal": "Tamam. İsteğiniz gönderildi.",
       "waitCardPersonal": "Yanıt bekleniyor",
-      "inTitlePersonal": "İçeridesiniz",
-      "memberTitlePersonal": "Zaten içeridesiniz",
+      "inTitlePersonal": "İçeridesiniz.",
+      "memberTitlePersonal": "Zaten içeridesiniz.",
       "openPersonal": "Aç",
       "approvedInPersonal": "Onaylandı. İçeridesiniz.",
       "deniedTextPersonal": "Bir hata olduğunu düşünüyorsanız bağlantıyı size gönderen kişiden sizi davet etmesini isteyin."
@@ -928,7 +927,6 @@
       },
       "ai": {
         "title": "Şimdi, zaten ödediğiniz yapay zeka",
-        "later": "Sonra bağla",
         "skipTitle": "Yapay zeka olmadan devam edilsin mi?",
         "skipText": "Yapay zeka olmadan {{name}} yanıt vermez ve ilk teslimatı yapmaz.",
         "skipGo": "Yapay zeka olmadan devam et",
@@ -1528,8 +1526,7 @@
       "lead": "agentes.chat en iyi Jev ile çalışır. Jev, TypeSafe'in ekibin küçük kararlarını veren hızlı bir modelidir.",
       "without": "O olmadan da ajanlar çalışmaya devam eder, her birini @ ile çağırırsınız.",
       "viaOpenRouter": "OpenRouter'ı tercih ederim",
-      "viaTypesafe": "TypeSafe'i tercih ederim",
-      "later": "Sonra yaparım"
+      "viaTypesafe": "TypeSafe'i tercih ederim"
     },
     "budget": {
       "title": "Ajan başına harcama sınırı",
@@ -1815,6 +1812,7 @@
       "customTitle": "Ajanınızı oluşturun",
       "name": "Ad",
       "does": "Ne yapıyor?",
+      "doesPlaceholder": "Örn. Müşterilere yanıt verir ve isteklerini düzenler",
       "appsUsed": "Kullandığı uygulamalar",
       "search": "Uygulama ara"
     },
@@ -1874,8 +1872,7 @@
       "noPermission": "Bir yöneticiden ajan oluşturmanıza izin vermesini isteyin.",
       "enter": "Çalışma alanını aç",
       "later": "Şimdi değil, {{org}} çalışma alanını aç",
-      "laterPersonal": "Şimdi değil, çalışma alanını aç",
-      "laterShort": "Şimdi değil"
+      "laterPersonal": "Şimdi değil, çalışma alanını aç"
     }
   },
   "desktopNotice": {
@@ -2558,17 +2555,17 @@
       "closes": "{{when}} saatine kadar çalışır",
       "opening": "Sayfa açılıyor",
       "gone": {
-        "title": "Bu bağlantının süresi doldu",
+        "title": "Bu bağlantının süresi doldu.",
         "lead": "Sohbette yeni bir bağlantı isteyin."
       },
       "done": {
-        "title": "Bu zaten burada yapıldı"
+        "title": "Bu zaten burada yapıldı."
       },
       "closed": {
-        "title": "Bu sayfa kapandı"
+        "title": "Bu sayfa kapandı."
       },
       "failed": {
-        "title": "Bu sayfa yüklenmedi"
+        "title": "Bu sayfa yüklenmedi."
       },
       "board": {
         "empty": "Burada henüz görev yok."
@@ -2580,7 +2577,7 @@
         "lead": "Ödemeyi faturalama sayfamızda yapıp buraya dönersiniz.",
         "choose": "Plan seç",
         "paid": {
-          "title": "Ödeme alındı",
+          "title": "Ödeme alındı.",
           "waiting": "{{org}} başlatılıyor",
           "ready": "{{org}} hazır. Size {{surface}} üzerinden yanıt vereceğim."
         },
@@ -2600,8 +2597,8 @@
         "send": "Gönder",
         "notNow": "Şimdi değil",
         "done": {
-          "saved": "Vault'a kaydedildi",
-          "sent": "Gönderildi: {{agent}}",
+          "saved": "Vault'a kaydedildi.",
+          "sent": "Gönderildi: {{agent}}.",
           "notSaved": "Vault'a kaydedilmedi."
         },
         "back": "{{surface}} uygulamasına dön"
@@ -2701,11 +2698,11 @@
       "title": "Sohbet uygulamasının bağlantısı kaldırılsın mı?",
       "lead": "Hesabınız az önce bir sohbet uygulamasına bağlandı. Bunu siz yapmadıysanız bağlantıyı buradan kaldırın.",
       "button": "Bağlantıyı kaldır",
-      "done": "{{surface}} bağlantısı kaldırıldı",
+      "done": "{{surface}} bağlantısı kaldırıldı.",
       "doneLead": "{{display}} artık hesabınıza ulaşamaz.",
-      "ended": "Bağlantı zaten kaldırılmış",
+      "ended": "Bağlantı zaten kaldırılmış.",
       "endedLead": "{{surface}} üzerindeki {{display}} artık hesabınıza ulaşamaz.",
-      "gone": "Bu geri alma bağlantısı artık çalışmıyor",
+      "gone": "Bu geri alma bağlantısı artık çalışmıyor.",
       "sender": "O gönderen"
     },
     "via": "{{surface}} aracılığıyla",
@@ -4006,18 +4003,10 @@
     },
     "billing": "Plan, çalışma alanının bilgisayarında oturum açar ve bilgisayar etkin bir agentes.chat planıyla gelir.",
     "billingWeb": "Web'de, agentes.chat'te bir plan seç.",
-    "pay": {
-      "label": "Nasıl ödersiniz?",
-      "plan": "Planla",
-      "key": "API anahtarıyla"
-    },
     "offSystem": "Henüz {{system}} üzerinde çalışmıyor",
-    "offSystemGroup": "Henüz {{system}} üzerinde çalışmıyor",
     "offSystemSome_one": "{{names}} henüz {{system}} üzerinde çalışmıyor",
     "offSystemSome_other": "{{names}} henüz {{system}} üzerinde çalışmıyor",
     "pick": {
-      "plan": "Plan",
-      "placeholder": "Plan seçin",
       "search": "Sağlayıcı ara",
       "searchPlaceholder": "Sağlayıcı adı",
       "list": "Sağlayıcılar"
@@ -8779,6 +8768,7 @@
     "byEmail": "E-posta",
     "byLink": "Bağlantı",
     "to": "Kime",
+    "more": "Kanallar, ajanlar ve dahası",
     "role": "Rol",
     "rolePersonal": "Yapabilir",
     "rolesFoot": "Rolün kanalları ve ajanları işaretli gelir.",
@@ -13431,6 +13421,7 @@
       "connection": "Git hesabı",
       "chooseConnection": "Ekip hesabı seç",
       "repository": "Depo",
+      "choose": "Bir depo seçin",
       "repositoryExample": "Depo yolunu gir, örneğin acme/handbook.",
       "enterManually": "Depo yolunu elle gir",
       "chooseFromList": "Depo listesinden seç",
@@ -15016,11 +15007,11 @@
       "title": "GitHub hesabının bağlantısı kaldırılsın mı?",
       "lead": "Az önce hesabınıza bir GitHub hesabı bağlandı. Siz değilseniz bağlantıyı kaldırın. Tüm oturumlar da kapatılır.",
       "button": "Bağlantıyı kaldır",
-      "done": "@{{login}} bağlantısı kaldırıldı",
+      "done": "@{{login}} bağlantısı kaldırıldı.",
       "doneLead": "Artık GitHub'da sizin adınıza hareket edemez. Tüm oturumlar kapatıldı.",
-      "ended": "Bağlantı zaten kaldırılmış",
+      "ended": "Bağlantı zaten kaldırılmış.",
       "endedLead": "@{{login}} GitHub'da sizin adınıza hareket edemez. Tüm oturumlar kapatıldı.",
-      "gone": "Bu bağlantı artık çalışmıyor",
+      "gone": "Bu bağlantı artık çalışmıyor.",
       "goneLead": "Zaten kullanılmış ya da süresi dolmuş. GitHub bağlantısını hesabınızın giriş yöntemlerinden kaldırın."
     },
     "manifestPage": {
@@ -17064,8 +17055,7 @@
       "retryAction": "Bilgisayar üzerinden bağla",
       "tab": {
         "done": "Bağlandı. Bu sekmeyi kapatabilirsin.",
-        "back": "Yeniden denemek için agentes.chat'e dön.",
-        "home": "agentes.chat'e dön"
+        "back": "Yeniden denemek için agentes.chat'e dön."
       },
       "phone": {
         "text": "{{name}} yalnızca bir bilgisayardaki uygulamayla bağlanır. Bağlamak için bilgisayarında agentes.chat'i aç.",
@@ -18778,6 +18768,7 @@
         "title": "Bu tarayıcıyı bağla",
         "install": "Uzantıyı bu tarayıcıya ekleyin",
         "installText": "Yükledikten sonra bu sekmeye dönün. Kendiliğinden devam eder.",
+        "paste": "Bunu uzantıya yapıştırın",
         "chrome": "Bu sayfayı Chrome’da açın",
         "chromeText": "Uzantı Edge, Brave ve diğer Chromium tarayıcılarında da çalışır.",
         "copy": "Bağlantıyı kopyala",
@@ -19587,26 +19578,24 @@
     "movesAway": "Bu bilgisayar başka bir çalışma alanına bağlı. Burada bağlamak onu oradan çıkarır.",
     "near": "Konum: {{place}} yakınları",
     "org": "Çalışma alanı",
-    "noOrgsTitle": "Bilgisayar bağlayamazsınız",
+    "noOrgsTitle": "Bilgisayar bağlayamazsınız.",
     "noOrgsAsk": "Bir çalışma alanı yöneticisinden bilgisayarı bağlamasını ya da size izin vermesini isteyin.",
     "confirm": "Bağla",
-    "deny": "Ben değildim",
     "loading": "Bilgisayar aranıyor…",
-    "expiredTitle": "Kodun süresi doldu",
-    "expired": "Bu kodun süresi doldu. Bilgisayarda yeniden başlayın.",
-    "missingTitle": "Kod eksik",
+    "expiredTitle": "Kodun süresi doldu.",
+    "expired": "Bilgisayarda yeniden başlayın.",
+    "missingTitle": "Kod eksik.",
     "missingText": "Bilgisayarda gösterilen bağlantıyı açın.",
-    "doneTitle": "Bilgisayar bağlandı",
+    "doneTitle": "Bilgisayar bağlandı.",
     "doneLine": "{{name}}, {{org}} çalışma alanına katıldı. Kullanmak için bir ajanın sayfasından seçin.",
     "openComputer": "Bilgisayarı gör",
     "reconnectTitle": "{{name}} yeniden bağlansın mı?",
     "reconnectLead": "Aynı ad ve izinlerle {{org}} içine geri döner ve ajanları onu yeniden kullanır.",
     "reconnectConfirm": "Yeniden bağla",
-    "reconnectDoneTitle": "Bilgisayar yeniden bağlandı",
+    "reconnectDoneTitle": "Bilgisayar yeniden bağlandı.",
     "reconnectDoneText": "{{name}}, {{org}} çalışma alanına geri döndü.",
-    "deniedTitle": "Bağlanmadı",
-    "denied": "Onu açan siz değilseniz kimse erişim almadı.",
-    "home": "agentes'e git"
+    "deniedTitle": "Bağlanmadı.",
+    "denied": "Onu açan siz değilseniz kimse erişim almadı."
   },
   "integrations": {
     "badge": "Uygulama",
@@ -19872,43 +19861,39 @@
       "manageHelp": "Ayrıca yalnızca izinlerinizin izin verdiği yerlerde sizin için ajanları, rutinleri, kanalları ve ayarları değiştirir.",
       "read": "Yalnızca okuma",
       "readHelp": "Hiçbir şey göndermeden ajanları, kanalları, wiki sayfalarını ve yanıtları görür.",
-      "neverApprove": "Sizin karar veremeyeceğiniz bir onaya karar vermez.",
-      "neverSettings": "İzinlerinizin izin vermediği hiçbir şeyi değiştirmez.",
-      "neverHidden": "Sizin göremediğinizi göremez.",
-      "neverLine": "Asla kendi yapabileceğinizden fazlasını yapmaz.",
+      "neverLine": "Asla kendi yapabileceğinizden fazlasını yapmaz: sizin karar veremeyeceğiniz bir onaya karar vermez, izinlerinizin izin vermediğini değiştirmez ve sizin göremediğinizi görmez.",
       "startedNow": "Yalnızca bu bağlantıyı az önce siz başlattıysanız devam edin.",
       "startedIn": "Yalnızca bu bağlantıyı az önce {{app}} içinde siz başlattıysanız devam edin.",
       "returnsTo": "Dönüş: {{place}}",
       "allow": "İzin ver",
       "cancel": "İptal",
       "loading": "İstek yükleniyor",
-      "doneTitle": "Bitti",
+      "doneTitle": "Bitti.",
       "done": "{{app}} uygulamasına geri dönebilirsiniz.",
       "doneNameless": "Programa geri dönebilirsiniz.",
-      "cancelledTitle": "Bağlantı iptal edildi",
+      "cancelledTitle": "Bağlantı iptal edildi.",
       "cancelled": "Hiçbir şey paylaşılmadı.",
-      "goHome": "agentes.chat'e git",
       "language": "Dil",
       "error": {
-        "app_desconhecido": "Bu uygulamayı tanımıyoruz",
+        "app_desconhecido": "Bu uygulamayı tanımıyoruz.",
         "app_desconhecidoText": "Uygulama artık geçerli olmayan bir kaydı saklamış. Kayıtlı bağlantısını temizleyip yeniden bağlanın.",
         "app_desconhecidoHow": "Claude Code'da /mcp yazın, agentes'i seçin ve Clear authentication'a tıklayın. Cursor'da Settings › MCP bölümünden agentes sunucusundan çıkış yapın.",
-        "endereco_de_retorno": "Dönüş adresi kayıtlı değil",
+        "endereco_de_retorno": "Dönüş adresi kayıtlı değil.",
         "endereco_de_retornoText": "Bu uygulama kaydetmediği bir adrese dönmek istedi. Güvenlik için burada durduk.",
-        "pedido_invalido": "Bu isteği kullanamadık",
+        "pedido_invalido": "Bu isteği kullanamadık.",
         "pedido_invalidoText": "Uygulama eksik bir bağlantı isteği gönderdi. Uygulamaya dönüp yeniden bağlanın. Tekrar olursa uygulamanın yapımcısına bildirin.",
-        "expirado": "Bu isteğin süresi doldu",
+        "expirado": "Bu isteğin süresi doldu.",
         "expiradoText": "Uygulamaya dönüp yeniden bağlanın.",
-        "indisponivel": "Şu anda devam edemedik",
+        "indisponivel": "Şu anda devam edemedik.",
         "indisponivelText": "Birazdan tekrar deneyin.",
-        "muitas_tentativas": "Çok fazla deneme",
+        "muitas_tentativas": "Çok fazla deneme.",
         "muitas_tentativasText": "Bir dakika bekleyip tekrar deneyin.",
         "workspace_paused": "Bu çalışma alanı duraklatıldı. Başka birini seçin.",
         "not_member": "Artık bu çalışma alanında değilsiniz. Başka birini seçin.",
         "onlyPaused": "Bu çalışma alanı duraklatıldı. Uygulama bağlamak için yeniden etkinleştirin.",
         "allPaused": "Tüm çalışma alanlarınız duraklatıldı. Uygulama bağlamak için birini yeniden etkinleştirin.",
         "openWorkspace": "Çalışma alanını aç",
-        "noWorkspace": "Henüz bir çalışma alanında değilsiniz",
+        "noWorkspace": "Henüz bir çalışma alanında değilsiniz.",
         "noWorkspaceText": "Bir çalışma alanı oluşturun, ardından bağlanmak için uygulamaya dönün.",
         "createWorkspace": "Çalışma alanı oluştur"
       }
@@ -22917,11 +22902,11 @@
     "moreAbout": "Başka neler değişir",
     "more": "Bu bağlantının gittiği adres yeniden hesabınızın e-postası olur. Yapay zekâ uygulamalarının bağlantısı kesilir ve değişiklikten sonra eklenen giriş yolları artık çalışmaz.",
     "button": "Geri getir",
-    "done": "E-postan geri geldi",
+    "done": "E-postan geri geldi.",
     "doneLead": "{{email}} yeniden hesabının e-postası. Giriş yapmak için “Şifremi unuttum” ile yeni bir şifre belirle.",
-    "gone": "Bu bağlantı artık çalışmıyor",
+    "gone": "Bu bağlantı artık çalışmıyor.",
     "goneLead": "Zaten kullanıldı ya da 7 günü doldu.",
-    "taken": "Bu e-postayı başka bir hesap kullanıyor",
+    "taken": "Bu e-postayı başka bir hesap kullanıyor.",
     "takenLead": "{{email}} artık başka bir hesabın e-postası, bu yüzden geri gelemez. Hiçbir şey değişmedi."
   },
   "proof": {
@@ -24852,14 +24837,13 @@
         "routineTextPersonal": "3 e-posta yanıt bekliyor, 1 faturanın son günü bugün",
         "askPersonal": "890 ₺ elektrik faturası ödensin mi?",
         "asks": "{{name}} onayınızı istiyor",
-        "refuse": "Reddet",
         "approve": "Onayla"
       },
       "ready": {
         "title": "Başlamak için her şey hazır",
         "word": "BETA",
-        "left_one": "Yalnızca bir şey kaldı.",
-        "left_other": "{{count}} şey kaldı.",
+        "left_one": "Yalnızca bir şey kaldı",
+        "left_other": "{{count}} şey kaldı",
         "noAi": "{{name}} ajanının henüz düşünmek için bir yapay zekası yok. İlk teslimatın başlaması için bir tane bağlayın.",
         "feedback": "Eksik olanı sol alttaki Yardım menüsündeki (?) {{where}} bölümünden bize söyleyin.",
         "delivery": {
@@ -24898,7 +24882,7 @@
     "connect": {
       "title": "Ekibiniz düşünebilsin diye bir yapay zeka bağlayın",
       "others": "Başka bir plan",
-      "free": "Ücretsiz başlayın",
+      "free": "OpenCode ile ücretsiz başlayın",
       "later": "Şimdi değil"
     }
   },

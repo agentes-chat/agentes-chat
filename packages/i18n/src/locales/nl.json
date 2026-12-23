@@ -506,7 +506,6 @@
       "server": "Jij beheert de server en Postgres",
       "care": "Updates en back-ups liggen bij jou",
       "off": "De agents stoppen als hij uit staat",
-      "license": "AGPL-licentie",
       "continue": "Verder met mijn server",
       "address": "Serveradres",
       "connect": "Verbinden",
@@ -660,7 +659,7 @@
       "browserLead": "We komen hier terug zodra je inlogt met {{provider}}.",
       "codeHint": "Je browser toont deze code. Controleer of hij overeenkomt voordat je doorgaat.",
       "reopen": "Browser opnieuw openen",
-      "timedOut": "Het inloggen is verlopen",
+      "timedOut": "Het inloggen is verlopen.",
       "timedOutLead": "Er kwam in 10 minuten niets terug van de browser. Begin opnieuw wanneer je klaar bent.",
       "startAgain": "Opnieuw beginnen",
       "otherWay": "Op een andere manier inloggen",
@@ -680,7 +679,7 @@
       "handover": "Inloggen met je account van het andere apparaat…",
       "handoverFailed": "Deze code werkt niet meer.",
       "handoverFailedLead": "Log hier in, of toon een nieuwe code op het andere apparaat.",
-      "notFinished": "{{service}} is niet afgerond",
+      "notFinished": "{{service}} is niet afgerond.",
       "signInService": "Het inloggen",
       "noAnswerIn": "Er kwam in 3 minuten niets terug.",
       "noAnswer": "De server gaf geen antwoord.",
@@ -816,21 +815,21 @@
       "as": "Je vraagt het als {{email}}.",
       "notYou": "Ben jij dit niet? Log uit",
       "haveAccount": "Heb je al een account?",
-      "sentTitle": "Verzoek verstuurd",
-      "sentEmail": "We mailen je op {{email}} zodra een beheerder antwoordt.",
+      "sentTitle": "Verzoek verstuurd.",
+      "sentEmail": "Ik mail je op {{email}} zodra een beheerder antwoordt.",
       "sentNoEmail": "Keurt een beheerder het goed, dan krijg je een link om het af te ronden.",
       "sentAccount": "Je komt binnen zodra een beheerder het goedkeurt.",
-      "inTitle": "Je zit in {{org}}",
-      "memberTitle": "Je zit al in {{org}}",
+      "inTitle": "Je zit in {{org}}.",
+      "memberTitle": "Je zit al in {{org}}.",
       "open": "{{org}} openen",
-      "approvedTitle": "Goedgekeurd",
-      "approvedEmail": "Open de uitnodiging die we naar {{email}} hebben gestuurd om het af te ronden.",
+      "approvedTitle": "Goedgekeurd.",
+      "approvedEmail": "Open de uitnodiging die ik naar {{email}} heb gestuurd om het af te ronden.",
       "approvedNoEmail": "Een beheerder stuurt je een link om het af te ronden.",
-      "deniedTitle": "Je verzoek is niet goedgekeurd",
+      "deniedTitle": "Je verzoek is niet goedgekeurd.",
       "deniedText": "Denk je dat het een vergissing is, vraag dan iemand bij {{org}} om je uit te nodigen.",
       "reason": "Hun notitie: “{{reason}}”",
       "reasonSaid": "<b>Hun notitie:</b> “{{reason}}”",
-      "closedTitle": "Deze link werkt niet meer",
+      "closedTitle": "Deze link werkt niet meer.",
       "closedText": "Vraag wie hem stuurde om een nieuwe.",
       "fullTitle": "Deze link heeft al iedereen opgenomen die hij kon.",
       "fullLead": "Vraag {{name}} om een nieuwe link.",
@@ -863,8 +862,8 @@
       "helloPersonal": "Hoi. Dit is een uitnodiging voor een persoonlijke werkruimte.",
       "waitTitlePersonal": "Klaar. Je verzoek is verstuurd.",
       "waitCardPersonal": "Wacht op een antwoord",
-      "inTitlePersonal": "Je bent binnen",
-      "memberTitlePersonal": "Je bent al binnen",
+      "inTitlePersonal": "Je bent binnen.",
+      "memberTitlePersonal": "Je bent al binnen.",
       "openPersonal": "Openen",
       "approvedInPersonal": "Goedgekeurd. Je bent binnen.",
       "deniedTextPersonal": "Denk je dat het een vergissing is, vraag dan degene die je de link stuurde om je uit te nodigen."
@@ -928,7 +927,6 @@
       },
       "ai": {
         "title": "Nu de AI waar je al voor betaalt",
-        "later": "Later koppelen",
         "skipTitle": "Doorgaan zonder AI?",
         "skipText": "Zonder AI antwoordt {{name}} niet en maakt de eerste levering niet.",
         "skipGo": "Doorgaan zonder AI",
@@ -1528,8 +1526,7 @@
       "lead": "agentes.chat werkt het best met Jev, een snel model van TypeSafe dat de kleine beslissingen van het team neemt.",
       "without": "Zonder hem blijven de agents werken, en roep je elk met @.",
       "viaOpenRouter": "Liever OpenRouter",
-      "viaTypesafe": "Liever TypeSafe",
-      "later": "Later doen"
+      "viaTypesafe": "Liever TypeSafe"
     },
     "budget": {
       "title": "Uitgavenlimiet per agent",
@@ -1816,6 +1813,7 @@
       "customTitle": "Maak je agent",
       "name": "Naam",
       "does": "Wat doet je agent?",
+      "doesPlaceholder": "Bijv. Beantwoordt klanten en sorteert hun vragen",
       "appsUsed": "Apps die hij gebruikt",
       "search": "Apps zoeken"
     },
@@ -1875,8 +1873,7 @@
       "noPermission": "Vraag een beheerder om je agents te laten maken.",
       "enter": "De werkruimte openen",
       "later": "Nu niet, {{org}} openen",
-      "laterPersonal": "Nu niet, de werkruimte openen",
-      "laterShort": "Niet nu"
+      "laterPersonal": "Nu niet, de werkruimte openen"
     }
   },
   "desktopNotice": {
@@ -2559,17 +2556,17 @@
       "closes": "Werkt tot {{when}}",
       "opening": "Pagina wordt geopend",
       "gone": {
-        "title": "Deze link is verlopen",
+        "title": "Deze link is verlopen.",
         "lead": "Vraag in de chat om een nieuwe link."
       },
       "done": {
-        "title": "Dit is hier al gedaan"
+        "title": "Dit is hier al gedaan."
       },
       "closed": {
-        "title": "Deze pagina is gesloten"
+        "title": "Deze pagina is gesloten."
       },
       "failed": {
-        "title": "Deze pagina is niet geladen"
+        "title": "Deze pagina is niet geladen."
       },
       "board": {
         "empty": "Hier staan nog geen taken."
@@ -2581,7 +2578,7 @@
         "lead": "Je betaalt op onze factuurpagina en komt daarna hier terug.",
         "choose": "Kies een abonnement",
         "paid": {
-          "title": "Betaling ontvangen",
+          "title": "Betaling ontvangen.",
           "waiting": "{{org}} wordt gestart",
           "ready": "{{org}} is klaar. Ik antwoord je in {{surface}}."
         },
@@ -2601,8 +2598,8 @@
         "send": "Sturen",
         "notNow": "Niet nu",
         "done": {
-          "saved": "Opgeslagen in de Vault",
-          "sent": "Gestuurd naar {{agent}}",
+          "saved": "Opgeslagen in de Vault.",
+          "sent": "Gestuurd naar {{agent}}.",
           "notSaved": "Niet in de Vault opgeslagen."
         },
         "back": "Terug naar {{surface}}"
@@ -2702,11 +2699,11 @@
       "title": "De chatapp ontkoppelen?",
       "lead": "Je account is net gekoppeld aan een chatapp. Was jij dat niet, ontkoppel hem dan hier.",
       "button": "Ontkoppelen",
-      "done": "{{surface}} ontkoppeld",
+      "done": "{{surface}} ontkoppeld.",
       "doneLead": "{{display}} kan je account niet meer bereiken.",
-      "ended": "Al ontkoppeld",
+      "ended": "Al ontkoppeld.",
       "endedLead": "{{display}} op {{surface}} kan je account niet meer bereiken.",
-      "gone": "Deze link om ongedaan te maken werkt niet meer",
+      "gone": "Deze link om ongedaan te maken werkt niet meer.",
       "sender": "Die afzender"
     },
     "via": "via {{surface}}",
@@ -4027,18 +4024,10 @@
     },
     "billing": "Een abonnement meldt zich aan op de computer van de workspace, en die computer hoort bij een actief agentes.chat-abonnement.",
     "billingWeb": "Kies er een op het web, op agentes.chat.",
-    "pay": {
-      "label": "Hoe betaal je?",
-      "plan": "Met abonnement",
-      "key": "Met API-sleutel"
-    },
     "offSystem": "Werkt nog niet op {{system}}",
-    "offSystemGroup": "Werken nog niet op {{system}}",
     "offSystemSome_one": "{{names}} werkt nog niet op {{system}}",
     "offSystemSome_other": "{{names}} werken nog niet op {{system}}",
     "pick": {
-      "plan": "Abonnement",
-      "placeholder": "Kies een abonnement",
       "search": "Aanbieders zoeken",
       "searchPlaceholder": "Naam van de aanbieder",
       "list": "Aanbieders"
@@ -8866,6 +8855,7 @@
     "byEmail": "E-mail",
     "byLink": "Link",
     "to": "Aan",
+    "more": "Kanalen, agents en meer",
     "role": "Rol",
     "rolePersonal": "Mag",
     "rolesFoot": "De kanalen en agents van de rol staan al aangevinkt.",
@@ -13568,6 +13558,7 @@
       "connection": "Git-account",
       "chooseConnection": "Kies een teamaccount",
       "repository": "Opslagplaats",
+      "choose": "Kies een repository",
       "repositoryExample": "Voer het repositorypad in, bijvoorbeeld acme/handboek.",
       "enterManually": "Repositorypad handmatig invoeren",
       "chooseFromList": "Kiezen uit de repositorylijst",
@@ -15156,11 +15147,11 @@
       "title": "GitHub-account ontkoppelen?",
       "lead": "Er is net een GitHub-account aan het jouwe gekoppeld. Was jij het niet, ontkoppel het dan. Elke sessie wordt ook afgemeld.",
       "button": "Ontkoppelen",
-      "done": "@{{login}} ontkoppeld",
+      "done": "@{{login}} ontkoppeld.",
       "doneLead": "Het kan op GitHub niet meer namens jou handelen. Elke sessie is afgemeld.",
-      "ended": "Al ontkoppeld",
+      "ended": "Al ontkoppeld.",
       "endedLead": "@{{login}} kan op GitHub niet namens jou handelen. Elke sessie is afgemeld.",
-      "gone": "Deze link werkt niet meer",
+      "gone": "Deze link werkt niet meer.",
       "goneLead": "Hij is al gebruikt of verlopen. Ontkoppel GitHub bij de inlogmethoden van je account."
     },
     "manifestPage": {
@@ -17204,8 +17195,7 @@
       "retryAction": "Koppelen via de computer",
       "tab": {
         "done": "Gekoppeld. Je kunt dit tabblad sluiten.",
-        "back": "Ga terug naar agentes.chat om het opnieuw te proberen.",
-        "home": "Terug naar agentes.chat"
+        "back": "Ga terug naar agentes.chat om het opnieuw te proberen."
       },
       "phone": {
         "text": "{{name}} maakt alleen verbinding via een app op een computer. Open agentes.chat op je computer om te verbinden.",
@@ -18918,6 +18908,7 @@
         "title": "Deze browser verbinden",
         "install": "Voeg de extensie toe aan deze browser",
         "installText": "Kom na het installeren terug naar dit tabblad. Het gaat vanzelf verder.",
+        "paste": "Plak dit in de extensie",
         "chrome": "Open deze pagina in Chrome",
         "chromeText": "De extensie werkt ook in Edge, Brave en andere Chromium-browsers.",
         "copy": "Link kopiëren",
@@ -19727,26 +19718,24 @@
     "movesAway": "Deze computer is gekoppeld aan een andere werkruimte. Als je hem hier koppelt, verdwijnt hij daar.",
     "near": "In de buurt van {{place}}",
     "org": "Werkruimte",
-    "noOrgsTitle": "Je kunt geen computers koppelen",
+    "noOrgsTitle": "Je kunt geen computers koppelen.",
     "noOrgsAsk": "Vraag een beheerder van de werkruimte om hem te koppelen, of om het jou toe te staan.",
     "confirm": "Koppelen",
-    "deny": "Dat was ik niet",
     "loading": "De computer opzoeken…",
-    "expiredTitle": "Code verlopen",
-    "expired": "Deze code is verlopen. Begin opnieuw op de computer.",
-    "missingTitle": "De code ontbreekt",
+    "expiredTitle": "Code verlopen.",
+    "expired": "Begin opnieuw op de computer.",
+    "missingTitle": "De code ontbreekt.",
     "missingText": "Open de link die op de computer staat.",
-    "doneTitle": "Computer gekoppeld",
+    "doneTitle": "Computer gekoppeld.",
     "doneLine": "{{name}} hoort nu bij {{org}}. Kies hem op de pagina van een agent om hem te gebruiken.",
     "openComputer": "Bekijk de computer",
     "reconnectTitle": "{{name}} opnieuw koppelen?",
     "reconnectLead": "Hij gaat terug naar {{org}} met dezelfde naam en rechten, en zijn agents gebruiken hem weer.",
     "reconnectConfirm": "Opnieuw koppelen",
-    "reconnectDoneTitle": "Computer opnieuw gekoppeld",
+    "reconnectDoneTitle": "Computer opnieuw gekoppeld.",
     "reconnectDoneText": "{{name}} is terug in {{org}}.",
-    "deniedTitle": "Niet gekoppeld",
-    "denied": "Als jij hem niet hebt geopend, heeft niemand toegang gekregen.",
-    "home": "Naar agentes"
+    "deniedTitle": "Niet gekoppeld.",
+    "denied": "Als jij hem niet hebt geopend, heeft niemand toegang gekregen."
   },
   "integrations": {
     "badge": "App",
@@ -20012,43 +20001,39 @@
       "manageHelp": "Wijzigt ook agents, routines, kanalen en instellingen voor je, alleen waar jouw rechten het toestaan.",
       "read": "Alleen lezen",
       "readHelp": "Ziet agents, kanalen, wikipagina's en antwoorden, zonder iets te versturen.",
-      "neverApprove": "Een goedkeuring beslissen die jij zelf niet zou kunnen beslissen.",
-      "neverSettings": "Iets wijzigen wat jouw rechten niet toestaan.",
-      "neverHidden": "Zien wat jij niet kunt zien.",
-      "neverLine": "Nooit meer dan je zelf kunt doen.",
+      "neverLine": "Nooit meer dan je zelf kunt doen: geen goedkeuring die jij niet zou kunnen beslissen, geen wijziging die jouw rechten niet toestaan en niets wat jij niet kunt zien.",
       "startedNow": "Ga alleen door als je deze koppeling net zelf hebt gestart.",
       "startedIn": "Ga alleen door als je dit net zelf in {{app}} hebt gestart.",
       "returnsTo": "Gaat terug naar {{place}}",
       "allow": "Toestaan",
       "cancel": "Annuleren",
       "loading": "Verzoek laden",
-      "doneTitle": "Klaar",
+      "doneTitle": "Klaar.",
       "done": "Je kunt terug naar {{app}}.",
       "doneNameless": "Je kunt terug naar het programma.",
-      "cancelledTitle": "Koppeling geannuleerd",
+      "cancelledTitle": "Koppeling geannuleerd.",
       "cancelled": "Er is niets gedeeld.",
-      "goHome": "Naar agentes.chat",
       "language": "Taal",
       "error": {
-        "app_desconhecido": "We herkennen deze app niet",
+        "app_desconhecido": "We herkennen deze app niet.",
         "app_desconhecidoText": "De app bewaarde een registratie die niet meer geldig is. Wis de opgeslagen koppeling en maak opnieuw verbinding.",
         "app_desconhecidoHow": "Typ in Claude Code /mcp, kies agentes en Clear authentication. Log in Cursor uit bij de agentes-server in Settings › MCP.",
-        "endereco_de_retorno": "Terugkeeradres niet geregistreerd",
+        "endereco_de_retorno": "Terugkeeradres niet geregistreerd.",
         "endereco_de_retornoText": "Deze app wilde terug naar een adres dat hij niet heeft geregistreerd. Voor de veiligheid zijn we hier gestopt.",
-        "pedido_invalido": "We konden dit verzoek niet gebruiken",
+        "pedido_invalido": "We konden dit verzoek niet gebruiken.",
         "pedido_invalidoText": "De app stuurde een onvolledig koppelingsverzoek. Ga terug naar de app en maak opnieuw verbinding. Gebeurt het weer? Laat het dan weten aan de maker van de app.",
-        "expirado": "Dit verzoek is verlopen",
+        "expirado": "Dit verzoek is verlopen.",
         "expiradoText": "Ga terug naar de app en maak opnieuw verbinding.",
-        "indisponivel": "We konden nu niet verder",
+        "indisponivel": "We konden nu niet verder.",
         "indisponivelText": "Probeer het zo opnieuw.",
-        "muitas_tentativas": "Te veel pogingen",
+        "muitas_tentativas": "Te veel pogingen.",
         "muitas_tentativasText": "Wacht een minuut en probeer het opnieuw.",
         "workspace_paused": "Deze werkruimte is gepauzeerd. Kies een andere.",
         "not_member": "Je zit niet meer in deze werkruimte. Kies een andere.",
         "onlyPaused": "Deze werkruimte is gepauzeerd. Activeer hem opnieuw om apps te koppelen.",
         "allPaused": "Al je werkruimtes zijn gepauzeerd. Activeer er een om apps te koppelen.",
         "openWorkspace": "Werkruimte openen",
-        "noWorkspace": "Je zit nog niet in een werkruimte",
+        "noWorkspace": "Je zit nog niet in een werkruimte.",
         "noWorkspaceText": "Maak een werkruimte en ga dan terug naar de app om te koppelen.",
         "createWorkspace": "Werkruimte maken"
       }
@@ -23118,11 +23103,11 @@
     "moreAbout": "Wat er nog verandert",
     "more": "Het adres waar deze link naartoe ging, wordt weer het e-mailadres van je account. AI-apps worden ontkoppeld, en inlogmethodes die sinds de wijziging zijn toegevoegd, werken niet meer.",
     "button": "Terughalen",
-    "done": "Je e-mailadres is terug",
+    "done": "Je e-mailadres is terug.",
     "doneLead": "{{email}} is weer het e-mailadres van je account. Stel om in te loggen een nieuw wachtwoord in met “Wachtwoord vergeten”.",
-    "gone": "Deze link werkt niet meer",
+    "gone": "Deze link werkt niet meer.",
     "goneLead": "Hij is al gebruikt, of zijn 7 dagen zijn voorbij.",
-    "taken": "Een ander account gebruikt dit e-mailadres",
+    "taken": "Een ander account gebruikt dit e-mailadres.",
     "takenLead": "{{email}} is nu het e-mailadres van een ander account, dus het kan niet terugkomen. Er is niets veranderd."
   },
   "proof": {
@@ -25113,14 +25098,13 @@
         "routineTextPersonal": "3 e-mails wachten op antwoord, 1 rekening moet vandaag betaald",
         "askPersonal": "De stroomrekening van € 89 betalen?",
         "asks": "{{name}} vraagt om je akkoord",
-        "refuse": "Weigeren",
         "approve": "Goedkeuren"
       },
       "ready": {
         "title": "Alles klaar om te beginnen",
         "word": "BETA",
-        "left_one": "Nog maar één ding.",
-        "left_other": "Nog {{count}} dingen.",
+        "left_one": "Nog maar één ding",
+        "left_other": "Nog {{count}} dingen",
         "noAi": "{{name}} heeft nog geen AI om mee te denken. Koppel er een, dan begint de eerste levering.",
         "feedback": "Vertel ons wat er mist via {{where}}, in het Hulp-menu (?) linksonder.",
         "delivery": {
@@ -25160,7 +25144,7 @@
     "connect": {
       "title": "Koppel een AI zodat je team kan denken",
       "others": "Ander abonnement",
-      "free": "Gratis beginnen",
+      "free": "Gratis beginnen met OpenCode",
       "later": "Niet nu"
     }
   },

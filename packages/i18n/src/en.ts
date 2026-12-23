@@ -534,7 +534,7 @@ export const en = {
     cloud: {
       name: "agentes.chat Cloud",
       short: "Always on, nothing to install.",
-      on: "The agents' computer always on",
+      on: "The agents' computer is always on",
       care: "Updates and backups are on us",
       ready: "Ready in minutes, nothing to install",
       price: "Monthly plan per workspace",
@@ -547,7 +547,6 @@ export const en = {
       server: "You look after the server and Postgres",
       care: "Updates and backups are yours",
       off: "The agents stop when it's off",
-      license: "AGPL license",
       continue: "Continue on my server",
       address: "Server address",
       connect: "Connect",
@@ -715,7 +714,7 @@ export const en = {
       codeHint: "Your browser will show this code. Confirm it matches before you continue.",
       reopen: "Open the browser again",
       // The browser's sign-in ran out of time (ADR 0265 §3).
-      timedOut: "That sign-in timed out",
+      timedOut: "That sign-in timed out.",
       timedOutLead: "Nothing came back from the browser in 10 minutes. Start again when you're ready.",
       startAgain: "Start again",
       otherWay: "Sign in another way",
@@ -739,7 +738,7 @@ export const en = {
       handoverFailed: "This code no longer works.",
       handoverFailedLead: "Sign in here, or show a new code on the other device.",
       /** The handover page gave up: `service` is GitHub, or `signInService` for a sign-in alone. */
-      notFinished: "{{service}} didn't finish",
+      notFinished: "{{service}} didn't finish.",
       signInService: "Sign-in",
       /** Why, under notFinished: nothing came back while the page waited. */
       noAnswerIn: "Nothing came back in 3 minutes.",
@@ -896,21 +895,21 @@ export const en = {
       as: "You'll ask as {{email}}.",
       notYou: "Not you? Sign out",
       haveAccount: "Already have an account?",
-      sentTitle: "Request sent",
-      sentEmail: "We'll email you at {{email}} when an admin answers.",
+      sentTitle: "Request sent.",
+      sentEmail: "I'll email you at {{email}} when an admin answers.",
       sentNoEmail: "When an admin approves, they'll send you a link to finish.",
       sentAccount: "You get in as soon as an admin approves.",
-      inTitle: "You're in {{org}}",
-      memberTitle: "You're already in {{org}}",
+      inTitle: "You're in {{org}}.",
+      memberTitle: "You're already in {{org}}.",
       open: "Open {{org}}",
-      approvedTitle: "Approved",
-      approvedEmail: "To finish, open the invitation we sent to {{email}}.",
+      approvedTitle: "Approved.",
+      approvedEmail: "To finish, open the invitation I sent to {{email}}.",
       approvedNoEmail: "An admin will send you a link to finish.",
-      deniedTitle: "Your request wasn't approved",
+      deniedTitle: "Your request wasn't approved.",
       deniedText: "If you think it's a mistake, ask someone at {{org}} to invite you.",
       reason: "Their note: “{{reason}}”",
       reasonSaid: "<b>Their note:</b> “{{reason}}”",
-      closedTitle: "This link no longer works",
+      closedTitle: "This link no longer works.",
       closedText: "Ask whoever sent it for a new one.",
       // A link that took all the people it may (ADR 0184).
       fullTitle: "This link already took everyone it could.",
@@ -946,8 +945,8 @@ export const en = {
       helloPersonal: "Hi. This is an invitation to a personal workspace.",
       waitTitlePersonal: "Done. Your request was sent.",
       waitCardPersonal: "Waiting for an answer",
-      inTitlePersonal: "You're in",
-      memberTitlePersonal: "You're already in",
+      inTitlePersonal: "You're in.",
+      memberTitlePersonal: "You're already in.",
       openPersonal: "Open",
       approvedInPersonal: "Approved. You're in.",
       deniedTextPersonal: "If you think it's a mistake, ask whoever sent you the link to invite you.",
@@ -1024,8 +1023,7 @@ export const en = {
       ai: {
         /** Right after the plan: the AI the first agent thinks with. */
         title: "Now, the AI you already pay for",
-        later: "Connect later",
-        /** "Connect later" asks first: without an AI the first delivery doesn't happen. */
+        /** "Not now" asks first: without an AI the first delivery doesn't happen. */
         skipTitle: "Continue without an AI?",
         skipText: "Without an AI, {{name}} doesn't answer or make the first delivery.",
         skipGo: "Continue without AI",
@@ -1671,7 +1669,6 @@ export const en = {
       without: "Without it the agents keep working, and you call each one with @.",
       viaOpenRouter: "I'd rather use OpenRouter",
       viaTypesafe: "I'd rather use TypeSafe",
-      later: "Do it later",
     },
     budget: {
       title: "Spending limit per agent",
@@ -2012,6 +2009,7 @@ export const en = {
       customTitle: "Create your agent",
       name: "Name",
       does: "What does it do?",
+      doesPlaceholder: "E.g. Answers customers and sorts their requests",
       appsUsed: "Apps it uses",
       search: "Search apps",
     },
@@ -2106,8 +2104,6 @@ export const en = {
       /** The way into the workspace with no agent of theirs yet, beside the logo. */
       later: "Not now, open {{org}}",
       laterPersonal: "Not now, open the workspace",
-      /** Its visible words, beside the logo; `later` is its full name. */
-      laterShort: "Not now",
     },
   },
   // The desktop app's notifications while its window is in the background (lib/desktop.ts `desktopNotice`).
@@ -2883,20 +2879,20 @@ export const en = {
       opening: "Opening the page",
       /** The link is past its time, its person lost what it shows, or it never was one. */
       gone: {
-        title: "This link ran out",
+        title: "This link ran out.",
         /** Under the title of an ended page (ran out, closed): where a new one comes from. */
         lead: "Ask for a new link in the chat.",
       },
       /** A page of this link already did what it is for: a key saved, an account connected, a request decided. */
       done: {
-        title: "This was already done here",
+        title: "This was already done here.",
       },
       /** The page was open and its time ended, or its person lost what it shows. */
       closed: {
-        title: "This page closed",
+        title: "This page closed.",
       },
       failed: {
-        title: "This page didn't load",
+        title: "This page didn't load.",
       },
       board: {
         empty: "No tasks here yet.",
@@ -2914,7 +2910,7 @@ export const en = {
         /** The button. Short: it is also the chat's button label. */
         choose: "Choose a plan",
         paid: {
-          title: "Payment received",
+          title: "Payment received.",
           /** While the workspace starts, after paying. */
           waiting: "Starting {{org}}",
           /** {{surface}} is the chat app's name. */
@@ -2943,9 +2939,9 @@ export const en = {
         send: "Send",
         notNow: "Not now",
         done: {
-          saved: "Saved in the Vault",
+          saved: "Saved in the Vault.",
           /** {{agent}} is the agent that asked for it. */
-          sent: "Sent to {{agent}}",
+          sent: "Sent to {{agent}}.",
           /** Under "Sent to {{agent}}": the agent has it, but keeping it in the Vault too failed. */
           notSaved: "It wasn't saved in the Vault.",
         },
@@ -3103,11 +3099,11 @@ export const en = {
       title: "Unlink the chat app?",
       lead: "Your account was just linked to a chat app. If that wasn't you, unlink it here.",
       button: "Unlink",
-      done: "{{surface}} unlinked",
+      done: "{{surface}} unlinked.",
       doneLead: "{{display}} can't reach your account anymore.",
-      ended: "Already unlinked",
+      ended: "Already unlinked.",
       endedLead: "{{display}} on {{surface}} can't reach your account.",
-      gone: "This undo link no longer works",
+      gone: "This undo link no longer works.",
       /** In place of the sender's name when the server has none. */
       sender: "That sender",
     },
@@ -4664,25 +4660,15 @@ export const en = {
     billing: "A plan signs in on the workspace's computer, and the computer comes with an active agentes.chat plan.",
     /** After `billing`, on the phone, where paying isn't offered. */
     billingWeb: "Choose one on the web, at agentes.chat.",
-    /** The two ways to pay, on a control the width of a phone: keep them short. */
-    pay: {
-      label: "How do you pay?",
-      plan: "With a plan",
-      key: "With an API key",
-    },
     /**
      * A plan's line in the pickers when it doesn't run on the computer's system (`planOffSystem`), in place of its
      * tiers: `system` is "Windows", "macOS"…
      */
     offSystem: "Doesn't run on {{system}} yet",
-    /** The heading over those plans at the end of the plans' select. */
-    offSystemGroup: "Don't run on {{system}} yet",
     /** Under "More plans" while it's folded: the plans in it that don't run on the computer's system. */
     offSystemSome_one: "{{names}} doesn't run on {{system}} yet",
     offSystemSome_other: "{{names}} don't run on {{system}} yet",
     pick: {
-      plan: "Plan",
-      placeholder: "Choose a plan",
       search: "Search providers",
       searchPlaceholder: "Provider name",
       list: "Providers",
@@ -9952,6 +9938,7 @@ export const en = {
     byEmail: "Email",
     byLink: "Link",
     to: "To",
+    more: "Channels, agents and more",
     role: "Role",
     rolePersonal: "Can",
     /** Under the phone's Role list. */
@@ -14788,6 +14775,7 @@ export const en = {
       connection: "Git account",
       chooseConnection: "Choose a team account",
       repository: "Repository",
+      choose: "Choose a repository",
       repositoryExample: "Enter the repository path from its host, for example acme/handbook.",
       enterManually: "Enter path manually",
       chooseFromList: "Choose from list",
@@ -16506,11 +16494,11 @@ export const en = {
       title: "Unlink the GitHub account?",
       lead: "A GitHub account was just linked to yours. If that wasn't you, unlink it. Every session is signed out too.",
       button: "Unlink it",
-      done: "@{{login}} unlinked",
+      done: "@{{login}} unlinked.",
       doneLead: "It can no longer act as you on GitHub. Every session was signed out.",
-      ended: "Already unlinked",
+      ended: "Already unlinked.",
       endedLead: "@{{login}} can't act as you on GitHub. Every session was signed out.",
-      gone: "This link no longer works",
+      gone: "This link no longer works.",
       goneLead: "It was already used or ran out. Unlink GitHub from your account's sign-in methods instead.",
     },
     /** The server's page that sends its owner to GitHub to create the app (it goes on by itself). */
@@ -18366,8 +18354,6 @@ export const en = {
       tab: {
         done: "Connected. You can close this tab.",
         back: "Go back to agentes.chat to try again.",
-        /** When the browser won't let this page close its tab. */
-        home: "Back to agentes.chat",
       },
       /** The phone: no app there catches the sign-in. */
       phone: {
@@ -20238,6 +20224,7 @@ export const en = {
         title: "Connect this browser",
         install: "Add the extension to this browser",
         installText: "Come back to this tab after installing. It goes on by itself.",
+        paste: "Paste this into the extension",
         chrome: "Open this page in Chrome",
         chromeText: "The extension also works in Edge, Brave and other Chromium browsers.",
         copy: "Copy link",
@@ -21183,26 +21170,24 @@ export const en = {
     near: "Near {{place}}",
     org: "Workspace",
     /** No workspace where this person may connect computers: the page says so in place of the form. */
-    noOrgsTitle: "You can't connect computers",
+    noOrgsTitle: "You can't connect computers.",
     noOrgsAsk: "Ask a workspace admin to connect it, or to let you.",
     confirm: "Connect",
-    deny: "It wasn't me",
     loading: "Looking up the computer…",
-    expiredTitle: "Code expired",
-    expired: "This code expired. Start again on the computer.",
-    missingTitle: "The code is missing",
+    expiredTitle: "Code expired.",
+    expired: "Start again on the computer.",
+    missingTitle: "The code is missing.",
     missingText: "Open the link shown on the computer.",
-    doneTitle: "Computer connected",
+    doneTitle: "Computer connected.",
     doneLine: "{{name}} joined {{org}}. To use it, pick it on an agent's page.",
     openComputer: "See the computer",
     reconnectTitle: "Reconnect {{name}}?",
     reconnectLead: "It goes back to {{org}} with the same name and permissions, and its agents use it again.",
     reconnectConfirm: "Reconnect",
-    reconnectDoneTitle: "Computer reconnected",
+    reconnectDoneTitle: "Computer reconnected.",
     reconnectDoneText: "{{name}} is back in {{org}}.",
-    deniedTitle: "Not connected",
+    deniedTitle: "Not connected.",
     denied: "If it wasn't you who opened it, nobody got access.",
-    home: "Go to agentes",
   },
   /** Integration apps (ADR 0251): programs an admin connects that post in channels as themselves, never as a person. */
   integrations: {
@@ -21484,11 +21469,9 @@ export const en = {
         "Also changes agents, routines, channels and settings for you, only where your own permissions allow.",
       read: "Read only",
       readHelp: "Sees agents, channels, wiki pages and replies, without sending anything.",
-      neverApprove: "Decide an approval you couldn't decide yourself.",
-      neverSettings: "Change anything your own permissions don't allow.",
-      neverHidden: "See what you can't see.",
-      /** Under the access options; its ⓘ holds the three `never*` lines. */
-      neverLine: "Never more than you can do yourself.",
+      /** Behind the access options' ⓘ. */
+      neverLine:
+        "Never more than you can do yourself: it can't decide an approval you couldn't, change what your permissions don't allow, or see what you can't see.",
       startedNow: "Continue only if you started this connection just now.",
       /** A program on this computer, by the name it gave ({{app}}: "Claude Code"), in place of `startedNow`. */
       startedIn: "Continue only if you just started this in {{app}}.",
@@ -21496,38 +21479,37 @@ export const en = {
       allow: "Allow",
       cancel: "Cancel",
       loading: "Loading the request",
-      doneTitle: "Done",
+      doneTitle: "Done.",
       done: "You can go back to {{app}}.",
       doneNameless: "You can go back to the program.",
-      cancelledTitle: "Connection cancelled",
+      cancelledTitle: "Connection cancelled.",
       cancelled: "Nothing was shared.",
-      goHome: "Go to agentes.chat",
       language: "Language",
       error: {
-        app_desconhecido: "We don't recognize this app",
+        app_desconhecido: "We don't recognize this app.",
         app_desconhecidoText:
           "The app kept a registration that's no longer valid. Clear its saved connection and connect again.",
         /** Behind the ⓘ after `app_desconhecidoText`: how, in the two apps people connect most. */
         app_desconhecidoHow:
           "In Claude Code, type /mcp, pick agentes and Clear authentication. In Cursor, log out of the agentes server in Settings\u00a0›\u00a0MCP.",
-        endereco_de_retorno: "Return address not registered",
+        endereco_de_retorno: "Return address not registered.",
         endereco_de_retornoText:
           "This app asked to return to an address it didn't register. For safety, we stopped here.",
-        pedido_invalido: "We couldn't use this request",
+        pedido_invalido: "We couldn't use this request.",
         pedido_invalidoText:
           "The app sent an incomplete connection request. Go back to the app and connect again. If it happens again, tell whoever makes the app.",
-        expirado: "This request expired",
+        expirado: "This request expired.",
         expiradoText: "Go back to the app and connect again.",
-        indisponivel: "We couldn't continue right now",
+        indisponivel: "We couldn't continue right now.",
         indisponivelText: "Try again in a moment.",
-        muitas_tentativas: "Too many attempts",
+        muitas_tentativas: "Too many attempts.",
         muitas_tentativasText: "Wait a minute and try again.",
         workspace_paused: "This workspace is paused. Pick another.",
         not_member: "You're no longer in this workspace. Pick another.",
         onlyPaused: "This workspace is paused. Reactivate it to connect apps.",
         allPaused: "All your workspaces are paused. Reactivate one to connect apps.",
         openWorkspace: "Open the workspace",
-        noWorkspace: "You're not in a workspace yet",
+        noWorkspace: "You're not in a workspace yet.",
         noWorkspaceText: "Create a workspace, then go back to the app to connect.",
         createWorkspace: "Create workspace",
       },
@@ -24938,12 +24920,12 @@ export const en = {
     moreAbout: "What else changes",
     more: "The address this link went to becomes your account's email again. AI apps are disconnected, and ways to sign in added since the change stop working.",
     button: "Bring it back",
-    done: "Your email is back",
+    done: "Your email is back.",
     /** `{{email}}`: the address the account has again. Then: Sign in. */
     doneLead: "{{email}} is your account's email again. To sign in, set a new password with “Forgot my password”.",
-    gone: "This link no longer works",
+    gone: "This link no longer works.",
     goneLead: "It was already used, or its 7 days are over.",
-    taken: "Another account has this email",
+    taken: "Another account has this email.",
     takenLead: "{{email}} is another account's email now, so it can't come back. Nothing changed.",
   },
   /** Proof that it's the person, before deleting (ADR 0088 §2): a code emailed to them, or their password. */
@@ -27086,7 +27068,6 @@ export const en = {
         askPersonal: "Pay the $89 power bill?",
         /** `{{name}}`: the agent asking. */
         asks: "{{name}} asks for your OK",
-        refuse: "Decline",
         approve: "Approve",
       },
       ready: {
@@ -27094,8 +27075,8 @@ export const en = {
         /** Drawn large over the sky: the word itself, in capitals. */
         word: "BETA",
         /** How many rows of the list below are still open. */
-        left_one: "Just one thing left.",
-        left_other: "{{count}} things left.",
+        left_one: "One thing left",
+        left_other: "{{count}} things left",
         /** Someone who doesn't own the workspace, their own first agent with no AI yet. `{{name}}`: the agent's name. */
         noAi: "{{name}} has no AI to think with yet. Connect one so its first delivery can start.",
         /** `{{where}}`: the Help menu item's own words (`feedback.open`). Only where the server takes feedback. */
@@ -27143,7 +27124,7 @@ export const en = {
     connect: {
       title: "Connect an AI for your team to think",
       others: "Another plan",
-      free: "Start free",
+      free: "Start free with OpenCode",
       later: "Not now",
     },
   },

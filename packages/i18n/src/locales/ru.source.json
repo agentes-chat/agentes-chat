@@ -1134,7 +1134,7 @@
     "value": "Always on, nothing to install."
   },
   "hosting.cloud.on": {
-    "value": "The agents' computer always on"
+    "value": "The agents' computer is always on"
   },
   "hosting.cloud.care": {
     "value": "Updates and backups are on us"
@@ -1165,9 +1165,6 @@
   },
   "hosting.own.off": {
     "value": "The agents stop when it's off"
-  },
-  "hosting.own.license": {
-    "value": "AGPL license"
   },
   "hosting.own.continue": {
     "value": "Continue on my server"
@@ -1569,7 +1566,7 @@
     "value": "Open the browser again"
   },
   "auth.desktop.timedOut": {
-    "value": "That sign-in timed out"
+    "value": "That sign-in timed out."
   },
   "auth.desktop.timedOutLead": {
     "value": "Nothing came back from the browser in 10 minutes. Start again when you're ready."
@@ -1629,7 +1626,7 @@
     "value": "Sign in here, or show a new code on the other device."
   },
   "auth.desktop.notFinished": {
-    "value": "{{service}} didn't finish"
+    "value": "{{service}} didn't finish."
   },
   "auth.desktop.signInService": {
     "value": "Sign-in"
@@ -1989,10 +1986,10 @@
     "value": "Already have an account?"
   },
   "invite.ask.sentTitle": {
-    "value": "Request sent"
+    "value": "Request sent."
   },
   "invite.ask.sentEmail": {
-    "value": "We'll email you at {{email}} when an admin answers."
+    "value": "I'll email you at {{email}} when an admin answers."
   },
   "invite.ask.sentNoEmail": {
     "value": "When an admin approves, they'll send you a link to finish."
@@ -2001,25 +1998,25 @@
     "value": "You get in as soon as an admin approves."
   },
   "invite.ask.inTitle": {
-    "value": "You're in {{org}}"
+    "value": "You're in {{org}}."
   },
   "invite.ask.memberTitle": {
-    "value": "You're already in {{org}}"
+    "value": "You're already in {{org}}."
   },
   "invite.ask.open": {
     "value": "Open {{org}}"
   },
   "invite.ask.approvedTitle": {
-    "value": "Approved"
+    "value": "Approved."
   },
   "invite.ask.approvedEmail": {
-    "value": "To finish, open the invitation we sent to {{email}}."
+    "value": "To finish, open the invitation I sent to {{email}}."
   },
   "invite.ask.approvedNoEmail": {
     "value": "An admin will send you a link to finish."
   },
   "invite.ask.deniedTitle": {
-    "value": "Your request wasn't approved"
+    "value": "Your request wasn't approved."
   },
   "invite.ask.deniedText": {
     "value": "If you think it's a mistake, ask someone at {{org}} to invite you."
@@ -2031,7 +2028,7 @@
     "value": "<b>Their note:</b> “{{reason}}”"
   },
   "invite.ask.closedTitle": {
-    "value": "This link no longer works"
+    "value": "This link no longer works."
   },
   "invite.ask.closedText": {
     "value": "Ask whoever sent it for a new one."
@@ -2130,10 +2127,10 @@
     "value": "Waiting for an answer"
   },
   "invite.ask.inTitlePersonal": {
-    "value": "You're in"
+    "value": "You're in."
   },
   "invite.ask.memberTitlePersonal": {
-    "value": "You're already in"
+    "value": "You're already in."
   },
   "invite.ask.openPersonal": {
     "value": "Open"
@@ -2260,9 +2257,6 @@
   },
   "onboarding.flow.ai.title": {
     "value": "Now, the AI you already pay for"
-  },
-  "onboarding.flow.ai.later": {
-    "value": "Connect later"
   },
   "onboarding.flow.ai.skipTitle": {
     "value": "Continue without an AI?"
@@ -3719,9 +3713,6 @@
   "onboarding.jev.viaTypesafe": {
     "value": "I'd rather use TypeSafe"
   },
-  "onboarding.jev.later": {
-    "value": "Do it later"
-  },
   "onboarding.budget.title": {
     "value": "Spending limit per agent"
   },
@@ -4398,6 +4389,9 @@
   "onboarding.meet.does": {
     "value": "What does it do?"
   },
+  "onboarding.meet.doesPlaceholder": {
+    "value": "E.g. Answers customers and sorts their requests"
+  },
   "onboarding.meet.appsUsed": {
     "value": "Apps it uses"
   },
@@ -4559,9 +4553,6 @@
   },
   "onboarding.member.laterPersonal": {
     "value": "Not now, open the workspace"
-  },
-  "onboarding.member.laterShort": {
-    "value": "Not now"
   },
   "desktopNotice.mention": {
     "value": "You were mentioned"
@@ -6295,19 +6286,19 @@
     "value": "Opening the page"
   },
   "surface.view.gone.title": {
-    "value": "This link ran out"
+    "value": "This link ran out."
   },
   "surface.view.gone.lead": {
     "value": "Ask for a new link in the chat."
   },
   "surface.view.done.title": {
-    "value": "This was already done here"
+    "value": "This was already done here."
   },
   "surface.view.closed.title": {
-    "value": "This page closed"
+    "value": "This page closed."
   },
   "surface.view.failed.title": {
-    "value": "This page didn't load"
+    "value": "This page didn't load."
   },
   "surface.view.board.empty": {
     "value": "No tasks here yet."
@@ -6322,7 +6313,7 @@
     "value": "Choose a plan"
   },
   "surface.view.plan.paid.title": {
-    "value": "Payment received"
+    "value": "Payment received."
   },
   "surface.view.plan.paid.waiting": {
     "value": "Starting {{org}}"
@@ -6364,10 +6355,10 @@
     "value": "Not now"
   },
   "surface.view.secret.done.saved": {
-    "value": "Saved in the Vault"
+    "value": "Saved in the Vault."
   },
   "surface.view.secret.done.sent": {
-    "value": "Sent to {{agent}}"
+    "value": "Sent to {{agent}}."
   },
   "surface.view.secret.done.notSaved": {
     "value": "It wasn't saved in the Vault."
@@ -6595,19 +6586,19 @@
     "value": "Unlink"
   },
   "surface.undo.done": {
-    "value": "{{surface}} unlinked"
+    "value": "{{surface}} unlinked."
   },
   "surface.undo.doneLead": {
     "value": "{{display}} can't reach your account anymore."
   },
   "surface.undo.ended": {
-    "value": "Already unlinked"
+    "value": "Already unlinked."
   },
   "surface.undo.endedLead": {
     "value": "{{display}} on {{surface}} can't reach your account."
   },
   "surface.undo.gone": {
-    "value": "This undo link no longer works"
+    "value": "This undo link no longer works."
   },
   "surface.undo.sender": {
     "value": "That sender"
@@ -9890,32 +9881,14 @@
   "connectAi.billingWeb": {
     "value": "Choose one on the web, at agentes.chat."
   },
-  "connectAi.pay.label": {
-    "value": "How do you pay?"
-  },
-  "connectAi.pay.plan": {
-    "value": "With a plan"
-  },
-  "connectAi.pay.key": {
-    "value": "With an API key"
-  },
   "connectAi.offSystem": {
     "value": "Doesn't run on {{system}} yet"
-  },
-  "connectAi.offSystemGroup": {
-    "value": "Don't run on {{system}} yet"
   },
   "connectAi.offSystemSome": {
     "value": {
       "one": "{{names}} doesn't run on {{system}} yet",
       "other": "{{names}} don't run on {{system}} yet"
     }
-  },
-  "connectAi.pick.plan": {
-    "value": "Plan"
-  },
-  "connectAi.pick.placeholder": {
-    "value": "Choose a plan"
   },
   "connectAi.pick.search": {
     "value": "Search providers"
@@ -21571,6 +21544,9 @@
   "invites.to": {
     "value": "To"
   },
+  "invites.more": {
+    "value": "Channels, agents and more"
+  },
   "invites.role": {
     "value": "Role"
   },
@@ -32779,6 +32755,9 @@
   "wiki.subtitle": {
     "value": "What the company knows, in linked pages."
   },
+  "wiki.gitSync.choose": {
+    "value": "Choose a repository"
+  },
   "wiki.how": {
     "value": "How the wiki works"
   },
@@ -36713,19 +36692,19 @@
     "value": "Unlink it"
   },
   "githubApp.undo.done": {
-    "value": "@{{login}} unlinked"
+    "value": "@{{login}} unlinked."
   },
   "githubApp.undo.doneLead": {
     "value": "It can no longer act as you on GitHub. Every session was signed out."
   },
   "githubApp.undo.ended": {
-    "value": "Already unlinked"
+    "value": "Already unlinked."
   },
   "githubApp.undo.endedLead": {
     "value": "@{{login}} can't act as you on GitHub. Every session was signed out."
   },
   "githubApp.undo.gone": {
-    "value": "This link no longer works"
+    "value": "This link no longer works."
   },
   "githubApp.undo.goneLead": {
     "value": "It was already used or ran out. Unlink GitHub from your account's sign-in methods instead."
@@ -41798,9 +41777,6 @@
   "connectFlow.computer.tab.back": {
     "value": "Go back to agentes.chat to try again."
   },
-  "connectFlow.computer.tab.home": {
-    "value": "Back to agentes.chat"
-  },
   "connectFlow.computer.phone.text": {
     "value": "{{name}} only connects through an app on a computer. Open agentes.chat on your computer to connect."
   },
@@ -45925,6 +45901,9 @@
   "devices.browser.page.installText": {
     "value": "Come back to this tab after installing. It goes on by itself."
   },
+  "devices.browser.page.paste": {
+    "value": "Paste this into the extension"
+  },
   "devices.browser.page.chrome": {
     "value": "Open this page in Chrome"
   },
@@ -47993,7 +47972,7 @@
     "value": "Workspace"
   },
   "connect.noOrgsTitle": {
-    "value": "You can't connect computers"
+    "value": "You can't connect computers."
   },
   "connect.noOrgsAsk": {
     "value": "Ask a workspace admin to connect it, or to let you."
@@ -48001,26 +47980,23 @@
   "connect.confirm": {
     "value": "Connect"
   },
-  "connect.deny": {
-    "value": "It wasn't me"
-  },
   "connect.loading": {
     "value": "Looking up the computer…"
   },
   "connect.expiredTitle": {
-    "value": "Code expired"
+    "value": "Code expired."
   },
   "connect.expired": {
-    "value": "This code expired. Start again on the computer."
+    "value": "Start again on the computer."
   },
   "connect.missingTitle": {
-    "value": "The code is missing"
+    "value": "The code is missing."
   },
   "connect.missingText": {
     "value": "Open the link shown on the computer."
   },
   "connect.doneTitle": {
-    "value": "Computer connected"
+    "value": "Computer connected."
   },
   "connect.doneLine": {
     "value": "{{name}} joined {{org}}. To use it, pick it on an agent's page."
@@ -48038,19 +48014,16 @@
     "value": "Reconnect"
   },
   "connect.reconnectDoneTitle": {
-    "value": "Computer reconnected"
+    "value": "Computer reconnected."
   },
   "connect.reconnectDoneText": {
     "value": "{{name}} is back in {{org}}."
   },
   "connect.deniedTitle": {
-    "value": "Not connected"
+    "value": "Not connected."
   },
   "connect.denied": {
     "value": "If it wasn't you who opened it, nobody got access."
-  },
-  "connect.home": {
-    "value": "Go to agentes"
   },
   "integrations.badge": {
     "value": "App"
@@ -48700,17 +48673,8 @@
   "apps.consent.readHelp": {
     "value": "Sees agents, channels, wiki pages and replies, without sending anything."
   },
-  "apps.consent.neverApprove": {
-    "value": "Decide an approval you couldn't decide yourself."
-  },
-  "apps.consent.neverSettings": {
-    "value": "Change anything your own permissions don't allow."
-  },
-  "apps.consent.neverHidden": {
-    "value": "See what you can't see."
-  },
   "apps.consent.neverLine": {
-    "value": "Never more than you can do yourself."
+    "value": "Never more than you can do yourself: it can't decide an approval you couldn't, change what your permissions don't allow, or see what you can't see."
   },
   "apps.consent.startedNow": {
     "value": "Continue only if you started this connection just now."
@@ -48731,7 +48695,7 @@
     "value": "Loading the request"
   },
   "apps.consent.doneTitle": {
-    "value": "Done"
+    "value": "Done."
   },
   "apps.consent.done": {
     "value": "You can go back to {{app}}."
@@ -48740,19 +48704,16 @@
     "value": "You can go back to the program."
   },
   "apps.consent.cancelledTitle": {
-    "value": "Connection cancelled"
+    "value": "Connection cancelled."
   },
   "apps.consent.cancelled": {
     "value": "Nothing was shared."
-  },
-  "apps.consent.goHome": {
-    "value": "Go to agentes.chat"
   },
   "apps.consent.language": {
     "value": "Language"
   },
   "apps.consent.error.app_desconhecido": {
-    "value": "We don't recognize this app"
+    "value": "We don't recognize this app."
   },
   "apps.consent.error.app_desconhecidoText": {
     "value": "The app kept a registration that's no longer valid. Clear its saved connection and connect again."
@@ -48761,31 +48722,31 @@
     "value": "In Claude Code, type /mcp, pick agentes and Clear authentication. In Cursor, log out of the agentes server in Settings › MCP."
   },
   "apps.consent.error.endereco_de_retorno": {
-    "value": "Return address not registered"
+    "value": "Return address not registered."
   },
   "apps.consent.error.endereco_de_retornoText": {
     "value": "This app asked to return to an address it didn't register. For safety, we stopped here."
   },
   "apps.consent.error.pedido_invalido": {
-    "value": "We couldn't use this request"
+    "value": "We couldn't use this request."
   },
   "apps.consent.error.pedido_invalidoText": {
     "value": "The app sent an incomplete connection request. Go back to the app and connect again. If it happens again, tell whoever makes the app."
   },
   "apps.consent.error.expirado": {
-    "value": "This request expired"
+    "value": "This request expired."
   },
   "apps.consent.error.expiradoText": {
     "value": "Go back to the app and connect again."
   },
   "apps.consent.error.indisponivel": {
-    "value": "We couldn't continue right now"
+    "value": "We couldn't continue right now."
   },
   "apps.consent.error.indisponivelText": {
     "value": "Try again in a moment."
   },
   "apps.consent.error.muitas_tentativas": {
-    "value": "Too many attempts"
+    "value": "Too many attempts."
   },
   "apps.consent.error.muitas_tentativasText": {
     "value": "Wait a minute and try again."
@@ -48806,7 +48767,7 @@
     "value": "Open the workspace"
   },
   "apps.consent.error.noWorkspace": {
-    "value": "You're not in a workspace yet"
+    "value": "You're not in a workspace yet."
   },
   "apps.consent.error.noWorkspaceText": {
     "value": "Create a workspace, then go back to the app to connect."
@@ -55958,19 +55919,19 @@
     "value": "Bring it back"
   },
   "emailUndo.done": {
-    "value": "Your email is back"
+    "value": "Your email is back."
   },
   "emailUndo.doneLead": {
     "value": "{{email}} is your account's email again. To sign in, set a new password with “Forgot my password”."
   },
   "emailUndo.gone": {
-    "value": "This link no longer works"
+    "value": "This link no longer works."
   },
   "emailUndo.goneLead": {
     "value": "It was already used, or its 7 days are over."
   },
   "emailUndo.taken": {
-    "value": "Another account has this email"
+    "value": "Another account has this email."
   },
   "emailUndo.takenLead": {
     "value": "{{email}} is another account's email now, so it can't come back. Nothing changed."
@@ -60425,9 +60386,6 @@
   "arrival.welcome.routines.asks": {
     "value": "{{name}} asks for your OK"
   },
-  "arrival.welcome.routines.refuse": {
-    "value": "Decline"
-  },
   "arrival.welcome.routines.approve": {
     "value": "Approve"
   },
@@ -60439,8 +60397,8 @@
   },
   "arrival.welcome.ready.left": {
     "value": {
-      "one": "Just one thing left.",
-      "other": "{{count}} things left."
+      "one": "One thing left",
+      "other": "{{count}} things left"
     }
   },
   "arrival.welcome.ready.noAi": {
@@ -60538,7 +60496,7 @@
     "value": "Another plan"
   },
   "arrival.connect.free": {
-    "value": "Start free"
+    "value": "Start free with OpenCode"
   },
   "arrival.connect.later": {
     "value": "Not now"

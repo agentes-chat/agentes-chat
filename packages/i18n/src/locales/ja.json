@@ -493,7 +493,6 @@
       "server": "サーバーとPostgresはご自身で管理",
       "care": "アップデートとバックアップはご自身で",
       "off": "電源が切れるとエージェントも止まります",
-      "license": "AGPLライセンス",
       "continue": "自分のサーバーで続ける",
       "address": "サーバーのアドレス",
       "connect": "接続",
@@ -644,7 +643,7 @@
       "browserLead": "{{provider}}でログインすると、ここに戻ります。",
       "codeHint": "ブラウザにこのコードが表示されます。続ける前に一致していることを確認してください。",
       "reopen": "もう一度ブラウザを開く",
-      "timedOut": "ログインの時間切れです",
+      "timedOut": "ログインの時間切れです。",
       "timedOutLead": "10分たってもブラウザから何も戻りませんでした。準備ができたら、もう一度始めてください。",
       "startAgain": "もう一度始める",
       "otherWay": "別の方法でログイン",
@@ -664,7 +663,7 @@
       "handover": "別のデバイスのアカウントでログインしています…",
       "handoverFailed": "このコードはもう使えません。",
       "handoverFailedLead": "ここでログインするか、別のデバイスで新しいコードを表示してください。",
-      "notFinished": "{{service}}が完了しませんでした",
+      "notFinished": "{{service}}が完了しませんでした。",
       "signInService": "サインイン",
       "noAnswerIn": "3分以内に何も戻ってきませんでした。",
       "noAnswer": "サーバーが応答しませんでした。",
@@ -796,21 +795,21 @@
       "as": "{{email}}としてリクエストします。",
       "notYou": "別の人ですか？ログアウト",
       "haveAccount": "アカウントをお持ちですか？",
-      "sentTitle": "リクエストを送信しました",
+      "sentTitle": "リクエストを送信しました。",
       "sentEmail": "管理者が対応したら、{{email}}にメールでお知らせします。",
       "sentNoEmail": "管理者が承認すると、手続きを完了するためのリンクが届きます。",
       "sentAccount": "管理者が承認すると、すぐに参加できます。",
-      "inTitle": "{{org}}に参加しました",
-      "memberTitle": "すでに{{org}}のメンバーです",
+      "inTitle": "{{org}}に参加しました。",
+      "memberTitle": "すでに{{org}}のメンバーです。",
       "open": "{{org}}を開く",
-      "approvedTitle": "承認されました",
+      "approvedTitle": "承認されました。",
       "approvedEmail": "完了するには、{{email}}に送った招待を開いてください。",
       "approvedNoEmail": "手続きを完了するためのリンクが管理者から届きます。",
-      "deniedTitle": "リクエストは承認されませんでした",
+      "deniedTitle": "リクエストは承認されませんでした。",
       "deniedText": "間違いだと思う場合は、{{org}}のメンバーに招待を頼んでください。",
       "reason": "管理者からのメモ:「{{reason}}」",
       "reasonSaid": "<b>管理者からのメモ: </b>「{{reason}}」",
-      "closedTitle": "このリンクはもう使えません",
+      "closedTitle": "このリンクはもう使えません。",
       "closedText": "送ってくれた人に新しいリンクを頼んでください。",
       "fullTitle": "このリンクはすでに受け入れられる人数に達しています。",
       "fullLead": "{{name}}さんに新しいリンクを頼んでください。",
@@ -843,8 +842,8 @@
       "helloPersonal": "こんにちは。個人用ワークスペースへの招待です。",
       "waitTitlePersonal": "完了です。リクエストを送信しました。",
       "waitCardPersonal": "返事を待っています",
-      "inTitlePersonal": "参加しました",
-      "memberTitlePersonal": "すでに参加しています",
+      "inTitlePersonal": "参加しました。",
+      "memberTitlePersonal": "すでに参加しています。",
       "openPersonal": "開く",
       "approvedInPersonal": "承認されました。参加しました。",
       "deniedTextPersonal": "間違いだと思う場合は、リンクを送ってくれた人に招待を頼んでください。"
@@ -908,7 +907,6 @@
       },
       "ai": {
         "title": "次は、もう契約しているAIです",
-        "later": "あとで接続",
         "skipTitle": "AIなしで続けますか？",
         "skipText": "AIがないと、{{name}}は返信せず、最初の成果物も作りません。",
         "skipGo": "AIなしで続ける",
@@ -1460,8 +1458,7 @@
       "lead": "agentes.chatはJevと組むといちばんよく動きます。JevはTypeSafeの高速なモデルで、チームの小さな判断を引き受けます。",
       "without": "なくてもエージェントは動き続けます。それぞれを@で呼んでください。",
       "viaOpenRouter": "OpenRouterを使う",
-      "viaTypesafe": "TypeSafeを使う",
-      "later": "あとで"
+      "viaTypesafe": "TypeSafeを使う"
     },
     "budget": {
       "title": "エージェントごとの支出上限",
@@ -1746,6 +1743,7 @@
       "customTitle": "エージェントを作る",
       "name": "名前",
       "does": "何をしますか？",
+      "doesPlaceholder": "例：お客様に返信し、依頼を整理する",
       "appsUsed": "使うアプリ",
       "search": "アプリを検索"
     },
@@ -1803,8 +1801,7 @@
       "noPermission": "エージェントを作れるよう、管理者に頼んでください。",
       "enter": "ワークスペースを開く",
       "later": "今はやめて、{{org}}を開く",
-      "laterPersonal": "今はやめて、ワークスペースを開く",
-      "laterShort": "今はしない"
+      "laterPersonal": "今はやめて、ワークスペースを開く"
     }
   },
   "desktopNotice": {
@@ -2470,17 +2467,17 @@
       "closes": "{{when}}まで使えます",
       "opening": "ページを開いています",
       "gone": {
-        "title": "このリンクは期限切れです",
+        "title": "このリンクは期限切れです。",
         "lead": "チャットで新しいリンクを頼んでください。"
       },
       "done": {
-        "title": "これはすでにここで完了しています"
+        "title": "これはすでにここで完了しています。"
       },
       "closed": {
-        "title": "このページは閉じました"
+        "title": "このページは閉じました。"
       },
       "failed": {
-        "title": "このページを読み込めませんでした"
+        "title": "このページを読み込めませんでした。"
       },
       "board": {
         "empty": "ここにはまだタスクがありません。"
@@ -2492,7 +2489,7 @@
         "lead": "お支払いは請求ページで行い、そのあとここに戻ります。",
         "choose": "プランを選ぶ",
         "paid": {
-          "title": "お支払いを受け付けました",
+          "title": "お支払いを受け付けました。",
           "waiting": "{{org}}を準備しています",
           "ready": "{{org}}の準備ができました。{{surface}}で返信します。"
         },
@@ -2512,8 +2509,8 @@
         "send": "送信",
         "notNow": "今はしない",
         "done": {
-          "saved": "Vaultに保存しました",
-          "sent": "{{agent}}に送信しました",
+          "saved": "Vaultに保存しました。",
+          "sent": "{{agent}}に送信しました。",
           "notSaved": "Vaultには保存されませんでした。"
         },
         "back": "{{surface}}に戻る"
@@ -2613,11 +2610,11 @@
       "title": "チャットアプリの連携を解除しますか？",
       "lead": "あなたのアカウントがチャットアプリと連携されました。心当たりがない場合は、ここで解除してください。",
       "button": "連携を解除",
-      "done": "{{surface}}の連携を解除しました",
+      "done": "{{surface}}の連携を解除しました。",
       "doneLead": "{{display}}はもうあなたのアカウントに届きません。",
-      "ended": "すでに解除済みです",
+      "ended": "すでに解除済みです。",
       "endedLead": "{{surface}}の{{display}}は、もうあなたのアカウントに届きません。",
-      "gone": "この取り消しリンクはもう使えません",
+      "gone": "この取り消しリンクはもう使えません。",
       "sender": "その送信者"
     },
     "via": "{{surface}}経由",
@@ -3847,17 +3844,9 @@
     },
     "billing": "プランはワークスペースのコンピューターにサインインします。そのコンピューターには有効なagentes.chatプランが必要です。",
     "billingWeb": "Webのagentes.chatで選んでください。",
-    "pay": {
-      "label": "支払い方法は？",
-      "plan": "プランで",
-      "key": "APIキーで"
-    },
     "offSystem": "{{system}} ではまだ動きません",
-    "offSystemGroup": "{{system}} ではまだ動きません",
     "offSystemSome_other": "{{names}} は {{system}} ではまだ動きません",
     "pick": {
-      "plan": "プラン",
-      "placeholder": "プランを選ぶ",
       "search": "プロバイダーを検索",
       "searchPlaceholder": "プロバイダー名",
       "list": "プロバイダー"
@@ -8484,6 +8473,7 @@
     "byEmail": "メール",
     "byLink": "リンク",
     "to": "宛先",
+    "more": "チャンネル、エージェントなど",
     "role": "ロール",
     "rolePersonal": "できること",
     "rolesFoot": "ロールのチャンネルとエージェントにはチェックが入っています。",
@@ -12982,6 +12972,7 @@
       "connection": "Git アカウント",
       "chooseConnection": "チームアカウントを選択",
       "repository": "リポジトリ",
+      "choose": "リポジトリを選択",
       "repositoryExample": "リポジトリのパスを入力します（例: acme/handbook）。",
       "enterManually": "リポジトリのパスを手動で入力",
       "chooseFromList": "リポジトリ一覧から選択",
@@ -14482,11 +14473,11 @@
       "title": "GitHub アカウントの連携を解除しますか？",
       "lead": "あなたのアカウントに GitHub アカウントが連携されました。心当たりがなければ解除してください。すべてのセッションもサインアウトされます。",
       "button": "連携を解除",
-      "done": "@{{login}} の連携を解除しました",
+      "done": "@{{login}} の連携を解除しました。",
       "doneLead": "GitHub 上であなたとして動くことはもうありません。すべてのセッションをサインアウトしました。",
-      "ended": "すでに解除されています",
+      "ended": "すでに解除されています。",
       "endedLead": "@{{login}} が GitHub 上であなたとして動くことはありません。すべてのセッションをサインアウトしました。",
-      "gone": "このリンクはもう使えません",
+      "gone": "このリンクはもう使えません。",
       "goneLead": "すでに使われたか、期限が切れています。アカウントのサインイン方法から GitHub の連携を解除してください。"
     },
     "manifestPage": {
@@ -16504,8 +16495,7 @@
       "retryAction": "パソコン経由で接続",
       "tab": {
         "done": "接続しました。このタブは閉じてかまいません。",
-        "back": "やり直すにはagentes.chatに戻ってください。",
-        "home": "agentes.chat に戻る"
+        "back": "やり直すにはagentes.chatに戻ってください。"
       },
       "phone": {
         "text": "{{name}} はコンピューター上のアプリからしか接続できません。コンピューターで agentes.chat を開いて接続してください。",
@@ -18191,6 +18181,7 @@
         "title": "このブラウザを接続",
         "install": "このブラウザに拡張機能を追加",
         "installText": "インストールしたら、このタブに戻ってください。自動で続きます。",
+        "paste": "これを拡張機能に貼り付けてください",
         "chrome": "このページを Chrome で開いてください",
         "chromeText": "拡張機能は Edge、Brave などの Chromium ブラウザでも使えます。",
         "copy": "リンクをコピー",
@@ -18985,26 +18976,24 @@
     "movesAway": "このコンピューターは別のワークスペースに接続されています。ここで接続すると、そちらからは外れます。",
     "near": "{{place}}付近",
     "org": "ワークスペース",
-    "noOrgsTitle": "コンピューターを接続できません",
+    "noOrgsTitle": "コンピューターを接続できません。",
     "noOrgsAsk": "ワークスペースの管理者に、接続してもらうか、権限を付けてもらってください。",
     "confirm": "接続",
-    "deny": "自分ではありません",
     "loading": "コンピューターを確認中…",
-    "expiredTitle": "コードの期限切れ",
-    "expired": "このコードは期限切れです。コンピューターでもう一度始めてください。",
-    "missingTitle": "コードがありません",
+    "expiredTitle": "コードの期限切れ。",
+    "expired": "コンピューターでもう一度始めてください。",
+    "missingTitle": "コードがありません。",
     "missingText": "コンピューターに表示されたリンクを開いてください。",
-    "doneTitle": "コンピューターを接続しました",
+    "doneTitle": "コンピューターを接続しました。",
     "doneLine": "{{name}}が{{org}}に参加しました。使うには、エージェントのページで選んでください。",
     "openComputer": "コンピューターを見る",
     "reconnectTitle": "{{name}}を再接続しますか？",
     "reconnectLead": "同じ名前と権限のまま{{org}}に戻り、使っていたエージェントがまた使えるようになります。",
     "reconnectConfirm": "再接続",
-    "reconnectDoneTitle": "コンピューターを再接続しました",
+    "reconnectDoneTitle": "コンピューターを再接続しました。",
     "reconnectDoneText": "{{name}}が{{org}}に戻りました。",
-    "deniedTitle": "接続されていません",
-    "denied": "開いたのがあなたでなければ、誰もアクセスしていません。",
-    "home": "agentesへ移動"
+    "deniedTitle": "接続されていません。",
+    "denied": "開いたのがあなたでなければ、誰もアクセスしていません。"
   },
   "integrations": {
     "badge": "アプリ",
@@ -19264,43 +19253,39 @@
       "manageHelp": "あなたの権限が許す範囲でのみ、エージェント、ルーティン、チャンネル、設定もあなたのために変更します。",
       "read": "読み取りのみ",
       "readHelp": "何も送信せずに、エージェント、チャンネル、Wikiページ、返信を閲覧します。",
-      "neverApprove": "あなた自身が決められない承認の判断。",
-      "neverSettings": "あなたの権限で許されていない変更。",
-      "neverHidden": "あなたが見られないものの閲覧。",
-      "neverLine": "あなた自身ができること以上のことは決してしません。",
+      "neverLine": "あなた自身ができること以上のことは決してしません。あなたが決められない承認を決めたり、権限で許されていない変更をしたり、あなたに見えないものを見たりすることはできません。",
       "startedNow": "この接続を今開始した場合にのみ続けてください。",
       "startedIn": "{{app}}でこの接続を今開始した場合にのみ続けてください。",
       "returnsTo": "{{place}}に戻ります",
       "allow": "許可",
       "cancel": "キャンセル",
       "loading": "リクエストを読み込んでいます",
-      "doneTitle": "完了",
+      "doneTitle": "完了。",
       "done": "{{app}}に戻ってください。",
       "doneNameless": "プログラムに戻ってください。",
-      "cancelledTitle": "接続をキャンセルしました",
+      "cancelledTitle": "接続をキャンセルしました。",
       "cancelled": "何も共有されていません。",
-      "goHome": "agentes.chatへ",
       "language": "言語",
       "error": {
-        "app_desconhecido": "このアプリを認識できません",
+        "app_desconhecido": "このアプリを認識できません。",
         "app_desconhecidoText": "アプリに無効になった登録情報が残っています。保存された接続をクリアして、もう一度接続してください。",
         "app_desconhecidoHow": "Claude Codeでは、/mcpと入力し、agentesを選んで「Clear authentication」を選択します。Cursorでは、「Settings › MCP」でagentesサーバーからログアウトします。",
-        "endereco_de_retorno": "戻り先のアドレスが登録されていません",
+        "endereco_de_retorno": "戻り先のアドレスが登録されていません。",
         "endereco_de_retornoText": "このアプリは登録していないアドレスへの戻りを求めました。安全のため、ここで停止しました。",
-        "pedido_invalido": "このリクエストは使えませんでした",
+        "pedido_invalido": "このリクエストは使えませんでした。",
         "pedido_invalidoText": "アプリから不完全な接続リクエストが送られました。アプリに戻ってもう一度接続してください。繰り返し起こる場合は、アプリの提供元に知らせてください。",
-        "expirado": "このリクエストは期限切れです",
+        "expirado": "このリクエストは期限切れです。",
         "expiradoText": "アプリに戻ってもう一度接続してください。",
-        "indisponivel": "今は続けられませんでした",
+        "indisponivel": "今は続けられませんでした。",
         "indisponivelText": "少し待ってからもう一度お試しください。",
-        "muitas_tentativas": "試行回数が多すぎます",
+        "muitas_tentativas": "試行回数が多すぎます。",
         "muitas_tentativasText": "1分ほど待ってからもう一度お試しください。",
         "workspace_paused": "このワークスペースは一時停止中です。別のワークスペースを選んでください。",
         "not_member": "このワークスペースのメンバーではなくなりました。別のワークスペースを選んでください。",
         "onlyPaused": "このワークスペースは一時停止中です。アプリを接続するには再開してください。",
         "allPaused": "すべてのワークスペースが一時停止中です。アプリを接続するには、いずれかを再開してください。",
         "openWorkspace": "ワークスペースを開く",
-        "noWorkspace": "まだワークスペースに参加していません",
+        "noWorkspace": "まだワークスペースに参加していません。",
         "noWorkspaceText": "ワークスペースを作成してから、アプリに戻って接続してください。",
         "createWorkspace": "ワークスペースを作成"
       }
@@ -22275,11 +22260,11 @@
     "moreAbout": "ほかに変わること",
     "more": "このリンクを受け取ったアドレスが、もう一度アカウントのメールアドレスになります。AIアプリの接続が解除され、変更後に追加されたログイン方法は使えなくなります。",
     "button": "元に戻す",
-    "done": "メールアドレスを元に戻しました",
+    "done": "メールアドレスを元に戻しました。",
     "doneLead": "{{email}} がもう一度アカウントのメールアドレスになりました。ログインするには「パスワードを忘れた場合」から新しいパスワードを設定してください。",
-    "gone": "このリンクはもう使えません",
+    "gone": "このリンクはもう使えません。",
     "goneLead": "すでに使われたか、7日間が過ぎています。",
-    "taken": "別のアカウントがこのメールアドレスを使っています",
+    "taken": "別のアカウントがこのメールアドレスを使っています。",
     "takenLead": "{{email}} は現在、別のアカウントのメールアドレスなので元に戻せません。何も変わっていません。"
   },
   "proof": {
@@ -24168,13 +24153,12 @@
         "routineTextPersonal": "返信待ちのメール3通、今日が期限の支払い1件",
         "askPersonal": "電気代 ¥8,900 を支払いますか？",
         "asks": "{{name}}があなたのOKを待っています",
-        "refuse": "却下",
         "approve": "承認"
       },
       "ready": {
         "title": "はじめる準備ができました",
         "word": "BETA",
-        "left_other": "残りは{{count}}つです。",
+        "left_other": "残りは{{count}}つです",
         "noAi": "{{name}}にはまだ考えるためのAIがありません。AIを接続すると、最初の成果物に取りかかります。",
         "feedback": "足りないものは、左下のヘルプメニュー（?）の{{where}}から教えてください。",
         "delivery": {
@@ -24210,7 +24194,7 @@
     "connect": {
       "title": "チームが考えられるようにAIを接続しましょう",
       "others": "ほかのプラン",
-      "free": "無料で始める",
+      "free": "OpenCodeで無料で始める",
       "later": "あとで"
     }
   },

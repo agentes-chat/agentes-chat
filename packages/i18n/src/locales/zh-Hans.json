@@ -493,7 +493,6 @@
       "server": "由你维护服务器和 Postgres",
       "care": "更新和备份由你负责",
       "off": "服务器关机时智能体也会停止",
-      "license": "AGPL 许可",
       "continue": "继续使用我的服务器",
       "address": "服务器地址",
       "connect": "连接",
@@ -644,7 +643,7 @@
       "browserLead": "用 {{provider}} 登录后，我们会回到这里。",
       "codeHint": "你的浏览器会显示这个代码。继续前请确认两者一致。",
       "reopen": "再次打开浏览器",
-      "timedOut": "登录已超时",
+      "timedOut": "登录已超时。",
       "timedOutLead": "10 分钟内浏览器没有返回任何内容。准备好后请重新开始。",
       "startAgain": "重新开始",
       "otherWay": "用其他方式登录",
@@ -664,7 +663,7 @@
       "handover": "正在用另一台设备上的账号登录…",
       "handoverFailed": "这个代码已失效。",
       "handoverFailedLead": "请在这里登录，或在另一台设备上显示新代码。",
-      "notFinished": "{{service}}没有完成",
+      "notFinished": "{{service}}没有完成。",
       "signInService": "登录",
       "noAnswerIn": "3 分钟内没有任何返回。",
       "noAnswer": "服务器没有响应。",
@@ -796,21 +795,21 @@
       "as": "你将以 {{email}} 的身份申请。",
       "notYou": "不是你？退出登录",
       "haveAccount": "已经有账号？",
-      "sentTitle": "请求已发送",
-      "sentEmail": "管理员回复后，我们会发邮件到 {{email}} 通知你。",
+      "sentTitle": "请求已发送。",
+      "sentEmail": "管理员回复后，我会发邮件到 {{email}} 通知你。",
       "sentNoEmail": "管理员批准后，会发给你一个链接来完成加入。",
       "sentAccount": "管理员一批准，你就能进入。",
-      "inTitle": "你已加入 {{org}}",
-      "memberTitle": "你已经在 {{org}} 中了",
+      "inTitle": "你已加入 {{org}}。",
+      "memberTitle": "你已经在 {{org}} 中了。",
       "open": "打开 {{org}}",
-      "approvedTitle": "已批准",
-      "approvedEmail": "要完成加入，请打开我们发到 {{email}} 的邀请。",
+      "approvedTitle": "已批准。",
+      "approvedEmail": "要完成加入，请打开我发到 {{email}} 的邀请。",
       "approvedNoEmail": "管理员会发给你一个链接来完成加入。",
-      "deniedTitle": "你的申请没有获批",
+      "deniedTitle": "你的申请没有获批。",
       "deniedText": "如果你认为这是个误会，请让 {{org}} 的人邀请你。",
       "reason": "对方的备注：“{{reason}}”",
       "reasonSaid": "<b>对方的备注：</b>“{{reason}}”",
-      "closedTitle": "这个链接已失效",
+      "closedTitle": "这个链接已失效。",
       "closedText": "请向发送者索要新链接。",
       "fullTitle": "这个链接接纳的人数已满。",
       "fullLead": "请向 {{name}} 要一个新链接。",
@@ -843,8 +842,8 @@
       "helloPersonal": "你好，这是一个个人工作区的邀请。",
       "waitTitlePersonal": "好了，你的请求已发送。",
       "waitCardPersonal": "等待回复",
-      "inTitlePersonal": "你已加入",
-      "memberTitlePersonal": "你已经加入了",
+      "inTitlePersonal": "你已加入。",
+      "memberTitlePersonal": "你已经加入了。",
       "openPersonal": "打开",
       "approvedInPersonal": "已批准，你已加入。",
       "deniedTextPersonal": "如果你认为这是个误会，请让发链接给你的人邀请你。"
@@ -908,7 +907,6 @@
       },
       "ai": {
         "title": "现在，连接你已经在付费的 AI",
-        "later": "稍后连接",
         "skipTitle": "不连接 AI，继续吗？",
         "skipText": "没有 AI，{{name}} 不会回复，也不会做第一项成果。",
         "skipGo": "不连接 AI，继续",
@@ -1460,8 +1458,7 @@
       "lead": "agentes.chat 搭配 Jev 效果最好。Jev 是 TypeSafe 的快速模型，负责团队的小决定。",
       "without": "没有它，智能体照常工作，你用 @ 叫每一个。",
       "viaOpenRouter": "改用 OpenRouter",
-      "viaTypesafe": "改用 TypeSafe",
-      "later": "以后再说"
+      "viaTypesafe": "改用 TypeSafe"
     },
     "budget": {
       "title": "每个智能体的支出上限",
@@ -1746,6 +1743,7 @@
       "customTitle": "创建你的智能体",
       "name": "名称",
       "does": "它做什么？",
+      "doesPlaceholder": "例如：回复客户并整理他们的需求",
       "appsUsed": "它用的应用",
       "search": "搜索应用"
     },
@@ -1803,8 +1801,7 @@
       "noPermission": "请管理员允许你创建智能体。",
       "enter": "打开工作区",
       "later": "暂不，打开 {{org}}",
-      "laterPersonal": "暂不，打开工作区",
-      "laterShort": "暂时不用"
+      "laterPersonal": "暂不，打开工作区"
     }
   },
   "desktopNotice": {
@@ -2470,17 +2467,17 @@
       "closes": "可用至{{when}}",
       "opening": "正在打开页面",
       "gone": {
-        "title": "此链接已过期",
+        "title": "此链接已过期。",
         "lead": "请在聊天中索取新链接。"
       },
       "done": {
-        "title": "这里已经完成了"
+        "title": "这里已经完成了。"
       },
       "closed": {
-        "title": "此页面已关闭"
+        "title": "此页面已关闭。"
       },
       "failed": {
-        "title": "此页面未能加载"
+        "title": "此页面未能加载。"
       },
       "board": {
         "empty": "这里还没有任务。"
@@ -2492,7 +2489,7 @@
         "lead": "在我们的账单页面付款后会回到这里。",
         "choose": "选择套餐",
         "paid": {
-          "title": "已收到付款",
+          "title": "已收到付款。",
           "waiting": "正在启动 {{org}}",
           "ready": "{{org}} 已准备就绪。我会在 {{surface}} 中回复你。"
         },
@@ -2512,8 +2509,8 @@
         "send": "发送",
         "notNow": "暂不",
         "done": {
-          "saved": "已保存到 Vault",
-          "sent": "已发送给 {{agent}}",
+          "saved": "已保存到 Vault。",
+          "sent": "已发送给 {{agent}}。",
           "notSaved": "没有保存到 Vault。"
         },
         "back": "返回 {{surface}}"
@@ -2613,11 +2610,11 @@
       "title": "要取消关联聊天应用吗？",
       "lead": "你的账号刚刚关联了一个聊天应用。如果不是你，请在这里取消关联。",
       "button": "取消关联",
-      "done": "已取消关联{{surface}}",
+      "done": "已取消关联{{surface}}。",
       "doneLead": "{{display}}再也无法联系到你的账号。",
-      "ended": "已经取消关联",
+      "ended": "已经取消关联。",
       "endedLead": "{{surface}}上的{{display}}再也无法联系到你的账号。",
-      "gone": "这个撤销链接已失效",
+      "gone": "这个撤销链接已失效。",
       "sender": "该发送者"
     },
     "via": "通过 {{surface}}",
@@ -3847,17 +3844,9 @@
     },
     "billing": "套餐登录在工作区的电脑上，而这台电脑需要有效的 agentes.chat 套餐才会提供。",
     "billingWeb": "请在网页上的 agentes.chat 选择一个。",
-    "pay": {
-      "label": "你怎么付费？",
-      "plan": "用套餐",
-      "key": "用 API 密钥"
-    },
     "offSystem": "暂不支持 {{system}}",
-    "offSystemGroup": "暂不支持 {{system}}",
     "offSystemSome_other": "{{names}} 暂不支持 {{system}}",
     "pick": {
-      "plan": "套餐",
-      "placeholder": "选择套餐",
       "search": "搜索服务商",
       "searchPlaceholder": "服务商名称",
       "list": "服务商"
@@ -8520,6 +8509,7 @@
     "byEmail": "邮件",
     "byLink": "链接",
     "to": "收件人",
+    "more": "频道、智能体等",
     "role": "角色",
     "rolePersonal": "可以",
     "rolesFoot": "角色的频道和智能体已勾选。",
@@ -13053,6 +13043,7 @@
       "connection": "Git 账号",
       "chooseConnection": "选择团队账号",
       "repository": "仓库",
+      "choose": "选择仓库",
       "repositoryExample": "输入仓库路径，例如 acme/handbook。",
       "enterManually": "手动输入仓库路径",
       "chooseFromList": "从仓库列表中选择",
@@ -14554,11 +14545,11 @@
       "title": "解除 GitHub 账号的关联？",
       "lead": "刚刚有一个 GitHub 账号关联到了你的账号。如果不是你本人操作，请解除关联。所有会话也会退出登录。",
       "button": "解除关联",
-      "done": "已解除 @{{login}} 的关联",
+      "done": "已解除 @{{login}} 的关联。",
       "doneLead": "它再也不能在 GitHub 上以你的身份行动。所有会话都已退出登录。",
-      "ended": "已经解除过关联",
+      "ended": "已经解除过关联。",
       "endedLead": "@{{login}} 不能在 GitHub 上以你的身份行动。所有会话都已退出登录。",
-      "gone": "这个链接已失效",
+      "gone": "这个链接已失效。",
       "goneLead": "它已被使用或已过期。请在你账号的登录方式中解除 GitHub 的关联。"
     },
     "manifestPage": {
@@ -16572,8 +16563,7 @@
       "retryAction": "通过电脑连接",
       "tab": {
         "done": "已连接。你可以关闭此标签页。",
-        "back": "回到 agentes.chat 再试一次。",
-        "home": "返回 agentes.chat"
+        "back": "回到 agentes.chat 再试一次。"
       },
       "phone": {
         "text": "{{name}} 只能通过电脑上的应用连接。请在你的电脑上打开 agentes.chat 来连接。",
@@ -18259,6 +18249,7 @@
         "title": "连接此浏览器",
         "install": "将扩展程序添加到此浏览器",
         "installText": "安装后请回到此标签页，会自动继续。",
+        "paste": "请粘贴到扩展程序中",
         "chrome": "请在 Chrome 中打开此页面",
         "chromeText": "扩展程序也可在 Edge、Brave 和其他 Chromium 浏览器中使用。",
         "copy": "复制链接",
@@ -19053,26 +19044,24 @@
     "movesAway": "这台电脑已连接到另一个工作区。在这里连接会让它离开那里。",
     "near": "位于 {{place}} 附近",
     "org": "工作区",
-    "noOrgsTitle": "你无法连接电脑",
+    "noOrgsTitle": "你无法连接电脑。",
     "noOrgsAsk": "请工作区管理员连接它，或给你权限。",
     "confirm": "连接",
-    "deny": "不是我",
     "loading": "正在查找电脑…",
-    "expiredTitle": "代码已过期",
-    "expired": "此代码已过期，请在电脑上重新开始。",
-    "missingTitle": "缺少代码",
+    "expiredTitle": "代码已过期。",
+    "expired": "请在电脑上重新开始。",
+    "missingTitle": "缺少代码。",
     "missingText": "请打开电脑上显示的链接。",
-    "doneTitle": "电脑已连接",
+    "doneTitle": "电脑已连接。",
     "doneLine": "{{name}} 已加入 {{org}}。要使用它，请在智能体的页面中选择它。",
     "openComputer": "查看电脑",
     "reconnectTitle": "重新连接 {{name}}？",
     "reconnectLead": "它会以同样的名称和权限回到 {{org}}，之前的智能体会继续使用它。",
     "reconnectConfirm": "重新连接",
-    "reconnectDoneTitle": "电脑已重新连接",
+    "reconnectDoneTitle": "电脑已重新连接。",
     "reconnectDoneText": "{{name}} 已回到 {{org}}。",
-    "deniedTitle": "未连接",
-    "denied": "如果不是你打开的，也没有人获得访问权限。",
-    "home": "前往 agentes"
+    "deniedTitle": "未连接。",
+    "denied": "如果不是你打开的，也没有人获得访问权限。"
   },
   "integrations": {
     "badge": "应用",
@@ -19332,43 +19321,39 @@
       "manageHelp": "也会为你更改智能体、例行工作、频道和设置，但仅限你的权限允许的范围。",
       "read": "只读",
       "readHelp": "查看智能体、频道、Wiki 页面和回复，不发送任何内容。",
-      "neverApprove": "决定你自己无法决定的审批。",
-      "neverSettings": "更改你的权限不允许更改的内容。",
-      "neverHidden": "查看你看不到的内容。",
-      "neverLine": "绝不会超出你自己能做的范围。",
+      "neverLine": "绝不会超出你自己能做的范围：不会决定你无法决定的审批，不会更改你的权限不允许更改的内容，也不会看到你看不到的内容。",
       "startedNow": "只有当你刚刚发起这个连接时，才继续。",
       "startedIn": "只有当你刚刚在 {{app}} 中发起这个连接时，才继续。",
       "returnsTo": "将返回 {{place}}",
       "allow": "允许",
       "cancel": "取消",
       "loading": "正在加载请求",
-      "doneTitle": "完成",
+      "doneTitle": "完成。",
       "done": "你可以返回 {{app}} 了。",
       "doneNameless": "你可以返回该程序了。",
-      "cancelledTitle": "已取消连接",
+      "cancelledTitle": "已取消连接。",
       "cancelled": "没有分享任何内容。",
-      "goHome": "前往 agentes.chat",
       "language": "语言",
       "error": {
-        "app_desconhecido": "无法识别这个应用",
+        "app_desconhecido": "无法识别这个应用。",
         "app_desconhecidoText": "该应用保存的注册信息已失效。请清除它保存的连接后重新连接。",
         "app_desconhecidoHow": "在 Claude Code 中，输入 /mcp，选择 agentes，然后选择 Clear authentication。在 Cursor 中，前往 设置 › MCP 退出 agentes 服务器的登录。",
-        "endereco_de_retorno": "返回地址未注册",
+        "endereco_de_retorno": "返回地址未注册。",
         "endereco_de_retornoText": "该应用请求返回到一个未注册的地址。为了安全，我们在这里停止了。",
-        "pedido_invalido": "无法使用这个请求",
+        "pedido_invalido": "无法使用这个请求。",
         "pedido_invalidoText": "该应用发送的连接请求不完整。请返回应用重新连接。如果再次出现，请告知应用开发者。",
-        "expirado": "这个请求已过期",
+        "expirado": "这个请求已过期。",
         "expiradoText": "请返回应用重新连接。",
-        "indisponivel": "暂时无法继续",
+        "indisponivel": "暂时无法继续。",
         "indisponivelText": "请稍后再试。",
-        "muitas_tentativas": "尝试次数过多",
+        "muitas_tentativas": "尝试次数过多。",
         "muitas_tentativasText": "请等一分钟后再试。",
         "workspace_paused": "这个工作区已暂停。请选择其他工作区。",
         "not_member": "你已不在这个工作区中。请选择其他工作区。",
         "onlyPaused": "这个工作区已暂停。重新启用后才能连接应用。",
         "allPaused": "你的所有工作区都已暂停。重新启用一个后才能连接应用。",
         "openWorkspace": "打开工作区",
-        "noWorkspace": "你还没有加入任何工作区",
+        "noWorkspace": "你还没有加入任何工作区。",
         "noWorkspaceText": "先创建一个工作区，然后返回应用进行连接。",
         "createWorkspace": "创建工作区"
       }
@@ -22398,11 +22383,11 @@
     "moreAbout": "还有哪些变化",
     "more": "收到这个链接的地址会重新成为你账号的邮箱。AI 应用会断开连接，更改之后添加的登录方式将无法再使用。",
     "button": "找回",
-    "done": "你的邮箱已找回",
+    "done": "你的邮箱已找回。",
     "doneLead": "{{email}} 已重新成为你账号的邮箱。登录时请点“忘记密码”设置新密码。",
-    "gone": "这个链接已失效",
+    "gone": "这个链接已失效。",
     "goneLead": "它已经用过了，或者 7 天已过。",
-    "taken": "另一个账号在用这个邮箱",
+    "taken": "另一个账号在用这个邮箱。",
     "takenLead": "{{email}} 现在是另一个账号的邮箱，所以无法改回。什么都没有改变。"
   },
   "proof": {
@@ -24351,13 +24336,12 @@
         "routineTextPersonal": "3 封邮件待回复，1 笔账单今天到期",
         "askPersonal": "支付 ¥189 的电费？",
         "asks": "{{name}} 请你确认",
-        "refuse": "拒绝",
         "approve": "批准"
       },
       "ready": {
         "title": "一切就绪，可以开始了",
         "word": "BETA",
-        "left_other": "还剩 {{count}} 件事。",
+        "left_other": "还剩 {{count}} 件事",
         "noAi": "{{name}} 还没有可以用来思考的 AI。连接一个，第一项成果就会开始。",
         "feedback": "通过左下角帮助菜单（?）中的{{where}}告诉我们还缺什么。",
         "delivery": {
@@ -24393,7 +24377,7 @@
     "connect": {
       "title": "连接一个 AI，让你的团队开始思考",
       "others": "其他套餐",
-      "free": "免费开始",
+      "free": "使用 OpenCode 免费开始",
       "later": "暂时不用"
     }
   },
