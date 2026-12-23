@@ -305,8 +305,9 @@ export function CollapsibleSection({
     <Animated.View layout={reduced ? undefined : LIST_MOVE}>
       {bare && !collapsed ? null : header}
       {/* Opened while the list shows, its rows fade in; open when the list mounts, they just show. Closed, they fade
-          out where they were while what is under the section comes up. */}
-      <LayoutAnimationConfig skipEntering>
+          out where they were while what is under the section comes up. Going with the section itself (another workspace
+          comes) they go at once: left fading, they stood over the new one's list. */}
+      <LayoutAnimationConfig skipEntering skipExiting>
         {collapsed ? (
           (kept ?? null)
         ) : (
