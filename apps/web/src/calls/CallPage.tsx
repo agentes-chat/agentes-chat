@@ -27,6 +27,7 @@ import { type GripDock, PanelGrip } from "@/components/PanelGrip";
 import { ProfileTrigger } from "@/components/ProfileCard";
 import { useDirectory } from "@/hooks/useDirectory";
 import { nearerEsc } from "@/hooks/useEscClose";
+import { queryVisible } from "@/lib/activity-dom";
 import { lookOf } from "@/lib/look";
 import { usePageTitle } from "@/lib/page-title";
 import { STORAGE_KEYS } from "@/lib/storage";
@@ -260,6 +261,8 @@ export function CallPage({
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileClose, setProfileClose] = useState(0);
   const openProfile = useCallback<AgentPanelOpener>((agentId, tab, item) => {
+    // Unsaved edits in the page open there: it asks about them first, as beside a conversation.
+    if (queryVisible(".call-page__profile [data-dirty]")) return setProfileClose((n) => n + 1);
     // Asked before this page was open: not for it to close.
     setProfileClose(0);
     setProfile((now) => ({ agentId, tab, item, round: (now?.round ?? 0) + 1 }));
