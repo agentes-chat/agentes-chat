@@ -26,7 +26,7 @@ mock.module("@tanstack/react-query", () => ({ ...query }));
 plugin({
   name: "phone-assets",
   setup(build) {
-    build.onLoad({ filter: /apps\/mobile\/assets\/.*\.(png|jpg)$/ }, ({ path }) => ({
+    build.onLoad({ filter: /apps\/mobile\/assets\/.*\.(png|jpg|ttf)$/ }, ({ path }) => ({
       contents: `export default ${JSON.stringify(path)}`,
       loader: "js",
     }));
@@ -99,6 +99,8 @@ export const phone = {
   links: [] as string[],
   /** A text the system may show in its preview of the copy, or `secret`, one it may not. */
   copied: [] as (string | { secret: string })[],
+  /** What went to the system's share sheet, by address. */
+  shared: [] as string[],
   /** The system refuses to copy. */
   refusesCopy: false,
   said: [] as string[],
@@ -191,6 +193,7 @@ export function resetPhone() {
     opened: [],
     links: [],
     copied: [],
+    shared: [],
     refusesCopy: false,
     said: [],
     back: 0,
@@ -1153,6 +1156,7 @@ standIn("@shopify/react-native-skia", () => ({
   Canvas: nothing,
   ...Object.fromEntries([...SKIA, ...SKIA_MORE].map((name) => [name, nothing])),
   ...inertAll([...SKIA_VALUES, ...SKIA_ENUMS, "makeImageFromView", "usePathValue"]),
+  loadData: async () => null,
 }));
 const SVG = ["Path", "Rect", "G", "Defs", "Circle", "ClipPath", "Line", "Ellipse", "Polygon", "LinearGradient", "Stop"];
 standIn("react-native-svg", () => ({
@@ -1548,6 +1552,10 @@ standIn("expo-file-system", () => ({
   Directory,
   File,
   Paths: only("Paths", { cache: { uri: "cache" }, document: { uri: "documents" } }),
+}));
+standIn("expo-sharing", () => ({
+  isAvailableAsync: async () => true,
+  shareAsync: async (uri: string) => void phone.shared.push(uri),
 }));
 standIn("expo-document-picker", () => ({
   getDocumentAsync: async () => ({ canceled: phone.picks.length === 0, assets: phone.picks }),
