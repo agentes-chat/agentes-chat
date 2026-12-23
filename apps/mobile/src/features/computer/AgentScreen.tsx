@@ -444,7 +444,6 @@ export function AgentScreen({
         mine ? (
           <AskFoot>
             <AskButtons
-              request
               primary={
                 <Button
                   variant="primary"
