@@ -1,4 +1,4 @@
-import type { PosterAgent, PosterData, PosterId } from "@agenteschat/ui/usage/posters";
+import type { PosterAgent, PosterData, PosterId } from "@agenteschat/ui/usage/poster-data";
 import type { TFunction } from "i18next";
 import type { AgentLookInput, UsageOverview, UsagePart } from "../api/types";
 import { hourLabel } from "./calendar";
