@@ -14,6 +14,7 @@ const voice = { current: 0.2 };
 const meta = {
   title: "Kit/Calls/CallTile",
   component: CallTile,
+  subcomponents: { CallTileNotice },
   parameters: { layout: "centered" },
   // The tile takes its size from the call's grid: a 16:9 cell as wide as the stage gives it (`parameters.cell`, 360 by
   // default). A story that draws its own grid sets `cell: false`: Storybook stacks a story's decorators in the meta's.
