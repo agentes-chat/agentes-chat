@@ -639,15 +639,18 @@ jobs:
       # The template every test database is a copy of, built once: the first files on each core built it four times over.
       - name: Database template
         run: bun packages/db/test/warm-template.ts
-      # Test files run on every core, each in a process and with modules of its own (--parallel), and Bun splits
-      # them by count. Splitting by each file's measured time was tried (2026-11-10): the shards then opened with
-      # their heaviest files all at once and ran 40 to 60% longer.
+      # Test files run on every core, each in a process and with modules of its own (--parallel), and Bun splits them by
+      # the time each took (scripts/test-timings/backend.json): by count, the slowest shard took twice the fastest's
+      # time. A file with no time there counts as the median. Every shard keeps the times it measured (test-timings-*):
+      # to bring the split up to date, take a merge queue run's (scripts/test-timings/update.sh <run id>).
       - name: Test
         # Twice the slowest shard expected: a slow runner takes up to 1.5 times as long as another.
         timeout-minutes: 12
         # A test that fails gets one more try, so that one flaky test doesn't send a whole merge queue group back. It is
         # the last net, not the fix: "Keep errors" names each test that needed it.
-        run: bun test --parallel --retry=1 --shard=${{ matrix.shard }}/16 $PATHS 2>&1 | tee test.log
+        run: |
+          bun test --parallel --retry=1 --shard=${{ matrix.shard }}/16 --timings="$RUNNER_TEMP/timings.json" \
+            --timings=scripts/test-timings/backend.json --update-timings $PATHS 2>&1 | tee test.log
       - &keep-test-errors
         name: Keep errors
         if: always()
@@ -666,6 +669,14 @@ jobs:
         with:
           name: ci-logs-backend-${{ matrix.shard }}
           path: test.log
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload the times
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: test-timings-backend-${{ matrix.shard }}
+          path: ${{ runner.temp }}/timings.json
           if-no-files-found: ignore
           retention-days: 7
 
