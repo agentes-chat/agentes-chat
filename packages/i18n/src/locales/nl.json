@@ -27140,6 +27140,7 @@
     "invitePeople": "Mensen",
     "inviteAgents": "Agents",
     "inviteJoins": "Nog niet in dit kanaal",
+    "inviteIn": "Al in het gesprek",
     "ringing": "Gaat over",
     "inProgress": "Gesprek bezig",
     "nobody": "Niemand zit in het gesprek",
@@ -27214,7 +27215,8 @@
     "raiseHand": "Hand opsteken",
     "control": {
       "shared": "Jij hebt de controle. Iedereen in het gesprek ziet dit scherm.",
-      "alone": "Jij hebt de controle. Alleen jij ziet dit scherm."
+      "alone": "Jij hebt de controle. Alleen jij ziet dit scherm.",
+      "takenOver": "{{person}} heeft nu de controle over de computer van {{agent}}"
     },
     "popOut": "In eigen venster openen",
     "backToApp": "Terug naar de app",
@@ -27236,6 +27238,7 @@
       "unpinName": "{{name}} losmaken",
       "muteForAll": "Dempen voor iedereen",
       "mutedForYou": "Gedempt voor jou",
+      "stopScreen": "Scherm van {{name}} niet meer delen",
       "poorLink": "Zwakke verbinding",
       "weakLink": "De verbinding van {{name}} is zwak",
       "cameraStuck": "Anderen zien je camera niet",

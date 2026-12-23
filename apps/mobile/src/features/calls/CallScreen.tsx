@@ -3,6 +3,7 @@ import { captionWaiting } from "@agenteschat/client/lib/call-faces";
 import { fitSquares, raisedHands, screenOrder } from "@agenteschat/client/lib/call-grid";
 import { callInvitees } from "@agenteschat/client/lib/call-invite";
 import { RING_EVERY_MS } from "@agenteschat/client/lib/call-sounds";
+import { captionsFollow } from "@agenteschat/client/lib/call-store";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
@@ -51,7 +52,6 @@ import {
   callClock,
   callDropOf,
   callerOf,
-  captionsFollow,
   identityOf,
   inCall,
   mainScreen,

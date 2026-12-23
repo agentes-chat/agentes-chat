@@ -65553,6 +65553,9 @@
   "call.inviteJoins": {
     "value": "Not in this channel yet"
   },
+  "call.inviteIn": {
+    "value": "Already in the call"
+  },
   "call.ringing": {
     "value": "Ringing"
   },
@@ -65727,6 +65730,9 @@
   "call.raiseHand": {
     "value": "Raise your hand"
   },
+  "call.control.takenOver": {
+    "value": "{{person}} is now in control of {{agent}}'s computer"
+  },
   "call.popOut": {
     "value": "Pop out"
   },
@@ -65783,6 +65789,9 @@
   },
   "call.tile.mutedForYou": {
     "value": "Muted for you"
+  },
+  "call.tile.stopScreen": {
+    "value": "Stop sharing {{name}}'s screen"
   },
   "call.tile.poorLink": {
     "value": "Weak connection"

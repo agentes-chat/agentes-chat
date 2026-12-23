@@ -110,7 +110,10 @@ function ShownIsland({ items, snap }: { items: IslandItem[]; snap: IslandSnapsho
     }
   }, [snap.items.length]);
 
-  const { lead, small, others } = islandLead(items);
+  const overCall = useRouterState({
+    select: (s) => s.matches.some((m) => m.routeId === "/org/$orgId/call/$channelId"),
+  });
+  const { lead, small, others } = islandLead(items, overCall);
   // A new notice comes from the top edge. A reminder that stays must leave the conversation controls free.
   // Headers with tabs always keep those controls.
   const href = useRouterState({ select: (s) => s.location.href });
