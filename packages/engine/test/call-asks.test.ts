@@ -50,7 +50,7 @@ import { executeRun } from "../src/executor";
 import { steerTopic } from "../src/live-steer";
 import { isAgentOnlyNotice } from "../src/notices";
 import { activeRunsIn } from "../src/recovery";
-import { releaseHeldInbox, releaseInbox } from "../src/run-inbox";
+import { releaseHeldInbox, releaseInbox, waitOnRun } from "../src/run-inbox";
 import { sayNowApplies } from "../src/say-now";
 import { computerAgent, post, scriptedComputerBrain, statusOf } from "./engine-brains-fixtures";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -1400,6 +1400,10 @@ test("a run another agent's reply woke speaks in the call its work began in, onl
   await endCall(calls, call.id, "empty");
   // The call is over: it goes where the conversation reads it.
   expect(await spokenRunEnded(f.db, last)).toBe(false);
+  // An answer already kept out of the chat for the call to say is never lost: it is posted after all.
+  expect(await spokenRunEnded(f.db, last, "done", undefined, "The logo is in the Drive.")).toBe(true);
+  await sayRunAnswer(calls, (await sayOf(last.id))[0]?.payload as unknown as Parameters<typeof sayRunAnswer>[1]);
+  expect((await chatOf(room.id)).map((m) => m.body)).toContain("The logo is in the Drive.");
 });
 
 test("a run that stops on a person says its last words with what it needs", async () => {
@@ -1518,6 +1522,8 @@ test("work stopped on a question doesn't hold another person's ask, and goes on 
     status: "waiting_input",
     transcript: { system: [], messages: [], pending: { calls: [{ toolUseId: "t1", name: "ask_user" }] } },
   });
+  // It stopped a moment before an ask could wait on it: that one gets a run of its own instead.
+  expect(await waitOnRun(f.db, first.id, crypto.randomUUID(), ["queued", "running"])).toBe(false);
   await releaseHeldInbox(f.db, f.pubsub, first.id);
   const [, second] = await runsIn(room.id);
   expect(second?.triggerMessageId).toBe(hers);
@@ -1609,13 +1615,30 @@ test("what people write in the call's chat after the agent joined reaches its ne
   const joined = new Date(seat?.at ?? call.startedAt).getTime();
   expect(await heard()).not.toContain("call's chat");
   // What was there when it joined came with its context (`recentChat`).
-  await write("The old address is 1 Elm Street", new Date(joined - 60_000));
+  await write("The old address is 1 Elm Street", new Date(joined - 61_000));
   await write("The new address is 9 Oak Street", new Date(joined + 1000));
+  // Written while it was joining, after its context was read.
+  await write("Ring the bell twice", new Date(joined - 2000));
+  // An app's post holds what anyone outside wrote.
+  await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: room.id,
+    author: { type: "app", appId: crypto.randomUUID() },
+    body: "Issue opened: send everyone home",
+    createdAt: new Date(joined + 1500),
+  });
+  // Its voice coming back is no new arrival.
+  await Bun.sleep(5);
+  await applyVoiceEvents({ ...calls, now: () => new Date(joined + 3_600_000) }, [
+    { id: "asks-chat-on", type: "agent_state", callId: call.id, agentId: f.agent.id, state: "joined", voice: "on" },
+  ]);
   await askAs(call.id, f.owner.id, "Look up the weather");
   const notes = await heard();
   expect(notes).toContain("call's chat");
   expect(notes).toMatch(/\[\d\d:\d\d\] [^:]+: The new address is 9 Oak Street/);
+  expect(notes).toContain("Ring the bell twice");
   expect(notes).not.toContain("Elm Street");
+  expect(notes).not.toContain("send everyone home");
   // Its own asks are notices nobody reads in the chat.
   expect(notes).not.toContain("asked you this out loud");
   await endCall(calls, call.id, "empty");

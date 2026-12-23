@@ -230,7 +230,12 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
           .set({
             state: event.state === "joined" ? "in" : "joining",
             voice: event.voice,
-            ...(event.state === "joined" ? { joinedAt: now } : {}),
+            // Said again of an agent there already as its voice is capped or comes back: no new arrival.
+            ...(event.state === "joined"
+              ? {
+                  joinedAt: sql`case when ${callParticipants.state} = 'in' then ${callParticipants.joinedAt} else ${now.toISOString()}::timestamptz end`,
+                }
+              : {}),
             updatedAt: now,
           })
           .where(
@@ -564,10 +569,11 @@ export async function voiceContext(deps: BridgeDeps, callId: string, agentId: st
       kind: p.kind,
     })),
     names: [...new Set(names)].slice(0, HEARING_NAMES),
-    recentChat: recent.flatMap((m) => {
-      const identity = m.userId ? `u:${m.userId}` : m.agentId ? `a:${m.agentId}` : null;
-      return identity ? [{ identity, text: m.text, at: m.at.toISOString() }] : [];
-    }),
+    recentChat: recent.map((m) => ({
+      identity: m.userId ? `u:${m.userId}` : `a:${m.agentId}`,
+      text: m.text,
+      at: m.at.toISOString(),
+    })),
   };
 }
 
@@ -591,6 +597,8 @@ async function callChat(db: Executor, call: CallRow, limit: number, chars: numbe
         eq(messages.channelId, call.channelId),
         isNull(messages.threadId),
         isNull(messages.deletedAt),
+        // Never an app's post: anyone outside may have written what it holds.
+        or(isNotNull(messages.authorUserId), isNotNull(messages.authorAgentId)),
         sql`not ${quietNoticeSql(sql`${messages.meta}`)}`,
         since ? gt(messages.createdAt, since) : undefined,
       ),
@@ -611,7 +619,8 @@ const CHAT_NOTE_CHARS = 500;
 
 /**
  * What was written in the call's chat since the agent joined, for the talker's notes: the voice service hears of the
- * chat only as it brings the agent in (`recentChat`). Null: nothing was.
+ * chat only as it brings the agent in (`recentChat`), some seconds before the agent joins, so the notes start
+ * `JOIN_GRACE_MS` before that. Null: nothing was.
  */
 function chatNote(chat: Awaited<ReturnType<typeof callChat>>, agentId: string, zone: string) {
   if (chat.length === 0) return null;
@@ -625,7 +634,7 @@ function chatNote(chat: Awaited<ReturnType<typeof callChat>>, agentId: string, z
     const who = m.agentId === agentId ? "You" : plainLine(m.name ?? "Someone", 200);
     return `[${at.format(m.at)}] ${who}: ${m.text}`;
   });
-  return `Written in the call's chat since you joined, oldest first (what was typed, not said; you have read it):\n${lines.join("\n")}`;
+  return `Written in the call's chat from about when you joined, oldest first (what was typed, not said; you have read it):\n${lines.join("\n")}`;
 }
 
 /** Claude's cache looks this many blocks back from each cache point for one an earlier request wrote. */
@@ -683,6 +692,7 @@ export async function voiceReply(
   const camera =
     input.camera && input.camera.speaker === input.speaker ? await screenSeen(deps, call, input.camera) : null;
   const speaker = input.speaker?.startsWith("u:") ? input.speaker.slice(2) : null;
+  const since = new Date((seat.joinedAt ?? call.startedAt).getTime() - JOIN_GRACE_MS);
   const [outside, stage, control, off, zone, wait, chat] = await Promise.all([
     outsideMeetingOf(deps.db, call),
     stageNote(deps, call, input.agentId),
@@ -690,7 +700,7 @@ export async function voiceReply(
     callScreenOff({ db: deps.db, orgId: call.orgId, agentId: input.agentId, channelId: call.channelId }),
     zoneOf(deps.db, call.orgId, speaker),
     callWorkWait(deps.db, call, input.agentId),
-    callChat(deps.db, call, CHAT_NOTE_MESSAGES, CHAT_NOTE_CHARS, seat.joinedAt ?? call.startedAt),
+    callChat(deps.db, call, CHAT_NOTE_MESSAGES, CHAT_NOTE_CHARS, since),
     // The workspace's standing is checked by the gateway; an agent on hold is checked here.
     assertCanWork(deps.db, call.orgId, input.agentId),
   ]);
@@ -1239,7 +1249,8 @@ export async function spokenRunEnded(
 ) {
   // Here too, not only once the call hears it: that job may run in another process than the run did.
   forgetCallRun(run.id);
-  const ask = await callAskBehind(db, run);
+  // An answer kept out of the chat goes on though the call ended meanwhile: the job then posts it.
+  const ask = await callAskBehind(db, run, undefined, { unheard: status === "done" && Boolean(words) });
   if (!ask) return false;
   const handBack = status === "waiting_input" && (await waitsForHandBack(db, ask.callId, run.id));
   await enqueue(db, {

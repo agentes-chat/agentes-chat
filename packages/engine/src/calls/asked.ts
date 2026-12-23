@@ -11,13 +11,19 @@ type RunRef = { orgId: string; agentId: string; triggerMessageId: string };
  * The ask said out loud in a call that a run works on: its own trigger (`call_ask`), or the one its work began with
  * when another agent's reply woke it (`consult_reply`), in the same conversation. The second counts only
  * while the call hears the agent, and never in an outside meeting, whose people were promised only the answer to what
- * they asked. `meta`: the trigger's, when the caller has it: any other message costs no read.
+ * they asked. `meta`: the trigger's, when the caller has it: any other message costs no read. `unheard`: also when the
+ * call no longer hears the agent.
  */
-export async function callAskBehind(db: Executor, run: RunRef, meta?: Record<string, unknown> | null) {
+export async function callAskBehind(
+  db: Executor,
+  run: RunRef,
+  meta?: Record<string, unknown> | null,
+  options: { unheard?: boolean } = {},
+) {
   if (meta !== undefined && !callAskOf(meta) && !isReply(meta)) return null;
   const ask = await caches.callAsks.getOrLoad(`${run.orgId}:${run.triggerMessageId}`, () => follow(db, run));
   if (ask?.agentId !== run.agentId) return null;
-  if (ask.later && !(await stillHeard(db, ask.callId, run.agentId))) return null;
+  if (ask.later && !options.unheard && !(await stillHeard(db, ask.callId, run.agentId))) return null;
   return { callId: ask.callId, personId: ask.personId };
 }
 

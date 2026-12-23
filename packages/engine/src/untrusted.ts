@@ -18,7 +18,8 @@ export { cleanOutside };
 const MARKERS =
   /<\s*(?:\/\s*)?(?:external_data|email_content|database_rows|untrusted_data|page_content|thread|new_message)\b[^>]*>/gi;
 
-const NEW_MESSAGE_MARKER = /<\s*(?:\/\s*)?new_message\b[^>]*>/gi;
+/** One that never closes counts too: it would still read as a block's start. */
+const NEW_MESSAGE_MARKER = /<\s*(?:\/\s*)?new_message\b(?:[^<>]*>)?/gi;
 
 /** Said once when outside text carried characters that hide or reorder it (bidi overrides, tag characters). */
 export const HIDDEN_CHARS_NOTE = "[hidden characters removed]";

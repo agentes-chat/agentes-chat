@@ -138,7 +138,12 @@ export async function queueOnRun(tx: Executor, runId: string, messageId: string)
  * Keeps a message for after the run's task (`afterMessageIds`), never read by its steps, only while the run is still
  * active: its end hands it on to a run of its own (`takeToHandOn`). Idempotent. False: the run ended.
  */
-export async function waitOnRun(tx: Executor, runId: string, messageId: string): Promise<boolean> {
+export async function waitOnRun(
+  tx: Executor,
+  runId: string,
+  messageId: string,
+  statuses: readonly AgentRun["status"][] = ACTIVE_RUN_STATUSES,
+): Promise<boolean> {
   const kept = await tx
     .update(agentRuns)
     .set({
@@ -146,7 +151,7 @@ export async function waitOnRun(tx: Executor, runId: string, messageId: string):
         then ${agentRuns.afterMessageIds} else array_append(${agentRuns.afterMessageIds}, ${messageId}::uuid) end`,
       updatedAt: new Date(),
     })
-    .where(and(eq(agentRuns.id, runId), inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES])))
+    .where(and(eq(agentRuns.id, runId), inArray(agentRuns.status, [...statuses])))
     .returning({ id: agentRuns.id });
   return kept.length > 0;
 }

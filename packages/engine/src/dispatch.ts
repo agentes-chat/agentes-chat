@@ -278,7 +278,8 @@ export async function startOrJoinRun(
     }
     // Two people's asks never share a run, for each acts with its asker's rights, and two runs of the agent in one call
     // would drive its one browser at once, on a screen everyone there watches: this one waits for the other's end.
-    if (ahead && (await waitOnRun(tx, ahead, message.id))) return { joined: ahead, waits: true };
+    // Only while it works: one that parked since it was read here has let its waiting asks go already.
+    if (ahead && (await waitOnRun(tx, ahead, message.id, ["queued", "running"]))) return { joined: ahead, waits: true };
   }
   if (options.park && message.authorAgentId && message.hop >= 1 && !options.granted && !options.background) {
     const inLine = await agentLineRank(tx, message.orgId, agentId);

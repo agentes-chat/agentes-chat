@@ -137,11 +137,14 @@ for the call is over. "Stop" drops what the person asked and still waits, never 
 
 **Work that goes on through other agents.** An agent that asks a colleague ends its run and is woken by the reply. That
 run still speaks in the call while the agent is in it (`callAskBehind` follows the reply back to the ask, in the same
-conversation), and never in an outside meeting, whose people were promised only the answer to what they asked.
+conversation), and never in an outside meeting, whose people were promised only the answer to what they asked. An answer
+already kept out of the chat for the call is posted when the call ends first.
 
 **The call's chat, for the voice.** The service gets the last messages as it brings an agent in (`recentChat`). What is
 written after that rides, with who wrote it and when, in the notes the server adds to each spoken answer: at most 10
-messages of 500 characters, one query per answer and none per line heard. The service needs to know nothing of it.
+messages of 500 characters, one query per answer and none per line heard. They start a minute before the agent joined,
+for the service reads `recentChat` while it is still connecting. An app's post is in neither: anyone outside may have
+written it. The service needs to know nothing of the notes.
 
 Told to stop, the service moves `stop_work` (`/control`), which stops the runs that call's asks started as the person who spoke
 would from the app (`cancelRun`), and drops what they asked and the agent hadn't read. A run may call someone into the
