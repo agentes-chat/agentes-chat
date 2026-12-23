@@ -1182,7 +1182,6 @@
             if (n.nodeType === 1 && n.nodeName !== "WBR") text += " ";
             continue;
           }
-          if (n.previousSibling?.nodeName === "WBR") count--;
           text += n.textContent;
           for (const r of textRange(n).getClientRects()) if (r.width > 0) tops.add(Math.round(r.top));
         }
