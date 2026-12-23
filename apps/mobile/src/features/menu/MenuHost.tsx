@@ -20,6 +20,7 @@ import { useAfterLaunch } from "../launch/after-launch";
 import { WORKSPACES_ACROSS } from "../me/WorkspacesPages";
 import { stage } from "../preview/stage";
 import { useOrgId } from "../shared/hooks";
+import { useBarControl } from "../tabs/control";
 import { MenuContext, type MenuControl } from "./control";
 import { CLOSES, lift, menuWidth, OPENS, PICK_MS, progress } from "./logic";
 import { MenuPanel } from "./MenuPanel";
@@ -144,6 +145,20 @@ export function MenuHost({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [focused, open, navigation, rest]);
 
+  // Another place, or the search, brought to the front from elsewhere (a notice, a link): it comes whole over the menu,
+  // which is Conversas' own.
+  const isOpen = useRef(open);
+  isOpen.current = open;
+  const bar = useBarControl();
+  useEffect(
+    () =>
+      bar?.subscribe(() => {
+        const { tab, searching } = bar.get();
+        if (isOpen.current && (searching || tab !== "chats")) close();
+      }),
+    [bar, close],
+  );
+
   useEffect(() => {
     if (!open || !focused) return;
     const back = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -155,8 +170,6 @@ export function MenuHost({ children }: { children: ReactNode }) {
 
   // A workspace picked: once its home is drawn and the plate has reached it, the home comes back as that one's. One
   // chosen anywhere else (the sheet, a notice) finds the menu closed, and nothing of the home moves.
-  const isOpen = useRef(open);
-  isOpen.current = open;
   const pickedAt = useRef(0);
   const onPick = useCallback(() => {
     pickedAt.current = Date.now();
