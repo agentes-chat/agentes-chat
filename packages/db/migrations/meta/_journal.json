@@ -3389,6 +3389,13 @@
       "when": 1798041974040,
       "tag": "0523_search_and_usage_upkeep",
       "breakpoints": true
+    },
+    {
+      "idx": 524,
+      "version": "7",
+      "when": 1798044920383,
+      "tag": "0524_call_guests_and_pace",
+      "breakpoints": true
     }
   ]
 }

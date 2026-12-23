@@ -19,8 +19,8 @@ import { type CallsEngine, inviteByName } from "./bridge";
 import {
   CALL_SCREEN_OFF_JOB,
   type CallsDeps,
-  callFor,
-  callView,
+  callHere,
+  callViewFor,
   outsideMeetingOf,
   publishCall,
   screenStopped,
@@ -342,7 +342,7 @@ export async function stopAgentScreen(
   callId: string,
   agentId: string,
 ) {
-  const { call, channel } = await callFor(deps, userId, orgId, callId);
+  const { call, channel, guest } = await callHere(deps, userId, orgId, callId);
   await requireInCallWith(deps.db, { orgId, callId: call.id, userId, agentId });
   await setScreenBy(deps.db, call.id, agentId, "stopped");
   await endCallControls(deps, call.id, { agentId }).catch(() => {});
@@ -350,7 +350,7 @@ export async function stopAgentScreen(
   // Here and not at the top: it loads this file.
   const { toldToHide } = await import("./meetings");
   await toldToHide(deps, { callId: call.id, identity: `a:${agentId}` });
-  return callView(deps.db, call, channel.kind);
+  return callViewFor(deps.db, call, { userId, guest }, channel.kind);
 }
 
 /** Queued once a run's work for the call is over, or waits (`wait`: which one): its screen goes off a moment later. */
