@@ -19,7 +19,7 @@ const FIELDS = [
 ];
 /** What a field holds or is called, read off its `value`, label or placeholder, or the helper that spreads them. */
 const SECRET =
-  /(?:value=\{|abel=\{|placeholder=\{|\.\.\.text\()[^}]*(?:secret|password|token|apiKey|accessKey|pasteLabel)/i;
+  /(?:value=\{|abel=\{|placeholder=\{|\.\.\.text\()[^}]*(?:secret|password|token|apiKey|accessKey|\.key\b|Key"|pasteLabel)/i;
 /** The names of a tag's own props: what is inside their braces is left out. */
 const propNames = (props: string): string => {
   const outer = props.replace(/\{[^{}]*\}/g, "");
@@ -38,9 +38,7 @@ test("a field that takes a secret hides what is typed in it", () => {
   // Hidden too, though their words don't say what they take: a new one is added here, and none stops hiding unseen.
   expect(fields.filter((field) => field.hidden && !field.secret).map((field) => field.path)).toEqual([
     "features/ai/AddAccount.tsx",
-    "features/ai/AgentKeyScreen.tsx",
     "features/ai/AiAccountsScreen.tsx",
-    "features/ai/ConnectAiSteps.tsx",
     "features/ai/parts.tsx",
     "features/computer/AgentScreen.tsx",
     "features/connectors/ConnectForm.tsx",
