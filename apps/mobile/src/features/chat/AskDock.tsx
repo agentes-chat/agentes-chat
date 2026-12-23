@@ -164,6 +164,7 @@ export function AskDock({
   // biome-ignore lint/correctness/useExhaustiveDependencies: said as what stands here changes
   useLayoutEffect(onResize, [onResize, card?.key, folded, pilled]);
   const fold = useCallback(() => store?.fold(true), [store]);
+  const hold = useCallback(() => store?.hold(), [store]);
   if (!store || (!card && !leaving && !pill.shown)) return null;
   const cards = [...(leaving ? [{ ...leaving, leaves: true }] : []), ...(card ? [{ ...card, leaves: false }] : [])];
   // The last one leaves from where it stood, the dock's own room under it gone with it.
@@ -179,6 +180,7 @@ export function AskDock({
           leaves={card ? "pass" : "leave"}
           foot={foot}
           own={own}
+          onUse={hold}
           onFold={fold}
         >
           {node}
@@ -246,6 +248,7 @@ function DockCard({
   leaves,
   foot,
   own,
+  onUse,
   onFold,
   children,
 }: {
@@ -256,6 +259,8 @@ function DockCard({
   /** How far over the dock's foot it leaves from. */
   foot: number;
   own: string | null;
+  /** A finger is on it, or a field of it was entered with none (a screen reader, a keyboard's Tab). */
+  onUse: () => void;
   onFold: () => void;
   children: ReactNode;
 }) {
@@ -365,6 +370,8 @@ function DockCard({
       <GestureDetector gesture={pan}>
         <View
           collapsable={false}
+          onTouchStart={onUse}
+          onFocus={onUse}
           style={[
             styles.card,
             composerSurface(colors, fieldEdges, os),

@@ -339,6 +339,26 @@ describe("the request dock over the composer", () => {
     expect(store.getDock().folded).toBe(false);
   });
 
+  test("a folded one stays folded as the first request of its card is decided, the others still waiting", () => {
+    const store = new AskStore(true);
+    store.put(ask("a", 1));
+    store.put(ask("b", 1, { messageId: "m-a" }));
+    store.fold(true);
+    store.settle("a");
+    expect(store.getDock()).toMatchObject({ folded: true, entries: [{ messageId: "m-a", ids: ["b"] }] });
+  });
+
+  test("an older request that loads goes behind the card a finger is on, whatever was written in it", () => {
+    const store = new AskStore(true);
+    store.put(ask("b", 5));
+    store.hold();
+    store.put(ask("a", 2));
+    expect(store.getDock().front).toBe("m-b");
+    expect(ids(store)).toEqual(["m-a", "m-b"]);
+    store.settle("b");
+    expect(store.getDock().front).toBe("m-a");
+  });
+
   describe("answered, the front one stays a moment while its card says how it went", () => {
     const STAYS = 20;
     const stack = (...list: string[]) => {

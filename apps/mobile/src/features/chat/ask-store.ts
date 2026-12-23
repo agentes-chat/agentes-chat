@@ -217,6 +217,14 @@ export class AskStore {
     this.publishDock();
   }
 
+  /**
+   * The person is using the card in front: it stays there until it is answered. An older request that loads as they
+   * read up goes behind it, never in its place with what they wrote in it.
+   */
+  hold() {
+    this.chosen ??= this.dock.front;
+  }
+
   fold(folded: boolean) {
     if (this.folded === folded) return;
     this.folded = folded;
@@ -244,9 +252,11 @@ export class AskStore {
     }
     const before = this.dock;
     this.keepFront(before, entries, leaves);
-    // A new message asks: the dock opens to show it. The one in front was answered: the one after it comes forward.
-    if (entries.some((e) => !before.entries.some((b) => b.messageId === e.messageId && b.ids[0] === e.ids[0])))
-      this.folded = false;
+    // A new message asks: the dock opens to show it, but not for the rest of a card whose first request was decided. The
+    // one in front was answered: the one after it comes forward.
+    const known = (e: { messageId: string; ids: readonly string[] }) =>
+      before.entries.some((b) => b.messageId === e.messageId && e.ids.some((id) => b.ids.includes(id)));
+    if (!entries.every(known)) this.folded = false;
     if (this.chosen !== null && !entries.some((e) => e.messageId === this.chosen)) {
       const at = before.entries.findIndex((e) => e.messageId === this.chosen);
       const next = before.entries.slice(at + 1).find((e) => entries.some((n) => n.messageId === e.messageId));
