@@ -128,7 +128,7 @@ test("a guest's page, the voice service's events and the end of the meeting", as
   expect(await context.json()).toMatchObject({
     org: { name: "", context: "" },
     recentChat: [],
-    outside: { sender: expect.any(String), brief: "", files: [] },
+    outside: { sender: expect.any(String), brief: "", files: [], asks: true },
   });
 
   const at = new Date().toISOString();
@@ -141,7 +141,15 @@ test("a guest's page, the voice service's events and the end of the meeting", as
   expect((await event({ type: "seat", state: "in", at })).ok).toBe(true);
   expect((await state()).state).toBe("in");
   expect((await event({ type: "seat_speakers", items: [{ at, name: "Someone" }] })).ok).toBe(true);
-  expect((await event({ type: "seat_ask", text: "What was last month's total?", at })).ok).toBe(true);
+  expect((await event({ type: "seat_ask", text: "How many red chairs are left?", at })).ok).toBe(true);
+  const asks = async () => ((await (await s.owner(`${s.base}/meetings/${m.meetingId}`)).json()) as Asks).asks;
+  type Asks = { asks: { id: string; text: string }[] };
+  const [ask] = await asks();
+  expect(ask?.text).toBe("How many red chairs are left?");
+  const decide = () => s.owner(`${s.base}/meetings/${m.meetingId}/asks/${ask?.id}`, { json: { do: false } });
+  expect(((await (await decide()).json()) as Asks).asks).toEqual([]);
+  const twice = await decide();
+  expect([twice.status, await code(twice)]).toEqual([409, "meeting.ask_gone"]);
   expect((await event({ type: "seat", state: "ended", at })).status).toBe(400);
   expect((await event({ type: "seat", state: "ended", reason: "quiet", at })).ok).toBe(true);
   expect(await state()).toMatchObject({ state: "ended", reason: "quiet" });
@@ -180,4 +188,68 @@ test("asking again is the sender's one press, for a meeting nobody let Lodi into
   // Its call says which meeting it is, so the apps never draw it as an ordinary one.
   const live = (await (await s.owner(`${s.base}/calls/live`)).json()) as { meetingId: string | null }[];
   expect(live.map((c) => c.meetingId)).toEqual([expect.any(String)]);
+});
+
+test("the page hears its agent's voice and face as they happen, and never who watches", async () => {
+  const s = await start();
+  s.on();
+  const { callId } = (await (await s.bring()).json()) as { callId: string };
+  const token = s.voice.seats.at(-1)?.token ?? "";
+  const { identity } = (await (await s.page("/api/meeting/v1/session", token)).json()) as { identity: string };
+  const res = await s.page("/api/meeting/v1/events", token);
+  const reader = res.body?.pipeThrough(new TextDecoderStream()).getReader();
+  let heard = "";
+  const until = async (words: string) => {
+    while (!heard.includes(words)) heard += (await reader?.read())?.value ?? "";
+  };
+  await until('"meeting.changed"');
+  const track = (who: string) => ({ identity: who, name: "mic", gen: 1, layers: [], muted: false });
+  const lodi = `a:${s.lodi}`;
+  const members = [lodi, identity, "u:watcher"];
+  const list = { version: 3, members, tracks: members.map(track), marks: { "u:watcher": { hand: 1 } } };
+  expect((await s.voiceApi("/events", { events: [{ id: "m", type: "media", callId, list }] })).ok).toBe(true);
+  await until('"call.media"');
+  const events = [{ from: lodi, kind: "activity", activity: "speaking" }];
+  expect((await s.voiceApi("/room", { callId, events })).ok).toBe(true);
+  await until('"call.room"');
+  await reader?.cancel();
+  expect(heard).toContain(identity);
+  expect(heard).toContain('"speaking"');
+  expect(heard).not.toContain("watcher");
+});
+
+test("a read that fails as the page listens isn't the meeting's end: the stream closes, for the page to ask again", async () => {
+  const s = await start();
+  s.on();
+  await s.bring();
+  const token = s.voice.seats.at(-1)?.token ?? "";
+  const calls = s.server.engine.calls;
+  if (!calls) throw new Error("no calls");
+  const { db } = calls;
+  let reads = 0;
+  calls.db = new Proxy(db, {
+    get(target, key) {
+      if (key === "select" && ++reads === 2) throw new Error("connection lost");
+      const value = Reflect.get(target, key);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  expect(await (await s.page("/api/meeting/v1/events", token)).text()).toBe("");
+  calls.db = db;
+  expect((await s.page("/api/meeting/v1/session", token)).status).toBe(200);
+});
+
+test("told to go in the meeting, its agent's leaving ends the meeting; leaving for any other cause doesn't", async () => {
+  const s = await start();
+  s.on();
+  const { meetingId, callId } = (await (await s.bring()).json()) as { meetingId: string; callId: string };
+  const left = async (reason?: string) => {
+    const event = { type: "agent_state", agentId: s.lodi, state: "left", voice: "on", ...(reason ? { reason } : {}) };
+    const res = await s.voiceApi("/events", { events: [{ id: crypto.randomUUID(), callId, ...event }] });
+    expect(res.ok).toBe(true);
+    return (await s.owner(`${s.base}/meetings/${meetingId}`)).json();
+  };
+  expect(await left()).toMatchObject({ state: "starting" });
+  expect(await left("dropped")).toMatchObject({ state: "starting" });
+  expect(await left("asked_to_leave")).toMatchObject({ state: "ended", reason: "asked_to_leave" });
 });

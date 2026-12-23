@@ -25,6 +25,9 @@ const AgentState = z.object({
   agentId: z.uuid(),
   state: z.enum(["joining", "joined", "left"]),
   voice: z.enum(["on", "capped"]),
+  reason: z.string().max(40).optional().openapi({
+    description: "Why it left. `asked_to_leave`: someone in the call told it to go, which ends an outside meeting.",
+  }),
 });
 const Media = z
   .object({
@@ -37,7 +40,7 @@ const Media = z
     screenOn: z.boolean().nullable(),
     screenAsked: z.boolean().optional().openapi({
       description:
-        "An agent's screen is on because someone asked for it: it stays when its work ends, even if that work had opened it.",
+        "An agent's screen is on, or off, because someone asked: on, it stays when its work ends, even if that work had opened it; off, its work doesn't turn it on again until someone asks for it.",
     }),
   })
   .openapi({ description: "What someone's microphone, camera and shared screen do now (an agent's, from its seat)." });
@@ -156,7 +159,10 @@ const SeatAsk = z
     text: z.string().max(500),
     at: Iso,
   })
-  .openapi({ description: "What someone in the meeting asked for beyond talk. Accepted and not kept yet." });
+  .openapi({
+    description:
+      "What someone in the meeting asked for beyond talk, as said there: who sent the agent decides it on the meeting's card. The newest 5 wait.",
+  });
 
 const Layer = z.enum(["f", "h", "q"]);
 // The same `type` as a seat's `Media`, told apart by its `list`: the media list of an `sfu` call.
@@ -318,6 +324,9 @@ export const VoiceContext = z
         language: z.string().max(16),
         brief: z.string().max(MEETING_BRIEF_CHARS),
         files: z.array(z.object({ title: z.string().max(200), text: z.string().max(20_000) })).max(MEETING_FILES),
+        asks: z.literal(true).openapi({
+          description: "What the agent can't answer there goes to who sent it: say so, and send it as `seat_ask`.",
+        }),
       })
       .optional()
       .openapi({
@@ -387,7 +396,10 @@ export const VoiceControl = z
       .string()
       .regex(/^u:[A-Za-z0-9_-]{1,64}$/)
       .openapi({ description: "The person who asked: the control moves as them, with their permissions." }),
-    action: z.enum(["record", "stop_recording", "invite"]),
+    action: z.enum(["record", "stop_recording", "invite", "stop_work"]).openapi({
+      description:
+        "`stop_work`: what the agent does for this call, asked by them (or by anyone, when they may stop it).",
+    }),
     name: z.string().min(1).max(200).optional().openapi({ description: "`invite`: whom, as said aloud." }),
   })
   .openapi("VoiceControl");

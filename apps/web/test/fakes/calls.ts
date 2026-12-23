@@ -278,6 +278,7 @@ export function createFakeCalls(
     meeting: noMeetings,
     leaveMeeting: noMeetings,
     meetingAgain: noMeetings,
+    decideMeetingAsk: noMeetings,
     showInMeeting: noMeetings,
     voices: async () => calls().voices,
     voicePreviewUrl: (orgId, voiceId, lang) => `/api/app/organizations/${orgId}/voices/${voiceId}/preview?lang=${lang}`,

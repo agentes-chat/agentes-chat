@@ -146,6 +146,11 @@ export function callMeetingOf(meta: unknown): CallMeetingCard | null {
     state,
     reason: MEETING_REASONS.find((r) => r === c.reason) ?? null,
     shown: shownId && isObj(shown) ? { kind: shown.kind === "file" ? "file" : "screen", id: shownId } : null,
+    asks: (Array.isArray(c.asks) ? c.asks : []).flatMap((a) => {
+      const id = isObj(a) && str(a.id);
+      const text = isObj(a) && str(a.text);
+      return id && text ? [{ id, text, at: str(a.at) ?? startedAt }] : [];
+    }),
     startedAt,
     stateAt: str(c.stateAt) ?? startedAt,
     joinedAt: str(c.joinedAt),

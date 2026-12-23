@@ -4,6 +4,7 @@ import {
   desc,
   type Executor,
   eq,
+  gte,
   inArray,
   isNotNull,
   isNull,
@@ -19,6 +20,7 @@ import { modelInfo } from "@agenteschat/providers";
 import { CAMERA_SCENES } from "@agenteschat/ui/camera/catalog";
 import { plainLine } from "@agenteschat/ui/markdown";
 import { type ArtifactDeps, createFileArtifact } from "../artifacts";
+import { cancelRun } from "../cancel";
 import { findMember, plainName } from "../chat-tools";
 import { isConfidential, stubOf } from "../confidential";
 import { nowLine, zoneOf } from "../context";
@@ -40,6 +42,7 @@ import { callAskOf } from "../notices";
 import { enqueue } from "../outbox";
 import { personLocale } from "../requester";
 import { toolMachineId } from "../right-hand-seats";
+import { ACTIVE_RUN_STATUSES } from "../run-inbox";
 import { accountInUse, assertCanWork } from "../standing";
 import {
   agentLeft,
@@ -50,10 +53,13 @@ import {
   endCall,
   inviteAgent,
   invitePerson,
+  JOIN_GRACE_MS,
   meetingIdentity,
   outsideMeetingOf,
   personLeft,
+  present,
   publishCall,
+  screenStopped,
   setCallMedia,
   setScreenBy,
 } from "./calls";
@@ -61,7 +67,7 @@ import { agentCamera, officeLinks } from "./camera";
 import type { MeetingSettings } from "./meetings";
 import { markedLine } from "./recap";
 import { applyRecordingEvent, liveRecordingOf, startRecording, stopRecording } from "./recordings";
-import { callScreenOffJob, callScreenShows } from "./tools";
+import { CALL_SCREEN_OFF_NOTE, callScreenOff, callScreenOffJob, callScreenShows } from "./tools";
 import type { CallRoomEvent, VoiceEvent } from "./types";
 import {
   parseAside,
@@ -79,6 +85,7 @@ import {
 
 const {
   calls,
+  callMeetings,
   callParticipants,
   callRecordings,
   callUtterances,
@@ -87,6 +94,7 @@ const {
   artifacts,
   agents,
   agentQuestions,
+  agentRuns,
   users,
   organizations,
   organizationMembers,
@@ -225,13 +233,16 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
     }
     case "media": {
       if (call.state !== "live") return false;
-      // An `sfu` call's media list: passed on to the people in it and its recording's viewer, never stored.
+      // An `sfu` call's media list: passed on to the people in it and its hidden view (a recording's, an outside
+      // meeting's page), never stored.
       if ("list" in event) {
         const push: CallMediaEvent = { type: "call.media", callId: call.id, list: event.list };
         for (const userId of await peopleInCall(deps, call.id)) {
           await publishUserEvent(deps.pubsub, call.orgId, userId, push);
         }
-        if (await liveRecordingOf(db, call.id)) await publishRecorderEvent(deps.pubsub, call.id, push);
+        if ((await liveRecordingOf(db, call.id)) || (await outsideMeetingOf(db, call))) {
+          await publishRecorderEvent(deps.pubsub, call.id, push);
+        }
         return false;
       }
       // What a seat's microphone, camera and screen do now.
@@ -239,7 +250,13 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
       if (!who) return false;
       const { micOn, cameraOn, screenOn } = event;
       const changed = await setCallMedia(db, call.id, who, { micOn, cameraOn, screenOn });
-      if (event.screenAsked && screenOn && who.kind === "agent") await setScreenBy(db, call.id, who.id, "ask");
+      if (who.kind === "agent" && screenOn !== null) {
+        // A screen on already is told again: now someone asked for it.
+        if (event.screenAsked) return setScreenBy(db, call.id, who.id, screenOn ? "ask" : "stopped", true);
+        // Its work turned it on as someone was asking it off: the stop wins.
+        if (screenOn && changed && (await screenStopped(db, call.id, who.id)))
+          await deps.voice.shareAgent(call.orgId, call.id, who.id, false).catch(() => {});
+      }
       return changed;
     }
     case "activity": {
@@ -333,14 +350,15 @@ async function peopleInCall(deps: Pick<CallsDeps, "db">, callId: string) {
 
 /**
  * What the agents in a call show live (`POST /api/voice/v1/room`): faces, captions and what they are doing, passed
- * on to each person in the call and to its recording's viewer, and never stored. An event from anyone but an agent in
+ * on to each person in the call and to its hidden view (a recording's, an outside meeting's page), and never stored. An event from anyone but an agent in
  * the call is dropped.
  */
 export async function relayRoomEvents(deps: BridgeDeps, callId: string, events: CallRoomEvent[]) {
   // ponytail: one roster read per batch (the service batches every 30 ms); cache it per call if it shows in the load.
   const [call] = await deps.db
-    .select({ orgId: calls.orgId, state: calls.state, recordingId: callRecordings.id })
+    .select({ orgId: calls.orgId, state: calls.state, recordingId: callRecordings.id, meetingId: callMeetings.id })
     .from(calls)
+    .leftJoin(callMeetings, and(eq(callMeetings.orgId, calls.orgId), eq(callMeetings.callId, calls.id)))
     .leftJoin(
       callRecordings,
       and(eq(callRecordings.callId, calls.id), inArray(callRecordings.state, ["starting", "recording"])),
@@ -358,7 +376,7 @@ export async function relayRoomEvents(deps: BridgeDeps, callId: string, events: 
   for (const r of rows) {
     if (r.userId) await publishUserEvent(deps.pubsub, call.orgId, r.userId, push);
   }
-  if (call.recordingId) await publishRecorderEvent(deps.pubsub, callId, push);
+  if (call.recordingId || call.meetingId) await publishRecorderEvent(deps.pubsub, callId, push);
 }
 
 /** The right hand's one line in a call whose workspace used its voice time for the month. */
@@ -566,11 +584,18 @@ export async function voiceReply(
   const screen = input.screen ? await screenSeen(deps, call, input.screen) : null;
   const camera =
     input.camera && input.camera.speaker === input.speaker ? await screenSeen(deps, call, input.camera) : null;
-  const stage = await stageNote(deps, call, input.agentId);
   const speaker = input.speaker?.startsWith("u:") ? input.speaker.slice(2) : null;
+  const [stage, off, zone] = await Promise.all([
+    stageNote(deps, call, input.agentId),
+    callScreenOff({ db: deps.db, orgId: call.orgId, agentId: input.agentId, channelId: call.channelId }),
+    zoneOf(deps.db, call.orgId, speaker),
+    // The workspace's standing is checked by the gateway; an agent on hold is checked here.
+    assertCanWork(deps.db, call.orgId, input.agentId),
+  ]);
+  const screenOff = off?.why === "permission" || off?.why === "switch" ? CALL_SCREEN_OFF_NOTE[off.why] : null;
   // Every turn, after the cached conversation: the date, weekday and time stay right however long the call runs.
-  const now = nowLine(await zoneOf(deps.db, call.orgId, speaker), null, null);
-  const notes = [input.notes, stage, now].filter(Boolean).join("\n\n");
+  const now = nowLine(zone, null, null);
+  const notes = [input.notes, stage, screenOff, now].filter(Boolean).join("\n\n");
   // Next turn sends this same conversation with the reply and new words after it: a cache point on its end.
   const spoken: ModelMessage[] = input.messages.map((m, i, all) =>
     i < all.length - 1
@@ -583,8 +608,6 @@ export async function voiceReply(
           ],
         },
   );
-  // The workspace's standing is checked by the gateway; an agent on hold is checked here.
-  await assertCanWork(deps.db, call.orgId, input.agentId);
   const server = deps.serverModel;
   const model = server?.model ?? (await deps.replyModel(call.orgId));
   if (!model) throw new ConflictError("This workspace has no model to answer with", "call.no_model");
@@ -881,13 +904,13 @@ async function refuseInMeeting(deps: Pick<CallsDeps, "db">, call: CallRow) {
   }
 }
 
-export type VoiceControlAction = "record" | "stop_recording" | "invite";
+export type VoiceControlAction = "record" | "stop_recording" | "invite" | "stop_work";
 
 /**
- * A call control an agent moves when someone in the call asks it to: start or stop the recording, or ring someone into
- * the call. It acts as the person who asked (`speaker`), with that person's permissions, so an agent never does in a
- * call what the person couldn't do there themselves; everyone is told the agent did it. Starting a recording that is
- * already on, or stopping one that is off, is done already.
+ * A call control an agent moves when someone in the call asks it to: start or stop the recording, ring someone into
+ * the call, or stop the agent's own work for the call. It acts as the person who asked (`speaker`), with that person's
+ * permissions, so an agent never does in a call what the person couldn't do there themselves; everyone is told the agent
+ * did it. Starting a recording that is already on, or stopping one that is off or work that isn't there, is done already.
  */
 export async function voiceControl(
   deps: BridgeDeps,
@@ -909,9 +932,88 @@ export async function voiceControl(
     if (live) await stopRecording(deps, who.id, call.orgId, call.id, live.id, input.agentId);
     return;
   }
-  const target = await callInvitee(deps.db, call.orgId, input.name ?? "");
-  if (target.kind === "agent") await inviteAgent(deps, who.id, call.orgId, call.id, target.id);
-  else await invitePerson(deps, who.id, call.orgId, call.id, target.id);
+  if (input.action === "stop_work") return stopCallWork(deps, call, input.agentId, who.id);
+  await inviteByName(deps, who.id, call, input.name ?? "");
+}
+
+/**
+ * Rings or brings in whoever `said` names, as `userId` and with their permissions. Someone in the call already is said
+ * back as such: an agent that says it is calling them would leave people waiting.
+ */
+export async function inviteByName(deps: CallsDeps, userId: string, call: { orgId: string; id: string }, said: string) {
+  const target = await callInvitee(deps.db, call.orgId, said);
+  const [there] = await deps.db
+    .select({ id: callParticipants.id })
+    .from(callParticipants)
+    .where(
+      and(
+        eq(callParticipants.callId, call.id),
+        eq(target.kind === "agent" ? callParticipants.agentId : callParticipants.userId, target.id),
+        present(deps.now?.() ?? new Date(), JOIN_GRACE_MS),
+      ),
+    );
+  if (there) throw new ConflictError(`${target.name} is already in this call`, "call.already_in");
+  if (target.kind === "agent") await inviteAgent(deps, userId, call.orgId, call.id, target.id);
+  else await invitePerson(deps, userId, call.orgId, call.id, target.id);
+  return target;
+}
+
+/**
+ * Stops the agent's runs that work asked out loud in this call started, as `userId` would from the app: theirs, and
+ * anyone's when they may stop that agent (`cancelRun`). What they asked and it hasn't read goes too, or the stop would
+ * hand it on to a run of its own. Refused only when nothing of it was theirs to stop.
+ */
+async function stopCallWork(deps: BridgeDeps, call: CallRow, agentId: string, userId: string) {
+  const { db } = deps;
+  const askedHere = and(
+    eq(messages.orgId, call.orgId),
+    eq(messages.channelId, call.channelId),
+    gte(messages.createdAt, call.startedAt),
+    eq(messages.authorAgentId, agentId),
+    sql`${messages.meta}->'notice'->>'kind' = 'call_ask'`,
+    sql`${messages.meta}->'notice'->'refs'->>'callId' = ${call.id}`,
+  );
+  const active = and(
+    eq(agentRuns.orgId, call.orgId),
+    eq(agentRuns.agentId, agentId),
+    eq(agentRuns.channelId, call.channelId),
+    inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
+  );
+  const unread = db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(and(askedHere, sql`${messages.meta}->'notice'->'refs'->>'personId' = ${userId}`));
+  await db
+    .update(agentRuns)
+    .set({
+      pendingMessageIds: sql`array(select p from unnest(${agentRuns.pendingMessageIds}) with ordinality u(p, n)
+        where p not in (${unread}) order by n)`,
+    })
+    .where(and(active, sql`cardinality(${agentRuns.pendingMessageIds}) > 0`));
+  const runs = await db
+    .select()
+    .from(agentRuns)
+    .where(
+      and(active, inArray(agentRuns.triggerMessageId, db.select({ id: messages.id }).from(messages).where(askedHere))),
+    );
+  let stopped = 0;
+  let refused: unknown = null;
+  for (const run of runs) {
+    try {
+      // The agent stops at their word, so it isn't told it was stopped.
+      await cancelRun(deps, userId, call.orgId, run.id, { tell: false, chain: true });
+    } catch (error) {
+      if (error instanceof ForbiddenError) refused = error;
+      // It ended meanwhile: nothing left of it to stop.
+      else if (!(error instanceof ConflictError && error.code === "run_finished")) throw error;
+      continue;
+    }
+    stopped++;
+    // One waiting or queued has no worker to say it ended: the call stops showing it works, and its screen goes.
+    await spokenRunEnded(db, run, "canceled");
+  }
+  deps.wake?.();
+  if (refused && !stopped) throw refused;
 }
 
 /**
@@ -1054,27 +1156,45 @@ export function saidWhole(body: string, meta: Record<string, unknown>) {
  * for the chat; with no such line, an answer said whole (`saidWhole`) is only said. All of it is posted when the call
  * can't say those lines or they are confidential, and `keep` posts one with no `---` too (it carries what people must
  * see: files, receipts, a run that stopped short). What the voice then fails to say is posted by the `call.say` job or
- * the voice service.
+ * the voice service. In an outside meeting all of it is posted, for who sent the agent there to read what was said: they
+ * need not be in it. `unanswered` (what stopped the run, not an answer) is never said there.
  */
 export async function callAnswer(
   db: Executor,
-  input: { callId: string; agentId: string; text: string; confidential: boolean; keep: boolean },
+  input: {
+    callId: string;
+    agentId: string;
+    text: string;
+    confidential: boolean;
+    keep: boolean;
+    unanswered?: boolean;
+  },
 ): Promise<{ say: string | null; post: string }> {
   const line = /^[ \t]*-{3,}[ \t]*$/m.exec(input.text);
   // A `---` inside a code block is the code's own.
   const cut = line && !input.text.slice(0, line.index).includes("```") ? line : null;
   const said = input.text.slice(0, cut?.index).trim();
   const chat = cut ? input.text.slice(cut.index + cut[0].length).trim() : "";
+  const post = [said, chat].filter(Boolean).join("\n\n");
+  if (await outsideCall(db, input.callId))
+    return { say: input.confidential || input.unanswered ? null : spokenPart(said, {}) || null, post };
   const spoken = said && saidWhole(said, {}) && !input.confidential && (chat || !input.keep);
   if (spoken && (await callHears(db, input.callId, input.agentId))) return { say: said, post: chat };
-  return { say: null, post: [said, chat].filter(Boolean).join("\n\n") };
+  return { say: null, post };
+}
+
+/** The outside meeting a call is, by the call's id alone; null for any other call. */
+async function outsideCall(db: Executor, callId: string) {
+  const [call] = await db.select({ id: calls.id, orgId: calls.orgId }).from(calls).where(eq(calls.id, callId));
+  return call ? outsideMeetingOf(db, call) : null;
 }
 
 /**
  * The `call.say` job: what the call hears from a run in the agent's voice now (a voice it changed during the run
  * included), if the call and the agent are still there. Done: its answer. Stopped on a question: the question, answered in the chat. Waiting
  * on an approval or something else from them, or failed: a line saying so, in the language of who asked. Canceled:
- * nothing, someone stopped it. Every one of them ends the agent's work there.
+ * nothing, someone stopped it. Every one of them ends the agent's work there. People in an outside meeting hear an
+ * answer and nothing else: what a run waits on or why it failed is for the conversation it was sent from.
  */
 export async function sayRunAnswer(
   deps: CallsDeps,
@@ -1098,6 +1218,14 @@ export async function sayRunAnswer(
         .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.agentId, input.agentId)))
     : [];
   const status = input.status ?? "done";
+  const meeting = call && (await outsideMeetingOf(db, call));
+  if (meeting) {
+    const words = status === "done" && input.text?.trim();
+    // `null`: the voice it has there, never the one this workspace gave it.
+    if (words && call.state === "live" && p?.state === "in" && meeting.state === "in")
+      await deps.voice.say(call.orgId, call.id, input.agentId, words, null);
+    return;
+  }
   // Its work for the call is over: its screen leaves its tile a moment later, said or not (a failed `say` included).
   if (
     call?.state === "live" &&

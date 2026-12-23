@@ -1,12 +1,15 @@
 import { channelTopic, recorderTopic } from "@agenteschat/adapters";
 import {
+  type CallMediaList,
   type CallsEngine,
   guestMediaStep,
   MEETING_CHANGED,
   meetingAuth,
   meetingCard,
+  meetingMediaList,
   meetingSession,
   NotFoundError,
+  UnauthorizedError,
 } from "@agenteschat/engine";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
@@ -58,11 +61,12 @@ export function registerMeetingRoutes(api: OpenAPIHono, deps: AppDeps) {
     return c.json(await guestMediaStep(engine(), token, parsed.data), 200);
   });
 
-  // `ready`, then `meeting` each time it changes (a file shown, its end), and `ended` last.
+  // `ready`, then `meeting` each time it changes (a file shown, its end), what its agent's voice and face do (`call`),
+  // and `ended` last. Each one's data says its `type`, as the recording view's do.
   api.get("/meeting/v1/events", async (c) => {
     const token = bearer(c);
     if (!(await allowed("session", token, SESSIONS))) return apiError(c, 429, "rate_limited", "Slow down");
-    const { call } = await meetingAuth(engine(), token);
+    const { call, meeting } = await meetingAuth(engine(), token);
     return streamSSE(c, async (stream) => {
       const ended = Promise.withResolvers<void>();
       let written = Promise.resolve();
@@ -70,12 +74,16 @@ export function registerMeetingRoutes(api: OpenAPIHono, deps: AppDeps) {
         written = written.then(() => stream.writeSSE({ event, data: JSON.stringify(data) })).catch(ended.resolve);
       };
       const end = () => {
-        send("ended", {});
+        send("ended", { type: "ended" });
         void written.finally(ended.resolve);
       };
       const offMeeting = deps.adapters.pubsub.subscribe(recorderTopic(call.id), (e) => {
+        if (e.type === "call.media") {
+          return send("call", { ...e, list: meetingMediaList(e.list as CallMediaList, meeting.id) });
+        }
+        if (e.type === "call.room") return send("call", e);
         if (e.type !== MEETING_CHANGED) return;
-        send("meeting", e.meeting);
+        send("meeting", e);
         if ((e.meeting as { state?: string }).state === "ended") end();
       });
       const offCall = deps.adapters.pubsub.subscribe(channelTopic(call.channelId), (e) => {
@@ -86,9 +94,12 @@ export function registerMeetingRoutes(api: OpenAPIHono, deps: AppDeps) {
       }, PING_MS);
       stream.onAbort(ended.resolve);
       // Read again now that it listens: a change just before that is in it, and an end just before it isn't missed.
-      const now = await meetingAuth(engine(), token).catch(() => null);
-      if (now) send("ready", meetingCard(now.meeting));
-      else end();
+      // Only a refusal is the end: after a read that failed, the page asks again.
+      const now = await meetingAuth(engine(), token).catch((error) => {
+        if (error instanceof UnauthorizedError) end();
+        else ended.resolve();
+      });
+      if (now) send("ready", { type: MEETING_CHANGED, meeting: meetingCard(now.meeting) });
       await ended.promise;
       clearInterval(ping);
       offMeeting();

@@ -34,6 +34,8 @@ export type VoiceSeatStart = {
   viewUrl: string;
   token: string;
   maxMs: number;
+  /** The one line it writes in the meeting's own chat once let in, 400 characters at most; it says nothing aloud. */
+  hello: string;
 };
 
 /**

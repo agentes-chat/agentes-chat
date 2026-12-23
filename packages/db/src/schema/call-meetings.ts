@@ -6,6 +6,8 @@ import { calls } from "./calls";
 import { artifacts } from "./storage";
 import { organizations } from "./tenancy";
 
+/** Something asked in the meeting that Lodi doesn't answer by itself, as said there: its sender decides. */
+export type MeetingAsk = { id: string; text: string; at: string };
 export type MeetingPlatform = "meet" | "teams";
 export type MeetingState = "starting" | "waiting" | "in" | "ended";
 export type MeetingReason =
@@ -56,6 +58,8 @@ export const callMeetings = pgTable(
     tokenHash: text(),
     /** The file someone who may share it let the meeting see; null: none. */
     shownFileId: uuid().references(() => artifacts.id, { onDelete: "set null" }),
+    /** What waits for its sender's yes or no, oldest first; none once it ended. */
+    asks: jsonb().$type<MeetingAsk[]>().notNull().default([]),
     /** Its card in the call's conversation. */
     messageId: uuid(),
     startedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

@@ -4759,6 +4759,15 @@
       "merged": "Ho fatto il merge della PR <b>#{{number}}</b> in <b>{{repo}}</b>",
       "merged_branch": "Ho fatto il merge di <b>{{ref}}</b> in <b>{{repo}}</b>"
     },
+    "approval": {
+      "unasked": "Fatto senza chiederti: <b>{{summary}}</b>",
+      "undo": "Annulla",
+      "undoMessage": "Annulla questo, per favore: {{summary}}",
+      "undoSent": "Annullamento richiesto",
+      "askNext": "Chiedimelo la prossima volta",
+      "askNextOn": "Approvazioni come questa ora ti arrivano come scheda.",
+      "dontAsk": "Non chiedermelo"
+    },
     "workspace": {
       "changed": "Ho fatto una modifica nello spazio di lavoro",
       "changed_create_role": "Ho creato il ruolo <b>{{name}}</b>",
@@ -22363,6 +22372,8 @@
         "sharingScreen": "Ha cambiato la condivisione dello schermo nella chiamata",
         "joiningMeeting": "È andato a una riunione esterna",
         "leavingMeeting": "Ha lasciato la riunione esterna",
+        "speakingInMeeting": "Ha parlato nella riunione esterna",
+        "invitingToCall": "Ha invitato qualcuno nella chiamata",
         "settingCommitLine": "Ha regolato la riga degli agenti nei commit",
         "sendingFeedback": "Ha chiesto di inviare un feedback",
         "offeringFeedback": "Ha proposto di segnalare un problema",
@@ -22499,6 +22510,8 @@
       "sharingScreen": "sta cambiando la condivisione dello schermo nella chiamata",
       "joiningMeeting": "sta andando a una riunione esterna",
       "leavingMeeting": "sta lasciando la riunione esterna",
+      "speakingInMeeting": "parla nella riunione esterna",
+      "invitingToCall": "sta invitando qualcuno nella chiamata",
       "settingCommitLine": "regolando la riga degli agenti nei commit",
       "sendingFeedback": "preparando un feedback",
       "offeringFeedback": "preparando una segnalazione",
@@ -27900,7 +27913,6 @@
     "joiningSoon": "{{name}} si unirà tra un attimo",
     "capped": "Il tempo di voce di questo mese è finito. {{name}} continua ad ascoltare, prende appunti e risponde in chat. La voce torna il {{date}}.",
     "micOff": "Microfono spento",
-    "sharing": "{{name}} sta condividendo lo schermo",
     "cameraOffFor": "Spegni la videocamera di {{name}}",
     "cameraOnFor": "Accendi la videocamera di {{name}}",
     "cameraOf": "Videocamera di {{name}}: {{scene}}",
@@ -27913,6 +27925,7 @@
       "quiet": "Fermato dal parlare"
     },
     "captions": "Sottotitoli",
+    "captionsHeight": "Altezza dei sottotitoli",
     "ring": {
       "title": "{{name}} ti sta chiamando",
       "place": "Chiamata vocale in {{place}}",
@@ -27963,6 +27976,10 @@
       "approval": "Mi serve il tuo OK nella chat prima di andare avanti.",
       "input": "Mi serve qualcosa da te nella chat prima di andare avanti.",
       "failed": "Non sono riuscito a finire. Chiedimelo di nuovo tra un momento."
+    },
+    "outside": {
+      "hello": "Ciao, sono {{name}}, un'IA, e sono qui per {{sender}}. Ascolto questa riunione e ne scrivo un riassunto per {{sender}}. Resto in silenzio a meno che non mi chiamiate: dite «{{name}}» e chiedete. Per mandarmi via, dite «{{name}}, esci dalla riunione».",
+      "helloNoSender": "Ciao, sono {{name}}, un'IA. Ascolto questa riunione e ne scrivo un riassunto per chi mi ha mandato. Resto in silenzio a meno che non mi chiamiate: dite «{{name}}» e chiedete. Per mandarmi via, dite «{{name}}, esci dalla riunione»."
     },
     "record": "Registra",
     "stopRecording": "Ferma la registrazione",

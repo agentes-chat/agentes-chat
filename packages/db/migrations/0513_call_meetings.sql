@@ -12,6 +12,7 @@ CREATE TABLE "call_meetings" (
 	"reason" text,
 	"token_hash" text,
 	"shown_file_id" uuid,
+	"asks" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"message_id" uuid,
 	"started_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"joined_at" timestamp with time zone,

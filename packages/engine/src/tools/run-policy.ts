@@ -213,6 +213,8 @@ const HERE = new Set([
   "cancel_follow_up",
   // Ends the outside meeting sent from this conversation.
   "leave_meeting",
+  // Says there what who sent it typed here, their own words (`meeting-tools.ts`).
+  "say_in_meeting",
   // Lets another agent's wait here go, with a note here (`parked-asks.ts`).
   "release_waiting_agent",
 ]);
