@@ -1170,7 +1170,6 @@ a.mi-pr:hover {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  margin-top: 14px;
 }
 .mi-optrow > div {
   flex: 1;
@@ -1261,7 +1260,7 @@ a.mi-pr:hover {
   min-width: 0;
 }
 .mi-head__dot {
-  padding: 0 6px;
+  margin: 0 6px;
   color: var(--faint);
 }
 /* The status and "…" centred on the title's first line (16px on a 1.3 line, with the title's rise), not hung from
