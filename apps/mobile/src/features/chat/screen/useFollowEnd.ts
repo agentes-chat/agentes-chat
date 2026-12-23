@@ -14,6 +14,7 @@ import { useSharedValue } from "react-native-reanimated";
 import { useReducedMotion } from "@/ui";
 import { router } from "@/ui/navigation";
 import { notificationHref } from "../../links/logic";
+import { type AskStore, asksAtEnd } from "../ask-store";
 import type { useAwayAsk } from "../asks";
 import type { OpenedMessages } from "../ClippedMessage";
 import { composerLift, createDockHeight } from "../dock-height";
@@ -54,6 +55,7 @@ export function useFollowEnd({
   focusId,
   openAtEnd,
   keyboardAt,
+  asks,
   awayAsk,
   rows,
   data,
@@ -66,6 +68,7 @@ export function useFollowEnd({
   focusId: string | null;
   openAtEnd: boolean;
   keyboardAt: ReturnType<typeof useReanimatedKeyboardAnimation>;
+  asks: AskStore;
   awayAsk: ReturnType<typeof useAwayAsk>;
   rows: Row[];
   data: Pick<
@@ -222,6 +225,24 @@ export function useFollowEnd({
     [page, linkThreads, myHandle],
   );
   const { shownRows, setPlacedDivider } = useShownRows({ rows, unseen, focused, openingKey, reports });
+  // The waiting requests in view once the list rests at its end, as far as it has measured what stands there.
+  const asksThere = useLatest(() => {
+    const now = asks.hasWaiting() ? roomNow() : null;
+    if (!now) return [];
+    const { state } = now;
+    const bottomAt = (index: number | undefined) => {
+      const top = index === undefined ? undefined : state.positionAtIndex(index);
+      const size = index === undefined ? undefined : state.sizeAtIndex(index);
+      return top === undefined || size === undefined ? null : top + size;
+    };
+    const end = bottomAt(shownRows.length - 1);
+    if (end === null) return [];
+    const bottomOf = (messageId: string) => {
+      const key = shownRows.find((r) => r.kind === "message" && r.message.id === messageId)?.key;
+      return key === undefined ? null : bottomAt(state.indexByKey(key));
+    };
+    return asksAtEnd(asks.waiting(), { bottomOf, end, room: now.height });
+  });
   // A long message someone else wrote, waiting to be measured and read from its top (see "Reading from the top").
   const toReadRef = useRef<string | null>(null);
   const toEnd = useCallback(() => {
@@ -233,9 +254,12 @@ export function useFollowEnd({
     toReadRef.current = null;
     setReadHold(false);
     setAtEnd(true);
-    if (movement.animated) setGlide((n) => n + 1);
+    if (movement.animated) {
+      setGlide((n) => n + 1);
+      asks.headFor(asksThere());
+    }
     afterLayout(aimed, () => void listRef.current?.scrollToEnd(movement));
-  }, [letGo, gap, toLatest, movement]);
+  }, [letGo, gap, toLatest, movement, asks, asksThere]);
 
   // The person is at the end of what they were reading (they scrolled there, or the list landed there): the list
   // follows again, and the round button, with nothing below to go to, goes.

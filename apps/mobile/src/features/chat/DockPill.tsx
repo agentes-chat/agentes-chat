@@ -96,8 +96,9 @@ export function DockPill({
 
 /**
  * The pill's row over the field, from the field's left edge: the other end is for the way back to the latest messages,
- * which its words never reach. It rises into place and leaves by fading where it stood (`useLeaving`); on glass it only
- * rises, and the pill's glass and words come and go by themselves.
+ * which its words never reach. It rises into place and leaves by fading where it stood (`useLeaving`), out of the dock's
+ * height from the first frame of it: what stood over its row moves with it, not after. On glass it only rises, and the
+ * pill's glass and words come and go by themselves.
  */
 export function DockPillRow({ leaving, children }: { leaving: boolean; children: ReactNode }) {
   const reduced = useReducedMotion();
@@ -106,7 +107,12 @@ export function DockPillRow({ leaving, children }: { leaving: boolean; children:
     <PillStays.Provider value={!leaving}>
       <Animated.View
         pointerEvents={leaving ? "none" : "box-none"}
-        style={[styles.row, glass ? null : LEAVE, glass ? null : { opacity: leaving ? 0 : 1 }]}
+        style={[
+          styles.row,
+          leaving ? styles.going : null,
+          glass ? null : LEAVE,
+          glass ? null : { opacity: leaving ? 0 : 1 },
+        ]}
       >
         <Animated.View entering={risesIn(reduced, glass)} style={styles.shrink} pointerEvents="box-none">
           {children}
@@ -129,6 +135,8 @@ const ROOM = (TOUCH - PILL_MARK) / 2;
 const styles = StyleSheet.create({
   // The way back's place at the row's end is never the pill's (`DOCK_PILL_END`).
   row: { flexDirection: "row", marginBottom: SPACE[2], paddingRight: DOCK_PILL_END },
+  // Over what the dock keeps, as far above it as in the row.
+  going: { position: "absolute", left: 0, right: 0, bottom: "100%" },
   shrink: { flexShrink: 1 },
   pill: { height: TOUCH, borderRadius: TOUCH / 2, borderCurve: "continuous" },
   split: { flexDirection: "row", alignItems: "center" },

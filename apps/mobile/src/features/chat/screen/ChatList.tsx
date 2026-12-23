@@ -203,6 +203,8 @@ export function useListPlacement({
     | "dock"
     | "dragging"
     | "far"
+    | "glide"
+    | "gliding"
     | "letGo"
     | "listRef"
     | "movement"
@@ -237,6 +239,8 @@ export function useListPlacement({
     letGo,
     listRef,
     movement,
+    glide,
+    gliding,
     openedAt,
     openFrom,
     openingKey,
@@ -277,7 +281,16 @@ export function useListPlacement({
     },
     [listRef, rowsRef],
   );
-  const watchList = useAskWatch(asks, { frame: () => listFrame.current, insets: askInsets, drawn: askDrawn });
+  const watchList = useAskWatch(asks, {
+    frame: () => listFrame.current,
+    insets: askInsets,
+    drawn: askDrawn,
+    going: () => gliding.current || (listRef.current?.getState().isGlidingToEnd ?? false),
+  });
+  // A glide's time is over: one more look, with nothing under way.
+  useEffect(() => {
+    if (glide === 0) watchList();
+  }, [glide, watchList]);
   const farAt = useRef(0);
   const farTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const checkFar = useCallback(() => {

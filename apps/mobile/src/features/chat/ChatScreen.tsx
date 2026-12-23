@@ -347,6 +347,7 @@ function Chat({
     focusId,
     openAtEnd,
     keyboardAt,
+    asks,
     awayAsk,
     rows,
     data,

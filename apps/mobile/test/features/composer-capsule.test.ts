@@ -75,7 +75,7 @@ test("on Android each control's own box holds its slop: a touch outside a view's
   expect(composer).toContain("asFile: { paddingVertical: AS_FILE_PAD },");
   // The way back: a 48 box around its 40 circle, the layout keeping the 40.
   const parts = src("features/chat/screen/parts.tsx");
-  expect(parts).toContain("style={ANDROID ? styles.jumpBox : undefined}");
+  expect(parts).toContain("style={[ANDROID ? styles.jumpBox : null, JUMP_GOES, { opacity: leaving ? 0 : 1 }]}");
   expect(parts).toContain("margin: -JUMP_SLOP,");
   // A waiting file's ×: in Material's 48 target, whose air its column takes back, so its circle sits 8 from the edge.
   expect(src("features/chat/AttachmentStrip.tsx")).toContain(

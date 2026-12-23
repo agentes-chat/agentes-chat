@@ -100,6 +100,8 @@ export class AskStore {
   private cards = new Map<string, Measurable>();
   /** The waiting requests the screen last found out of view. */
   private hidden = new Set<string>();
+  /** The waiting requests in view where the list is on its way to (`headFor`). */
+  private ahead = new Set<string>();
   /** The screen looked at least once: before that every request would look out of view. */
   private measured = false;
   private away: AwayAsk | null = null;
@@ -341,12 +343,28 @@ export class AskStore {
     };
   }
 
-  /** The screen's look: which waiting requests are out of view (their cards outside the band, or not drawn). */
-  setHidden(ids: Iterable<string>) {
+  /**
+   * The list was sent to its end, where these requests show (`asksAtEnd`): in view from now on, whatever a look on the
+   * way finds. The line that says one is out of view goes with the touch, its room with it, and the list aims at where
+   * it will rest: it landed first, and went on down as the line left.
+   */
+  headFor(ids: Iterable<string>) {
+    this.ahead = new Set(ids);
+    this.update();
+  }
+
+  /**
+   * The screen's look: which waiting requests are out of view (their cards outside the band, or not drawn). `going`: the
+   * list is still on its way to its end; the first look at one that rests, or that the person took, has the last word.
+   */
+  setHidden(ids: Iterable<string>, going = false) {
     const next = new Set(ids);
-    const same = this.measured && next.size === this.hidden.size && [...next].every((id) => this.hidden.has(id));
+    const landed = !going && this.ahead.size > 0;
+    const same =
+      this.measured && !landed && next.size === this.hidden.size && [...next].every((id) => this.hidden.has(id));
     this.measured = true;
     if (same) return;
+    if (landed) this.ahead.clear();
     this.hidden = next;
     this.update();
   }
@@ -359,7 +377,9 @@ export class AskStore {
     // Docked, every waiting request is in view over the composer.
     const out =
       this.measured && !this.docks
-        ? [...this.asks.values()].filter((a) => this.hidden.has(a.id)).sort((a, b) => a.order - b.order)
+        ? [...this.asks.values()]
+            .filter((a) => this.hidden.has(a.id) && !this.ahead.has(a.id))
+            .sort((a, b) => a.order - b.order)
         : [];
     const first = out[0];
     const next = first ? { ask: first, more: out.length - 1 } : null;
@@ -479,4 +499,22 @@ export function cardShows(y: number, height: number, band: Band): boolean {
   if (!(height > 0)) return true;
   const shown = Math.min(y + height, band.bottom) - Math.max(y, band.top);
   return shown >= Math.min(SHOWN_MIN_PX, height);
+}
+
+/** The most that stands under the last message besides the dock: who works here, a line or two (pt). */
+const LINE_UNDER_LAST = 64;
+
+/**
+ * Which waiting requests show once the list rests at its end: a card ends its message, so what comes after the message
+ * must leave enough of it in the room rows show in. `bottomOf`: where a message ends in the list, null while the list
+ * has not measured it (nothing is said of that one: the look at the landed list says it).
+ */
+export function asksAtEnd(
+  asks: readonly Pick<PendingAsk, "id" | "messageId">[],
+  { bottomOf, end, room }: { bottomOf: (messageId: string) => number | null; end: number; room: number },
+): string[] {
+  return asks.flatMap(({ id, messageId }) => {
+    const bottom = bottomOf(messageId);
+    return bottom !== null && end - bottom + LINE_UNDER_LAST + SHOWN_MIN_PX <= room ? [id] : [];
+  });
 }

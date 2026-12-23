@@ -249,8 +249,8 @@ export function ChatDock({
   if (PERF_BENCH) markChatOpening("dock");
   const { t } = useTranslation();
   const room = useFoldRoom();
-  // A request waiting out of view, or one that waits elsewhere: a pill over the field, which fades before the dock
-  // closes over its place.
+  // A request waiting out of view, or one that waits elsewhere: a pill over the field, whose place the dock takes back
+  // as it starts to fade.
   const pill = useLeaving(
     !member ? null : awayAsk ? (
       <LineAskBar
@@ -268,7 +268,7 @@ export function ChatDock({
     useReducedMotion() ? 0 : motion.fast,
   );
   // As the dock first stands, and in the commit that puts the pill there or takes it: the list has its room by then.
-  const pilled = pill.shown !== null;
+  const pilled = pill.shown !== null && !pill.leaving;
   // biome-ignore lint/correctness/useExhaustiveDependencies: measured again as the pill comes and goes
   useLayoutEffect(measureDock, [measureDock, pilled]);
   // Someone works here and the conversation ends with its line, docked right over the box (`ChatScreen`'s
@@ -325,7 +325,7 @@ export function ChatDock({
           away={!atEnd}
           shown={gap || readHold || (!atEnd && (unseen.messages > 0 || unseen.working.length > 0))}
         >
-          <ToLatestSpot pill={pill.shown !== null} greeted={greeted} rest={jumpRest}>
+          <ToLatestSpot pill={pilled} greeted={greeted} rest={jumpRest}>
             <ToLatest unseen={unseen} onPress={toEnd} />
           </ToLatestSpot>
         </FarGate>

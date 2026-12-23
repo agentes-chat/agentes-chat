@@ -438,6 +438,8 @@ export interface AskView {
   insets: () => { top: number; bottom: number } | null;
   /** Whether the list draws this message's row now: a card it doesn't draw is out of view. */
   drawn: (messageId: string) => boolean;
+  /** The list is on its way to its end: what shows there already counts (`AskStore.headFor`). */
+  going: () => boolean;
 }
 
 /**
@@ -509,7 +511,7 @@ function lookAtAsks(store: AskStore, view: AskView, look: number, latest: () => 
     let left = waiting.length;
     const counted = () => {
       left -= 1;
-      if (left === 0 && look === latest()) store.setHidden(hidden);
+      if (left === 0 && look === latest()) store.setHidden(hidden, view.going());
     };
     for (const ask of waiting) {
       const card = store.cardOf(ask.id);

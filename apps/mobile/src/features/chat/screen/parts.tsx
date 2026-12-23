@@ -2,20 +2,33 @@ import { useMarkChannelRead, useMarkThreadRead, useThreadActivity } from "@agent
 import { listNames } from "@agenteschat/client/lib/activity";
 import {
   type ComponentProps,
+  createContext,
   memo,
   type ReactNode,
+  useContext,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { KeyboardGestureArea } from "react-native-keyboard-controller";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import { useAppActive } from "@/lib/useAppActive";
-import { Composer, type ComposerProps, Count, Icon, liquidHere, PressScale, useTheme } from "@/ui";
+import {
+  Composer,
+  type ComposerProps,
+  Count,
+  Icon,
+  liquidHere,
+  PressScale,
+  useLeaving,
+  useReducedMotion,
+  useTheme,
+} from "@/ui";
 import { composerGlass } from "@/ui/field-surface";
 import { usePane } from "@/ui/pane";
 import { useDirectory } from "../../shared/hooks";
@@ -153,16 +166,25 @@ const ANDROID = Platform.OS === "android";
 /** The slop around the way back's circle (`JUMP`) that makes the 48 a thumb needs. */
 const JUMP_SLOP = 4;
 const JUMP_IN = FadeIn.duration(160);
-const JUMP_OUT = FadeOut.duration(120);
+/** How long it takes to fade as it goes (ms). */
+const JUMP_OUT = 120;
+const JUMP_GOES = { transitionProperty: "opacity" as const, transitionDuration: JUMP_OUT };
+/** Whether the way back is on its way out (`FarGate`). */
+const JumpLeaves = createContext(false);
 
 /**
  * Back to the latest messages: a round button at the bottom right, right above the composer, as on the web.
- * It counts what arrived below, in red when one mentions me; its label says who spoke and who is writing.
+ * It counts what arrived below, in red when one mentions me; its label says who spoke and who is writing. As it goes it
+ * keeps the count it had: at the end nothing is below.
  * On Android its box is that 48 (the circle in its middle, the layout's 40 kept by the margin): a touch outside a
  * view's box never reaches what is inside it there, so slop past the box alone was lost. Its glyph there is Material's
  * 24dp icon.
  */
-export function ToLatest({ unseen, onPress }: { unseen: Unseen; onPress: () => void }) {
+export function ToLatest({ unseen: below, onPress }: { unseen: Unseen; onPress: () => void }) {
+  const leaving = useContext(JumpLeaves);
+  const counted = useRef(below);
+  if (!leaving) counted.current = below;
+  const unseen = counted.current;
   const { t } = useTranslation();
   const dir = useDirectory();
   const { colors, shadows, reducedMotion } = useTheme();
@@ -180,42 +202,46 @@ export function ToLatest({ unseen, onPress }: { unseen: Unseen; onPress: () => v
   ].filter(Boolean);
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : JUMP_IN}
-      exiting={reducedMotion ? undefined : JUMP_OUT}
-      pointerEvents="box-none"
-      style={ANDROID ? styles.jumpBox : undefined}
+      pointerEvents={leaving ? "none" : "box-none"}
+      style={[ANDROID ? styles.jumpBox : null, JUMP_GOES, { opacity: leaving ? 0 : 1 }]}
     >
-      <PressScale
-        to={0.92}
-        unstable_pressDelay={0}
-        onPress={onPress}
-        accessibilityRole="button"
-        // A 40-point circle: 4 around it gives the 48 a thumb needs.
-        hitSlop={JUMP_SLOP}
-        accessibilityLabel={
-          said.length > 0 ? t("mobile.chat.toLatestNew", { text: said.join(" · ") }) : t("mobile.chat.toLatest")
-        }
-        // Raised over the conversation, as the field under it.
-        style={[styles.jump, { backgroundColor: colors.raised, boxShadow: `${shadows.e2}, ${shadows.top}` }]}
+      <Animated.View
+        entering={reducedMotion ? undefined : JUMP_IN}
+        pointerEvents="box-none"
+        style={ANDROID ? styles.jumpInBox : null}
       >
-        <View style={styles.jumpIcon}>
-          <Icon name="down" size={ANDROID ? 24 : 20} color={colors.ink2} />
-        </View>
-      </PressScale>
-      {unseen.messages > 0 ? (
-        <View
-          style={[styles.jumpCount, ANDROID && styles.jumpCountInBox, { borderColor: colors.bg }]}
-          pointerEvents="none"
+        <PressScale
+          to={0.92}
+          unstable_pressDelay={0}
+          onPress={onPress}
+          accessibilityRole="button"
+          // A 40-point circle: 4 around it gives the 48 a thumb needs.
+          hitSlop={JUMP_SLOP}
+          accessibilityLabel={
+            said.length > 0 ? t("mobile.chat.toLatestNew", { text: said.join(" · ") }) : t("mobile.chat.toLatest")
+          }
+          // Raised over the conversation, as the field under it.
+          style={[styles.jump, { backgroundColor: colors.raised, boxShadow: `${shadows.e2}, ${shadows.top}` }]}
         >
-          <Count
-            value={unseen.messages}
-            size={11}
-            inverted
-            max={99}
-            {...(unseen.mentionsMe ? { fill: colors.danger, color: colors.raised } : {})}
-          />
-        </View>
-      ) : null}
+          <View style={styles.jumpIcon}>
+            <Icon name="down" size={ANDROID ? 24 : 20} color={colors.ink2} />
+          </View>
+        </PressScale>
+        {unseen.messages > 0 ? (
+          <View
+            style={[styles.jumpCount, ANDROID && styles.jumpCountInBox, { borderColor: colors.bg }]}
+            pointerEvents="none"
+          >
+            <Count
+              value={unseen.messages}
+              size={11}
+              inverted
+              max={99}
+              {...(unseen.mentionsMe ? { fill: colors.danger, color: colors.raised } : {})}
+            />
+          </View>
+        ) : null}
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -248,7 +274,9 @@ export function ToLatestSpot({
 /**
  * The round button's place (`ToLatest`): shown when the screen says so (`shown`), or away from the end and more than a
  * screen up (`far`, read here: crossing that line redraws this alone). A moment after it is wanted (`JUMP_AFTER_MS`): a
- * conversation that opens at what is new, and fits the screen, asks for it and takes it back as its list is placed.
+ * conversation that opens at what is new, and fits the screen, asks for it and takes it back as its list is placed. It
+ * goes by fading where it stands, in the dock's layout until it is gone: a pill that leaves its row in the same touch
+ * took the row from under it.
  */
 export function FarGate({
   far,
@@ -272,7 +300,8 @@ export function FarGate({
       setStays(false);
     };
   }, [wanted]);
-  return wanted && stays ? children : null;
+  const { shown: here, leaving } = useLeaving(wanted && stays ? true : null, useReducedMotion() ? 0 : JUMP_OUT);
+  return here ? <JumpLeaves.Provider value={leaving}>{children}</JumpLeaves.Provider> : null;
 }
 
 /**
@@ -298,6 +327,14 @@ export function ChannelGreeting({
   return <ChannelWelcome {...welcome} touched={useValueOf(touched)} />;
 }
 
+/** Android: the way back's circle with its slop, in the middle. */
+const JUMP_BOX = {
+  width: JUMP + 2 * JUMP_SLOP,
+  height: JUMP + 2 * JUMP_SLOP,
+  alignItems: "center",
+  justifyContent: "center",
+} as const;
+
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   // Centered over the capsule's last button under it (`JUMP_END`).
@@ -311,12 +348,10 @@ const styles = StyleSheet.create({
   jump: { width: JUMP, height: JUMP, borderRadius: JUMP / 2 },
   // Android: the circle and its slop as the box, which takes the circle's 40 in the layout.
   jumpBox: {
-    width: JUMP + 2 * JUMP_SLOP,
-    height: JUMP + 2 * JUMP_SLOP,
+    ...JUMP_BOX,
     margin: -JUMP_SLOP,
-    alignItems: "center",
-    justifyContent: "center",
   },
+  jumpInBox: JUMP_BOX,
   jumpIcon: { flex: 1, alignItems: "center", justifyContent: "center" },
   jumpCount: { position: "absolute", top: -6, right: -6, borderWidth: 2, borderRadius: 999 },
   // The count where it sits on the circle, from the larger box.

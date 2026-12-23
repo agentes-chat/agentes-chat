@@ -7,6 +7,7 @@ import {
   AskStore,
   approvalMayWait,
   askEndedAt,
+  asksAtEnd,
   cardShows,
   cardsWaiting,
   changeCardsOf,
@@ -59,6 +60,49 @@ describe("the requests waiting in a conversation", () => {
     store.setHidden(["late", "early"]);
     expect(store.getAway()?.ask.id).toBe("early");
     expect(store.getAway()?.more).toBe(1);
+  });
+
+  test("sent to its end, the list takes what shows there as in view from the touch until it lands", () => {
+    const store = new AskStore();
+    store.put(ask("up", 1));
+    store.put(ask("last", 9));
+    store.setHidden(["up", "last"]);
+    let told = 0;
+    store.subscribe(() => {
+      told += 1;
+    });
+    store.headFor(["last"]);
+    expect(store.getAway()).toEqual({ ask: ask("up", 1), more: 0 });
+    // The looks on the way still find both out of view: nothing comes back.
+    store.setHidden(["up", "last"], true);
+    expect(store.getAway()).toEqual({ ask: ask("up", 1), more: 0 });
+    // Landed, with the last one in view: nothing more to say.
+    store.setHidden(["up"]);
+    expect(told).toBe(1);
+    // Read up again, it is out of view as ever.
+    store.setHidden(["up", "last"], true);
+    expect(store.getAway()).toEqual({ ask: ask("up", 1), more: 1 });
+  });
+
+  test("a list that never got there, or that the person took on the way, says the request is out of view again", () => {
+    const store = new AskStore();
+    store.put(ask("a", 1));
+    store.setHidden(["a"]);
+    store.headFor(["a"]);
+    expect(store.getAway()).toBeNull();
+    // The same answer as before the touch, and still news: the list no longer goes there.
+    store.setHidden(["a"]);
+    expect(store.getAway()?.ask.id).toBe("a");
+  });
+
+  test("a card shows at the list's end when what comes after its message leaves 40 points of it", () => {
+    const bottoms: Record<string, number | null> = { "m-near": 1000, "m-far": 300, "m-unmeasured": null };
+    const at = { bottomOf: (id: string) => bottoms[id] ?? null, end: 1200, room: 500 };
+    const asks = [ask("near", 1), ask("far", 2), ask("unmeasured", 3), ask("gone", 4)];
+    expect(asksAtEnd(asks, at)).toEqual(["near"]);
+    // The last message itself, over the keyboard's short room; and one the line of who works could cover.
+    expect(asksAtEnd([ask("near", 1)], { ...at, end: 1000, room: 200 })).toEqual(["near"]);
+    expect(asksAtEnd([ask("near", 1)], { ...at, room: 300 })).toEqual([]);
   });
 
   test("out of view, back in view, out again", () => {
