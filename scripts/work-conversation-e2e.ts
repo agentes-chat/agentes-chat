@@ -1249,8 +1249,8 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
     ),
     "work inside a deliberate thread has a name",
   );
-  await assertSingle(duration.id);
-  await click(".work-card button", "Ver pergunta");
+  // The question is the very next message: the work's line offers no second way to it.
+  assert.equal(await text("Ver pergunta"), false);
   await assertSingle(duration.id);
   await shot("12-thread");
   await setThreads(false);
