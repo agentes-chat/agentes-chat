@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
-import { createGoogleCalendar, GOOGLE_CALENDAR_SCOPE, GOOGLE_CALENDAR_URL, GOOGLE_TOKEN_URL } from "../src";
+import {
+  type CalendarEvent,
+  createGoogleCalendar,
+  GOOGLE_CALENDAR_SCOPE,
+  GOOGLE_CALENDAR_URL,
+  GOOGLE_TOKEN_URL,
+} from "../src";
 
 const pair = await crypto.subtle.generateKey(
   { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
@@ -28,6 +34,14 @@ function google(answer: (url: URL, init: RequestInit) => Response) {
 }
 const FROM = new Date("2026-12-10T12:00:00Z");
 const UNTIL = new Date("2027-01-09T12:00:00Z");
+/** What a read gives: its dates, page by page, and how far it got. */
+async function list({ calendar }: ReturnType<typeof google>) {
+  const pages: string[][] = [];
+  const until = await calendar.list(FROM, UNTIL, async (events: CalendarEvent[]) => {
+    pages.push(events.map((e) => e.id));
+  });
+  return { pages, until };
+}
 const event = (n: number) => ({ id: `e${n}`, iCalUID: `e${n}`, start: { dateTime: "2026-12-11T12:00:00Z" } });
 
 test("reads every page as the invited account; a page that fails fails the read", async () => {
@@ -36,8 +50,7 @@ test("reads every page as the invited account; a page that fails fails the read"
       ? Response.json({ items: [event(2)] })
       : Response.json({ items: [event(1)], nextPageToken: "p2" }),
   );
-  const read = await g.calendar.list(FROM, UNTIL);
-  expect([read.events.map((e) => e.id), read.until]).toEqual([["e1", "e2"], UNTIL]);
+  expect(await list(g)).toEqual({ pages: [["e1"], ["e2"]], until: UNTIL });
   expect(Object.fromEntries(g.calls[1]?.url.searchParams ?? [])).toMatchObject({
     singleEvents: "true",
     orderBy: "startTime",
@@ -57,12 +70,12 @@ test("reads every page as the invited account; a page that fails fails the read"
       ? Response.json({}, { status: 503 })
       : Response.json({ items: [event(1)], nextPageToken: "p2" }),
   );
-  await expect(broken.calendar.list(FROM, UNTIL)).rejects.toThrow("Google Calendar answered 503");
+  await expect(list(broken)).rejects.toThrow("Google Calendar answered 503");
 });
 
 test("too many to read: the read covers only up to the last one it got", async () => {
   const g = google(() => Response.json({ items: [event(1)], nextPageToken: "more" }));
-  expect((await g.calendar.list(FROM, UNTIL)).until).toEqual(new Date("2026-12-11T12:00:00Z"));
+  expect((await list(g)).until).toEqual(new Date("2026-12-11T12:00:00Z"));
   expect(g.calls).toHaveLength(10);
 });
 

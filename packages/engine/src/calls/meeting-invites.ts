@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { CalendarAnswer, CalendarEvent, MeetingCalendar, MeetingPlatform } from "@agenteschat/adapters";
-import { and, type Executor, eq, gt, isNull, lt, lte, not, or, schema, sql } from "@agenteschat/db";
+import { and, type Executor, eq, gt, isNull, lt, lte, ne, not, or, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { type MeetingLink, meetingLink, meetingLinksIn } from "@agenteschat/ui/meeting-link";
@@ -407,7 +407,7 @@ export async function runMeetingInvites(deps: CallsEngine, inviteId?: string): P
   }
 }
 
-/** One read of the calendar: what changed on it, then what is due to be asked, said and joined. */
+/** What is due to be joined, then one read of the calendar: what changed on it, and what is due to be asked and said. */
 async function syncInvites(deps: CallsEngine, meetings: MeetingSettings, calendar: MeetingCalendar) {
   const { db } = deps;
   const now = nowOf(deps);
@@ -416,35 +416,57 @@ async function syncInvites(deps: CallsEngine, meetings: MeetingSettings, calenda
     // One that fails never keeps the others.
     for (const item of items) await act(item).catch((error) => failed.push(error));
   };
-  const read = await calendar
-    .list(new Date(now.getTime() - BEHIND_MS), new Date(now.getTime() + AHEAD_MS))
+  const tried = new Set<string>();
+  const join = async () => {
+    const due = (
+      await db
+        .select()
+        .from(meetingInvites)
+        .where(and(going, lte(meetingInvites.startsAt, now)))
+    ).filter((r) => !tried.has(`${r.id} ${r.startsAt.getTime()}`));
+    for (const r of due) tried.add(`${r.id} ${r.startsAt.getTime()}`);
+    for (let i = 0; i < due.length; i += AT_ONCE) {
+      const done = await Promise.allSettled(due.slice(i, i + AT_ONCE).map((row) => go(deps, meetings, calendar, row)));
+      for (const d of done) if (d.status === "rejected") failed.push(d.reason);
+    }
+  };
+  // Before the read, and without one: no stranger's events hold up a meeting that starts, and `go` reads its own again.
+  await join();
+
+  const rows = await db.select().from(meetingInvites);
+  const followed = new Set(rows.map((r) => r.eventId));
+  const byId = new Map<string, Invitation | null>();
+  const people: People = { accounts: new Map(), places: new Map() };
+  const ahead = new Date(now.getTime() + AHEAD_MS);
+  const until = await calendar
+    .list(new Date(now.getTime() - BEHIND_MS), ahead, async (events) => {
+      const named = events.map((event) => ({ event, parties: partiesOf(event, calendar.address) }));
+      const { accounts, places } = await peopleOf(
+        deps,
+        named.flatMap(({ parties }) => parties ?? []),
+        rows.map((r) => r.userId),
+      );
+      for (const [address, userId] of accounts) people.accounts.set(address, userId);
+      for (const [userId, theirs] of places) people.places.set(userId, theirs);
+      for (const [i, { event, parties }] of named.entries()) {
+        if (i % EVENTS_PER_YIELD === 0) await new Promise((resolve) => setImmediate(resolve));
+        // Read whole only for somebody here.
+        const ours =
+          followed.has(event.id) ||
+          (parties && [parties.organizer, ...parties.guests].some((address) => accounts.has(address)));
+        byId.set(event.id, ours ? readInvitation(event, calendar.address, parties) : null);
+      }
+    })
     .catch((error) => {
       failed.push(error);
       return null;
     });
-  if (read) {
-    const rows = await db.select().from(meetingInvites);
-    const named = read.events.map((event) => ({ event, parties: partiesOf(event, calendar.address) }));
-    const people = await peopleOf(
-      deps,
-      named.flatMap(({ parties }) => parties ?? []),
-      rows.map((r) => r.userId),
-    );
-    const followed = new Set(rows.map((r) => r.eventId));
-    const byId = new Map<string, Invitation | null>();
-    for (const [i, { event, parties }] of named.entries()) {
-      if (i % EVENTS_PER_YIELD === 0) await new Promise((resolve) => setImmediate(resolve));
-      // Read whole only for somebody here.
-      const ours =
-        followed.has(event.id) ||
-        (parties && [parties.organizer, ...parties.guests].some((address) => people.accounts.has(address)));
-      byId.set(event.id, ours ? readInvitation(event, calendar.address, parties) : null);
-    }
+  if (until) {
     const dates = [...byId.values()]
       .flatMap((d) => (d && d.facts.endsAt > now ? [d] : []))
       .sort((a, b) => a.facts.startsAt.getTime() - b.facts.startsAt.getTime());
     const byUid = groupBy(dates, (d) => eventOf(d.facts));
-    const at: Read = { calendar, byId, byUid, until: read.until, people };
+    const at: Read = { calendar, byId, byUid, until, people };
     await each(rows, (row) => follow(deps, at, row));
     await each(await newInvites(deps, at, dates, rows), (row) =>
       db.insert(meetingInvites).values(row).onConflictDoNothing(),
@@ -460,15 +482,10 @@ async function syncInvites(deps: CallsEngine, meetings: MeetingSettings, calenda
     await db
       .delete(meetingInvites)
       .where(or(and(eq(meetingInvites.repeats, false), over(KEPT_MS)), over(REPEATS_KEPT_MS)));
-  }
-  // Without the read too: a yes with no meeting to show for it ends by saying so.
-  const due = await db
-    .select()
-    .from(meetingInvites)
-    .where(and(going, lte(meetingInvites.startsAt, now)));
-  for (let i = 0; i < due.length; i += AT_ONCE) {
-    const done = await Promise.allSettled(due.slice(i, i + AT_ONCE).map((row) => go(deps, meetings, calendar, row)));
-    for (const d of done) if (d.status === "rejected") failed.push(d.reason);
+    // Found as it starts, or moved to now.
+    await join();
+    // Whoever runs the server has to clear it: past what one read takes, nobody's invitation is seen.
+    if (until < ahead) failed.push(new Error("The meetings calendar has more dates than one read takes"));
   }
   if (failed.length) throw failed[0];
 }
@@ -561,6 +578,8 @@ async function gone(deps: CallsEngine, read: Read, row: InviteRow, toNext: (() =
   if (row.startsAt >= read.until || isSent(row)) return null;
   if (toNext) return toNext();
   if (!isOpen(row)) return null;
+  // Nobody was asked yet, so there is no card to correct, and strangers may leave any number of these.
+  if (row.state === "asked" && !row.messageId) return deps.db.delete(meetingInvites).where(unchanged(row));
   // Asked for by its id: it may only have moved out of what is read.
   const event = await read.calendar.get(row.eventId);
   if (!event) return callOff(deps, row, "off");
@@ -847,6 +866,15 @@ export async function answerMeetingInvite(
   if (!next) throw changed();
   deps.wake?.();
   const status = row.state === "skipped" ? undefined : ON_CALENDAR[answer];
-  if (status && deps.meetings?.calendar) answerCalendar(deps.meetings.calendar, row, status);
+  // One guest's no isn't Lodi's while it goes for another.
+  const [other] =
+    status && status !== "accepted"
+      ? await deps.db
+          .select({ id: meetingInvites.id })
+          .from(meetingInvites)
+          .where(and(eq(meetingInvites.eventId, row.eventId), going, ne(meetingInvites.id, row.id)))
+          .limit(1)
+      : [];
+  if (status && !other && deps.meetings?.calendar) answerCalendar(deps.meetings.calendar, row, status);
   return inviteCard(next);
 }

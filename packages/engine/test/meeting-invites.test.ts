@@ -47,6 +47,8 @@ let gets: string[] = [];
 let down: "all" | "get" | null = null;
 /** Where a read that found too many stops. */
 let readsTo: Date | null = null;
+/** Events in one page of a read. */
+let perPage = 2;
 
 beforeAll(async () => {
   f = await setup({ rightHand: true });
@@ -58,7 +60,7 @@ beforeEach(async () => {
   forgetVoiceConfig();
   voice = createFakeVoiceService({ meetings: { guest: ["meet", "teams"] } });
   clock = new Date(Math.floor(Date.now() / MIN) * MIN);
-  [events, answers, gets, down, readsTo] = [[], [], [], null, null];
+  [events, answers, gets, down, readsTo, perPage] = [[], [], [], null, null, 2];
   deps = {
     db: f.db,
     pubsub: f.pubsub,
@@ -72,16 +74,15 @@ beforeEach(async () => {
       appUrl: "https://app.example.com",
       calendar: {
         address: LODI,
-        async list(from, until) {
+        async list(from, until, page) {
           if (down === "all") throw new Error("Google Calendar answered 503");
           const to = readsTo ?? until;
           const at = (e: CalendarEvent) => new Date(e.start?.dateTime ?? 0);
-          return {
-            events: structuredClone(
-              events.filter((e) => at(e) < to && new Date(e.end?.dateTime ?? at(e).getTime() + HOUR) > from),
-            ),
-            until: to,
-          };
+          const read = events.filter((e) => at(e) < to && new Date(e.end?.dateTime ?? at(e).getTime() + HOUR) > from);
+          // In pages, as Google gives them; an empty calendar is one empty page.
+          for (let i = 0; i === 0 || i < read.length; i += perPage)
+            await page(structuredClone(read.slice(i, i + perPage)));
+          return to;
         },
         async get(id) {
           gets.push(id);
@@ -355,7 +356,10 @@ test("events made to be slow to read hold nobody up, and those that name nobody 
   const event = put("host@example.com", DAY, { guests: [{ email: "guest@example.com", responseStatus: "accepted" }] });
   const calendar = deps.meetings?.calendar as NonNullable<NonNullable<CallsEngine["meetings"]>["calendar"]>;
   Object.defineProperty(event, "description", { get: () => `${++read}` });
-  calendar.list = async (_, until) => ({ events: [event], until });
+  calendar.list = async (_, until, page) => {
+    await page([event]);
+    return until;
+  };
   await minute();
   expect(read).toBe(0);
 });
@@ -661,7 +665,7 @@ test("called off, or Lodi taken off it: said on a card that asks or goes, and on
   down = null;
   // A read that stopped before their dates says nothing of them.
   readsTo = new Date(clock.getTime() + DAY);
-  await minute();
+  await expect(minute()).rejects.toThrow("more dates than one read takes");
   readsTo = null;
   expect([await states(ana), await states(bia)]).toEqual([["asked"], ["going yes"]]);
 
@@ -967,6 +971,43 @@ test("before going in every rule holds again, as the event is then", async () =>
   expect(voice.seats).toHaveLength(0);
 });
 
+test("events a stranger adds and takes away hold up nobody's meeting, and cost no read each", async () => {
+  const [ana, bia] = [await person(), await person("bia")];
+  put(ana.email, 5 * MIN);
+  await minute();
+  await answer(ana, "yes");
+  const own = events;
+  for (let i = 0; i < 40; i++) put("host@example.com", DAY + i * HOUR, { guests: [accepted(bia)] });
+  await minute();
+  const asked = (await cards(bia)).length;
+  events = own.slice(0, 1);
+  gets = [];
+  let seatsAtTheRead = 0;
+  const calendar = deps.meetings?.calendar as NonNullable<NonNullable<CallsEngine["meetings"]>["calendar"]>;
+  const { list } = calendar;
+  calendar.list = (...args) => {
+    seatsAtTheRead = voice.seats.length;
+    return list(...args);
+  };
+  await minute(4 * MIN);
+  expect(seatsAtTheRead).toBe(1);
+  // Its own meeting's, and those bia has a card of.
+  expect(gets).toHaveLength(1 + asked);
+  expect((await rows()).filter((r) => r.organizer === "host@example.com")).toHaveLength(asked);
+});
+
+test("one guest's no isn't Lodi's on the calendar while it goes for another", async () => {
+  const [ana, bia] = [await person(), await person("bia")];
+  put("host@example.com", DAY, { guests: [accepted(ana), accepted(bia)] });
+  await minute();
+  await answer(ana, "yes");
+  await answer(bia, "no");
+  expect(answers.map(([, a]) => a)).toEqual(["accepted"]);
+  await answer(ana, "undo");
+  await answer(ana, "no");
+  expect(answers.map(([, a]) => a)).toEqual(["accepted", "needsAction", "declined"]);
+});
+
 test("a closed account is nobody", async () => {
   const [ana, bia] = [await person(), await person("bia")];
   await f.db.update(schema.users).set({ deletionDueAt: clock }).where(eq(schema.users.id, ana.id));
@@ -1038,6 +1079,7 @@ test("the nearest are asked first, and those held back cost no query each", asyn
   for (let i = 40; i > 0; i--) put(ana.email, DAY + i * 6 * HOUR);
   await minute();
   let queries = 0;
+  perPage = 2500;
   const db = new Proxy(f.db, {
     get(target, key) {
       if (key === "select") queries++;

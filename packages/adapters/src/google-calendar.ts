@@ -33,8 +33,11 @@ export type CalendarAnswer = "accepted" | "declined" | "needsAction";
 export interface MeetingCalendar {
   /** Its address, lower case. */
   address: string;
-  /** The dates that aren't over at `from` and start before `until`, which comes back earlier when they were too many to read. */
-  list(from: Date, until: Date): Promise<{ events: CalendarEvent[]; until: Date }>;
+  /**
+   * The dates that aren't over at `from` and start before `until`, given to `page` some at a time: strangers write them,
+   * and all their descriptions at once may be hundreds of megabytes. Answers `until`, or earlier when they were too many.
+   */
+  list(from: Date, until: Date, page: (events: CalendarEvent[]) => Promise<void>): Promise<Date>;
   /** One date as it is now; null: gone. */
   get(eventId: string): Promise<CalendarEvent | null>;
   /** Its own answer on the event, with no mail to anybody. */
@@ -77,11 +80,11 @@ export function createGoogleCalendar(options: {
 
   return {
     address,
-    async list(from, until) {
-      const events: CalendarEvent[] = [];
+    async list(from, until, page) {
       let pageToken = "";
+      let last = from;
       // ponytail: one full read each time; past about 25,000 dates in the window, read only what changed (`updatedMin`).
-      for (let page = 0; page < PAGES; page++) {
+      for (let i = 0; i < PAGES; i++) {
         const got = await call<{ items?: CalendarEvent[]; nextPageToken?: string }>("GET", "", {
           singleEvents: "true",
           orderBy: "startTime",
@@ -92,12 +95,14 @@ export function createGoogleCalendar(options: {
           ...(pageToken ? { pageToken } : {}),
         });
         if (!got) throw new Error("Google Calendar has no such calendar");
-        events.push(...(got.items ?? []));
+        const events = got.items ?? [];
+        const start = events.flatMap((e) => e.start?.dateTime ?? []).at(-1);
+        if (start) last = new Date(start);
+        await page(events);
         pageToken = got.nextPageToken ?? "";
-        if (!pageToken) return { events, until };
+        if (!pageToken) return until;
       }
-      const last = events.flatMap((e) => e.start?.dateTime ?? []).at(-1);
-      return { events, until: last ? new Date(last) : from };
+      return last;
     },
     async get(eventId) {
       const event = await call<CalendarEvent>("GET", one(eventId), { fields: EVENT_FIELDS });

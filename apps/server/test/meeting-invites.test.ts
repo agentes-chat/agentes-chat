@@ -49,9 +49,8 @@ test("only the person asked reads and answers an invitation, and one that no lon
   const inTwoDays = Date.now() + 48 * 3600_000;
   const calendar: MeetingCalendar = {
     address: "lodi@example.com",
-    list: async (_, until) => ({
-      until,
-      events: [
+    list: async (_, until, page) => {
+      await page([
         {
           id: "event1",
           iCalUID: "event1@example.com",
@@ -62,8 +61,9 @@ test("only the person asked reads and answers an invitation, and one that no lon
           start: { dateTime: new Date(inTwoDays).toISOString() },
           end: { dateTime: new Date(inTwoDays + 3600_000).toISOString() },
         },
-      ],
-    }),
+      ]);
+      return until;
+    },
     get: async () => null,
     respond: async () => {},
   };
