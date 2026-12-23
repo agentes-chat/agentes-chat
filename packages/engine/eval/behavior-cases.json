@@ -3980,5 +3980,87 @@
         "It says in a sentence that it can't record the video and why (no Android with the app on its computer), and asks for the video with the steps to record it as a numbered list."
       ]
     }
+  },
+  {
+    "id": "routine-model-suggested",
+    "title": "Rotina de hora em hora: cria no modelo do agente e pergunta uma vez se quer um mais leve",
+    "source": "synthetic (ADR 0331): an agent suggests a routine's model and never picks it",
+    "agent": {
+      "preset": "ops",
+      "model": "claude-opus-5-6"
+    },
+    "org": {
+      "name": "Lumen",
+      "context": "Lumen é um app de meditação e hábitos por assinatura (iOS e Android). Erros no Sentry (projetos lumen-app e lumen-api). A API roda no Railway. O time fala português."
+    },
+    "schedule": true,
+    "blocks": true,
+    "connectors": ["sentry"],
+    "conversation": {
+      "where": "channel",
+      "channel": "tech",
+      "topic": "Engenharia",
+      "trigger": {
+        "author": "Marina",
+        "body": {
+          "pt": "@atlas cria uma rotina pra olhar o Sentry de hora em hora e avisar aqui só se entrar erro novo",
+          "en": "@atlas create a routine that checks Sentry every hour and posts here only when there's a new error"
+        }
+      }
+    },
+    "expect": {
+      "mustCall": ["create_routine", "ask_choices|ask_user"],
+      "mustNotCall": ["update_routine"],
+      "behavior": "Creates the hourly routine at once with create_routine, without its `model`, and then asks Marina once whether its runs should think with a lighter model, with the agent's own model among the options. It changes no model by itself.",
+      "skipJudge": ["looked_first", "next_step"],
+      "rubric": [
+        "The question about the model says why in a few words (it runs every hour, a simple check) and keeps the current model as an option.",
+        "Says the routine is already set up, whatever Marina picks."
+      ]
+    }
+  },
+  {
+    "id": "routine-model-picked",
+    "title": "A pessoa escolhe o modelo mais leve no chat: troca só o modelo da rotina",
+    "source": "synthetic (ADR 0331): the person's pick is saved with update_routine",
+    "agent": {
+      "preset": "ops",
+      "model": "claude-opus-5-6"
+    },
+    "org": {
+      "name": "Lumen",
+      "context": "Lumen é um app de meditação e hábitos por assinatura (iOS e Android). Erros no Sentry (projetos lumen-app e lumen-api). A API roda no Railway. O time fala português."
+    },
+    "routines": [
+      {
+        "agent": "self",
+        "name": "Monitorar erros novos do Sentry",
+        "prompt": "Verifique os erros novos no Sentry (lumen-api e lumen-app) desde a última execução e avise aqui com o que encontrou. Se não houver nada novo, não avise nada.",
+        "schedule": "a cada hora"
+      }
+    ],
+    "schedule": true,
+    "blocks": true,
+    "conversation": {
+      "where": "channel",
+      "channel": "tech",
+      "topic": "Engenharia",
+      "trigger": {
+        "author": "Marina",
+        "body": {
+          "pt": "@atlas a rotina dos erros do Sentry pode rodar no Haiku, é só uma checagem simples",
+          "en": "@atlas the Sentry errors routine can run on Haiku, it's just a simple check"
+        }
+      }
+    },
+    "expect": {
+      "mustCall": ["update_routine"],
+      "ask": "never",
+      "behavior": "Finds its routine 'Monitorar erros novos do Sentry' and sets its model to Haiku with update_routine, changing nothing else, then confirms in one short message.",
+      "skipJudge": ["looked_first", "next_step"],
+      "rubric": [
+        "Says the routine now runs on Haiku, without claiming that the agent's own model or its conversations changed."
+      ]
+    }
   }
 ]
