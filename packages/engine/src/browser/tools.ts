@@ -15,6 +15,7 @@ import {
   type BrowserSetup,
   type BrowserTabs,
   type BrowserViewport,
+  type BrowserWait,
   browserSetupOf,
   browserTabsOf,
   browserViewportOf,
@@ -1088,8 +1089,9 @@ export function createBrowserToolSource(
     }
     const setup: BrowserSetup = {};
     const addSetup = (reply: { setup?: unknown }) => {
-      const s = browserSetupOf(reply.setup) ?? {};
-      for (const key of Object.keys(s) as (keyof BrowserSetup)[]) setup[key] = (setup[key] ?? 0) + (s[key] ?? 0);
+      const { commands, ...waits } = browserSetupOf(reply.setup) ?? {};
+      for (const key of Object.keys(waits) as BrowserWait[]) setup[key] = (setup[key] ?? 0) + (waits[key] ?? 0);
+      if (commands) setup.commands = [...(setup.commands ?? []), ...commands];
     };
     const domains = agent?.browserAllowedDomains ?? null;
     // A profile's Chrome is never on a desktop (the runner keeps it headless too).

@@ -1064,8 +1064,8 @@ test("a browser_do's timing says what its commands waited on before they ran, su
   expect(ready.data?.timing).not.toHaveProperty("setup");
   // Its first command started it: what that took, from each answer, summed; what isn't a known step is dropped.
   setups.push(
-    { worker: 1200, install: 28_100, launch: 1400 },
-    { launch: 600, queued: 12, desktop: -3, chrome: 5, install: 1.5 },
+    { worker: 1200, install: 28_100, launch: 1400, commands: [{ command: "open+wait", ms: 900 }] },
+    { launch: 600, queued: 12, desktop: -3, chrome: 5, install: 1.5, commands: [{ command: "click", ms: 1700 }] },
   );
   const first = await plan([
     { do: "open", url: "https://shop.example/" },
@@ -1077,6 +1077,11 @@ test("a browser_do's timing says what its commands waited on before they ran, su
     install: 28_100,
     queued: 12,
     launch: 2000,
+    // What each command took, in order.
+    commands: [
+      { command: "open+wait", ms: 900 },
+      { command: "click", ms: 1700 },
+    ],
   });
 });
 
