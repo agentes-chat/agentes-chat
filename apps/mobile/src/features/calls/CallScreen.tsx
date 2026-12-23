@@ -21,6 +21,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LivePause } from "@/agent/live";
+import { INACTIVE_GRACE_MS, useAppActive } from "@/lib/useAppActive";
 import { useOrg } from "@/providers/org";
 import { Button, IconButton, Notice, SheetSurface, Text, useReducedMotion, useTheme, useToast, weights } from "@/ui";
 import { goBack, router } from "@/ui/navigation";
@@ -142,8 +143,11 @@ function Ring({ call, meId, answer }: { call: CallView; meId: string; answer: bo
     void join(call.id, call.channelId);
   }, [answer, join, call.id, call.channelId]);
   const busy = pending || declining;
+  // Away, the call's end can't reach this screen, and Android goes on with the vibration by itself: the repeated push
+  // rings meanwhile.
+  const rings = useAppActive(INACTIVE_GRACE_MS) && !busy;
   useEffect(() => {
-    if (busy) return;
+    if (!rings) return;
     playSound("ring");
     Vibration.vibrate(RING_VIBRATION, true);
     const ring = setInterval(() => playSound("ring"), RING_EVERY_MS);
@@ -151,7 +155,7 @@ function Ring({ call, meId, answer }: { call: CallView; meId: string; answer: bo
       clearInterval(ring);
       Vibration.cancel();
     };
-  }, [busy]);
+  }, [rings]);
   const decline = async () => {
     setDeclining(true);
     try {

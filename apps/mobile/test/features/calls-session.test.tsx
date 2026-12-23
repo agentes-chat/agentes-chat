@@ -3,12 +3,13 @@ import type { ApiClient, DesktopStatus, DesktopViewState } from "@agenteschat/cl
 import { NO_MARKS } from "@agenteschat/client/lib/call-room";
 import { useSeat } from "@agenteschat/client/lib/seat-context";
 import { environmentManager } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { act, type ReactNode } from "react";
 import { LODI_ID, withRightHand } from "../../../web/test/fake-api";
 import type { RoomMember } from "../../src/features/calls/logic";
 import type { RoomHandlers } from "../../src/features/calls/room-sfu";
 import type { CallsApi } from "../../src/features/calls/routes";
 import type { MediaRequest } from "../../src/features/calls/types";
+import { goTo } from "../native";
 import { ADA_ID, controls, on, phone, press, seedState, settle, show, until, words } from "../render";
 
 /** The server as the screen asks it. */
@@ -382,6 +383,16 @@ test("a call that rings vibrates over and over until it is declined, again if th
   expect(phone.vibrating).toBe(false);
   refuse(new Error("away"));
   await until(() => expect(phone.vibrating).toBe(true));
+  await show(<p>Elsewhere</p>);
+  expect(phone.vibrating).toBe(false);
+});
+
+test("a ring's vibration stops as the app leaves the front, where the call's end can't reach it, and starts again back in it", async () => {
+  await ringing(async () => undefined);
+  await act(async () => goTo({ app: "background" }));
+  expect(phone.vibrating).toBe(false);
+  await act(async () => goTo({ app: "active" }));
+  expect(phone.vibrating).toBe(true);
   await show(<p>Elsewhere</p>);
   expect(phone.vibrating).toBe(false);
 });
