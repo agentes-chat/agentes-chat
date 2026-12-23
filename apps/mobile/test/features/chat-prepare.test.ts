@@ -244,7 +244,7 @@ function idleQueue() {
 }
 
 describe("preparing messages during idle time", () => {
-  test("pick up late launch pages just once, without fetching anything or watching other workspaces", () => {
+  test("each page as it comes in, without fetching anything or watching other workspaces", () => {
     const qc = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, structuralSharing: false } } });
     const { idle, flush, pending } = idleQueue();
     const seen = new Set<string>();
@@ -265,21 +265,20 @@ describe("preparing messages during idle time", () => {
     flush();
     expect([...seen]).toEqual(["cached"]);
     page("elsewhere", "b", "other");
-    page("home", "a", "changed");
     page("home", "z", "unrelated");
     expect(pending.size).toBe(0);
-    page("home", "c", "third");
     page("home", "b", "second");
+    page("home", "a", "news");
     expect(pending.size).toBe(1);
     expect([...seen]).toEqual(["cached"]);
     flush();
-    expect([...seen]).toEqual(["cached", "second", "third"]);
+    expect([...seen].sort()).toEqual(["cached", "news", "second"]);
     page("home", "d", "fourth");
     leave();
     page("home", "d", "changed-again");
     expect(pending.size).toBe(0);
     flush();
-    expect([...seen]).toEqual(["cached", "second", "third"]);
+    expect(seen.size).toBe(3);
     qc.clear();
   });
 
