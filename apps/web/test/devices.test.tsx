@@ -2027,7 +2027,7 @@ describe("In the chat and the inbox", () => {
     await act(async () => sockets.last().open());
     const card = document.querySelector(".rq-open") as HTMLElement;
     expect(card.textContent).toContain("Waiting for Ana's iPhone 15");
-    expect(card.textContent).toContain("Ana's iMac is offline");
+    expect(card.textContent).toMatch(/Ana's iMac · Offline since/);
     // The sentence and its ⋯: Try now, another device and Stop waiting behind it.
     const menu = async () => {
       const more = within(card).getByRole("button", { name: "More options" });
