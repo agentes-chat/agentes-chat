@@ -250,11 +250,16 @@ describe("an outside meeting's card", () => {
   });
 
   test("someone whose role doesn't write here reads the card and presses nothing", async () => {
-    await open([inside()], (s) => {
+    const { change } = await open([inside()], (s) => {
       for (const o of s.me?.organizations ?? []) o.permissions = ["read"];
     });
     expect(names()).toEqual([]);
     expect(within(only()).getByRole("status").textContent).toBe("O Lodi está na reunião");
+    await change(ended("removed"));
+    expect(names()).toEqual([]);
+    // What only reads or copies is theirs too.
+    await change(ended("bots_blocked", { platform: "teams" }));
+    expect(names()).toEqual(["Copiar o nome da opção"]);
   });
 
   test("an end that never reached this tab: the card is read again once the connection is back", async () => {
