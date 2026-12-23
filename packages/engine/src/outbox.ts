@@ -742,15 +742,17 @@ export function laneAlarm() {
 export const MEMORY_HELD_STEPS = 4;
 
 /**
- * Whether a process should start over, told at each step (`heldByMemory()(tune)`): memory held its long lane while
- * runs waited past `LANE_SLOW_MS`, `MEMORY_HELD_STEPS` steps in a row. Shedding gives back what runs hold, never what
- * the process itself keeps (a leak, an allocator's pages): the lane then stays where it was cut however few runs are
- * left, and only a fresh process takes them again.
+ * Whether a process of `memoryBytes` should start over, told at each step (`heldByMemory(bytes)(tune)`): memory held its
+ * long lane while runs waited past `LANE_SLOW_MS`, `MEMORY_HELD_STEPS` steps in a row, and the lane's runs explain less
+ * than half of `RUNS_MEMORY_SHARE`. Shedding gives back what runs hold, never what the process itself keeps (a leak, an
+ * allocator's pages): the lane then stays where it was cut however few runs are left, and only a fresh process takes
+ * them again. One full of runs has its work to finish: starting over would only put it off.
  */
-export function heldByMemory() {
+export function heldByMemory(memoryBytes = 0) {
   let steps = 0;
-  return ({ braked, waits }: Pick<PumpTune, "braked" | "waits">) => {
-    steps = braked.includes("memory") && waits.long > LANE_SLOW_MS.long ? steps + 1 : 0;
+  return ({ braked, waits, long }: Pick<PumpTune, "braked" | "waits" | "long">) => {
+    const full = long * RUN_MEMORY_BYTES >= (memoryBytes * RUNS_MEMORY_SHARE) / 2;
+    steps = braked.includes("memory") && waits.long > LANE_SLOW_MS.long && !full ? steps + 1 : 0;
     return steps >= MEMORY_HELD_STEPS;
   };
 }

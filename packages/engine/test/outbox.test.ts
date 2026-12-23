@@ -721,8 +721,9 @@ test("laneAlarm: tells once a lane stayed slow 5 minutes, then at most every hou
 });
 
 test("heldByMemory: a process memory keeps from taking the runs that wait, for steps in a row, starts over", () => {
-  const held = heldByMemory();
-  const step = (braked: Brake[], long: number) => held({ braked, waits: { quick: 0, long, background: 0 } });
+  const held = heldByMemory(1024 * 1024 * 1024);
+  const step = (braked: Brake[], waitMs: number, long = 10) =>
+    held({ braked, long, waits: { quick: 0, long: waitMs, background: 0 } });
   for (let i = 1; i < MEMORY_HELD_STEPS; i++) expect(step(["processor", "memory"], 60_000)).toBe(false);
   expect(step(["memory"], 60_000)).toBe(true);
   // Nothing waits, or what waits doesn't wait on memory: counted from the start again.
@@ -730,6 +731,8 @@ test("heldByMemory: a process memory keeps from taking the runs that wait, for s
   for (let i = 1; i < MEMORY_HELD_STEPS; i++) expect(step(["memory"], 60_000)).toBe(false);
   expect(step(["processor"], 60_000)).toBe(false);
   expect(step(["memory"], 60_000)).toBe(false);
+  // Full of runs: 64 of 4 MiB are a quarter of its memory, so what it holds is theirs.
+  for (let i = 0; i <= MEMORY_HELD_STEPS; i++) expect(step(["memory"], 60_000, 64)).toBe(false);
 });
 
 test("createOutboxPump.tune: names each lane its jobs keep waiting in", async () => {

@@ -456,7 +456,7 @@ export function startWorkers(deps: WorkerDeps) {
       beat = now;
     }, WORKER_INTERVALS_MS.loopBeat),
   );
-  const held = heldByMemory();
+  const held = heldByMemory(deps.outbox?.memoryBytes);
   every("outboxTune", WORKER_INTERVALS_MS.outboxTune, async () => {
     const t = await outboxPump.tune({ lateBeats });
     const lanes = { quick: t.quick, long: t.long, waits: t.waits, braked: t.braked, lateBeats };
