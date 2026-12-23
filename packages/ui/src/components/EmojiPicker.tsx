@@ -10,6 +10,7 @@ import {
   searchEmoji,
 } from "../emoji-data";
 import { Icon } from "../icons/Icon";
+import { EmptyState } from "./Surfaces";
 import { Tabs } from "./Tabs";
 
 export interface EmojiPickerLabels {
@@ -211,9 +212,9 @@ export function EmojiPicker({
       {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow keys between the emoji buttons of every grid */}
       <div className="ac-emoji__scroll" ref={grid} onKeyDown={onGridKey}>
         {layout.count === 0 && (
-          <p className="ac-emoji__empty" role="status">
-            {labels.noResults}
-          </p>
+          <div className="ac-media__empty" role="status">
+            <EmptyState size="inline" title={labels.noResults} />
+          </div>
         )}
         {sections.map((s) =>
           s.items.length === 0 ? null : (

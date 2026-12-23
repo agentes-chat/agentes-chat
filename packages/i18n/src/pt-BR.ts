@@ -3331,7 +3331,7 @@ export const ptBR = {
     thinking: "{{name}} está pensando…",
     typing_one: "{{names}} está digitando…",
     typing_other: "{{names}} estão digitando…",
-    callAgent: "Chamar um agente",
+    callAgent: "Mencionar um agente",
     callAgentMenu: "Agentes deste canal",
     toLatest: "Ir para as mensagens mais recentes",
     newPill: {
@@ -13356,7 +13356,7 @@ export const ptBR = {
       tipEmoji: "emoji",
       tipAgent: "agente",
       tipCommand: "comando",
-      mention: "Chamar um agente",
+      mention: "Mencionar um agente",
     },
     format: {
       toolbar: "Formatação",
@@ -13569,6 +13569,8 @@ export const ptBR = {
     word: { gif: "GIF", sticker: "Figurinha" },
     /** The small mark on a GIF in a message. */
     gifMark: "GIF",
+    /** In a GIF's place, once its file no longer loads. */
+    gifGone: "GIF não está mais disponível",
     /** Where GIFs come from (the provider's name, as it writes it). */
     giphy: "GIPHY",
     gifTitled: "GIF: {{title}}",
@@ -13612,7 +13614,7 @@ export const ptBR = {
       results: "GIFs",
       loading: "Carregando GIFs",
       empty: "Nenhum GIF encontrado. Tente outra palavra.",
-      error: "Não deu para buscar GIFs agora.",
+      error: "Não deu para carregar os GIFs. Confira sua conexão.",
       retry: "Tentar de novo",
       /** The provider's credit, under the results. */
       attribution: "GIFs do GIPHY",
@@ -13634,6 +13636,7 @@ export const ptBR = {
       search: "Buscar figurinhas",
       clear: "Limpar busca",
       empty: "Nenhuma figurinha encontrada.",
+      noAgents: "Adicione um agente para ter as figurinhas dele.",
     },
   },
   correctionAsk: {

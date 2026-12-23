@@ -192,6 +192,8 @@ describe("geometry check", () => {
       "good-midword--name",
       "good-midword--address",
       "good-midword--long",
+      "good-midword--code",
+      "bad-midword--code",
       "good-midword--script",
     ])
       expect(fixture).toContain(twin);
