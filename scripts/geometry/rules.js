@@ -1904,8 +1904,10 @@
           const lines = [];
           const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
           for (let n = walker.nextNode(); n; n = walker.nextNode())
-            if (n.textContent.trim() && !glyph.contains(n) && seen(n.parentElement)) lines.push(...textRects(n));
-          if (lineCount(lines) === 1 && lines.some((t) => sameLine(t, box))) {
+            if (n.textContent.trim() && !glyph.contains(n) && seen(n.parentElement)) lines.push(textRects(n));
+          // A wrapped text beside taller words overlaps them line after line, and would chain into one.
+          const wraps = lines.some((rects) => lineCount(rects) > 1);
+          if (!wraps && lineCount(lines.flat()) === 1 && lines.flat().some((t) => sameLine(t, box))) {
             if (Math.abs((box.top + box.bottom) / 2 - (capsAt(before)?.mid ?? 0)) <= 1) continue;
             caps = probeAt(before, () => glyph.getBoundingClientRect());
             // As for a lead: the probe moved the glyph, so this layout can't be measured this way.
