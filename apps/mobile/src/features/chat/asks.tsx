@@ -434,7 +434,10 @@ function ChangeProbe({ ids, messageId, order }: { ids: string[]; messageId: stri
 export interface AskView {
   /** The view the list fills: the band is measured from its frame in the window. */
   frame: () => Measurable | null;
-  /** The band inside that frame, from its top and from its bottom (the header, the composer); null until placed. */
+  /**
+   * The band inside that frame, from its top and from its bottom (the header, the composer); null until placed and while
+   * the keyboard moves (no look then).
+   */
   insets: () => { top: number; bottom: number } | null;
   /** Whether the list draws this message's row now: a card it doesn't draw is out of view. */
   drawn: (messageId: string) => boolean;

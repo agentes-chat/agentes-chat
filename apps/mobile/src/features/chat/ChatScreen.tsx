@@ -742,6 +742,7 @@ function Chat({
     meId,
     asks,
     keyboardAt,
+    keyboardMoves: listEnd.keyboardMoves,
     settled,
     cachedSlide,
     hasPin,

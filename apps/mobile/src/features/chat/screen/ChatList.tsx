@@ -64,6 +64,7 @@ import { composerLift } from "../dock-height";
 import { EventLine } from "../EventLine";
 import { IssueTakenLine } from "../issue-work";
 import { createLineFace } from "../line-leaves";
+import type { ListEnd } from "../list-end";
 import { dayInView, isPage, PAGE_DAY, PAGE_X } from "../logic";
 import { RowLookContext, useIsPage, useRhythm } from "../look";
 import { MessageRow } from "../MessageRow";
@@ -170,6 +171,7 @@ export function useListPlacement({
   meId,
   asks,
   keyboardAt,
+  keyboardMoves,
   settled,
   cachedSlide,
   hasPin,
@@ -186,6 +188,7 @@ export function useListPlacement({
   meId: string | null;
   asks: AskStore;
   keyboardAt: ReturnType<typeof useReanimatedKeyboardAnimation>;
+  keyboardMoves: ListEnd["keyboardMoves"];
   settled: boolean;
   cachedSlide: boolean;
   hasPin: boolean;
@@ -265,10 +268,12 @@ export function useListPlacement({
   const listFrame = useRef<ComponentRef<typeof View>>(null);
   const [listPlaced] = useState(() => createValueStore(false));
   const askInsets = useCallback(() => {
-    if (!listPlaced.get()) return null;
+    // The list goes after the keyboard, a few frames late: a look on the way measured a card where it was against a
+    // field already elsewhere, and the line over the field came and went.
+    if (!listPlaced.get() || keyboardMoves()) return null;
     const keyboard = composerLift(keyboardAt.height.get(), keyboardAt.progress.get(), lift);
     return { top: hasPin ? 0 : headerHeight, bottom: dock.get() + keyboard };
-  }, [hasPin, headerHeight, lift, dock, keyboardAt, listPlaced]);
+  }, [hasPin, headerHeight, lift, dock, keyboardAt, keyboardMoves, listPlaced]);
   // A row with no card yet is out of view unless it is on the screen (its card comes in a moment). The rows the list
   // reaches far past the screen mount a few per frame (`patches/@legendapp%2Flist@3.9.2.patch`): one of them still
   // waiting to mount is out of view, never taken for one about to show its card.
@@ -287,10 +292,18 @@ export function useListPlacement({
     drawn: askDrawn,
     going: () => gliding.current || (listRef.current?.getState().isGlidingToEnd ?? false),
   });
-  // A glide's time is over: one more look, with nothing under way.
+  // A glide's time is over, or the keyboard rests: one more look, with nothing under way.
   useEffect(() => {
     if (glide === 0) watchList();
   }, [glide, watchList]);
+  useEffect(() => {
+    const rests = (["keyboardDidShow", "keyboardDidHide"] as const).map((at) =>
+      KeyboardEvents.addListener(at, () => watchList()),
+    );
+    return () => {
+      for (const rest of rests) rest.remove();
+    };
+  }, [watchList]);
   const farAt = useRef(0);
   const farTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const checkFar = useCallback(() => {
