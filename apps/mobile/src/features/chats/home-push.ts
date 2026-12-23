@@ -25,10 +25,11 @@ interface Navigator {
         key: string;
         type?: string | undefined;
         index: number;
-        routes: readonly { name: string }[];
+        routes: readonly { name: string; params?: object | undefined }[];
         routeNames: readonly string[];
       }
     | undefined;
+  dispatch?(action: { type: "REMOVE_ROUTES"; target: string; payload: { routeNames: string[] } }): void;
   dispatchSync?(action: {
     type: "NAVIGATE";
     target: string;
@@ -45,6 +46,37 @@ export function holdChatsHome(navigation: Navigator) {
     if (home === navigation) home = undefined;
   };
 }
+
+/** How long the iPhone's preview takes to go back into its row. */
+export const PEEK_CLOSES_MS = 600;
+let peekGone: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * The iPhone's preview of a row also has the stack keep that screen ready after the one in front, for a tap on the
+ * preview. Closed with no tap it stayed there, drawn and updating behind the list, until another conversation opened,
+ * and that one then went the longer way. Called as a preview shows; what it gives back, as the preview goes.
+ */
+export function peekShown() {
+  clearTimeout(peekGone);
+  return () => {
+    clearTimeout(peekGone);
+    peekGone = setTimeout(() => {
+      const stack = home?.getParent()?.getParent();
+      const state = stack?.getState();
+      if (!stack?.dispatch || !state || state.index !== 0 || state.routes.length === 1) return;
+      const routeNames = state.routes.slice(1).map((r) => r.name);
+      stack.dispatch({ type: "REMOVE_ROUTES", target: state.key, payload: { routeNames } });
+    }, PEEK_CLOSES_MS);
+  };
+}
+
+/** A screen the stack keeps ready for exactly this conversation. Another's would open under its own old address. */
+const readyFor = (channelId: string, { name, params }: { name: string; params?: object | undefined }) =>
+  name === CONVERSATION &&
+  params !== undefined &&
+  "channelId" in params &&
+  params.channelId === channelId &&
+  !("thread" in params && params.thread);
 
 /**
  * A plain conversation from the Chats tab has a known destination in the stack immediately above the
@@ -66,7 +98,7 @@ export function openFromChatsHome(channelId: string, route?: (reason: string) =>
     !state?.key ||
     (state.type !== undefined && state.type !== "stack") ||
     state.index !== 0 ||
-    state.routes.length !== 1 ||
+    !state.routes.slice(1).every((r) => readyFor(channelId, r)) ||
     state.routes[0]?.name !== "(tabs)" ||
     !state.routeNames.includes(CONVERSATION)
   ) {

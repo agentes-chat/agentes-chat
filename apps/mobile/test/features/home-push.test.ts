@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { conversationSlide, holdChatsHome, openFromChatsHome } from "../../src/features/chats/home-push";
+import {
+  conversationSlide,
+  holdChatsHome,
+  openFromChatsHome,
+  PEEK_CLOSES_MS,
+  peekShown,
+} from "../../src/features/chats/home-push";
 
 describe("the native conversation slide", () => {
   const dm = { channelId: "dm-ada" };
@@ -32,7 +38,7 @@ function tab() {
     type: "stack" as string | undefined,
     key: "main",
     index: 0,
-    routes: [{ name: "(tabs)" }],
+    routes: [{ name: "(tabs)" }] as { name: string; params?: object }[],
     routeNames: ["(tabs)", "chat/[channelId]"],
   };
   const base = {
@@ -40,6 +46,7 @@ function tab() {
     getParent: () => undefined,
     getState: () => state,
     dispatchSync: (action: unknown) => actions.push(action),
+    dispatch: (action: unknown) => actions.push(action),
   };
   const tabs = { ...base, getParent: () => base };
   const home = { ...base, getParent: () => tabs };
@@ -89,8 +96,11 @@ describe("opening a conversation directly from Chats", () => {
       home.isFocused = () => false;
       expect(openFromChatsHome("dm")).toBe(false);
       home.isFocused = () => true;
-      state.routes.push({ name: "chat/[channelId]" });
-      // An iOS preview is a preloaded route after the active route. Its link handles the promotion.
+      // An iPhone's preview keeps its screen ready after the active one. Another conversation, or a thread of this one,
+      // would come up under that screen's address: the link takes it.
+      state.routes.push({ name: "chat/[channelId]", params: { channelId: "other" } });
+      expect(openFromChatsHome("dm")).toBe(false);
+      state.routes[1] = { name: "chat/[channelId]", params: { channelId: "dm", thread: "root" } };
       expect(openFromChatsHome("dm")).toBe(false);
       state.index = 1;
       expect(openFromChatsHome("dm")).toBe(false);
@@ -106,6 +116,18 @@ describe("opening a conversation directly from Chats", () => {
     }
   });
 
+  test("a slow tap, which had the iPhone make its preview ready, still opens the same conversation directly", () => {
+    const { home, state, actions } = tab();
+    const leave = holdChatsHome(home);
+    try {
+      state.routes.push({ name: "chat/[channelId]", params: { channelId: "dm" } });
+      expect(openFromChatsHome("dm")).toBe(true);
+      expect(actions).toHaveLength(1);
+    } finally {
+      leave();
+    }
+  });
+
   test("releasing a previous workspace cannot remove or reuse the next one's navigator", () => {
     const old = tab();
     const current = tab();
@@ -116,6 +138,47 @@ describe("opening a conversation directly from Chats", () => {
       expect(openFromChatsHome("channel")).toBe(true);
       expect(current.actions).toHaveLength(1);
       expect(old.actions).toHaveLength(0);
+    } finally {
+      leave();
+    }
+  });
+});
+
+describe("an iPhone's preview that closes", () => {
+  const closed = () => new Promise((done) => setTimeout(done, PEEK_CLOSES_MS + 30));
+  const kept = { name: "chat/[channelId]", params: { channelId: "dm" } };
+
+  test("with no tap on it, the conversation kept ready for that tap goes too", async () => {
+    const { home, state, actions } = tab();
+    const leave = holdChatsHome(home);
+    try {
+      const hide = peekShown();
+      state.routes.push(kept);
+      hide();
+      await closed();
+      expect(actions).toEqual([
+        { type: "REMOVE_ROUTES", target: "main", payload: { routeNames: ["chat/[channelId]"] } },
+      ]);
+    } finally {
+      leave();
+    }
+  });
+
+  test("tapped, or with another row held right after, nothing on screen is taken away", async () => {
+    const { home, state, actions } = tab();
+    const leave = holdChatsHome(home);
+    try {
+      state.routes.push(kept);
+      // The next row's preview shows before the first one's screen would go.
+      peekShown()();
+      const hide = peekShown();
+      await closed();
+      expect(actions).toEqual([]);
+      // Tapped: the conversation is the screen in front by the time its preview is gone.
+      state.index = 1;
+      hide();
+      await closed();
+      expect(actions).toEqual([]);
     } finally {
       leave();
     }
