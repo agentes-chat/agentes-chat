@@ -969,7 +969,7 @@ export function AskCard({
         {see && !menu ? (
           <LineIcon
             variant="cardTitle"
-            {...(titleSize ? { text: titleSize } : {})}
+            {...(titleSize ? { text: titleSize, grown: true } : {})}
             name="right"
             size={14}
             color={c.faint}
@@ -1318,7 +1318,7 @@ export function WhereLine({
   return (
     <View style={styles.where}>
       {mark ? (
-        <LineIcon variant="footnote" size={WHERE_MARK} {...(text ? { text } : {})}>
+        <LineIcon variant="footnote" size={WHERE_MARK} {...(text ? { text, grown: true } : {})}>
           {mark}
         </LineIcon>
       ) : null}
@@ -1371,7 +1371,7 @@ export function AskResult({
         ) : (
           <LineIcon
             variant="footnote"
-            {...(size ? { text: size } : {})}
+            {...(size ? { text: size, grown: true } : {})}
             name={answer.done ? "check" : "x"}
             size={mark}
             color={answer.done ? c.ok : ink}

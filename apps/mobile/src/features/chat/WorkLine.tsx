@@ -413,7 +413,7 @@ function WorkBubble({
                 >
                   {detail.text}
                 </Text>
-                <LineIcon variant="small" text={quietSize || undefined} size={14}>
+                <LineIcon variant="small" {...(quietSize ? { text: quietSize, grown: true } : {})} size={14}>
                   <View style={open ? styles.turnUp : styles.turnDown}>
                     <Icon name="right" size={14} color={c.faint} />
                   </View>
