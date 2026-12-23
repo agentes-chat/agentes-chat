@@ -15948,9 +15948,6 @@ html:not([data-pointer]) .ac-setrow--open:focus-visible {
   justify-self: center;
   margin-inline-end: var(--space-3);
 }
-.ac-section--aligned > .ac-setrow > .ac-setrow__text:has(> small) .ac-setrow__lead {
-  grid-row: 1 / span 2;
-}
 /* Each control must remain above the switch label's full-row hit area. */
 .ac-section--aligned > .ac-setrow > .ac-setrow__end > * {
   position: relative;

@@ -3,7 +3,16 @@
  * workspace) and whether something needs the person (the workspaces are listed below, the version in App settings); then
  * "Always ready", what keeps agents working here without anyone looking, and workspace access.
  */
-import { Button, ComputerPortrait, Icon, Input, Section, SkeletonList, useUnsavedInDialog } from "@agenteschat/ui";
+import {
+  Button,
+  ComputerPortrait,
+  EmptyState,
+  Icon,
+  Input,
+  Section,
+  SkeletonList,
+  useUnsavedInDialog,
+} from "@agenteschat/ui";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost, useStore } from "../../app";
@@ -161,7 +170,7 @@ export function Overview({ ctx }: { ctx: SettingsContext }) {
           {offers === null && !homes.length ? (
             <SkeletonList count={2} label={t("common.loading")} />
           ) : empty ? (
-            <p className="dk-pagelead">{t("desktop.settings.overview.empty")}</p>
+            <EmptyState size="inline" title={t("desktop.settings.overview.empty")} />
           ) : (
             <WhoUses homes={homes} offers={offers ?? []} primary={needs === 0} />
           )}
