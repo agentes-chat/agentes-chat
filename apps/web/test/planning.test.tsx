@@ -251,13 +251,14 @@ describe("Issues (board and list)", () => {
     expect(rows).toHaveLength(7);
     expect(rows[0]?.textContent).toContain("#132");
     expect(rows.find((r) => r.textContent?.includes("#126"))?.textContent).toContain("Feito");
-    // The list is a table: one line of column names, one for each thing "Display" has on that some task
-    // fills (none here has a project, so "Project" takes no room), and every row's facts in those columns (issues.css gives each
+    // The list is a table: one line of column names, one for each thing "Display" has on (no task here has a
+    // project, and "Project" still has its column), and every row's facts in those columns (issues.css gives each
     // fact its column by `data-fact`).
     const list = rows[0]?.closest(".issue-table") as HTMLElement;
     expect([...list.querySelectorAll(".issue-table__head > [data-column]")].map((c) => c.textContent)).toEqual([
       "Tarefa",
       "Responsável",
+      "Projeto",
       "Rótulo",
       "Prioridade",
       "Prazo",
