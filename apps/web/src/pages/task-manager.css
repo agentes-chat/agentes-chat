@@ -321,9 +321,8 @@ html:not([data-pointer]) .tm-more:focus-visible {
 }
 
 /* No room for the columns (a phone, a small window beside the sidebar): no column names, and each row is still one
-   line: its words, its time and its ⋯. A task's mark says how it stands; an agent's row, one that ended and one its
-   agent's face leads (`flat`) show theirs as a mark after the words. Estado and Usando agora are in the row's tip, the
-   actions in its ⋯: the words keep the room, the state on a line under them. */
+   line: its words, its time and its ⋯, with how it stands in words under its own (one that ended shows a mark after
+   them). Estado and Usando agora are in the row's tip, the actions in its ⋯, an agent's count on its card above. */
 @container tm (max-width: 760px) {
   .tm-row--head {
     display: none;
@@ -332,17 +331,14 @@ html:not([data-pointer]) .tm-more:focus-visible {
     --tm-act: calc(var(--control-h-sm) + 2 * var(--action-clear));
     grid-template-columns: minmax(0, 1fr) auto var(--tm-act);
   }
-  .tm-row--agent,
-  .tm-row[data-look="flat"] {
-    grid-template-columns: minmax(0, 1fr) auto auto var(--tm-act);
-  }
   .tm-row--ended {
     grid-template-columns: minmax(0, 1fr) auto auto;
   }
   .tm-row[data-look="grouped"] {
     --tm-indent: 26px;
   }
-  .tm-row:not(.tm-row--agent, .tm-row--ended, [data-look="flat"]) > .tm-cell--state,
+  .tm-row:not(.tm-row--ended) > .tm-cell--state,
+  .tm-row--agent .ac-countchip,
   .tm-cell--use,
   .tm-cell--state > :not(.tm-mark) {
     display: none;
@@ -359,15 +355,18 @@ html:not([data-pointer]) .tm-more:focus-visible {
     height: 18px;
   }
   /* How it stands, in words under the row's own. */
-  .tm-hit > .tm-hit__state {
+  .tm-row .tm-hit > .tm-hit__state {
     display: block;
     margin-left: 0;
     white-space: normal;
   }
+  /* A wait's mark leads its words, on the middle of their capitals. */
+  .tm-hit__state > .tm-mark {
+    margin-inline-end: var(--space-1);
+    vertical-align: calc(var(--cap-top) - var(--cap-mid) - 7px);
+  }
   /* The mark keeps the kit's 8 from the time's shaded box after it. */
-  .tm-row--agent > .tm-cell--state,
-  .tm-row--ended > .tm-cell--state,
-  .tm-row[data-look="flat"] > .tm-cell--state {
+  .tm-row--ended > .tm-cell--state {
     padding-inline: var(--space-1) var(--space-2);
   }
 }

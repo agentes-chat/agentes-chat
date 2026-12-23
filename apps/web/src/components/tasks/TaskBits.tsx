@@ -698,8 +698,8 @@ export const rowTip = (title: string, lines: string[]) => (
  * A row's words and its press (the task manager's rows, Agora's): the title, then what it is about in quiet type, on
  * one line that ends in "…" when it doesn't fit. Whole in its tip (a resting pointer, the keys' focus, a long press)
  * and, for screen readers, in the button's description: `tip` is what the row leaves out or cuts. `children` draws the
- * title (a name in bold, a face), `title` says it. `state`: how it stands, on a line of its own where the task manager
- * has no room for its columns.
+ * title (a name in bold, a face), `title` says it. `state`: how it stands (its mark, its words), on a line of its own
+ * where the task manager has no room for its columns.
  */
 export function RowName({
   title,
@@ -708,7 +708,7 @@ export function RowName({
   tip,
   children,
   ...button
-}: { title: string; sub?: string | null; state?: string; tip: string[] } & ButtonHTMLAttributes<HTMLButtonElement>) {
+}: { title: string; sub?: string | null; state?: ReactNode; tip: string[] } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <Tip button look="ac-msg__tip tm-tip" tip={rowTip(title, tip)}>
       <button type="button" className="tm-hit" aria-label={title} aria-description={tip.join(". ")} {...button}>
