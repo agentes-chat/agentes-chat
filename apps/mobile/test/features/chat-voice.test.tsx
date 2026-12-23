@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { playSound } from "@agenteschat/client/lib/sounds";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
-import { letGo, lockTake, message, openChat, pass, record, touchMic, voiceUploads, withVoice } from "../chat";
-import { audio, given, styleOf } from "../native";
-import { controls, press, pressable, seedState, words } from "../render";
+import { letGo, lockTake, message, openChat, pansOf, pass, record, touchMic, voiceUploads, withVoice } from "../chat";
+import { audio, given, styleOf, tell } from "../native";
+import { controls, phone, press, pressable, seedState, words } from "../render";
 
 const { noteLaunched } = await import("../../src/lib/after-launch");
 const { useSounds } = await import("../../src/lib/sounds");
@@ -101,10 +101,10 @@ test("a recorder that won't start says so, and the sound goes back to the app", 
   expect(audio.log.at(-1)).toEqual(BEEPS);
 });
 
-/** A take left recording, then paused at `ms`. */
-async function pauseAt(ms: number) {
+/** A take left recording, then paused at `ms`. `joins`: what comes after it can be made one file with it. */
+async function pauseAt(ms: number, joins = true) {
   await withVoice();
-  audio.ms = ms;
+  Object.assign(audio, { ms, joins });
   await record();
   await lockTake();
   await press("Pause");
@@ -178,4 +178,62 @@ test("on a 320-point screen a paused recording's bar holds its longest time, eac
   await pass(200);
   expect(controls()).toContain("Listen to your recording");
   expect(controls()).not.toContain("Keep recording");
+});
+
+/** The speaker is `s` into the file it plays, or at its end. */
+const playsTo = async (s: number) => {
+  audio.at = s;
+  await pass();
+};
+const playsOut = async () => {
+  await act(async () => tell("playbackStatusUpdate", { didJustFinish: true }));
+  await pass();
+};
+/** The wave's handle dragged to its middle. */
+const dragToHalf = async () => {
+  const bar = pressable("Delete recording")?.parentElement?.parentElement as Element;
+  const [pan] = pansOf(bar.querySelector("[data-gesture]") as Element);
+  await act(async () => {
+    pan?.onUpdate({ x: phone.width / 2 });
+    pan?.onFinalize({ x: phone.width / 2 });
+  });
+  await pass();
+};
+
+test("a paused recording that couldn't be made one file is heard whole, each part as it will be sent", async () => {
+  await pauseAt(3000, false);
+  audio.ms = 5000;
+  await press("Keep recording");
+  await pass(200);
+  await press("Pause");
+  await pass();
+  since();
+  await press("Listen to your recording");
+  await playsTo(2);
+  expect(words()).toContain("0:02 / 0:08");
+  await playsOut();
+  await playsTo(4);
+  expect(words()).toContain("0:07 / 0:08");
+  const parts = since().filter((what) => /^plays/.test(String(what)));
+  expect(new Set(parts).size).toBe(2);
+  await playsOut();
+  expect(controls()).toContain("Listen to your recording");
+  expect(words()).not.toContain("/ 0:08");
+
+  await press("Listen to your recording");
+  await dragToHalf();
+  // Stopped and heard again, it goes on from there: 1 s into the second part.
+  for (const again of ["Stop", "Listen to your recording"]) {
+    expect(words()).toContain("0:04 / 0:08");
+    expect(audio.at).toBeCloseTo(1);
+    await press(again);
+    await pass();
+  }
+  expect(audio.at).toBeCloseTo(1);
+  expect(since().filter((what) => /^plays/.test(String(what)))).toEqual([parts[0], parts[1], parts[1]]);
+
+  const sent = voiceUploads();
+  await press("Send");
+  await pass(200);
+  expect(sent.map((take) => take.durationMs)).toEqual(["3000", "5000"]);
 });

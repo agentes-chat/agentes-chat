@@ -24,7 +24,7 @@ import { paysHere } from "@/lib/store";
 import { allowFeedbackWhileRecording } from "@/lib/voice-session";
 import { useOrgMaybe } from "@/providers/org";
 import { haptics, useToast } from "@/ui";
-import { levelOf, mustPrepare, peaksOf, START_SOUND_MS, secondsLeft } from "./logic";
+import { levelOf, mustPrepare, peaksOf, pieceAt, START_SOUND_MS, secondsLeft } from "./logic";
 import { joinM4a } from "./m4a";
 import { flushVoice, queueVoice, type VoiceRefusal } from "./outbox";
 import { playingId, seekPlayback, startPlayback, stopPlayback } from "./playback";
@@ -137,7 +137,7 @@ export function useSayVoiceRefusal() {
  *
  * Pausing stops the recorder, because a file can only be played once it is finished: that is what lets a paused
  * recording be heard. Going on starts a new stretch, and `joinM4a` makes them one file. A stretch that can't be
- * joined still goes, as a message of its own: nothing said is lost.
+ * joined still goes, as a message of its own, and is heard after the ones before it: nothing said is lost.
  */
 export function useVoiceTake(target: VoiceTarget) {
   const { t, i18n } = useTranslation();
@@ -630,6 +630,38 @@ export function useVoiceTake(target: VoiceTarget) {
     }
   }, [setWave, record, recorderNow, held, sayRefusal, setPhase, stopTimer, t, toast]);
 
+  /** Plays the take from `at` (ms) to its end, stretch after stretch where they couldn't be joined. */
+  const play = useCallback(
+    async (at: number) => {
+      const piece = pieceAt(stretches.current, at);
+      if (!piece) return;
+      const whole = doneMs.current;
+      await startPlayback({
+        id: REVIEW_ID,
+        source: { uri: piece.uri },
+        durationMs: piece.ms,
+        from: (at - piece.before) / piece.ms,
+        speed: 1,
+        onProgress: (here) => {
+          const ms = piece.before + here * piece.ms;
+          progress.value = ms / whole;
+          setSeconds(Math.floor(ms / 1000));
+        },
+        onEnd: () => {
+          if (piece.next !== null) return void play(piece.next);
+          progress.value = 0;
+          setListening(false);
+          setSeconds(Math.floor(whole / 1000));
+        },
+        onError: () => {
+          setListening(false);
+          toast({ title: t("voice.noPlayback"), icon: "x" });
+        },
+      });
+    },
+    [progress, t, toast],
+  );
+
   const listen = useCallback(async () => {
     if (phaseRef.current !== "paused" || ending.current) return;
     haptics.selection();
@@ -638,39 +670,20 @@ export function useVoiceTake(target: VoiceTarget) {
       setListening(false);
       return;
     }
-    const file = stretches.current[stretches.current.length - 1];
-    if (!file) return;
+    if (stretches.current.length === 0) return;
     setListening(true);
-    await startPlayback({
-      id: REVIEW_ID,
-      source: { uri: file.uri },
-      durationMs: file.ms,
-      from: progress.value < 0.999 ? progress.value : 0,
-      speed: 1,
-      onProgress: (at) => {
-        progress.value = at;
-        setSeconds(Math.floor((at * file.ms) / 1000));
-      },
-      onEnd: () => {
-        progress.value = 0;
-        setListening(false);
-        setSeconds(Math.floor(doneMs.current / 1000));
-      },
-      onError: () => {
-        setListening(false);
-        toast({ title: t("voice.noPlayback"), icon: "x" });
-      },
-    });
-  }, [progress, t, toast]);
+    await play(progress.value < 0.999 ? progress.value * doneMs.current : 0);
+  }, [play, progress]);
 
   const scrub = useCallback(
     (at: number) => {
-      const file = stretches.current[stretches.current.length - 1];
+      const ms = at * doneMs.current;
       progress.value = at;
-      if (file) setSeconds(Math.floor((at * file.ms) / 1000));
-      seekPlayback(REVIEW_ID, at);
+      setSeconds(Math.floor(ms / 1000));
+      if (stretches.current.length < 2) seekPlayback(REVIEW_ID, at);
+      else if (playingId() === REVIEW_ID) void play(ms);
     },
-    [progress],
+    [play, progress],
   );
 
   /** The wave's width now; a paused take is redrawn to fit it (its field has other things around the wave). */

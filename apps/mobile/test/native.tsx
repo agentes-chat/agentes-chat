@@ -198,7 +198,7 @@ export function resetPhone() {
     params: {},
   });
   Object.assign(session, { asked: [], answer: null });
-  Object.assign(audio, { log: [], asks: 0, allowed: false, broken: false, on: false, ms: 3000 });
+  Object.assign(audio, { log: [], asks: 0, allowed: false, broken: false, joins: true, on: false, ms: 3000, at: 0 });
   Object.assign(chatList, { gap: 0, ready: true, moves: [], props: {}, firstEnd: 0 });
   Object.assign(now, { app: "active", focused: true, peeking: false, keyboard: false });
   keyboard.height.set(0);
@@ -1387,9 +1387,19 @@ const unasked = async () => ({ status: "undetermined", granted: false, canAskAga
 /**
  * The microphone and the speaker. `log`, in order: each way the app set its audio session up, and what the recorder and
  * the speaker did. `asks`: how often it asked whether it may record; `allowed`: it may. `broken`: the recorder won't
- * start. `on`: it records now. A take has recorded `ms` as soon as it runs.
+ * start; `joins`: what it records can be made one file with the rest. `on`: it records now. A take has recorded `ms` as
+ * soon as it runs. `at`: how far into its file the speaker is (s).
  */
-export const audio = { log: [] as unknown[], asks: 0, allowed: false, broken: false, on: false, ms: 3000 };
+export const audio = {
+  log: [] as unknown[],
+  asks: 0,
+  allowed: false,
+  broken: false,
+  joins: true,
+  on: false,
+  ms: 3000,
+  at: 0,
+};
 const micAsked = async () => {
   audio.asks++;
   return { ...(await unasked()), granted: audio.allowed };
@@ -1417,7 +1427,7 @@ class AudioRecorder {
     if (!this.ready) throw new Error("not prepared");
     this.on = audio.on = true;
     this.uri = `cache/take-${crypto.randomUUID()}.m4a`;
-    files.set(this.uri, String.fromCharCode(...m4a([3], 1)));
+    files.set(this.uri, audio.joins ? String.fromCharCode(...m4a([3], 1)) : "unreadable");
     audio.log.push("records");
   };
   stop = async () => {
@@ -1435,19 +1445,24 @@ standIn("expo-audio", () => ({
   createAudioPlayer: (source: { uri: string } | null) =>
     only("the player", {
       volume: 1,
-      currentTime: 0,
+      get currentTime() {
+        return audio.at;
+      },
       duration: 3,
       currentStatus: { playbackState: "ready", isLoaded: true, playing: true, isBuffering: false },
       play: () => void audio.log.push(`plays ${source?.uri.split("/").at(-1)}`),
       pause: noop,
-      seekTo: async () => {},
+      seekTo: async (to: number) => {
+        audio.at = to;
+      },
       replace: (next: { uri: string }) => {
         source = next;
+        audio.at = 0;
       },
       setPlaybackRate: noop,
       clearLockScreenControls: noop,
       setActiveForLockScreen: noop,
-      addListener: listener,
+      addListener: hear,
     }),
 }));
 
