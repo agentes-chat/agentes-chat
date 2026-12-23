@@ -361,7 +361,7 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
   align-self: flex-start;
 }
 .ac-iconline > :first-child,
-.ac-call-tile__chip[data-control] > svg,
+.ac-call-tile__chip[data-control] > :first-child,
 .ac-call-tile__name > [role="img"] {
   flex: none;
   /* Browsers without the lh unit: the page's 22px line. */
@@ -371,13 +371,13 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
    unknown, so it would replace the fallback there and then compute to none. */
 @supports (top: 1lh) {
   .ac-iconline > :first-child,
-  .ac-call-tile__chip[data-control] > svg,
+  .ac-call-tile__chip[data-control] > :first-child,
   .ac-call-tile__name > [role="img"] {
     translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
   }
 }
 /* A face keeps its initials' small type but takes the row's line, so its `lh` is the line it sits on. */
-.ac-iconline > .ac-avatar:first-child {
+:is(.ac-iconline, .ac-call-tile__chip[data-control]) > .ac-avatar:first-child {
   line-height: inherit;
 }
 
@@ -13498,9 +13498,10 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
  * Two rows, on a phone and when one doesn't fit: the search and the actions on top, the tabs and filters under them in
  * one row that scrolls sideways. That row is the only scroller (the filter bar inside it doesn't scroll on its own).
  * It runs out over the page's side room (`--bleed`) to the edge, its first control on the page's line, and its 4px up
- * and down keep the controls' rings whole. Where something shares its row (the actions before it, or after it in a
- * toolbar without a search), that side keeps only those 4px. Its basis counts the room its margins give back, so it
- * never fits beside a search that has no actions to share its row, which would squeeze that search to nothing.
+ * and down keep the controls' rings whole. Where the actions share its row before it, that side keeps only those 4px;
+ * after it, in a toolbar without a search, they share it only when all of it fits, and nothing slides under them. Its
+ * basis counts the room its margins give back, so it never fits beside a search that has no actions to share its row,
+ * which would squeeze that search to nothing.
  */
 @media (max-width: 760px) {
   .ac-toolbar > .ac-toolbar__search {
@@ -13525,10 +13526,6 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
-  }
-  .ac-toolbar:not(:has(> .ac-toolbar__search)):has(> .ac-toolbar__actions) > .ac-toolbar__filters {
-    margin-right: -4px;
-    padding-right: 4px;
   }
   .ac-toolbar__filters::-webkit-scrollbar {
     display: none;
@@ -16050,10 +16047,10 @@ html:not([data-pointer]) .ac-setrow--open:focus-visible {
   margin: 0;
   padding: var(--space-4) var(--card-pad) var(--space-2);
 }
-/* `SettingRows dialog`: a dialog's settings rows in its body, after its fields, with no card around them. On the
-   dialog's inset and from edge to edge, so a row's hover reaches the dialog's sides; in a body with nothing under it,
-   the last ends on the dialog's bottom edge. */
-.ac-dialog__body > .ac-setrows--dialog {
+/* `SettingRows dialog`: a dialog's settings rows in its body, after its fields, or in its list, with no card around
+   them. On the dialog's inset and from edge to edge, so a row's hover reaches the dialog's sides; in a body with
+   nothing under it, the last ends on the dialog's bottom edge. */
+:is(.ac-dialog__body, .ac-dialog__list) > .ac-setrows--dialog {
   --card-pad: var(--dialog-pad);
   margin: 0 calc(-1 * var(--dialog-pad));
 }
@@ -17879,17 +17876,16 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
 }
 .ac-call-tile[data-foot="under"] .ac-call-tile__chip[data-control] {
   flex: 0 1 auto;
-  min-width: 0;
   color: var(--ink);
 }
-.ac-call-tile[data-foot="under"] .ac-call-tile__chip[data-control] > span {
+.ac-call-tile[data-foot="under"] .ac-call-tile__chip[data-control] > .ac-call-tile__control {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
   line-clamp: 1;
   overflow: hidden;
 }
-.ac-call-tile[data-foot-action] .ac-call-tile__chip[data-control] > span {
+.ac-call-tile[data-foot-action] .ac-call-tile__chip[data-control] > .ac-call-tile__control {
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
@@ -17912,10 +17908,10 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
 }
 /* Beside the button its words would run to three lines: the icon stays, the words for a screen reader. */
 @container (max-width: 339px) {
-  .ac-call-tile[data-foot-action] .ac-call-tile__chip[data-control] > svg {
+  .ac-call-tile[data-foot-action] .ac-call-tile__chip[data-control] > :first-child {
     translate: 0;
   }
-  .ac-call-tile[data-foot-action] .ac-call-tile__chip[data-control] > span {
+  .ac-call-tile[data-foot-action] .ac-call-tile__chip[data-control] > .ac-call-tile__control {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -17930,11 +17926,11 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
   .ac-call-tile[data-foot-action] .ac-call-tile__name {
     display: none;
   }
-  .ac-call-tile__chip[data-control] > svg {
+  .ac-call-tile__chip[data-control] > :first-child {
     translate: 0;
   }
   .ac-call-tile__chip:not([data-control]),
-  .ac-call-tile__chip[data-control] > span {
+  .ac-call-tile__chip[data-control] > .ac-call-tile__control {
     position: absolute;
     width: 1px;
     height: 1px;

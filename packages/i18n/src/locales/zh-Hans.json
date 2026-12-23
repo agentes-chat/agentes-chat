@@ -4545,7 +4545,8 @@
       "schedule": "时间安排",
       "active": "状态",
       "access": "可自行执行的操作",
-      "report": "发布时机"
+      "report": "发布时机",
+      "model": "模型"
     },
     "someFields": "部分字段",
     "someone": "某人",
@@ -9605,7 +9606,12 @@
         "always": "即使没有新内容",
         "when_new": "没有新内容时保持安静"
       },
-      "ownActions": "自动执行"
+      "ownActions": "自动执行",
+      "model": "模型"
+    },
+    "model": {
+      "agents": "与 {{name}} 相同",
+      "hint": "仅这项例行工作的运行使用。较轻的模型消耗更少，足以完成简单检查。"
     },
     "ownActions": {
       "hint": "每次运行都会在你已连接的应用中直接执行这些操作和其他普通更改，无需询问。其他发送、删除、付款和邀请会先请人审批。智能体设为“始终询问”时，一切都需审批。设为“从不询问”时，都不需审批。",
@@ -20188,10 +20194,8 @@
       "renews": "{{when}}重置",
       "added": "{{when}}：+{{value}}"
     },
-    "others": "其他账号",
     "parts": "目前为止谁在用",
     "otherAgents": "其他智能体",
-    "idle": "目前没有智能体",
     "usedBy": "{{names}}在用",
     "usedByCount_other": "{{count}} 个智能体在用",
     "api": "API 密钥",
@@ -20199,12 +20203,6 @@
     "apiSpent": "{{budget}}中已用{{spent}}",
     "apiPace": "月底约 {{value}}",
     "apiPaceShort": "{{day}}超出预算",
-    "total": {
-      "month": "Token（{{month}}）",
-      "last7": "Token（最近7天）",
-      "last30": "Token（最近30天）",
-      "lastMonth": "Token（{{month}}）"
-    },
     "responses_other": "{{n}}条回复",
     "change": {
       "more": "{{than}}多{{percent}}",
@@ -20217,16 +20215,10 @@
       "last30": "比前30天",
       "lastMonth": "比{{month}}"
     },
-    "cost": {
-      "mixed": "按 API 价格计算为{{total}}：其中{{billed}}通过密钥支付，其余已包含在套餐中。",
-      "billed": "通过 API 密钥扣费{{billed}}。",
-      "plans": "按 API 价格计算为{{total}}，由套餐覆盖。"
-    },
     "days": {
       "label": "按日期和模型的 Token",
       "byAccount": "按日期和账号的 Token",
-      "average": "工作日平均 · {{value}}",
-      "ahead": "剩下的天数，按今天的速度",
+      "byAgent": "按日期和智能体的 Token",
       "today": "今天",
       "soFar": "目前为止"
     },
@@ -20239,15 +20231,101 @@
     "kinds": {
       "label": "按类型的 Token",
       "input": "输入",
-      "inputHint": "模型新读取的内容",
       "cacheRead": "从缓存读取",
-      "cacheReadHint": "占全部读取的{{percent}}",
       "cacheWrite": "写入缓存",
-      "cacheWriteHint": "以便之后再用",
-      "output": "输出",
-      "outputHint": "模型写出的内容"
+      "output": "输出"
+    },
+    "soFar": "{{month}}至今",
+    "tokensIn": "Token，共{{responses}}",
+    "tokensOnly": "Token",
+    "shareOf": "占团队用量的 {{percent}}",
+    "shareOfAccount": "占此账号用量的 {{percent}}",
+    "renewsOnly": "{{day}}才会重置。",
+    "by": {
+      "label": "查看方式",
+      "agents": "智能体",
+      "models": "模型",
+      "accounts": "账号"
+    },
+    "first": {
+      "title": "第一天",
+      "note": "每个方块代表 {{tokens}} 个 Token。每过一天，这个月就多一列。"
+    },
+    "facts": {
+      "label": "数据一览",
+      "record": "最高纪录日",
+      "night": "零点到早上 7 点",
+      "each": "每条回复",
+      "tokens": "{{n}} 个 Token",
+      "price": "API 价格",
+      "billed": "API 收费",
+      "keys": "其中 {{billed}} 通过密钥支付"
+    },
+    "when": {
+      "title": "团队什么时候工作",
+      "titleOf": "{{name}} 什么时候工作",
+      "line": "高峰：{{peak}}。{{percent}} 的回复在下班时间发出。",
+      "label": "按星期和小时统计的回复"
+    },
+    "inside": {
+      "title": "Token 里有什么",
+      "saved": "按 API 价格计算，缓存省下了约 {{usd}}。",
+      "cached": "模型读取的内容有 {{percent}} 来自缓存。"
     },
     "empty": "这段时间没有使用 AI。"
+  },
+  "usageShare": {
+    "title": "分享",
+    "picture": "图片",
+    "pictures": {
+      "city": "城市",
+      "team": "团队",
+      "night": "夜班",
+      "receipt": "小票"
+    },
+    "format": "格式",
+    "formats": {
+      "post": "帖子",
+      "story": "快拍",
+      "wide": "横图"
+    },
+    "light": "光线",
+    "day": "白天",
+    "dark": "夜晚",
+    "workspace": "工作区名称",
+    "names": "智能体名称",
+    "cost": "美元金额",
+    "toChat": "发送到对话",
+    "search": "搜索对话",
+    "sent": "图片已发送。",
+    "failed": "无法生成图片。请重试。",
+    "recap": "回顾",
+    "shareThis": "分享这张",
+    "previous": "上一张",
+    "next": "下一张",
+    "pause": "暂停",
+    "play": "播放"
+  },
+  "usagePoster": {
+    "unit": "个 Token，记在我们 AI 团队账上",
+    "line_other": "{{count}} 天内{{responses}}",
+    "lead": "{{name}} 撑起了整个团队。",
+    "leadAnonymous": "一个智能体撑起了整个团队。",
+    "leadLine": "团队 {{total}} 条回复中的 {{n}} 条",
+    "agent": "智能体 {{n}}",
+    "others": "其他",
+    "night_other": "条回复，在我们睡觉的时候。",
+    "receipt": {
+      "title": "小票",
+      "bill": "我们 AI 团队的账单。",
+      "agent": "智能体",
+      "responses": "回复",
+      "tokens": "TOKEN",
+      "night": "深夜回复",
+      "sleep": "睡眠小时数",
+      "total": "合计",
+      "thanks": "谢谢，欢迎再来"
+    }
   },
   "peopleUsage": {
     "tabs": {
@@ -26355,6 +26433,7 @@
     "invitePeople": "成员",
     "inviteAgents": "智能体",
     "inviteJoins": "还不在这个频道",
+    "inviteIn": "已在通话中",
     "ringing": "正在呼叫",
     "inProgress": "通话进行中",
     "nobody": "通话中没有人",
@@ -26427,7 +26506,8 @@
     "raiseHand": "举手",
     "control": {
       "shared": "由你控制。通话中的每个人都能看到这个屏幕。",
-      "alone": "由你控制。只有你能看到这个屏幕。"
+      "alone": "由你控制。只有你能看到这个屏幕。",
+      "takenOver": "{{person}} 现在正在控制 {{agent}} 的电脑"
     },
     "popOut": "在窗口中打开",
     "backToApp": "返回应用",
@@ -26449,6 +26529,7 @@
       "unpinName": "取消固定 {{name}}",
       "muteForAll": "为所有人静音",
       "mutedForYou": "已为你静音",
+      "stopScreen": "停止共享{{name}}的屏幕",
       "poorLink": "连接不稳定",
       "weakLink": "{{name}}的连接不稳定",
       "cameraStuck": "其他人看不到你的摄像头",
@@ -26521,6 +26602,7 @@
       "input": "继续之前，我需要你在聊天里提供一些东西。",
       "failed": "我没能完成这件事。请稍后再让我试一次。",
       "noAi": "我现在没有可用的 AI，所以还做不了这件事。聊天里会显示缺少什么。",
+      "inTurn": "我先完成手头的另一件事，接着马上做这个。",
       "wait": {
         "plan": "我的套餐已达限额。重置后我会马上做。",
         "planAt": "我的套餐已达限额。{{when}}重置后我会做。",
