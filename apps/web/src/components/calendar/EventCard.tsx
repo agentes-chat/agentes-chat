@@ -5,8 +5,10 @@ import {
   eventLink,
   eventZoneNote,
   isOnNow,
+  isOver,
   itemMark,
   itemWhen,
+  mayJoin,
   myRsvp,
 } from "@agenteschat/client/lib/calendar";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -140,6 +142,7 @@ export function EventCard({
   const { org } = useOrg();
   const actors = useActors();
   const live = isOnNow(item, now);
+  const over = isOver(item, now);
   const place = usePlace()(item);
   const lodi = useLodi(event.location);
   const inCall = useCallPeople(event, live);
@@ -195,7 +198,7 @@ export function EventCard({
           icon={
             place.channel?.voice ? "volume" : mark === "event" ? link ? "link" : "pin" : <Mark mark={mark} size={18} />
           }
-          end={<JoinButton item={item} main={live} />}
+          end={mayJoin(item, now) && <JoinButton item={item} main={live} />}
         >
           {link ? (
             <a className="ac-link" href={link.href} title={link.href} target="_blank" rel="noreferrer">
@@ -229,20 +232,20 @@ export function EventCard({
           )}
         </CardRow>
       )}
-      {(agents.length > 0 || goes || (lodi.offered && editable)) && (
+      {(agents.length > 0 || goes || (lodi.offered && editable && !over)) && (
         <div className="cal-card__agents">
           {agents.length > 0 && (
             <CardRow icon="agent">
               <Faces label={t("calendar.agents")} who={agents} />
             </CardRow>
           )}
-          {lodi.agent && lodi.meeting && (goes || (lodi.offered && editable)) && (
+          {lodi.agent && lodi.meeting && (goes || (lodi.offered && editable && !over)) && (
             <LodiRow
               agent={lodi.agent}
               checked={goes}
               busy={busy}
               onChange={
-                editable && (goes || lodi.offered)
+                editable && !over && (goes || lodi.offered)
                   ? (on) =>
                       onPeople(
                         on
@@ -255,7 +258,7 @@ export function EventCard({
           )}
         </div>
       )}
-      {event.joinError && (
+      {event.joinError && !over && (
         <Notice className="cal-card__notice" tone="warn" icon="alert">
           {errorText(t, new ApiError(409, event.joinError, "", {}))}
         </Notice>

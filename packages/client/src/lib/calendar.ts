@@ -95,9 +95,18 @@ export const proposalConfirmedText = (
 
 export type RsvpStatus = CalendarEvent["rsvp"][number]["status"];
 
-/** The viewer's answer to an event they're invited to; null when they aren't. */
-export const myRsvp = (event: Pick<CalendarEvent, "rsvp"> | undefined, userId: string) =>
-  event?.rsvp.find((r) => r.type === "person" && r.id === userId)?.status ?? null;
+/** The viewer's answer to an event they're invited to; null when they aren't, or when it is their own. */
+export const myRsvp = (event: Pick<CalendarEvent, "rsvp" | "createdBy"> | undefined, userId: string) =>
+  event?.createdBy.type === "person" && event.createdBy.id === userId
+    ? null
+    : (event?.rsvp.find((r) => r.type === "person" && r.id === userId)?.status ?? null);
+
+/** Mirrors the engine's `CALL_EARLY_MS`: who is in an event's call is told, and its agents come, from then on. */
+const CALL_EARLY_MS = 5 * 60_000;
+
+/** Whether an event has a way in now: until it is over, and for a call here not days before it. */
+export const mayJoin = (e: { start: Date | string; end: Date | string; call?: boolean }, now: Date) =>
+  new Date(e.end) > now && (!e.call || new Date(e.start).getTime() - CALL_EARLY_MS <= now.getTime());
 
 /** Mirrors the calendar's requireEventEditor for both the editor and the drag handles. */
 export const canEditEvent = (org: Parameters<typeof can>[0], creator: Actor | undefined, meId: string | null) =>

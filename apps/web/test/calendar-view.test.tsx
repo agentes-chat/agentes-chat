@@ -348,6 +348,31 @@ describe("an event's card", () => {
   const cliente = (participants = people.slice(0, 2)) =>
     event("a", "Cliente", at(16), at(17), { location: MEET, participants });
 
+  test("my own event asks me nothing; what is over, or a call days away, has no way in", async () => {
+    const going = [{ type: "person" as const, id: "u-walter", status: "accepted" as const }];
+    const own = { participants: people.slice(0, 2), rsvp: going, call: true, channelId: ENG_ID };
+    await go({
+      events: [
+        event("a", "Cliente", at(8), at(9), { ...own, call: false, location: MEET }),
+        event("b", "Lançamento", at(16, 0, 1), at(17, 0, 1), own),
+        event("c", "Retrospectiva", at(12, 3), at(13), own),
+      ],
+      prepare: withLodi(true),
+    });
+    await viewMenu("Semana");
+    const wayIn = async (title: string) => {
+      await click(block(title));
+      expect(card(title).queryByText("Você vai?")).toBeNull();
+      const found = card(title).queryByRole(title === "Cliente" ? "link" : "button", { name: /^Entrar, / });
+      const lodi = card(title).queryByRole("switch");
+      await pressEscape();
+      return [Boolean(found), Boolean(lodi)];
+    };
+    expect(await wayIn("Cliente")).toEqual([false, false]);
+    expect(await wayIn("Lançamento")).toEqual([false, false]);
+    expect(await wayIn("Retrospectiva")).toEqual([true, false]);
+  });
+
   test("Lodi entra: a switch where the server can send it, that adds and takes Lodi", async () => {
     const { api } = await go({ events: [cliente()], prepare: withLodi(true) });
     const sent: unknown[] = [];
@@ -390,17 +415,20 @@ describe("an event's card", () => {
   });
 
   test("an invitation is answered there, and says who else goes", async () => {
-    const { state, api } = await goStored(
-      (api) =>
-        api.calendar.create(ORG_ID, {
-          title: "Planejamento",
-          start: at(15).toISOString(),
-          end: at(16).toISOString(),
-          recurrence: "none",
-          participants: people.slice(0, 2),
-        }),
-      "",
-    );
+    const { state, api } = await goStored((api) => {
+      const range = api.calendar.range;
+      api.calendar.range = async (...args) => {
+        const read = await range(...args);
+        return { ...read, events: read.events.map((e) => ({ ...e, createdBy: { type: "agent", id: ADA_ID } })) };
+      };
+      return api.calendar.create(ORG_ID, {
+        title: "Planejamento",
+        start: at(15).toISOString(),
+        end: at(16).toISOString(),
+        recurrence: "none",
+        participants: people.slice(0, 2),
+      });
+    }, "");
     const mine = await api.calendar.range(ORG_ID, at(0).toISOString(), at(23).toISOString());
     const id = mine.events.find((e) => e.title === "Planejamento")?.id;
     await click(within(row("Planejamento")).getByRole("button"));
