@@ -44,7 +44,8 @@ is a choice per routine, and no model fits all of them.
    one of its own.
 8. An agent may suggest a model and never picks one. `create_routine` and `update_routine` take `model`, a name among
    what the routine's agent's AI offers, only for the person who asked and who may change that routine. A name the AI
-   doesn't have, or one that means several models, is answered with the list. The change shows in the chat with Undo.
+   doesn't have, or one that means several models, is answered with the list. `"agent"` goes back to the agent's own
+   model. The change shows under the reply, and the routine's name there opens the routine.
 9. When a routine is made without a model, the tool's answer names the agent's model and the lighter ones, each with
    its price per token against the agent's (four parts input, one part output, as a run reads far more than it
    writes). One under a fifth of that price is offered only for watching one thing. The agent then asks the person
