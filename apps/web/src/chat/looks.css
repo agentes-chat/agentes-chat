@@ -63,6 +63,10 @@
 .channel__messages[data-look="bubbles"][data-faces="false"] .working-tail {
   --working-tail-gap: calc(var(--space-3) + var(--space-1) / 2);
 }
+/* Several faces end past the bubbles' column: there is nothing to meet, so the words follow at Confortável's gap. */
+.channel__messages[data-look="bubbles"] .working-tail[data-several="true"] {
+  --working-tail-gap: var(--space-3);
+}
 /* The code it runs opens as a card of the look: where a bubble beside its face would start, the bubbles' gap past it. */
 .channel__messages[data-look="bubbles"] .working-tail__code {
   margin-inline-start: calc(var(--space-2) - var(--working-tail-gap));

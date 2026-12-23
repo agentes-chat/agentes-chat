@@ -6787,7 +6787,8 @@ p.run-canceled {
   height: var(--tail-face);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .working-tail__face .ac-avatar + .ac-avatar {
+  .working-tail__face .ac-avatar + .ac-avatar,
+  .ac-typing[data-rest="true"] .ac-avatar {
     animation: ac-typing-pop 0.4s var(--spring) both;
   }
 }

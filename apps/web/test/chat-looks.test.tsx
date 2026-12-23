@@ -461,6 +461,8 @@ describe("the agents at work in each look", () => {
       const faces = [...(tail?.querySelectorAll(".working-tail__face .ac-avatar-stack > .ac-avatar") ?? [])];
       const small = style === "compact";
       expect(faces.map((f) => f.classList.contains("ac-avatar--xs"))).toEqual([small, small]);
+      // Past Bolhas' text column, their words keep the plain gap (`looks.css`).
+      expect(tail?.dataset.several).toBe("true");
       cleanup();
     }
   });

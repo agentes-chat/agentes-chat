@@ -214,7 +214,7 @@ export function WorkingLine({
             face in its middle. Sized for its aura (`auraSize`), the face keeps one frame as the aura comes and goes. */}
         {worker ? (
           <View style={{ paddingHorizontal: (FIELD_COLUMNS.button - leadFace) / 2 }}>
-            <FacePile size={leadFace} ground={c.bg} atWork entering={pop}>
+            <FacePile size={leadFace} ground={c.bg} atWork={[atWork, ...faces.map(() => true)]} entering={pop}>
               <View key={worker.id}>
                 <AgentFace
                   agentId={worker.id}

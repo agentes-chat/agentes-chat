@@ -1503,10 +1503,10 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
 .ac-avatar-stack > .ac-avatar {
   --stack-overlap: 6px;
   isolation: isolate;
-  box-shadow: 0 0 0 2px var(--stack-ring, var(--surface));
+  box-shadow: 0 0 0 calc(2px + var(--stack-light, 0px)) var(--stack-ring, var(--surface));
 }
 .ac-avatar-stack > .ac-avatar--running {
-  box-shadow: 0 0 0 calc(2px + var(--aura-width)) var(--stack-ring, var(--surface));
+  --stack-light: var(--aura-width);
 }
 .ac-avatar-stack > .ac-avatar--xs {
   --stack-overlap: 4px;
@@ -1526,13 +1526,10 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
 /* Every face about a quarter under the next, its ring cutting the one before cleanly. Initials stay whole: one letter
    in a stack (Avatar), centred in the part that shows. */
 .ac-avatar-stack > .ac-avatar + .ac-avatar {
-  margin-inline-start: calc(-1 * var(--stack-overlap));
+  margin-inline-start: calc(var(--stack-light, 0px) - var(--stack-overlap));
 }
-.ac-avatar-stack > .ac-avatar + .ac-avatar--running {
-  margin-inline-start: calc(var(--aura-width) - var(--stack-overlap));
-}
-.ac-avatar-stack > .ac-avatar--running + .ac-avatar--running {
-  margin-inline-start: calc(2 * var(--aura-width) - var(--stack-overlap));
+.ac-avatar-stack > .ac-avatar--running:has(+ .ac-avatar) {
+  margin-inline-end: var(--stack-light);
 }
 .ac-avatar-stack > .ac-avatar:has(+ .ac-avatar) > .ac-avatar__initials {
   padding-inline-end: var(--stack-overlap);
