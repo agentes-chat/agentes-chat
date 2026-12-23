@@ -31,7 +31,7 @@ describe("what a launch leaves for after its first screen", () => {
     expect(gate).toContain("if (focused && !shown) setShown(true);");
     expect(gate).toContain("useEffect(() => (shown ? undefined : takeTurn(() => setShown(true))), [shown]);");
     // One hidden tab per idle moment, the next only after the last one's render.
-    expect(gate).toContain("requestAnimationFrame(() => afterLaunch(drawNext));");
+    expect(gate).toContain("requestAnimationFrame(() => whenFree(drawNext));");
   });
 
   test("the launch never loads the conversation's screen; it is warmed once the app is in view, on a phone too", () => {

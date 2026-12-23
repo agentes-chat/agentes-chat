@@ -1,14 +1,18 @@
 import { useIsFocused } from "expo-router";
 import { type ReactNode, useEffect, useState } from "react";
+import { frameClock } from "@/agent/clock";
 import { afterLaunch } from "@/lib/after-launch";
+import { betweenGestures } from "../chat/prepare-screen";
 
 /**
  * The hidden tabs waiting to draw, one per idle moment. Released in the same moment, Drive, Agentes and Caixa rendered
  * as one batch right after the splash left, a long stretch of the JavaScript thread while the person
- * starts to scroll or tap the home.
+ * starts to scroll or tap the home. For the same reason a list under the finger, a screen sliding in and a conversation
+ * still on its way to showing (`holdWhileOpening`) go first.
  */
 const waiting: (() => void)[] = [];
 let drawing = false;
+const whenFree = betweenGestures(frameClock, afterLaunch);
 
 function drawNext() {
   const next = waiting.shift();
@@ -18,7 +22,7 @@ function drawNext() {
   }
   next();
   // The next one after this one's render (a frame later), at the idle moment after it.
-  requestAnimationFrame(() => afterLaunch(drawNext));
+  requestAnimationFrame(() => whenFree(drawNext));
 }
 
 /** `draw` runs on its turn; the returned function gives the turn up (the tab was shown before it came). */
@@ -26,7 +30,7 @@ function takeTurn(draw: () => void): () => void {
   waiting.push(draw);
   if (!drawing) {
     drawing = true;
-    afterLaunch(drawNext);
+    whenFree(drawNext);
   }
   return () => {
     const at = waiting.indexOf(draw);

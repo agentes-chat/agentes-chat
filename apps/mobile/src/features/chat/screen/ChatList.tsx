@@ -34,6 +34,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { frameClock } from "@/agent/clock";
 import { useStillWhileScrolling } from "@/agent/live";
 import { StickerStageContext } from "@/agent/StickerCanvas";
 import { chatOpenShown } from "@/lib/perf";
@@ -69,6 +70,7 @@ import { dayInView, isPage, PAGE_DAY, PAGE_X } from "../logic";
 import { RowLookContext, useIsPage, useRhythm } from "../look";
 import { MessageRow } from "../MessageRow";
 import { stickerRowsOnScreen } from "../media";
+import { holdWhileOpening } from "../opening-hold";
 import { PinnedLines } from "../PinsSheet";
 import { peekAgentOf } from "../peek";
 import { useRowMyHandle, useRowNamesComputers } from "../row-data";
@@ -372,6 +374,7 @@ export function useListPlacement({
   const revealDuration = useLatest(() => listRevealMs(movement, Platform.OS === "ios" && !settled));
   // Until then the conversation's skeleton stands where the messages will (`ChatSkeleton`), and leaves as they fade in.
   const placed = useValueOf(cachedSlide ? WAITING_FOR_SLIDE : listPlaced);
+  useEffect(() => holdWhileOpening(listPlaced, frameClock.holdIdle), [listPlaced]);
   // Opening at the latest message (no "Novas" line to open at, no message asked for): set once the lists say so.
   const opensAtEnd = useRef(false);
   const revealing = useRef(false);
