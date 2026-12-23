@@ -97,8 +97,6 @@ const KNOWN = {
   "meeting.voice_capped": "errors.meeting.voiceCapped",
   "meeting.link_gone": "errors.meeting.linkGone",
   "meeting.not_sender": "errors.meeting.notSender",
-  "meeting.ask_long": "callMeeting.askLong",
-  "meeting.ask_gone": "errors.said.changed",
   "meeting.not_found": "errors.said.gone",
   "meeting.ended": "errors.said.changed",
   "meeting.invite_changed": "errors.said.changed",

@@ -23459,7 +23459,8 @@ export const en = {
         leavingMeeting: "Left the outside meeting",
         speakingInMeeting: "Spoke in the outside meeting",
         showingInMeeting: "Changed what the outside meeting sees",
-        answeringMeetingAsk: "Passed on an answer to the outside meeting",
+        writingInMeeting: "Wrote in the outside meeting's chat",
+        knowingInMeeting: "Learned who is who in the outside meeting",
         invitingToCall: "Called someone into the call",
         settingCommitLine: "Adjusted the agents' line on commits",
         sendingFeedback: "Asked to send feedback",
@@ -23600,7 +23601,8 @@ export const en = {
       leavingMeeting: "leaving the outside meeting",
       speakingInMeeting: "speaking in the outside meeting",
       showingInMeeting: "changing what the outside meeting sees",
-      answeringMeetingAsk: "passing on an answer to the outside meeting",
+      writingInMeeting: "writing in the outside meeting's chat",
+      knowingInMeeting: "learning who is who in the outside meeting",
       invitingToCall: "calling someone into the call",
       settingCommitLine: "adjusting the agents' line on commits",
       sendingFeedback: "preparing feedback",
@@ -29550,6 +29552,24 @@ export const en = {
       /** It, or its plan, answers only the people someone chose. */
       notYours: "I can't answer you: I only answer some people here.",
     },
+    /** What Lodi says out loud in a meeting held elsewhere, one short sentence each: people from outside hear it. */
+    meeting: {
+      /** To someone who isn't of the workspace, or whatever isn't for them. Never says there is something to hide. */
+      notShared: "Sorry, I can't share or do that here.",
+      whoSpoke: "I couldn't tell who said that. Who is it, and can you say it again?",
+      /** The same again: a name said out loud proves nothing. */
+      notSure: "I can't confirm it's you from here. Tell me in the app that it's you.",
+      /** What they asked for waits for their approval. */
+      needsYes: "That needs your yes in the app.",
+      failed: "That didn't work. The reason is in the app.",
+      /** The answer isn't for everyone there to hear. */
+      inApp: "I left the answer in the app.",
+      noChat: "This meeting's chat is closed to me.",
+      /** Written in the app, over the answers to what a member asks Lodi in a meeting someone else sent it to. */
+      asks: "What you ask me in the meeting, I answer here.",
+      /** The same when only the name on the meeting's page says it is them. */
+      asksByName: "Someone with your name is asking me things in a meeting. I answer here. If it's you, tell me.",
+    },
     /** Written once by the agent in the chat of a meeting held elsewhere, as it is let in; people from outside read it. */
     outside: {
       /** 400 characters at most with a 40-character `sender`. `name`: the agent's; `sender`: the first name of who sent it. */
@@ -29618,16 +29638,6 @@ export const en = {
     /** A file the reader may not open. */
     aFile: "a file",
     stopShowing: "Stop showing",
-    /**
-     * Something asked aloud in the meeting that waits for who sent Lodi there. {{words}} are a stranger's, whole. The two
-     * buttons under it are `doIt` and `notNow`; on an outside chat, which has none, `answerAsk` follows it instead.
-     */
-    asked: "Someone in the meeting asked: “{{words}}”",
-    doIt: "Do it",
-    notNow: "Not now",
-    answerAsk: "Answer “Do it” or “Not now”.",
-    /** In place of `doIt`, for something long. */
-    askLong: "This one is too long to do with one press. Write to Lodi what you want done.",
     /** Beside a refusal: opens the conversation where Lodi is busy, or that meeting's card. */
     openIt: "Open it",
     askAgain: "Ask again",
@@ -29726,6 +29736,8 @@ export const en = {
     seconds_other: "{{count}} seconds",
     joined_one: "{{count}} joined",
     joined_other: "{{count}} joined",
+    /** Of an outside meeting: its people who aren't of the workspace, by the names it showed. */
+    outsiders: "From outside: {{names}}",
     actionItems: "Action items",
     decisions: "Decisions",
     summary: "Summary",

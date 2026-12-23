@@ -53088,8 +53088,11 @@
   "chat.work.step.showingInMeeting": {
     "value": "Changed what the outside meeting sees"
   },
-  "chat.work.step.answeringMeetingAsk": {
-    "value": "Passed on an answer to the outside meeting"
+  "chat.work.step.writingInMeeting": {
+    "value": "Wrote in the outside meeting's chat"
+  },
+  "chat.work.step.knowingInMeeting": {
+    "value": "Learned who is who in the outside meeting"
   },
   "chat.work.step.invitingToCall": {
     "value": "Called someone into the call"
@@ -53499,8 +53502,11 @@
   "chat.activity.showingInMeeting": {
     "value": "changing what the outside meeting sees"
   },
-  "chat.activity.answeringMeetingAsk": {
-    "value": "passing on an answer to the outside meeting"
+  "chat.activity.writingInMeeting": {
+    "value": "writing in the outside meeting's chat"
+  },
+  "chat.activity.knowingInMeeting": {
+    "value": "learning who is who in the outside meeting"
   },
   "chat.activity.invitingToCall": {
     "value": "calling someone into the call"
@@ -66036,6 +66042,33 @@
   "call.aiSay.notYours": {
     "value": "I can't answer you: I only answer some people here."
   },
+  "call.meeting.notShared": {
+    "value": "Sorry, I can't share or do that here."
+  },
+  "call.meeting.whoSpoke": {
+    "value": "I couldn't tell who said that. Who is it, and can you say it again?"
+  },
+  "call.meeting.notSure": {
+    "value": "I can't confirm it's you from here. Tell me in the app that it's you."
+  },
+  "call.meeting.needsYes": {
+    "value": "That needs your yes in the app."
+  },
+  "call.meeting.failed": {
+    "value": "That didn't work. The reason is in the app."
+  },
+  "call.meeting.inApp": {
+    "value": "I left the answer in the app."
+  },
+  "call.meeting.noChat": {
+    "value": "This meeting's chat is closed to me."
+  },
+  "call.meeting.asks": {
+    "value": "What you ask me in the meeting, I answer here."
+  },
+  "call.meeting.asksByName": {
+    "value": "Someone with your name is asking me things in a meeting. I answer here. If it's you, tell me."
+  },
   "call.outside.hello": {
     "value": "Hi, I'm {{name}}, an AI, here for {{sender}}. I hear this meeting and write {{sender}} a summary of it. I stay quiet unless you call me: say \"{{name}}\" and ask. To send me away, say \"{{name}}, leave the meeting\"."
   },
@@ -66146,21 +66179,6 @@
   },
   "callMeeting.stopShowing": {
     "value": "Stop showing"
-  },
-  "callMeeting.asked": {
-    "value": "Someone in the meeting asked: “{{words}}”"
-  },
-  "callMeeting.doIt": {
-    "value": "Do it"
-  },
-  "callMeeting.notNow": {
-    "value": "Not now"
-  },
-  "callMeeting.answerAsk": {
-    "value": "Answer “Do it” or “Not now”."
-  },
-  "callMeeting.askLong": {
-    "value": "This one is too long to do with one press. Write to Lodi what you want done."
   },
   "callMeeting.openIt": {
     "value": "Open it"
@@ -66338,6 +66356,9 @@
       "one": "{{count}} joined",
       "other": "{{count}} joined"
     }
+  },
+  "callRecap.outsiders": {
+    "value": "From outside: {{names}}"
   },
   "callRecap.actionItems": {
     "value": "Action items"

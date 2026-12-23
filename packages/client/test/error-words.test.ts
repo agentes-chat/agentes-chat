@@ -590,7 +590,9 @@ const PLAIN_LINE = new Set([
   "meeting.not_recorded",
   "meeting.not_shown",
   "meeting.one_agent",
+  "meeting.outside",
   "meeting.token",
+  "meeting.unknown",
   "meeting.zoom",
   // Calls' media signaling (`sfu` joins): the device's media engine acts on these (rebuilds, stops, or says the call
   // moved to the person's other device), and a failed join is worded by the apps' own media errors.

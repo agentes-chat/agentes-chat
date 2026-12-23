@@ -75,8 +75,6 @@ export interface CallsApi {
   leaveMeeting(orgId: string, meetingId: string): Promise<CallMeetingCard>;
   /** Asks to join it once more, as a new meeting with a card of its own; only who sent it, until `againUntil`. */
   meetingAgain(orgId: string, meetingId: string): Promise<CallMeetingCard>;
-  /** Yes or no to something asked in the meeting (`asks`), once; only who sent Lodi there. */
-  decideMeetingAsk(orgId: string, meetingId: string, askId: string, yes: boolean): Promise<CallMeetingCard>;
   /** Shows one file to everyone in the meeting; null stops showing. */
   showInMeeting(orgId: string, meetingId: string, fileId: string | null): Promise<CallMeetingCard>;
   /** The person's answer to an invitation; one that no longer fits is refused with `meeting.invite_changed`. */
@@ -131,8 +129,6 @@ export function createCallsApi(request: Requester, options: { base?: string } = 
       request<CallMeetingCard>(`${meeting(orgId, meetingId)}/leave`, { method: "POST" }),
     meetingAgain: (orgId, meetingId) =>
       request<CallMeetingCard>(`${meeting(orgId, meetingId)}/again`, { method: "POST" }),
-    decideMeetingAsk: (orgId, meetingId, askId, yes) =>
-      request<CallMeetingCard>(`${meeting(orgId, meetingId)}/asks/${enc(askId)}`, { json: { do: yes } }),
     showInMeeting: (orgId, meetingId, fileId) =>
       request<CallMeetingCard>(`${meeting(orgId, meetingId)}/file`, { method: "PUT", json: { fileId } }),
     answerMeetingInvite: (orgId, inviteId, answer) =>
