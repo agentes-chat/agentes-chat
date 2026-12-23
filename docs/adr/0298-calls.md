@@ -408,8 +408,9 @@ event of the media server: their session is let go.
 
 An agent can't be asked to be discreet, so it isn't given what it shouldn't say. As a guest comes in, `calls.fresh_at` is
 set and the voice service makes every agent there forget what it knew, before the join is answered; one that can't
-(`guests` absent from its config) takes no guests. While a guest is there, the agent's context and notes hold no chat, title or
-parked work. What a guest asks runs in their own DM with that agent, by the rules of writing to it there, and so with
+(`guests` absent from its config) takes no guests. One back within two minutes of a drop finds them as they were; one who
+pressed Leave, or never arrived, makes them forget again. While a guest is there, the agent's context and notes hold no
+chat, title or parked work. What a guest asks runs in their own DM with that agent, by the rules of writing to it there, and so with
 their reach. Work asked before they came answers in the conversation, and the call hears only that it did.
 
 **Pace.** `agents.call_pace` (slower, normal, faster) is how fast an agent speaks, changed by whoever edits it, on its page or
