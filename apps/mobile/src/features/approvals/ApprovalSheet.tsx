@@ -14,7 +14,7 @@ import { capitalize, nextLabel, whenAt } from "@agenteschat/client/lib/format";
 import { plainLine } from "@agenteschat/client/lib/markdown";
 import { LinearGradient } from "expo-linear-gradient";
 import type { TFunction } from "i18next";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import {
@@ -220,36 +220,42 @@ function Request({
   // What led to it: the message its run answers, to open in its conversation.
   const trigger = useApprovalTrigger(orgId, a.id, Boolean(a.runId)).data;
 
+  // The sheet can be closed before the answer comes: it still says how the decision went, and closes nothing else.
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
   /** `withAlways`: "Always approve", this one and the agent's next ones of its kind; `why`: a refusal's reason. */
   const done = (decision: "approve" | "refuse", withAlways = false, why = reason) => {
     decisionHaptic(decision);
-    decide.mutate(
-      {
-        id: a.id,
-        decision,
-        ...(withAlways ? { always: true } : {}),
-        ...(decision === "refuse" && why.trim() ? { reason: why.trim() } : {}),
+    const answer = {
+      id: a.id,
+      decision,
+      ...(withAlways ? { always: true } : {}),
+      ...(decision === "refuse" && why.trim() ? { reason: why.trim() } : {}),
+    };
+    decide.mutateAsync(answer).then(
+      () => {
+        toast({
+          ...(withAlways
+            ? approveAlwaysToast(t, name, alwaysRoutineName(t, a))
+            : {
+                title: decision === "approve" ? t("mobile.approval.approved") : t("mobile.approval.refused"),
+                subtitle:
+                  decision === "approve"
+                    ? runAt
+                      ? t("mobile.approval.approvedAhead", { when: runAt })
+                      : t(`mobile.approval.approvedSub${g}`, { name })
+                    : t(`mobile.approval.refusedSub${g}`, { name }),
+              }),
+          agentId: a.agentId,
+        });
+        if (open.current) onClose();
       },
-      {
-        onSuccess: () => {
-          toast({
-            ...(withAlways
-              ? approveAlwaysToast(t, name, alwaysRoutineName(t, a))
-              : {
-                  title: decision === "approve" ? t("mobile.approval.approved") : t("mobile.approval.refused"),
-                  subtitle:
-                    decision === "approve"
-                      ? runAt
-                        ? t("mobile.approval.approvedAhead", { when: runAt })
-                        : t(`mobile.approval.approvedSub${g}`, { name })
-                      : t(`mobile.approval.refusedSub${g}`, { name }),
-                }),
-            agentId: a.agentId,
-          });
-          onClose();
-        },
-        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
-      },
+      () => toast({ title: t("mobile.app.failed"), icon: "x" }),
     );
   };
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Approval } from "@agenteschat/client";
 import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import {
   ADA_ID,
   asked,
@@ -101,6 +102,24 @@ describe("deciding a request", () => {
     await press("Approve all", { hold: 800 });
     const approved = asked(state, "approvals.decideMany").map((args) => new Set(args[1] as string[]));
     expect(approved).toEqual([new Set(["send", "merge"])]);
+  });
+
+  test("a decision that fails after its sheet was closed still says so", async () => {
+    let fails = (_: Error) => {};
+    const Closes = () => {
+      const [open, setOpen] = useState(true);
+      return open ? <ApprovalSheet id="merge" onClose={() => setOpen(false)} /> : null;
+    };
+    await show(<Closes />, {
+      state: withApprovals(merge()),
+      server: (api) => {
+        api.approvals.approve = () => new Promise((_, no) => (fails = no));
+      },
+    });
+    await press("Approve");
+    await press("Close");
+    fails(new Error("offline"));
+    await until(() => expect(words()).toContain("That didn't work"));
   });
 
   test("what can be undone is approved by a tap", async () => {
