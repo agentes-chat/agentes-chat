@@ -92,7 +92,12 @@ test("for an agent with no AI, what the person already has comes first, then a n
 
 test("the workspace's keys are there only for who may add them", async () => {
   await page(<ConnectAiStart />, { admin: false });
-  expect(controls()).toEqual(["mine1@example.com, Max", "mine2@example.com, Max", ...PLANS, "Start free with OpenCode"]);
+  expect(controls()).toEqual([
+    "mine1@example.com, Max",
+    "mine2@example.com, Max",
+    ...PLANS,
+    "Start free with OpenCode",
+  ]);
 });
 
 test("many are the three with most room and one row that opens them all", async () => {
