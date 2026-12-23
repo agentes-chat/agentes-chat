@@ -8,7 +8,7 @@ import {
   MailAuthError,
 } from "../src";
 
-const ADA = "ada.acme@agents.example.com";
+const ADA = "ada@acme.agents.example.com";
 const NONE = "0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b";
 
 /** A MillionSend where Ada has an inbox and got one email. */
@@ -66,6 +66,17 @@ describe("inboxes", () => {
     expect([taken.code, taken.retryable]).toEqual(["address_taken", true]);
   });
 
+  test("an address is on the domain or one label under it, and nowhere else", async () => {
+    const { mail } = createFakeMillionSend();
+    for (const host of ["agents.example.com", "globex.agents.example.com"]) {
+      await mail.createInbox({ address: `ada@${host}`, fromNames: ["Ada"] });
+    }
+    for (const host of ["a.b.agents.example.com", "example.com", "otheragents.example.com", "agents.example.com.net"]) {
+      const refused = await failure(mail.createInbox({ address: `ada@${host}`, fromNames: ["Ada"] }));
+      expect([refused.code, refused.retryable]).toEqual(["validation_error", false]);
+    }
+  });
+
   test("a From name MillionSend refuses gives way to the next one, on creating and on renaming", async () => {
     const ms = createFakeMillionSend();
     const names = ["Ada, AI agent at acme.example", "Ada, AI agent", "AI agent"];
@@ -81,7 +92,7 @@ describe("inboxes", () => {
     const { ms, mail } = await setup();
     for (const name of ["plan_limit_reached", "restricted_api_key"]) {
       ms.next("POST /inboxes", { status: 403, name });
-      const error = await failure(mail.createInbox({ address: `x.${ADA}`, fromNames: ["X"] }));
+      const error = await failure(mail.createInbox({ address: `x-${ADA}`, fromNames: ["X"] }));
       expect([error.code, error.retryable]).toEqual([name, false]);
     }
   });
@@ -164,8 +175,10 @@ describe("receiving", () => {
         heldReason: "injection",
       });
       const got = await mail.received(emailId, inboxId);
-      expect(got).toMatchObject({ verdict, heldReason: "injection", text: null, attachments: [], headers: {} });
+      const heldReason = verdict === "quarantined" ? "injection" : null;
+      expect(got).toMatchObject({ verdict, heldReason, text: null, attachments: [], headers: {} });
       expect(JSON.stringify(got)).not.toContain("secret words");
+      if (verdict !== "quarantined") continue;
       ms.release(emailId);
       expect(await mail.received(emailId, inboxId)).toMatchObject({ verdict: "released", text: "secret words" });
     }
@@ -173,7 +186,7 @@ describe("receiving", () => {
 
   test("the verdict is the one for the inbox asked about", async () => {
     const { ms, mail, inboxId } = await setup();
-    const leo = "leo.acme@agents.example.com";
+    const leo = "leo@acme.agents.example.com";
     const other = await mail.createInbox({ address: leo, fromNames: ["Leo"] });
     const { emailId } = ms.deliver({ to: [ADA, leo], from: "bia@example.com", verdicts: { [leo]: "quarantined" } });
     expect(await mail.received(emailId, inboxId)).toMatchObject({ verdict: "clean", text: "Hello there." });
@@ -181,6 +194,30 @@ describe("receiving", () => {
     // Gone, and another inbox's.
     expect(await mail.received(NONE, inboxId)).toBeNull();
     expect(await mail.received(emailId, NONE)).toBeNull();
+  });
+
+  test("so are the sender's trust and the reason it is held, whichever inbox is older", async () => {
+    const { ms, mail, inboxId } = await setup();
+    const leo = "leo@acme.agents.example.com";
+    const other = await mail.createInbox({ address: leo, fromNames: ["Leo"] });
+    const both = { to: [ADA, leo], from: "bia@example.com", heldReason: "phishing" };
+    const { emailId } = ms.deliver({
+      ...both,
+      trusts: { [ADA]: "known_thread", [leo]: "unauthenticated" },
+      verdicts: { [leo]: "quarantined" },
+    });
+    expect(await mail.received(emailId, inboxId)).toMatchObject({ trust: "known_thread", heldReason: null });
+    expect(await mail.received(emailId, other.inboxId)).toMatchObject({
+      verdict: "quarantined",
+      trust: "unauthenticated",
+      heldReason: "phishing",
+    });
+    const reply = ms.deliver({ ...both, trusts: { [ADA]: "unauthenticated", [leo]: "known_thread" } });
+    expect((await mail.received(reply.emailId, other.inboxId))?.trust).toBe("known_thread");
+    // No answer about it: never the older inbox's trust.
+    ms.next("/threads/", { status: 404, name: "not_found" });
+    const first = ms.deliver({ ...both, trust: "known_thread" });
+    expect((await mail.received(first.emailId, other.inboxId))?.trust).toBe("unauthenticated");
   });
 
   test("what arrived since a moment, held and not, page by page", async () => {
@@ -205,19 +242,19 @@ describe("receiving", () => {
 
 describe("attachments", () => {
   async function withFile(data: Uint8Array, virus = false) {
-    const { ms, mail } = await setup();
+    const { ms, mail, inboxId } = await setup();
     const { emailId } = ms.deliver({
       to: ADA,
       from: "bia@example.com",
       attachments: [{ name: "a.pdf", contentType: "application/pdf", data }],
       virus,
     });
-    return { ms, mail, emailId, id: ms.received.get(emailId)?.attachments[0]?.id ?? "" };
+    return { ms, mail, inboxId, emailId, id: ms.received.get(emailId)?.attachments[0]?.id ?? "" };
   }
 
   test("its bytes come by the signed link, without the key", async () => {
-    const { ms, mail, emailId, id } = await withFile(new Uint8Array([1, 2, 3]));
-    expect(await mail.attachment(emailId, id)).toEqual({
+    const { ms, mail, inboxId, emailId, id } = await withFile(new Uint8Array([1, 2, 3]));
+    expect(await mail.attachment(inboxId, emailId, id)).toEqual({
       filename: "a.pdf",
       contentType: "application/pdf",
       data: new Uint8Array([1, 2, 3]),
@@ -227,17 +264,55 @@ describe("attachments", () => {
 
   test("one with a virus, one past 10 MB, one missing and an id that names another path are refused", async () => {
     const virus = await withFile(new Uint8Array(1), true);
-    expect((await failure(virus.mail.attachment(virus.emailId, virus.id))).code).toBe("email_blocked");
+    expect((await failure(virus.mail.attachment(virus.inboxId, virus.emailId, virus.id))).code).toBe("email_blocked");
     const big = await withFile(new Uint8Array(10 * 1024 * 1024 + 1));
-    await expect(big.mail.attachment(big.emailId, big.id)).rejects.toBeInstanceOf(FileTooLargeError);
-    expect((await failure(big.mail.attachment(big.emailId, NONE))).code).toBe("not_found");
+    await expect(big.mail.attachment(big.inboxId, big.emailId, big.id)).rejects.toBeInstanceOf(FileTooLargeError);
+    expect((await failure(big.mail.attachment(big.inboxId, big.emailId, NONE))).code).toBe("not_found");
     big.ms.calls.length = 0;
-    expect((await failure(big.mail.attachment(big.emailId, ".."))).retryable).toBe(false);
-    expect(big.ms.calls).toEqual([]);
+    expect((await failure(big.mail.attachment(big.inboxId, big.emailId, ".."))).code).toBe("not_found");
+    expect((await failure(big.mail.attachment(big.inboxId, "..", big.id))).code).toBe("not_found");
+    expect(big.ms.calls.map((c) => c.path)).toEqual([`/emails/receiving/${big.emailId}?html_format=cid`]);
+  });
+
+  test("a held email's file, and one of another inbox's email, never leave MillionSend", async () => {
+    const { ms, mail, inboxId, emailId, id } = await withFile(new Uint8Array(1));
+    const leo = "leo@acme.agents.example.com";
+    const other = await mail.createInbox({ address: leo, fromNames: ["Leo"] });
+    expect((await failure(mail.attachment(other.inboxId, emailId, id))).code).toBe("not_found");
+    for (const verdict of ["pending", "quarantined", "suspicious"] as const) {
+      const held = ms.deliver({
+        to: [ADA, leo],
+        from: "bia@example.com",
+        verdicts: { [ADA]: verdict },
+        attachments: [{ name: "a.pdf", data: new Uint8Array(1) }],
+      });
+      const file = ms.received.get(held.emailId)?.attachments[0]?.id ?? "";
+      const refused = await failure(mail.attachment(inboxId, held.emailId, file));
+      expect([refused.code, refused.retryable]).toEqual(["not_found", false]);
+      expect((await mail.attachment(other.inboxId, held.emailId, file)).data).toHaveLength(1);
+    }
+  });
+
+  test("a signed link that can't be opened is in no error", async () => {
+    const { ms, inboxId, emailId, id } = await withFile(new Uint8Array(1));
+    const mail = createAgentMail({
+      apiKey: "test-key-not-real",
+      baseUrl: ms.baseUrl,
+      webhookSecret: ms.webhookSecret,
+      domain: "agents.example.com",
+      fetch: (async (url: string, init?: RequestInit) => {
+        if (!url.includes("signature=")) return ms.fetch(url, init);
+        throw Object.assign(new Error(`UnexpectedRedirect fetching "${url}"`), { code: "UnexpectedRedirect" });
+      }) as unknown as typeof fetch,
+    });
+    const error = await failure(mail.attachment(inboxId, emailId, id));
+    expect([error.code, error.retryable]).toEqual(["unreachable", true]);
+    expect(error.message).toContain("UnexpectedRedirect");
+    expect(`${error.message} ${error.stack}`).not.toContain("signature=");
   });
 
   test("a link outside MillionSend's API is not followed", async () => {
-    const { emailId, id } = await withFile(new Uint8Array(1));
+    const { ms, inboxId, emailId, id } = await withFile(new Uint8Array(1));
     for (const link of ["https://files.example.net/x", "https://mail.example.com.example.net/x"]) {
       const asked: string[] = [];
       const mail = createAgentMail({
@@ -245,12 +320,13 @@ describe("attachments", () => {
         baseUrl: "https://mail.example.com",
         webhookSecret: "test-webhook-secret-not-real",
         domain: "agents.example.com",
-        fetch: (async (url: string) => {
+        fetch: (async (url: string, init?: RequestInit) => {
+          if (url.includes("html_format")) return ms.fetch(url, init);
           asked.push(url);
           return Response.json({ id, download_url: link });
         }) as unknown as typeof fetch,
       });
-      expect((await failure(mail.attachment(emailId, id))).code).toBe("bad_link");
+      expect((await failure(mail.attachment(inboxId, emailId, id))).code).toBe("bad_link");
       expect(asked).toHaveLength(1);
     }
   });
@@ -265,6 +341,32 @@ describe("answering", () => {
     expect(ms.sent[0]).toMatchObject({ to: ["bia@example.com"], cc: [], bcc: [], approved: false });
     expect(await mail.reply({ ...answer, text: "Thank you.", key: "a:reply" })).toEqual(sent);
     expect(ms.sent).toHaveLength(1);
+  });
+
+  test("an email with a Reply-To is answered there, and not to its sender", async () => {
+    const { ms, mail, inboxId } = await setup();
+    const { emailId, threadId } = ms.deliver({ to: ADA, from: "bia@example.com", replyTo: ["billing@example.com"] });
+    await mail.reply({ inboxId, threadId, emailId, text: "Hi", key: "k" });
+    expect(ms.sent[0]?.to).toEqual(["billing@example.com"]);
+  });
+
+  test("a second held reply to an email takes the first one's draft", async () => {
+    const { ms, mail, answer, inboxId } = await setup();
+    ms.state.holdReplies = ["send_policy"];
+    const one = await mail.reply({ ...answer, text: "One", key: "1" });
+    const two = await mail.reply({ ...answer, text: "Two", key: "2" });
+    if (one.state !== "held" || two.state !== "held") throw new Error("expected them held");
+    expect(two.draftId).toBe(one.draftId);
+    await mail.sendDraft({ inboxId, draftId: two.draftId, key: "2:draft" });
+    expect(ms.sent.map((e) => e.text)).toEqual(["Two"]);
+    // Sent, it is no longer the unsent one.
+    const three = await mail.reply({ ...answer, text: "Three", key: "3" });
+    if (three.state !== "held") throw new Error("expected it held");
+    expect(three.draftId).not.toBe(one.draftId);
+    // The key of a reply whose draft was deleted leads nowhere.
+    await mail.deleteDraft(inboxId, three.draftId);
+    const gone = await failure(mail.reply({ ...answer, text: "Three", key: "3" }));
+    expect([gone.code, gone.retryable]).toEqual(["not_found", false]);
   });
 
   test("a held one is not called sent, and goes on only for how much an agent may write alone", async () => {
@@ -331,6 +433,19 @@ describe("drafts", () => {
     ms.next("PATCH /inboxes/", { status: 409, name: "validation_error" });
     const changed = await failure(mail.createDraft({ inboxId, ...content, answers }));
     expect([changed.code, changed.retryable]).toEqual(["draft_changed", true]);
+  });
+
+  test("one changed while it was being sent has not failed", async () => {
+    const { ms, mail, inboxId } = await setup();
+    const { draftId } = await mail.createDraft({ inboxId, ...content });
+    for (const status of ["draft", "pending_approval"] as const) {
+      Object.assign(ms.drafts.get(draftId) ?? {}, { status });
+      ms.next("/send", { status: 409, name: "validation_error" });
+      const changed = await failure(mail.sendDraft({ inboxId, draftId, key: "k" }));
+      expect([changed.code, changed.retryable]).toEqual(["draft_changed", true]);
+    }
+    await mail.sendDraft({ inboxId, draftId, key: "k" });
+    expect(ms.sent).toHaveLength(1);
   });
 
   test("one rejected or expired there, or held even so, has failed", async () => {

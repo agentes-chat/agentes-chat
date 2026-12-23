@@ -3,7 +3,8 @@
  * inbox per agent, all in one team, reached with one full access key.
  *
  * Such a key reads the content of held mail too, and sending a draft with it counts there as a person's approval.
- * So this adapter hands out nothing of an email that isn't clean, and whoever sends a draft has to hold it first.
+ * So this adapter hands out no text, headers or files of an email that isn't clean or released, and whoever sends a
+ * draft has to hold it first.
  */
 import { simpleParser } from "mailparser";
 import { arr, type Obj, obj, parseAddressList, str, toIsoDate } from "./composio-mail";
@@ -61,7 +62,7 @@ export interface ReceivedMail {
   /** The verdict for the inbox asked about: another inbox of the same email may have another. */
   verdict: AgentMailVerdict;
   trust: AgentMailTrust;
-  /** Why it is or was held (`phishing`, `injection`, `virus`…). */
+  /** Why this inbox holds or held it (`phishing`, `injection`, `virus`…). */
   heldReason: string | null;
   authentication: { spf: string; dkim: string; dmarc: string };
   from: MailAddress;
@@ -134,11 +135,17 @@ export interface AgentMail {
   received(emailId: string, inboxId: string): Promise<ReceivedMail | null>;
   /** What every inbox of the team got since then, newest first, 100 at a time; `held`: only what is held. */
   receivedSince(q: { since: Date; held: boolean; after?: string }): Promise<{ items: ReceivedRef[]; next?: string }>;
+  /** `not_found` for a file of an email this inbox didn't get, or whose verdict here isn't clean or released. */
   attachment(
+    inboxId: string,
     emailId: string,
     attachmentId: string,
   ): Promise<{ filename: string; contentType: string; data: Uint8Array }>;
-  /** Answers one email to its sender alone, by MillionSend's rules for agents. `key`: once per email of ours. */
+  /**
+   * Answers one email by MillionSend's rules for agents. It goes to the email's Reply-To when it has one, and not to
+   * its sender: unless `replyTo` is empty or `from` alone, use `createDraft`, which names its recipients. Held, it
+   * takes the place of the unsent draft that already answers this email. `key`: once per email of ours.
+   */
   reply(r: {
     inboxId: string;
     threadId: string;
@@ -213,7 +220,9 @@ export function createAgentMail(options: {
     try {
       return await http(url, { ...init, redirect: "error", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
     } catch (error) {
-      const why = error instanceof Error ? error.message : String(error);
+      // Never its message: Bun puts the whole address in it, and a download link opens the file without a key.
+      const { code, name } = error as { code?: unknown; name?: string };
+      const why = typeof code === "string" ? code : name;
       throw new AgentMailError(`could not reach MillionSend: ${why}`, true, "unreachable");
     }
   }
@@ -308,6 +317,66 @@ export function createAgentMail(options: {
     threadId: str(data.thread_id) ?? null,
   });
 
+  const draftChanged = () => new AgentMailError("The draft was sent or changed meanwhile", true, "draft_changed");
+
+  async function received(emailId: string, inboxId: string): Promise<ReceivedMail | null> {
+    // `cid`: without it every picture comes inside the HTML, which is not read.
+    const answer = await request("GET", `/emails/receiving/${idOf(emailId)}?html_format=cid`);
+    if (answer.status === 404) return null;
+    if (!ok(answer)) throw refused(answer);
+    const { data } = answer;
+    const here = arr(data.inboxes)
+      .map(obj)
+      .find((i) => i.inbox_id === inboxId);
+    if (!here) return null;
+    const verdict = (str(here.verdict) ?? "pending") as AgentMailVerdict;
+    const readable = verdict === "clean" || verdict === "released";
+    let screening = obj(data.screening);
+    if (data.inbox_id !== inboxId) {
+      // That one is for the oldest inbox the email reached: this inbox's own is on its copy. Missing there (still
+      // being checked, or just gone), the sender stays unproved.
+      const path = `/inboxes/${idOf(inboxId)}/threads/${idIn(here, "thread_id")}/emails/${emailId}`;
+      const own = await request("GET", `${path}?include_quarantined=true`);
+      if (own.status !== 404 && !ok(own)) throw refused(own);
+      screening = obj(own.data.screening);
+    }
+    const authentication = obj(data.authentication);
+    const headers = obj(data.headers) as Record<string, string>;
+    const address = (str(data.from) ?? "").toLowerCase();
+    const senders = await fromHeader(str(headers.from) ?? "");
+    return {
+      emailId,
+      threadId: idIn(here, "thread_id"),
+      verdict,
+      trust: (str(screening.sender_trust) ?? "unauthenticated") as AgentMailTrust,
+      heldReason: str(screening.quarantine_reason) ?? null,
+      authentication: {
+        spf: str(authentication.spf) ?? "unknown",
+        dkim: str(authentication.dkim) ?? "unknown",
+        dmarc: str(authentication.dmarc) ?? "unknown",
+      },
+      from: senders.find((s) => s.address === address) ?? { address },
+      soleFrom: senders.length === 1 && senders[0]?.address === address,
+      to: addressesOf(data.to),
+      cc: addressesOf(data.cc),
+      replyTo: addressesOf(data.reply_to),
+      subject: str(data.subject) ?? "",
+      at: toIsoDate(data.created_at) ?? new Date(0).toISOString(),
+      headers: readable ? headers : {},
+      text: readable ? (str(data.extracted_text) ?? str(data.text) ?? "") : null,
+      attachments: readable
+        ? arr(data.attachments)
+            .map(obj)
+            .map((a) => ({
+              id: str(a.id) ?? "",
+              name: str(a.filename) ?? "attachment",
+              size: typeof a.size === "number" ? a.size : 0,
+              contentType: str(a.content_type) ?? "application/octet-stream",
+            }))
+        : [],
+    };
+  }
+
   return {
     domain: options.domain,
 
@@ -354,55 +423,7 @@ export function createAgentMail(options: {
       if (deleted.status !== 404 && !ok(deleted)) throw refused(deleted);
     },
 
-    async received(emailId, inboxId) {
-      // `cid`: without it every picture comes inside the HTML, which is not read.
-      const answer = await request("GET", `/emails/receiving/${idOf(emailId)}?html_format=cid`);
-      if (answer.status === 404) return null;
-      if (!ok(answer)) throw refused(answer);
-      const { data } = answer;
-      const here = arr(data.inboxes)
-        .map(obj)
-        .find((i) => i.inbox_id === inboxId);
-      if (!here) return null;
-      const verdict = (str(here.verdict) ?? "pending") as AgentMailVerdict;
-      const readable = verdict === "clean" || verdict === "released";
-      const screening = obj(data.screening);
-      const authentication = obj(data.authentication);
-      const headers = obj(data.headers) as Record<string, string>;
-      const address = (str(data.from) ?? "").toLowerCase();
-      const senders = await fromHeader(str(headers.from) ?? "");
-      return {
-        emailId,
-        threadId: idIn(here, "thread_id"),
-        verdict,
-        trust: (str(screening.sender_trust) ?? "unauthenticated") as AgentMailTrust,
-        heldReason: str(screening.quarantine_reason) ?? null,
-        authentication: {
-          spf: str(authentication.spf) ?? "unknown",
-          dkim: str(authentication.dkim) ?? "unknown",
-          dmarc: str(authentication.dmarc) ?? "unknown",
-        },
-        from: senders.find((s) => s.address === address) ?? { address },
-        soleFrom: senders.length === 1 && senders[0]?.address === address,
-        to: addressesOf(data.to),
-        cc: addressesOf(data.cc),
-        replyTo: addressesOf(data.reply_to),
-        subject: str(data.subject) ?? "",
-        at: toIsoDate(data.created_at) ?? new Date(0).toISOString(),
-        headers: readable ? headers : {},
-        text: readable ? (str(data.extracted_text) ?? str(data.text) ?? "") : null,
-        attachments: readable
-          ? arr(data.attachments)
-              .map(obj)
-              .map((a) => ({
-                id: str(a.id) ?? "",
-                name: str(a.filename) ?? "attachment",
-                size: typeof a.size === "number" ? a.size : 0,
-                contentType: str(a.content_type) ?? "application/octet-stream",
-              }))
-          : [],
-      };
-    },
+    received,
 
     async receivedSince({ since, held, after }) {
       const query = new URLSearchParams({ since: since.toISOString(), limit: "100" });
@@ -422,7 +443,12 @@ export function createAgentMail(options: {
       return { items, ...(data.has_more === true && last ? { next: last.emailId } : {}) };
     },
 
-    async attachment(emailId, attachmentId) {
+    async attachment(inboxId, emailId, attachmentId) {
+      // The key opens every inbox's files, held ones too, and the ids come from a model.
+      const mail = await received(emailId, inboxId);
+      if (!mail?.attachments.some((a) => a.id === attachmentId)) {
+        throw new AgentMailError("This inbox has no such file", false, "not_found");
+      }
       const { data } = await call("GET", `/emails/receiving/${idOf(emailId)}/attachments/${idOf(attachmentId)}`);
       const url = str(data.download_url) ?? "";
       // Signed, so it takes no key: one that leaves MillionSend's API is not followed.
@@ -481,7 +507,7 @@ export function createAgentMail(options: {
         const path = `/inboxes/${idOf(inboxId)}/drafts/${draftId}`;
         const patched = await request("PATCH", path, { ...content, attachments: null });
         if (patched.status === 409) {
-          throw new AgentMailError("The draft was sent or changed meanwhile", true, "draft_changed");
+          throw draftChanged();
         }
         if (!ok(patched)) throw refused(patched);
       }
@@ -495,6 +521,7 @@ export function createAgentMail(options: {
         const { data } = await call("GET", `/inboxes/${idOf(inboxId)}${draft}`);
         const sent = sentDraft(data);
         if (sent) return sent;
+        if (data.status === "draft" || data.status === "pending_approval") throw draftChanged();
         throw new AgentMailError(`The draft is ${str(data.status) ?? "closed"} at MillionSend`, false, "draft_closed");
       }
       if (answer.status === 202) {
