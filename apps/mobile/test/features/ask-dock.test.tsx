@@ -2,9 +2,9 @@ import { describe, expect, test } from "bun:test";
 import type { SecretRequest } from "@agenteschat/client";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { meAsAdmin, withChatPrefs } from "../../../web/test/fake-api";
-import { message, openChat, pass } from "../chat";
-import { chatList } from "../native";
-import { ADA_ID, ENG_ID, field, press, seedState, type } from "../render";
+import { above, drag, message, openChat, pass } from "../chat";
+import { chatList, styleOf } from "../native";
+import { ADA_ID, ENG_ID, field, on, press, seedState, toPress, type } from "../render";
 import { approval } from "./fixtures";
 
 /** Ada asks me for a secret in this message of #eng. */
@@ -46,6 +46,21 @@ describe("the requests over the field", () => {
     await act(async () => chatList.props.onStartReached());
     await pass();
     expect(field("New key").value).toBe("correct horse");
+  });
+
+  test("a card pulled down takes the edge of the next one with it: nothing stays where it stood", async () => {
+    const state = withChatPrefs(seedState(), { dockRequests: true });
+    state.messages = [asks("m-1", "First key"), asks("m-2", "Second key")];
+    await openChat({ state });
+    const pulled = (el: Element) => {
+      let y = 0;
+      for (const move of styleOf(el).transform ?? []) y += move.translateY ?? 0;
+      return y;
+    };
+    await drag(on().getByText("First key"), 0, 30);
+    const card = [...above(toPress("Fold the request"))].find((at) => pulled(at) > 0) as Element;
+    const dock = [...(card.parentElement?.children ?? [])];
+    expect(new Set(dock.map(pulled))).toEqual(new Set([pulled(card)]));
   });
 
   test("an administrator who reads a channel they aren't in decides in the message: no field stands there", async () => {

@@ -171,7 +171,6 @@ export function AskDock({
   const foot = card ? 0 : SPACE[2];
   return (
     <View style={card ? styles.dock : null}>
-      {shown ? <Behind on={dock.entries.length > 1} still={still} /> : null}
       {cards.map(({ key, node, leaves }) => (
         <DockCard
           key={key}
@@ -179,6 +178,7 @@ export function AskDock({
           enters={still ? null : stood.current ? "next" : "arrive"}
           leaves={card ? "pass" : "leave"}
           foot={foot}
+          more={dock.entries.length > 1}
           own={own}
           onUse={hold}
           onFold={fold}
@@ -214,7 +214,10 @@ function useLeavingCard(card: Docked | null, ms: number): Docked | null {
   return drawn && drawn.key !== key ? drawn : null;
 }
 
-/** The edge of the next request, behind the one in front: it comes up a little after the card it stands behind. */
+/**
+ * The edge of the next request, behind the one in front: it comes up a little after the card it stands behind, and goes
+ * where that one goes.
+ */
 function Behind({ on, still }: { on: boolean; still: boolean }) {
   const { colors, fieldEdges } = useTheme();
   const reduced = useReducedMotion();
@@ -247,6 +250,7 @@ function DockCard({
   enters,
   leaves,
   foot,
+  more,
   own,
   onUse,
   onFold,
@@ -258,6 +262,8 @@ function DockCard({
   leaves: "leave" | "pass";
   /** How far over the dock's foot it leaves from. */
   foot: number;
+  /** Another one waits behind it. */
+  more: boolean;
   own: string | null;
   /** A finger is on it, or a field of it was entered with none (a screen reader, a keyboard's Tab). */
   onUse: () => void;
@@ -367,6 +373,7 @@ function DockCard({
         moving,
       ]}
     >
+      <Behind on={more} still={enters === null} />
       <GestureDetector gesture={pan}>
         <View
           collapsable={false}
