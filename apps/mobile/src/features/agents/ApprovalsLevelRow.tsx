@@ -16,6 +16,7 @@ import { managesAgent } from "@agenteschat/client/lib/audience";
 import { useTranslation } from "react-i18next";
 import { GroupedList, GroupedRow, useToast } from "@/ui";
 import { useFailed } from "../routines/hooks";
+import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 
@@ -102,6 +103,8 @@ export function WorkspaceApprovalsRow() {
   const set = useSetWorkspaceApprovalsLevel(orgId);
   const level = (set.isPending ? set.variables?.level : undefined) ?? settings.data?.approvalsLevel ?? "risky";
   const title = t("approvalsLevel.title");
+  if (settings.isError && !settings.data)
+    return <LoadFailed error={settings.error} onRetry={() => void settings.refetch()} />;
   const own = ownApprovalsCount(agents);
   const choose = async () => {
     const picked = await pickOne({
@@ -118,7 +121,7 @@ export function WorkspaceApprovalsRow() {
       <GroupedRow
         label={title}
         hint={{ name: t("common.about", { label: title }), text: t("approvalsLevel.workspaceHelp") }}
-        value={t(`approvalsLevel.${level}.title`)}
+        value={settings.data ? t(`approvalsLevel.${level}.title`) : ""}
         menu
         disabled={set.isPending || !settings.data}
         onPress={() => void choose()}

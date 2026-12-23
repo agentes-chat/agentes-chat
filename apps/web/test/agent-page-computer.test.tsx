@@ -143,12 +143,11 @@ describe("the agent page's one entry: its status line", () => {
     cleanup();
     // No computer: for who may pick one, the row that picks it says so alone, never a second "Computador" row.
     const noComputer = { machine: null, desktop: { available: false, reason: "no_computer" } } as const;
-    expect(await entryOf(noComputer)).toBeNull();
-    expect(screen().getAllByText("Trabalha no")).toHaveLength(1);
-    expect(screen().queryAllByText("Computador")).toHaveLength(0);
+    expect(line(await entryOf(noComputer))).toBeNull();
+    expect(screen().getAllByText("Computador")).toHaveLength(1);
     cleanup();
     // It uses neither, with no computer either: still the one row.
-    expect(await entryOf({ ...neither, machine: null })).toBeNull();
+    expect(line(await entryOf({ ...neither, machine: null }))).toBeNull();
     cleanup();
     // Anyone else can't pick one: the line alone, nothing to press and nothing that opens.
     const row = await entryOf({ ...noComputer, role: "member" });

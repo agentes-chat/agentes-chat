@@ -6,11 +6,11 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { SUPPORT_CHAT_ROUTE } from "@/features/me/support-chat";
 import { useOrg } from "@/providers/org";
-import { LineIcon, ROW_CARD_INSET, RowAction, Text, useTheme, useToast } from "@/ui";
+import { Icon, LineIcon, PressScale, ROW_CARD_INSET, RowAction, Text, useTheme, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { boldRuns } from "./actions";
 import { useRowGrows } from "./ClippedMessage";
-import { useCardTop, useMessageCardFrame } from "./look";
+import { CUT_CARD, useCardTop, useMessageCardFrame } from "./look";
 import { useRowMeId } from "./row-data";
 
 /**
@@ -52,30 +52,46 @@ export function FeedbackOfferRow({ message: m }: { message: Message }) {
       ? t("feedback.offer.alwaysOn")
       : null
     : t(cloud ? "feedback.offer.goesCloud" : "feedback.offer.goesServer");
+  const show = () => {
+    grows?.(!open);
+    setOpen(!open);
+  };
   return (
     <View accessibilityLabel={t("feedback.offer.group")} style={[styles.one, cardTop, card.style]}>
       <View style={styles.tx}>
         <LineIcon name={sent ? "check" : "flag"} size={15} color={colors.muted} variant="small" />
       </View>
       <View style={styles.body}>
-        <View style={styles.tx}>
-          <Text variant="small" tone="ink2">
-            {boldRuns(words as string).map((r, i) =>
-              r.bold ? (
-                <Text key={String(i)} variant="small" tone="ink" style={styles.bold}>
-                  {r.text}
-                </Text>
-              ) : (
-                r.text
-              ),
-            )}
-          </Text>
-          {under ? (
-            <Text variant="footnote" tone="faint" style={styles.detail}>
-              {under}
+        <PressScale
+          to={1}
+          haptic={false}
+          onPress={show}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityHint={t(open ? "feedback.offer.hide" : "feedback.offer.see")}
+          style={styles.tx}
+          contentStyle={styles.words}
+        >
+          <View style={styles.body}>
+            <Text variant="small" tone="ink2">
+              {boldRuns(words as string).map((r, i) =>
+                r.bold ? (
+                  <Text key={String(i)} variant="small" tone="ink" style={styles.bold}>
+                    {r.text}
+                  </Text>
+                ) : (
+                  r.text
+                ),
+              )}
             </Text>
-          ) : null}
-        </View>
+            {under ? (
+              <Text variant="footnote" tone="faint" style={styles.detail}>
+                {under}
+              </Text>
+            ) : null}
+          </View>
+          <Icon name={open ? "up" : "down"} size={16} color={colors.muted} />
+        </PressScale>
         {open ? (
           <View style={[styles.report, { borderTopColor: colors.line }]}>
             <Text variant="small" tone="ink2">
@@ -103,13 +119,6 @@ export function FeedbackOfferRow({ message: m }: { message: Message }) {
               />
             </>
           )}
-          <RowAction
-            label={t(open ? "feedback.offer.hide" : sent ? "feedback.offer.view" : "feedback.offer.see")}
-            onPress={() => {
-              grows?.(!open);
-              setOpen(!open);
-            }}
-          />
           {sent && org ? (
             <RowAction
               label={t(always ? "feedback.offer.askFirst" : "feedback.offer.always")}
@@ -166,15 +175,12 @@ const styles = StyleSheet.create({
     paddingTop: (50 - 32) / 2,
     paddingBottom: 4,
     ...ROW_CARD_INSET,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 14,
-    borderBottomRightRadius: 14,
-    borderBottomLeftRadius: 14,
+    ...CUT_CARD,
   },
   // The "small" line (20) on a 32 row's middle, as the other cards' first line.
   tx: { paddingTop: (32 - 20) / 2 },
   body: { flex: 1, minWidth: 0 },
+  words: { flexDirection: "row", alignItems: "center", gap: 8 },
   detail: { marginTop: 2 },
   report: { marginTop: 10, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
   // The words of the actions start on the sentence's edge: the first one's own padding taken back.

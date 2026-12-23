@@ -80,6 +80,7 @@ import {
   IconTile,
   Locked,
   PressScale,
+  RowBones,
   SCREEN_X,
   Sky,
   Text,
@@ -99,7 +100,6 @@ import { ConnectorIcon } from "../connectors/ConnectorIcon";
 import { pickLevel } from "../connectors/pick-level";
 import { suggestAgentName } from "../new/logic";
 import { useOpenDm } from "../new/useOpenDm";
-import { RowBones } from "../roles/parts";
 import { useFailed } from "../routines/hooks";
 import { proposedRoutineWhen } from "../routines/rule";
 import { SettingsPage, useUnsavedGuard } from "../settings/parts";
@@ -1113,7 +1113,8 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
         {myChannels.map((ch) => (
           <GroupedRow
             key={ch.id}
-            label={`#${ch.name}`}
+            icon={ch.visibility === "public" ? "hash" : "lock"}
+            label={ch.name}
             toggle={channelIds.has(ch.id)}
             onPress={() => toggleChannel(ch.id)}
           />

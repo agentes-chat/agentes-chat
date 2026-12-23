@@ -48,7 +48,7 @@ export function DesktopConnectorPage({
     // `reason`: why, as the callbacks say it (oauthReturnText), or the API's code (and what it names) when finishing
     // here failed.
     const fail = (reason: string, params?: Record<string, unknown>) => {
-      toast.show(oauthReturnText(t, reason, params), cancelledReturn(reason) ? "info" : "error");
+      toast.show(oauthReturnText(t, reason, params), cancelledReturn(reason) ? "neutral" : "error");
       go(org ? `/org/${encodeURIComponent(org)}/settings/connectors` : "/");
     };
     if (state === DESKTOP_MAIL_STATE) {

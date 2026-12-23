@@ -437,7 +437,7 @@ describe("Entrar (e-mail primeiro)", () => {
       const cloud = within(sheet).getByRole("radio", { name: /agentes\.chat Cloud/ });
       expect(cloud.getAttribute("aria-checked")).toBe("true");
       expect(cloud.textContent).toContain("Recomendado");
-      expect(cloud.textContent).toContain("Computador dos agentes sempre ligado");
+      expect(cloud.textContent).toContain("O computador dos agentes fica sempre ligado");
       // No radio dot: the chosen card's border says it.
       expect(sheet.querySelector(".ac-optrow__dot")).toBeNull();
       await act(async () => fireEvent.click(within(sheet).getByRole("radio", { name: /No seu servidor/ })));
@@ -1339,7 +1339,7 @@ describe("Aceitar convite", () => {
     cleanup();
 
     await openInvite({ closed: true, invitedBy: null, agents: [] });
-    expect(heading()).toBe("Este link não funciona mais");
+    expect(heading()).toBe("Este link não funciona mais.");
     expect(lead()).toBe("Peça um novo a quem mandou.");
     expect(document.querySelector(".invite button, .invite input")).toBeNull();
     expect(screen().getByRole("link", { name: "Entrar" }).getAttribute("href")).toBe("/login");

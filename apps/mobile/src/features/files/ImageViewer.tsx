@@ -1,4 +1,5 @@
 import { useArtifact } from "@agenteschat/client";
+import { isGone } from "@agenteschat/client/lib/errors";
 import { mediaKindOfArtifact } from "@agenteschat/client/lib/files";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -590,6 +591,7 @@ function Page({
           <View style={screen} collapsable={false}>
             <PageWait
               failed={picture.failed}
+              gone={isGone(artifact.error)}
               retrying={picture.retrying}
               standIn={standIn !== null && !video}
               onRetry={() => {

@@ -88,7 +88,7 @@ describe("route guards", () => {
     await settle();
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/home`);
     // Nobody waits for one: it adds an AI.
-    expect(screen().getByRole("dialog", { name: "Adicionar IA" })).toBeTruthy();
+    expect(screen().getByRole("dialog", { name: "Conectar uma IA" })).toBeTruthy();
     expect(router.state.location.search).toEqual({});
   });
 
@@ -108,8 +108,8 @@ describe("route guards", () => {
     await renderApp(`/org/${ORG_ID}/threads`, { api: createFakeApi() });
     await settle();
     expect(screen().getByRole("heading", { level: 1, name: "Threads" })).toBeTruthy();
-    expect(document.querySelector(".ac-pagehead__meta")?.textContent).toBe("Assuntos que saíram dos canais e das DMs.");
-    expect(screen().getByText("Cada assunto na sua própria conversa")).toBeTruthy();
+    expect(document.querySelector(".ac-pagehead__meta")).toBeNull();
+    expect(screen().getByText("Nenhuma thread ainda")).toBeTruthy();
     // Nothing to search or filter yet: the empty state alone under the tabs.
     expect(screen().queryByPlaceholderText("Buscar threads")).toBeNull();
     // All says it in its title alone; the other tabs only say they're empty and lead back to All.

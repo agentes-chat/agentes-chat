@@ -26,6 +26,7 @@ import {
   LineIcon,
   MESSAGE_CARD_X,
   PlanTrack,
+  systemText,
   Text,
   useTheme,
   useToast,
@@ -34,7 +35,7 @@ import { router } from "@/ui/navigation";
 import { FoldedBody } from "../chat/FoldedBody";
 import { useCardTop, useCardWell, useMessageCardFrame } from "../chat/look";
 import { AgentFace } from "../shared/Face";
-import { useColors, useDirectory, useOrgId } from "../shared/hooks";
+import { useColors, useDirectory, useErrorToast, useOrgId } from "../shared/hooks";
 import { agentLook, genderOf } from "../shared/logic";
 import { PromptForm } from "../shared/PromptForm";
 import { successHaptic, tapHaptic } from "../shared/parts";
@@ -167,6 +168,7 @@ export function SetupFailedCard({
   const { colors, fonts } = useTheme();
   const frame = useMessageCardFrame();
   const toast = useToast();
+  const failed = useErrorToast();
   const byId = useMission(orgId, missionId);
   const byThread = useThreadMission(orgId, missionId ? null : threadId);
   const m = byId.data ?? byThread.data ?? null;
@@ -227,7 +229,7 @@ export function SetupFailedCard({
                 onPress={() =>
                   retry.mutate(undefined, {
                     onSuccess: () => toast({ title: t("mobile.mission.setup.retrying") }),
-                    onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+                    onError: failed,
                   })
                 }
               />
@@ -263,6 +265,7 @@ export function ReviewCardView({ review: r, mission }: { review: MissionReview; 
   const c = useColors();
   const frame = useMessageCardFrame();
   const toast = useToast();
+  const failed = useErrorToast();
   const sheet = useSheet();
   const agentId = mission?.agentId ?? null;
   const name = agentId ? (dir.agentById.get(agentId)?.name ?? "") : "";
@@ -327,8 +330,8 @@ export function ReviewCardView({ review: r, mission }: { review: MissionReview; 
                             ...(agentId ? { agentId } : {}),
                           });
                         },
-                        () => {
-                          toast({ title: t("mobile.app.failed"), icon: "x" });
+                        (err) => {
+                          failed(err);
                           return false;
                         },
                       )
@@ -358,7 +361,7 @@ export function ReviewCardView({ review: r, mission }: { review: MissionReview; 
                         ...(agentId ? { agentId } : {}),
                       });
                     },
-                    onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+                    onError: failed,
                   },
                 )
               }
@@ -389,6 +392,7 @@ export function DecisionCardView({ decision: d, mission }: { decision: MissionDe
   const c = useColors();
   const frame = useMessageCardFrame();
   const toast = useToast();
+  const failed = useErrorToast();
   const canAct = mission?.canAct ?? false;
   const canOpine = mission ? mission.role === "comment" : false;
   const choose = useMissionAct(orgId, d.missionId, (option: string) =>
@@ -411,7 +415,7 @@ export function DecisionCardView({ decision: d, mission }: { decision: MissionDe
             icon: "flag",
           });
       },
-      onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+      onError: failed,
     });
   };
   return (
@@ -475,6 +479,7 @@ export function PlanCard({ missionId, goal }: { missionId: string; goal: string 
   const c = useColors();
   const frame = useMessageCardFrame();
   const toast = useToast();
+  const failed = useErrorToast();
   const sheet = useSheet();
   const dir = useDirectory();
   const mission = useMission(orgId, missionId);
@@ -572,8 +577,8 @@ export function PlanCard({ missionId, goal }: { missionId: string; goal: string 
                             agentId: m.agentId,
                           });
                         },
-                        () => {
-                          toast({ title: t("mobile.app.failed"), icon: "x" });
+                        (err) => {
+                          failed(err);
                           return false;
                         },
                       )
@@ -602,7 +607,7 @@ export function PlanCard({ missionId, goal }: { missionId: string; goal: string 
                         agentId: m.agentId,
                       });
                     },
-                    onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+                    onError: failed,
                   },
                 )
               }
@@ -654,7 +659,7 @@ function Findings({ findings }: { findings: MissionFinding[] }) {
                       <RNText
                         numberOfLines={1}
                         maxFontSizeMultiplier={CHROME_MAX_SCALE}
-                        style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.ink2 }}
+                        style={{ ...systemText("caption"), fontFamily: fonts.mono, color: colors.ink2 }}
                       >
                         {ref}
                       </RNText>
@@ -686,7 +691,7 @@ const styles = StyleSheet.create({
   ft: { marginTop: 8, gap: 6 },
   askcard: { paddingVertical: 12, paddingHorizontal: MESSAGE_CARD_X, borderRadius: 20 },
   summary: { marginBottom: 10 },
-  log: { fontSize: 12, lineHeight: 17, marginBottom: 10 },
+  log: { ...systemText("caption"), marginBottom: 10 },
   acts: { flexDirection: "row", gap: 8, marginTop: 4 },
   // Its words wrap to two lines: the icons stay on the first.
   done: {

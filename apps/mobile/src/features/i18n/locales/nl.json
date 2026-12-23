@@ -52,7 +52,6 @@
   },
   "chart": {
     "table": "Tabel",
-    "item": "Onderdeel",
     "share": "Aandeel",
     "gone": "Deze grafiek is niet meer open."
   },
@@ -311,6 +310,7 @@
     "waiting": "Ontvangen…",
     "nothing": "Niets om te delen",
     "nothingHint": "Open wat je wilt versturen en tik op Delen.",
+    "noneTakes": "Geen agent hier ontvangt berichten van je",
     "noAgents": "Nog geen agents",
     "noAgentsHint": "Maak er een aan en hij verschijnt hier, klaar om te ontvangen.",
     "createAgent": "Agent aanmaken"
@@ -813,13 +813,13 @@
     "sectorBackup": "{{name}} valt in"
   },
   "agentEdit": {
+    "reports": "Wie aan {{name}} rapporteert: {{names}}.",
     "missing": "Deze agent bestaat niet meer.",
     "saved": "Wijzigingen opgeslagen",
     "adminsOnly": "Alleen wie deze agent mag bewerken, wijzigt de rol en de instructies. De naam alleen beheerders.",
     "discardTitle": "Je wijzigingen weggooien?",
     "discardText": "Wat je hebt gewijzigd, is nog niet opgeslagen.",
-    "discard": "Weggooien",
-    "keepEditing": "Verder bewerken"
+    "discard": "Weggooien"
   },
   "newAgent": {
     "planHint": "Of koppel je AI-abonnement: {{name}} denkt er dan mee, zonder de sleutel te gebruiken.",
@@ -1183,8 +1183,7 @@
     "workspacesFoot": "Je blijft bij elk ingelogd en krijgt de meldingen van allemaal.",
     "workspacesUnreachable": "Nu geen antwoord",
     "addWorkspace": "Workspace toevoegen",
-    "addWorkspaceCreate": "Een nieuwe workspace maken",
-    "addWorkspaceCreateSub": "Op agentes.chat",
+    "addWorkspaceCreate": "Nieuwe werkruimte op agentes.chat",
     "workspacesHoldHint": "Ingedrukt houden om van werkruimte te wisselen",
     "addWorkspaceTeamShort": "Inloggen bij een server",
     "addWorkspaceTeamSubShort": "Adres of QR-code van de computer",
@@ -1203,7 +1202,6 @@
     },
     "account": {
       "title": "Account",
-      "save": "OK",
       "changePhoto": "Foto wijzigen",
       "fromLibrary": "Kiezen uit bibliotheek",
       "fromCamera": "Foto maken",
@@ -1468,6 +1466,7 @@
     "undoneByYou": "Door jou ongedaan gemaakt"
   },
   "wiki": {
+    "noPages": "Nog geen pagina's.",
     "graph": "Verbindingen",
     "links_one": "{{count}} link",
     "links_other": "{{count}} links",
@@ -1490,7 +1489,6 @@
     "discardTitle": "Weggaan zonder op te slaan?",
     "discardText": "Wat je hier schreef, gaat verloren.",
     "discard": "Weggooien",
-    "keepWriting": "Verder schrijven",
     "conflictText": "De opgeslagen versie is nu v{{version}}. Bekijk het verschil en kies welke blijft.",
     "conflictDiff": "Verschil: opgeslagen → die van jou",
     "createAndWrite": "Aanmaken en schrijven",
@@ -1509,7 +1507,6 @@
   },
   "calendar": {
     "proposalBy": "Voorstel van {{name}}",
-    "confirm": "Bevestigen",
     "due": "deadline",
     "allDay": "hele dag",
     "until": "tot {{time}}",
@@ -1583,9 +1580,7 @@
     "allSteps_other": "Alle {{count}} stappen bekijken",
     "stopAll_one": "De taak stoppen",
     "stopAll_other": "Alle {{count}} taken stoppen",
-    "request": "Verzoek",
-    "stopTitle": "“{{title}}” stoppen?",
-    "stopBody": "{{name}} stopt nu en vertelt in het gesprek wat er tot nu toe is gedaan."
+    "request": "Verzoek"
   },
   "homeNow": {
     "working_one": "{{count}} aan het werk",
@@ -1973,8 +1968,6 @@
       "showHow": "Laat zien hoe",
       "name": "Naam",
       "stop": "{{name}} stoppen",
-      "stopTitle": "{{name}} op {{device}} stoppen?",
-      "stopText": "Wat erop draait, stopt nu. Je kunt het later opnieuw vragen.",
       "stopped": "{{device}} is terug van {{name}}",
       "forget": "Deze telefoon vergeten",
       "forgetTitle": "{{name}} vergeten?",
@@ -2126,9 +2119,7 @@
       "internet_shared": "Agents openen websites nu via het internet van {{device}}",
       "allowOnce": "Eén keer toestaan",
       "always": "{{name}} altijd toestaan",
-      "no": "Nee",
-      "stop": "Stoppen",
-      "stopTitle": "Stoppen met het gebruik van {{device}}?"
+      "stop": "Stoppen"
     },
     "wait": {
       "waiting": "Wachten op {{device}}",
@@ -2235,6 +2226,7 @@
     "blocked": "De controle is niet geladen. Probeer een ander netwerk."
   },
   "invitePeople": {
+    "noChannels": "Nog geen kanalen.",
     "optional": "Optioneel",
     "ok": "OK",
     "noteHelp": "Staat in de e-mail met je naam. Maximaal {{max}} tekens.",
@@ -2324,6 +2316,7 @@
     "home": "Naar de gesprekken"
   },
   "settings": {
+    "onWebsite": "Opent de website",
     "edit": "Werkruimte bewerken",
     "group": {
       "org": "Werkruimte",
@@ -2401,7 +2394,6 @@
     "orderChanged": "De rollen zijn veranderd terwijl je ze verplaatste. Laad opnieuw en probeer het nog eens.",
     "none": "Nog geen rollen. Maak er een om sommige mensen meer te geven.",
     "tooMany": "Deze werkruimte heeft al 100 rollen. Verwijder er een om een nieuwe te maken.",
-    "loadFailed": "De rollen konden niet worden geladen. {{cause}}",
     "nobody": "Niemand",
     "reach": {
       "permissions_one": "{{count}} recht",
@@ -2537,6 +2529,9 @@
     }
   },
   "vault": {
+    "env": {
+      "tapToSee": "Tik op een sleutel om de waarde te zien."
+    },
     "newItem": "Nieuw item",
     "search": "Zoeken in de Vault",
     "missing": "Ontbreekt",
@@ -2692,9 +2687,7 @@
       "everyone": "Iedereen in de werkruimte",
       "everyoneText": "Iedereen hier ziet het, en agenten gebruiken het voor die persoon.",
       "everyoneIn": "Ja",
-      "everyoneOut": "Nee",
       "levelIn": "Heeft toegang",
-      "levelOut": "Geen toegang",
       "managersHelp": "Wie de sleutels van de werkruimte beheert, ziet de items van het team altijd.",
       "managersOnly": "Alleen wie sleutels beheert",
       "inRole": "mensen met {{role}}",
@@ -3071,6 +3064,8 @@
         "colsLeft_other": "{{count}} kolommen links invoegen",
         "colsRight_one": "Een kolom rechts invoegen",
         "colsRight_other": "{{count}} kolommen rechts invoegen",
+        "rowsCols": "Rijen en kolommen",
+        "sort": "Sorteren",
         "sortUp": "Sorteren van A naar Z",
         "sortDown": "Sorteren van Z naar A",
         "deleteRows_one": "De rij verwijderen",
@@ -3209,11 +3204,10 @@
     }
   },
   "aiHub": {
+    "ownerSignsIn": "{{name}} moet opnieuw inloggen.",
     "order": "Gebruiksvolgorde",
     "orderSub": "Bij een limiet gaan de agents verder met het volgende account.",
-    "skipped": "overgeslagen",
     "orderGroup": "{{plan}} · {{computer}}",
-    "noOrder": "Met twee accounts van dezelfde AI op één computer verschijnt hun volgorde hier.",
     "keyFallback": "Doorgaan met de API-sleutel als alle abonnementen hun limiet bereiken",
     "keyFallbackHint": "Na het laatste account gaan de agents verder met de API-sleutel van de workspace, die per gebruik betaald wordt. Missies stappen nooit over op de sleutel.",
     "keyFallbackLocked": "Alleen een admin wijzigt dit.",

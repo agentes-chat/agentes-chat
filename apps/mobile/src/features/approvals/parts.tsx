@@ -37,7 +37,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
-import { Button, haptics, type IconName, LineIcon, Text, useReducedMotion, useToast } from "@/ui";
+import { Button, confirmAction, haptics, type IconName, LineIcon, Text, useReducedMotion, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { REVEAL } from "../chat/ClippedMessage";
 import { parseInline } from "../chat/logic";
@@ -46,7 +46,7 @@ import { MessageText } from "../chat/MessageText";
 import { ConnectorIcon, IconTile } from "../connectors/ConnectorIcon";
 import { hasOwnMark } from "../connectors/logic";
 import { AgentFace } from "../shared/Face";
-import { useColors, useDirectory, useOrgId } from "../shared/hooks";
+import { useColors, useDirectory, useErrorToast, useOrgId } from "../shared/hooks";
 import { genderOf } from "../shared/logic";
 import { successHaptic } from "../shared/parts";
 import { ApprovalDecision } from "./ApprovalDecision";
@@ -132,6 +132,7 @@ export function useApproveNow(a: Approval, onApproved?: () => void) {
   const orgId = useOrgId();
   const dir = useDirectory();
   const toast = useToast();
+  const failed = useErrorToast();
   const decide = useDecideApproval(orgId);
   const zone = useRoutineZone(orgId, a.routineId);
   const name = dir.agentById.get(a.agentId)?.name ?? "";
@@ -156,7 +157,7 @@ export function useApproveNow(a: Approval, onApproved?: () => void) {
             agentId: a.agentId,
           });
         },
-        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+        onError: failed,
       },
     );
   return { approve, pending: decide.isPending, high };
@@ -174,7 +175,7 @@ export function useApproveAlwaysWith(onApproved?: (ids: string[]) => void) {
   const toast = useToast();
   const decide = useDecideApproval(orgId);
   const others = useDecideApprovals(orgId);
-  const failed = () => toast({ title: t("mobile.app.failed"), icon: "x" });
+  const failed = useErrorToast();
   const run = (a: Approval, also: string[]) => {
     const name = dir.agentById.get(a.agentId)?.name ?? "";
     // Not `mutate`'s own onSuccess: the decided event can take the card's foot away before the reply, and that
@@ -216,6 +217,7 @@ export function useRefuseApproval(a: Approval, onRefused?: () => void) {
   const orgId = useOrgId();
   const dir = useDirectory();
   const toast = useToast();
+  const failed = useErrorToast();
   const decide = useDecideApproval(orgId);
   const name = dir.agentById.get(a.agentId)?.name ?? "";
   const g = genderOf(name);
@@ -232,7 +234,7 @@ export function useRefuseApproval(a: Approval, onRefused?: () => void) {
             agentId: a.agentId,
           });
         },
-        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+        onError: failed,
       },
     );
   const refuse = () => {
@@ -617,7 +619,7 @@ export function ApprovalAheadLine({
  */
 export function HeldLine({ approval: a, waitsOn }: { approval: Approval; waitsOn: Approval }) {
   const { t } = useTranslation();
-  const toast = useToast();
+  const failed = useErrorToast();
   const runNow = useRunApprovalNow(useOrgId());
   const { approve, pending: approving, high } = useApproveNow(waitsOn);
   const { refuse, pending: refusing } = useRefuseApproval(waitsOn);
@@ -664,9 +666,7 @@ export function HeldLine({ approval: a, waitsOn }: { approval: Approval; waitsOn
             label={t("approval.held.runNow")}
             disabled={busy}
             loading={runNow.isPending}
-            onPress={() =>
-              runNow.mutate({ id: a.id }, { onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }) })
-            }
+            onPress={() => runNow.mutate({ id: a.id }, { onError: failed })}
           />
         </View>
       ) : null}
@@ -683,7 +683,7 @@ export function ApproveAllByAgent() {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const dir = useDirectory();
-  const toast = useToast();
+  const failed = useErrorToast();
   const c = useColors();
   const decide = useDecideApprovals(orgId);
   const groups = approveAllByAgent(useApprovals(orgId).data ?? []);
@@ -696,7 +696,7 @@ export function ApproveAllByAgent() {
           if (decision === "approve") successHaptic();
           else haptics.medium();
         },
-        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+        onError: failed,
       },
     );
   return (
@@ -723,7 +723,13 @@ export function ApproveAllByAgent() {
               label={t("approval.byAgent.approve")}
               refuseLabel={t("approval.byAgent.refuse")}
               onApprove={() => go(g.ids, "approve")}
-              onRefuse={() => go(g.ids, "refuse")}
+              onRefuse={() =>
+                confirmAction({
+                  title: t("approval.byAgent.head", { count: g.ids.length, name }),
+                  action: t("approval.byAgent.refuse"),
+                  onConfirm: () => go(g.ids, "refuse"),
+                })
+              }
               disabled={decide.isPending}
             />
           </View>
@@ -740,25 +746,25 @@ export function ApproveAllByAgent() {
 export function useCancelAhead() {
   const { t } = useTranslation();
   const toast = useToast();
+  const failed = useErrorToast();
   const cancel = useCancelApproval(useOrgId());
   return {
     pending: cancel.isPending,
     cancel: (id: string, onDone?: () => void) =>
-      Alert.alert(t("mobile.approval.cancelAheadTitle"), t("mobile.approval.cancelAheadText"), [
-        { text: t("mobile.common.back"), style: "cancel" },
-        {
-          text: t("approval.ahead.cancel"),
-          style: "destructive",
-          onPress: () =>
-            cancel.mutate(id, {
-              onSuccess: () => {
-                toast({ title: t("approval.ahead.canceled") });
-                onDone?.();
-              },
-              onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
-            }),
-        },
-      ]),
+      confirmAction({
+        title: t("mobile.approval.cancelAheadTitle"),
+        text: t("mobile.approval.cancelAheadText"),
+        // Its button says "Cancel" too, the word that leaves an alert.
+        action: t("usageCard.dontRun"),
+        onConfirm: () =>
+          cancel.mutate(id, {
+            onSuccess: () => {
+              toast({ title: t("approval.ahead.canceled") });
+              onDone?.();
+            },
+            onError: failed,
+          }),
+      }),
   };
 }
 

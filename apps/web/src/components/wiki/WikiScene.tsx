@@ -1,7 +1,7 @@
 import type { WikiGraph } from "@agenteschat/client";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { buildWikiScene, SCENE_PAGES, type SceneAgent } from "@agenteschat/client/lib/wiki-scene";
-import { Button, CloseButton, Segmented } from "@agenteschat/ui";
+import { Button, CloseButton, Disclosure, Segmented } from "@agenteschat/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
@@ -16,7 +16,7 @@ import type { SceneHandle, SceneKind } from "@/wiki-scene";
 /** Screen px the drawing keeps clear for what lies over it: the folders over its top, the live feed, the page's panel. */
 const ROOM = {
   wide: { top: 64, bottom: 24, side: 24, panel: 320 },
-  phone: { top: 64, bottom: 96, side: 12, panel: 0 },
+  phone: { top: 64, bottom: 56, side: 12, panel: 0 },
 };
 
 /**
@@ -185,8 +185,8 @@ export function WikiSceneView({
         </p>
       )}
       {events.length > 0 && !page && (
-        <section className="wiki-scene__feed" aria-label={t("wiki.scene.live")}>
-          <h3 className="wiki-scene__head">{t("wiki.scene.live")}</h3>
+        // One line until it is opened: the drawing is behind it.
+        <Disclosure summary={t("wiki.scene.live")} className="wiki-scene__feed">
           <ul>
             {events.map((e) => {
               const p = pages[e.page];
@@ -209,7 +209,7 @@ export function WikiSceneView({
               );
             })}
           </ul>
-        </section>
+        </Disclosure>
       )}
       {page && (
         <aside className="wiki-scene__panel" aria-label={page.title}>

@@ -211,7 +211,7 @@ function sourceOf(t: TFunction, n: AppNotification, channelName: (id: string) =>
   // A sign-in on another device: Your account, where a new password ends every other session.
   else if (n.kind === "new_sign_in") [icon, label] = ["lock", t("settings.section.account")];
   else if (n.kind === "approval_cover" || n.kind === "right_hand_paused")
-    [icon, label] = ["approve", t("settings.section.approvals")];
+    [icon, label] = ["approve", t("approvalsLevel.title")];
   // A request opens People › Convites, where it is answered (ADR 0184); someone who joined, Members.
   else if (n.kind === "join_request") [icon, label] = ["mail", t("settings.section.invites")];
   else if (n.kind === "invitation_accepted") [icon, label] = ["members", t("notifications.source.members")];
@@ -244,7 +244,7 @@ function sourceOf(t: TFunction, n: AppNotification, channelName: (id: string) =>
       [icon, label] = ["bulb", t("settings.section.usage")];
     else if (cause === "computer") [icon, label] = ["computer", t("notifications.source.machine")];
     else if (cause === "routines_orphaned") [icon, label] = ["routines", t("notifications.source.routine")];
-    else if (cause === "always_candidate") [icon, label] = ["approve", t("settings.section.approvals")];
+    else if (cause === "always_candidate") [icon, label] = ["approve", t("approvalsLevel.title")];
     // One agent's wall opens that agent: the face on the row already says whose.
     else if (cause === "access_gap" && n.source.agentId) return null;
     else if (cause) [icon, label] = ["plug", t("settings.section.connectors")];
