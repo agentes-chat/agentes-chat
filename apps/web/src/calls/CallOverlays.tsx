@@ -80,7 +80,7 @@ function MiniBar() {
       compact
       start={
         <span className="call-mini__who">
-          <b>{place}</b>
+          <b title={place}>{place}</b>
           <span className="call-mini__time">
             {status === "connected" ? (
               <CallClock since={startedAt} />
