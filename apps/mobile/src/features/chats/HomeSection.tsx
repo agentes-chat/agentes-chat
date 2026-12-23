@@ -29,6 +29,7 @@ import {
   Text,
   useReducedMotion,
 } from "@/ui";
+import { heldTouch } from "@/ui/held-touch";
 import { HAS_SYSTEM_MENU, type MenuSymbol, SystemMenu, SystemMenuActions } from "@/ui/SystemMenu";
 import { useColors } from "../shared/hooks";
 import { showActionSheet } from "../shared/PickerSheet";
@@ -238,9 +239,10 @@ export function CollapsibleSection({
       onPress={onToggle}
       {...(held
         ? {
-            // Felt as the hold takes, as a row's menu is.
+            // Felt as the hold takes, as a row's menu is, and the touch is the menu's from then on.
             onLongPress: () => {
               haptics.medium();
+              heldTouch.set(true);
               held.onPress();
             },
             delayLongPress: 380,
