@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { pastListEdge } from "@agenteschat/ui/testing";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -469,5 +470,33 @@ describe("drawn slides", () => {
     expect(screen().getByLabelText("Apresentação com 2 slides")).toBeTruthy();
     expect(screen().getByText("Slide 1")).toBeTruthy();
     expect(screen().getByText("Slide 2 · oculto")).toBeTruthy();
+  });
+
+  test("an uploaded deck's slide is drawn while it is still 400 px below what is on screen", async () => {
+    const undo = pastListEdge(400);
+    try {
+      await renderPage(
+        <div style={{ overflowY: "auto" }}>
+          <DeckView
+            deck={{
+              w: 1280,
+              h: 720,
+              slides: [
+                {
+                  elements: [
+                    { type: "text", x: 80, y: 80, w: 800, h: 120, role: "title", text: [{ runs: [{ text: "Acme" }] }] },
+                  ],
+                },
+              ],
+              media: {},
+            }}
+          />
+        </div>,
+        { api: createFakeApi(seedState()), org: true },
+      );
+      expect(screen().getByText("Acme")).toBeTruthy();
+    } finally {
+      undo();
+    }
   });
 });
