@@ -90,7 +90,7 @@ export function MeetingCard({
   };
   const askedAgain = act.isSuccess && act.variables === "again";
   const acts = meetingActs(card, { meId, now, writes: writeHere !== null, recap: recap !== null }).filter(
-    (what) => !(askedAgain && what === "again"),
+    (what) => !(askedAgain && (what === "again" || what === "sameLink")),
   );
   const button = (what: MeetingAct | undefined, main: boolean) =>
     what ? (

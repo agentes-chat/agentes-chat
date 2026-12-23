@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
-import { ApiError, type CallMeetingCard, type Message, useMessages } from "@agenteschat/client";
+import { ApiError, type CallMeetingCard, cacheMessageMeta, type Message, useMessages } from "@agenteschat/client";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { act } from "react";
 import {
   ADA_ID,
   ATLAS_ID,
@@ -70,14 +72,17 @@ const draw = (
     options,
   );
 
+/** The card from the conversation's own messages, as its list draws it: an answer changes it there. */
+let client: QueryClient;
+function Conversation() {
+  client = useQueryClient();
+  const message = useMessages(ORG_ID, GENERAL_ID).data?.find((m) => m.id === "msg-meeting");
+  return message ? <EventLine message={message} gap={0} writeHere={writeHere} /> : null;
+}
+
 test("while Lodi asks to be let in: the words, the clock, where the host admits, and Cancel, held while it goes", async () => {
   const left = Promise.withResolvers<CallMeetingCard>();
   const asked: string[] = [];
-  // Drawn from the conversation's own messages, as its list does: the answer changes the card there.
-  function Conversation() {
-    const message = useMessages(ORG_ID, GENERAL_ID).data?.find((m) => m.id === "msg-meeting");
-    return message ? <EventLine message={message} gap={0} writeHere={writeHere} /> : null;
-  }
   const state = seedState();
   state.messages.push(line({ bodyCode: "call_meeting", callMeeting: cardOf() } as Message["meta"]));
   await show(<Conversation />, {
@@ -165,7 +170,11 @@ test("each end says its cause and offers its one way out", async () => {
 
 test("Ask again asks once; refused, it says why and can be pressed again", async () => {
   let refuse = true;
-  await draw(ended("not_admitted", again), {
+  const state = seedState();
+  const asked = ended("not_admitted", again);
+  state.messages.push(line({ bodyCode: "call_meeting", callMeeting: asked } as Message["meta"]));
+  await show(<Conversation />, {
+    state,
     server: (api) => {
       api.calls.meetingAgain = async () => {
         if (refuse)
@@ -182,7 +191,14 @@ test("Ask again asks once; refused, it says why and can be pressed again", async
   expect(words()).toContain("Every seat Lodi has is taken right now. Try again in a few minutes.");
   refuse = false;
   await press("Ask again");
-  // The new meeting has its own card.
+  // The new meeting has its own card, and this one's hour is spent.
+  expect(controls()).toEqual([]);
+  await act(async () =>
+    cacheMessageMeta(client, ORG_ID, GENERAL_ID, "msg-meeting", () => ({
+      callMeeting: { ...asked, againUntil: null },
+    })),
+  );
+  await settle();
   expect(controls()).toEqual([]);
 });
 
