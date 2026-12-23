@@ -1,6 +1,6 @@
 import { isIP } from "node:net";
 import { z } from "zod";
-import { parseFirebaseServiceAccount, parsePemKey } from "./pem";
+import { parsePemKey, parseServiceAccount } from "./pem";
 
 /**
  * Every environment variable agentes.chat reads is declared here, exactly once.
@@ -558,12 +558,6 @@ export const envVars = {
       "An optional cap on how many agent runs one Claude plan sign-in (a subscription, never an API key) works on at once. Past it, the next run waits in line like any other and starts as soon as one ends. Unset or 0: no cap.",
     section: "Agents",
   },
-  AGENT_MAX_TOOL_TURNS: {
-    schema: z.coerce.number().int().min(1).max(200).default(200),
-    description:
-      "Maximum model calls in one agent run (each tool round trip is one, browser and desktop steps included). A backstop for runaway runs: a run that goes in circles stops long before it. Near it a run whose last steps still bring something new goes on by itself with a fresh count, up to twice; otherwise the agent wraps up, and a conversation run ends with Continuar.",
-    section: "Agents",
-  },
   AGENT_WORK_MAX_PER_ORG: {
     schema: z.coerce.number().int().min(1).max(1000).default(10),
     description:
@@ -578,7 +572,7 @@ export const envVars = {
   AGENT_MAX_HOPS: {
     schema: z.coerce.number().int().min(1).max(500).default(100),
     description:
-      "Depth backstop: the most agent replies in a row along one chain without a person. The per-stretch limit (50 runs agents start on their own since a person last acted) stops them long before; reaching this means some path lost its stretch.",
+      "Depth backstop: the most agent replies in a row along one chain without a person. Past it the chain stops silently (the operator hears of it); a person's next message starts a fresh chain.",
     section: "Agents",
   },
   PLATFORM_ANTHROPIC_API_KEY: {
@@ -1237,7 +1231,7 @@ export const envVars = {
       .transform((value, ctx) => {
         if (value === undefined) return value;
         try {
-          return parseFirebaseServiceAccount(value);
+          return parseServiceAccount(value);
         } catch (error) {
           ctx.addIssue({ code: "custom", message: (error as Error).message });
           return z.NEVER;
@@ -1570,6 +1564,34 @@ export const envVars = {
       "Which model decides who answers each person's turn in a call (ADR 0298): `reply`, the calls' reply model (`VOICE_REPLY_*`, else the workspace's small model), or `router`, the router's fast judge. Each decision goes through the Model Gateway, recorded as router usage with the workspace and the agent. No answer in time means no agent answers that turn. Default: `reply`. `router` needs a calibrated router judge.",
     section: "Chat",
     example: "reply",
+  },
+  MEETING_CALENDAR_ADDRESS: {
+    schema: z
+      .email()
+      .transform((e) => e.toLowerCase())
+      .optional(),
+    description:
+      "The Google account people invite to a calendar event to have the assistant come to that meeting (ADR 0298). Whoever organizes the event, when that address is their confirmed one here, or else whoever here accepted it, is asked in their own chat before it goes. The server reads that account's calendar every minute. Only on agentes.chat Cloud, the one that sends the assistant to outside meetings. Set together with `MEETING_CALENDAR_KEY`; needs `VOICE_SERVICE_URL`. Unset (default): invitations do nothing.",
+    section: "Chat",
+    example: "assistant@example.com",
+  },
+  MEETING_CALENDAR_KEY: {
+    schema: z
+      .string()
+      .optional()
+      .transform((value, ctx) => {
+        if (value === undefined) return value;
+        try {
+          return parseServiceAccount(value);
+        } catch (error) {
+          ctx.addIssue({ code: "custom", message: (error as Error).message });
+          return z.NEVER;
+        }
+      }),
+    description:
+      "The JSON key of a Google service account that may act as `MEETING_CALENDAR_ADDRESS` (domain-wide delegation, scope `https://www.googleapis.com/auth/calendar.events`), as the file's contents or base64 of the file. Only with `MEETING_CALENDAR_ADDRESS`.",
+    section: "Chat",
+    secret: true,
   },
   SURFACE_NAME: {
     schema: z.string().trim().min(1).max(32).optional(),

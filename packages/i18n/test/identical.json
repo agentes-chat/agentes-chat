@@ -390,6 +390,7 @@
       "widgets.look.voices.mono"
     ],
     "es": [
+      "meetingInvite.answer.no",
       "approval.planAsk.no",
       "call.page.chat",
       "agentPage.voice.looks.natural",
@@ -1308,7 +1309,11 @@
       "widgets.look.layouts.simple",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "aiFlow.agents",
+      "aiFlow.tabs.agents",
+      "aiFlow.tabs.usage",
+      "devices.browser.agentCount"
     ],
     "de": [
       "connectors.store.apps",
@@ -1886,6 +1891,7 @@
       "widgets.look.voices.mono"
     ],
     "it": [
+      "meetingInvite.answer.no",
       "call.voice.noise.standard",
       "approval.planAsk.no",
       "call.page.chat",
@@ -3100,7 +3106,11 @@
       "widgets.look.layouts.agent",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "aiFlow.agents",
+      "aiFlow.tabs.accounts",
+      "aiFlow.tabs.agents",
+      "devices.browser.agentCount"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -4643,7 +4653,9 @@
       "widgets.look.layouts.agent",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "aiFlow.agents",
+      "devices.browser.agentCount"
     ],
     "ru": [
       "artifacts.versionShort",
@@ -5279,7 +5291,6 @@
       "live.doc.styles.code",
       "coding.project",
       "coding.commit",
-      "aiHub.accounts",
       "aiHub.orderGroup",
       "aiHub.choice.account",
       "aiHub.choice.model",

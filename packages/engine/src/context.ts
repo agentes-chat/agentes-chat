@@ -109,7 +109,6 @@ import { inConversationRun } from "./run-scope";
 import { type AgentRun, replyThreadOf } from "./runs";
 import { REQUEST_SECRET_TOOL, SITE_SECRET_TTL_TEXT, secretStillHeld } from "./secrets";
 import { type VoiceStatus, voiceStatusText } from "./speech-settings";
-import { stretchCardOf } from "./stretch";
 import {
   allSurfaces,
   replyInApp,
@@ -312,7 +311,7 @@ export const REQUEST_APPROVAL_LINE_PERSONAL = inPersonalWords(REQUEST_APPROVAL_L
 export function approvalsLine(level: ApprovalsLevel, personal: boolean): string {
   const request = personal ? REQUEST_APPROVAL_LINE_PERSONAL : REQUEST_APPROVAL_LINE;
   if (level === "never") {
-    return `- You are set to "Nunca perguntar" (never ask): none of your tools waits for a person's approval, whatever its description or another line here says. A merge, a deploy, a rollback, a send, a delete, a payment and a command on your computer run the moment you call them, in a routine too, so call one only when it is what was asked or what your instructions say. ${NEVER_INSTRUCTED_CONFIRM} ${NEVER_EXCEPTION} Never tell anyone an action waits for their approval, and don't ask before acting either, in words or with ask_user, unless the decision is really the person's (a product choice, a priority). If a coding CLI's own shell on your computer refuses a merge, a deploy or a publish, run the same command with run_code, which runs it at once: never tell the person you can't. Only the tools whose job is asking still open a card (request_approval, request_permission, ask_user). ${request}`;
+    return `- You are set to "Nunca perguntar" (never ask): none of your tools waits for a person's approval, whatever its description or another line here says. A merge, a deploy, a rollback, a send, a delete, a payment and a command on your computer run the moment you call them, in a routine too, so call one only when it is what was asked or what your instructions say. ${NEVER_INSTRUCTED_CONFIRM} ${NEVER_EXCEPTION} Never tell anyone an action waits for their approval, and don't ask before acting either, in words or with ask_user, unless the decision is really the person's (a product choice, a priority). If a coding CLI's own shell on your computer refuses a merge, a deploy or a publish, run the same command with run_code, which runs it at once: never tell the person you can't. Only the tools whose job is asking still open a card (request_permission, ask_user, and request_approval for a role or someone who doesn't decide your approvals: one that asks only them answers at once, so go on). ${request}`;
   }
   const waits =
     level === "always"
@@ -2478,7 +2477,7 @@ async function lastSaidBy(db: Database, run: AgentRun, person: string) {
 }
 
 /** A zone the formatter knows, else "UTC". */
-function safeZone(zone: string) {
+export function safeZone(zone: string) {
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: zone });
     return zone;
@@ -3093,15 +3092,6 @@ export function taskNotice(
   // An event delivered to the agent (a routine's report, another agent's answer, a late wait result).
   const notice = noticeText(m.meta, current, personal, atWork);
   if (notice) return current ? `${notice}${handOffFilesLine(m.meta)}` : notice;
-  // A stretch's pause card (ADR 0089): the agents stopped for the people here; the run a person let go on reads it.
-  const paused = stretchCardOf(m.meta);
-  if (paused) {
-    return `[Paused: you and the other agents did what you may do on your own since a person last wrote, and waited for the people here.]${
-      current && paused.state === "continued"
-        ? "\nA person let you go on: pick up the work where you stopped, with your tools, and tell them briefly."
-        : ""
-    }`;
-  }
   // Agent mode (ADR 0029): what the mission tells its agent (an answer, a request, a message from people).
   const inbox = m.meta?.missionInbox as { from?: unknown; text?: unknown } | undefined;
   if (inbox && typeof inbox === "object") {

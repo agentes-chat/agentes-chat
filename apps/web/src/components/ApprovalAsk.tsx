@@ -70,6 +70,7 @@ import {
   ExactAction,
   HeldLine,
   RefuseBox,
+  RefuseButton,
   useApprovalVia,
 } from "@/pages/ApprovalsPage";
 import { type RequestAnswer, RequestCard, RequestMore, RequestResultLine, useExpired } from "./RequestCard";
@@ -276,9 +277,7 @@ export function ApprovalAsk({
         ) : (
           <>
             <ApproveButton approval={approval} tip={glance.risk} />
-            <Button size="sm" onClick={() => setRefusing(true)}>
-              {t("approval.refuse")}
-            </Button>
+            <RefuseButton approval={approval} onRefusing={() => setRefusing(true)} />
             <ApprovalMore approval={approval} agent={agent} />
           </>
         )
@@ -716,9 +715,7 @@ export function ApprovalGroupAsk({
         ) : solo ? (
           <>
             <SoloApprove approval={solo} />
-            <Button size="sm" onClick={() => setRefusing(true)}>
-              {t("approval.refuse")}
-            </Button>
+            <RefuseButton approval={solo} onRefusing={() => setRefusing(true)} />
             <ApprovalMore approval={solo} agent={agent} />
           </>
         ) : undefined
@@ -913,9 +910,7 @@ function GroupItem({
             ) : (
               <div className="rq__item-acts ac-acts">
                 <ApproveButton approval={approval} tip={glance.risk} />
-                <Button size="sm" onClick={() => setRefusing(true)}>
-                  {t("approval.refuse")}
-                </Button>
+                <RefuseButton approval={approval} onRefusing={() => setRefusing(true)} />
                 <ApprovalMore approval={approval} agent={agent} also={also} always={always} />
               </div>
             ))}

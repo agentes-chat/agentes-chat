@@ -28,6 +28,8 @@ export interface SfuTransceiver<T> {
   setCodecPreferences?(codecs: { mimeType: string }[]): void;
 }
 
+type SfuPeerEvent = "connectionstatechange" | "icecandidate" | "icegatheringstatechange";
+
 /** The part of `RTCPeerConnection` used here (the browser's and the phone's both fit). */
 export interface SfuPeer<T> {
   readonly localDescription: { type: string; sdp: string } | null;
@@ -40,8 +42,8 @@ export interface SfuPeer<T> {
   setLocalDescription(description: { type: string; sdp?: string }): Promise<void>;
   setRemoteDescription(description: Sdp): Promise<void>;
   setConfiguration?(configuration: { iceServers: IceServers }): void;
-  addEventListener(type: "connectionstatechange" | "icegatheringstatechange", listener: () => void): void;
-  removeEventListener(type: "connectionstatechange" | "icegatheringstatechange", listener: () => void): void;
+  addEventListener(type: SfuPeerEvent, listener: () => void): void;
+  removeEventListener(type: SfuPeerEvent, listener: () => void): void;
   close(): void;
 }
 
@@ -56,14 +58,14 @@ export interface SfuDeps<T extends SfuTrack> {
   refresh?(): Promise<{ iceServers: IceServers; expiresAt: string }>;
   /** My identity (`u:<userId>`): my own tracks are never subscribed back. */
   identity: string;
-  /** How long to gather ICE candidates before sending a description (the route takes no trickled ones). */
+  /** The longest to wait for a route from outside (`ROUTE`) before sending a description. */
   gatherMs?: number;
 }
 
 /** `moved`: the same person's newer device took the call, so this one stopped. */
 export type SfuStatus = "connected" | "reconnecting" | "ended" | "moved";
 
-export type SfuState = { mic: boolean; camera: boolean; screen: boolean; hand?: number | null };
+export type SfuState = { mic: boolean; camera: boolean; screen: boolean; hand?: number | null; weak?: boolean };
 
 export interface SfuSession<T extends SfuTrack> {
   readonly sessionId: string;
@@ -79,7 +81,7 @@ export interface SfuSession<T extends SfuTrack> {
   unpublish(name: TrackName): Promise<void>;
   /** Sends `track` in a published one's place (a camera's background on or off), with no new offer. */
   replace(name: TrackName, track: T): Promise<void>;
-  /** What others see of me (my hand among it); also sent every 10 s as my heartbeat. */
+  /** What others see of me (my hand and my weak connection among it); also sent every 10 s as my heartbeat. */
   setState(state: SfuState): void;
   /** Shows a camera or screen at a layer, or stops it (null). Every other person's and agent's mic plays on its own. */
   want(identity: string, name: TrackName, layer: Layer | null): void;
@@ -107,6 +109,13 @@ const ICE_EARLY_MS = 10 * 60_000;
 const SUB_RETRY_MS = 500;
 /** Subscription steps that fail in a row before the session is rebuilt anyway. */
 const SYNC_TRIES = 4;
+
+/**
+ * An ICE candidate the media server can reach, by STUN or through a relay. One is enough to send a description: the
+ * server has a public address, so routes found later reach it from here and it learns them from their first packet.
+ * Waiting for all of them takes seconds wherever one TURN address doesn't answer.
+ */
+const ROUTE = /^a=candidate:.* typ (srflx|relay)\b/m;
 
 const codeOf = (error: unknown) => (error as { code?: unknown } | null)?.code;
 const keyOf = (identity: string, name: TrackName) => `${identity}\n${name}`;
@@ -185,19 +194,20 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
 
   const gathered = (peer: SfuPeer<T>) =>
     new Promise<void>((resolve) => {
-      if (peer.iceGatheringState === "complete") return resolve();
+      const ready = () => peer.iceGatheringState === "complete" || ROUTE.test(peer.localDescription?.sdp ?? "");
+      if (ready()) return resolve();
       const done = () => {
-        if (peer.iceGatheringState !== "complete" && !timedOut) return;
         clearTimeout(timer);
-        peer.removeEventListener("icegatheringstatechange", done);
+        peer.removeEventListener("icecandidate", check);
+        peer.removeEventListener("icegatheringstatechange", check);
         resolve();
       };
-      let timedOut = false;
-      const timer = setTimeout(() => {
-        timedOut = true;
-        done();
-      }, gatherMs);
-      peer.addEventListener("icegatheringstatechange", done);
+      const check = () => {
+        if (ready()) done();
+      };
+      const timer = setTimeout(done, gatherMs);
+      peer.addEventListener("icecandidate", check);
+      peer.addEventListener("icegatheringstatechange", check);
     });
 
   const local = (peer: SfuPeer<T>): Sdp => {

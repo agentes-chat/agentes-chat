@@ -3312,6 +3312,55 @@
       "when": 1797961369539,
       "tag": "0502_browser_desktop_app",
       "breakpoints": true
+    },
+    {
+      "idx": 503,
+      "version": "7",
+      "when": 1797975838969,
+      "tag": "0503_call_screen_by",
+      "breakpoints": true
+    },
+    {
+      "idx": 506,
+      "version": "7",
+      "when": 1797982992073,
+      "tag": "0506_agent_run_browser_machine",
+      "breakpoints": true
+    },
+    {
+      "idx": 512,
+      "version": "7",
+      "when": 1797985103716,
+      "tag": "0512_browser_device_machine",
+      "breakpoints": true
+    },
+    {
+      "idx": 513,
+      "version": "7",
+      "when": 1797994090461,
+      "tag": "0513_handoff_call",
+      "breakpoints": true
+    },
+    {
+      "idx": 514,
+      "version": "7",
+      "when": 1798003928010,
+      "tag": "0514_call_meetings",
+      "breakpoints": true
+    },
+    {
+      "idx": 515,
+      "version": "7",
+      "when": 1798008064134,
+      "tag": "0515_meeting_invites",
+      "breakpoints": true
+    },
+    {
+      "idx": 516,
+      "version": "7",
+      "when": 1798014405786,
+      "tag": "0516_machine_account_missing_since",
+      "breakpoints": true
     }
   ]
 }
