@@ -184,7 +184,7 @@ function ShownScreen({
       <Strip client={client} agentIds={[agentId]} face={<PeerFace user={user} name={name} color={color} />}>
         <b>{t("callMeeting.screenOf", { name })}</b>
       </Strip>
-      <div className="call-work__file" style={{ "--screen-shape": shape } as CSSProperties}>
+      <div className="call-work__file meeting-stage__screen" style={{ "--screen-shape": shape } as CSSProperties}>
         {busy ? (
           <p className="meeting-stage__busy">{t("callMeeting.view.busy", { name })}</p>
         ) : (
