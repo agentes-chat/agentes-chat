@@ -15,7 +15,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Alert,
   Keyboard,
   Pressable,
   ScrollView,
@@ -30,6 +29,7 @@ import Animated, { FadeInDown, FadeOut, useAnimatedStyle } from "react-native-re
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Button,
+  confirmAction,
   DiffView,
   GroupedField,
   GroupedFooter,
@@ -145,17 +145,15 @@ function Writer({
   // Leaving with changes asks first (back, the edge swipe, close).
   useHoldScreen(dirty, ({ repeat }) => {
     if (leaving.current) return repeat();
-    Alert.alert(t("mobile.wiki.discardTitle"), t("mobile.wiki.discardText"), [
-      { text: t("mobile.wiki.keepWriting"), style: "cancel" },
-      {
-        text: t("mobile.wiki.discard"),
-        style: "destructive",
-        onPress: () => {
-          leaving.current = true;
-          repeat();
-        },
+    confirmAction({
+      title: t("mobile.wiki.discardTitle"),
+      text: t("mobile.wiki.discardText"),
+      action: t("mobile.wiki.discard"),
+      onConfirm: () => {
+        leaving.current = true;
+        repeat();
       },
-    ]);
+    });
   });
 
   const apply = (r: { text: string; start: number; end: number }) => {

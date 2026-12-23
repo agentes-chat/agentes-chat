@@ -9,6 +9,7 @@ import {
 import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
 import {
   OPEN_WIKI_ACCESS,
+  sameWikiAccess,
   type WikiAccess,
   type WikiAccessDraft,
   type WikiLevel,
@@ -24,7 +25,7 @@ import { StyleSheet, View } from "react-native";
 import { GroupedFooter, GroupedList, GroupedRow, RoleMark, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useFailed } from "../routines/hooks";
-import { Gap, SettingsPage } from "../settings/parts";
+import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { AccessList, type AccessListRow } from "../shared/AccessList";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
@@ -103,10 +104,13 @@ function Form({
   const action = useWikiAction(orgId);
   const saveFolder = useSetWikiFolderAudience(orgId);
   const [draft, setDraft] = useState<WikiAccessDraft>(() => wikiAccessDraft(initial));
+  const dirty = !sameWikiAccess(draft, wikiAccessDraft(initial));
+  const leave = useUnsavedGuard(dirty);
   const cap = useMemo(() => wikiAccessDraft(above ?? OPEN_WIKI_ACCESS), [above]);
   const done = (title: string) => {
     successHaptic();
     toast({ title });
+    leave();
     router.back();
   };
   const save = () => {
@@ -190,7 +194,7 @@ function Form({
     // Who sees and edits, as every access screen: groups on the grouped gray, Salvar in the bar.
     <SettingsPage
       title={folder === "" ? t("wiki.audienceRootTitle") : t("wiki.audience")}
-      action={{ label: t("common.save"), onPress: save, disabled: pending }}
+      action={{ label: t("common.save"), onPress: save, disabled: pending || !dirty }}
       busy={pending}
     >
       {/* A folder's reach is said (it covers the pages under it); a page's screen needs no words over its lists. */}
@@ -220,6 +224,7 @@ function Form({
             leading: <RoleMark color={r.color} icon={r.icon} size={24} />,
           }))}
         />
+        {roles.isError && !roles.data ? <LoadFailed error={roles.error} onRetry={() => void roles.refetch()} /> : null}
         <AccessList
           title={t("wiki.audiencePeople")}
           levelName={levelName}

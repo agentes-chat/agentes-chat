@@ -89,8 +89,9 @@ function Block({
                 : undefined
             }
             disabled={!onToggleTask}
-            hitSlop={10}
+            hitSlop={12}
             accessibilityRole="checkbox"
+            accessibilityLabel={b.runs.map((r) => (r.kind === "link" ? r.label : r.text)).join("")}
             accessibilityState={{ checked: b.done, disabled: !onToggleTask }}
             // Ink, as a task's criteria check: blue is the agents' color, and a fixed white broke on dark.
             style={({ pressed }) => [

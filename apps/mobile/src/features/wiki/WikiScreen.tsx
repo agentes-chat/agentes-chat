@@ -19,7 +19,7 @@ import { useFocusEffect, useIsFocused, useNavigation } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Alert, BackHandler, Platform, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, BackHandler, Platform, StyleSheet, TextInput, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
@@ -27,6 +27,7 @@ import { useOrg } from "@/providers/org";
 import { Sky } from "@/sky/Sky";
 import {
   Button,
+  confirmAction,
   DiffView,
   EmptyState,
   Filters,
@@ -65,7 +66,7 @@ import { chatHref } from "../links/logic";
 import { useFailed } from "../routines/hooks";
 import { chooseAction, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { Face } from "../shared/Face";
-import { FirstUse, LoadFailed, NoResults, useEmptyLook } from "../shared/FirstUse";
+import { FirstUse, LoadFailed, NoMatch, useEmptyLook } from "../shared/FirstUse";
 import { useColors, useDirectory, useOrgId, usePullRefresh } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
@@ -392,11 +393,7 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
       ) : search ? (
         found.length === 0 ? (
           pages.length > 0 ? (
-            <NoResults
-              title={t("common.noMatch", { q: q.trim() })}
-              label={t("filters.clearSearch")}
-              onPress={() => setQ("")}
-            />
+            <NoMatch q={q} onClear={() => setQ("")} />
           ) : null
         ) : (
           <Animated.View key="found" {...fade}>
@@ -611,23 +608,21 @@ export function WikiPageScreen({ slug }: { slug: string }) {
 
   const remove = () => {
     if (!p) return;
-    Alert.alert(t("wiki.deleteTitle", { title: p.title }), t("wiki.deleteText"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("wiki.delete"),
-        style: "destructive",
-        onPress: () =>
-          void api.wiki
-            .remove(orgId, p.slug)
-            .then(() => {
-              successHaptic();
-              void qc.invalidateQueries({ queryKey: keys.wiki(orgId) });
-              toast({ title: t("wiki.deleted", { title: p.title }) });
-              goBack();
-            })
-            .catch(failed),
-      },
-    ]);
+    confirmAction({
+      title: t("wiki.deleteTitle", { title: p.title }),
+      text: t("wiki.deleteText"),
+      action: t("wiki.delete"),
+      onConfirm: () =>
+        void api.wiki
+          .remove(orgId, p.slug)
+          .then(() => {
+            successHaptic();
+            void qc.invalidateQueries({ queryKey: keys.wiki(orgId) });
+            toast({ title: t("wiki.deleted", { title: p.title }) });
+            goBack();
+          })
+          .catch(failed),
+    });
   };
 
   // The page's "…": iOS's own menu from the bar button; Android lists the same choices in the app's sheet.

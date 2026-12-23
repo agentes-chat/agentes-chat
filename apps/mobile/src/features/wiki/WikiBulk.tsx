@@ -1,15 +1,15 @@
 import { useWikiBulk, useWikiTrash, type WikiBulkTarget } from "@agenteschat/client";
-import { relativeTime } from "@agenteschat/client/lib/format";
+import { joinNames, relativeTime } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   EmptyState,
-  GROUPED_ROW,
   GroupedFooter,
   GroupedList,
   GroupedRow,
@@ -26,9 +26,9 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import { closeAgentChoose, openAgentChoose } from "../agents/agent-choose";
 import { useFailed } from "../routines/hooks";
-import { Gap, SettingsPage } from "../settings/parts";
-import { AgentFace } from "../shared/Face";
+import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
@@ -51,32 +51,30 @@ export function useWikiBulkDelete() {
   const failed = useFailed();
   const bulk = useWikiBulk(orgId);
   const ask = (target: WikiBulkTarget, count: number, title: string, onDone?: () => void) =>
-    Alert.alert(title, t("wiki.bulk.deleteText"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("wiki.bulk.deleteGo", { count }),
-        style: "destructive",
-        onPress: () =>
-          bulk.mutate(
-            { type: "delete", target },
-            {
-              onSuccess: (r) => {
-                successHaptic();
-                toast({
-                  title: [
-                    t("wiki.bulk.deleted", { count: r.count }),
-                    r.kept ? t("wiki.bulk.kept", { count: r.kept }) : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" "),
-                });
-                onDone?.();
-              },
-              onError: failed,
+    confirmAction({
+      title: title,
+      text: t("wiki.bulk.deleteText"),
+      action: t("wiki.bulk.deleteGo", { count }),
+      onConfirm: () =>
+        bulk.mutate(
+          { type: "delete", target },
+          {
+            onSuccess: (r) => {
+              successHaptic();
+              toast({
+                title: [
+                  t("wiki.bulk.deleted", { count: r.count }),
+                  r.kept ? t("wiki.bulk.kept", { count: r.kept }) : "",
+                ]
+                  .filter(Boolean)
+                  .join(" "),
+              });
+              onDone?.();
             },
-          ),
-      },
-    ]);
+            onError: failed,
+          },
+        ),
+    });
   return { ask, pending: bulk.isPending };
 }
 
@@ -123,24 +121,22 @@ export function WikiTrashScreen() {
       },
     );
   const purge = (ids?: string[]) =>
-    Alert.alert(t("wiki.trash.emptyTitle", { count: ids ? ids.length : pages.length }), t("wiki.trash.emptyText"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: ids ? t("drive.purge") : t("wiki.trash.empty"),
-        style: "destructive",
-        onPress: () =>
-          bulk.mutate(
-            { type: "purge", ids },
-            {
-              onSuccess: (r) => {
-                setPicked(new Set());
-                toast({ title: t("wiki.trash.purged", { count: r.count }) });
-              },
-              onError: failed,
+    confirmAction({
+      title: t("wiki.trash.emptyTitle", { count: ids ? ids.length : pages.length }),
+      text: t("wiki.trash.emptyText"),
+      action: ids ? t("drive.purge") : t("wiki.trash.empty"),
+      onConfirm: () =>
+        bulk.mutate(
+          { type: "purge", ids },
+          {
+            onSuccess: (r) => {
+              setPicked(new Set());
+              toast({ title: t("wiki.trash.purged", { count: r.count }) });
             },
-          ),
-      },
-    ]);
+            onError: failed,
+          },
+        ),
+    });
   // Pages chosen: what to do with them stays at the screen's foot, over the list.
   const bar =
     picked.size > 0 ? (
@@ -230,14 +226,18 @@ export function WikiAgentsScreen({ ids }: { ids: string[] }) {
   const failed = useFailed();
   const bulk = useWikiBulk(orgId);
   const [all, setAll] = useState(true);
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [picked, setPicked] = useState<string[]>([]);
+  const leave = useUnsavedGuard((!all || picked.length > 0) && !bulk.isSuccess);
+  useEffect(() => () => closeAgentChoose(), []);
+  const names = picked.flatMap((id) => dir.agentById.get(id)?.name ?? []);
   const save = () =>
     bulk.mutate(
-      { type: "agents", ids, agentIds: all ? null : [...picked] },
+      { type: "agents", ids, agentIds: all ? null : picked },
       {
         onSuccess: (r) => {
           successHaptic();
           toast({ title: t("wiki.bulk.agentsSaved", { count: r.count }) });
+          leave();
           router.back();
         },
         onError: failed,
@@ -258,24 +258,22 @@ export function WikiAgentsScreen({ ids }: { ids: string[] }) {
         <>
           <Gap />
           <GroupedList>
-            {dir.agents.map((a) => {
-              const on = picked.has(a.id);
-              return (
-                <GroupedRow
-                  key={a.id}
-                  leading={<AgentFace agentId={a.id} size={GROUPED_ROW.lead} live={false} />}
-                  label={a.name}
-                  checked={on}
-                  many
-                  onPress={() => {
-                    const next = new Set(picked);
-                    if (on) next.delete(a.id);
-                    else next.add(a.id);
-                    setPicked(next);
-                  }}
-                />
-              );
-            })}
+            <GroupedRow
+              icon="agent"
+              label={names.length > 0 ? joinNames(names, t) : t("repos.choose")}
+              labelLines={2}
+              chevron
+              onPress={() => {
+                openAgentChoose({
+                  title: t("wiki.audienceAgents"),
+                  ids: dir.agents.map((a) => a.id),
+                  picked,
+                  multi: true,
+                  apply: setPicked,
+                });
+                router.push("/agent-choose");
+              }}
+            />
           </GroupedList>
         </>
       )}
