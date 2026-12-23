@@ -18711,6 +18711,23 @@ export const ptBR = {
         storageFull: "Não há mais espaço nos arquivos deste workspace para uma gravação. Libere espaço no Drive.",
         off: "A gravação de chamadas não está ligada aqui.",
       },
+      meeting: {
+        alreadyThere: "O Lodi já está nesta reunião.",
+        otherWorkspace: "O Lodi já está nesta reunião, enviado por outro workspace. O resumo vai para quem o enviou.",
+        busy: "Todos os lugares do Lodi estão ocupados agora. Tente de novo em alguns minutos.",
+        workspaceFull: "O Lodi já está em 3 reuniões deste workspace. Encerre uma para mandar o Lodi a esta.",
+        callLive:
+          "O Lodi já está ocupado nesta conversa. Encerre o que está em andamento ou envie o link em outro canal.",
+        dailyLimit: "O Lodi pediu para entrar em 20 reuniões deste workspace no último dia. Tente de novo amanhã.",
+        voiceCapped: "Este workspace já usou o tempo de voz do mês.",
+        platformOff: "O Lodi não consegue entrar no {{place}} agora. Já estamos resolvendo.",
+        off: "O Lodi não pode participar de reuniões de fora agora.",
+        forbidden:
+          "Seu papel não permite mandar o Lodi a reuniões de fora. Um administrador pode liberar isso em Papéis.",
+        notSender: "Só quem mandou o Lodi a esta reunião pode pedir de novo.",
+        linkGone: "Envie o link da reunião de novo.",
+        ended: "A reunião já terminou.",
+      },
     },
     surface: {
       off: "A vinculação de apps de chat foi desligada. Recarregue para ver suas configurações como estão agora.",

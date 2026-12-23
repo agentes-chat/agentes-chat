@@ -17355,6 +17355,21 @@
         "storageUnsupported": "录制需要支持直接上传的文件存储。管理员可以在设置的存储中更改。",
         "storageFull": "这个工作区的文件已没有空间保存录制。请在 Drive 中腾出空间。",
         "off": "此处未开启通话录制。"
+      },
+      "meeting": {
+        "alreadyThere": "Lodi 已经在这个会议中。",
+        "otherWorkspace": "Lodi 已经在这个会议中，由另一个工作区派出。纪要会发给派出 Lodi 的人。",
+        "busy": "Lodi 的名额现在都已占满。请过几分钟再试。",
+        "workspaceFull": "Lodi 已经在为这个工作区参加 3 个会议。请先结束一个，再让 Lodi 参加这个。",
+        "callLive": "Lodi 在这个对话中已经在忙。请先结束当前的，或在另一个频道发送链接。",
+        "dailyLimit": "过去一天 Lodi 已为这个工作区请求加入 20 个会议。请明天再试。",
+        "voiceCapped": "这个工作区本月的语音时长已用完。",
+        "platformOff": "Lodi 现在无法进入 {{place}}。我们正在处理。",
+        "off": "Lodi 现在无法参加外部会议。",
+        "forbidden": "你的角色不能让 Lodi 参加外部会议。管理员可以在“角色”中允许。",
+        "notSender": "只有让 Lodi 参加这个会议的人才能再次请求。",
+        "linkGone": "请重新发送会议链接。",
+        "ended": "会议已经结束。"
       }
     },
     "surface": {

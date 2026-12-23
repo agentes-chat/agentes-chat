@@ -17343,6 +17343,21 @@
         "storageUnsupported": "Rekaman butuh penyimpanan file yang menerima unggahan langsung. Admin bisa mengubahnya di Pengaturan, Penyimpanan.",
         "storageFull": "Tidak ada ruang lagi di file workspace ini untuk rekaman. Kosongkan ruang di Drive.",
         "off": "Perekaman panggilan belum dinyalakan di sini."
+      },
+      "meeting": {
+        "alreadyThere": "Lodi sudah ada di rapat ini.",
+        "otherWorkspace": "Lodi sudah ada di rapat ini, dikirim dari ruang kerja lain. Ringkasannya dikirim ke orang yang mengirim Lodi.",
+        "busy": "Semua tempat Lodi sedang terpakai. Coba lagi beberapa menit lagi.",
+        "workspaceFull": "Lodi sudah ada di 3 rapat untuk ruang kerja ini. Akhiri salah satunya untuk mengirim Lodi ke sini.",
+        "callLive": "Lodi sudah sibuk di percakapan ini. Akhiri yang sedang berjalan, atau kirim tautannya di kanal lain.",
+        "dailyLimit": "Lodi sudah meminta bergabung ke 20 rapat untuk ruang kerja ini dalam sehari terakhir. Coba lagi besok.",
+        "voiceCapped": "Ruang kerja ini sudah memakai habis waktu suara bulan ini.",
+        "platformOff": "Lodi tidak bisa masuk ke {{place}} saat ini. Kami sedang menanganinya.",
+        "off": "Lodi tidak bisa bergabung ke rapat luar saat ini.",
+        "forbidden": "Peranmu tidak bisa mengirim Lodi ke rapat luar. Admin bisa mengizinkannya di Peran.",
+        "notSender": "Hanya orang yang mengirim Lodi ke rapat ini yang bisa meminta lagi.",
+        "linkGone": "Kirim lagi tautan rapatnya.",
+        "ended": "Rapat sudah selesai."
       }
     },
     "surface": {

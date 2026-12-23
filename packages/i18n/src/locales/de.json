@@ -17944,6 +17944,21 @@
         "storageUnsupported": "Zum Aufzeichnen braucht es einen Dateispeicher, der direkte Uploads annimmt. Ein Admin kann das unter Einstellungen, Speicher ändern.",
         "storageFull": "In den Dateien dieses Workspace ist kein Platz mehr für eine Aufzeichnung. Mach im Drive etwas Platz frei.",
         "off": "Die Aufzeichnung von Anrufen ist hier nicht eingeschaltet."
+      },
+      "meeting": {
+        "alreadyThere": "Lodi ist schon in diesem Meeting.",
+        "otherWorkspace": "Lodi ist schon in diesem Meeting, geschickt aus einem anderen Workspace. Die Zusammenfassung geht an die Person, die Lodi geschickt hat.",
+        "busy": "Alle Plätze von Lodi sind gerade belegt. Versuche es in ein paar Minuten noch einmal.",
+        "workspaceFull": "Lodi ist schon in 3 Meetings für diesen Workspace. Beende eines, um Lodi hierher zu schicken.",
+        "callLive": "Lodi ist in dieser Unterhaltung schon beschäftigt. Beende das Laufende oder sende den Link in einem anderen Kanal.",
+        "dailyLimit": "Lodi hat am letzten Tag für diesen Workspace um Einlass in 20 Meetings gebeten. Versuche es morgen noch einmal.",
+        "voiceCapped": "Dieser Workspace hat seine Sprachzeit für den Monat aufgebraucht.",
+        "platformOff": "Lodi kommt gerade nicht in {{place}} hinein. Wir kümmern uns darum.",
+        "off": "Lodi kann gerade nicht an externen Meetings teilnehmen.",
+        "forbidden": "Deine Rolle darf Lodi nicht in externe Meetings schicken. Ein Admin kann das unter Rollen erlauben.",
+        "notSender": "Nur wer Lodi in dieses Meeting geschickt hat, kann noch einmal fragen.",
+        "linkGone": "Sende den Link des Meetings noch einmal.",
+        "ended": "Das Meeting ist schon beendet."
       }
     },
     "surface": {

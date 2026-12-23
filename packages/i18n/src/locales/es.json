@@ -18464,6 +18464,21 @@
         "storageUnsupported": "Grabar necesita un almacenamiento de archivos que acepte subidas directas. Un admin puede cambiarlo en Configuración, Almacenamiento.",
         "storageFull": "No queda espacio en los archivos de este workspace para una grabación. Libera espacio en el Drive.",
         "off": "La grabación de llamadas no está activada aquí."
+      },
+      "meeting": {
+        "alreadyThere": "Lodi ya está en esta reunión.",
+        "otherWorkspace": "Lodi ya está en esta reunión, enviado desde otro espacio de trabajo. El resumen va a quien lo envió.",
+        "busy": "Todos los lugares de Lodi están ocupados ahora. Inténtalo de nuevo en unos minutos.",
+        "workspaceFull": "Lodi ya está en 3 reuniones de este espacio de trabajo. Termina una para enviar a Lodi a esta.",
+        "callLive": "Lodi ya está ocupado en esta conversación. Termina lo que está en curso o envía el enlace en otro canal.",
+        "dailyLimit": "Lodi pidió entrar en 20 reuniones de este espacio de trabajo en el último día. Inténtalo de nuevo mañana.",
+        "voiceCapped": "Este espacio de trabajo ya usó su tiempo de voz del mes.",
+        "platformOff": "Lodi no puede entrar en {{place}} ahora. Ya lo estamos resolviendo.",
+        "off": "Lodi no puede unirse a reuniones externas ahora mismo.",
+        "forbidden": "Tu rol no permite enviar a Lodi a reuniones externas. Un administrador puede permitirlo en Roles.",
+        "notSender": "Solo quien envió a Lodi a esta reunión puede pedirlo de nuevo.",
+        "linkGone": "Envía de nuevo el enlace de la reunión.",
+        "ended": "La reunión ya terminó."
       }
     },
     "surface": {

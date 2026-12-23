@@ -17868,6 +17868,21 @@
         "storageUnsupported": "Kayıt, doğrudan yüklemeyi kabul eden bir dosya depolaması gerektirir. Bir yönetici bunu Ayarlar, Depolama bölümünden değiştirebilir.",
         "storageFull": "Bu workspace'in dosyalarında kayıt için yer kalmadı. Drive'da biraz yer aç.",
         "off": "Arama kaydı burada açık değil."
+      },
+      "meeting": {
+        "alreadyThere": "Lodi zaten bu toplantıda.",
+        "otherWorkspace": "Lodi başka bir çalışma alanından gönderildi ve zaten bu toplantıda. Özet, Lodi'yi gönderen kişiye gider.",
+        "busy": "Lodi'nin tüm yerleri şu anda dolu. Birkaç dakika sonra yeniden dene.",
+        "workspaceFull": "Lodi bu çalışma alanı için zaten 3 toplantıda. Lodi'yi buraya göndermek için birini bitir.",
+        "callLive": "Lodi bu konuşmada zaten meşgul. Sürmekte olanı bitir veya bağlantıyı başka bir kanalda gönder.",
+        "dailyLimit": "Lodi son bir günde bu çalışma alanı için 20 toplantıya katılmak istedi. Yarın yeniden dene.",
+        "voiceCapped": "Bu çalışma alanı bu ayki ses süresini kullandı.",
+        "platformOff": "Lodi şu anda {{place}} toplantılarına giremiyor. Üzerinde çalışıyoruz.",
+        "off": "Lodi şu anda dış toplantılara katılamıyor.",
+        "forbidden": "Rolün Lodi'yi dış toplantılara gönderemiyor. Bir yönetici bunu Roller bölümünde açabilir.",
+        "notSender": "Yalnızca Lodi'yi bu toplantıya gönderen kişi yeniden isteyebilir.",
+        "linkGone": "Toplantının bağlantısını yeniden gönder.",
+        "ended": "Toplantı zaten bitti."
       }
     },
     "surface": {
