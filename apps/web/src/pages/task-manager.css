@@ -354,6 +354,7 @@ html:not([data-pointer]) .tm-more:focus-visible {
   .tm-hit > .tm-hit__state {
     display: block;
     margin-left: 0;
+    white-space: normal;
   }
   /* The mark keeps the kit's 8 from the time's shaded box after it. */
   .tm-row--agent > .tm-cell--state,

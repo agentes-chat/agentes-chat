@@ -139,7 +139,7 @@
 }
 
 /* The reason a person may give: a field at the toolbar's height. */
-.tm-why.ac-input {
+.tm-cfm__acts > .tm-why.ac-input {
   height: var(--control-h-sm);
   padding: 0 var(--control-px-sm);
   border-radius: var(--control-r-sm);

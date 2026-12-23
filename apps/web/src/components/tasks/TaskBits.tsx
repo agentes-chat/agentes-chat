@@ -25,6 +25,7 @@ import {
   Chip,
   cx,
   Dialog,
+  DialogBody,
   DialogFooter,
   Icon,
   Input,
@@ -597,12 +598,14 @@ export function StopAllConfirm({
       closeLabel={t("common.close")}
       size="sm"
     >
-      <ReasonInput
-        value={reason}
-        onChange={setReason}
-        onEnter={confirm}
-        placeholder={t("taskManager.confirm.reason")}
-      />
+      <DialogBody>
+        <ReasonInput
+          value={reason}
+          onChange={setReason}
+          onEnter={confirm}
+          placeholder={t("taskManager.confirm.reason")}
+        />
+      </DialogBody>
       <DialogFooter>
         <Button onClick={onClose}>{t("common.cancel")}</Button>
         <Button variant="danger" onClick={confirm}>
