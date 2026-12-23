@@ -46,7 +46,7 @@ index cefb047..a8087ca 100644
      // This can happen when the focused index is the last tab, and user removes that tab
      // In that case the deferred index will still point to the last tab, but after re-render
 diff --git a/build/react-navigation/native-stack/views/NativeStackView.native.js b/build/react-navigation/native-stack/views/NativeStackView.native.js
-index 8de3043..626542f 100644
+index 8de3043..7aadd24 100644
 --- a/build/react-navigation/native-stack/views/NativeStackView.native.js
 +++ b/build/react-navigation/native-stack/views/NativeStackView.native.js
 @@ -95,7 +95,12 @@ function _interop_require_wildcard(obj, nodeInterop) {
@@ -72,6 +72,17 @@ index 8de3043..626542f 100644
          }));
      const [headerHeight, setHeaderHeight] = _react().useState(defaultHeaderHeight);
      // eslint-disable-next-line react-hooks/exhaustive-deps
+@@ -214,6 +219,10 @@ const SceneView = ({ index, focused, route, descriptor, previousDescriptor, next
+         listener: (e)=>{
+             if (e.nativeEvent && typeof e.nativeEvent === 'object' && 'headerHeight' in e.nativeEvent && typeof e.nativeEvent.headerHeight === 'number') {
+                 const headerHeight = e.nativeEvent.headerHeight;
++                // agentes: pushed over a screen without a bar, UIKit still has the bar hidden as this one is first laid
++                // out and says 0, then the real height a moment later. The page went up under the bar and came back, a
++                // whole layout each way. A screen that shows a bar keeps the height it has until UIKit says the next.
++                if (_reactnative().Platform.OS === 'ios' && headerHeight === 0 && headerShown !== false) return;
+                 // Only debounce if header has large title or search bar
+                 // As it's the only case where the header height can change frequently
+                 const doesHeaderAnimate = _reactnative().Platform.OS === 'ios' && (options.headerLargeTitleEnabled || options.headerSearchBarOptions);
 diff --git a/ios/LinkPreview/LinkPreviewNativeActionView.swift b/ios/LinkPreview/LinkPreviewNativeActionView.swift
 index 28b0c28..7ba8dc4 100644
 --- a/ios/LinkPreview/LinkPreviewNativeActionView.swift
