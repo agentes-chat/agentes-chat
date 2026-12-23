@@ -367,6 +367,20 @@ export interface RecorderSession {
   join: CallJoin;
 }
 
+/** An agent as people in an outside meeting see it. */
+export type MeetingAgent = Pick<RecorderAgent, "id" | "name" | "appearance">;
+
+/** What an outside meeting's page loads (`GET /api/meeting/v1/session`), with its meeting's token. */
+export interface MeetingSession {
+  orgId: string;
+  /** Who the page is in the call's media: it sends the meeting's sound and hears agents. */
+  identity: string;
+  meeting: CallMeetingCard;
+  locale: string;
+  agent: MeetingAgent & { camera: { scene: string } };
+  join: CallJoin;
+}
+
 /** Channel events about the channel's call. */
 export const CALL_CHANNEL_EVENTS = ["call.started", "call.updated", "call.ended"] as const;
 /** User events: a call rings me, or stopped ringing me. */
