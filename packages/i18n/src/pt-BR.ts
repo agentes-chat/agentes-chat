@@ -66,7 +66,6 @@ export const ptBR = {
     /** Under the title of a table in full screen. */
     tableRowCount_one: "{{count}} linha",
     tableRowCount_other: "{{count}} linhas",
-    chartItem: "Item",
     chartShare: "Parte",
     you: "você",
     youSuffix: " (você)",
@@ -3096,7 +3095,6 @@ export const ptBR = {
       activityOne_other: "{{names}} deixou {{count}} mensagens neste canal.",
       activityMany_one: "{{names}} deixaram {{count}} mensagens neste canal.",
       activityMany_other: "{{names}} deixaram {{count}} mensagens neste canal.",
-      quiet: "Nenhum agente escreveu aqui desde então.",
       approvals_one: "{{count}} aprovação espera por você.",
       approvals_other: "{{count}} aprovações esperam por você.",
       dismiss: "Fechar resumo",
@@ -3238,7 +3236,8 @@ export const ptBR = {
     notMemberText: "Entre para ler as mensagens e conversar com as pessoas e os agentes daqui.",
     adminReading: "Você não está neste canal. Administradores podem ler.",
     join: "Entrar no #{{channel}}",
-    notFound: "Este canal não existe ou não está mais disponível.",
+    notFound: "Ele foi apagado ou você não tem mais acesso a ele.",
+    notFoundTitle: "Canal não encontrado",
     loadOlder: "Carregar mensagens anteriores",
     unknownPerson: "Pessoa",
     unknownAgent: "Agente",
@@ -3288,7 +3287,7 @@ export const ptBR = {
     delete: "Apagar canal",
     deleteTitle: "Apagar o #{{channel}} de vez?",
     deleteGoes:
-      "Sai agora: mensagens, threads, arquivos e fixados, o que os agentes guardaram do canal e as rotinas que postam nele.",
+      "Isto apaga de vez as mensagens, as threads, os arquivos e os fixados, com o que os agentes guardaram do canal e as rotinas que postam aqui.",
     deleteIssues: "As tarefas dele saem também, porque só os membros do canal e os administradores podiam vê-las.",
     deleteTypeName: "Digite {{channel}} para confirmar",
     deleteDone: "#{{channel}} foi apagado.",
@@ -3399,7 +3398,7 @@ export const ptBR = {
       canceled: "Cancelado",
       handled: "Respondeu",
       failed: "Falhou",
-      referenced: "Só mencionado",
+      referenced: "Responde quando mencionado",
       passed: "Não respondeu",
       reacted: "Reagiu",
     },
@@ -3474,7 +3473,6 @@ export const ptBR = {
     },
     label: "seu braço direito",
     labelCapitalized: "Seu braço direito",
-    dmLine: "{{label}} · age com os seus acessos, só lembra da sua conversa",
     unusable: {
       title: "Não pensa pelo {{name}} agora",
       title_female: "Não pensa pela {{name}} agora",
@@ -3577,8 +3575,8 @@ export const ptBR = {
       planName: "Plano {{name}}",
       mine: "Sua IA",
       /** Its dialog's title, drawn as any agent's "Quem pensa". */
-      mineTitle: "Quem pensa pelo {{name}} para você",
-      mineTitle_female: "Quem pensa pela {{name}} para você",
+      mineTitle: "A IA do {{name}} nesta conversa",
+      mineTitle_female: "A IA da {{name}} nesta conversa",
       mineHelp: "Sua conversa com o {{name}} pensa com um plano seu ou compartilhado com você, e só a sua.",
       mineHelp_female: "Sua conversa com a {{name}} pensa com um plano seu ou compartilhado com você, e só a sua.",
       connectMine: "Conectar meu plano",
@@ -3674,7 +3672,7 @@ export const ptBR = {
       apply: "Aplicar",
       /** In `apply`'s place on a card that deletes something for good (a role, a channel, an API key). */
       delete: "Apagar",
-      dismiss: "Descartar",
+      dismiss: "Agora não",
       decline: "Recusar",
       askAdmin: "Pedir a um admin",
       sentTo: "Enviado para {{names}} · {{when}}",
@@ -3787,7 +3785,7 @@ export const ptBR = {
     /** Its "Abrir" card (`offer_open_page`): one of the app's screens. */
     open: {
       open: "Abrir",
-      notAllowed: "Você não tem acesso a esta tela",
+      notAllowed: "Peça a um admin para abrir “{{screen}}”.",
       screen: "Abrir “{{screen}}”",
       screenWeb: "Abrir “{{screen}}” no site",
       agent: "Abrir a página do {{name}}",
@@ -4059,7 +4057,7 @@ export const ptBR = {
         settings: "{{name}}: {{what}}. {{usual}} Veja o motivo e proponha uma mudança nas configurações.",
       },
     },
-    skip: "Dispensar",
+    skip: "Agora não",
     skipped: "Dispensada",
     less: "Menos disso",
     lessDone: "Sem mais avisos assim. Para voltar, me peça.",
@@ -4089,7 +4087,7 @@ export const ptBR = {
     undo: "Desfazer",
     gone: "Não se aplica mais",
     applyAll_one: "Aplicar a sugestão",
-    applyAll_other: "Aplicar as {{count}}",
+    applyAll_other: "Aplicar {{count}} sugestões",
     notNow: "Agora não",
     dismissed: "Nada muda por agora. Pergunte qualquer coisa sobre a semana aqui.",
     change: "Mudar",
@@ -4573,6 +4571,7 @@ export const ptBR = {
   keyGuard: {
     title: "Isso parece uma chave de API",
     titleSecret: "Isso parece uma chave ou senha",
+    line: "Ela ainda não foi enviada. Todo mundo nesta conversa leria.",
     vault: "Salvar no Cofre",
     useAsAi: "Usar como chave de IA",
     remove: "Tirar do texto",
@@ -4585,9 +4584,9 @@ export const ptBR = {
   /** A proposta de um agente de trabalho caro que ninguém pediu diretamente (ADR 0131): os botões do card e quem decidiu. */
   costlyCard: {
     go: "Pode fazer",
-    always: "Sempre",
+    always: "Sempre seguir",
     notNow: "Agora não",
-    never: "Nunca",
+    never: "Nunca fazer isso",
     waiting: "Aguardando a pessoa responsável",
     you: "Você",
     decided: {
@@ -5608,7 +5607,7 @@ export const ptBR = {
     accountShort: "conta {{username}}",
     private: "Vai cifrado direto para o computador. Não fica no chat nem com o agente.",
     send: "Enviar",
-    decline: "Recusar",
+    decline: "Agora não",
     until: "Vale até {{time}}",
     waitingFor: "Só {{person}} pode responder.",
     outcomeBy: "Entregue por {{person}}",
@@ -6130,7 +6129,7 @@ export const ptBR = {
     location: {
       group: "Pedido de localização de {{agent}}",
       share: "Compartilhar",
-      decline: "Recusar",
+      decline: "Agora não",
       /** The browser blocks location for this site, or can't give it here: what to do, in one line. */
       blocked: "Permita a localização para este site no navegador e tente de novo.",
       unavailable: "Não deu para pegar sua localização. Tente de novo.",
@@ -6294,7 +6293,7 @@ export const ptBR = {
     askPlainOther: "Preciso de um ok para seguir:",
     permissionLasts: "O acesso fica ativo até ser revogado.",
     connectorPermission:
-      "O acesso inclui todas as ferramentas deste conector e vale até ser revogado. As regras de aprovação continuam valendo.",
+      "O agente pode usar tudo neste app até você desligar. As regras de aprovação continuam valendo.",
     seeDetails: "Ver detalhes",
     hideDetails: "Ocultar detalhes",
     /** The message the request's run answers, quoted in its details with who wrote it and when (ApprovalTriggerQuote). */
@@ -11398,17 +11397,11 @@ export const ptBR = {
       superseded: "Uma entrega mais nova substituiu esta.",
     },
     pinned: {
-      label: "Missão {{title}}",
       lab: "Missão",
       files: "Arquivos",
       more: "Mais ações da missão",
-      people_one: "{{count}} pessoa na missão",
-      people_other: "{{count}} pessoas na missão",
       running_one: "{{count}} rodando",
       running_other: "{{count}} rodando",
-      idle: "nada rodando",
-      interrupted_one: "{{count}} interrompida",
-      interrupted_other: "{{count}} interrompidas",
       waiting_one: "{{count}} esperando você",
       waiting_other: "{{count}} esperando você",
       since: "há {{span}}",
@@ -11579,7 +11572,7 @@ export const ptBR = {
     suggestion: {
       pending: "Sugestão para a missão",
       accept: "Aceitar",
-      decline: "Recusar",
+      decline: "Agora não",
       waits: "quem decide aceita ou recusa",
       accepted: "Sugestão aceita",
       declined: "Sugestão recusada",
@@ -11864,7 +11857,6 @@ export const ptBR = {
   },
   threads: {
     title: "Threads",
-    subtitle: "Assuntos que saíram dos canais e das DMs.",
     tabsLabel: "Filtro de threads",
     tabs: { all: "Todas", working: "Com trabalho", missions: "Missões", closed: "Fechadas", archived: "Arquivadas" },
     search: "Buscar threads",
@@ -11933,7 +11925,7 @@ export const ptBR = {
     empty: {
       missionsTitle: "Nenhuma missão ainda",
       missions: "Uma missão é uma thread com plano, decisões e o trabalho de um agente no computador dele.",
-      allTitle: "Cada assunto na sua própria conversa",
+      allTitle: "Nenhuma thread ainda",
       workingTitle: "Nenhum agente trabalhando agora",
       closedTitle: "Nada fechado por aqui",
       archivedTitle: "Nenhuma thread arquivada",
@@ -11968,6 +11960,7 @@ export const ptBR = {
     work: {
       titleMany_one: "{{count}} thread tem trabalho rodando",
       titleMany_other: "{{count}} threads têm trabalho rodando",
+      title: "Ainda tem trabalho rodando aqui",
       stop: { close: "Parar e fechar", archive: "Parar e arquivar" },
       later: { close: "Deixar terminar e fechar", archive: "Deixar terminar e arquivar" },
     },
@@ -13721,8 +13714,6 @@ export const ptBR = {
     section: "Programação",
     copyBranch: "Copiar nome da branch",
     openThread: "Abrir thread",
-    followThread: "Acompanhar thread",
-    viewResult: "Ver resultado",
     openThreads: "Threads abertas",
     noOpenThreads: "Nenhuma thread aberta.",
     acknowledge: "Vou dar uma olhada e te aviso na thread.",
@@ -13798,7 +13789,7 @@ export const ptBR = {
     disconnected: "App desconectado",
     openForDecision: "Abra o {{app}} para revisar o pedido.",
     launch: {
-      worktree: "O {{app}} não conseguiu criar a worktree. A referência de base está ausente ou é inválida.",
+      worktree: "O {{app}} não conseguiu começar. Ele não encontrou o branch de onde partir.",
       chooseModel:
         "O T3 Code está sem modelo padrão para {{project}}. Qual modelo você quer usar nesta sessão? Você pode digitar provedor/modelo.",
       missingModel:
@@ -20469,10 +20460,7 @@ export const ptBR = {
       useInstead: "@{{handle}} use {{name}} no lugar",
       useInsteadPlain: "Use {{name}} no lugar",
       hostOffline: "{{host}} está offline, então não alcanço {{deviceName}} nele. Começo quando ele voltar.",
-      hostOfflineSeen:
-        "{{host}} está offline (visto às {{time}}), então não alcanço {{deviceName}} nele. Começo quando ele voltar.",
       offline: "{{deviceName}} está offline. Começo quando ele voltar.",
-      offlineSeen: "{{deviceName}} está offline (visto às {{time}}). Começo quando ele voltar.",
       busy: "{{deviceName}} está ocupado. Começo quando ele liberar.",
       needs: "{{deviceName}} ainda não pode trabalhar. {{reason}}. Começo quando puder.",
       asked: "Pedi a {{owner}} para me deixar usar {{deviceName}}.",
@@ -25840,7 +25828,7 @@ export const ptBR = {
   /** Compartilhar (ADR 0157): quem vê um arquivo além da conversa em que ele está, e o link dele. */
   agentPackage: {
     how: "Como criar um arquivo .agentes",
-    apps: "Conexões MCP",
+    apps: "Apps",
     grant:
       "Sua conta é pessoal. Você libera leitura e escrita para {{agents}}. Ações sensíveis continuam pedindo aprovação.",
     access: "Revisar acesso",
@@ -25855,7 +25843,8 @@ export const ptBR = {
     install: "Instalar pacote",
     review: "Conferir conteúdo",
     reviewHint: "Desmarque o que não quiser e edite os agentes antes de instalar.",
-    decline: "Descartar",
+    decline: "Agora não",
+    damaged: "Este arquivo está danificado ou incompleto. Peça um novo a quem enviou.",
     installed: "{{name}} instalado",
     declined: "Pacote descartado. Nada foi instalado.",
     onlySender: "Só quem enviou o pacote pode decidir.",

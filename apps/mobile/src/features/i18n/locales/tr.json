@@ -52,7 +52,6 @@
   },
   "chart": {
     "table": "Tablo",
-    "item": "Öğe",
     "share": "Pay",
     "gone": "Bu grafik artık açık değil."
   },

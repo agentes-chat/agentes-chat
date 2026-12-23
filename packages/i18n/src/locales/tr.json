@@ -48,7 +48,6 @@
     "tableSeeAll": "{{count}} satırın tümünü gör",
     "tableRowCount_one": "{{count}} satır",
     "tableRowCount_other": "{{count}} satır",
-    "chartItem": "Öğe",
     "chartShare": "Pay",
     "you": "siz",
     "saved": "Kaydedildi",
@@ -2919,7 +2918,6 @@
       "activityOne_other": "{{names}} bu kanala {{count}} mesaj bıraktı.",
       "activityMany_one": "{{names}} bu kanala {{count}} mesaj bıraktı.",
       "activityMany_other": "{{names}} bu kanala {{count}} mesaj bıraktı.",
-      "quiet": "O zamandan beri hiçbir ajan buraya yazmadı.",
       "approvals_one": "Sizi bekleyen {{count}} onay var.",
       "approvals_other": "Sizi bekleyen {{count}} onay var.",
       "dismiss": "Özeti kapat",
@@ -3054,7 +3052,8 @@
     "notMemberText": "Mesajları okumak ve buradaki kişiler ve ajanlarla konuşmak için katılın.",
     "adminReading": "Bu kanalda değilsiniz. Yöneticiler okuyabilir.",
     "join": "#{{channel}} kanalına katıl",
-    "notFound": "Bu kanal yok veya artık kullanılamıyor.",
+    "notFound": "Silinmiş ya da artık erişimin yok.",
+    "notFoundTitle": "Kanal bulunamadı",
     "loadOlder": "Önceki mesajları yükle",
     "unknownPerson": "Kişi",
     "unknownAgent": "Ajan",
@@ -3104,7 +3103,7 @@
     "leaveLastConfirm": "Ayrıl ve arşivle",
     "delete": "Kanalı sil",
     "deleteTitle": "#{{channel}} kalıcı olarak silinsin mi?",
-    "deleteGoes": "Hemen gider: mesajlar, ileti dizileri, dosyalar ve sabitlenenler, ajanların bu kanaldan hatırladıkları ve buraya gönderi yapan rutinler.",
+    "deleteGoes": "Bu, mesajları, ileti dizilerini, dosyaları ve sabitlenenleri kalıcı olarak siler. Ajanların buradan hatırladıkları ve buraya gönderi yapan rutinler de silinir.",
     "deleteIssues": "Görevleri de silinir, çünkü onları yalnızca kanalın üyeleri ve yöneticiler görebiliyordu.",
     "deleteTypeName": "Onaylamak için {{channel}} yaz",
     "deleteDone": "#{{channel}} silindi.",
@@ -3206,7 +3205,7 @@
       "canceled": "İptal edildi",
       "handled": "Yanıtladı",
       "failed": "Başarısız oldu",
-      "referenced": "Yalnızca bahsedildi",
+      "referenced": "Bahsedildiğinde yanıtlar",
       "passed": "Yanıtlamadı",
       "reacted": "Tepki verdi"
     },
@@ -3266,7 +3265,6 @@
     },
     "label": "sağ kolun",
     "labelCapitalized": "Sağ kolun",
-    "dmLine": "{{label}} · senin erişiminle çalışır, yalnızca senin sohbetini hatırlar",
     "unusable": {
       "title": "Şu an {{name}} için düşünemiyor",
       "computerOnly": "Yalnızca {{computer}} üzerinde oturum açık. {{name}}, hesap olarak oturum açılmış bir planla düşünür.",
@@ -3341,7 +3339,7 @@
       "planOwner": "{{owner}} kişisinin hesabı",
       "planName": "{{name}} planı",
       "mine": "Yapay zekân",
-      "mineTitle": "Sizinle konuşurken {{name}} için kim düşünüyor",
+      "mineTitle": "{{name}} için bu sohbetteki yapay zekâ",
       "mineHelp": "{{name}} ile konuşman, kendi planınla ya da seninle paylaşılan bir planla düşünür, yalnızca seninki.",
       "connectMine": "Planımı bağla",
       "mineYours": "senin planın",
@@ -3402,7 +3400,7 @@
       "settings": "{{name}} · Ayarlar",
       "apply": "Uygula",
       "delete": "Sil",
-      "dismiss": "Vazgeç",
+      "dismiss": "Şimdi değil",
       "decline": "Reddet",
       "askAdmin": "Bir yöneticiye sor",
       "sentTo": "{{names}} kişisine gönderildi · {{when}}",
@@ -3508,7 +3506,7 @@
     },
     "open": {
       "open": "Aç",
-      "notAllowed": "Bu ekrana erişiminiz yok",
+      "notAllowed": "“{{screen}}” ekranını açmasını bir yöneticiden iste.",
       "screen": "“{{screen}}” ekranını aç",
       "screenWeb": "“{{screen}}” ekranını sitede aç",
       "agent": "{{name}} ajanının sayfasını aç",
@@ -3764,7 +3762,7 @@
         "settings": "{{name}}: {{what}}. {{usual}} Nedenine bak ve ayarlarında bir değişiklik öner."
       }
     },
-    "skip": "Yok say",
+    "skip": "Şimdi değil",
     "skipped": "Yok sayıldı",
     "less": "Bunlardan daha az",
     "lessDone": "Bunun gibi başka bildirim yok. Geri istersen bana söyle.",
@@ -4181,6 +4179,7 @@
   "keyGuard": {
     "title": "Bu bir API anahtarına benziyor",
     "titleSecret": "Bu bir anahtar ya da şifreye benziyor",
+    "line": "Henüz gönderilmedi. Bu konuşmadaki herkes okurdu.",
     "vault": "Vault'a kaydet",
     "useAsAi": "Yapay zekâ anahtarı olarak kullan",
     "remove": "Kaldır",
@@ -4189,9 +4188,9 @@
   },
   "costlyCard": {
     "go": "Devam et",
-    "always": "Her zaman",
+    "always": "Her zaman devam et",
     "notNow": "Şimdi değil",
-    "never": "Asla",
+    "never": "Bunu asla yapma",
     "waiting": "Sorumlu kişiyi bekliyor",
     "you": "Sen",
     "decided": {
@@ -5137,7 +5136,7 @@
     "accountShort": "hesap {{username}}",
     "private": "Şifrelenmiş olarak doğrudan bilgisayara gönderilir. Sohbetin dışında ve ajandan uzak kalır.",
     "send": "Gönder",
-    "decline": "Reddet",
+    "decline": "Şimdi değil",
     "until": "{{time}} saatine kadar geçerli",
     "waitingFor": "Yalnızca {{person}} yanıtlayabilir.",
     "outcomeBy": "{{person}} iletti",
@@ -5638,7 +5637,7 @@
     "location": {
       "group": "{{agent}} konum isteği",
       "share": "Paylaş",
-      "decline": "Reddet",
+      "decline": "Şimdi değil",
       "blocked": "Bu site için tarayıcınızda konuma izin verin, sonra yeniden deneyin.",
       "unavailable": "Konumunuz alınamadı. Yeniden deneyin.",
       "failed": "Konumunuz paylaşılamadı. Yeniden deneyin.",
@@ -5779,7 +5778,7 @@
     "askPlain": "Devam etmek için onayınız gerekiyor:",
     "askPlainOther": "Devam etmek için bir onay gerekiyor:",
     "permissionLasts": "Birisi bu erişimi iptal edene kadar ajan erişim yetkisini korur.",
-    "connectorPermission": "Erişim iptal edilene kadar ajan bu bağlayıcıdaki tüm araçlara erişebilir. Onay kuralları geçerli olmaya devam eder.",
+    "connectorPermission": "Sen kapatana kadar ajan bu uygulamadaki her şeyi kullanabilir. Onay kuralları geçerli olmaya devam eder.",
     "seeDetails": "Ayrıntıları gör",
     "hideDetails": "Ayrıntıları gizle",
     "trigger": {
@@ -10563,17 +10562,11 @@
       "superseded": "Daha yeni bir teslim bunun yerini aldı."
     },
     "pinned": {
-      "label": "Misyon {{title}}",
       "lab": "Misyon",
       "files": "Dosyalar",
       "more": "Diğer misyon işlemleri",
-      "people_one": "Misyonda {{count}} kişi",
-      "people_other": "Misyonda {{count}} kişi",
       "running_one": "{{count}} çalışıyor",
       "running_other": "{{count}} çalışıyor",
-      "idle": "çalışan bir şey yok",
-      "interrupted_one": "{{count}} kesildi",
-      "interrupted_other": "{{count}} kesildi",
       "waiting_one": "{{count}} sizi bekliyor",
       "waiting_other": "{{count}} sizi bekliyor",
       "since": "{{span}} önce",
@@ -10747,7 +10740,7 @@
     "suggestion": {
       "pending": "Misyon için öneri",
       "accept": "Kabul et",
-      "decline": "Reddet",
+      "decline": "Şimdi değil",
       "waits": "karar veren kişi kabul eder ya da reddeder",
       "accepted": "Öneri kabul edildi",
       "declined": "Öneri reddedildi",
@@ -11029,7 +11022,6 @@
   },
   "threads": {
     "title": "İleti dizileri",
-    "subtitle": "Kanallardan ve doğrudan mesajlardan ayrılan konular.",
     "tabsLabel": "İleti dizisi filtresi",
     "tabs": {
       "all": "Tümü",
@@ -11102,7 +11094,7 @@
     "empty": {
       "missionsTitle": "Henüz misyon yok",
       "missions": "Misyon, bir planı, kararları ve bir ajanın bilgisayarındaki çalışmasını içeren bir ileti dizisidir.",
-      "allTitle": "Her konu kendi sohbetinde",
+      "allTitle": "Henüz ileti dizisi yok",
       "workingTitle": "Şu anda çalışan ajan yok",
       "closedTitle": "Burada kapalı bir şey yok",
       "archivedTitle": "Arşivlenmiş ileti dizisi yok",
@@ -11137,6 +11129,7 @@
     "work": {
       "titleMany_one": "{{count}} ileti dizisinde süren iş var",
       "titleMany_other": "{{count}} ileti dizisinde süren iş var",
+      "title": "Burada hâlâ çalışan iş var",
       "stop": {
         "close": "Durdur ve kapat",
         "archive": "Durdur ve arşivle"
@@ -12792,8 +12785,6 @@
     "section": "Kodlama",
     "copyBranch": "Dal adını kopyala",
     "openThread": "İleti dizisini aç",
-    "followThread": "İlerlemeyi gör",
-    "viewResult": "Sonucu gör",
     "openThreads": "Açık ileti dizileri",
     "noOpenThreads": "Açık ileti dizisi yok.",
     "acknowledge": "Kontrol edip ileti dizisinde haber vereceğim.",
@@ -12858,7 +12849,7 @@
     "disconnected": "Uygulama bağlantısı kesildi",
     "openForDecision": "İsteği incelemek için {{app}} uygulamasını açın.",
     "launch": {
-      "worktree": "{{app}} çalışma ağacını oluşturamadı. Temel referans eksik veya geçersiz.",
+      "worktree": "{{app}} başlayamadı. Çalışmaya başlanacak dal bulunamadı.",
       "chooseModel": "T3 Code’da {{project}} için varsayılan model ayarlanmamış. Bu oturumda hangi modeli kullanmamı istersiniz? Sağlayıcı/model biçiminde yazabilirsiniz.",
       "missingModel": "Varsayılan model seçilmediği için {{app}} oturumu başlatamadı. Proje ayarlarından varsayılan bir model seçip tekrar deneyin.",
       "parameters": "{{app}} oturum parametrelerini reddetti. Tekrar denemeden önce entegrasyonu kontrol edin.",
@@ -19491,9 +19482,7 @@
       "useInstead": "@{{handle}} bunun yerine {{name}} kullan",
       "useInsteadPlain": "Bunun yerine {{name}} kullan",
       "hostOffline": "{{host}} çevrimdışı, bu yüzden üzerindeki {{deviceName}} cihazına ulaşamıyorum. Geri geldiğinde başlayacağım.",
-      "hostOfflineSeen": "{{host}} çevrimdışı (son görülme: {{time}}), bu yüzden üzerindeki {{deviceName}} cihazına ulaşamıyorum. Geri geldiğinde başlayacağım.",
       "offline": "{{deviceName}} çevrimdışı. Geri geldiğinde başlayacağım.",
-      "offlineSeen": "{{deviceName}} çevrimdışı (son görülme: {{time}}). Geri geldiğinde başlayacağım.",
       "busy": "{{deviceName}} meşgul. Boşaldığında başlayacağım.",
       "needs": "{{deviceName}} henüz iş alamıyor. {{reason}}. Alabildiğinde başlayacağım.",
       "asked": "{{deviceName}} cihazını kullanmak için {{owner}} kişisinden izin istedim.",
@@ -24370,7 +24359,7 @@
   },
   "agentPackage": {
     "how": "Bir .agentes dosyası oluşturun",
-    "apps": "MCP bağlantıları",
+    "apps": "Uygulamalar",
     "grant": "Kişisel hesabınız {{agents}} için okuma ve yazma erişimi verir. Hassas işlemler yine onay gerektirir.",
     "access": "Erişimi incele",
     "progress": "{{ready}} / {{total}}",
@@ -24384,7 +24373,8 @@
     "install": "Paketi yükle",
     "review": "İçeriği incele",
     "reviewHint": "İstemediklerinizin işaretini kaldırın ve yüklemeden önce ajanları düzenleyin.",
-    "decline": "Reddet",
+    "decline": "Şimdi değil",
+    "damaged": "Bu dosya bozuk veya eksik. Gönderen kişiden yenisini iste.",
     "installed": "{{name}} yüklendi",
     "declined": "Paket reddedildi. Hiçbir şey yüklenmedi.",
     "onlySender": "Yalnızca paketi gönderen kişi karar verebilir.",

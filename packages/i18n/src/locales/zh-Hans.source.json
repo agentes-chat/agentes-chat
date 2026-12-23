@@ -137,9 +137,6 @@
       "other": "{{count}} rows"
     }
   },
-  "common.chartItem": {
-    "value": "Item"
-  },
   "common.chartShare": {
     "value": "Share"
   },
@@ -7152,9 +7149,6 @@
       "other": "{{names}} left {{count}} messages in this channel."
     }
   },
-  "sky.welcome.quiet": {
-    "value": "No agent has written here since then."
-  },
   "sky.welcome.approvals": {
     "value": {
       "one": "{{count}} approval is waiting for you.",
@@ -7477,7 +7471,10 @@
     "value": "Join #{{channel}}"
   },
   "channel.notFound": {
-    "value": "This channel doesn't exist or is no longer available."
+    "value": "It was deleted, or you no longer have access to it."
+  },
+  "channel.notFoundTitle": {
+    "value": "Channel not found"
   },
   "channel.loadOlder": {
     "value": "Load earlier messages"
@@ -7621,7 +7618,7 @@
     "value": "Delete #{{channel}} for good?"
   },
   "channel.deleteGoes": {
-    "value": "Goes now: messages, threads, files and pins, what agents kept from the channel and the routines that post in it."
+    "value": "This deletes its messages, threads, files and pins for good, with what agents kept from it and the routines that post here."
   },
   "channel.deleteIssues": {
     "value": "Its tasks go too, as only the channel's members and administrators could see them."
@@ -7900,7 +7897,7 @@
     "value": "Failed"
   },
   "receipts.status.referenced": {
-    "value": "Only mentioned"
+    "value": "Answers when mentioned"
   },
   "receipts.status.passed": {
     "value": "Didn't reply"
@@ -8039,9 +8036,6 @@
   },
   "rightHand.labelCapitalized": {
     "value": "Your right hand"
-  },
-  "rightHand.dmLine": {
-    "value": "{{label}} · acts with your access, remembers only your chat"
   },
   "rightHand.unusable.title": {
     "value": "Can't think for {{name}} now"
@@ -8221,7 +8215,7 @@
     "value": "Your AI"
   },
   "rightHand.settings.mineTitle": {
-    "value": "Who thinks for {{name}} with you"
+    "value": "{{name}}'s AI in this chat"
   },
   "rightHand.settings.mineHelp": {
     "value": "Your conversation with {{name}} thinks with your plan or one shared with you, and only yours does."
@@ -8386,10 +8380,10 @@
     "value": "Delete"
   },
   "rightHand.card.dismiss": {
-    "value": "Dismiss"
+    "value": "Not now"
   },
   "rightHand.card.decline": {
-    "value": "Decline"
+    "value": "Refuse"
   },
   "rightHand.card.askAdmin": {
     "value": "Ask an admin"
@@ -8407,10 +8401,10 @@
     "value": "Applied by you"
   },
   "rightHand.card.declinedBy": {
-    "value": "Declined by {{name}}"
+    "value": "Refused by {{name}}"
   },
   "rightHand.card.declinedByYou": {
-    "value": "Declined by you"
+    "value": "Refused by you"
   },
   "rightHand.card.alreadySo": {
     "value": "Already like that, nothing to change"
@@ -8656,7 +8650,7 @@
     "value": "Open"
   },
   "rightHand.open.notAllowed": {
-    "value": "You don't have access to this screen"
+    "value": "Ask an admin to open “{{screen}}”."
   },
   "rightHand.open.screen": {
     "value": "Open “{{screen}}”"
@@ -9319,7 +9313,7 @@
     "value": "{{name}}: {{what}}. {{usual}} Look into why and propose a change to its settings."
   },
   "teamWeek.skip": {
-    "value": "Dismiss"
+    "value": "Not now"
   },
   "teamWeek.skipped": {
     "value": "Dismissed"
@@ -9381,7 +9375,7 @@
   "teamWeek.applyAll": {
     "value": {
       "one": "Apply it",
-      "other": "Apply all {{count}}"
+      "other": "Apply {{count}} suggestions"
     }
   },
   "teamWeek.notNow": {
@@ -10257,6 +10251,9 @@
   "keyGuard.titleSecret": {
     "value": "This looks like a key or password"
   },
+  "keyGuard.line": {
+    "value": "It wasn't sent yet. Everyone in this conversation would read it."
+  },
   "keyGuard.vault": {
     "value": "Save in the Vault"
   },
@@ -10276,13 +10273,13 @@
     "value": "Go ahead"
   },
   "costlyCard.always": {
-    "value": "Always"
+    "value": "Always go ahead"
   },
   "costlyCard.notNow": {
     "value": "Not now"
   },
   "costlyCard.never": {
-    "value": "Never"
+    "value": "Never do this"
   },
   "costlyCard.waiting": {
     "value": "Waiting for the person responsible"
@@ -12636,7 +12633,7 @@
     "value": "Send"
   },
   "secret.decline": {
-    "value": "Decline"
+    "value": "Not now"
   },
   "secret.until": {
     "value": "Valid until {{time}}"
@@ -13872,7 +13869,7 @@
     "value": "Share"
   },
   "question.location.decline": {
-    "value": "Decline"
+    "value": "Not now"
   },
   "question.location.blocked": {
     "value": "Allow location for this site in your browser, then try again."
@@ -14202,7 +14199,7 @@
     "value": "The agent keeps this access until someone revokes it."
   },
   "approval.connectorPermission": {
-    "value": "The agent gets access to every tool on this connector until someone revokes access. Approval rules still apply."
+    "value": "The agent can use everything in this app until you turn it off. Approval rules still apply."
   },
   "approval.seeDetails": {
     "value": "See details"
@@ -25265,13 +25262,13 @@
     "value": "Accept"
   },
   "missions.join.decline": {
-    "value": "Decline"
+    "value": "Refuse"
   },
   "missions.join.accepted": {
     "value": "{{name}} now takes part in the mission."
   },
   "missions.join.declined": {
-    "value": "Declined {{name}}'s request."
+    "value": "Refused {{name}}'s request."
   },
   "missions.title": {
     "value": "Missions"
@@ -25721,9 +25718,6 @@
   "missions.delivery.superseded": {
     "value": "A newer delivery replaced this one."
   },
-  "missions.pinned.label": {
-    "value": "Mission {{title}}"
-  },
   "missions.pinned.lab": {
     "value": "Mission"
   },
@@ -25733,25 +25727,10 @@
   "missions.pinned.more": {
     "value": "More mission actions"
   },
-  "missions.pinned.people": {
-    "value": {
-      "one": "{{count}} person in the mission",
-      "other": "{{count}} people in the mission"
-    }
-  },
   "missions.pinned.running": {
     "value": {
       "one": "{{count}} running",
       "other": "{{count}} running"
-    }
-  },
-  "missions.pinned.idle": {
-    "value": "nothing running"
-  },
-  "missions.pinned.interrupted": {
-    "value": {
-      "one": "{{count}} interrupted",
-      "other": "{{count}} interrupted"
     }
   },
   "missions.pinned.waiting": {
@@ -25929,7 +25908,7 @@
     "value": "Approve"
   },
   "missions.command.deny": {
-    "value": "Decline"
+    "value": "Refuse"
   },
   "missions.command.always": {
     "value": "Always approve in this mission"
@@ -25947,7 +25926,7 @@
     "value": "Approved by {{name}} · {{time}}"
   },
   "missions.command.deniedBy": {
-    "value": "Declined by {{name}} · {{time}}"
+    "value": "Refused by {{name}} · {{time}}"
   },
   "missions.command.alwaysBy": {
     "value": "Allowed in this mission by {{name}} · {{time}}: {{rules}}"
@@ -25965,7 +25944,7 @@
     "value": "Approved"
   },
   "missions.command.state.denied": {
-    "value": "Declined"
+    "value": "Refused"
   },
   "missions.command.state.expired": {
     "value": "No answer"
@@ -26214,7 +26193,7 @@
     "value": "Accept"
   },
   "missions.suggestion.decline": {
-    "value": "Decline"
+    "value": "Not now"
   },
   "missions.suggestion.waits": {
     "value": "whoever decides accepts or declines it"
@@ -26896,9 +26875,6 @@
   "threads.title": {
     "value": "Threads"
   },
-  "threads.subtitle": {
-    "value": "Subjects that left channels and DMs."
-  },
   "threads.tabsLabel": {
     "value": "Thread filter"
   },
@@ -27089,7 +27065,7 @@
     "value": "A mission is a thread with a plan, decisions and an agent's work on its computer."
   },
   "threads.empty.allTitle": {
-    "value": "Every topic in its own conversation"
+    "value": "No threads yet"
   },
   "threads.empty.workingTitle": {
     "value": "No agent working right now"
@@ -27180,6 +27156,9 @@
       "one": "{{count}} thread has work running",
       "other": "{{count}} threads have work running"
     }
+  },
+  "threads.work.title": {
+    "value": "Work is still running here"
   },
   "threads.work.stop.close": {
     "value": "Stop and close"
@@ -31247,12 +31226,6 @@
   "coding.openThread": {
     "value": "Open thread"
   },
-  "coding.followThread": {
-    "value": "Follow progress"
-  },
-  "coding.viewResult": {
-    "value": "View result"
-  },
   "coding.openThreads": {
     "value": "Open threads"
   },
@@ -31443,7 +31416,7 @@
     "value": "Open {{app}} to review the request."
   },
   "coding.launch.worktree": {
-    "value": "{{app}} couldn't create the worktree. The base reference is missing or invalid."
+    "value": "{{app}} couldn't start. It didn't find the branch to work from."
   },
   "coding.launch.chooseModel": {
     "value": "T3 Code has no default model for {{project}}. Which model should I use for this session? You can enter provider/model."
@@ -47800,14 +47773,8 @@
   "devices.wait.hostOffline": {
     "value": "{{host}} is offline, so I can't reach {{deviceName}} on it. I'll start when it's back."
   },
-  "devices.wait.hostOfflineSeen": {
-    "value": "{{host}} is offline (last seen {{time}}), so I can't reach {{deviceName}} on it. I'll start when it's back."
-  },
   "devices.wait.offline": {
     "value": "{{deviceName}} is offline. I'll start when it's back."
-  },
-  "devices.wait.offlineSeen": {
-    "value": "{{deviceName}} is offline (last seen {{time}}). I'll start when it's back."
   },
   "devices.wait.busy": {
     "value": "{{deviceName}} is busy. I'll start when it's free."
@@ -59457,7 +59424,7 @@
     "value": "Create an .agentes file"
   },
   "agentPackage.apps": {
-    "value": "MCP connections"
+    "value": "Apps"
   },
   "agentPackage.grant": {
     "value": "This personal account gives {{agents}} read and write access. Sensitive actions still need approval."
@@ -59499,7 +59466,10 @@
     "value": "Uncheck what you don't want and edit the agents before installing."
   },
   "agentPackage.decline": {
-    "value": "Dismiss"
+    "value": "Not now"
+  },
+  "agentPackage.damaged": {
+    "value": "This file is damaged or incomplete. Ask whoever sent it for a new one."
   },
   "agentPackage.installed": {
     "value": "{{name}} installed"

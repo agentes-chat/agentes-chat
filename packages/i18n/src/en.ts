@@ -67,7 +67,6 @@ export const en = {
     /** Under the title of a table in full screen. */
     tableRowCount_one: "{{count}} row",
     tableRowCount_other: "{{count}} rows",
-    chartItem: "Item",
     chartShare: "Share",
     you: "you",
     saved: "Saved",
@@ -3344,7 +3343,6 @@ export const en = {
       activityOne_other: "{{names}} left {{count}} messages in this channel.",
       activityMany_one: "{{names}} left {{count}} messages in this channel.",
       activityMany_other: "{{names}} left {{count}} messages in this channel.",
-      quiet: "No agent has written here since then.",
       approvals_one: "{{count}} approval is waiting for you.",
       approvals_other: "{{count}} approvals are waiting for you.",
       dismiss: "Close summary",
@@ -3492,7 +3490,8 @@ export const en = {
     notMemberText: "Join to read the messages and talk with the people and agents here.",
     adminReading: "You're not in this channel. Administrators can read it.",
     join: "Join #{{channel}}",
-    notFound: "This channel doesn't exist or is no longer available.",
+    notFound: "It was deleted, or you no longer have access to it.",
+    notFoundTitle: "Channel not found",
     loadOlder: "Load earlier messages",
     unknownPerson: "Person",
     unknownAgent: "Agent",
@@ -3543,7 +3542,7 @@ export const en = {
     delete: "Delete channel",
     deleteTitle: "Delete #{{channel}} for good?",
     deleteGoes:
-      "Goes now: messages, threads, files and pins, what agents kept from the channel and the routines that post in it.",
+      "This deletes its messages, threads, files and pins for good, with what agents kept from it and the routines that post here.",
     /** A private channel's tasks (issues): nobody could open them once its members are gone. */
     deleteIssues: "Its tasks go too, as only the channel's members and administrators could see them.",
     deleteTypeName: "Type {{channel}} to confirm",
@@ -3657,7 +3656,7 @@ export const en = {
       canceled: "Canceled",
       handled: "Answered",
       failed: "Failed",
-      referenced: "Only mentioned",
+      referenced: "Answers when mentioned",
       passed: "Didn't reply",
       reacted: "Reacted",
     },
@@ -3737,7 +3736,6 @@ export const en = {
      * Under its name atop its DM, one line (cut with an ellipsis, whole on hover): what it is, then how it works.
      * `{{label}}` is `label`, and the line starts with it.
      */
-    dmLine: "{{label}} · acts with your access, remembers only your chat",
     /**
      * In the dialog that picks its AI: plans it can't think with now, dimmed, each with why. `name` is the right
      * hand's; `owner` a first name.
@@ -3837,7 +3835,7 @@ export const en = {
       /** Each person's own AI for their conversation with the right hand (ADR 0137 §11). */
       mine: "Your AI",
       /** Its dialog's title, drawn as any agent's "Quem pensa". */
-      mineTitle: "Who thinks for {{name}} with you",
+      mineTitle: "{{name}}'s AI in this chat",
       mineHelp: "Your conversation with {{name}} thinks with your plan or one shared with you, and only yours does.",
       connectMine: "Connect my plan",
       /** "Sua IA" as one status line: the AI's name, then what it is for the person (lower case, after a " · "). */
@@ -3924,15 +3922,15 @@ export const en = {
       apply: "Apply",
       /** In `apply`'s place on a card that deletes something for good (a role, a channel, an API key). */
       delete: "Delete",
-      dismiss: "Dismiss",
-      decline: "Decline",
+      dismiss: "Not now",
+      decline: "Refuse",
       askAdmin: "Ask an admin",
       sentTo: "Sent to {{names}} · {{when}}",
       sentToAny: "Sent to whoever decides · {{when}}",
       appliedBy: "Applied by {{name}}",
       appliedByYou: "Applied by you",
-      declinedBy: "Declined by {{name}}",
-      declinedByYou: "Declined by you",
+      declinedBy: "Refused by {{name}}",
+      declinedByYou: "Refused by you",
       /** Applied when what it changes already was that way (done by hand, or by another card): nothing was done. */
       alreadySo: "Already like that, nothing to change",
       undo: "Undo",
@@ -4047,7 +4045,7 @@ export const en = {
     /** Its "Abrir" card (`offer_open_page`): one of the app's screens. */
     open: {
       open: "Open",
-      notAllowed: "You don't have access to this screen",
+      notAllowed: "Ask an admin to open “{{screen}}”.",
       /**
        * The card's button, which names where it goes. `screen`: the screen's name as the app shows it ("Vault",
        * "Delete workspace"), in quotes so the sentence holds whatever the name's gender or case.
@@ -4345,7 +4343,7 @@ export const en = {
       },
     },
     /** Puts one suggestion away for good, and what its row says once it was. */
-    skip: "Dismiss",
+    skip: "Not now",
     skipped: "Dismissed",
     /** On every row: that kind of row stops coming to this person, and what the row says once it did. */
     less: "Less of this",
@@ -4378,7 +4376,7 @@ export const en = {
     undo: "Undo",
     gone: "No longer applies",
     applyAll_one: "Apply it",
-    applyAll_other: "Apply all {{count}}",
+    applyAll_other: "Apply {{count}} suggestions",
     notNow: "Not now",
     dismissed: "Nothing changes for now. Ask anything about the week here.",
     change: "Change",
@@ -4844,6 +4842,7 @@ export const en = {
   keyGuard: {
     title: "This looks like an API key",
     titleSecret: "This looks like a key or password",
+    line: "It wasn't sent yet. Everyone in this conversation would read it.",
     vault: "Save in the Vault",
     useAsAi: "Use as AI key",
     remove: "Remove it",
@@ -4854,9 +4853,9 @@ export const en = {
   /** An agent's proposal of costly work nobody asked for directly (ADR 0131): the card's buttons and who decided. */
   costlyCard: {
     go: "Go ahead",
-    always: "Always",
+    always: "Always go ahead",
     notNow: "Not now",
-    never: "Never",
+    never: "Never do this",
     waiting: "Waiting for the person responsible",
     you: "You",
     decided: {
@@ -5924,7 +5923,7 @@ export const en = {
     accountShort: "account {{username}}",
     private: "Sent encrypted straight to the computer. It stays out of the chat and away from the agent.",
     send: "Send",
-    decline: "Decline",
+    decline: "Not now",
     until: "Valid until {{time}}",
     waitingFor: "Only {{person}} can answer.",
     outcomeBy: "Delivered by {{person}}",
@@ -6466,7 +6465,7 @@ export const en = {
     location: {
       group: "Location request from {{agent}}",
       share: "Share",
-      decline: "Decline",
+      decline: "Not now",
       /** The browser blocks location for this site, or can't give it here: what to do, in one line. */
       blocked: "Allow location for this site in your browser, then try again.",
       unavailable: "Couldn't get your location. Try again.",
@@ -6629,8 +6628,7 @@ export const en = {
     askPlain: "I need your OK to go on:",
     askPlainOther: "I need an OK to go on:",
     permissionLasts: "The agent keeps this access until someone revokes it.",
-    connectorPermission:
-      "The agent gets access to every tool on this connector until someone revokes access. Approval rules still apply.",
+    connectorPermission: "The agent can use everything in this app until you turn it off. Approval rules still apply.",
     seeDetails: "See details",
     hideDetails: "Hide details",
     /** The message the request's run answers, quoted in its details with who wrote it and when (ApprovalTriggerQuote). */
@@ -11566,9 +11564,9 @@ export const en = {
       title_other: "Requests to join · {{count}}",
       roleOf: "{{name}}'s role",
       accept: "Accept",
-      decline: "Decline",
+      decline: "Refuse",
       accepted: "{{name}} now takes part in the mission.",
-      declined: "Declined {{name}}'s request.",
+      declined: "Refused {{name}}'s request.",
     },
     title: "Missions",
     subtitle: "Long work by an agent on its computer, in a thread.",
@@ -11748,17 +11746,11 @@ export const en = {
       superseded: "A newer delivery replaced this one.",
     },
     pinned: {
-      label: "Mission {{title}}",
       lab: "Mission",
       files: "Files",
       more: "More mission actions",
-      people_one: "{{count}} person in the mission",
-      people_other: "{{count}} people in the mission",
       running_one: "{{count}} running",
       running_other: "{{count}} running",
-      idle: "nothing running",
-      interrupted_one: "{{count}} interrupted",
-      interrupted_other: "{{count}} interrupted",
       waiting_one: "{{count}} waiting for you",
       waiting_other: "{{count}} waiting for you",
       since: "{{span}} ago",
@@ -11820,20 +11812,20 @@ export const en = {
       label: "{{executor}} asks to run a command",
       cap: "{{executor}} wants to run",
       allow: "Approve",
-      deny: "Decline",
+      deny: "Refuse",
       always: "Always approve in this mission",
       alwaysHint: "Always approve allows {{rules}} until the mission ends.",
       waiting: "Waiting for whoever decides in this mission.",
       expired: "Nobody answered in time: the command didn't run.",
       allowedBy: "Approved by {{name}} · {{time}}",
-      deniedBy: "Declined by {{name}} · {{time}}",
+      deniedBy: "Refused by {{name}} · {{time}}",
       alwaysBy: "Allowed in this mission by {{name}} · {{time}}: {{rules}}",
       /** That kind of command (`kind`: `gh issue create`) for the agent, for good: its owner or an admin. */
       alwaysAgent: "Always approve for this agent",
       alwaysAgentHint:
         "Always approve for this agent allows {{kind}} with any arguments, in every mission and conversation. To undo: Apps, on the agent's page.",
       alwaysAgentBy: "Allowed for this agent by {{name}} · {{time}}: {{kind}}",
-      state: { allowed: "Approved", denied: "Declined", expired: "No answer", pending: "Waiting" },
+      state: { allowed: "Approved", denied: "Refused", expired: "No answer", pending: "Waiting" },
       blocked: "Blocked:",
       retry: "Allow and retry",
       retried: "Allowed. The session will try again.",
@@ -11929,7 +11921,7 @@ export const en = {
     suggestion: {
       pending: "Suggestion for the mission",
       accept: "Accept",
-      decline: "Decline",
+      decline: "Not now",
       waits: "whoever decides accepts or declines it",
       accepted: "Suggestion accepted",
       declined: "Suggestion declined",
@@ -12206,7 +12198,6 @@ export const en = {
   },
   threads: {
     title: "Threads",
-    subtitle: "Subjects that left channels and DMs.",
     tabsLabel: "Thread filter",
     tabs: { all: "All", working: "With work", missions: "Missions", closed: "Closed", archived: "Archived" },
     search: "Search threads",
@@ -12276,7 +12267,7 @@ export const en = {
     empty: {
       missionsTitle: "No missions yet",
       missions: "A mission is a thread with a plan, decisions and an agent's work on its computer.",
-      allTitle: "Every topic in its own conversation",
+      allTitle: "No threads yet",
       workingTitle: "No agent working right now",
       closedTitle: "Nothing closed here",
       archivedTitle: "No archived threads",
@@ -12311,6 +12302,7 @@ export const en = {
     work: {
       titleMany_one: "{{count}} thread has work running",
       titleMany_other: "{{count}} threads have work running",
+      title: "Work is still running here",
       stop: { close: "Stop and close", archive: "Stop and archive" },
       later: { close: "Let it finish and close", archive: "Let it finish and archive" },
     },
@@ -14052,8 +14044,6 @@ export const en = {
     section: "Coding",
     copyBranch: "Copy branch name",
     openThread: "Open thread",
-    followThread: "Follow progress",
-    viewResult: "View result",
     openThreads: "Open threads",
     noOpenThreads: "No open threads.",
     acknowledge: "I’ll take a look and follow up in the thread.",
@@ -14126,7 +14116,7 @@ export const en = {
     disconnected: "App disconnected",
     openForDecision: "Open {{app}} to review the request.",
     launch: {
-      worktree: "{{app}} couldn't create the worktree. The base reference is missing or invalid.",
+      worktree: "{{app}} couldn't start. It didn't find the branch to work from.",
       chooseModel:
         "T3 Code has no default model for {{project}}. Which model should I use for this session? You can enter provider/model.",
       missingModel:
@@ -21070,10 +21060,7 @@ export const en = {
       useInstead: "@{{handle}} use {{name}} instead",
       useInsteadPlain: "Use {{name}} instead",
       hostOffline: "{{host}} is offline, so I can't reach {{deviceName}} on it. I'll start when it's back.",
-      hostOfflineSeen:
-        "{{host}} is offline (last seen {{time}}), so I can't reach {{deviceName}} on it. I'll start when it's back.",
       offline: "{{deviceName}} is offline. I'll start when it's back.",
-      offlineSeen: "{{deviceName}} is offline (last seen {{time}}). I'll start when it's back.",
       busy: "{{deviceName}} is busy. I'll start when it's free.",
       needs: "{{deviceName}} can't take work yet. {{reason}}. I'll start when it can.",
       asked: "I've asked {{owner}} to let me use {{deviceName}}.",
@@ -26570,7 +26557,7 @@ export const en = {
   /** Compartilhar (ADR 0157): who sees a file on top of the conversation it lives in, and its link. */
   agentPackage: {
     how: "Create an .agentes file",
-    apps: "MCP connections",
+    apps: "Apps",
     grant: "This personal account gives {{agents}} read and write access. Sensitive actions still need approval.",
     access: "Review access",
     progress: "{{ready}} of {{total}}",
@@ -26588,7 +26575,8 @@ export const en = {
     review: "Review contents",
     /** Under the review's title: what the person can do there before installing. */
     reviewHint: "Uncheck what you don't want and edit the agents before installing.",
-    decline: "Dismiss",
+    decline: "Not now",
+    damaged: "This file is damaged or incomplete. Ask whoever sent it for a new one.",
     installed: "{{name}} installed",
     declined: "Package dismissed. Nothing was installed.",
     onlySender: "Only the sender can decide.",
