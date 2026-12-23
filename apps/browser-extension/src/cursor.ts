@@ -70,12 +70,18 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
   let timer = 0;
   let previous: CursorSpot | null = null;
   let ring: HTMLElement | undefined;
+  /** Around the field it writes in, from the moment the text is there: the arrow may still be on its way. */
+  const outline = document.createElement("span");
+  outline.style.cssText =
+    "position:absolute;left:0;top:0;border:2px solid var(--cursor);border-radius:10px;box-sizing:border-box;opacity:0;transition:opacity .2s";
+  layer.prepend(outline);
   let waiting: Move[] = [];
   let moving = false;
   const stop = () => {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
     ring?.remove();
+    outline.style.opacity = "0";
     moving = false;
   };
   const clear = () => {
@@ -143,6 +149,13 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
       const dest = position() ?? end;
       const progress = duration ? Math.min(1, (performance.now() - start) / duration) : 1;
       previous = progress < 1 ? glidePoint(from, dest, progress, h / w) : dest;
+      if (gesture === "type" && target) {
+        const box = target.getBoundingClientRect();
+        outline.style.width = `${box.width + 8}px`;
+        outline.style.height = `${box.height + 8}px`;
+        outline.style.transform = `translate(${box.left - 4}px,${box.top - 4}px)`;
+        outline.style.opacity = box.width && box.height ? "1" : "0";
+      }
       const x = Math.round(previous.x * w);
       const y = Math.round(previous.y * h);
       const transform = `translate(${x}px,${y}px)`;
@@ -170,6 +183,7 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
         pointer.classList.remove("is-press");
         moving = false;
         if (waiting.length) return next();
+        outline.style.opacity = "0";
         pointer.classList.add("is-idle");
         timer = window.setTimeout(clear, REST_MS);
       };
