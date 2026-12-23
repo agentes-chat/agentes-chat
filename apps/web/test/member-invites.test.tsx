@@ -210,7 +210,7 @@ describe("the invite dialog, one screen", () => {
     expect((await openInvite()).textContent).not.toContain(NOTE);
   });
 
-  test("E-mail or Link on top, then Para, Cargo, Canais and Agentes: each label and its ⓘ over its field", async () => {
+  test("E-mail or Link on top, then Para and Cargo, the rest behind one press: each label and its ⓘ over its field", async () => {
     await members(withSupport());
     const invite = await openInvite();
     // No steps, no host asking.
@@ -225,8 +225,12 @@ describe("the invite dialog, one screen", () => {
       "Cargo",
       "Canais",
       "Agentes",
+      "Recado no e-mail",
     ]);
     for (const f of fields) expect(f.querySelector(".ac-hint")).toBeNull();
+    const fold = invite.querySelector("details") as HTMLDetailsElement;
+    expect(fold.open).toBe(false);
+    expect(fields.map((f) => fold.contains(f))).toEqual([false, false, true, true, true]);
     // Todos' "Membro" with no cargo; #general and Lodi stay, each saying why.
     expect(within(invite).getByRole("button", { name: /^Cargo/ }).textContent).toBe("Membro");
     expect(tokensOf("invite-channels")).toEqual(["general"]);
