@@ -350,6 +350,14 @@ html:not([data-pointer]) .tm-more:focus-visible {
   .tm-cell--state > .tm-mark {
     display: inline-grid;
   }
+  /* What leads the words stands on their first line. */
+  .tm-cell--name {
+    align-self: center;
+    align-items: flex-start;
+  }
+  .tm-cell--name > :is(.tm-twist, .tm-mark) {
+    height: 18px;
+  }
   /* How it stands, in words under the row's own. */
   .tm-hit > .tm-hit__state {
     display: block;

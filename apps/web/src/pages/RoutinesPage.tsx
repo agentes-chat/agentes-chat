@@ -1277,7 +1277,8 @@ function RoutineHorizon({
         {scale.map((s) => (
           <span
             key={s.at.getTime()}
-            style={{ left: `${pos(s.at)}%` }}
+            // Centred on its time, short of the card's edge.
+            style={{ left: `min(${pos(s.at)}%, 100% - 1em)` }}
             className={cx(s.day && "is-day", s.minor && "is-minor")}
           >
             {s.label}
