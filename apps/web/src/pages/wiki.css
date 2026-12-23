@@ -611,6 +611,19 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   gap: var(--space-2);
   min-height: 40px;
   padding: 0 0 10px;
+  container: wiki-top / inline-size;
+}
+/* Side lists open, a long language: what the bar has no room for goes, never past its end. The check mark still says
+   the draft is kept, with the words in its tip. */
+@container wiki-top (max-width: 620px) {
+  .wiki-top__status-text {
+    display: none;
+  }
+}
+@container wiki-top (max-width: 460px) {
+  .wiki-top__md {
+    display: none;
+  }
 }
 /* Its face, under its controls, from the scroll area's top to its own bottom: no plate of its own on the bar. It also
    reaches under the crumbs' first link, whose plate starts before the words: a stuck bar draws its words sharp only
