@@ -207,7 +207,7 @@ export function createAgentMail(options: {
   fetch?: typeof fetch;
 }): AgentMail {
   const http = options.fetch ?? fetch;
-  const base = options.baseUrl.replace(/\/+$/, "");
+  const base = options.baseUrl.replace(/\/$/, "");
 
   async function reach(url: string, init: RequestInit): Promise<Response> {
     try {
