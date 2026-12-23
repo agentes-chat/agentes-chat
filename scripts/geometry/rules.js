@@ -3579,13 +3579,13 @@
     },
     /**
      * The docked column's header ends where the conversation's header beside it does, within 0.5px, so the lines under
-     * the two meet, before any script has measured either. Loading, a conversation's header is as tall as the one it
-     * stands for within 1px, or its line moves as the conversation comes.
+     * the two meet, before any script has measured either. Loading, what a conversation's header holds never makes it
+     * taller than a header's own least height, within 1px, or its line moves as the conversation comes.
      */
     headmeet(out) {
       for (const head of document.querySelectorAll(".channel__skeleton > .channel__header:not(.thread-head)")) {
-        const px = seen(head) ? head.getBoundingClientRect().height - lengthOf("--chat-head-h") : 0;
-        if (Math.abs(px) > 1) out.push({ rule: "headmeet", node: head, el: sig(head), px: +px.toFixed(1) });
+        const px = seen(head) ? head.getBoundingClientRect().height - (parseFloat(style(head).minHeight) || 0) : 0;
+        if (px > 1) out.push({ rule: "headmeet", node: head, el: sig(head), px: +px.toFixed(1) });
       }
       for (const head of document.querySelectorAll(".shell__pages > .members-side > .side-col__head")) {
         const pages = head.closest(".shell__pages");
