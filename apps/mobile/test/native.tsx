@@ -1192,6 +1192,10 @@ standIn("expo-clipboard", () => ({
     return true;
   },
   hasImageAsync: async () => false,
+  getStringAsync: async () => {
+    const last = phone.copied.at(-1) ?? "";
+    return typeof last === "string" ? last : last.secret;
+  },
 }));
 const openBrowserAsync = async (url: string) => {
   phone.links.push(url);
