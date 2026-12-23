@@ -385,11 +385,11 @@ export const en = {
       desc: "Start and stop a call's recording. Everyone in the call is told, and the video is saved in its conversation.",
       short: "record calls",
     },
-    /** Taking an agent to a Google Meet, Teams or Zoom meeting with people from outside the workspace. */
+    /** Sending Lodi to a Google Meet or Teams meeting with people from outside the workspace. */
     bring_agents_out: {
-      title: "Bring agents to outside meetings",
-      desc: "Take an agent to a Google Meet, Teams or Zoom meeting, where people from outside hear it.",
-      short: "bring agents to outside meetings",
+      title: "Send Lodi to outside meetings",
+      desc: "Send Lodi to a Google Meet or Teams meeting, where people from outside hear Lodi.",
+      short: "send Lodi to outside meetings",
     },
     /** `@everyone` is this language's word for the mention of everyone (packages/i18n/src/everyone.ts). */
     mention_everyone: {

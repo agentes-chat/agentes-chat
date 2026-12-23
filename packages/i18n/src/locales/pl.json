@@ -376,9 +376,9 @@
       "short": "nagrywać rozmowy"
     },
     "bring_agents_out": {
-      "title": "Zabieranie agentów na spotkania zewnętrzne",
-      "desc": "Zabieranie agenta na spotkanie w Google Meet, Teams lub Zoom, gdzie słyszą go osoby z zewnątrz.",
-      "short": "zabieranie agentów na spotkania zewnętrzne"
+      "title": "Wysyłanie Lodi na spotkania zewnętrzne",
+      "desc": "Wysyłanie Lodi na spotkanie w Google Meet lub Teams, gdzie słyszą Lodi osoby z zewnątrz.",
+      "short": "wysyłanie Lodi na spotkania zewnętrzne"
     },
     "mention_everyone": {
       "title": "Wzmianka o wszystkich",

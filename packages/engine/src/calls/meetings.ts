@@ -128,16 +128,13 @@ export async function meetingPlatforms(deps: CallsEngine, orgId: string): Promis
 }
 
 export const MEETING_PLATFORM = { meet: "Google Meet", teams: "Teams" } as const;
-const OTHER = { meet: "teams", teams: "meet" } as const;
 
-const platformOff = (platform: MeetingPlatform, offered: readonly MeetingPlatform[]) =>
-  new ConflictError(
-    `Lodi can't get into ${MEETING_PLATFORM[platform]} right now.${
-      offered.includes(OTHER[platform]) ? ` A ${MEETING_PLATFORM[OTHER[platform]]} link works.` : ""
-    }`,
-    "meeting.platform_off",
-    { platform },
-  );
+const platformOff = (platform: MeetingPlatform, offered: readonly MeetingPlatform[]) => {
+  const [other] = offered.filter((p) => p !== platform);
+  const works = other ? ` A ${MEETING_PLATFORM[other]} link works.` : "";
+  const said = `Lodi can't get into ${MEETING_PLATFORM[platform]} right now.${works}`;
+  return new ConflictError(said, "meeting.platform_off", { platform });
+};
 const voiceCapped = () =>
   new ConflictError("This workspace used its voice time for the month.", "meeting.voice_capped");
 const workspaceFull = () =>
@@ -150,10 +147,7 @@ const workspaceFull = () =>
 function seatRefusal(answer: Exclude<SeatAnswer, "starting">, platform: MeetingPlatform, offered: MeetingPlatform[]) {
   switch (answer) {
     case "off":
-      return platformOff(
-        platform,
-        offered.filter((p) => p !== platform),
-      );
+      return platformOff(platform, offered);
     case "capped":
       return voiceCapped();
     case "workspace_busy":

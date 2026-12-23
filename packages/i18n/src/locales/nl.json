@@ -350,9 +350,9 @@
       "short": "gesprekken opnemen"
     },
     "bring_agents_out": {
-      "title": "Agents meenemen naar externe vergaderingen",
-      "desc": "Een agent meenemen naar een vergadering in Google Meet, Teams of Zoom, waar mensen van buiten hem horen.",
-      "short": "agents meenemen naar externe vergaderingen"
+      "title": "Lodi naar externe vergaderingen sturen",
+      "desc": "Lodi naar een vergadering in Google Meet of Teams sturen, waar mensen van buiten Lodi horen.",
+      "short": "Lodi naar externe vergaderingen sturen"
     },
     "mention_everyone": {
       "title": "Iedereen noemen",

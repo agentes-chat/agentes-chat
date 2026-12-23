@@ -363,9 +363,9 @@
       "short": "grabar llamadas"
     },
     "bring_agents_out": {
-      "title": "Llevar agentes a reuniones externas",
-      "desc": "Llevar un agente a una reunión de Google Meet, Teams o Zoom, donde lo oyen personas de fuera.",
-      "short": "llevar agentes a reuniones externas"
+      "title": "Enviar a Lodi a reuniones externas",
+      "desc": "Enviar a Lodi a una reunión de Google Meet o Teams, donde personas de fuera oyen a Lodi.",
+      "short": "enviar a Lodi a reuniones externas"
     },
     "mention_everyone": {
       "title": "Mencionar a todos",

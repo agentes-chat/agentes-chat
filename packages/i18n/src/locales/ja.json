@@ -337,9 +337,9 @@
       "short": "通話を録画"
     },
     "bring_agents_out": {
-      "title": "外部の会議にエージェントを連れて行く",
-      "desc": "Google Meet、Teams、Zoomの会議にエージェントを連れて行きます。社外の人もエージェントの声を聞きます。",
-      "short": "外部の会議にエージェントを連れて行く"
+      "title": "外部の会議にLodiを参加させる",
+      "desc": "Google MeetやTeamsの会議にLodiを参加させます。社外の人もLodiの声を聞きます。",
+      "short": "外部の会議にLodiを参加させる"
     },
     "mention_everyone": {
       "title": "全員にメンション",

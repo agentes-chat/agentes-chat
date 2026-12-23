@@ -350,9 +350,9 @@
       "short": "Anrufe aufzeichnen"
     },
     "bring_agents_out": {
-      "title": "Agenten in externe Meetings mitnehmen",
-      "desc": "Einen Agenten in ein Meeting bei Google Meet, Teams oder Zoom mitnehmen, wo externe Personen ihn hören.",
-      "short": "Agenten in externe Meetings mitnehmen"
+      "title": "Lodi in externe Meetings schicken",
+      "desc": "Lodi in ein Meeting bei Google Meet oder Teams schicken, wo externe Personen Lodi hören.",
+      "short": "Lodi in externe Meetings schicken"
     },
     "mention_everyone": {
       "title": "Alle erwähnen",

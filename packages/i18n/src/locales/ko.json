@@ -337,9 +337,9 @@
       "short": "통화 녹화"
     },
     "bring_agents_out": {
-      "title": "외부 회의에 에이전트 데려가기",
-      "desc": "외부 사람도 듣는 Google Meet, Teams, Zoom 회의에 에이전트를 데려가요.",
-      "short": "외부 회의에 에이전트 데려가기"
+      "title": "외부 회의에 Lodi 보내기",
+      "desc": "외부 사람도 듣는 Google Meet, Teams 회의에 Lodi를 보내요.",
+      "short": "외부 회의에 Lodi 보내기"
     },
     "mention_everyone": {
       "title": "모두 멘션",

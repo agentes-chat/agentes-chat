@@ -198,15 +198,25 @@ read-only and only while the stage shows it (`callViewFile`: its reads under `/a
 `/api/live`), and only when everyone who reads the conversation reads the file, since the video is posted there. It
 sees the agents' cursors, never the people's, and nobody sees it in the file. Any other file is tiles in the film.
 
-**Outside meetings.** One agent can go to a Google Meet, Teams or Zoom meeting (`call_meetings`): a call of its own in
-the conversation, either presented from a person's browser (`browser`) or asking the meeting to let it in (`guest`, a
-seat of the voice service, which plays `/meeting/<id>` into it). Whoever brings it needs the role's
-`bring_agents_out`, on by default. A meeting is a crowd: it is one member of the call (`u:meet_<id>`) that sends sound
-and hears agents, nobody in it has any permission, and people of the workspace only watch. The agent gets its name, role
-and language and the words and files it was given for that meeting, and nothing of the workspace (`outsideContext`), since
-anyone there can ask for all it holds. The meeting's address is stored encrypted while it lasts, erased at its end, and
-never in a card, an event, an error or a log. Off (409 `meeting.off`) until `CallsEngine.meetings` is set and the voice
-service offers a way in (`meetings` in its configuration).
+**Outside meetings.** Lodi can go to a Google Meet or Teams meeting whose link someone sends (`call_meetings`): a call of
+its own in that conversation, with Lodi as one guest the meeting's host lets in, in a seat of the voice service, which
+plays `/meeting/<id>` into it. Always Lodi, whichever agent was asked: outside, it has the name, look, role and voice
+every workspace starts with, not the workspace's own (`outsideLodi`). Agentes Cloud alone sets `CallsEngine.meetings`; on
+any other server, and wherever the voice service offers no platform (`meetings.guest` in its configuration), the routes
+answer 409 `meeting.off` and no tool is listed. Whoever sends it needs the role's `bring_agents_out`, on by default.
+
+- **One yes.** A link the person typed is the yes, in a conversation (`join_meeting`) or in a routine of theirs. A link
+  that came in a forwarded or quoted message, or from text outsiders write, waits for one.
+- **A meeting is a crowd.** It is one member of the call (`u:meet_<id>`) that sends sound and hears agents. Nobody in it
+  has any permission: no other agent joins, no control moves and no work starts from what is said there, refused before
+  anything is looked up, so the answer never tells who works here. People of the workspace only watch.
+- **What Lodi knows there** is the first name of who sent it, their language, and the words and files named for that
+  meeting (`outsideContext`): anyone there can ask for all it holds.
+- **What is said there** stays in the transcript as that member's, and the recap is marked as outside content.
+- **Limits.** One Lodi a meeting, across workspaces (the voice service compares the link's `key`), three meetings at once
+  and twenty a day for a workspace.
+- **The address** is stored encrypted, never in a card, an event, an error or a log, and erased at the end; after an end
+  nobody decided (nobody answered, the connection dropped) it is kept an hour, for its sender to ask again.
 
 **Realtime.** A call's roster goes only on its conversation's topic (`call.started`, `call.updated`, `call.ended`),
 where every subscriber passed the access check; rings on the callee's own topic; and the sidebar's lists hear an

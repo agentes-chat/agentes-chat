@@ -350,9 +350,9 @@
       "short": "aramaları kaydetme"
     },
     "bring_agents_out": {
-      "title": "Ajanları dış toplantılara götürme",
-      "desc": "Bir ajanı, dışarıdan kişilerin onu duyduğu bir Google Meet, Teams veya Zoom toplantısına götürme.",
-      "short": "ajanları dış toplantılara götürme"
+      "title": "Lodi'yi dış toplantılara gönderme",
+      "desc": "Lodi'yi, dışarıdan kişilerin onu duyduğu bir Google Meet veya Teams toplantısına gönderme.",
+      "short": "Lodi'yi dış toplantılara gönderme"
     },
     "mention_everyone": {
       "title": "Herkesi anma",

@@ -337,9 +337,9 @@
       "short": "rekam panggilan"
     },
     "bring_agents_out": {
-      "title": "Membawa agen ke rapat luar",
-      "desc": "Membawa agen ke rapat Google Meet, Teams, atau Zoom, tempat orang luar mendengarnya.",
-      "short": "membawa agen ke rapat luar"
+      "title": "Mengirim Lodi ke rapat luar",
+      "desc": "Mengirim Lodi ke rapat Google Meet atau Teams, tempat orang luar mendengar Lodi.",
+      "short": "mengirim Lodi ke rapat luar"
     },
     "mention_everyone": {
       "title": "Sebut semua",

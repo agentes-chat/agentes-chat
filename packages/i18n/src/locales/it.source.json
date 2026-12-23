@@ -879,13 +879,13 @@
     "value": "record calls"
   },
   "permissions.bring_agents_out.title": {
-    "value": "Bring agents to outside meetings"
+    "value": "Send Lodi to outside meetings"
   },
   "permissions.bring_agents_out.desc": {
-    "value": "Take an agent to a Google Meet, Teams or Zoom meeting, where people from outside hear it."
+    "value": "Send Lodi to a Google Meet or Teams meeting, where people from outside hear Lodi."
   },
   "permissions.bring_agents_out.short": {
-    "value": "bring agents to outside meetings"
+    "value": "send Lodi to outside meetings"
   },
   "permissions.mention_everyone.title": {
     "value": "Mention everyone"

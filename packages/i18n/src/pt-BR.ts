@@ -382,9 +382,9 @@ export const ptBR = {
       short: "gravar chamadas",
     },
     bring_agents_out: {
-      title: "Levar agentes a reuniões de fora",
-      desc: "Levar um agente a uma reunião do Google Meet, Teams ou Zoom, onde pessoas de fora o ouvem.",
-      short: "levar agentes a reuniões de fora",
+      title: "Mandar o Lodi a reuniões de fora",
+      desc: "Mandar o Lodi a uma reunião do Google Meet ou Teams, onde pessoas de fora o ouvem.",
+      short: "mandar o Lodi a reuniões de fora",
     },
     /** `@everyone` is this language's word for the mention of everyone (packages/i18n/src/everyone.ts). */
     mention_everyone: {

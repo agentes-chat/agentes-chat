@@ -337,9 +337,9 @@
       "short": "录制通话"
     },
     "bring_agents_out": {
-      "title": "带智能体参加外部会议",
-      "desc": "带智能体参加 Google Meet、Teams 或 Zoom 会议，外部人员会听到它说话。",
-      "short": "带智能体参加外部会议"
+      "title": "让 Lodi 参加外部会议",
+      "desc": "让 Lodi 参加 Google Meet 或 Teams 会议，外部人员会听到 Lodi 说话。",
+      "short": "让 Lodi 参加外部会议"
     },
     "mention_everyone": {
       "title": "提及所有人",
