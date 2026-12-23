@@ -31,7 +31,7 @@ async function page(state = seedState()) {
   const now = () => api.skills.get(ORG_ID, id);
   const elsewhere = async (body: string) => {
     const { description, version } = await now();
-    await api.skills.saveText(ORG_ID, id, { description, body, version });
+    await api.skills.saveText?.(ORG_ID, id, { description, body, version });
   };
   const lastSave = () => asked(state, "skills.saveText").at(-1)?.[2];
   return { api, elsewhere, lastSave, saved: async () => (await now()).body };

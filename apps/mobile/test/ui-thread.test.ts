@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 import { dirname, join } from "node:path";
-import type { NodePath, Scope, types as t } from "@babel/core";
+import type { NodePath, types as t } from "@babel/core";
 import { files, ROOT, read } from "../../web/test/ratchet";
+
+type Scope = NodePath["scope"];
 
 const babel: typeof import("@babel/core") = await import(Bun.resolveSync("@babel/core", join(ROOT, "apps/web")));
 const WORKLETS = Bun.resolveSync("react-native-worklets/plugin", import.meta.dir);

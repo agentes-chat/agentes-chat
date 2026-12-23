@@ -212,7 +212,7 @@ async function videos(
   { viewer = false, slow = false, elsewhere = false, apart = false, unread = false, post = ++made } = {},
 ) {
   links.length = 0;
-  const files = names.map((title, i) => ({ id: `${post}-${i}`, title }));
+  const files = names.map((title, i) => ({ id: `${post}-${i}`, title, deleted: false }));
   const message = (
     <>
       {apart ? files.map((f) => <MessageFiles key={f.id} files={[f]} />) : <MessageFiles files={files} />}

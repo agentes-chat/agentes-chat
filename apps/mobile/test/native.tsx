@@ -7,8 +7,7 @@ import { mock } from "bun:test";
 import { readFileSync } from "node:fs";
 import { plugin } from "bun";
 import { resolveHref } from "expo-router/build/link/href";
-import type { ReactNode } from "react";
-import * as React from "../../../packages/ui/node_modules/react";
+import type { ComponentType, ReactNode, RefObject } from "react";
 import app from "../package.json";
 
 // biome-ignore lint/suspicious/noExplicitAny: a native component takes whatever the app hands it
@@ -17,6 +16,7 @@ type Props = Record<string, Any>;
 
 // Metro gives the app and the shared packages one copy of each of these (`SINGLETONS`, metro.config.js); here the copy
 // is the one React DOM and the web's fakes use.
+const React: typeof import("react") = await import(Bun.resolveSync("react", `${import.meta.dir}/../../../packages/ui`));
 mock.module("react", () => ({ ...React, default: React }));
 const query = await import(Bun.resolveSync("@tanstack/react-query", `${import.meta.dir}/../../web`));
 mock.module("@tanstack/react-query", () => ({ ...query }));
@@ -277,7 +277,7 @@ function useNative(ref: Any, p: Props) {
 
 /** The actions a screen reader offers on an element (`accessibilityActions`): its rotor on iOS. */
 export const spokenActions = new WeakMap<Element, { labels: string[]; run: (label: string) => void }>();
-function useSpokenActions(own: React.RefObject<Any>, p: Props) {
+function useSpokenActions(own: RefObject<Any>, p: Props) {
   useEffect(() => {
     const actions: { name: string; label?: string }[] = p.accessibilityActions ?? [];
     spokenActions.set(own.current, {
@@ -612,7 +612,7 @@ function routed(to: Href, routes: string[]) {
  * A flow's screens as the phone stacks them: what one pushes covers it, its state kept, and back uncovers it. `screens`:
  * each by its route's path; one that isn't there is only told (`phone.opened`).
  */
-export function Stacked({ first, screens }: { first: ReactNode; screens: Record<string, React.ComponentType> }) {
+export function Stacked({ first, screens }: { first: ReactNode; screens: Record<string, ComponentType> }) {
   const [links, setLinks] = useState<Href[]>([]);
   useEffect(() => {
     stack = setLinks;

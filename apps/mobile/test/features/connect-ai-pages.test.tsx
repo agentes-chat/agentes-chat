@@ -23,12 +23,13 @@ const account = (id: string, over: Partial<MachineAccount> = {}): MachineAccount
   shared: true,
   ...over,
 });
-const status = (state: AiStatus["state"]): AiStatus => ({ state, agents: [{ agentId: ATLAS_ID, state }] });
+type State = AiStatus["agents"][number]["state"];
+const status = (state: State): AiStatus => ({ any: state === "ready", agents: [{ agentId: ATLAS_ID, state }] });
 
 /** Atlas, mine, thinking with nothing (`ai`), with `mine` accounts of mine there, one of João's and a workspace key. */
 async function page(
   ui: React.ReactElement,
-  { mine = 2, ai = "no_ai" as AiStatus["state"], admin = true, params = {}, brain = {} as Partial<AgentBrain> } = {},
+  { mine = 2, ai = "no_ai" as State, admin = true, params = {}, brain = {} as Partial<AgentBrain> } = {},
 ) {
   const state = seedState();
   for (const a of state.agents) a.ownerUserId = "u-walter";

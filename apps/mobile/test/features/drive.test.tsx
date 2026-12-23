@@ -52,7 +52,7 @@ const drive = (id: string | null, { alone = false, state = seedState() } = {}) =
     state,
     server: (api) => {
       api.artifacts.folders = async () => FOLDERS;
-      const access = { place: "edit", users: [], roles: [], agents: "edit", agentRows: [] } as const;
+      const access = { place: "edit" as const, users: [], roles: [], agents: "edit" as const, agentRows: [] };
       void api.artifacts
         .upload(ORG_ID, new File(["1"], "costs.csv"), { folderId: "reports" })
         .then((file) => api.artifacts.setAccess(ORG_ID, file.id, { ...access, workspace: alone ? "none" : "edit" }));

@@ -96,7 +96,7 @@ describe("a key in the words asks first, whatever they leave with", () => {
     await say(`hear this ${KEY}`);
     await pass(100);
     expect(words()).toContain(TITLE);
-    expect(voices.map((v) => v.text)).toEqual([undefined]);
+    expect(voices.map((v) => "text" in v)).toEqual([false]);
     await flickDown();
     expect(draft()).toBe(`hear this ${KEY}`);
   });

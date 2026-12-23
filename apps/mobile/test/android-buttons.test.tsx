@@ -11,7 +11,7 @@ const { BUTTON_SIZES } = await import("../src/ui/Button");
 test("a small button takes a finger's 48 dp on Android, held or pressed", async () => {
   await show(
     <>
-      <Button label="Small" size="sm" onPress={() => {}} />
+      <Button label="Small" variant="primary" size="sm" onPress={() => {}} />
       <HoldButton label="Held" size="sm" onConfirm={() => {}} />
     </>,
   );

@@ -1,5 +1,5 @@
 import { expect, mock, test } from "bun:test";
-import type { ComponentProps } from "react";
+import type { ReactElement } from "react";
 import { connect, drag, layOut, pansOf, push, sayHeld, sockets, touchMic } from "./chat";
 import { on, show } from "./render";
 
@@ -8,12 +8,11 @@ const gestures = await import("react-native-gesture-handler");
 const { GestureDetector, useCompetingGestures, useExclusiveGestures, useLongPressGesture } = gestures;
 const { Gesture, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } = gestures;
 
-const Part = ({ name, gesture }: { name: string; gesture: ComponentProps<typeof GestureDetector>["gesture"] }) => (
+/** The field, and a control with this name in what `held` puts around it. */
+const Part = ({ name, held }: { name: string; held: (control: ReactElement) => ReactElement }) => (
   <>
     <TextInput accessibilityLabel="Message" multiline />
-    <GestureDetector gesture={gesture}>
-      <Pressable accessibilityRole="button" accessibilityLabel={name} />
-    </GestureDetector>
+    {held(<Pressable accessibilityRole="button" accessibilityLabel={name} />)}
   </>
 );
 const button = (name: string) => on().getByRole("button", { name });
@@ -35,8 +34,16 @@ test("a part that never asks for its size is not laid out", async () => {
 });
 
 test.each([true, false])("a hold that is on (%p) is held, one that is off is not", async (enabled) => {
-  const Send = () => <Part name="Send" gesture={useLongPressGesture({ enabled, onActivate: took })} />;
-  const Mic = () => <Part name="Hold to record" gesture={usePanGesture({ enabled, onBegin: took })} />;
+  const Send = () => {
+    const hold = useLongPressGesture({ enabled, onActivate: took });
+    return <Part name="Send" held={(control) => <GestureDetector gesture={hold}>{control}</GestureDetector>} />;
+  };
+  const Mic = () => {
+    const touch = usePanGesture({ enabled, onBegin: took });
+    return (
+      <Part name="Hold to record" held={(control) => <GestureDetector gesture={touch}>{control}</GestureDetector>} />
+    );
+  };
   for (const [ui, hold, off] of [
     [<Send key="s" />, () => sayHeld("Hi"), "holding Send does nothing here"],
     [<Mic key="m" />, touchMic, "holding the microphone does nothing here"],
@@ -55,7 +62,8 @@ test("a drag reaches its pan however the part shares its gestures", async () => 
     const tap = useTapGesture({});
     const hold = useLongPressGesture({});
     const moves = useSimultaneousGestures(usePinchGesture({}), pan);
-    return <Part name="Picture" gesture={useCompetingGestures(hold, useExclusiveGestures(tap, moves))} />;
+    const all = useCompetingGestures(hold, useExclusiveGestures(tap, moves));
+    return <Part name="Picture" held={(control) => <GestureDetector gesture={all}>{control}</GestureDetector>} />;
   };
   await show(<Shared />);
   took.mockClear();
@@ -66,6 +74,7 @@ test("a drag reaches its pan however the part shares its gestures", async () => 
 });
 
 test("a drag on a gesture nothing stands in for fails by its name, instead of finding no one to take it", async () => {
-  await show(<Part name="Row" gesture={Gesture.Pan()} />);
+  const pan = Gesture.Pan();
+  await show(<Part name="Row" held={(control) => <GestureDetector gesture={pan}>{control}</GestureDetector>} />);
   await expect(drag(button("Row"), 20)).rejects.toThrow('"Gesture.enabled" has no stand-in');
 });

@@ -11,18 +11,23 @@ mock.module("expo-notifications", () => ({
   getDevicePushTokenAsync: async () => ({ type: "ios", data: system.token }),
   setAutoServerRegistrationEnabledAsync: async () => {},
 }));
+type Renew = (event: { activityId: string; pushToken: string }) => void;
 const activity = (id: string) => {
   const it = {
     ended: "",
-    renew: null as ((event: { activityId: string; pushToken: string }) => void) | null,
+    renew: null as Renew | null,
     getId: () => id,
-    end: async (how: string) => {
+    end: async (how: string): Promise<void> => {
       it.ended = how;
     },
     getPushToken: async () => `${id}-token`,
-    addPushTokenListener: (tell: NonNullable<typeof it.renew>) => {
+    addPushTokenListener: (tell: Renew) => {
       it.renew = tell;
-      return { remove: () => (it.renew = null) };
+      return {
+        remove: () => {
+          it.renew = null;
+        },
+      };
     },
   };
   return it;
@@ -103,7 +108,10 @@ test("the island's switch: on, the server is told where to send; off, it is told
     await settle();
     return sent.splice(0).map(([what, input]) => {
       if (what === "off") return "off";
-      const { pushToStartToken, activity: running } = input as Record<string, never>;
+      const { pushToStartToken, activity: running } = input as {
+        pushToStartToken?: string;
+        activity?: { id: string; token: string };
+      };
       return pushToStartToken ?? running ?? "here";
     });
   };
