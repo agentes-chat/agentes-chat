@@ -18089,7 +18089,6 @@
     },
     "commandCopied": "コマンドをコピーしました。コンピューターのターミナルに貼り付けてください。",
     "thisMac": {
-      "text": "エージェントは、この{{device}}で許可したフォルダだけを使います。",
       "connect": "この{{device}}を使う",
       "connected": "この{{device}}は接続済みです。",
       "failed": "この{{device}}を接続できませんでした。もう一度お試しください。",
@@ -18620,7 +18619,6 @@
       "thisComputer": "このコンピューター",
       "thisLine": "agentes.chatアプリから",
       "thisConnected": "接続済み",
-      "openApp": "アプリを開く",
       "server": "サーバーまたはVPS",
       "serverLine": "ターミナルに1行貼り付けるだけ",
       "httpLine": "ターミナルに1行貼り付けるだけ。httpsのアドレスなら、アプリがワンクリックで接続します。",

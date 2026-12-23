@@ -20122,7 +20122,6 @@ export const en = {
     commandCopied: "Command copied. Paste it in the computer's Terminal.",
     // agentes for Mac (ADR 0036): this Mac, from the site inside the app.
     thisMac: {
-      text: "Agents only use the folders you allow on this {{device}}.",
       connect: "Use this {{device}}",
       connected: "This {{device}} is connected.",
       failed: "Couldn't connect this {{device}}. Try again.",
@@ -20724,7 +20723,6 @@ export const en = {
       thisComputer: "This computer",
       thisLine: "Through the agentes.chat app",
       thisConnected: "Already connected",
-      openApp: "Open the app",
       server: "A server or VPS",
       serverLine: "One line to paste in its terminal",
       /** This computer, on a server at a plain http address: the app's one-click link needs https. */

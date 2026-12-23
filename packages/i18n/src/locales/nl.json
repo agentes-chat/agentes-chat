@@ -18814,7 +18814,6 @@
     },
     "commandCopied": "Opdracht gekopieerd. Plak hem in de Terminal van de computer.",
     "thisMac": {
-      "text": "Agents gebruiken alleen de mappen die je op deze {{device}} toestaat.",
       "connect": "Deze {{device}} gebruiken",
       "connected": "Deze {{device}} is verbonden.",
       "failed": "Kon deze {{device}} niet koppelen. Probeer het opnieuw.",
@@ -19354,7 +19353,6 @@
       "thisComputer": "Deze computer",
       "thisLine": "Via de app van agentes.chat",
       "thisConnected": "Al verbonden",
-      "openApp": "Open de app",
       "server": "Een server of VPS",
       "serverLine": "Eén regel om in de terminal te plakken",
       "httpLine": "Eén regel om in de terminal te plakken. De app koppelt hem met één klik op een https-adres.",

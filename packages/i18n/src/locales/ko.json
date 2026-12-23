@@ -18083,7 +18083,6 @@
     },
     "commandCopied": "명령을 복사했어요. 컴퓨터의 터미널에 붙여넣으세요.",
     "thisMac": {
-      "text": "에이전트는 이 {{device}}에서 허용한 폴더만 사용해요.",
       "connect": "이 {{device}} 사용",
       "connected": "이 {{device}}가 연결됐어요.",
       "failed": "이 {{device}}를 연결하지 못했어요. 다시 시도하세요.",
@@ -18612,7 +18611,6 @@
       "thisComputer": "이 컴퓨터",
       "thisLine": "agentes.chat 앱으로",
       "thisConnected": "이미 연결됨",
-      "openApp": "앱 열기",
       "server": "서버 또는 VPS",
       "serverLine": "터미널에 한 줄 붙여 넣기",
       "httpLine": "터미널에 한 줄 붙여 넣기. https 주소에서는 앱이 클릭 한 번으로 연결해요.",

@@ -19348,7 +19348,6 @@
     },
     "commandCopied": "Commande copiée. Collez-la dans le Terminal de l'ordinateur.",
     "thisMac": {
-      "text": "Les agents n'utilisent que les dossiers que vous autorisez sur ce {{device}}.",
       "connect": "Utiliser ce {{device}}",
       "connected": "Ce {{device}} est connecté.",
       "failed": "Impossible de connecter ce {{device}}. Réessayez.",
@@ -19897,7 +19896,6 @@
       "thisComputer": "Cet ordinateur",
       "thisLine": "Avec l'app agentes.chat",
       "thisConnected": "Déjà connecté",
-      "openApp": "Ouvrir l'app",
       "server": "Un serveur ou un VPS",
       "serverLine": "Une ligne à coller dans son terminal",
       "httpLine": "Une ligne à coller dans son terminal. L'app le connecte en un clic sur une adresse https.",

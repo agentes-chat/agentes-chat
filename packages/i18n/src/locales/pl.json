@@ -19984,7 +19984,6 @@
     },
     "commandCopied": "Skopiowano polecenie. Wklej je w Terminalu komputera.",
     "thisMac": {
-      "text": "Ten {{device}} udostępnia agentom tylko foldery, na które pozwolisz.",
       "connect": "Podłącz ten {{device}}",
       "connected": "Ten {{device}} jest podłączony.",
       "failed": "Ten {{device}} nie połączył się. Spróbuj ponownie.",
@@ -20542,7 +20541,6 @@
       "thisComputer": "Ten komputer",
       "thisLine": "Przez aplikację agentes.chat",
       "thisConnected": "Już podłączony",
-      "openApp": "Otwórz aplikację",
       "server": "Serwer lub VPS",
       "serverLine": "Jedno polecenie do wklejenia w jego terminalu",
       "httpLine": "Jedno polecenie do wklejenia w jego terminalu. Pod adresem https aplikacja łączy go jednym kliknięciem.",

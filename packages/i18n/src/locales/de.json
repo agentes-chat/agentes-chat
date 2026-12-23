@@ -18751,7 +18751,6 @@
     },
     "commandCopied": "Befehl kopiert. Füge ihn im Terminal des Computers ein.",
     "thisMac": {
-      "text": "Agenten nutzen nur die Ordner, die du auf diesem {{device}} erlaubst.",
       "connect": "Diesen {{device}} nutzen",
       "connected": "Dieser {{device}} ist verbunden.",
       "failed": "Dieser {{device}} konnte nicht verbunden werden. Versuch es noch einmal.",
@@ -19291,7 +19290,6 @@
       "thisComputer": "Dieser Computer",
       "thisLine": "Über die agentes.chat-App",
       "thisConnected": "Bereits verbunden",
-      "openApp": "App öffnen",
       "server": "Ein Server oder VPS",
       "serverLine": "Eine Zeile für sein Terminal",
       "httpLine": "Eine Zeile für sein Terminal. Die App verbindet ihn mit einem Klick unter einer https-Adresse.",

@@ -18145,7 +18145,6 @@
     },
     "commandCopied": "Perintah disalin. Tempel di Terminal komputer itu.",
     "thisMac": {
-      "text": "Agen hanya memakai folder yang kamu izinkan di {{device}} ini.",
       "connect": "Pakai {{device}} ini",
       "connected": "{{device}} ini terhubung.",
       "failed": "Tidak bisa menghubungkan {{device}} ini. Coba lagi.",
@@ -18676,7 +18675,6 @@
       "thisComputer": "Komputer ini",
       "thisLine": "Lewat aplikasi agentes.chat",
       "thisConnected": "Sudah terhubung",
-      "openApp": "Buka aplikasinya",
       "server": "Server atau VPS",
       "serverLine": "Satu baris untuk ditempel di terminalnya",
       "httpLine": "Satu baris untuk ditempel di terminalnya. Aplikasi menghubungkannya dengan sekali klik di alamat https.",

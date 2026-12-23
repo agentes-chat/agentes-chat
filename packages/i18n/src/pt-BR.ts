@@ -19615,7 +19615,6 @@ export const ptBR = {
     commandCopied: "Comando copiado. Cole no Terminal do computador.",
     // agentes for Mac (ADR 0036): this Mac, from the site inside the app.
     thisMac: {
-      text: "Os agentes só usam as pastas que você liberar neste {{device}}.",
       connect: "Usar este {{device}}",
       connected: "Este {{device}} está conectado.",
       failed: "Não deu para conectar este {{device}}. Tente de novo.",
@@ -20165,7 +20164,6 @@ export const ptBR = {
       thisComputer: "Este computador",
       thisLine: "Pelo app agentes.chat",
       thisConnected: "Já conectado",
-      openApp: "Abrir o app",
       server: "Um servidor ou VPS",
       serverLine: "Uma linha para colar no terminal dele",
       httpLine: "Uma linha para colar no terminal dele. O app conecta com um clique num endereço https.",

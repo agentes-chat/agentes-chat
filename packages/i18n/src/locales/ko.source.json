@@ -45671,9 +45671,6 @@
   "machines.commandCopied": {
     "value": "Command copied. Paste it in the computer's Terminal."
   },
-  "machines.thisMac.text": {
-    "value": "Agents only use the folders you allow on this {{device}}."
-  },
   "machines.thisMac.connect": {
     "value": "Use this {{device}}"
   },
@@ -47082,9 +47079,6 @@
   },
   "devices.choose.thisConnected": {
     "value": "Already connected"
-  },
-  "devices.choose.openApp": {
-    "value": "Open the app"
   },
   "devices.choose.server": {
     "value": "A server or VPS"

@@ -18674,7 +18674,6 @@
     },
     "commandCopied": "Komut kopyalandı. Bilgisayarın Terminal'ine yapıştırın.",
     "thisMac": {
-      "text": "Ajanlar bu {{device}} üzerinde yalnızca izin verdiğiniz klasörleri kullanır.",
       "connect": "Bu {{device}} cihazını kullan",
       "connected": "Bu {{device}} bağlı.",
       "failed": "Bu {{device}} bağlanamadı. Tekrar deneyin.",
@@ -19214,7 +19213,6 @@
       "thisComputer": "Bu bilgisayar",
       "thisLine": "agentes.chat uygulamasıyla",
       "thisConnected": "Zaten bağlı",
-      "openApp": "Uygulamayı aç",
       "server": "Bir sunucu ya da VPS",
       "serverLine": "Terminaline yapıştırılacak tek satır",
       "httpLine": "Terminaline yapıştırılacak tek satır. Uygulama, https adresinde tek tıkla bağlar.",

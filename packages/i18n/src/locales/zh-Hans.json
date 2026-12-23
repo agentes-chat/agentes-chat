@@ -18157,7 +18157,6 @@
     },
     "commandCopied": "命令已复制。请粘贴到这台电脑的终端中。",
     "thisMac": {
-      "text": "智能体只会使用你在这台{{device}}上允许的文件夹。",
       "connect": "使用这台{{device}}",
       "connected": "这台{{device}}已连接。",
       "failed": "无法连接这台{{device}}。请重试。",
@@ -18688,7 +18687,6 @@
       "thisComputer": "这台电脑",
       "thisLine": "通过 agentes.chat 应用",
       "thisConnected": "已连接",
-      "openApp": "打开应用",
       "server": "服务器或 VPS",
       "serverLine": "在它的终端里粘贴一行命令",
       "httpLine": "在它的终端里粘贴一行命令。在 https 地址上，应用一键即可连接。",
