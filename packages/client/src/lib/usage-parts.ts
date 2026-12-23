@@ -11,6 +11,7 @@ import {
   formatTokensShort,
   joinNames,
 } from "./format";
+import { norm } from "./tool-review";
 import {
   cacheShare,
   dayWord,
@@ -147,6 +148,16 @@ function restName(t: TFunction, by: UsageBy, folded: number) {
   if (by === "models") return t("usageOverview.otherModels", { count: folded });
   if (by === "accounts") return t("usageOverview.otherAccounts", { count: folded });
   return folded > 0 ? t("usageViews.moreAgents", { count: folded }) : t("usageOverview.otherAgents");
+}
+
+/** From as many as this, the full list has a search. */
+const SEARCHABLE = 7;
+/** The full list's rows for a search: every word somewhere in the name, a model's id and maker too. */
+export function matchCuts(cuts: UsageCuts, query: string) {
+  const searchable = cuts.all.length >= SEARCHABLE;
+  const words = searchable ? norm(query.trim()).split(/\s+/).filter(Boolean) : [];
+  const text = (c: UsageCut) => norm(cuts.by === "agents" ? c.name : `${c.name} ${c.key} ${c.provider ?? ""}`);
+  return { searchable, rows: cuts.all.filter((c) => words.every((word) => text(c).includes(word))) };
 }
 
 /** Who uses a model, under its name: "Ada e Bento", "3 agentes"; null when none of them is in the viewer's sight. */
