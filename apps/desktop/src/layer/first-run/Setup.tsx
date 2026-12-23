@@ -164,10 +164,10 @@ export function HereSetup({
       titleKey = "desktop.first.run.approve";
       quiet = (
         <>
-          {cancel}
-          <Button onClick={onSkipReach}>
+          <Button variant="link" onClick={onSkipReach}>
             {t(previouslyShared ? "desktop.here.approveStop" : "desktop.first.run.continueLocal")}
           </Button>
+          {cancel}
         </>
       );
       action = (

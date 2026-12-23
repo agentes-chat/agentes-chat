@@ -1220,7 +1220,7 @@ describe("Setting everything up", () => {
         const reach = stepOf(el, "Waiting for Tailscale approval") as HTMLElement;
         expect(reach.dataset.state).toBe("active");
         expect(screen.title()).toBe("Enable HTTPS in Tailscale");
-        expect(screen.foot()).toEqual(["Cancel", "Continue only on this Mac", "Open Tailscale's page"]);
+        expect(screen.foot()).toEqual(["Continue only on this Mac", "Cancel", "Open Tailscale's page"]);
         expect(reach.querySelector(".dk-first__ask")?.textContent).toStartWith(
           "On the Tailscale page that opened, click Enable.",
         );
