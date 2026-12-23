@@ -118,7 +118,11 @@ function CutRow({
   const content = (
     <>
       <View style={styles.lead}>
-        {other ? null : by === "agents" ? (
+        {other ? (
+          tone ? (
+            <Swatch color={tone} />
+          ) : null
+        ) : by === "agents" ? (
           <AgentFace agentId={c.key} size={LEAD} live={false} />
         ) : c.source ? (
           <SourceLogo source={c.source} />
@@ -140,7 +144,7 @@ function CutRow({
             {c.sub}
           </Text>
           <View style={styles.share}>
-            {(by !== "agents" || other) && tone ? <Swatch color={tone} /> : null}
+            {by !== "agents" && !other && tone ? <Swatch color={tone} /> : null}
             <Text variant="footnote" tone="muted" style={styles.tabular}>
               {share}
             </Text>
