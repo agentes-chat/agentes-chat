@@ -52,6 +52,12 @@ const UNHEARD = { accessibilityElementsHidden: true, importantForAccessibility: 
 /** Words that read the same with their lines cut: bold and code, never a pill or a link a cut would take in half. */
 const cuts = (inline: readonly Inline[]) =>
   inline.every((s) => s.kind === "text" || s.kind === "bold" || s.kind === "italic" || s.kind === "code");
+/** A title of words alone, with nothing in it to open. */
+const isWords = (title: string) => {
+  const [line] = blocksOf(headed(title));
+  return line?.kind === "heading" && cuts(line.inline);
+};
+const headed = (title: string) => `## ${title}`;
 
 /**
  * What a routine found, read at a glance on a page (ADR 0259, addendum of 2026-12-22 on routines' reports): its news
@@ -73,7 +79,7 @@ export function ReportWords({
   const { lines, facts, rest, start } = report;
   return (
     <View>
-      {titled ? <MessageText body={`## ${report.title}`} selectable={false} {...says} /> : null}
+      {titled ? <MessageText body={headed(report.title)} selectable={false} {...says} /> : null}
       {lines.map((line, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: a report's lines, in order
         <View key={i} style={titled || i > 0 ? styles.line : null}>
@@ -197,8 +203,10 @@ export function ReportLine({
   const report = reportOf(body);
   const time = when.time(at);
   const title = reportLine(body);
-  // With no title to keep, what it says takes the line's place once it is open.
-  const said = open && !report ? "" : title;
+  // Open, the title stays on the line; with none to keep, or one that holds something to open (a link, a channel), the
+  // words under it say it all.
+  const keeps = report !== null && isWords(report.title);
+  const said = open && !keeps ? "" : title;
   return (
     <View style={[styles.earlier, { borderBottomColor: c.line }]}>
       <Pressable
@@ -237,7 +245,7 @@ export function ReportLine({
       {open ? (
         <Animated.View entering={still ? undefined : FadeIn.duration(motion.base)} style={styles.opened}>
           {report ? (
-            <ReportWords report={report} titled={false} says={says} />
+            <ReportWords report={report} titled={!keeps} says={says} />
           ) : (
             <MessageText body={body} selectable={false} {...says} />
           )}
