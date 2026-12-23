@@ -7,6 +7,7 @@ import {
   isValidElement,
   type ReactElement,
   type ReactNode,
+  type Ref,
   useContext,
   useLayoutEffect,
   useRef,
@@ -18,6 +19,7 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
+  type TextInputInstance,
   type TextInputProps,
   type TextLayoutEvent,
   View,
@@ -1559,6 +1561,7 @@ const styles = StyleSheet.create({
     minHeight: GROUPED_ROW.minHeight,
     paddingHorizontal: GROUPED_ROW.padX,
   },
+  headed: { flex: 1, minWidth: 0, alignSelf: "stretch", paddingVertical: 8 },
   key: { width: 96 },
   keyLine: { flexDirection: "row", alignItems: "flex-start", gap: 4 },
   // A stacked field: its label's line, the value 4 under it, the row's own 10 above and below.
@@ -1633,19 +1636,44 @@ const m3 = StyleSheet.create({
 export function GroupedTextField({
   label,
   stacked,
+  hint,
+  headed = false,
+  end,
+  ref,
   style,
   ...props
-}: TextInputProps & { label: string; stacked?: boolean }) {
+}: Omit<TextInputProps, "ref"> & {
+  label: string;
+  stacked?: boolean;
+  /** An ⓘ beside the label. */
+  hint?: { name: string; text: string };
+  /** The group's header already names the field: the words take the whole row and `label` is only spoken. */
+  headed?: boolean;
+  /** At the row's end, with `headed` (a Paste button). */
+  end?: ReactNode;
+  ref?: Ref<TextInputInstance | null>;
+}) {
   const { colors } = useTheme();
   const text = useFieldText("callout");
+  const input = (
+    <TextInput
+      ref={ref}
+      accessibilityLabel={label}
+      placeholderTextColor={colors.faint}
+      {...props}
+      style={[text, { color: colors.ink }, headed && styles.headed, style]}
+    />
+  );
+  if (headed)
+    return (
+      <View style={styles.field}>
+        {input}
+        {end}
+      </View>
+    );
   return (
-    <GroupedField label={label} stacked={stacked ?? !!props.multiline}>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={colors.faint}
-        {...props}
-        style={[text, { color: colors.ink }, style]}
-      />
+    <GroupedField label={label} stacked={stacked ?? !!props.multiline} {...(hint ? { hint } : {})}>
+      {input}
     </GroupedField>
   );
 }

@@ -126,8 +126,9 @@ export function AppsPickerDialog({
           <p className="small muted">{t("common.noMatch", { q: q.trim() })}</p>
         ) : (
           groups.map((group) => (
-            <section key={group.id} className="nac-pick__group" aria-labelledby={`nac-pick-${group.id}`}>
-              <GroupHeading level={3} id={`nac-pick-${group.id}`} title={group.title} />
+            <section key={group.id} aria-label={group.title}>
+              {/* "More services" says nothing with no other group above it. */}
+              {groups.length > 1 && <GroupHeading level={3} title={group.title} />}
               <ul className="nac-pick__list">{group.list.map(row)}</ul>
             </section>
           ))

@@ -193,8 +193,8 @@ const tab =
   (name: RegExp, shows: string): StoryObj["play"] =>
   async () => {
     const page = within(document.body);
-    const views = await page.findByRole("radiogroup", {}, { timeout: 5000 });
-    await userEvent.click(within(views).getByRole("radio", { name }));
+    const views = await page.findByRole("tablist", {}, { timeout: 5000 });
+    await userEvent.click(within(views).getByRole("tab", { name }));
     await page.findAllByText(shows, {}, { timeout: 5000 });
   };
 
@@ -280,4 +280,4 @@ export const ImportMenu: StoryObj = screen(PATH, {
 export const ImportPasswords: StoryObj = screen(PATH, { ...normal, play: fromImport("Import passwords") });
 
 /** Import keys from a .env file. */
-export const ImportKeys: StoryObj = screen(PATH, { ...normal, play: fromImport("Import .env") });
+export const ImportKeys: StoryObj = screen(PATH, { ...normal, play: fromImport("Import keys") });

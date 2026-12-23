@@ -42,7 +42,7 @@ import { useHumanCheck } from "./HumanCheck";
 import { CheckCancelled, failureText } from "./human-check";
 import { InviteGone, InviteLoadFailed, InviteLoading } from "./InviteGone";
 import { forgetInvite, keepAsk, rememberInvite, waitingAsk } from "./invite";
-import { AgentsThere, CloseIfFirst, DidYouMean, LeaveButton, Said } from "./invite-parts";
+import { AgentsThere, CloseIfFirst, DidYouMean, ErrorLine, LeaveButton, Said } from "./invite-parts";
 import type { Asked } from "./invite-steps";
 import { LinkSteps } from "./LinkSteps";
 
@@ -166,11 +166,7 @@ function Invitation({ token, mail, onAsked }: { token: string; mail?: string; on
           <Text variant="body">{breaksAfterAt(invitation.email)}</Text>
         </InfoHint>
       </View>
-      {error ? (
-        <Text variant="small" tone="danger" accessibilityLiveRegion="polite" style={CENTER}>
-          {error}
-        </Text>
-      ) : null}
+      <ErrorLine error={error} />
       {matches ? (
         <Button
           variant="primary"
@@ -438,11 +434,7 @@ function AskToJoin({ token, preview }: { token: string; preview: InvitationPrevi
               minHeight={84}
             />
           </Locked>
-          {error ? (
-            <Text variant="small" tone="danger" accessibilityLiveRegion="polite" style={CENTER}>
-              {error}
-            </Text>
-          ) : null}
+          <ErrorLine error={error} />
           <Button
             variant="primary"
             wide
@@ -488,18 +480,7 @@ function AskToJoin({ token, preview }: { token: string; preview: InvitationPrevi
 /** "Not you? Sign out", for the account the page asks as. */
 function NotYou() {
   const { t } = useTranslation();
-  return (
-    <Pressable
-      onPress={() => void signOut()}
-      accessibilityRole="link"
-      hitSlop={12}
-      style={({ pressed }) => (pressed ? styles.pressed : null)}
-    >
-      <Text variant="subhead" style={styles.link}>
-        {t("invite.ask.notYou")}
-      </Text>
-    </Pressable>
-  );
+  return <AuthLink label={t("invite.ask.notYou")} onPress={() => void signOut()} />;
 }
 
 /** What the slot inside the email's right edge shows: every one is laid out, so the slot never changes width. */
@@ -594,11 +575,7 @@ function EmailProof({
     if (digits.length === CODE_LENGTH) void checkCode(digits);
   };
 
-  const errorLine = (text: string) => (
-    <Text variant="small" tone="danger" accessibilityLiveRegion="polite" style={CENTER}>
-      {text}
-    </Text>
-  );
+  const errorLine = (text: string) => <ErrorLine error={text} />;
   return (
     <>
       <View style={styles.field}>

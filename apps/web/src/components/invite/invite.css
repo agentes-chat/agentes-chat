@@ -121,11 +121,6 @@
 .invite-line.ac-field__example > .ac-icon {
   color: var(--faint);
 }
-/* "+ Recado no e-mail": a ghost at the form's start, its words on the fields' edge. */
-.invite-extra {
-  display: flex;
-  margin-inline-start: calc(-1 * var(--ghost-plate));
-}
 /* A link and its one button (Copiar link, Copiado or Criar link in one cell): the field never moves. Too narrow to
    show the link beside the button (a phone's sheet), the button goes under it at the field's width. A small dialog on
    a computer (392px) keeps them side by side. */

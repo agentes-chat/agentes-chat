@@ -17,6 +17,7 @@ import { grants, rolesOf } from "@agenteschat/client/lib/roles";
 import { isEmail } from "@agenteschat/client/lib/text";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
+  AffixInput,
   Alert,
   Avatar,
   Button,
@@ -169,36 +170,41 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
         {!invites && <Suggestions />}
 
         <section aria-labelledby="sec-people" className="section section--tight">
-          <GroupHeading id="sec-people" title={t("members.people")} />
-          {!personal && (
-            <FilterBar
-              label={t("members.filters")}
-              clearText={filterCopy.clearAll}
-              onClear={() => setRoles([])}
-              filters={[
-                {
-                  key: "role",
-                  active: roles.length > 0,
-                  node: (
-                    <FilterChip
-                      label={t("members.roleFilter")}
-                      icon="members"
-                      multiple
-                      options={[
-                        { value: "owner", label: t("roles.owner") },
-                        ...orgRoles.filter((r) => r.kind === "custom").map((r) => ({ value: r.id, label: r.name })),
-                      ]}
-                      value={roles}
-                      onChange={setRoles}
-                      valueText={(o) => o.label}
-                      countText={(count) => t("members.rolesCount", { count })}
-                      clearLabel={filterCopy.clearOf(t("members.roleFilter"))}
-                    />
-                  ),
-                },
-              ]}
-            />
-          )}
+          <GroupHeading
+            id="sec-people"
+            title={t("members.people")}
+            aside={
+              !personal && (
+                <FilterBar
+                  label={t("members.filters")}
+                  clearText={filterCopy.clearAll}
+                  onClear={() => setRoles([])}
+                  filters={[
+                    {
+                      key: "role",
+                      active: roles.length > 0,
+                      node: (
+                        <FilterChip
+                          label={t("members.roleFilter")}
+                          icon="members"
+                          multiple
+                          options={[
+                            { value: "owner", label: t("roles.owner") },
+                            ...orgRoles.filter((r) => r.kind === "custom").map((r) => ({ value: r.id, label: r.name })),
+                          ]}
+                          value={roles}
+                          onChange={setRoles}
+                          valueText={(o) => o.label}
+                          countText={(count) => t("members.rolesCount", { count })}
+                          clearLabel={filterCopy.clearOf(t("members.roleFilter"))}
+                        />
+                      ),
+                    },
+                  ]}
+                />
+              )
+            }
+          />
           {peopleQuery.isLoading && <LoadingList count={3} trailing />}
           <List>
             {rows.map(({ m, isMe, gives, linksPassword, dm, out, admin }) => {
@@ -342,10 +348,8 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
                   face={<AgentAvatar agentId={a.id} size="md" name={a.name} />}
                   summary={
                     <>
-                      <b>
-                        {a.name}
-                        {a.role ? ` · ${a.role}` : ""}
-                      </b>
+                      <b>{a.name}</b>
+                      {a.role && <span className="ac-mediarow__meta">{a.role}</span>}
                       <span className="ac-mediarow__meta">
                         {owner ? t("members.ownerLine", { name: owner }) : t("members.noOwner")}
                       </span>
@@ -435,27 +439,31 @@ function PasswordLinkDialog({
           <Alert>{errorText(t, make.error)}</Alert>
         ) : (
           <Field label={t("members.passwordLink.label")} id="password-link">
-            <Input readOnly value={url ?? ""} placeholder={t("members.passwordLink.making")} />
+            <AffixInput
+              readOnly
+              value={url ?? ""}
+              placeholder={t("members.passwordLink.making")}
+              action={
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={!url}
+                  loading={make.isPending}
+                  onClick={() => url && copy("password-link", url)}
+                >
+                  <SwapLabel
+                    icon="copy"
+                    altIcon="check"
+                    label={t("common.copy")}
+                    alt={t("common.copied")}
+                    showAlt={copied !== null}
+                  />
+                </Button>
+              }
+            />
           </Field>
         )}
       </DialogBody>
-      <DialogFooter>
-        <Button onClick={onClose}>{t("common.close")}</Button>
-        <Button
-          variant="primary"
-          disabled={!url}
-          loading={make.isPending}
-          onClick={() => url && copy("password-link", url)}
-        >
-          <SwapLabel
-            icon="copy"
-            altIcon="check"
-            label={t("members.passwordLink.copy")}
-            alt={t("common.copied")}
-            showAlt={copied !== null}
-          />
-        </Button>
-      </DialogFooter>
     </Dialog>
   );
 }

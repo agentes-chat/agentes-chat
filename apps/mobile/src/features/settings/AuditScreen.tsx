@@ -148,7 +148,9 @@ export function AuditScreen({ agentId: first = null }: { agentId?: string | null
           )}
           <Refreshing busy={audit.isPlaceholderData} label={t("common.loading")}>
             {audit.isPending ? <SkeletonList rows={4} /> : null}
-            {audit.isError && !audit.data ? <LoadFailed onRetry={() => void audit.refetch()} /> : null}
+            {audit.isError && !audit.data ? (
+              <LoadFailed error={audit.error} onRetry={() => void audit.refetch()} />
+            ) : null}
             {audit.isSuccess && rows.length === 0 ? (
               show === "all" && !agentId ? (
                 <EmptyState

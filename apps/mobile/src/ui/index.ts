@@ -17,7 +17,7 @@ export { PlanTrack, type PlanTrackProps } from "@/sky/PlanTrack";
 export { Sky, type SkyProps, WorkspaceSky } from "@/sky/Sky";
 export { ACT_LINE } from "./ActLine";
 export { AppMark } from "./AppMark";
-export { Button, type ButtonProps, type ButtonVariant } from "./Button";
+export { Button, type ButtonProps, type ButtonVariant, slopOf } from "./Button";
 export { Card, type CardProps } from "./Card";
 export { ChartAxis } from "./ChartAxis";
 export { Chip, type ChipProps } from "./Chip";
@@ -32,6 +32,7 @@ export {
   type SendHow,
 } from "./Composer";
 export { Count, type CountProps } from "./Count";
+export { confirmAction } from "./confirm";
 export { DECISION_CLEAR, DecisionEdges, DecisionKeys, DecisionRow } from "./Decision";
 export { DecisionMore } from "./DecisionMore";
 export { DiffView } from "./DiffView";
@@ -87,6 +88,7 @@ export { InlineIcon } from "./InlineIcon";
 export { ItemRows } from "./ItemRows";
 export { ICON_NAMES } from "./icons.data";
 export { SF_SYMBOLS, sfSymbolOf, TILE_TINTS, type TileTint } from "./icons.sf";
+export { KeyCap } from "./KeyCap";
 export { LargeTitleHead, useLargeTitleScroll } from "./LargeTitleHead";
 export { LargeTitleScreen, type LargeTitleScreenProps, TabFoot } from "./LargeTitleScreen";
 export { LineIcon, type LineIconProps } from "./LineIcon";
@@ -166,7 +168,7 @@ export { SheetScreen, type SheetScreenProps } from "./SheetScreen";
 export { SHEET_SKY_OVERLAP, SheetSky } from "./SheetSky";
 export { SheetSurface } from "./SheetSurface";
 export { SideScroll, type SideScrollProps } from "./SideScroll";
-export { Refreshing, SkeletonList, SkeletonOver, SkeletonRow, useFirstLoad, usePulse } from "./Skeleton";
+export { Refreshing, RowBones, SkeletonList, SkeletonOver, SkeletonRow, useFirstLoad, usePulse } from "./Skeleton";
 export { type SwipeAction, SwipeRow } from "./SwipeRow";
 export { searchCancelVisible, searchShowsResults } from "./searchMode";
 export { Tag } from "./Tag";
@@ -181,6 +183,7 @@ export {
   useFieldText,
   useSystemText,
 } from "./Text";
+export { CODE_INPUT, TextField, type TextFieldProps } from "./TextField";
 export { ToastHost, type ToastInput, useToast } from "./Toast";
 export { Toggle, type ToggleProps, ToggleSwitch } from "./Toggle";
 export { TOKEN_GAP, TOKEN_H, Token, type TokenProps, TokenWrap } from "./Token";

@@ -129,9 +129,9 @@ const flow = () => screen().getAllByRole("dialog").at(-1) as HTMLElement;
 const connectForm = () => document.querySelector<HTMLElement>(".cflow");
 /** A connection's dialog, on whichever of its pages it is. */
 const conn = () => connectorDialog() as HTMLElement;
-/** "Configurações avançadas" at the foot of the connect form: what connecting assumes, to change. */
+/** "Configurações avançadas" under the connect form: what connecting assumes, to change. */
 const advanced = async () => {
-  await click(within(flow()).getByRole("button", { name: "Configurações avançadas" }));
+  await click(within(flow()).getByText("Configurações avançadas"));
   await settle(2);
 };
 /** A way to sign in under "Como entrar" in the advanced settings. */
@@ -988,8 +988,8 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     });
     expect(screen().getByRole("dialog", { name: "Linear" })).toBe(flow());
     expect(flow().querySelector(".ac-dialog__desc")?.textContent).toBe("mcp.linear.app pede uma chave de API.");
-    expect(within(flow()).queryByRole("button", { name: "Configurações avançadas" })).toBeNull();
-    expect(within(flow()).queryByRole("button", { name: "Cancelar" })).toBeNull();
+    expect(within(flow()).queryByText("Configurações avançadas")).toBeNull();
+    expect(within(flow()).getByRole("button", { name: "Cancelar" })).toBeTruthy();
     // Nothing opened another page, so no notice said one was opening.
     expect(toasts()).toEqual([]);
     await click(within(flow()).getByRole("button", { name: "Conectar" }));
@@ -1158,7 +1158,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     expect(form.textContent).toContain(said);
     expect(toasts()).not.toContain(said);
     expect(within(form).queryByRole("button", { name: "Conectar" })).toBeNull();
-    expect(within(form).queryByRole("button", { name: "Configurações avançadas" })).toBeNull();
+    expect(within(form).queryByText("Configurações avançadas")).toBeNull();
     expect(form.textContent).not.toContain("Chave de API");
     expect(form.textContent).not.toContain("App OAuth próprio");
     expect(within(form).getAllByRole("button", { name: "Fechar" }).length).toBeGreaterThan(0);
@@ -1247,14 +1247,9 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     expect(form.querySelector(".ac-dialog__desc")).toBeNull();
     const address = within(form).getByLabelText("Endereço do servidor MCP");
     // Folded until asked for: the name, for whom, how to sign in and the headers.
-    expect(within(form).queryByRole("region", { name: "Configurações avançadas" })).toBeNull();
-    const toggle = within(form).getByRole("button", { name: "Configurações avançadas" });
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(form.querySelector(".cflow-adv")).toBeNull();
     await advanced();
-    const section = within(form).getByRole("region", { name: "Configurações avançadas" });
-    expect(
-      within(form).getByRole("button", { name: "Ocultar configurações avançadas" }).getAttribute("aria-expanded"),
-    ).toBe("true");
+    const section = form.querySelector("details[open] .cflow-adv") as HTMLElement;
     expect(
       within(within(section).getByRole("radiogroup", { name: "Como entrar" }))
         .getAllByRole("radio")
@@ -1518,7 +1513,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
         .map((r) => [r.textContent, r.getAttribute("aria-checked")]),
     ).toEqual([
       ["Equipe", "true"],
-      ["Só eu", "false"],
+      ["Pessoal", "false"],
     ]);
     const how = within(form).getByRole("radiogroup", { name: "Como entrar" });
     expect(
@@ -1527,8 +1522,8 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
         .map((r) => r.textContent),
     ).toEqual(["Automático", "Chave de API"]);
     expect(within(form).queryByLabelText("Chave de API")).toBeNull();
-    // No Cancel: its × closes it.
-    expect([...form.querySelectorAll(".ac-dialog__foot-acts button")].map((b) => b.textContent)).toEqual([
+    expect([...form.querySelectorAll(".ac-dialog__foot button")].map((b) => b.textContent)).toEqual([
+      "Cancelar",
       "Continuar no GitHub",
     ]);
     await click(within(form).getByRole("button", { name: "Continuar no GitHub" }));

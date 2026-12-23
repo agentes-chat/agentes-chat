@@ -192,7 +192,7 @@ describe("coding in a DM", () => {
     expect(main.getByRole("button", { name: /Cart discount.*Esperando você.*Responder na thread/ }).textContent).toBe(
       "Responder na thread",
     );
-    expect(main.getByRole("button", { name: /Export PDF.*Em andamento/ }).textContent).toBe("Acompanhar thread");
+    expect(main.getByRole("button", { name: /Export PDF.*Em andamento/ }).textContent).toBe("Em andamento");
     for (const text of ["Vou conferir o desconto.", "Vou exportar os recibos."]) {
       expect(main.getByText(text).closest("[data-message-id]")?.querySelectorAll(".thread-line")).toHaveLength(1);
     }

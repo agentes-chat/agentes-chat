@@ -446,7 +446,7 @@ describe("the task manager page", () => {
     const state = seedState({ taskManager: busy() });
     await open(state, "task-manager");
     expect(screen().getByRole("heading", { level: 1 }).textContent).toBe("Gerenciador de tarefas");
-    expect(document.querySelector(".tm-sum")?.textContent).toBe("3 trabalhando1 espera você");
+    expect(document.querySelector(".tm-sum")?.textContent).toBe("3 trabalhando");
     const calls = state.calls.filter((c) => c.method === "working.taskManager");
     expect(calls.length).toBeGreaterThan(0);
     // No today's count on the page: no call asks for one.
@@ -1281,7 +1281,7 @@ describe("a computer's line", () => {
     const report = rowOf("Gerar o relatório");
     expect(stateOf(report)).toEqual(["Na fila · começa em seguida"]);
     expect(report.querySelector(".tm-cell--use")?.textContent).toBe("—");
-    expect(document.querySelector(".tm-sum")?.textContent).toBe("3 trabalhando1 espera você");
+    expect(document.querySelector(".tm-sum")?.textContent).toBe("3 trabalhando");
   });
 
   test("a computer with a line is a row of what holds the work; Ver fila opens its line in its dialog", async () => {
@@ -1290,7 +1290,7 @@ describe("a computer's line", () => {
     await open(seedState({ taskManager: view }), "task-manager", queue);
     // One block for what holds the work: no second "Computadores" list.
     expect(screen().queryByRole("region", { name: "Computadores" })).toBeNull();
-    const list = screen().getByRole("region", { name: "O que segura as tarefas" });
+    const list = screen().getByRole("region", { name: "Esperando" });
     const rows = [...list.querySelectorAll(".tm-computer__text")].map((r) => r.textContent);
     expect(rows).toContain("MacBook3 na fila · 1 trabalhando");
     // With room and nothing waiting on it, a computer isn't on the page.
@@ -1329,7 +1329,7 @@ describe("a computer's line", () => {
     expect(within(link).queryByRole("button", { name: /^Ver fila/ })).toBeNull();
     expect(link.textContent).not.toContain("MacBook");
     expect(
-      within(screen().getByRole("region", { name: "O que segura as tarefas" })).getByRole("button", {
+      within(screen().getByRole("region", { name: "Esperando" })).getByRole("button", {
         name: "Ver fila: MacBook",
       }),
     ).toBeTruthy();
@@ -1572,7 +1572,7 @@ describe("what holds the waiting work", () => {
     await settle(6);
     return r;
   };
-  const strip = () => screen().queryByRole("region", { name: "O que segura as tarefas" });
+  const strip = () => screen().queryByRole("region", { name: "Esperando" });
   const causes = () =>
     [...(strip()?.querySelectorAll(".tm-cause") ?? [])].map((row) =>
       [
@@ -1591,7 +1591,7 @@ describe("what holds the waiting work", () => {
   test("today's count, then the causes, the most held first, each with its count and one way out", async () => {
     await openStrip(full());
     // Its heading and how many causes, no "today" line.
-    expect(strip()?.querySelector(".ac-grouphead")?.textContent).toBe("O que segura as tarefas3");
+    expect(strip()?.querySelector(".ac-grouphead")?.textContent).toBe("Esperando3");
     expect(strip()?.textContent).not.toContain("Hoje");
     const rows = causes();
     expect(rows).toHaveLength(3);

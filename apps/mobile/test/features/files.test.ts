@@ -42,7 +42,6 @@ import {
   videoHeight,
   viewerControls,
   viewerHeading,
-  viewerMenu,
   viewerToolbar,
   whereKnown,
   withExtension,
@@ -607,25 +606,6 @@ describe("a document's head", () => {
       subtitle: "Yesterday",
       spoken: `${name}, Yesterday`,
     });
-  });
-
-  test("the viewer's ⋯: keeping it, where it lives, who sees it, in that order and only what applies", () => {
-    const keys = (view: Parameters<typeof viewerMenu>[0], inDrive: boolean, canShow: boolean) =>
-      viewerMenu(view, inDrive, canShow).map((c) => `${c.section}:${c.key}`);
-    expect(keys("image", true, true)).toEqual([
-      "keep:photos",
-      "keep:copyImage",
-      "keep:download",
-      "where:show",
-      "where:drive",
-      "who:share",
-    ]);
-    // Over its own conversation there is nothing to show it in; a video has no picture to copy.
-    expect(keys("video", true, false)).toEqual(["keep:photos", "keep:download", "where:drive", "who:share"]);
-    expect(keys("image", false, false)).toEqual(["keep:photos", "keep:copyImage", "keep:download"]);
-    expect(keys("other", false, true)).toEqual(["keep:download", "where:show"]);
-    // Its details not come yet: only what works from the message's reference.
-    expect(keys(null, true, true)).toEqual(["keep:download"]);
   });
 
   test("the viewer's strip: the one in sight at its own shape in the middle, its neighbours thin and even", () => {

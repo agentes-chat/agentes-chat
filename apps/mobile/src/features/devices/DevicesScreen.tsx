@@ -30,12 +30,12 @@ import {
   type HeaderAction,
   type HeaderMenuItem,
   Locked,
+  RowBones,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { openPage } from "../ai/parts";
 import { SetupWait } from "../computer/SetupWait";
-import { RowBones } from "../roles/parts";
 import { AgentComputers, HostComputerOff } from "../settings/ComputersScreen";
 import { chooseAction, Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
@@ -152,7 +152,7 @@ export function DevicesScreen() {
         </GroupedList>
       ) : list.isError && !list.data ? (
         // A list that didn't load is not an empty one: what happened, and the way to ask again.
-        <LoadFailed onRetry={() => void list.refetch()} />
+        <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
       ) : (
         <DeviceList data={list.data} pairs={pairs} />
       )}

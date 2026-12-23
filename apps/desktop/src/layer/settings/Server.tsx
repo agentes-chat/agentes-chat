@@ -673,7 +673,7 @@ function PhonePanel({ signIn, tailscale }: { signIn: ShownSignIn; tailscale: boo
                 <Button size="sm" disabled>
                   <ProviderLogo id="apple" size="xs" />
                   {t("desktop.settings.server.appStore")}
-                  <Chip icon="lock">{t("common.soon")}</Chip>
+                  <Chip>{t("common.soon")}</Chip>
                 </Button>
               )}
               {stores.map((s) => (

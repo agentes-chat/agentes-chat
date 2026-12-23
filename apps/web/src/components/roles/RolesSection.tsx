@@ -44,7 +44,6 @@ import {
   SearchField,
   SettingRow,
   SettingRows,
-  Switch,
   TabPanel,
   Tabs,
   Tip,
@@ -62,7 +61,7 @@ import { type Names, PersonRow, roleRef, useNames, useRoleNav } from "./parts";
 import { RoleAgents } from "./RoleAgents";
 import { RoleChannels } from "./RoleChannels";
 import { DeleteRoleDialog, LookDialog, NewRoleDialog, useDuplicate } from "./RoleDialogs";
-import { AddPeopleDialog, RolePeople } from "./RolePeople";
+import { AddPeopleDialog, RemoveDialog, RemoveMenu, RolePeople } from "./RolePeople";
 import { RolePermissions } from "./RolePermissions";
 import "./roles.css";
 
@@ -161,7 +160,7 @@ function PeopleStack({ people }: { people: Person[] }) {
 }
 
 /**
- * What a cargo adds, as items ("+3 permissões · +2 canais · +1 agente"), each with its names under a tip; Todos says
+ * What a cargo adds, as items ("3 permissões · 2 canais · 1 agente além de Todos"), each with its names under a tip; Todos says
  * what everyone has, the owner and Administrador that they may everything. `onTab`: each item opens its tab.
  */
 function Reach({
@@ -189,15 +188,12 @@ function Reach({
     items.push({ key: "people", text: t("rolesPage.people", { count: people }), tab: base ? undefined : "people" });
   if (reach.all) items.push({ key: "all", text: t("rolesPage.reach.admin"), tab: "permissions" });
   else {
-    const kind = (k: "permissions" | "channels" | "agents") => (base ? `base${k[0]?.toUpperCase()}${k.slice(1)}` : k);
     const rowName = (row: string) =>
       row === "computers" ? t("rolesPage.computer.title") : t(`permissions.${row as RolePermission}.title`);
     if (reach.permissions > 0)
       items.push({
         key: "permissions",
-        text: t(`rolesPage.reach.${kind("permissions")}` as "rolesPage.reach.permissions", {
-          count: reach.permissions,
-        }),
+        text: t("rolesPage.reach.basePermissions", { count: reach.permissions }),
         tip: joinNames(rows.map(rowName), t),
         tab: "permissions",
       });
@@ -209,7 +205,7 @@ function Reach({
       const hidden = role.hiddenChannels ?? 0;
       items.push({
         key: "channels",
-        text: t(`rolesPage.reach.${kind("channels")}` as "rolesPage.reach.channels", { count: reach.channels }),
+        text: t("rolesPage.reach.baseChannels", { count: reach.channels }),
         tip: joinNames(hidden ? [...names, t("rolesPage.reach.hidden", { count: hidden })] : names, t),
         tab: "channels",
       });
@@ -217,14 +213,16 @@ function Reach({
     if (reach.agents > 0)
       items.push({
         key: "agents",
-        text: t(`rolesPage.reach.${kind("agents")}` as "rolesPage.reach.agents", { count: reach.agents }),
+        text: t("rolesPage.reach.baseAgents", { count: reach.agents }),
         tip: joinNames(
           (role.agentIds ?? []).flatMap((id) => named.agent(id) ?? []),
           t,
         ),
         tab: "agents",
       });
-    if (items.length === (people === undefined ? 0 : 1)) items.push({ key: "none", text: t("rolesPage.reach.none") });
+    const last = items.at(-1);
+    if (!last || last.key === "people") items.push({ key: "none", text: t("rolesPage.reach.none") });
+    else if (!base) last.text = t("rolesPage.reach.beyond", { what: last.text });
   }
   return (
     <span className={onTab ? "roles-glance" : "roles-reach"}>
@@ -806,6 +804,7 @@ function OwnerPage({ data, people }: { data: OrgRoles; people: Person[] }) {
   const nav = useRoleNav();
   const change = useChangeRole(org.id);
   const [adding, setAdding] = useState(false);
+  const [taking, setTaking] = useState<Person | null>(null);
   const owners = people.filter((p) => p.role === "owner");
   const mine = can(org, "manage_owners");
   const sole = owners.length === 1;
@@ -824,45 +823,39 @@ function OwnerPage({ data, people }: { data: OrgRoles; people: Person[] }) {
       <RoleHead cargo={null} data={data} people={people} />
       <Card aria-labelledby="owner-only">
         <CardHeader id="owner-only" title={t("rolesPage.owner.title")} />
-        {/* Each power on and locked, as a locked role's permissions show: rows with nothing at their end read as empty. */}
         <SettingRows>
           {items.map((i) => (
-            <SettingRow key={i.title} title={i.title} hint={i.desc}>
-              <Switch checked disabled onCheckedChange={() => {}} />
-            </SettingRow>
+            <SettingRow key={i.title} title={i.title} sub={i.desc} />
           ))}
         </SettingRows>
       </Card>
-      <Card aria-labelledby="owner-people">
-        <CardHeader
+      <section aria-labelledby="owner-people" className="section section--tight">
+        <GroupHeading
           id="owner-people"
           title={t("rolesPage.peopleTitle")}
-          action={
-            mine ? (
-              <Button size="sm" onClick={() => setAdding(true)}>
+          aside={
+            mine && (
+              <Button size="sm" icon="plus" onClick={() => setAdding(true)}>
                 {t("rolesPage.ownerAdd")}
               </Button>
-            ) : undefined
+            )
           }
         />
-        <SettingRows>
+        <List className="roles-people">
           {owners.map((p) => (
-            <PersonRow key={p.userId} person={p} you={p.userId === me.user.id} className="ac-setrow">
-              {mine && (
-                <Button
-                  size="sm"
-                  disabled={sole || change.isPending}
-                  aria-label={t("rolesPage.removeOf", { person: p.name, name: t("roles.owner") })}
-                  onClick={() => change.mutate({ userId: p.userId, role: "member" }, { onError: fail })}
-                >
-                  {t("rolesPage.remove")}
-                </Button>
-              )}
+            <PersonRow key={p.userId} person={p} you={p.userId === me.user.id} className="ac-list__row">
+              {mine && !sole && <RemoveMenu person={p} disabled={change.isPending} onRemove={() => setTaking(p)} />}
             </PersonRow>
           ))}
-        </SettingRows>
-        {sole && mine && <p className="ac-card__foot">{t("rolesPage.soleOwner")}</p>}
-      </Card>
+        </List>
+        {sole && mine && <p className="page__note">{t("rolesPage.soleOwner")}</p>}
+      </section>
+      <RemoveDialog
+        person={taking}
+        role={t("roles.owner")}
+        onClose={() => setTaking(null)}
+        onRemove={(p) => change.mutate({ userId: p.userId, role: "member" }, { onError: fail })}
+      />
       <AddPeopleDialog
         open={adding}
         onOpenChange={setAdding}

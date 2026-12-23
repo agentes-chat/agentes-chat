@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import {
+  EmptyState,
   GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
@@ -28,7 +29,7 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
-import { LoadFailed } from "../shared/FirstUse";
+import { LoadFailed, NoResults } from "../shared/FirstUse";
 import { useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedHeader } from "../shared/parts";
 import {
@@ -91,9 +92,7 @@ export function SessionCodeScreen({ sessionId }: { sessionId: string }) {
           {session.isError ? (
             <LoadFailed onRetry={() => void session.refetch()} />
           ) : (
-            <Text variant="callout" tone="muted" style={styles.note}>
-              {t("codeSessions.view.gone")}
-            </Text>
+            <EmptyState size="page" icon="code" title={t("codeSessions.view.gone")} />
           )}
         </ScrollView>
       ) : s.worktree.state !== "ready" ? (
@@ -101,9 +100,7 @@ export function SessionCodeScreen({ sessionId }: { sessionId: string }) {
           {s.worktree.state === "failed" ? (
             <WorktreeFailed session={s} />
           ) : (
-            <Text variant="callout" tone="muted" style={styles.note}>
-              {t("codeSessions.panel.notReady")}
-            </Text>
+            <EmptyState size="page" icon="clock" title={t("codeSessions.panel.notReady")} />
           )}
         </ScrollView>
       ) : (
@@ -293,16 +290,16 @@ export function FilesPane({
       </View>
       {found ? (
         found.length === 0 ? (
-          <Text variant="callout" tone="muted" style={styles.note}>
-            {t("common.noMatch", { q: q.trim() })}
-          </Text>
+          <NoResults
+            title={t("common.noMatch", { q: q.trim() })}
+            label={t("filters.clearSearch")}
+            onPress={() => setQ("")}
+          />
         ) : (
           <GroupedList>{found.map((p) => fileRow(p, true))}</GroupedList>
         )
       ) : here.folders.length + here.files.length === 0 ? (
-        <Text variant="callout" tone="muted" style={styles.note}>
-          {t("codeSessions.files.empty")}
-        </Text>
+        <EmptyState size="panel" icon="file" title={t("codeSessions.files.empty")} />
       ) : (
         <GroupedList>
           {here.folders.map((f) => (

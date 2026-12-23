@@ -233,34 +233,6 @@ button.wiki-folder-row__act:hover {
 .wiki-row--pick {
   cursor: pointer;
 }
-/* While choosing pages: what's chosen and what to do with it, kept in view at the bottom of the tree. */
-.wiki-pickbar {
-  position: sticky;
-  bottom: -18px;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 0 -8px;
-  padding: 10px 8px;
-  border-radius: 12px;
-  background: var(--raised);
-  box-shadow: var(--e2), var(--top);
-}
-.wiki-pickbar__all {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--text-sm);
-  color: var(--ink2);
-  cursor: pointer;
-}
-/* Its buttons end the bar's line, or start their own under what's chosen (`.ac-tailrow`). */
-.wiki-pickbar__acts {
-  display: flex;
-  gap: var(--space-2);
-}
 .wiki-bulk-agents {
   display: flex;
   flex-direction: column;
@@ -279,54 +251,6 @@ button.wiki-folder-row__act:hover {
 }
 .wiki-bulk-agents__row[data-off] {
   color: var(--muted);
-}
-/* As tall with nothing picked as with Restore and Delete for good in it: the list never jumps under the pointer. */
-.wiki-trash__bar {
-  --tail-gap: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--tail-gap);
-  min-height: calc(var(--control-h-sm) + 2 * 10px);
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--plate);
-}
-.wiki-trash__acts {
-  display: flex;
-  gap: var(--space-2);
-}
-.wiki-trash__list {
-  display: flex;
-  flex-direction: column;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.wiki-trash__row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--line);
-}
-.wiki-trash__row > .ac-icon {
-  color: var(--faint);
-}
-.wiki-trash__t {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-.wiki-trash__t b {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.wiki-trash__t small {
-  color: var(--muted);
-  font-size: var(--text-sm);
 }
 .wiki-row[aria-expanded="false"] .wiki-row__car {
   transform: rotate(-90deg);
@@ -663,22 +587,6 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   flex-wrap: wrap;
   justify-content: center;
 }
-.wiki-starter {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 16px;
-  margin: -12px 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.wiki-starter li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
 
 /* ── Reading page ───────────────────────────────────────────────────────── */
 /* One column, the work area's width (pages use the width they have): the page's outline is in the tree, what is
@@ -705,8 +613,8 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   padding: 0 0 10px;
 }
 /* Its face, under its controls, from the scroll area's top to its own bottom: no plate of its own on the bar. It also
-   reaches under the crumbs' room before them: a stuck bar draws its words sharp only over a face that covers all of
-   its boxes. */
+   reaches under the crumbs' first link, whose plate starts before the words: a stuck bar draws its words sharp only
+   over a face that covers all of its boxes. */
 .wiki-top::before {
   content: "";
   position: absolute;
@@ -714,11 +622,12 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   inset: calc(-1 * var(--page-top)) 0 0 calc(-2 * var(--ring-room));
   background: var(--bg);
 }
-/* Folders that don't fit beside the page's buttons take a second line: their names are never cut. */
+/* A long path takes a second line; it never pushes the page's actions or gets cut. */
 .wiki-top .wiki-crumbs {
   flex: 1;
   min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 .wiki-top__acts {
   flex: none;
@@ -795,8 +704,11 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   color: var(--muted);
   font-size: var(--text-sm);
 }
-.wiki-meta__hintline {
-  display: block;
+.wiki-meta__access {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
 }
 /* "editou ontem": opens the history. */
 .wiki-meta__when {
@@ -1467,15 +1379,6 @@ p.wiki-rich__raw {
   position: fixed;
   /* Its left, top and height: inside the window, the room on its side of the caret (`placeList`). */
 }
-.wiki-hintline {
-  margin: 22px 0 0;
-}
-/* Keys for a keyboard: a phone has none to press. */
-@media (pointer: coarse) {
-  .wiki-hintline {
-    display: none;
-  }
-}
 /* "Pedir a um agente": the words it is about. */
 .wiki-ask {
   display: flex;
@@ -1729,6 +1632,9 @@ html:not([data-pointer]) .wiki-graph__node:focus-visible {
   /* A ghost on the page's edge reaches out by its plate, as the kit's do at a row's edge: its icon stands where the
      title under it starts. */
   .wiki__center > .wiki__navbtn {
+    /* Over the article's bar, whose face reaches up past it (`.wiki-top::before`). */
+    position: relative;
+    z-index: 5;
     margin-bottom: var(--space-2);
     margin-inline-start: calc(-1 * var(--ghost-plate));
     padding-inline: var(--ghost-plate);
@@ -1875,6 +1781,9 @@ html:not([data-pointer]) .wiki-scene__canvas:focus-visible {
   width: min(360px, calc(100% - var(--space-3) * 2));
   padding: var(--space-2);
 }
+.wiki-scene__feed:not([open]) {
+  width: auto;
+}
 .wiki-scene__feed ul,
 .wiki-scene__links {
   margin: 0;
@@ -1945,7 +1854,8 @@ html:not([data-pointer]) .wiki-scene__canvas:focus-visible {
   color: var(--muted);
   font-size: var(--text-xs);
 }
-.wiki-scene__links .wiki-scene__row {
+/* The panel has its own padding: its lists start on it, under their heads. */
+.wiki-scene__panel :is(.wiki-scene__head, .wiki-scene__row) {
   padding-left: 0;
 }
 .wiki-scene__note {
@@ -1968,6 +1878,9 @@ html:not([data-pointer]) .wiki-scene__canvas:focus-visible {
   right: var(--space-2);
   bottom: var(--space-2);
   width: auto;
+}
+.wiki-scene[data-phone] .wiki-scene__feed:not([open]) {
+  left: auto;
 }
 .wiki-scene[data-phone] .wiki-scene__note {
   display: none;

@@ -14,16 +14,15 @@ import { canMoveVaultItem } from "@agenteschat/client/lib/vault";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
+import { confirmAction, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
-import { confirmAction, Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
+import { Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useNow, useOrgId } from "../shared/hooks";
 import { goBack, successHaptic } from "../shared/parts";
 import {
-  agentsSummary,
   CONTACT_FIELDS,
   editProblem,
   formOf,
@@ -33,14 +32,13 @@ import {
   LIMITS,
   PROBLEM_KEY,
   patchEmpty,
-  peopleSummary,
   usageFacts,
   usageWords,
   type VaultForm,
   vaultHref,
   websiteOrigin,
 } from "./logic";
-import { InputField, SavedValue, useVaultNames } from "./parts";
+import { AccessRows, InputField, SavedValue, useVaultNames } from "./parts";
 
 /**
  * An item's page (ADR 0144), the web's item dialog as a pushed screen: its fields by kind (a password or a key only
@@ -61,7 +59,7 @@ export function VaultItemScreen({ id }: { id: string }) {
             <Note icon="x">{t("mobile.vault.item.gone")}</Note>
           </View>
         ) : item.isError ? (
-          <LoadFailed onRetry={() => void item.refetch()} />
+          <LoadFailed error={item.error} onRetry={() => void item.refetch()} />
         ) : (
           <SkeletonList rows={4} />
         )}
@@ -127,7 +125,6 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
       title: t("vault.move.title", { title: item.title }),
       text: t(moveTo === "team" ? "vault.move.toTeamText" : "vault.move.toPersonalText"),
       action: moveLabel,
-      cancel: t("mobile.common.cancel"),
       destructive: false,
       onConfirm: () =>
         move.mutate(
@@ -148,7 +145,6 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
         ? t("mobile.vault.item.deleteExternal", { name: item.sourceName ?? "" })
         : t("mobile.vault.item.deleteText"),
       action: t("mobile.vault.item.delete"),
-      cancel: t("mobile.common.cancel"),
       onConfirm: () =>
         remove.mutate(item.id, {
           onSuccess: () => {
@@ -312,24 +308,11 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
         </>
       ) : null}
 
-      <GroupedHeader>{t("mobile.vault.access.title")}</GroupedHeader>
-      <GroupedList>
-        {item.scope === "team" ? (
-          <GroupedRow
-            icon="person"
-            label={t("mobile.vault.access.people")}
-            value={peopleSummary(t, item.scope, item.access, names)}
-            chevron={editable}
-            {...(editable ? { onPress: () => router.push(vaultHref.itemAccess(item.id) as never) } : {})}
-          />
-        ) : null}
-        <GroupedRow
-          icon="agent"
-          label={t("mobile.vault.access.agents")}
-          value={agentsSummary(t, item.access, names)}
-          chevron={editable}
-          {...(editable ? { onPress: () => router.push(vaultHref.itemAccess(item.id) as never) } : {})}
-        />
+      <AccessRows
+        scope={item.scope}
+        access={item.access}
+        onPress={editable ? () => router.push(vaultHref.itemAccess(item.id) as never) : undefined}
+      >
         {movable ? <GroupedRow icon="swap" label={moveLabel} disabled={move.isPending} onPress={askMove} /> : null}
         {external && editable && !item.accessFromConnection ? (
           <GroupedRow
@@ -339,7 +322,7 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
             onPress={followConnection}
           />
         ) : null}
-      </GroupedList>
+      </AccessRows>
       {external && item.accessFromConnection ? (
         <GroupedFooter>{t("mobile.vault.access.followsConnection")}</GroupedFooter>
       ) : null}

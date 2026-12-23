@@ -63,7 +63,7 @@ describe("an account's lines", () => {
   test("the state line: signed out, at the limit, close to it, only its owner; nothing while fine", async () => {
     const t = await translator("pt-BR");
     expect(hubState(t, "pt-BR", account({ status: "signed_out" }), NOW)).toEqual({
-      text: "Desconectado",
+      text: "Sessão encerrada",
       tone: "amber",
     });
     // Claude put it on hold: said before its usage, which no turn can change now.
@@ -77,7 +77,7 @@ describe("an account's lines", () => {
     ).toEqual({ text: "Em espera", tone: "danger" });
     expect(hubState(t, "pt-BR", account({ usage: week(100) as never }), NOW)?.tone).toBe("danger");
     expect(hubState(t, "pt-BR", account({ usage: week(88) as never }), NOW)).toEqual({
-      text: "semana 88%",
+      text: "Semana 88% usado",
       tone: "amber",
     });
     expect(hubState(t, "pt-BR", account({ usage: week(30) as never }), NOW)).toBeNull();
@@ -88,7 +88,7 @@ describe("an account's lines", () => {
         usage: { ...week(100), credits: { left: true }, ...(on ? { creditsOn: true } : {}) } as never,
       });
     expect(hubState(t, "pt-BR", gpt(false), NOW)?.tone).toBe("danger");
-    expect(hubState(t, "pt-BR", gpt(true), NOW)).toEqual({ text: "semana 100%", tone: "amber" });
+    expect(hubState(t, "pt-BR", gpt(true), NOW)).toEqual({ text: "Semana 100% usado", tone: "amber" });
     const only = account({ permissions: { ...account().permissions, use: nobody } });
     expect(hubState(t, "pt-BR", only, NOW)).toEqual({ text: "Só Walter usa", tone: "muted" });
   });
@@ -97,7 +97,7 @@ describe("an account's lines", () => {
     const t = await translator("pt-BR");
     const cannot = (useReason: "owner_only" | "not_allowed") => ({ ...account().rights, canUse: false, useReason });
     expect(hubStop(t, account())).toBeNull();
-    expect(hubStop(t, account({ status: "signed_out" }))).toEqual({ text: "Desconectado", tone: "amber" });
+    expect(hubStop(t, account({ status: "signed_out" }))).toEqual({ text: "Sessão encerrada", tone: "amber" });
     const hold = { at: NOW.toISOString(), appealUrl: null };
     expect(hubStop(t, account({ hold }))).toEqual({ text: "Em espera", tone: "danger" });
     expect(hubStop(t, account({ rights: cannot("owner_only") }))).toEqual({ text: "Só Walter usa", tone: "muted" });

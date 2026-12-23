@@ -10,7 +10,7 @@ import Animated, {
 import { useLivePaused } from "@/agent/live";
 import { useDrawingClock } from "@/sky/clock";
 import { GAP, LIST_ROW, ROOMY_ROW, SIDE } from "./list-row";
-import { SCREEN_X } from "./rhythm";
+import { GROUPED_ROW, SCREEN_X } from "./rhythm";
 import { useReducedMotion, useTheme } from "./theme";
 
 /**
@@ -55,6 +55,28 @@ export function SkeletonList({ rows = 4, roomy = false }: { rows?: number; roomy
         <SkeletonRow key={i} name={s[0]} preview={s[1]} roomy={roomy} />
       ))}
     </View>
+  );
+}
+
+/** A grouped row's shape while it loads (a mark, the label and its small line), for a list whose rows are `GroupedRow`. */
+export function RowBones({ name = 44 }: { name?: number }) {
+  const { colors } = useTheme();
+  const pulse = usePulse();
+  const bone = { backgroundColor: colors.sunken };
+  return (
+    <Animated.View
+      style={[styles.grouped, pulse]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <View style={styles.lead}>
+        <View style={[styles.mark, bone]} />
+      </View>
+      <View style={styles.tx}>
+        <View style={[styles.bar12, bone, { width: `${name}%` }]} />
+        <View style={[styles.bar10, bone, { width: "72%" }]} />
+      </View>
+    </Animated.View>
   );
 }
 
@@ -293,6 +315,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: SIDE,
   },
   tx: { flex: 1, minWidth: 0, gap: 8 },
+  // The same box as `GroupedRow`.
+  grouped: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: GROUPED_ROW.minHeight,
+    paddingHorizontal: GROUPED_ROW.padX,
+    paddingVertical: GROUPED_ROW.padY,
+  },
+  lead: { width: GROUPED_ROW.lead, alignItems: "center" },
+  mark: { width: 30, height: 30, borderRadius: 15 },
+  bar12: { height: 12, borderRadius: 6 },
+  bar10: { height: 10, borderRadius: 6 },
   line: { borderRadius: 6 },
   // Where the 17-point name and the 15-point preview sit.
   name: { height: 14 },

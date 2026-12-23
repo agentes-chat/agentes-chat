@@ -11,10 +11,10 @@ const FIELDS = [
   "TextInput",
   "TextArea",
   "InputField",
+  "TextField",
   "GroupedTextField",
   "AuthField",
   "PasteField",
-  "Input",
   "TypeBar",
 ];
 /** What a field holds or is called, read off its `value`, label or placeholder, or the helper that spreads them. */
@@ -43,7 +43,6 @@ test("a field that takes a secret hides what is typed in it", () => {
     "features/browser/parts.tsx",
     "features/computer/AgentScreen.tsx",
     "features/connectors/ConnectForm.tsx",
-    "features/connectors/PluginFlow.tsx",
     "features/connectors/PluginFlow.tsx",
     "features/connectors/RequestHeaders.tsx",
     "features/vault/VaultConnectScreen.tsx",

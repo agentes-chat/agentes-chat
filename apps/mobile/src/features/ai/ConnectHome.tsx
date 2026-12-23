@@ -29,9 +29,10 @@ import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
+  confirmAction,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -44,6 +45,7 @@ import {
 } from "@/ui";
 import { SCREEN_X, SPACE } from "@/ui/rhythm";
 import { ToolOffWayOut } from "../devices/ToolOneClick";
+import { LoadFailed } from "../shared/FirstUse";
 import { PickList } from "../shared/PickList";
 import { useGatesWithoutAgent, usePlanGates } from "./ConnectAiSteps";
 import { AgentThinks, type Thinks } from "./ConnectEnd";
@@ -150,10 +152,13 @@ function useHave(f: Flow, one: Agent) {
       const says = move
         ? t("agentPage.work.brain.accountMove", { agents: takenFrom(a, one.name).join(", ") })
         : t("connectAi.chat.told", { name: firstName(a.ownerName ?? "") });
-      return Alert.alert(accountTitle(t, a), says, [
-        { text: t("common.cancel"), style: "cancel" },
-        { text: t(move ? "mobile.ai.moveHere" : "aiFlow.use"), onPress: () => onAccount(a, move) },
-      ]);
+      return confirmAction({
+        title: accountTitle(t, a),
+        text: says,
+        action: t(move ? "mobile.ai.moveHere" : "aiFlow.use"),
+        destructive: false,
+        onConfirm: () => onAccount(a, move),
+      });
     }
     const choice = planOfAccount(a);
     patchConnectAi(f.id, {
@@ -165,6 +170,12 @@ function useHave(f: Flow, one: Agent) {
     rows: view ? existingRows(t, view, stored, one.name, i18n.language) : [],
     notes: view ? existingNotes(t, view, stored) : [],
     loading: (!view && !gates.failed) || credentials.isLoading,
+    failed: gates.failed || (credentials.isError && !credentials.data),
+    error: gates.error ?? credentials.error,
+    retry: () => {
+      if (gates.failed) gates.retry();
+      if (credentials.isError) void credentials.refetch();
+    },
     at,
     edition: gates.edition,
     busy,
@@ -176,7 +187,7 @@ function useHave(f: Flow, one: Agent) {
 /** Few rows by whose they are, many the three with most room and a row to the rest, then a new one. */
 function ForAgent({ f, one }: { f: Flow; one: Agent }) {
   const { t } = useTranslation();
-  const { rows, notes, loading, at, edition, busy, now, pick } = useHave(f, one);
+  const { rows, notes, loading, failed, error, retry, at, edition, busy, now, pick } = useHave(f, one);
   if (now) return <AgentThinks f={f} agent={one} now={now} />;
   const layout = haveLayout(rows, notes);
   const row = (r: HaveRow) => <AiRow key={r.key} row={r} disabled={dims(r, at)} onPress={() => pick(r.row)} />;
@@ -190,6 +201,7 @@ function ForAgent({ f, one }: { f: Flow; one: Agent }) {
         <SkeletonList rows={4} />
       ) : (
         <Locked when={busy}>
+          {failed ? <LoadFailed error={error} onRetry={retry} /> : null}
           {layout.best ? (
             <>
               <GroupedHeader>{t("connectAi.chat.best")}</GroupedHeader>
@@ -228,7 +240,7 @@ function ForAgent({ f, one }: { f: Flow; one: Agent }) {
 
 function AllHave({ f, one }: { f: Flow; one: Agent }) {
   const { t } = useTranslation();
-  const { rows, notes, loading, at, busy, now, pick } = useHave(f, one);
+  const { rows, notes, loading, failed, error, retry, at, busy, now, pick } = useHave(f, one);
   if (now) return <AgentThinks f={f} agent={one} now={now} />;
   const { groups } = haveLayout(rows, notes, true);
   return (
@@ -239,8 +251,11 @@ function AllHave({ f, one }: { f: Flow; one: Agent }) {
     >
       {loading ? (
         <SkeletonList rows={5} />
+      ) : failed && rows.length === 0 ? (
+        <LoadFailed error={error} onRetry={retry} />
       ) : (
         <Locked when={busy}>
+          {failed ? <LoadFailed error={error} onRetry={retry} /> : null}
           <PickList
             options={groups.flatMap((g) =>
               g.rows.map((r) => ({
@@ -296,6 +311,7 @@ function ForAny({ f }: { f: Flow }) {
         <SkeletonList rows={4} />
       ) : (
         <>
+          {gates.failed ? <LoadFailed error={gates.error} onRetry={gates.retry} /> : null}
           {first ? (
             <>
               <GroupedHeader>{first.group.label}</GroupedHeader>

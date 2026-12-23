@@ -1117,6 +1117,11 @@ html:not([data-pointer]) .ib-row:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Why something failed is the row's meaning: it reads on. */
+.ib-row.is-failed .ib-row__sub {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .ib-row__end {
   font-size: var(--text-sm);
   line-height: 22px;

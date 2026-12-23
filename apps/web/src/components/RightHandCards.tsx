@@ -56,7 +56,7 @@ import { changeView, proposalWhy, removalOf, reviewWords, settingLineText } from
 import { Button, Icon } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { AgentProposalCardView } from "@/components/ActionCard";
 import { ActorWho, AgentAvatar, PersonAvatar } from "@/components/AgentAvatar";
 import { ChangeInChat } from "@/components/ChangeLine";
@@ -72,6 +72,7 @@ import { RemoveMemberDialog } from "@/components/RemoveMember";
 import { type RequestAnswer, RequestCard, RequestNote } from "@/components/RequestCard";
 import { DelegateNote, DelegateUndo, useDelegateLine } from "@/components/RightHandDelegate";
 import { useDirectory } from "@/hooks/useDirectory";
+import { Trans } from "@/i18n/Trans";
 import { inlineWords } from "@/lib/markdown";
 import { useToast } from "@/lib/toast";
 import { SETTINGS_SECTIONS } from "@/pages/settings-sections";
@@ -540,8 +541,8 @@ function MemberChanges({ message, card }: { message: Message; card: MemberChange
 /**
  * The right hand's offer to open a screen (`offer_open_page`), in its turn as one of its messages: the step the person
  * takes there in its words (`openPageWords`), then a button that names where it goes. The screen asks what it always
- * asks (a deletion's code and typed name, Stripe, our key dialogs) and checks who may: who can't reads it beside the
- * button, which stays off.
+ * asks (a deletion's code and typed name, Stripe, our key dialogs) and checks who may: who can't reads whom to ask in
+ * the button's place.
  */
 export function OpenPageCardView({ message, card }: { message: Message; card: OpenPageCard }) {
   const { t, i18n } = useTranslation();
@@ -581,14 +582,15 @@ export function OpenPageCardView({ message, card }: { message: Message; card: Op
       label={t("chat.body.action_open_page")}
       lead={lead}
       actions={
-        <>
-          <Button size="sm" variant="primary" wrap disabled={!go} onClick={go}>
+        go && (
+          <Button size="sm" variant="primary" wrap onClick={go}>
             {button}
           </Button>
-          {!go && <span className="rq__waits">{t("rightHand.open.notAllowed")}</span>}
-        </>
+        )
       }
-    />
+    >
+      {!go && t("rightHand.open.notAllowed", { screen })}
+    </RequestNote>
   );
 }
 
@@ -685,7 +687,7 @@ export function WorkspaceActionCardView({
     </span>
   ) : (
     mine && (
-      <Button size="sm" variant="primary" icon="arrowUp" loading={decide.isPending} onClick={() => act("ask")}>
+      <Button size="sm" variant="primary" loading={decide.isPending} onClick={() => act("ask")}>
         {t("rightHand.action.ask")}
       </Button>
     )

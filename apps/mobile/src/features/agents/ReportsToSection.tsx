@@ -1,5 +1,6 @@
 import { type AgentLineChange, useSetAgentLines, useTeam } from "@agenteschat/client";
 import { managesAgent } from "@agenteschat/client/lib/audience";
+import { joinNames } from "@agenteschat/client/lib/format";
 import { rightHandOf } from "@agenteschat/client/lib/right-hand";
 import { mayReportTo, mayUndoLines, reportsOf, supervisorOf } from "@agenteschat/client/lib/team-views";
 import { useEffect, useLayoutEffect, useRef } from "react";
@@ -94,7 +95,13 @@ export function ReportsToSection({ agentId }: { agentId: string }) {
       </GroupedList>
       {reports.length > 0 ? (
         <GroupedFooter>
-          {`${t("team.reportsTo.reports", { name: agent.name })}: ${reports.map((r) => r.name).join(", ")}.`}
+          {t("mobile.agentEdit.reports", {
+            name: agent.name,
+            names: joinNames(
+              reports.map((r) => r.name),
+              t,
+            ),
+          })}
         </GroupedFooter>
       ) : null}
     </>

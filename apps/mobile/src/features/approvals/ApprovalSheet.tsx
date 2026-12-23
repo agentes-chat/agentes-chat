@@ -9,8 +9,8 @@ import {
 import { asOfNow } from "@agenteschat/client/lib/approval-card";
 import { approvalWords } from "@agenteschat/client/lib/approval-origin";
 import { approvalChange } from "@agenteschat/client/lib/approval-review";
-import { alwaysRoutineName, approvalWaitsFor, approveAlwaysWords } from "@agenteschat/client/lib/approval-words";
-import { capitalize, nextLabel, whenAt } from "@agenteschat/client/lib/format";
+import { alwaysRoutineName, approvalWaitsFor } from "@agenteschat/client/lib/approval-words";
+import { nextLabel, whenAt } from "@agenteschat/client/lib/format";
 import { plainLine } from "@agenteschat/client/lib/markdown";
 import { LinearGradient } from "expo-linear-gradient";
 import type { TFunction } from "i18next";
@@ -42,21 +42,14 @@ import { withOpacity } from "../chat/turn";
 import { chatHref } from "../links/logic";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, useMeId, useNow, useOrgId, useOwnerRoles } from "../shared/hooks";
+import { useColors, useDirectory, useErrorToast, useMeId, useNow, useOrgId, useOwnerRoles } from "../shared/hooks";
 import { useKeptText } from "../shared/kept-text";
 import { genderOf } from "../shared/logic";
 import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
 import { successHaptic } from "../shared/parts";
 import { TextArea } from "../shared/TextArea";
-import { ApprovalDecision } from "./ApprovalDecision";
-import {
-  approvalAction,
-  approvalRisk,
-  approveAlwaysLabel,
-  approveAlwaysOffered,
-  approveAlwaysOffWhy,
-  approveAlwaysToast,
-} from "./logic";
+import { ApprovalDecision, useApprovalEntries } from "./ApprovalDecision";
+import { approvalRisk, approveAlwaysToast } from "./logic";
 import {
   ApprovalAheadLine,
   ApprovalChangePreview,
@@ -64,6 +57,7 @@ import {
   ApprovalPreview,
   ApprovalWarningLine,
   approvalHeadline,
+  decisionLabels,
   hasApprovalPreview,
   promptRefusal,
   useApprovalWhere,
@@ -77,9 +71,9 @@ const ANDROID = Platform.OS === "android";
  * across its top; a first line with the agent's face and who asks ("Ada asks for your approval") and the sheet's
  * close; the agent's own words; what it does and where (the card's heading, a step quieter); its one warning; what
  * will change, drawn small and cut (an email, the text it writes) with "See the whole text ›" opening it whole; then
- * plain rows, "Always approve" as a switch where its kind allows it and "Request details ›" (the values it runs with,
- * where it came from, who may decide and, for who manages its agent, when that agent asks); then "Approve", the kit's
- * ink (held for high risk), and "Refuse" beside it. Two sizes of text (the body's and the subhead's), one
+ * plain row, "Request details ›" (the values it runs with, where it came from, who may decide and, for who manages its
+ * agent, when that agent asks); then "Approve", the kit's ink (held for high risk), "Refuse" beside it and the card's ⋯
+ * ("Always approve", when its agent asks). Two sizes of text (the body's and the subhead's), one
  * weight but on the buttons, one margin. Nothing counts down here.
  *
  * Decided, the same sheet says it in the past ("Ada asked for your approval"), keeps what it does and what changed,
@@ -209,9 +203,9 @@ function Request({
   const dir = useDirectory();
   const roles = useOwnerRoles();
   const toast = useToast();
+  const failed = useErrorToast();
   const decide = useDecideApproval(orgId);
   const { text: reason, write: setReason, forget } = useKeptText(`refusal:${a.id}`);
-  const [always, setAlways] = useState(false);
   const g = genderOf(name);
   const pending = a.status === "pending";
   const zone = useRoutineZone(orgId, a.routineId);
@@ -250,13 +244,15 @@ function Request({
           });
           onClose();
         },
-        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+        onError: failed,
       },
     );
 
-  // Refuse: the system's alert where it takes the reason (iOS), else the field in the sheet.
+  const more = useApprovalEntries(a, name, () => done("approve", true));
+  // A switch it asked to have turned on is left off at once: Not now has nothing to explain. Else the system's alert where it takes the reason (iOS), else the field in the sheet.
   const askRefusal = () => {
-    if (Platform.OS === "ios") promptRefusal(t, name, (why) => done("refuse", false, why));
+    if (a.tool === "request_permission") done("refuse", false, "");
+    else if (Platform.OS === "ios") promptRefusal(t, name, (why) => done("refuse", false, why));
     else onRefusing(true);
   };
 
@@ -308,10 +304,6 @@ function Request({
   const owner = approvalWaitsFor(a, ownerName);
   const holders = !a.approvers?.label && ownerOf.ownerRoleId ? ownerName : undefined;
   const lead = pending ? approvalWords(a) : null;
-  const offersAlways = pending && a.canDecide && approveAlwaysOffered(a);
-  const alwaysScope = offersAlways ? approveAlwaysWords(t, a) : "";
-  // Off for me: faint with why, never hidden from who decides it (ADR 0273, addendum of 2026-12-16).
-  const alwaysOff = pending && a.canDecide && !offersAlways ? approveAlwaysOffWhy(t, a, name) : null;
   return (
     <>
       {/* The agent's words, as on its card: the body's size, regular, in ink (code drawn as code). */}
@@ -339,27 +331,6 @@ function Request({
       <Change approval={a}>
         {(whole) => (
           <GroupedList>
-            {/* For next time, beside the decision it goes with: this one and the agent's next ones of its kind. */}
-            {offersAlways ? (
-              <GroupedRow
-                key="always"
-                label={approveAlwaysLabel(t, a)}
-                sub={alwaysScope ? capitalize(alwaysScope) : undefined}
-                subLines={2}
-                toggle={always}
-                disabled={decide.isPending}
-                onPress={() => setAlways((on) => !on)}
-              />
-            ) : alwaysOff ? (
-              <GroupedRow
-                key="always"
-                label={approveAlwaysLabel(t, a)}
-                sub={alwaysOff}
-                subLines={2}
-                toggle={false}
-                disabled
-              />
-            ) : null}
             {whole ? (
               <GroupedRow
                 key="whole"
@@ -382,23 +353,18 @@ function Request({
       {pending ? (
         a.canDecide ? (
           // The request's decision at the sheet's size: Approve, the kit's ink (held for high risk), and Refuse beside
-          // it; what the card's ⋯ holds is above ("Always approve") and in the details.
+          // it, with the card's ⋯.
           <View style={styles.decision}>
             <ApprovalDecision
               size="md"
               high={high}
-              label={
-                high
-                  ? t("mobile.approval.hold")
-                  : approvalAction(a) === "draft"
-                    ? t("approval.approve.draft")
-                    : t("mobile.approval.approve")
-              }
-              refuseLabel={t("mobile.approval.refuse")}
-              onApprove={() => done("approve", always)}
+              {...decisionLabels(t, a, high)}
+              onApprove={() => done("approve")}
               onRefuse={askRefusal}
               disabled={decide.isPending}
               loading={decide.isPending}
+              more={more}
+              moreTitle={title}
             />
           </View>
         ) : (

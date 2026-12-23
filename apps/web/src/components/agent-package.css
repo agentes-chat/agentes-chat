@@ -165,16 +165,6 @@
   color: var(--muted);
   font-size: var(--text-sm);
 }
-/* Install takes the first line. The two smaller actions share the next while their labels fit. */
-.agent-package__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-2);
-  width: 100%;
-}
-.agent-package__actions > * {
-  flex: auto;
-}
 /* The totals at the foot of the package review. */
 .agent-package__counts {
   display: flex;
@@ -216,11 +206,6 @@
   min-width: 0;
   font-size: var(--text-sm);
   line-height: 1.4;
-}
-@media (pointer: coarse) {
-  .agent-package__app-action > button {
-    min-height: 44px;
-  }
 }
 .agent-package__sections {
   gap: var(--space-6);

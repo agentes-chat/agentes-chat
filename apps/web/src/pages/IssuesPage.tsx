@@ -73,7 +73,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { ActorAvatar, ActorWho, AgentAvatar } from "@/components/AgentAvatar";
 import { AskAgentButton } from "@/components/AskAgentButton";
@@ -85,6 +85,7 @@ import { useOrg } from "@/components/org-context";
 import { CardSky } from "@/components/Sky";
 import { TaskMentions, useTaskLive } from "@/components/TaskConversation";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
+import { Trans } from "@/i18n/Trans";
 import { copyText } from "@/lib/context-menu";
 import { entityMenu } from "@/lib/entity-menu";
 import {
@@ -101,6 +102,7 @@ import {
   isStalled,
   rankAt,
   STATUS_ICON,
+  stoppedAgentId,
   type CardState as TaskState,
   taskAgentId,
   useAssigneeColor,
@@ -674,6 +676,7 @@ function IssuesBody({
         />
       ) : (
         <IssueList
+          all={all}
           groups={groups}
           stages={view.group === "stage" ? stages : null}
           columns={columns}
@@ -927,9 +930,18 @@ const STATE_ICON: Record<TaskState["kind"], IconName> = {
   blocked: "waiting",
 };
 
-/** The one state a task's card and row say beside who has it ("Pergunta algo", "Parado há 2 dias"). */
-function StateWords({ state }: { state: TaskState }) {
+/** A task's state in words; stopped work names its agent when the task is someone else's. */
+function useStateText() {
   const { t } = useTranslation();
+  const actors = useActors();
+  return (i: Issue, state: TaskState) => {
+    const stopped = stoppedAgentId(i);
+    return cardStateText(t, state, undefined, stopped ? actors.name({ type: "agent", id: stopped }) : undefined);
+  };
+}
+
+/** The one state a task's card and row say beside who has it ("Pergunta algo", "Parado há 2 dias"). */
+function StateWords({ state, words }: { state: TaskState; words: string }) {
   const failed = state.kind === "blocked" && state.blocked.reason === "failed";
   return (
     <span
@@ -937,7 +949,7 @@ function StateWords({ state }: { state: TaskState }) {
       data-tone={state.kind === "running" ? "agent" : state.kind === "stalled" ? "rest" : "warn"}
     >
       <Icon name={failed ? "alert" : STATE_ICON[state.kind]} size={14} inline />
-      {cardStateText(t, state)}
+      {words}
     </span>
   );
 }
@@ -951,6 +963,7 @@ function StateWords({ state }: { state: TaskState }) {
  */
 function CardWho({ issue: i, state, assignee }: { issue: Issue; state: TaskState | null; assignee: boolean }) {
   const actors = useActors();
+  const stateText = useStateText();
   const all = assignee ? i.assignees : [];
   const [who] = all;
   if (!who && !state) return null;
@@ -974,7 +987,7 @@ function CardWho({ issue: i, state, assignee }: { issue: Issue; state: TaskState
       {state && (
         <>
           {who && " "}
-          <StateWords state={state} />
+          <StateWords state={state} words={stateText(i, state)} />
         </>
       )}
     </span>
@@ -1107,11 +1120,23 @@ const LIST_COLUMNS: readonly IssueCardField[] = [
   "pullRequest",
 ];
 
+/** Whether a task has something to say in a column. */
+const COLUMN_FILLED: Record<(typeof LIST_COLUMNS)[number], (i: Issue) => boolean> = {
+  assignee: () => true,
+  project: (i) => Boolean(i.project),
+  label: (i) => i.labels.length > 0,
+  priority: (i) => i.priority !== "normal",
+  due: (i) => i.dueDate !== null && isOpen(i),
+  criteria: (i) => i.criteria.length > 0,
+  pullRequest: (i) => i.pullRequests.length > 0 || Boolean(i.githubUrl),
+};
+
 /**
- * The columns the list stands as a table: every one turned on in "Display", whether or not a task shown has it, so
- * the table keeps its shape while tasks come and go.
+ * The columns the list stands as a table: every one turned on in "Display" that some task fills. `all`, not only the
+ * tasks shown, so a filter never changes the table's shape.
  */
-const listColumns = (fields: IssuesView["fields"]) => LIST_COLUMNS.filter((c) => fields[c]);
+const listColumns = (fields: IssuesView["fields"], all: readonly Issue[]) =>
+  LIST_COLUMNS.filter((c) => fields[c] && all.some(COLUMN_FILLED[c]));
 
 /** The grid line a column ends at: the next column's, shown or not (one turned off is 0 wide), or the room left over. */
 const columnEnd = (column: IssueListColumn) =>
@@ -1270,6 +1295,7 @@ function ListHead({
 function useTaskCard(i: Issue) {
   const { t } = useTranslation();
   const actors = useActors();
+  const stateText = useStateText();
   const whoId = useId();
   const state = cardState(i, useTaskLive(i));
   const name = t("issues.open", { number: i.number, title: i.title });
@@ -1280,7 +1306,7 @@ function useTaskCard(i: Issue) {
   );
   return {
     state,
-    label: state ? `${name}, ${cardStateText(t, state)}` : name,
+    label: state ? `${name}, ${stateText(i, state)}` : name,
     who,
     describedBy: (help: string) => (who ? `${whoId} ${help}` : help),
   };
@@ -1406,6 +1432,7 @@ const IssueCard = memo(function IssueCard({
  * shows only while a card moves, so there is somewhere to drop it; a folded one shows its name and count.
  */
 function IssueList({
+  all,
   groups,
   stages,
   columns,
@@ -1421,6 +1448,8 @@ function IssueList({
   collapsed,
   onFold,
 }: {
+  /** Every task, the filtered out ones too. */
+  all: Issue[];
   groups: IssueGroup[];
   stages: { stage: IssueStatus; columns: IssueColumn[] }[] | null;
   columns: IssueColumn[];
@@ -1442,7 +1471,7 @@ function IssueList({
   const title = useColumnTitle();
   const custom = isCustomBoard(columns);
   const byId = new Map(groups.map((g) => [g.id, g]));
-  const shown = listColumns(fields);
+  const shown = listColumns(fields, all);
   const table = useRef<HTMLDivElement>(null);
   const guide = useRef<HTMLSpanElement>(null);
   // Wider than the page (its columns at their widths, the title at its least), it slides sideways: issues.css fades
@@ -1641,7 +1670,7 @@ function IssueRows({
 }
 
 /**
- * A task in the list, from the card's parts: wide, a table's row (its number, its title on one line, each fact in its
+ * A task in the list, from the card's parts: wide, a table's row (its number, its title, each fact in its
  * column, who has it); narrow, stacked as a card, the number among the facts. Memoized as the card is (`IssueCard`).
  */
 const IssueRow = memo(function IssueRow({
