@@ -185,11 +185,11 @@ export function TeamWeekCardView({ message, card }: { message: Message; card: Te
       role="group"
       aria-label={t(teamWeekTitleKey(card))}
     >
-      <div className="rq__head">
+      <div className="rq__head ac-tailrow">
         {/* The message's own words, with its dates. */}
         <span className="rq__top-words">{serverBody(t, message.body, message.meta ?? undefined, locale)}</span>
         {suggested.length > 0 && !dismissed && (
-          <span className="rq__state">
+          <span className="rq__state ac-tail">
             <WaitMark />
             {t("teamWeek.suggestions", { count: suggested.length })}
           </span>

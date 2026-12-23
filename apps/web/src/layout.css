@@ -351,7 +351,6 @@ p {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin-inline: calc(-1 * var(--space-2));
 }
 /* The check, the face and the name keep one line, and what waits ends it: short of room, what waits goes under them at
    the row's whole width, never over the name. */
@@ -7373,6 +7372,7 @@ p.run-canceled {
 /* The words and their way there, beside the faces or the glyph. */
 .sky-welcome__line {
   flex: 1 1 auto;
+  gap: var(--space-half) var(--space-2);
 }
 .sky-welcome__glyph {
   width: 24px;
