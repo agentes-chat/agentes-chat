@@ -5895,16 +5895,13 @@
     "summaryNothing": "Tidak ada yang baru di sini.",
     "brief": {
       "title": "Ringkasan hari ini",
-      "attention": "Perlu perhatian Anda",
       "follow": "Untuk dipantau",
-      "changed": "Yang berubah",
       "reply": "Balasan",
       "access": "Akses",
       "check": "Tinjauan",
       "workspace": "Akses ruang kerja",
-      "pending_other": "{{count}} hal tertunda",
       "updates_other": "{{count}} pembaruan",
-      "review_other": "Tinjau {{count}} hal tertunda"
+      "review": "Tinjau"
     },
     "readAll": "Tandai semua sudah dibaca",
     "doneAll": "Selesaikan semua",

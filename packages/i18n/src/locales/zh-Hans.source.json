@@ -14068,8 +14068,8 @@
   },
   "ask.bar.here": {
     "value": {
-      "one": "{{count}} waiting on you here",
-      "other": "{{count}} waiting on you here"
+      "one": "{{count}} waiting for you here",
+      "other": "{{count}} waiting for you here"
     }
   },
   "ask.bar.see": {
@@ -14737,12 +14737,12 @@
   },
   "home.summary.waiting": {
     "value": {
-      "one": "{{count}} thing waiting on you",
-      "other": "{{count}} things waiting on you"
+      "one": "{{count}} thing waiting for you",
+      "other": "{{count}} things waiting for you"
     }
   },
   "home.summary.calm": {
-    "value": "Nothing waiting on you right now."
+    "value": "Nothing waiting for you right now."
   },
   "home.summary.ready": {
     "value": "Your workspace is ready."
@@ -14778,7 +14778,7 @@
     "value": "Send"
   },
   "home.waiting.title": {
-    "value": "Waiting on you"
+    "value": "Waiting for you"
   },
   "home.waiting.hint": {
     "value": "Approval requests, questions and mentions appear here."
@@ -14959,8 +14959,8 @@
   },
   "notifications.summaryWaiting": {
     "value": {
-      "one": "{{count}} thing waiting on you",
-      "other": "{{count}} things waiting on you"
+      "one": "{{count}} thing waiting for you",
+      "other": "{{count}} things waiting for you"
     }
   },
   "notifications.summaryUnread": {
@@ -14975,14 +14975,8 @@
   "notifications.brief.title": {
     "value": "Today’s summary"
   },
-  "notifications.brief.attention": {
-    "value": "Needs your attention"
-  },
   "notifications.brief.follow": {
     "value": "For your information"
-  },
-  "notifications.brief.changed": {
-    "value": "What changed"
   },
   "notifications.brief.reply": {
     "value": "Reply"
@@ -14996,12 +14990,6 @@
   "notifications.brief.workspace": {
     "value": "Workspace access"
   },
-  "notifications.brief.pending": {
-    "value": {
-      "one": "{{count}} pending item",
-      "other": "{{count}} pending items"
-    }
-  },
   "notifications.brief.updates": {
     "value": {
       "one": "{{count}} update",
@@ -15009,10 +14997,7 @@
     }
   },
   "notifications.brief.review": {
-    "value": {
-      "one": "Review {{count}} pending item",
-      "other": "Review {{count}} pending items"
-    }
+    "value": "Review"
   },
   "notifications.readAll": {
     "value": "Mark all as read"
@@ -15030,7 +15015,7 @@
     "value": "Mentions"
   },
   "notifications.filter.waiting": {
-    "value": "Waiting on you"
+    "value": "Waiting for you"
   },
   "notifications.filter.unread": {
     "value": "Unread"
@@ -15090,7 +15075,7 @@
     "value": "{{name}}:"
   },
   "notifications.wait.title": {
-    "value": "Waiting on you"
+    "value": "Waiting for you"
   },
   "notifications.wait.asks": {
     "value": "asks"
@@ -15678,7 +15663,7 @@
     "value": "When someone needs you, it shows up here."
   },
   "notifications.noneWaiting": {
-    "value": "Nobody is waiting on you."
+    "value": "Nobody is waiting for you."
   },
   "notifications.noneUnread": {
     "value": "All read."
@@ -58299,7 +58284,7 @@
     "value": "Tell me when something is off"
   },
   "widgets.alert.hint": {
-    "value": "The alert goes to Waiting on you, with what changed."
+    "value": "The alert goes to Waiting for you, with what changed."
   },
   "widgets.alert.condition": {
     "value": "Alert if"
@@ -58314,7 +58299,7 @@
     "value": "Alert when something is off"
   },
   "widgets.alert.where": {
-    "value": "In Waiting on you"
+    "value": "In Waiting for you"
   },
   "widgets.alert.none": {
     "value": "No alerts"
@@ -58335,7 +58320,7 @@
     "value": "Each update uses {{name}}'s budget"
   },
   "widgets.exposure": {
-    "value": "Whoever sees the dashboard sees what the agents brought, even without access to the accounts it came from. Agents create dashboards too. To show one to more people than whoever asked, they ask first, in Waiting on you."
+    "value": "Whoever sees the dashboard sees what the agents brought, even without access to the accounts it came from. Agents create dashboards too. To show one to more people than whoever asked, they ask first, in Waiting for you."
   },
   "widgets.exposureShort": {
     "value": "Whoever sees the dashboard sees this data."
@@ -58896,7 +58881,7 @@
     "value": "No routine: updates when you ask"
   },
   "dashboards.newWidget.steps.alert": {
-    "value": "Alerts in Waiting on you if {{condition}}"
+    "value": "Alerts in Waiting for you if {{condition}}"
   },
   "dashboards.newWidget.steps.redoes": {
     "value": "{{name}} redoes it {{schedule}}"

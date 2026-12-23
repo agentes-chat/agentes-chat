@@ -5876,16 +5876,13 @@
     "summaryNothing": "新しいものはありません。",
     "brief": {
       "title": "今日のまとめ",
-      "attention": "対応が必要な項目",
       "follow": "チェックしておきたい項目",
-      "changed": "変更点",
       "reply": "返信",
       "access": "アクセス",
       "check": "確認",
       "workspace": "ワークスペースへのアクセス",
-      "pending_other": "未対応 {{count}} 件",
       "updates_other": "更新 {{count}} 件",
-      "review_other": "未対応の {{count}} 件を確認"
+      "review": "確認する"
     },
     "readAll": "すべて既読にする",
     "doneAll": "すべて完了にする",

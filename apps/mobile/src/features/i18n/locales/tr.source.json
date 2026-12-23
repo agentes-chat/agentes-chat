@@ -514,8 +514,8 @@
   },
   "chats.wait.more": {
     "value": {
-      "one": "and {{count}} more waiting on you",
-      "other": "and {{count}} more waiting on you"
+      "one": "and {{count}} more waiting for you",
+      "other": "and {{count}} more waiting for you"
     }
   },
   "chats.wait.open": {
@@ -528,7 +528,7 @@
     "value": "working…"
   },
   "chats.missionState.waiting": {
-    "value": "Waiting on you"
+    "value": "Waiting for you"
   },
   "chats.missionState.paused": {
     "value": "Paused"
@@ -3813,7 +3813,7 @@
     "value": "Commit {{short}}"
   },
   "coding.waiting": {
-    "value": "Waiting on you"
+    "value": "Waiting for you"
   },
   "coding.next.pr": {
     "value": "Branch sent, no pull request yet"
@@ -3843,7 +3843,7 @@
     "value": "In progress"
   },
   "taskManager.sections.you": {
-    "value": "Waiting on you"
+    "value": "Waiting for you"
   },
   "taskManager.sections.working": {
     "value": "Working"
@@ -3954,7 +3954,7 @@
     "value": "Open"
   },
   "activityNow.clear.title": {
-    "value": "Nothing waiting on you"
+    "value": "Nothing waiting for you"
   },
   "activityNow.clear.text": {
     "value": "When an agent needs you, it shows up here first."
@@ -3978,12 +3978,12 @@
     "value": "{{day}} at {{time}}"
   },
   "intentAgents.waitingSection": {
-    "value": "Waiting on you"
+    "value": "Waiting for you"
   },
   "intentAgents.waitingMore": {
     "value": {
-      "one": "{{title}} · and {{count}} more waiting on you",
-      "other": "{{title}} · and {{count}} more waiting on you"
+      "one": "{{title}} · and {{count}} more waiting for you",
+      "other": "{{title}} · and {{count}} more waiting for you"
     }
   },
   "intentAgents.waitingLabel": {

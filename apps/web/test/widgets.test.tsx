@@ -154,7 +154,7 @@ const savedWidgets = (state: FakeState) =>
     .widgets;
 
 describe("My Home as a mural (ADR 0135)", () => {
-  test("Waiting on you and Working now are fixed tiles among my widgets, in the board's order", async () => {
+  test("Waiting for you and Working now are fixed tiles among my widgets, in the board's order", async () => {
     const { sales, orders, builds } = await open(`/org/${ORG_ID}/home`);
     expect(order()).toEqual(["waiting", sales.id, orders.id, "working", builds.id]);
     // The tiles keep their own sections' names and bodies.
@@ -588,7 +588,7 @@ describe("My Home as a mural (ADR 0135)", () => {
     expect(sized[2].widgets.find((w) => w.id === sales.id)).toEqual({ id: sales.id, position: 1, w: 4, h: 3 });
     expect(within(widget("Vendas hoje")).getByRole("button", { name: "Tamanho: 4 × 3" })).toBeTruthy();
 
-    // The grip's left arrow: before "Waiting on you".
+    // The grip's left arrow: before "Waiting for you".
     const grip = within(widget("Vendas hoje")).getByRole("button", { name: "Arraste para mover" });
     await act(async () => fireEvent.keyDown(grip, { key: "ArrowLeft" }));
     await settle(3);
@@ -1114,7 +1114,7 @@ describe("each reader can highlight individual widgets", () => {
   });
 });
 
-describe("a board's notices in Waiting on you", () => {
+describe("a board's notices in Waiting for you", () => {
   /** Ada built "Black Friday" for me and asks to publish it; the sales widget alerted; the build one stopped. */
   function noticed() {
     const s = setup();

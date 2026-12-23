@@ -5874,16 +5874,13 @@
     "summaryNothing": "새로운 소식이 없어요.",
     "brief": {
       "title": "오늘의 요약",
-      "attention": "내가 처리할 일",
       "follow": "참고할 소식",
-      "changed": "변경 사항",
       "reply": "답변",
       "access": "접근",
       "check": "검토",
       "workspace": "워크스페이스 접근 권한",
-      "pending_other": "대기 중 {{count}}건",
       "updates_other": "새 소식 {{count}}건",
-      "review_other": "대기 중인 {{count}}건 검토"
+      "review": "검토하기"
     },
     "readAll": "모두 읽음으로 표시",
     "doneAll": "모두 완료",

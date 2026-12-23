@@ -222,7 +222,7 @@ export const AgentTasksOpen: StoryObj = {
 AgentTasksOpen.name = "Agent's tasks open";
 
 /**
- * An agent on a Claude plan with a task waiting on you, its header short of room: the AI's button gives way to its
+ * An agent on a Claude plan with a task waiting for you, its header short of room: the AI's button gives way to its
  * model alone, then to its maker's mark (the whole line in its tip), then the tasks to their counts, so the glyphs keep
  * the name's row and the line under the name stays whole.
  */

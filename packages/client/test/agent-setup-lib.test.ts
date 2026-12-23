@@ -78,7 +78,7 @@ describe("Usar em outros agentes", () => {
       `${W}.same · ${change("always", "never")}`,
     );
     expect(line({ agentId: "c", status: "applied", autonomy: { from: "low_risk_auto", to: "never" } })).toBe(
-      `${W}.now {"brain":"Automático"} · ${change("low_risk_auto", "never")}`,
+      `${W}.now {"brain":"Automático"} · ${change("risky", "never")}`,
     );
     expect(line({ agentId: "f", status: "skipped", ...onPc, autonomy: { from: "always", to: "never" } })).toBe(
       `${W}.reasons.other_computer {"computer":"PC"} · ${change("always", "never")}`,

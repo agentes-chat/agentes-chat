@@ -105,7 +105,7 @@ export const Folded: StoryObj = screen(home, {
   state: { recents },
   play: async () => {
     await press("Pick up where you left off");
-    await press("Waiting on you");
+    await press("Waiting for you");
     await press("Working now");
   },
 });

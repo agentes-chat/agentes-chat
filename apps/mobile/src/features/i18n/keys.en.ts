@@ -252,14 +252,14 @@ export const featureKeysEn = {
         mission: "Mission",
       },
       review: "Review",
-      more_one: "and {{count}} more waiting on you",
-      more_other: "and {{count}} more waiting on you",
+      more_one: "and {{count}} more waiting for you",
+      more_other: "and {{count}} more waiting for you",
       open: "See what waits on you",
     },
     thread: "Thread",
     missionState: {
       working: "working…",
-      waiting: "Waiting on you",
+      waiting: "Waiting for you",
       paused: "Paused",
       done: "Done",
       canceled: "Canceled",
@@ -1747,7 +1747,7 @@ export const featureKeysEn = {
     /** A commit's diff, by its short hash. */
     commit: "Commit {{short}}",
     /** The list's first group: the sessions whose agent waits on me. */
-    waiting: "Waiting on you",
+    waiting: "Waiting for you",
     /** Where the branch stands before its next git step (the line over the composer, the Git view's button). */
     next: {
       pr: "Branch sent, no pull request yet",
@@ -1774,7 +1774,7 @@ export const featureKeysEn = {
     title: "In progress",
     /** The task manager's sections (and an agent's tasks'), by how each task stands. */
     sections: {
-      you: "Waiting on you",
+      you: "Waiting for you",
       working: "Working",
       later: "Later",
     },
@@ -1837,7 +1837,7 @@ export const featureKeysEn = {
     answer: "Reply",
     open: "Open",
     clear: {
-      title: "Nothing waiting on you",
+      title: "Nothing waiting for you",
       text: "When an agent needs you, it shows up here first.",
     },
     next: {
@@ -1852,9 +1852,9 @@ export const featureKeysEn = {
   // end intentional: chats/activity/ui
   // intentional: agents
   intentAgents: {
-    waitingSection: "Waiting on you",
-    waitingMore_one: "{{title}} · and {{count}} more waiting on you",
-    waitingMore_other: "{{title}} · and {{count}} more waiting on you",
+    waitingSection: "Waiting for you",
+    waitingMore_one: "{{title}} · and {{count}} more waiting for you",
+    waitingMore_other: "{{title}} · and {{count}} more waiting for you",
     waitingLabel: "{{name}}, waiting for you",
     owner: "Owner: {{name}}",
     ownerYou: "Owner: you",
