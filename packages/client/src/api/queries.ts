@@ -447,7 +447,9 @@ export function readBoot(qc: QueryClient, api: ApiClient, orgId: string, { force
     if (event.type === "removed" && event.query.queryKey[0] === keys.me[0]) cleared = true;
   });
   booting.set(orgId, (booting.get(orgId) ?? 0) + 1);
-  const read = boot(orgId)
+  // Sent once the page that opens in the same turn asked for its own: a conversation's messages go out before the lists.
+  const read = Promise.resolve()
+    .then(() => boot(orgId))
     .then((answer) => {
       if (cleared) return false;
       seedBoot(qc, orgId, answer, since);

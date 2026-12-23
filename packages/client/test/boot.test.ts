@@ -71,6 +71,9 @@ function countingApi(parts: WorkspaceBoot["parts"] | Error | null) {
   return { api, reads, release: () => held?.() };
 }
 
+/** The read leaves after what its caller's own turn asks for. */
+const sent = () => Promise.resolve();
+
 const ok = (body: unknown) => ({ status: 200, body });
 
 test("the first screen's lists come in one read; a screen mounting meanwhile waits for it instead of asking", async () => {
@@ -88,6 +91,7 @@ test("the first screen's lists come in one read; a screen mounting meanwhile wai
   const offs = [channels.subscribe(() => {}), dms.subscribe(() => {})];
   // Asked once more while on its way: the same read.
   expect(readBoot(qc, api, "o1")).toBe(booted);
+  await sent();
   expect(reads).toEqual(["boot"]);
   release();
   expect(await booted).toBe(true);
@@ -106,6 +110,7 @@ test("a sign-out while the read is out never puts the person's lists back in the
   const { api, release } = countingApi({ channels: ok({ channels: [{ id: "c1", name: "geral" }] }) });
   qc.setQueryData(keys.me, { user: { id: "u1" } });
   const booted = readBoot(qc, api, "o1");
+  await sent();
   // Signed out: the cache is cleared before the answer lands.
   qc.clear();
   release();
@@ -151,6 +156,7 @@ test("a catch-up reads the shared lists in one go and the open conversation; the
     shown(keys.notificationList("o1", "all"), "inbox"),
   ];
   const caught = catchUpWorkspace(qc, true);
+  await sent();
   release();
   await caught;
   await until(() => reads.includes("messages:c1"));
