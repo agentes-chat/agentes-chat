@@ -8566,8 +8566,17 @@ async function executeRunInner(
               ...judging.evidence,
             }).catch(() => onError ?? (saysNeedsNothing(question) ? ("none" as const) : ("person" as const)));
       let asks: Awaited<ReturnType<typeof askedFor>> | null = null;
+      let closingRead = false;
       if (checker && (decision.rule === "ask" || decision.rule === "ask_card")) {
         asks = await askedFor(checker);
+        // A long reply may hand an agent work at the top and still close with a question for the person, which the check
+        // may not even see (it keeps only the start): it is the agent's only when its closing question, read by itself,
+        // is too. With none to read, the decision stands.
+        if (asks === "agent" && endWords.length > QUESTION_MAX_CHARS) {
+          const closing = splitLastQuestion(endWords);
+          asks = closing ? await askedFor(checker, closing.question, closing.lead) : "person";
+          closingRead = true;
+        }
         if (asks === "none") decision = { outcome: "done", rule: "asks_nothing", verdict: "done" };
         if (asks === "agent") decision = { outcome: "done", rule: "asks_agent", verdict: "done" };
       }
@@ -8595,9 +8604,9 @@ async function executeRunInner(
           : null;
       // The ask check reads the lifted question itself (it keeps only the start of a long text) with the rest as what
       // led to it; a judge error leaves the turn done. Read whole already, it is read again when the message mentions
-      // agents: who the question is for shows only in the question itself.
-      const whole = mentioned.length > 0 ? null : asks;
-      if (lift && checker && (whole ?? (await askedFor(checker, lift.question, lift.lead, "none"))) === "person")
+      // agents, unless it was read by itself above: who the question is for shows only in the question itself.
+      const known = closingRead || mentioned.length === 0 ? asks : null;
+      if (lift && checker && (known ?? (await askedFor(checker, lift.question, lift.lead, "none"))) === "person")
         decision = { outcome: "ask_card", rule: "ask_lifted", verdict: decision.verdict };
       turnEnd = decision;
       // From the model's answer to the turn's decision (its judgments included): where a run's end waits shows apart.

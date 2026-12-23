@@ -271,6 +271,35 @@ for (const judged of ["done", "ask"] as const)
     expect(runs.find((r) => r.agentId === bia.id)?.triggerMessageId).toBe(asked?.id as string);
   });
 
+test("a long reply that hands an agent work and closes with a question for the person is still the person's card", async () => {
+  const closing = "Posso enviar para a diretoria?";
+  const long = `@bia o relatório de custos ficou pronto e preciso da tua revisão. ${"Conferi os totais por área, os meses e a moeda de cada linha. ".repeat(20).trim()}\n\n${closing}`;
+  expect(long.length).toBeGreaterThan(1000);
+  const read: string[] = [];
+  f = await setup({
+    judge: (kind, _id, state) => {
+      if (kind === "mention_needs_nothing") return 0.1;
+      if (kind === "follow_through") return String(state.reply).startsWith("@bia") ? "ask" : "done";
+      if (kind !== "ask_check") return undefined;
+      read.push(String(state.question));
+      // The whole reply is cut before its closing question: all it shows is the work handed to Bia.
+      return state.question === closing ? "person" : "agent";
+    },
+    reply: (request) => ({
+      chunks: [systemText(request.system).includes("Você é a Bia.") ? "Vou revisar." : long],
+    }),
+  });
+  await addBia(f);
+  await ask(f, "@dev fecha o relatório de custos");
+  await drainOutbox(f.db, f.handlers);
+
+  expect(read[0]).not.toContain(closing);
+  expect(read).toContain(closing);
+  expect((await f.db.select().from(schema.agentQuestions)).map((q) => q.text)).toEqual([closing]);
+  const runs = await f.db.select().from(schema.agentRuns);
+  expect(runs.find((r) => r.agentId === f.agent.id)?.status).toBe("waiting_input");
+});
+
 test("a closing question for the person is still a card when the message only names an agent", async () => {
   const offered: unknown[] = [];
   f = await setup({
