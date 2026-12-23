@@ -18875,7 +18875,15 @@
       "access": "Frag per Direktnachricht. Der Agent öffnet die Websites, die er braucht, und du kannst jederzeit übernehmen.",
       "none": "Keine Agenten zugelassen",
       "empty": "Erlaube einem Agenten in seinen Einstellungen den Browserzugriff, damit er hier erscheint.",
-      "remove": "Die Agenten verlieren den Zugriff auf diesen Browser. Erstelle zum erneuten Verbinden einen neuen Code."
+      "remove": "Die Agenten verlieren den Zugriff auf diesen Browser. Erstelle zum erneuten Verbinden einen neuen Code.",
+      "on": "Chrome auf {{computer}}",
+      "mine": "Mein Browser",
+      "others": "Weitere Browser",
+      "runsOn": "Läuft auf",
+      "otherComputer": "Anderer Computer",
+      "agentCount_one": "{{count}} Agent",
+      "agentCount_other": "{{count}} Agenten",
+      "noAgents": "Keine Agenten"
     },
     "permission": {
       "title": "Wartet auf {{permission}} auf {{computer}}",
@@ -26950,6 +26958,11 @@
         "fair": "Langsame Verbindung, {{ms}} ms Umlaufzeit",
         "poor": "Schlechte Verbindung, {{ms}} ms Umlaufzeit"
       }
+    },
+    "micTrouble": {
+      "silent": "Wir hören dein Mikrofon nicht.",
+      "faint": "Dein Mikrofon ist sehr leise.",
+      "body": "Wähle ein anderes oder prüfe, ob es am Headset stummgeschaltet ist."
     },
     "drop": {
       "title": "Verbindung wird wiederhergestellt…",

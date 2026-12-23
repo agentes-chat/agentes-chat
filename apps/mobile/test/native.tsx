@@ -1100,6 +1100,7 @@ standIn("expo", () => ({
 }));
 standIn("expo-constants", () => ({ default: { expoConfig: { version: "1.0.0", extra: {} }, platform: {} } }));
 standIn("expo-localization", () => ({ getLocales: () => [{ languageTag: "en" }] }));
+standIn("expo-system-ui", () => ({ setBackgroundColorAsync: async () => {} }));
 standIn("expo-haptics", () => ({
   ImpactFeedbackStyle: {},
   NotificationFeedbackType: {},
@@ -1133,7 +1134,6 @@ standIn("expo-crypto", () => ({
   getRandomValues: (a: Uint8Array<ArrayBuffer>) => crypto.getRandomValues(a),
 }));
 standIn("expo-status-bar", () => ({ StatusBar: () => null }));
-standIn("expo-system-ui", () => ({ setBackgroundColorAsync: async () => undefined }));
 standIn("expo-network", () => ({
   useNetworkState: () => ({ isConnected: true, isInternetReachable: true }),
   addNetworkStateListener: listener,
