@@ -439,7 +439,7 @@ describe("Membros", () => {
     expect(within(joao).queryByRole("button", { name: "Cargos de João" })).toBeNull();
     expect(within(joao).getByRole("button", { name: "Mais de João" })).toBeTruthy();
     const agents = screen().getByRole("region", { name: "Agentes" });
-    expect(agents.textContent).toContain("Ada · Dev");
+    expect(agents.textContent).toContain("AdaDev");
     expect(agents.textContent).toContain("Responsável: João");
     expect(agents.textContent).toMatch(/31% do orçamento de \S+/);
     expect(agents.textContent).not.toContain("US$");
@@ -515,7 +515,7 @@ describe("Membros", () => {
     expect(rafa.getAttribute("data-off")).toBe("true");
     // An expired link opens nothing: no Copy; Renovar sends it again, with the same link.
     expect(within(rafa).queryByRole("button", { name: "Copiar link" })).toBeNull();
-    expect(within(rafa).getByRole("button", { name: "Tirar" })).toBeTruthy();
+    expect(within(rafa).getByRole("button", { name: "Mais ações para rafa@acme.com.br" })).toBeTruthy();
     await click(within(rafa).getByRole("button", { name: "Renovar" }));
     await settle(4);
     expect(state.calls.find((c) => c.method === "orgs.resendInvitation")?.args).toEqual([ORG_ID, "inv-old"]);

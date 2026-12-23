@@ -172,7 +172,7 @@ function CommandMenuOpen({
       { key: "team", to: "/org/$orgId/team", icon: "agent", label: t("shell.team") },
       // Skills is a page of its own (ADR 0020, amendment of 2026-11-25), no longer a settings section to find here.
       { key: "skills", to: "/org/$orgId/skills", icon: "bolt", label: t("shell.skills") },
-      { key: "members", to: "/org/$orgId/members", icon: "members", label: t("shell.members") },
+      { key: "members", to: "/org/$orgId/members", icon: "members", label: t("settings.section.membersPersonal") },
       { key: "search", to: "/org/$orgId/search", icon: "search", label: t("shell.searchWorkspace") },
     ] as const;
     for (const p of pages) {

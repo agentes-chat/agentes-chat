@@ -251,7 +251,7 @@ describe("the worst case, as the geometry check measures it", () => {
     await open("roles/role-w0?tab=channels", state);
     expect(
       screen()
-        .getByRole("checkbox", { name: /#atendimento-clientes-corporativos-regiao-sudeste$/ })
+        .getByRole("checkbox", { name: "atendimento-clientes-corporativos-regiao-sudeste" })
         .getAttribute("aria-checked"),
     ).toBe("true");
     cleanup();
@@ -274,13 +274,13 @@ describe("the worst case, as the geometry check measures it", () => {
     ).toBeTruthy();
   });
 
-  test("Dono's page: two owners, one with the longest name and address, each with Tirar", async () => {
+  test("Dono's page: two owners, one with the longest name and address, each with its menu", async () => {
     const state = worst(seedState());
     const ola = state.members.find((m) => m.userId === "u-ola");
     if (ola) ola.role = "owner";
     await open("roles/owner", state);
     expect(screen().getByRole("heading", { level: 2, name: "Dono" })).toBeTruthy();
-    expect(screen().getByRole("button", { name: `Tirar ${ALEKSANDRA} de Dono` })).toBeTruthy();
+    expect(screen().getByRole("button", { name: `Mais de ${ALEKSANDRA}` })).toBeTruthy();
     expect(
       screen().getByText("aleksandra.wisniewska-kowalczyk@northwind-industries-holdings.example.com"),
     ).toBeTruthy();
@@ -583,7 +583,7 @@ describe("a cargo's page (W2, W3, W4)", () => {
 describe("a cargo's Canais and Agentes (W5–W8)", () => {
   test("its channels as a checklist with who sees each; #general fixed; opening an invite-only one asks", async () => {
     const state = await open(`roles/${SUPORTE}?tab=channels`);
-    const box = (name: string) => screen().getByRole("checkbox", { name: new RegExp(`#${name}$`) });
+    const box = (name: string) => screen().getByRole("checkbox", { name });
     expect((box("general") as HTMLButtonElement).disabled).toBe(true);
     expect(box("suporte").getAttribute("aria-checked")).toBe("true");
     expect(box("diretoria").getAttribute("aria-checked")).toBe("false");

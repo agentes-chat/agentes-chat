@@ -152,8 +152,8 @@ export function useSetLevels() {
 /**
  * One resource and its level: icon, name and the choice (Sem acesso / Ler / Ler e escrever) on one line, what the
  * level gives behind an ⓘ beside the name and what asks for approval behind a lock, and under them one line of facts
- * (the row's own settings). Without `onChange` it only shows the level, as a chip, or as the faded control (`locked`) in a list whose
- * other rows can be changed. The agent page, "Criar agente" and Settings › "Agentes e acesso".
+ * (the row's own settings). Without `onChange` it only shows the level, as a chip, or as the faded control (`locked`)
+ * in a list whose other rows can be changed. The agent page, "Criar agente" and Settings › "Agentes e acesso".
  */
 export function LevelRow({
   icon,

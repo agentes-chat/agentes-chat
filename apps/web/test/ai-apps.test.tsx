@@ -539,7 +539,7 @@ describe("Configurações › Apps de IA (ADR 0119)", () => {
     await go(state, (apps) => {
       apps.connect({ name: "Cursor", brand: "cursor", displayKind: "app_scheme" });
     });
-    await pickTab(section().getByRole("tab", { name: "Todo o workspace" }));
+    await pickTab(section().getByRole("radio", { name: "Todo o workspace" }));
     expect(calls(state, "apps.list").at(-1)).toEqual([ORG_ID, true]);
     const list = section().getByRole("region", { name: "Conectados" });
     expect(list.textContent).toContain("De João");
@@ -558,7 +558,7 @@ describe("Configurações › Apps de IA (ADR 0119)", () => {
     await go(state, (apps) => {
       apps.connect({ name: "Cursor", brand: "cursor", displayKind: "app_scheme", person: me });
     });
-    await pickTab(section().getByRole("tab", { name: "Todo o workspace" }));
+    await pickTab(section().getByRole("radio", { name: "Todo o workspace" }));
     const list = section().getByRole("region", { name: "Conectados" });
     expect(list.textContent).not.toContain(`De ${me.name}`);
     await click(

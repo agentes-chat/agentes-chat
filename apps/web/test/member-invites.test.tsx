@@ -637,7 +637,7 @@ describe("People › Convites", () => {
     await members(state, "invites");
     const links = screen().getByRole("region", { name: "Links" });
     const sup = within(links).getByRole("group", { name: "Link de Suporte" });
-    expect(sup.querySelector(".members-row__name")?.textContent).toBe("Suporte");
+    expect(sup.querySelector(".members-row__name")?.textContent).toBe("Link de Suporte");
     expect(sup.querySelector(".members-row__sub")?.textContent).toBe("#general e #suporte · Max");
     expect(sup.querySelector(".members-row__state")?.textContent).toMatch(/^0 de 1 pessoa · expira em \d dias$/);
     const plain = within(links).getByRole("group", { name: "Link de Membro" });

@@ -298,11 +298,7 @@ describe("the outside chat app's row in Contas vinculadas", () => {
     await click(r);
     const dialog = dialogOf("Este é o seu Example Chat?");
     expect(calls(state, "surfaces.mintCode")).toEqual([]);
-    expect(
-      within(dialog)
-        .getAllByRole("listitem")
-        .map((li) => li.getAttribute("data-state")),
-    ).toEqual(["done", "done", "current"]);
+    expect(within(dialog).queryAllByRole("listitem")).toEqual([]);
     await click(within(dialog).getByRole("button", { name: "Não sou eu" }));
     expect(calls(state, "surfaces.remove")).toEqual([["link-1"]]);
     expect(dialogOf(/Fale com/).textContent).toContain("Seu código KQ7M-3XP1");

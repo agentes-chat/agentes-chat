@@ -59,7 +59,6 @@ import { formatTime, listTime, upperFirst } from "@agenteschat/client/lib/format
 import { previewBody } from "@agenteschat/client/lib/message-body";
 import { noInternetAgents, noInternetTip, waitingAgents } from "@agenteschat/client/lib/outages";
 import { can, makesAgents, managesChannel } from "@agenteschat/client/lib/permissions";
-import { settingsSectionNameKey } from "@agenteschat/client/lib/personal-view";
 import { AVAILABILITIES, agentFaceWord, isOutOfOffice, presenceOfAvailability } from "@agenteschat/client/lib/presence";
 import { type DmListed, dmList } from "@agenteschat/client/lib/recent";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
@@ -3034,7 +3033,7 @@ function WorkspaceMenu({ summary, compact }: { summary: string | null; compact: 
         </MenuItem>
       )}
       <MenuItem icon="members" onSelect={settings("members")}>
-        {t(settingsSectionNameKey(org, "members"))}
+        {t("settings.section.membersPersonal")}
       </MenuItem>
       <MenuItem icon="apps" onSelect={settings("connectors")}>
         {t("settings.section.connectors")}
