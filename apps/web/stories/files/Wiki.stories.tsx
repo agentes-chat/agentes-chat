@@ -303,18 +303,18 @@ export const Trash: StoryObj = screen(wiki, {
     // On a phone the trash is in the pages drawer, out of reach while it is closed.
     await openPagesDrawer();
     await press(/Trash/);
-    await expect((await page().findAllByText(/Trash/, {}, { timeout: 5000 }))[0]).toBeVisible();
+    await expect(await page().findByRole("heading", { name: "Trash" }, { timeout: 5000 })).toBeVisible();
   },
 });
 
-/** Every page selected, and Delete asks to confirm. */
+/** Every page selected, and Move to trash asks to confirm. */
 export const DeleteSelected: StoryObj = screen(wiki, {
   play: async () => {
     await openPagesDrawer();
     await press("Select");
     await userEvent.click(await page().findByRole("checkbox", { name: "Select all" }, { timeout: 5000 }));
-    const bar = await page().findByRole("toolbar", { name: /selected$/ }, { timeout: 5000 });
-    await userEvent.click(await within(bar).findByRole("button", { name: "Delete" }));
+    const bar = await page().findByRole("toolbar", { name: "Selection" }, { timeout: 5000 });
+    await userEvent.click(await within(bar).findByRole("button", { name: "Move to trash" }));
     await dialogOpen();
   },
 });
