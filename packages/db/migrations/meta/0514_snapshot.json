@@ -1,5 +1,5 @@
 {
-  "id": "01866932-bcf3-483b-a355-7f9eb6c3c327",
+  "id": "9ccd6467-ea8b-4cef-93cb-67ef4decab68",
   "prevId": "4880477b-ea4c-411a-b22b-b6f33e5427b7",
   "version": "7",
   "dialect": "postgresql",
@@ -3871,6 +3871,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'[]'::jsonb"
+        },
+        "ask_ids": {
+          "name": "ask_ids",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
         },
         "message_id": {
           "name": "message_id",

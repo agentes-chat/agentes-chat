@@ -103,6 +103,7 @@ export function DesktopView({
   onHeld,
   preview = false,
   wake = !preview,
+  forgets = false,
   onView,
 }: {
   agentId: string;
@@ -128,6 +129,8 @@ export function DesktopView({
    * call, where nobody else would wake it.
    */
   wake?: boolean;
+  /** Never opens over the last picture this page had of the screen (`cardScreens`), nor leaves one. */
+  forgets?: boolean;
   /** What it shows, on every change (the card goes back to frames on one it can't show). */
   onView?: (state: DesktopViewState) => void;
 }) {
@@ -141,7 +144,7 @@ export function DesktopView({
   const g = agentGrammar(name);
   const color = colorOf(dir.agentById.get(agentId));
   const [view, setView] = useState<DesktopViewState>(() =>
-    preview && keptCardScreen(agentId) ? "live" : "connecting",
+    preview && !forgets && keptCardScreen(agentId) ? "live" : "connecting",
   );
   // A card's screen opening over the picture the card before it left (`cardScreens`): no hand back is going on.
   const resumed = useRef(false);
@@ -418,7 +421,7 @@ export function DesktopView({
   // effect: the picture is in place before the opening effect looks for one, and before anything paints.
   useLayoutEffect(() => {
     const el = screenRef.current;
-    if (!el || !preview) return;
+    if (!el || !preview || forgets) return;
     const src = keptCardScreen(agentId);
     if (src) {
       holdImage(el, src);
@@ -432,7 +435,7 @@ export function DesktopView({
       for (const [id, kept] of cardScreens) if (Date.now() - kept.at >= CARD_SCREEN_KEPT_MS) cardScreens.delete(id);
       cardScreens.set(agentId, { src: last, at: Date.now() });
     };
-  }, [preview, agentId]);
+  }, [preview, forgets, agentId]);
   // The page's last picture, when the dialog switches from it to the screen, waits here dimmed for the screen's
   // first one; going, the screen leaves its own for the page. Layout effects: the one leaving writes it before the one
   // coming reads it, and nothing paints in between.

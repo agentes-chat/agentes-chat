@@ -69,6 +69,8 @@ export const callMeetings = pgTable(
     mayShow: jsonb().$type<MeetingShowable[]>().notNull().default([]),
     /** What waits for its sender's yes or no, oldest first; none once it ended. */
     asks: jsonb().$type<MeetingAsk[]>().notNull().default([]),
+    /** Every ask taken in this meeting, decided ones too: the voice service may send one twice. */
+    askIds: text().array().notNull().default(sql`'{}'::text[]`),
     /** Its card in the call's conversation. */
     messageId: uuid(),
     startedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

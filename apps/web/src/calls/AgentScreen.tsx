@@ -14,11 +14,14 @@ export default function AgentScreen({
   name,
   onView,
   onShape,
+  forgets,
 }: {
   agentId: string;
   name: string;
   onView: (state: DesktopViewState) => void;
   onShape?: (shape: number) => void;
+  /** For people who may see it only at times: its last picture may be of what they may not (`DesktopView`). */
+  forgets?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState(false);
@@ -40,6 +43,7 @@ export default function AgentScreen({
       <DesktopView
         preview
         wake
+        forgets={forgets}
         agentId={agentId}
         name={name}
         computer=""

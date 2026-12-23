@@ -191,6 +191,7 @@ function ShownScreen({
           status && (
             <AgentScreen
               key={opened}
+              forgets
               agentId={agentId}
               name={name}
               onShape={setShape}

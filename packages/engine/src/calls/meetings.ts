@@ -29,6 +29,7 @@ import { insertMessage, messageView } from "../messages";
 import { can } from "../organizations";
 import { personLocale } from "../requester";
 import { rightHandId } from "../right-hand";
+import { ACTIVE_RUN_STATUSES } from "../run-inbox";
 import { tellSurfaceMeeting } from "../surfaces/deliveries";
 import { neutralizeUntrusted, untrustedBlock } from "../untrusted";
 import type { CallsEngine } from "./bridge";
@@ -85,7 +86,7 @@ export const MEETING_FILES = 5;
 const FILES_CHARS = 20_000;
 /** How many things asked in a meeting wait for its sender at once: a newer one takes the oldest's place. */
 const ASKS = 5;
-const ASK_CHARS = 500;
+export const MEETING_ASK_CHARS = 500;
 const HELLO_CHARS = 400;
 /** How sure the judge is that words said there name one thing the meeting may see. Less, and its sender is asked. */
 const NAMED_P = 0.7;
@@ -426,10 +427,10 @@ async function postCard(deps: CallsEngine, call: CallRow, meetingId: string, use
 async function change(
   deps: Pick<CallsEngine, "db" | "pubsub" | "now">,
   meetingId: string,
-  set: Partial<Omit<MeetingRow, "asks" | "mayShow">> & { asks?: SQL; mayShow?: SQL },
+  set: Partial<Omit<MeetingRow, "asks" | "askIds" | "mayShow">> & { asks?: SQL; askIds?: SQL; mayShow?: SQL },
   only?: MeetingRow["state"][],
   /** Changed only while this holds too, and what is done in the same transaction. */
-  held: { where?: SQL; also?: (tx: Executor) => Promise<unknown> } = {},
+  held: { where?: SQL | undefined; also?: (tx: Executor) => Promise<unknown> } = {},
 ): Promise<MeetingRow | null> {
   const { db } = deps;
   const changed = await db.transaction(async (tx) => {
@@ -580,12 +581,24 @@ export async function showInMeeting(
 }
 
 /** What the shared window shows from now on, which Lodi in the meeting is told too. */
-async function setShown(deps: CallsEngine, meetingId: string, thing: MeetingThing | null, set: { mayShow?: SQL } = {}) {
-  const row = await change(deps, meetingId, {
-    ...set,
-    shownFileId: thing?.kind === "file" ? thing.id : null,
-    shownAgentId: thing?.kind === "screen" ? thing.id : null,
-  });
+async function setShown(
+  deps: CallsEngine,
+  meetingId: string,
+  thing: MeetingThing | null,
+  set: { mayShow?: SQL; askIds?: SQL } = {},
+  where?: SQL,
+) {
+  const row = await change(
+    deps,
+    meetingId,
+    {
+      ...set,
+      shownFileId: thing?.kind === "file" ? thing.id : null,
+      shownAgentId: thing?.kind === "screen" ? thing.id : null,
+    },
+    undefined,
+    { where },
+  );
   if (!row) return null;
   // An earlier spoken stop is over, or the voice service's word that it shows would be read as against it.
   if (thing) await setScreenBy(deps.db, row.callId, row.agentId, "ask", true);
@@ -609,7 +622,7 @@ export async function toldToHide(deps: CallsEngine, event: { callId: string; ide
  * of whoever allowed it as they are now. False for anything else, or when nobody can tell: its sender decides. What
  * the judge reads is a stranger's, and all it can bring about is one of the things allowed.
  */
-async function showAsked(deps: CallsEngine, meeting: MeetingRow, words: string): Promise<boolean> {
+async function showAsked(deps: CallsEngine, meeting: MeetingRow, askId: string, words: string): Promise<boolean> {
   if (!deps.judge || meeting.mayShow.length === 0) return false;
   const ids = meeting.mayShow.map((t) => t.id);
   const [files, screens] = await Promise.all([
@@ -655,7 +668,10 @@ async function showAsked(deps: CallsEngine, meeting: MeetingRow, words: string):
     if (!pick || (wanted?.probabilities?.[pick.key] ?? 0) < NAMED_P) return false;
     await requireShowable(deps, pick.thing.by, meeting.orgId, pick.thing);
     const { kind, id } = pick.thing;
-    return Boolean(await setShown(deps, meeting.id, { kind, id }));
+    // One of ours may have stopped it while the judge thought: then it needs a new yes.
+    const allowed = sql`${callMeetings.mayShow} @> ${JSON.stringify([pick.thing])}::jsonb`;
+    const once = askOnce(askId);
+    return Boolean(await setShown(deps, meeting.id, { kind, id }, once.set, and(allowed, once.where)));
   } catch {
     // No answer from the judge, or a right that is gone: the ask waits for its sender as any other does.
     return false;
@@ -725,9 +741,11 @@ export async function meetingAgent(deps: Pick<CallsEngine, "db" | "now">, token:
   return agent;
 }
 
+const STARTED = ACTIVE_RUN_STATUSES.filter((s) => s !== "queued");
+
 /**
  * The meeting's look at the screen it is shown, watch only and only while it is shown, as the person who allowed it:
- * their right to watch it still decides. `busy`: nobody outside sees it now, since the agent works in a conversation
+ * their right to watch it still decides. `busy`: nobody outside sees it now, since the agent is on work in a conversation
  * that person doesn't read or in a confidential thread, or someone has the screen in hand (a password may be typed there).
  */
 export async function meetingAgentViewer(deps: Pick<CallsEngine, "db" | "now">, token: string, agentId: string) {
@@ -739,13 +757,14 @@ export async function meetingAgentViewer(deps: Pick<CallsEngine, "db" | "now">, 
   }
   const { orgId } = meeting;
   await requireDesktopAccess(db, by, orgId, agentId);
+  // One that waits left its half-done work on the screen.
   const working = await db
     .selectDistinct({
       channelId: agentRuns.channelId,
       confidential: confidentialThreadSql(sql`${agentRuns.orgId}`, sql`${agentRuns.threadRootId}`).mapWith(Boolean),
     })
     .from(agentRuns)
-    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.agentId, agentId), eq(agentRuns.status, "running")));
+    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.agentId, agentId), inArray(agentRuns.status, STARTED)));
   const readable = await readableChannelIds(
     db,
     orgId,
@@ -754,7 +773,7 @@ export async function meetingAgentViewer(deps: Pick<CallsEngine, "db" | "now">, 
   );
   const busy =
     working.some((r) => r.confidential || !readable.has(r.channelId)) ||
-    (await openHandoffOn(db, orgId, agentId, "desktop"))?.status === "active";
+    (await openHandoffOn(db, orgId, agentId, "desktop", by))?.status === "active";
   return { userId: by, orgId, busy };
 }
 
@@ -806,6 +825,12 @@ export async function toldToLeave(deps: CallsEngine, event: { callId: string; ag
 
 export type SeatAskEvent = { type: "seat_ask"; id: string; callId: string; seatId: string; text: string; at: string };
 
+/** An ask is taken once, whatever became of it: the voice service may send it again after it was decided. */
+const askOnce = (id: string) => ({
+  set: { askIds: sql`array_append(${callMeetings.askIds}, ${id})` },
+  where: sql`not (${id} = any(${callMeetings.askIds}))`,
+});
+
 const askWaits = (id: string) => sql`${callMeetings.asks} @> ${JSON.stringify([{ id }])}::jsonb`;
 
 /**
@@ -813,22 +838,25 @@ const askWaits = (id: string) => sql`${callMeetings.asks} @> ${JSON.stringify([{
  * see (`showAsked`), else kept on its card for who sent it (safe twice).
  */
 export async function keepMeetingAsk(deps: CallsEngine, event: SeatAskEvent) {
-  const text = cutText(neutralizeUntrusted(event.text).trim(), ASK_CHARS);
+  const text = cutText(neutralizeUntrusted(event.text).trim(), MEETING_ASK_CHARS);
   const [meeting] = await deps.db
     .select()
     .from(callMeetings)
     .where(and(eq(callMeetings.id, event.seatId), eq(callMeetings.callId, event.callId)));
-  if (meeting?.state !== "in" || !text || (await showAsked(deps, meeting, text))) return;
+  if (meeting?.state !== "in" || !text || meeting.askIds.includes(event.id)) return;
+  if (await showAsked(deps, meeting, event.id, text)) return;
   const ask = JSON.stringify([{ id: event.id, text, at: event.at }]);
   const { asks } = callMeetings;
+  const once = askOnce(event.id);
   const row = await change(
     deps,
     meeting.id,
     {
+      ...once.set,
       asks: sql`(case when jsonb_array_length(${asks}) >= ${ASKS} then ${asks} - 0 else ${asks} end) || ${ask}::jsonb`,
     },
     ["in"],
-    { where: sql`not ${askWaits(event.id)}` },
+    { where: once.where },
   );
   const answer = meetingAskTakesYes(text) ? "callMeeting.answerAsk" : "callMeeting.askLong";
   if (row) {
@@ -854,10 +882,11 @@ export async function decideMeetingAsk(
   askId: string,
   yes: boolean,
 ) {
-  const { meeting, call } = await meetingFor(deps, userId, orgId, meetingId);
+  const { meeting, call, membership } = await meetingFor(deps, userId, orgId, meetingId);
   if (meeting.byUserId !== userId) {
     throw new ForbiddenError("Only who sent Lodi to this meeting can decide that.", "meeting.not_sender");
   }
+  if (!can(membership, "post")) throw new ForbiddenError();
   const ask = meeting.asks.find((a) => a.id === askId);
   if (yes && ask && !meetingAskTakesYes(ask.text)) {
     throw new ValidationError(

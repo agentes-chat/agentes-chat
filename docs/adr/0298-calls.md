@@ -237,7 +237,7 @@ answer 409 `meeting.off` and no tool is listed. Whoever sends it needs the role'
   marked as a stranger's: they teach it nothing and approve nothing. The meeting hears that run's answer, only while Lodi
   is in, and the conversation keeps it; what the run waits on, what stopped it short or why it failed stays in the
   conversation. Words the sender types for it to say there are said (`say_in_meeting`). An ask only to see something
-  already allowed (below) is done at once. One over 200 characters takes no single press or word: its sender writes what
+  already allowed (below) is done at once. Each is taken once (`ask_ids`), however often the voice service sends it. One over 200 characters takes no single press or word: its sender writes what
   they want done.
 - **From an outside chat.** Where a card can't show (the conversation is on a linked chat app), each change is a line
   there (`tellSurfaceMeeting`), a quoted ask marked as outside content, and the sender's own words answer it
@@ -245,9 +245,9 @@ answer 409 `meeting.off` and no tool is listed. Whoever sends it needs the role'
 - **Shown.** The meeting sees one thing at a time on Lodi's shared window: a live file, or an agent's screen, watch only
   (`shown_file_id`, `shown_agent_id`). Someone who writes in the conversation shows it (`show_in_meeting`), a file only as
   who could give it a public link, a screen only as who may watch it, asked again every two seconds. The page's secret
-  opens that one screen while it is shown. While the agent works in a conversation that person doesn't read, or someone
+  opens that one screen while it is shown. While the agent's work in a conversation that person doesn't read runs or waits on someone, or someone
   controls the screen, the window says so in place of it. Things named as Lodi was sent, or shown since, are in
-  `may_show`: asked for aloud, one of them is shown with no new yes. Stopped in the conversation it leaves that list, and
+  `may_show`: asked for aloud, one of them is shown with no new yes. Stopped in the conversation it leaves that list, even while such words are being weighed, and
   stopped aloud it only hides. A screen shows whatever is on it, open tabs included. No run shows one by itself.
 - **What is said there** stays in the transcript as that member's, and the recap is marked as outside content.
 - **Limits.** One Lodi a meeting, across workspaces (the voice service compares the link's `key`), three meetings at once

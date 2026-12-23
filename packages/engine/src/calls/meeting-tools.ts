@@ -11,10 +11,12 @@ import { typedPersonBehindCall } from "../requester";
 import { replyInApp, surfaceById } from "../surfaces/config";
 import { noAgentText } from "../team";
 import type { ToolContext, ToolDefinition, ToolSource } from "../tools/types";
+import { untrustedBlock } from "../untrusted";
 import type { CallsEngine } from "./bridge";
 import {
   decideMeetingAsk,
   endMeeting,
+  MEETING_ASK_CHARS,
   MEETING_BRIEF_CHARS,
   MEETING_FILES,
   MEETING_PLATFORM,
@@ -226,7 +228,12 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
     inputSchema: {
       type: "object",
       properties: {
-        asked: { type: "string", minLength: 1, maxLength: 500, description: "The asked words, as quoted here." },
+        asked: {
+          type: "string",
+          minLength: 1,
+          maxLength: MEETING_ASK_CHARS,
+          description: "The asked words, whole, as quoted here.",
+        },
         do: { type: "boolean" },
       },
       required: ["asked", "do"],
@@ -236,9 +243,20 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
     async execute(input, ctx) {
       const meeting = await meetingIn(ctx.db, ctx.orgId, ctx.channelId);
       const words = String(input.asked ?? "").trim();
-      const ask = (await asksOf(ctx, meeting)).filter((a) => a.text.includes(words)).at(-1);
-      if (!meeting?.byUserId || !ask) {
-        return { content: "Nothing asked there with those words waits for them now.", isError: true };
+      const waiting = await asksOf(ctx, meeting);
+      if (!meeting?.byUserId || !waiting.length) {
+        return { content: "Nothing asked there waits for them now.", isError: true };
+      }
+      // The words of one may be inside another's, longer and asking for more: a part names one only when it is alone.
+      const holding = waiting.filter((a) => a.text.includes(words));
+      const ask = waiting.find((a) => a.text === words) ?? (holding.length === 1 ? holding[0] : undefined);
+      if (!ask) {
+        const quotes = waiting.map((a) => `- ${a.text}`).join("\n");
+        return {
+          content: `Which one they answer isn't clear. Give one of these whole as \`asked\`, or ask them which:\n${untrustedBlock("outside meeting", quotes)}`,
+          isError: true,
+          outside: true,
+        };
       }
       try {
         await decideMeetingAsk(deps, meeting.byUserId, ctx.orgId, meeting.id, ask.id, input.do === true);

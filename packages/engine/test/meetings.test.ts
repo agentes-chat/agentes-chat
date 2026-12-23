@@ -1145,8 +1145,18 @@ test("a shown screen is covered while its agent works where who showed it can't 
   const theirs = await openDm(f.db, bia.id, f.org.id, { agentId: f.agent.id }, { pubsub: f.pubsub });
   const run = await work(theirs.id);
   expect(await busy()).toBe(true);
-  await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, run));
-  expect(await busy()).toBe(false);
+  // Waiting on someone, its work there is still on the screen.
+  const now = (status: "waiting_approval" | "waiting_input" | "queued" | "done") =>
+    f.db.update(schema.agentRuns).set({ status }).where(eq(schema.agentRuns.id, run));
+  for (const [status, covered] of [
+    ["waiting_approval", true],
+    ["waiting_input", true],
+    ["queued", false],
+    ["done", false],
+  ] as const) {
+    await now(status);
+    expect([status, await busy()]).toEqual([status, covered]);
+  }
   const [machine] = await f.db
     .insert(schema.machines)
     .values({ orgId: f.org.id, name: "box", pairedByUserId: f.owner.id, tokenHash: crypto.randomUUID() })
@@ -1162,6 +1172,25 @@ test("a shown screen is covered while its agent works where who showed it can't 
     expiresAt: new Date(Date.now() + 600_000),
   });
   expect(await busy()).toBe(true);
+  await f.db.delete(schema.browserHandoffs);
+
+  // Lodi's screen is the seat of who shows it, and so is who has it in hand.
+  await grantScopes(f.db, f.org.id, lodi, [{ connectionId: null, scope: "desktop:use" }]);
+  await show({ kind: "screen", id: lodi });
+  const seatBusy = async () => (await meetingAgentViewer(deps, token, lodi)).busy;
+  expect(await seatBusy()).toBe(false);
+  await f.db.insert(schema.browserHandoffs).values({
+    orgId: f.org.id,
+    agentId: lodi,
+    machineId: machine?.id ?? "",
+    seatUserId: f.owner.id,
+    kind: "takeover",
+    screen: "desktop",
+    status: "active",
+    controllerUserId: f.owner.id,
+    expiresAt: new Date(Date.now() + 600_000),
+  });
+  expect(await seatBusy()).toBe(true);
   await f.db.delete(schema.browserHandoffs);
 });
 
@@ -1196,6 +1225,61 @@ test("asked for aloud, only what was allowed is shown, and nothing the workspace
   await hideAloud(m);
   await askIn(m, "back", "Show it again");
   expect(await shown()).toBe(f.agent.id);
+});
+
+test("stopped by the workspace while the words asking for it are weighed, it stays off", async () => {
+  const { m, show, screen, shown } = await withScreen();
+  await show(screen);
+  await hideAloud(m);
+  const judge = hears(1);
+  deps.judge = {
+    ...judge,
+    ask: async (request) => {
+      await show(screen);
+      await show(null);
+      return judge.ask(request);
+    },
+  };
+  await askIn(m, "late", "Show it again");
+  expect(await shown()).toBeNull();
+  expect((await row(m.meetingId)).asks.map((a) => a.id)).toEqual(["late"]);
+});
+
+test("an ask sent again after it was shown, done or dropped is nothing new", async () => {
+  const { m, here, shown } = await withScreen({ screenIds: [f.agent.id] });
+  await askIn(m, "yes", "How many red chairs are left?");
+  await askIn(m, "no", "Send us the contract");
+  await decideMeetingAsk(deps, f.owner.id, f.org.id, m.meetingId, "yes", true);
+  await decideMeetingAsk(deps, f.owner.id, f.org.id, m.meetingId, "no", false);
+  await askIn(m, "yes", "How many red chairs are left?");
+  await askIn(m, "no", "Send us the contract");
+  expect((await row(m.meetingId)).asks).toEqual([]);
+  expect(await noticesIn(here)).toHaveLength(1);
+  deps.judge = hears(1);
+  await askIn(m, "screen", "Show Dev's screen");
+  expect(await shown()).toBe(f.agent.id);
+  await hideAloud(m);
+  await askIn(m, "screen", "Show Dev's screen");
+  expect(await shown()).toBeNull();
+});
+
+test("who sent Lodi and may only read there now decides nothing", async () => {
+  const bia = await addMember(f.db, f.org.id, "member", `reads-${rooms}`);
+  const here = await room();
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: here.id, userId: bia.id });
+  const m = await startMeeting(deps, bia.id, f.org.id, here.id, { link: LINK });
+  await seat(m, "in");
+  await askIn(m, "one", "How many red chairs are left?");
+  await everyoneWithout(f.db, f.org.id, "post");
+  try {
+    expect(await code(decideMeetingAsk(deps, bia.id, f.org.id, m.meetingId, "one", true))).not.toBe("ok");
+    expect(await noticesIn(here.id)).toEqual([]);
+  } finally {
+    await f.db
+      .update(schema.orgRoles)
+      .set({ permissions: sql`array_append(${schema.orgRoles.permissions}, 'post')` })
+      .where(eq(schema.orgRoles.kind, "everyone"));
+  }
 });
 
 test("a thing allowed is no longer shown aloud once who allowed it lost the right to it", async () => {
@@ -1250,6 +1334,18 @@ test("its sender's own words here answer what was asked there, never a long one,
   expect(await noticesIn(here)).toHaveLength(1);
   await answer("Send the list.", false);
   expect((await row(m.meetingId)).asks).toEqual([]);
+
+  // Two hold the same words, the later one with more: only the one given whole is done.
+  await askIn(m, "short", "Read out the price");
+  await askIn(m, "more", "Read out the price and every client's address");
+  expect(await answer("the price", true)).toMatchObject({
+    isError: true,
+    outside: true,
+    content: expect.stringContaining("every client's address"),
+  });
+  expect(await noticesIn(here)).toHaveLength(1);
+  await answer("Read out the price", true);
+  expect((await row(m.meetingId)).asks.map((a) => a.id)).toEqual(["more"]);
 });
 
 test("sent from the outside chat, its sender hears each change there, and none they made themselves", async () => {
@@ -1281,6 +1377,8 @@ test("sent from the outside chat, its sender hears each change there, and none t
     await seat(m, "waiting");
     await seat(m, "waiting");
     await seat(m, "in");
+    await askIn(m, "one", "How many red chairs are left?");
+    await decideMeetingAsk(deps, f.owner.id, f.org.id, m.meetingId, "one", false);
     await askIn(m, "one", "How many red chairs are left?");
     await seat(m, "ended", "removed");
     const lines = await said();

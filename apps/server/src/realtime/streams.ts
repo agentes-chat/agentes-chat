@@ -372,7 +372,9 @@ export function createStreamSockets(deps: { db: Database; auth: Auth; config: Co
         if (!(await liveViewerSession(ws, true))) return;
         if (ws.readyState !== 1) return;
         ws.data.stream = broker.open(socketOf(ws), ws.data.input);
-        ws.data.sessionTimer = setInterval(() => void liveViewerSession(ws, true), SESSION_RECHECK_MS);
+        // A hidden view may be silent while pictures reach it, and strangers may be watching: always the short wait.
+        const every = ws.data.recorderToken ? SESSION_FRAME_RECHECK_MS : SESSION_RECHECK_MS;
+        ws.data.sessionTimer = setInterval(() => void liveViewerSession(ws, true), every);
       }
     },
 
