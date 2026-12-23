@@ -497,7 +497,14 @@ test("while a person controls its computer the agent's screen stays and every ag
   await setScreenBy(f.db, call.id, f.agent.id, "work");
   await applyVoiceEvents(calls, [
     screenEvent("work-on", call.id, true),
-    { id: "owner-in", type: "participant", callId: call.id, identity: `u:${f.owner.id}`, joined: true },
+    {
+      id: "owner-in",
+      type: "participant",
+      callId: call.id,
+      identity: `u:${f.owner.id}`,
+      joined: true,
+      at: new Date().toISOString(),
+    },
   ]);
   const taken = await startTakeover(calls, f.owner.id, f.org.id, f.agent.id, null, "desktop", false, call.id);
   const idle = { orgId: f.org.id, callId: call.id, agentId: f.agent.id, runId: crypto.randomUUID() };
@@ -508,7 +515,7 @@ test("while a person controls its computer the agent's screen stays and every ag
   /** What the talker of an agent reads before it speaks. */
   const notesOf = async (agentId: string) => {
     const messages = [{ role: "user" as const, content: "Can you open the report?" }];
-    await voiceReply(calls, { callId: call.id, agentId, system: "You talk.", messages }, () => {});
+    await voiceReply(calls, { callId: call.id, agentId, system: "You talk.", messages, maxTokens: 200 }, () => {});
     return JSON.stringify(f.provider.calls.at(-1)?.request.messages.at(-1)?.content);
   };
   const [other] = await f.db
