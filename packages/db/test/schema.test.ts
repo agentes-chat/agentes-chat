@@ -90,6 +90,38 @@ describe("agents", () => {
   });
 });
 
+describe("agents' email", () => {
+  test("one current address per agent; an email once per address, and in two agents' addresses; its row outlives them", async () => {
+    const { org } = await seed();
+    const agents = await db
+      .insert(schema.agents)
+      .values(["ada", "leo"].map((handle) => ({ orgId: org.id, name: handle, handle, model: "claude-sonnet-5-5" })))
+      .returning();
+    const [ada, leo] = agents.map((a) => a.id) as [string, string];
+    const address = async (agentId: string, name: string, isCurrent = true) => {
+      const values = { orgId: org.id, agentId, address: `${name}@agents.example.com`, isCurrent };
+      const [row] = await db.insert(schema.agentAddresses).values(values).returning();
+      if (!row) throw new Error("no address");
+      return row.id;
+    };
+    const [first, second] = [await address(ada, "ada.acme"), await address(leo, "leo.acme")];
+    await address(ada, "ada.old", false);
+    await expect((async () => address(ada, "ada.new"))()).rejects.toThrow();
+    await expect((async () => address(ada, "leo.acme", false))()).rejects.toThrow();
+
+    const email = { orgId: org.id, direction: "in", state: "received", providerEmailId: "e1", at: new Date() } as const;
+    await db.insert(schema.agentMailItems).values([
+      { ...email, agentId: ada, addressId: first },
+      { ...email, agentId: leo, addressId: second },
+    ]);
+    const again = db.insert(schema.agentMailItems).values({ ...email, agentId: ada, addressId: first });
+    expect(await again.onConflictDoNothing().returning()).toEqual([]);
+    await db.execute(sql`delete from agent_addresses`);
+    const kept = await db.select().from(schema.agentMailItems);
+    expect(kept.map((i) => i.addressId)).toEqual([null, null]);
+  });
+});
+
 describe("messages partitioning", () => {
   test("messages is range-partitioned with monthly partitions and a default", async () => {
     const parts = rowsOf<{ name: string }>(

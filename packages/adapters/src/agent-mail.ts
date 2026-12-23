@@ -166,7 +166,8 @@ interface Answer {
 
 /** The id as a path segment: attachment ids come from a model, and a `..` would name another path. */
 function idOf(id: string): string {
-  if (!isUuid(id)) throw new AgentMailError(`${id.slice(0, 100)} is not an id of an email`, false, "not_found");
+  const valid: boolean = isUuid(id);
+  if (!valid) throw new AgentMailError(`${id.slice(0, 100)} is not an id of an email`, false, "not_found");
   return id;
 }
 
