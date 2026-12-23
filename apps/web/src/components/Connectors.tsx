@@ -51,6 +51,8 @@ import {
   List,
   MenuItem,
   MoreMenu,
+  Segmented,
+  SettingNote,
 } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -97,7 +99,7 @@ import {
   mailChoices,
 } from "@/components/MailConnect";
 import { CommandBlock } from "@/components/machine-bits";
-import { type OwnerTab, OwnerTabs, PersonalOf } from "@/components/OwnerScope";
+import { type OwnerTab, PersonalOf } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";
 import { PluginsSection } from "@/components/plugins/PluginsSection";
 import { useAgentsAccess } from "@/hooks/useAgentsAccess";
@@ -792,16 +794,22 @@ export function ConnectorsSection({
         </div>
       ) : (
         <>
-          {/* The split covers the band and the list, as the Vault's covers its whole list. */}
+          {/* A filter, not tabs: the page's own tabs stand right over it. It covers the band and the list. */}
           {tabs.shown && loaded && (
-            <OwnerTabs
-              label={t("connectors.title")}
-              value={scope}
-              onValueChange={setPicked}
-              team={tabs.team}
-              personal={tabs.mine}
-              note={!loading && items.length > 0 ? t("connectors.personal.note") : undefined}
-            />
+            <div>
+              <Segmented<OwnerTab>
+                label={t("connectors.title")}
+                value={scope}
+                onValueChange={setPicked}
+                options={[
+                  { value: "team", label: t(modeKey(org, "vault.tab.team")), count: tabs.team },
+                  { value: "personal", label: t("vault.tab.personal"), count: tabs.mine },
+                ]}
+              />
+              {personal && !loading && items.length > 0 && (
+                <SettingNote icon="lock">{t("connectors.personal.note")}</SettingNote>
+              )}
+            </div>
           )}
           {composio.data && nearComposioLimit(composio.data) && (
             <p className="small muted">{composioUsageText(t, i18n.language, composio.data)}</p>

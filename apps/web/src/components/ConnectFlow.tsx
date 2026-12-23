@@ -74,6 +74,7 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
+  Disclosure,
   Field,
   HintLine,
   Icon,
@@ -926,89 +927,100 @@ function ConnectStep({
           )}
           {closed ? <Alert tone="neutral">{inlineWords(closed)}</Alert> : !viaApp && !wayInAdvanced && wayFields}
           {replaceNote && <p className="small muted">{replaceNote}</p>}
-          {hasAdvanced && advanced && (
-            <section className="cflow-adv" aria-label={t("connectorUse.advanced")}>
-              {!asked && (nameField || forWhom) && (
-                <div className="cflow-adv__pair">
-                  {nameField && (
-                    <Field label={t("connectFlow.name")} id="cflow-name" example={t("connectorUse.nameFromServer")}>
-                      <Input
-                        value={label}
-                        onChange={(e) => setLabel(e.target.value)}
-                        placeholder={t("connectFlow.namePlaceholder")}
+          {hasAdvanced && (
+            <Disclosure
+              summary={t("connectorUse.advanced")}
+              className="cflow__more"
+              open={advanced}
+              onOpenChange={setAdvanced}
+            >
+              {/* Closed, the chosen way's fields stand on their own over it (`wayInAdvanced`): never drawn twice. */}
+              {advanced && (
+                <div className="cflow-adv">
+                  {!asked && (nameField || forWhom) && (
+                    <div className="cflow-adv__pair">
+                      {nameField && (
+                        <Field
+                          label={t("connectFlow.name")}
+                          id="cflow-name"
+                          hint={{
+                            name: t("common.about", { label: t("connectFlow.name") }),
+                            text: t("connectorUse.nameFromServer"),
+                          }}
+                        >
+                          <Input
+                            value={label}
+                            onChange={(e) => setLabel(e.target.value)}
+                            placeholder={t("connectFlow.namePlaceholder")}
+                          />
+                        </Field>
+                      )}
+                      {forWhom && (
+                        <Field label={t("connectors.personal.forWhom")} group>
+                          <Segmented<"personal" | "team">
+                            block
+                            label={t("connectors.personal.forWhom")}
+                            value={personal ? "personal" : "team"}
+                            onValueChange={setScope}
+                            options={[
+                              { value: "team", label: t(modeKey(org, "vault.tab.team")) },
+                              { value: "personal", label: t("vault.tab.personal") },
+                            ]}
+                          />
+                        </Field>
+                      )}
+                    </div>
+                  )}
+                  {ways.length > 1 && !asked && (
+                    <Field label={t("connectorUse.howIn")} group>
+                      <Segmented<Way>
+                        block
+                        label={t("connectorUse.howIn")}
+                        value={canKey && way === "key" ? "key" : way === "own" ? "own" : "auto"}
+                        onValueChange={(next) => {
+                          setWay(next);
+                          if (next === "own" && !ownReady) document.getElementById("cflow-url")?.focus();
+                        }}
+                        options={ways.map((w) => ({ value: w, label: t(`connectorUse.how.${w}`) }))}
                       />
                     </Field>
                   )}
-                  {forWhom && (
-                    <Field label={t("connectors.personal.forWhom")} group>
-                      <Segmented<"personal" | "team">
-                        block
-                        label={t("connectors.personal.forWhom")}
-                        value={personal ? "personal" : "team"}
-                        onValueChange={setScope}
-                        options={[
-                          { value: "team", label: t(modeKey(org, "vault.tab.team")) },
-                          { value: "personal", label: t("connectorUse.forMe") },
-                        ]}
+                  {wayInAdvanced && wayFields}
+                  {canHeaders && (
+                    <Field
+                      label={t("connectFlow.headers.title")}
+                      hint={{
+                        name: t("common.about", { label: t("connectFlow.headers.title") }),
+                        text: t("connectFlow.headers.help"),
+                      }}
+                      group
+                    >
+                      <HeaderRows
+                        rows={headerRows}
+                        saved={savedHeaders}
+                        dropSaved={dropSaved}
+                        refused={refused}
+                        unreadable={unreadable}
+                        onChange={(rows, drop) => {
+                          setHeaderRows(rows);
+                          setDropSaved(drop);
+                          setRefused(null);
+                        }}
                       />
                     </Field>
                   )}
                 </div>
               )}
-              {ways.length > 1 && !asked && (
-                <Field label={t("connectorUse.howIn")} group>
-                  <Segmented<Way>
-                    block
-                    label={t("connectorUse.howIn")}
-                    value={canKey && way === "key" ? "key" : way === "own" ? "own" : "auto"}
-                    onValueChange={(next) => {
-                      setWay(next);
-                      if (next === "own" && !ownReady) document.getElementById("cflow-url")?.focus();
-                    }}
-                    options={ways.map((w) => ({ value: w, label: t(`connectorUse.how.${w}`) }))}
-                  />
-                </Field>
-              )}
-              {wayInAdvanced && wayFields}
-              {canHeaders && (
-                <Field label={t("connectFlow.headers.title")} group>
-                  <HeaderRows
-                    rows={headerRows}
-                    saved={savedHeaders}
-                    dropSaved={dropSaved}
-                    refused={refused}
-                    unreadable={unreadable}
-                    onChange={(rows, drop) => {
-                      setHeaderRows(rows);
-                      setDropSaved(drop);
-                      setRefused(null);
-                    }}
-                  />
-                </Field>
-              )}
-            </section>
+            </Disclosure>
           )}
         </DialogBody>
       </Locked>
       <DialogFooter
         bar
         busyNote={connect.isPending ? steps : undefined}
-        note={
-          viaApp ? (
-            t("connectFlow.github.appNote")
-          ) : hasAdvanced ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              icon="settings"
-              aria-expanded={advanced}
-              onClick={() => setAdvanced((o) => !o)}
-            >
-              {t(advanced ? "connectorUse.advancedHide" : "connectorUse.advanced")}
-            </Button>
-          ) : undefined
-        }
+        note={viaApp ? t("connectFlow.github.appNote") : undefined}
       >
+        {!closed && <Button onClick={onClose}>{t("common.cancel")}</Button>}
         {closed ? (
           <Button onClick={onClose}>{t("common.close")}</Button>
         ) : viaApp ? (
@@ -1243,7 +1255,6 @@ function HeaderRows({
     );
   return (
     <div ref={box} className="cflow__headers">
-      <p className="small muted">{t("connectFlow.headers.help")}</p>
       {saved.length > 0 && (
         <p className="small">
           {line.says === "unreadable" && unreadable ? (

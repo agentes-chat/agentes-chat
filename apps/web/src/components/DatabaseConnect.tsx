@@ -107,13 +107,6 @@ export function DatabaseConnectFlow({
       closeLabel={t("common.close")}
       className="cflow"
     >
-      <ol className="cflow__steps" aria-label={t("connectFlow.steps")}>
-        {([0, 1, 2, 3] as const).map((i) => (
-          <li key={i} data-on={i <= flow.step || undefined} aria-current={i === flow.step ? "step" : undefined}>
-            <span className="ac-visually-hidden">{i === 3 ? t("database.rulesStep") : t(`connectFlow.step.${i}`)}</span>
-          </li>
-        ))}
-      </ol>
       {flow.step === 0 && (
         <ConnectStep onConnected={(connection) => onChange({ step: 1, connection })} onClose={onClose} />
       )}

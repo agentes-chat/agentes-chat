@@ -128,7 +128,8 @@ export interface CatalogEntry {
   look: BrandLook;
   /** How it connects; a plugin says it in its own words (`plugins.<id>.how`). */
   how: string | null;
-  who: string;
+  /** Who gets it once connected; null for one connected already, whose own page says who uses it. */
+  who: string | null;
   /** What agents could do there; `asks` = it always asks a person first. */
   can: { text: string; asks: boolean }[];
   /**
@@ -385,7 +386,7 @@ export function useCatalogEntries({
               : !connected.has(d.id)
                 ? null
                 : t(d.kind === "remote_mcp" ? "connectors.detail.accountsText" : "connectors.detail.replaceText"),
-          who: t(!connected.has(d.id) && !d.needsApp ? "connectors.store.whoAll" : "connectors.store.whoChoose"),
+          who: connected.has(d.id) ? null : t(d.needsApp ? "connectors.store.whoChoose" : "connectors.store.whoAll"),
           again: d.kind === "remote_mcp" ? "add" : "reconnect",
           pick: () => onPick?.(d),
           secondary:
@@ -816,10 +817,12 @@ export function ServiceDialog({
                 <dt>{t("connectors.store.howLabel")}</dt>
                 <dd>{entry.how}</dd>
               </div>
-              <div>
-                <dt>{t("connectors.who")}</dt>
-                <dd>{entry.who}</dd>
-              </div>
+              {entry.who && (
+                <div>
+                  <dt>{t("connectors.who")}</dt>
+                  <dd>{entry.who}</dd>
+                </div>
+              )}
             </dl>
             <EntryCan entry={entry} title={t("connectors.detail.can")} />
             {entry.after && (
