@@ -17629,6 +17629,10 @@ html:not([data-pointer]) .ac-resize:focus-visible::after {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+/* The label is dark in both themes, where a skeleton's own gray would not show. */
+.ac-call-tile:not([data-foot="under"]) .ac-call-tile__name > .ac-skeleton {
+  background: var(--on-dark-plate-strong);
+}
 .ac-call-tile__chip {
   color: var(--on-dark-soft);
   font-weight: 500;
