@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import type { SecretRequest } from "@agenteschat/client";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
-import { withChatPrefs } from "../../../web/test/fake-api";
+import { meAsAdmin, withChatPrefs } from "../../../web/test/fake-api";
 import { message, openChat, pass } from "../chat";
 import { chatList } from "../native";
 import { ADA_ID, ENG_ID, field, press, seedState, type } from "../render";
+import { approval } from "./fixtures";
 
 /** Ada asks me for a secret in this message of #eng. */
 const asks = (id: string, label: string) =>
@@ -45,5 +46,17 @@ describe("the requests over the field", () => {
     await act(async () => chatList.props.onStartReached());
     await pass();
     expect(field("New key").value).toBe("correct horse");
+  });
+
+  test("an administrator who reads a channel they aren't in decides in the message: no field stands there", async () => {
+    const state = withChatPrefs(seedState(), { dockRequests: true });
+    meAsAdmin(state);
+    for (const channel of state.channels) channel.isMember = false;
+    const messageId = "m-merge";
+    state.approvals = [approval({ id: "merge", agentId: ADA_ID, channelId: ENG_ID, threadId: null, messageId })];
+    state.messages = [message({ id: messageId, author: { type: "agent", id: ADA_ID }, meta: { approvalId: "merge" } })];
+    await openChat({ state });
+    await press("Approve");
+    expect(state.approvals[0]?.status).toBe("approved");
   });
 });

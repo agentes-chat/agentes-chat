@@ -226,15 +226,6 @@ function Chat({
   // The working line docked over the field: the field's sides, at rest narrower with it.
   const lineRest = useAnimatedStyle(() => ({ paddingHorizontal: DOCK_SIDE + restSide.get() }));
   const when = useWhen();
-  // The requests waiting here and which messages are on screen: the line above the composer says when one
-  // waits out of view (waiting beats working).
-  // They dock over the composer (`AskDock`), none ever out of view, unless the person keeps them in their messages.
-  const dockOn = dockRequestsOf(useOrg().org?.chatPrefs);
-  // One person's own: another account on this phone has its own requests in the same conversation.
-  const place = `${meId ?? ""}|${placeKey(channelId, threadId)}`;
-  const asks = useMemo(() => new AskStore(dockOn, DOCK_STAYS, place), [dockOn, place]);
-  const outOfView = useAwayAsk(asks);
-
   const data = useChatData({ channelId, threadId, orgId, meId, api, dir });
   const {
     admin,
@@ -287,6 +278,15 @@ function Chat({
   } = data;
   // Measuring builds only: each part of the screen's first render (`perf-bench`).
   if (PERF_BENCH) markChatOpening("data");
+  // The requests waiting here and which messages are on screen: the line above the composer says when one
+  // waits out of view (waiting beats working).
+  // They dock over the composer (`AskDock`), none ever out of view, unless the person keeps them in their messages. An
+  // administrator reading a channel they aren't in has no composer, so nothing to dock over.
+  const dockOn = dockRequestsOf(useOrg().org?.chatPrefs) && member;
+  // One person's own: another account on this phone has its own requests in the same conversation.
+  const place = `${meId ?? ""}|${placeKey(channelId, threadId)}`;
+  const asks = useMemo(() => new AskStore(dockOn, DOCK_STAYS, place), [dockOn, place]);
+  const outOfView = useAwayAsk(asks);
   // The push has ended (or there was none, as in a peek): what the first frame doesn't show mounts from here.
   const settled = useSettled(peeking);
   useEffect(() => {
