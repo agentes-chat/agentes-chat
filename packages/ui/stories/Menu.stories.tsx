@@ -312,7 +312,7 @@ export const LongLabels: Story = {
   name: "Long labels",
   render: (args) => (
     <Menu trigger={args.trigger} label="Long">
-      <MenuItem icon="edit" hint="A long current value">
+      <MenuItem icon="edit" hint="Long value">
         Rename the quarterly reconciliation channel
       </MenuItem>
       <MenuItem description="averyveryveryverylongunbrokenstringwithnospacesatall@example.com">Copy address</MenuItem>

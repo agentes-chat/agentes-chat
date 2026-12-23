@@ -75,7 +75,7 @@ export const NoResults: Story = {
 const trigger = <Button>React</Button>;
 const popover = (open = true) => ({
   render: (args: { labels: EmojiPickerLabels; onPick: (e: string) => void }) => (
-    <div style={{ minHeight: 460, minWidth: 360, paddingTop: 420 }}>
+    <div style={{ minHeight: 460, minWidth: "min(360px, 100vw - 32px)", paddingTop: 420 }}>
       <EmojiPickerPopover
         trigger={trigger}
         labels={args.labels}
@@ -93,7 +93,7 @@ export const PopoverClosed: Story = { name: "Popover closed", ...popover(false) 
 export const PopoverWithTabs: Story = {
   name: "Popover with extra tabs",
   render: (args) => (
-    <div style={{ minHeight: 460, minWidth: 360, paddingTop: 420 }}>
+    <div style={{ minHeight: 460, minWidth: "min(360px, 100vw - 32px)", paddingTop: 420 }}>
       <EmojiPickerPopover
         trigger={trigger}
         labels={args.labels}

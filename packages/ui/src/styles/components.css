@@ -541,8 +541,9 @@ html:not([data-pointer]) .ac-btn--ghost.ac-btn--glyph:focus-visible::before {
   cursor: pointer;
 }
 /* Longer than its whole place, the label is cut inside the button (its words whole in the title tip) rather than run off
-   the screen. One known to carry a name of any length wraps instead (`wrap`). */
-.ac-btn:where(:not(.ac-btn--icon)) {
+   the screen. One known to carry a name of any length wraps instead (`wrap`). Not a ghost: it reaches past its row by
+   `--ghost-plate`, so a row as wide as its buttons is narrower than the ghost, which would cut its own words. */
+.ac-btn:where(:not(.ac-btn--icon, .ac-btn--ghost)) {
   max-width: 100%;
 }
 .ac-btn__label {
@@ -13275,13 +13276,15 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
     flex: 1 1 auto;
   }
   /* A lone button keeps its width at the end of the title's line, as a toolbar's does; with no room there it starts the
-     line under the title. */
-  .ac-pagehead__actions:has(> .ac-btn:only-child) {
-    flex-basis: auto;
-    margin-inline-start: 0;
-  }
-  .ac-pagehead__actions > .ac-btn:only-child {
-    flex: none;
+     line under the title. On the narrowest phones it would squeeze the line under the title. */
+  @media (min-width: 360px) {
+    .ac-pagehead__actions:has(> .ac-btn:only-child) {
+      flex-basis: auto;
+      margin-inline-start: 0;
+    }
+    .ac-pagehead__actions > .ac-btn:only-child {
+      flex: none;
+    }
   }
   .ac-pagehead__titleline:has(> .ac-pagehead__count) + .ac-pagehead__meta {
     margin-top: var(--space-1);
