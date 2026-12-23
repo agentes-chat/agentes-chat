@@ -1299,7 +1299,9 @@ export function useCallPointer(callId: string | null, agentId: string, events?: 
     setPointer(null);
     if (!callId) return;
     const listen = (event: { type: string }) => {
-      const to = callPointerOf(event, callId, agentId, shared);
+      // The server picks the place a recording films, and sends it that one's pointer alone.
+      const seated = events ? (event as { shared?: unknown }).shared === true : shared;
+      const to = callPointerOf(event, callId, agentId, seated);
       if (!to) return;
       setPointer((was) => ({
         ...to,

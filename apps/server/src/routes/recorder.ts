@@ -12,7 +12,6 @@ import {
   recorderFile,
   recorderMediaStep,
   recorderSession,
-  SHARED_SEAT,
   sortedFileFonts,
 } from "@agenteschat/engine";
 import { toBase64 } from "@agenteschat/live/base64";
@@ -95,9 +94,8 @@ export function registerRecorderRoutes(api: OpenAPIHono, deps: AppDeps) {
     if (!(await deps.adapters.rateLimiter.consume(`recorder-desktop:${token.slice(0, 36)}`, SESSIONS)).allowed) {
       return apiError(c, 429, "rate_limited", "Slow down");
     }
-    const { userId, orgId, callId } = await recorderAgentViewer(engine(), token, c.req.param("agentId"));
+    const { userId, orgId, callId, shared } = await recorderAgentViewer(engine(), token, c.req.param("agentId"));
     const desktop = { db: deps.db, hub: deps.extras?.sandbox?.machines?.hub, streams: deps.extras?.streams };
-    const shared = c.req.query("seat") === SHARED_SEAT;
     return c.json(await desktopStatus(desktop, userId, orgId, c.req.param("agentId"), shared, false, callId), 200);
   });
 

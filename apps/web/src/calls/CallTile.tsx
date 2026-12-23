@@ -5,6 +5,7 @@ import {
   useRemoveAgentFromCall,
   useRemovePersonFromCall,
 } from "@agenteschat/client";
+import { NAME_WAIT_MS } from "@agenteschat/client/lib/call-card";
 import { gazeToward } from "@agenteschat/client/lib/call-faces";
 import { raisedHands, type TileFit } from "@agenteschat/client/lib/call-grid";
 import { isAtWork } from "@agenteschat/client/lib/call-room";
@@ -32,6 +33,7 @@ import {
   type CSSProperties,
   createContext,
   lazy,
+  type ReactNode,
   type RefObject,
   Suspense,
   useContext,
@@ -74,6 +76,22 @@ const seedOf = (id: string) => {
  */
 export const StagePin = createContext<{ pinned: string | null; toggle: (identity: string) => void } | null>(null);
 
+/**
+ * Around the call's tiles: the screen the right hand shares there is the place it works in for this conversation
+ * (`ConversationSeat`), never the viewer's own.
+ */
+export function CallSeat({ children }: { children: ReactNode }) {
+  const { org } = useOrg();
+  const dir = useDirectory(org.id);
+  const channelId = useCallState((s) => s.channelId) ?? "";
+  const dm = useCallState((s) => s.kind === "dm");
+  return (
+    <ConversationSeat orgId={org.id} channelId={channelId} rightHandId={dir.agents.find(isRightHand)?.id} dm={dm}>
+      {children}
+    </ConversationSeat>
+  );
+}
+
 /** The tiles' size and their rows' width, no wider than the fit's however much room is left beside them (calls.css). */
 export const tileFitStyle = (fit: TileFit, gap: number) =>
   ({
@@ -81,9 +99,6 @@ export const tileFitStyle = (fit: TileFit, gap: number) =>
     "--tile-h": `${fit.height}px`,
     "--row-w": `${fit.columns * (fit.width + gap)}px`,
   }) as CSSProperties;
-
-/** Someone who just joined isn't in the workspace's lists for a moment: past this, they stay unknown. */
-const NAME_WAIT_MS = 8000;
 
 /** A participant's name as the workspace knows it. */
 export function useCallName() {
@@ -298,23 +313,7 @@ export interface CallTileProps {
 }
 
 /** One person or agent in the call, on the kit's tile: camera or live face, name, an agent's state, muted marks. */
-export function CallTile(props: CallTileProps) {
-  const { org } = useOrg();
-  const dir = useDirectory(org.id);
-  const channelId = useCallState((s) => s.channelId);
-  const dm = useCallState((s) => s.kind) === "dm";
-  const { kind, id } = props.member;
-  const tile = <MemberTile {...props} />;
-  if (kind !== "agent" || !channelId || !isRightHand(dir.anyAgent(id))) return tile;
-  // The right hand works in the place its conversation reads (ADR 0175): the screen it shows is that one's.
-  return (
-    <ConversationSeat orgId={org.id} channelId={channelId} rightHandId={id} dm={dm}>
-      {tile}
-    </ConversationSeat>
-  );
-}
-
-function MemberTile({
+export function CallTile({
   member,
   me = false,
   joining = false,
@@ -384,7 +383,9 @@ function MemberTile({
   const chip = joining
     ? member.kind === "person"
       ? t("call.ringing")
-      : t("call.joiningSoon", { name })
+      : naming
+        ? undefined
+        : t("call.joiningSoon", { name })
     : myTrouble
       ? t(`call.tile.${myTrouble}`)
       : state === "thinking"
@@ -536,6 +537,7 @@ function MemberTile({
                   ? { words: t("call.drop.lost"), trying: false }
                   : undefined
         }
+        weak={member.weak && !member.reconnecting ? t("call.tile.weakLink", { name }) : undefined}
         silenced={silenced ? t("call.tile.mutedForYou") : undefined}
         hand={hand}
         handPlace={handPlace || undefined}

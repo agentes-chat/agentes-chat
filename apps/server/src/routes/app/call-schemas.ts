@@ -154,6 +154,7 @@ export const CallMediaRequest = z
         .nullable()
         .optional()
         .openapi({ description: "My raised hand: when it went up (ms since the epoch), null while down." }),
+      weak: z.boolean().optional().openapi({ description: "My connection has been poor for a while." }),
     }),
     z.object({ op: z.literal("agent_camera"), sessionId: SessionId, agentId: z.uuid(), on: z.boolean() }).openapi({
       description: "Turns an agent's camera on or off for everyone in the call.",
@@ -172,6 +173,7 @@ const CallTrack = z.object({
 export const CallMarks = z
   .object({
     hand: z.number().nullable().optional().openapi({ description: "When the hand went up (ms), null while down." }),
+    weak: z.boolean().optional().openapi({ description: "A person on a weak connection." }),
     quiet: z.boolean().optional().openapi({ description: "An agent stopped from speaking." }),
     screen: z.boolean().optional().openapi({ description: "An agent showing its computer's screen." }),
     camera: z.boolean().optional().openapi({ description: "An agent's camera: on unless turned off." }),

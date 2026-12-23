@@ -448,6 +448,8 @@ describe("the recording view", () => {
         callId: session.call.id,
         agentId: agent?.id,
         userId: person?.id,
+        // The server chose the place it films, whatever seat this page would have read.
+        shared: true,
         x: 0.5,
         y: 0.5,
         act: "click",

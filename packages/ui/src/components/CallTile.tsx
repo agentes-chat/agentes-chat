@@ -53,6 +53,8 @@ export interface CallTileProps extends HTMLAttributes<HTMLDivElement> {
    * reconnects (`trying`), the alert once it gave up.
    */
   dropped?: { words: string; trying: boolean };
+  /** Someone else's connection is weak: a signal mark with one bar lit beside the name, these words its tip. */
+  weak?: string;
   /** Turned down on this device only ("Mute for me"): a speaker-off mark beside the name, these words its tip. */
   silenced?: string;
   /**
@@ -95,6 +97,7 @@ export function CallTile({
   muted,
   camera,
   dropped,
+  weak,
   silenced,
   hand,
   handPlace,
@@ -177,6 +180,12 @@ export function CallTile({
           {camera && (
             <span className="ac-call-tile__camera" role="img" aria-label={camera} title={camera}>
               <Icon name="camera" size={16} />
+            </span>
+          )}
+          {weak && (
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: focusable so its tip reaches the keyboard too
+            <span className="ac-call-tile__weak" role="img" aria-label={weak} title={weak} tabIndex={0}>
+              <Icon name="signal" size={16} />
             </span>
           )}
           {naming ? <Skeleton width="8ch" height={12} /> : <span className="ac-call-tile__who">{name}</span>}

@@ -17689,7 +17689,16 @@ html:not([data-pointer]) .ac-resize:focus-visible::after {
   color: var(--on-dark-danger);
   border-radius: var(--radius-xs);
 }
-html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
+/* One bar lit of three. */
+.ac-call-tile__weak {
+  display: inline-grid;
+  color: var(--on-dark-danger);
+  border-radius: var(--radius-xs);
+}
+.ac-call-tile__weak :is(.ac-signal__2, .ac-signal__3) {
+  opacity: 0.3;
+}
+html:not([data-pointer]) :is(.ac-call-tile__muted, .ac-call-tile__weak):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -17908,7 +17917,7 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
 .ac-call-tile[data-foot="under"] :is(.ac-call-tile__chip, .ac-call-tile__silenced, .ac-call-tile__camera) {
   color: var(--ink-muted);
 }
-.ac-call-tile[data-foot="under"] .ac-call-tile__muted {
+.ac-call-tile[data-foot="under"] :is(.ac-call-tile__muted, .ac-call-tile__weak) {
   color: var(--danger);
 }
 /* Who is in control gives way before the button does: two lines at most beside it, one without. */

@@ -268,7 +268,7 @@ export function createStreamSockets(deps: { db: Database; auth: Auth; config: Co
             sessionToken: "",
             preview: true,
             recording: viewer.callId,
-            ...(q.get("seat") === SHARED_SEAT ? { shared: true } : {}),
+            ...(viewer.shared ? { shared: true } : {}),
           },
           recorderToken,
           stream: null,

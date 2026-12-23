@@ -89,6 +89,18 @@ export async function callControls(db: Executor, callId: string): Promise<Map<st
   return new Map(rows.flatMap((r) => (r.userId ? [[r.agentId, r.userId] as const] : [])));
 }
 
+/** Whether a run waits for a person to hand back the desktop they took from this call: everyone there sees who has it. */
+export async function waitsForHandBack(db: Executor, callId: string, runId: string): Promise<boolean> {
+  const [held] = await db
+    .select({ id: browserHandoffs.id })
+    .from(browserHandoffs)
+    .where(
+      and(eq(browserHandoffs.callId, callId), eq(browserHandoffs.runId, runId), eq(browserHandoffs.status, "active")),
+    )
+    .limit(1);
+  return held !== undefined;
+}
+
 /**
  * A control taken from a call began or ended: everyone in the call hears it at once, and once it ended the agent's
  * screen leaves its tile as it would after its own work (`callScreenIdle` left it there meanwhile).

@@ -4,6 +4,7 @@ import {
   createS3BlobStore,
   type FakeVoiceService,
   type RealtimeEvent,
+  STREAM_CLOSE,
   userTopic,
 } from "@agenteschat/adapters";
 import { and, eq, schema, sql } from "@agenteschat/db";
@@ -11,6 +12,7 @@ import {
   EVERYONE_DEFAULTS,
   forgetVoiceConfig,
   publishRecorderEvent,
+  RIGHT_HAND,
   recordingLimitReached,
   recordingStartTimedOut,
 } from "@agenteschat/engine";
@@ -616,7 +618,6 @@ test("the viewer watches the computer of an agent in the call, as the person who
     expect(await upgradeStatus(url("desktop", "control"), as(token))).toBe(403);
     expect(await upgradeStatus(url("terminal", "watch"), as(token))).toBe(403);
     expect(await upgradeStatus(url("desktop", "watch"), as(token, "https://elsewhere.example.com"))).toBe(403);
-    // The right hand's shared place, as its tile asks for it: never the starter's own.
     const { streams } = s.server.engine;
     const { open } = streams;
     const opened: unknown[] = [];
@@ -624,7 +625,7 @@ test("the viewer watches the computer of an agent in the call, as the person who
       opened.push(input);
       return open(viewer, input);
     };
-    const socket = new WebSocket(`${url("desktop", "watch")}&seat=shared`, {
+    const socket = new WebSocket(url("desktop", "watch"), {
       headers: { origin: ORIGIN },
       protocols: [RECORDER_PROTOCOL, token],
     } as unknown as string[]);
@@ -633,12 +634,54 @@ test("the viewer watches the computer of an agent in the call, as the person who
       socket.onerror = () => reject(new Error("the socket didn't open"));
     });
     expect(openedAs).toBe(RECORDER_PROTOCOL);
-    expect(opened).toMatchObject([{ userId: s.ids.owner, recording: s.callId, shared: true }]);
+    expect(opened).toMatchObject([{ userId: s.ids.owner, recording: s.callId }]);
     socket.close();
     const rec = s.voice.recordings[0]?.recordingId ?? "";
     await s.api(s.owner, `/recordings/${rec}`, { method: "DELETE" });
     expect((await s.recorder(`/desktop/${s.agentId}`, token)).status).toBe(401);
     expect(await upgradeStatus(url("desktop", "watch"), as(token))).toBe(403);
+  } finally {
+    listening.stop(true);
+  }
+});
+
+test("the right hand's computer in a channel's recording is its shared one, never the starter's own place", async () => {
+  const s = await start();
+  await s.api(s.ana, "/recordings", { json: {} });
+  const token = s.voice.recordings[0]?.token ?? "";
+  const { db } = s.server;
+  const [lodi] = await db
+    .select({ id: schema.agents.id })
+    .from(schema.agents)
+    .where(and(eq(schema.agents.orgId, s.orgId), eq(schema.agents.builtin, RIGHT_HAND)));
+  if (!lodi) throw new Error("no right hand");
+  await db.insert(schema.callParticipants).values({
+    orgId: s.orgId,
+    callId: s.callId,
+    kind: "agent",
+    agentId: lodi.id,
+    state: "in",
+    joinedAt: new Date(),
+  });
+  const listening = listen(s.server);
+  const closedAs = () =>
+    new Promise<number>((resolve) => {
+      const socket = new WebSocket(
+        `ws://127.0.0.1:${listening.port}/api/desktop?orgId=${s.orgId}&agentId=${lodi.id}&mode=watch&preview=1`,
+        { headers: { origin: ORIGIN }, protocols: [RECORDER_PROTOCOL, token] } as unknown as string[],
+      );
+      socket.onclose = (e) => resolve(e.code);
+    });
+  try {
+    // A member may open her own place and not the shared one: the film shows her neither.
+    expect((await s.recorder(`/desktop/${lodi.id}`, token)).status).toBe(403);
+    expect(await closedAs()).toBe(STREAM_CLOSE.forbidden);
+    // In her own DM with it, which she alone reads, the screen is her own place.
+    const dm = await s.ana(`/api/app/organizations/${s.orgId}/dms`, { json: { agentId: lodi.id } });
+    const { channelId } = (await dm.json()) as { channelId: string };
+    await db.update(schema.calls).set({ channelId }).where(eq(schema.calls.id, s.callId));
+    expect((await s.recorder(`/desktop/${lodi.id}`, token)).status).toBe(200);
+    expect(await closedAs()).toBe(STREAM_CLOSE.notFound);
   } finally {
     listening.stop(true);
   }

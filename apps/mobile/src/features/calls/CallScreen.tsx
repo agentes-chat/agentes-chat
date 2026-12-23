@@ -1,12 +1,12 @@
-import { useChannelMembers, useChannels, useDms, useStageLinger } from "@agenteschat/client";
+import { useChannelMembers, useChannels, useStageLinger } from "@agenteschat/client";
 import { captionWaiting } from "@agenteschat/client/lib/call-faces";
-import { fitSquares, raisedHands } from "@agenteschat/client/lib/call-grid";
+import { fitSquares, raisedHands, screenOrder } from "@agenteschat/client/lib/call-grid";
 import { callInvitees } from "@agenteschat/client/lib/call-invite";
 import { RING_EVERY_MS } from "@agenteschat/client/lib/call-sounds";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
-import { conversationSeat } from "@agenteschat/client/lib/seat";
+import { ConversationSeat, useSeatFor } from "@agenteschat/client/lib/seat-context";
 import { playSound } from "@agenteschat/client/lib/sounds";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -54,6 +54,7 @@ import {
   captionsFollow,
   identityOf,
   inCall,
+  mainScreen,
   officeViewsOf,
   ringsHere,
   stageTiles,
@@ -68,6 +69,7 @@ import { CallTile, RoundControl } from "./parts";
 import { useCall, useCalls } from "./queries";
 import { RecordingMark, useRecordingControl, useRecordingJoinNotice } from "./RecordingMark";
 import { isCapturing, liveRecordingOf } from "./recording";
+import { ScreenAgain, SharedScreen } from "./SharedScreen";
 import {
   type CallSession,
   flipCamera,
@@ -105,13 +107,23 @@ export function CallScreen({ callId, answer = false }: { callId: string; answer?
   const mine = session?.callId === callId ? session : null;
   const call = useCall(callId);
   const meId = useMeId() ?? "";
+  const orgId = useOrgId();
+  const dir = useDirectory();
   // A menu or a list over the call: the stage's faces and skies hold still under it, so the sheet slides in smoothly.
   const sheetUp = usePickerShown();
   useEffect(() => () => forgetCall(), []);
   if (mine && mine.status !== "ended")
     return (
       <LivePause paused={sheetUp}>
-        <Stage session={mine} call={call.data} />
+        {/* The right hand's screen in here is the place its work in this conversation is on. */}
+        <ConversationSeat
+          orgId={orgId}
+          channelId={mine.channelId}
+          rightHandId={dir.agents.find(isRightHand)?.id}
+          dm={call.data?.kind === "dm"}
+        >
+          <Stage session={mine} call={call.data} />
+        </ConversationSeat>
       </LivePause>
     );
   if (mine) return <Ended session={mine} />;
@@ -347,6 +359,21 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
   );
   const hands = raisedHands(tiles).map((x) => x.identity);
   const work = useStageWork(useStageLinger(call));
+  const sharers = useRef<string[]>([]);
+  sharers.current = screenOrder(
+    sharers.current,
+    tiles.map((x) => ({ identity: x.identity, screenOn: x.screen })),
+  );
+  /** The agents' screens this phone couldn't show, until they can or their sharing ends: the tiles have the stage. */
+  const [unseen, setUnseen] = useState<readonly string[]>([]);
+  useEffect(() => {
+    const still = (who: string) => tiles.some((x) => x.identity === who && x.screen);
+    setUnseen((was) => (was.every(still) ? was : was.filter(still)));
+  }, [tiles]);
+  const screen = mainScreen(
+    sharers.current.filter((who) => !unseen.includes(who)),
+    tiles,
+  );
   // The tiles as big as the stage allows, six at most: a "+N" tile stands for the rest.
   const { shown, more } = useMemo(() => stageTiles(tiles), [tiles]);
   const tileWidth = box.width > 0 ? fitSquares(box, shown.length + (more.length ? 1 : 0), SPACE[2]).width : 0;
@@ -475,6 +502,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
         place ? t("call.roster.handPlace", { place }) : null,
         tile.kind === "agent" ? t("call.page.agent") : null,
         tile.muted ? t("call.micOff") : null,
+        tile.chip === "reconnecting" ? t("call.reconnecting") : null,
       ]
         .filter(Boolean)
         .join(", ");
@@ -557,17 +585,12 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
     const ok = await setCamera(!session.camera);
     if (ok === false) toast({ title: t("mobile.phoneCall.cameraBlocked"), icon: "x" });
   };
-  // Its screen as this call shows it: control taken there is shared with everyone here, and the right hand's is the
-  // place its work in this conversation is on.
-  const dms = useDms(orgId).data;
+  // Its screen as this call shows it: control taken there is shared with everyone here.
+  const seatOf = useSeatFor();
   const watch = (agentId: string) => {
-    const ownDm = dms?.some((d) => d.channelId === session.channelId && d.with.id === agentId);
-    const seat = isRightHand(dir.anyAgent(agentId))
-      ? conversationSeat(agentId, ownDm ?? call?.kind === "dm")
-      : undefined;
     // Absent from a server that shares no control.
     const shares = call?.participants.some((p) => p.id === agentId && p.controlledBy !== undefined);
-    openComputer(agentId, seat?.seat, shares ? session.callId : undefined);
+    openComputer(agentId, seatOf(agentId), shares ? session.callId : undefined);
   };
   const tileOf = (tile: Tile, size: number) => (
     <CallTile
@@ -651,11 +674,39 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
           >
             {t("mobile.phoneCall.micBlocked")}
           </Notice>
+        ) : session.micTrouble && session.status === "connected" ? (
+          <Notice tone="danger" icon="micOff" action={{ label: t("call.problem.tryAgain"), onPress: reconnectCall }}>
+            <Text variant="small" tone="ink2">
+              <Text variant="small" style={styles.dropTitle}>
+                {t(`call.micTrouble.${session.micTrouble}`)}
+              </Text>
+              {`  ${t("mobile.phoneCall.micTroubleBody")}`}
+            </Text>
+          </Notice>
         ) : null}
-        {work ? (
-          // Live work on top, the people in a strip under it.
+        {tiles.map((x) =>
+          unseen.includes(x.identity) ? (
+            <ScreenAgain
+              key={x.identity}
+              agentId={x.id}
+              onBack={() => setUnseen((was) => was.filter((who) => who !== x.identity))}
+            />
+          ) : null,
+        )}
+        {work || screen ? (
+          // Live work or a shared screen on top, the people in a strip under it.
           <>
-            <CallWorkView work={work} />
+            {work ? (
+              <CallWorkView work={work} />
+            ) : screen ? (
+              <SharedScreen
+                key={screen.identity}
+                tile={screen}
+                viewer={session.me}
+                onWatch={watch}
+                onGone={() => setUnseen((was) => [...was, screen.identity])}
+              />
+            ) : null}
             <ScrollView
               horizontal
               style={styles.strip}

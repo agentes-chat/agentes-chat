@@ -2,7 +2,8 @@ import type { DesktopViewState } from "@agenteschat/client";
 import { useEffect, useRef, useState } from "react";
 import { DesktopView } from "@/components/desktop/DesktopView";
 import { useOrg } from "@/components/org-context";
-import { liveCanvas } from "@/lib/canvas";
+import { liveCanvas, pictureOf } from "@/lib/canvas";
+import { onUnseen } from "@/lib/unseen";
 import { PersonCursor } from "./PersonCursor";
 
 /**
@@ -11,7 +12,8 @@ import { PersonCursor } from "./PersonCursor";
  * computer gets the agent's face back (`onView`). `driving`: this person is in control of it here, so the view takes
  * their pointer and keys, and it stays on the tile through a drop. `by`: whoever is in control from the call, whose
  * cursor the others see in place of the agent's. `onShape`: the screen's width over its height, once it shows and
- * whenever its computer changes it.
+ * whenever its computer changes it. Nobody seeing the window, the live view goes and its last picture stays, until the
+ * screen is live again; never while this person is in control, whose hold on the computer is that view.
  */
 export default function AgentScreen({
   agentId,
@@ -31,6 +33,17 @@ export default function AgentScreen({
   const { me } = useOrg();
   const box = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState(false);
+  const [unseen, setUnseen] = useState(false);
+  const [still, setStill] = useState<string | null>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    if (driving) return setUnseen(false);
+    return onUnseen(el, (gone) => {
+      if (gone) setStill((was) => pictureOf(el) ?? was);
+      setUnseen(gone);
+    });
+  }, [driving]);
   useEffect(() => {
     // The screen alone: a cover over it has a canvas of its own (its spinner).
     const el = box.current?.querySelector(".dsk-screen");
@@ -47,25 +60,30 @@ export default function AgentScreen({
   }, [live, onShape]);
   return (
     <div ref={box} className="call-agent-screen">
-      <DesktopView
-        tile
-        preview={!driving}
-        wake
-        agentId={agentId}
-        name={name}
-        computer=""
-        // Only its covers read these, and a preview shows none but "opening".
-        edition="selfhost"
-        machine={null}
-        canTakeOver={false}
-        cursor={
-          by === null ? undefined : by === me.user.id ? null : <PersonCursor key={by} agentId={agentId} userId={by} />
-        }
-        onView={(state) => {
-          setLive(driving || state === "live");
-          onView(driving ? "live" : state);
-        }}
-      />
+      {!unseen && (
+        <DesktopView
+          tile
+          preview={!driving}
+          wake
+          agentId={agentId}
+          name={name}
+          computer=""
+          // Only its covers read these, and a preview shows none but "opening".
+          edition="selfhost"
+          machine={null}
+          canTakeOver={false}
+          cursor={
+            by === null ? undefined : by === me.user.id ? null : <PersonCursor key={by} agentId={agentId} userId={by} />
+          }
+          onView={(state) => {
+            setLive(driving || state === "live");
+            if (still && state === "connecting" && !driving) return;
+            setStill(null);
+            onView(driving ? "live" : state);
+          }}
+        />
+      )}
+      {still && <img className="call-agent-screen__still" src={still} alt="" />}
     </div>
   );
 }
