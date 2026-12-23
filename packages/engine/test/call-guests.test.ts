@@ -20,6 +20,7 @@ import {
   insertMessage,
   inviteAgent,
   invitePerson,
+  JOIN_GRACE_MS,
   leaveCall,
   liveCalls,
   makeRecapTasks,
@@ -44,6 +45,7 @@ import {
   voiceReply,
 } from "../src";
 import { callStep } from "../src/calls/now";
+import { callScreenInUse } from "../src/calls/tools";
 import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
@@ -266,6 +268,64 @@ test("an agent that can't be made to forget keeps the guest out, still ringing",
   forgetVoiceConfig();
   await callToken(calls, guest.id, f.org.id, callId);
   expect((await seatOf(callId, guest.id))?.state).toBe("joining");
+});
+
+test("a guest taken out while the agents forget gets no way in", async () => {
+  const { callId, guest } = await directCall("bela");
+  await invite(callId, guest.id);
+  const real = voice.agentNow;
+  voice.agentNow = async (...now) => {
+    await removePerson(calls, f.owner.id, f.org.id, callId, guest.id);
+    return real(...now);
+  };
+  await expect(callToken(calls, guest.id, f.org.id, callId)).rejects.toMatchObject({ code: "call.not_found" });
+  expect(await seatOf(callId, guest.id)).toMatchObject({ state: "left", guest: false });
+  // Nor does a failure to forget ring them again.
+  await invite(callId, guest.id);
+  voice.agentNow = async () => {
+    await removePerson(calls, f.owner.id, f.org.id, callId, guest.id);
+    throw new VoiceServiceError("busy", 503);
+  };
+  await expect(callToken(calls, guest.id, f.org.id, callId)).rejects.toBeInstanceOf(Error);
+  expect(await seatOf(callId, guest.id)).toMatchObject({ state: "left", guest: false });
+});
+
+test("a guest whose device came in before the agents could be made to forget is let go", async () => {
+  const { callId, guest } = await directCall("caio");
+  await invite(callId, guest.id);
+  voice.agentNow = async () => {
+    await callMediaStep(calls, guest.id, f.org.id, callId, { op: "open" } as Parameters<typeof callMediaStep>[4]);
+    throw new VoiceServiceError("busy", 503);
+  };
+  await expect(callToken(calls, guest.id, f.org.id, callId)).rejects.toMatchObject({ code: "call.unavailable" });
+  expect(voice.removed).toContainEqual({ callId, identity: `u:${guest.id}` });
+  expect((await seatOf(callId, guest.id))?.state).toBe("ringing");
+});
+
+test("a guest who left by themselves and comes back at once: the agents forget what was said meanwhile", async () => {
+  const { callId, guest } = await directCall("davi");
+  await invite(callId, guest.id);
+  await callToken(calls, guest.id, f.org.id, callId);
+  await arrive(callId, guest.id);
+  await leaveCall(calls, guest.id, f.org.id, callId);
+  later(10_000);
+  await callToken(calls, guest.id, f.org.id, callId);
+  expect(forgotten()).toEqual([f.agent.id, f.agent.id]);
+});
+
+test("a guest slow to connect still counts as there: nothing of the conversation in between", async () => {
+  const { dm, callId, guest } = await directCall("enzo");
+  await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: dm.id,
+    author: { type: "person", userId: f.owner.id },
+    body: "SECRET-SLOW",
+  });
+  await invite(callId, guest.id);
+  await callToken(calls, guest.id, f.org.id, callId);
+  // Past the time a join has, before the sweep says they never came, their device may still open its session.
+  later(JOIN_GRACE_MS + 5_000);
+  expect(JSON.stringify(await voiceContext(calls, callId, f.agent.id))).not.toContain("SECRET-SLOW");
 });
 
 test("who can't be brought in: a service that can't forget, a person who can't be in calls, a stranger", async () => {
@@ -612,6 +672,28 @@ test("work asked before the guest came: its answer is in the chat, and its quest
   const asked = await handoff(callId, f.owner.id, "And the launch?");
   await sayRunAnswer(calls, { callId, agentId: f.agent.id, runId: asked.run.id, text: "On Friday." });
   expect(voice.said.at(-1)?.text).toBe("On Friday.");
+});
+
+test("older work doesn't put the agent's screen up in front of a guest; work asked with them there does", async () => {
+  const { callId, before } = await guestedCall("bento");
+  const use = (run: { id: string; channelId: string; triggerMessageId: string }) =>
+    callScreenInUse(
+      voice,
+      {
+        db: f.db,
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        runId: run.id,
+        channelId: run.channelId,
+        triggerMessageId: run.triggerMessageId,
+      },
+      "desktop_click",
+    );
+  await use(before.run);
+  expect(voice.shared).toEqual([]);
+  const asked = await handoff(callId, f.owner.id, "And the launch?");
+  await use(asked.run);
+  expect(voice.shared).toEqual([{ callId, agentId: f.agent.id, on: true }]);
 });
 
 test("no step of older work reaches the call while a guest is there, nor the words of anything it waits for", async () => {
