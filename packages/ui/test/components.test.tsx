@@ -1785,16 +1785,31 @@ describe("text and faces that are never cut", () => {
     expect(
       Array.from(tiles.querySelectorAll(".ac-avatar"), (face) => face.classList.contains("ac-avatar--framed")),
     ).toEqual([true, false]);
-    // At work, a face is cut out past its aura: no light runs over the face before it.
-    expect(rule(".ac-avatar-stack > .ac-avatar--running")).toContain("--stack-light: var(--aura-width)");
-    expect(rule(".ac-avatar-stack > .ac-avatar")).toContain("calc(2px + var(--stack-light, 0px))");
-    // Its aura is part of it in the overlap, whatever stands on either side of it.
-    expect(rule(".ac-avatar-stack > .ac-avatar + .ac-avatar")).toContain(
-      "calc(var(--stack-light, 0px) - var(--stack-overlap))",
-    );
-    expect(rule(".ac-avatar-stack > .ac-avatar--running:has(+ .ac-avatar)")).toContain(
-      "margin-inline-end: var(--stack-light)",
-    );
+    // At work, a face's aura is part of it: only the light counts, on both of its sides, and an idle face has none.
+    const undo = applyStyles(css);
+    try {
+      const mixed = render(
+        <AvatarStack>
+          <Avatar name="Nina" size="sm" kind="agent" running />
+          <Avatar name="Theo" size="sm" kind="agent" />
+          <Avatar name="Maya" size="sm" kind="agent" running />
+          <Avatar name="Otis" size="sm" kind="agent" running />
+        </AvatarStack>,
+      ).container;
+      const faces = [...mixed.querySelectorAll(".ac-avatar")];
+      const sides = faces.map((face) =>
+        ["start", "end"].map((side) => px(styleOf(face, `margin-inline-${side}`) || "0px")),
+      );
+      const light = px(styleOf(faces[0] as Element, "--aura-width"));
+      expect(sides).toEqual([
+        [0, light],
+        [-6, 0],
+        [light - 6, light],
+        [light - 6, 0],
+      ]);
+    } finally {
+      undo();
+    }
     const alone = render(<Avatar name="Marina Alves" size="sm" />).container;
     expect(alone.querySelector(".ac-avatar")?.textContent).toBe("MA");
   });
