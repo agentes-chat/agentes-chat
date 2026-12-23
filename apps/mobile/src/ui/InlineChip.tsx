@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Pressable, Text as RNText, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Text as RNText, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable } from "./Pressable";
 import { useContentWidth } from "./pane";
 import { READABLE_MAX } from "./readable";
 import { SPACE } from "./rhythm";

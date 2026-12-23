@@ -15,7 +15,6 @@ import {
 import {
   type AccessibilityActionEvent,
   Platform,
-  Pressable,
   StyleSheet,
   TextInput,
   type TextInputProps,
@@ -33,6 +32,7 @@ import { InlineIcon } from "./InlineIcon";
 import { alignToLabel, buttonUnder, valueUnder } from "./list-row";
 import { MarkIcon } from "./MarkIcon";
 import { MEDIA_ROW } from "./media-row";
+import { Pressable } from "./Pressable";
 import { PRESS_DELAY } from "./PressScale";
 import { cardEdge, withAlpha } from "./palette";
 import { CheckboxMark, CheckMark, Disclosure, MenuMark, RadioMark, ROW_MARK } from "./RowMarks";

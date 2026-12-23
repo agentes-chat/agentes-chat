@@ -1,6 +1,6 @@
 import type { ComponentRef, ReactNode, RefObject } from "react";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   FadeIn,
   FadeOut,
@@ -22,6 +22,7 @@ import {
   type IconName,
   motion,
   PAGE_X,
+  Pressable,
   ROOMY_ROW,
   ROW_PRESS_DELAY,
   RowPressable,

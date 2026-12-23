@@ -1,11 +1,12 @@
 import { type ReactNode, useCallback, useEffect, useRef } from "react";
-import { Platform, Pressable, Text as RNText, ScrollView, type ScrollViewInstance, View } from "react-native";
+import { Platform, Text as RNText, ScrollView, type ScrollViewInstance, View } from "react-native";
 import { Count } from "./Count";
 import { filterSurface } from "./field-surface";
 import { FILTER_CHIP as CHIP, revealFilter } from "./filter-layout";
 import { haptics } from "./haptics";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons.data";
+import { Pressable } from "./Pressable";
 import { useRowSize } from "./RoomyPage";
 import { controlRadius } from "./radius";
 import { TOOL_H, TOUCH } from "./rhythm";

@@ -1,9 +1,10 @@
 import { formatInt } from "@agenteschat/client/lib/format";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, Text as RNText, StyleSheet, View } from "react-native";
+import { Platform, Text as RNText, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { haptics } from "./haptics";
+import { Pressable } from "./Pressable";
 import { PAGE_X } from "./page";
 import { SPACE, TOUCH } from "./rhythm";
 import { rippleOf } from "./ripple";

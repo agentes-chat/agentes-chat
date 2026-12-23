@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   type DerivedValue,
   type SharedValue,
@@ -11,6 +11,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Icon } from "./Icon";
+import { Pressable } from "./Pressable";
 import type { SwipeAction } from "./SwipeRow";
 import { KEY_W, keyEnd, keyShown, keysWidth, LEAD_END, leadWidth, PLATE, WORD_FROM } from "./swipe";
 import { Text } from "./Text";

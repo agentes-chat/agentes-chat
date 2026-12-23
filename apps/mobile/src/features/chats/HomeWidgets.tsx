@@ -2,7 +2,7 @@ import { frozenBoard, homeDashboardPicker, useHomeBoard, useSetHomeDashboard, ty
 import { phoneSpan } from "@agenteschat/ui/widgets/spec";
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
 import {
@@ -10,6 +10,7 @@ import {
   type IconName,
   ListRow,
   PAGE_X,
+  Pressable,
   ROOMY_ROW,
   SideScroll,
   Text,

@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Platform, Pressable, Text as RNText, View, type ViewStyle } from "react-native";
+import { Platform, Text as RNText, View, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Count } from "./Count";
 import type { FiltersProps } from "./Filters";
 import { haptics } from "./haptics";
 import { Icon } from "./Icon";
+import { Pressable } from "./Pressable";
 import { controlRadius } from "./radius";
 import { TOUCH } from "./rhythm";
 import { rippleOf } from "./ripple";

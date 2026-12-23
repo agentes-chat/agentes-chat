@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { BarButton, drawsBarButton } from "./BarButton";
 import { BAR_BUTTON, barGlassTint } from "./bar-button";
 import { Glass, liquidHere } from "./Glass";
 import { Icon, type IconName } from "./Icon";
+import { Pressable } from "./Pressable";
 import { PressScale } from "./PressScale";
 import { TOOL_H, TOUCH } from "./rhythm";
 import { useTheme } from "./theme";

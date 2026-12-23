@@ -1,8 +1,9 @@
-import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { ACT_LINE } from "./ActLine";
 import { Count } from "./Count";
 import { Icon } from "./Icon";
 import { ROOMY_ROW } from "./list-row";
+import { Pressable } from "./Pressable";
 import { useRowSize } from "./RoomyPage";
 import { rippleOf } from "./ripple";
 import { Text } from "./Text";

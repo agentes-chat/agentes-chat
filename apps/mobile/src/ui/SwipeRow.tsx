@@ -1,12 +1,13 @@
 import { NavigationContext } from "expo-router/react-navigation";
 import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Dimensions, Platform, Pressable, StyleSheet, View } from "react-native";
+import { Dimensions, Platform, StyleSheet, View } from "react-native";
 import { GestureDetector, type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { haptics } from "./haptics";
 import { heldTouch } from "./held-touch";
 import type { IconName } from "./Icon";
+import { Pressable } from "./Pressable";
 import { SwipeBehind } from "./SwipeBehind";
 import { SwipeKeys } from "./SwipeKeys";
 import {
