@@ -480,14 +480,26 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 const int = (v: unknown, fallback: number, min: number, max: number) =>
   typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback;
 
+/** A tab's title: the site's words, on one line. */
+const tabTitle = (title: string) => neutralizeUntrusted(title).replace(/\s+/g, " ").trim().slice(0, 80);
+
 /**
- * What every answer of a browser step carries: the profile it ran in, for the chat's chip (`meta.browser.steps`), and
- * that its browser had no window on the agent's desktop.
+ * What every answer of a browser step carries: the profile it ran in, for the chat's chip (`meta.browser.steps`), that
+ * its browser had no window on the agent's desktop, and the tab it is on (null: a blank one).
  */
-const linkData = (linked: { profile: { id: string; name: string } | null; offDesktop: () => boolean }) => ({
-  ...(linked.profile ? { browserProfile: linked.profile } : {}),
-  ...(linked.offDesktop() ? { offDesktop: true } : {}),
-});
+const linkData = (linked: {
+  profile: { id: string; name: string } | null;
+  offDesktop: () => boolean;
+  tabs: () => BrowserTabs | undefined;
+}) => {
+  const tabs = linked.tabs();
+  const tab = tabs?.open.find((t) => t.current);
+  return {
+    ...(linked.profile ? { browserProfile: linked.profile } : {}),
+    ...(linked.offDesktop() ? { offDesktop: true } : {}),
+    ...(tabs ? { tab: tab?.host ? { title: tabTitle(tab.title), host: tab.host.slice(0, 100) } : null } : {}),
+  };
+};
 
 /**
  * Files stay out of shared profiles for now: the profile's folder isn't the agent's, so a file to send or a
@@ -710,7 +722,7 @@ const offDesktopLine = (off: boolean) =>
 function tabsLine(t: BrowserTabs | undefined): string {
   if (!t || (t.count <= 1 && !t.closed)) return "";
   const name = (tab: BrowserTabs["open"][number]) => {
-    const title = neutralizeUntrusted(tab.title).replace(/\s+/g, " ").trim().slice(0, 80);
+    const title = tabTitle(tab.title);
     return title ? `"${title}" (${tab.host})` : tab.host;
   };
   const own = t.open.find((tab) => tab.current);
@@ -2464,6 +2476,7 @@ export function createBrowserToolSource(
           ctx,
           { command: "close", args: [], timeoutSeconds: COMMAND_SECONDS },
           () => "Closed. Logins stay saved.",
+          () => ({ tab: null }),
         );
       },
       { restarts: true },

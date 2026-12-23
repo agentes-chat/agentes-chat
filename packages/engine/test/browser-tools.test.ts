@@ -1085,6 +1085,35 @@ test("a browser_do's timing says what its commands waited on before they ran, su
   });
 });
 
+test("a browser step's answer names the tab it is on, and says when no window of it shows on the desktop", async () => {
+  const b = await browserSetup();
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: BROWSER_SCOPE }]);
+  b.s.status = { protocol: BROWSER_FAST_PROTOCOL };
+  const extra: Record<string, unknown> = {};
+  const look = () => page('- button "Save" [ref=e1]', "https://shop.example/cart?token=made-up-token");
+  b.s.respond = (r) =>
+    r.op === "browser.batch"
+      ? { answers: r.commands.map((c) => (c.command === "snapshot" ? look() : ok())), ...extra }
+      : { ...look(), ...extra };
+  const dataOf = async (name: string, input: Record<string, unknown> = {}) => (await b.call(name, input)).data;
+  const open = { steps: [{ do: "open", url: "https://shop.example/cart?token=made-up-token" }] };
+  // An older runner says nothing of its tabs.
+  expect(await dataOf("browser_do", open)).not.toHaveProperty("tab");
+  extra.tabs = {
+    count: 2,
+    open: [
+      { title: "Other", host: "other.example" },
+      { title: `Cart\n${"x".repeat(200)}`, host: "shop.example", current: true },
+    ],
+  };
+  const done = await dataOf("browser_do", open);
+  expect(done?.tab).toEqual({ title: `Cart ${"x".repeat(75)}`, host: "shop.example" });
+  expect(done).not.toHaveProperty("offDesktop");
+  Object.assign(extra, { offDesktop: true, tabs: { count: 1, open: [{ title: "", host: "", current: true }] } });
+  expect(await dataOf("browser_read")).toMatchObject({ tab: null, offDesktop: true });
+  expect(await dataOf("browser_close")).toMatchObject({ tab: null });
+});
+
 test("the computer the browser runs on is remembered for the live view, take over and Stop", async () => {
   const b = await browserSetup();
   await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);

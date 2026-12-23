@@ -168,7 +168,11 @@ async function somethingToShow(hub: MachineCaller | undefined, at: CallScreenAt)
  * it, and the screen goes off again when that fails. The agent reads why with its next answer
  * (`CALL_SCREEN_EMPTY_NOTE`).
  */
-export async function showAskedScreen(deps: CallsDeps, call: { id: string; orgId: string; channelId: string }, agentId: string) {
+export async function showAskedScreen(
+  deps: CallsDeps,
+  call: { id: string; orgId: string; channelId: string },
+  agentId: string,
+) {
   const at = { db: deps.db, orgId: call.orgId, agentId, channelId: call.channelId };
   if (await somethingToShow(deps.hub, at)) return;
   // Asked off, or shown by its work, meanwhile: that holds.
@@ -261,10 +265,7 @@ export async function callScreenInUse(
   shownRuns.add(ctx.runId);
   const live = await askedCallOf(ctx.db, ctx);
   if (!live || live.screenBy === "stopped") return;
-  if (
-    (!tool.startsWith("desktop_") && !(await callScreenShows(ctx))) ||
-    !(await leftSomethingToSee(ctx, tool, seen))
-  ) {
+  if ((!tool.startsWith("desktop_") && !(await callScreenShows(ctx))) || !(await leftSomethingToSee(ctx, tool, seen))) {
     // Out of sight now, or nothing open: it may still go on to its desktop, or back from a profile to its own browser.
     shownRuns.delete(ctx.runId);
     return;
@@ -273,6 +274,27 @@ export async function callScreenInUse(
   await voice.shareAgent(ctx.orgId, live.id, ctx.agentId, true);
   // Asked off while it was turning on.
   if (await screenStopped(ctx.db, live.id, ctx.agentId)) await voice.shareAgent(ctx.orgId, live.id, ctx.agentId, false);
+}
+
+/** Whether the agent has another run at work in the conversation. */
+export async function otherWork(
+  db: Executor,
+  run: { orgId: string; agentId: string; channelId: string; runId: string },
+): Promise<boolean> {
+  const [busy] = await db
+    .select({ id: agentRuns.id })
+    .from(agentRuns)
+    .where(
+      and(
+        eq(agentRuns.orgId, run.orgId),
+        eq(agentRuns.agentId, run.agentId),
+        eq(agentRuns.channelId, run.channelId),
+        ne(agentRuns.id, run.runId),
+        inArray(agentRuns.status, ["queued", "running"]),
+      ),
+    )
+    .limit(1);
+  return busy !== undefined;
 }
 
 /**
@@ -285,21 +307,7 @@ export async function callScreenIdle(
   input: { orgId: string; callId: string; agentId: string; runId: string },
 ) {
   const live = await liveCallOf(deps.db, input.orgId, input.agentId, { id: input.callId });
-  if (live?.screenBy !== "work") return;
-  const [busy] = await deps.db
-    .select({ id: agentRuns.id })
-    .from(agentRuns)
-    .where(
-      and(
-        eq(agentRuns.orgId, input.orgId),
-        eq(agentRuns.agentId, input.agentId),
-        eq(agentRuns.channelId, live.channelId),
-        ne(agentRuns.id, input.runId),
-        inArray(agentRuns.status, ["queued", "running"]),
-      ),
-    )
-    .limit(1);
-  if (busy) return;
+  if (live?.screenBy !== "work" || (await otherWork(deps.db, { ...input, channelId: live.channelId }))) return;
   await deps.voice.shareAgent(input.orgId, input.callId, input.agentId, false);
   await setScreenBy(deps.db, input.callId, input.agentId, null);
 }

@@ -6,10 +6,13 @@ import {
   applyVoiceEvents,
   browserOnDesktop,
   CALL_ASK_GUIDANCE,
+  CALL_NOW_EVERY_MS,
   type CallsEngine,
+  callPage,
   callScreenIdle,
   callScreenInUse,
   callScreenShows,
+  callStep,
   createCallVoiceToolSource,
   createChannel,
   createJobHandlers,
@@ -29,6 +32,7 @@ import {
   spokenRunEnded,
   startOrJoinCall,
   type ToolContext,
+  type ToolDefinition,
   voiceContext,
   voiceControl,
   voiceHandoff,
@@ -554,6 +558,56 @@ test("its work shows its screen only once it left something to see there", async
   await endCall(calls, call.id, "empty");
 });
 
+test("the voice service hears the step and the page of work asked in a call: what changed, at most every 2 s", async () => {
+  const { room, call } = await callWithAgent("asks-now");
+  const { messageId } = await voiceHandoff(calls, {
+    callId: call.id,
+    agentId: f.agent.id,
+    speaker: `u:${f.owner.id}`,
+    text: "Open the dashboard for us",
+  });
+  const runId = crypto.randomUUID();
+  const at = { db: f.db, orgId: f.org.id, agentId: f.agent.id, channelId: room.id };
+  const ctx = { ...at, runId, triggerMessageId: messageId };
+  const tool = (name: string, scope = "") => ({ name, scope }) as ToolDefinition;
+  const on = (title: string, host = "example.com") => ({ content: "", data: { tab: { title, host } } });
+  await callStep(voice, ctx, tool("browser_do", "browser:use"));
+  expect(voice.nows).toEqual([{ step: "Browsing the web" }]);
+  // The same step again, one that says nothing, and pages it went through meanwhile: nothing more yet.
+  await callStep(voice, ctx, tool("browser_do", "browser:use"));
+  await callStep(voice, ctx, tool("share_call_screen"));
+  await callPage(voice, ctx, on("Sign in"));
+  await callPage(voice, ctx, on("Dashboard"));
+  await callPage(voice, ctx, { content: "no page in this one" });
+  expect(voice.nows).toHaveLength(1);
+  await Bun.sleep(CALL_NOW_EVERY_MS + 100);
+  expect(voice.nows.slice(1)).toEqual([{ page: { title: "Dashboard", host: "example.com" } }]);
+  // Work a chat message asked for is nobody's to hear in a call.
+  const chat = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: room.id,
+    author: { type: "person", userId: f.owner.id },
+    body: "hello",
+  });
+  await callStep(
+    voice,
+    { ...ctx, runId: crypto.randomUUID(), triggerMessageId: chat.id },
+    tool("desktop_do", "desktop:use"),
+  );
+  expect(voice.nows).toHaveLength(2);
+  // Its work ends with a step still waiting to go out: the step is cleared, once nothing else of its runs there.
+  await callStep(voice, ctx, tool("desktop_do", "desktop:use"));
+  const mine = eq(schema.agentRuns.triggerMessageId, messageId);
+  await f.db.update(schema.agentRuns).set({ status: "running" }).where(mine);
+  await sayRunAnswer(calls, { callId: call.id, agentId: f.agent.id, runId, status: "canceled" });
+  expect(voice.nows).toHaveLength(2);
+  await f.db.update(schema.agentRuns).set({ status: "done" }).where(mine);
+  await sayRunAnswer(calls, { callId: call.id, agentId: f.agent.id, runId, status: "canceled" });
+  await Bun.sleep(CALL_NOW_EVERY_MS + 100);
+  expect(voice.nows.slice(2)).toEqual([{ step: null }]);
+  await endCall(calls, call.id, "empty");
+}, 15_000);
+
 test("a screen someone asked for stays when the agent's work ends; one only its work opened leaves", async () => {
   await onDesktopComputer();
   const { room, call } = await callWithAgent("asks-keeps-screen");
@@ -712,6 +766,7 @@ test("an agent that may use its browser alone shows it in a call; what's off is 
   const ctx = { ...at, channelId: room.id, runId: "" } as ToolContext;
   const share = (await createCallVoiceToolSource(calls).tools(ctx)).find((t) => t.name === "share_call_screen");
   if (!share) throw new Error("not listed in the call");
+  const showable: boolean[] = [];
   const reply = async () => {
     await voiceReply(
       calls,
@@ -722,7 +777,7 @@ test("an agent that may use its browser alone shows it in a call; what's off is 
         messages: [{ role: "user", content: "Can you show us your screen?" }],
         maxTokens: 50,
       },
-      () => {},
+      (_text, screen) => showable.push(screen),
     );
     return JSON.stringify(f.provider.calls.at(-1)?.request.messages.at(-1)?.content);
   };
@@ -735,7 +790,10 @@ test("an agent that may use its browser alone shows it in a call; what's off is 
   // Granted: it goes on, with no permission to use the desktop itself.
   expect((await share.execute({ show: true }, ctx)).isError).toBeFalsy();
   expect(voice.shared.at(-1)).toMatchObject({ on: true });
+  expect(showable.at(-1)).toBe(false);
   expect(await reply()).not.toContain("Your screen can't show");
+  // The voice service hears of it with the answer itself: it read its context as the agent joined.
+  expect(showable.at(-1)).toBe(true);
   const watched = () => desktopTarget(f.db, { isLocal: () => true }, f.org.id, f.agent.id, "desktop", f.owner.id);
   expect(await watched()).toMatchObject({ machineId: machine.id });
   expect(await agentUsesScreen(f.db, f.org.id, f.agent.id, "desktop")).toBe(false);

@@ -116,3 +116,23 @@ test("people: the room's count; no room is nobody; anything unclear is null, nev
   expect(await serviceAnswering(405)?.people("org", CALL)).toBeNull();
   expect(await serviceAnswering(200, {})?.people("org", CALL)).toBeNull();
 });
+
+test("what an agent's work is on goes to its seat in the call; a service that doesn't know the route changes nothing", async () => {
+  const asked: { url: string; body: unknown }[] = [];
+  const voice = createVoiceService({
+    url: "https://voice.example.com/",
+    token: "test-token-not-real",
+    fetch: (async (url: string, init: RequestInit) => {
+      asked.push({ url, body: JSON.parse(String(init.body)) });
+      return Response.json({ error: "no such route" }, { status: 404 });
+    }) as unknown as typeof fetch,
+  });
+  await voice?.agentNow("org", CALL, "agent", { step: null, page: { title: "Dashboard", host: "example.com" } });
+  expect(asked).toEqual([
+    {
+      url: `https://voice.example.com/v1/calls/${CALL}/agents/agent/now`,
+      body: { step: null, page: { title: "Dashboard", host: "example.com" } },
+    },
+  ]);
+  await expect(serviceAnswering(400)?.agentNow("org", CALL, "agent", { step: null })).rejects.toThrow();
+});

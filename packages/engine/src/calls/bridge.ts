@@ -62,6 +62,7 @@ import {
   setScreenBy,
 } from "./calls";
 import { agentCamera, officeLinks } from "./camera";
+import { forgetCallRun } from "./now";
 import { markedLine } from "./recap";
 import { applyRecordingEvent, liveRecordingOf, startRecording, stopRecording } from "./recordings";
 import {
@@ -70,6 +71,7 @@ import {
   callScreenOff,
   callScreenOffJob,
   callScreenShows,
+  otherWork,
   showAskedScreen,
 } from "./tools";
 import type { CallRoomEvent, VoiceEvent } from "./types";
@@ -576,7 +578,7 @@ export async function voiceReply(
     speaker?: string;
     signal?: AbortSignal;
   },
-  onDelta: (text: string) => void,
+  onDelta: (text: string, screen: boolean) => void,
 ) {
   const { call, seat } = await liveCallWith(deps, input.callId, input.agentId);
   const screen = input.screen ? await screenSeen(deps, call, input.screen) : null;
@@ -627,7 +629,7 @@ export async function voiceReply(
     // On every answer, screen or not: tools lead the cached prefix, so a share starting or ending keeps the cache.
     tools: [SCREEN_TOOL],
     maxTokens: input.maxTokens,
-    onDelta,
+    onDelta: (text) => onDelta(text, off === null),
     ...(input.signal ? { signal: input.signal } : {}),
   });
   return { costNanoUsd: result.costNanoUsd, usageRecordId: result.usageRecordId };
@@ -1196,6 +1198,10 @@ export async function sayRunAnswer(
       db,
       callScreenOffJob({ orgId: call.orgId, callId: call.id, agentId: input.agentId, runId: input.runId }, nowOf(deps)),
     );
+  // Nothing of it is under way anymore, unless other work of its in the call is. The page stays: it is still open.
+  forgetCallRun(input.runId);
+  if (call?.state === "live" && p?.state === "in" && !(await otherWork(db, { ...call, ...input })))
+    void deps.voice.agentNow(call.orgId, call.id, input.agentId, { step: null }).catch(() => {});
   const unsaid = input.text?.trim();
   if (unsaid && call) {
     if (call.state === "live" && p?.state === "in") {
