@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { type ApiClient, ApiError, useLeaveChannel } from "@agenteschat/client";
 import { useState } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
@@ -14,6 +14,7 @@ import {
   moveTo,
   openChat,
   pass,
+  running,
   sockets,
   toMe,
 } from "../chat";
@@ -33,6 +34,7 @@ import {
   words,
 } from "../render";
 
+const { frameClock } = await import("../../src/agent/clock");
 const { ChatScreen } = await import("../../src/features/chat/ChatScreen");
 const { composerLift, listKeyboardRoom } = await import("../../src/features/chat/dock-height");
 const { RealtimeProvider } = await import("../../src/providers/realtime");
@@ -47,10 +49,8 @@ function News() {
 /** Not yet placed: a trace of it, no more. */
 const HIDDEN = 0.05;
 /** How much of the conversation shows: next to nothing until it is placed. */
-const shown = () =>
-  Math.min(
-    ...[...above(on().getAllByText(/newest|Achei a causa/)[0] as Element)].map((at) => styleOf(at).opacity ?? 1),
-  );
+const shown = (some = /newest|Achei a causa/) =>
+  Math.min(...[...above(on().getAllByText(some)[0] as Element)].map((at) => styleOf(at).opacity ?? 1));
 /** Where the list was sent, and how much of it showed then. */
 const watchMoves = (then = () => {}) => {
   const { moves } = chatList;
@@ -381,6 +381,25 @@ describe("opening", () => {
     expect(shown()).toBe(HIDDEN);
     await goBy(2000);
     expect(shown()).toBe(1);
+  });
+
+  test("where nobody wrote yet there is nothing to place: who works there shows at once, and faces at rest move", async () => {
+    let held = 0;
+    const holds = spyOn(frameClock, "holdIdle").mockImplementation(() => {
+      held++;
+      return () => void held--;
+    });
+    const state = seedState();
+    state.messages = [];
+    state.activeRuns = { [ENG_ID]: [running(ENG_ID)] };
+    await openChat({ state, over: <Before set={holdTimers} /> });
+    expect(shown(/thinking/)).toBe(1);
+
+    state.activeRuns = {};
+    await openChat({ state, over: <Before set={holdTimers} /> });
+    expect(words()).toContain("Say hi in #eng");
+    expect(held).toBe(0);
+    holds.mockRestore();
   });
 });
 

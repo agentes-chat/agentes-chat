@@ -773,6 +773,7 @@ function Chat({
     headerHeight,
     lift,
     showList: listShows,
+    empty: !loading && !showList,
     rowsRef,
     seekQuietly,
     rowData,

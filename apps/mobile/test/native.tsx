@@ -1242,7 +1242,9 @@ function LegendList({ ref, refScrollView: _s, ...props }: Props) {
       reportContentInset: noop,
     }),
   );
-  useEffect(() => void (chatList.ready && props.onReady?.()), []);
+  // As the list itself: with no row laid out it never says so.
+  const laidOut = props.data.length > 0;
+  useEffect(() => void (chatList.ready && laidOut && props.onReady?.()), [laidOut]);
   return <FlatList {...props} />;
 }
 standIn("@legendapp/list/keyboard", () => ({ KeyboardAwareLegendList: LegendList }));

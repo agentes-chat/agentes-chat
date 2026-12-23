@@ -183,6 +183,7 @@ export function useListPlacement({
   headerHeight,
   lift,
   showList,
+  empty,
   rowsRef,
   seekQuietly,
   rowData,
@@ -200,6 +201,8 @@ export function useListPlacement({
   headerHeight: number;
   lift: number;
   showList: boolean;
+  /** It came with nothing in it: there is no list to place. */
+  empty: boolean;
   rowsRef: ConversationActions["rowsRef"];
   seekQuietly: ConversationActions["seekQuietly"];
   rowData: Pick<ChatRows, "rows" | "rowsComplete" | "rowsCompleteRef" | "shownMessages">;
@@ -377,7 +380,8 @@ export function useListPlacement({
   const revealDuration = useLatest(() => listRevealMs(movement, !settled));
   // Until then the conversation's skeleton stands where the messages will (`ChatSkeleton`), and leaves as they fade in.
   const placed = useValueOf(cachedSlide ? WAITING_FOR_SLIDE : listPlaced);
-  useEffect(() => holdWhileOpening(listPlaced, frameClock.holdIdle), [listPlaced]);
+  // An empty one is there at once: held, the right hand's hello was over before anything moved.
+  useEffect(() => (empty ? undefined : holdWhileOpening(listPlaced, frameClock.holdIdle)), [empty, listPlaced]);
   // Opening at the latest message (no "Novas" line to open at, no message asked for): set once the lists say so.
   const opensAtEnd = useRef(false);
   const revealing = useRef(false);
@@ -496,6 +500,13 @@ export function useListPlacement({
     if (Platform.OS === "android" && listPlaced.get() && aimed.current === 0) afterLayout(aimed, restoreOpeningEnd);
     revealOpened();
   }, [aimed, listPlaced, restoreOpeningEnd, revealOpened]);
+  // Someone at work where nobody wrote yet: a list with no row never says it is ready, and there is nothing to place.
+  const noRows = showList && shownRows.length === 0;
+  useEffect(() => {
+    if (!noRows) return;
+    listReady.current = true;
+    revealOpened();
+  }, [noRows, revealOpened]);
   useEffect(() => {
     if (!rowsComplete) return;
     if (PERF_BENCH) markChatOpening("rowsComplete");
