@@ -282,11 +282,12 @@ export function SwitchComputerDialog({
               aria-label={t("outage.dialog.whereLabel")}
               value={value}
               onValueChange={setTarget}
+              layout="list"
               options={options}
             />
           )}
-          {!firstOpen && <p className="small muted outage-dialog__none">{t("outage.dialog.none")}</p>}
-          <p className="outage-dialog__h outage-dialog__h--gap">
+          {!firstOpen && <p className="small muted">{t("outage.dialog.none")}</p>}
+          <p className="outage-dialog__h">
             <HintLine
               name={t("common.about", { label: t("outage.dialog.who") })}
               hint={t("outage.dialog.hint", { name: o.name })}
