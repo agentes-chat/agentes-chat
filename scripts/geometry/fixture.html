@@ -12,6 +12,7 @@
   .fx-row { position: relative; padding: 8px 12px; }
   .fx-row::before { content: ""; position: absolute; z-index: -1; border-radius: 10px; }
   .bad-platein::before { inset: 2px -10px; }
+  .fx-dotted::before { content: ""; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; background: #15803d; }
   .bad-platein--line { border-top: 1px solid #ccc; }
   .bad-platein--line::before, .good-platein::before { inset: 0; }
   .bad-cardbleed, .good-cardbleed { margin-inline: calc(-1 * var(--card-pad)); }
@@ -78,6 +79,7 @@
 
 <div class="inline" style="width: 260px; align-items: flex-start"><span style="flex: none; width: 24px">i</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span class="bad-wordwrap">Não consegui chamar o <b>Atlas</b>: só quem cuida dele pode</span></span><span style="flex: none; white-space: nowrap">Deixar Ana falar com ele</span></div>
 <div class="inline" style="width: 260px; flex-wrap: wrap; align-items: flex-start"><span style="flex: none; width: 24px">i</span><span style="flex: 1 1 10em; min-width: 0; display: flex; flex-direction: column"><span class="good-wordwrap">Não consegui chamar o <b>Atlas</b>: só quem cuida dele pode</span></span><span style="flex: none; margin-inline-start: auto; white-space: nowrap">Deixar Ana falar com ele</span></div>
+<div class="inline" style="width: 200px"><span style="flex: none; width: 24px">i</span><span class="good-wordwrap--clamp" style="flex: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere">Extraordinariamente-longa-sem-espaco-algum-no-nome-da-pasta</span><span style="flex: none; width: 24px">x</span></div>
 <div class="good-wordwrap--cjk" style="width: 150px; font-size: 12px; line-height: 16px">予約確認のメッセージが二重に送信される問題を修正する打ち合わせ</div>
 <!-- A grouped request beside its clock in a narrow thread, even on a wide screen. -->
 <article class="ac-msg ac-msg--agent ac-msg--grouped" data-look="bubbles" data-bare data-bubble-face data-text-size="xl" style="width: 304px">
@@ -116,6 +118,7 @@
 
 <span class="ac-btn--icon bad-plate" style="display: inline-flex; width: 32px; height: 32px; align-items: flex-start"><svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg></span>
 <span class="ac-btn--icon good-plate" style="display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center"><svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg></span>
+<span class="ac-btn--icon fx-dotted good-plate--dot" style="position: relative; display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center"><svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg></span>
 <button type="button" class="fx__clear bad-plate--clear" style="box-sizing: border-box; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 1px 6px; border: 0"><svg width="14" height="14"><path d="M0 0h14v14H0z"/></svg></button>
 <button type="button" class="fx__clear good-plate--clear" style="box-sizing: border-box; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0"><svg width="14" height="14"><path d="M0 0h14v14H0z"/></svg></button>
 
