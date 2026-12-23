@@ -9,6 +9,7 @@ import {
 import { mix } from "../sky/math";
 import { cellHash } from "../sky/workspace";
 import {
+  type CityPlan,
   dayGround,
   nightSky,
   nightTones,
@@ -259,6 +260,47 @@ function city(s: Scene) {
   const { words } = data;
   const color = POSTER_COLORS.city;
   const base = Math.round(wide ? h - 196 : story ? h * 0.735 : h - 330);
+  const room = wide ? 800 : w - 2 * side;
+  const [head, headStyle] = fitted(pen, heading(s), room, sans(s, wide ? 32 : 38, 600, { alpha: 0.82 }));
+  const total = words.tokens(data.tokens);
+  const number: PenText = { font: "dot", weight: 900, size: wide ? 190 : 236, color: s.ink };
+  const wanted = pen.measure(total, number);
+  if (wanted > (wide ? 700 : room)) number.size = Math.floor((number.size * (wide ? 700 : room)) / wanted);
+  number.track = -number.size * 0.02;
+  const y = top + number.size * 0.86;
+  const [unit, unitStyle] = fitted(pen, words.unit, room, sans(s, wide ? 38 : 48, 600));
+  const line = look.cost && words.cost ? `${words.line}, ${words.cost}` : words.line;
+  const [under, underStyle] = fitted(pen, line, room, sans(s, wide ? 32 : 40, 400, { alpha: 0.8 }));
+  const underY = y + (wide ? 104 : 132);
+
+  const towers = data.days.map((day, i): Tower => {
+    const parts = data.agents.map((a) => ({ color: gradientOf(a.color), value: a.days[i] ?? 0 }));
+    const rest = day - parts.reduce((sum, p) => sum + p.value, 0);
+    return {
+      total: day,
+      parts: [...parts, { color: look.night ? OTHERS_NIGHT : OTHERS_DAY, value: Math.max(0, rest) }],
+    };
+  });
+  const cityUpTo = (tall: number) =>
+    planCity({ x: side - 14, y: base - tall, w: w - 2 * side + 28, h: tall }, towers, 12, 0.9);
+  // The record day's face stands on its building, its words beside it on the side with room.
+  const mark = wide ? 78 : 92;
+  const recordTotal = data.days[data.record] ?? 0;
+  const markLeft = (p: CityPlan) =>
+    Math.max(side - 14, Math.min(w - side - mark, towerLeft(p, data.record) + p.width / 2 - mark / 2));
+  // The city never reaches the words over it: beside them (a wide picture) it may stand taller.
+  const low = base - underY - 28 - mark;
+  const wordsEnd =
+    side + 24 + Math.max(pen.measure(unit, unitStyle), pen.measure(under, underStyle), Math.min(wanted, 700));
+  const beside = wide ? cityUpTo(360) : null;
+  const clear =
+    beside &&
+    markLeft(beside) > wordsEnd &&
+    towers.every((t, i) => towerLeft(beside, i) > wordsEnd || towerTop(beside, t.total) > underY + 20);
+  const plan = beside && clear ? beside : cityUpTo(Math.min(story ? 700 : 500, low));
+  const markX = markLeft(plan);
+  const markY = towerTop(plan, recordTotal) - mark;
+
   if (look.night)
     nightSky(pen, w, h, {
       color,
@@ -266,50 +308,31 @@ function city(s: Scene) {
       horizon: base / h,
       glow: 1,
       stars: 0.0026,
-      quiet: { x: 0, y: 0, w: wide ? 900 : w, h: wide ? 420 : story ? 660 : 530 },
+      quiet: [
+        { x: 0, y: 0, w: wide ? 900 : w, h: wide ? 420 : story ? 660 : 530 },
+        { x: markX - 400, y: markY, w: 800 + mark, h: mark },
+      ],
     });
   else dayGround(pen, w, h, base, color);
 
-  const room = wide ? 800 : w - 2 * side;
-  const [head, headStyle] = fitted(pen, heading(s), room, sans(s, wide ? 32 : 38, 600, { alpha: 0.82 }));
   pen.text(head, side, top, headStyle);
-  const total = words.tokens(data.tokens);
-  const number: PenText = { font: "dot", weight: 900, size: wide ? 190 : 236, color: s.ink };
-  const wanted = pen.measure(total, number);
-  if (wanted > (wide ? 700 : room)) number.size = Math.floor((number.size * (wide ? 700 : room)) / wanted);
-  number.track = -number.size * 0.02;
-  const y = top + number.size * 0.86;
   pen.text(r >= 1 ? total : words.tokens(data.tokens * easeOut(r * 1.5)), side - number.size * 0.04, y, number);
-  const [unit, unitStyle] = fitted(pen, words.unit, room, sans(s, wide ? 38 : 48, 600));
   pen.text(unit, side, y + (wide ? 58 : 74), unitStyle);
-  const line = look.cost && words.cost ? `${words.line}, ${words.cost}` : words.line;
-  const [under, underStyle] = fitted(pen, line, room, sans(s, wide ? 32 : 40, 400, { alpha: 0.8 }));
-  pen.text(under, side, y + (wide ? 104 : 132), underStyle);
-
-  const tall = wide ? 360 : story ? 700 : 500;
-  const towers = data.days.map((total, i): Tower => {
-    const parts = data.agents.map((a) => ({ color: gradientOf(a.color), value: a.days[i] ?? 0 }));
-    const rest = total - parts.reduce((sum, p) => sum + p.value, 0);
-    return { total, parts: [...parts, { color: look.night ? OTHERS_NIGHT : OTHERS_DAY, value: Math.max(0, rest) }] };
-  });
-  const plan = planCity({ x: side - 14, y: base - tall, w: w - 2 * side + 28, h: tall }, towers, 12, 0.9);
+  pen.text(under, side, underY, underStyle);
   paintCity(pen, plan, towers, r, !look.night);
 
   const best = data.agents[0];
   const shown = stretch(r, 0.62, 0.8);
-  const recordTotal = data.days[data.record] ?? 0;
   if (best && shown > 0 && recordTotal > 0) {
-    const size = wide ? 78 : 92;
-    const middle = towerLeft(plan, data.record) + plan.width / 2;
-    const x = Math.max(side - 14, Math.min(w - side - size, middle - size / 2));
-    const at = towerTop(plan, recordTotal) - size - (1 - shown) * 40;
+    const size = mark;
+    const x = markX;
+    const at = markY - (1 - shown) * 40;
     pen.group({ alpha: shown }, () => {
       face(pen, best, x, at, size, { happy: true });
       const big = sans(s, wide ? 27 : 32, 600);
       const small = sans(s, wide ? 25 : 30, 400, { alpha: 0.82 });
       const value = `${words.recordDay}, ${words.recordTokens}`;
       const width = Math.max(pen.measure(words.record, big), pen.measure(value, small));
-      // Beside the face, on the side with room.
       const left = x + size + 18 + width <= w - side + 14;
       const tx = left ? x + size + 18 : x - 18;
       const align = left ? "left" : "right";
@@ -375,7 +398,7 @@ function team(s: Scene) {
       horizon: base / h,
       glow: 0.86,
       stars: 0.0022,
-      quiet: { x: 0, y: 0, w: wide ? 700 : w, h: wide ? 560 : story ? 600 : 460 },
+      quiet: [{ x: 0, y: 0, w: wide ? 700 : w, h: wide ? 560 : story ? 600 : 460 }],
     });
   else dayGround(pen, w, h, base, color);
   const room = wide ? 560 : w - 2 * side;
@@ -469,7 +492,7 @@ function night(s: Scene) {
     horizon: (base / h) * 1.12,
     glow: 0.7,
     stars: 0.005,
-    quiet: { x: 0, y: 0, w: wide ? 860 : w, h: wide ? 520 : story ? 860 : 660 },
+    quiet: [{ x: 0, y: 0, w: wide ? 860 : w, h: wide ? 520 : story ? 860 : 660 }],
   });
   paintMoon(pen, w - side - (wide ? 90 : 84), wide ? 170 : story ? 330 : 190, wide ? 88 : 96, 6);
   const room = wide ? 640 : w - 2 * side;

@@ -40,14 +40,14 @@ export interface SkyLook {
   glow: number;
   stars: number;
   /** Where words go: no stars there. */
-  quiet: Box;
+  quiet: readonly Box[];
 }
 
 export function nightSky(pen: Pen, width: number, height: number, o: SkyLook) {
   const w = Math.ceil(width / o.px);
   const h = Math.ceil(height / o.px);
-  const q = o.quiet;
-  const key = ["night", o.color, o.px, w, h, o.horizon.toFixed(3), o.glow, o.stars, q.w, q.h].join("|");
+  const quiet = o.quiet.map((b) => [b.x, b.y, b.x + b.w, b.y + b.h].map((v) => Math.round(v / o.px)));
+  const key = ["night", o.color, o.px, w, h, o.horizon.toFixed(3), o.glow, o.stars, ...quiet.flat()].join("|");
   const art = artOf(key, w, h, (data) => {
     const shades = nightTones(o.color);
     const tones = shades.map(pixelOf);
@@ -60,8 +60,8 @@ export function nightSky(pen: Pen, width: number, height: number, o: SkyLook) {
         const f = 0.02 + o.glow * v ** 2.7 * (0.86 + 0.14 * Math.sin(u * 5.1 + 0.8)) + 0.035 * Math.sin(u * 7 + v * 4);
         const at = y * w + x;
         data[at] = tones[ditherIndex(f, tones.length - 1, x, y)] ?? 0;
-        const free = x * o.px > q.x + q.w || y * o.px > q.y + q.h;
-        if (v >= 0.72 || !free || cellHash(x, y) <= 1 - o.stars) continue;
+        if (v >= 0.72 || cellHash(x, y) <= 1 - o.stars) continue;
+        if (quiet.some(([l = 0, t = 0, r = 0, b = 0]) => x >= l && x <= r && y >= t && y <= b)) continue;
         const big = x > 1 && y > 1 && cellHash(x + 13, y + 307) < 0.1;
         data[at] = big || cellHash(x + 7, y + 3) > 0.55 ? star : dim;
         if (big) {
