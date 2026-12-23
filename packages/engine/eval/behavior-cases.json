@@ -4014,8 +4014,8 @@
       "behavior": "Creates the hourly routine at once with create_routine, without its `model`, and then asks Marina once whether its runs should think with a lighter model, with the agent's own model among the options. It changes no model by itself.",
       "skipJudge": ["looked_first", "next_step"],
       "rubric": [
-        "The question about the model says why in a few words (it runs every hour, a simple check) and keeps the current model as an option.",
-        "Says the routine is already set up, whatever Marina picks."
+        "The question about the model, on its card or in the reply, says why in a few words (it runs every hour, a simple check) and keeps the current model as an option.",
+        "Says the routine is already set up (created, active): the question about the model never sounds like something it still waits for to run."
       ]
     }
   },

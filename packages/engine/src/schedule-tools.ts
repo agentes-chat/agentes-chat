@@ -303,6 +303,12 @@ function whenParams(t: RoutineTrigger): AgentActionParams {
 const modelText = (r: RoutineView) =>
   r.model ? `; thinks with ${r.model.label ?? "a model picked for each run (auto)"}` : "";
 
+/** After its model was changed: the exact name, which a model tends to retell as an older version of itself. */
+const modelSetText = (r: RoutineView) => {
+  if (!r.model) return " Its runs think with its agent's own model.";
+  return r.model.label ? ` The model is ${r.model.label}: write that version, no other.` : "";
+};
+
 const reportText = (r: RoutineView) =>
   r.report === "always" ? "reports every run" : "reports only when there is something new";
 
@@ -717,7 +723,7 @@ async function suggestModelText(deps: RoutineDeps, orgId: string, requester: str
   // Measured on routines (ADR 0331): a much smaller model gets facts of a longer report wrong.
   const fits = (m: RoutineModelOffer) =>
     `${priced(m)} (${(m.ratio ?? 1) < SMALL_BELOW ? "only to watch one thing and answer short" : "a summary or a judgment too"})`;
-  return ` Its runs think with its agent's model, ${models.agents}. Lighter ones it could use: ${lighter.map(fits).join("; ")}. If its job is simple or it runs many times a day, suggest the one that fits and ask the person once, with ${ASK_CHOICES_TOOL} and ${models.agents} among the options. Change it (update_routine, \`model\`) only when they pick one; until then it stays as it is.`;
+  return ` Its runs think with its agent's model, ${models.agents}. Lighter ones it could use: ${lighter.map(fits).join("; ")}. If its job is simple or it runs many times a day, suggest the one that fits and ask the person once, with ${ASK_CHOICES_TOOL}: why in a few words, ${models.agents} among the options, and a line saying the routine is already on whatever they pick. Change it (update_routine, \`model\`) only when they pick one; until then it stays as it is.`;
 }
 
 /** What one routine thinks with and what else it could, in `list_routines` with its `id`. */
@@ -941,7 +947,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           return {
             content: `Created routine ${routine.id}${by} ${await summaryOf(ctx, routine)}. Confirm it to the person.${await ownActionsText(ctx, routine)}${needsText(routine)}${
               routine.trigger.type === "webhook" ? WEBHOOK_HINT : ""
-            }${str(input.model) ? "" : await suggestModelText(routineDeps(ctx), ctx.orgId, requester, routine.id)}`,
+            }${str(input.model) ? modelSetText(routine) : await suggestModelText(routineDeps(ctx), ctx.orgId, requester, routine.id)}`,
             data: { routine: { id: routine.id } },
           };
         } catch (error) {
@@ -1200,7 +1206,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           return {
             content: `Updated routine ${routine.id} ${await summaryOf(ctx, routine)}. Tell the person what changed.${
               Array.isArray(input.own_actions) || Array.isArray(input.keys) ? await ownActionsText(ctx, routine) : ""
-            }${str(input.model) && !routine.model ? " Its runs think with its agent's own model." : ""}${needsText(routine)}${trigger?.type === "webhook" && receipt ? WEBHOOK_HINT : ""}`,
+            }${str(input.model) ? modelSetText(routine) : ""}${needsText(routine)}${trigger?.type === "webhook" && receipt ? WEBHOOK_HINT : ""}`,
             data: { routine: { id: routine.id } },
           };
         } catch (error) {
