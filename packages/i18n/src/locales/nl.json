@@ -18010,6 +18010,20 @@
         "off": "Gesprekken opnemen staat hier niet aan."
       }
     },
+    "meeting": {
+      "forbidden": "Jouw rol kan Lodi niet naar externe vergaderingen sturen. Een admin kan het toestaan bij Rollen.",
+      "off": "Lodi kan hier nog niet meedoen aan externe vergaderingen.",
+      "platformOff": "Lodi komt nu niet in dit soort vergaderingen. Probeer het later opnieuw.",
+      "alreadyThere": "Lodi zit al in deze vergadering.",
+      "otherWorkspace": "Lodi zit al in deze vergadering, gestuurd vanuit een andere werkruimte. De samenvatting gaat naar wie Lodi heeft gestuurd.",
+      "busy": "Alle plekken van Lodi zijn nu bezet. Probeer het over een paar minuten opnieuw.",
+      "workspaceFull": "Lodi zit al in zoveel vergaderingen als deze werkruimte tegelijk kan hebben. Beëindig er een om Lodi hierheen te sturen.",
+      "callLive": "Lodi is al bezig in dit gesprek. Beëindig die vergadering of stuur de link in een ander kanaal.",
+      "dailyLimit": "Lodi heeft vandaag voor deze werkruimte om toegang tot te veel vergaderingen gevraagd. Probeer het morgen opnieuw.",
+      "voiceCapped": "Deze werkruimte heeft de spreektijd van deze maand opgebruikt.",
+      "linkGone": "Stuur de link van de vergadering opnieuw.",
+      "notSender": "Alleen wie Lodi naar deze vergadering heeft gestuurd, kan het opnieuw vragen."
+    },
     "surface": {
       "off": "Het koppelen van chat-apps is uitgezet. Laad opnieuw om je instellingen te zien zoals ze nu zijn.",
       "notAllowed": "Een chat-app koppelen is nog niet open voor je account. Gebruik de app hier tot het opengaat.",
@@ -27300,6 +27314,47 @@
       "disk": "De opnameserver had geen ruimte meer voordat de video was bewaard.",
       "storage": "De bestandsopslag van deze workspace heeft de video geweigerd.",
       "other": "De video kon niet worden bewaard."
+    }
+  },
+  "callMeeting": {
+    "starting": "Lodi is onderweg",
+    "waiting": "Lodi vraagt om binnen te komen. De host moet Lodi toelaten.",
+    "admitMeet": "Open in Meet de lijst met mensen. Lodi AI staat bij de mogelijke risico's: druk op ⋮ ernaast en laat Lodi AI toe.",
+    "admitTeams": "Laat Lodi AI in Teams toe vanuit de wachtruimte. Kijk ook bij de verdachte deelnemers.",
+    "in": "Lodi zit in de vergadering",
+    "sees": "De vergadering ziet <b>{{what}}</b>",
+    "screenOf": "Scherm van {{name}}",
+    "aFile": "een bestand",
+    "stopShowing": "Niet meer tonen",
+    "askAgain": "Opnieuw vragen",
+    "anotherLink": "Andere link sturen",
+    "seeRecap": "Samenvatting bekijken",
+    "copySetting": "Naam van de instelling kopiëren",
+    "otherWorks": "Een link van {{platform}} werkt wel.",
+    "ended": {
+      "not_admitted": "Niemand heeft Lodi binnengelaten",
+      "refused_by_host": "De host zei nee",
+      "refused_by_platform": "{{platform}} weigerde Lodi voordat de host iets zag",
+      "sign_in_needed": "Deze vergadering laat alleen ingelogde mensen toe, dus Lodi kon niet meedoen",
+      "check_needed": "Deze vergadering vroeg om een controle die alleen een mens kan doen, dus Lodi is weggegaan",
+      "bots_blocked": "Dit bedrijf laat geen AI-gasten toe. Hun Teams-beheerder kan dat wijzigen.",
+      "removed": "Lodi is verwijderd",
+      "meeting_ended": "De vergadering is afgelopen",
+      "asked_to_leave": "Lodi is gevraagd om weg te gaan",
+      "alone": "Iedereen is weg, dus Lodi ook",
+      "quiet": "Er werd een tijd niet gesproken, dus Lodi is weggegaan",
+      "time_limit": "Lodi is na 3 uur weggegaan",
+      "lost": "Lodi heeft de verbinding verloren",
+      "page_changed": "Lodi komt nu niet in {{platform}}. We zijn ermee bezig.",
+      "left": "Lodi heeft de vergadering verlaten",
+      "canceled": "Geannuleerd voordat Lodi binnen was",
+      "other": "Lodi zit niet meer in de vergadering"
+    },
+    "outside": "Externe vergadering",
+    "busy": "Lodi zit vanaf hier in een externe vergadering",
+    "view": {
+      "camera": "{{name}} · AI · luistert",
+      "editing": "{{name}} is aan het bewerken"
     }
   },
   "callRecap": {

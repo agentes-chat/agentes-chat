@@ -95,8 +95,7 @@ export function createMeetingClient(token: string, send = browserFetch) {
   return {
     ...client,
     /** An agent at work in what the meeting is shown: its name and look. */
-    agent: async (id: string) =>
-      parseResponse<MeetingAgent>(await client.fetch(`${MEETING_API}agents/${enc(id)}`, {})),
+    agent: async (id: string) => parseResponse<MeetingAgent>(await client.fetch(`${MEETING_API}agents/${enc(id)}`, {})),
   };
 }
 

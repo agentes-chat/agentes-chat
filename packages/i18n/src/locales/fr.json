@@ -18541,6 +18541,20 @@
         "off": "L'enregistrement des appels n'est pas activé ici."
       }
     },
+    "meeting": {
+      "forbidden": "Votre rôle ne peut pas envoyer Lodi à des réunions externes. Un admin peut l'autoriser dans Rôles.",
+      "off": "Lodi ne peut pas encore rejoindre de réunions externes ici.",
+      "platformOff": "Lodi ne peut pas entrer dans ce type de réunion pour l'instant. Réessayez plus tard.",
+      "alreadyThere": "Lodi est déjà dans cette réunion.",
+      "otherWorkspace": "Lodi est déjà dans cette réunion, envoyé depuis un autre espace de travail. Le résumé va à la personne qui l'a envoyé.",
+      "busy": "Toutes les places de Lodi sont prises pour l'instant. Réessayez dans quelques minutes.",
+      "workspaceFull": "Lodi est déjà dans autant de réunions que cet espace de travail peut en avoir à la fois. Terminez-en une pour envoyer Lodi ici.",
+      "callLive": "Lodi est déjà occupé dans cette conversation. Terminez l'autre réunion ou envoyez le lien dans un autre canal.",
+      "dailyLimit": "Lodi a demandé à rejoindre trop de réunions pour cet espace de travail aujourd'hui. Réessayez demain.",
+      "voiceCapped": "Cet espace de travail a utilisé tout son temps de voix du mois.",
+      "linkGone": "Envoyez à nouveau le lien de la réunion.",
+      "notSender": "Seule la personne qui a envoyé Lodi à cette réunion peut redemander."
+    },
     "surface": {
       "off": "La liaison des apps de chat a été désactivée. Rechargez pour voir vos paramètres tels qu'ils sont maintenant.",
       "notAllowed": "Relier une app de chat n'est pas encore ouvert à votre compte. Continuez à utiliser l'app ici en attendant.",
@@ -27964,6 +27978,47 @@
       "disk": "Le serveur d'enregistrement n'avait plus de place avant que la vidéo soit gardée.",
       "storage": "Le stockage de fichiers de ce workspace a refusé la vidéo.",
       "other": "La vidéo n'a pas pu être gardée."
+    }
+  },
+  "callMeeting": {
+    "starting": "Lodi est en route",
+    "waiting": "Lodi demande à entrer. L'organisateur doit laisser entrer Lodi.",
+    "admitMeet": "Dans Meet, ouvrez la liste des personnes. Lodi AI y est classé parmi les risques potentiels : appuyez sur ⋮ à côté, puis autorisez son entrée.",
+    "admitTeams": "Dans Teams, laissez entrer Lodi AI depuis la salle d'attente. Regardez aussi parmi les participants suspects.",
+    "in": "Lodi est dans la réunion",
+    "sees": "La réunion voit <b>{{what}}</b>",
+    "screenOf": "Écran de {{name}}",
+    "aFile": "un fichier",
+    "stopShowing": "Ne plus montrer",
+    "askAgain": "Redemander",
+    "anotherLink": "Envoyer un autre lien",
+    "seeRecap": "Voir le résumé",
+    "copySetting": "Copier le nom du réglage",
+    "otherWorks": "Un lien {{platform}} fonctionne.",
+    "ended": {
+      "not_admitted": "Personne n'a laissé entrer Lodi",
+      "refused_by_host": "L'organisateur a dit non",
+      "refused_by_platform": "{{platform}} a refusé Lodi avant que l'organisateur ne voie quoi que ce soit",
+      "sign_in_needed": "Cette réunion n'accepte que les personnes connectées à un compte, Lodi n'a donc pas pu entrer",
+      "check_needed": "Cette réunion a demandé une vérification que seule une personne peut faire, Lodi est donc parti",
+      "bots_blocked": "Cette entreprise n'accepte pas les invités IA. Son admin Teams peut changer cela.",
+      "removed": "Lodi a été retiré",
+      "meeting_ended": "La réunion est terminée",
+      "asked_to_leave": "On a demandé à Lodi de partir",
+      "alone": "Tout le monde est parti, Lodi aussi",
+      "quiet": "Personne n'a parlé pendant un moment, Lodi est donc parti",
+      "time_limit": "Lodi est parti après 3 heures",
+      "lost": "Lodi a perdu la connexion",
+      "page_changed": "Lodi ne peut pas entrer dans {{platform}} pour l'instant. Nous nous en occupons.",
+      "left": "Lodi a quitté la réunion",
+      "canceled": "Annulé avant l'entrée de Lodi",
+      "other": "Lodi n'est plus dans la réunion"
+    },
+    "outside": "Réunion externe",
+    "busy": "Lodi est dans une réunion externe, envoyé d'ici",
+    "view": {
+      "camera": "{{name}} · IA · à l'écoute",
+      "editing": "{{name}} modifie le fichier"
     }
   },
   "callRecap": {

@@ -17345,6 +17345,20 @@
         "off": "Perekaman panggilan belum dinyalakan di sini."
       }
     },
+    "meeting": {
+      "forbidden": "Peranmu tidak bisa mengirim Lodi ke rapat luar. Admin bisa mengizinkannya di Peran.",
+      "off": "Lodi belum bisa ikut rapat luar di sini.",
+      "platformOff": "Lodi tidak bisa masuk ke jenis rapat ini sekarang. Coba lagi nanti.",
+      "alreadyThere": "Lodi sudah ada di rapat ini.",
+      "otherWorkspace": "Lodi sudah ada di rapat ini, dikirim dari ruang kerja lain. Ringkasannya dikirim ke orang yang mengirim Lodi.",
+      "busy": "Semua tempat Lodi sedang terpakai. Coba lagi beberapa menit lagi.",
+      "workspaceFull": "Lodi sudah berada di rapat sebanyak yang bisa dimiliki ruang kerja ini sekaligus. Akhiri salah satu untuk mengirim Lodi ke sini.",
+      "callLive": "Lodi sedang sibuk di percakapan ini. Akhiri rapat itu, atau kirim tautannya di kanal lain.",
+      "dailyLimit": "Lodi sudah meminta masuk ke terlalu banyak rapat untuk ruang kerja ini hari ini. Coba lagi besok.",
+      "voiceCapped": "Ruang kerja ini sudah memakai semua waktu suaranya bulan ini.",
+      "linkGone": "Kirim lagi tautan rapatnya.",
+      "notSender": "Hanya orang yang mengirim Lodi ke rapat ini yang bisa meminta lagi."
+    },
     "surface": {
       "off": "Penautan aplikasi chat sudah dimatikan. Muat ulang untuk melihat pengaturanmu yang sekarang.",
       "notAllowed": "Menautkan aplikasi chat belum dibuka untuk akunmu. Tetap pakai aplikasi di sini sampai dibuka.",
@@ -26428,6 +26442,47 @@
       "disk": "Server rekaman kehabisan ruang sebelum videonya tersimpan.",
       "storage": "Penyimpanan file workspace ini menolak video tersebut.",
       "other": "Video tidak bisa disimpan."
+    }
+  },
+  "callMeeting": {
+    "starting": "Lodi sedang menuju ke sana",
+    "waiting": "Lodi meminta masuk. Penyelenggara harus mengizinkan Lodi masuk.",
+    "admitMeet": "Di Meet, buka daftar orang. Lodi AI ada di kelompok yang mungkin berisiko: tekan ⋮ di sebelahnya, lalu izinkan masuk.",
+    "admitTeams": "Di Teams, izinkan Lodi AI masuk dari ruang tunggu. Lihat juga daftar yang mencurigakan.",
+    "in": "Lodi ada di rapat",
+    "sees": "Rapat melihat <b>{{what}}</b>",
+    "screenOf": "Layar {{name}}",
+    "aFile": "sebuah file",
+    "stopShowing": "Berhenti menampilkan",
+    "askAgain": "Minta lagi",
+    "anotherLink": "Kirim tautan lain",
+    "seeRecap": "Lihat ringkasan",
+    "copySetting": "Salin nama setelannya",
+    "otherWorks": "Tautan {{platform}} bisa dipakai.",
+    "ended": {
+      "not_admitted": "Tidak ada yang mengizinkan Lodi masuk",
+      "refused_by_host": "Penyelenggara menolak",
+      "refused_by_platform": "{{platform}} menolak Lodi sebelum penyelenggara melihat apa pun",
+      "sign_in_needed": "Rapat ini hanya menerima orang yang sudah masuk dengan akun, jadi Lodi tidak bisa ikut",
+      "check_needed": "Rapat ini meminta pemeriksaan yang hanya bisa dilakukan manusia, jadi Lodi keluar",
+      "bots_blocked": "Perusahaan ini tidak mengizinkan tamu AI. Admin Teams mereka bisa mengubahnya.",
+      "removed": "Lodi dikeluarkan",
+      "meeting_ended": "Rapat sudah berakhir",
+      "asked_to_leave": "Lodi diminta keluar",
+      "alone": "Semua orang keluar, jadi Lodi juga keluar",
+      "quiet": "Tidak ada yang berbicara cukup lama, jadi Lodi keluar",
+      "time_limit": "Lodi keluar setelah 3 jam",
+      "lost": "Koneksi Lodi terputus",
+      "page_changed": "Lodi tidak bisa masuk ke {{platform}} sekarang. Kami sedang menanganinya.",
+      "left": "Lodi keluar dari rapat",
+      "canceled": "Dibatalkan sebelum Lodi masuk",
+      "other": "Lodi sudah tidak ada di rapat"
+    },
+    "outside": "Rapat luar",
+    "busy": "Lodi sedang di rapat luar yang dikirim dari sini",
+    "view": {
+      "camera": "{{name}} · AI · mendengarkan",
+      "editing": "{{name}} sedang mengedit"
     }
   },
   "callRecap": {

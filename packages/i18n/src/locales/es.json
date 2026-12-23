@@ -18466,6 +18466,20 @@
         "off": "La grabación de llamadas no está activada aquí."
       }
     },
+    "meeting": {
+      "forbidden": "Tu rol no puede enviar a Lodi a reuniones externas. Un admin puede permitirlo en Roles.",
+      "off": "Lodi todavía no puede entrar a reuniones externas desde aquí.",
+      "platformOff": "Lodi no puede entrar a este tipo de reunión ahora. Vuelve a intentarlo más tarde.",
+      "alreadyThere": "Lodi ya está en esta reunión.",
+      "otherWorkspace": "Lodi ya está en esta reunión, enviado desde otro espacio de trabajo. El resumen le llega a quien lo envió.",
+      "busy": "Todos los lugares de Lodi están ocupados ahora. Vuelve a intentarlo en unos minutos.",
+      "workspaceFull": "Lodi ya está en tantas reuniones como este espacio de trabajo puede tener a la vez. Termina una para enviar a Lodi aquí.",
+      "callLive": "Lodi ya está ocupado en esta conversación. Termina esa reunión o envía el enlace en otro canal.",
+      "dailyLimit": "Lodi pidió entrar a demasiadas reuniones de este espacio de trabajo hoy. Vuelve a intentarlo mañana.",
+      "voiceCapped": "Este espacio de trabajo ya usó su tiempo de voz del mes.",
+      "linkGone": "Envía otra vez el enlace de la reunión.",
+      "notSender": "Solo quien envió a Lodi a esta reunión puede volver a pedir."
+    },
     "surface": {
       "off": "Se desactivó la vinculación de apps de chat. Recarga para ver tu configuración como está ahora.",
       "notAllowed": "Vincular una app de chat todavía no está abierto para tu cuenta. Sigue usando la app aquí hasta que se abra.",
@@ -27813,6 +27827,47 @@
       "disk": "El servidor de grabación se quedó sin espacio antes de guardar el video.",
       "storage": "El almacenamiento de archivos de este workspace rechazó el video.",
       "other": "No se pudo guardar el video."
+    }
+  },
+  "callMeeting": {
+    "starting": "Lodi va en camino",
+    "waiting": "Lodi está pidiendo entrar. Quien organiza tiene que dejar entrar a Lodi.",
+    "admitMeet": "En Meet, abre la lista de personas. Lodi AI está en el grupo de posibles riesgos: presiona ⋮ a su lado y permite la entrada.",
+    "admitTeams": "En Teams, deja entrar a Lodi AI desde la sala de espera. Mira también en la lista de sospechosos.",
+    "in": "Lodi está en la reunión",
+    "sees": "La reunión ve <b>{{what}}</b>",
+    "screenOf": "Pantalla de {{name}}",
+    "aFile": "un archivo",
+    "stopShowing": "Dejar de mostrar",
+    "askAgain": "Pedir otra vez",
+    "anotherLink": "Enviar otro enlace",
+    "seeRecap": "Ver el resumen",
+    "copySetting": "Copiar el nombre de la opción",
+    "otherWorks": "Un enlace de {{platform}} funciona.",
+    "ended": {
+      "not_admitted": "Nadie dejó entrar a Lodi",
+      "refused_by_host": "Quien organiza dijo que no",
+      "refused_by_platform": "{{platform}} rechazó a Lodi antes de que quien organiza viera algo",
+      "sign_in_needed": "Esta reunión solo deja entrar a quien inició sesión, así que Lodi no pudo entrar",
+      "check_needed": "Esta reunión pidió una verificación que solo puede hacer una persona, así que Lodi salió",
+      "bots_blocked": "Esta empresa no deja entrar a invitados de IA. Su admin de Teams puede cambiarlo.",
+      "removed": "Sacaron a Lodi de la reunión",
+      "meeting_ended": "La reunión terminó",
+      "asked_to_leave": "Le pidieron a Lodi que saliera",
+      "alone": "Todos salieron, así que Lodi también",
+      "quiet": "Nadie habló por un rato, así que Lodi salió",
+      "time_limit": "Lodi salió después de 3 horas",
+      "lost": "Lodi perdió la conexión",
+      "page_changed": "Lodi no puede entrar a {{platform}} ahora. Ya lo estamos resolviendo.",
+      "left": "Lodi salió de la reunión",
+      "canceled": "Cancelado antes de que Lodi entrara",
+      "other": "Lodi ya no está en la reunión"
+    },
+    "outside": "Reunión externa",
+    "busy": "Lodi está en una reunión externa, enviado desde aquí",
+    "view": {
+      "camera": "{{name}} · IA · escuchando",
+      "editing": "{{name}} está editando"
     }
   },
   "callRecap": {
