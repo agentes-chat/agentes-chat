@@ -256,13 +256,6 @@ export function eventWhen(t: TFunction, locale: string, e: CalendarEvent, today:
   return days(join(t, word(start), from), join(t, word(end), to));
 }
 
-/** A call can be joined from this long before its event starts, as who is in it is told from then on. */
-const CALL_EARLY_MS = 5 * 60_000;
-
-/** Whether an event's page has Join: until it is over, and for a call here not days before it. */
-export const mayJoin = (e: Pick<CalendarEvent, "start" | "end" | "call">, now: Date) =>
-  new Date(e.end) > now && (!e.call || new Date(e.start).getTime() - CALL_EARLY_MS <= now.getTime());
-
 /**
  * What Join opens: the channel's call (only on a server with calls, for who sees the channel), the outside meeting, or
  * nothing.

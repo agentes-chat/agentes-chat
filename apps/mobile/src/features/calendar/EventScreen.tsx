@@ -11,6 +11,7 @@ import {
   canEditEvent,
   eventLink,
   eventZoneNote,
+  mayJoin,
   myRsvp,
   type RsvpStatus,
   startOfDay,
@@ -52,17 +53,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId, useNow, useOrgId } from "../shared/hooks";
 import { useCallPlaces, useJoin, useWhoIsIn } from "./hooks";
 import { KindIcon } from "./KindIcon";
-import {
-  eventsByKey,
-  eventWhen,
-  isSeries,
-  mayJoin,
-  offersLodi,
-  readRange,
-  repeatWord,
-  seriesOf,
-  whereText,
-} from "./logic";
+import { eventsByKey, eventWhen, isSeries, offersLodi, readRange, repeatWord, seriesOf, whereText } from "./logic";
 
 /** A participant's face, filling the grouped row's leading column; the icons stand in the middle of it. */
 const FACE = GROUPED_ROW.lead;

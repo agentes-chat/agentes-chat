@@ -261,6 +261,17 @@ test("a guest reads the meeting and answers; the switch and the menu are who edi
   expect(pressable("Options")).toBeNull();
 });
 
+test("my own event asks me nothing; one that is over has nothing to join or send", async () => {
+  const state = withCalls(withRightHand(seedState()), { meetings: {} });
+  const rsvp = [{ ...walter, status: "accepted" as const }];
+  await eventPage(state, event({ location: MEET, rsvp }));
+  expect(pressable("Join")).not.toBeNull();
+  expect(pressable("Not going")).toBeNull();
+  await eventPage(state, event({ location: MEET, rsvp, start: ago(120), end: ago(75) }));
+  expect(pressable("Join")).toBeNull();
+  expect(pressable("Lodi joins")).toBeNull();
+});
+
 test("the largest text size: a call on now keeps its words and its Join", async () => {
   await show(<CalendarScreen />, { state: withCalls(), server: calendarIs([event(inCall)]), fontScale: 3 });
   expect(words()).toContain("Launch review");
