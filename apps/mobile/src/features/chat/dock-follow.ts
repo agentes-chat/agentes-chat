@@ -32,7 +32,7 @@ const SHRINK_FRAMES = 4;
 const EASED_MS = 260;
 const GLIDED_MS = 420;
 const LOOK_AGAIN_MS = 120;
-/** How many more times it is looked at while it glides: a list that never says it landed is let be. */
+/** How many more times it is looked at while it moves: a list that never says it landed is let be. */
 const LOOKS = 12;
 
 export interface DockFollowDeps {
@@ -50,6 +50,11 @@ export interface DockFollowDeps {
   atEnd: () => boolean;
   /** The list is on its way to its end, or starts on the next frame. */
   gliding: () => boolean;
+  /**
+   * The keyboard is on its way in or out, the list with it: on Android each of its frames puts the list at a place of
+   * its own, and a glide sent meanwhile pulls it two ways.
+   */
+  keyboardMoves: () => boolean;
   /** How far the list is from its end (pt). */
   short: () => number;
   /** Takes the list on to its end. */
@@ -87,13 +92,15 @@ export function createDockFollow(opening: number, deps: DockFollowDeps): DockFol
     cancel = null;
     moving = false;
   };
-  const look = (aim: number, ms: number, again = LOOKS) => {
+  const look = (aim: number, ms: number, again = LOOKS, typed = false) => {
     cancel = deps.later(() => {
       cancel = null;
       moving = false;
       const mine = deps.aim() === aim && !deps.held() && deps.focused();
-      if (mine && again > 0 && deps.gliding()) {
-        look(aim, LOOK_AGAIN_MS, again - 1);
+      const typing = deps.keyboardMoves();
+      // Once more after a keyboard that just stopped: how far the list is comes a moment after it.
+      if (mine && again > 0 && (typed || typing || deps.gliding())) {
+        look(aim, LOOK_AGAIN_MS, again - 1, typing);
         return;
       }
       owed = null;

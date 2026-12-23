@@ -15,6 +15,7 @@ function conversation(at: { opening?: number; end?: number } = {}) {
     held: false,
     atEnd: true,
     gliding: false,
+    typing: false,
     short: at.end ?? 0,
     aim: 0,
   };
@@ -34,6 +35,7 @@ function conversation(at: { opening?: number; end?: number } = {}) {
     held: () => is.held,
     atEnd: () => is.atEnd,
     gliding: () => is.gliding,
+    keyboardMoves: () => is.typing,
     short: () => is.short,
     toEnd: () => said.push("to the end"),
     aim: () => is.aim,
@@ -167,6 +169,36 @@ test("while the list glides it is looked at again, not hurried", () => {
   follow.take(138);
   pass(60_000);
   expect(heard()).toEqual(["hold 138", "tell 138"]);
+});
+
+test("a keyboard on its way takes the list with it: nothing is sent until it has stopped", () => {
+  // A swipe to answer: the field takes the quoted words, and the keyboard starts as the list is still easing.
+  const { follow, is, heard, pass } = conversation();
+  follow.take(115);
+  expect(heard()).toEqual(["ease 115"]);
+  is.typing = true;
+  is.short = 180;
+  pass(500);
+  expect(heard()).toEqual([]);
+  // Just stopped: how far the list is comes a moment later.
+  is.typing = false;
+  pass(100);
+  expect(heard()).toEqual([]);
+  is.short = 0;
+  pass(2000);
+  expect(heard()).toEqual([]);
+});
+
+test("a list the keyboard left short of its end goes on to it", () => {
+  const { follow, is, heard, pass } = conversation();
+  follow.take(115);
+  is.typing = true;
+  pass(400);
+  heard();
+  is.typing = false;
+  is.short = 33;
+  pass(2000);
+  expect(heard()).toEqual(["to the end"]);
 });
 
 test("a finger, a hold or another destination calls off what was left", () => {

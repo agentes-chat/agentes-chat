@@ -49,6 +49,8 @@ export interface ListEnd {
   move: (height: number, how: RoomMove) => void;
   /** All the list keeps under its last message with the dock this tall: the keyboard's room too, as it is now. */
   roomWith: (height: number) => number;
+  /** The keyboard is on its way in or out. */
+  keyboardMoves: () => boolean;
   /** The person started dragging the list. */
   dragStarted: () => void;
   /** The list came to rest after a drag or a fling. */
@@ -97,10 +99,12 @@ export function useListEnd({
   // The person's finger is on the list, and whether the keys followed it.
   const dragging = useSharedValue(false);
   const keysDragged = useSharedValue(false);
+  const moving = useSharedValue(false);
   useKeyboardHandler(
     {
       onStart: (e) => {
         "worklet";
+        moving.set(true);
         if (e.height > 0) anyTarget.set(e.height);
         if (freeze.get()) return;
         if (e.height > 0) target.set(e.height);
@@ -124,6 +128,7 @@ export function useListEnd({
       },
       onEnd: (e) => {
         "worklet";
+        moving.set(false);
         lastHeight.set(e.height);
         if (freeze.get()) return;
         room.set(listKeyboardRoom(e.height, target.get(), lift));
@@ -199,6 +204,7 @@ export function useListEnd({
   );
   const move = useCallback((height: number, how: RoomMove) => scheduleOnUI(put, height, how), [put]);
   const roomWith = useCallback((height: number) => room.get() + gap.get() + height, [room, gap]);
+  const keyboardMoves = useCallback(() => moving.get(), [moving]);
   useAnimatedReaction(
     () => gap.get(),
     (next, previous) => {
@@ -213,5 +219,5 @@ export function useListEnd({
   const dragSettled = useCallback(() => {
     if (!keysDragged.get()) dragging.set(false);
   }, [dragging, keysDragged]);
-  return { end, floor, move, roomWith, dragStarted, dragSettled };
+  return { end, floor, move, roomWith, keyboardMoves, dragStarted, dragSettled };
 }

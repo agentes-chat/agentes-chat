@@ -41,7 +41,7 @@ export function useDockFollow({
   watchList: () => void;
 }) {
   const { aimed, atEnd, dock, dragging, gliding, listRef, movement, readHold } = follow;
-  const { move, roomWith } = listEnd;
+  const { move, roomWith, keyboardMoves } = listEnd;
   const held = useLatest(() => readHold || dragging.current);
   // The screen's `atEnd` is false while the list is still on its way down to a message just sent: the list's own follow
   // (`maintainScrollAtEnd`) is on then, and is what counts.
@@ -61,6 +61,7 @@ export function useDockFollow({
       held,
       atEnd: followsEnd,
       gliding: () => gliding.current || (listRef.current?.getState().isGlidingToEnd ?? false),
+      keyboardMoves,
       short: () => listRef.current?.getState().distanceFromEnd ?? 0,
       toEnd,
       aim: () => aimed.current,
