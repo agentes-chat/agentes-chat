@@ -8845,7 +8845,7 @@
     },
     "gitlab_git_write": {
       "label": "推送分支（git push）",
-      "description": "将提交推送到 agentes/{agent}/… 分支：绝不推送到默认分支，不强制推送，不推送标签。删除分支和推送到他人的分支需要先审批。"
+      "description": "将提交推送到 agentes/{agent}/… 分支：绝不推送到默认分支，不强制推送，不推送标签。删除分支和推送到他人的分支需要先审批，除非智能体设为“从不询问”。"
     },
     "gitlab_pr_write": {
       "label": "创建 Merge request",
@@ -8857,7 +8857,7 @@
     },
     "bitbucket_git_write": {
       "label": "推送分支（git push）",
-      "description": "将提交推送到 agentes/{agent}/… 分支：绝不推送到默认分支，不强制推送，不推送标签。删除分支和推送到他人的分支需要先审批。"
+      "description": "将提交推送到 agentes/{agent}/… 分支：绝不推送到默认分支，不强制推送，不推送标签。删除分支和推送到他人的分支需要先审批，除非智能体设为“从不询问”。"
     },
     "bitbucket_pr_write": {
       "label": "创建 Pull Request",
@@ -8869,7 +8869,7 @@
     },
     "git_git_write": {
       "label": "推送分支（git push）",
-      "description": "将提交推送到 agentes/{agent}/… 分支：绝不推送到默认分支，不强制推送，不推送标签。删除分支和推送到他人的分支需要先审批。"
+      "description": "将提交推送到 agentes/{agent}/… 分支：绝不推送到默认分支，不强制推送，不推送标签。推送到他人的分支需要先审批，除非智能体设为“从不询问”。"
     },
     "github_git_read": {
       "label": "克隆仓库（git）",
@@ -8877,7 +8877,7 @@
     },
     "github_git_write": {
       "label": "推送分支（git push）",
-      "description": "将提交推送到 agentes/{agent}/… 分支：绝不推送到默认分支，不强制推送，不推送标签。删除分支和推送到他人的分支需要先审批。"
+      "description": "将提交推送到 agentes/{agent}/… 分支：绝不推送到默认分支，不强制推送，不推送标签。删除分支和推送到他人的分支需要先审批，除非智能体设为“从不询问”。"
     },
     "telegram_messages_read": {
       "label": "读取消息",
@@ -21132,7 +21132,7 @@
         "testingOnPhone": "在手机上测试了",
         "waitingForDevice": "等待了设备",
         "readingDashboards": "查看了仪表盘",
-        "pushingBranch": "请求发送代码",
+        "pushingBranch": "准备了发送代码",
         "deletingBranches": "删除了分支",
         "postingMessage": "发布了一条消息",
         "sendingDm": "发送了一条私信",
@@ -21272,7 +21272,7 @@
       "testingOnPhone": "在手机上测试",
       "waitingForDevice": "等待设备",
       "readingDashboards": "查看仪表盘",
-      "pushingBranch": "请求发送代码",
+      "pushingBranch": "准备发送代码",
       "deletingBranches": "删除分支",
       "postingMessage": "发布消息",
       "sendingDm": "发送私信",
@@ -23419,6 +23419,13 @@
     },
     "failure": {
       "resolve": "解决",
+      "allow": {
+        "action": "允许",
+        "title": "让 {{name}} 直接使用，不再询问？",
+        "body": "这个小组件会自动更新，当时没有人可以批准。允许后，{{name}} 不再为此询问，在对话中也一样。",
+        "tool": "{{app}} 中的“{{tool}}”",
+        "changes": "{{app}} 没有将其标记为只读，因此也可能更改其中的内容。"
+      },
       "said": "我没能更新这个",
       "saidNoAi": "我需要一个 AI 才能更新这个",
       "agent_reported": "{{detail}}",
@@ -23821,7 +23828,8 @@
       "needsAi": "{{agentName}} 还无法更新这个小组件。原因见小组件上的说明。",
       "invalidLook": "小组件没有这种外观。",
       "pressInvalid": "这个小组件刚刚变了。请重试。",
-      "pressNotReady": "请等小组件准备好后再按一次。"
+      "pressNotReady": "请等小组件准备好后再按一次。",
+      "allowChanged": "这个小组件需要的内容已有变化。请重新查看。"
     }
   },
   "teamPlan": {
@@ -26620,6 +26628,14 @@
         "computer": "我的电脑现在不可用。恢复后我会马上做。",
         "provider": "我使用的 AI 现在没有响应。恢复后我会马上做。"
       }
+    },
+    "aiSay": {
+      "gettingReady": "我正在准备。请稍后再问我一次。",
+      "failing": "我没能及时回答。请再问我一次。",
+      "outside": "我现在无法回答。",
+      "budget": "我现在无法回答：我本月的预算用完了。",
+      "personLimit": "我现在无法回答你：你已达到本月的使用额度。",
+      "notYours": "我无法回答你：我在这里只回复部分成员。"
     },
     "outside": {
       "hello": "大家好，我是 AI {{name}}，应 {{sender}} 的请求来参加。我会听这场会议，并为 {{sender}} 写一份总结。除非有人叫我，否则我不会说话：说“{{name}}”，然后提问。要让我离开，请说“{{name}}，离开会议”。",
