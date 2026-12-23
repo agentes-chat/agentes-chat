@@ -101,6 +101,8 @@ export const phone = {
   refusesCopy: false,
   said: [] as string[],
   back: 0,
+  /** The section's sheet goes when it is flicked down (`dismissible`); one that doesn't hears of it. */
+  flicks: true,
   noSheets: false,
   /** What the system's files picker hands over: none, the person closed it. */
   picks: [] as { uri: string; name: string; size?: number }[],
@@ -187,6 +189,7 @@ export function resetPhone() {
     refusesCopy: false,
     said: [],
     back: 0,
+    flicks: true,
     noSheets: false,
     picks: [],
     width: 390,
@@ -670,9 +673,14 @@ export function ScreenBar() {
   ) : null;
 }
 const navigation = only("navigation", {
-  setOptions: (options: Props) => queueMicrotask(() => setBar(options)),
-  addListener: () => noop,
-  dispatch: noop,
+  setOptions: ({ dismissible, ...options }: Props) => {
+    if (dismissible !== undefined) phone.flicks = dismissible;
+    queueMicrotask(() => setBar(options));
+  },
+  addListener: (event: string, run: () => void) => hear(event, run).remove,
+  dispatch: ({ type }: { type: string }) => {
+    if (type === "DISMISS") phone.back++;
+  },
   goBack: router.back,
   getParent: () => undefined,
   getState: () => ({ routes: [], index: 0 }),
@@ -707,6 +715,9 @@ standIn("expo-router", () => ({
         holds = null;
       };
     });
+    return () => {
+      holds = null;
+    };
   },
   Redirect: ({ href }: Props) => {
     useEffect(() => router.replace(href), [href]);

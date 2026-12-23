@@ -15,6 +15,7 @@ import {
   asked,
   ENG_ID,
   field,
+  flickSheet,
   ORG_ID,
   phone,
   press,
@@ -44,6 +45,7 @@ const { RenameMachineScreen } = await import("../../src/features/settings/Machin
 const { openTeamAdjust, TeamAdjustScreen } = await import("../../src/features/right-hand/TeamAdjustScreen");
 const { InstallSkillScreen, SkillScreen } = await import("../../src/features/settings/SkillsScreen");
 const { StorageScreen } = await import("../../src/features/settings/StorageScreen");
+const { SectionSheetStack } = await import("../../src/features/dock/SectionSheet");
 const { SectorScreen } = await import("../../src/features/team/SectorScreen");
 const { VaultAccessScreen } = await import("../../src/features/vault/VaultAccessScreen");
 const { VaultConnectScreen } = await import("../../src/features/vault/VaultConnectScreen");
@@ -236,6 +238,32 @@ test.each(FORMS.filter((form) => form[3]))("%s: saved, it leaves and asks nothin
   await change();
   await press(save as string);
   expect(phone.back + phone.opened.length).toBe(1);
+});
+
+const inSection = (Screen: ComponentType) => () => (
+  <SectionSheetStack screenOptions={() => ({})}>
+    <Screen />
+  </SectionSheetStack>
+);
+
+test("in a section's sheet, a flick with something not saved asks too, and only Discard lets the sheet go", async () => {
+  await open(inSection(NewIssueForm));
+  await type("Title", "Ship it");
+  await flickSheet();
+  expect(phone.back).toBe(0);
+  await press("Keep editing");
+  expect(phone.back).toBe(0);
+  await flickSheet();
+  await press("Discard");
+  expect(phone.back).toBe(1);
+});
+
+test("in a section's sheet, a flick asks nothing once what was typed is taken back or saved", async () => {
+  await open(inSection(NewIssueForm));
+  await type("Title", "Ship it");
+  await type("Title", "");
+  await flickSheet();
+  expect(phone.back).toBe(1);
 });
 
 test("the files' own bucket: turned on, there is nothing left to discard", async () => {
