@@ -403,7 +403,7 @@ export const BrowserCard = memo(function BrowserCard({
   const finishing = useFinishHandoff(
     handoff,
     name,
-    t("devices.screen.give"),
+    t("browser.inCard.handBack"),
     undefined,
     profile ? undefined : pageTyping.onText,
   );
@@ -583,7 +583,7 @@ export const BrowserCard = memo(function BrowserCard({
               <Button
                 variant="primary"
                 size="sm"
-                label={t("devices.screen.give")}
+                label={t("browser.inCard.handBack")}
                 loading={finishing.finishing}
                 onPress={handBack}
               />
@@ -859,7 +859,7 @@ export const BrowserCard = memo(function BrowserCard({
                   <Button
                     variant="primary"
                     size="sm"
-                    label={t("devices.screen.give")}
+                    label={t("browser.inCard.handBack")}
                     loading={finishing.finishing}
                     onPress={handBack}
                   />
@@ -904,7 +904,7 @@ export const BrowserCard = memo(function BrowserCard({
               variant="secondary"
               size="sm"
               icon="check"
-              label={t("devices.screen.give")}
+              label={t("browser.inCard.handBack")}
               loading={finishing.finishing}
               onPress={handBack}
             />

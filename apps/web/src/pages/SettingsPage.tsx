@@ -356,12 +356,15 @@ function Settings({
       <div className="settings__body" data-scroll-restoration-id="settings-section">
         {refused && <Alert tone="neutral">{t("settings.notOpen", { section: sectionName(refused) })}</Alert>}
         {/* One header for every entry, its title first and then its tabs, so moving between entries moves neither;
-            a section's own actions go on it (`SettingsHeadActions`). */}
-        <PageHeader
-          level={2}
-          title={entryName(marked)}
-          actions={<span ref={setHeadActs} className="settings__head-acts ac-acts" />}
-        />
+            a section's own actions go on it (`SettingsHeadActions`). A role's page or a device's has its own title,
+            the way back over it. */}
+        {!((current === "roles" && role) || (current === "devices" && device)) && (
+          <PageHeader
+            level={2}
+            title={entryName(marked)}
+            actions={<span ref={setHeadActs} className="settings__head-acts ac-acts" />}
+          />
+        )}
         <SettingsHeadSlot.Provider value={headActs}>
           {tabs.length > 0 ? (
             <Tabs
@@ -425,7 +428,7 @@ function BillingSection() {
       />
       <BillingMeters />
       <div className="ac-acts">
-        <BillingLinkButton orgId={org.id} from="settings" variant="primary" icon="external">
+        <BillingLinkButton orgId={org.id} from="settings" icon="external">
           {t("billing.open")}
         </BillingLinkButton>
       </div>

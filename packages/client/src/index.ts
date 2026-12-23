@@ -323,6 +323,7 @@ export {
   type TextWidgetSpec,
   type UpdateDashboardInput,
   type UpdateWidgetInput,
+  useAllowWidget,
   useAskWidgetChange,
   useBuildOnceAi,
   useConfirmWidget,
@@ -354,6 +355,7 @@ export {
   WIDGET_LINE_NOTE_MS,
   WIDGET_STILL_MS,
   type Widget,
+  type WidgetAllow,
   type WidgetCostEstimate,
   type WidgetCostLine,
   type WidgetDetail,
@@ -377,6 +379,7 @@ export {
   type WidgetWait,
   type WidgetWidth,
   widgetAiReady,
+  widgetAllowWords,
   widgetCardStatus,
   widgetCostLine,
   widgetFailureCause,
@@ -396,6 +399,7 @@ export {
   widgetWaiting,
   widgetWaitOf,
   widgetWaitText,
+  withEditRoles,
   withRoleShare,
 } from "./dashboards";
 export {

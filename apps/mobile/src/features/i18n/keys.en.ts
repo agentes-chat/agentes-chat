@@ -58,7 +58,6 @@ export const featureKeysEn = {
   },
   chart: {
     table: "Table",
-    item: "Item",
     share: "Share",
     gone: "This chart is no longer open.",
   },

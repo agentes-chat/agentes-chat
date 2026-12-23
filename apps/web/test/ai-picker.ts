@@ -58,7 +58,7 @@ const startsWith = (name: string | RegExp) => (typeof name === "string" ? new Re
 
 /** "Quem pensa" as every place opens it, from the account's row in the overview's Como trabalha. */
 export async function whoThinks(name: string | RegExp = /^Quem pensa/) {
-  const work = screen().getByRole("region", { name: "Como trabalha" });
+  const work = screen().getByRole("region", { name: "Como a Ada trabalha" });
   await clicked(within(work).getByRole("button", { name: /^Conta/ }));
   return screen().getByRole("dialog", { name });
 }

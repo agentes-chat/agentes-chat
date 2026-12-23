@@ -265,7 +265,6 @@ function HandoffAsk({
         <AskFoot>
           {mine ? (
             <AskButtons
-              request
               primary={<Button variant="primary" size="ask" label={t("mobile.browser.card.open")} onPress={take} />}
               secondary={<Button variant="ghost" size="ask" muted label={t("approval.notNow")} onPress={notNow} />}
             />

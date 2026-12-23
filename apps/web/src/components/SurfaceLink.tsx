@@ -45,6 +45,8 @@ import {
   DialogBody,
   DialogFooter,
   Icon,
+  MenuItem,
+  MoreMenu,
   PixelSpinner,
   QrCode,
   Select,
@@ -212,9 +214,11 @@ function SurfacePrefRow({ entry }: { entry: SurfaceEntry }) {
         onOpen={row.kind === "pending" ? () => setOpen(1) : undefined}
       >
         {row.kind === "active" ? (
-          <Button size="sm" icon="block" onClick={() => setUnlinking(row.link)}>
-            {t("surface.row.unlink")}
-          </Button>
+          <MoreMenu label={t("members.moreOf", { name: surface })}>
+            <MenuItem icon="block" danger onSelect={() => setUnlinking(row.link)}>
+              {t("surface.row.unlink")}
+            </MenuItem>
+          </MoreMenu>
         ) : (
           <Button size="sm" icon="link" onClick={() => setOpen(1)}>
             {t("surface.row.link")}
@@ -629,9 +633,7 @@ export function SurfaceLinkDialog({
                 />
                 <p className="small muted surface-link__text">{t("surface.link.digitsHint", { surface })}</p>
               </>
-            ) : (
-              steps
-            )}
+            ) : null}
             {assistant !== undefined && (
               <p className="small muted surface-link__text">
                 {rightHandSays(t, chat ? "surface.link.consent" : "surface.app.consent", assistant, { surface })}

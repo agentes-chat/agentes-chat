@@ -261,7 +261,6 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
             // The request cards' decision, as the web's: "Save" (or "Next" once this one is done), the card's one
             // strong button, beside Decline (Stop once one is answered); Back and Skip are words under the field.
             <AskButtons
-              request
               primary={
                 item.state || typing ? (
                   <Button

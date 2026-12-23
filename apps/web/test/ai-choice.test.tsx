@@ -331,7 +331,7 @@ describe("Quem pensa: the one picker", () => {
     expect(picker.textContent).toBe("GLM-5.3");
     expect(mark()).toBe("zai");
     await click(picker);
-    const dialog = screen().getByRole("dialog", { name: "Quem pensa pelo Lodi para você" });
+    const dialog = screen().getByRole("dialog", { name: "A IA do Lodi nesta conversa" });
     expect(within(dialog).queryByRole("combobox", { name: "Modelo" })).toBeNull();
     const accounts = await options(within(dialog).getByRole("combobox", { name: "Conta" }));
     await click(accounts.find((o) => name(o) === WORK.label) as Element);
@@ -399,7 +399,7 @@ describe("Quem pensa: the one picker", () => {
     await renderApp(`/org/${ORG_ID}/agents/${LODI_ID}`, { api });
     await settle(8);
     await click(screen().getByRole("button", { name: /^Sua IA/ }));
-    const dialog = screen().getByRole("dialog", { name: "Quem pensa pelo Lodi para você" });
+    const dialog = screen().getByRole("dialog", { name: "A IA do Lodi nesta conversa" });
     expect(within(dialog).getByRole("combobox", { name: "Conta" })).toBeTruthy();
     expect(within(dialog).queryByRole("button", { name: "Sobre Conta" })).toBeNull();
   });

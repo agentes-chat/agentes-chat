@@ -1208,8 +1208,8 @@ export function waitTitle(t: TFunction, w: DeviceWait): string {
 }
 
 /**
- * The sentence under the waiting card: why it can't use the device now, and that it starts when it can. `owner`: the
- * device owner's name, for an access it asked for.
+ * Under the waiting card's title, which names the device: why it can't use it now, once ("Ana's iMac · Offline since
+ * 10:26"). `owner`: the device owner's name, for an access it asked for.
  */
 export function waitText(
   t: TFunction,
@@ -1217,25 +1217,22 @@ export function waitText(
   w: DeviceWait,
   options: { owner?: string | null; now?: Date } = {},
 ): string {
-  const seen = w.lastSeenAt ? clockAt(locale, w.lastSeenAt, options.now ?? new Date()) : null;
-  const deviceName = w.deviceName;
+  const { deviceName } = w;
   if (w.reason === "permission") return t("devices.permission.next");
   if (w.reason === "asked")
     return options.owner
       ? t("devices.wait.asked", { deviceName, owner: firstName(options.owner) })
       : t("devices.wait.askedOwner", { deviceName });
-  if (w.reason === "offline" && w.hostName && w.hostName !== deviceName)
-    return seen
-      ? t("devices.wait.hostOfflineSeen", { deviceName, host: w.hostName, time: seen })
-      : t("devices.wait.hostOffline", { deviceName, host: w.hostName });
-  if (w.reason === "offline")
-    return seen ? t("devices.wait.offlineSeen", { deviceName, time: seen }) : t("devices.wait.offline", { deviceName });
-  if (w.reason === "missing")
-    return w.hostName
-      ? t("devices.wait.missing", { deviceName, host: w.hostName })
-      : t("devices.wait.offline", { deviceName });
-  if (w.reason === "busy") return t("devices.wait.busy", { deviceName });
-  return t("devices.wait.needs", { deviceName, reason: reasonText(t, w.detail ?? "other") });
+  if (w.reason === "busy") return t("devices.status.inUse");
+  if (w.reason !== "offline" && w.reason !== "missing") return reasonText(t, w.detail ?? "other");
+  // Its computer is there and doesn't see the phone.
+  const off =
+    w.reason === "missing" && w.hostName
+      ? reasonText(t, "adb_offline")
+      : w.lastSeenAt
+        ? t("agentComputer.sub.offline", { time: clockAt(locale, w.lastSeenAt, options.now ?? new Date()) })
+        : t("devices.status.offline");
+  return w.hostName && w.hostName !== deviceName ? `${w.hostName} · ${off}` : off;
 }
 
 /** The one quiet line an ended wait leaves in the thread. */

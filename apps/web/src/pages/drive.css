@@ -482,13 +482,18 @@ html:not([data-pointer]) .drive-table .drive-row:has(.drive-hit:focus-visible) {
   display: -webkit-box;
   flex: 1;
   /* A margin, not padding: a clamped name draws its next line in its own padding. */
-  margin-block: calc((var(--control-h-lg) - 2 * var(--space-1) - 1lh) / 2);
+  margin-block: calc((var(--control-h-lg) - 2 * var(--space-1) - 22px) / 2);
   font-weight: 600;
   font-size: var(--text-md);
   overflow: hidden;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+@supports (top: 1lh) {
+  .drive-folder__name {
+    margin-block: calc((var(--control-h-lg) - 2 * var(--space-1) - 1lh) / 2);
+  }
 }
 .drive-folder__more {
   position: relative;

@@ -84,19 +84,15 @@ export function ApprovalsPage() {
               which always shows. */}
           {solo && !cover ? null : (
             <>
-              {/* What the cover decides and what always stays the person's, behind the header's ⓘ. */}
-              <GroupedHeader
-                hint={{
-                  name: t("common.about", { label: t("approvalCover.title") }),
-                  text: t("common.joinSentences", { a: t("approvalCover.subtitle"), b: t("approvalCover.lock") }),
-                }}
-              >
-                {t("approvalCover.title")}
-              </GroupedHeader>
+              {/* What the cover decides and what always stays the person's, behind the row's ⓘ. */}
               <GroupedList>
                 <GroupedRow
                   icon="person"
                   label={t("approvalCover.person")}
+                  hint={{
+                    name: t("common.about", { label: t("approvalCover.title") }),
+                    text: t("common.joinSentences", { a: t("approvalCover.subtitle"), b: t("approvalCover.lock") }),
+                  }}
                   value={coverName}
                   {...(cover?.userId
                     ? { valueLeading: <Face who={{ type: "person", id: cover.userId }} size={22} /> }

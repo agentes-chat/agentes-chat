@@ -70,7 +70,7 @@ test("a plan ask shows its two answers, and the lasting ones behind its ⋯", as
     scope: "answer_with_plan",
     connector: null,
     params: { personId: "rui", personName: "Rui Lima", ownerName: "Bia", plan: "Claude" },
-    approveAlways: true,
+    approveAlways: { tool: "answer_with_plan", actions: ["answer_with_plan"] },
   });
   const { state } = await show(<ApprovalInline approvalId="plan" messageId="m1" />, { state: withApprovals(ask) });
   await until(() => expect(controls()).toContain("Answer Rui once"));

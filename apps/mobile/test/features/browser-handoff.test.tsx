@@ -48,11 +48,11 @@ const handedBack = (state: Parameters<typeof asked>[0]) => asked(state, "browser
 const typedInPage = () => sent.filter((frame) => JSON.stringify(frame).includes("482913"));
 
 test.each([true, false])(
-  "in control (full screen %p): codes go in the page, said there, and Give back hands back at once",
+  "in control (full screen %p): codes go in the page, said there, and Hand back does it at once",
   async (surface) => {
     const state = await inControl(surface);
     expect(words()).toContain("Codes and passwords go right into the page's field.");
-    await press("Give back");
+    await press("Hand back");
     expect(handedBack(state)).toEqual([["ask-1"]]);
   },
 );
@@ -63,7 +63,7 @@ test("a note shaped like a code never goes on the first press: the page's field 
     await press("More options");
     await press("Leave a note");
     await type("Anything to add?", text);
-    await press("Give back");
+    await press("Hand back");
   };
   await note("482913");
   expect(handedBack(state)).toEqual([]);
@@ -75,10 +75,10 @@ test("a note shaped like a code never goes on the first press: the page's field 
   // Another one typed over it is asked about too.
   await note("482913");
   await type("Anything to add?", "771204");
-  await press("Give back");
+  await press("Hand back");
   expect(handedBack(state)).toEqual([]);
   await type("Anything to add?", "482913");
-  await press("Give back");
+  await press("Hand back");
   await press("Send anyway");
   expect(handedBack(state)).toEqual([["ask-1", "482913"]]);
 });
@@ -88,7 +88,7 @@ test("a note in words goes at once", async () => {
   await press("More options");
   await press("Leave a note");
   await type("Anything to add?", "Use the test account");
-  await press("Give back");
+  await press("Hand back");
   expect(handedBack(state)).toEqual([["ask-1", "Use the test account"]]);
   expect(pressable("Send anyway")).toBeNull();
 });

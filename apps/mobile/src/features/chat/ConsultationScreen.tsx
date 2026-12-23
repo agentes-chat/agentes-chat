@@ -1,4 +1,4 @@
-import { useConsultations, useExchangeConversation } from "@agenteschat/client";
+import { useConsultations, useDms, useExchangeConversation } from "@agenteschat/client";
 import {
   consultChoiceKey,
   consultChoiceLabel,
@@ -181,6 +181,9 @@ function Consultation({
   const [footHeight, setFootHeight] = useState(0);
   const scroll = useRef<ScrollViewInstance>(null);
   useRouteSheetScrollable(scroll);
+  // Nobody is sent to where they already are: the DM with the agent that asked.
+  const here = useDms(orgId).data?.find((dm) => dm.channelId === channelId)?.with;
+  const talks = asker && !(here?.type === "agent" && here.id === asker.id);
   const talk = () => {
     if (asker) requestComposerText(channelId, `@${asker.handle} `);
     goBack(chatHref(channelId));
@@ -340,7 +343,7 @@ function Consultation({
             </Text>
           </View>
         )}
-        {asker ? (
+        {talks ? (
           <Button
             variant="secondary"
             size="sm"

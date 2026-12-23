@@ -12,13 +12,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useEffect, useRef, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/auth/context";
 import { AppMark } from "@/components/AiApps";
 import { AuthSays, AuthShell, OpenAgentesButton } from "@/components/AuthLayout";
 import { TeamScene, Trail } from "@/components/arrival/TeamScene";
 import { signOutByHand } from "@/hooks/useSignOut";
 import { DEFAULT_LOCALE, type LocaleCode, locales, TYPED_VALUES, usePageT } from "@/i18n";
+import { Trans } from "@/i18n/Trans";
 import "@/components/ai-apps.css";
 
 /** How long "Pronto" shows before the browser goes back to the app: the sky turns to day and the team wakes first. */

@@ -229,7 +229,8 @@ export const MapPagePanel: StoryObj = screen(wiki, {
   play: async () => {
     await press(/^(Graph|See the graph)/);
     await page().findByRole("img", { name: "Town with 40 pages" }, { timeout: 5000 });
-    await press("Live");
+    // A `<summary>`, which has no button role.
+    await userEvent.click(await page().findByText("Live", {}, { timeout: 5000 }));
     await press(/Atlas read Product overview/);
     await page().findByRole("button", { name: "Open page" }, { timeout: 5000 });
   },
@@ -303,18 +304,19 @@ export const Trash: StoryObj = screen(wiki, {
     // On a phone the trash is in the pages drawer, out of reach while it is closed.
     await openPagesDrawer();
     await press(/Trash/);
-    await expect((await page().findAllByText(/Trash/, {}, { timeout: 5000 }))[0]).toBeVisible();
+    // By its heading: on a phone the drawer's own Trash slides out of sight as this page comes in.
+    await expect(await page().findByRole("heading", { name: "Trash" }, { timeout: 5000 })).toBeVisible();
   },
 });
 
-/** Every page selected, and Delete asks to confirm. */
+/** Every page selected, and Move to trash asks to confirm. */
 export const DeleteSelected: StoryObj = screen(wiki, {
   play: async () => {
     await openPagesDrawer();
     await press("Select");
     await userEvent.click(await page().findByRole("checkbox", { name: "Select all" }, { timeout: 5000 }));
-    const bar = await page().findByRole("toolbar", { name: /selected$/ }, { timeout: 5000 });
-    await userEvent.click(await within(bar).findByRole("button", { name: "Delete" }));
+    const bar = await page().findByRole("toolbar", { name: "Selection" }, { timeout: 5000 });
+    await userEvent.click(await within(bar).findByRole("button", { name: "Move to trash" }));
     await dialogOpen();
   },
 });

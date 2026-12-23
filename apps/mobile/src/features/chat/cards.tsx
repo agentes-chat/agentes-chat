@@ -54,7 +54,6 @@ import {
   DECISION_CLEAR,
   DecisionEdges,
   DecisionKeys,
-  DecisionMore,
   Disclosure,
   FacePile,
   Icon,
@@ -94,7 +93,6 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useErrorToast, useNow, useOrgId, useWhen } from "../shared/hooks";
 import { agentLook, genderOf } from "../shared/logic";
 import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
-import { showActionSheet } from "../shared/PickerSheet";
 import { PromptForm } from "../shared/PromptForm";
 import { successHaptic, useSurface } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
@@ -699,7 +697,6 @@ function PlanAskButtons({ approval: a, ask }: { approval: Approval; ask: PlanAsk
   const off = decide.isPending;
   return (
     <AskButtons
-      request
       primary={
         <Button
           variant="primary"
@@ -718,30 +715,24 @@ function PlanAskButtons({ approval: a, ask }: { approval: Approval; ask: PlanAsk
           onPress={() => go("refuse")}
         />
       }
-      more={
-        <DecisionMore
-          label={t("common.more")}
-          disabled={off}
-          onPress={() =>
-            showActionSheet(approvalHeadline(t, a, i18n.language), [
+      title={approvalHeadline(t, a, i18n.language)}
+      disabled={off}
+      more={[
+        {
+          label: t("approval.planAsk.everyone"),
+          icon: "audienceEveryone" as const,
+          onPress: () => go("approve", "everyone"),
+        },
+        ...(a.approveAlways
+          ? [
               {
-                label: t("approval.planAsk.everyone"),
-                icon: "audienceEveryone" as const,
-                onPress: () => go("approve", "everyone"),
+                label: t("approval.planAsk.always", { person }),
+                icon: "person" as const,
+                onPress: () => go("approve", true),
               },
-              ...(a.approveAlways
-                ? [
-                    {
-                      label: t("approval.planAsk.always", { person }),
-                      icon: "person" as const,
-                      onPress: () => go("approve", true),
-                    },
-                  ]
-                : []),
-            ])
-          }
-        />
-      }
+            ]
+          : []),
+      ]}
     />
   );
 }
@@ -902,7 +893,6 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
           {/* The request cards' decision: with choices, Skip alone, a key across the card; with none, "Answer", the
               card's one strong button, and Skip beside it. */}
           <AskButtons
-            request
             primary={
               choices.length > 0 ? null : (
                 <Button variant="primary" size="ask" label={t("question.answer")} disabled={skipping} onPress={write} />

@@ -75,7 +75,6 @@ export function IntegrationsScreen() {
           ? [
               {
                 label: t("integrations.revoke"),
-                destructive: true,
                 onPress: () =>
                   confirmAction({
                     title: t("integrations.revokeTitle", { name: app.name }),
@@ -134,8 +133,6 @@ export function IntegrationsScreen() {
           {t("integrations.api")}
         </GroupedHeader>
         <CommandBlock command={addresses.api} copiedTitle={t("integrations.apiCopied")} />
-        <Gap />
-        <CommandBlock command={addresses.mcp} copiedTitle={t("integrations.apiCopied")} />
         <Gap />
         <GroupedList>
           <GroupedRow icon="plus" label={t("integrations.connect")} chevron onPress={onWeb} />

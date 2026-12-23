@@ -1217,6 +1217,7 @@ function useIssueMenu(i: Issue): HeaderMenuItem[] {
           title: t("mobile.issues.actions.cancelTitle", { number: i.number }),
           text: t("mobile.issues.actions.cancelText"),
           action: t("mobile.issues.actions.cancel"),
+          cancels: true,
           onConfirm: () =>
             action.mutate(
               { type: "update", id: i.id, patch: { status: "canceled" } },

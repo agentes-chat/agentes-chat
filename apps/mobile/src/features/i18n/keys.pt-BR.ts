@@ -62,7 +62,6 @@ export const featureKeysPtBR = {
   },
   chart: {
     table: "Tabela",
-    item: "Item",
     share: "Parte",
     gone: "Esse gráfico não está mais aberto.",
   },
