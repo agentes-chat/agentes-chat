@@ -76,6 +76,8 @@ export function useWorkspacesAcross(enabled = true): { groups: ServerWorkspaces[
     queries: servers.map((s) => ({
       queryKey: [WORKSPACES_ACROSS, s] as const,
       staleTime: FRESH_MS,
+      // Back in the app after a while: the dot on Conversas' title says what came meanwhile.
+      refetchOnWindowFocus: true,
       enabled,
       queryFn: async (): Promise<{ me: Me | null; unread: { orgId: string; unread: number }[] }> => {
         const client = s === server ? api : createApi(s);

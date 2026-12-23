@@ -126,7 +126,8 @@ export async function show(
   if (options.width) phone.width = options.width;
   session.user = state.me?.user ?? null;
   if (state.me) state.me.user = { locale: "en", localeAuto: false, ...state.me.user };
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // Back in the app, only what asks for it is read again, as in the app's own (`createQueryClient`).
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } });
   render(
     <ThemeProvider>
       <I18nextProvider i18n={i18n}>

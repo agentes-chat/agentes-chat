@@ -14,6 +14,8 @@ import { ANDROID_EDGE, armedAt, follow, goesThrough, SHELF_START, START, START_O
 const ANDROID = Platform.OS === "android";
 const SYSTEM = ANDROID ? "android" : "ios";
 const FAR = 1e6;
+/** A finger on the home has the menu look for news again (`wake`) this long after the last one that did. */
+const WAKE_MS = 30_000;
 
 /** The line crossed on the way through, and back over it: a tap going in, a tick changing one's mind. */
 const through = ANDROID ? haptics.selection : haptics.light;
@@ -23,7 +25,8 @@ const back = haptics.selection;
  * The finger that moves the home: off the menu (`opening`, on Conversas) or back over it (on the menu itself). It takes
  * a move of `START` to its side and leaves a scroll to the list; from there the home is under the finger, point for
  * point, and a finger that catches it on its way takes it from where it is. Everything that moves is read and set on
- * the UI thread; the JS thread hears of the line being crossed (`ARM`), of a first touch, and of where it settles.
+ * the UI thread; the JS thread hears of the line being crossed (`ARM`), of a touch after a while with none, and of
+ * where it settles.
  *
  * On Conversas a row waiting open on its swipe is closed first and the menu stays where it is, as the system's lists do
  * on the next touch; and a finger that held a row, whose menu is over the screen, no longer moves the home. `shelf`: the
@@ -38,7 +41,8 @@ export function usePull(
   const down = useSharedValue(0);
   const from = useSharedValue(0);
   const crossed = useSharedValue(false);
-  const touched = useSharedValue(false);
+  /** When a finger last had the menu look for news. */
+  const woken = useSharedValue(0);
   const rowOpen = useRowWaitingOpen();
   const rowWaits = useSharedValue(false);
   /** The touch is a row's, not the menu's. */
@@ -60,8 +64,9 @@ export function usePull(
         "worklet";
         heldTouch.set(false);
         down.set(e.absoluteX);
-        if (touched.get()) return;
-        touched.set(true);
+        const now = Date.now();
+        if (now - woken.get() < WAKE_MS) return;
+        woken.set(now);
         scheduleOnRN(wake);
       },
       onActivate: (e) => {
@@ -97,7 +102,7 @@ export function usePull(
         settle(goes === opening, e.velocityX);
       },
     };
-  }, [menu, opening, enabled, start, down, from, crossed, touched, rowWaits, refused]);
+  }, [menu, opening, enabled, start, down, from, crossed, woken, rowWaits, refused]);
   return usePanGesture(config);
 }
 
