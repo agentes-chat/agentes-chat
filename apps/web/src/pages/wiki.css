@@ -714,17 +714,12 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   inset: calc(-1 * var(--page-top)) 0 0 calc(-2 * var(--ring-room));
   background: var(--bg);
 }
-/* One line, clipped: its links reach out by their plates (4) and their rings past those, so the clip keeps that much
-   room above, below and before them, its margin giving it back. Its end stays where it was: the page it ends on is
-   words, not a link, and what runs past is cut there as before. */
+/* A long path takes a second line; it never pushes the page's actions or gets cut. */
 .wiki-top .wiki-crumbs {
   flex: 1;
   min-width: 0;
-  flex-wrap: nowrap;
-  margin: calc(-1 * var(--ring-room)) 0 calc(-1 * var(--ring-room)) calc(-2 * var(--ring-room));
-  padding: var(--ring-room) 0 var(--ring-room) calc(2 * var(--ring-room));
-  overflow: hidden;
-  white-space: nowrap;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 .wiki-top__acts {
   flex: none;
