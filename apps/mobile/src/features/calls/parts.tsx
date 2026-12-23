@@ -139,7 +139,7 @@ export function CallTile({
       : null;
   const [box, setBox] = useState({ width: 0, height: 0 });
   const onCamera = tile.agentCamera && tile.chip !== "joining";
-  const { micOff, cameraOn } = nameMarks(tile);
+  const { micOff, weak, cameraOn } = nameMarks(tile);
   const scene = cameraSceneMeta(tile.scene) ?? cameraSceneMeta(agent?.cameraScene);
   const reacting = !still && face?.reaction && now - face.reaction.at < REACTION_MS ? face.reaction.id : undefined;
   const expression = reactionFace(reacting) ?? (!still && face && face.happyUntil > now ? "happy" : undefined);
@@ -149,6 +149,7 @@ export function CallTile({
       accessibilityLabel={[
         name,
         silenced && t("call.tile.mutedForYou"),
+        weak && t("call.tile.weakLink", { name }),
         micOff && t("call.micOff"),
         cameraOn && t("call.roster.camera"),
         hand,
@@ -207,6 +208,7 @@ export function CallTile({
       <View style={[styles.words, onCamera && [styles.wordsOnCamera, { backgroundColor: withAlpha(colors.bg, 0.86) }]]}>
         <Text variant="label" numberOfLines={2}>
           {silenced ? <InlineIcon name="mute" variant="label" color={colors.muted} /> : null}
+          {weak ? <InlineIcon name="wifi" variant="label" color={colors.muted} /> : null}
           {micOff ? <InlineIcon name="micOff" variant="label" color={colors.muted} /> : null}
           {cameraOn ? <InlineIcon name="video" variant="label" color={colors.muted} /> : null}
           {name}

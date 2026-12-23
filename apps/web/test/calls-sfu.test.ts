@@ -5,6 +5,7 @@ setupDom();
 
 import type { CallTrack } from "@agenteschat/client";
 import { FakePeer, fakeSfuServer, MARK_SCENARIOS } from "@agenteschat/client/calls/testing";
+import { LINK_EVERY_MS } from "@agenteschat/client/lib/call-audio";
 import { CALL_BACKGROUND_KEY, type CallBackground } from "@agenteschat/client/lib/call-backgrounds";
 import type { FaceEvent } from "@agenteschat/client/lib/call-faces";
 import type { CallMember } from "@agenteschat/client/lib/call-store";
@@ -855,6 +856,7 @@ describe("a call's marks (web)", () => {
     const agent = s.identity.startsWith("a:");
     expect(await memberOf(s)).toMatchObject({
       hand: s.shows.hand,
+      weak: !agent && s.shows.weak,
       quiet: agent && s.shows.quiet,
       screenOn: agent && s.shows.screen,
       cameraOn: agent && s.shows.camera,
@@ -878,6 +880,61 @@ test("my raised hand goes out with my state, for every other device to show, and
   expect(byId(seen.members)[ME]?.hand).toBeNull();
   expect(server.list().marks?.[ME]).toEqual({ hand: null });
   media.disconnect();
+});
+
+test("a weak connection: mine goes out beside my hand and never marks my own tile, someone's broken voice marks theirs here", async () => {
+  // The connection is read every couple of seconds: here at once.
+  const every = globalThis.setInterval;
+  globalThis.setInterval = ((run: () => void, ms: number) =>
+    every(run, ms === LINK_EVERY_MS ? 10 : ms)) as typeof setInterval;
+  try {
+    const { server, seen, media } = await join([mic(ME), mic("u:bo"), mic("a:ada")]);
+    const [bo, ada] = [...document.querySelectorAll("audio")].map(
+      (el) => (el.srcObject as unknown as FakeStream).tracks[0]?.id,
+    );
+    let rtt = 0.05;
+    let lost = 20;
+    const voices = [bo, ada].map((trackIdentifier) => ({ trackIdentifier, packetsReceived: 0, packetsLost: 0 }));
+    const peer = peers[0];
+    if (!peer) throw new Error("no peer");
+    Object.defineProperty(peer, "stats", {
+      get: () => {
+        for (const v of voices) {
+          v.packetsReceived += 100 - lost;
+          v.packetsLost += lost;
+        }
+        return [
+          ...voices.map((v) => ({ type: "inbound-rtp", id: v.trackIdentifier, kind: "audio", ...v })),
+          { type: "candidate-pair", id: "cp", nominated: true, state: "succeeded", currentRoundTripTime: rtt },
+        ];
+      },
+    });
+    const weak = () => seen.members.filter((m) => m.weak).map((m) => m.identity);
+    // Every voice losing alike is my own link: nobody else is marked, and the others are told of mine.
+    await media.setHand(true);
+    await until(() => seen.link.at(-1)?.poor === true);
+    await settle();
+    expect(weak()).toEqual([]);
+    const at = byId(seen.members)[ME]?.hand;
+    expect(server.list().marks?.[ME]).toEqual({ hand: at, weak: true });
+    // Mine fine again, and his alone broken.
+    lost = 0;
+    await until(() => seen.link.at(-1)?.poor === false);
+    await settle();
+    expect(server.list().marks?.[ME]).toEqual({ hand: at });
+    Object.defineProperty(voices[0], "packetsLost", {
+      get: () => (voices[0]?.packetsReceived ?? 0) / 4,
+      set: () => {},
+    });
+    await until(() => weak().length > 0);
+    expect(weak()).toEqual(["u:bo"]);
+    rtt = 0.7;
+    await until(() => weak().length === 0);
+    expect(server.list().marks?.[ME]).toEqual({ hand: at, weak: true });
+    media.disconnect();
+  } finally {
+    globalThis.setInterval = every;
+  }
 });
 
 test("turning an agent's camera off or on is a media step of its own", async () => {

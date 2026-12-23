@@ -168,6 +168,10 @@ test("an sfu call's media steps: open with the device's offer, bounded SDP, and 
   const up = await media(owner, { ...state, hand: 1_765_000_000_000 });
   const upList = (await up.json()) as { marks: Record<string, { hand: number | null }> };
   expect(Object.values(upList.marks)).toEqual([{ hand: 1_765_000_000_000 }]);
+  // A weak connection beside it: neither takes the other away.
+  const slow = (await (await media(owner, { ...state, hand: 1_765_000_000_000, weak: true })).json()) as typeof upList;
+  expect(Object.values(slow.marks)).toEqual([{ hand: 1_765_000_000_000, weak: true }]);
+  expect((await media(owner, { ...state, weak: "yes" })).status).toBe(400);
   const down = (await (await media(owner, { ...state, hand: null })).json()) as typeof upList;
   expect(Object.values(down.marks)).toEqual([{ hand: null }]);
   expect((await media(owner, { ...state, hand: -1 })).status).toBe(400);

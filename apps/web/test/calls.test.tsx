@@ -1283,6 +1283,22 @@ describe("calls in a conversation", () => {
     expect(mine()?.querySelector(".ac-call-tile__chip")).toBeNull();
   });
 
+  test("someone on a weak connection has the mark by their name, unless their tile says Reconnecting already", async () => {
+    const state = withCall(
+      seedState(),
+      { weak: ["u:u-joao", "u:u-bia"], away: ["u:u-bia"] },
+      [ADA_ID],
+      ["u-joao", "u-bia"],
+    );
+    await open(state);
+    await click(screen().getByRole("button", { name: "Entrar" }));
+    const marks = [...stage().querySelectorAll(".ac-call-tile__weak")];
+    expect(marks.map((m) => m.closest("[data-call-identity]")?.getAttribute("data-call-identity"))).toEqual([
+      "u:u-joao",
+    ]);
+    expect(marks[0]?.getAttribute("aria-label")).toMatch(/^A conexão de .+ está instável$/);
+  });
+
   test("someone whose connection dropped says Reconnecting on their tile, and nobody else", async () => {
     const state = withCall(seedState(), { away: ["u:u-joao"] }, [ADA_ID], ["u-joao"]);
     await open(state);

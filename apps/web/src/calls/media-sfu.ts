@@ -34,11 +34,14 @@ import {
   VOICES_GONE_START,
   voiceGone,
   voicesGoneStep,
+  type WeakVoices,
+  weakVoicesStep,
 } from "@agenteschat/client/lib/call-audio";
 import { parseCallIdentity } from "@agenteschat/client/lib/call-card";
 import { levelOfRms, parseCaption, parseFaceEvent, rmsOf, rmsOfBytes } from "@agenteschat/client/lib/call-faces";
 import { activityOf, type CallAgentActivity, marksOf } from "@agenteschat/client/lib/call-room";
 import type { CallMember } from "@agenteschat/client/lib/call-store";
+import { sameSet } from "@agenteschat/client/lib/sets";
 import { followLevel } from "@agenteschat/ui/agent/engine";
 import type { Cutout } from "./backgrounds";
 import type { CameraPreview } from "./camera-preview";
@@ -110,7 +113,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
   let list: CallMediaList = { version: -1, members: [], tracks: [] };
   let session: SfuSession<MediaStreamTrack> | null = null;
   let leaving = false;
-  let state: SfuState = { mic: false, camera: false, screen: false, hand: null };
+  let state: SfuState = { mic: false, camera: false, screen: false, hand: null, weak: false };
   const local: Partial<Record<TrackName, MediaStreamTrack>> = {};
   const remote = new Map<string, MediaStreamTrack>();
   const audio = new Map<string, HTMLAudioElement>();
@@ -120,6 +123,8 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
   const activity = new Map<string, CallAgentActivity>();
   /** People whose voice stopped coming: their connection dropped (`voicesGoneStep`). */
   let away = new Set<string>();
+  /** People whose voice comes in broken here though my own link is fine (`weakVoicesStep`). */
+  let broken = new Set<string>();
   const views = new Map<string, Set<View>>();
   /** "Mute for me": how loud each one plays on this device, kept for a voice that comes back. */
   const volumes = new Map<string, number>();
@@ -161,6 +166,8 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
         speaking: speaking.has(who),
         micOn: mine ? state.mic : live(who, "mic"),
         reconnecting: away.has(who),
+        // My own tile has words of its own for it (`link`).
+        weak: !mine && !agent && (marks.weak || broken.has(who)),
         // An agent's camera is drawn here, on unless turned off.
         cameraOn: mine ? state.camera : agent ? marks.camera : live(who, "camera"),
         // An agent shows its computer's live view instead of a track.
@@ -558,6 +565,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
   let seenStuck: Record<string, number> = {};
   const askedAgain = new Set<string>();
   let voices = VOICES_GONE_START;
+  let weakVoices: WeakVoices = {};
   let told = { poor: false, cameraStuck: false };
   const sample = async () => {
     const peer = pc;
@@ -570,6 +578,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
       sentStuck = {};
       seenStuck = {};
       voices = VOICES_GONE_START;
+      weakVoices = {};
     }
     const next = linkReading(report.values() as Iterable<Record<string, unknown>>);
     warning = linkWarningStep(warning, reading, next);
@@ -582,10 +591,14 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     const micOff = (who: string) => list.tracks.some((t) => t.identity === who && t.name === "mic" && t.muted);
     voices = voicesGoneStep(voices, reading, next, Object.fromEntries(people.map((p) => [p.id, micOff(p.who)])));
     const gone = new Set(people.filter((p) => voiceGone(voices, p.id)).map((p) => p.who));
-    if (gone.size !== away.size || [...gone].some((who) => !away.has(who))) {
+    weakVoices = weakVoicesStep(weakVoices, reading, next, warning);
+    const weak = new Set(people.filter((p) => weakVoices[p.id]?.poor).map((p) => p.who));
+    if (!sameSet(gone, away) || !sameSet(weak, broken)) {
       away = gone;
+      broken = weak;
       members();
     }
+    if (warning.poor !== state.weak) sendState({ weak: warning.poor });
     reading = next;
     const cam = state.camera ? camera() : undefined;
     const cameraStuck = !!cam && (sentStuck[cam.id] ?? 0) >= STUCK_READINGS;

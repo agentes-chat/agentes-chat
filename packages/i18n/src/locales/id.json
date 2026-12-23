@@ -26334,6 +26334,7 @@
       "muteForAll": "Bisukan untuk semua",
       "mutedForYou": "Dibisukan untukmu",
       "poorLink": "Koneksi lemah",
+      "weakLink": "Koneksi {{name}} lemah",
       "cameraStuck": "Orang lain tidak bisa melihat kamera Anda",
       "remove": "Keluarkan dari panggilan"
     },
