@@ -122,6 +122,12 @@ describe("timeline", () => {
     const days = kinds([old, today, waiting]);
     expect(days.filter((key) => key.startsWith("day-"))).toHaveLength(2);
     expect(days.slice(-2)).toEqual(["today", "w"]);
+    // Two that waited: the second stands under the first, not back in the day it was said.
+    const two = kinds([old, today, waiting, { ...waiting, id: "w2", createdAt: "2026-10-12T22:01:00.000Z" }]);
+    expect(two.slice(-3)).toEqual(["today", "w", "w2+"]);
+    // Under yesterday's last one, what is sent today opens today at once.
+    const next = kinds([old, { ...waiting, createdAt: today.createdAt }]);
+    expect(next.map((key) => key.replace(/^day-.*/, "day"))).toEqual(["day", "old", "day", "w"]);
     // The server's clock is ahead: the first of two landed later than the second says it was written.
     const second = { ...msg("second", 9, joao), local: "pending" as const };
     expect(kinds([today, second]).slice(-2)).toEqual(["today", "second+"]);

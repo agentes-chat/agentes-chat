@@ -75,6 +75,20 @@ describe("what I send while my files go up", () => {
         "local-night",
       ]);
       expect(new Set(night.map((r) => r.key)).size).toBe(night.length);
+      // Two that waited: the second stands under the first, not back in the day it was said.
+      const two = rows([old, today, mine("one", noon(15, 40)), mine("two", noon(15, 41))]);
+      expect(two.slice(-2).map((r) => r.kind === "message" && [r.message.id, r.grouped])).toEqual([
+        ["local-one", true],
+        ["local-two", true],
+      ]);
+      // Under yesterday's last one, what I send today opens today at once.
+      const next = rows([old, mine("next", noon(16))]);
+      expect(next.map((r) => (r.kind === "day" ? r.iso : r.message.id))).toEqual([
+        noon(15),
+        "old",
+        noon(16),
+        "local-next",
+      ]);
       // The server's clock is ahead of the phone's: two sent one after the other are one turn at once.
       const quick = rows([today, mine("quick", noon(16, 9))]);
       expect(quick.at(-1)).toMatchObject({ kind: "message", grouped: true });
