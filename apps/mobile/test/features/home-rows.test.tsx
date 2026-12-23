@@ -1,12 +1,15 @@
 import { afterAll, expect, setSystemTime, test } from "bun:test";
 import { focusManager } from "@tanstack/react-query";
-import { actionsOf, asked, controls, press, pressAction, seedState, settle, show, words } from "../render";
+import { useState } from "react";
+import { actionsOf, asked, controls, on, press, pressAction, seedState, settle, show, words } from "../render";
 
 const { ChatsScreen } = await import("../../src/features/chats/ChatsScreen");
+const { CollapsibleSection } = await import("../../src/features/chats/HomeSection");
 const { ConversationListScreen } = await import("../../src/features/chats/ConversationListScreen");
 const { noteLaunched } = await import("../../src/lib/after-launch");
 const { ActionList } = await import("../../src/features/shared/parts");
 const { Sheet } = await import("../../src/ui/Sheet");
+const { Text } = await import("../../src/ui/Text");
 const { noteWaitingRow } = await import("../../src/ui/swipe-open");
 afterAll(() => {
   setSystemTime();
@@ -45,6 +48,23 @@ test("back in the app after a while, the workspace's name says that another one 
   focusManager.setFocused(true);
   await settle();
   expect(title()).toBe("Acme, Workspaces, Unread in other workspaces");
+});
+
+test("under a closed section, the last unread conversation is the very row it was as another one leaves", async () => {
+  function Sales() {
+    const [unread, setUnread] = useState(["Ana", "Bento"]);
+    const kept = unread.map((name) => <Text key={name}>{name}</Text>);
+    return (
+      <CollapsibleSection title="Sales" collapsed onToggle={() => setUnread(["Bento"])} kept={kept}>
+        {null}
+      </CollapsibleSection>
+    );
+  }
+  await show(<Sales />);
+  const stays = on().getByText("Bento");
+  await press("Sales");
+  expect(words()).not.toContain("Ana");
+  expect(stays.isConnected).toBe(true);
 });
 
 test("a conversation left open on its swipe doesn't take the first tap in a sheet over the list", async () => {
