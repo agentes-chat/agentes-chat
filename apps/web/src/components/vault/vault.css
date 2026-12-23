@@ -17,6 +17,9 @@
   gap: 12px;
   min-width: 0;
 }
+.vlt-body > .ac-tabpanel {
+  gap: 12px;
+}
 .vlt-kind {
   min-width: 150px;
 }
@@ -115,20 +118,15 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
     margin-block-start: calc(0.5lh - var(--cap-top));
   }
 }
-/* Wide, a name is one line of the list's widest column (the whole in its tooltip); narrow, it wraps whole, its end is
-   what tells two items apart. */
+/* A name and an address wrap whole: their end is what tells two items apart. */
 .vlt-row__title {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: var(--text-md);
   font-weight: 650;
 }
 .vlt-row__sub {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: var(--text-sm);
   color: var(--muted);
 }
@@ -162,10 +160,6 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
 @container (max-width: 640px) {
   .vlt-list .vlt-row {
     grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-  .vlt-row__title {
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
   .vlt-row__meta {
     grid-column: 1 / -1;

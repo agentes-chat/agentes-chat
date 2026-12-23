@@ -193,8 +193,8 @@ const tab =
   (name: RegExp, shows: string): StoryObj["play"] =>
   async () => {
     const page = within(document.body);
-    const views = await page.findByRole("radiogroup", {}, { timeout: 5000 });
-    await userEvent.click(within(views).getByRole("radio", { name }));
+    const views = await page.findByRole("tablist", {}, { timeout: 5000 });
+    await userEvent.click(within(views).getByRole("tab", { name }));
     await page.findAllByText(shows, {}, { timeout: 5000 });
   };
 
