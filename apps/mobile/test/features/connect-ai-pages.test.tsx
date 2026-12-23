@@ -165,3 +165,10 @@ test("a plan picked opens its page; the key's maker is picked on a page of its o
   expect(phone.back).toBe(1);
   expect(connectAiNow(makers.id)?.key.provider).toBe("openai");
 });
+
+test("the key's page takes no key from who may not add one to the workspace, and says so", async () => {
+  const key = pushed("key");
+  await page(key.ui, { params: key.params, admin: false });
+  expect(document.querySelectorAll("input")).toHaveLength(0);
+  expect(words()).toContain("Only an admin adds an API key.");
+});

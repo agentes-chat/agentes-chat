@@ -12,6 +12,8 @@ mock.module("expo-notifications", () => ({
   setAutoServerRegistrationEnabledAsync: async () => {},
 }));
 type Renew = (event: { activityId: string; pushToken: string }) => void;
+/** Hears an activity the server started, its token handed over by the system. */
+let woken: Renew | null = null;
 const activity = (id: string) => {
   const it = {
     ended: "",
@@ -42,7 +44,10 @@ mock.module("expo-widgets", () => ({
     started = tell;
     return { remove: () => (started = null) };
   },
-  addActivityPushTokenListener: () => ({ remove: () => {} }),
+  addActivityPushTokenListener: (tell: Renew) => {
+    woken = tell;
+    return { remove: () => {} };
+  },
 }));
 
 const { registerForPush, unregisterPush, unregisterPushOn } = await import("../src/lib/push");
@@ -130,6 +135,8 @@ test("the island's switch: on, the server is told where to send; off, it is told
   started?.({ activityPushToStartToken: "start-1" });
   running.renew?.({ activityId: "a1", pushToken: "a1-next" });
   expect(await told()).toEqual(["start-1", { id: "a1", token: "a1-next" }]);
+  woken?.({ activityId: "a9", pushToken: "a9-token" });
+  expect(await told()).toEqual([{ id: "a9", token: "a9-token" }]);
 
   await act(async () => setLiveActivityOn(false));
   expect(await told()).toEqual(["off"]);
@@ -141,4 +148,8 @@ test("the island's switch: on, the server is told where to send; off, it is told
   expect(await told()).toEqual(["here"]);
   silent.renew?.({ activityId: "a2", pushToken: "a2-token" });
   expect(await told()).toEqual([{ id: "a2", token: "a2-token" }]);
+  // Turned off just as a token comes: the server isn't told to send again.
+  silent.renew?.({ activityId: "a2", pushToken: "a2-late" });
+  act(() => setLiveActivityOn(false));
+  expect(await told()).toEqual(["off"]);
 });
