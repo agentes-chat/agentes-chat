@@ -1250,15 +1250,18 @@ export function AskFoot({ children }: { children?: ReactNode }) {
 export function AskButtons({
   primary,
   secondary,
+  more,
   request = false,
 }: {
   primary: ReactNode;
   secondary?: ReactNode;
+  /** A request's ⋯ (`DecisionMore`). */
+  more?: ReactNode;
   request?: boolean;
 }) {
   const { fontScale } = useWindowDimensions();
   const scale = Math.min(2, Math.max(1, fontScale));
-  if (request) return <DecisionRow main={primary} other={secondary} />;
+  if (request) return <DecisionRow main={primary} other={secondary} more={more} />;
   return (
     <View style={styles.buttons}>
       <View style={[styles.primary, { flexBasis: 128 * scale }]}>{primary}</View>

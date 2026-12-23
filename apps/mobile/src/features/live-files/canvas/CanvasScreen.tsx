@@ -483,7 +483,7 @@ function LiveCanvas({
       if (notes.length > 0)
         actions.push({
           label: t("live.canvas.bar.color"),
-          icon: "sparkle",
+          icon: "note",
           onPress: () => void pickColor(notes, notes.length === 1 ? byId.get(notes[0] ?? "")?.color : undefined),
         });
       actions.push(

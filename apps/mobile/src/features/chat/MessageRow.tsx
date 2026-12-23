@@ -88,7 +88,6 @@ import Animated, {
 import { serverUrl } from "@/lib/server";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
 import {
-  Button,
   CHROME_MAX_SCALE,
   Count,
   EventPillAction,
@@ -1773,18 +1772,16 @@ function StoppedLine({
     if (!recovery) return null;
     return (
       <View style={[styles.recovery, inset ? { paddingLeft: inset } : null]}>
-        {recovery.showContinue ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            label={t("mobile.chat.stopped.continue")}
-            loading={busy}
-            onPress={onContinue}
-          />
-        ) : null}
-        {m.author.id ? (
-          <FailureActions failedAgent={m.author.id} code={workContinuable(m.meta)?.code} runId={runId} />
-        ) : null}
+        <FailureActions
+          failedAgent={m.author.id}
+          code={workContinuable(m.meta)?.code}
+          runId={runId}
+          first={
+            recovery.showContinue
+              ? [{ label: t("mobile.chat.stopped.continue"), icon: "play", loading: busy, onPress: onContinue }]
+              : []
+          }
+        />
       </View>
     );
   }

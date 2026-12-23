@@ -54,6 +54,7 @@ import {
   DECISION_CLEAR,
   DecisionEdges,
   DecisionKeys,
+  DecisionMore,
   Disclosure,
   FacePile,
   Icon,
@@ -93,6 +94,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useErrorToast, useNow, useOrgId, useWhen } from "../shared/hooks";
 import { agentLook, genderOf } from "../shared/logic";
 import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
+import { showActionSheet } from "../shared/PickerSheet";
 import { PromptForm } from "../shared/PromptForm";
 import { successHaptic, useSurface } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
@@ -673,11 +675,11 @@ function AskForMe({ items }: { items: Approval[] }) {
 }
 
 /**
- * A plan ask's answers (`planAskOf`): answer this person once beside No, then always for them (where the plan's
- * audience can take one more person: `approveAlways`) beside Everyone.
+ * A plan ask's answers (`planAskOf`): answer this person once beside No; behind its ⋯, everyone, or always for them
+ * (where the plan's audience can take one more person: `approveAlways`).
  */
 function PlanAskButtons({ approval: a, ask }: { approval: Approval; ask: PlanAsk }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const orgId = useOrgId();
   const failed = useErrorToast();
   const asks = useAskStore();
@@ -696,52 +698,51 @@ function PlanAskButtons({ approval: a, ask }: { approval: Approval; ask: PlanAsk
     );
   const off = decide.isPending;
   return (
-    <>
-      <AskButtons
-        request
-        primary={
-          <Button
-            variant="primary"
-            size="ask"
-            label={t("approval.planAsk.once", { person })}
-            disabled={off}
-            onPress={() => go("approve")}
-          />
-        }
-        secondary={
-          <Button
-            variant="secondary"
-            size="ask"
-            label={t("approval.planAsk.no")}
-            disabled={off}
-            onPress={() => go("refuse")}
-          />
-        }
-      />
-      <AskButtons
-        request
-        primary={
-          <Button
-            variant="secondary"
-            size="ask"
-            label={t("approval.planAsk.everyone")}
-            disabled={off}
-            onPress={() => go("approve", "everyone")}
-          />
-        }
-        secondary={
-          a.approveAlways ? (
-            <Button
-              variant="secondary"
-              size="ask"
-              label={t("approval.planAsk.always", { person })}
-              disabled={off}
-              onPress={() => go("approve", true)}
-            />
-          ) : undefined
-        }
-      />
-    </>
+    <AskButtons
+      request
+      primary={
+        <Button
+          variant="primary"
+          size="ask"
+          label={t("approval.planAsk.once", { person })}
+          disabled={off}
+          onPress={() => go("approve")}
+        />
+      }
+      secondary={
+        <Button
+          variant="secondary"
+          size="ask"
+          label={t("approval.planAsk.no")}
+          disabled={off}
+          onPress={() => go("refuse")}
+        />
+      }
+      more={
+        <DecisionMore
+          label={t("common.more")}
+          disabled={off}
+          onPress={() =>
+            showActionSheet(approvalHeadline(t, a, i18n.language), [
+              {
+                label: t("approval.planAsk.everyone"),
+                icon: "audienceEveryone" as const,
+                onPress: () => go("approve", "everyone"),
+              },
+              ...(a.approveAlways
+                ? [
+                    {
+                      label: t("approval.planAsk.always", { person }),
+                      icon: "person" as const,
+                      onPress: () => go("approve", true),
+                    },
+                  ]
+                : []),
+            ])
+          }
+        />
+      }
+    />
   );
 }
 

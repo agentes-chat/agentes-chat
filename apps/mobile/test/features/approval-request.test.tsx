@@ -62,6 +62,25 @@ function inOrder(...parts: string[]) {
   expect(at).toEqual(at.toSorted((a, b) => a - b));
 }
 
+test("a plan ask shows its two answers, and the lasting ones behind its ⋯", async () => {
+  const ask = approval({
+    ...ofAda,
+    id: "plan",
+    tool: "answer_with_plan",
+    scope: "answer_with_plan",
+    connector: null,
+    params: { personId: "rui", personName: "Rui Lima", ownerName: "Bia", plan: "Claude" },
+    approveAlways: true,
+  });
+  const { state } = await show(<ApprovalInline approvalId="plan" messageId="m1" />, { state: withApprovals(ask) });
+  await until(() => expect(controls()).toContain("Answer Rui once"));
+  expect(controls()).toContain("No");
+  expect(controls()).not.toContain("Everyone");
+  await press("More options");
+  await press("Everyone");
+  expect(asked(state, "approvals.approve")).toHaveLength(1);
+});
+
 describe("deciding a request", () => {
   const inChat = <ApprovalInline approvalId="send" messageId="m1" />;
   const refused = send({ id: "other", status: "refused", canDecide: false });
