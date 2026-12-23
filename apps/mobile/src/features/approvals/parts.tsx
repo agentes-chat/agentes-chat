@@ -324,13 +324,17 @@ export function ApprovalMark({
  * the title doesn't already say, the service once (its mark when it has one, else its name: `whereOnCard`); the card
  * of one request and each request on a card of several read it here, never from the values it runs with. On its screen
  * (`target`), beside the service's mark: the place alone, else the service's name; an email, the mailbox it goes from.
+ * An access or a link acts nowhere: what a yes covers is a sentence of its own (`terms`), told after the agent's why.
  */
-export function useApprovalWhere(a: Approval, title = ""): { card: string | null; marked: boolean; target: string } {
+export function useApprovalWhere(
+  a: Approval,
+  title = "",
+): { card: string | null; marked: boolean; target: string; terms?: boolean } {
   const { t } = useTranslation();
   const source = useApprovalSource(a);
   if (a.tool === "request_public_link" || (a.tool === "request_permission" && a.status === "pending")) {
     const detail = approvalDetail(a, { t, title });
-    return { card: detail, marked: false, target: detail };
+    return { card: detail, marked: false, target: detail, terms: true };
   }
   if (a.email) {
     const from = t("mobile.approval.fromMailbox", { from: a.email.from || a.email.mailbox });

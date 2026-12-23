@@ -589,6 +589,8 @@ export interface AskHeading {
    * the card); none for the app's own tools.
    */
   mark?: ReactNode;
+  /** What a yes covers, when it takes a sentence: a paragraph of its own, after the agent's why. */
+  terms?: string | null;
 }
 
 /** A service's mark on a card's line of where it acts: the size of its footnote's letters. */
@@ -907,6 +909,12 @@ export function AskCard({
         <Spans inline={parseInline(whyWords)} />
       </Text>
     ) : null;
+  const terms =
+    told && heading?.terms ? (
+      <View style={styles.terms}>
+        <WhereLine where={heading.terms} text={quietSize} />
+      </View>
+    ) : null;
   // The agent's own words, as a message's, under what it offers (a proposal's why): with "Details" there, three lines
   // at most.
   const offered =
@@ -970,6 +978,7 @@ export function AskCard({
       </View>
       {first === whereLine ? null : whereLine}
       {first === why ? null : why}
+      {terms}
       {first === offered ? null : offered}
     </View>
   ) : null;
@@ -986,6 +995,7 @@ export function AskCard({
                 titleWords || lead,
                 heading?.where,
                 whyWords,
+                heading?.terms,
               ]),
             }
           : {})}
@@ -1035,6 +1045,7 @@ export function AskCard({
       <View style={styles.heading}>
         <Text variant="cardTitle">{heading.title}</Text>
         {heading.where ? <WhereLine where={heading.where} mark={heading.mark} /> : null}
+        {heading.terms ? <WhereLine where={heading.terms} /> : null}
       </View>
     ) : null;
   const awayLead =
@@ -1811,6 +1822,8 @@ const styles = StyleSheet.create({
   heading: { gap: 2 },
   // The reason sits closer to the title than the card's gap between parts.
   why: { marginTop: -6 },
+  // Two quiet paragraphs, the agent's why and what a yes covers, never read as one.
+  terms: { marginTop: SPACE[2] },
   // The service's mark beside where it acts, on the words' first line.
   where: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   // "See the whole request ›": its words and the chevron, as wide as they are.

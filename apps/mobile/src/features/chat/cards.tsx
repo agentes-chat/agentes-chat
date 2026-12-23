@@ -551,7 +551,7 @@ function ApprovalGroupItem({ approval: a, place }: { approval: Approval; place: 
         </Text>
         <LineIcon variant="subhead" name="right" size={13} color={c.faint} />
       </View>
-      {where.card ? (
+      {where.card && !where.terms ? (
         <WhereLine
           where={where.card}
           mark={where.marked ? <ApprovalMark approval={a} size={WHERE_MARK} bare /> : null}
@@ -561,6 +561,11 @@ function ApprovalGroupItem({ approval: a, place }: { approval: Approval; place: 
         <Text variant="footnote" tone="muted">
           <Spans inline={parseInline(why)} />
         </Text>
+      ) : null}
+      {where.card && where.terms ? (
+        <View style={why ? styles.itemTerms : null}>
+          <WhereLine where={where.card} />
+        </View>
       ) : null}
     </Pressable>
   );
@@ -617,8 +622,9 @@ export function ApprovalAsk({
       origin={origin}
       heading={{
         title,
-        where: where.card,
+        where: where.terms ? null : where.card,
         mark: where.marked ? <ApprovalMark approval={a} size={WHERE_MARK} bare /> : null,
+        terms: where.terms ? where.card : null,
       }}
       // The agent's why only (its marks kept: code drawn as code), never a generic line under the head.
       lead={approvalWords(a) ?? ""}
@@ -1330,6 +1336,8 @@ const styles = StyleSheet.create({
   itemDone: { opacity: 0.7 },
   // A request's words, the card's whole width from its edge (no mark beside them): its title, where, its why.
   itemWords: { alignSelf: "stretch", gap: 2 },
+  // What a yes covers, a paragraph apart from the agent's why.
+  itemTerms: { marginTop: SPACE[2] },
   // Its title and the chevron after it, on the title's first line.
   itemTitle: { flexDirection: "row", alignItems: "flex-start", gap: 3 },
   runMore: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", marginTop: 4 },
