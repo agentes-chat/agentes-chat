@@ -533,13 +533,13 @@ describe("hold to approve inside a message", () => {
     const hold = read("apps/mobile/src/ui/HoldButton.tsx");
     expect(hold).toContain('export const OWN_HOLD = "own-hold";');
     expect(hold).toContain("testID={OWN_HOLD}");
-    // The menu's view returns no menu for such a hold, and gives a press's touches up only as a menu shows: given up
-    // when the system asks for one, a tap a little slower than most opened nothing.
+    // The menu's view returns no menu for such a hold, and gives a press's touches up only once the system has taken
+    // the press for the menu: given up when it asks for one, a tap a little slower than most opened nothing.
     const patch = read("patches/expo-router@58.0.23.patch");
     expect(patch).toContain('current.accessibilityIdentifier == "own-hold"');
     expect(patch).toMatch(/\+\s+if startsOnOwnHold\(interaction, at: location\) \{\n\+\s+return nil\n\+\s+\}/);
     expect(patch).toMatch(/\n-\s+cancelReactNativeTouches\(\)\n/);
-    expect(patch).toMatch(/self\.onDidPreviewOpen\(\)\n(\+\s+\/\/.*\n)*\+\s+cancelReactNativeTouches\(\)/);
+    expect(patch).toMatch(/\+\s+isPressMenus = true\n\+\s+cancelReactNativeTouches\(\)/);
     expect(JSON.parse(read("package.json")).patchedDependencies["expo-router@58.0.23"]).toBe(
       "patches/expo-router@58.0.23.patch",
     );

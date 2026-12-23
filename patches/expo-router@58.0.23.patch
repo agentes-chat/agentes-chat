@@ -20,47 +20,6 @@ index 54629aa..11b76d1 100644
          };
      }, [
          enqueue,
-diff --git a/build/link/LinkWithPreview.js b/build/link/LinkWithPreview.js
-index 50b62d1..1c5d27e 100644
---- a/build/link/LinkWithPreview.js
-+++ b/build/link/LinkWithPreview.js
-@@ -140,6 +140,17 @@ function LinkWithPreview({ children, ...rest }) {
-         rest.href
-     ]);
-     const isPreviewTapped = (0, _react().useRef)(false);
-+    // agentes: the menu was asked for and hasn't shown yet. UIKit asks early in a press and says nothing when the
-+    // finger leaves before the menu comes (a slow tap, the start of a scroll): the preview then stayed drawn behind
-+    // its row, and a row whose address changed after that threw.
-+    const isMenuAwaited = (0, _react().useRef)(false);
-+    const onFingerGone = ()=>{
-+        if (!isMenuAwaited.current) return;
-+        isMenuAwaited.current = false;
-+        setIsCurrenPreviewOpen(false);
-+        cancelPrefetch();
-+        setOpenPreviewKey(undefined);
-+    };
-     const preloadedScreenId = (0, _react().useRef)(undefined);
-     const previewActivationPath = (0, _react().useMemo)(()=>activationPath ? {
-             path: activationPath
-@@ -158,11 +169,18 @@ function LinkWithPreview({ children, ...rest }) {
-         onWillPreviewOpen: ()=>{
-             if (hasPreview) {
-                 isPreviewTapped.current = false;
-+                isMenuAwaited.current = true;
-                 preloadedScreenId.current = undefined;
-                 prefetch(rest.href);
-                 setIsCurrenPreviewOpen(true);
-             }
-         },
-+        onDidPreviewOpen: ()=>{
-+            isMenuAwaited.current = false;
-+            if (hasPreview) setIsCurrenPreviewOpen(true);
-+        },
-+        onTouchEnd: onFingerGone,
-+        onTouchCancel: onFingerGone,
-         onPreviewWillClose: ()=>{
-             if (hasPreview) {
-                 setIsCurrenPreviewOpen(false);
 diff --git a/build/link/preview/usePreviewActivationPath.js b/build/link/preview/usePreviewActivationPath.js
 index 7fa36f9..0d90f2e 100644
 --- a/build/link/preview/usePreviewActivationPath.js
@@ -265,18 +224,52 @@ index 28b0c28..7ba8dc4 100644
  
    func updateMenu() {
 diff --git a/ios/LinkPreview/LinkPreviewNativeView.swift b/ios/LinkPreview/LinkPreviewNativeView.swift
-index 1b7d9be..ad5b61e 100644
+index 1b7d9be..d0279a3 100644
 --- a/ios/LinkPreview/LinkPreviewNativeView.swift
 +++ b/ios/LinkPreview/LinkPreviewNativeView.swift
-@@ -6,6 +6,7 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+@@ -1,11 +1,17 @@
+ import ExpoModulesCore
+ import RNScreens
++import UIKit.UIGestureRecognizerSubclass
+ 
+ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDelegate,
+   RNSDismissibleModalProtocol, LinkPreviewMenuUpdatable
  {
    private var preview: NativeLinkPreviewContentView?
    private var interaction: UIContextMenuInteraction?
 +  private weak var menuBubble: UIView?
++  // agentes: a press UIKit has asked a menu for, and whether it is the menu's by now (`takePressForMenu`).
++  private let pressWatcher = MenuPressWatcher()
++  private var isMenuAsked = false
++  private var isPressMenus = false
    var directChild: UIView?
    var previewActivationPath: PreviewActivationPathPayload? {
      didSet {
-@@ -113,7 +114,13 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+@@ -28,6 +34,7 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+   required init(appContext: AppContext? = nil) {
+     super.init(appContext: appContext)
+     self.interaction = UIContextMenuInteraction(delegate: self)
++    pressWatcher.onTaken = { [weak self] in self?.takePressForMenu() }
+   }
+ 
+   // MARK: - LinkPreviewModalDismissable
+@@ -70,6 +77,7 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+         } else {
+           childComponentView.addInteraction(interaction)
+         }
++        interaction.view?.addGestureRecognizer(pressWatcher)
+       }
+       super.mountChildComponentView(childComponentView, index: index)
+     }
+@@ -96,6 +104,7 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+           } else {
+             directChild.removeInteraction(interaction)
+           }
++          pressWatcher.view?.removeGestureRecognizer(pressWatcher)
+         }
+         super.unmountChildComponentView(child, index: index)
+       } else {
+@@ -113,7 +122,16 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
      _ interaction: UIContextMenuInteraction,
      configurationForMenuAtLocation location: CGPoint
    ) -> UIContextMenuConfiguration? {
@@ -286,12 +279,15 @@ index 1b7d9be..ad5b61e 100644
 +    if startsOnOwnHold(interaction, at: location) {
 +      return nil
 +    }
-+    // agentes: UIKit asks for the menu well before it shows one, and React Native keeps the touch until it does
-+    // (`willDisplayMenuFor`). A finger lifted in between is a tap, as on a row of the system's own lists.
++    // agentes: UIKit asks for the menu early in a press, well before the press is one. React Native keeps the touch
++    // until then (`takePressForMenu`): a finger lifted in between is a tap, as on a row of the system's own lists.
++    isMenuAsked = true
++    isPressMenus = false
++    pressWatcher.forgetFinger()
      linkPreviewNativeNavigation.beginInteraction()
      onWillPreviewOpen()
      return UIContextMenuConfiguration(
-@@ -132,6 +139,9 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+@@ -132,6 +150,9 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
      configuration: UIContextMenuConfiguration,
      highlightPreviewForItemWithIdentifier identifier: any NSCopying
    ) -> UITargetedPreview? {
@@ -301,7 +297,7 @@ index 1b7d9be..ad5b61e 100644
      if let superview, let directChild {
        let triggerView: UIView =
          (directChild as? LinkPreviewIndirectTriggerProtocol)?.indirectTrigger ?? directChild
-@@ -148,6 +158,14 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+@@ -148,6 +169,14 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
      return nil
    }
  
@@ -316,19 +312,41 @@ index 1b7d9be..ad5b61e 100644
    func contextMenuInteraction(
      _ interaction: UIContextMenuInteraction,
      willDisplayMenuFor configuration: UIContextMenuConfiguration,
-@@ -156,6 +174,8 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+@@ -156,6 +185,13 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
      // This happens when preview starts to become visible.
      // It is not yet fully extended at this moment though
      self.onDidPreviewOpen()
-+    // agentes: from here on the press is the menu's, never a tap as well.
-+    cancelReactNativeTouches()
++    if !isPressMenus && pressWatcher.fingerLifted {
++      // agentes: the finger lifted while the app was busy, and its tap has gone: the menu that comes after it closes.
++      isMenuAsked = false
++      DispatchQueue.main.async { interaction.dismissMenu() }
++    } else {
++      takePressForMenu()
++    }
      animator?.addCompletion {
        // This happens around a second after the preview is opened and thus gives us no real value
        // User could have already interacted with preview beforehand
-@@ -194,9 +214,49 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+@@ -167,6 +203,7 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+     willEndFor configuration: UIContextMenuConfiguration,
+     animator: UIContextMenuInteractionAnimating?
+   ) {
++    isMenuAsked = false
+     onPreviewWillClose()
+     animator?.addCompletion { [weak self] in
+       self?.onPreviewDidClose()
+@@ -194,9 +231,58 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
      }
    }
  
++  // agentes: from here on the press is the menu's, never a tap as well. The menu shows now, or as the finger lifts.
++  private func takePressForMenu() {
++    guard isMenuAsked, !isPressMenus else {
++      return
++    }
++    isPressMenus = true
++    cancelReactNativeTouches()
++  }
++
 +  // agentes: leave the transparent row around the bubble on the screen. Fabric draws asymmetric
 +  // corners with a mask on the background layer. Use that same outline for the lift and its shadow.
 +  private func bubblePreview() -> UITargetedPreview? {
@@ -372,11 +390,60 @@ index 1b7d9be..ad5b61e 100644
    // A press released before the menu fully presents is still recognized as a tap by
 -  // react-native, so cancel in-flight touches on the nearest surface when the interaction
 -  // starts. Unlike rnscreens_cancelTouches, `reset` is omitted deliberately: the press is
-+  // react-native, so cancel in-flight touches on the nearest surface when the menu
-+  // starts to show. Unlike rnscreens_cancelTouches, `reset` is omitted deliberately: the press is
++  // react-native, so cancel in-flight touches on the nearest surface when the press
++  // becomes the menu's. Unlike rnscreens_cancelTouches, `reset` is omitted deliberately: the press is
    // still active and UIKit delivers touchesCancelled after this returns — resetting first
    // desyncs the touch registry (NSAssert in -[RCTSurfaceTouchHandler _updateTouches:]).
    private func cancelReactNativeTouches() {
+@@ -249,6 +335,48 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+   }
+ }
+ 
++// agentes: hears UIKit take a press for the menu. UIKit asks for the menu at about 0.16 s of a press and takes the press
++// at about 0.42 s, yet says `willDisplayMenuFor` only as the menu shows: when the finger lifts, or at about 0.75 s. The
++// moment between has no callback, and a finger lifted after it opened the menu and tapped the row as well. It does reach
++// every other recognizer on the menu's view, as UIKit asks each whether the menu may prevent it: this one never
++// recognizes anything, and is there only to be asked. The same on iOS 18, 26 and 27.
++private final class MenuPressWatcher: UIGestureRecognizer {
++  var onTaken: (() -> Void)?
++  /// The finger lifted since the menu was asked for. A pointer's click, or VoiceOver's own way to a menu, lifts none.
++  private(set) var fingerLifted = false
++
++  init() {
++    super.init(target: nil, action: nil)
++    cancelsTouchesInView = false
++    delaysTouchesEnded = false
++  }
++
++  func forgetFinger() {
++    fingerLifted = false
++  }
++
++  override func canPrevent(_ other: UIGestureRecognizer) -> Bool {
++    return false
++  }
++
++  override func canBePrevented(by other: UIGestureRecognizer) -> Bool {
++    // A pan on the same view is a drag that took the press, not a menu.
++    if other.view === view, !(other is UIPanGestureRecognizer) {
++      onTaken?()
++    }
++    return true
++  }
++
++  override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
++    fingerLifted = touches.contains { $0.type == .direct }
++    state = .failed
++  }
++
++  override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
++    state = .failed
++  }
++}
++
+ class PreviewViewController: UIViewController {
+   private let linkPreviewNativePreview: NativeLinkPreviewContentView
+   init(linkPreviewNativePreview: NativeLinkPreviewContentView) {
 diff --git a/ios/Toolbar/RouterToolbarHostView.swift b/ios/Toolbar/RouterToolbarHostView.swift
 index b10810d..da0f6b9 100644
 --- a/ios/Toolbar/RouterToolbarHostView.swift
