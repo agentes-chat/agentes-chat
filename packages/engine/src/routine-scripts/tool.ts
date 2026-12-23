@@ -22,7 +22,15 @@ import {
   saveScript,
   sentBackLately,
 } from "./store";
-import { firingWidget, ownUpdate, type ScriptWidget, shownBefore, widgetData, widgetDataDiff } from "./widget";
+import {
+  firingWidget,
+  notesApart,
+  ownUpdate,
+  type ScriptWidget,
+  shownBefore,
+  widgetData,
+  widgetDataDiff,
+} from "./widget";
 
 /**
  * `propose_routine_script` (ADR 0317 §3): a routine's agent writes the routine's work as a script from one of its own
@@ -391,7 +399,18 @@ export function createRoutineScriptToolSource(deps: {
             data: { script: "script.data" },
           };
         const differs = widgetDataDiff(checked.spec, yours);
-        if (differs.length > 0)
+        // The same data under a note in other words: the judge's to weigh, as in shadow.
+        const notes = notesApart(checked.spec as unknown as Record<string, unknown>, yours);
+        const sameNote =
+          notes &&
+          (await compareReports(deps.judge, {
+            orgId: ctx.orgId,
+            agentId: ctx.agentId,
+            runId: ctx.runId,
+            script: notes.mine,
+            agent: notes.theirs,
+          })) === "agreed";
+        if (differs.length > 0 && !sameNote)
           return {
             content: `The trial's data aren't the ones you gave update_widget (the script's vs yours):\n${fromScript("data", differs.map((d) => `- ${d}`).join("\n"), 3000)}\nA script that takes over must give what you would: the same words, any note included, and the same numbers. If your update needs judgment a rule can't repeat, write no script.\n${trail(ran.calls, ran.logs)}${again}`,
             isError: true,

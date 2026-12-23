@@ -6,6 +6,7 @@ import {
   type PlanUsage,
   type ProviderFailureCause,
   type PubSub,
+  leavesNothing,
   SHARED_LOGIN_SETTLE_MS,
   saysDiskFull,
   sharedLoginRefused,
@@ -6980,7 +6981,9 @@ async function executeRunInner(
           ...(ms !== undefined ? { ms } : {}),
         });
         const cliTool = cliLines && output ? { ...line, output } : line;
-        later(() => addRunStep(db, run, "context", { cliTool }));
+        // What a routine's script is measured by: work that left nothing behind doesn't set the two apart (ADR 0330).
+        const plain = run.background && leavesNothing(call.name, isJsonObject(call.input) ? call.input : {});
+        later(() => addRunStep(db, run, "context", { cliTool, ...(plain ? { scriptCompatible: true } : {}) }));
       };
       /** A call whose work went on in the background ends now: its line live, then its step. */
       const endBackground = (id: string) => {
