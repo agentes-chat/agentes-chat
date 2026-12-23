@@ -680,11 +680,11 @@ const navigation = only("navigation", {
   },
   addListener: (event: string, run: () => void) => hear(event, run).remove,
   dispatch: ({ type }: { type: string }) => {
-    if (type === "DISMISS") phone.back++;
+    if (type === "DISMISS" || type === "POP_TO") phone.back++;
   },
   goBack: router.back,
   getParent: () => undefined,
-  getState: () => ({ routes: [], index: 0 }),
+  getState: () => ({ routes: [{ key: "under", name: "under" }], index: 0 }),
   isFocused: () => true,
   canGoBack: () => true,
 });

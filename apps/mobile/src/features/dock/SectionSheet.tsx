@@ -190,12 +190,14 @@ export function SectionSheetStack({
   // closes it: back down to the navigator's base route, every sheet over it closing (TrueSheet).
   useLayoutEffect(
     () =>
-      holdSectionSheet(() => {
-        const base = latest.current.getState()?.routes[0]?.name;
-        leave(() => {
-          if (base) latest.current.dispatch({ type: "POP_TO", payload: { name: base } });
-        });
-      }),
+      holdSectionSheet((go) =>
+        leave(() =>
+          go(() => {
+            const base = latest.current.getState()?.routes[0]?.name;
+            if (base) latest.current.dispatch({ type: "POP_TO", payload: { name: base } });
+          }),
+        ),
+      ),
     [leave],
   );
   // Set again only when the color changes.
