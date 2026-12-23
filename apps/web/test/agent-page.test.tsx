@@ -499,7 +499,7 @@ describe("agent page: quick edits on the overview", () => {
     const menu = screen().getByRole("menu", { name: "Adicionar app" });
     expect(menu.textContent).toContain("No workspace");
     const items = within(menu).getAllByRole("menuitem");
-    expect(items.at(-1)?.textContent).toContain("Conectar outro app");
+    expect(items.at(-1)?.textContent).toContain("Adicionar app");
     // Given at once at its first level: reading.
     await click(within(menu).getByRole("menuitem", { name: "GitHub" }));
     await settle(6);
@@ -663,7 +663,7 @@ describe("agent page: a plan's limits where the budget was (ADR 0063 §5)", () =
     expect(within(work).queryByRole("button", { name: /^Orçamento/ })).toBeNull();
     await click(within(work).getByRole("button", { name: /^Uso/ }));
     const card = screen().getByRole("dialog", { name: "Uso" });
-    expect(line(card)).toBe("Claude Team · semana 40% · 5h 12%");
+    expect(line(card)).toBe("Claude Team · semana 40% · 5h 12% usado");
     expect(card.textContent).not.toMatch(/orçamento|US\$/);
     await click(within(card).getByRole("button", { name: "Ver tudo" }));
     expect(router.state.location.search).toMatchObject({ tab: "usage" });
@@ -677,7 +677,7 @@ describe("agent page: a plan's limits where the budget was (ADR 0063 §5)", () =
     expect(text.indexOf("Claude Team · semana 40%")).toBeLessThan(text.indexOf("US$\u00a012,30 de US$\u00a040"));
     await click(within(work).getByRole("button", { name: /^Uso/ }));
     const card = screen().getByRole("dialog", { name: "Uso" });
-    expect(card.textContent).toMatch(/Claude Team · semana 40% · 5h 12%.*US\$\u00a012,30 de US\$\u00a040 em /);
+    expect(card.textContent).toMatch(/Claude Team · semana 40% · 5h 12% usado.*US\$\u00a012,30 de US\$\u00a040 em /);
   });
 
   test("on the API: the budget as before, and no plan line", async () => {
@@ -708,7 +708,7 @@ describe("agent page: a plan's limits where the budget was (ADR 0063 §5)", () =
       within(screen().getByRole("region", { name: "Como a Ada trabalha" })).getByRole("button", { name: /^Uso/ }),
     );
     const card = screen().getByRole("dialog", { name: "Uso" });
-    expect(line(card)).toBe("Claude Team · 5h 92%");
+    expect(line(card)).toBe("Claude Team · 5h 92% usado");
     expect(card.querySelector(".ac-planmeter__state")?.textContent).toMatch(
       /^Quase no limite · renova (\S+ )?às \d\d:\d\d$/,
     );
@@ -1434,6 +1434,31 @@ describe("agent page: Run code on a computer brain (ADR 0252 addendum)", () => {
 
     await open();
     expect(runCodeRow().textContent).not.toContain(LOCKED);
+  });
+});
+
+describe("the secrets on its computer", () => {
+  test("Remover asks first: a secret taken off can't be put back", async () => {
+    const state = seedState();
+    state.agentSecrets = {
+      [ADA_ID]: [
+        {
+          name: "STAGING_KEY",
+          label: "Chave de homologação",
+          target: { kind: "env" },
+          machineId: "machine_1",
+          deliveredByUserId: "u-walter",
+          deliveredAt: "2026-10-23T12:00:00.000Z",
+        },
+      ],
+    };
+    await go("?tab=settings", state);
+    const removed = () => state.calls.filter((c) => c.method === "secrets.remove");
+    await click(screen().getByRole("button", { name: "Remover Chave de homologação" }));
+    const asked = screen().getByRole("dialog", { name: "Remover Chave de homologação?" });
+    expect(removed()).toHaveLength(0);
+    await click(within(asked).getByRole("button", { name: "Remover" }));
+    expect(removed().map((c) => c.args)).toEqual([[ORG_ID, ADA_ID, "STAGING_KEY", "machine_1"]]);
   });
 });
 

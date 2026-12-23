@@ -203,6 +203,95 @@
     return false;
   };
 
+  /** A computed colour as [r, g, b, alpha], whatever its notation (`color-mix` computes to `color(srgb …)`). */
+  let pen;
+  const colors = new Map();
+  const rgba = (color) => {
+    let c = colors.get(color);
+    if (!c) {
+      pen ??= Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", {
+        willReadFrequently: true,
+      });
+      pen.clearRect(0, 0, 1, 1);
+      pen.fillStyle = color;
+      pen.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = pen.getImageData(0, 0, 1, 1).data;
+      c = [r, g, b, a / 255];
+      colors.set(color, c);
+    }
+    return c;
+  };
+  const luminance = (rgb) => {
+    const [r, g, b] = rgb.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratioOf = (one, two) => {
+    const [x, y] = [luminance(one), luminance(two)];
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  };
+  /** `top` laid over `under`, both [r, g, b, alpha]. */
+  const laid = (top, under) => {
+    const a = top[3] + under[3] * (1 - top[3]);
+    if (!a) return [0, 0, 0, 0];
+    const mix = (i) => (top[i] * top[3] + under[i] * under[3] * (1 - top[3])) / a;
+    return [mix(0), mix(1), mix(2), a];
+  };
+  /** Whether a box drawn at `r` lies behind at least half the height of words at `w`. */
+  const behind = (r, w) =>
+    Math.min(r.right, w.right) > Math.max(r.left, w.left) &&
+    Math.min(r.bottom, w.bottom) - Math.max(r.top, w.top) > (w.bottom - w.top) / 2;
+  /** Whether the ::before or ::after of `p` paints a ground of its own behind words at `w`. */
+  const pseudoBehind = (p, pseudo, w) => {
+    const b = getComputedStyle(p, pseudo);
+    if (b.content === "none" || b.position !== "absolute") return false;
+    if (b.backgroundImage === "none" && !painted(b.backgroundColor)) return false;
+    // Its place is told only from its own box, unmoved: anything else may be anywhere.
+    if (style(p).position === "static" || b.transform !== "none") return true;
+    const box = p.getBoundingClientRect();
+    const left = box.left + p.clientLeft + parseFloat(b.left);
+    const top = box.top + p.clientTop + parseFloat(b.top);
+    return behind({ left, top, right: left + parseFloat(b.width), bottom: top + parseFloat(b.height) }, w);
+  };
+  /**
+   * The words of `el` and what is behind them as the screen shows them, [ink, ground] for each stop of a gradient: every
+   * tint from the words down to the page laid under both, and every opacity on the way fading both. Null when a picture,
+   * a canvas, a blur, a pseudo-element's ground or a box placed under them is in between.
+   */
+  const inkOnGround = (el, ink, w) => {
+    let pairs = [[ink, [0, 0, 0, 0]]];
+    for (let p = el; p; p = p.parentElement) {
+      const s = style(p);
+      if (pairs.some(([, ground]) => ground[3] < 0.99)) {
+        if (s.backdropFilter !== "none" && s.backdropFilter) return null;
+        if (/url\(|image-set|cross-fade/.test(s.backgroundImage)) return null;
+        if (["::before", "::after"].some((pseudo) => pseudoBehind(p, pseudo, w))) return null;
+        if (
+          p !== el &&
+          [...p.children].some(
+            (c) =>
+              !c.contains(el) &&
+              style(c).position === "absolute" &&
+              (c.matches("canvas,img,video,picture") || Number(style(c).zIndex) < 0 || hasSurface(style(c))) &&
+              behind(c.getBoundingClientRect(), w),
+          )
+        )
+          return null;
+        // A gradient a few pixels tall is a line under the words, not their ground.
+        const line = /(^|\s)[0-3](\.\d+)?px$/.test(s.backgroundSize);
+        const stops =
+          s.backgroundImage === "none" || line
+            ? []
+            : (s.backgroundImage.match(/(?:rgba?|color|oklab|oklch|hsla?)\([^()]*\)/g) ?? []);
+        const flat = rgba(s.backgroundColor);
+        const grounds = stops.length ? stops.map((stop) => laid(rgba(stop), flat)) : [flat];
+        pairs = pairs.flatMap(([word, ground]) => grounds.map((g) => [laid(word, g), laid(ground, g)]));
+      }
+      const fade = p === document.documentElement ? 1 : Number(s.opacity);
+      if (fade < 1) pairs = pairs.map((pair) => pair.map(([r, g, b, a]) => [r, g, b, a * fade]));
+    }
+    return pairs.every(([, ground]) => ground[3] > 0.99) ? pairs : null;
+  };
+
   /** The kit's gaps between an icon and the words it leads, by the control's size (`--icon-gap`, `-sm`, `-lg`). */
   const iconGaps = () =>
     ["--icon-gap", "--icon-gap-sm", "--icon-gap-lg"]
@@ -1079,18 +1168,23 @@
       for (const el of document.body.querySelectorAll("*")) {
         if (!ownText(el) || !seen(el) || el.closest("svg,pre,code,table") || style(el).hyphens === "auto") continue;
         let count = 0;
+        // The lines its words may take: an address among them (a line of code) breaks every 30 letters.
+        let lines = 0;
         let text = "";
         const tops = new Set();
         for (const n of el.childNodes) {
           if (n.nodeType !== 3) continue;
-          count += n.textContent.trim().split(/\s+/).filter(Boolean).length;
+          for (const piece of n.textContent.trim().split(/\s+/).filter(Boolean)) {
+            count++;
+            lines += Math.ceil(piece.length / 30);
+          }
           if (n.previousSibling?.nodeName === "WBR") count--;
           text += n.textContent;
           for (const r of textRange(n).getClientRects()) if (r.width > 0) tops.add(Math.round(r.top));
         }
         const word = text.trim();
         const name = count === 1 && word.length <= 30 && /^\p{L}+$/u.test(word) && !ANY_BREAK.test(word);
-        if ((count >= 2 && tops.size >= 3 && tops.size > count) || (name && tops.size >= 2))
+        if ((count >= 2 && tops.size >= 3 && tops.size > lines) || (name && tops.size >= 2))
           out.push({ rule: "midword", node: el, el: sig(el), box: placeOf(el), lines: tops.size, text: words(el) });
       }
     },
@@ -2252,7 +2346,11 @@
           (x) => seen(x) && !x.contains(first) && follows(x, first) && (visibleText(x) || x.matches(CONTROL)),
         );
         if (Number.isFinite(pad) && !before) {
+          // Where it lies with the list at its start: one opened on its chosen row, far down, is scrolled past the first.
+          let scrolled = 0;
+          for (let p = first.parentElement; p && menu.contains(p); p = p.parentElement) scrolled += p.scrollTop;
           const top =
+            scrolled +
             first.getBoundingClientRect().top -
             menu.getBoundingClientRect().top -
             parseFloat(style(menu).borderTopWidth);
@@ -2660,6 +2758,38 @@
           const px = (left + right) / 2 - (b.left + box.clientLeft + box.clientWidth / 2);
           if (Math.abs(px) > 1)
             out.push({ rule: "tilerow", node: tile, el: sig(tile), box: sig(box), px: +px.toFixed(1) });
+        }
+      }
+    },
+    /**
+     * A call's stage holds still. A small tile in its strip has a height of its own: WebKit, which this check can't run,
+     * keeps the grid's height on one sized by `aspect-ratio`. The captions have about five lines' room from their first
+     * one, unless the person dragged them (`--captions-h`), so what is over them never moves as they fill. On the film,
+     * where nobody scrolls, no caption is cut by its box's top. A long name gives way to the mark of who is in control.
+     */
+    callstill(out) {
+      for (const tile of document.querySelectorAll(".call-stage__strip > .call-tile-slot")) {
+        if (seen(tile) && style(tile).aspectRatio !== "auto")
+          out.push({ rule: "callstill", node: tile, el: sig(tile), box: sig(tile.parentElement) });
+      }
+      for (const chip of document.querySelectorAll(".ac-call-tile__foot > .ac-call-tile__chip[data-control]")) {
+        const mark = chip.firstElementChild;
+        if (!mark || !seen(mark)) continue;
+        const px = mark.getBoundingClientRect().right - chip.getBoundingClientRect().right;
+        if (px > 1) out.push({ rule: "callstill", node: chip, el: sig(chip), px: +px.toFixed(1) });
+      }
+      for (const box of document.querySelectorAll(".call-stage .call-captions")) {
+        if (!seen(box)) continue;
+        const b = box.getBoundingClientRect();
+        const stage = box.closest(".call-stage").clientHeight;
+        if (!style(box).getPropertyValue("--captions-h") && stage >= 480 && b.height < 110)
+          out.push({ rule: "callstill", node: box, el: sig(box), px: +b.height.toFixed(1) });
+        if (!box.closest(".rec-view")) continue;
+        for (const line of box.children) {
+          const r = line.getBoundingClientRect();
+          // One with no room left stands in the next column, past the box's side.
+          if (r.left < b.right - 1 && r.top < b.top - 1)
+            out.push({ rule: "callstill", node: line, el: sig(line), box: sig(box), px: +(b.top - r.top).toFixed(1) });
         }
       }
     },
@@ -3365,6 +3495,59 @@
       }
     },
     /**
+     * Words 4.5:1 on what is behind them (3:1 from 24px, or 18.66px bold), as they are drawn: every tint and every
+     * opacity counted, a field's value as well. The tokens' own pairs are `theme-contrast.test.ts`'s;
+     * this reads the pairs a screen makes. A gradient counts by its kindest stop, and a picture, a canvas or a blur
+     * behind the words has no one colour to measure: left out. So is what is off or waits for its next content
+     * (`aria-busy`), which may fade. Once per theme, on the desktop: a width changes no colour.
+     */
+    contrast(out) {
+      if (innerWidth < 640) return;
+      const read = new Map();
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode())
+        if (!read.has(n.parentElement) && /[\p{L}\p{N}]/u.test(n.textContent))
+          read.set(n.parentElement, textRange(n).getBoundingClientRect());
+      for (const field of document.querySelectorAll("input,textarea"))
+        if (/[\p{L}\p{N}]/u.test(field.value) && !/^(checkbox|radio|range|color|file|hidden|image)$/.test(field.type))
+          read.set(field, field.getBoundingClientRect());
+      // On its way in or out: read when it is still.
+      const moving = new Set(document.getAnimations().map((a) => a.effect?.target));
+      for (const [el, at] of read) {
+        if (
+          !seen(el) ||
+          el.closest(
+            "script,style,svg,[aria-hidden=true],[aria-busy=true],:disabled,[aria-disabled=true],[data-disabled]",
+          )
+        )
+          continue;
+        const s = style(el);
+        const size = parseFloat(s.fontSize);
+        const ink = rgba(s.color);
+        let shown = ink[3];
+        let still = true;
+        for (let p = el; p !== document.documentElement; p = p.parentElement) {
+          shown *= Number(style(p).opacity);
+          still &&= !moving.has(p);
+        }
+        // Out of sight until the pointer is on its row: read when it shows.
+        if (!still || shown < 0.05) continue;
+        const pairs = inkOnGround(el, ink, at);
+        if (!pairs) continue;
+        const ratio = Math.max(...pairs.map(([word, ground]) => ratioOf(word, ground)));
+        const want = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5;
+        if (ratio < want - 0.05)
+          out.push({
+            rule: "contrast",
+            node: el,
+            el: sig(el),
+            box: el.parentElement ? sig(el.parentElement) : undefined,
+            ratio: +ratio.toFixed(2),
+            text: words(el) || el.value?.slice(0, 40),
+          });
+      }
+    },
+    /**
      * A time or a count on one line: "10:42 PM", "12 agents" never break, a narrow column wrapping "PM" under the
      * figures. Short words only (a sentence that holds a time is no time).
      */
@@ -3731,7 +3914,8 @@
         } catch {}
         return cardPadParts.get(sheet) ?? [];
       });
-      const HOST = ".ac-card,.ac-dialog__body,.ac-details__body,[style*='--card-pad']";
+      const HOST =
+        ".ac-card,.ac-dialog__body,.ac-dialog__list:has(> .ac-setrows--dialog),.ac-details__body,[style*='--card-pad']";
       for (const sel of selectors) {
         let found;
         try {

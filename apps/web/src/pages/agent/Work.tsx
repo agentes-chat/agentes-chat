@@ -56,12 +56,12 @@ import {
   OptionList,
   SettingNote,
 } from "@agenteschat/ui";
-import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NO_COMPUTER, useNoComputer } from "@/components/AgentComputer";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { SiteIcon } from "@/components/browser/SiteIcon";
+import { useConnectAi } from "@/components/connect-ai-context";
 import { ToolOffWayOut, useToolOneClick } from "@/components/devices/ToolOneClick";
 import { CommandBlock } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
@@ -479,6 +479,7 @@ function ComputerForm({ onClose }: { onClose: () => void }) {
   const work = useWork();
   const pickable = usePickable();
   const setTarget = useSetComputerTarget(org.id);
+  const connect = useConnectAi();
   const noComputer = useNoComputer();
   const listed = noComputer.pending ? pickable.filter((m) => m.kind !== "managed") : pickable;
   const none = noComputer.choice(work.machineId === NO_COMPUTER);
@@ -570,21 +571,17 @@ function ComputerForm({ onClose }: { onClose: () => void }) {
   const connects = (primary: boolean) =>
     thisMacFree ? (
       <ThisMacButton orgId={org.id} canPair folders={false} onConnected={setChoice} />
-    ) : primary ? (
-      <Button asChild variant="primary">
-        <Link to="/org/$orgId/settings/$section" params={{ orgId: org.id, section: "devices" }}>
-          {t("devices.connectComputer")}
-        </Link>
-      </Button>
     ) : (
-      <Link
-        to="/org/$orgId/settings/$section"
-        params={{ orgId: org.id, section: "devices" }}
-        className="small agp-wdlg__link"
-      >
-        <Icon name="plus" size={14} />
-        {t("agentPage.work.computer.connect")}
-      </Link>
+      connect &&
+      canDo(org, "pair_computers") && (
+        <Button
+          variant={primary ? "primary" : "link"}
+          icon={primary ? undefined : "plus"}
+          onClick={connect.pairComputer}
+        >
+          {t(primary ? "devices.connectComputer" : "agentPage.work.computer.connect")}
+        </Button>
+      )
     );
   // Nothing to choose between: the one thing to do is to connect a computer.
   if (listed.length === 0 && none === "none")

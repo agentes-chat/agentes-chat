@@ -984,7 +984,6 @@ function AfterField({ issue: i }: { issue: Issue }) {
       labels={{
         search: t("issues.after.search"),
         searchPlaceholder: t("issues.after.search"),
-        noResults: t("issues.after.noResults"),
         list: label,
       }}
     />

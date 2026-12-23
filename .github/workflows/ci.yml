@@ -1537,6 +1537,7 @@ jobs:
         test-backend,
         test-web,
         geometry,
+        geometry-stories,
         test-apps,
         test-desktop-rust,
         secrets,

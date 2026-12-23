@@ -442,7 +442,7 @@ function AgentsTable({ agents, groups, who }: { agents: TeamAgent[]; groups: Age
               </Button>
             }
           >
-            {t("team.list.none")}
+            {q.trim() ? t("common.noMatch", { q: q.trim() }) : t("agentPage.activity.noneFilter")}
           </EmptyState>
         )}
       </Card>

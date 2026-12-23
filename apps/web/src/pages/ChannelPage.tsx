@@ -780,7 +780,7 @@ function DraftComposer({
 function QuoteBar({ name, onCancel }: { name: string; onCancel: () => void }) {
   const { t } = useTranslation();
   return (
-    <div className="composer-quote" data-esc-layer="">
+    <div className="composer-quote ac-iconline" data-esc-layer="">
       <Icon name="reply" size={16} />
       <span className="composer-quote__who">{t("channel.replyingTo", { name })}</span>
       <button type="button" className="composer-reply__close" aria-label={t("channel.cancelReply")} onClick={onCancel}>
@@ -1463,7 +1463,7 @@ function ChannelView({
     [t],
   );
   useChannelRealtime(org.id, channel.id, readable);
-  useNoAiAutoOpen(channel.id, isMember, chrome?.panel ? outerPanel : openAgentPanel);
+  useNoAiAutoOpen(channel.id, isMember);
 
   const channelAgents = useMemo(
     () =>
@@ -3893,7 +3893,7 @@ function ChannelView({
                                   handed={handed}
                                   uploading={uploading}
                                   finishingHint={
-                                    <div className="composer-quote" role="note">
+                                    <div className="composer-quote ac-iconline" role="note">
                                       <Icon name="edit" size={16} />
                                       <span className="composer-quote__who">{t("teamPlan.firstTask.finish")}</span>
                                     </div>
@@ -6634,7 +6634,7 @@ function ChannelDetails({
       searchLabel={t("channel.detailsSearch")}
       searchPlaceholder={t("channel.detailsSearch")}
       isEmpty={roster.isSuccess && shown.length === 0 && Boolean(needle)}
-      emptyText={t("channel.detailsEmpty", { q })}
+      emptyText={t("common.noMatch", { q })}
     >
       <p className="member-caption">
         {t(channel.visibility === "public" ? "channelMembers.captionOpen" : "channelMembers.caption")}

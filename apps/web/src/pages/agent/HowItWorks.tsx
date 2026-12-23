@@ -131,18 +131,12 @@ function AsksRow() {
  */
 function BrainRows() {
   const { t } = useTranslation();
-  const { agent, can, openWork } = useAgentEdit();
+  const { agent, can } = useAgentEdit();
   const connect = useConnectAi();
   const line = useBrainLine();
   // On a billing hold an AI comes after the plan: no "Sem IA" or Connect here, as on its chip.
   if (line.noAi && line.held) return null;
   if (line.noAi) {
-    // Who may change its AI adds an account or a key in "Quem pensa"; anyone else reads in Connect who does.
-    const open = can("brain")
-      ? () => openWork("brain")
-      : connect
-        ? () => connect.open({ agentId: agent.id })
-        : undefined;
     return (
       <SettingRow
         id="agent-brain"
@@ -150,7 +144,7 @@ function BrainRows() {
         // Its account signed out or on hold: named, as the line over the page that brings it back does.
         status={line.stopped ? undefined : t("connectAi.title.any")}
         value={line.stopped ?? t("noAi.chip")}
-        onOpen={open}
+        onOpen={connect ? () => connect.open({ agentId: agent.id }) : undefined}
       />
     );
   }
@@ -201,7 +195,6 @@ function BrainChoiceRows() {
             labels={{
               search: t("models.search"),
               searchPlaceholder: t("models.search"),
-              noResults: t("aiHub.choice.noModel"),
               list: modelLabel,
             }}
           />

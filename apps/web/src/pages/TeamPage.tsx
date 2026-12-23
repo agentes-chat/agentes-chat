@@ -11,8 +11,7 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { makesAgents } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
-import { Button, Card, EmptyState, Icon, MenuItem, MoreMenu, PageHeader, Segmented } from "@agenteschat/ui";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Button, Card, EmptyState, Icon, MenuItem, MoreMenu, PageHeader, Tabs } from "@agenteschat/ui";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
@@ -30,7 +29,7 @@ import { usePageTitle } from "@/lib/page-title";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
 import "./team.css";
-import { CreateAgentButton } from "@/components/new-agent/new-agent-context";
+import { CreateAgentButton, useNewAgent } from "@/components/new-agent/new-agent-context";
 
 const VIEWS = ["list", "chart", "map", "sectors", "usage"] as const;
 type TeamView = (typeof VIEWS)[number];
@@ -44,7 +43,6 @@ const isView = (v: string | null | undefined): v is TeamView => VIEWS.includes(v
 export function TeamPage({ view: asked }: { view?: string } = {}) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const navigate = useNavigate();
   usePageTitle([t("team.title")]);
   const team = useTeam(org.id);
   const sectors = useAgentGroups(org.id);
@@ -87,7 +85,7 @@ export function TeamPage({ view: asked }: { view?: string } = {}) {
   const look = useRightHandLook();
   // Its words match its button: one who may not make agents now (a workspace being deleted) reads a viewer's.
   const maker = makesAgents(org);
-  const toImport = { to: "/org/$orgId/settings/$section", params: { orgId: org.id, section: "import" } } as const;
+  const newAgent = useNewAgent();
   return (
     <div className="page team ac-bulkbar-room">
       <PageHeader
@@ -107,7 +105,7 @@ export function TeamPage({ view: asked }: { view?: string } = {}) {
             <>
               <CreateAgentButton />
               <MoreMenu plain>
-                <MenuItem icon="archiveBox" onSelect={() => void navigate(toImport)}>
+                <MenuItem icon="archiveBox" onSelect={() => newAgent?.importAgents()}>
                   {t("shell.importAgents")}
                 </MenuItem>
               </MoreMenu>
@@ -115,12 +113,14 @@ export function TeamPage({ view: asked }: { view?: string } = {}) {
           )
         }
       >
-        <Segmented
+        <Tabs
           value={view}
           onValueChange={pick}
           label={t("team.viewLabel")}
-          options={VIEWS.map((v) => ({ value: v, label: t(`team.view.${v}`) }))}
-        />
+          items={VIEWS.map((v) => ({ value: v, label: t(`team.view.${v}`) }))}
+        >
+          {null}
+        </Tabs>
       </PageHeader>
       {view !== "usage" &&
         (team.isLoading || (data && agents.length > 0 && !lookupFailed && lookups.some((q) => q.isPending))) && (
@@ -140,8 +140,8 @@ export function TeamPage({ view: asked }: { view?: string } = {}) {
           actions={
             maker && (
               <>
-                <Button asChild icon="archiveBox">
-                  <Link {...toImport}>{t("shell.importAgents")}</Link>
+                <Button icon="archiveBox" onClick={() => newAgent?.importAgents()}>
+                  {t("shell.importAgents")}
                 </Button>
                 <CreateAgentButton />
               </>
