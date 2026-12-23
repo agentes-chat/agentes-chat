@@ -145,6 +145,12 @@ export interface ToolOutput {
   images?: ToolImage[];
   /** Structured result kept in the run steps, not sent to the model. */
   data?: Record<string, unknown>;
+  /**
+   * Where a browser step left the agent's browser, for the call its work was asked in: never kept in the run steps nor
+   * sent to the model. `offDesktop`: it had no window on the agent's desktop. `tab`: the one it is on, the title the
+   * site's words and never an address (null: none, or a blank one; absent: its runner didn't say).
+   */
+  browser?: { offDesktop?: boolean; tab?: { title: string; host: string } | null };
   /** This answer carries text from outside the org, from a tool that otherwise reads the org's own (`readsOutside`). */
   outside?: true;
   /** What the vendor bills this server for the call (X), in nano-US$: the gateway adds it to the connector's day. */
@@ -245,7 +251,7 @@ export interface ToolDefinition {
    * A `sensitive` tool's call with this input asks nobody, and needs no `why`: it runs nothing a person guards
    * (`keep_running` listing the agent's holds or ending one).
    */
-  asksNobody?(input: Record<string, unknown>): boolean;
+  asksNobody?(input: Record<string, unknown>): boolean | Promise<boolean>;
   /**
    * A command the computer held for a person (`command.approval_needed`) asks their approval with the call's `why`
    * (in the tool's own schema) on the card (ADR 0053 §3). The `why` alone never makes a call ask.
@@ -340,6 +346,16 @@ export interface ToolDefinition {
     | { ok: false; message: string }
   >;
   /**
+   * `request_approval` only: at "Nunca perguntar", the people it would ask when they are all who decide the agent's
+   * approvals; then the call runs with no card (`execute` without `ctx.approved`). Null: it asks. Not read in
+   * a run that text from outside the team started (`outsideFed`), which always asks.
+   */
+  selfApprovers?(
+    input: Record<string, unknown>,
+    ctx: ToolContext,
+    requestedBy: string | null,
+  ): Promise<string[] | null>;
+  /**
    * Rules about this call's arguments (which folders, recipients, daily cap…),
    * run by the gateway after the scope check and schema validation, before
    * running or asking anyone, and again before an approved action runs.
@@ -373,6 +389,8 @@ export interface ListedFor {
   profiles?(): ReturnType<typeof browserProfilesFor>;
   /** The computer the run's agent works on (`toolMachineId`): for the listing alone, a call finds its own again. */
   computer?(): Promise<string | null>;
+  /** The other computer the run moved its browser to (`runBrowserMachine`), from the run as listed. */
+  browserMachine?(): Promise<string | null>;
 }
 
 /** Supplies tools for a run. The gateway filters them by the agent's scopes. */

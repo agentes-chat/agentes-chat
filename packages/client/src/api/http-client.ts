@@ -585,9 +585,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         }),
       cancel: (orgId, handoffId) =>
         request<BrowserHandoff>(`${org(orgId)}/browser/handoffs/${enc(handoffId)}/cancel`, { json: {} }),
-      takeover: (orgId, agentId, runId, screen = "browser", seat) =>
+      takeover: (orgId, agentId, runId, screen = "browser", seat, callId) =>
         request<BrowserHandoff>(`${org(orgId)}/agents/${enc(agentId)}/${screen}/takeover`, {
-          json: { ...(runId ? { runId } : {}), ...(seat ? { seat } : {}) },
+          json: { ...(runId ? { runId } : {}), ...(seat ? { seat } : {}), ...(callId ? { callId } : {}) },
         }),
       open: (orgId, agentId, to) =>
         request<void>(`${org(orgId)}/agents/${enc(agentId)}/browser/open`, { json: pageBody(to) }),
@@ -820,7 +820,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
           ...viewSession(session),
         }),
       endpointModels: (session, input) =>
-        request<{ baseURL: string; models: { id: string; label?: string }[]; error?: string }>(
+        request<{ baseURL: string; models: { id: string; label?: string; images?: boolean }[]; error?: string }>(
           "/api/app/view/connect-ai/endpoint-models",
           { json: input, ...viewSession(session) },
         ),
@@ -1176,7 +1176,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       addCredential: (orgId, input) =>
         request<Credential & { checks?: EndpointCheck[] }>(`${org(orgId)}/credentials`, { json: input }),
       endpointModels: (orgId, input) =>
-        request<{ baseURL: string; models: { id: string; label?: string }[]; error?: string }>(
+        request<{ baseURL: string; models: { id: string; label?: string; images?: boolean }[]; error?: string }>(
           `${org(orgId)}/credentials/endpoint-models`,
           { json: input },
         ),

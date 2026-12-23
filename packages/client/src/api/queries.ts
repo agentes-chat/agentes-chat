@@ -111,7 +111,7 @@ import { withContinued } from "../realtime/steer";
 import type { ApiClient } from "./client";
 import { type AgentReactionEffect, useAgentReaction, useApi, useCardVia } from "./context";
 import { ApiError, type UploadOptions } from "./http";
-import { keys, ME_HASH } from "./keys";
+import { aiLists, keys, ME_HASH } from "./keys";
 import { keepSending, outbox } from "./outbox";
 import type {
   AccountOrderGroup,
@@ -2126,14 +2126,7 @@ export function useAgentsBulk(orgId: string) {
     },
     onSettled: () => {
       // Each agent's page too (its AI, owner and Autonomia), as a change made there refreshes it.
-      for (const key of [
-        keys.agents(orgId),
-        keys.team(orgId),
-        keys.agentGroups(orgId),
-        keys.agentPages(orgId),
-        keys.aiStatus(orgId),
-        [...keys.missions(orgId), "eligible"],
-      ])
+      for (const key of [...aiLists(orgId), keys.team(orgId), keys.agentGroups(orgId)])
         void qc.invalidateQueries({ queryKey: key });
     },
   });
@@ -2663,6 +2656,24 @@ export function useSendDm(orgId: string) {
       cacheMessage(qc, orgId, message);
       void qc.invalidateQueries({ queryKey: keys.dms(orgId) });
     },
+  });
+}
+
+/**
+ * Undo on an approval done without asking (`approval.unasked`): a reply in the person's name quoting the agent's
+ * message, which wakes that agent to put back what it did. `body`: the words in the person's language.
+ */
+export function useAskUndo(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ message, body }: { message: Message; body: string }) => {
+      const clientId = newClientId();
+      return withServerTries(() =>
+        api.chat.post(orgId, message.channelId, { body, clientId, threadId: message.threadId, replyTo: message.id }),
+      );
+    },
+    onSuccess: (message) => cacheMessage(qc, orgId, message),
   });
 }
 
@@ -5084,9 +5095,9 @@ export function useAuditRow(orgId: string, id: string): AuditRow | null {
 }
 
 /** Configurações › Uso: every plan account by computer and the API per agent (ADR 0063). */
-export const usePlanUsage = (orgId: string) => {
+export const usePlanUsage = (orgId: string, enabled = true) => {
   const api = useApi();
-  return useQuery({ queryKey: keys.planUsage(orgId), queryFn: () => api.orgs.planUsage(orgId) });
+  return useQuery({ queryKey: keys.planUsage(orgId), queryFn: () => api.orgs.planUsage(orgId), enabled });
 };
 
 /**
@@ -5806,6 +5817,8 @@ export function cacheMessageActions(
     if (!list.some((m) => m && m.id === messageId)) return data;
     return list.map((m) => (m.id === messageId ? { ...m, actions } : m));
   });
+  // The receipt of a change to an agent's setup: undone or redone there, its card reads it again.
+  if (actions.some((a) => a.kind === "agent.settings_changed")) void refreshProposals(qc, orgId);
 }
 
 /**

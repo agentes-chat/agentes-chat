@@ -36,6 +36,8 @@ mod runners;
 #[cfg(target_os = "windows")]
 mod seen;
 mod servers;
+#[cfg(target_os = "macos")]
+mod sign_in_sheet;
 #[cfg(target_os = "windows")]
 mod snap;
 mod tailscale;
@@ -937,6 +939,7 @@ pub fn run() {
             prepare::screen_access,
             prepare::screen_request,
             prepare::disk_access,
+            prepare::accessibility_access,
             prepare::network_ask,
             prepare::privacy_open,
             prepare::setup_state_get,

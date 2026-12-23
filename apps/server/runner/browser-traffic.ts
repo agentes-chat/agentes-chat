@@ -71,8 +71,10 @@ import { urlCarries } from "./vault";
  *
  * It also takes a new tab a person opens (Chrome's + or its shortcut) to the
  * agent's start page (`startPage`): a tab that opened while this connection
- * was up and whose first address is Chrome's own new tab page goes there with
- * `Page.navigate`, while its current entry is still that page (or blank). No
+ * was up and whose first address is Chrome's own new tab page goes to a blank
+ * page with `Page.navigate`, while its current entry is still that page (or
+ * blank), and the start page is written into it, as into the blank tab Chrome
+ * starts on: neither shows an address of this computer. No
  * flag, policy or extension: what sites see of the browser stays the same. A
  * tab whose first address is anything else, or that the person already moved
  * on, is never touched, nor one that was open before this connection.
@@ -122,6 +124,8 @@ const sessionGone = (error: string | null) => error !== null && /session with gi
 const FETCH = { patterns: [{ urlPattern: "*", requestStage: "Request" }] };
 /** How long a guard waits for Chrome to acknowledge `Fetch.enable` on its sessions before it gives up. */
 export const GUARD_READY_MS = 3_000;
+/** A window whose state was set is looked at once more after this (`fullScreen`). */
+const WINDOW_SETTLES_MS = 1000;
 /** A connection that closed is made again after this long, twice as long each time it closes again, up to the second. */
 const RECONNECT_MS = 250;
 const RECONNECT_MAX_MS = 30_000;
@@ -185,6 +189,11 @@ export interface TrafficCounter {
    * Null ends it on every tab.
    */
   emulate(commands: CdpCommand[] | null): void;
+  /**
+   * Every window with tabs goes full screen, those that open later too, so nothing shows but its page; off, each goes
+   * back to how it was. A sign-in window has no tabs: it stays over the page as it is.
+   */
+  fullScreen(on: boolean): void;
   /**
    * Runs `expression` in an isolated world (`FRAME_WORLD`) of every frame of every tab: a tab's own frames on its
    * session, a frame of another site on its own. The page's scripts share the DOM there but can't patch what the
@@ -400,21 +409,22 @@ function requestBytes(headers: unknown): number {
 
 /**
  * Counts the Chrome whose browser endpoint is `wsUrl` (`ws://127.0.0.1:<port>/devtools/browser/<id>`). `onPage` hears
- * of each tab it has or opens, and whether another page opened it (a popup: `window.open`, a sign-in window);
+ * of each tab it has or opens, whether another page opened it and can be reached from it (a popup: `window.open`, a
+ * sign-in window), and which tab opened it (a link's new tab names it too; null: none did);
  * `onPageClosed` of each that closes. `skipContext`: browser contexts that aren't the agent's (a screen's layout, ADR
  * 0276), whose targets it never attaches to, counts or resizes. `onReconnect` hears, the first time only, that the
- * connection had closed under a Chrome still running and was made again, with the close code. `startPage`: the
- * address a person's new tab goes to (null: it stays Chrome's).
+ * connection had closed under a Chrome still running and was made again, with the close code. `startPage`: the script
+ * that shows the start page in a blank tab (null: the tab stays as it is); `first` for the one Chrome started on.
  */
 export function countChromeTraffic(
   wsUrl: string,
   open: (url: string) => StreamSocket = (url) => new WebSocket(url) as unknown as StreamSocket,
   onCrash?: (page: CrashedPage) => void,
-  onPage?: (targetId: string, popup: boolean) => void,
+  onPage?: (targetId: string, popup: boolean, openerId: string | null) => void,
   onPageClosed?: (targetId: string) => void,
   skipContext?: (browserContextId: string) => boolean,
   onReconnect?: (code: number | null) => void,
-  startPage?: () => string | null,
+  startPage?: (first: boolean) => string | null,
   /** `headlessIdentity`: on every page first, its `Network` command on every other session too. */
   identity?: CdpCommand[] | null,
 ): TrafficCounter {
@@ -456,6 +466,42 @@ export function countChromeTraffic(
   let guardTimer: ReturnType<typeof setTimeout> | undefined;
   /** What each new tab gets (`emulate`), while a size is emulated. */
   let emulation: CdpCommand[] | null = null;
+  /** `fullScreen`, and the tabs whose page another one opened and can reach. */
+  let full = false;
+  const popups = new Set<string>();
+  /** The windows it made full screen, and whether each was maximized before. */
+  const made = new Map<number, boolean>();
+  const setFullScreen = (targets: readonly string[], again = true) => {
+    const done = new Set<unknown>();
+    // Chrome says how a window was until the window manager has changed it, and one still opening may show at its own
+    // size after it was asked.
+    if (again) {
+      const later = setTimeout(() => setFullScreen(targets, false), WINDOW_SETTLES_MS);
+      (later as { unref?: () => void }).unref?.();
+    }
+    for (const targetId of targets) {
+      send("Browser.getWindowForTarget", { targetId }, undefined, ({ windowId, bounds }) => {
+        const state = isObject(bounds) ? bounds.windowState : undefined;
+        if (typeof windowId !== "number" || done.has(windowId)) return;
+        const show = (windowState: string, then?: () => void) =>
+          send("Browser.setWindowBounds", { windowId, bounds: { windowState } }, undefined, then);
+        if (full) {
+          if (state === "fullscreen" || (popups.has(targetId) && state !== "maximized")) return;
+          done.add(windowId);
+          made.set(windowId, made.get(windowId) || state === "maximized");
+          show("fullscreen");
+        } else if (made.has(windowId)) {
+          done.add(windowId);
+          const maximized = made.get(windowId);
+          if (state === "fullscreen") show("normal", () => maximized && show("maximized"));
+          else if (!again) {
+            made.delete(windowId);
+            if (maximized && state === "normal") show("maximized");
+          }
+        }
+      });
+    }
+  };
   const pageIdentity = (identity ?? []).filter((c) => c.method.startsWith("Emulation."));
   const otherIdentity = (identity ?? []).filter((c) => c.method.startsWith("Network."));
   /** Dropping a size's user agent goes back to this Chrome's own identity, not to what headless Chrome says. */
@@ -509,20 +555,23 @@ export function countChromeTraffic(
   const pageClosed = (targetId: string) => {
     opening.delete(targetId);
     newTabs.delete(targetId);
+    popups.delete(targetId);
     if (told.delete(targetId)) onPageClosed?.(targetId);
   };
   /** Tabs that opened while connected whose first address isn't known yet, and new tabs not attached yet. */
   const opening = new Set<string>();
   const newTabs = new Set<string>();
   const toStartPage = (sessionId: string) => {
-    const url = startPage?.();
-    if (!url) return;
+    const expression = startPage?.(false);
+    if (!expression) return;
     send("Page.getNavigationHistory", {}, sessionId, (history) => {
       const entries = Array.isArray(history.entries) ? history.entries : [];
       const current: unknown = entries[typeof history.currentIndex === "number" ? history.currentIndex : 0];
       const at = isObject(current) && typeof current.url === "string" ? current.url : "";
       if (at === "" || at === "about:blank" || isNewTabPage(at)) {
-        send("Page.navigate", { url, transitionType: "auto_toplevel" }, sessionId);
+        send("Page.navigate", { url: "about:blank", transitionType: "auto_toplevel" }, sessionId, () =>
+          send("Runtime.evaluate", { expression }, sessionId),
+        );
       }
     });
   };
@@ -767,13 +816,17 @@ export function countChromeTraffic(
         if (!sessionId && target.type === "page" && typeof target.targetId === "string") {
           pages.set(p.sessionId, target.targetId);
           if (!told.has(target.targetId)) {
+            const start = told.size === 0 && (!target.url || target.url === "about:blank") ? startPage?.(true) : null;
+            if (start) send("Runtime.evaluate", { expression: start }, p.sessionId);
             told.add(target.targetId);
             // A link's new tab (noopener, as `target=_blank` is by default) names its opener too, but can't reach it.
-            onPage?.(
-              target.targetId,
-              typeof target.openerId === "string" && target.openerId !== "" && target.canAccessOpener !== false,
-            );
+            const openerId = typeof target.openerId === "string" && target.openerId ? target.openerId : null;
+            const popup = openerId !== null && target.canAccessOpener !== false;
+            if (popup) popups.add(target.targetId);
+            onPage?.(target.targetId, popup, openerId);
           }
+          // Off too: the connection may have been down when it ended.
+          if (full || made.size > 0) setFullScreen([target.targetId]);
           for (const c of [...pageIdentity, ...NO_PASSKEYS, ...ownUserAgent(emulation ?? [])]) {
             send(c.method, c.params, p.sessionId);
           }
@@ -960,6 +1013,11 @@ export function countChromeTraffic(
       emulation = commands;
       for (const id of pages.keys())
         for (const c of ownUserAgent(commands ?? CLEAR_EMULATION)) send(c.method, c.params, id);
+    },
+    fullScreen(on) {
+      if (on === full) return;
+      full = on;
+      setFullScreen([...pages.values()]);
     },
     async eachFrame(expression, ms = FRAME_CALL_MS) {
       const found: { at: FrameWorld; value: unknown }[] = [];
