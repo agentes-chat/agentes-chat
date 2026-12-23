@@ -24308,7 +24308,7 @@
     "another": "하나 더 보내기",
     "offer": {
       "group": "앱에 대한 보고",
-      "ready": "<b>보고 준비 완료</b>: {{summary}}",
+      "ready": "보고 준비 완료: {{summary}}",
       "goesCloud": "내 이름으로 agentes.chat 팀에 전달돼요",
       "goesServer": "내 이름으로 이 서버를 운영하는 사람에게 전달돼요",
       "see": "보고 보기",

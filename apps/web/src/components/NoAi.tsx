@@ -369,7 +369,6 @@ function KeptCard({ message, card, hold }: { message: Message; card: NoAiCardMet
     const mine = connect !== null && mayConnectAi(agent, me.user.id, org);
     return (
       <RequestNote
-        agent={agent}
         title={t("noAi.kept.activeTitle")}
         actions={
           connect && mine ? (
@@ -391,7 +390,6 @@ function KeptCard({ message, card, hold }: { message: Message; card: NoAiCardMet
   return (
     <>
       <RequestNote
-        agent={agent}
         title={t("noAi.kept.title")}
         hint={t(code === "payment" ? "noAi.kept.plan" : "standing.billing.sub")}
         actions={

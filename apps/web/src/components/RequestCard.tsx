@@ -1039,8 +1039,8 @@ export function RequestNote({
   hint,
   actions,
   children,
+  details,
 }: {
-  agent: Agent | undefined;
   /** In the app's words. */
   title?: string;
   /** The agent's own words at a message's size (an offer's why): what a card with no title leads with. */
@@ -1053,6 +1053,8 @@ export function RequestNote({
   actions?: ReactNode;
   /** The one sentence. */
   children?: ReactNode;
+  /** What the sentence's own button opened, under it. */
+  details?: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
@@ -1068,6 +1070,7 @@ export function RequestNote({
       )}
       {lead && <p className="rq__lead">{inlineWords(lead, "rq")}</p>}
       {children && <p className="rq__note">{children}</p>}
+      {details && <div className="rq__details">{details}</div>}
       {actions && <RequestFoot>{actions}</RequestFoot>}
     </div>
   );

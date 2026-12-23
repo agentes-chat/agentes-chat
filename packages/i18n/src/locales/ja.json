@@ -24316,7 +24316,7 @@
     "another": "もう1件送る",
     "offer": {
       "group": "アプリについての報告",
-      "ready": "<b>報告の準備ができました</b>: {{summary}}",
+      "ready": "報告の準備ができました: {{summary}}",
       "goesCloud": "あなたの名前でagentes.chatのチームに届きます",
       "goesServer": "あなたの名前でこのサーバーの管理者に届きます",
       "see": "報告を見る",

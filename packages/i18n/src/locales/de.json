@@ -25083,7 +25083,7 @@
     "another": "Noch eins senden",
     "offer": {
       "group": "Bericht über die App",
-      "ready": "<b>Bericht bereit</b>: {{summary}}",
+      "ready": "Bericht bereit: {{summary}}",
       "goesCloud": "Geht in deinem Namen an das Team von agentes.chat",
       "goesServer": "Geht in deinem Namen an die Person, die diesen Server betreibt",
       "see": "Bericht ansehen",
