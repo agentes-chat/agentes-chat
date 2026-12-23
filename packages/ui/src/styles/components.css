@@ -6182,7 +6182,6 @@ html:not([data-pointer]) .ac-receipt__check:focus-visible {
 .ac-date__foot {
   display: flex;
   flex-direction: column;
-  gap: 2px;
   padding-top: var(--menu-pad);
   border-top: 1px solid var(--line);
 }
