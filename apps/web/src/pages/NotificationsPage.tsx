@@ -1783,91 +1783,89 @@ export function NotificationsPage({
             className="ib-head"
             title={title}
             meta={meta}
-            // Mark all as read lives here alone, in sight while something is unread (the filter menu has no copy).
-            actions={
-              !historyView &&
-              !doneView &&
-              Boolean(counts?.unread) && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  icon="checks"
-                  className="ib-readall"
-                  aria-label={t("notifications.readAll")}
-                  title={t("notifications.readAll")}
-                  disabled={action.isPending || bulk}
-                  onClick={readAll}
-                />
-              )
-            }
             // At the end of the count's line: beside the title, a filter's name would squeeze it in the narrow list column.
+            // Mark all as read lives here alone, in sight while something is unread (the filter menu has no copy).
             metaActions={
-              <Menu
-                align="end"
-                label={t("notifications.filters")}
-                onClosed={() => {
-                  const moved = movedByMenu.current ? keyState.current.cur : null;
-                  if (moved) element(moved)?.focus({ preventScroll: true });
-                  movedByMenu.current = false;
-                }}
-                trigger={
-                  <Button variant="ghost" size="sm" className="ib-filter" aria-label={t("notifications.filters")}>
-                    {filterWords(filter)}
-                    <Icon name="chevronDown" size={14} />
-                  </Button>
-                }
-              >
-                <MenuRadioGroup
+              <>
+                {!historyView && !doneView && Boolean(counts?.unread) && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon="checks"
+                    className="ib-readall"
+                    aria-label={t("notifications.readAll")}
+                    title={t("notifications.readAll")}
+                    disabled={action.isPending || bulk}
+                    onClick={readAll}
+                  />
+                )}
+                <Menu
+                  align="end"
                   label={t("notifications.filters")}
-                  value={filter}
-                  onValueChange={(f) => chooseFilter(f as InboxFilter)}
-                  options={INBOX_FILTERS.map((f) => ({
-                    value: f,
-                    label:
-                      !isHistoryFilter(f) && f !== "done" && counts?.[f] ? (
-                        <span className="ib-menu__opt">
-                          {filterWords(f)}
-                          <span className="ib-menu__n">{counts[f]}</span>
-                        </span>
-                      ) : (
-                        filterWords(f)
-                      ),
-                  }))}
-                />
-                {/* Mark all as read is the header's own button, in sight while something is unread. */}
-                {!historyView && (
-                  <>
-                    <MenuSeparator />
-                    <MenuItem
-                      icon="archive"
-                      disabled={!canClearAll(listFilter, counts, items) || action.isPending || bulk}
-                      onSelect={doneAll}
-                    >
-                      {t("notifications.doneAll")}
-                    </MenuItem>
-                  </>
-                )}
-                {/* The keys, where there is a keyboard: a finger has none to learn. */}
-                {!historyView && keys && (
-                  <>
-                    <MenuSeparator />
-                    <MenuHeading>{t("notifications.keys.title")}</MenuHeading>
-                    <MenuItem hint="J · K" disabled={items.length === 0} onSelect={() => menuPress("j")}>
-                      {t("notifications.keys.move")}
-                    </MenuItem>
-                    <MenuItem hint="E" disabled={!curItem} onSelect={() => menuPress("e")}>
-                      {t("notifications.keys.done")}
-                    </MenuItem>
-                    <MenuItem hint="R" disabled={!curItem} onSelect={() => menuPress("r")}>
-                      {t("notifications.keys.reply")}
-                    </MenuItem>
-                    <MenuItem hint="↵" disabled={!curItem} onSelect={() => menuPress("enter")}>
-                      {t("notifications.keys.open")}
-                    </MenuItem>
-                  </>
-                )}
-              </Menu>
+                  onClosed={() => {
+                    const moved = movedByMenu.current ? keyState.current.cur : null;
+                    if (moved) element(moved)?.focus({ preventScroll: true });
+                    movedByMenu.current = false;
+                  }}
+                  trigger={
+                    <Button variant="ghost" size="sm" className="ib-filter" aria-label={t("notifications.filters")}>
+                      {filterWords(filter)}
+                      <Icon name="chevronDown" size={14} />
+                    </Button>
+                  }
+                >
+                  <MenuRadioGroup
+                    label={t("notifications.filters")}
+                    value={filter}
+                    onValueChange={(f) => chooseFilter(f as InboxFilter)}
+                    options={INBOX_FILTERS.map((f) => ({
+                      value: f,
+                      label:
+                        !isHistoryFilter(f) && f !== "done" && counts?.[f] ? (
+                          <span className="ib-menu__opt">
+                            {filterWords(f)}
+                            <span className="ib-menu__n">{counts[f]}</span>
+                          </span>
+                        ) : (
+                          filterWords(f)
+                        ),
+                    }))}
+                  />
+                  {/* Mark all as read is the header's own button, in sight while something is unread. */}
+                  {!historyView && (
+                    <>
+                      <MenuSeparator />
+                      <MenuItem
+                        icon="archive"
+                        disabled={!canClearAll(listFilter, counts, items) || action.isPending || bulk}
+                        onSelect={doneAll}
+                      >
+                        {t("notifications.doneAll")}
+                      </MenuItem>
+                    </>
+                  )}
+                  {/* The keys, where there is a keyboard: a finger has none to learn. */}
+                  {!historyView && keys && (
+                    <>
+                      <MenuSeparator />
+                      <MenuHeading>{t("notifications.keys.title")}</MenuHeading>
+                      <MenuItem hint="J · K" disabled={items.length === 0} onSelect={() => menuPress("j")}>
+                        {t("notifications.keys.move")}
+                      </MenuItem>
+                      <MenuItem hint="E" disabled={!curItem} onSelect={() => menuPress("e")}>
+                        {t("notifications.keys.done")}
+                      </MenuItem>
+                      <MenuItem hint="R" disabled={!curItem} onSelect={() => menuPress("r")}>
+                        {t("notifications.keys.reply")}
+                      </MenuItem>
+                      <MenuItem hint="↵" disabled={!curItem} onSelect={() => menuPress("enter")}>
+                        {t("notifications.keys.open")}
+                      </MenuItem>
+                    </>
+                  )}
+                </Menu>
+              </>
             }
           />
 
