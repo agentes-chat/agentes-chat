@@ -2,6 +2,7 @@ import type { PubSub } from "@agenteschat/adapters";
 import { and, asc, type Database, desc, eq, gte, inArray, isNull, lt, schema, sql } from "@agenteschat/db";
 import { MODEL_TIERS, type ModelTier, nanoUsdToUsd } from "@agenteschat/providers";
 import { othersPersonalTools } from "./agent-audit";
+import { renameInboxes } from "./agent-mail/addresses";
 import { getAgent } from "./agents";
 import { decidableBySql } from "./approvals";
 import { listsAgentSql, managesAgent, ownsAgent } from "./audience";
@@ -178,7 +179,7 @@ export async function updateOrgSettings(
     autoModels?: Partial<Record<string, Partial<Record<ModelTier, string | null>>>>;
   },
 ): Promise<OrgSettings> {
-  await requirePermission(db, actorId, orgId, "configure");
+  const before = await requirePermission(db, actorId, orgId, "configure");
   if (input.name !== undefined && input.name.trim() === "") throw new ValidationError("name can't be empty");
   for (const model of [input.routerModel, input.summaryModel]) {
     if (!model) continue;
@@ -311,6 +312,8 @@ export async function updateOrgSettings(
       });
     }
   });
+  // Once committed: an inbox saved meanwhile then either is found here or reads the new name itself.
+  if (input.name !== undefined && input.name.trim() !== before.orgName) await renameInboxes(db, orgId);
   caches.orgs.delete(`${orgId}:`);
   caches.membership.deletePrefix(`${orgId}:`);
   caches.orgs.delete(`${orgId}:agent-budget`);
