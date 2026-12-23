@@ -63,10 +63,11 @@ const watchMoves = (then = () => {}) => {
 /** The app's long timers wait for the test to let `ms` go by. */
 const timers: { run: () => void; ms: number }[] = [];
 const real = globalThis.setTimeout;
-function holdTimers() {
+const holdTimers = () => holdFrom(150);
+function holdFrom(least: number) {
   timers.length = 0;
   globalThis.setTimeout = ((run: () => void, ms = 0) =>
-    ms >= 150 ? timers.push({ run, ms }) : real(run, ms)) as unknown as typeof setTimeout;
+    ms >= least ? timers.push({ run, ms }) : real(run, ms)) as unknown as typeof setTimeout;
 }
 async function goBy(ms: number) {
   await act(async () => {
@@ -405,6 +406,22 @@ describe("opening", () => {
     expect(shown()).toBe(HIDDEN);
     await goBy(2000);
     expect(shown()).toBe(1);
+  });
+
+  test("the shapes of one that takes its time stand until its words are in, then go", async () => {
+    const mute = () => {
+      // The time the words take to come in is the test's too.
+      holdFrom(80);
+      chatList.ready = false;
+    };
+    const shapes = () => Boolean(on().queryByLabelText("Loading"));
+    await openChat({ over: <Before set={mute} /> });
+    await goBy(1000);
+    expect([shown(), shapes()]).toEqual([HIDDEN, true]);
+    await goBy(2000);
+    expect([shown(), shapes()]).toEqual([1, true]);
+    await goBy(100);
+    expect([shown(), shapes()]).toEqual([1, false]);
   });
 
   test("where nobody wrote yet there is nothing to place: who works there shows at once, and faces at rest move", async () => {

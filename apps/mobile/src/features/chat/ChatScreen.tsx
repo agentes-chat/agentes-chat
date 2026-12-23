@@ -1091,18 +1091,17 @@ function Chat({
                 </>
               )}
               {/* The messages on their way, or the list still placing itself at its end: their shape, never a blank screen. */}
-              {skeleton ? (
-                <DockRoom dock={dock}>
-                  {(dockHeight) => (
-                    <ChatSkeleton
-                      look={rowLook}
-                      top={hasPin ? 0 : headerHeight}
-                      bottom={dockHeight}
-                      shown={showList ? listShown : undefined}
-                    />
-                  )}
-                </DockRoom>
-              ) : null}
+              <DockRoom dock={dock}>
+                {(dockHeight) => (
+                  <ChatSkeleton
+                    up={skeleton}
+                    look={rowLook}
+                    top={hasPin ? 0 : headerHeight}
+                    bottom={dockHeight}
+                    shown={showList ? listShown : undefined}
+                  />
+                )}
+              </DockRoom>
               {underBar}
               {greets ? (
                 // A newcomer's #general greets them under the bar, as the web's: it drops in, over the list, after the

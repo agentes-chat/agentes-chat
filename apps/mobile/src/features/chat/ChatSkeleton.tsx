@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, type SharedValue, useAnimatedStyle } from "react-native-reanimated";
-import { usePulse, useReducedMotion, useTheme } from "@/ui";
+import { useLeaving, usePulse, useReducedMotion, useTheme } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { BUBBLE_RADIUS, MY_BUBBLE_CORNERS } from "../shared/bubble-part";
 import { BUBBLE_PAD_V } from "./bubble-cap";
@@ -19,6 +19,7 @@ import {
   rowBodyInset,
 } from "./logic";
 import { lookRows, type RowLook } from "./look";
+import { LIST_REVEAL_MS } from "./scroll";
 
 /** A conversation that is ready sooner than this never shows its skeleton (no flash on one already loaded). */
 export const SKELETON_AFTER_MS = 150;
@@ -31,15 +32,23 @@ interface SkeletonProps {
   shown?: SharedValue<number>;
 }
 
-/** Only a slow opening shows the shapes of the last messages, in this conversation's own look.
- * They stay until the list reaches its reading position. */
-export function ChatSkeleton(props: SkeletonProps) {
+/**
+ * Only a slow opening shows the shapes of the last messages, in this conversation's own look. They stay while it is
+ * `up`, until the list reaches its reading position, and for as long as the list takes to come in: taken away as it
+ * started to, they left the page empty for a moment.
+ */
+export function ChatSkeleton({ up = true, ...props }: SkeletonProps & { up?: boolean }) {
   const [late, setLate] = useState(false);
   useEffect(() => {
+    if (!up) {
+      setLate(false);
+      return;
+    }
     const timer = setTimeout(() => setLate(true), SKELETON_AFTER_MS);
     return () => clearTimeout(timer);
-  }, []);
-  return late ? <Bones {...props} /> : null;
+  }, [up]);
+  const { shown: drawn } = useLeaving(up && late ? true : null, props.shown ? LIST_REVEAL_MS : 0);
+  return drawn ? <Bones {...props} /> : null;
 }
 
 /**
