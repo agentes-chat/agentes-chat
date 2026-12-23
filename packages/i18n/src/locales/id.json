@@ -11392,6 +11392,8 @@
       "placeholder": "Misalnya: setiap Senin, ambil permintaan pengembalian dana dari kotak masuk dukungan, cek apakah masih dalam 7 hari, lalu balas setiap pelanggan.",
       "who": "Siapa yang akan tahu",
       "nobody": "Belum ada agen",
+      "forTeam": "Seluruh tim",
+      "forMe": "Hanya aku",
       "haveOne": "Sudah punya yang siap?",
       "link": "Tautan GitHub",
       "zip": "File .zip",

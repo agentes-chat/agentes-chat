@@ -12189,6 +12189,8 @@
       "placeholder": "Ej.: cada lunes, toma las solicitudes de reembolso del correo de soporte, revisa que estén dentro de los 7 días y responde a cada cliente.",
       "who": "Quién la va a saber",
       "nobody": "Todavía ningún agente",
+      "forTeam": "Todo el equipo",
+      "forMe": "Solo yo",
       "haveOne": "¿Ya tienes una hecha?",
       "link": "Enlace de GitHub",
       "zip": "Archivo .zip",

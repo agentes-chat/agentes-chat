@@ -12265,6 +12265,8 @@
       "placeholder": "Es.: ogni lunedì, prendi le richieste di rimborso dalla casella del supporto, controlla che siano entro 7 giorni e rispondi a ogni cliente.",
       "who": "Chi la imparerà",
       "nobody": "Ancora nessun agente",
+      "forTeam": "Tutto il team",
+      "forMe": "Solo io",
       "haveOne": "Ne hai già una pronta?",
       "link": "Link GitHub",
       "zip": "File .zip",

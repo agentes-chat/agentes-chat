@@ -11857,6 +11857,8 @@
       "placeholder": "Bijv.: pak elke maandag de terugbetalingsverzoeken uit de supportinbox, controleer of ze binnen 7 dagen vallen en beantwoord elke klant.",
       "who": "Wie het leert",
       "nobody": "Nog geen agent",
+      "forTeam": "Het hele team",
+      "forMe": "Alleen ik",
       "haveOne": "Heb je er al een klaar?",
       "link": "GitHub-link",
       "zip": ".zip-bestand",

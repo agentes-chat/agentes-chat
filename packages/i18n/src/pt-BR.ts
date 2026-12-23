@@ -12542,6 +12542,9 @@ export const ptBR = {
         "Ex.: toda segunda, pegar os pedidos de reembolso no e-mail do suporte, conferir se estão dentro de 7 dias e responder cada cliente.",
       who: "Quem vai saber",
       nobody: "Nenhum agente ainda",
+      /** The choices of the server's question, who a skill made in the chat is for. */
+      forTeam: "Todo o time",
+      forMe: "Só eu",
       haveOne: "Já tem pronta?",
       link: "Link do GitHub",
       zip: "Arquivo .zip",

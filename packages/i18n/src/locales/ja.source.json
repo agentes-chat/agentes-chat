@@ -28665,6 +28665,12 @@
   "skills.teach.nobody": {
     "value": "No agent yet"
   },
+  "skills.teach.forTeam": {
+    "value": "The whole team"
+  },
+  "skills.teach.forMe": {
+    "value": "Just me"
+  },
   "skills.teach.haveOne": {
     "value": "Have one ready?"
   },

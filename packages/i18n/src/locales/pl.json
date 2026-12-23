@@ -12671,6 +12671,8 @@
       "placeholder": "Np.: w każdy poniedziałek weź prośby o zwrot ze skrzynki wsparcia, sprawdź, czy mieszczą się w 7 dniach, i odpowiedz każdemu klientowi.",
       "who": "Kto ją pozna",
       "nobody": "Na razie żaden agent",
+      "forTeam": "Cały zespół",
+      "forMe": "Tylko ja",
       "haveOne": "Masz już gotową?",
       "link": "Link GitHub",
       "zip": "Plik .zip",
