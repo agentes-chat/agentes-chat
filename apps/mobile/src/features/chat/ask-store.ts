@@ -85,6 +85,12 @@ const SAYS_HOW: Readonly<Partial<Record<AskKind, true>>> = {
  */
 export const saidAway = (before: boolean, docked: boolean, waits: boolean) => docked || (before && !waits);
 
+/**
+ * What waited over the field of each conversation as it was last open, by its place. The probes say what waits only once
+ * the screen is drawn: its card came in a second drawing, and the list was placed again over it.
+ */
+const waitedIn = new Map<string, readonly PendingAsk[]>();
+
 /** What the screen measures of a request's card: where it sits in the window (a React Native view has it). */
 export interface Measurable {
   measureInWindow(callback: (x: number, y: number, width: number, height: number) => void): void;
@@ -117,16 +123,47 @@ export class AskStore {
   private kept: { entry: DockState["entries"][number]; at: number; timer: ReturnType<typeof setTimeout> } | null = null;
   /** The requests just taken out, for the words of the one `kept` (its message's stub). */
   private left = new Map<string, PendingAsk>();
+  /** What waited here the last time (`waitedIn`) and no probe has spoken of yet. */
+  private recalled = new Set<string>();
+  /** The dock the screen is first drawn with. */
+  private readonly opened: DockState;
 
   /**
    * `docks`: the conversation draws its waiting requests over the composer (`AskDock`), so none of them is ever out of
    * view: the line that says one is never shows. `stays`: how long the front one stays there once it stops waiting
-   * (`DOCK_STAYS`; at once by default).
+   * (`DOCK_STAYS`; at once by default). `place`: the conversation this is, which opens with what waited over its field
+   * the last time (null: with none).
    */
   constructor(
     private readonly docks = false,
     private readonly stays = 0,
-  ) {}
+    private readonly place: string | null = null,
+  ) {
+    if (docks && place !== null) {
+      for (const ask of waitedIn.get(place) ?? []) {
+        this.asks.set(ask.id, ask);
+        this.recalled.add(ask.id);
+      }
+      this.publishDock();
+    }
+    this.opened = this.dock;
+  }
+
+  /**
+   * The probes have all spoken once, before the screen shows: what was only recalled doesn't wait any more. Says whether
+   * the screen was drawn without something they said, and has to be drawn again.
+   */
+  heard(): boolean {
+    for (const id of [...this.recalled]) this.drop(id);
+    return this.docks ? this.dock !== this.opened : this.asks.size > 0;
+  }
+
+  /** Kept for the next time this conversation opens. */
+  private keep() {
+    if (!this.docks || this.place === null) return;
+    if (this.asks.size > 0) waitedIn.set(this.place, [...this.asks.values()]);
+    else waitedIn.delete(this.place);
+  }
 
   /** Hears when the dock's entries, its front or its fold change. */
   subscribeDock = (listener: () => void) => {
@@ -296,6 +333,7 @@ export class AskStore {
   }
 
   put(ask: PendingAsk) {
+    this.recalled.delete(ask.id);
     if (this.settled.has(ask.id)) return;
     const old = this.asks.get(ask.id);
     if (
@@ -309,19 +347,24 @@ export class AskStore {
       return;
     this.asks.set(ask.id, ask);
     this.left.delete(ask.id);
+    this.keep();
     this.update();
     this.publishDock();
     this.changed();
   }
 
-  drop(id: string) {
+  /** `leaving`: the screen goes, or the message it is in: it may wait still. */
+  drop(id: string, leaving = false) {
     const ask = this.asks.get(id);
     if (!ask) return;
     this.asks.delete(id);
-    if (this.stays > 0) this.left.set(id, ask);
+    // One only recalled was decided while the conversation was closed: its card has nothing to say on its way out.
+    const recalled = this.recalled.delete(id);
+    if (this.stays > 0 && !recalled) this.left.set(id, ask);
     this.hidden.delete(id);
+    if (!leaving) this.keep();
     this.update();
-    this.publishDock();
+    this.publishDock(recalled);
     if (!this.kept) this.left.clear();
   }
 

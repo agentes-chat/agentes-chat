@@ -230,7 +230,9 @@ function Chat({
   // waits out of view (waiting beats working).
   // They dock over the composer (`AskDock`), none ever out of view, unless the person keeps them in their messages.
   const dockOn = dockRequestsOf(useOrg().org?.chatPrefs);
-  const asks = useMemo(() => new AskStore(dockOn, DOCK_STAYS), [dockOn]);
+  // One person's own: another account on this phone has its own requests in the same conversation.
+  const place = `${meId ?? ""}|${placeKey(channelId, threadId)}`;
+  const asks = useMemo(() => new AskStore(dockOn, DOCK_STAYS, place), [dockOn, place]);
   const outOfView = useAwayAsk(asks);
 
   const data = useChatData({ channelId, threadId, orgId, meId, api, dir });
@@ -635,7 +637,7 @@ function Chat({
   const composerRef = useRef<ComponentRef<typeof View>>(null);
   const [composerFloat] = useState(createComposerFloat);
   // The composer's box with the lines over it, as last laid out (the list's bottom inset and the wallpaper use it).
-  const [openingDock] = useState(() => openingDockHeight(Math.max(insets.bottom, 10) + DOCK_LINE, peeking));
+  const [openingDock] = useState(() => openingDockHeight(Math.max(insets.bottom, 10) + DOCK_LINE, peeking, place));
   const boxHeight = useSharedValue(openingDock);
   // An agent's turn ending in front of the person, at the end: one light tap.
   const followingNow = useLatest(() => atEnd && !readHold);
@@ -760,6 +762,7 @@ function Chat({
     measure: measureDock,
     onLayout: onDockLayout,
   } = useDockFollow({
+    place,
     opening: openingDock,
     boxRef: composerRef,
     boxHeight,

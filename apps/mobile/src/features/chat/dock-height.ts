@@ -37,22 +37,34 @@ export interface DockHeight {
   subscribe(listener: () => void): () => void;
 }
 
-/** The dock's height as last laid out in any conversation (0 before the first). */
+/** The dock's height as last laid out in any conversation with nothing waiting in it (0 before the first). */
 let lastDock = 0;
+/** The same in each conversation where something waits, by its place: a request's card is as tall as what it asks. */
+const askedDock = new Map<string, number>();
 
 /**
- * What a conversation opening now starts its dock's height at: the one laid out last, or a one-line composer over the
- * home indicator (`resting`). The list places its end above the dock before the dock has measured itself. Peeked at
- * from the list there is no dock, and nothing would ever correct the guess: its last message ends the plate.
+ * What a conversation opening now starts its dock's height at: its own as it was last open, with a request waiting in
+ * it, else the one laid out last anywhere, or a one-line composer over the home indicator (`resting`). The list places
+ * its end above the dock before the dock has measured itself. Peeked at from the list there is no dock, and nothing
+ * would ever correct the guess: its last message ends the plate.
  */
-export function openingDockHeight(resting: number, peeking = false): number {
+export function openingDockHeight(resting: number, peeking = false, place = ""): number {
   if (peeking) return 0;
-  return lastDock > 0 ? lastDock : resting;
+  return askedDock.get(place) ?? (lastDock > 0 ? lastDock : resting);
 }
 
-/** One with `requests` waiting in it, or a pill for one, isn't what the next conversation opens with: most have none. */
-export function rememberDockHeight(height: number, requests = 0): void {
-  if (height > 0 && requests === 0) lastDock = height;
+/**
+ * One with `requests` waiting in it, or a pill for one, isn't what the next conversation opens with: most have none. It
+ * is what this one (`place`) opens with again.
+ */
+export function rememberDockHeight(height: number, requests = 0, place = ""): void {
+  if (height <= 0) return;
+  if (requests > 0) {
+    if (place) askedDock.set(place, height);
+    return;
+  }
+  lastDock = height;
+  askedDock.delete(place);
 }
 
 export function createDockHeight(): DockHeight {

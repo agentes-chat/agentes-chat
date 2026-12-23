@@ -17,8 +17,13 @@ test("a conversation opens with the dock's room known before the list places its
   rememberDockHeight(121);
   expect(openingDockHeight(89)).toBe(121);
   // A request over the field is this conversation's own: the next one opens with the room of a dock that has none.
-  rememberDockHeight(286, 1);
+  rememberDockHeight(286, 1, "asked");
   expect(openingDockHeight(89)).toBe(121);
+  expect(openingDockHeight(89, false, "other")).toBe(121);
+  // Opened again it has that room from the start, and once nothing waits in it the room of any other.
+  expect(openingDockHeight(89, false, "asked")).toBe(286);
+  rememberDockHeight(121, 0, "asked");
+  expect(openingDockHeight(89, false, "asked")).toBe(121);
   // Peeked at from the list there is no composer to leave room for, whatever was laid out last.
   expect(openingDockHeight(89, true)).toBe(0);
   // The list's end starts there too, and the list is told as it mounts (the keyboard list's own report is a round trip

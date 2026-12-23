@@ -14,6 +14,7 @@ import type { FollowEnd } from "./useFollowEnd";
  * (`measure`), and the list following it (`createDockFollow`).
  */
 export function useDockFollow({
+  place,
   opening,
   boxRef,
   boxHeight,
@@ -25,6 +26,8 @@ export function useDockFollow({
   isPlaced,
   watchList,
 }: {
+  /** The conversation this is, for the height it opens with the next time. */
+  place: string;
   /** The dock's height the list was given before the dock measured itself (`openingDockHeight`). */
   opening: number;
   boxRef: RefObject<ComponentRef<typeof View> | null>;
@@ -86,13 +89,15 @@ export function useDockFollow({
     (height: number) => {
       if (height === dock.get()) return;
       boxHeight.set(height);
-      rememberDockHeight(height, asks.getDock().entries.length + (asks.getAway() ? 1 : 0));
       // Only what is drawn from it redraws (`DockHeight`); the waiting requests look again at their band's new bottom.
       dock.set(height);
       watchList();
       following.take(height);
+      const waiting = asks.getDock();
+      // Folded it opens whole the next time.
+      if (!waiting.folded) rememberDockHeight(height, waiting.entries.length + (asks.getAway() ? 1 : 0), place);
     },
-    [dock, boxHeight, asks, watchList, following],
+    [dock, boxHeight, asks, watchList, following, place],
   );
   const onLayout = useCallback((e: LayoutChangeEvent) => take(e.nativeEvent.layout.height), [take]);
   // Asked in the commit that changes the dock: the list has its new room before anything of it is on screen, and a

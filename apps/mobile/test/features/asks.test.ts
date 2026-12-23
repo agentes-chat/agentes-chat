@@ -407,6 +407,58 @@ describe("the request dock over the composer", () => {
   });
 });
 
+describe("a conversation opened again with a request that waited over its field", () => {
+  const front = (store: AskStore) => store.getDock().front;
+  /** Opened, the request heard from its probe, and closed with it waiting still. */
+  const visit = (place: string) => {
+    const store = new AskStore(true, 900, place);
+    store.put(ask("a", 3));
+    expect(store.heard()).toBe(true);
+    store.drop("a", true);
+  };
+
+  test("it is there from the first drawing, and its probe saying so again draws nothing", () => {
+    visit("again");
+    const store = new AskStore(true, 900, "again");
+    expect(front(store)).toBe("m-a");
+    // Older messages are loaded by now: it sits further down, and is the same request.
+    store.put(ask("a", 8));
+    expect(store.heard()).toBe(false);
+    expect(front(store)).toBe("m-a");
+  });
+
+  test("decided meanwhile, it is gone as the probes speak, with nothing to say on its way out", () => {
+    visit("decided");
+    const told = new AskStore(true, 900, "decided");
+    told.drop("a");
+    expect(told.getDock().entries).toEqual([]);
+    expect(told.heard()).toBe(true);
+    // No probe speaks of one whose message is no longer loaded.
+    visit("unloaded");
+    const silent = new AskStore(true, 900, "unloaded");
+    expect(silent.heard()).toBe(true);
+    expect(silent.getDock().entries).toEqual([]);
+    expect(front(new AskStore(true, 900, "unloaded"))).toBeNull();
+  });
+
+  test("answered there it isn't recalled, nor in another conversation, nor where requests stay in their messages", () => {
+    visit("here");
+    expect(front(new AskStore(true, 900, "elsewhere"))).toBeNull();
+    expect(new AskStore(false, 900, "here").waiting()).toEqual([]);
+    const store = new AskStore(true, 0, "here");
+    store.put(ask("a", 3));
+    store.settle("a");
+    expect(front(new AskStore(true, 0, "here"))).toBeNull();
+  });
+
+  test("with its requests in their messages, the screen is drawn again when one waits", () => {
+    const store = new AskStore(false);
+    expect(store.heard()).toBe(false);
+    store.put(ask("a", 1));
+    expect(store.heard()).toBe(true);
+  });
+});
+
 describe("whether a card shows", () => {
   const band = { top: 100, bottom: 700 };
 

@@ -227,15 +227,15 @@ export function useExpired(at: string | null | undefined): boolean {
  * reads keys only; a message's probe draws again only when the message or its place changes, not on every
  * word an agent streams.
  *
- * What waits is told as the screen is drawn (`Report`), and once more right after it first is: the dock and the cards
- * hear the store only from then on, so the conversation shows with the request already over the field and its message
- * already keeping the stub, never a moment later.
+ * What waits is told as the screen is drawn (`Report`), and once more right after it first is, when it was drawn
+ * without it: the dock and the cards hear the store only from then on, so the conversation shows with the request
+ * already over the field and its message already keeping the stub, never a moment later.
  */
 export function AskProbes({ messages }: { messages: Message[] }) {
   const store = useAskStore();
   const [, drawAgain] = useReducer((times: number) => times + 1, 0);
   useLayoutEffect(() => {
-    if (store?.hasWaiting()) drawAgain();
+    if (store?.heard()) drawAgain();
   }, [store]);
   const asking = useMemo(() => messages.flatMap((m, order) => (mayAsk(m) ? [{ m, order }] : [])), [messages]);
   const approvals = useApprovals(useOrgId()).data;
@@ -312,7 +312,7 @@ function Report({ id, ask }: { id: string; ask: PendingAsk | null }) {
     if (ask) store.put(ask);
     else store.drop(id);
   }, [store, id, key]);
-  useEffect(() => () => store?.drop(id), [store, id]);
+  useEffect(() => () => store?.drop(id, true), [store, id]);
   return null;
 }
 
