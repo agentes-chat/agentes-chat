@@ -168,6 +168,7 @@ import {
   platformCapJudge,
   prepareAgentCode,
   probeMcpServer,
+  publishRecorderEvent,
   publishUserEvent,
   queueBudgetEmail,
   type ResolveHost,
@@ -836,7 +837,10 @@ export function buildEngine(o: EngineOptions) {
   // The agent's pointer on its desktop (ADR 0062): to each person who has that screen open, the newest kept here.
   const desktopPointers = createDesktopPointers({
     viewers: (screenId, machineId) => streams.desktopViewers(screenId, machineId),
-    send: (viewer, event) => void publishUserEvent(adapters.pubsub, viewer.orgId, viewer.userId, event),
+    send: (viewer, event) =>
+      void (viewer.recording
+        ? publishRecorderEvent(adapters.pubsub, viewer.recording, event)
+        : publishUserEvent(adapters.pubsub, viewer.orgId, viewer.userId, event)),
   });
   machineHub.setBrowserHooks({
     ...browserLive.hubHooks,
@@ -882,6 +886,7 @@ export function buildEngine(o: EngineOptions) {
       return sessions?.ready(stream);
     },
     onClosed: (stream) => Promise.all([streamClosed(db, stream), sessions?.closed(stream)]),
+    onPointer: desktopPointers.person,
     log: o.log,
   });
   const desktops = createDesktopControl({ db, pubsub: adapters.pubsub, hub: machineHub, streams });

@@ -18,6 +18,7 @@ import {
   desktopTarget,
   drainOutbox,
   endCall,
+  finishHandoff,
   forgetVoiceConfig,
   grantScopes,
   insertMessage,
@@ -27,6 +28,7 @@ import {
   spokenPart,
   spokenRunEnded,
   startOrJoinCall,
+  startTakeover,
   type ToolContext,
   voiceContext,
   voiceControl,
@@ -483,6 +485,50 @@ test("a screen someone asked for stays when the agent's work ends; one only its 
   expect(await staysAfterWork(() => share.execute({ show: true }, ctx))).toBe(true);
   await applyVoiceEvents(calls, [screenEvent("gone", call.id, false)]);
   expect(await staysAfterWork(() => applyVoiceEvents(calls, [screenEvent("said", call.id, true, true)]))).toBe(true);
+  await endCall(calls, call.id, "empty");
+});
+
+test("while a person controls its computer the agent's screen stays and every agent is told; handed back, it leaves", async () => {
+  await onDesktopComputer();
+  const { room, call } = await callWithAgent("asks-controlled");
+  const ctx = { db: f.db, orgId: f.org.id, agentId: f.agent.id, channelId: room.id, runId: "" } as ToolContext;
+  const share = (await createCallVoiceToolSource(calls).tools(ctx)).find((t) => t.name === "share_call_screen");
+  if (!share) throw new Error("not listed in the call");
+  await setScreenBy(f.db, call.id, f.agent.id, "work");
+  await applyVoiceEvents(calls, [
+    screenEvent("work-on", call.id, true),
+    { id: "owner-in", type: "participant", callId: call.id, identity: `u:${f.owner.id}`, joined: true },
+  ]);
+  const taken = await startTakeover(calls, f.owner.id, f.org.id, f.agent.id, null, "desktop", false, call.id);
+  const idle = { orgId: f.org.id, callId: call.id, agentId: f.agent.id, runId: crypto.randomUUID() };
+  await callScreenIdle(calls, idle);
+  expect((await share.execute({ show: false }, ctx)).isError).toBe(true);
+  expect(voice.shared).toEqual([]);
+
+  /** What the talker of an agent reads before it speaks. */
+  const notesOf = async (agentId: string) => {
+    const messages = [{ role: "user" as const, content: "Can you open the report?" }];
+    await voiceReply(calls, { callId: call.id, agentId, system: "You talk.", messages }, () => {});
+    return JSON.stringify(f.provider.calls.at(-1)?.request.messages.at(-1)?.content);
+  };
+  const [other] = await f.db
+    .insert(schema.agents)
+    .values({ orgId: f.org.id, name: "Rui", handle: "rui", role: "Ops", model: f.agent.model })
+    .returning();
+  if (!other) throw new Error("no agent");
+  await inviteAgent(calls, f.owner.id, f.org.id, call.id, other.id);
+  expect(await notesOf(f.agent.id)).toContain("is in control of your computer now");
+  expect(await notesOf(other.id)).toContain(`is in control of ${f.agent.name}'s computer now`);
+
+  await finishHandoff(calls, f.owner.id, f.org.id, taken.id, { result: "done" });
+  expect(await notesOf(f.agent.id)).not.toContain("in control of");
+  const [off] = await f.db
+    .select()
+    .from(schema.outbox)
+    .where(eq(schema.outbox.dedupeKey, `call.screen_off:${taken.id}`));
+  expect(off?.kind).toBe("call.screen_off");
+  await callScreenIdle(calls, idle);
+  expect(voice.shared.at(-1)).toEqual({ callId: call.id, agentId: f.agent.id, on: false });
   await endCall(calls, call.id, "empty");
 });
 

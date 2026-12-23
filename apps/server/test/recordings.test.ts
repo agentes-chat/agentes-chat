@@ -10,6 +10,7 @@ import { and, eq, schema, sql } from "@agenteschat/db";
 import {
   EVERYONE_DEFAULTS,
   forgetVoiceConfig,
+  publishRecorderEvent,
   recordingLimitReached,
   recordingStartTimedOut,
 } from "@agenteschat/engine";
@@ -479,6 +480,9 @@ test("the viewer's event stream carries this call's changes and closes at the st
   await s.voiceApi("/events", { events: [{ id: "list-2", type: "media", callId: s.callId, list }] });
   await until(`"type":"call.media"`);
   expect(text).toContain(`"version":2`);
+  // The pointer of a person in control of an agent's computer, which the film draws too.
+  publishRecorderEvent(s.server.adapters.pubsub, s.callId, { type: "call.desktop.pointer", x: 0.5 });
+  await until(`"type":"call.desktop.pointer"`);
   await s.api(s.owner, `/recordings/${rec.id}`, { method: "DELETE" });
   await until("event: recorder.stop");
   // Each event's data is what a person in the call gets, its type included, so the view applies it the same way.

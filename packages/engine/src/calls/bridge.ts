@@ -62,6 +62,7 @@ import {
   setScreenBy,
 } from "./calls";
 import { agentCamera, officeLinks } from "./camera";
+import { controlNote } from "./control";
 import { markedLine } from "./recap";
 import { applyRecordingEvent, liveRecordingOf, startRecording, stopRecording } from "./recordings";
 import { CALL_SCREEN_OFF_NOTE, callScreenOff, callScreenOffJob, callScreenShows } from "./tools";
@@ -194,7 +195,7 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
     }
     case "agent_state": {
       if (event.state === "left") {
-        await agentLeft(db, call.id, event.agentId, now);
+        await agentLeft(deps, call.id, event.agentId, now);
         return true;
       }
       if (call.state !== "live") return false;
@@ -571,8 +572,9 @@ export async function voiceReply(
   const camera =
     input.camera && input.camera.speaker === input.speaker ? await screenSeen(deps, call, input.camera) : null;
   const speaker = input.speaker?.startsWith("u:") ? input.speaker.slice(2) : null;
-  const [stage, off, zone] = await Promise.all([
+  const [stage, control, off, zone] = await Promise.all([
     stageNote(deps, call, input.agentId),
+    controlNote(deps.db, call.id, input.agentId),
     callScreenOff({ db: deps.db, orgId: call.orgId, agentId: input.agentId, channelId: call.channelId }),
     zoneOf(deps.db, call.orgId, speaker),
     // The workspace's standing is checked by the gateway; an agent on hold is checked here.
@@ -581,7 +583,7 @@ export async function voiceReply(
   const screenOff = off?.why === "permission" || off?.why === "switch" ? CALL_SCREEN_OFF_NOTE[off.why] : null;
   // Every turn, after the cached conversation: the date, weekday and time stay right however long the call runs.
   const now = nowLine(zone, null, null);
-  const notes = [input.notes, stage, screenOff, now].filter(Boolean).join("\n\n");
+  const notes = [input.notes, stage, control, screenOff, now].filter(Boolean).join("\n\n");
   // Next turn sends this same conversation with the reply and new words after it: a cache point on its end.
   const spoken: ModelMessage[] = input.messages.map((m, i, all) =>
     i < all.length - 1

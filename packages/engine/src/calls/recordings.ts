@@ -674,7 +674,7 @@ export async function recorderAgentViewer(deps: Pick<CallsDeps, "db" | "now">, t
       ),
     );
   if (!inCall || !recording.startedByUserId) throw refuse();
-  return { userId: recording.startedByUserId, orgId: call.orgId };
+  return { userId: recording.startedByUserId, orgId: call.orgId, callId: call.id };
 }
 
 /** What the recording view loads: the call as everyone sees it, how to draw it, and a hidden, receive-only join. */

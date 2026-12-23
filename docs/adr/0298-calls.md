@@ -167,6 +167,18 @@ ends. One its own work opened (`work`) leaves a minute after that work ends (`ca
 whatever the agent works on, until someone asks for it again. A screen the voice service turned on by itself is not
 core's to take down. The call's view tells the apps which screens someone asked for (`screenAsked`).
 
+**Taking control in a call.** A person in the call who may control an agent's desktop (ADR 0058 §4, unchanged) takes it
+with `callId` (`POST …/desktop/takeover`); `browser_handoffs.call_id` keeps it. Meanwhile the people in that call who may
+already watch that desktop go on watching, and so does the call's recording (`seesControl`); everyone else's view closes
+with 4409, as for a control taken outside a call, which stays private to the person even inside one. A person's own seat
+of the right hand is never shared. The agent's tools wait as for any control, its talker's notes and the other agents'
+say who is in control (`controlNote`), and its screen stays on its tile (`call.screen_off` waits for the hand back). The
+control is handed back by itself when the person leaves, the agent leaves or the call ends; a dropped connection keeps it
+for the 2 minutes of grace. The call's view names the person (`controlledBy`). Where they point travels as a `pointer`
+text frame on their control stream (shares of the screen, at most one move and one click every 50 ms), which the server
+never passes to the computer: the others watching get it as `call.desktop.pointer`. Apps send it only when the takeover's
+answer carries `callId`: an older server closes the stream on a text frame.
+
 **What an agent needs to show its screen.** Its tile shows its desktop, so its browser has to run there. For an agent
 in a live call `browser:use` is enough: `showsDesktop` puts its browser on its desktop and lets who may watch the
 desktop do so, with no desktop tools for the agent and nobody's control of it; after the call its browser is out of

@@ -14,6 +14,7 @@ import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../too
 import { untrustedBlock } from "../untrusted";
 import { inviteByName } from "./bridge";
 import { CALL_SCREEN_OFF_JOB, type CallsDeps, publishCall, screenStopped, setScreenBy } from "./calls";
+import { callControls } from "./control";
 import { callChannel, callTranscript, markedLine } from "./recap";
 
 const { agents, agentRuns, calls, callParticipants, messages } = schema;
@@ -174,6 +175,13 @@ const SCREEN_STOPPED: ToolOutput = {
   isError: true,
 };
 
+/** What it reads when it would take away a screen a person controls in the call. */
+const SCREEN_CONTROLLED: ToolOutput = {
+  content:
+    "Someone in the call is in control of your computer, so its screen stays until they hand it back. If they want it off now, say in a few words that they can hand it back first.",
+  isError: true,
+};
+
 /** Runs whose screen went on already, so the next tool call reads nothing. */
 const shownRuns = new Set<string>();
 const SHOWN_RUNS_MAX = 2000;
@@ -207,14 +215,14 @@ export async function callScreenInUse(
 /**
  * The `call.screen_off` job, `SCREEN_KEPT_MS` after an agent's work for the call ended: the screen that work opened
  * leaves its tile, unless other work of its in that conversation still runs (that one's end turns it off). One someone
- * asked for stays.
+ * asked for stays, and one a person controls in the call does until they hand it back (`callControlChanged`).
  */
 export async function callScreenIdle(
   deps: { db: Executor; voice: Pick<VoiceService, "shareAgent"> },
   input: { orgId: string; callId: string; agentId: string; runId: string },
 ) {
   const live = await liveCallOf(deps.db, input.orgId, input.agentId, { id: input.callId });
-  if (live?.screenBy !== "work") return;
+  if (live?.screenBy !== "work" || (await callControls(deps.db, live.id)).has(input.agentId)) return;
   const [busy] = await deps.db
     .select({ id: agentRuns.id })
     .from(agentRuns)
@@ -322,6 +330,7 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
       const show = input.show !== false;
       const live = await liveCallOf(ctx.db, ctx.orgId, ctx.agentId, { channelId: ctx.channelId });
       if (!live) return { content: "You aren't in a call in this conversation now.", isError: true };
+      if (!show && (await callControls(ctx.db, live.id)).has(ctx.agentId)) return SCREEN_CONTROLLED;
       const again = input.asked_again === true;
       if (show && live.screenBy === "stopped" && !again) return SCREEN_STOPPED;
       const off = show ? await callScreenOff(ctx) : null;
