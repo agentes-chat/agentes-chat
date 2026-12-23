@@ -199,8 +199,6 @@ export const windowAmount = (
   w: PlanMeterWindow & { used: number; stale: boolean },
   text: Pick<PlanMeterText, "ago" | "used">,
 ) => (w.stale ? text.ago(windowReadAt(usage, w) ?? "") : text.used(w.used));
-/** A phrase after another word: some languages' "used" starts with a capital of its own ("Использовано 40%"). */
-const midLine = (words: string) => words.charAt(0).toLocaleLowerCase() + words.slice(1);
 
 /**
  * A window of the whole plan: not an `other` one (a single model's week, extra usage, another model group's quota),
@@ -327,14 +325,14 @@ export function planLine(usage: PlanMeterUsage, text: PlanMeterText, now = Date.
     age,
     line: join([
       // The word once, on the last: "semana 40% · 5h 12% usado".
-      ...known.map((w, i) => `${text.short(w)} ${i < known.length - 1 ? `${w.used}%` : midLine(text.used(w.used))}`),
+      ...known.map((w, i) => `${text.short(w)} ${i < known.length - 1 ? `${w.used}%` : text.used(w.used)}`),
       oldest ? text.lastRead(unsure.map((w) => text.short(w)).join(", "), oldest) : null,
     ]),
     title: [
       ...rows.map((w) =>
         w.stale
           ? text.lastRead(text.window(w), windowReadAt(usage, w) ?? at)
-          : join([`${text.window(w)} ${midLine(windowAmount(usage, w, text))}`, reset(w)]),
+          : join([`${text.window(w)} ${windowAmount(usage, w, text)}`, reset(w)]),
       ),
       ...(credits ? [`${credits.name} ${credits.amount}`] : []),
     ].join("\n"),
