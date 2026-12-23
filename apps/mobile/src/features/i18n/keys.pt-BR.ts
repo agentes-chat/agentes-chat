@@ -337,6 +337,7 @@ export const featureKeysPtBR = {
     waiting: "Recebendo…",
     nothing: "Nada para compartilhar",
     nothingHint: "Abra o que quer mandar e toque em Compartilhar.",
+    noneTakes: "Nenhum agente daqui recebe mensagens suas",
     noAgents: "Nenhum agente ainda",
     noAgentsHint: "Crie um e ele aparece aqui, pronto para receber.",
     createAgent: "Criar agente",

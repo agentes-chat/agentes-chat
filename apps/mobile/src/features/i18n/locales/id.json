@@ -303,6 +303,7 @@
     "waiting": "Menerima…",
     "nothing": "Tidak ada yang dibagikan",
     "nothingHint": "Buka yang ingin kamu kirim lalu ketuk Bagikan.",
+    "noneTakes": "Tidak ada agen di sini yang menerima pesan dari Anda",
     "noAgents": "Belum ada agen",
     "noAgentsHint": "Buat satu dan agen itu muncul di sini, siap menerima.",
     "createAgent": "Buat agen"

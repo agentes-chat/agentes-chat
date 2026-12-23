@@ -319,6 +319,7 @@
     "waiting": "Recibiendo…",
     "nothing": "Nada para compartir",
     "nothingHint": "Abre lo que quieres enviar y toca Compartir.",
+    "noneTakes": "Ningún agente de aquí recibe mensajes tuyos",
     "noAgents": "Todavía no hay agentes",
     "noAgentsHint": "Crea uno y aparecerá aquí, listo para recibir.",
     "createAgent": "Crear agente"

@@ -311,6 +311,7 @@
     "waiting": "Wird empfangen…",
     "nothing": "Nichts zu teilen",
     "nothingHint": "Öffne, was du senden willst, und tippe auf Teilen.",
+    "noneTakes": "Kein Agent hier nimmt Nachrichten von dir an",
     "noAgents": "Noch keine Agenten",
     "noAgentsHint": "Erstelle einen, dann erscheint er hier, bereit zum Empfangen.",
     "createAgent": "Agent erstellen"

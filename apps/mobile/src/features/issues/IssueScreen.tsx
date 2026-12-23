@@ -1,6 +1,5 @@
 import {
   type Actor,
-  ApiError,
   type Issue,
   type IssuePriority,
   type IssueStatus,
@@ -16,7 +15,7 @@ import {
   useWikiTree,
   type WikiPageSummary,
 } from "@agenteschat/client";
-import { errorText } from "@agenteschat/client/lib/errors";
+import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { capitalize, dueLabel, relativeTime } from "@agenteschat/client/lib/format";
 import { isGithubLink } from "@agenteschat/client/lib/github-link";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -135,7 +134,7 @@ function IssueView({ number, focusId }: { number: number; focusId: string | null
     ]),
   );
   // Out of reach since it opened (someone changed who sees it): what's on screen goes.
-  const i = issue.error instanceof ApiError && issue.error.status === 404 ? undefined : issue.data;
+  const i = isGone(issue.error) ? undefined : issue.data;
   // The activity at the page's foot is drawn once the push has ended (`AfterTransition`); its read starts now, so it
   // comes no later than before.
   const api = useApi();
@@ -156,15 +155,14 @@ function IssueView({ number, focusId }: { number: number; focusId: string | null
     openConversation(i, focusId);
   }, [i, focusId, openConversation]);
   if (!i) {
-    const gone = issue.error instanceof ApiError && issue.error.status === 404;
     return (
       <View style={[styles.screen, { backgroundColor: c.bg }]}>
         <PushedHeader title={`#${number}`} solid={false} />
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.scroll}>
-          {gone ? (
+          {isGone(issue.error) ? (
             <EmptyState size="page" icon="issue" title={t("issues.notFound")} />
           ) : issue.isError ? (
-            <LoadFailed onRetry={() => void issue.refetch()} />
+            <LoadFailed error={issue.error} onRetry={() => void issue.refetch()} />
           ) : (
             // Loading: the rows' own shape, never a spinner.
             <SkeletonList rows={3} />

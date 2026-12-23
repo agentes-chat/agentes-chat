@@ -1,5 +1,4 @@
 import {
-  ApiError,
   useMission,
   useMissionBrain,
   useMissionDecisions,
@@ -7,6 +6,7 @@ import {
   useThreadInfo,
   useThreadTasks,
 } from "@agenteschat/client";
+import { isGone } from "@agenteschat/client/lib/errors";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
@@ -103,7 +103,7 @@ function Mission({ id }: { id: string }) {
   const layout = reduced ? undefined : LinearTransition.duration(220);
 
   if (!m) {
-    const gone = mission.error instanceof ApiError && mission.error.status === 404;
+    const gone = isGone(mission.error);
     return (
       <View style={[styles.screen, { backgroundColor: c.grouped }]}>
         <PushedHeader title={t("mobile.mission.kind")} solid={false} grouped />

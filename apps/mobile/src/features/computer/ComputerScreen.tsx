@@ -39,6 +39,7 @@ import { useDevices } from "../devices/queries";
 import { openSwitchComputer } from "../outages/OutageNotice";
 import { useMachineOutages } from "../outages/queries";
 import { AgentFace } from "../shared/Face";
+import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast, useMeId, useNow } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { ownsIn } from "../shared/owner";
@@ -245,7 +246,10 @@ function ComputerView({
   // The header's sub-line says only what a cover or a banner doesn't, as on the web: each thing once.
   let sub = "";
   let body: ReactNode;
-  if (!f || !view.ready) {
+  if (view.failed) {
+    const { error, refetch } = view.failed;
+    body = <LoadFailed error={error} onRetry={() => void refetch()} />;
+  } else if (!f || !view.ready) {
     body = <Cover sky spinner color={agentLook(agent).color} text={t("agentComputer.state.opening", g)} />;
   } else if (view.forbidden) {
     body = (

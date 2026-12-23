@@ -327,6 +327,7 @@
     "waiting": "Odbieranie…",
     "nothing": "Nie ma nic do udostępnienia",
     "nothingHint": "Otwórz to, co chcesz wysłać, i stuknij Udostępnij.",
+    "noneTakes": "Żaden agent tutaj nie przyjmuje od Ciebie wiadomości",
     "noAgents": "Nie ma jeszcze agentów",
     "noAgentsHint": "Utwórz agenta, a pojawi się tutaj, gotowy do odbioru.",
     "createAgent": "Utwórz agenta"

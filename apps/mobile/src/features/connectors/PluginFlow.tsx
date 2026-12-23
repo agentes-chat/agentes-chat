@@ -32,6 +32,7 @@ import { ActivityIndicator, Linking, StyleSheet, TextInput, View } from "react-n
 import { Button, fieldText, Icon, type IconName, Text, useToast } from "@/ui";
 import { boldParts } from "../auth/links";
 import { AgentFace } from "../shared/Face";
+import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useOrgId } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
 import { copyText, errorHaptic, MONO, successHaptic } from "../shared/parts";
@@ -65,7 +66,12 @@ export function PluginSheet({
   const orgId = useOrgId();
   const catalog = usePluginCatalog(orgId);
   const recipe = catalog.data?.plugins.find((r) => r.id === plugin);
-  if (!recipe) return <Spinning />;
+  if (!recipe)
+    return catalog.isError ? (
+      <LoadFailed size="panel" error={catalog.error} onRetry={() => void catalog.refetch()} />
+    ) : (
+      <Spinning />
+    );
   return (
     <Flow
       recipe={recipe}
@@ -170,6 +176,8 @@ function Flow({
         onSend={send}
       />
     );
+  } else if (!row && read.isError) {
+    body = <LoadFailed size="panel" error={read.error} onRetry={() => void read.refetch()} />;
   } else if (!row) {
     body = <Waiting recipe={recipe} agentId={agentId} step={drivenSteps(recipe)[0] ?? "program"} />;
   } else if (row.status === "ready") {

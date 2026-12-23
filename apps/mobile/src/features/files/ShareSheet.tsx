@@ -1,13 +1,12 @@
 import {
   type AccessLevel,
-  ApiError,
   type ArtifactAccess,
   type ArtifactAccessRow,
   useArtifact,
   useRoles,
   useSetArtifactAccess,
 } from "@agenteschat/client";
-import { errorText } from "@agenteschat/client/lib/errors";
+import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { joinNames } from "@agenteschat/client/lib/format";
 import { filePath } from "@agenteschat/client/lib/message-links";
 import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
@@ -78,10 +77,10 @@ export function FileShareSheet({ id, onClose }: { id: string; onClose: () => voi
     return (
       // The rows' shape while the file's details come; a file that's gone says so, a failure offers to try again.
       <SheetScreen>
-        {query.error instanceof ApiError && query.error.status === 404 ? (
+        {isGone(query.error) ? (
           <EmptyState size="inline" icon="file" title={t("errors.artifact.notFound")} />
         ) : query.isError ? (
-          <LoadFailed onRetry={() => void query.refetch()} />
+          <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
         ) : (
           <SkeletonList rows={4} />
         )}

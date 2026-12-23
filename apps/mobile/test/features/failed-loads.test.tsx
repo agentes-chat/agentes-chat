@@ -26,6 +26,11 @@ const { VaultItemScreen } = await import("../../src/features/vault/VaultItemScre
 const { VaultScreen } = await import("../../src/features/vault/VaultScreen");
 const { WikiScreen } = await import("../../src/features/wiki/WikiScreen");
 
+const { AndroidSetupScreen } = await import("../../src/features/devices/AndroidSetupScreen");
+const { ProxyScreen } = await import("../../src/features/devices/ProxySection");
+const { ConnectorsScreen } = await import("../../src/features/connectors/ConnectorsScreen");
+const { AppStoreScreen } = await import("../../src/features/connectors/AppStoreScreen");
+const { IssueDescriptionScreen } = await import("../../src/features/issues/IssueDescriptionScreen");
 const { ChatScreen } = await import("../../src/features/chat/ChatScreen");
 const { ConversationSwitcher } = await import("../../src/features/chat/ConversationSwitcher");
 const { FolderScreen } = await import("../../src/features/coding/FolderScreen");
@@ -34,6 +39,11 @@ const { PeopleScreen } = await import("../../src/features/coding/PeopleScreen");
 /** Each screen, and what it reads that didn't answer. */
 const SCREENS: [string, ReactNode, string][] = [
   ["a conversation", <ChatScreen key="" channelId={GENERAL_ID} />, "chat.messages"],
+  ["what is connected", <ConnectorsScreen key="" />, "connectors.list"],
+  ["the app store", <AppStoreScreen key="" />, "connectors.list"],
+  ["the agents' proxy", <ProxyScreen key="" machineId={null} />, "agentProxies.list"],
+  ["connecting this phone", <AndroidSetupScreen key="" />, "devices.list"],
+  ["a task's description", <IssueDescriptionScreen key="" number={1} />, "issues.get"],
   ["changing conversation", <ConversationSwitcher key="" channelId="c1" onPick={() => {}} />, "chat.channels"],
   ["a coding session's folder", <FolderScreen key="" sessionId="s1" dir="src" />, "code.get"],
   ["who is in a coding session", <PeopleScreen key="" sessionId="s1" />, "code.get"],

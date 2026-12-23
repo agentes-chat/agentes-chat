@@ -1,6 +1,7 @@
 import { type ArtifactDetail, isLiveFileKind, useApi, useArtifact } from "@agenteschat/client";
 import { highlightCode } from "@agenteschat/client/lib/code";
 import { whoSees } from "@agenteschat/client/lib/drive";
+import { isGone } from "@agenteschat/client/lib/errors";
 import { mediaKindOfArtifact } from "@agenteschat/client/lib/files";
 import { keepWhole } from "@agenteschat/client/lib/format";
 import { isolatedPage } from "@agenteschat/client/lib/isolated-page";
@@ -11,7 +12,7 @@ import { FlatList, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { Button, EmptyState, type HeaderAction, type HeaderMenuItem, SCREEN_X, Text, useToast } from "@/ui";
-import { router } from "@/ui/navigation";
+import { landOn, router } from "@/ui/navigation";
 import { ISOLATED_WEB_VIEW, STORAGE_STANDINS } from "../blocks/logic";
 import { CodeText, RawToggle } from "../chat/CodeCard";
 import { MessageText } from "../chat/MessageText";
@@ -182,7 +183,17 @@ export function DocumentViewer({
       />
       {query.isError && !detail ? (
         <Middle>
-          <LoadFailed onRetry={() => void query.refetch()} />
+          {isGone(query.error) ? (
+            <EmptyState
+              icon="file"
+              title={t("errors.artifact.notFound")}
+              action={
+                <Button variant="secondary" label={t("mobile.live.closed.toDrive")} onPress={() => landOn("/drive")} />
+              }
+            />
+          ) : (
+            <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
+          )}
         </Middle>
       ) : !detail || !info || media ? (
         // The text's shape while the file's details come (a picture or a video only until the viewer takes its place).
@@ -200,7 +211,7 @@ export function DocumentViewer({
       ) : textual ? (
         text.isError && text.data === undefined ? (
           <Middle>
-            <LoadFailed onRetry={() => void text.refetch()} />
+            <LoadFailed error={text.error} onRetry={() => void text.refetch()} />
           </Middle>
         ) : text.data === undefined ? (
           <PageBones />

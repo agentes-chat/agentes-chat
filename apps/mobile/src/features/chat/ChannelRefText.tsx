@@ -1,5 +1,4 @@
 import {
-  ApiError,
   type Channel,
   channelsQuery,
   useApi,
@@ -10,7 +9,7 @@ import {
 } from "@agenteschat/client";
 import { joinable } from "@agenteschat/client/lib/channel-access";
 import { channelCardFacts, resolveChannelRef } from "@agenteschat/client/lib/channel-refs";
-import { errorText } from "@agenteschat/client/lib/errors";
+import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { Text as RNText, StyleSheet, View } from "react-native";
@@ -126,7 +125,7 @@ function ChannelCardSheet({
   };
   if (!c) {
     // Only the server's own "not found" means it's gone. Anything else may be asked again, its name still here.
-    const gone = card.error instanceof ApiError && card.error.status === 404;
+    const gone = isGone(card.error);
     return (
       <>
         <SheetTitle

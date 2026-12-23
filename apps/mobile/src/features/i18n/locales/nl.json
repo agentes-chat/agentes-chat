@@ -311,6 +311,7 @@
     "waiting": "Ontvangen…",
     "nothing": "Niets om te delen",
     "nothingHint": "Open wat je wilt versturen en tik op Delen.",
+    "noneTakes": "Geen agent hier ontvangt berichten van je",
     "noAgents": "Nog geen agents",
     "noAgentsHint": "Maak er een aan en hij verschijnt hier, klaar om te ontvangen.",
     "createAgent": "Agent aanmaken"

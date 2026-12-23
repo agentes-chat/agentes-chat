@@ -32,6 +32,7 @@ import {
   Icon,
   InkOrbit,
   Locked,
+  SkeletonList,
   Text,
   useTheme,
   useToast,
@@ -39,6 +40,7 @@ import {
 import { router } from "@/ui/navigation";
 import { Note, OpenPage, Step, StepsCard, StepText } from "../ai/parts";
 import { Gap, NEXT_FIELD, SettingsPage } from "../settings/parts";
+import { LoadFailed } from "../shared/FirstUse";
 import { useMeId, useNow } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { goBack } from "../shared/parts";
@@ -191,6 +193,11 @@ export function AndroidSetupScreen({ machineId }: { machineId?: string }) {
             />
           </GroupedList>
         </>
+      ) : null}
+      {!host && list.isError ? (
+        <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
+      ) : !host && list.isPending ? (
+        <SkeletonList rows={4} />
       ) : null}
       {!host && list.isSuccess ? (
         <View style={styles.block}>

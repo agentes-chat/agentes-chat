@@ -303,6 +303,7 @@
     "waiting": "正在接收…",
     "nothing": "没有可分享的内容",
     "nothingHint": "打开你想发送的内容，然后点按“分享”。",
+    "noneTakes": "这里没有智能体接收你的消息",
     "noAgents": "还没有智能体",
     "noAgentsHint": "创建后会显示在这里，随时可以接收。",
     "createAgent": "创建智能体"

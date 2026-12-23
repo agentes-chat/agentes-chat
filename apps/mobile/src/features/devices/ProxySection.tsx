@@ -13,9 +13,19 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput } from "react-native";
 import { useOrg } from "@/providers/org";
-import { fieldText, GROUPED_ROW, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
+import {
+  fieldText,
+  GROUPED_ROW,
+  GroupedFooter,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  SkeletonList,
+  useToast,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
+import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useOrgId } from "../shared/hooks";
 
 /** The proxy's screen: one computer's (`machineId`) or, with none, the workspace's. */
@@ -93,6 +103,17 @@ export function ProxyScreen({ machineId }: { machineId: string | null }) {
       )
     : "";
   const order = { name: t("common.about", { label: t("agentProxy.title") }), text: t("agentProxy.order") };
+  const unread = [proxies, machines].filter((q) => q.isError && !q.data);
+  if (unread[0] || !proxies.data)
+    return (
+      <SettingsPage title={t("agentProxy.title")}>
+        {unread[0] ? (
+          <LoadFailed error={unread[0].error} onRetry={() => unread.forEach((q) => void q.refetch())} />
+        ) : (
+          <SkeletonList rows={2} />
+        )}
+      </SettingsPage>
+    );
   // With no proxy and nothing tested, the empty field says it: no "Now" group over it to say "No proxy" again.
   const showNow = Boolean(now || test || !may);
   return (
