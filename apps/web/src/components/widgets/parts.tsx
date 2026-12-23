@@ -185,7 +185,7 @@ function useFailureSaid(
           press();
         }}
       >
-          {t(needsAi ? "connectAi.title.any" : allow ? "widgets.failure.allow.action" : "widgets.failure.resolve")}
+        {t(needsAi ? "connectAi.title.any" : allow ? "widgets.failure.allow.action" : "widgets.failure.resolve")}
       </button>
     ),
   };
