@@ -3,10 +3,10 @@ import { File, Paths } from "expo-file-system";
 import { LinearGradient } from "expo-linear-gradient";
 import i18n from "i18next";
 import { type ComponentRef, createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, AppState, Pressable, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, AppState, StyleSheet, View } from "react-native";
 import { Easing, LinearTransition } from "react-native-reanimated";
 import { afterLaunch } from "@/lib/after-launch";
-import { haptics, Icon, motion, Text, useTheme } from "@/ui";
+import { haptics, Icon, motion, Pressable, Text, useTheme } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import {
   keepSize,

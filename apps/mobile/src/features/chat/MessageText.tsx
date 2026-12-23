@@ -1,8 +1,8 @@
 import { parseChart } from "@agenteschat/client/lib/chart";
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { memo, useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { type ChipLine, Icon, Text, useTextScale } from "@/ui";
+import { StyleSheet, View } from "react-native";
+import { type ChipLine, Icon, Pressable, Text, useTextScale } from "@/ui";
 import { UNDRAWN } from "@/ui/palette";
 import { RADIUS } from "@/ui/radius";
 import { useColors } from "../shared/hooks";

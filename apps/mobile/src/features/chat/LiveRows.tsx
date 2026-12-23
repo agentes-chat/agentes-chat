@@ -21,7 +21,6 @@ import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Platform,
-  Pressable,
   Text as RNText,
   type StyleProp,
   StyleSheet,
@@ -48,6 +47,7 @@ import {
   Icon,
   liquidHere,
   PixelStop,
+  Pressable,
   TakesOver,
   Text,
   TOUCH,

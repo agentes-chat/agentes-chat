@@ -1,8 +1,8 @@
 import type { ReplyRef } from "@agenteschat/client";
 import { quoteText } from "@agenteschat/client/lib/media";
-import { type AccessibilityActionEvent, Pressable, StyleSheet, View } from "react-native";
+import { type AccessibilityActionEvent, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { FADE_IN, Icon, PressScale, Text, TOUCH, useTheme } from "@/ui";
+import { FADE_IN, Icon, Pressable, PressScale, Text, TOUCH, useTheme } from "@/ui";
 import { FIELD_COLUMNS } from "@/ui/Composer";
 import { RADIUS } from "@/ui/radius";
 import { SPACE } from "@/ui/rhythm";

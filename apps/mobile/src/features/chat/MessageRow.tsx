@@ -76,7 +76,7 @@ import { useShowsWork } from "@agenteschat/client/lib/work-context";
 import { type AgentColorName, mixHex } from "@agenteschat/ui/agent/engine";
 import { useQueryClient } from "@tanstack/react-query";
 import { memo, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { type GestureResponderEvent, Keyboard, Platform, Pressable, StyleSheet, View } from "react-native";
+import { type GestureResponderEvent, Keyboard, Platform, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   type EntryExitAnimationFunction,
@@ -100,6 +100,7 @@ import {
   InkOrbit,
   LineIcon,
   MarkIcon,
+  Pressable,
   PressScale,
   ProviderLogo,
   Text,

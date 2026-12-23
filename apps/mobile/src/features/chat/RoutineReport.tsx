@@ -2,14 +2,14 @@ import type { Message } from "@agenteschat/client";
 import { routineReplyOf } from "@agenteschat/client/lib/routines";
 import { plainInline } from "@agenteschat/ui/markdown";
 import { memo, type ReactNode, useEffect, useState } from "react";
-import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
+import { StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, {
   type CSSTransitionProperties,
   cubicBezier,
   FadeIn,
   LayoutAnimationConfig,
 } from "react-native-reanimated";
-import { haptics, Icon, motion, Text, useReducedMotion, useTheme } from "@/ui";
+import { haptics, Icon, motion, Pressable, Text, useReducedMotion, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { routineHref } from "../links/logic";

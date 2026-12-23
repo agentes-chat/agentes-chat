@@ -5,7 +5,7 @@ import { pinsIn } from "@agenteschat/client/lib/pins";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Count,
@@ -13,6 +13,7 @@ import {
   GroupedList,
   GroupedRow,
   Icon,
+  Pressable,
   RowPressable,
   SkeletonList,
   Text,

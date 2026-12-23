@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Platform,
-  Pressable,
   Text as RNText,
   type StyleProp,
   StyleSheet,
@@ -20,6 +19,7 @@ import {
   GroupedList,
   GroupedRow,
   Icon,
+  Pressable,
   SkeletonList,
   Text,
   TOUCH,
