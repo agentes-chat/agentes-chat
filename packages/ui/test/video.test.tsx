@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, setSystemTime, test } from "bun:test";
-import { applyStyles, styleOf } from "../testing";
+import { applyStyles, pastListEdge, styleOf } from "../testing";
 import { setupDom } from "../testing/dom";
 
 setupDom();
@@ -61,6 +61,23 @@ describe("VideoPlayer", () => {
     cleanup();
     player({ variant: "viewer" });
     expect(document.querySelector("video")?.getAttribute("src")).toBe("/f?version=2#t=0.001");
+  });
+
+  test.each([
+    [400, true],
+    [800, false],
+  ])("in a list that scrolls, a tile %i px past its edge: loads its first frame %p", (away, loads) => {
+    const undo = pastListEdge(away);
+    try {
+      render(
+        <section style={{ overflowY: "auto" }}>
+          <VideoPlayer src="/f" name="abertura.mp4" labels={labels} />
+        </section>,
+      );
+      expect(document.querySelector("video")?.hasAttribute("src")).toBe(loads);
+    } finally {
+      undo();
+    }
   });
 
   test("stopped: the first frame, a play key named after the file, its length, and the corner group", () => {
