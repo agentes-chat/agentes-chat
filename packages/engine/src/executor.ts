@@ -3491,12 +3491,16 @@ async function executeRunInner(
               // The full listing tool loads on demand. Its grant still controls the titles in the prompt.
               withIndex: granted.some((t) => t.name === "list_wiki_pages" && !t.connectionId),
               queryEmbedding,
-              reader: async () => ({
-                type: "agent",
-                agentId: agent.id,
-                requestedByUserId: wikiPersonOf(await authority()),
-                channelId: run.channelId,
-              }),
+              reader: async () => {
+                const a = await authority();
+                return {
+                  type: "agent",
+                  agentId: agent.id,
+                  requestedByUserId: wikiPersonOf(a),
+                  byName: a.kind === "person" && a.byName === true,
+                  channelId: run.channelId,
+                };
+              },
             },
           ).catch(() => ({ text: "", pageIds: [] as string[], held: false }))
         : Promise.resolve({ text: "", pageIds: [] as string[], held: false }),

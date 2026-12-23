@@ -226,6 +226,24 @@ export async function admitTaskAgents(
   return rows.map((r) => r.agent_id);
 }
 
+/** Whether a task (the `issues` row `alias`) is the team's: the whole workspace's, or a channel's, never a few people's. */
+const teamTaskSql = (alias: string) => {
+  const t = sql.raw(alias);
+  return sql`(not ${t}.restricted and (${t}.channel_id is null
+    or exists (select 1 from ${channels} tt where tt.id = ${t}.channel_id and tt.kind = 'channel')))`;
+};
+
+/**
+ * Whether the run `runId`, behind which only a name puts a person (`HeardApart`), may open the `issues` row `alias` that
+ * person sees: the team's, or one made in the run's own conversation since its thread began (ids are in order of time).
+ */
+export const taskByNameSql = (alias: string, runId: string) => {
+  const t = sql.raw(alias);
+  return sql`(${teamTaskSql(alias)} or (not ${t}.restricted and ${t}.created_by_type = 'agent' and exists (
+    select 1 from agent_runs nr where nr.id = ${runId}::uuid and nr.channel_id = ${t}.channel_id
+      and ${t}.id > nr.thread_root_id)))`;
+};
+
 /** A column of `artifacts` by its table's name: drizzle writes a bare one in a one-table query, which a subquery takes as its own. */
 export const artifactCol = (name: string) => sql.raw(`"artifacts"."${name}"`);
 
@@ -247,10 +265,29 @@ export function driveKeeperSql(userId: SQL) {
  */
 export function fileSharedSql(userId: SQL) {
   const c = artifactCol;
-  return sql<boolean>`(${c("share")} = 'everyone' or (${c("share")} = 'people' and (${userId} = any(${c("share_user_ids")})
-    or ${maySql(c("org_id"), userId, "administrator")}
+  return sql<boolean>`(${c("share")} = 'everyone' or (${c("share")} = 'people'
+    and (${userId} = any(${c("share_user_ids")}) or ${sharedByRoleSql(userId)})))`;
+}
+
+const sharedByRoleSql = (userId: SQL) => {
+  const c = artifactCol;
+  return sql`(${maySql(c("org_id"), userId, "administrator")}
     or exists (select 1 from organization_member_roles sr where sr.org_id = ${c("org_id")} and sr.user_id = ${userId}
-      and sr.role_id = any(${c("share_role_ids")})))))`;
+      and sr.role_id = any(${c("share_role_ids")})))`;
+};
+
+/**
+ * Whether the run `runId`, behind which only a name puts `userId` (`HeardApart`), may open a file that person reads, as
+ * a condition over `artifacts`: one of a channel or of the team's task, or shared with everyone or a role of theirs, and
+ * what it or its thread made. Never what is in a direct message, only theirs, or shared with them by name.
+ */
+export function fileByNameSql(userId: SQL, runId: string) {
+  const c = artifactCol;
+  return sql<boolean>`(${c("share")} = 'everyone' or (${c("share")} = 'people' and ${sharedByRoleSql(userId)})
+    or exists (select 1 from ${channels} nc where nc.id = ${c("channel_id")} and (nc.kind = 'channel'
+      or exists (select 1 from ${issues} nt where nt.conversation_channel_id = nc.id and ${teamTaskSql("nt")})))
+    or exists (select 1 from agent_runs nr where nr.id = ${runId}::uuid and nr.thread_root_id = ${c("thread_id")})
+    or exists (select 1 from artifact_versions nv where nv.artifact_id = ${c("id")} and nv.run_id = ${runId}::uuid))`;
 }
 
 /**

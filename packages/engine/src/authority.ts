@@ -472,6 +472,12 @@ export async function runPerson(db: Executor, orgId: string, runId: string | und
   return person && (await getMembership(db, person, orgId)) ? person : null;
 }
 
+/** Whether a name on an outside meeting's page is all that puts a person behind the run (`HeardApart`). */
+export async function heardByName(db: Executor, orgId: string, runId: string | null | undefined) {
+  const authority = runId ? await runAuthorityById(db, orgId, runId) : null;
+  return authority?.kind === "person" && authority.byName === true;
+}
+
 /** The run fields the gate reads. */
 export type AuthorityRun = {
   id: string;

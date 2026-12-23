@@ -1,7 +1,7 @@
 import { and, type Database, desc, type Executor, eq, isNull, or, schema, sql } from "@agenteschat/db";
 import { getAgent } from "./agents";
-import { heardByName } from "./artifacts";
 import { editsAgent } from "./audience";
+import { heardByName } from "./authority";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { requirePermission } from "./organizations";
 import { runReadOutsideById } from "./outside";

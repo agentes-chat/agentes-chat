@@ -229,7 +229,8 @@ export const wikiPersonOf = (authority: RunAuthority): string | null =>
 export async function wikiActorOfCall(
   ctx: Pick<ToolContext, "orgId" | "runId" | "triggerMessageId" | "agentId" | "channelId"> & { db: Executor },
 ): Promise<WikiActor> {
-  const person = await personBehindCall(ctx);
-  const requestedByUserId = person ?? (await routineCreatorOfCall(ctx));
-  return { type: "agent", agentId: ctx.agentId, requestedByUserId, channelId: ctx.channelId };
+  const asked = await callAuthority(ctx);
+  const requestedByUserId = asked?.personId ?? (await routineCreatorOfCall(ctx));
+  const byName = asked?.byName === true;
+  return { type: "agent", agentId: ctx.agentId, requestedByUserId, byName, channelId: ctx.channelId };
 }

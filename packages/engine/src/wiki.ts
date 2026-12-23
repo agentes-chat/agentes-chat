@@ -74,7 +74,7 @@ type PageRow = typeof wikiPages.$inferSelect;
  */
 export type WikiActor =
   | { type: "person"; userId: string }
-  | { type: "agent"; agentId: string; requestedByUserId: string | null; channelId?: string | null };
+  | { type: "agent"; agentId: string; requestedByUserId: string | null; byName?: boolean; channelId?: string | null };
 
 export interface WikiDeps {
   db: Database;
@@ -333,6 +333,7 @@ const visibleTo = (actor: WikiActor) =>
     : wikiPageRunVisibleSql({
         agentId: actor.agentId,
         personId: actor.requestedByUserId,
+        byName: actor.byName ?? false,
         channelId: actor.channelId ?? null,
       });
 

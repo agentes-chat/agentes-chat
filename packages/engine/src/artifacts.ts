@@ -36,7 +36,7 @@ import * as Y from "yjs";
 import { type AgentsDmReads, agentsDmReads, readerOfRun } from "./agents-dm-reads";
 import { ownsAgentSql } from "./audience";
 import { recordAudit } from "./audit";
-import { runAuthorityById, runPerson, UUID } from "./authority";
+import { heardByName, runAuthorityById, runPerson, UUID } from "./authority";
 import { routineBriefOfRun } from "./background";
 import { threadIsConfidential } from "./confidential";
 import { answersAgentsOnly, peopleSee } from "./consultations";
@@ -82,6 +82,7 @@ import {
   artifactCol,
   channelReaderSql,
   driveKeeperSql,
+  fileByNameSql,
   fileConversationReaderSql,
   fileSeenSql,
   fileSharedSql,
@@ -1335,6 +1336,7 @@ async function agentLevel(
   orgId: string,
   a: Pick<ArtifactRow, "id"> & Readable,
 ): Promise<AccessLevel> {
+  if (!(await openByName(db, actor, orgId, a.id))) return "none";
   const reaches = await agentReaches(db, actor, orgId, a);
   if (!reaches && !(await readsForItsPerson(db, actor, orgId, a))) return "none";
   // `shareArtifact` brings such a file here first, on the word of the person behind the run. A room's own files stay its
@@ -1347,6 +1349,30 @@ async function agentLevel(
   if (a.agentBase === "none") return "none";
   if (a.agentBase === null) return reaches ? "edit" : "view";
   return !a.channelId || reaches ? a.agentBase : "view";
+}
+
+/** False for what a run that only a name puts a person behind may not open (`fileByNameSql`). */
+async function openByName(
+  db: Database,
+  actor: Extract<ArtifactActor, { type: "agent" }>,
+  orgId: string,
+  artifactId: string,
+) {
+  const only = await onlyByName(db, orgId, actor.runId);
+  if (!only) return true;
+  const [row] = await db
+    .select({ id: artifacts.id })
+    .from(artifacts)
+    .where(and(eq(artifacts.id, artifactId), only));
+  return row !== undefined;
+}
+
+/** `fileByNameSql` for a run that only a name puts a person behind; null for any other. */
+async function onlyByName(db: Database, orgId: string, runId: string | null | undefined) {
+  const authority = runId ? await runAuthorityById(db, orgId, runId) : null;
+  return runId && authority?.kind === "person" && authority.byName
+    ? fileByNameSql(sql`${authority.personId}::text`, runId)
+    : null;
 }
 
 /** Whether an agent reads a file for the person behind its run (their conversations, its sharing, the agents' DM). */
@@ -2832,7 +2858,9 @@ async function artifactScope(db: Database, actor: ArtifactActor, orgId: string, 
   // An agent: the files closed to agents but the ones that name it or that it made (ADR 0202, `agentLevel`). Naming an
   // agent never lists it a file it doesn't reach otherwise: agents never widen who sees a file (ADR 0157).
   let closedToAgent: SQL | undefined;
+  let byNameOnly: SQL | null = null;
   if (actor.type === "agent") {
+    byNameOnly = await onlyByName(db, orgId, actor.runId);
     closedToAgent = fileClosedToAgent(actor.agentId);
     widened = runSharedSql(filters.requesterUserId ?? null, actor.channelId);
     drive = or(
@@ -2886,6 +2914,7 @@ async function artifactScope(db: Database, actor: ArtifactActor, orgId: string, 
       widened,
     ),
     closedToAgent ? not(closedToAgent) : undefined,
+    byNameOnly ?? undefined,
     filters.folderId === null
       ? isNull(artifacts.folderId)
       : filters.folderId
@@ -2979,12 +3008,6 @@ export async function countArtifacts(
     .where(where)
     .groupBy(artifacts.kind);
   return Object.fromEntries(rows.map((r) => [r.kind, r.n]));
-}
-
-/** Whether a name on an outside meeting's page is all that puts a person behind the run (`HeardApart`). */
-export async function heardByName(db: Database, orgId: string, runId: string | null | undefined) {
-  const authority = runId ? await runAuthorityById(db, orgId, runId) : null;
-  return authority?.kind === "person" && authority.byName === true;
 }
 
 /**

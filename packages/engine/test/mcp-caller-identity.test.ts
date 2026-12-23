@@ -184,6 +184,30 @@ test("a run nobody is behind names no person, and a call outside any run names n
   expect(noRun).not.toHaveProperty("user");
 });
 
+test("asked by who only a name says is them, a run is stated for nobody", async () => {
+  f = await setup();
+  const mcp = fakeGithubMcp();
+  const deps = depsOf(f, mcp);
+  await connectTools(f, deps);
+  const source = createConnectorToolSource({ ...deps, callerIdentity: new Map([["tools.example.com", SECRET]]) });
+  const ctx = await runContext(f);
+  const refs = { callId: crypto.randomUUID(), personId: f.owner.id, relayed: "1", byName: "1" };
+  await f.db
+    .update(schema.messages)
+    .set({
+      authorType: "agent",
+      authorUserId: null,
+      authorAgentId: f.agent.id,
+      meta: { notice: { kind: "call_ask", text: "x", refs } },
+    })
+    .where(eq(schema.messages.id, ctx.triggerMessageId));
+  const tool = (await source.tools(ctx)).find((t) => t.name === "tools_pull_request_read");
+  await tool?.execute(INPUT, ctx);
+  const [claims] = toolCalls(mcp).map((r) => verified(statementOf(r), SECRET)?.claims);
+  expect(claims).toMatchObject({ run: ctx.runId });
+  expect(claims).not.toHaveProperty("user");
+});
+
 test("a run a webhook's calls feed says so (`fed`), so the server can hold it to less than its key allows", async () => {
   f = await setup();
   const mcp = fakeGithubMcp();

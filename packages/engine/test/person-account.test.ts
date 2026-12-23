@@ -122,6 +122,17 @@ describe("a person's own GitHub account in a code session", () => {
     });
   });
 
+  test("asked out loud by who only a name says is them: the workspace's", async () => {
+    await world();
+    const run = await session("acme/app", "agentes/dev/by-name", null);
+    const refs = { callId: crypto.randomUUID(), personId: f.owner.id, relayed: "1", byName: "1" };
+    await f.db
+      .update(schema.messages)
+      .set({ meta: { notice: { kind: "call_ask", text: "x", refs } } })
+      .where(eq(schema.messages.id, run.triggerMessageId));
+    expect(await personAccountOfRun(f.db, f.org.id, run.id)).toBeNull();
+  });
+
   test("nobody's run, someone without an account, a project only on the computer: the workspace's, as before", async () => {
     await world();
     const alone = await session("acme/app", "agentes/dev/alone", null);
