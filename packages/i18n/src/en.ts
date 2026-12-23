@@ -20067,6 +20067,7 @@ export const en = {
       grantHere: "It's this {{device}}: allow folders in This {{device}} settings, under Folders and tools.",
       openFolders: "Open Folders and tools",
       openServers: "Open Server on this {{device}}",
+      openApp: "Open App settings",
       openTools: "Open Tools",
       reconnect: "Reconnect",
       reconnecting: "Reconnecting this {{device}}…",
@@ -22133,7 +22134,7 @@ export const en = {
       help: "Counts such as people, agents, machine sizes, AI tokens used, how much data the agents' browsers send and receive, and how fast the apps open and run. Never messages, files, names or sites.",
       envOff: "Turned off in this server's settings (TELEMETRY=off).",
       envOffDesktop:
-        "Turned off in the agentes.chat app on this server's computer (Settings\u00a0›\u00a0Server on this {{device}}).",
+        "Turned off in the agentes.chat app on this server's computer (Settings\u00a0›\u00a0App settings).",
       envOffHere: "Turned off in the agentes.chat app on this computer.",
       see: "See what is sent",
       dialogTitle: "What is sent",

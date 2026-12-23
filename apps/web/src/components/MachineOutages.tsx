@@ -30,19 +30,26 @@ import {
   EventPillAction,
   HintLine,
   Locked,
+  MenuItem,
+  MoreMenu,
   OptionList,
   type OptionListItem,
   ProviderLogo,
   useNow,
 } from "@agenteschat/ui";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { useConnectAi } from "@/components/ConnectAi";
 import { useOrg } from "@/components/org-context";
-import { ReportProblem } from "@/components/ReportProblem";
+import {
+  ReportProblem,
+  ReportProblemDialog,
+  type ReportProblemProps,
+  useProblemReports,
+} from "@/components/ReportProblem";
 import { RequestDone, RequestOpen } from "@/components/RequestCard";
 import { ReconnectThisMacButton, useIsThisMac } from "@/components/ThisMac";
 import { useComputerEdition } from "@/components/WorkspaceComputer";
@@ -106,6 +113,9 @@ function OutageNotice({
   const { t } = useTranslation();
   const { org } = useOrg();
   const [open, setOpen] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const reports = useProblemReports();
+  const navigate = useNavigate();
   // In agentes for Mac, when it's this very Mac: say so, and reconnect from here (ADR 0036).
   const here = useIsThisMac(org.id, o.machineId);
   // The Cloud's one computer: its people are told it is being looked after, with no other computer to go to.
@@ -128,6 +138,15 @@ function OutageNotice({
   ]
     .filter(Boolean)
     .join(" · ");
+  const device = {
+    to: "/org/$orgId/settings/devices/$deviceId",
+    params: { orgId: org.id, deviceId: o.machineId },
+  } as const;
+  const report = {
+    place: "computer",
+    code: "computer.offline",
+    context: { machineId: o.machineId },
+  } satisfies ReportProblemProps;
   return (
     <div className="outage outage--wraps" role="status">
       <ComputerIcon kind={computerKind(o.platform)} size={20} className="outage__icon" />
@@ -141,22 +160,42 @@ function OutageNotice({
         </b>
         <span>{sub}</span>
       </span>
-      <span className="outage__acts">
-        <Button asChild variant="ghost" size="sm">
-          <Link to="/org/$orgId/settings/devices/$deviceId" params={{ orgId: org.id, deviceId: o.machineId }}>
-            {t("outage.view")}
-          </Link>
-        </Button>
-        {here && <ReconnectThisMacButton orgId={org.id} primary />}
-        {edition === "selfhost" && (
-          <Button variant={here ? "ghost" : "primary"} size="sm" onClick={() => setOpen(true)}>
-            {t("outage.switch")}
+      {/* On this very computer reconnecting is the way out: the rest waits behind ⋯. */}
+      {here ? (
+        <span className="outage__acts">
+          <ReconnectThisMacButton orgId={org.id} primary />
+          <MoreMenu>
+            <MenuItem icon="computer" onSelect={() => void navigate(device)}>
+              {t("outage.view")}
+            </MenuItem>
+            {edition === "selfhost" && (
+              <MenuItem icon="swap" onSelect={() => setOpen(true)}>
+                {t("outage.switch")}
+              </MenuItem>
+            )}
+            {reports && (
+              <MenuItem icon="flag" onSelect={() => setReporting(true)}>
+                {t("problemReport.button")}
+              </MenuItem>
+            )}
+          </MoreMenu>
+        </span>
+      ) : (
+        <span className="outage__acts">
+          <Button asChild variant="ghost" size="sm">
+            <Link {...device}>{t("outage.view")}</Link>
           </Button>
-        )}
-        <ReportProblem place="computer" code="computer.offline" context={{ machineId: o.machineId }} />
-      </span>
+          {edition === "selfhost" && (
+            <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
+              {t("outage.switch")}
+            </Button>
+          )}
+          <ReportProblem {...report} />
+        </span>
+      )}
       <CloseButton label={t("outage.dismiss")} className="outage__close" onClick={onDismiss} />
       {open && <SwitchComputerDialog open={open} onOpenChange={setOpen} outage={o} data={data} />}
+      {reporting && <ReportProblemDialog {...report} onClose={() => setReporting(false)} />}
     </div>
   );
 }

@@ -45527,6 +45527,9 @@
   "machines.thisMac.openServers": {
     "value": "Open Server on this {{device}}"
   },
+  "machines.thisMac.openApp": {
+    "value": "Open App settings"
+  },
   "machines.thisMac.openTools": {
     "value": "Open Tools"
   },
@@ -50159,7 +50162,7 @@
     "value": "Turned off in this server's settings (TELEMETRY=off)."
   },
   "settings.telemetry.envOffDesktop": {
-    "value": "Turned off in the agentes.chat app on this server's computer (Settings › Server on this {{device}})."
+    "value": "Turned off in the agentes.chat app on this server's computer (Settings › App settings)."
   },
   "settings.telemetry.envOffHere": {
     "value": "Turned off in the agentes.chat app on this computer."

@@ -19563,6 +19563,7 @@ export const ptBR = {
         "É este {{device}}: libere pastas em Configurações\u00a0›\u00a0Este {{device}}, em Pastas e ferramentas.",
       openFolders: "Abrir Pastas e ferramentas",
       openServers: "Abrir Servidor neste {{device}}",
+      openApp: "Abrir Ajustes do app",
       openTools: "Abrir Ferramentas",
       reconnect: "Reconectar",
       reconnecting: "Reconectando este {{device}}…",
@@ -21469,7 +21470,7 @@ export const ptBR = {
       help: "Contagens como pessoas, agentes, tamanho das máquinas, tokens de IA usados, o volume de dados que os navegadores dos agentes enviam e recebem e com que rapidez os apps abrem e respondem. Nunca mensagens, arquivos, nomes ou sites.",
       envOff: "Desligado nas configurações deste servidor (TELEMETRY=off).",
       envOffDesktop:
-        "Desligado no app do agentes.chat no computador deste servidor (Configurações\u00a0›\u00a0Servidor neste {{device}}).",
+        "Desligado no app do agentes.chat no computador deste servidor (Configurações\u00a0›\u00a0Ajustes do app).",
       envOffHere: "Desligado no app do agentes.chat deste computador.",
       see: "Ver o que é enviado",
       dialogTitle: "O que é enviado",

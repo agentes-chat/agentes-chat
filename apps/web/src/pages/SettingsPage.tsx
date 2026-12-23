@@ -710,7 +710,7 @@ function UsageStatisticsCard() {
             inApp && (
               <span>
                 <OpenThisMacButton section="server" focus="telemetry">
-                  {t("machines.thisMac.openServers")}
+                  {t("machines.thisMac.openApp")}
                 </OpenThisMacButton>
               </span>
             )
