@@ -1,6 +1,7 @@
 import type { ManagedTask } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor } from "storybook/test";
+import { COMPACT_QUERY } from "@/components/NavDrawer";
 import { fakeAgentBrain, LODI_ID, seedDm, withRightHand } from "../../test/fake-api";
 import { fakeVoiceCalls } from "../../test/fakes/calls";
 import { account, withAccounts } from "../ai-accounts/shared";
@@ -116,10 +117,13 @@ const personalModel = (open: boolean) =>
         });
     },
     play: async () => {
-      const button = await onPage(".channel__header .channel__brain");
-      await waitFor(() => expect(button).toHaveTextContent("Claude Haiku 5.5"), { timeout: 5000 });
+      // A phone keeps the model behind the header's ⋯: named only in the dialog it opens.
+      if (!matchMedia(COMPACT_QUERY).matches) {
+        const button = await onPage(".channel__header .channel__brain");
+        await waitFor(() => expect(button).toHaveTextContent("Claude Haiku 5.5"), { timeout: 5000 });
+        if (open) await userEvent.click(button);
+      } else if (open) await pressInHead("Change Lodi's model");
       if (open) {
-        await userEvent.click(button);
         await dialogOpen();
         await expect(await onPage(".aa-pair")).toBeVisible();
       }

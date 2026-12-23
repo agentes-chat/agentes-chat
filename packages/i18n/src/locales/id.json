@@ -24323,7 +24323,7 @@
     "another": "Kirim lagi",
     "offer": {
       "group": "Laporan tentang aplikasi",
-      "ready": "<b>Laporan siap</b>: {{summary}}",
+      "ready": "Laporan siap: {{summary}}",
       "goesCloud": "Dikirim atas namamu ke tim agentes.chat",
       "goesServer": "Dikirim atas namamu ke pengelola server ini",
       "see": "Lihat laporan",
