@@ -47,6 +47,7 @@ import {
   startRecording,
   sweepCalls,
   sweepMeetings,
+  voiceChat,
   voiceControl,
   voiceHandoff,
 } from "../src";
@@ -651,6 +652,10 @@ test("what people outside say is kept, as nobody of the workspace, and its recap
   ]);
   const lines = await callTranscript(f.db, f.org.id, m.callId);
   expect(lines.map((l) => l.speaker)).toEqual([`u:meet_${m.meetingId}`, `a:${lodi}`, `u:meet_${m.meetingId}`]);
+  // Written in the conversation, its answer to them is marked as theirs too: no agent there takes it as an order.
+  const wrote = await voiceChat(deps, { callId: m.callId, agentId: lodi, text: "The price list goes out today." });
+  const [line] = await f.db.select().from(schema.messages).where(eq(schema.messages.id, wrote.messageId));
+  expect(line?.meta).toMatchObject({ readOutside: true });
   await seat(m, "ended", "meeting_ended");
   let asked = "";
   const messageId = await postCallRecap(

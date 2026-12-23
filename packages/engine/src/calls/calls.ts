@@ -761,8 +761,8 @@ async function requireAgentCaller(
 }
 
 /**
- * The right hand as people outside meet it: as every workspace starts with it. Its row's name, role, look and voice are
- * the workspace's own to change, and may say something of the workspace.
+ * The right hand as people outside meet it: as every workspace starts with it. Its row's name, look and voice may be the
+ * workspace's own, and say something of it.
  */
 export const outsideLodi = () => ({
   name: RIGHT_HAND_DEFAULTS.name,
