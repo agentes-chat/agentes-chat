@@ -1,6 +1,7 @@
 import { afterAll, expect, setSystemTime, test } from "bun:test";
 import { focusManager } from "@tanstack/react-query";
-import { useState } from "react";
+import { startTransition, use, useReducer, useState } from "react";
+import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { actionsOf, asked, controls, on, press, pressAction, seedState, settle, show, words } from "../render";
 
 const { ChatsScreen } = await import("../../src/features/chats/ChatsScreen");
@@ -11,6 +12,7 @@ const { ActionList } = await import("../../src/features/shared/parts");
 const { Sheet } = await import("../../src/ui/Sheet");
 const { Text } = await import("../../src/ui/Text");
 const { noteWaitingRow } = await import("../../src/ui/swipe-open");
+const { useChanges } = await import("../../src/ui/useChanges");
 afterAll(() => {
   setSystemTime();
   focusManager.setFocused(undefined);
@@ -78,6 +80,38 @@ test("a conversation left open on its swipe doesn't take the first tap in a shee
   );
   await press("Archive");
   expect(ran).toBe(1);
+});
+
+test("a finger that moved the list presses nothing on the row it began on, one that taps it does", async () => {
+  let ran = 0;
+  await show(<ActionList items={[{ key: "archive", label: "Archive", onPress: () => void ran++ }]} />);
+  await press("Archive", { slides: 40 });
+  expect(ran).toBe(0);
+  await press("Archive", { slides: 6 });
+  expect(ran).toBe(1);
+});
+
+test("another list thrown away while it was being drawn leaves the one on screen as it was", async () => {
+  const never = new Promise<null>(() => {});
+  const Rows = ({ of }: { of: string }) => (of === "unread" ? use(never) : null);
+  let choose = () => {};
+  let news = () => {};
+  const List = () => {
+    const [of, setOf] = useState("all");
+    choose = () => startTransition(() => setOf("unread"));
+    news = useReducer((n: number) => n + 1, 0)[1];
+    const changes = useChanges(of);
+    return (
+      <>
+        <Text>{`${of}, changed ${changes} times`}</Text>
+        <Rows of={of} />
+      </>
+    );
+  };
+  await show(<List />);
+  await act(async () => choose());
+  await act(async () => news());
+  expect(words()).toContain("all, changed 0 times");
 });
 
 test("the rest of what a word over the list chose is that word's too, not every conversation", async () => {
