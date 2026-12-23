@@ -4326,7 +4326,8 @@ export type MachineRequest = (
   | { op: "desktop.session.start" }
   /** Protocol 18: ends the agent's desktop, and its browser on it. */
   | { op: "desktop.session.stop" }
-  | { op: "desktop.session.status" }
+  /** `windows`: the answer says `hasWindow` too. */
+  | { op: "desktop.session.status"; windows?: boolean }
   /** Protocol 18: answered once the data socket for `streamId` got `stream.ready`. */
   | ({ op: "stream.open" } & StreamOpenRequest)
   /**
@@ -4709,8 +4710,17 @@ export interface MachineReplies {
   "desktop.session.start": { display: number; width: number; height: number; startedAt: string; started: boolean };
   /** `false`: it wasn't running. */
   "desktop.session.stop": { stopped: boolean };
-  /** `streams`: the agent's open desktop and terminal streams. */
-  "desktop.session.status": { running: boolean; startedAt?: string; lastUsedAt?: string; streams: number };
+  /**
+   * `streams`: the agent's open desktop and terminal streams. `hasWindow` (asked with `windows`): whether an
+   * app's window is open on it; absent when its computer can't tell, or is an older runner.
+   */
+  "desktop.session.status": {
+    running: boolean;
+    startedAt?: string;
+    lastUsedAt?: string;
+    streams: number;
+    hasWindow?: boolean;
+  };
   "stream.open": { opened: true };
   /** `TERMINAL_GROUP_PROTOCOL`: read it with `parseTerminalList`. */
   "terminal.list": TerminalList;

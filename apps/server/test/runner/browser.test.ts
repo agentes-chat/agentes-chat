@@ -3161,6 +3161,19 @@ test.if(posix)(
   },
 );
 
+test.if(posix)("a wait alone opens the agent's browser on its desktop", async () => {
+  const t = setup({ desktops: fakeDesktop() });
+  const reply = await t.manager.batch(dev, await t.folder(), {
+    op: "browser.batch",
+    commands: [{ command: "wait", args: ["1"], timeoutSeconds: 60, tolerate: true }],
+    desktop: true,
+  });
+  expect(reply.answers).toMatchObject([{ success: true }]);
+  expect(reply.offDesktop).toBeUndefined();
+  expect(t.chromes).toHaveLength(1);
+  expect(headless(t.chromes[0])).toBe(false);
+});
+
 test.if(posix)(
   "a command says what it waited on: the first, getting the browser ready, its desktop and its Chrome; the next nothing",
   async () => {

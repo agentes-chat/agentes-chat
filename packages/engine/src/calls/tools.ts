@@ -3,12 +3,14 @@ import { and, type Database, type Executor, eq, inArray, isNull, ne, schema, sql
 import { getAgentCached } from "../agents";
 import { agentUsesScreen, browserOnDesktop } from "../browser/handoff";
 import { runBrowserProfile } from "../browser/profiles";
+import { openAgentBrowser } from "../browser/tools";
 import { caches } from "../cache";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { clockOf } from "../format";
+import { callWhenBack, type MachineCaller } from "../machine-hub";
 import { getMachine } from "../machines";
 import { typedPersonBehindCall } from "../requester";
-import { type RunRef, toolMachineId } from "../right-hand-seats";
+import { machineScope, type RunRef, toolMachineId } from "../right-hand-seats";
 import { REQUEST_PERMISSION_TOOL } from "../tools/permission";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
@@ -134,6 +136,52 @@ export async function callScreenOff(at: CallScreenAt): Promise<CallScreenOff | n
  */
 type CallScreenOff = { why: "permission" | "computer" | "out_of_sight" } | { why: "switch"; machineId: string };
 
+/** The agent's desktop, and whether a window is open on it: undefined when its computer can't tell; null, no computer. */
+async function desktopOf(hub: MachineCaller, at: CallScreenAt) {
+  const agent = await getAgentCached(at.db, at.orgId, at.agentId);
+  const machineId = await toolMachineId(at.db, agent, at);
+  if (!machineId) return null;
+  const scope = await machineScope(hub, at, machineId);
+  const status = await callWhenBack(hub, machineId, () =>
+    hub.call<"desktop.session.status">(machineId, { op: "desktop.session.status", agent: scope, windows: true }),
+  );
+  return { agent, machineId, scope, hasWindow: status.running ? status.hasWindow : false };
+}
+
+/**
+ * Whether the agent's desktop has something for the call to see, its browser opened there when nothing is
+ * (`opened`), so a screen someone asked for never shows an empty desktop.
+ */
+async function somethingToShow(hub: MachineCaller | undefined, at: CallScreenAt): Promise<"there" | "opened" | null> {
+  if (!hub) return "there";
+  const desktop = await desktopOf(hub, at).catch(() => null);
+  if (!desktop) return null;
+  const { agent, machineId, scope, hasWindow } = desktop;
+  if (hasWindow) return "there";
+  if (!(await agentUsesScreen(at.db, at.orgId, at.agentId))) return hasWindow === false ? null : "there";
+  if (!(await openAgentBrowser(hub, machineId, scope, agent?.browserAllowedDomains ?? null))) return null;
+  return hasWindow === false ? "opened" : "there";
+}
+
+/**
+ * The agent turned its screen on by itself, for someone who asked: its browser opens when its desktop has nothing on
+ * it, and the screen goes off again when that fails. The agent reads why with its next answer
+ * (`CALL_SCREEN_EMPTY_NOTE`).
+ */
+export async function showAskedScreen(deps: CallsDeps, call: { id: string; orgId: string; channelId: string }, agentId: string) {
+  const at = { db: deps.db, orgId: call.orgId, agentId, channelId: call.channelId };
+  if (await somethingToShow(deps.hub, at)) return;
+  // Asked off, or shown by its work, meanwhile: that holds.
+  const live = await liveCallOf(deps.db, call.orgId, agentId, { id: call.id });
+  if (live?.screenBy !== "ask") return;
+  await setScreenBy(deps.db, call.id, agentId, "empty");
+  await deps.voice.shareAgent(call.orgId, call.id, agentId, false);
+}
+
+/** What the talker is told once its screen went off for having nothing on it (`screen_by` `empty`). */
+export const CALL_SCREEN_EMPTY_NOTE =
+  "Your screen isn't showing in this call: nothing is open on it, and your browser didn't open there. If someone asks to see it, say so in a few words, and pass on as work what they want to see: your screen shows by itself once it is open.";
+
 /** What the talker is told while a card could turn its screen on: its work is what posts one. */
 export const CALL_SCREEN_OFF_NOTE = {
   permission:
@@ -174,6 +222,25 @@ const SCREEN_STOPPED: ToolOutput = {
   isError: true,
 };
 
+/** What it reads when nothing is on its desktop to show, and its browser, if it may use one, didn't open there. */
+const SCREEN_EMPTY: ToolOutput = {
+  content:
+    "Your screen isn't showing: nothing is open on it, and your browser didn't open there. Open what they want to see with your browser or your desktop: your screen shows by itself then. If that fails too, say in a few words what went wrong.",
+  isError: true,
+};
+
+/** Browser tools whose work leaves no page on the desktop by itself. */
+const NO_PAGE_TOOLS = new Set(["browser_close", "browser_profile", "browser_ask_person"]);
+
+/** Whether a tool that just worked left something to see on the agent's desktop, as far as its computer can tell. */
+async function leftSomethingToSee(at: CallScreenAt, tool: string, seen: { hub?: MachineCaller; output?: ToolOutput }) {
+  const offDesktop = seen.output?.data?.offDesktop === true;
+  if (tool.startsWith("browser_") && !NO_PAGE_TOOLS.has(tool) && !offDesktop) return true;
+  if (!seen.hub) return !offDesktop;
+  const hasWindow = (await desktopOf(seen.hub, at).catch(() => null))?.hasWindow;
+  return hasWindow ?? !offDesktop;
+}
+
 /** Runs whose screen went on already, so the next tool call reads nothing. */
 const shownRuns = new Set<string>();
 const SHOWN_RUNS_MAX = 2000;
@@ -181,20 +248,24 @@ const SHOWN_RUNS_MAX = 2000;
 /**
  * A run's browser or desktop tool just worked: when that run is work asked out loud in a call, the agent's tile there
  * shows its computer, so the tile follows the computer rather than what the agent said it would do. Once per run, and
- * never a screen someone asked off: only a new ask shows that one again.
+ * never a screen someone asked off (only a new ask shows that one again) nor a desktop with nothing on it.
  */
 export async function callScreenInUse(
   voice: Pick<VoiceService, "shareAgent">,
   ctx: Pick<ToolContext, "db" | "orgId" | "agentId" | "channelId" | "runId" | "triggerMessageId">,
   tool: string,
+  seen: { hub?: MachineCaller; output?: ToolOutput } = {},
 ) {
   if (!ctx.runId || shownRuns.has(ctx.runId)) return;
   if (shownRuns.size >= SHOWN_RUNS_MAX) shownRuns.clear();
   shownRuns.add(ctx.runId);
   const live = await askedCallOf(ctx.db, ctx);
   if (!live || live.screenBy === "stopped") return;
-  if (!tool.startsWith("desktop_") && !(await callScreenShows(ctx))) {
-    // Out of sight now: it may still go on to its desktop, or back from a profile to its own browser.
+  if (
+    (!tool.startsWith("desktop_") && !(await callScreenShows(ctx))) ||
+    !(await leftSomethingToSee(ctx, tool, seen))
+  ) {
+    // Out of sight now, or nothing open: it may still go on to its desktop, or back from a profile to its own browser.
     shownRuns.delete(ctx.runId);
     return;
   }
@@ -326,6 +397,8 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
       if (show && live.screenBy === "stopped" && !again) return SCREEN_STOPPED;
       const off = show ? await callScreenOff(ctx) : null;
       if (off) return screenOffAnswer(off);
+      const there = show ? await somethingToShow(deps.hub, ctx) : null;
+      if (show && !there) return SCREEN_EMPTY;
       // The reason first: the voice service's word that it is on comes back while this still runs.
       if (!(await setScreenBy(ctx.db, live.id, ctx.agentId, show ? "ask" : "stopped", !show || again)))
         return SCREEN_STOPPED;
@@ -337,7 +410,9 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
       }
       return {
         content: show
-          ? "Your screen shows in the call now. Your browser's page appears on it from your next browser step."
+          ? there === "opened"
+            ? "Your screen shows in the call now, on your browser's start page: nothing was open on it. Open what they want to see."
+            : "Your screen shows in the call now, with what is open on it."
           : "Your screen no longer shows in the call.",
       };
     },

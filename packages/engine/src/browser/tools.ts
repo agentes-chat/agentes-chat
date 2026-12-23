@@ -296,6 +296,35 @@ export async function warmAgentBrowser(
 }
 
 /**
+ * Opens the agent's browser on its desktop, at its start page, or finds it there: false when it has no window there
+ * after that. It waits its turn behind the commands the agent's work sent before it.
+ */
+export async function openAgentBrowser(
+  hub: MachineCaller,
+  machineId: string,
+  agent: AgentScope,
+  allowedDomains: string[] | null,
+): Promise<boolean> {
+  const reply = await hub
+    .call<"browser.batch">(
+      machineId,
+      {
+        op: "browser.batch",
+        agent,
+        // A wait needs no page, and like any command it starts the browser first.
+        commands: [{ command: "wait", args: ["1"], timeoutSeconds: 60, tolerate: true }],
+        desktop: true,
+        ...(allowedDomains ? { allowedDomains } : {}),
+      },
+      { timeoutMs: 90_000 },
+    )
+    .catch(() => null);
+  const answer = reply?.answers[0];
+  // A person driving it has its window in front of them.
+  return !reply?.offDesktop && (answer?.success === true || answer?.code === "person_in_control");
+}
+
+/**
  * A secret delivered to the computer the browser runs on, with the one site it may be typed on (`request_secret`
  * with `site`). Null when there is none. `gone`: a site's password past the minutes its runner keeps it in memory
  * (ADR 0144 §6), which the computer no longer has.
@@ -451,8 +480,14 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 const int = (v: unknown, fallback: number, min: number, max: number) =>
   typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback;
 
-/** The chat's chip says which profile a command ran in (`meta.browser.steps`). */
-const profileData = (profile: { id: string; name: string } | null) => (profile ? { browserProfile: profile } : {});
+/**
+ * What every answer of a browser step carries: the profile it ran in, for the chat's chip (`meta.browser.steps`), and
+ * that its browser had no window on the agent's desktop.
+ */
+const linkData = (linked: { profile: { id: string; name: string } | null; offDesktop: () => boolean }) => ({
+  ...(linked.profile ? { browserProfile: linked.profile } : {}),
+  ...(linked.offDesktop() ? { offDesktop: true } : {}),
+});
 
 /**
  * Files stay out of shared profiles for now: the profile's folder isn't the agent's, so a file to send or a
@@ -1289,7 +1324,7 @@ export function createBrowserToolSource(
     const url = urlOf(r.data);
     return {
       content: `${done(r.data)}${emulatedLine(linked.emulated())}${offDesktopLine(linked.offDesktop())}${tabsLine(linked.tabs())}`,
-      data: { ...(url ? { url } : {}), ...profileData(linked.profile), ...(extra?.(r.data) ?? {}) },
+      data: { ...(url ? { url } : {}), ...linkData(linked), ...(extra?.(r.data) ?? {}) },
     };
   }
 
@@ -1498,7 +1533,7 @@ export function createBrowserToolSource(
     const data: Record<string, unknown> = {
       ...(url ? { url } : {}),
       ...(options.trail ? { browserTrail: trailOf(report) } : {}),
-      ...profileData(linked.profile),
+      ...linkData(linked),
       timing,
     };
     const waiting = paused as ToolOutput | null;
@@ -2102,20 +2137,20 @@ export function createBrowserToolSource(
             const partly = found.answered === "partly" ? " (it may only partly answer it)" : "";
             return {
               content: `${head}Where the page answers "${question}"${partly}${part}:\n${wrapPage(found.text)}`,
-              data: { ...(url ? { url } : {}), ...profileData(linked.profile) },
+              data: { ...(url ? { url } : {}), ...linkData(linked) },
             };
           }
           if (found) {
             return {
               content: `${head}Nothing on the page answers "${question}"${part}. Read the whole page (no \`find\`) to look yourself, or go where it would be.`,
-              data: { ...(url ? { url } : {}), ...profileData(linked.profile) },
+              data: { ...(url ? { url } : {}), ...linkData(linked) },
             };
           }
         }
         const text = dataText(r.data).trim();
         return {
           content: `${head}${wrapPage(text || "(the page is empty)")}`,
-          data: { ...(url ? { url } : {}), ...profileData(linked.profile) },
+          data: { ...(url ? { url } : {}), ...linkData(linked) },
         };
       },
       { seesThePage: true },
