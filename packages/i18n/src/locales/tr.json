@@ -3139,7 +3139,7 @@
     "thinking": "{{name}} düşünüyor…",
     "typing_one": "{{names}} yazıyor…",
     "typing_other": "{{names}} yazıyor…",
-    "callAgent": "Bir ajana seslen",
+    "callAgent": "Bir ajandan bahset",
     "callAgentMenu": "Bu kanaldaki ajanlar",
     "toLatest": "En son mesajlara git",
     "newPill": {
@@ -12439,7 +12439,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "ajan",
       "tipCommand": "komut",
-      "mention": "Bir ajan çağır"
+      "mention": "Bir ajandan bahset"
     },
     "format": {
       "toolbar": "Biçimlendirme",
@@ -12642,6 +12642,7 @@
       "sticker": "Çıkartma"
     },
     "gifMark": "GIF",
+    "gifGone": "GIF artık kullanılamıyor",
     "giphy": "GIPHY",
     "gifTitled": "GIF: {{title}}",
     "stickerOf": "Çıkartma: {{name}}, {{mood}}",
@@ -12680,7 +12681,7 @@
       "results": "GIF'ler",
       "loading": "GIF'ler yükleniyor",
       "empty": "GIF bulunamadı. Başka bir kelime deneyin.",
-      "error": "Şu an GIF aranamadı.",
+      "error": "GIF'ler yüklenemedi. Bağlantınızı kontrol edin.",
       "retry": "Tekrar dene",
       "attribution": "GIPHY tarafından sağlanır",
       "categories": {
@@ -12700,7 +12701,8 @@
     "stickers": {
       "search": "Çıkartma ara",
       "clear": "Aramayı temizle",
-      "empty": "Çıkartma bulunamadı."
+      "empty": "Çıkartma bulunamadı.",
+      "noAgents": "Çıkartmalarını kullanmak için bir ajan ekleyin."
     }
   },
   "correctionAsk": {

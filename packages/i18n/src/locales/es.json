@@ -3259,7 +3259,7 @@
     "typing_one": "{{names}} está escribiendo…",
     "typing_many": "{{names}} están escribiendo…",
     "typing_other": "{{names}} están escribiendo…",
-    "callAgent": "Llamar a un agente",
+    "callAgent": "Mencionar a un agente",
     "callAgentMenu": "Agentes en este canal",
     "toLatest": "Ir a los mensajes más recientes",
     "newPill": {
@@ -12906,7 +12906,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "agente",
       "tipCommand": "comando",
-      "mention": "Llamar a un agente"
+      "mention": "Mencionar a un agente"
     },
     "format": {
       "toolbar": "Formato",
@@ -13109,6 +13109,7 @@
       "sticker": "Sticker"
     },
     "gifMark": "GIF",
+    "gifGone": "El GIF ya no está disponible",
     "giphy": "GIPHY",
     "gifTitled": "GIF: {{title}}",
     "stickerOf": "Sticker de {{name}}: {{mood}}",
@@ -13147,7 +13148,7 @@
       "results": "GIFs",
       "loading": "Cargando GIFs",
       "empty": "No se encontraron GIFs. Prueba otra palabra.",
-      "error": "No se pudieron buscar GIFs ahora.",
+      "error": "No se pudieron cargar los GIFs. Revisa tu conexión.",
       "retry": "Intentar de nuevo",
       "attribution": "Con la tecnología de GIPHY",
       "categories": {
@@ -13167,7 +13168,8 @@
     "stickers": {
       "search": "Buscar stickers",
       "clear": "Borrar búsqueda",
-      "empty": "No se encontraron stickers."
+      "empty": "No se encontraron stickers.",
+      "noAgents": "Agrega un agente para tener sus stickers."
     }
   },
   "correctionAsk": {

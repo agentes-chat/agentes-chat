@@ -3584,7 +3584,7 @@ export const en = {
     thinking: "{{name}} is thinking…",
     typing_one: "{{names}} is typing…",
     typing_other: "{{names}} are typing…",
-    callAgent: "Call an agent",
+    callAgent: "Mention an agent",
     callAgentMenu: "Agents in this channel",
     toLatest: "Go to the latest messages",
     newPill: {
@@ -13664,7 +13664,7 @@ export const en = {
       tipEmoji: "emoji",
       tipAgent: "agent",
       tipCommand: "command",
-      mention: "Call an agent",
+      mention: "Mention an agent",
     },
     format: {
       toolbar: "Formatting",
@@ -13895,6 +13895,7 @@ export const en = {
   media: {
     word: { gif: "GIF", sticker: "Sticker" },
     gifMark: "GIF",
+    gifGone: "GIF no longer available",
     giphy: "GIPHY",
     gifTitled: "GIF: {{title}}",
     stickerOf: "{{name}}'s sticker: {{mood}}",
@@ -13934,7 +13935,7 @@ export const en = {
       results: "GIFs",
       loading: "Loading GIFs",
       empty: "No GIFs found. Try another word.",
-      error: "Couldn't search GIFs right now.",
+      error: "Couldn't load GIFs. Check your connection.",
       retry: "Try again",
       attribution: "Powered by GIPHY",
       categories: {
@@ -13955,6 +13956,7 @@ export const en = {
       search: "Search stickers",
       clear: "Clear search",
       empty: "No stickers found.",
+      noAgents: "Add an agent to get its stickers.",
     },
   },
   correctionAsk: {

@@ -3021,7 +3021,7 @@
     "retrySend": "Coba lagi",
     "thinking": "{{name}} sedang berpikir…",
     "typing_other": "{{names}} sedang mengetik…",
-    "callAgent": "Panggil agen",
+    "callAgent": "Sebut agen",
     "callAgentMenu": "Agen di kanal ini",
     "toLatest": "Ke pesan terbaru",
     "newPill": {
@@ -12057,7 +12057,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "agen",
       "tipCommand": "perintah",
-      "mention": "Panggil agen"
+      "mention": "Sebut agen"
     },
     "format": {
       "toolbar": "Format",
@@ -12260,6 +12260,7 @@
       "sticker": "Stiker"
     },
     "gifMark": "GIF",
+    "gifGone": "GIF tidak tersedia lagi",
     "giphy": "GIPHY",
     "gifTitled": "GIF: {{title}}",
     "stickerOf": "Stiker {{name}}: {{mood}}",
@@ -12299,7 +12300,7 @@
       "results": "GIF",
       "loading": "Memuat GIF",
       "empty": "GIF tidak ditemukan. Coba kata lain.",
-      "error": "Tidak bisa mencari GIF saat ini.",
+      "error": "GIF tidak bisa dimuat. Periksa koneksimu.",
       "retry": "Coba lagi",
       "attribution": "Didukung oleh GIPHY",
       "categories": {
@@ -12319,7 +12320,8 @@
     "stickers": {
       "search": "Cari stiker",
       "clear": "Hapus pencarian",
-      "empty": "Stiker tidak ditemukan."
+      "empty": "Stiker tidak ditemukan.",
+      "noAgents": "Tambahkan agen untuk mendapatkan stikernya."
     }
   },
   "correctionAsk": {

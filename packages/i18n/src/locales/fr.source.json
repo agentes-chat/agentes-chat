@@ -7714,7 +7714,7 @@
     }
   },
   "channel.callAgent": {
-    "value": "Call an agent"
+    "value": "Mention an agent"
   },
   "channel.callAgentMenu": {
     "value": "Agents in this channel"
@@ -30360,7 +30360,7 @@
     "value": "command"
   },
   "composer.add.mention": {
-    "value": "Call an agent"
+    "value": "Mention an agent"
   },
   "composer.format.toolbar": {
     "value": "Formatting"
@@ -30875,6 +30875,9 @@
   "media.gifMark": {
     "value": "GIF"
   },
+  "media.gifGone": {
+    "value": "GIF no longer available"
+  },
   "media.giphy": {
     "value": "GIPHY"
   },
@@ -30969,7 +30972,7 @@
     "value": "No GIFs found. Try another word."
   },
   "media.gifs.error": {
-    "value": "Couldn't search GIFs right now."
+    "value": "Couldn't load GIFs. Check your connection."
   },
   "media.gifs.retry": {
     "value": "Try again"
@@ -31018,6 +31021,9 @@
   },
   "media.stickers.empty": {
     "value": "No stickers found."
+  },
+  "media.stickers.noAgents": {
+    "value": "Add an agent to get its stickers."
   },
   "correctionAsk.title": {
     "value": "Want {{name}} to redo it or explain what was missing?"
