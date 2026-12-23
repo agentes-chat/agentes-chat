@@ -64,6 +64,7 @@ import {
   SkeletonList,
   Text,
   useReducedMotion,
+  useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { approvalTitleText, useCancelAhead } from "../approvals/parts";
@@ -72,7 +73,7 @@ import { MissingScreen } from "../dashboards/parts";
 import { chatHref, widgetHref } from "../links/logic";
 import { openSwitchComputer } from "../outages/OutageNotice";
 import { useMachineOutages } from "../outages/queries";
-import { CommandBlock, confirmAction } from "../settings/parts";
+import { CommandBlock } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import {
@@ -153,6 +154,7 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
   const { org } = useOrg();
   const dir = useDirectory();
   const say = useSay();
+  const toast = useToast();
   const controls = useRoutineControls(r);
   // Pause leads the "…"; Resume stays on the screen, because it is a paused routine's way back.
   const menu = useRoutineMenu(
@@ -173,6 +175,24 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
   const agentName = dir.nameOf({ type: "agent", id: r.agentId });
   const title = routineTitle(r, "details");
   const own = splitOwnActions(r.ownActions ?? []);
+  const setOwn = (ownActions: string[], onSuccess?: () => void) =>
+    controls.action.mutate(
+      { type: "update", id: r.id, patch: { ownActions } },
+      { ...(onSuccess ? { onSuccess } : {}) },
+    );
+  /** Takes an action off what each run does without asking; Undo puts the list back as it was. */
+  const askAgain = (dropped: (action: string) => boolean) => {
+    const before = r.ownActions ?? [];
+    setOwn(
+      before.filter((a) => !dropped(a)),
+      () =>
+        toast({
+          title: t("agentPage.access.always.removed", { name: agentName }),
+          icon: "check",
+          action: { label: t("members.undo"), onPress: () => setOwn(before) },
+        }),
+    );
+  };
   const done = isDoneOnce(r);
   const fired = hasFired(r);
   const running = isRunning(r);
@@ -303,19 +323,7 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
                       icon="stop"
                       label={t(stopWordsKey(r))}
                       disabled={controls.action.isPending}
-                      // Asked first, as a task's stop: the run it ends can't be taken back.
-                      onPress={() =>
-                        confirmAction({
-                          title: t("mobile.taskManager.stopTitle", { title: r.name }),
-                          text:
-                            r.state === "usage_paused"
-                              ? t("usageCard.dontRunHint")
-                              : t("mobile.taskManager.stopBody", agentGrammar(agentName)),
-                          action: t(stopWordsKey(r)),
-                          cancel: t("common.cancel"),
-                          onConfirm: controls.stop,
-                        })
-                      }
+                      onPress={controls.stop}
                     />
                   ) : (
                     <GroupedRow
@@ -474,14 +482,11 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
                     label={ownActionName(t, name)}
                     {...(r.canManage
                       ? {
-                          toggle: true,
+                          remove: {
+                            label: t("routines.ownActions.remove", { action: ownActionName(t, name) }),
+                            onPress: () => askAgain((a) => a === name),
+                          },
                           disabled: controls.action.isPending,
-                          onPress: () =>
-                            controls.action.mutate({
-                              type: "update",
-                              id: r.id,
-                              patch: { ownActions: (r.ownActions ?? []).filter((a) => a !== name) },
-                            }),
                         }
                       : {})}
                   />
@@ -510,14 +515,11 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
                     label={key}
                     {...(r.canManage
                       ? {
-                          toggle: true,
+                          remove: {
+                            label: t("routines.vaultKeys.remove", { key }),
+                            onPress: () => askAgain((a) => routineVaultKey(a) === key),
+                          },
                           disabled: controls.action.isPending,
-                          onPress: () =>
-                            controls.action.mutate({
-                              type: "update",
-                              id: r.id,
-                              patch: { ownActions: (r.ownActions ?? []).filter((a) => routineVaultKey(a) !== key) },
-                            }),
                         }
                       : {})}
                   />
@@ -732,6 +734,7 @@ function RunItem({ run: x, routine: r, last }: { run: RoutineRun; routine: Routi
   const c = useColors();
   const dir = useDirectory();
   const say = useSay();
+  const _toast = useToast();
   const node = useNode(x);
   const outcome = say(runOutcome(x, (id) => dir.memberById.get(id)?.name ?? null));
   const link = runMessageLink(x);
@@ -772,7 +775,7 @@ function RunItem({ run: x, routine: r, last }: { run: RoutineRun; routine: Routi
           <Pressable
             onPress={go}
             accessibilityRole="button"
-            hitSlop={{ bottom: 13, left: 13, right: 13 }}
+            hitSlop={{ top: 13, bottom: 13, left: 13, right: 13 }}
             style={({ pressed }) => (pressed ? styles.pressed : null)}
           >
             <Text variant="footnote" tone="muted" style={styles.open}>
@@ -801,7 +804,7 @@ function RunCalls({ routine: r, run: x, count }: { routine: Routine; run: Routin
         onPress={() => setOpen(!open)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        hitSlop={{ bottom: 13, left: 13, right: 13 }}
+        hitSlop={{ top: 13, bottom: 13, left: 13, right: 13 }}
         style={({ pressed }) => (pressed ? styles.pressed : null)}
       >
         <Text variant="footnote" tone="muted" style={styles.open}>
@@ -810,7 +813,7 @@ function RunCalls({ routine: r, run: x, count }: { routine: Routine; run: Routin
       </Pressable>
       {open ? (
         calls.isError ? (
-          <LoadFailed onRetry={() => void calls.refetch()} />
+          <LoadFailed error={calls.error} onRetry={() => void calls.refetch()} />
         ) : !calls.data ? (
           <SkeletonList rows={1} />
         ) : (

@@ -533,7 +533,14 @@
   /** Two boxes on one line: they share more than half the shorter one's height. */
   const sameLine = (a, b) =>
     Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.bottom - a.top, b.bottom - b.top) / 2;
-  const textRects = (node) => [...textRange(node).getClientRects()].filter((r) => r.width > 1 && r.height > 1);
+  const textRects = (node) => {
+    // A clamped text still lays out the lines it cuts: only the ones that show count.
+    const box = node.nodeType === 3 ? node.parentElement : node;
+    const end = style(box).webkitLineClamp === "none" ? Infinity : box.getBoundingClientRect().bottom;
+    return [...textRange(node).getClientRects()].filter(
+      (r) => r.width > 1 && r.height > 1 && (r.top + r.bottom) / 2 < end,
+    );
+  };
   /** The distinct lines a set of boxes covers, however their type sizes differ on each line. */
   const lineCount = (rects) => {
     const lines = [];
@@ -1125,7 +1132,7 @@
           block = block.parentElement;
         if (!block || block === document.body) continue;
         const b = blocks.get(block) ?? { tops: [], text: "" };
-        for (const r of textRange(n).getClientRects()) if (r.width > 0) b.tops.push(r.top);
+        for (const r of textRects(n)) b.tops.push(r.top);
         b.text += n.textContent;
         blocks.set(block, b);
       }
@@ -1160,27 +1167,29 @@
      * only at text right inside a row; this catches it however deep the row that squeezes it is (a title beside a bar's
      * buttons, wrapped in a link or an edit-in-place). A name alone, one word of up to 30 letters ("Pesquisador" on an
      * agent's card), on two lines is broken too. A longer word fits no line and wraps, as an address or a code of one
-     * piece does, and Chinese, Japanese, Korean and Thai break between any two letters. A box that hyphenates
+     * piece does (told where it may break, `<wbr>`, it is still one word), and Chinese, Japanese, Korean and Thai break
+     * between any two letters. A box that hyphenates
      * (`hyphens: auto`: a narrow calendar item's title) breaks a long word at its syllables on purpose.
      */
     midword(out) {
       for (const el of document.body.querySelectorAll("*")) {
         if (!ownText(el) || !seen(el) || el.closest("svg,pre,code,table") || style(el).hyphens === "auto") continue;
-        let count = 0;
-        // The lines its words may take: an address among them (a line of code) breaks every 30 letters.
-        let lines = 0;
         let text = "";
         const tops = new Set();
         for (const n of el.childNodes) {
-          if (n.nodeType !== 3) continue;
-          for (const piece of n.textContent.trim().split(/\s+/).filter(Boolean)) {
-            count++;
-            lines += Math.ceil(piece.length / 30);
+          if (n.nodeType !== 3) {
+            // A <wbr> sits inside a word; any other element parts two.
+            if (n.nodeType === 1 && n.nodeName !== "WBR") text += " ";
+            continue;
           }
           text += n.textContent;
           for (const r of textRange(n).getClientRects()) if (r.width > 0) tops.add(Math.round(r.top));
         }
         const word = text.trim();
+        const pieces = word.split(/\s+/).filter(Boolean);
+        const count = pieces.length;
+        // The lines its words may take: an address among them (a line of code) breaks every 30 letters.
+        const lines = pieces.reduce((n, piece) => n + Math.ceil(piece.length / 30), 0);
         const name = count === 1 && word.length <= 30 && /^\p{L}+$/u.test(word) && !ANY_BREAK.test(word);
         if ((count >= 2 && tops.size >= 3 && tops.size > lines) || (name && tops.size >= 2))
           out.push({ rule: "midword", node: el, el: sig(el), box: placeOf(el), lines: tops.size, text: words(el) });
@@ -1244,7 +1253,10 @@
         // A plate drawn by `::before` (a glyph's, a pair of icons' in a row of actions) is what shows, not the box.
         const box = el.getBoundingClientRect();
         const before = getComputedStyle(el, "::before");
-        const drawn = before.content !== "none" && before.position === "absolute";
+        const icons = icon.getBoundingClientRect();
+        // One smaller than the icon is a mark in the box's corner (a state's dot), not the plate.
+        const drawn =
+          before.content !== "none" && before.position === "absolute" && !(parseFloat(before.width) < icons.width);
         const inset = (side) => (drawn ? parseFloat(before[side]) || 0 : 0);
         const a = {
           left: box.left + inset("left"),
@@ -1252,7 +1264,7 @@
           top: box.top + inset("top"),
           bottom: box.bottom - inset("bottom"),
         };
-        const b = icon.getBoundingClientRect();
+        const b = icons;
         const dx = (a.left + a.right - b.left - b.right) / 2;
         const dy = (a.top + a.bottom - b.top - b.bottom) / 2;
         if (Math.abs(dx) > PLATE_DIFF || Math.abs(dy) > PLATE_DIFF)
@@ -1892,8 +1904,10 @@
           const lines = [];
           const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
           for (let n = walker.nextNode(); n; n = walker.nextNode())
-            if (n.textContent.trim() && !glyph.contains(n) && seen(n.parentElement)) lines.push(...textRects(n));
-          if (lineCount(lines) === 1 && lines.some((t) => sameLine(t, box))) {
+            if (n.textContent.trim() && !glyph.contains(n) && seen(n.parentElement)) lines.push(textRects(n));
+          // A wrapped text beside taller words overlaps them line after line, and would chain into one.
+          const wraps = lines.some((rects) => lineCount(rects) > 1);
+          if (!wraps && lineCount(lines.flat()) === 1 && lines.flat().some((t) => sameLine(t, box))) {
             if (Math.abs((box.top + box.bottom) / 2 - (capsAt(before)?.mid ?? 0)) <= 1) continue;
             caps = probeAt(before, () => glyph.getBoundingClientRect());
             // As for a lead: the probe moved the glyph, so this layout can't be measured this way.
@@ -2191,8 +2205,11 @@
         const a = line.getBoundingClientRect();
         const b = root.getBoundingClientRect();
         const s = style(root);
+        // A page scrolled down is measured as it stands at its top.
+        let scrolled = 0;
+        for (let p = line; p !== root; p = p.parentElement) scrolled += p.parentElement.scrollTop;
         const at = {
-          Top: a.top - b.top - parseFloat(s.borderTopWidth),
+          Top: a.top - b.top - parseFloat(s.borderTopWidth) + scrolled,
           Left: a.left - b.left - parseFloat(s.borderLeftWidth),
         };
         const reach = line.matches(".ac-btn--ghost") ? parseFloat(style(line).paddingLeft) : 0;
@@ -2278,7 +2295,7 @@
      * (40, 58 and 44 on touch), a wrapped name or description by its extra lines. In a select's list where some options
      * have a description, one without takes theirs. They stand 2 apart, the first
      * `--menu-pad` under the menu's top. Headings, separators, the reactions' row and a face that changes the photo on
-     * top (`MenuFace`, no row) keep their own.
+     * top (`MenuFace`, no row) keep their own. A listbox laid out as a grid is cards to pick from, no menu.
      */
     menuitem(out) {
       const touch = matchMedia("(pointer: coarse)").matches;
@@ -2291,6 +2308,7 @@
       const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
       for (const menu of document.querySelectorAll(MENU)) {
         if (!seen(menu) || menu.parentElement?.closest(MENU)) continue;
+        if (!menu.matches(".ac-menu") && style(menu).display === "grid") continue;
         const items = [...menu.querySelectorAll(ITEM)].filter(
           (el) => seen(el) && !el.closest(OWN) && !el.parentElement.closest(ITEM),
         );
@@ -2454,6 +2472,12 @@
               walk(n);
               continue;
             }
+            // A MediaRow's lead takes its slot, as tall as a face, however small the glyph in it.
+            if (n.matches(".ac-mediarow__face")) {
+              const r = n.getBoundingClientRect();
+              add(r.top, r.bottom);
+              continue;
+            }
             // A plate or a control as tall as the row (its whole row a button) holds the row's content: look inside.
             // So does the line of a row that opens under it (`.ac-foldrow__head`): the row's room is above what the
             // line holds and below what it unfolds.
@@ -2557,7 +2581,8 @@
      * A picture taller than 1.25 lines leading two lines or more (an `.ac-faceline`, a face, a tile, a logo): the first
      * line's capitals start at its top within 1px. A pill on that line (or ending the row on it, `.ac-captail`) doesn't
      * rise: it never starts above the picture's top, and the name centres on it instead (measured in a MediaRow
-     * `--beside`, whose face box holds the picture, as a `--button` row's does).
+     * `--beside`, whose face box holds the picture, as a `--button` row's does). A card's cover, as tall as the card
+     * that clips it, starts at the card's edge: no line starts there.
      */
     captop(out) {
       for (const row of document.body.querySelectorAll("*")) {
@@ -2575,10 +2600,12 @@
           hasSurface(style(pic)) &&
           !visibleText(pic) &&
           Math.abs(pic.getBoundingClientRect().width - pic.getBoundingClientRect().height) <= 1;
-        if (!pic.matches(FACE) && !pic.querySelector(":scope > img, :scope > canvas") && !tile) continue;
+        if (!pic.matches(FACE) && !tile && (visibleText(pic) || !pic.querySelector(":scope > img, :scope > canvas")))
+          continue;
         const text = nodes.slice(1).map(wordsOf).find(Boolean);
         if (!text) continue;
         const p = pic.getBoundingClientRect();
+        if (style(row).overflow === "hidden" && p.height >= row.getBoundingClientRect().height - 2) continue;
         if (!row.matches(".ac-faceline") && p.height <= 1.25 * lineHeightOf(text.parentElement) + 0.5) continue;
         const beside = [];
         for (const node of nodes.slice(1)) {
@@ -2588,7 +2615,12 @@
           }
           const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
           for (let n = walker.nextNode(); n; n = walker.nextNode())
-            if (n.textContent.trim() && seen(n.parentElement)) beside.push(...textRects(n));
+            if (n.textContent.trim() && seen(n.parentElement)) {
+              // A line that a box of the row's own hides (a role that wrapped past the name's one line) isn't there.
+              const clip = clipperOf(n.parentElement);
+              const end = clip && row.contains(clip) ? clip.getBoundingClientRect().bottom : Infinity;
+              beside.push(...textRects(n).filter((r) => (r.top + r.bottom) / 2 < end));
+            }
         }
         // Beside it is right of it and level with it: a line under it at the row's width (a MediaRow's facts) is not.
         if (lineCount(beside.filter((t) => t.left >= p.right - 1 && t.top < p.bottom - 1)) < 2) continue;
@@ -3926,10 +3958,15 @@
         }
       }
     },
-    /** Every modal is the kit's dialog (`Dialog`, `DetailsDialog`): one scrim, one inset, one close, one way out. */
+    /**
+     * Every modal is the kit's dialog (`Dialog`, `DetailsDialog`): one scrim, one inset, one close, one way out. A
+     * phone's sheet (`useModalSheet`), flush with the screen's right and bottom edges, is no dialog.
+     */
     dialogshell(out) {
       for (const d of document.querySelectorAll("[role=dialog][aria-modal=true],[role=alertdialog]")) {
         if (!seen(d) || d.matches(".ac-dialog,.ac-details")) continue;
+        const r = d.getBoundingClientRect();
+        if (style(d).position === "fixed" && innerWidth - r.right < 1 && innerHeight - r.bottom < 1) continue;
         out.push({ rule: "dialogshell", node: d, el: sig(d) });
       }
     },
@@ -4359,7 +4396,9 @@
       seenOf = new Map();
       const out = [];
       for (const name of names) rules[name](out);
-      return out.map(({ node, ...f }) => (kitOnly(f.el) && kitOnly(f.box) && node ? { ...f, at: placeOf(node) } : f));
+      // Another system's screen drawn as a picture (the install steps) keeps that system's own layout.
+      const real = out.filter(({ node }) => !node?.closest?.(".isc"));
+      return real.map(({ node, ...f }) => (kitOnly(f.el) && kitOnly(f.box) && node ? { ...f, at: placeOf(node) } : f));
     },
     /**
      * `cascadeorder`: one hash per element over what a tie between two sheets can change, for `check.ts` to compare

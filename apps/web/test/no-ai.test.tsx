@@ -242,7 +242,7 @@ describe("no AI connected: above the composer", () => {
     const first = dialog("Conectar uma IA para a Ada") as HTMLElement;
     expect(shownText(first)).not.toContain("sem IA");
     await click(within(first).getByRole("button", { name: "Conectar outra IA" }));
-    for (const name of ["Claude", "ChatGPT", "Outro plano", "Chave de API", "Começar grátis"])
+    for (const name of ["Claude", "ChatGPT", "Outro plano", "Chave de API", "Começar grátis com o OpenCode"])
       expect(within(first).getByRole("button", { name: new RegExp(`^${name}`) })).toBeTruthy();
     await click(within(first).getByRole("button", { name: /^Claude/ }), 6);
     // The plan is for her, on the MacBook he connected.
@@ -539,7 +539,7 @@ describe("no AI connected: above the composer", () => {
     const [all, ada] = within(whom).getAllByRole("button");
     expect(all?.getAttribute("aria-description")).toBe("Ada · Dev\nAtlas · Ops");
     expect(ada?.getAttribute("aria-description")).toBe("Dev");
-    for (const name of ["Claude", "ChatGPT", "Outro plano", "Começar grátis"])
+    for (const name of ["Claude", "ChatGPT", "Outro plano", "Começar grátis com o OpenCode"])
       expect(within(team).getByRole("button", { name: new RegExp(`^${name}`) })).toBeTruthy();
     cleanup();
     // The channel's notice, with no AI anywhere, is for the whole team: both on one line, and the way to pick.
@@ -598,7 +598,7 @@ describe("no AI connected: above the composer", () => {
 
   test("the agent's page: who it thinks with says no AI too, not the model it's set to, and connects one", async () => {
     await open(seedState({ aiStatus: aiStatus(true, ADA_ID) }), `agents/${ADA_ID}`);
-    const work = screen().getByRole("region", { name: "Como trabalha" });
+    const work = screen().getByRole("region", { name: "Como a Ada trabalha" });
     const brain = within(work).getByRole("button", { name: /^Pensa com/ });
     expect(brain.querySelector(".ac-setrow__value")?.textContent).toBe("Sem IA");
     expect(brain.querySelector(".ac-setrow__status")?.textContent).toBe("Conectar uma IA");
@@ -608,7 +608,7 @@ describe("no AI connected: above the composer", () => {
     cleanup();
     await open(seedState({ aiStatus: aiStatus(true, ATLAS_ID) }), `agents/${ADA_ID}`);
     // Another agent without one: hers is her model, on the key she thinks with.
-    const hers = screen().getByRole("region", { name: "Como trabalha" }).textContent;
+    const hers = screen().getByRole("region", { name: "Como a Ada trabalha" }).textContent;
     expect(hers).toContain("Claude Sonnet 5.5");
     expect(hers).toContain("Claude da Acme");
     expect(hers).not.toContain("Sem IA");

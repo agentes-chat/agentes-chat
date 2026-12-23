@@ -75,7 +75,7 @@ function Plugin({ id }: { id: string }) {
         ) : g.pluginCatalog.isLoading || g.installs.isLoading ? (
           <SkeletonList rows={4} />
         ) : g.pluginCatalog.isError ? (
-          <LoadFailed onRetry={() => void g.pluginCatalog.refetch()} />
+          <LoadFailed error={g.pluginCatalog.error} onRetry={() => void g.pluginCatalog.refetch()} />
         ) : (
           <EmptyState size="inline" title={t("plugins.error.not_found")} />
         )}

@@ -8,9 +8,8 @@ import { keyDetails, keyFacts, keyName, shownKeys } from "@agenteschat/client/li
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Button, GroupedRow, Locked, ProviderLogo, Text, useToast } from "@/ui";
+import { Button, confirmAction, GroupedRow, Locked, ProviderLogo, Text, useToast } from "@/ui";
 import { chooseAction } from "../settings/parts";
 import { useDirectory } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
@@ -109,37 +108,31 @@ export function useKeyRows({ theirs, uses }: { theirs: readonly AiHubKey[]; uses
       />,
     );
   const remove = (k: Credential) =>
-    Alert.alert(
-      t("aiAccounts.page.disconnectTitle", { label: k.label }),
-      keyRemovalText(t, { ...k, usedBy: usersOf(k) }, all, platform.data === true),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("aiAccounts.page.disconnect"),
-          style: "destructive",
-          onPress: () =>
-            api.agents.removeCredential(orgId, k.id, true, true).then(() => {
-              successHaptic();
-              refetch();
-              refetchAgents();
-            }, failed),
-        },
-      ],
-    );
+    confirmAction({
+      title: t("aiAccounts.page.disconnectTitle", { label: k.label }),
+      text: keyRemovalText(t, { ...k, usedBy: usersOf(k) }, all, platform.data === true),
+      action: t("aiAccounts.page.disconnect"),
+      onConfirm: () =>
+        api.agents.removeCredential(orgId, k.id, true, true).then(() => {
+          successHaptic();
+          refetch();
+          refetchAgents();
+        }, failed),
+    });
   const removeCopies = (k: Credential) =>
-    Alert.alert(t("settings.removeCopiesTitle", { label: k.label }), t("settings.removeCopiesText"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("settings.removeCopies"),
-        onPress: () =>
-          api.agents.removeCredentialCopies(orgId, k.id).then(({ removed }) => {
-            successHaptic();
-            toast({ title: t("settings.copiesRemoved", { count: removed }), icon: "check" });
-            refetch();
-            refetchAgents();
-          }, failed),
-      },
-    ]);
+    confirmAction({
+      title: t("settings.removeCopiesTitle", { label: k.label }),
+      text: t("settings.removeCopiesText"),
+      action: t("settings.removeCopies"),
+      destructive: false,
+      onConfirm: () =>
+        api.agents.removeCredentialCopies(orgId, k.id).then(({ removed }) => {
+          successHaptic();
+          toast({ title: t("settings.copiesRemoved", { count: removed }), icon: "check" });
+          refetch();
+          refetchAgents();
+        }, failed),
+    });
   const actions = (k: Credential, isDefault: boolean) =>
     chooseAction(
       k.label,

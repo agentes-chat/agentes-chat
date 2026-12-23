@@ -148,18 +148,20 @@ test("a file not everyone sees has a lock on its card, and the lock says who doe
   expect(phone.said).toEqual(["Only you and admins"]);
 });
 
-test("a long press on a file offers its actions, those that change it only to who may; Share opens who sees it", async () => {
+test("a file's ⋯ and a long press on it offer its actions, those that change it only to who may; Share opens who sees it", async () => {
   const { state } = await drive("reports");
   const file = await pressable(/^costs\.csv/);
   await press(file as HTMLElement, { hold: 1 });
-  expect(controls()).toEqual(["Open", "Share", "Send a copy", "Rename", "Move to", "Move to trash"]);
+  expect(controls()).toEqual(["Open", "Download", "Send a copy", "Share", "Rename", "Move to", "Move to trash"]);
   await press("Share");
   expect(phone.opened).toEqual([{ pathname: "/file-share", params: { id: expect.any(String) } }]);
-  await press(pressable(/^costs\.csv/) as HTMLElement, { hold: 1 });
+  await press("More actions for costs.csv");
   await press("Move to trash");
   expect(asked(state, "artifacts.remove")).toEqual([]);
   await press("Move to trash");
   expect(asked(state, "artifacts.remove")).toHaveLength(1);
+  await press("Undo");
+  expect(asked(state, "artifacts.restore")).toHaveLength(1);
   const reader = onlyReads();
   await drive("reports", { state: reader, keeps: true });
   await press(pressable(/^costs\.csv/) as HTMLElement, { hold: 1 });

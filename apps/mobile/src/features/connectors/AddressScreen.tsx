@@ -15,18 +15,17 @@ import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, TextInput, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
 import {
   Button,
-  fieldText,
-  GroupedField,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
+  GroupedTextField,
   Locked,
   ProviderLogo,
   Segmented,
@@ -113,7 +112,6 @@ export function AddressScreen({
   const ways: Way[] = [...(needs ? [] : (["auto"] as const)), "key", ...(admin ? (["own"] as const) : [])];
   const busy = actions.busy;
   const asksKey = needs !== null && needs.reason !== "not_approved";
-  const field = [fieldText("callout"), styles.input, { color: c.ink }];
 
   const oops = (text: string) => {
     errorHaptic();
@@ -230,32 +228,28 @@ export function AddressScreen({
               </View>
             ) : null}
             <GroupedList>
-              <GroupedField label={t("mobile.connectors.addressLabel")}>
-                <TextInput
-                  value={url}
-                  onChangeText={(v) => {
-                    setUrl(v);
-                    setError(null);
-                    // Another address is another server: what the last one answered no longer holds.
-                    setNeeds(null);
-                    setClosed(false);
-                    if (way === "key" && !advanced) setWay("auto");
-                  }}
-                  placeholder="https://"
-                  placeholderTextColor={c.faint}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="off"
-                  spellCheck={false}
-                  // An address handed in (the search's, a card's) waits on Conectar, the keyboard down.
-                  autoFocus={!isServerUrl(initialUrl)}
-                  keyboardType="url"
-                  returnKeyType="go"
-                  onSubmitEditing={() => void submit()}
-                  accessibilityLabel={t("mobile.connectors.addressLabel")}
-                  style={field}
-                />
-              </GroupedField>
+              <GroupedTextField
+                label={t("mobile.connectors.addressLabel")}
+                value={url}
+                onChangeText={(v) => {
+                  setUrl(v);
+                  setError(null);
+                  // Another address is another server: what the last one answered no longer holds.
+                  setNeeds(null);
+                  setClosed(false);
+                  if (way === "key" && !advanced) setWay("auto");
+                }}
+                placeholder="https://"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="off"
+                spellCheck={false}
+                // An address handed in (the search's, a card's) waits on Conectar, the keyboard down.
+                autoFocus={!isServerUrl(initialUrl)}
+                keyboardType="url"
+                returnKeyType="go"
+                onSubmitEditing={() => void submit()}
+              />
             </GroupedList>
             {app ? <GroupedFooter>{t(app.access)}</GroupedFooter> : null}
             {/* Asked for a key (or refused its page to whoever can't bring the workspace's own app), the key is in
@@ -275,18 +269,14 @@ export function AddressScreen({
               <>
                 <GroupedHeader>{t("connectFlow.name")}</GroupedHeader>
                 <GroupedList>
-                  <GroupedField label={t("connectFlow.name")}>
-                    <TextInput
-                      value={label}
-                      onChangeText={setLabel}
-                      placeholder={host || undefined}
-                      placeholderTextColor={c.faint}
-                      maxLength={80}
-                      accessibilityLabel={t("connectFlow.name")}
-                      style={field}
-                      {...NEXT_FIELD}
-                    />
-                  </GroupedField>
+                  <GroupedTextField
+                    label={t("connectFlow.name")}
+                    value={label}
+                    onChangeText={setLabel}
+                    placeholder={host || undefined}
+                    maxLength={80}
+                    {...NEXT_FIELD}
+                  />
                 </GroupedList>
                 <GroupedFooter>{t("connectorUse.nameFromServer")}</GroupedFooter>
                 {forWhom ? (

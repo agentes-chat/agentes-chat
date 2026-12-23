@@ -14,7 +14,7 @@ import { useWarm } from "../links/warm";
 import { useOpenDm } from "../new/useOpenDm";
 import { PATH_SEPARATOR, useFoundSettings, useOpenSetting } from "../settings/SettingsSearchScreen";
 import { AgentFace, Face } from "../shared/Face";
-import { LoadFailed, NoResults } from "../shared/FirstUse";
+import { LoadFailed, NoMatch } from "../shared/FirstUse";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { ChannelTile, Tile } from "../shared/parts";
 import { useSearchHits } from "./hooks";
@@ -28,7 +28,7 @@ const ACTION_ICON = { newConversation: "compose", newTask: "target", newAgent: "
 const runAction = (a: SearchAction) => {
   if (a === "newConversation") router.push("/new-chat");
   else if (a === "newAgent") router.push("/new-agent");
-  else router.navigate("/agents");
+  else router.push("/issues/new");
 };
 
 /** A hit's conversation's name, when it is a channel the list knows. */
@@ -238,7 +238,7 @@ const Results = memo(function Results({ q, onClear }: ResultProps) {
       {words && hits.isLoading ? <SkeletonList rows={3} /> : null}
       {failed ? <LoadFailed onRetry={() => void hits.refetch()} /> : null}
       {words && !failed && isEmpty(r) && settingItems.length === 0 && !hits.isFetching ? (
-        <NoResults title={t("common.noMatch", { q: q.trim() })} label={t("filters.clearSearch")} onPress={onClear} />
+        <NoMatch q={q} onClear={onClear} />
       ) : null}
     </View>
   );

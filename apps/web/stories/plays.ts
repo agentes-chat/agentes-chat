@@ -39,6 +39,22 @@ export function onPage(selector: string) {
   );
 }
 
+/**
+ * Presses `item` in a conversation header's ⋯, where a phone keeps what a wide header shows as buttons. The menu lists
+ * only what has loaded, so it is opened again until the item is there.
+ */
+export async function pressInHead(item: string | RegExp) {
+  const head = within(await onPage("header.channel__header"));
+  for (let tries = 0; tries < 10; tries++) {
+    await userEvent.click(await head.findByRole("button", { name: "More options" }, { timeout: 5000 }));
+    const found = within(document.body).queryByRole("menuitem", { name: item });
+    if (found) return userEvent.click(found);
+    await userEvent.keyboard("{Escape}");
+    await new Promise((done) => setTimeout(done, 300));
+  }
+  throw new Error(`nothing in the header's menu is named ${item}`);
+}
+
 /** Waits for a dialog (named `name` when given) and checks it shows. */
 export async function dialogOpen(name?: string | RegExp) {
   const dialog = await within(document.body).findByRole("dialog", name ? { name } : {}, { timeout: 5000 });

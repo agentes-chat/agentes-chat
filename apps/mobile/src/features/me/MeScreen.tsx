@@ -26,6 +26,7 @@ import { useStageScroll } from "@/features/preview/stage";
 import { useOrg } from "@/providers/org";
 import { WorkspaceSky } from "@/sky/Sky";
 import {
+  confirmAction,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -44,7 +45,7 @@ import { ROW_TILE } from "@/ui/IconTile";
 import { router } from "@/ui/navigation";
 import { useReadableSide } from "@/ui/pane";
 import { openPage } from "../ai/parts";
-import { confirmAction, Uploading } from "../settings/parts";
+import { Uploading } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useMeId, useOwnsAgent } from "../shared/hooks";
 import { FocusLive, goBack, MentionCount, PushedHeader, UnreadDot } from "../shared/parts";
@@ -386,7 +387,6 @@ function MePage() {
       title: t("mobile.me.signOutConfirm"),
       text: t("mobile.me.signOutConfirmText"),
       action: t("mobile.me.signOut"),
-      cancel: t("mobile.common.cancel"),
       onConfirm: () => {
         goBack();
         void signOut();

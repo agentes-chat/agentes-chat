@@ -22,7 +22,7 @@ import {
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { memo, type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { STORED } from "@/lib/storage";
 import {
@@ -35,6 +35,7 @@ import {
   PixelStopped,
   RowPressable,
   SectionHeader,
+  slopOf,
   Text,
   type TextTone,
   textLineOf,
@@ -234,17 +235,14 @@ function BusyLine({ computer }: { computer: ComputerSummary }) {
   const c = useColors();
   const openQueue = useOpenQueue();
   return (
-    <Text variant="small" tone="muted" style={[LIST_PREVIEW, styles.why]}>
-      {t("mobile.taskManager.computerBusy", { name: computer.name })}{" "}
-      <Text
-        variant="small"
-        onPress={() => openQueue(computer.id)}
-        accessibilityRole="link"
-        style={[styles.semibold, { color: c.agent }]}
-      >
-        {t("taskManager.queue.see")}
+    <Pressable onPress={() => openQueue(computer.id)} accessibilityRole="link" hitSlop={slopOf(26)}>
+      <Text variant="small" tone="muted" style={[LIST_PREVIEW, styles.why]}>
+        {t("mobile.taskManager.computerBusy", { name: computer.name })}{" "}
+        <Text variant="small" style={[styles.semibold, { color: c.agent }]}>
+          {t("taskManager.queue.see")}
+        </Text>
       </Text>
-    </Text>
+    </Pressable>
   );
 }
 

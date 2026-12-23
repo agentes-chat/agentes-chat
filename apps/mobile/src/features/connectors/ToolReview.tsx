@@ -26,13 +26,13 @@ import {
   InfoHint,
   Locked,
   RADIUS,
+  RowBones,
   SearchField,
   Segmented,
   Text,
   useToast,
 } from "@/ui";
 import { FoldedBody } from "../chat/FoldedBody";
-import { RowBones } from "../roles/parts";
 import { useColors, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { errorHaptic, successHaptic } from "../shared/parts";

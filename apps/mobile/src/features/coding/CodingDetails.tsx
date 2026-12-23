@@ -1,7 +1,7 @@
 import { codingIndicator, codingTaskView, useCodingTask } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { useTranslation } from "react-i18next";
-import { Alert, Linking } from "react-native";
+import { Linking } from "react-native";
 import { Button, GroupedList, GroupedRow, Locked, ProviderLogo, SkeletonList, Text, useToast } from "@/ui";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
@@ -31,11 +31,7 @@ export function CodingDetails({
   const decision = data.state === "waiting" && codingIndicator(data, readOnly).kind !== "answer";
   const open = (url: string) =>
     void Linking.openURL(url).catch(() => toast({ title: t("mobile.app.failed"), icon: "x" }));
-  const stop = () =>
-    Alert.alert(t("issues.work.stop"), data.title, [
-      { text: t("common.cancel"), style: "cancel" },
-      { text: t("issues.work.stop"), style: "destructive", onPress: () => act.mutate({ action: "stop" }) },
-    ]);
+  const stop = () => act.mutate({ action: "stop" });
   const number = prUrl && /\/pull\/(\d+)\/?(?:[?#].*)?$/.exec(prUrl)?.[1];
   const { target, branch, changes } = codingContext(data, i18n.language);
   const copyBranch = (name: string) =>

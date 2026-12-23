@@ -82,7 +82,7 @@ describe("Aplicativos: Equipe | Pessoal", () => {
     ).toBe("true");
     expect(section().textContent).toContain("Conecte suas próprias contas");
     // Every member adds on Personal; the team's side has no way in for them.
-    expect(within(section()).getAllByRole("button", { name: "Abrir a loja de apps" }).length).toBeGreaterThan(0);
+    expect(screen().getByRole("button", { name: "Abrir a loja de apps" })).toBeTruthy();
     await click(byAddress());
     // Only who manages connectors adds the team's: a member's is their own, with nothing to choose.
     await click(within(flow()).getByText("Configurações avançadas"), 2);

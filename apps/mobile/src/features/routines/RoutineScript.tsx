@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import {
   CARD_PAD,
+  confirmAction,
   GroupedList,
   GroupedRow,
   LineIcon,
@@ -19,7 +20,6 @@ import {
 } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { CodeText, CopyButton } from "../chat/CodeCard";
-import { confirmAction } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useOrgId } from "../shared/hooks";
 import type { useRoutineControls } from "./hooks";
@@ -99,7 +99,6 @@ export function RoutineScriptRecord({
           title: t(SEND_BACK[back].title, { name: title }),
           text: t(SEND_BACK[back].body, { agent }),
           action: t(`routines.script.${back}`),
-          cancel: t("common.cancel"),
           destructive: false,
           onConfirm: () => controls.undoScript(back === "stopTest"),
         }),
@@ -160,7 +159,7 @@ function ScriptCode({
       </Text>
       {summary ? <Text tone="muted">{summary}</Text> : null}
       {code.isError ? (
-        <LoadFailed onRetry={() => void code.refetch()} />
+        <LoadFailed error={code.error} onRetry={() => void code.refetch()} />
       ) : code.data === undefined ? (
         <SkeletonList rows={3} />
       ) : code.data ? (

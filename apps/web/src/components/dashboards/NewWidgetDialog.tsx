@@ -875,7 +875,7 @@ function NewWidgetBody({
           placeholder={
             mode === "pin" || compact || layout.w <= 2
               ? t("dashboards.newWidget.titleField")
-              : t("dashboards.newWidget.titlePlaceholder", { name })
+              : t("dashboards.newWidget.titlePlaceholder")
           }
           onChange={(e) => setTitleEdit(e.target.value)}
         />
@@ -987,7 +987,6 @@ function NewWidgetBody({
         note={
           destOptions.length > 1 ? (
             <span className="nw-dest">
-              <Icon name="grid" size={16} />
               <label htmlFor={`${id}-dest`}>{t("dashboards.newWidget.destination")}</label>
               <Locked when={busy}>
                 <Select id={`${id}-dest`} value={dest} onValueChange={setDest} options={destOptions} />

@@ -41,6 +41,7 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   Disclosure,
   EmptyState,
   GroupedFooter,
@@ -62,7 +63,7 @@ import type { HeaderAction } from "@/ui/headerActions";
 import { router } from "@/ui/navigation";
 import { openComputer } from "../devices/DevicesScreen";
 import { useDevices } from "../devices/queries";
-import { chooseAction, confirmAction } from "../settings/parts";
+import { chooseAction } from "../settings/parts";
 import { FirstUse, LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
@@ -225,11 +226,15 @@ export function useGallery(picked: ConnectionTab | null) {
       }),
     [manages, personal, pair, servers.data, devices.data, maestri.data],
   );
+  // Any of these unread is not "nothing connected".
+  const unread = [catalog, connections, servers].filter((q) => q.isError && !q.data);
+  const failed = unread[0] ? { error: unread[0].error, retry: () => unread.forEach((q) => void q.refetch()) } : null;
   const open = (def: StoreDef) => (isPluginTile(def) ? openPlugin(def.recipe.id) : openService(def.id, personal));
   return {
     org,
     sheet,
     catalog,
+    failed,
     connections,
     servers,
     mailAccounts,
@@ -264,6 +269,7 @@ function Apps() {
     org,
     sheet,
     catalog,
+    failed,
     connections,
     servers,
     mailAccounts,
@@ -346,7 +352,6 @@ function Apps() {
     if (def) void connectNow.run({ def, personal: theirs });
     else openAddressScreen({ url: mcp || undefined, personal: theirs });
   });
-  const catalogFailed = catalog.isError && !catalog.data;
   const loading = catalog.isLoading || connections.isLoading || servers.isLoading || (!personal && maestri.isLoading);
   const empty = connectedCount === 0 && installed.length === 0 && !(personal && mailboxes.length > 0);
   // As a section sheet's first screen (the iPhone's toolbar) the sheet's close leads the bar (`SheetClose`).
@@ -367,8 +372,8 @@ function Apps() {
           {composioUsageText(t, i18n.language, composio.data)}
         </Text>
       ) : null}
-      {/* A catalog that didn't load leaves nothing to switch between: only what happened and its retry. */}
-      {tabs.shown && connections.isSuccess && servers.isSuccess && !catalogFailed ? (
+      {/* A list that didn't load leaves nothing to switch between: only what happened and its retry. */}
+      {tabs.shown && connections.isSuccess && servers.isSuccess && !failed ? (
         <View style={styles.tabs}>
           <Segmented
             wide
@@ -385,9 +390,8 @@ function Apps() {
       {loading ? (
         // Loading: the rows' own shape, never a spinner.
         <SkeletonList rows={4} />
-      ) : catalogFailed ? (
-        // A catalog that didn't load is not an empty one: what happened, and the way to ask again.
-        <LoadFailed onRetry={() => void catalog.refetch()} size="panel" />
+      ) : failed ? (
+        <LoadFailed error={failed.error} onRetry={failed.retry} size="panel" />
       ) : (
         <>
           {/* The way to the app store, with how many apps wait there, as the web's band over what is connected. */}
@@ -499,7 +503,7 @@ export function ConnectorCategoryScreen({ category, personal }: { category: stri
 
 function Category({ category, personal }: { category: string; personal: boolean }) {
   const { t } = useTranslation();
-  const { catalog, connections, servers, tabs, list, frozen, open, plugins, coding } = useGallery(
+  const { catalog, failed, connections, servers, tabs, list, frozen, open, plugins, coding } = useGallery(
     personal ? "personal" : "team",
   );
   const words = useStoreWords();
@@ -515,8 +519,8 @@ function Category({ category, personal }: { category: string; personal: boolean 
     <PushedLargeTitle title={t(`connectors.category.${category}`)} grouped>
       {catalog.isLoading || connections.isLoading || servers.isLoading ? (
         <SkeletonList rows={4} />
-      ) : catalog.isError && !catalog.data ? (
-        <LoadFailed onRetry={() => void catalog.refetch()} />
+      ) : failed ? (
+        <LoadFailed error={failed.error} onRetry={failed.retry} />
       ) : rows.length === 0 ? (
         <EmptyState size="inline" title={t("connectors.emptyCategory")} />
       ) : (
@@ -572,7 +576,6 @@ function OthersPersonal({
     confirmAction({
       title: t("connectors.personal.removeTitle", { name }),
       action: t("connectors.personal.remove"),
-      cancel: t("common.cancel"),
       onConfirm: () =>
         run({
           onSuccess: () => toast({ title: t("mobile.connectors.disconnected", { name }), icon: "check" }),

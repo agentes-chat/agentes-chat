@@ -11,7 +11,7 @@ import {
 } from "@agenteschat/client";
 import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
-import { upperFirst } from "@agenteschat/client/lib/format";
+import { formatWallTime, upperFirst } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { splitAddresses } from "@agenteschat/client/lib/mail";
 import { routineReachWarnings } from "@agenteschat/client/lib/reach";
@@ -36,10 +36,11 @@ import {
 import { WEEKDAYS } from "@agenteschat/ui/recurrence";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   fieldText,
   GROUPED_ROW,
   GroupedField,
@@ -61,7 +62,7 @@ import { closeOptionPick, openOptionPick, type PickChoice } from "../dashboards/
 import { MissingScreen } from "../dashboards/parts";
 import { routineHref } from "../links/logic";
 import { ZoneList } from "../me/AccountPage";
-import { SettingsPage, useUnsavedGuard } from "../settings/parts";
+import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useEdition, useMeId, useNamesComputers, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
@@ -180,7 +181,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
     [dir.agents, routine?.agentId],
   );
   const editing = Boolean(routine);
-  const myZone = useMyZone("America/Sao_Paulo");
+  const myZone = useMyZone();
   const savedZone = zoneOf(routine);
   // The old UTC conversion is offered only when adjusting the schedule. A rename keeps its time zone.
   // Folding the fields keeps the draft and its validation, including a phrase the server is still reading.
@@ -358,7 +359,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
     choose(
       t("recurrence.times"),
       (HALF_HOURS.includes(time) ? HALF_HOURS : [...HALF_HOURS, time].sort()).map((hhmm) => ({
-        label: hhmm,
+        label: formatWallTime(i18n.language, hhmm),
         checked: hhmm === time,
         onPress: () => pickRule({ ...d.rule, times: [hhmm] }),
       })),
@@ -507,10 +508,11 @@ function Form({ routine }: { routine: Routine | undefined }) {
   };
   const pickTemplate = (o: RoutineTemplateOption) => {
     if (!ownWords(d.prompt, template)) return applyTemplate(o);
-    Alert.alert(t("routines.presets.replaceTitle"), undefined, [
-      { text: t("mobile.common.cancel"), style: "cancel" },
-      { text: t("routines.presets.replaceConfirm"), style: "destructive", onPress: () => applyTemplate(o) },
-    ]);
+    confirmAction({
+      title: t("routines.presets.replaceTitle"),
+      action: t("routines.presets.replaceConfirm"),
+      onConfirm: () => applyTemplate(o),
+    });
   };
 
   /**
@@ -656,7 +658,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
       {agents.length === 0 && !dir.loading ? <GroupedFooter>{t("routines.form.noAgents")}</GroupedFooter> : null}
       {!editing ? <TemplatePicker value={template?.value} onPick={pickTemplate} /> : null}
 
-      {!editing ? <View style={styles.gap} /> : null}
+      {!editing ? <Gap /> : null}
       <GroupedList>
         <GroupedTextField
           stacked
@@ -707,7 +709,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
           {creator ? <AllowTalkAction agent={w.agent} userId={creator} /> : null}
         </View>
       ))}
-      <View style={styles.gap} />
+      <Gap />
       <GroupedList>
         <GroupedRow
           label={t("routines.panel.who")}
@@ -746,7 +748,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
       </GroupedList>
       {adjusting ? (
         <View style={whenOpen ? undefined : styles.folded}>
-          {editing ? <View style={styles.gap} /> : <GroupedHeader>{t("routines.form.when")}</GroupedHeader>}
+          {editing ? <Gap /> : <GroupedHeader>{t("routines.form.when")}</GroupedHeader>}
           {/* What starts it, picked in the app's picker (up to five kinds: a row of segments ran off a phone). */}
           <GroupedList>
             <GroupedRow
@@ -759,7 +761,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
           </GroupedList>
           {schedule ? (
             <>
-              <View style={styles.gap} />
+              <Gap />
               <GroupedList>
                 {/* A routine kept as a cron says so in its own words until a pick or a phrase replaces it. */}
                 {cron ? (
@@ -792,7 +794,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
                     key="time"
                     icon="clock"
                     label={t("recurrence.times")}
-                    value={time}
+                    value={formatWallTime(i18n.language, time)}
                     menu
                     onPress={pickTime}
                   />
@@ -863,7 +865,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
           ) : null}
           {d.kind === "event" ? (
             <>
-              <View style={styles.gap} />
+              <Gap />
               <GroupedList>
                 <GroupedRow
                   icon="bolt"
@@ -909,7 +911,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
                     words={mailList.length === 0 ? "mail.routine.readsNone" : "mail.routine.cantRead"}
                   />
                 ) : null}
-                <View style={styles.gap} />
+                <Gap />
                 <GroupedList>
                   <GroupedRow
                     icon="mail"
@@ -991,7 +993,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
                   }}
                 />
               ) : null}
-              <View style={styles.gap} />
+              <Gap />
               <GroupedList>
                 <GroupedField stacked label={t("mail.routine.inboxAddress")}>
                   <TextInput
@@ -1089,7 +1091,6 @@ export function RoutineZonePage() {
 
 const styles = StyleSheet.create({
   folded: { display: "none" },
-  gap: { height: 16 },
   sentence: { paddingHorizontal: GROUPED_ROW.padX, paddingVertical: 12, gap: 4 },
   // Under its label in a stacked field, on the label's column: the field gives the room around it.
   input: { paddingVertical: 2, paddingHorizontal: 0 },

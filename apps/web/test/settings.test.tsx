@@ -200,47 +200,26 @@ describe("Configurações do workspace", () => {
     expect(screen().queryByRole("region", { name: "Estatísticas de uso" })).toBeNull();
   });
 
-  test("Notificações: no phone gets them yet, so the row opens the phone app with a code", async () => {
-    await go(seedState(), "settings/notifications");
-    // How to turn them on is the ⓘ's, as on the rows beside it; the button keeps the name's line.
-    const row = document.getElementById("notice-phone-help")?.closest(".ac-setrow") as HTMLElement;
-    expect(document.getElementById("notice-phone-help")?.textContent).toBe("Ative no app do celular");
-    expect(document.getElementById("notice-phone-status")).toBeNull();
-    expect(row.textContent).not.toContain("›");
-    // The button's word is short enough for the name's line; a screen reader hears what it opens.
-    const open = within(row).getByRole("button", { name: "Abrir no celular" });
-    expect(open.textContent).toBe("Abrir");
-    await click(open);
+  test("Notificações: one line leads to the apps; in the Mac app its own settings are a row", async () => {
+    const { router } = await go(seedState(), "settings/notifications");
+    expect(document.getElementById("notice-mac-help")).toBeNull();
+    await click(screen().getByRole("button", { name: /^Apps do agentes\.chat/ }));
     await settle(4);
-    expect(screen().getByRole("dialog", { name: "Abrir em outro dispositivo" })).toBeTruthy();
-  });
-
-  test("Notificações: the Mac app's row offers the app in a browser, its own settings in the app", async () => {
-    await go(seedState(), "settings/notifications");
-    const row = document.getElementById("notice-mac-help")?.closest(".ac-setrow") as HTMLElement;
-    const get = within(row).getByRole("link", { name: "Baixar" });
-    expect(get.getAttribute("href")).toBe(`/org/${ORG_ID}/settings/download`);
-    // In the app itself there is nothing to download.
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/download`);
     cleanup();
     const win = window as { __agentesDesktop?: unknown; __TAURI_INTERNALS__?: unknown };
-    win.__agentesDesktop = { version: "0.8.6" };
     const asked: Record<string, unknown>[] = [];
+    win.__agentesDesktop = { version: "0.20.0", settings: 1 };
+    win.__TAURI_INTERNALS__ = {
+      invoke: async (cmd: string, args: { request?: Record<string, unknown> }) => {
+        if (cmd === "this_mac" && args.request) asked.push(args.request);
+        return args.request?.kind === "status" ? { orgs: [] } : {};
+      },
+    };
     try {
       await go(seedState(), "settings/notifications");
-      const inApp = document.getElementById("notice-mac-help")?.closest(".ac-setrow") as HTMLElement;
-      expect(within(inApp).queryByRole("link")).toBeNull();
-      // An app with its own settings: the row opens them where its notifications are chosen.
-      cleanup();
-      win.__agentesDesktop = { version: "0.20.0", settings: 1 };
-      win.__TAURI_INTERNALS__ = {
-        invoke: async (cmd: string, args: { request?: Record<string, unknown> }) => {
-          if (cmd === "this_mac" && args.request) asked.push(args.request);
-          return args.request?.kind === "status" ? { orgs: [] } : {};
-        },
-      };
-      await go(seedState(), "settings/notifications");
-      const withSettings = document.getElementById("notice-mac-help")?.closest(".ac-setrow") as HTMLElement;
-      await click(within(withSettings).getByRole("button", { name: "Ajustes do app" }));
+      const row = document.getElementById("notice-mac-help")?.closest(".ac-setrow") as HTMLElement;
+      await click(within(row).getByRole("button", { name: "Ajustes do app" }));
       expect(asked.at(-1)).toEqual({ kind: "settings", section: "app", focus: "notifications" });
     } finally {
       delete win.__agentesDesktop;
@@ -254,9 +233,11 @@ describe("Configurações do workspace", () => {
       "settings/connectors",
     );
     const section = document.querySelector(".store") as HTMLElement;
-    // Over the list, the way to the app store: a few services and Open the app store.
+    // The way to the app store is the page's one main button.
     expect(
-      within(section.querySelector(".store-band") as HTMLElement).getByRole("button", { name: "Abrir a loja de apps" }),
+      within(document.querySelector(".settings__head-acts") as HTMLElement).getByRole("button", {
+        name: "Abrir a loja de apps",
+      }),
     ).toBeTruthy();
     const github = screen().getByRole("region", { name: "Repositórios do GitHub" });
     expect(hintOf("Repositórios do GitHub", github).text).toBe(
@@ -663,7 +644,7 @@ describe("Configurações do workspace", () => {
         .getAllByRole("link")
         .slice(6)
         .map((l) => l.lastChild?.textContent),
-    ).toEqual(["Aprovações", "Dispositivos", "Sobre o agentes.chat"]);
+    ).toEqual(["Quem aprova por mim", "Dispositivos", "Sobre o agentes.chat"]);
     // Settings opens on their account: what the agents know of the workspace is not theirs to read.
     expect(screen().queryByLabelText("O que os agentes sabem da Acme")).toBeNull();
     expect(document.body.textContent).not.toContain("Acme builds rockets");

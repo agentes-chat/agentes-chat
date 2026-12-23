@@ -9,7 +9,6 @@ import {
   useGitHubApp,
   useMailAccounts,
   useMailAction,
-  useMailProviders,
   useServerDatabases,
   useTakeConnectionOffAgent,
 } from "@agenteschat/client";
@@ -18,12 +17,10 @@ import { codingTiles, computerAppOpeners } from "@agenteschat/client/lib/coding-
 import { composioUsageText, nearComposioLimit } from "@agenteschat/client/lib/composio";
 import {
   type ConnectedItem,
-  connectedIds,
   connectedItems,
   connectionActs,
   connectionTabs,
   itemName,
-  personalAllowed,
   reconnectAddsText,
 } from "@agenteschat/client/lib/connected";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -61,14 +58,7 @@ import { AgentAvatar } from "@/components/AgentAvatar";
 import { useAppStore } from "@/components/app-store-context";
 import { ConnectedRow } from "@/components/ConnectedRow";
 import { ConnectFlow, type FlowState, useConnectorReturn } from "@/components/ConnectFlow";
-import {
-  ConnectedSkeleton,
-  StoreBack,
-  StoreBand,
-  StoreFoot,
-  StoreItemOpen,
-  useCatalogEntries,
-} from "@/components/ConnectorCatalog";
+import { ConnectedSkeleton, StoreBack, StoreFoot, StoreItemOpen } from "@/components/ConnectorCatalog";
 import { AgentFaces, ConnectorDialog, DisconnectDialog, whoUsesText } from "@/components/ConnectorDialog";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import {
@@ -96,12 +86,12 @@ import {
   MailIcon,
   MailReconnectDialog,
   mailChoiceName,
-  mailChoices,
 } from "@/components/MailConnect";
 import { CommandBlock } from "@/components/machine-bits";
 import { type OwnerTab, PersonalOf } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";
 import { PluginsSection } from "@/components/plugins/PluginsSection";
+import { SettingsHeadActions } from "@/components/SettingsHead";
 import { useAgentsAccess } from "@/hooks/useAgentsAccess";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useFocusHome } from "@/hooks/useFocusHome";
@@ -199,7 +189,6 @@ export function ConnectorsSection({
   const [removingApp, setRemovingApp] = useState(false);
   const [removing, setRemoving] = useState<ConnectedItem | null>(null);
   const toast = useToast();
-  const mailProviders = useMailProviders(org.id);
   const mailAccounts = useMailAccounts(org.id, true, others);
   const { connectComposio } = useMailAction(org.id);
   const [mailFlow, setMailFlow] = useState<MailFlowState | null>(null);
@@ -663,19 +652,7 @@ export function ConnectorsSection({
 
   // The app store opens over this page; a service by its address connects in the dialog right here.
   const appStore = useAppStore();
-  const openStore = () => appStore?.();
-  const { entries } = useCatalogEntries({
-    connectors: personal ? defs.filter((d) => personalAllowed(d.id)) : defs,
-    connected: connectedIds(items),
-    coding: Object.fromEntries(
-      coding
-        .filter((app) => canPair || app.target === "mcp")
-        .map((app) => [app.provider, { connected: app.connected }]),
-    ),
-    mail: { choices: mailChoices(mailProviders.data), connected: new Set(accounts.map(choiceOf)) },
-    database: personal ? undefined : { connected: dbList.length > 0 },
-  });
-  // One skeleton until the list, the mailboxes, the databases and the catalog (the band's count) are all in.
+  // One skeleton until the list, the mailboxes, the databases and the catalog are all in.
   const loading =
     !loaded ||
     devices.isLoading ||
@@ -794,7 +771,14 @@ export function ConnectorsSection({
         </div>
       ) : (
         <>
-          {/* A filter, not tabs: the page's own tabs stand right over it. It covers the band and the list. */}
+          {mayAdd && (
+            <SettingsHeadActions>
+              <Button variant="primary" icon="apps" onClick={() => appStore?.()}>
+                {t("connectors.store.browse")}
+              </Button>
+            </SettingsHeadActions>
+          )}
+          {/* A filter, not tabs: the page's own tabs stand right over it. It covers the list. */}
           {tabs.shown && loaded && (
             <div>
               <Segmented<OwnerTab>
@@ -815,7 +799,7 @@ export function ConnectorsSection({
             <p className="small muted">{composioUsageText(t, i18n.language, composio.data)}</p>
           )}
           {loading ? (
-            <ConnectedSkeleton band={mayAdd} />
+            <ConnectedSkeleton />
           ) : noneYet ? (
             <EmptyState
               size="panel"
@@ -827,19 +811,10 @@ export function ConnectorsSection({
                     ? modeKey(org, "connectors.noneTitle")
                     : "access.noConnectorsViewerTitle",
               )}
-              actions={
-                mayAdd && (
-                  <Button variant="primary" onClick={() => openStore()}>
-                    {t("connectors.store.browse")}
-                  </Button>
-                )
-              }
             >
               {personal ? t("connectors.personal.emptyText") : admin ? null : t("access.noConnectorsViewer")}
             </EmptyState>
-          ) : (
-            mayAdd && <StoreBand entries={entries} onOpen={() => openStore()} />
-          )}
+          ) : null}
           {!loading && ownMail.length > 0 && (
             <section className="store-sec" aria-labelledby="sec-own-mail">
               <div className="store-sec__head">

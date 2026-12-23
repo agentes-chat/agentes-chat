@@ -1,12 +1,12 @@
 import { type ProblemReportPlace, useProblemReportPreview, useSendProblemReport } from "@agenteschat/client";
-import { errorText } from "@agenteschat/client/lib/errors";
 import { problemReportCopy, problemReportError, replyAddressOk } from "@agenteschat/client/lib/problem-report";
 import * as Clipboard from "expo-clipboard";
 import Constants from "expo-constants";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { Button, CodeWords, fonts, Text } from "@/ui";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { Button, CodeWords, fonts, SheetBar, Text, TextField } from "@/ui";
+import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useOrgId } from "../shared/hooks";
 import { useKeptText } from "../shared/kept-text";
 import { TextArea } from "../shared/TextArea";
@@ -81,7 +81,7 @@ export function ReportProblemSheet({ onClose, ...props }: ReportProblemProps & {
 
   return (
     <View style={styles.box}>
-      <Text variant="title">{t("problemReport.title")}</Text>
+      <SheetBar inset title={t("problemReport.title")} onClose={onClose} />
       <Text variant="callout" tone="muted">
         {t("problemReport.lead")}
       </Text>
@@ -90,12 +90,7 @@ export function ReportProblemSheet({ onClose, ...props }: ReportProblemProps & {
           {t("problemReport.loading")}
         </Text>
       ) : preview.error ? (
-        <View style={styles.row}>
-          <Text variant="footnote" tone="danger" accessibilityRole="alert">
-            {t("problemReport.errorPreview", { reason: errorText(t, preview.error) })}
-          </Text>
-          <Button variant="text" size="sm" label={t("common.retry")} onPress={() => void preview.refetch()} />
-        </View>
+        <LoadFailed error={preview.error} onRetry={() => void preview.refetch()} />
       ) : (
         notes.map((n) => (
           <Text key={n} variant="footnote">
@@ -112,17 +107,15 @@ export function ReportProblemSheet({ onClose, ...props }: ReportProblemProps & {
         limit={{ max: NOTE_MAX }}
         editable={!busy}
       />
-      <Text variant="label">{t("problemReport.emailLabel")}</Text>
-      <TextArea
+      <TextField
+        label={t("problemReport.emailLabel")}
         value={replyTo}
         onChangeText={setReplyTo}
-        multiline={false}
-        minHeight={44}
+        invalid={emailBad}
         keyboardType="email-address"
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="off"
-        accessibilityLabel={t("problemReport.emailLabel")}
         editable={!busy}
       />
       {emailBad ? (
@@ -132,19 +125,16 @@ export function ReportProblemSheet({ onClose, ...props }: ReportProblemProps & {
       ) : null}
       {data && (
         <>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: showAll }}
+          <Button
+            variant="text"
+            size="sm"
+            label={t("problemReport.showAll")}
+            expanded={showAll}
             onPress={() => setShowAll(!showAll)}
-            hitSlop={8}
-          >
-            <Text variant="subhead" tone="muted">
-              {t("problemReport.showAll")}
-            </Text>
-          </Pressable>
+          />
           {showAll && (
             <ScrollView style={[styles.text, { backgroundColor: c.sunken }]} nestedScrollEnabled>
-              <Text selectable style={styles.mono}>
+              <Text variant="caption" selectable style={styles.mono}>
                 {problemReportCopy(data.text, note, replyTo)}
               </Text>
             </ScrollView>
@@ -179,14 +169,12 @@ export function ReportProblemSheet({ onClose, ...props }: ReportProblemProps & {
         disabled={!data || busy}
         onPress={() => data && copy("report", problemReportCopy(data.text, note, replyTo))}
       />
-      <Button variant="text" wide label={t("problemReport.cancel")} disabled={busy} onPress={onClose} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   box: { gap: 12 },
-  row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
   text: { maxHeight: 260, borderRadius: 12, padding: 12 },
-  mono: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 18 },
+  mono: { fontFamily: fonts.mono },
 });

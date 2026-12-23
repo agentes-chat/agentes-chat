@@ -41,6 +41,8 @@ import {
   Icon,
   Input,
   Locked,
+  MenuItem,
+  MoreMenu,
   MorphRoom,
   Spinner,
   Textarea,
@@ -460,20 +462,16 @@ export function TeamPlanCardView({ message, card }: { message: Message; card: Te
               )}
               {/* Agents that each live in a DM with the person have no map to show (ADR 0159): the list says it all. */}
               {!teamInDms(plan) && (
-                <Button size="sm" icon="diagram" onClick={() => setMap(true)}>
+                <Button size="sm" onClick={() => setMap(true)}>
                   {t("teamPlan.card.map")}
                 </Button>
               )}
               {(decides || card.forUserId === me.user.id) && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  loading={team.deny.isPending}
-                  disabled={busy}
-                  onClick={() => team.deny.mutate(undefined, { onError: failed })}
-                >
-                  {t("rightHand.card.dismiss")}
-                </Button>
+                <MoreMenu loading={team.deny.isPending} disabled={busy}>
+                  <MenuItem onSelect={() => team.deny.mutate(undefined, { onError: failed })}>
+                    {t("rightHand.card.dismiss")}
+                  </MenuItem>
+                </MoreMenu>
               )}
             </>
           )

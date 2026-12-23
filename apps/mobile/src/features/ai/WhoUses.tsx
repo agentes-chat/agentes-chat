@@ -40,7 +40,7 @@ import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { useBulkToast } from "../agents/bulk-toast";
 import { usePersonalView } from "../settings/hooks";
-import { LoadFailed, NoResults } from "../shared/FirstUse";
+import { LoadFailed, NoMatch } from "../shared/FirstUse";
 import { useDirectory, useEndOnce, useMeId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { ConnectScene } from "./ConnectScene";
@@ -169,11 +169,7 @@ export function WhoList({ who, locked }: { who: WhoListState; locked: boolean })
         <SearchField raised value={q} onChangeText={setQ} placeholder={t("agentPage.work.brain.copy.search")} />
       ) : null}
       {shown.length === 0 ? (
-        <NoResults
-          title={t("common.noMatch", { q: q.trim() })}
-          label={t("filters.clearSearch")}
-          onPress={() => setQ("")}
-        />
+        <NoMatch q={q} onClear={() => setQ("")} />
       ) : (
         <GroupedList>
           {all.total > 1 ? (

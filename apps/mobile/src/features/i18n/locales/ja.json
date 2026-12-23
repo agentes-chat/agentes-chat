@@ -51,7 +51,6 @@
   },
   "chart": {
     "table": "表",
-    "item": "項目",
     "share": "共有",
     "gone": "このグラフはもう開いていません。"
   },
@@ -303,6 +302,7 @@
     "waiting": "受信中…",
     "nothing": "共有するものがありません",
     "nothingHint": "送りたいものを開いて「共有」をタップしてください。",
+    "noneTakes": "ここにあなたのメッセージを受け取れるエージェントはいません",
     "noAgents": "まだエージェントがいません",
     "noAgentsHint": "作成すると、ここに表示されてすぐに受け取れます。",
     "createAgent": "エージェントを作成"
@@ -786,13 +786,13 @@
     "sectorBackup": "{{name}}が代理"
   },
   "agentEdit": {
+    "reports": "{{name}} に報告するエージェント: {{names}}",
     "missing": "このエージェントはもう存在しません。",
     "saved": "変更を保存しました",
     "adminsOnly": "役割と指示を変更できるのは、このエージェントを編集できる人だけです。名前は管理者だけが変更できます。",
     "discardTitle": "変更を破棄しますか？",
     "discardText": "変更内容はまだ保存されていません。",
-    "discard": "破棄",
-    "keepEditing": "編集を続ける"
+    "discard": "破棄"
   },
   "newAgent": {
     "planHint": "または、あなたのAIプランを接続してください。{{name}}はそのプランで考えるので、キーを消費しません。",
@@ -1096,8 +1096,7 @@
     "workspacesFoot": "それぞれにサインインしたまま、すべての通知を受け取れます。",
     "workspacesUnreachable": "今は応答がありません",
     "addWorkspace": "ワークスペースを追加",
-    "addWorkspaceCreate": "新しいワークスペースを作成",
-    "addWorkspaceCreateSub": "agentes.chat で",
+    "addWorkspaceCreate": "agentes.chat で新しいワークスペース",
     "workspacesHoldHint": "長押しでワークスペースを切り替え",
     "addWorkspaceTeamShort": "サーバーにサインイン",
     "addWorkspaceTeamSubShort": "アドレスかコンピューターのQRコード",
@@ -1116,7 +1115,6 @@
     },
     "account": {
       "title": "アカウント",
-      "save": "OK",
       "changePhoto": "写真を変更",
       "fromLibrary": "ライブラリから選ぶ",
       "fromCamera": "写真を撮る",
@@ -1375,6 +1373,7 @@
     "undoneByYou": "あなたが元に戻しました"
   },
   "wiki": {
+    "noPages": "まだページがありません。",
     "graph": "つながり",
     "links_other": "{{count}}件のリンク",
     "linksOut": "リンク先",
@@ -1394,7 +1393,6 @@
     "discardTitle": "保存せずに終了しますか？",
     "discardText": "ここに書いた内容は失われます。",
     "discard": "破棄",
-    "keepWriting": "書き続ける",
     "conflictText": "保存されたバージョンはv{{version}}になりました。差分を見て、残すほうを選んでください。",
     "conflictDiff": "差分: 保存済み → あなたの版",
     "createAndWrite": "作成して書く",
@@ -1413,7 +1411,6 @@
   },
   "calendar": {
     "proposalBy": "{{name}}の提案",
-    "confirm": "確定",
     "due": "期限",
     "allDay": "終日",
     "until": "{{time}}まで",
@@ -1485,9 +1482,7 @@
     "progress": "進み具合",
     "allSteps_other": "{{count}} 件のステップをすべて見る",
     "stopAll_other": "{{count}} 件のタスクをすべて停止",
-    "request": "依頼",
-    "stopTitle": "「{{title}}」を止めますか？",
-    "stopBody": "{{name}}はすぐに止まり、ここまでにやったことを会話で伝えます。"
+    "request": "依頼"
   },
   "homeNow": {
     "working_other": "{{count}}人が作業中",
@@ -1864,8 +1859,6 @@
       "showHow": "やり方を見る",
       "name": "名前",
       "stop": "{{name}}を停止",
-      "stopTitle": "{{device}}で{{name}}を停止しますか？",
-      "stopText": "実行中の処理はすぐに停止します。あとでもう一度依頼できます。",
       "stopped": "{{device}}が{{name}}から解放されました",
       "forget": "このスマートフォンをリストから外す",
       "forgetTitle": "{{name}}をリストから外しますか？",
@@ -2017,9 +2010,7 @@
       "internet_shared": "エージェントは今後 {{device}} のインターネットを通じてウェブサイトを開きます",
       "allowOnce": "今回のみ許可",
       "always": "{{name}}を常に許可",
-      "no": "許可しない",
-      "stop": "停止",
-      "stopTitle": "{{device}}の使用を停止しますか？"
+      "stop": "停止"
     },
     "wait": {
       "waiting": "{{device}}を待っています",
@@ -2125,6 +2116,7 @@
     "blocked": "確認を読み込めませんでした。別のネットワークでお試しください。"
   },
   "invitePeople": {
+    "noChannels": "まだチャンネルがありません。",
     "optional": "任意",
     "ok": "OK",
     "noteHelp": "あなたの名前と一緒にメールに表示されます。最大{{max}}文字。",
@@ -2211,6 +2203,7 @@
     "home": "チャットへ"
   },
   "settings": {
+    "onWebsite": "ウェブサイトを開きます",
     "edit": "ワークスペースを編集",
     "group": {
       "org": "ワークスペース",
@@ -2287,7 +2280,6 @@
     "orderChanged": "移動中にロールの一覧が変わりました。再読み込みしてもう一度お試しください。",
     "none": "ロールはまだありません。一部の人にもっと権限を与えるには、ロールを作成してください。",
     "tooMany": "このワークスペースにはすでに100個のロールがあります。新しく作成するには1つ削除してください。",
-    "loadFailed": "ロールを読み込めませんでした。{{cause}}",
     "nobody": "なし",
     "reach": {
       "permissions_other": "{{count}}件の権限",
@@ -2417,6 +2409,9 @@
     }
   },
   "vault": {
+    "env": {
+      "tapToSee": "キーをタップすると値が表示されます。"
+    },
     "newItem": "新しい項目",
     "search": "Vaultを検索",
     "missing": "見つかりません",
@@ -2570,9 +2565,7 @@
       "everyone": "ワークスペースの全員",
       "everyoneText": "ここにいる誰でも見られ、その人のためにエージェントが使います。",
       "everyoneIn": "はい",
-      "everyoneOut": "いいえ",
       "levelIn": "アクセスあり",
-      "levelOut": "アクセスなし",
       "managersHelp": "ワークスペースのキーを管理する人は、チームの項目を常に見られます。",
       "managersOnly": "キーを管理する人だけ",
       "inRole": "{{role}}の人",
@@ -2933,6 +2926,8 @@
         "rowsBelow_other": "下に{{count}}行を挿入",
         "colsLeft_other": "左に{{count}}列を挿入",
         "colsRight_other": "右に{{count}}列を挿入",
+        "rowsCols": "行と列",
+        "sort": "並べ替え",
         "sortUp": "昇順で並べ替え（A→Z）",
         "sortDown": "降順で並べ替え（Z→A）",
         "deleteRows_other": "{{count}}行を削除",
@@ -3069,6 +3064,7 @@
     }
   },
   "aiHub": {
+    "ownerSignsIn": "{{name}} さんがもう一度ログインする必要があります。",
     "order": "使用順",
     "orderSub": "上限に達すると、エージェントは次のアカウントで続けます。",
     "orderGroup": "{{plan}} · {{computer}}",

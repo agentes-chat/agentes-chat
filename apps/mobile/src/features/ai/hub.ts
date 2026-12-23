@@ -225,7 +225,11 @@ export function choiceText(t: TFunction, row: AiChoiceRow, locale: string, now =
     sub: row.usable
       ? accountFacts(t, a)
       : t(`aiAccounts.useReason.${row.reason ?? "not_allowed"}`, { owner: firstName(a.ownerName ?? "") }),
-    ...(state && state.tone !== "muted" ? { value: state.text } : top ? { value: `${top.used}%` } : {}),
+    ...(state && state.tone !== "muted"
+      ? { value: state.text }
+      : top
+        ? { value: planMeterText(t, locale, now).used(top.used) }
+        : {}),
     keywords: [a.provider ? providerLabel(a.provider) : t(`aiAccounts.connect.${a.kind}`), a.ownerName ?? ""].join(" "),
     mark: a.provider ?? a.kind,
   };
