@@ -3,6 +3,7 @@ import { Keyboard } from "react-native";
 import { useGenericKeyboardHandler, useKeyboardContext } from "react-native-keyboard-controller";
 import {
   type SharedValue,
+  useAnimatedReaction,
   useDerivedValue,
   useSharedValue,
   withDelay,
@@ -11,7 +12,7 @@ import {
 } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { useScreenReaderOn } from "@/lib/screen-reader";
-import type { FootBar } from "@/ui/tab-foot";
+import type { FootBar, ListAt } from "@/ui/tab-foot";
 import { motion, useReducedMotion } from "@/ui/theme";
 import { type BarParts, barGround, type Fold, foldAfter, IN_PLACE, liftAt } from "./bar";
 import type { BarControl } from "./control";
@@ -57,6 +58,7 @@ export function useBarMotion(control: BarControl, parts: BarParts, glass: boolea
   const search = useSharedValue(0);
   const rides = useSharedValue(false);
   const fieldTag = useSharedValue(-1);
+  const list = useSharedValue<ListAt | null>(null);
   const read = useSharedValue<Fold>(IN_PLACE);
   // The search is open: the list in front is its own, and the places stay aside whatever moves under it.
   const held = useSharedValue(false);
@@ -94,12 +96,12 @@ export function useBarMotion(control: BarControl, parts: BarParts, glass: boolea
     },
     [control],
   );
-  const follow = useCallback(
-    (y: number, end: number) => {
-      "worklet";
-      if (held.get() || still.get()) return;
+  useAnimatedReaction(
+    () => list.get(),
+    (at) => {
+      if (!at || held.get() || still.get()) return;
       const was = read.get();
-      const now = foldAfter(was, y, end);
+      const now = foldAfter(was, at.y, at.end);
       if (now.aside === was.aside && now.turn === was.turn) return;
       read.set(now);
       if (now.aside === was.aside) return;
@@ -168,12 +170,12 @@ export function useBarMotion(control: BarControl, parts: BarParts, glass: boolea
       fieldTag,
       foot: {
         lift,
-        follow,
+        list,
         covered: { get: () => control.get().searching, subscribe: control.subscribe },
         onTop: control.onTop,
         ground,
       },
     }),
-    [lift, fold, search, rides, fieldTag, follow, control, ground],
+    [lift, fold, search, rides, fieldTag, list, control, ground],
   );
 }

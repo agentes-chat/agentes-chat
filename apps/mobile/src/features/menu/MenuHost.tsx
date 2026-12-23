@@ -4,9 +4,8 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useTranslation } from "react-i18next";
 import { BackHandler, Platform, Pressable, StyleSheet, useWindowDimensions } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { scheduleOnRN } from "react-native-worklets";
 import { PERF_BENCH } from "@/lib/perf-bench";
 import { displayCornerRadius } from "@/ui/display-corner";
 import { haptics } from "@/ui/haptics";
@@ -22,8 +21,9 @@ import { stage } from "../preview/stage";
 import { useOrgId } from "../shared/hooks";
 import { useBarControl } from "../tabs/control";
 import { MenuContext, type MenuControl } from "./control";
-import { CLOSES, lift, menuWidth, OPENS, PICK_MS, progress } from "./logic";
+import { lift, menuWidth, PICK_MS, progress } from "./logic";
 import { MenuPanel } from "./MenuPanel";
+import { type Home, settle } from "./settle";
 import { usePull } from "./usePull";
 
 const IOS = Platform.OS === "ios";
@@ -34,8 +34,6 @@ const LEAST_CORNER = 12;
 const DRAWN_AFTER_MS = 500;
 /** Left by the menu for another screen, it goes back over its place once that screen covers it. */
 const COVERED_MS = 600;
-/** Reduced motion: no slide, the two trade places in a fade. */
-const FADE_MS = 160;
 const TABS_ROUTE = "(tabs)";
 
 /**
@@ -71,19 +69,9 @@ export function MenuHost({ children }: { children: ReactNode }) {
   const [drawn, setDrawn] = useState(false);
   const [live, setLive] = useState(false);
 
-  const settle = useCallback(
-    (toOpen: boolean, velocity: number) => {
-      "worklet";
-      const to = toOpen ? width : 0;
-      awake.set(toOpen);
-      if (reducedMotion) {
-        x.set(to);
-        shown.set(0);
-        shown.set(withTiming(1, { duration: FADE_MS }));
-      } else x.set(withSpring(to, { ...(toOpen ? OPENS : CLOSES), velocity }));
-      scheduleOnRN(setOpen, toOpen);
-    },
-    [width, reducedMotion, x, awake, shown],
+  const home = useMemo<Home>(
+    () => ({ x, width, awake, fades: reducedMotion, shown, told: setOpen }),
+    [x, width, awake, reducedMotion, shown],
   );
   const wake = useCallback(() => {
     setLive(true);
@@ -93,9 +81,9 @@ export function MenuHost({ children }: { children: ReactNode }) {
   const openMenu = useCallback(() => {
     closeWaitingRows();
     wake();
-    settle(true, 0);
-  }, [wake, settle]);
-  const close = useCallback(() => settle(false, 0), [settle]);
+    settle(home, true, 0);
+  }, [wake, home]);
+  const close = useCallback(() => settle(home, false, 0), [home]);
   /** Over its place at once, with nobody looking: another screen covers it, or the window turned wide. */
   const rest = useCallback(() => {
     x.set(0);
@@ -103,10 +91,7 @@ export function MenuHost({ children }: { children: ReactNode }) {
     setOpen(false);
   }, [x, awake]);
 
-  const menu = useMemo<MenuControl>(
-    () => ({ x, width, awake, open: openMenu, close, wake, settle }),
-    [x, width, awake, openMenu, close, wake, settle],
-  );
+  const menu = useMemo<MenuControl>(() => ({ ...home, open: openMenu, close, wake }), [home, openMenu, close, wake]);
   const pan = usePull(menu, { opening: false, enabled: open && !wide });
 
   // A measuring build's preview opens it and closes it with nobody at the screen.

@@ -17,7 +17,8 @@ describe("the message field is one raised capsule on both systems", () => {
     const android = appColors("light", "android");
     const edges = fieldEdges("light");
     expect(edges).toBeNull();
-    expect(composerSurface(ios, edges, "ios").boxShadow).toContain(ios.separator);
+    expect(composerSurface(ios, edges, "ios")).toEqual(liftedSurface(ios, edges));
+    expect(liftedSurface(ios, edges).boxShadow).toContain(ios.separator);
     expect(composerSurface(android, edges, "android")).toEqual({
       backgroundColor: android.raised,
       outlineColor: android.separator,
@@ -40,9 +41,10 @@ describe("the message field is one raised capsule on both systems", () => {
       expect(bordered.boxShadow).toContain(colors.fieldShade);
       for (const page of [colors, sheetColors(colors, "dark")]) {
         const surface = composerSurface(page, edges, os);
-        expect(surface.backgroundColor).toBe(page.raised);
-        expect(surface.boxShadow).toContain(floating.boxShadow);
-        expect(surface.outlineWidth).toBeUndefined();
+        expect(surface).toEqual({
+          backgroundColor: page.raised,
+          boxShadow: expect.stringContaining(floating.boxShadow),
+        });
       }
     }
   });
@@ -56,7 +58,7 @@ describe("the message field is one raised capsule on both systems", () => {
       for (const colors of [page, sheetColors(page, "dark")]) {
         expect(contrastRatio(line, colors.bg)).toBeGreaterThanOrEqual(3);
         expect(contrastRatio(line, colors.raised)).toBeGreaterThanOrEqual(3);
-        expect(composerSurface(colors, edges, os).boxShadow).toContain(line);
+        expect(composerSurface(colors, edges, os)).toMatchObject({ boxShadow: expect.stringContaining(line) });
       }
     }
   });
@@ -69,7 +71,7 @@ describe("the message field is one raised capsule on both systems", () => {
       // The hairline, and the shadow under it: white on the pale sky has to stand off it.
       expect(lifted.boxShadow).toMatch(/^0px 0px 0px 0\.5px .+, 0px 8px 22px -12px /);
       const dark = appColors("dark", os);
-      expect(liftedSurface(dark, fieldEdges("dark"))).toEqual(composerSurface(dark, fieldEdges("dark"), os));
+      expect(composerSurface(dark, fieldEdges("dark"), os)).toEqual(liftedSurface(dark, fieldEdges("dark")));
     }
   });
 

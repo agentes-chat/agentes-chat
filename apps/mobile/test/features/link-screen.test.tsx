@@ -39,6 +39,6 @@ test("a link that finds no answer gives up, says so on Chats, and an answer that
 });
 
 test("while it looks, its screen has the bar with the way back, and comes in without a slide", async () => {
-  await show(<Screens segment="(main)" />);
+  await show(<Screens />);
   expect(optionsOf({ route: { name: "link" } })).toMatchObject({ headerShown: true, animation: "none" });
 });

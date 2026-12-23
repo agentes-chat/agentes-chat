@@ -8,12 +8,18 @@ export interface GroundStops {
   locations: readonly number[];
 }
 
+/** Where a list stands: `y` from its top, of the `end` it can go to. */
+export interface ListAt {
+  y: number;
+  end: number;
+}
+
 /** What our bar at the foot of the tabs (`features/tabs`) and the root over it say to each other. */
 export interface FootBar {
   /** How far over its place its field stands, in points (under it: negative). On the UI thread. */
   lift: SharedValue<number>;
-  /** The list in front stands at `y` from its top, of the `end` it can go to. A worklet, always the same one. */
-  follow: (y: number, end: number) => void;
+  /** Where the list in front stands, set as it moves by the root it is of. On the UI thread. */
+  list: SharedValue<ListAt | null>;
   /** Whether the search it opens stands over the roots. */
   covered: { get: () => boolean; subscribe: (listener: () => void) => () => void };
   /** Hands over how the list in front goes to its top (a tap on the place it is), and takes back what forgets it. */

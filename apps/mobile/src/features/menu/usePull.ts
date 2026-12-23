@@ -10,6 +10,7 @@ import { holdFrom } from "@/ui/swipe";
 import { closeWaitingRows, useRowWaitingOpen } from "@/ui/swipe-open";
 import type { MenuControl } from "./control";
 import { ANDROID_EDGE, armedAt, follow, goesThrough, SHELF_START, START, START_OFF } from "./logic";
+import { settle } from "./settle";
 
 const ANDROID = Platform.OS === "android";
 const SYSTEM = ANDROID ? "android" : "ios";
@@ -52,7 +53,7 @@ export function usePull(
   }, [opening, rowOpen, rowWaits]);
   // One config for as long as the menu is the same: a new one sends every setting and callback over again.
   const config = useMemo((): PanGestureConfig => {
-    const { x, width, awake, wake, settle } = menu;
+    const { x, width, awake, fades, shown, told, wake } = menu;
     return {
       enabled,
       // Offsets are [to the left, to the right]: only a move its own way starts it.
@@ -99,7 +100,7 @@ export function usePull(
         const goes = !e.canceled && goesThrough(opening ? at : width - at, opening ? e.velocityX : -e.velocityX, was);
         // A flick goes through without having crossed the line: its tap comes with the release.
         if (goes && !was) scheduleOnRN(through);
-        settle(goes === opening, e.velocityX);
+        settle({ x, width, awake, fades, shown, told }, goes === opening, e.velocityX);
       },
     };
   }, [menu, opening, enabled, start, down, from, crossed, woken, rowWaits, refused]);

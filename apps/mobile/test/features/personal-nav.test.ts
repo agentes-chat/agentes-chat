@@ -38,16 +38,15 @@ describe("You in a personal workspace", () => {
   });
 
   test("the menu under Conversas lists the same places in both, but for its people: a team's members, your agents' team", () => {
-    const places = (personal: boolean, docked: boolean) => {
-      const { first, more } = menuPlaces({ docked, personal, gone: new Set() });
+    const places = (personal: boolean) => {
+      const { first, more } = menuPlaces({ personal, gone: new Set() });
       return [...first, ...more];
     };
-    for (const docked of [true, false]) {
-      const [team, own] = [places(false, docked), places(true, docked)];
-      expect(own).not.toContain("members");
-      expect(own).toContain("team");
-      expect(own.filter((place) => place !== "team").sort()).toEqual(team.filter((p) => p !== "members").sort());
-    }
+    const but = (people: string, all: string[]) => all.filter((place) => place !== people).sort();
+    const [team, own] = [places(false), places(true)];
+    expect(own).not.toContain("members");
+    expect(own).toContain("team");
+    expect(but("team", own)).toEqual(but("members", team));
   });
 
   test("a personal workspace in the lists says whose it is, in place of a role", () => {

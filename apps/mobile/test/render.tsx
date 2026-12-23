@@ -85,6 +85,9 @@ export async function settle(times = 4) {
   for (let i = 0; i < times; i++) await act(() => new Promise((r) => setTimeout(r, 0)));
 }
 
+/** Leaves the screen drawn: everything on it goes. */
+export const leave = () => cleanup();
+
 /** Waits for `check` to pass: for what takes real time (sealing a secret). */
 export const until = (check: () => void) => testing.waitFor(check, { timeout: 10_000 });
 
@@ -102,8 +105,8 @@ function InWorkspace({ children }: { children: ReactNode }) {
 
 /**
  * Draws `ui` for the person `state` has signed in (the seed's: an owner of "Acme"), on its fake server. `server` changes
- * what that one answers; `width`: the window's (`phone.width`); `seed: false` leaves out the content it makes up (files,
- * tasks, wiki pages).
+ * what that one answers; `width`: the window's (`phone.width`), `fontScale`: the system's text size; `seed: false` leaves
+ * out the content it makes up (files, tasks, wiki pages).
  */
 export async function show(
   ui: ReactNode,
@@ -112,6 +115,7 @@ export async function show(
     server?: (api: ApiClient) => void;
     params?: Record<string, string>;
     width?: number;
+    fontScale?: number;
     seed?: boolean;
   } = {},
 ) {
@@ -124,6 +128,7 @@ export async function show(
   resetPhone();
   phone.params = params;
   if (options.width) phone.width = options.width;
+  if (options.fontScale) phone.fontScale = options.fontScale;
   session.user = state.me?.user ?? null;
   if (state.me) state.me.user = { locale: "en", localeAuto: false, ...state.me.user };
   // Back in the app, only what asks for it is read again, as in the app's own (`createQueryClient`).
@@ -180,6 +185,12 @@ export function pressable(name: string | RegExp, part = inFront()): HTMLElement 
   if (found.length > 1) throw new Error(`${found.length} controls are named ${name}`);
   return found[0] && !isOff(found[0]) ? found[0] : null;
 }
+/** What can be pressed under this name, there to be pressed: none fails. */
+export function toPress(name: string | RegExp): HTMLElement {
+  const el = pressable(name);
+  if (!el) throw new Error(`nothing to press is named ${name}. On screen: ${controls().join(" | ")}`);
+  return el;
+}
 /** Off, or in a part no finger reaches: folded away, or `pointerEvents="none"` (what `Locked` holds). */
 const isOff = (el: HTMLElement) =>
   el.getAttribute("aria-disabled") === "true" ||
@@ -191,8 +202,8 @@ const isOff = (el: HTMLElement) =>
  * stays down for this long (ms), a long press.
  */
 export async function press(target: string | RegExp | HTMLElement, { hold = 0 } = {}) {
-  const el = typeof target === "string" || target instanceof RegExp ? pressable(target) : target;
-  if (!el || isOff(el)) throw new Error(`nothing to press is named ${target}. On screen: ${controls().join(" | ")}`);
+  const el = typeof target === "string" || target instanceof RegExp ? toPress(target) : target;
+  if (isOff(el)) throw new Error(`${target} is off. On screen: ${controls().join(" | ")}`);
   await act(async () => {
     fireEvent.touchStart(el);
     fireEvent.mouseDown(el);

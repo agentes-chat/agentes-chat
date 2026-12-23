@@ -16,6 +16,7 @@ import {
   ENG_ID,
   field,
   ORG_ID,
+  on,
   phone,
   press,
   pressable,
@@ -28,9 +29,12 @@ import {
 const { QuestionScreen } = await import("../../src/features/activity/QuestionScreen");
 const { AgentEditScreen } = await import("../../src/features/agents/AgentEditScreen");
 const { AgentProfileScreen, MemoryFix } = await import("../../src/features/agents/AgentProfileScreen");
+const { NewAgentImportPreviewScreen, NewAgentImportScreen } = await import("../../src/features/agents/NewAgentScreen");
+const { useAgentImport } = await import("../../src/features/agents/useAgentImport");
 const { AgentEditorsScreen } = await import("../../src/features/agents/AgentEditorsScreen");
 const { SetupStepScreen } = await import("../../src/features/agents/setup/SetupStepScreen");
 const { EndpointForm } = await import("../../src/features/ai/EndpointForm");
+const { handKeyToVault } = await import("../../src/features/chat/key-guard");
 const { NewMissionScreen } = await import("../../src/features/chat/NewMissionScreen");
 const { NewCodingScreen } = await import("../../src/features/coding/NewCodingScreen");
 const { RenameConnectionScreen } = await import("../../src/features/connectors/ConnectionScreen");
@@ -161,6 +165,8 @@ const fillLogin = async () => {
   await type("Password", "correct horse");
 };
 
+const PASTE_FIELD = /paste/i;
+
 /** Each form, what a person changes on it, and Save's name when saving leaves it. */
 const FORMS: [string, ComponentType, () => Promise<void>, string?][] = [
   ["an agent", () => <AgentEditScreen id={ADA_ID} />, () => type("Name", "Grace"), "Save"],
@@ -184,13 +190,25 @@ const FORMS: [string, ComponentType, () => Promise<void>, string?][] = [
     () => type("Instructions", "Be brief."),
     "Save",
   ],
+  [
+    "what a new agent may spend",
+    () => <SetupStepScreen agentId={ATLAS_ID} step="how" />,
+    () => type("Monthly limit", "40"),
+    "Save",
+  ],
   ["the answer to an agent's question", () => <QuestionScreen id="q1" />, () => type("Reply", "Blue"), "Send"],
   ["what a coding session starts on", NewCodingScreen, () => type("What to do", "Fix the cart"), "Start"],
   ["a person suggested", SuggestPersonScreen, suggest, "Send"],
   ["a suggestion with only who they are", SuggestPersonScreen, () => type(/^Who they are/, "She runs sales")],
   ["an AI provider of one's own", () => <EndpointForm orgId={ORG_ID} onDone={() => {}} />, () => type("Name", "Lab")],
+  [
+    "a model of one's own not added yet",
+    () => <EndpointForm orgId={ORG_ID} onDone={() => {}} />,
+    () => type("Add a model", "lab-1"),
+  ],
   ["a password app's token", () => <VaultConnectScreen kind="passwords" />, () => type("Token", "made-up"), "Connect"],
   ["a new task", NewIssueForm, () => type("Title", "Ship it"), "Create"],
+  ["agents pasted to import", NewAgentImportScreen, () => type(PASTE_FIELD, "Nina, sales")],
   ["the files' own bucket", StorageScreen, () => press("Your own storage").then(() => type("Bucket", "files"))],
 ];
 
@@ -215,6 +233,14 @@ test.each(FORMS)("%s: with nothing changed, back asks nothing", async (_, Screen
   expect(phone.back).toBe(1);
 });
 
+test("a key the chat held back, saved in the Vault: back to the conversation, with nothing asked", async () => {
+  handKeyToVault({ name: "DEPLOY_TOKEN", key: "made-up-token", ai: false });
+  await open(() => <VaultNewScreen scope="personal" />);
+  await press("Save");
+  expect(on().queryByRole("alertdialog")).toBeNull();
+  expect(phone.back).toBe(1);
+});
+
 test.each(FORMS.filter((form) => form[3]))("%s: saved, it leaves and asks nothing", async (_, Screen, change, save) => {
   await open(Screen);
   await change();
@@ -234,6 +260,31 @@ test("the files' own bucket: turned on, there is nothing left to discard", async
   await press("Activate");
   await swipeBack();
   expect(phone.back).toBe(1);
+});
+
+test("agents pasted and imported: there is nothing left to discard", async () => {
+  const Flow = () => (
+    <>
+      <NewAgentImportScreen />
+      {useAgentImport(ORG_ID).planned ? <NewAgentImportPreviewScreen /> : null}
+    </>
+  );
+  await open(Flow);
+  const nina = { key: "nina", name: "Nina", handle: "nina", role: "Sales", instructions: "Answer the leads." };
+  await type(PASTE_FIELD, JSON.stringify({ format: "agenteschat.bundle", version: 1, agents: [nina] }));
+  await press("Read");
+  await press(/^Import/);
+  await swipeBack();
+  expect(phone.back).toBe(1);
+});
+
+test("a skill installed from a link leaves without asking about one half written by hand", async () => {
+  await open(InstallSkillScreen);
+  await writeOnlyItsText();
+  await press("GitHub link");
+  await type(/./, "https://github.com/acme/skills/tree/main/report");
+  await press("Install");
+  expect(phone.opened).toEqual([expect.stringMatching(/^\/settings\/skills\//)]);
 });
 
 test("a department deleted leaves without asking about the name typed on it", async () => {

@@ -43,6 +43,7 @@ import { chatHref } from "../links/logic";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useNow, useOrgId, useOwnerRoles } from "../shared/hooks";
+import { useKeptText } from "../shared/kept-text";
 import { genderOf } from "../shared/logic";
 import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
 import { TextArea } from "../shared/TextArea";
@@ -209,7 +210,7 @@ function Request({
   const roles = useOwnerRoles();
   const toast = useToast();
   const decide = useDecideApproval(orgId);
-  const [reason, setReason] = useState("");
+  const { text: reason, write: setReason, forget } = useKeptText(`refusal:${a.id}`);
   const [always, setAlways] = useState(false);
   const g = genderOf(name);
   const pending = a.status === "pending";
@@ -239,6 +240,7 @@ function Request({
     };
     decide.mutateAsync(answer).then(
       () => {
+        forget();
         toast({
           ...(withAlways
             ? approveAlwaysToast(t, name, alwaysRoutineName(t, a))

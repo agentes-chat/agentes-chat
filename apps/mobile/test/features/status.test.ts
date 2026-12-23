@@ -148,7 +148,7 @@ describe("how a status reads in a row, a pill and a profile", () => {
       return words && wordsOf(words);
     };
     // Free or at work: its badge, its aura and the conversation's working line say it.
-    expect(under("available", null)).toBeUndefined();
+    expect(under("online", null)).toBeUndefined();
     expect(under("working", auto)).toBeUndefined();
     // Its own words stay, whatever it does.
     const own = { ...auto, by: "self", text: "Conferindo o áudio" } as const;

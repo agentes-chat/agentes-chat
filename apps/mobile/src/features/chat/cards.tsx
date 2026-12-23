@@ -107,6 +107,7 @@ import {
   WHERE_MARK,
   WhereLine,
 } from "./asks";
+import { useRowGrows } from "./ClippedMessage";
 import { approvalAsksMe, markName, parseInline, threadFaces } from "./logic";
 import { useCardWell, useMessageCardCorners, useRhythm } from "./look";
 import { Spans } from "./MessageSpans";
@@ -411,6 +412,7 @@ function ApprovalRunCard({ first, items }: { first: Approval; items: Approval[] 
   const { t, i18n } = useTranslation();
   const c = useColors();
   const [open, setOpen] = useState(false);
+  const grows = useRowGrows();
   const answer = useApprovalAnswer(first);
   const whys = new Set(items.map((a) => approvalWords(a)));
   return (
@@ -425,7 +427,10 @@ function ApprovalRunCard({ first, items }: { first: Approval; items: Approval[] 
       body={
         <>
           <Pressable
-            onPress={() => setOpen((o) => !o)}
+            onPress={() => {
+              grows?.(!open);
+              setOpen(!open);
+            }}
             accessibilityRole="button"
             accessibilityState={{ expanded: open }}
             hitSlop={12}
@@ -799,8 +804,11 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
         placeholder={t("mobile.chat.question.placeholder")}
         submitLabel={t("mobile.app.send")}
         limit={{ max: MAX_MESSAGE_LENGTH, fix: t("mobile.choices.tooLongFix") }}
+        keep={`question:${q.id}`}
         onSubmit={async (text) => {
-          if (await answer({ text })) sheet.close();
+          const over = await answer({ text });
+          if (over) sheet.close();
+          return over;
         }}
       />,
     );

@@ -32,7 +32,7 @@ const report = (id: string, time: string, extra: Partial<Message> = {}): Message
 });
 const said = (id: string, time: string, extra: Partial<Message> = {}): Message => ({
   ...report(id, time),
-  author: { type: "user", id: "ana" },
+  author: { type: "person", id: "ana" },
   agentRunId: null,
   ...extra,
   meta: extra.meta,

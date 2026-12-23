@@ -117,6 +117,7 @@ import {
   secretRequestOf,
   timerDelay,
 } from "./ask-store";
+import { useRowGrows } from "./ClippedMessage";
 import { DockPill, PILL_MARK } from "./DockPill";
 import { LineStop } from "./LiveRows";
 import {
@@ -760,8 +761,10 @@ export function AskCard({
   const [openHere, setOpen] = useState(false);
   const [stepRoom, setStepRoom] = useState(STEP_ROOM);
   const open = well?.more?.open ?? openHere;
+  const grows = useRowGrows();
   const toggle = () => {
     tapHaptic();
+    grows?.(!open);
     if (well?.more?.onToggle) well.more.onToggle();
     else setOpen((o) => !o);
   };
@@ -934,6 +937,7 @@ export function AskCard({
       label={t("choices.fold")}
       onPress={() => {
         tapHaptic();
+        grows?.(false);
         setUnfolded(false);
       }}
     />
@@ -1120,6 +1124,7 @@ export function AskCard({
           <Pressable
             onPress={() => {
               tapHaptic();
+              grows?.(true);
               setUnfolded(true);
             }}
             accessibilityRole="button"

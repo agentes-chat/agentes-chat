@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from "bun:test";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
-import { motion as preference } from "../native";
+import { animate, motion as preference } from "../native";
 import { press, show } from "../render";
 
 const { barParts } = await import("../../src/features/tabs/bar");
@@ -43,8 +43,10 @@ async function overChats() {
 test("another workspace gives the four places back, wherever the list before it was read down to", async () => {
   const { control, motion } = await overChats();
   await act(async () => {
-    motion.foot.follow(40, LONG);
-    motion.foot.follow(200, LONG);
+    for (const y of [40, 200]) {
+      motion.foot.list.set({ y, end: LONG });
+      animate();
+    }
   });
   expect(motion.fold.get()).toBe(1);
   await act(async () => control.close());

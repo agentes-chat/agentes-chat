@@ -42,12 +42,15 @@ export function FootFollow({
     top.set(header);
     foot.set(under);
   }, [header, under, top, foot]);
-  const { follow, onTop } = bar;
+  const { list: at, onTop } = bar;
   const handler = useEvent<NativeSyntheticEvent<NativeScrollEvent>>(
     (e) => {
       "worklet";
       const from = top.get();
-      follow(e.contentOffset.y + from, e.contentSize.height + foot.get() + from - e.layoutMeasurement.height);
+      at.set({
+        y: e.contentOffset.y + from,
+        end: e.contentSize.height + foot.get() + from - e.layoutMeasurement.height,
+      });
     },
     ["onScroll"],
   );

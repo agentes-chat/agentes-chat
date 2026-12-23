@@ -14,6 +14,7 @@ import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { routineHref } from "../links/logic";
 import { Face } from "../shared/Face";
+import { useRowGrows } from "./ClippedMessage";
 import { useHoldParts } from "./hold/store";
 import { keepOpen, keptOpen } from "./kept-sizes";
 import {
@@ -190,9 +191,12 @@ export function ReportLine({
   const { colors: c } = useTheme();
   const still = useReducedMotion();
   const [open, setOpen] = useState(() => lit || keptOpen(kept));
-  const put = (next: boolean) => {
-    keepOpen(kept, next);
-    setOpen(next);
+  const grows = useRowGrows();
+  const toggle = () => {
+    haptics.light();
+    grows?.(!open);
+    keepOpen(kept, !open);
+    setOpen(!open);
   };
   useEffect(() => {
     if (!lit) return;
@@ -210,10 +214,7 @@ export function ReportLine({
   return (
     <View style={[styles.earlier, { borderBottomColor: c.line }]}>
       <Pressable
-        onPress={() => {
-          haptics.light();
-          put(!open);
-        }}
+        onPress={toggle}
         onLongPress={onLongPress}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
