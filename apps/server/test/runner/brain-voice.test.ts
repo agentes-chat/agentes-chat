@@ -413,7 +413,7 @@ test.if(posix)("a picture goes to Claude Code only when it changed", async () =>
   await s.say(voice([...call, them("Ana: again"), them("Ana: now")], "Answer Ana.", pictures("bbbb")));
   const kinds = s.reads().map((r) => (typeof r.content === "string" ? "text" : r.content.map((b) => b.type).join()));
   expect(kinds).toEqual(["text,image,text", "text", "text,image,text"]);
-  expect((s.reads()[0]?.content as { text?: string }[])[0]?.text).toBe("Ana's screen now:");
+  expect(s.reads()[0]?.content).toMatchObject([{ text: "Ana's screen now:" }, {}, {}]);
   expect((await s.say(voice(call, "x", pictures("not base64!")))).final).toMatchObject({ code: "bad_request" });
 });
 
