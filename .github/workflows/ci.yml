@@ -176,6 +176,7 @@ jobs:
               - "apps/mobile/**"
             desktop:
               - "apps/desktop/**"
+              - ".github/actions/apt-packages/**"
             catalog:
               - "tools/catalog/**"
               - "scripts/catalog/**"
@@ -199,6 +200,7 @@ jobs:
               - "packages/providers/src/plans.ts"
               - "packages/providers/src/catalog.ts"
               - "scripts/isolation-vm.sh"
+              - ".github/actions/apt-packages/**"
               - "package.json"
               - "bun.lock"
               - ".github/workflows/ci.yml"
@@ -881,9 +883,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: System libraries
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
+        uses: ./.github/actions/apt-packages
+        with:
+          packages: libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
       - *setup-bun
       - *install
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
@@ -999,11 +1001,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: QEMU
+        uses: ./.github/actions/apt-packages
+        with:
+          packages: --no-install-recommends qemu-system-x86 qemu-utils genisoimage
       - name: Test as root (in QEMU)
         timeout-minutes: 45
         run: |
-          sudo apt-get -qq update
-          sudo apt-get -qq install -y --no-install-recommends qemu-system-x86 qemu-utils genisoimage > /dev/null
           bun build apps/server/test/runner/isolation.root.test.ts --target=bun --outfile "$RUNNER_TEMP/isolation.root.test.js"
           scripts/isolation-vm.sh "$RUNNER_TEMP/isolation.root.test.js" "$RUNNER_TEMP/agentes-runner.mjs" ~/isolation-image "${{ matrix.leg }}"
       - name: Keep the guest's image for the next runs
