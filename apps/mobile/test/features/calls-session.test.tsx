@@ -347,3 +347,41 @@ test("on a server whose calls share no control, a tap opens the computer for no 
   await press(/^Lodi/);
   expect(phone.opened).toEqual([{ pathname: "/computer/[agentId]", params: { agentId: LODI_ID, seat: "shared" } }]);
 });
+
+/** The ring screen of a call that rings me, and the server's answer to Decline. */
+async function ringing(decline: CallsApi["decline"]) {
+  const state = seedState();
+  screenCalls = {
+    get: async () =>
+      ({
+        id: "call",
+        channelId: "channel",
+        kind: "dm",
+        state: "live",
+        participants: [
+          { kind: "person", id: "u-joao", state: "in", voice: null },
+          { kind: "person", id: state.me?.user.id, state: "ringing", voice: null },
+        ],
+      }) as never,
+    decline,
+  };
+  await show(<CallScreen callId="call" />, { state });
+  await until(() => expect(controls()).toEqual(["Decline", "Answer"]));
+}
+
+test("a call that rings vibrates over and over until it is declined, again if that fails, and never past its screen", async () => {
+  let refuse: (why: Error) => void = () => undefined;
+  await ringing(
+    () =>
+      new Promise((_, no) => {
+        refuse = no;
+      }),
+  );
+  expect(phone.vibrating).toBe(true);
+  await press("Decline");
+  expect(phone.vibrating).toBe(false);
+  refuse(new Error("away"));
+  await until(() => expect(phone.vibrating).toBe(true));
+  await show(<p>Elsewhere</p>);
+  expect(phone.vibrating).toBe(false);
+});
