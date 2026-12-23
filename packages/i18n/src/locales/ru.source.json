@@ -14429,6 +14429,18 @@
   "approval.refuse": {
     "value": "Refuse"
   },
+  "approval.allow": {
+    "value": "Allow"
+  },
+  "approval.onlyCanAllow": {
+    "value": "Only {{name}} can allow it"
+  },
+  "approval.personalBrowser": {
+    "value": "your browser “{{name}}”"
+  },
+  "approval.personalBrowserLasts": {
+    "value": "Your own Chrome, signed in to your accounts, for this agent in your chats with it. Remove it any time in Devices."
+  },
   "approval.viewDiff": {
     "value": "View diff"
   },
@@ -15115,6 +15127,9 @@
   },
   "notifications.wait.openThread": {
     "value": "Open the conversation"
+  },
+  "notifications.wait.whole": {
+    "value": "See the whole message"
   },
   "notifications.wait.approval": {
     "value": "asks for approval"
@@ -47685,6 +47700,9 @@
   },
   "devices.wait.ended.allowedAny": {
     "value": "Allowed to use {{deviceName}}"
+  },
+  "devices.wait.ended.permissionAllowed": {
+    "value": "Allowed: {{permission}} on {{deviceName}}"
   },
   "devices.wait.ended.denied": {
     "value": "{{owner}} said no to {{deviceName}}"

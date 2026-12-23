@@ -1,6 +1,6 @@
 {
   "id": "1288fa4f-7267-4d3f-a7c8-0426dabb3564",
-  "prevId": "dc67a374-eb74-4e04-ab01-dfecdf8746f5",
+  "prevId": "3412bd16-a99c-4ec0-bf8b-52c837ab54db",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -22440,6 +22440,12 @@
         "browser_profile_turn_at": {
           "name": "browser_profile_turn_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "browser_machine_id": {
+          "name": "browser_machine_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
