@@ -177,8 +177,8 @@ type Card = "reactions" | "menu";
 const dismissKeyboard = () => Keyboard.dismiss();
 
 /**
- * The lifted copy stands over its row for two frames before the row goes and the copy rises: a canvas is drawn a frame
- * or two after it is asked to be, and with the row gone at once the message blinked.
+ * The lifted copy stands over its row for two frames before the row goes and the copy rises: with the row gone at once
+ * the message blinked. On Android a canvas may show nothing for longer still (`warm`).
  */
 function rise(id: number, row: SharedValue<number>, pressed: SharedValue<number>, quiet: boolean) {
   "worklet";
@@ -441,6 +441,9 @@ export function HoldView({ held }: { held: Held }) {
         })
       : null;
   const placed = place !== null;
+  // Android: a canvas has a surface of its own, which a busy phone fills some frames late. As the copy takes over, it
+  // is painted into the screen itself under that surface, so its row never goes from under nothing.
+  const warm = placed && !leaving;
   const morePlace =
     more && place && area && menuSize && moreSize
       ? placeMore({
@@ -620,7 +623,7 @@ export function HoldView({ held }: { held: Held }) {
             headOut,
           ]}
         >
-          <Canvas style={StyleSheet.absoluteFill}>
+          <Canvas style={StyleSheet.absoluteFill} androidWarmup={warm}>
             <UnderBar
               edge={held.edge && { ...held.edge, at: held.edge.at - (origin?.y ?? 0) }}
               box={headAt}
@@ -667,6 +670,7 @@ export function HoldView({ held }: { held: Held }) {
             // lighter than the ground is drawn over it. A picture keeps its own dark.
             lighter={scheme === "dark" && !held.album}
             progress={holdIn}
+            warm={warm}
           />
         </Animated.View>
       ) : null}
@@ -886,6 +890,7 @@ function Lifted({
   ground,
   lighter,
   progress,
+  warm,
 }: {
   image: SkImage;
   row: HoldBox;
@@ -898,6 +903,7 @@ function Lifted({
   /** On its ground, only what is lighter than it shows. */
   lighter: boolean;
   progress: SharedValue<number>;
+  warm: boolean;
 }) {
   const { crop, top, reach } = lift;
   const picture = (
@@ -906,7 +912,7 @@ function Lifted({
     </Group>
   );
   return (
-    <Canvas style={{ width, height: shown }}>
+    <Canvas style={{ width, height: shown }} androidWarmup={warm}>
       {reach > 0 ? (
         <RoundedRect
           x={0}
