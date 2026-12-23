@@ -16,6 +16,7 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
+import { readsOfRun } from "./agents-dm-reads";
 import { scalarParams } from "./approvals";
 import { runAuthorityById } from "./authority";
 import { callAskBehind } from "./calls/asked";
@@ -568,6 +569,7 @@ export async function whileHeld(
   const threadId = replyThreadOf(run);
   const rows = await db
     .select({
+      id: messages.id,
       body: messages.body,
       person: users.name,
       userId: messages.authorUserId,
@@ -605,7 +607,11 @@ export async function whileHeld(
   for (const m of rows)
     if (work && m.agent && m.runId && !forAsker.has(m.runId))
       forAsker.set(m.runId, (await runAuthorityById(db, run.orgId, m.runId)).personId === work.asker);
-  const lines = rows.flatMap((m) => {
+  // In a room the agent shares with nobody, only what is for whom this run works for.
+  const reads = await readsOfRun(db, run);
+  const mine = await Promise.all(rows.map((m) => (reads ? reads.ofMessages([m.id]) : true)));
+  const lines = rows.flatMap((m, i) => {
+    if (!mine[i]) return [];
     if (work && (m.agent ? !m.runId || !forAsker.get(m.runId) : m.userId !== work.asker)) return [];
     const text = cutText(stripSentinel(m.body), 1500);
     if (!text) return [];
