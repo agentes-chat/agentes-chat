@@ -95,7 +95,8 @@ export type ChartTipAt = { x: number; y: number; text: ReactNode } | null;
 /**
  * The tip over a chart's point, the chat's charts' and the widgets' alike: above the point, or under it near the
  * box's top (`above` keeps it above: a chart at a card's foot has no room under it). Given the box's `width`, a
- * point near either side keeps the tip inside it instead of centered over it.
+ * point near either side keeps the tip inside it instead of centered over it, and the tip goes with the box as it
+ * changes size.
  */
 export function ChartTip({ tip, width, above = false }: { tip: ChartTipAt; width?: number; above?: boolean }) {
   const side = !tip || !width ? undefined : tip.x < width * 0.2 ? "start" : tip.x > width * 0.8 ? "end" : undefined;
@@ -105,7 +106,7 @@ export function ChartTip({ tip, width, above = false }: { tip: ChartTipAt; width
       data-on={Boolean(tip)}
       data-below={tip && !above ? tip.y < 44 : undefined}
       data-side={side}
-      style={tip ? { left: tip.x, top: tip.y } : undefined}
+      style={tip ? { left: width ? `${(tip.x / width) * 100}%` : tip.x, top: tip.y } : undefined}
       aria-hidden="true"
     >
       {tip?.text}

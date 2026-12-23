@@ -138,8 +138,14 @@ export function BurnChart({ outlook, label }: { outlook: UsageOutlook; label: st
     tag: { left: 4, top: y(100) - 3 - TAG_LINE, width: sizes.tag, height: TAG_LINE },
     bars: drawn.map(barBox),
   });
-  const place = (b: MarkBox | null): CSSProperties =>
-    b ? { left: b.left, top: b.top } : { left: 0, top: 0, visibility: "hidden" };
+  // As a part of the plot, so what stands on it goes with it as it changes size.
+  const across = (px: number) => `${(px / width) * 100}%`;
+  // Words in the plot's second half hold on to its end, so a wider or narrower one never pushes them past it.
+  const place = (b: MarkBox | null): CSSProperties => {
+    if (!b || width === 0) return { left: 0, top: 0, visibility: "hidden" };
+    const after = width - b.left - b.width;
+    return b.left > after ? { right: across(after), top: b.top } : { left: across(b.left), top: b.top };
+  };
   return (
     <div className="uso-burn">
       <div
@@ -150,9 +156,7 @@ export function BurnChart({ outlook, label }: { outlook: UsageOutlook; label: st
         role="img"
         aria-label={label}
       >
-        {stopX !== null && (
-          <span className="uso-burn__stop" style={{ left: stopX, width: width - stopX, top: PAD_TOP }} />
-        )}
+        {stopX !== null && <span className="uso-burn__stop" style={{ left: across(stopX), right: 0, top: PAD_TOP }} />}
         {shaded ? (
           <canvas ref={area} className="uso-burn__area" style={lineAreaClip(points, width, CHART_H)} />
         ) : (
@@ -166,7 +170,7 @@ export function BurnChart({ outlook, label }: { outlook: UsageOutlook; label: st
                     className="uso-burn__bar"
                     data-now={bar.now || undefined}
                     data-dim={(hot !== undefined && hot !== bar) || undefined}
-                    style={{ left: b.left, width: b.width, height: b.height }}
+                    style={{ left: across(b.left), width: across(b.width), height: b.height }}
                   >
                     {bar.parts.map((p) => (
                       <i
@@ -194,7 +198,13 @@ export function BurnChart({ outlook, label }: { outlook: UsageOutlook; label: st
           )
         )}
         {width > 10 && now && (
-          <svg viewBox={`0 0 ${width} ${CHART_H}`} width={width} height={CHART_H} aria-hidden="true">
+          <svg
+            viewBox={`0 0 ${width} ${CHART_H}`}
+            width="100%"
+            height={CHART_H}
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
             {axis.lines.map((line) => (
               <line key={line} x1={x(line)} x2={x(line)} y1={PAD_TOP} y2={CHART_H} className="uso-burn__day" />
             ))}

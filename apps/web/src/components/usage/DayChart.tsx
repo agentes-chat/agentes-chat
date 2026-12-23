@@ -124,6 +124,8 @@ export function DayChart({
   const top = record ? dayTop(plan, totals[record.at] ?? 0) : 0;
   const middle = record ? dayMiddle(plan, record.at) : 0;
   const arrived = easeOut((rise - 0.75) * 4);
+  // As a part of the box, so the words go with it as it changes size.
+  const across = (x: number) => `${(x / plan.width) * 100}%`;
 
   const hot = cursor.at === null || !drawn ? null : cursor.at;
   const day = hot === null ? undefined : days[hot];
@@ -150,7 +152,7 @@ export function DayChart({
             <span
               className="uso-days__record"
               data-side={middle > plan.right - RECORD_ROOM ? "start" : undefined}
-              style={{ left: middle, top, opacity: arrived }}
+              style={{ left: across(middle), top, opacity: arrived }}
             >
               {best && <AgentAvatar agentId={best.key} name={best.name} size="sm" />}
               <b>{tokens(record.tokens)}</b>
@@ -166,7 +168,7 @@ export function DayChart({
                 className="uso-days__name"
                 data-first={i === 0 || undefined}
                 data-on={(hot === null ? d.today : hot === i) || undefined}
-                style={i === 0 ? undefined : { left: dayMiddle(plan, i) }}
+                style={i === 0 ? undefined : { left: across(dayMiddle(plan, i)) }}
               >
                 {words}
               </span>
