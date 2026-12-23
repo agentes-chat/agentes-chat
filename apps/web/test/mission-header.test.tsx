@@ -106,15 +106,14 @@ const theHeader = () => {
 };
 
 describe("a mission's thread: the header is the mission's", () => {
-  test("one title and one line: what runs, the items, 'Missão · #eng'; who programs in its tip, the rest in ⋯", async () => {
+  test("one title and one line: what runs, the items, '#eng'; who programs in its tip, the rest in ⋯", async () => {
     await missionThread();
     const header = theHeader();
     expect(within(header).getAllByText("App mobile")).toHaveLength(1);
     expect(within(header).getByRole("heading", { level: 1, name: "App mobile" })).toBeTruthy();
-    expect(header.textContent).toContain("Missão · #eng");
     expect(header.textContent).not.toContain("mensagem direta");
     const line = header.querySelector(".mh__meta") as HTMLElement;
-    expect(line.textContent).toBe("1 rodando · 1 de 3 itens · Missão · #eng");
+    expect(line.textContent).toBe("1 rodando · 1 de 3 itens · #eng");
     expect(line.title).toContain("Claude Code");
     // What runs is said by the agent's face in its aura too (ADR 0084 §26).
     expect(header.querySelector(".mh__lead .ac-avatar--running")).toBeTruthy();

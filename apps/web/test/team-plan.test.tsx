@@ -215,7 +215,8 @@ describe("the team card", () => {
     (message?.meta?.actionCard as TeamProposalCard).state = "creating";
     await openDm(state);
     expect((button("Ajustar Iara") as HTMLButtonElement).disabled).toBe(true);
-    expect((button("Mais opções") as HTMLButtonElement).disabled).toBe(true);
+    const card = screen().getByRole("group", { name: /time/i });
+    expect((within(card).getByRole("button", { name: "Mais opções" }) as HTMLButtonElement).disabled).toBe(true);
     const map = button("Ver como mapa") as HTMLButtonElement;
     expect(map.disabled || map.closest("fieldset[disabled]") !== null).toBe(false);
   });

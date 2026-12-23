@@ -137,8 +137,8 @@ describe("the right hand elsewhere", () => {
     const header = document.querySelector(".channel__header") as HTMLElement;
     // As the language writes it; the line's first letter goes up in CSS (no case change on translated text).
     const topic = header.querySelector(".channel__topic[data-right-hand]");
-    // What it is, then how it works: one line, whole in its tip.
-    expect(topic?.textContent).toBe("seu braço direito · age com os seus acessos, só lembra da sua conversa");
+    // What it is: its first message says how it works.
+    expect(topic?.textContent).toBe("seu braço direito");
     // Even with no AI yet, the header opens the viewer's own choice.
     const picker = within(header).getByRole("button", { name: "Mudar o modelo de Lodi" });
     expect(picker.textContent).toBe("Sua IA");

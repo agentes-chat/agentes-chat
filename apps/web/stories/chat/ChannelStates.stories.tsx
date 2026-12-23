@@ -18,6 +18,7 @@ const meta = {
         "components/ChatCards.tsx",
         "components/MessageMore.tsx",
         "components/ConversationMenu.tsx",
+        "components/TalkAsks.tsx",
       ],
     },
   },

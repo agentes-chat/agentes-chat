@@ -389,6 +389,7 @@
       "widgets.look.voices.mono",
       "usageOverview.facts.tokens",
       "usageOverview.tokensOnly",
+      "agentPackage.apps",
       "usagePoster.receipt.responses",
       "usagePoster.receipt.tokens",
       "usagePoster.receipt.total",

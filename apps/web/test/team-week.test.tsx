@@ -128,11 +128,11 @@ test("the week's card: no counts of work done, the suggestions marked under thei
   expect(group.textContent).toContain("2 sugestões");
   expect(group.textContent).toContain("Os passos #12, #13 e #14 estão parados há 4 h esperando o #11.");
   expect(group.textContent).toContain("Toda sexta às 17:00");
-  // Its week is the message's words, in a bubble in a DM, with the card under them: never a line of the card's own.
+  // The message's words lead the card: no bubble above it says them again.
   const week = screen.getAllByRole("article").find((a) => a.contains(group)) as HTMLElement;
-  expect(week.querySelector(".ac-msg__text")?.textContent).toContain("Como foi a semana do time");
-  expect(week.querySelector(".ac-msg__body > .ac-msg__text + .ac-msgcard")).toBe(group);
-  expect(group.textContent).not.toContain("Como foi a semana do time");
+  expect(week.querySelector(".ac-msg__text")).toBeNull();
+  expect(group.textContent).toContain("Como foi a semana do time");
+  expect(week.querySelector(".ac-msg__body > .ac-msgcard") === group).toBe(true);
   // Both rows are Ada's: one face over them, then a round check each, marked from the start, its title without her
   // name (the face says it).
   const ada = within(group).getByRole("group", { name: "Ada" });
@@ -244,8 +244,8 @@ test("what still waits on the person is a row with the agent's face and a chevro
   const { router } = await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(s) });
   await settle(8);
   const group = screen.getByRole("group", { name: "Resumo do dia" });
-  expect(group.matches(".ac-msg__body > .ac-msg__text + .rq.ac-msgcard.ac-msgcard--bubble")).toBe(true);
-  expect(group.previousElementSibling?.textContent).toContain("Como foi o dia do time");
+  expect(group.matches(".ac-msg__body > .rq.ac-msgcard.ac-msgcard--bubble")).toBe(true);
+  expect(group.textContent).toContain("Como foi o dia do time");
   expect(group.textContent).not.toContain("Precisa de você");
   expect(group.textContent).not.toContain("Quando envio o relatório?");
   expect(within(group).getByRole("button", { name: "Menos disso" })).toBeTruthy();

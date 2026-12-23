@@ -108,7 +108,7 @@ describe("route guards", () => {
     await renderApp(`/org/${ORG_ID}/threads`, { api: createFakeApi() });
     await settle();
     expect(screen().getByRole("heading", { level: 1, name: "Threads" })).toBeTruthy();
-    expect(document.querySelector(".ac-pagehead__meta")?.textContent).toBe("Assuntos que saíram dos canais e das DMs.");
+    expect(document.querySelector(".ac-pagehead__meta")).toBeNull();
     expect(screen().getByText("Nenhuma thread ainda")).toBeTruthy();
     // Nothing to search or filter yet: the empty state alone under the tabs.
     expect(screen().queryByPlaceholderText("Buscar threads")).toBeNull();
