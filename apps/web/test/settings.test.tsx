@@ -159,11 +159,11 @@ describe("Configurações do workspace", () => {
     await go(seedState({ telemetry: { enabled: true, envOff: true, report: { report: 1, install: "desktop" } } }));
     const desktop = screen().getByRole("region", { name: "Estatísticas de uso" });
     expect(desktop.querySelector(".ac-setrow__status")?.textContent).toBe(
-      "Desligado no app do agentes.chat no computador deste servidor (Configurações\u00a0›\u00a0Servidor neste Mac).",
+      "Desligado no app do agentes.chat no computador deste servidor (Configurações\u00a0›\u00a0Ajustes do app).",
     );
     expect(desktop.textContent).not.toContain("TELEMETRY=off");
     cleanup();
-    // In that app, on that very computer: the line says so and the button opens its Server on this Mac, at the switch.
+    // In that app, on that very computer: the line says so and the button opens its App settings, at the switch.
     const win = window as { __agentesDesktop?: unknown; __TAURI_INTERNALS__?: unknown };
     const asked: Record<string, unknown>[] = [];
     win.__agentesDesktop = { version: "0.20.0", settings: 1 };
@@ -181,15 +181,15 @@ describe("Configurações do workspace", () => {
         "Desligado no app do agentes.chat deste computador.",
       );
       // Its way there on a line of its own under the row, not beside the switch.
-      expect(here.querySelector(".ac-setrow__under")?.textContent).toBe("Abrir Servidor neste Mac");
-      await click(within(here).getByRole("button", { name: "Abrir Servidor neste Mac" }));
+      expect(here.querySelector(".ac-setrow__under")?.textContent).toBe("Abrir Ajustes do app");
+      await click(within(here).getByRole("button", { name: "Abrir Ajustes do app" }));
       expect(asked).toContainEqual({ kind: "settings", section: "server", focus: "telemetry" });
       // An app from before This Mac's settings: its Preferences, on Servers.
       cleanup();
       win.__agentesDesktop = { version: "0.8.6" };
       await go(seedState({ telemetry: { enabled: true, envOff: true, report: { report: 1, install: "desktop" } } }));
       const before = screen().getByRole("region", { name: "Estatísticas de uso" });
-      await click(within(before).getByRole("button", { name: "Abrir Servidor neste Mac" }));
+      await click(within(before).getByRole("button", { name: "Abrir Ajustes do app" }));
       expect(asked).toContainEqual({ kind: "prefs", tab: "servers" });
     } finally {
       delete win.__agentesDesktop;
