@@ -24,13 +24,7 @@ import {
   useWaiting,
   type WorkView,
 } from "@agenteschat/client";
-import {
-  actionCardOf,
-  agentProposalOf,
-  costlyProposalOf,
-  stretchCardOf,
-  teamProposalOf,
-} from "@agenteschat/client/lib/action-cards";
+import { actionCardOf, agentProposalOf, costlyProposalOf, teamProposalOf } from "@agenteschat/client/lib/action-cards";
 import { APP_BRANDS } from "@agenteschat/client/lib/apps";
 import { artifactRefs, talkFileOf } from "@agenteschat/client/lib/artifacts";
 import { managesAgent } from "@agenteschat/client/lib/audience";
@@ -50,6 +44,7 @@ import {
   sendNeedsEdit,
 } from "@agenteschat/client/lib/errors";
 import { feedbackOfferOf } from "@agenteschat/client/lib/feedback-offer";
+import { formatPercent } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { chippedTasksOf, issueWorkOf } from "@agenteschat/client/lib/issues";
 import { inWorkThread, workContinuable, workIsOver, workRequester } from "@agenteschat/client/lib/long-work";
@@ -121,7 +116,6 @@ import { ProposalCard } from "../agents/ProposalCard";
 import { CostlyProposalCard } from "../ai/CostlyProposalCard";
 import { NoAiCard } from "../ai/NoAiCard";
 import { OfferCard } from "../ai/OfferCard";
-import { StretchCard } from "../ai/StretchCard";
 import { UsagePauseCard, UsageWaitCancel } from "../ai/UsagePauseCard";
 import { HandoffCard } from "../browser/HandoffCard";
 import { TrailCard } from "../browser/TrailCard";
@@ -131,9 +125,10 @@ import { ReplyWidgets } from "../dashboards/ReplyWidgets";
 import { DeviceWait } from "../devices/DeviceWait";
 import { deviceWaitOf } from "../devices/logic";
 import { WaitToolOffAction } from "../devices/ToolOneClick";
-import { localFilesOf } from "../files/local-files";
+import { type LocalFile, localFilesOf } from "../files/local-files";
 import { photoCaption } from "../files/logic";
 import { LocalFiles, MessageFiles } from "../files/MessageFiles";
+import { canCancelUpload, useUploadPercent } from "../files/upload-progress";
 import { consultationHref, routineHref } from "../links/logic";
 import { openLink } from "../links/open-link";
 import { MessageAbout, ResolvedLine } from "../live-files/talk/AboutLine";
@@ -231,7 +226,7 @@ import { TalkAskLines } from "./TalkAsks";
 import { TeamChecks } from "./TeamChecks";
 import { keptWorkVia, SavedTools, savedWorkVia, TurnTools, WorkViaLine } from "./ToolCalls";
 import { ThreadBubbleVeil, ThreadRootMark, useLandingEntrance } from "./thread-open";
-import { keptTurn, stepLimitOf, stoppedOf, turnOpener } from "./turn";
+import { keptTurn, stoppedOf, turnOpener } from "./turn";
 import { HandedWorkLines, MessageWorkLine, RoutineRunBubble } from "./WorkLine";
 
 /** A run's message asks whether a take over still holds its browser only this recently (older: events only). */
@@ -548,10 +543,8 @@ function RowBody({
     </Text>
   ) : null;
   const stopped = isAgent && m.agentRunId && !mediaAfter ? stoppedOf(meta) : null;
-  // The reply of a run that reached its step limit: the same line, with Continuar.
-  const atLimit = isAgent && m.agentRunId && !stopped && !mediaAfter ? stepLimitOf(meta) : null;
   // A long work's end after its AI provider failed: Continuar under it too.
-  const providerCut = isAgent && m.agentRunId && !stopped && !atLimit ? workContinuable(meta) : null;
+  const providerCut = isAgent && m.agentRunId && !stopped ? workContinuable(meta) : null;
   const approvalId = approvalIdOf(meta);
   const question = isAgent ? questionOf(meta) : null;
   // An agent asks a person for a secret for its computer (ADR 0027).
@@ -742,7 +735,13 @@ function RowBody({
       )}
       {m.local === "pending" && meta?.voiceAccepted === true ? null : m.local === "pending" ||
         (m.local === "failed" && offline) ? (
-        <Sending offline={offline} end={onRight} />
+        <Sending
+          offline={offline}
+          end={onRight}
+          files={localFiles}
+          clientId={m.clientId}
+          onCancel={() => onDiscard?.(m)}
+        />
       ) : m.local === "failed" ? (
         <View>
           <Text variant="caption" tone="danger" style={onRight ? styles.meStatus : undefined}>
@@ -1458,7 +1457,7 @@ function RowBody({
                   {isAgent && meta?.speedFallback === true ? <SpeedFallbackLine message={m} /> : null}
                   {isAgent && standIn ? <ModelStandInLine message={m} text={standIn} /> : null}
                   {spilled ? <SpilledLine text={spilled} /> : null}
-                  {(stopped || atLimit || providerCut) && m.agentRunId ? (
+                  {(stopped || providerCut) && m.agentRunId ? (
                     <EventPillUnderName.Provider value={stopUnderName ? (bubbled ? 0 : rhythm.part - NAME_GAP) : null}>
                       <StoppedLine
                         message={m}
@@ -1469,10 +1468,10 @@ function RowBody({
                             byUserId: null,
                             byAgentId: null,
                             code: null,
-                            continuedRunId: atLimit?.continuedRunId ?? providerCut?.continuedRunId ?? null,
+                            continuedRunId: providerCut?.continuedRunId ?? null,
                           }
                         }
-                        limit={providerCut ? "failed" : atLimit ? (atLimit.stuck ? "stuck" : "steps") : undefined}
+                        limit={providerCut ? "failed" : undefined}
                       />
                     </EventPillUnderName.Provider>
                   ) : null}
@@ -1522,7 +1521,6 @@ function RowBody({
                     message that carries it: under every agent's message, a scroll paid for all of them on each row.
                     A card that draws nothing for a message without it isn't mounted on one either. */}
                   {isAgent && noAiCardOf(meta) ? <NoAiCard message={m} /> : null}
-                  {isAgent && stretchCardOf(meta) ? <StretchCard message={m} /> : null}
                   {isAgent && costlyProposalOf(meta) ? <CostlyProposalCard message={m} /> : null}
                   {isAgent && usagePauseCardOf(meta) ? <UsagePauseCard message={m} /> : null}
                   {isAgent && usageWaitOf(meta) ? <UsageWaitCancel message={m} /> : null}
@@ -1635,11 +1633,25 @@ const SLOW_SEND_MS = 2000;
 
 /**
  * My message on its way reads as sent the moment it is (its words in ink, its time): "Sending" only when the server is
- * really slow to take it (`SLOW_SEND_MS`); offline, a clock and when it will go.
+ * really slow to take it (`SLOW_SEND_MS`); offline, a clock and when it will go. With large files, how much of them went
+ * and its Cancel.
  */
-function Sending({ offline, end }: { offline: boolean; end: boolean }) {
-  const { t } = useRowEnv();
+function Sending({
+  offline,
+  end,
+  files,
+  clientId,
+  onCancel,
+}: {
+  offline: boolean;
+  end: boolean;
+  files: LocalFile[];
+  clientId: Message["clientId"];
+  onCancel: () => void;
+}) {
+  const { t, language } = useRowEnv();
   const c = useColors();
+  const percent = useUploadPercent(files);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), SLOW_SEND_MS);
@@ -1651,14 +1663,27 @@ function Sending({ offline, end }: { offline: boolean; end: boolean }) {
       {offline ? <Icon name="clock" size={12} color={c.faint} /> : <InkOrbit size={10} color={c.faint} />}
       <Text variant="caption" tone="faint">
         {offline ? t("mobile.chat.offlineWait") : t("mobile.chat.sending")}
+        {!offline && percent !== null ? ` ${formatPercent(language, percent)}` : null}
       </Text>
+      {!offline && percent !== null && canCancelUpload(clientId) ? (
+        <Pressable
+          onPress={onCancel}
+          accessibilityRole="button"
+          hitSlop={UNSENT_SLOP}
+          style={({ pressed }) => [styles.cancelSend, pressed && styles.pressedDim]}
+        >
+          <Text variant="caption" tone="ink" style={styles.retry}>
+            {t("common.cancel")}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
 /**
- * A reply someone stopped: what it wrote stays, with one pill under it, "You stopped Ada · 14:16 | Continue" ("At
- * the step limit | Continue" under the reply of a run that reached its step limit). The run's stop notice, when the
+ * A reply someone stopped: what it wrote stays, with one pill under it, "You stopped Ada · 14:16 | Continue" (Continue
+ * alone under a long work's end its AI provider cut off). The run's stop notice, when the
  * conversation has it, gives the pill its words (who, the reason given with the stop) and draws nothing
  * itself (`stoppedRunsOf`). Continue picks up from where it stopped (a new run) and goes away once it did, for
  * everyone.
@@ -1675,11 +1700,8 @@ function StoppedLine({
   /** From the words' edge to where the name starts, when no bubble is behind the line (Bolhas). */
   inset?: number;
   stopped: ReplyStop & { continuedRunId: string | null };
-  /**
-   * It ended at its step limit, or because it got stuck, or its long work failed on its AI provider (the end's text
-   * already says so, so the actions stand alone): nobody stopped it.
-   */
-  limit?: "steps" | "stuck" | "failed";
+  /** Its long work failed on its AI provider (the end's text already says so, so the actions stand alone): nobody stopped it. */
+  limit?: "failed";
 }) {
   const { t } = useRowEnv();
   const orgId = useOrgId();
@@ -1695,12 +1717,10 @@ function StoppedLine({
   const continued = useContinuedRun(m.id) ?? stopped.continuedRunId;
   const by = limit ? null : stop?.notice.byUserId || stopped.byUserId;
   const byMe = Boolean(meId) && by === meId;
-  // The pill names whoever it can (`stopLine`); these are its words when it can't: the step limit, stuck, the plain
-  // stop, or its cause when no person stopped it (an archived agent, a closed workspace).
+  // The pill names whoever it can (`stopLine`); these are its words when it can't: the plain stop, or its cause when
+  // no person stopped it (an archived agent, a closed workspace).
   const fallback = limit
-    ? limit === "failed"
-      ? null
-      : t(limit === "stuck" ? "mobile.chat.stopped.stuck" : "mobile.chat.stopped.limit")
+    ? null
     : by
       ? t("mobile.chat.stopped.plain")
       : (runErrorText(t, stopped.code) ?? t("mobile.chat.stopped.plain"));
@@ -1722,6 +1742,7 @@ function StoppedLine({
     );
   // The agent works here again, or wrote after the stop: it went on, the stop offers nothing.
   const movedOn = useStopMovedOn(runId);
+  // Only a stop a person made (also through the right hand) or a provider-cut work picks up again: never the system's.
   const recovery = recoveryActions({ limit, by, may, continued, busy, movedOn });
   const onContinue = () => {
     setBusy(true);
@@ -2183,6 +2204,7 @@ const styles = StyleSheet.create({
   meStatus: { textAlign: "right" },
   status: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 18 },
   statusEnd: { alignSelf: "flex-end" },
+  cancelSend: { marginStart: 8 },
   // The stop's pill (or Continue alone) under the reply's words; the body sets its top.
   stopped: { alignItems: "flex-start" },
   recovery: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE[2] },

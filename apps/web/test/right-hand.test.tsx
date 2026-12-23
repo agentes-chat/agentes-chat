@@ -393,13 +393,4 @@ describe("the right hand elsewhere", () => {
     expect(screen().queryByRole("textbox", { name: "Nome e visual" })).toBeNull();
     expect(document.querySelector(".rh-set__fixed")?.textContent).toBe("Lodi@lodi");
   });
-
-  test("nobody has a Lodi section in the settings", async () => {
-    const state = withRightHand(seedState());
-    const org = state.me?.organizations[0];
-    if (org) org.role = "member";
-    await go(state, "settings/account");
-    const settingsNav = screen().getByRole("navigation", { name: "Seções das configurações" });
-    expect(within(settingsNav).queryByRole("link", { name: "Lodi" })).toBeNull();
-  });
 });

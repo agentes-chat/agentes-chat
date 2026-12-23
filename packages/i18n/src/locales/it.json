@@ -690,6 +690,7 @@
       "doneLead": "Hai effettuato l'accesso all'app agentes.chat. Puoi chiudere questa scheda.",
       "back": "Ritorno all'app.",
       "openApp": "Apri l'app",
+      "openHere": "Apri in questo browser",
       "expired": "Questa richiesta è scaduta.",
       "expiredLead": "Torna all'app e scegli di nuovo {{provider}}.",
       "handover": "Accesso con il tuo account dall'altro dispositivo…",
@@ -2470,12 +2471,18 @@
     "unreadMentions_one": "{{count}} menzione a te",
     "unreadMentions_many": "{{count}} menzioni a te",
     "unreadMentions_other": "{{count}} menzioni a te",
+    "unreadForYou_one": "{{count}} per te",
+    "unreadForYou_many": "{{count}} per te",
+    "unreadForYou_other": "{{count}} per te",
     "unreadThreads_one": "Thread: {{count}} con risposte non lette",
     "unreadThreads_many": "Thread: {{count}} con risposte non lette",
     "unreadThreads_other": "Thread: {{count}} con risposte non lette",
     "unreadNotifications_one": "{{count}} notifica non letta",
     "unreadNotifications_many": "{{count}} notifiche non lette",
-    "unreadNotifications_other": "{{count}} notifiche non lette"
+    "unreadNotifications_other": "{{count}} notifiche non lette",
+    "unreadHint": "Non letti",
+    "unreadHintNext": "Vai alla prossima conversazione non letta",
+    "unreadHintPrevious": "Vai alla conversazione non letta precedente"
   },
   "aiChoice": {
     "autoEffort": "Sceglie quanto ragionare per ogni attività, con il modello che hai scelto."
@@ -2592,6 +2599,8 @@
     "howTo": "Come installarla",
     "phone": "Telefono",
     "phoneText": "Le notifiche in tasca, per rispondere da ovunque.",
+    "browser": "Browser web",
+    "browserText": "L’estensione per Chrome. I tuoi agenti lavorano nelle schede che condividi con loro.",
     "testFlight": "TestFlight",
     "googlePlay": "Google Play"
   },
@@ -3971,26 +3980,7 @@
     }
   },
   "routing": {
-    "title": "Chi sceglie gli agenti",
-    "reflectionOff": "La memoria non impara ancora dalle conversazioni concluse: serve una chiave di un fornitore, qui sopra.",
-    "how": "Come vengono scelti gli agenti",
-    "by": {
-      "jev": "Jev sceglie chi risponde a ogni messaggio senza menzione.",
-      "model": "{{model}} sceglie chi risponde a ogni messaggio senza menzione.",
-      "plans": "Ogni piano sceglie solo per i messaggi del suo titolare.",
-      "rules": "Gli agenti rispondono a menzioni, risposte e seguiti. L'agente responsabile di un canale risponde anche a ciò che viene detto a tutti.",
-      "off": "Gli agenti rispondono solo quando vengono menzionati.",
-      "noSmall": "{{provider}} non ha un modello piccolo per questo. Gli agenti rispondono a menzioni, risposte e seguiti. L'agente responsabile di un canale risponde anche a ciò che viene detto a tutti."
-    },
-    "checks": {
-      "label": "Controllo delle risposte",
-      "jev": "Jev controlla ogni risposta prima che un agente finisca.",
-      "model": "{{model}} controlla ogni risposta prima che un agente finisca.",
-      "plan": "Il tuo piano {{plan}} controlla ogni risposta per te prima che un agente finisca.",
-      "agentPlan": "Il piano con cui ragiona ogni agente controlla le sue risposte prima che finisca.",
-      "off": "Le risposte non vengono controllate prima che un agente finisca: aggiungi una chiave Jev o una chiave di un fornitore.",
-      "hint": "Prima che un agente finisca, una rapida seconda occhiata legge la sua risposta: ha fatto davvero quello che era stato chiesto, o si è fermato a metà, ha detto che avrebbe continuato dopo senza niente in corso, o ti ha chiesto di approvare qualcosa che non ti ha mai mostrato? Allora l’agente torna indietro e finisce prima. Ricevi risposte complete e raramente devi chiedere due volte. Ogni controllo usa un po’ del piano o della chiave che lo esegue."
-    }
+    "how": "Come vengono scelti gli agenti"
   },
   "noAi": {
     "banner": {
@@ -4483,6 +4473,7 @@
     "line": "Riprende {{when}}, quando il piano si rinnova. Le risposte rapide continuano.",
     "changeModel": "Cambia modello",
     "changeAccount": "Scegli un altro account",
+    "chooseTools": "Scegli gli strumenti",
     "addAccount": "Aggiungi un altro account",
     "chooseBrain": "Scegli chi pensa",
     "raiseBudget": "Aumenta il budget",
@@ -6095,6 +6086,10 @@
       "other": "Approva"
     },
     "refuse": "Rifiuta",
+    "allow": "Consenti",
+    "onlyCanAllow": "Solo {{name}} può consentirlo",
+    "personalBrowser": "il tuo browser “{{name}}”",
+    "personalBrowserLasts": "Il tuo Chrome, con i tuoi account già aperti, per questo agente nelle tue chat con lui. Toglilo quando vuoi in Dispositivi.",
     "viewDiff": "Vedi diff",
     "viewInChannel": "Vedi nel canale",
     "group": "Richiesta di approvazione",
@@ -6411,6 +6406,7 @@
       "stoppedForF": "Ferma da {{time}}",
       "stoppedForM": "Fermo da {{time}}",
       "openThread": "Apri la conversazione",
+      "whole": "Vedi il messaggio completo",
       "approval": "chiede l'approvazione",
       "decide": "Decidi in Approvazioni",
       "wants": "<b>{{name}}</b> vuole <b>{{action}}</b>",
@@ -7695,6 +7691,7 @@
         "provider_timeout": "Nessuna risposta in tempo da {{provider}}. Richiedilo tra poco.",
         "provider_unreachable": "La connessione dal nostro server a {{provider}} non è riuscita. Richiedilo tra poco.",
         "provider_said": "La risposta di {{provider}}: {{detail}}",
+        "provider_too_many_tools": "{{provider}} ha rifiutato la richiesta per troppi strumenti, anche lasciando gli altri alla ricerca. Disattiva gli strumenti che a questo agente non servono.",
         "canceled": "Qualcuno ha interrotto l'attività.",
         "interrupted": "Interrotta da un riavvio del server.",
         "captcha_budget_mismatch": "La franchigia CAPTCHA è cambiata in modo imprevisto. Non è stato addebitato alcun altro importo. Il tentativo richiede una revisione.",
@@ -9883,7 +9880,7 @@
       "addCriterion": "Aggiungi un criterio",
       "removeCriterion": "Togli il criterio",
       "drop": "Rilascia per allegare all'attività",
-      "dropText": "Foto, video, PDF, fogli di calcolo… fino a {{max}} MB ciascuno.",
+      "dropText": "Foto, video, PDF, fogli di calcolo… fino a {{max}} ciascuno.",
       "createHint": "{{keys}} crea l'attività"
     },
     "back": "Attività",
@@ -11578,7 +11575,11 @@
       "archive": "Archivia",
       "unarchive": "Ripristina",
       "move": "Togli dal canale",
-      "return": "Riporta nel canale"
+      "return": "Riporta nel canale",
+      "follow": "Segui il thread",
+      "unfollow": "Smetti di seguire il thread",
+      "followed": "Ora segui questo thread",
+      "unfollowed": "Non segui più questo thread"
     },
     "notes": {
       "archivedTitle": "Sola lettura.",
@@ -11800,6 +11801,9 @@
     "priceUnit": "US$ per milione di token",
     "priceBoth": "Compila input e output, o nessuno dei due.",
     "priceInvalid": "Usa un numero, come 0.50",
+    "images": "Legge le immagini",
+    "imagesFor": "{{model}} legge le immagini",
+    "imagesHelp": "Le immagini che l'agente apre, come screenshot e foto, vanno a questo modello. Attivalo solo per un modello che legge le immagini: uno che non le legge potrebbe rifiutare la richiesta.",
     "unpriced": "Un modello senza prezzi non costa nulla nei budget: si contano solo i suoi token.",
     "save": "Salva e prova",
     "saveModels": "Salva e prova di nuovo",
@@ -13292,6 +13296,7 @@
     "settingsKeywords": "impostazioni preferenze opzioni settings",
     "keysKeywords": "modello ia chiave api piano fornitore claude codex chatgpt key",
     "vaultKeywords": "password accesso chiave segreto credenziale vault cofre login key senha",
+    "extensionKeywords": "browser estensione browser extension chrome edge brave chromium",
     "themeOption": "Tema: {{theme}}",
     "themeKeywords": "tema aspetto chiaro scuro modalità notte theme dark light",
     "accountKeywords": "tema aspetto chiaro scuro modalità notte lingua theme language",
@@ -14623,8 +14628,6 @@
     "stopAgent": "Ferma {{name}}",
     "stopped": "Fermato qui",
     "continueRun": "Continua",
-    "stepLimit": "Al limite di passaggi",
-    "stuck": "Fermata perché si era bloccata",
     "steer": {
       "waiting": "{{name}} lo legge alla prossima pausa",
       "computer": "{{name}} lo legge quando ha il computer",
@@ -15306,6 +15309,10 @@
     "uploadDone": "fatto",
     "uploadFailed": "non riuscito",
     "hideUploads": "Nascondi caricamenti",
+    "cancelUpload": "Annulla il caricamento di {{name}}",
+    "uploadsFailed_one": "{{count}} file non è stato caricato",
+    "uploadsFailed_many": "{{count}} file non sono stati caricati",
+    "uploadsFailed_other": "{{count}} file non sono stati caricati",
     "dropText": "Immagini, PDF, fogli di calcolo, qualsiasi file. Per inviarlo a un canale, rilascialo sulla conversazione.",
     "trashNote": "Può ripristinarlo chi l'ha creato, chi l'ha chiesto all'agente, il responsabile dell'agente o un admin.",
     "trashEmptyText": "Ciò che viene eliminato nel Drive resta qui per 30 giorni.",
@@ -15410,7 +15417,9 @@
       },
       "full": "Quasi pieno, restano {{free}}. Un agente può svuotare cache e file temporanei ed eliminare ciò che nessuno usa più.",
       "ask": "Libera spazio sul computer dello spazio di lavoro: svuota cache e file temporanei (gestori di pacchetti, browser, strumenti di build), cartelle node_modules e immagini di container che nessuno usa, poi dimmi cos'altro occupa più spazio.",
-      "bigger": "Un altro piano include {{gb}} GB di archiviazione."
+      "bigger": "Un altro piano include {{gb}} GB di archiviazione.",
+      "agents": "Archiviazione per agente",
+      "agentsAll": "Vedi tutti e {{count}}"
     },
     "usage": {
       "files": "{{size}} di file",
@@ -18439,7 +18448,7 @@
     "uploaded": "“{{name}}” è nel Drive.",
     "uploadVersion": "Carica nuova versione",
     "uploadingVersion": "Caricamento…",
-    "tooLarge": "“{{name}}” supera {{max}} MB, il limite per file.",
+    "tooLarge": "“{{name}}” supera {{max}}, il limite per file.",
     "dropHint": "Rilascia per caricare nel Drive",
     "previewLoading": "Caricamento dell'anteprima…",
     "previewFailed": "Impossibile mostrare l'anteprima. Scarica il file per aprirlo.",
@@ -18653,6 +18662,7 @@
       "testFirst": "Prova la connessione con queste impostazioni prima di attivarla.",
       "voiceLength": "La registrazione è troppo lunga o troppo corta.",
       "sendAgain": "Il file non è arrivato intero. Invialo di nuovo.",
+      "tooManyUploads": "Troppi file in caricamento contemporaneamente. Aspetta che alcuni finiscano e riprova.",
       "serverKey": "Questa chiave è nelle impostazioni del server.",
       "input": "Non è andata. Controlla ciò che hai compilato e riprova.",
       "conflict": "Ora non si può fare. Aggiorna e riprova.",
@@ -18907,7 +18917,7 @@
       "answerForbidden": "Solo chi l'ha chiesto, il responsabile dell'agente o un admin può farlo."
     },
     "artifact": {
-      "fileTooLarge": "Il file supera {{max}} MB, il limite per file.",
+      "fileTooLarge": "Il file supera {{max}}, il limite per file.",
       "notVersioned": "Un’immagine, un video o una registrazione non ha versioni. Invialo come un nuovo file.",
       "fileRequired": "Scegli un file da caricare.",
       "fileNameRequired": "Il file ha bisogno di un nome.",
@@ -18965,7 +18975,8 @@
     "brain": {
       "invalidModel": "Questa IA non può usare quel modello. Scegline un altro dall'elenco.",
       "invalidEffort": "Questo modello non accetta quel livello di impegno. Scegline un altro.",
-      "invalid": "Quella scelta di IA non è disponibile. Scegli di nuovo dall'elenco."
+      "invalid": "Quella scelta di IA non è disponibile. Scegli di nuovo dall'elenco.",
+      "workspaceNoAi": "L'IA dello spazio di lavoro non può ancora risponderti: non ha una chiave API né un piano che ti serva. Tieni la tua IA, oppure aggiungi prima una chiave o un piano."
     },
     "machine": {
       "forbidden": "Solo un admin, o chi ha collegato il computer, può farlo.",
@@ -19455,6 +19466,7 @@
   "devices": {
     "browser": {
       "title": "Browser web",
+      "extension": "Estensione del browser",
       "line": "Condividi le schede con gli agenti in Chrome o in un altro browser Chromium.",
       "connect": "Connetti un browser",
       "store": "Aggiungi a Chrome",
@@ -19463,12 +19475,37 @@
       "confirm": "Apri l’estensione agentes.chat",
       "toolbar": "Nel menu delle estensioni del browser, scegli agentes.chat e fai clic su Connetti.",
       "useCode": "Usa un codice",
+      "go": "Connetti",
+      "inBrowser": "Continua nel browser",
+      "inBrowserText": "Conferma nella pagina che si è aperta.",
+      "again": "Apri di nuovo",
+      "confirmHere": "Conferma nell’estensione",
+      "confirmText": "Si è aperta di lato, con l’indirizzo di questo server.",
+      "open": "Apri l’estensione",
+      "busy": "Questo browser è già connesso",
+      "busyText": "Per usarlo in un altro workspace, disconnettilo nelle impostazioni dell’estensione.",
+      "another": "Connetti un altro browser",
+      "page": {
+        "title": "Connetti questo browser",
+        "install": "Aggiungi l’estensione a questo browser",
+        "installText": "Dopo l’installazione torna a questa scheda. Continua da sola.",
+        "chrome": "Apri questa pagina in Chrome",
+        "chromeText": "L’estensione funziona anche in Edge, Brave e altri browser Chromium.",
+        "copy": "Copia link",
+        "app": "Continua nell’app",
+        "appText": "In Dispositivi, scegli quali agenti possono usare questo browser.",
+        "signIn": "Accedi qui",
+        "doneText": "Torna all’app e chiedi lì."
+      },
       "private": "L’agente agisce solo nelle schede che apre o che condividi.",
       "generate": "Genera codice",
       "setup": "Apri l’estensione agentes.chat nel profilo del browser da connettere.",
-      "paste": "Incolla il codice nell’estensione entro 5 minuti. È monouso. Non condividerlo.",
+      "paste": "Apri agentes.chat nel menu delle estensioni del browser e incolla questo testo entro 5 minuti. È l’indirizzo di questo server con un codice monouso. Non condividerlo.",
+      "https": "L’estensione ha bisogno di questo server a un indirizzo https.",
       "expired": "Il codice è scaduto. Generane un altro.",
       "choose": "Scegli i tuoi agenti",
+      "ready": "Browser connesso",
+      "talk": "Parla con {{name}}",
       "agents": "Agenti autorizzati",
       "access": "Chiedi con un messaggio diretto. L’agente apre i siti che gli servono e puoi riprendere il controllo in qualsiasi momento.",
       "none": "Nessun agente autorizzato",
@@ -19839,6 +19876,7 @@
       "noApp": "Non puoi installare l'app lì? Usa una riga nel terminale"
     },
     "thisApp": {
+      "already": "Già collegato: {{name}}.",
       "text": "L'app agentes.chat lo collega con un clic, e prima te lo chiede.",
       "open": "Apri l'app agentes.chat",
       "browserAsks": "Il browser chiede se può aprirla: scegli Apri, e Consenti sempre se lo propone.",
@@ -20125,6 +20163,7 @@
         "movedOn": "Proseguito senza",
         "allowed": "{{owner}} ha detto sì per {{deviceName}}",
         "allowedAny": "Può usare {{deviceName}}",
+        "permissionAllowed": "Consentito: {{permission}} su {{deviceName}}",
         "denied": "{{owner}} ha detto no per {{deviceName}}",
         "deniedAny": "Non può usare {{deviceName}}",
         "gaveUp": "Attesa di {{deviceName}} interrotta dopo un giorno",
@@ -22192,6 +22231,11 @@
           "vault": "Controlla in Impostazioni, Vault che la chiave sia condivisa con questo agente."
         }
       },
+      "toolsCapped": {
+        "line": "Questa IA accetta al massimo {{max}} strumenti per richiesta: ne ha visti {{max}} dei {{total}} di questo agente e cerca gli altri quando gliene serve uno.",
+        "lineNoTotal": "Questa IA accetta al massimo {{max}} strumenti per richiesta: gli altri strumenti dell'agente li cerca quando gliene serve uno.",
+        "choose": "Scegli gli strumenti"
+      },
       "error": "errore",
       "seconds": "{{n}} s",
       "step": {
@@ -22672,9 +22716,6 @@
       "stretch_paused_spend_one": "{{agents}} si è fermato per sentirti · ha usato il {{percent}}% del budget del mese",
       "stretch_paused_spend_many": "{{agents}} si sono fermati per sentirti · ognuno ha usato il {{percent}}% del budget del mese",
       "stretch_paused_spend_other": "{{agents}} si sono fermati per sentirti · ognuno ha usato il {{percent}}% del budget del mese",
-      "stretch_paused_spend_cost_one": "{{agents}} si è fermato per sentirti · ha usato {{amount}} ({{percent}}% del budget del mese)",
-      "stretch_paused_spend_cost_many": "{{agents}} si sono fermati per sentirti · ognuno ha usato {{amount}} ({{percent}}% del budget del mese)",
-      "stretch_paused_spend_cost_other": "{{agents}} si sono fermati per sentirti · ognuno ha usato {{amount}} ({{percent}}% del budget del mese)",
       "memory": {
         "proposed": "Proposta creata: {{text}}",
         "forgot": "Memoria aggiornata: ho dimenticato \"{{text}}\".",

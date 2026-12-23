@@ -45,7 +45,7 @@ import { readLines } from "./lines";
 import { type NetworkConfig, networkConfig, networkKey } from "./network-state";
 import { type ParkedCli, type ParkedClis, parseParked } from "./parked-clis";
 import { PULL_TIMEOUT_MS } from "./pull";
-import { type FetchLike, UPLOAD_TIMEOUT_MS, uploadUrl } from "./push";
+import { type FetchLike, FOLDER_ZIP_BYTES, pushStep, UPLOAD_TIMEOUT_MS, uploadUrl } from "./push";
 import type { ScopeKind } from "./scope-gate";
 import { type ActivatedSecret, activatedSecret, handedSiteSecret, handleSecret, handOffSiteSecret } from "./secrets";
 import { agentCategorySlice, agentSlice, scopeOomPolicy } from "./service";
@@ -119,6 +119,8 @@ const WORKER_ASK_MS = 20_000;
 const MAX_WORKER_SLOTS = 64;
 /** How long `reclaimBrains` waits for a worker's answer (a close waits up to `RECLAIM_EXIT_MS` for the CLI to exit). */
 const RECLAIM_REPLY_MS = 3_000;
+/** Once a worker said it has something to close, how long the others have to say theirs: one slow to answer held every turn. */
+const RECLAIM_PEEK_GRACE_MS = 250;
 
 /** The broker is a child of the root runner home, never of an agent-owned home. */
 function secureSecretRoot(home: string, requireRoot = false): string {
@@ -241,7 +243,7 @@ export type WorkerLinkFrame =
   /** From the worker: a piece of a `push`'s bytes (base64). */
   | { type: "upload.chunk"; uploadId: string; data: string }
   /** From the worker: every piece was sent; upload them. */
-  | { type: "upload.end"; uploadId: string; contentType: string; name: string; sha256: string }
+  | { type: "upload.end"; uploadId: string; contentType: string; name: string; sha256: string; step?: string }
   /** From the worker: fetch the file of its `pull` request of this id, whose URL root takes from the request itself. */
   | { type: "pull.start"; pullId: string }
   /** To the worker: the server's status for its `pull`; the body's pieces follow. */
@@ -872,34 +874,56 @@ export class Supervisor {
   }
 
   /**
-   * A brain turn found no room on the computer: one idle CLI closes, the least recently used across the workers
+   * A brain turn found no room on the computer: idle CLIs close, `count` at once at most and one of each worker's (true
+   * once those did, if any), the least recently used across the workers
    * (never one mid-turn or holding its agent's work; Claude Code's before Codex app-servers, `spare`, the waiting
    * turn's own session, last: `reclaimRank`). Every worker
    * says which it would close, then they are asked in that order until one did. A worker that doesn't answer in
-   * time counts as none.
+   * time (`peekWorkers`) counts as none.
    */
-  async reclaimBrains(spare?: string): Promise<boolean> {
-    const workers = [...this.workers.values()].filter((w) => w.ready);
-    const peeks = await Promise.all(
-      workers.map(async (w) => ({ w, idle: (await this.askBrains(w, { spare, peek: true }))?.idle })),
+  async reclaimBrains(spare?: string, count = 1): Promise<boolean> {
+    const order = (await this.peekWorkers({ spare, peek: true }, (r) => r.idle)).sort(
+      (a, b) => reclaimRank(a.idle) - reclaimRank(b.idle) || a.idle.since - b.idle.since,
     );
-    const order = peeks
-      .flatMap(({ w, idle }) => (idle ? [{ w, idle }] : []))
-      .sort((a, b) => reclaimRank(a.idle) - reclaimRank(b.idle) || a.idle.since - b.idle.since);
-    for (const { w } of order) if ((await this.askBrains(w, { spare }))?.closed) return true;
-    return false;
+    const closeNext = async () => {
+      for (let next = order.shift(); next; next = order.shift())
+        if ((await this.askBrains(next.w, { spare }))?.closed) return true;
+      return false;
+    };
+    // Beside another that closes, the waiting turn's own session stays open: it may be enough without it.
+    const others = order.filter((o) => !o.idle.spare).length;
+    const closed = await Promise.all(Array.from({ length: Math.max(1, Math.min(count, others)) }, closeNext));
+    return closed.includes(true);
   }
 
   /** No idle CLI was left to close: the least recently used idle agent's browser across the workers closes instead. */
   async reclaimBrowsers(): Promise<boolean> {
-    const workers = [...this.workers.values()].filter((w) => w.ready);
-    const peeks = await Promise.all(
-      workers.map(async (w) => ({ w, since: (await this.askBrains(w, { peek: true, browser: true }))?.browserIdle })),
-    );
-    const order = peeks.flatMap(({ w, since }) => (since === undefined ? [] : [{ w, since }]));
-    order.sort((a, b) => a.since - b.since);
+    const order = await this.peekWorkers({ peek: true, browser: true }, (r) => r.browserIdle);
+    order.sort((a, b) => a.idle - b.idle);
     for (const { w } of order) if ((await this.askBrains(w, { browser: true }))?.closed) return true;
     return false;
+  }
+
+  /** The workers with something idle to close: all that answer in time, or by `RECLAIM_PEEK_GRACE_MS` after the first. */
+  private async peekWorkers<T>(
+    ask: { spare?: string; peek: true; browser?: boolean },
+    idleOf: (reply: BrainReclaimed) => T | undefined,
+  ): Promise<{ w: Worker; idle: T }[]> {
+    const found: { w: Worker; idle: T }[] = [];
+    let grace: ReturnType<typeof setTimeout> | undefined;
+    await new Promise<void>((resolve) => {
+      const workers = [...this.workers.values()].filter((w) => w.ready);
+      const asks = workers.map(async (w) => {
+        const reply = await this.askBrains(w, ask);
+        const idle = reply ? idleOf(reply) : undefined;
+        if (idle === undefined) return;
+        found.push({ w, idle });
+        grace ??= setTimeout(resolve, RECLAIM_PEEK_GRACE_MS);
+      });
+      void Promise.all(asks).then(() => resolve());
+    });
+    clearTimeout(grace);
+    return [...found];
   }
 
   /** Whether the session `key` (`brainKey`) has an open CLI in its agent's worker. */
@@ -1704,7 +1728,8 @@ export class Supervisor {
     e.upload ??= { parts: [], size: 0, sent: false };
     const u = e.upload;
     if (u.sent) return;
-    const max = Math.max(0, Math.floor(Number(req.maxBytes) || 0));
+    // One request's body: a whole small file, a folder's .zip or one part. Root holds it, so no worker makes it larger.
+    const max = Math.min(FOLDER_ZIP_BYTES, Math.max(0, Math.floor(Number(req.maxBytes) || 0)));
     if (f.type === "upload.chunk") {
       const bytes = typeof f.data === "string" ? Buffer.from(f.data, "base64") : Buffer.alloc(0);
       u.size += bytes.length;
@@ -1723,7 +1748,11 @@ export class Supervisor {
             body: JSON.stringify({ error: { message: `The file is larger than ${max} bytes` } }),
           })
         : this.upload(req, body, f, e.scope.signal);
-    void reply.then((r) => this.send(w, { type: "upload.reply", uploadId, ...r }));
+    void reply.then((r) => {
+      // A step of an upload in parts: the next one's bytes come after its answer.
+      if (typeof f.step === "string") e.upload = undefined;
+      this.send(w, { type: "upload.reply", uploadId, ...r });
+    });
   }
 
   /** While a turn runs in the worker none of its CLIs is parked: root knows before the worker does. */
@@ -1897,13 +1926,17 @@ export class Supervisor {
 
   /** To the request's upload on the server this computer is paired with, with the machine token; from the worker only the file's name, type and hash. */
   private async upload(req: Push, body: Buffer, end: Record<string, unknown>, signal: AbortSignal) {
-    const target = uploadUrl(this.opts.server, req.url);
-    if (!target) return { error: "The upload URL must be http(s)" };
+    const base = uploadUrl(this.opts.server, req.url);
+    if (!base) return { error: "The upload URL must be http(s)" };
+    // Only the steps an upload has: from the worker comes which one, never an address.
+    const step = typeof end.step === "string" ? pushStep(end.step) : { method: "PUT", path: "" };
+    if (!step) return { error: "Unknown upload step" };
+    const target = `${base}${step.path}`;
     const doFetch: FetchLike = this.opts.fetch ?? ((url, init) => fetch(url, init));
     const sha256 = typeof end.sha256 === "string" && /^[0-9a-f]{64}$/.test(end.sha256) ? end.sha256 : "";
     try {
       const res = await doFetch(target, {
-        method: "PUT",
+        method: step.method,
         body: body as unknown as RequestInit["body"],
         headers: {
           authorization: `Bearer ${this.opts.token}`,

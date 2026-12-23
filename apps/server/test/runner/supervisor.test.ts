@@ -760,6 +760,72 @@ test("a cancel reaches only the worker that runs that request", async () => {
   expect(await errorCode(() => pending)).toBe("internal");
 });
 
+test("room for a turn: once a worker has an idle CLI to close, one slow to answer holds it only briefly", async () => {
+  const t = setup({ reclaimMs: 5_000 });
+  t.sup.boot();
+  t.sup.attach();
+  const runs = [ANA, BIA].map((a) => handleRequest(t.ctx, exec(a, "sleep 100"), scope().scope));
+  await waitFor(() => t.workers.length === 2);
+  for (const w of t.workers) w.hello();
+  const ana = t.last(ANA.id);
+  const bia = t.last(BIA.id);
+  const asks = (w: FakeWorker) => w.of("brain.reclaim");
+  const from = Date.now();
+  const closed = t.sup.reclaimBrains();
+  await waitFor(() => asks(ana).length === 1 && asks(bia).length === 1);
+  ana.send({
+    type: "brain.reclaimed",
+    reclaimId: asks(ana)[0]?.reclaimId,
+    closed: false,
+    idle: { since: 1, spare: false },
+  });
+  await waitFor(() => asks(ana).length === 2);
+  ana.send({ type: "brain.reclaimed", reclaimId: asks(ana)[1]?.reclaimId, closed: true });
+  expect(await closed).toBe(true);
+  expect(Date.now() - from).toBeLessThan(2_000);
+
+  // Several to close: one of each worker's at the same time, the second asked before the first one answers.
+  const several = t.sup.reclaimBrains(undefined, 4);
+  await waitFor(() => asks(ana).length === 3 && asks(bia).length === 2);
+  for (const [w, n] of [
+    [ana, 2],
+    [bia, 1],
+  ] as const) {
+    const idle = { since: n, spare: false };
+    w.send({ type: "brain.reclaimed", reclaimId: asks(w)[n]?.reclaimId, closed: false, idle });
+  }
+  await waitFor(() => asks(ana).length === 4 && asks(bia).length === 3);
+  ana.send({ type: "brain.reclaimed", reclaimId: asks(ana)[3]?.reclaimId, closed: true });
+  bia.send({ type: "brain.reclaimed", reclaimId: asks(bia)[2]?.reclaimId, closed: true });
+  expect(await several).toBe(true);
+
+  // Beside another that closes, the waiting turn's own session stays open.
+  const own = t.sup.reclaimBrains("ana:s1", 4);
+  await waitFor(() => asks(ana).length === 5 && asks(bia).length === 4);
+  ana.send({
+    type: "brain.reclaimed",
+    reclaimId: asks(ana)[4]?.reclaimId,
+    closed: false,
+    idle: { since: 1, spare: true },
+  });
+  bia.send({
+    type: "brain.reclaimed",
+    reclaimId: asks(bia)[3]?.reclaimId,
+    closed: false,
+    idle: { since: 2, spare: false },
+  });
+  await waitFor(() => asks(bia).length === 5);
+  bia.send({ type: "brain.reclaimed", reclaimId: asks(bia)[4]?.reclaimId, closed: true });
+  expect(await own).toBe(true);
+  expect(asks(ana)).toHaveLength(5);
+  for (const [w, q] of [
+    [ana, await requestOn(ana)],
+    [bia, await requestOn(bia)],
+  ] as const)
+    w.send({ type: "result", id: q.id, ok: true, data: execDone });
+  await Promise.all(runs);
+});
+
 test("room for a turn: root closes one idle CLI, the least recently used across workers, the waiting session's last; a silent worker doesn't hold it", async () => {
   const t = setup({ reclaimMs: 200 });
   t.sup.boot();
@@ -1810,6 +1876,44 @@ test("push: the worker's bytes go out from here with the machine token, only to 
   expect(await errorCode(() => odd)).toBe("upload_failed");
 });
 
+test("push in parts: each step goes to its own address under the upload, one after the other; no other step does", async () => {
+  const sent: string[] = [];
+  const fetch: FetchLike = async (url, init) => {
+    sent.push(`${init.method} ${url} ${Buffer.from(init.body as Uint8Array).toString()}`);
+    return new Response("{}", { status: 200 });
+  };
+  const t = setup({ fetch, server: "http://127.0.0.1:3000" });
+  t.sup.boot();
+  t.sup.attach();
+  const uploadId = "11111111-1111-4111-8111-111111111111";
+  const url = "https://agentes.test/api/machines/uploads/1";
+  const req = { op: "push", path: "a.bin", url, uploadId, maxBytes: 1000, partSize: 4, agent: ANA } as MachineRequest;
+  const push = handleRequest(t.ctx, req, scope().scope);
+  await waitFor(() => t.workers.length === 1);
+  const ana = t.last(ANA.id);
+  ana.hello();
+  const q = await requestOn(ana);
+  const steps = ["start", "1", "2", "finish", "../../../accounts", "0"];
+  for (const [i, step] of steps.entries()) {
+    ana.send({ type: "upload.chunk", uploadId, data: Buffer.from(step).toString("base64") });
+    ana.send({ type: "upload.end", uploadId, contentType: "", name: "", sha256: "", step });
+    await waitFor(() => ana.of("upload.reply").length === i + 1);
+  }
+  const at = "http://127.0.0.1:3000/api/machines/uploads/1";
+  expect(sent).toEqual([
+    `POST ${at}/parts start`,
+    `PUT ${at}/parts/1 1`,
+    `PUT ${at}/parts/2 2`,
+    `POST ${at}/finish finish`,
+  ]);
+  expect(ana.of("upload.reply").slice(4)).toEqual([
+    { type: "upload.reply", uploadId, error: "Unknown upload step" },
+    { type: "upload.reply", uploadId, error: "Unknown upload step" },
+  ]);
+  ana.send({ type: "result", id: q.id, ok: true, data: {} });
+  await push;
+});
+
 test("a worker gets its agent's desktop from root only while it serves a request the server sent that uses it", async () => {
   const asked: [AgentScope, string][] = [];
   const desktop: WorkerDesktop = {
@@ -2776,6 +2880,44 @@ test.if(posix)(
     expect(await done).toBe(0);
   },
 );
+
+test.if(posix)("a worker asks for a turn's tools as its bridge opens, before the CLI dials", async () => {
+  const agentHome = tempDir("agent-home-");
+  const ownHome = tempDir("worker-home-");
+  dirs.push(agentHome, ownHome);
+  const input = new PassThrough();
+  const output = new PassThrough();
+  const frames: Got[] = [];
+  readLines(
+    output,
+    1 << 26,
+    (line) => frames.push(JSON.parse(line) as Got),
+    () => {},
+  );
+  const of = (type: string) => frames.filter((f) => f.type === type);
+  const done = runWorker({ agentId: ANA.id, home: ownHome, dir: agentHome, input, output, log: () => {} });
+  try {
+    const send = (f: object) => input.write(`${JSON.stringify(f)}\n`);
+    await waitFor(() => of("hello").length === 1);
+    send({ type: "welcome", machineId: ANA.id, name: "ag-a1b2c3d4", heartbeatMs: 25_000 });
+    send({ type: "worker.state", ...STATE });
+    const process = "proc-0001";
+    const bridge = { type: "bridge.token", process, token: "bridge-token-0001", agent: ANA, session: "session-0001" };
+    // The process between turns: no run, so there is no list to ask for.
+    send({ ...bridge, cwd: agentHome });
+    await waitFor(() => of("bridge.ready").length === 1);
+    expect(of("mcp.list")).toEqual([]);
+    // A turn begins. No CLI ever connects here, so only the worker itself can be asking.
+    send({ ...bridge, cwd: agentHome, runId: "run-ana-0001", serverToken: "agr_ana-token-0000000000" });
+    await waitFor(() => of("bridge.ready").length === 2);
+    await waitFor(() => of("mcp.list").length === 1);
+    expect(of("bridge.ready").some((f) => "error" in f)).toBe(false);
+    expect(of("mcp.list")[0]).toMatchObject({ taskId: "run-ana-0001", token: "agr_ana-token-0000000000" });
+  } finally {
+    input.end();
+    await done;
+  }
+});
 
 test.if(posix)(
   "a system-mode runner: hello lists its workers' tasks, agents' requests go to their workers, pause stops new work first",
@@ -4099,12 +4241,10 @@ test.if(posix)("three idle samples clear the exit IP until an agent context resu
     await sample();
     await sample();
     expect(socket.of("pong")).toHaveLength(observed);
-    // Nothing the pages show changed: not written again.
-    expect(pageUpdates.mock.calls).toHaveLength(written);
-    const updated = pageUpdates.mock.calls.length;
     await sample();
     expect(socket.of("pong").at(-1)?.egress).toEqual({ ip: null });
-    expect(pageUpdates.mock.calls.length).toBeGreaterThan(updated);
+    // The pages never show the address: none is written again for it.
+    expect(pageUpdates.mock.calls).toHaveLength(written);
     expect(probes).toBe(sampled);
     expect(workers).toBe(0);
     await sample();
