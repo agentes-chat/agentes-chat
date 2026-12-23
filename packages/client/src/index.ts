@@ -399,6 +399,7 @@ export {
   widgetWaiting,
   widgetWaitOf,
   widgetWaitText,
+  withEditRoles,
   withRoleShare,
 } from "./dashboards";
 export {

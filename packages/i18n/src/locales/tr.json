@@ -11741,6 +11741,8 @@
       "placeholder": "Örneğin: her pazartesi destek gelen kutusundaki iade taleplerini almak, 7 gün içinde olup olmadıklarını kontrol etmek ve her müşteriye yanıt vermek.",
       "who": "Kim bilecek",
       "nobody": "Henüz ajan yok",
+      "forTeam": "Tüm ekip",
+      "forMe": "Yalnızca ben",
       "haveOne": "Hazırda bir tane var mı?",
       "link": "GitHub bağlantısı",
       "zip": ".zip dosyası",

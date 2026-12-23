@@ -12839,6 +12839,9 @@ export const en = {
         "E.g.: every Monday, take the refund requests from the support inbox, check they're within 7 days and answer each customer.",
       who: "Who will know it",
       nobody: "No agent yet",
+      /** The choices of the server's question, who a skill made in the chat is for. */
+      forTeam: "The whole team",
+      forMe: "Just me",
       haveOne: "Have one ready?",
       link: "GitHub link",
       zip: ".zip file",

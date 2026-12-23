@@ -12227,6 +12227,8 @@
       "placeholder": "Ex. : chaque lundi, récupérer les demandes de remboursement dans la boîte du support, vérifier qu'elles datent de moins de 7 jours et répondre à chaque client.",
       "who": "Qui va l'apprendre",
       "nobody": "Aucun agent pour l'instant",
+      "forTeam": "Toute l'équipe",
+      "forMe": "Moi seulement",
       "haveOne": "Vous en avez une toute prête ?",
       "link": "Lien GitHub",
       "zip": "Fichier .zip",

@@ -11808,6 +11808,8 @@
       "placeholder": "Z. B.: Jeden Montag die Erstattungsanfragen aus dem Support-Postfach holen, prüfen, ob sie innerhalb von 7 Tagen liegen, und jedem Kunden antworten.",
       "who": "Wer ihn lernt",
       "nobody": "Noch kein Agent",
+      "forTeam": "Das ganze Team",
+      "forMe": "Nur ich",
       "haveOne": "Hast du schon einen fertigen?",
       "link": "GitHub-Link",
       "zip": ".zip-Datei",
