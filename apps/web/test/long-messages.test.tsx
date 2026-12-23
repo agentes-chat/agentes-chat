@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { ApiError, keys, type Message } from "@agenteschat/client";
+import { type ApiClient, ApiError, keys, type Message } from "@agenteschat/client";
 import { LONG_MESSAGE, MAX_MESSAGE_LENGTH } from "@agenteschat/client/lib/message-length";
 import { applyStyles, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
@@ -81,11 +81,13 @@ const said = (id: string, who: string, body: string, minutes: number, extra: Par
     ...extra,
   }) as Message;
 
-const open = async (state = seedState()) => {
+const open = async (state = seedState(), prepare?: (api: ApiClient) => Promise<void>) => {
   const prefs = state.me?.organizations[0]?.chatPrefs;
   comfortable(state);
   withChatPrefs(state, { ...state.me?.organizations[0]?.chatPrefs, ...prefs });
-  const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+  const api = createFakeApi(state);
+  await prepare?.(api);
+  const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
   await settle(10);
   return { ...r, state };
 };
@@ -95,6 +97,37 @@ const row = (id: string) => {
   return el;
 };
 const composer = () => screen().getByRole("combobox", { name: /Mensagem para/ }) as HTMLTextAreaElement;
+
+/** The page's resize observers, held to be told by hand: `list().grow` makes the conversation that tall. */
+const watchSizes = () => {
+  const native = globalThis.ResizeObserver;
+  const observers: ResizeObserverCallback[] = [];
+  globalThis.ResizeObserver = class {
+    constructor(cb: ResizeObserverCallback) {
+      observers.push(cb);
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  return {
+    list: () => {
+      const log = screen().getByRole("region", { name: "Mensagens" });
+      let height = 2000;
+      Object.defineProperty(log, "scrollHeight", { configurable: true, get: () => height });
+      Object.defineProperty(log, "clientHeight", { configurable: true, value: 500 });
+      const grow = (to: number) =>
+        act(async () => {
+          height = to;
+          for (const cb of observers) cb([], {} as ResizeObserver);
+        });
+      return { log, grow };
+    },
+    undo: () => {
+      globalThis.ResizeObserver = native;
+    },
+  };
+};
 
 describe("a tall message in the conversation", () => {
   const body = `${TALL}\n\n${Array.from({ length: 80 }, (_, i) => `Linha ${i + 1} com **números**.`).join("\n\n")}`;
@@ -196,34 +229,17 @@ describe("a tall message in the conversation", () => {
   });
 
   test("opening it lets go of the end: what grows below no longer pulls the list from the words", async () => {
-    const native = globalThis.ResizeObserver;
-    const observers: ResizeObserverCallback[] = [];
-    globalThis.ResizeObserver = class {
-      constructor(cb: ResizeObserverCallback) {
-        observers.push(cb);
-      }
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    } as unknown as typeof ResizeObserver;
+    const sizes = watchSizes();
     try {
       await open(seedState({ messages: [said("a1", ADA_ID, body, 2), later] }));
-      const log = screen().getByRole("region", { name: "Mensagens" });
-      let height = 2000;
-      Object.defineProperty(log, "scrollHeight", { configurable: true, get: () => height });
-      Object.defineProperty(log, "clientHeight", { configurable: true, value: 500 });
-      const grow = (to: number) =>
-        act(async () => {
-          height = to;
-          for (const cb of observers) cb([], {} as ResizeObserver);
-        });
+      const { log, grow } = sizes.list();
       await grow(2100);
       expect(log.scrollTop).toBe(2100);
       await act(async () => fireEvent.click(within(row("a1")).getByRole("button", { name: "Ver mais" })));
       await grow(4100);
       expect(log.scrollTop).toBe(2100);
     } finally {
-      globalThis.ResizeObserver = native;
+      sizes.undo();
     }
   });
 
@@ -357,6 +373,52 @@ describe("a block taller than its card", () => {
       await act(async () => void window.dispatchEvent(new MessageEvent("message", { data, source })));
     }, 900);
     unwatch();
+  });
+
+  test("an agent's page grows down from where it is opened, and stays while it is near the list's edge", async () => {
+    const roots: unknown[] = [];
+    const native = globalThis.IntersectionObserver;
+    globalThis.IntersectionObserver = class {
+      constructor(
+        private readonly answer: IntersectionObserverCallback,
+        private readonly options?: IntersectionObserverInit,
+      ) {}
+      observe(target: Element) {
+        if (!target.querySelector(":scope > .live-block__view")) return;
+        roots.push(this.options?.root);
+        this.answer([{ isIntersecting: true, target } as IntersectionObserverEntry], this as never);
+      }
+      unobserve() {}
+      disconnect() {}
+      takeRecords = () => [];
+    } as unknown as typeof IntersectionObserver;
+    const sizes = watchSizes();
+    const unstyle = applyStyles(await appCss());
+    try {
+      const state = seedState({ messages: [] });
+      await open(state, async (api) => {
+        const { id } = await api.artifacts.create(ORG_ID, {
+          title: "Jogo",
+          channelId: ENG_ID,
+          content: { kind: "block", subtitle: "", html: "<p>oi</p>" },
+        });
+        state.messages.push(said("b1", ADA_ID, "Pronto.", 2, { meta: { artifacts: [{ id, version: 1 }] } }));
+      });
+      const { log, grow } = sizes.list();
+      await grow(2100);
+      expect(log.scrollTop).toBe(2100);
+      await act(async () => fireEvent.click(within(row("b1")).getByRole("button", { name: "Abrir bloco" })));
+      await grow(2460);
+      expect(log.scrollTop).toBe(2100);
+      // Near the list that scrolls: the window's own margin never reaches past what the list cuts.
+      expect(roots.every((root) => root === log) && roots.length).toBe(1);
+      await settle(4);
+      expect(row("b1").querySelector("iframe")).not.toBeNull();
+    } finally {
+      sizes.undo();
+      unstyle();
+      globalThis.IntersectionObserver = native;
+    }
   });
 });
 

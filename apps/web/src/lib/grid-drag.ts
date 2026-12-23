@@ -133,7 +133,7 @@ function placed(ids: readonly string[], id: string, index: number) {
 }
 
 /** The element that scrolls the page under the grid (the work area, else the document). */
-function scrollerOf(el: HTMLElement | null): HTMLElement | null {
+export function scrollerOf(el: HTMLElement | null): HTMLElement | null {
   for (let p = el?.parentElement; p; p = p.parentElement) {
     const o = getComputedStyle(p).overflowY;
     if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight) return p;
