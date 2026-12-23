@@ -1,7 +1,8 @@
 import { beforeEach, expect, test } from "bun:test";
-import { type ReactNode, useState } from "react";
+import { type BatchInviteResult, type InvitationWithStatus, NetworkError } from "@agenteschat/client";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
-import { tell } from "../native";
+import { hear, tell } from "../native";
 import {
   ENG_ID,
   field,
@@ -19,6 +20,8 @@ import {
 } from "../render";
 
 const { SectionSheetStack } = await import("../../src/features/dock/SectionSheet");
+const { InvitePeopleScreen } = await import("../../src/features/members/InvitePeople");
+const { EditInvitationScreen } = await import("../../src/features/members/InviteEdit");
 const { NewIssueForm } = await import("../../src/features/issues/NewIssueForm");
 const { markSignedIn, orgValueName, placeKey, setServer } = await import("../../src/lib/server");
 const { writeValue } = await import("../../src/lib/storage");
@@ -34,25 +37,35 @@ const CHAT = "c-other";
 const Where = () => <output>{useOrg().org?.name}</output>;
 const workspace = () => on().getByRole("status", { hidden: true }).textContent;
 
-/** The section's sheet slides away, whoever closed it. */
-let sheetGone = async () => {};
+/** The section's sheet has slid away, where the app closed it or the person flicked it down (`flicked`). */
+let sheetGone = async (_flicked = false) => {};
 function InSheet({ children }: { children?: ReactNode }) {
   const [up, setUp] = useState(true);
-  sheetGone = async () => {
-    await act(async () => setUp(false));
-    await settle();
+  const closed = useRef(false);
+  useEffect(() => {
+    const { remove } = hear("sheet closed", () => {
+      closed.current = true;
+    });
+    return remove;
+  }, []);
+  sheetGone = async (flicked = false) => {
+    if (closed.current || flicked) await act(async () => setUp(false));
+    await settle(8);
   };
   return up ? <SectionSheetStack screenOptions={() => ({})}>{children}</SectionSheetStack> : null;
 }
 
 beforeEach(() => writeValue(orgValueName(placeKey()), ORG_ID));
-async function open(first: ReactNode) {
+async function open(first: ReactNode, server: NonNullable<Parameters<typeof show>[1]>["server"] = () => {}) {
   const state = seedState();
   const [own] = state.me?.organizations ?? [];
   if (own) state.me?.organizations.push({ ...own, id: OTHER, name: "Globex" });
   const screens = {
     "/issues/new": NewIssueForm,
+    "/invite-edit": EditInvitationScreen,
+    "/invite-people": InvitePeopleScreen,
     "/link": LinkScreen,
+    "/sheet": SheetForm,
     "/chat/[channelId]": () => <p>A conversation</p>,
   };
   await show(
@@ -60,7 +73,7 @@ async function open(first: ReactNode) {
       <Where />
       <Stacked first={first} screens={screens} />
     </PushProvider>,
-    { state },
+    { state, server },
   );
 }
 const go = async (href: string) => {
@@ -73,12 +86,12 @@ const pushedForm = async () => {
   await go("/issues/new");
   sheetGone = async () => {};
 };
-const sheetForm = () =>
-  open(
-    <InSheet>
-      <NewIssueForm />
-    </InSheet>,
-  );
+const SheetForm = () => (
+  <InSheet>
+    <NewIssueForm />
+  </InSheet>
+);
+const sheetForm = () => open(<SheetForm />);
 
 let taps = 0;
 /** Taps a notification about a conversation of the other workspace, on this server or another one. */
@@ -109,7 +122,7 @@ test.each([
     await press("Keep editing");
     expect([asking(), workspace(), field("Title").value]).toEqual([0, "Acme", "Ship it"]);
     await type("Title", "");
-    await sheetGone();
+    await sheetGone(true);
     expect([workspace(), chats()]).toEqual(["Acme", []]);
 
     await form();
@@ -119,10 +132,79 @@ test.each([
     await press("Discard");
     expect(asking()).toBe(0);
     await sheetGone();
-    await settle(8);
     expect([workspace(), chats().length, phone.opened.at(-1)]).toEqual(["Globex", 1, chats()[0]]);
+    // Nothing of the workspace left is under it.
+    await swipeBack();
+    expect(on().queryByLabelText("Title")).toBeNull();
   },
 );
+
+test("a form in a section's sheet and one under it are each asked about, the one in front first, then it opens once", async () => {
+  await pushedForm();
+  await type("Title", "Under");
+  await go("/sheet");
+  await type("Title", "In front");
+  await tapNotification();
+  await press("Discard");
+  expect([asking(), workspace(), chats()]).toEqual([1, "Acme", []]);
+  await press("Keep editing");
+  await sheetGone();
+  expect([asking(), workspace(), chats(), field("Title").value]).toEqual([0, "Acme", [], "In front"]);
+
+  await pushedForm();
+  await type("Title", "Under");
+  await go("/sheet");
+  await type("Title", "In front");
+  await tapNotification();
+  await press("Discard");
+  await press("Discard");
+  await sheetGone();
+  expect([asking(), workspace(), chats().length]).toEqual([0, "Globex", 1]);
+});
+
+test.each([
+  ["went through, it opens once, in place of the way back", true],
+  ["failed, the invitation stays to send again and nothing opens later", false],
+])("a notification of another workspace while an invitation is sent waits for it: %s", async (_, sends) => {
+  let answers = Promise.withResolvers<BatchInviteResult[]>();
+  await open(<p>Chats</p>, (api) => {
+    api.orgs.inviteMany = async () => answers.promise;
+  });
+  await go("/invite-people");
+  await type("To", "ana@example.com");
+  await press("Invite 1 person");
+  await tapNotification();
+  expect([workspace(), chats()]).toEqual(["Acme", []]);
+  const went = () => answers.resolve([{ email: "ana@example.com", status: "invited" }] as BatchInviteResult[]);
+  if (sends) went();
+  else answers.reject(new NetworkError(new Error("offline")));
+  await settle(8);
+  const { back } = phone;
+  if (sends) return expect([workspace(), chats().length, back]).toEqual(["Globex", 1, 0]);
+  expect([workspace(), chats(), back]).toEqual(["Acme", [], 0]);
+  // Sent again, it only goes back.
+  answers = Promise.withResolvers();
+  await press("Invite 1 person");
+  went();
+  await settle(8);
+  expect([workspace(), chats(), phone.back]).toEqual(["Acme", [], 1]);
+});
+
+test("a notification of another workspace while an expired invitation is renewed opens once it is", async () => {
+  const renewed = Promise.withResolvers<{ url: string; expiresAt: string }>();
+  const invitation = { id: "i1", email: "ana@example.com", expiresAt: "2026-01-05T12:00:00.000Z" };
+  await open(<p>Chats</p>, (api) => {
+    api.orgs.allInvitations = async () => [invitation as InvitationWithStatus];
+    api.orgs.resendInvitation = () => renewed.promise;
+  });
+  await go("/invite-edit?id=i1");
+  await press("Renew");
+  await tapNotification();
+  expect([workspace(), chats()]).toEqual(["Acme", []]);
+  renewed.resolve({ url: "https://chat.example.com/i/1", expiresAt: "2099-01-05T12:00:00.000Z" });
+  await settle(8);
+  expect([workspace(), chats().length]).toEqual(["Globex", 1]);
+});
 
 test("a notification of another workspace over a section's sheet opens its screen, not Chats after it", async () => {
   await open(<InSheet />);
@@ -144,7 +226,13 @@ test("a notification from another server over a form not saved asks before the a
   await tapNotification(there);
   await press("Discard");
   await until(() => expect(placeKey()).toBe(there));
-  expect(asking()).toBe(0);
+  expect([asking(), chats()]).toEqual([0, []]);
+  // The app is drawn anew on that server, and the notification opens there, once.
+  for (const opens of [1, 0]) {
+    await open(<p>Chats</p>);
+    await settle(8);
+    expect([workspace(), chats().length]).toEqual(["Globex", opens]);
+  }
   await act(() => setServer(here));
 });
 

@@ -118,7 +118,7 @@ export const phone = {
 
 /** What the phone tells the app as it happens, by name: a listener a test calls with `tell`. */
 const heard = new Map<string, Set<(what?: unknown) => void>>();
-const hear = (event: string, run: (what?: unknown) => void) => {
+export const hear = (event: string, run: (what?: unknown) => void) => {
   const all = heard.get(event) ?? new Set();
   heard.set(event, all.add(run));
   return { remove: () => void all.delete(run) };
@@ -763,7 +763,9 @@ const navigation = only("navigation", {
   },
   addListener: (event: string, run: () => void) => hear(event, run).remove,
   dispatch: ({ type }: { type: string }) => {
-    if (type === "DISMISS" || type === "POP_TO") phone.back++;
+    if (type !== "DISMISS" && type !== "POP_TO") return;
+    phone.back++;
+    tell("sheet closed");
   },
   goBack: router.back,
   getParent: () => undefined,

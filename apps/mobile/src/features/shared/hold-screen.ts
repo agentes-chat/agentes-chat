@@ -1,8 +1,11 @@
 import { usePreventRemove } from "expo-router";
-import { createContext, useContext, useLayoutEffect, useRef } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef } from "react";
 
-/** What a screen held does as it would go: it asks, or nothing. `repeat` lets it go. */
-export type OnLeave = (leaving: { repeat: () => void }) => void;
+/**
+ * What a screen held does as it would go: it asks, or nothing. `repeat` lets it go. `away`: more than a step back takes
+ * it (its sheet flicked away, a notification or a link that moves the app).
+ */
+export type OnLeave = (leaving: { repeat: () => void; away?: boolean }) => void;
 
 /** Every screen held now, wherever it is. */
 const held = new Set<OnLeave>();
@@ -64,6 +67,7 @@ export function useHoldScreen(on: boolean, onLeave: OnLeave) {
     if (!on) return;
     return hold(({ repeat }) =>
       latest.current({
+        away: true,
         repeat: () => {
           letGo();
           repeat();
@@ -71,4 +75,29 @@ export function useHoldScreen(on: boolean, onLeave: OnLeave) {
       }),
     );
   }, [on, hold, letGo]);
+}
+
+/**
+ * While `busy` (it sends, it saves), this screen doesn't go, and has nothing to ask: back does nothing, and what would
+ * take it away waits (the last one, of several). The function returned is called once it went through, with the
+ * screen's own way back if it leaves then: what waits goes in its place. When it isn't called (it failed), the screen
+ * stays with what wasn't sent, and nothing opens later.
+ */
+export function useHoldWhileBusy(busy: boolean) {
+  const through = useRef(false);
+  const waiting = useRef<(() => void) | null>(null);
+  useHoldScreen(busy, ({ repeat, away }) => {
+    if (through.current) repeat();
+    else if (away) waiting.current = repeat;
+  });
+  useEffect(() => {
+    if (busy) return;
+    through.current = false;
+    waiting.current = null;
+  }, [busy]);
+  return useCallback((back?: () => void) => {
+    // Called before the screen has seen it end: still held.
+    through.current = true;
+    (waiting.current ?? back)?.();
+  }, []);
 }
