@@ -4057,7 +4057,7 @@ export const ptBR = {
         settings: "{{name}}: {{what}}. {{usual}} Veja o motivo e proponha uma mudança nas configurações.",
       },
     },
-    skip: "Agora não",
+    skip: "Dispensar",
     skipped: "Dispensada",
     less: "Menos disso",
     lessDone: "Sem mais avisos assim. Para voltar, me peça.",

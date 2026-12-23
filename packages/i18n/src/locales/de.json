@@ -3771,7 +3771,7 @@
         "settings": "{{name}}: {{what}}. {{usual}} Finde den Grund und schlag eine Änderung der Einstellungen vor."
       }
     },
-    "skip": "Jetzt nicht",
+    "skip": "Verwerfen",
     "skipped": "Verworfen",
     "less": "Weniger davon",
     "lessDone": "Keine mehr davon. Sag mir, wenn du sie wieder möchtest.",

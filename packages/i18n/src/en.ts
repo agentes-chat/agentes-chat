@@ -4343,7 +4343,7 @@ export const en = {
       },
     },
     /** Puts one suggestion away for good, and what its row says once it was. */
-    skip: "Not now",
+    skip: "Dismiss",
     skipped: "Dismissed",
     /** On every row: that kind of row stops coming to this person, and what the row says once it did. */
     less: "Less of this",

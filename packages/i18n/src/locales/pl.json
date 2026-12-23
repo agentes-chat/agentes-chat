@@ -4086,7 +4086,7 @@
         "settings": "{{name}}: {{what}}. {{usual}} Sprawdź dlaczego i zaproponuj zmianę ustawień."
       }
     },
-    "skip": "Nie teraz",
+    "skip": "Odrzuć",
     "skipped": "Odrzucono",
     "less": "Mniej takich",
     "lessDone": "Koniec z takimi powiadomieniami. Poproś mnie, jeśli chcesz je przywrócić.",

@@ -3762,7 +3762,7 @@
         "settings": "{{name}}: {{what}}. {{usual}} Nedenine bak ve ayarlarında bir değişiklik öner."
       }
     },
-    "skip": "Şimdi değil",
+    "skip": "Yok say",
     "skipped": "Yok sayıldı",
     "less": "Bunlardan daha az",
     "lessDone": "Bunun gibi başka bildirim yok. Geri istersen bana söyle.",

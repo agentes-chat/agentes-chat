@@ -17,7 +17,7 @@ import {
   studioApps,
   studioVideo,
 } from "../stories/chat/agent-package";
-import { toastAction, whoCheck } from "./catalog";
+import { openMenu, toastAction, whoCheck } from "./catalog";
 import { createFakeApi, LODI_ID, meWithRole, ORG_ID, seedDm, seedState, withRightHand } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -118,8 +118,8 @@ test("the Lodi package shows its avatars, reviews everything with a box and an e
   // Totals describe the whole package. They belong below its contents, away from the selected portrait.
   expect(group().queryByRole("term")).toBeNull();
   const install = group().getByRole("button", { name: "Instalar pacote" });
-  expect(install.matches(".ac-btn--primary.ac-btn--block")).toBe(true);
-  expect(group().getByRole("button", { name: "Agora não" })).toBeTruthy();
+  expect(install.matches(".ac-btn--primary")).toBe(true);
+  expect(group().getByRole("button", { name: "Mais opções" })).toBeTruthy();
   const portrait = (name: string) => group().getByRole("button", { name });
   expect(portrait("Luma").getAttribute("aria-pressed")).toBe("true");
   await click(portrait("Cadu"));
@@ -244,7 +244,8 @@ test("a larger package keeps the position with the arrows as the selected agent 
   expect(card.getByText("Copywriting")).toBeTruthy();
   expect(card.queryByText("pacing")).toBeNull();
   expect(card.queryByRole("term")).toBeNull();
-  await click(card.getByRole("button", { name: "Agora não" }));
+  await openMenu("Mais opções", screen().getByRole("group", { name: "Pacote de agentes" }));
+  await click(screen().getByRole("menuitem", { name: "Agora não" }));
   expect(screen().getByText(/Pacote descartado/)).toBeTruthy();
   expect(screen().queryByRole("button", { name: "Instalar pacote" })).toBeNull();
 });

@@ -3922,7 +3922,7 @@
         "settings": "{{name}}: {{what}}. {{usual}} Guarda il motivo e proponi una modifica alle sue impostazioni."
       }
     },
-    "skip": "Non ora",
+    "skip": "Ignora",
     "skipped": "Ignorata",
     "less": "Meno di questo",
     "lessDone": "Niente più avvisi così. Chiedimelo se li rivuoi.",

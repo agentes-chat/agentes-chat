@@ -3609,7 +3609,7 @@
         "settings": "{{name}}: {{what}}. {{usual}} Cari tahu sebabnya dan usulkan perubahan pada pengaturannya."
       }
     },
-    "skip": "Jangan sekarang",
+    "skip": "Abaikan",
     "skipped": "Diabaikan",
     "less": "Kurangi yang seperti ini",
     "lessDone": "Tidak ada lagi yang seperti ini. Minta saya jika ingin mengembalikannya.",

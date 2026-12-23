@@ -3923,7 +3923,7 @@
         "settings": "{{name}}: {{what}}. {{usual}} Revisa el motivo y propón un cambio en su configuración."
       }
     },
-    "skip": "Ahora no",
+    "skip": "Descartar",
     "skipped": "Descartada",
     "less": "Menos de esto",
     "lessDone": "No más avisos así. Pídemelo si los quieres de vuelta.",

@@ -143,7 +143,7 @@ test("the week's card: no counts of work done, the suggestions marked under thei
   // No row has a button of its own: the footer's one applies what is marked, as the person.
   expect(within(group).queryByRole("button", { name: "Criar rotina" })).toBeNull();
   expect(within(group).queryByRole("button", { name: "Liberar em paralelo" })).toBeNull();
-  await click(within(group).getByRole("button", { name: "Aplicar as 2" }));
+  await click(within(group).getByRole("button", { name: "Aplicar 2 sugestões" }));
   const sent = s.calls.filter((c) => c.method === "orgs.actOnTeamWeek").map((c) => c.args);
   expect(sent).toHaveLength(2);
   expect(sent[0]).toEqual([ORG_ID, "m-week", { rowId: "routine:ada" }]);
@@ -282,7 +282,7 @@ test("approvals are a row that opens them under it, as the conversation draws th
   expect(asks.querySelector(".tw__chev")).toBeTruthy();
   expect(asks.getAttribute("aria-expanded")).toBe("false");
   // Never marked: the footer's button counts only the two suggestions.
-  expect(within(group).getByRole("button", { name: "Aplicar as 2" })).toBeTruthy();
+  expect(within(group).getByRole("button", { name: "Aplicar 2 sugestões" })).toBeTruthy();
   await click(asks);
   expect(asks.getAttribute("aria-expanded")).toBe("true");
   const opened = document.getElementById(asks.getAttribute("aria-controls") ?? "") as HTMLElement;
@@ -337,13 +337,13 @@ test("each agent's suggestions under one face, in the order it first shows; the 
   expect(order.every((el, i) => i === 0 || (order[i - 1] as HTMLElement).compareDocumentPosition(el) === 4)).toBe(true);
   // Every one comes marked.
   expect(within(group).getAllByRole("checkbox").every(checked)).toBe(true);
-  expect(within(group).getByRole("button", { name: "Aplicar as 4" })).toBeTruthy();
+  expect(within(group).getByRole("button", { name: "Aplicar 4 sugestões" })).toBeTruthy();
   expect(within(group).queryByRole("button", { name: "Dispensar" })).toBeNull();
   // Unmarked, the questions can be put away for good; a routine unmarked just waits.
   await click(questions);
   expect(checked(questions)).toBe(false);
   expect(within(group).getAllByRole("button", { name: "Dispensar" })).toHaveLength(1);
-  expect(within(group).getByRole("button", { name: "Aplicar as 3" })).toBeTruthy();
+  expect(within(group).getByRole("button", { name: "Aplicar 3 sugestões" })).toBeTruthy();
   await click(within(atlas).getByRole("checkbox", { name: /Rotina todo dia/ }));
   expect(within(group).getAllByRole("button", { name: "Dispensar" })).toHaveLength(1);
   // Only how-tos left marked: the button says what it does to them, and applies those two alone.

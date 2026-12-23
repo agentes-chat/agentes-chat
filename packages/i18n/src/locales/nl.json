@@ -3767,7 +3767,7 @@
         "settings": "{{name}}: {{what}}. {{usual}} Zoek uit waarom en stel een wijziging van de instellingen voor."
       }
     },
-    "skip": "Nu niet",
+    "skip": "Negeren",
     "skipped": "Genegeerd",
     "less": "Minder hiervan",
     "lessDone": "Geen meldingen meer zoals deze. Vraag het me als je ze terug wilt.",

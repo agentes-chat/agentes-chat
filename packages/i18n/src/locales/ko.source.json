@@ -9313,7 +9313,7 @@
     "value": "{{name}}: {{what}}. {{usual}} Look into why and propose a change to its settings."
   },
   "teamWeek.skip": {
-    "value": "Not now"
+    "value": "Dismiss"
   },
   "teamWeek.skipped": {
     "value": "Dismissed"

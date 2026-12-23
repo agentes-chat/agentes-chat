@@ -3928,7 +3928,7 @@
         "settings": "{{name}} : {{what}}. {{usual}} Regarde pourquoi et propose un changement de ses réglages."
       }
     },
-    "skip": "Pas maintenant",
+    "skip": "Ignorer",
     "skipped": "Ignorée",
     "less": "Moins de ça",
     "lessDone": "Plus de rappels de ce genre. Demandez-moi si vous voulez les retrouver.",
