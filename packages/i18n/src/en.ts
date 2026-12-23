@@ -4996,6 +4996,8 @@ export const en = {
     back: "{{agent}} is back {{when}}",
     backPlan: "{{agent}} is back when the plan resets",
     backBudget: "{{agent}} is back when the budget renews",
+    /** A wait no reset ends (a model or region to turn on, a subscription): its note says what to do. */
+    waits: "{{agent}} is waiting",
     /** The title once it answers the first one. */
     resuming: "{{agent}} is picking up",
     /** Behind the ⓘ by the title: the other agents on the same plan ({{agents}}: "Ada", "Ada and Nina"). */
@@ -29514,6 +29516,8 @@ export const en = {
       failed: "I couldn't finish that. Ask me again in a moment.",
       /** Its work couldn't start: it has no AI signed in. A card in the chat says what to do. */
       noAi: "I have no AI to work with right now, so I can't do this yet. The chat shows what's missing.",
+      /** Another person's ask in the same call is under way: this one starts when that ends. */
+      inTurn: "I'm finishing something else first. I'll do this right after.",
       /**
        * Its work can't go on for now, and goes on by itself later. {{when}}: "at 3:00 PM", "Friday at 3:00 PM", "on
        * January 1", "in 2 hours".

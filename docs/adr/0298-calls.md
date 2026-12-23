@@ -43,12 +43,15 @@ its other people (`call.ringing` on their own topic, a `call_incoming` notificat
 brings that agent in.
 
 **Inviting people.** Invite in a call (`POST …/calls/{id}/people`) rings a person the same way, on every device of
-theirs: the ring dialog and its sound on the web; in the desktop app a notification whose icon keeps calling until
-they come; a push on Android's calls channel, and on an iPhone one whose buttons are Decline and Answer. Only someone
-who may be in the conversation rings: a DM's own people, a channel's members, or someone the caller may add to the
-channel (its creator or an admin), who is added first (else 403 `call.person_not_member`). Someone who declined or
-missed it can be rung again, each ring with its own 45 s. The phone's native call screens (the system's incoming
-call UI and call list) are not used yet: they need a VoIP push token per device.
+theirs: the ring dialog and its sound on the web; in the desktop app a notification whose icon keeps calling until they
+come; a push on Android's calls channel, and on an iPhone one whose buttons are Decline and Answer. A push sounds and
+vibrates once, so phones get it again every 5 s (`RING_AGAIN_MS`), each replacing the last, until someone answers,
+declines or the ring is over anywhere; a browser gets it once. It is kept for a device that is away only until the ring
+ends (`ttlSeconds`, which the push relay passes on). The open phone app vibrates and sounds for as long as its ring
+screen is up. Only someone who may be in the conversation rings: a DM's own people, a channel's members, or someone the
+caller may add to the channel (its creator or an admin), who is added first (else 403 `call.person_not_member`). Someone
+who declined or missed it can be rung again, each ring with its own 45 s. The phone's native call screens (the system's
+incoming call UI and call list) are not used yet: they need a VoIP push token per device.
 
 **Agents.** Bringing an agent into a call follows the rules of talking to it there: its audience, `talk_to_agents`,
 and `dm_agents` in a DM. An agent that isn't in the channel joins it only for someone who may place it there (else
@@ -76,7 +79,8 @@ rules and examples (`calls/who.ts`): a follow-up goes to the agent that just spo
 approves or answers it; misheard names, nicknames and roles count as names; a line naming a person is for that person;
 pronouns refer back; opening a standup is said to the people; "A, ask B" has both answer aloud, A first; a line to
 any agent gets exactly one; "go on" right after an agent spoke gives it the floor; a request people make of each other
-is theirs. Recorded as usage kind `router` with the workspace and the agent the service expected, within the
+is theirs; a line that names an agent of the call and gives it something to do is for that agent, also when it sounds
+like an aside; a line said to a name that isn't in the call is for nobody. Recorded as usage kind `router` with the workspace and the agent the service expected, within the
 workspace's standing. The server waits 2.8 s, the service 3.5 s (a live call's judge took up to 2.5 s end to end); no
 answer in time, or an error, means nobody answers that turn (logged). When the
 service hangs up on the request, the model call stops with it. The service decides alone only for the app's "talk to"
@@ -113,7 +117,9 @@ and otherwise works as it would anywhere. When that run ends, fails, is stopped 
 a person (a question, an approval, a key or a decision; a park on its computer, its plan or an outage is told apart,
 below), one read of its trigger message queues `call.say` (once per pause) with the agent's voice now: an
 answer is spoken when the room is quiet, a question is said as asked with "you can answer in the chat", an approval, any
-other wait or a failure is a short line in the language of who asked, and a stopped run says nothing. Each ends the
+other wait or a failure is a short line in the language of who asked, and a stopped run says nothing. The last thing a
+run wrote as it stopped on a person comes before that line, so the call hears why. A run that waits only for a person
+to hand back its desktop needs nothing from them, and says no such line. Each ends the
 `working` state the agent shows from the handoff on.
 
 Work that parks for long on its plan's limit, its budget, its computer or its provider (`longWaitOf`; not a line for
@@ -124,6 +130,24 @@ that joins a run parked so is told the same. The agent stops showing it works, a
 and both come back when the run goes on. Until then the talker's notes on each `/reply`, and `agent.workWaits` in the
 context, say why and until when, so it promises nothing. An ask never joins a run parked for the chat or for another
 call: its own run is answered in this one.
+
+**One piece of work at a time.** An agent has one browser, on a screen the call watches, so its runs for one call never
+work side by side. An ask of the person a run already works for joins it, handed to its turn live as a message sent to
+it. An ask of anyone else never does, for each run acts with its asker's rights: it waits for that run's end
+(`afterMessageIds`), the call hears so in the language of who asked (`call.spoken.inTurn`), and it then gets a run of
+its own. A run parked on a question or for long lets it go at once, and goes on later only once the agent's other run
+for the call is over. "Stop" drops what the person asked and still waits, never someone else's work.
+
+**Work that goes on through other agents.** An agent that asks a colleague ends its run and is woken by the reply. That
+run still speaks in the call while the agent is in it (`callAskBehind` follows the reply back to the ask, in the same
+conversation), and never in an outside meeting, whose people were promised only the answer to what they asked. An answer
+already kept out of the chat for the call is posted when the call ends first.
+
+**The call's chat, for the voice.** The service gets the last messages as it brings an agent in (`recentChat`). What is
+written after that rides, with who wrote it and when, in the notes the server adds to each spoken answer: at most 10
+messages of 500 characters, one query per answer and none per line heard. They start a minute before the agent joined,
+for the service reads `recentChat` while it is still connecting. An app's post is in neither: anyone outside may have
+written it. The service needs to know nothing of the notes.
 
 Told to stop, the service moves `stop_work` (`/control`), which stops the runs that call's asks started as the person who spoke
 would from the app (`cancelRun`), and drops what they asked and the agent hadn't read. A run may call someone into the
@@ -243,7 +267,7 @@ by agents through `read_call_transcript`, both with the reader's access to the c
 with 40 words or more, the `call.recap` job (long lane, once per call) sums it up on the workspace's summary model
 and the right hand posts one card in the conversation (`meta.callRecap`: action items with owners first, then
 decisions and the call's parts). Each names the time of the line it comes from, as the transcript shows it: the server
-turns it into that line's start for the parts, and drops an item or decision whose time is no line's. "Make tasks" makes one task per item in that conversation, its owner assigned,
+turns it into that line's start for the parts, and drops an item or decision whose time is no line's. Something said and taken back, or said as a joke, is neither. "Make tasks" makes one task per item in that conversation, its owner assigned,
 decided once across devices. No audio is recorded.
 
 **The bridge.** The service reaches back through `/api/voice/v1` on the operator API's listener, behind
