@@ -49,7 +49,7 @@ AGPL and self-hostable) waits for human translators.
 4. **Agent gender is context.** `agentGrammar(name)` returns `{ name, context }` (`female` for names ending in "a");
    every string that agreed with the agent through fragments (`{{The}}`, `{{article}}`, `{{she}}`…) was rewritten
    once into `key` and `key_female`. Sentences about two agents and about providers ("chave do Claude") were rewritten
-   without articles; `providerGrammar` is gone. English calls every agent "it", so it has no `_female` of a pronoun.
+   without articles; `providerGrammar` is gone.
 5. **One language per person.** `users.locale` (emails, pushes) plus `users.locale_auto` (default true). A device
    shows: its own pick not yet sent (signed out, or a send that failed), else a language kept on the device while the
    server has none picked (a pick from before the server kept them), sent as picked, else a language picked anywhere
