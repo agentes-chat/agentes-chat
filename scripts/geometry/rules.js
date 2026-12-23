@@ -2603,7 +2603,12 @@
           }
           const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
           for (let n = walker.nextNode(); n; n = walker.nextNode())
-            if (n.textContent.trim() && seen(n.parentElement)) beside.push(...textRects(n));
+            if (n.textContent.trim() && seen(n.parentElement)) {
+              // A line that a box of the row's own hides (a role that wrapped past the name's one line) isn't there.
+              const clip = clipperOf(n.parentElement);
+              const end = clip && row.contains(clip) ? clip.getBoundingClientRect().bottom : Infinity;
+              beside.push(...textRects(n).filter((r) => (r.top + r.bottom) / 2 < end));
+            }
         }
         // Beside it is right of it and level with it: a line under it at the row's width (a MediaRow's facts) is not.
         if (lineCount(beside.filter((t) => t.left >= p.right - 1 && t.top < p.bottom - 1)) < 2) continue;

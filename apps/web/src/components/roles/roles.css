@@ -474,6 +474,13 @@ html:not([data-pointer]) .roles-head__name:focus-visible {
   flex: none;
   max-width: 100%;
 }
+/* 18px each, centred on the words' first line (16px), however many lines they take. */
+.ac-chip.roles-who > :is(.ac-rolemark, .ac-avatar) {
+  align-self: flex-start;
+  width: 18px;
+  height: 18px;
+  margin-block: -1px;
+}
 /* Its marks and faces overlap by 4 (the chip's 6 of gap undone, and 4 more), each ringed in the chip's plate. */
 .roles-who > :is(.ac-rolemark, .ac-avatar) + :is(.ac-rolemark, .ac-avatar) {
   margin-left: -10px;
