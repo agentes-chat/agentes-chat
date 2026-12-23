@@ -564,14 +564,19 @@ async function selfTest(tab: Tab, reverse: Tab) {
     if (message || colors.some((color) => (color === "rgba(0, 0, 0, 0)") !== clear))
       wrong.push(`thumbs of a conversation and a box in it ${when}: ${colors.join(" and ")}, a message's "${message}"`);
   };
-  await pointAt(0, HEIGHT - 1);
+  await pointAt(-1, -1);
   await thumbs("at rest", true);
   await pointAt(20, 10);
   await thumbs("under the pointer", false);
-  await pointAt(0, HEIGHT - 1);
+  await pointAt(-1, -1);
   await tab.run('document.querySelector("pre").tabIndex = 0');
   await tab.run('document.querySelector("pre").focus()');
   await thumbs("with the focus in it", false);
+  // The pointer stays where it was left: inside the window, the screens after this one would be drawn hovered in this tab
+  // and not in its twin.
+  await tab.run(`geometry.load('<div style="height: 100vh"></div>')`);
+  if (await tab.run<boolean>('document.querySelector("div").matches(":hover")'))
+    wrong.push("the pointer was left in the window");
   if (wrong.length) throw new Error(`Self-test: ${wrong.join(", ")}`);
 }
 
