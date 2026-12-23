@@ -221,7 +221,6 @@
     }
     return c;
   };
-  const over = ([r, g, b, a], [x, y, z]) => [r * a + x * (1 - a), g * a + y * (1 - a), b * a + z * (1 - a)];
   const luminance = (rgb) => {
     const [r, g, b] = rgb.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -230,54 +229,67 @@
     const [x, y] = [luminance(one), luminance(two)];
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   };
+  /** `top` laid over `under`, both [r, g, b, alpha]. */
+  const laid = (top, under) => {
+    const a = top[3] + under[3] * (1 - top[3]);
+    if (!a) return [0, 0, 0, 0];
+    const mix = (i) => (top[i] * top[3] + under[i] * under[3] * (1 - top[3])) / a;
+    return [mix(0), mix(1), mix(2), a];
+  };
+  /** Whether a box drawn at `r` lies behind at least half the height of words at `w`. */
+  const behind = (r, w) =>
+    Math.min(r.right, w.right) > Math.max(r.left, w.left) &&
+    Math.min(r.bottom, w.bottom) - Math.max(r.top, w.top) > (w.bottom - w.top) / 2;
+  /** Whether the ::before or ::after of `p` paints a ground of its own behind words at `w`. */
+  const pseudoBehind = (p, pseudo, w) => {
+    const b = getComputedStyle(p, pseudo);
+    if (b.content === "none" || b.position !== "absolute") return false;
+    if (b.backgroundImage === "none" && !painted(b.backgroundColor)) return false;
+    // Its place is told only from its own box, unmoved: anything else may be anywhere.
+    if (style(p).position === "static" || b.transform !== "none") return true;
+    const box = p.getBoundingClientRect();
+    const left = box.left + p.clientLeft + parseFloat(b.left);
+    const top = box.top + p.clientTop + parseFloat(b.top);
+    return behind({ left, top, right: left + parseFloat(b.width), bottom: top + parseFloat(b.height) }, w);
+  };
   /**
-   * The solid colours that may be behind the words of `el`: every tint from them down to the first opaque ground, laid
-   * over it. Null when a picture, a canvas, a blur or a ground of a pseudo-element's own is in between.
+   * The words of `el` and what is behind them as the screen shows them, [ink, ground] for each stop of a gradient: every
+   * tint from the words down to the page laid under both, and every opacity on the way fading both. Null when a picture,
+   * a canvas, a blur, a pseudo-element's ground or a box placed under them is in between.
    */
-  const groundsOf = (el) => {
-    const tints = [];
+  const inkOnGround = (el, ink, w) => {
+    let pairs = [[ink, [0, 0, 0, 0]]];
     for (let p = el; p; p = p.parentElement) {
       const s = style(p);
-      if (s.backdropFilter !== "none" && s.backdropFilter) return null;
-      if (/url\(|image-set|cross-fade/.test(s.backgroundImage)) return null;
-      // A ground a box draws in its own ::before or ::after (a widget's look) isn't its background.
-      if (
-        ["::before", "::after"].some((pseudo) => {
-          const b = getComputedStyle(p, pseudo);
-          return (
-            b.content !== "none" &&
-            b.position === "absolute" &&
-            (b.backgroundImage !== "none" || painted(b.backgroundColor))
-          );
-        })
-      )
-        return null;
-      if (
-        p !== el &&
-        [...p.children].some(
-          (c) =>
-            !c.contains(el) &&
-            style(c).position === "absolute" &&
-            (c.matches("canvas,img,video,picture") || Number(style(c).zIndex) < 0),
+      if (pairs.some(([, ground]) => ground[3] < 0.99)) {
+        if (s.backdropFilter !== "none" && s.backdropFilter) return null;
+        if (/url\(|image-set|cross-fade/.test(s.backgroundImage)) return null;
+        if (["::before", "::after"].some((pseudo) => pseudoBehind(p, pseudo, w))) return null;
+        if (
+          p !== el &&
+          [...p.children].some(
+            (c) =>
+              !c.contains(el) &&
+              style(c).position === "absolute" &&
+              (c.matches("canvas,img,video,picture") || Number(style(c).zIndex) < 0 || hasSurface(style(c))) &&
+              behind(c.getBoundingClientRect(), w),
+          )
         )
-      )
-        return null;
-      const stops =
-        s.backgroundImage === "none"
-          ? []
-          : (s.backgroundImage.match(/(?:rgba?|color|oklab|oklch|hsla?)\([^()]*\)/g) ?? []);
-      const flat = rgba(s.backgroundColor);
-      const layers = stops.length ? stops.map(rgba) : [[0, 0, 0, 0]];
-      const solid = flat[3] > 0.99 || (stops.length > 0 && layers.every((l) => l[3] > 0.99));
-      if (solid) {
-        let grounds = layers.map((l) => over(l, flat[3] > 0.99 ? flat : l));
-        for (const tint of tints.reverse()) grounds = grounds.flatMap((g) => tint.map((t) => over(t, g)));
-        return grounds;
+          return null;
+        // A gradient a few pixels tall is a line under the words, not their ground.
+        const line = /(^|\s)[0-3](\.\d+)?px$/.test(s.backgroundSize);
+        const stops =
+          s.backgroundImage === "none" || line
+            ? []
+            : (s.backgroundImage.match(/(?:rgba?|color|oklab|oklch|hsla?)\([^()]*\)/g) ?? []);
+        const flat = rgba(s.backgroundColor);
+        const grounds = stops.length ? stops.map((stop) => laid(rgba(stop), flat)) : [flat];
+        pairs = pairs.flatMap(([word, ground]) => grounds.map((g) => [laid(word, g), laid(ground, g)]));
       }
-      if (stops.length) tints.push(layers);
-      if (flat[3] > 0) tints.push([flat]);
+      const fade = p === document.documentElement ? 1 : Number(s.opacity);
+      if (fade < 1) pairs = pairs.map((pair) => pair.map(([r, g, b, a]) => [r, g, b, a * fade]));
     }
-    return null;
+    return pairs.every(([, ground]) => ground[3] > 0.99) ? pairs : null;
   };
 
   /** The kit's gaps between an icon and the words it leads, by the control's size (`--icon-gap`, `-sm`, `-lg`). */
@@ -3470,32 +3482,35 @@
     },
     /**
      * Words 4.5:1 on what is behind them (3:1 from 24px, or 18.66px bold), as they are drawn: every tint and every
-     * opacity between the words and the first solid ground counted. The tokens' own pairs are `theme-contrast.test.ts`'s;
+     * opacity counted, a field's value as well. The tokens' own pairs are `theme-contrast.test.ts`'s;
      * this reads the pairs a screen makes. A gradient counts by its kindest stop, and a picture, a canvas or a blur
-     * behind the words has no one colour to measure: left out. So is what is off, which may fade. Once per theme, on the
-     * desktop: a width changes no colour.
+     * behind the words has no one colour to measure: left out. So is what is off or waits for its next content
+     * (`aria-busy`), which may fade. Once per theme, on the desktop: a width changes no colour.
      */
     contrast(out) {
       if (innerWidth < 640) return;
+      const read = new Map();
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      const done = new Set();
+      for (let n = walker.nextNode(); n; n = walker.nextNode())
+        if (!read.has(n.parentElement) && /[\p{L}\p{N}]/u.test(n.textContent))
+          read.set(n.parentElement, textRange(n).getBoundingClientRect());
+      for (const field of document.querySelectorAll("input,textarea"))
+        if (/[\p{L}\p{N}]/u.test(field.value) && !/^(checkbox|radio|range|color|file|hidden|image)$/.test(field.type))
+          read.set(field, field.getBoundingClientRect());
       // On its way in or out: read when it is still.
       const moving = new Set(document.getAnimations().map((a) => a.effect?.target));
-      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-        const el = n.parentElement;
-        if (done.has(el) || !/[\p{L}\p{N}]/u.test(n.textContent)) continue;
-        done.add(el);
+      for (const [el, at] of read) {
         if (
           !seen(el) ||
-          el.closest("script,style,svg,[aria-hidden=true],:disabled,[aria-disabled=true],[data-disabled]")
+          el.closest(
+            "script,style,svg,[aria-hidden=true],[aria-busy=true],:disabled,[aria-disabled=true],[data-disabled]",
+          )
         )
           continue;
         const s = style(el);
         const size = parseFloat(s.fontSize);
-        const [r, g, b, a] = rgba(s.color);
-        const grounds = groundsOf(el);
-        if (!grounds || !a) continue;
-        let shown = a;
+        const ink = rgba(s.color);
+        let shown = ink[3];
         let still = true;
         for (let p = el; p !== document.documentElement; p = p.parentElement) {
           shown *= Number(style(p).opacity);
@@ -3503,7 +3518,9 @@
         }
         // Out of sight until the pointer is on its row: read when it shows.
         if (!still || shown < 0.05) continue;
-        const ratio = Math.max(...grounds.map((ground) => ratioOf(over([r, g, b, shown], ground), ground)));
+        const pairs = inkOnGround(el, ink, at);
+        if (!pairs) continue;
+        const ratio = Math.max(...pairs.map(([word, ground]) => ratioOf(word, ground)));
         const want = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5;
         if (ratio < want - 0.05)
           out.push({
@@ -3512,7 +3529,7 @@
             el: sig(el),
             box: el.parentElement ? sig(el.parentElement) : undefined,
             ratio: +ratio.toFixed(2),
-            text: words(el),
+            text: words(el) || el.value?.slice(0, 40),
           });
       }
     },

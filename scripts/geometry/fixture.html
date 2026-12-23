@@ -558,6 +558,14 @@
 <div style="background: #fff; opacity: 0.5; padding: 8px"><span class="bad-contrast--faded" style="color: #5c5c58">Faded words</span></div>
 <div style="background: #fff; padding: 8px"><button type="button" class="good-contrast--off" disabled style="color: #a0a0a0; padding: 8px 12px">Off</button></div>
 <div style="background: linear-gradient(#1c1c1b, #0f0f0e); padding: 8px"><span class="good-contrast--gradient" style="color: #a3a39e">On a card's face</span></div>
+<div style="background: #fff"><div style="background: #000; opacity: 0.5; padding: 8px"><span class="bad-contrast--group" style="color: #fff">In a faded box</span></div></div>
+<style>.fx-hairline::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: #ddd } .fx-plate::before { content: ""; position: absolute; inset: 0; background: #111; z-index: -1 }</style>
+<div class="fx-hairline" style="position: relative; background: #fff; padding: 8px"><span class="bad-contrast--hairline" style="color: #aaa">Over a hairline</span></div>
+<div class="fx-plate" style="position: relative; isolation: isolate; background: #fff; padding: 8px"><span class="good-contrast--plate" style="color: #fff">On a drawn plate</span></div>
+<div style="position: relative; background: #fff; height: 32px"><i style="position: absolute; inset: 0; background: #111"></i><span class="good-contrast--thumb" style="position: relative; color: #fff">On the thumb</span></div>
+<div style="background: linear-gradient(#111, #111) 0 100% / 100% 2px no-repeat #fff; padding: 8px"><span class="bad-contrast--underlined" style="color: #ccc">Underlined</span></div>
+<div style="background: #fff; padding: 8px"><input class="bad-contrast--field" aria-label="Field" value="Pale value" style="color: #bbb; background: #fff" /></div>
+<div aria-busy="true" style="background: #fff; padding: 8px"><span class="good-contrast--busy" style="color: #aaa">Loading the next list</span></div>
 <div style="width: 34px; font-size: 13px"><span class="bad-nowrapmeta fx-ev__time">10:42 PM</span></div>
 <div style="width: 34px; font-size: 13px"><span class="good-nowrapmeta fx-ev__time" style="white-space: nowrap">10:42 PM</span></div>
 <div style="font-size: 13px; line-height: 18px"><span class="good-nowrapmeta--mark fx-pill__count" style="display: inline-flex; align-items: center; gap: 4px">31<svg width="14" height="30" viewBox="0 0 14 30"><rect width="14" height="30"/></svg><span>espera</span></span></div>
