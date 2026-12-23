@@ -572,11 +572,10 @@ async function selfTest(tab: Tab, reverse: Tab) {
   await tab.run('document.querySelector("pre").tabIndex = 0');
   await tab.run('document.querySelector("pre").focus()');
   await thumbs("with the focus in it", false);
-  // The pointer stays where it was left: inside the window, the screens after this one would be drawn hovered in this tab
+  // The pointer stays where it is left: over the window, the screens after this one would be drawn hovered in this tab
   // and not in its twin.
-  await tab.run(`geometry.load('<div style="height: 100vh"></div>')`);
-  if (await tab.run<boolean>('document.querySelector("div").matches(":hover")'))
-    wrong.push("the pointer was left in the window");
+  if (await tab.run<boolean>('document.documentElement.matches(":hover")'))
+    wrong.push("the pointer was left over the window");
   if (wrong.length) throw new Error(`Self-test: ${wrong.join(", ")}`);
 }
 
