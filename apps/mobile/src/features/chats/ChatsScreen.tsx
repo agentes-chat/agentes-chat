@@ -585,6 +585,7 @@ function Home() {
       pull={pull}
       frame={pullToMenu}
       of={orgId}
+      shows={filter}
       grows={{ of: `${orgId} ${listed}`, more }}
       // Past the end, the team peeking up; over the list's edges, the way to unread rows out of sight.
       pastEnd={(scroll, sight) => (
@@ -638,7 +639,7 @@ function Home() {
           {list.loading ? null : layout.order.filter((part) => shows(layout, part)).map((part) => parts[part])}
         </View>
       )}
-      {whole && others.length > 0 && shows(layout, LAST_PART) ? (
+      {listed === "all" && whole && others.length > 0 && shows(layout, LAST_PART) ? (
         <CollapsibleSection
           title={t(modeKey(org, "shell.otherChannels"))}
           roomy

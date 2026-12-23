@@ -1,6 +1,6 @@
 import { afterAll, expect, setSystemTime, test } from "bun:test";
 import { focusManager } from "@tanstack/react-query";
-import { actionsOf, asked, controls, press, pressAction, seedState, settle, show } from "../render";
+import { actionsOf, asked, controls, press, pressAction, seedState, settle, show, words } from "../render";
 
 const { ChatsScreen } = await import("../../src/features/chats/ChatsScreen");
 const { ConversationListScreen } = await import("../../src/features/chats/ConversationListScreen");
@@ -69,4 +69,17 @@ test("the rest of what a word over the list chose is that word's too, not every 
   const rows = controls().filter((c) => /^(eng|general), /.test(c));
   expect(rows.length).toBeGreaterThan(0);
   expect(rows.every((row) => row.startsWith("eng, "))).toBe(true);
+});
+
+test("a word chosen over the list leaves out the channels an administrator is not in", async () => {
+  const state = seedState();
+  const general = state.channels.find((c) => c.name === "general");
+  if (!general) throw new Error("no #general in the seed");
+  state.channels.push({ ...general, id: "c-board", name: "board", isMember: false, seenAsAdmin: true });
+  await show(<ChatsScreen />, { state });
+  expect(words()).toContain("Other channels");
+  await press("Unread");
+  expect(words()).not.toContain("Other channels");
+  await press("All");
+  expect(words()).toContain("Other channels");
 });

@@ -85,6 +85,11 @@ export interface LargeTitleScreenProps {
   /** Whose list it is (Conversas: the workspace): another one's starts at its top. Used with `drawnTitle`. */
   of?: string;
   /**
+   * What the list shows now (Conversas: the word chosen over it). Another choice leaves the page where it is scrolled
+   * to, however little it brings (`useHeldPlace`). Used with `drawnTitle`.
+   */
+  shows?: string;
+  /**
    * A list that holds a few rows and takes some more (`more`) each time its end comes near (`NEAR_END`): asked once for
    * each length it has, and again when it is another list (`of`). Used with `drawnTitle`.
    */
@@ -325,6 +330,7 @@ function DrawnTitleScreen({
   grouped = false,
   collapsed = false,
   of,
+  shows,
   grows,
   pastEnd,
 }: LargeTitleScreenProps) {
@@ -353,6 +359,7 @@ function DrawnTitleScreen({
   const { y } = scroll;
   const nearEnd = useNearEnd(y, grows);
   useStartsOver(scroll.ref, IOS ? headerHeight : 0, of);
+  const least = useHeldPlace({ of, shows, y, screen: nearEnd.screen, inset: IOS ? headerHeight + endInset : 0 });
   const lead = barTitle ? barTitle(y) : left;
   const actionOptions = useHeaderActionOptions({ right: actions, tail, left: lead, leftActions });
   // Stable options: `setOptions` runs when the title or the actions change, not on every render.
@@ -431,6 +438,7 @@ function DrawnTitleScreen({
           contentContainerStyle={{
             paddingTop: IOS ? 0 : headerHeight,
             paddingBottom: bottomInset + (IOS ? 0 : footRoom),
+            minHeight: least,
           }}
         >
           {/* The bar's ground is ours (`BarGround`): the system's own edge under it is off while this list shows. */}
@@ -513,6 +521,36 @@ function useStartsOver(list: AnimatedRef<Animated.ScrollView>, rest: number, of:
     shown.current = of;
     list.current?.scrollTo({ y: -rest, animated: false });
   }, [list, rest, of]);
+}
+
+/**
+ * How tall the content is kept so that another choice of what the list shows (`shows`) leaves the page where it is
+ * scrolled to. A choice of fewer rows ended the content short of there, and the whole page came down with it, the words
+ * out from under the finger that pressed one. Read as the choice is made, `inset` being the screen's part that is not
+ * the content's; nothing before the first one, nor in another list (`of`).
+ */
+function useHeldPlace({
+  of,
+  shows,
+  y,
+  screen,
+  inset,
+}: {
+  of: string | undefined;
+  shows: string | undefined;
+  y: SharedValue<number>;
+  screen: SharedValue<number>;
+  inset: number;
+}): number {
+  const [held, setHeld] = useState({ of, least: 0 });
+  const was = useRef({ of, shows });
+  useLayoutEffect(() => {
+    const before = was.current;
+    was.current = { of, shows };
+    if (before.of !== of || before.shows === shows) return;
+    setHeld({ of, least: Math.max(0, y.get() + screen.get() - inset) });
+  }, [of, shows, y, screen, inset]);
+  return held.of === of ? held.least : 0;
 }
 
 /**
