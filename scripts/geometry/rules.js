@@ -3493,8 +3493,8 @@
      * Words 4.5:1 on what is behind them (3:1 from 24px, or 18.66px bold), as they are drawn: every tint and every
      * opacity counted, a field's value as well. The tokens' own pairs are `theme-contrast.test.ts`'s;
      * this reads the pairs a screen makes. A gradient counts by its kindest stop, and a picture, a canvas or a blur
-     * behind the words has no one colour to measure: left out. So is what is off or waits for its next content
-     * (`aria-busy`), which may fade. Once per theme, on the desktop: a width changes no colour.
+     * behind the words has no one colour to measure: left out. So is what is off, waits for its next content
+     * (`aria-busy`) or steps back while another is picked (`data-dim`), which may fade. Once per theme, on the desktop: a width changes no colour.
      */
     contrast(out) {
       if (innerWidth < 640) return;
@@ -3512,7 +3512,7 @@
         if (
           !seen(el) ||
           el.closest(
-            "script,style,svg,[aria-hidden=true],[aria-busy=true],:disabled,[aria-disabled=true],[data-disabled]",
+            "script,style,svg,[aria-hidden=true],[aria-busy=true],:disabled,[aria-disabled=true],[data-disabled],[data-dim]:not([data-dim=false])",
           )
         )
           continue;
@@ -3668,8 +3668,8 @@
      * A ghost at an end of a row of actions (`.ac-acts`) reaches out by its plate, so its icon or words sit on the
      * row's padding line: its plate, shown on hover, still stands `EDGE_MIN` from the sides of the row or card around
      * it. A padding thinner than the plate and those 8 puts the plate on the edge. Where something hovers (a pointer's
-     * widths): a phone's touch shows no plate. Not a glyph (a close's ×): its box reaches out by its air too, on
-     * purpose, its ink on the padding line (`closebtn`).
+     * widths): a phone's touch shows no plate. Not a glyph (a close's ×, the ⋯ that ends
+     * an `EventPill`): its box reaches out by its air too, on purpose, its ink on the padding line (`closebtn`, `pad`).
      */
     ghostedge(out) {
       // The nearest box whose sides show: a ground, a shadow's hairline or a side border (a named row's own edges are
@@ -3694,7 +3694,9 @@
         return null;
       };
       if (innerWidth < 640) return;
-      for (const el of document.querySelectorAll(".ac-acts > .ac-btn--ghost:not(.ac-btn--glyph)")) {
+      for (const el of document.querySelectorAll(
+        ".ac-acts > .ac-btn--ghost:not(.ac-btn--glyph,.ac-eventpill .ac-more)",
+      )) {
         if (!seen(el)) continue;
         const row = sidesOf(el);
         if (!row || !seen(row.box)) continue;

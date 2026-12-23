@@ -123,7 +123,7 @@
 }
 /* Two lines before anything is cut, and never inside a word: the time beside it wraps first. */
 .wg__title {
-  flex: 1;
+  flex: 1 0 60%;
   min-width: min-content;
   max-width: calc(100% - var(--space-6));
   margin: 0;
