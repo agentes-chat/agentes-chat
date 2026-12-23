@@ -1,0 +1,46 @@
+import type { CallMeetingCard } from "@agenteschat/client";
+
+/** What a Teams admin looks for to let AI guests in, as Microsoft's own page names it. */
+export const TEAMS_BOTS_SETTING = "Manage external bots and their access to meetings";
+
+/**
+ * A meeting card's way out. `again`: asks to join once more. `link`, `sameLink`: the person sends a link, another or
+ * the same one. `setting`: copies the name of the company's setting. `recap`: opens the meeting's recap.
+ */
+export type MeetingAct = "cancel" | "leave" | "stopShowing" | "again" | "link" | "sameLink" | "setting" | "recap";
+
+/** Ends that another try may turn around, and those where only another meeting helps. */
+const TRY_AGAIN = new Set<CallMeetingCard["reason"]>(["not_admitted", "refused_by_platform", "lost", "page_changed"]);
+const OTHER_LINK = new Set<CallMeetingCard["reason"]>(["refused_by_host", "sign_in_needed", "check_needed"]);
+
+/** What a meeting's card offers, the main one first. `writes`: this person may write in the conversation. */
+export function meetingActs(
+  card: CallMeetingCard,
+  at: { meId: string | null; now: number; writes: boolean; recap: boolean },
+): MeetingAct[] {
+  const { state, reason } = card;
+  if (state !== "ended") {
+    if (!at.writes) return [];
+    if (state !== "in") return ["cancel"];
+    return card.shown ? ["stopShowing", "leave"] : ["leave"];
+  }
+  const acts: MeetingAct[] = [];
+  if (reason === "bots_blocked") acts.push("setting");
+  else if (at.writes && TRY_AGAIN.has(reason)) {
+    const mine = card.byUserId !== null && card.byUserId === at.meId;
+    acts.push(mine && card.againUntil && at.now < Date.parse(card.againUntil) ? "again" : "sameLink");
+  } else if (at.writes && (OTHER_LINK.has(reason) || (reason === "left" && !card.joinedAt))) acts.push("link");
+  if (at.recap) acts.push("recap");
+  return acts;
+}
+
+/** What the card says of its state: a key under `mobile.phoneCall.meeting`. */
+export function meetingWords(card: CallMeetingCard): string {
+  if (card.state !== "ended") return card.state;
+  if (card.reason === "left" && !card.joinedAt) return "ended.canceled";
+  return `ended.${card.reason ?? "other"}`;
+}
+
+/** When the clock beside a live state began; null once it is over. */
+export const meetingClockFrom = (card: CallMeetingCard): string | null =>
+  card.state === "ended" ? null : card.state === "in" ? (card.joinedAt ?? card.stateAt) : card.stateAt;

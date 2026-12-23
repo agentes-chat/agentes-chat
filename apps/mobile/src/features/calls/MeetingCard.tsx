@@ -1,0 +1,216 @@
+import { type CallMeetingCard, cacheMessageMeta, type Message, useApi, useMessages } from "@agenteschat/client";
+import { MEETING_PLACE, recapStateOf, recordingLength } from "@agenteschat/client/lib/call-card";
+import { errorText } from "@agenteschat/client/lib/errors";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+import { Button, LineIcon, PixelOrbit, Text, useTheme, useToast } from "@/ui";
+import { SPACE } from "@/ui/rhythm";
+import { AskButtons } from "../chat/asks";
+import { useArtifacts } from "../files/source";
+import { Face } from "../shared/Face";
+import { useDirectory, useMeId, useNow, useOrgId } from "../shared/hooks";
+import { copyText } from "../shared/parts";
+import { callClock, callRecapOf } from "./logic";
+import { type MeetingAct, meetingActs, meetingClockFrom, meetingWords, TEAMS_BOTS_SETTING } from "./meeting";
+import { callKeys } from "./queries";
+import { openRecap } from "./RecapCard";
+
+const LABEL: Record<MeetingAct, string> = {
+  cancel: "common.cancel",
+  leave: "mobile.phoneCall.leave",
+  stopShowing: "mobile.phoneCall.meeting.stopShowing",
+  again: "mobile.phoneCall.meeting.again",
+  link: "mobile.phoneCall.meeting.otherLink",
+  sameLink: "mobile.phoneCall.meeting.sameLink",
+  setting: "mobile.phoneCall.meeting.copySetting",
+  recap: "mobile.phoneCall.recap.open",
+};
+
+/**
+ * Lodi in a Google Meet or Teams meeting, in the conversation its link was sent in: where, how it is going with its
+ * clock, where the host lets Lodi in while Lodi waits, what people there see, and the way out of each state. It changes
+ * in place as the meeting goes on. Who can't write here (`writeHere` null) only reads it.
+ */
+export function MeetingCard({
+  message,
+  card,
+  time,
+  writeHere,
+}: {
+  message: Message;
+  card: CallMeetingCard;
+  time?: string;
+  /** Brings the keyboard up on the conversation's field. */
+  writeHere: (() => void) | null;
+}) {
+  const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
+  const toast = useToast();
+  const api = useApi();
+  const qc = useQueryClient();
+  const orgId = useOrgId();
+  const meId = useMeId();
+  const dir = useDirectory();
+  const now = useNow(60_000);
+  const over = card.state === "ended";
+  const place = MEETING_PLACE[card.platform];
+  const messages = useMessages(orgId, message.channelId, over && card.joinedAt !== null).data;
+  const recap =
+    over && card.joinedAt
+      ? (messages?.map((m) => callRecapOf(m.meta)).find((r) => r?.callId === card.callId) ?? null)
+      : null;
+  const act = useMutation({
+    mutationFn: (what: MeetingAct) =>
+      what === "again"
+        ? api.calls.meetingAgain(orgId, card.meetingId)
+        : what === "stopShowing"
+          ? api.calls.showInMeeting(orgId, card.meetingId, null)
+          : api.calls.leaveMeeting(orgId, card.meetingId),
+    meta: { silent: true },
+    onSuccess: (next, what) => {
+      // Asked again, the new meeting has a card of its own; this one stays as it ended.
+      if (what !== "again") cacheMessageMeta(qc, orgId, message.channelId, message.id, () => ({ callMeeting: next }));
+    },
+    onError: (error) => toast({ title: errorText(t, error, i18n.language), icon: "x" }),
+  });
+  const press = (what: MeetingAct) => {
+    if (what === "link" || what === "sameLink") writeHere?.();
+    else if (what === "recap") recap && openRecap(recap);
+    else if (what === "setting")
+      void copyText(TEAMS_BOTS_SETTING, { confirm: () => toast({ title: t("common.copied"), icon: "copy" }) });
+    else act.mutate(what);
+  };
+  const askedAgain = act.isSuccess && act.variables === "again";
+  const acts = meetingActs(card, { meId, now, writes: writeHere !== null, recap: recap !== null }).filter(
+    (what) => !(askedAgain && what === "again"),
+  );
+  const button = (what: MeetingAct | undefined, main: boolean) =>
+    what ? (
+      <Button
+        variant={main ? "primary" : "secondary"}
+        size="card"
+        wide
+        wrap
+        label={t(LABEL[what])}
+        loading={act.isPending && act.variables === what}
+        disabled={act.isPending || (what === "recap" && recap !== null && recapStateOf(recap) === "writing")}
+        onPress={() => press(what)}
+      />
+    ) : null;
+  const stayed =
+    over && card.joinedAt && card.endedAt
+      ? recordingLength(Date.parse(card.endedAt) - Date.parse(card.joinedAt))
+      : null;
+  const facts = [
+    time,
+    card.byUserId ? dir.nameOf({ type: "person", id: card.byUserId }) : "",
+    stayed ? t(`mobile.phoneCall.recap.${stayed.unit}`, { count: stayed.count }) : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const from = meetingClockFrom(card);
+  return (
+    <View style={[styles.card, { backgroundColor: colors.raised, borderColor: colors.line }]}>
+      <View style={styles.head}>
+        <View style={styles.line}>
+          <LineIcon variant="cardTitle" size={20}>
+            <Face who={{ type: "agent", id: card.agentId }} size={20} live={false} />
+          </LineIcon>
+          <Text variant="cardTitle" style={styles.words}>
+            {`Lodi · ${place}`}
+          </Text>
+        </View>
+        {facts ? (
+          <Text variant="footnote" tone="muted">
+            {facts}
+          </Text>
+        ) : null}
+      </View>
+      <View style={styles.state}>
+        <View style={styles.line}>
+          {over ? null : card.state === "in" ? (
+            <LineIcon name="call" variant="subhead" size={16} color={colors.ok} />
+          ) : (
+            <LineIcon variant="subhead" size={14} mark>
+              <PixelOrbit color="sky" size={14} />
+            </LineIcon>
+          )}
+          <Text variant="subhead" tone={over ? "muted" : "ink"} style={styles.words} accessibilityLiveRegion="polite">
+            {t(`mobile.phoneCall.meeting.${meetingWords(card)}`, { place })}
+            {over && card.reason === "page_changed" ? <OtherPlace card={card} /> : null}
+          </Text>
+          {from ? <Clock from={from} /> : null}
+        </View>
+        {over || card.state === "in" ? null : (
+          <Text variant="footnote" tone="muted">
+            {t(`mobile.phoneCall.meeting.admit.${card.platform}`)}
+          </Text>
+        )}
+        {card.shown && card.state === "in" ? <Shown shown={card.shown} /> : null}
+      </View>
+      {acts.length > 1 ? (
+        <AskButtons primary={button(acts[0], true)} secondary={button(acts[1], false)} />
+      ) : (
+        button(acts[0], false)
+      )}
+    </View>
+  );
+}
+
+/** How long the state has gone on, alone so the card isn't drawn again each second. */
+function Clock({ from }: { from: string }) {
+  const now = useNow(1000);
+  return (
+    <Text variant="subhead" tone="muted" style={styles.clock}>
+      {callClock(Math.max(0, now - Date.parse(from)))}
+    </Text>
+  );
+}
+
+/** What everyone in the meeting sees now: a file by its name when this person may read it, or an agent's screen. */
+function Shown({ shown }: { shown: NonNullable<CallMeetingCard["shown"]> }) {
+  const { t } = useTranslation();
+  const dir = useDirectory();
+  const title = useArtifacts(useOrgId(), shown.kind === "file" ? [{ id: shown.id }] : [])[0]?.data?.title;
+  const name = shown.kind === "screen" ? dir.nameOf({ type: "agent", id: shown.id }) : "";
+  return (
+    <Text variant="subhead" accessibilityLiveRegion="polite">
+      {name
+        ? t("mobile.phoneCall.meeting.sees.screen", { name })
+        : title
+          ? t("mobile.phoneCall.meeting.sees.file", { title })
+          : t(`mobile.phoneCall.meeting.sees.${shown.kind === "file" ? "someFile" : "someScreen"}`)}
+    </Text>
+  );
+}
+
+/** After a place Lodi can't get into: the other one, only while this server offers it. */
+function OtherPlace({ card }: { card: CallMeetingCard }) {
+  const { t } = useTranslation();
+  const api = useApi();
+  const orgId = useOrgId();
+  const ways = useQuery({
+    queryKey: callKeys.meetingWays(orgId),
+    queryFn: () => api.calls.meetingWays(orgId),
+    staleTime: 60_000,
+    retry: false,
+    meta: { quiet: true },
+  });
+  const other = ways.data?.guest.find((p) => p !== card.platform);
+  return other ? ` ${t("mobile.phoneCall.meeting.otherWorks", { place: MEETING_PLACE[other] })}` : null;
+}
+
+const styles = StyleSheet.create({
+  card: {
+    borderRadius: SPACE[3],
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: SPACE[4],
+    gap: SPACE[3],
+  },
+  head: { gap: SPACE[1] },
+  state: { gap: SPACE[2] },
+  line: { flexDirection: "row", alignItems: "flex-start", gap: SPACE[2] },
+  words: { flex: 1, minWidth: 0 },
+  clock: { fontVariant: ["tabular-nums"] },
+});
