@@ -227,8 +227,11 @@ export function aiChoiceModels(
   if (row.type === "key") {
     const k = row.apiKey;
     const chosen = same ? (ctx.current?.model ?? AUTO) : AUTO;
+    // Every model of the key's provider, in the server's order (OpenRouter's good picks first, then the rest of its
+    // list, ADR 0087 §9). `pick: false` only keeps the long list from a workspace without the key, and a key's row is
+    // a workspace with it, so a `:free` model or any other off the picks is searchable here too.
     const list = ctx.models.filter((m) =>
-      k?.endpoint ? m.endpoint?.credentialId === k.id : m.provider === k?.provider && m.pick !== false,
+      k?.endpoint ? m.endpoint?.credentialId === k.id : m.provider === k?.provider,
     );
     return [
       { value: AUTO, label: t("brain.auto.label"), sub: t("brain.auto.hint"), checked: isAuto(chosen) },
