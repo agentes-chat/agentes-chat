@@ -21784,6 +21784,7 @@ export const ptBR = {
     days: {
       label: "Tokens por dia e por modelo",
       byAccount: "Tokens por dia e por conta",
+      byAgent: "Tokens por dia e por agente",
       average: "média de dia útil · {{value}}",
       ahead: "os dias que faltam, no ritmo de hoje",
       today: "hoje",

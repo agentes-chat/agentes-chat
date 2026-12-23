@@ -1,4 +1,4 @@
-import type { PosterAgent, PosterData } from "@agenteschat/ui/usage/posters";
+import type { PosterAgent, PosterData, PosterId } from "@agenteschat/ui/usage/posters";
 import type { TFunction } from "i18next";
 import type { AgentLookInput, UsageOverview, UsagePart } from "../api/types";
 import { hourLabel } from "./calendar";
@@ -447,6 +447,18 @@ export function posterData(
       },
     },
   };
+}
+
+/** A picture in words, for who can't see it: what it says in large letters. */
+export function posterAlt(t: TFunction, { words, tokens, night }: PosterData, id: PosterId) {
+  const total = `${words.tokens(tokens)} ${words.unit}`;
+  const said = {
+    city: total,
+    team: words.lead || words.leadAnonymous,
+    night: `${words.number(sum(night))} ${words.night}`,
+    receipt: `${words.receipt.bill} ${total}`,
+  }[id];
+  return `${t(`usageShare.pictures.${id}`)}: ${said}`;
 }
 
 /** The picture's file: the period and which one it is, in no language ("agentes-chat-2026-12-city.png"). */

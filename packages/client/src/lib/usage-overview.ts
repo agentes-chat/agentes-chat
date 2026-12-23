@@ -148,7 +148,7 @@ const mean = (values: number[]) => (values.length > 0 ? values.reduce((s, v) => 
  */
 export function overviewDays(
   view: Pick<UsageOverview, "period" | "days" | "to" | "today">,
-  series: readonly string[],
+  series: readonly string[] = [],
   by: "models" | "sources" = "models",
 ) {
   const shown = new Set(series);

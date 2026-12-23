@@ -22450,6 +22450,7 @@ export const en = {
     days: {
       label: "Tokens by day and model",
       byAccount: "Tokens by day and account",
+      byAgent: "Tokens by day and agent",
       average: "weekday average · {{value}}",
       ahead: "the days left, at today's pace",
       today: "today",
