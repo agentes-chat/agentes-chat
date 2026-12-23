@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.os.Handler
+import android.os.Looper
 import android.util.LruCache
 import android.widget.ImageView
 import expo.modules.core.interfaces.ApplicationLifecycleListener
@@ -159,6 +161,23 @@ class AppPerfModule : Module() {
       AppPerfPreconnect.warm(urlString)
     }
 
+    Function("hasPixels") { key: String ->
+      PixelPictures.get(key) != null
+    }
+
+    Function("keepPixels") { key: String, columns: Int, cells: ByteArray ->
+      PixelPictures.keep(key, columns, cells)
+    }
+
+    Function("ditherPixels") { key: String, columns: Int, lines: Float32Array, tones: ByteArray, wave: Double ->
+      PixelPictures.dither(key, columns, lines.copied(), tones, wave.toFloat())
+    }
+
+    Function("blowSky") { blowing: Boolean ->
+      Handler(Looper.getMainLooper()).post { SkyClock.blow(blowing) }
+      Unit
+    }
+
     View(StaticAvatarView::class) {
       Prop("avatarKey") { view: StaticAvatarView, key: String ->
         view.setAvatarKey(key)
@@ -198,6 +217,32 @@ class AppPerfModule : Module() {
 
       Prop("steady") { view: AuraView, steady: Boolean ->
         view.setSteady(steady)
+      }
+    }
+
+    View(PixelPictureView::class) {
+      Prop("picture") { view: PixelPictureView, key: String ->
+        view.setPicture(key)
+      }
+
+      Prop("smooth") { view: PixelPictureView, smooth: Boolean ->
+        view.setSmooth(smooth)
+      }
+
+      Prop("moving") { view: PixelPictureView, moving: Boolean ->
+        view.setMoving(moving)
+      }
+
+      Prop("drift") { view: PixelPictureView, numbers: List<Double>? ->
+        view.setDrift(numbers.orEmpty())
+      }
+
+      Prop("rise") { view: PixelPictureView, numbers: List<Double>? ->
+        view.setRise(numbers.orEmpty())
+      }
+
+      Prop("open") { view: PixelPictureView, numbers: List<Double>? ->
+        view.setOpen(numbers.orEmpty())
       }
     }
 

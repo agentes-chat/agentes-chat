@@ -10,6 +10,11 @@ interface AppPerfNativeModule {
   drawFace?(id: number, sky: string, drawing: Float32Array): void;
   dropFace?(id: number): void;
   holdAuras?(still: boolean): void;
+  /** The sky's drawings (`PixelPictureView`). */
+  hasPixels?(key: string): boolean;
+  keepPixels?(key: string, columns: number, cells: Uint8Array): boolean;
+  ditherPixels?(key: string, columns: number, lines: Float32Array, tones: Uint8Array, wave: number): boolean;
+  blowSky?(blowing: boolean): void;
 }
 
 const native = requireOptionalNativeModule<AppPerfNativeModule>("AppPerf");
@@ -42,6 +47,64 @@ export const AuraView = native?.holdAuras
       "AuraView",
     )
   : null;
+
+/** What a `PixelPictureView` shows and how it goes by and comes in, each by itself, without JavaScript. */
+export interface PixelPictureProps extends ViewProps {
+  /** The drawing kept under this name (`keepPixels`, `ditherPixels`), as large as the view: a texel a cell. */
+  picture: string;
+  /** Smoothed: a drawing at the screen's own pixels, not cells. */
+  smooth?: boolean;
+  /** Goes by along its `drift`; else it rests where it is. */
+  moving?: boolean;
+  /**
+   * To the left with the sky and round again: how many points a second, how long its way is, where on it it starts and
+   * how far that is off the view's left edge. Two views with the same numbers stand in the same place.
+   */
+  drift?: [speed: number, way: number, from: number, off: number];
+  /** As it first shows, up from so many points lower and out of nothing: after a wait, in so long (ms). */
+  rise?: [points: number, wait: number, ms: number];
+  /** As it first shows, cell by cell from one outward: `reach` cells away it is all there. After a wait, in so long. */
+  open?: [column: number, row: number, reach: number, wait: number, ms: number];
+}
+
+/**
+ * A pixel drawing kept in native memory, a texel a cell, that the GPU draws large with no smoothing: a whole screen of
+ * sky is about 100 KB, and moving one draws nothing again. A Skia canvas draws its whole surface at each step, and on
+ * Android it is a surface of its own that a tab one leaves takes away. Null where the build has none.
+ */
+export const PixelPictureView = native?.keepPixels
+  ? requireNativeView<PixelPictureProps>("AppPerf", "PixelPictureView")
+  : null;
+
+/** Whether a drawing is kept under `key` (the ones nobody asked for in a while are let go). */
+export function hasPixels(key: string): boolean {
+  return native?.hasPixels?.(key) ?? false;
+}
+
+/** Keeps a drawing under `key`: red, green, blue and alpha of each cell (the colors already multiplied by it). */
+export function keepPixels(key: string, columns: number, cells: Uint8Array): boolean {
+  return native?.keepPixels?.(key, columns, cells) ?? false;
+}
+
+/**
+ * Draws a field of sky in cells and keeps it under `key`. `lines`: four numbers a row, how deep the sky is there (0 the
+ * first tone, 1 the last), where its wave stands, how much deeper it gets toward the right and how much of the row shows.
+ * `tones`: red, green and blue of each.
+ */
+export function ditherPixels(
+  key: string,
+  columns: number,
+  lines: Float32Array,
+  tones: Uint8Array,
+  wave: number,
+): boolean {
+  return native?.ditherPixels?.(key, columns, lines, tones, wave) ?? false;
+}
+
+/** The wind: everything that goes by in the sky speeds up while it blows (a pull that is loading). */
+export function blowSky(blowing: boolean): void {
+  native?.blowSky?.(blowing);
+}
 
 /** Whether Android draws a still picture from its numbers by itself (`drawNativeAvatar`). */
 export const DRAWS_AVATARS = Boolean(native?.drawAvatar);
