@@ -189,6 +189,12 @@ function seatRefusal(answer: Exclude<SeatAnswer, "starting">, platform: MeetingP
         "Lodi is already in this meeting, sent from another workspace. The recap goes to whoever sent it.",
         "meeting.other_workspace",
       );
+    // Nothing of the other workspace: its host's yes was for Lodi there, and this one learns no more than that.
+    case "other_workspace_before":
+      return new ConflictError(
+        "Lodi can't join this meeting from this workspace. Create a new meeting link and send that one.",
+        "meeting.not_from_here",
+      );
     case "seats_busy":
       return new ConflictError("Every seat Lodi has is taken right now. Try again in a few minutes.", "meeting.busy");
   }

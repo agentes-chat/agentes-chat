@@ -17978,6 +17978,7 @@
       "platformOff": "Lodi kommt gerade nicht in diese Art von Meeting. Versuch es später noch einmal.",
       "alreadyThere": "Lodi ist schon in diesem Meeting.",
       "otherWorkspace": "Lodi ist schon in diesem Meeting, geschickt aus einem anderen Workspace. Die Zusammenfassung geht an die Person, die Lodi geschickt hat.",
+      "notFromHere": "Lodi kann von diesem Workspace aus nicht an diesem Meeting teilnehmen. Erstelle einen neuen Meeting-Link und schicke den.",
       "busy": "Alle Plätze von Lodi sind gerade belegt. Versuch es in ein paar Minuten noch einmal.",
       "workspaceFull": "Lodi ist schon in so vielen Meetings, wie dieser Workspace gleichzeitig haben kann. Beende eins, um Lodi hierher zu schicken.",
       "callLive": "Lodi ist in dieser Unterhaltung schon beschäftigt. Beende das andere Meeting oder schick den Link in einem anderen Kanal.",

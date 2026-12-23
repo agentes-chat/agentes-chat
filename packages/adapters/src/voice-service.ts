@@ -40,9 +40,15 @@ export type VoiceSeatStart = {
 
 /**
  * Why the service seats nobody now (its 409's `code`): every seat it has is taken, this workspace's are, its voice time
- * for the month is used up, or another workspace's agent is in that meeting.
+ * for the month is used up, another workspace's agent is in that meeting, or was let into it lately.
  */
-export const SEAT_REFUSALS = ["seats_busy", "workspace_busy", "capped", "already_there"] as const;
+export const SEAT_REFUSALS = [
+  "seats_busy",
+  "workspace_busy",
+  "capped",
+  "already_there",
+  "other_workspace_before",
+] as const;
 /** `off`: not on that platform now (a service too old included). */
 export type SeatAnswer = "starting" | "off" | (typeof SEAT_REFUSALS)[number];
 

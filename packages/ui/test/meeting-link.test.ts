@@ -14,6 +14,7 @@ test("a Meet, Teams or Zoom meeting is known by its host and path", () => {
 test("an address that only looks like one, or isn't a meeting, is none", () => {
   for (const raw of [
     "http://meet.google.com/abc-defg-hij",
+    "https://meet.google.com/lookup/abcdefghij",
     "https://meet.google.com.example.com/abc-defg-hij",
     "https://example.com/?u=https://meet.google.com/abc-defg-hij",
     "https://meet.google.com@example.com/abc-defg-hij",

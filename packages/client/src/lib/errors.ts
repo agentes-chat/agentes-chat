@@ -89,6 +89,7 @@ const KNOWN = {
   "meeting.platform_off": "errors.meeting.platformOff",
   "meeting.already_there": "errors.meeting.alreadyThere",
   "meeting.other_workspace": "errors.meeting.otherWorkspace",
+  "meeting.not_from_here": "errors.meeting.notFromHere",
   "meeting.busy": "errors.meeting.busy",
   "meeting.workspace_full": "errors.meeting.workspaceFull",
   "meeting.call_live": "errors.meeting.callLive",

@@ -133,7 +133,7 @@ export function meetingRoutes(deps: AppDeps) {
         "Needs `bring_agents_out` (403 `meeting.forbidden`). 400 `meeting.link`: not a Google Meet or Teams meeting. " +
         "409: `meeting.off`, `meeting.zoom`, `meeting.platform_off` (`platform`), `meeting.call_live` (a call is on in " +
         "this conversation; `channelId` and `messageId` of its card when it is a meeting's), `meeting.already_there` (`channelId` and `messageId` of its card, when the person reads " +
-        "it), `meeting.other_workspace`, `meeting.workspace_full`, `meeting.daily_limit`, `meeting.voice_capped`, " +
+        "it), `meeting.other_workspace`, `meeting.not_from_here`, `meeting.workspace_full`, `meeting.daily_limit`, `meeting.voice_capped`, " +
         "`meeting.busy`.",
       request: { params: OrgParams.extend({ channelId: z.uuid() }), body: body(MeetingStart) },
       responses: { 201: json(CallMeeting), ...errors, ...tooMany },

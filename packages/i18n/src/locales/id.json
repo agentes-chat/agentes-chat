@@ -17373,6 +17373,7 @@
       "platformOff": "Lodi tidak bisa masuk ke jenis rapat ini sekarang. Coba lagi nanti.",
       "alreadyThere": "Lodi sudah ada di rapat ini.",
       "otherWorkspace": "Lodi sudah ada di rapat ini, dikirim dari ruang kerja lain. Ringkasannya dikirim ke orang yang mengirim Lodi.",
+      "notFromHere": "Lodi tidak bisa masuk ke rapat ini dari ruang kerja ini. Buat tautan rapat baru dan kirim yang itu.",
       "busy": "Semua tempat Lodi sedang terpakai. Coba lagi beberapa menit lagi.",
       "workspaceFull": "Lodi sudah berada di rapat sebanyak yang bisa dimiliki ruang kerja ini sekaligus. Akhiri salah satu untuk mengirim Lodi ke sini.",
       "callLive": "Lodi sedang sibuk di percakapan ini. Akhiri rapat itu, atau kirim tautannya di kanal lain.",

@@ -15,7 +15,8 @@ const LINK_MAX = 2000;
 /** Something asked in a meeting that one yes does: past this length nobody weighs it at a glance, and who decides writes what to do. */
 export const meetingAskTakesYes = (text: string) => text.length <= 200;
 
-const MEET = /^\/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|lookup\/[a-z0-9_-]+)\/?$/i;
+/** `/lookup/` addresses are left out: a second name for a meeting, which nothing here could tell is the same one. */
+const MEET = /^\/[a-z]{3}-[a-z]{4}-[a-z]{3}\/?$/i;
 const TEAMS = /^\/(?:l\/meetup-join|meet)\/[^/]+/i;
 const TEAMS_HOSTS = new Set(["teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft"]);
 const ZOOM = /^\/(?:j|w|s|my|wc)\/[^/]+/i;

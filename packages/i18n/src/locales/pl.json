@@ -19209,6 +19209,7 @@
       "platformOff": "Lodi nie może teraz wejść na spotkanie tego rodzaju. Spróbuj ponownie później.",
       "alreadyThere": "Lodi już jest na tym spotkaniu.",
       "otherWorkspace": "Lodi już jest na tym spotkaniu, wysłany z innej przestrzeni roboczej. Podsumowanie dostanie osoba, która go wysłała.",
+      "notFromHere": "Lodi nie może dołączyć do tego spotkania z tej przestrzeni roboczej. Utwórz nowy link do spotkania i wyślij ten nowy.",
       "busy": "Wszystkie miejsca Lodi są teraz zajęte. Spróbuj ponownie za kilka minut.",
       "workspaceFull": "Lodi jest już na tylu spotkaniach, ile ta przestrzeń robocza może mieć naraz. Zakończ jedno, aby wysłać Lodi tutaj.",
       "callLive": "Lodi jest już zajęty w tej rozmowie. Zakończ tamto spotkanie albo wyślij link na innym kanale.",

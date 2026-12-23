@@ -477,6 +477,7 @@ test("a service that seats nobody says which cause, and leaves no live call, sea
     workspace_busy: "meeting.workspace_full",
     capped: "meeting.voice_capped",
     already_there: "meeting.other_workspace",
+    other_workspace_before: "meeting.not_from_here",
   } as const;
   for (const [answer, why] of Object.entries(causes)) {
     voice.setSeatAnswer(answer as keyof typeof causes);

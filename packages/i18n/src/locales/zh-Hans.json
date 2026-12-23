@@ -17385,6 +17385,7 @@
       "platformOff": "Lodi 现在无法进入这类会议。请稍后再试。",
       "alreadyThere": "Lodi 已经在这个会议中了。",
       "otherWorkspace": "Lodi 已经从另一个工作区加入了这个会议。总结会发给让它参加的人。",
+      "notFromHere": "Lodi 无法从这个工作区加入这个会议。请新建一个会议链接并发送新的链接。",
       "busy": "Lodi 的名额现在都用完了。请几分钟后再试。",
       "workspaceFull": "Lodi 参加的会议已达到此工作区可同时参加的上限。请先结束一个，再让 Lodi 过来。",
       "callLive": "Lodi 已经在这个对话中忙着了。请结束那个会议，或在另一个频道发送链接。",

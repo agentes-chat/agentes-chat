@@ -18574,6 +18574,7 @@
       "platformOff": "Lodi ne peut pas entrer dans ce type de réunion pour l'instant. Réessayez plus tard.",
       "alreadyThere": "Lodi est déjà dans cette réunion.",
       "otherWorkspace": "Lodi est déjà dans cette réunion, envoyé depuis un autre espace de travail. Le résumé va à la personne qui l'a envoyé.",
+      "notFromHere": "Lodi ne peut pas rejoindre cette réunion depuis cet espace de travail. Créez un nouveau lien de réunion et envoyez celui-là.",
       "busy": "Toutes les places de Lodi sont prises pour l'instant. Réessayez dans quelques minutes.",
       "workspaceFull": "Lodi est déjà dans autant de réunions que cet espace de travail peut en avoir à la fois. Terminez-en une pour envoyer Lodi ici.",
       "callLive": "Lodi est déjà occupé dans cette conversation. Terminez l'autre réunion ou envoyez le lien dans un autre canal.",

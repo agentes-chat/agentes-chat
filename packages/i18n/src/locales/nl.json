@@ -18041,6 +18041,7 @@
       "platformOff": "Lodi komt nu niet in dit soort vergaderingen. Probeer het later opnieuw.",
       "alreadyThere": "Lodi zit al in deze vergadering.",
       "otherWorkspace": "Lodi zit al in deze vergadering, gestuurd vanuit een andere werkruimte. De samenvatting gaat naar wie Lodi heeft gestuurd.",
+      "notFromHere": "Lodi kan niet vanuit deze werkruimte deelnemen aan deze vergadering. Maak een nieuwe vergaderlink en stuur die.",
       "busy": "Alle plekken van Lodi zijn nu bezet. Probeer het over een paar minuten opnieuw.",
       "workspaceFull": "Lodi zit al in zoveel vergaderingen als deze werkruimte tegelijk kan hebben. Beëindig er een om Lodi hierheen te sturen.",
       "callLive": "Lodi is al bezig in dit gesprek. Beëindig die vergadering of stuur de link in een ander kanaal.",

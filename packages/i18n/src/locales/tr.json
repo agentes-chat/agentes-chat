@@ -17901,6 +17901,7 @@
       "platformOff": "Lodi şu anda bu tür bir toplantıya giremiyor. Daha sonra tekrar deneyin.",
       "alreadyThere": "Lodi zaten bu toplantıda.",
       "otherWorkspace": "Lodi başka bir çalışma alanından gönderildi ve zaten bu toplantıda. Özet, onu gönderen kişiye gider.",
+      "notFromHere": "Lodi bu çalışma alanından bu toplantıya katılamaz. Yeni bir toplantı bağlantısı oluştur ve onu gönder.",
       "busy": "Lodi'nin tüm yerleri şu anda dolu. Birkaç dakika sonra tekrar deneyin.",
       "workspaceFull": "Lodi, bu çalışma alanının aynı anda yapabileceği kadar toplantıda zaten bulunuyor. Lodi'yi buraya göndermek için birini bitirin.",
       "callLive": "Lodi bu konuşmada zaten meşgul. O toplantıyı bitirin veya bağlantıyı başka bir kanalda gönderin.",

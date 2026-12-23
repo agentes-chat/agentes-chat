@@ -19180,6 +19180,7 @@ export const en = {
       alreadyThere: "Lodi is already in this meeting.",
       otherWorkspace:
         "Lodi is already in this meeting, sent from another workspace. The recap goes to whoever sent it.",
+      notFromHere: "Lodi can't join this meeting from this workspace. Create a new meeting link and send that one.",
       busy: "Every seat Lodi has is taken right now. Try again in a few minutes.",
       workspaceFull: "Lodi is in as many meetings as this workspace can have at once. End one to send Lodi here.",
       callLive: "Lodi is already busy in this conversation. End that one, or send the link in another channel.",

@@ -43760,6 +43760,9 @@
   "errors.meeting.otherWorkspace": {
     "value": "Lodi is already in this meeting, sent from another workspace. The recap goes to whoever sent it."
   },
+  "errors.meeting.notFromHere": {
+    "value": "Lodi can't join this meeting from this workspace. Create a new meeting link and send that one."
+  },
   "errors.meeting.busy": {
     "value": "Every seat Lodi has is taken right now. Try again in a few minutes."
   },

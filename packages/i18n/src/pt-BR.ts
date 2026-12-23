@@ -18713,6 +18713,8 @@ export const ptBR = {
       platformOff: "O Lodi não consegue entrar neste tipo de reunião agora. Tente de novo mais tarde.",
       alreadyThere: "O Lodi já está nesta reunião.",
       otherWorkspace: "O Lodi já está nesta reunião, enviado de outro workspace. O resumo vai para quem o enviou.",
+      notFromHere:
+        "O Lodi não pode entrar nesta reunião por este workspace. Crie um novo link de reunião e mande esse.",
       busy: "Todos os lugares do Lodi estão ocupados agora. Tente de novo em alguns minutos.",
       workspaceFull:
         "O Lodi já está em tantas reuniões quantas este workspace pode ter ao mesmo tempo. Encerre uma para mandar o Lodi para cá.",
