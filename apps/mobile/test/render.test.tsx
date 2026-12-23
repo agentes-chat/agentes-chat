@@ -180,14 +180,34 @@ describe("screens stack as the phone's", () => {
     expect(words()).toBe('Home {"team":"blue"} ');
   });
 
+  test("going down to one the stack doesn't hold puts it in the top one's place, and what is under stays, held or not", async () => {
+    asked.mockClear();
+    await go("/form", "/people/new");
+    await act(async () => router.dismissTo("/people/ada/edit"));
+    expect(words()).toBe('Edit {"id":"ada"} ');
+    await act(async () => router.back());
+    expect([words(), asked.mock.calls]).toEqual(["Form", []]);
+  });
+
+  test("going down finds the screen by its route, and hands it the link's own address", async () => {
+    asked.mockClear();
+    await go("/people/new", "/people/ada", "/form");
+    await act(async () => router.dismissTo("/people/bia"));
+    await act(async () => asked.mock.calls[0]?.[0]());
+    expect(words()).toBe('Person {"id":"bia"} ');
+    await act(async () => router.back());
+    expect(words()).toBe("New {} ");
+  });
+
   test.each([
-    ["back", () => router.back(), "New"],
-    ["closing them all", () => router.dismissAll(), "Home"],
-    ["going down to one under it", () => router.dismissTo("/people/new"), "New"],
-    ["going to one further down", () => router.dismissTo("/drive"), "Home"],
-    ["another in its place", () => router.replace("/people/ada"), "Person"],
-  ])("%s asks the screen that holds something not saved, on top or covered", async (way, leave, lands) => {
-    for (const covered of way === "back" || way === "another in its place" ? [false] : [false, true]) {
+    ["back", () => router.back(), "New", "on top"],
+    ["closing them all", () => router.dismissAll(), "Home", "on top or covered"],
+    ["going down to one under it", () => router.dismissTo("/people/new"), "New", "on top or covered"],
+    ["going down to a tab's root", () => router.dismissTo("/drive"), "Home", "on top or covered"],
+    ["another in its place", () => router.replace("/people/ada"), "Person", "on top"],
+    ["going down to one that isn't under it", () => router.dismissTo("/people/ada/edit"), "Edit", "on top"],
+  ])("%s asks the screen that holds something not saved", async (_, leave, lands, where) => {
+    for (const covered of where === "on top" ? [false] : [false, true]) {
       asked.mockClear();
       await go("/people/new", "/form", ...(covered ? ["/people/ada" as const] : []));
       const was = words();

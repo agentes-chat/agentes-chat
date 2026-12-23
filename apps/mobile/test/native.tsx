@@ -541,6 +541,8 @@ type Href = string | { pathname: string; params?: Record<string, string | number
 /** What `Stacked` holds over its first screen, the top one last, and how it draws them; none: a screen on its own. */
 let over: Href[] = [];
 let stack: ((over: Href[]) => void) | null = null;
+/** The routes `Stacked` draws. */
+let routes: string[] = [];
 const put = (next: Href[]) => {
   if (!stack) return;
   over = next;
@@ -569,9 +571,15 @@ export const back = (screens = 1) =>
     phone.back++;
     put(over.slice(0, -screens));
   });
-/** Down to the screen at this address, which gets the link's parameters; one that isn't in the stack is under it all. */
+const replace = (to: Href) => leaving(over.length, () => open(to, over.slice(0, -1)));
+/**
+ * Down to the last screen of this link's route, which gets its parameters. One the stack doesn't hold takes the top
+ * one's place; one the test doesn't draw is a tab's root, under them all.
+ */
 const dismissTo = (to: Href) => {
-  const at = over.findLastIndex((held) => pathOf(held) === pathOf(to));
+  const routeOf = (link: Href) => routed(link, routes)?.route ?? pathOf(link);
+  const at = over.findLastIndex((held) => routeOf(held) === routeOf(to));
+  if (at < 0 && routed(to, routes)) return replace(to);
   leaving(at < 0 ? 0 : at + 2, () => open(to, over.slice(0, Math.max(at, 0))));
 };
 
@@ -616,8 +624,10 @@ export function Stacked({ first, screens }: { first: ReactNode; screens: Record<
   const [links, setLinks] = useState<Href[]>([]);
   useEffect(() => {
     stack = setLinks;
+    routes = Object.keys(screens);
     return () => {
       stack = null;
+      routes = [];
       over = [];
     };
   }, []);
@@ -636,7 +646,7 @@ export function Stacked({ first, screens }: { first: ReactNode; screens: Record<
 const router = only("router", {
   push: (to: Href) => open(to, over),
   navigate: (to: Href) => open(to, over),
-  replace: (to: Href) => leaving(over.length, () => open(to, over.slice(0, -1))),
+  replace,
   dismissTo,
   back: () => back(),
   dismiss: (screens = 1) => back(screens),
