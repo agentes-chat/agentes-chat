@@ -4,6 +4,8 @@ import {
   albumActionsOf,
   albumWordOf,
   atRest,
+  barCutAt,
+  barFadeAt,
   HOLD_DEAD,
   HOLD_DELAY,
   HOLD_FEWEST,
@@ -26,7 +28,6 @@ import {
   pressOf,
   pressShift,
   targetAt,
-  underBarAt,
   unionBox,
 } from "../../src/features/chat/hold/logic";
 import { PAGE_X } from "../../src/ui/page";
@@ -224,11 +225,17 @@ describe("what of the row is lifted", () => {
 
   test("half under the conversation's bar, it comes out from under it; in full view, nothing of it is ever cut", () => {
     const edge = { at: 100, reach: 24 };
-    /** From how far down it is drawn whole. */
-    const whole = (from: number, out: number) => underBarAt(edge, from, out) + edge.reach;
-    expect(underBarAt(edge, 60, 0)).toBe(40);
-    expect([0, 0.5, 1].map((out) => whole(60, out))).toEqual([64, 32, 0]);
-    expect([0, 0.5, 1].map((out) => whole(300, out))).toEqual([0, 0, 0]);
+    const way = [0, 0.1, 0.5, 1];
+    /** How much of its top is cut on its way from its row (`from`) to its place (`to`). */
+    const cut = (from: number, to: number) =>
+      way.map((out) => Math.max(0, barCutAt(edge.at, out) - (from + (to - from) * out)));
+    expect(cut(60, 140)).toEqual([40, 22, 0, 0]);
+    // The highest it may go, with no reactions over it.
+    expect(cut(100, 67)).toEqual([0, 0, 0, 0]);
+    // The page's colour over what is right under the bar, only on one that stands there.
+    const [first = 0, ...rest] = way.map((out) => barFadeAt(edge, 60, out));
+    expect([first, rest[0] !== undefined && rest[0] < first, rest.at(-1)]).toEqual([1, true, 0]);
+    expect(way.map((out) => barFadeAt(edge, 300, out))).toEqual([0, 0, 0, 0]);
   });
 });
 

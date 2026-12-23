@@ -1067,10 +1067,10 @@ export function ChatList({
   );
   // On a page that names who speaks, a reply starts with the face its working line had, in the same place.
   const sameFace = page && rowLook.faces && rowLook.names;
-  // Where the rows go under the bar: into its soft edge, or cut in one point where nothing is drawn over them.
+  // Where the rows go under the bar: into the page's colour, or cut there where nothing of the kind is over them.
   const edgeOf = useLatest(async () => {
     const frame = await windowBox(listFrame.current);
-    return frame && { at: frame.y + (hasPin ? 0 : headerHeight), reach: topEdge ? UNDER_BAR_FADE : 1 };
+    return frame && { at: frame.y + (hasPin ? 0 : headerHeight), reach: topEdge && !walled ? UNDER_BAR_FADE : 0 };
   });
 
   const renderItem = useCallback(

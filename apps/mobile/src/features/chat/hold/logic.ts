@@ -257,20 +257,28 @@ export function holdLiftOf({ row, content, head, bare, mine, emptyTop }: HoldLif
   return { anchor: { left, right: end }, crop: { start: mine ? 0 : left - row.x, end: 0 }, ...whole };
 }
 
-/** Where a conversation's rows go under its bar, in the window: gone at `at`, whole `reach` under it (never 0). */
+/** Where a conversation's rows go under its bar, in the window: gone at `at`, whole `reach` under it (0: cut there). */
 export interface HoldEdge {
   at: number;
   reach: number;
 }
 
 /**
- * How far down its own copy a held message is gone under the conversation's bar (`HoldEdge.at`): as its row is while it
- * stands over it (`from`), no longer at all once it is out (`out`, 0 to 1). One in full view is never cut on its way.
+ * Where a held message is still cut by the bar its row goes under (`HoldEdge.at`) on its way out (`out`, 0 to 1): the
+ * cut goes up out of its way, so one in full view never meets it.
  */
-export function underBarAt(edge: HoldEdge, from: number, out: number): number {
+export function barCutAt(at: number, out: number): number {
   "worklet";
-  const at = Math.max(edge.at - from, -edge.reach);
-  return at - (at + edge.reach) * out;
+  return at * (1 - out);
+}
+
+/**
+ * How much of the page's colour still lies over a held message right under that cut, as over its row: one that stood
+ * there (`from`, its top over its row) sheds it as it leaves.
+ */
+export function barFadeAt(edge: HoldEdge, from: number, out: number): number {
+  "worklet";
+  return from < edge.at + edge.reach ? Math.max(0, 1 - 3 * out) : 0;
 }
 
 /** The line that names who said it, where it is in the row. */

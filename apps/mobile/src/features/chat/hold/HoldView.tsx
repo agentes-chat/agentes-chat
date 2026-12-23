@@ -15,7 +15,7 @@ import {
 } from "@shopify/react-native-skia";
 import { useQueryClient } from "@tanstack/react-query";
 import { BlurView } from "expo-blur";
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   BackHandler,
@@ -37,7 +37,6 @@ import Animated, {
   useAnimatedProps,
   useAnimatedReaction,
   useAnimatedStyle,
-  useDerivedValue,
   useSharedValue,
   withSpring,
   withTiming,
@@ -56,7 +55,7 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
-import { barFadeStops } from "@/ui/bar-fade";
+import { BarFade } from "@/ui/BarFade";
 import { withAlpha } from "@/ui/palette";
 import { RowPressable } from "@/ui/RowPressable";
 import { ANDROID_MENU_CORNER } from "@/ui/rhythm";
@@ -68,6 +67,8 @@ import { PILL_EMOJI_X } from "./flight";
 import {
   albumActionsOf,
   albumWordOf,
+  barCutAt,
+  barFadeAt,
   HOLD_GROUND,
   HOLD_VEIL,
   type HoldBox,
@@ -84,7 +85,6 @@ import {
   placeHold,
   placeMore,
   pressShift,
-  underBarAt,
 } from "./logic";
 import {
   endHold,
@@ -166,11 +166,6 @@ const BLURRED = { light: 40, dark: 50 };
 /** Drawn over a ground, what is darker than it is left to it. */
 const LIGHTER = Skia.Paint();
 LIGHTER.setBlendMode(BlendMode.Lighten);
-/** Under the conversation's bar, the way out of it as its rows take it (`BarFade`), seen as what is left of a row. */
-const UNDER_BAR = (({ alphas, locations }) => ({
-  colors: alphas.map((alpha) => withAlpha("#000000", 1 - alpha)),
-  positions: locations,
-}))(barFadeStops(0));
 /** The menu under "More": what of its rows still shows, and how much they blur (iOS), as the system's submenus do. */
 const DIMMED = 0.35;
 const DIM_BLUR = 20;
@@ -186,6 +181,8 @@ type Card = "reactions" | "menu";
 
 /** How long the menu waits for the lifted copy's drawing at most: it comes in without it rather than not at all. */
 const DRAWN_BY = 500;
+/** In how many frames a canvas's own surface shows what it drew, at the latest (Android, `CopyCanvas`). */
+const SURFACE_BY = 12;
 
 /** Written before `rise`, which takes it along to the UI thread as it is made. */
 const dismissKeyboard = () => Keyboard.dismiss();
@@ -595,17 +592,14 @@ export function HoldView({ held }: { held: Held }) {
       ],
     };
   });
-  // Over their row, wherever it is by now (the keyboard going down took the list along).
-  const home = useDerivedValue(() => landing.value ?? fromY);
-  const headY = headAt?.y ?? 0;
-  const headHome = useDerivedValue(() => headY + home.value - fromY);
   const headOut = useAnimatedStyle(() => {
     const p = pressed.value;
     return {
       opacity: taken.value * (1 - holdIn.value),
       transform: [
         { translateX: headShift.x * p },
-        { translateY: headHome.value - headY + headShift.y * p },
+        // Over its row, wherever it is by now (the keyboard going down took the list along).
+        { translateY: (landing.value ?? fromY) - fromY + headShift.y * p },
         { scale: 1 - (1 - scale) * p },
       ],
     };
@@ -618,7 +612,6 @@ export function HoldView({ held }: { held: Held }) {
     opacity: holdIn.value,
     transform: [{ scale: interpolate(holdIn.value, [0, 1], [0.7, 1]) }],
   }));
-  const edge = held.edge && { ...held.edge, at: held.edge.at - (origin?.y ?? 0) };
   const side = held.mine ? "right" : "left";
   const shadow = ANDROID ? shadows.e2 : shadows.e3;
 
@@ -661,68 +654,65 @@ export function HoldView({ held }: { held: Held }) {
         </Animated.View>
       </GestureDetector>
 
-      {held.image && headAt ? (
-        <Animated.View
-          pointerEvents="none"
-          importantForAccessibility="no-hide-descendants"
-          accessibilityElementsHidden
-          style={[
-            styles.at,
-            { left: headAt.x, top: headAt.y, width: headAt.width, height: headAt.height },
-            styles.cut,
-            headOut,
-          ]}
-        >
-          <CopyCanvas style={StyleSheet.absoluteFill} placed={placed} leaving={leaving} onDrawn={onDrawn}>
-            <UnderBar edge={edge} from={headHome} width={headAt.width} height={headAt.height}>
-              <SkiaImage
-                image={held.image}
-                x={0}
-                y={held.lift.head - held.lift.top}
-                width={headAt.width}
-                height={frame.height}
-                fit="fill"
-              />
-            </UnderBar>
-          </CopyCanvas>
-        </Animated.View>
-      ) : null}
       {/* The message, where it was, moved only as far as its reactions and its menu need. */}
       {lifted && held.image ? (
-        <Animated.View
-          pointerEvents="none"
-          importantForAccessibility="no-hide-descendants"
-          accessibilityElementsHidden
-          style={[
-            styles.at,
-            { left: lifted.x, top: 0, width: lifted.width, height: place?.shown ?? lifted.height },
-            lift,
-          ]}
+        <UnderBar
+          edge={held.edge && { ...held.edge, at: held.edge.at - (origin?.y ?? 0) }}
+          box={lifted}
+          top={headAt?.y ?? lifted.y}
+          landing={landing}
+          taken={taken}
         >
-          {held.lift.reach > 0 ? (
+          {headAt ? (
             <Animated.View
-              style={[StyleSheet.absoluteFill, { borderRadius: HOLD_GROUND.radius, boxShadow: shadow }, veil]}
-            />
+              style={[
+                styles.at,
+                { left: headAt.x, top: headAt.y, width: headAt.width, height: headAt.height },
+                styles.cut,
+                headOut,
+              ]}
+            >
+              <CopyCanvas style={StyleSheet.absoluteFill} placed={placed} onDrawn={onDrawn}>
+                <SkiaImage
+                  image={held.image}
+                  x={0}
+                  y={held.lift.head - held.lift.top}
+                  width={headAt.width}
+                  height={frame.height}
+                  fit="fill"
+                />
+              </CopyCanvas>
+            </Animated.View>
           ) : null}
-          <Lifted
-            image={held.image}
-            row={frame}
-            lift={held.lift}
-            width={lifted.width}
-            height={lifted.height}
-            shown={place?.shown ?? lifted.height}
-            ground={colors.raised}
-            // The page's own black under a table or a fold's fade would read as a patch on the ground: only what is
-            // lighter than the ground is drawn over it. A picture keeps its own dark.
-            lighter={scheme === "dark" && !held.album}
-            edge={edge}
-            from={home}
-            progress={holdIn}
-            placed={placed}
-            leaving={leaving}
-            onDrawn={onDrawn}
-          />
-        </Animated.View>
+          <Animated.View
+            style={[
+              styles.at,
+              { left: lifted.x, top: 0, width: lifted.width, height: place?.shown ?? lifted.height },
+              lift,
+            ]}
+          >
+            {held.lift.reach > 0 ? (
+              <Animated.View
+                style={[StyleSheet.absoluteFill, { borderRadius: HOLD_GROUND.radius, boxShadow: shadow }, veil]}
+              />
+            ) : null}
+            <Lifted
+              image={held.image}
+              row={frame}
+              lift={held.lift}
+              width={lifted.width}
+              height={lifted.height}
+              shown={place?.shown ?? lifted.height}
+              ground={colors.raised}
+              // The page's own black under a table or a fold's fade would read as a patch on the ground: only what is
+              // lighter than the ground is drawn over it. A picture keeps its own dark.
+              lighter={scheme === "dark" && !held.album}
+              progress={holdIn}
+              placed={placed}
+              onDrawn={onDrawn}
+            />
+          </Animated.View>
+        </UnderBar>
       ) : null}
       {area && !held.image && held.preview ? (
         // A message too tall to lift whole: who wrote it and its start, measured unseen first (its height places it).
@@ -894,70 +884,96 @@ function litOf(a: MessageAction): Lit {
 }
 
 /**
- * A canvas stands over the conversation's bar, which its row goes under (`edge`): it shows what the row shows there, or
- * a name and words half under the bar lit up over its title as they were lifted. What leaves the conversation (`out`)
- * comes out from under the bar on its way, and goes back as it lands. `from`: the canvas's top over its row.
+ * The lifted copies stand over every screen, the conversation's bar too, which their row goes under (`edge`): what of
+ * them was under it lit up over its title. They come out from under it as they rise and go back as they land, cut and
+ * faded as their row is, by views that move in step with theirs: what a canvas draws shows a frame after its view
+ * moves. `box` and `top`: where they stand over their row.
  */
 function UnderBar({
   edge,
-  from,
-  out,
-  width,
-  height,
+  box,
+  top,
+  landing,
+  taken,
   children,
 }: {
   edge: HoldEdge | null;
-  from: SharedValue<number>;
-  out?: SharedValue<number>;
-  width: number;
-  height: number;
+  box: HoldBox;
+  top: number;
+  landing: SharedValue<number | null>;
+  taken: SharedValue<number>;
   children: ReactNode;
 }) {
-  const reach = edge?.reach ?? 0;
-  const at = useDerivedValue(() => (edge ? underBarAt(edge, from.value, out?.value ?? 0) : 0));
-  const start = useDerivedValue(() => vec(0, at.value));
-  const end = useDerivedValue(() => vec(0, at.value + reach));
-  if (!edge) return children;
+  const { colors } = useTheme();
+  const { at, reach } = edge ?? { at: 0, reach: 0 };
+  const from = box.y;
+  const cut = useAnimatedStyle(() => ({ transform: [{ translateY: barCutAt(at, holdIn.value) }] }));
+  const still = useAnimatedStyle(() => ({ transform: [{ translateY: -barCutAt(at, holdIn.value) }] }));
+  const fade = useAnimatedStyle(() => ({
+    opacity: taken.value * barFadeAt({ at, reach }, top + (landing.value ?? from) - from, holdIn.value),
+  }));
   return (
-    <Mask
-      mask={
-        <Rect x={0} y={0} width={width} height={height}>
-          <LinearGradient start={start} end={end} {...UNDER_BAR} />
-        </Rect>
-      }
+    <Animated.View
+      pointerEvents="none"
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      style={[StyleSheet.absoluteFill, styles.cut, cut]}
     >
-      {children}
-    </Mask>
+      <Animated.View style={[StyleSheet.absoluteFill, still]}>{children}</Animated.View>
+      {reach > 0 ? (
+        <Animated.View style={[styles.at, { left: box.x, top: 0, width: box.width, height: reach }, fade]}>
+          <BarFade color={colors.bg} bar={0} reach={reach} />
+        </Animated.View>
+      ) : null}
+    </Animated.View>
   );
 }
 
 /**
  * A canvas of the lifted copy, which says when it has the drawing it leaves its row with (`onDrawn`): Skia reads what
  * a canvas holds in tasks of its own, after the screen has the canvas, and on a busy phone the row went from under an
- * empty one. On Android its surface may show the drawing some frames later still: until the copy goes back, it is
- * painted into the screen itself under that surface.
+ * empty one. On Android its surface may show the drawing some frames later still (`SURFACE_BY`): until then it is
+ * painted into the screen itself under that surface, and no longer, for what is half see-through comes out gray there.
  */
 function CopyCanvas({
   placed,
-  leaving,
   onDrawn,
   style,
   children,
 }: {
   placed: boolean;
-  leaving: boolean;
   onDrawn: () => void;
   style: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
   const [drawn, setDrawn] = useState(false);
+  const [surfaced, setSurfaced] = useState(!ANDROID);
   useEffect(() => {
     if (drawn) onDrawn();
   }, [drawn, onDrawn]);
+  useEffect(() => {
+    if (!drawn || surfaced) return;
+    let left = SURFACE_BY;
+    let frame = requestAnimationFrame(function next() {
+      left -= 1;
+      if (left > 0) frame = requestAnimationFrame(next);
+      else setSurfaced(true);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [drawn, surfaced]);
+  // The same drawing whatever this canvas goes through: Skia records it again for new children.
+  const drawing = useMemo(
+    () => (
+      <>
+        {children}
+        <Handed when={placed} to={setDrawn} />
+      </>
+    ),
+    [children, placed],
+  );
   return (
-    <Canvas style={style} androidWarmup={drawn && !leaving}>
-      {children}
-      <Handed when={placed} to={setDrawn} />
+    <Canvas style={style} androidWarmup={drawn && !surfaced}>
+      {drawing}
     </Canvas>
   );
 }
@@ -985,11 +1001,8 @@ function Lifted({
   shown,
   ground,
   lighter,
-  edge,
-  from,
   progress,
   placed,
-  leaving,
   onDrawn,
 }: {
   image: SkImage;
@@ -1002,11 +1015,8 @@ function Lifted({
   ground: string;
   /** On its ground, only what is lighter than it shows. */
   lighter: boolean;
-  edge: HoldEdge | null;
-  from: SharedValue<number>;
   progress: SharedValue<number>;
   placed: boolean;
-  leaving: boolean;
   onDrawn: () => void;
 }) {
   const { crop, top, reach } = lift;
@@ -1016,35 +1026,33 @@ function Lifted({
     </Group>
   );
   return (
-    <CopyCanvas style={{ width, height: shown }} placed={placed} leaving={leaving} onDrawn={onDrawn}>
-      <UnderBar edge={edge} from={from} out={progress} width={width} height={shown}>
-        {reach > 0 ? (
-          <RoundedRect
-            x={0}
-            y={0}
-            width={width}
-            height={shown}
-            r={HOLD_GROUND.radius}
-            color={ground}
-            opacity={progress}
-          />
-        ) : null}
-        <Group layer={reach > 0 && lighter ? LIGHTER : false}>
-          {shown < height ? (
-            <Mask
-              mask={
-                <Rect x={0} y={0} width={width} height={shown}>
-                  <LinearGradient start={vec(0, shown - FADE)} end={vec(0, shown)} colors={["black", "transparent"]} />
-                </Rect>
-              }
-            >
-              {picture}
-            </Mask>
-          ) : (
-            picture
-          )}
-        </Group>
-      </UnderBar>
+    <CopyCanvas style={{ width, height: shown }} placed={placed} onDrawn={onDrawn}>
+      {reach > 0 ? (
+        <RoundedRect
+          x={0}
+          y={0}
+          width={width}
+          height={shown}
+          r={HOLD_GROUND.radius}
+          color={ground}
+          opacity={progress}
+        />
+      ) : null}
+      <Group layer={reach > 0 && lighter ? LIGHTER : false}>
+        {shown < height ? (
+          <Mask
+            mask={
+              <Rect x={0} y={0} width={width} height={shown}>
+                <LinearGradient start={vec(0, shown - FADE)} end={vec(0, shown)} colors={["black", "transparent"]} />
+              </Rect>
+            }
+          >
+            {picture}
+          </Mask>
+        ) : (
+          picture
+        )}
+      </Group>
     </CopyCanvas>
   );
 }
