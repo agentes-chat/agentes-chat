@@ -2,21 +2,28 @@ import type { DesktopViewState } from "@agenteschat/client";
 import { useEffect, useRef, useState } from "react";
 import { DesktopView } from "@/components/desktop/DesktopView";
 import { liveCanvas } from "@/lib/canvas";
+import { PersonCursor } from "./PersonCursor";
 
 /**
- * An agent's computer shown in the call when it shares its screen: the computer's own live view, watch only, as a
- * browser card shows it (ADR 0058 §7), waking its computer when it sleeps: the agent chose to show it. Who may not watch
- * that computer gets the agent's face back (`onView`). `onShape`: the screen's width over its height, once it shows and
+ * An agent's computer shown in the call when it shares its screen: the computer's own live view, as a browser card
+ * shows it (ADR 0058 §7), waking its computer when it sleeps: the agent chose to show it. Who may not watch that
+ * computer gets the agent's face back (`onView`). `driving`: this person is in control of it here, so the view takes
+ * their pointer and keys, and it stays on the tile through a drop. `by`: whoever is in control from the call, whose
+ * cursor the others see in place of the agent's. `onShape`: the screen's width over its height, once it shows and
  * whenever its computer changes it.
  */
 export default function AgentScreen({
   agentId,
   name,
+  driving,
+  by,
   onView,
   onShape,
 }: {
   agentId: string;
   name: string;
+  driving: boolean;
+  by: string | null;
   onView: (state: DesktopViewState) => void;
   onShape: (shape: number) => void;
 }) {
@@ -38,7 +45,8 @@ export default function AgentScreen({
   return (
     <div ref={box} className="call-agent-screen">
       <DesktopView
-        preview
+        tile
+        preview={!driving}
         wake
         agentId={agentId}
         name={name}
@@ -47,9 +55,10 @@ export default function AgentScreen({
         edition="selfhost"
         machine={null}
         canTakeOver={false}
+        cursor={by ? <PersonCursor key={by} agentId={agentId} userId={by} /> : undefined}
         onView={(state) => {
-          setLive(state === "live");
-          onView(state);
+          setLive(driving || state === "live");
+          onView(driving ? "live" : state);
         }}
       />
     </div>
