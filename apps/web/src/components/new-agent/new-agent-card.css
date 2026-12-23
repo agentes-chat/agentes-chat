@@ -908,11 +908,6 @@
   gap: 6px;
 }
 
-.nac-pick__group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
 .nac-pick__list {
   margin: 0;
   padding: 0;
