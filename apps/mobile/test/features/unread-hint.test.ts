@@ -10,18 +10,28 @@ describe("the words over the list's edges while an unread conversation is out of
   const sight = (y: number, lift = 0) => sightNow(y, 800, { top: 100, bottom: 100 }, lift);
 
   test("stand at the edge a row is wholly past, at both with one each way, at none while a part of it shows", () => {
-    expect(pastEdges(rows, sight(0))).toBe(PAST.below);
-    expect(pastEdges(rows, sight(3 * ROW - 1))).toBe(PAST.below);
-    expect(pastEdges(rows, sight(3 * ROW))).toBe(PAST.above | PAST.below);
-    expect(pastEdges(rows, sight(14 * ROW))).toBe(PAST.above);
-    expect(pastEdges([{ top: 0, bottom: ROW }], sight(0))).toBe(PAST.none);
-    expect(pastEdges([], sight(0))).toBe(PAST.none);
+    expect(pastEdges(rows, null, sight(0))).toBe(PAST.below);
+    expect(pastEdges(rows, null, sight(3 * ROW - 1))).toBe(PAST.below);
+    expect(pastEdges(rows, null, sight(3 * ROW))).toBe(PAST.above | PAST.below);
+    expect(pastEdges(rows, null, sight(14 * ROW))).toBe(PAST.above);
+    expect(pastEdges([{ top: 0, bottom: ROW }], null, sight(0))).toBe(PAST.none);
+    expect(pastEdges([], null, sight(0))).toBe(PAST.none);
+  });
+
+  test("at the foot they wait for the list's own words, which count the same, to be out of sight", () => {
+    const words = { top: -44, bottom: 0 };
+    expect(pastEdges(rows, words, sight(-300))).toBe(PAST.none);
+    expect(pastEdges(rows, words, sight(-1))).toBe(PAST.none);
+    expect(pastEdges(rows, words, sight(0))).toBe(PAST.below);
+    // Under tall widgets the list's words are not in sight yet either.
+    expect(pastEdges(rows, words, sight(-700))).toBe(PAST.below);
+    expect(pastEdges(rows, { top: 700, bottom: 744 }, sight(3 * ROW))).toBe(PAST.above);
   });
 
   test("a row under the bar at the foot is out of sight, and in sight once the bar folds", () => {
     const last = [{ top: 580, bottom: 580 + ROW }];
-    expect(pastEdges(last, sight(0, 40))).toBe(PAST.below);
-    expect(pastEdges(last, sight(0))).toBe(PAST.none);
+    expect(pastEdges(last, null, sight(0, 40))).toBe(PAST.below);
+    expect(pastEdges(last, null, sight(0))).toBe(PAST.none);
   });
 
   test("wherever the list is, they say what a press finds, and the press brings that row in whole", () => {
@@ -29,7 +39,7 @@ describe("the words over the list's edges while an unread conversation is out of
       for (const lift of [0, 40]) {
         const now = sight(y, lift);
         const found = unreadOutOfView(rows, now);
-        expect(pastEdges(rows, now)).toBe((found.above ? PAST.above : 0) | (found.below ? PAST.below : 0));
+        expect(pastEdges(rows, null, now)).toBe((found.above ? PAST.above : 0) | (found.below ? PAST.below : 0));
         for (const row of [found.above, found.below]) {
           if (!row) continue;
           const there = sight(y + scrollToReveal(row, now), lift);

@@ -98,7 +98,7 @@ import { RecentPlaceRow } from "./RecentPlaceRow";
 import { firstChatOf, useChatOpener } from "./split";
 import { TeamPeek } from "./TeamPeek";
 import { teamPeekers } from "./team-peek";
-import { UnreadHint, UnreadRows } from "./UnreadHint";
+import { UnreadHint, UnreadRows, UnreadWords } from "./UnreadHint";
 import { getHomeLayout, setHomeLayout, useHomeLayout } from "./useHomeLayout";
 import { useRowStates } from "./useHomeNow";
 import { openArrange, useHomeViews } from "./useHomeViews";
@@ -539,7 +539,9 @@ function Home() {
       <Fragment key="recent">
         {recent.length > 0 ? (
           <LandRow land={load.landing} index={1} moves>
-            <ListFilters value={filter} onChange={choose} counts={counts} menu={listMenu} />
+            <UnreadWords>
+              <ListFilters value={filter} onChange={choose} counts={counts} menu={listMenu} />
+            </UnreadWords>
           </LandRow>
         ) : null}
         {/* Another choice of conversations is another list: it comes in whole, fading, rather than rows crossing each
