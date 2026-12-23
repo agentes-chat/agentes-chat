@@ -24,6 +24,7 @@ import { composerSurface } from "@/ui/field-surface";
 import { SPACE, TOUCH } from "@/ui/rhythm";
 import { holdFrom } from "@/ui/swipe";
 import { os } from "@/ui/Text";
+import { OverList } from "@/ui/tap";
 import { weights } from "@/ui/type-scale";
 import { useFieldGlass } from "@/ui/useFieldSurface";
 import { InstructionProposals } from "../agents/InstructionProposalCard";
@@ -386,7 +387,9 @@ function DockCard({
           ]}
         >
           <Animated.View style={[styles.words, speaking]}>
-            <InDockContext.Provider value={told}>{children}</InDockContext.Provider>
+            <InDockContext.Provider value={told}>
+              <OverList.Provider value>{children}</OverList.Provider>
+            </InDockContext.Provider>
           </Animated.View>
           {/* The grabber, over the words that scroll under it; pressed, it folds the card too. */}
           <PressScale

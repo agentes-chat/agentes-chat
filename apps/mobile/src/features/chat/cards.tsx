@@ -47,7 +47,7 @@ import { breaksAfterSlashes } from "@agenteschat/client/lib/text";
 import type { TFunction } from "i18next";
 import { type ReactNode, useContext, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import {
   Button,
@@ -62,6 +62,7 @@ import {
   InlineIcon,
   LineIcon,
   MESSAGE_CARD_X,
+  Pressable,
   PressScale,
   ProviderLogo,
   SkeletonList,

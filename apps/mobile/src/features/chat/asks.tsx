@@ -41,7 +41,6 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   Platform,
-  Pressable,
   Text as RNText,
   ScrollView,
   type StyleProp,
@@ -74,6 +73,7 @@ import {
   MESSAGE_CARD_X,
   motion,
   PRESS_DELAY,
+  Pressable,
   Text,
   TOUCH,
   useDecisionMade,

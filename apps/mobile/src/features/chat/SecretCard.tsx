@@ -18,9 +18,9 @@ import {
 import { secretEndedAt, secretOutcome } from "@agenteschat/client/lib/secret-words";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 import { sealSecret } from "@/lib/secret-box";
-import { Button, CodeInput, fieldText, haptics, Icon, LineIcon, Locked, Text, useToast } from "@/ui";
+import { Button, CodeInput, fieldText, haptics, Icon, LineIcon, Locked, Pressable, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { chatHref } from "../links/logic";
 import { useColors, useOrgId, useWhen } from "../shared/hooks";

@@ -4,7 +4,7 @@ import { act } from "../../../../packages/ui/node_modules/@testing-library/react
 import { meAsAdmin, withChatPrefs } from "../../../web/test/fake-api";
 import { above, drag, message, openChat, pass } from "../chat";
 import { chatList, styleOf } from "../native";
-import { ADA_ID, ENG_ID, field, on, press, seedState, toPress, type } from "../render";
+import { ADA_ID, asked, ENG_ID, field, on, press, seedState, toPress, type } from "../render";
 import { approval } from "./fixtures";
 
 /** Ada asks me for a secret in this message of #eng. */
@@ -61,6 +61,17 @@ describe("the requests over the field", () => {
     const card = [...above(toPress("Fold the request"))].find((at) => pulled(at) > 0) as Element;
     const dock = [...(card.parentElement?.children ?? [])];
     expect(new Set(dock.map(pulled))).toEqual(new Set([pulled(card)]));
+  });
+
+  test("a finger that moved over a question answers nothing with the choice it began on, one that taps does", async () => {
+    const state = withChatPrefs(seedState(), { dockRequests: true });
+    const question = { id: "q1", agentId: ADA_ID, text: "Which color?", choices: ["Blue", "Green"], status: "open" };
+    state.messages = [message({ id: "m-q", author: { type: "agent", id: ADA_ID }, meta: { question } as never })];
+    await openChat({ state });
+    await press(/Green$/, { slides: 40 });
+    expect(asked(state, "questions.answer")).toEqual([]);
+    await press(/Green$/);
+    expect(asked(state, "questions.answer")).toHaveLength(1);
   });
 
   test("an administrator who reads a channel they aren't in decides in the message: no field stands there", async () => {
