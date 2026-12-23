@@ -1,4 +1,4 @@
-import { enc, type Requester } from "@agenteschat/client";
+import { type CallPace, enc, type Requester } from "@agenteschat/client";
 import type {
   CallJoin,
   CallLook,

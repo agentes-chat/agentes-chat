@@ -1,11 +1,12 @@
 import { type CallView, useLiveCalls } from "@agenteschat/client";
 import { Icon } from "@agenteschat/ui";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
+import { RowLabel } from "@/components/SidebarLines";
 import { useCallState, useCalls } from "./CallProvider";
 import { useCallName } from "./CallTile";
 import { StripFaces } from "./ConversationCall";
-import { useOpenCall } from "./conversation";
 
 const present = (call: CallView) => call.participants.filter((p) => p.state === "in" || p.state === "joining");
 
@@ -18,7 +19,6 @@ export function GuestCalls() {
   const { org } = useOrg();
   const calls = useCalls();
   const name = useCallName();
-  const openCall = useOpenCall();
   const here = useCallState((s) => (s.callId !== null || s.status === "connecting" ? s.channelId : null));
   const live = useLiveCalls(org.id, Boolean(calls?.available)).data;
   const rows = (live ?? []).filter((c) => c.guest && c.state === "live" && c.channelId !== here);
@@ -29,22 +29,20 @@ export function GuestCalls() {
         {rows.map((call) => {
           const who = present(call).map((p) => name(p.kind, p.id));
           return (
-            <button
+            <Link
               key={call.id}
-              type="button"
+              to="/org/$orgId/call/$channelId"
+              params={{ orgId: org.id, channelId: call.channelId }}
               className="sidebar__item call-guestrow"
               aria-label={`${t("call.join")}: ${t("call.guestName")}`}
               title={[t("call.guestName"), who.join(", ")].filter(Boolean).join(": ")}
-              onClick={() => {
-                openCall(call.channelId);
-                void calls.start(call.channelId);
-              }}
+              onClick={() => void calls.start(call.channelId)}
             >
               <Icon name="call" size={16} className="call-guestrow__icon" />
-              <span className="sidebar__item-label">{t("call.guestName")}</span>
+              <RowLabel>{t("call.guestName")}</RowLabel>
               <StripFaces faces={present(call).map((p) => ({ key: `${p.kind}:${p.id}`, kind: p.kind, id: p.id }))} />
               <span className="call-guestrow__join">{t("call.join")}</span>
-            </button>
+            </Link>
           );
         })}
       </div>

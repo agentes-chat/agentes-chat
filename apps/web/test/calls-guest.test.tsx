@@ -72,7 +72,7 @@ const openAt = async (state: State, path = `/org/${ORG_ID}/c/${ENG_ID}`) => {
 };
 const page = () => document.querySelector<HTMLElement>("main.call-page");
 const path = (r: Awaited<ReturnType<typeof renderApp>>) => r.router.state.location.pathname;
-const guestRow = () => screen().queryByRole("button", { name: "Entrar: Chamada direta" });
+const guestRow = () => screen().queryByRole("link", { name: "Entrar: Chamada direta" });
 
 describe("a guest in someone's direct call", () => {
   test("the ring and the call's page say Direct call, and its conversation is never followed", async () => {
