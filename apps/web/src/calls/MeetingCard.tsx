@@ -24,7 +24,7 @@ import { Button, Card, CardHeader, Notice, PixelSpinner, useNow } from "@agentes
 import { meetingAskTakesYes } from "@agenteschat/ui/meeting-link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { lazy, Suspense, useState } from "react";
+import { type CSSProperties, lazy, Suspense, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
@@ -126,6 +126,7 @@ function Shown({ shown }: { shown: NonNullable<CallMeetingCard["shown"]> }) {
   const name = useCallName()("agent", shown.id);
   const file = useArtifact(org.id, shown.kind === "file" ? shown.id : null);
   const [hidden, setHidden] = useState(false);
+  const [shape, setShape] = useState<number>();
   // Still loading: no words that would change a moment later.
   if (shown.kind === "file" && file.isPending) return null;
   const what =
@@ -136,9 +137,14 @@ function Shown({ shown }: { shown: NonNullable<CallMeetingCard["shown"]> }) {
         <Trans i18nKey="callMeeting.sees" values={{ what }} components={{ b: <b /> }} {...TYPED_VALUES} />
       </p>
       {shown.kind === "screen" && !hidden && (
-        <div className="call-meeting__screen">
+        <div className="call-meeting__screen" style={{ "--screen-shape": shape } as CSSProperties}>
           <Suspense fallback={null}>
-            <AgentScreen agentId={shown.id} name={name} onView={(view) => setHidden(view === "forbidden")} />
+            <AgentScreen
+              agentId={shown.id}
+              name={name}
+              onView={(view) => setHidden(view === "forbidden")}
+              onShape={setShape}
+            />
           </Suspense>
         </div>
       )}

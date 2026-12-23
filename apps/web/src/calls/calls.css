@@ -981,8 +981,12 @@
   border-radius: var(--radius-md);
   background: var(--sunken);
 }
-.call-meeting__screen > .call-agent-screen {
+/* What a meeting is shown, on its card and on its page: the whole screen, however the box is shaped. */
+:is(.call-meeting__screen, .meeting-stage .call-work__file) > .call-agent-screen {
   height: 100%;
+}
+:is(.call-meeting__screen, .meeting-stage .call-work__file) .dsk-stage > .dsk-screen {
+  width: min(100cqw, 100cqh * (var(--shape)));
 }
 
 /* A recording's card: the recap's width, a 16:9 box held in every state (saving, the video, why it failed). */

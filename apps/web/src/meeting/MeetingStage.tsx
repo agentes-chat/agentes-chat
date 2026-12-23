@@ -25,7 +25,7 @@ import { KIND_ICON } from "@agenteschat/client/lib/artifacts";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
 import { Icon } from "@agenteschat/ui";
 import { type QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import AgentScreen from "@/calls/AgentScreen";
 import CallWorkView from "@/calls/CallWork";
@@ -178,12 +178,13 @@ function ShownScreen({
     }, SCREEN_POLL_MS);
     return () => clearTimeout(timer);
   }, [closed, busy]);
+  const [shape, setShape] = useState<number>();
   return (
     <section className="call-work" aria-label={t("callMeeting.screenOf", { name })}>
       <Strip client={client} agentIds={[agentId]} face={<PeerFace user={user} name={name} color={color} />}>
         <b>{t("callMeeting.screenOf", { name })}</b>
       </Strip>
-      <div className="call-work__file">
+      <div className="call-work__file" style={{ "--screen-shape": shape } as CSSProperties}>
         {busy ? (
           <p className="meeting-stage__busy">{t("callMeeting.view.busy", { name })}</p>
         ) : (
@@ -192,6 +193,7 @@ function ShownScreen({
               key={opened}
               agentId={agentId}
               name={name}
+              onShape={setShape}
               onView={(state) => {
                 onReady(state === "live");
                 setClosed(state === "forbidden");
