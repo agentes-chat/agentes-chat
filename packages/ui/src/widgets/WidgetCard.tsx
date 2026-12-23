@@ -85,8 +85,8 @@ export type WidgetCardProps = {
   footer?: ReactNode;
   /**
    * After a failure, the agent's word in its balloon (ADR 0135 §22): a short line (`line`, "I couldn't update this"),
-   * why on hover (`detail`, the whole reason: the panel's history says it too), and the way out beside the balloon
-   * (`action`: Resolve, Connect), never wrapping. `footer` wins over it.
+   * why under it (`detail`, cut after a few lines on a card: the panel's history has it whole), and the way out beside
+   * the balloon (`action`: Resolve, Connect), never wrapping. `footer` wins over it.
    */
   failure?: { line: string; detail?: string; action?: ReactNode } | undefined;
   /** The words a few kinds draw with (a funnel's "went on", the days' key). */
@@ -217,7 +217,10 @@ export function WidgetCard({
             </span>
           )}
           <span className="ac-visually-hidden">{`${agent.name}: `}</span>
-          <span className="wg__line">{line}</span>
+          <span className="wg__line">
+            {line}
+            {failed?.detail && <span className="wg__why">{failed.detail}</span>}
+          </span>
         </p>
         {change && <Delta delta={change} />}
         {failed?.action ? <span className="wg__sayact">{failed.action}</span> : null}

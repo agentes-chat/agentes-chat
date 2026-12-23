@@ -586,7 +586,7 @@ describe("a widget's states", () => {
     expect(article.querySelector(".wg__rest")).toBeNull();
   });
 
-  test("a failure: one short line in the agent's balloon, the reason on hover, the way out beside it", () => {
+  test("a failure: a short line in the agent's balloon with the reason under it, the way out beside it", () => {
     const reason =
       "O Stripe continua sem acesso para mim: precisa ser reconectado e um admin precisa ativar as ferramentas.";
     let resolved = 0;
@@ -607,9 +607,8 @@ describe("a widget's states", () => {
     );
     const say = view.getByRole("status");
     expect(say.classList.contains("wg__say")).toBe(true);
-    // The short line, never the reason's paragraph; the whole reason only as the balloon's hover text.
-    expect(say.querySelector(".wg__line")?.textContent).toBe("Não consegui atualizar");
-    expect(say.textContent).not.toContain("reconectado");
+    expect(say.querySelector(".wg__line")?.textContent).toBe(`Não consegui atualizar${reason}`);
+    expect(say.querySelector(".wg__why")?.textContent).toBe(reason);
     expect(say.querySelector(".wg__saybub")?.getAttribute("title")).toBe(reason);
     // The note it had gives way; the way out sits beside the balloon.
     expect(view.container.textContent).not.toContain("Estável.");
