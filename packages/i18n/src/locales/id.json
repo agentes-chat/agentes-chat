@@ -4161,6 +4161,7 @@
     "back": "{{agent}} kembali {{when}}",
     "backPlan": "{{agent}} kembali saat paketnya diperbarui",
     "backBudget": "{{agent}} kembali saat anggarannya diperbarui",
+    "waits": "{{agent}} sedang menunggu",
     "resuming": "{{agent}} sedang melanjutkan",
     "shared_other": "{{agents}} memakai paket {{plan}} yang sama. Percakapan mereka masuk ke antrean yang sama.",
     "about": "Tentang antrean",
@@ -26439,6 +26440,7 @@
       "input": "Aku perlu sesuatu darimu di chat sebelum lanjut.",
       "failed": "Aku tidak bisa menyelesaikannya. Minta lagi sebentar lagi, ya.",
       "noAi": "Saat ini aku tidak punya AI untuk bekerja, jadi ini belum bisa kulakukan. Chat menunjukkan apa yang kurang.",
+      "inTurn": "Aku selesaikan hal lain dulu. Setelah itu langsung kukerjakan ini.",
       "wait": {
         "plan": "Paketku mencapai batasnya. Aku akan melakukannya begitu batasnya direset.",
         "planAt": "Paketku mencapai batasnya. Aku akan melakukannya {{when}}, saat batasnya direset.",
