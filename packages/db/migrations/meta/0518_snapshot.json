@@ -1,5 +1,5 @@
 {
-  "id": "b151ea49-2106-43f9-bd5c-4006448c3890",
+  "id": "27f30458-be3d-4ed1-9a59-bd0466c4ddc9",
   "prevId": "79a6d10a-854c-4f9a-b38d-926bc28e3c35",
   "version": "7",
   "dialect": "postgresql",
@@ -4160,6 +4160,12 @@
         "voice": {
           "name": "voice",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ai": {
+          "name": "ai",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
@@ -11683,41 +11689,34 @@
           "method": "btree",
           "with": {}
         },
-        "search_documents_org_id_source_created_at_index": {
-          "name": "search_documents_org_id_source_created_at_index",
+        "search_documents_tsv_idx": {
+          "name": "search_documents_tsv_idx",
           "columns": [
             {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "source_created_at",
+              "expression": "tsv",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
-          "concurrently": true,
-          "method": "btree",
+          "concurrently": false,
+          "method": "gin",
           "with": {}
         },
-        "search_documents_org_embedded_idx": {
-          "name": "search_documents_org_embedded_idx",
+        "search_documents_fold_idx": {
+          "name": "search_documents_fold_idx",
           "columns": [
             {
-              "expression": "org_id",
-              "isExpression": false,
+              "expression": "to_tsvector('simple', search_fold(coalesce(title, '') || ' ' || coalesce(body, '')))",
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
-          "where": "\"search_documents\".\"embedding\" is not null",
           "concurrently": true,
-          "method": "btree",
+          "method": "gin",
           "with": {}
         },
         "search_documents_fold_tsv_idx": {
