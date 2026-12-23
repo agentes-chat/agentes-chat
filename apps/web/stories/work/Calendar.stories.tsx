@@ -72,7 +72,9 @@ export const Proposal: StoryObj = screen(`${path}?day=2026-10-15`, {
 export const NewEvent: StoryObj = screen(path, {
   play: async (context) => {
     const { t } = storyI18n(context);
-    await userEvent.click(await page().findByRole("button", { name: t("calendar.create") }, { timeout: 5000 }));
+    // On a phone the button is a plus alone, named by what it makes.
+    const create = (name: string) => [t("calendar.create"), t("calendar.new")].includes(name);
+    await userEvent.click(await page().findByRole("button", { name: create }, { timeout: 5000 }));
     await expect(await page().findByRole("dialog", { name: t("calendar.new") })).toBeVisible();
   },
 });

@@ -37,7 +37,9 @@ type Context = { loaded: Record<string, unknown> };
 
 async function openNew(context: Context) {
   const { t } = storyI18n(context);
-  const [button] = await page().findAllByRole("button", { name: t("calendar.create") }, { timeout: 5000 });
+  // On a phone the button is a plus alone, named by what it makes.
+  const create = (name: string) => [t("calendar.create"), t("routines.new")].includes(name);
+  const [button] = await page().findAllByRole("button", { name: create }, { timeout: 5000 });
   await userEvent.click(button as HTMLElement);
   await expect(await page().findByRole("dialog", {}, { timeout: 5000 })).toBeVisible();
 }

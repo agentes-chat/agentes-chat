@@ -986,7 +986,7 @@ button.cal-card__row {
 .cal-form__guests {
   margin-block: -10px;
   border: 0;
-  padding-inline: 0;
+  padding: 6px 0;
   background: none;
   box-shadow: none;
 }

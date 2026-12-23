@@ -868,6 +868,10 @@
         // screen can't measure): an action there is cut, not on the card's edge.
         const cut = el.closest("[data-capped] > *");
         if (cut && row.box.contains(cut) && a.bottom > cut.getBoundingClientRect().bottom) continue;
+        // Past the end of a list that scrolls inside the box: out of sight, not on the box's edge.
+        let list = el.parentElement;
+        while (list !== row.box && !/auto|scroll/.test(style(list).overflowY)) list = list.parentElement;
+        if (list !== row.box && a.bottom > list.getBoundingClientRect().bottom) continue;
         const b = row.box.getBoundingClientRect();
         const s = style(row.box);
         const inset = {

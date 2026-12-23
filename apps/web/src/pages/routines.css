@@ -91,6 +91,14 @@
     margin-top: var(--space-1);
   }
 }
+/* On the narrowest phone the words wrap: what is under the name takes the row's width. */
+@container calpage (max-width: 340px) {
+  .routine-row__when,
+  .routine-row__next:has(.ac-chip) {
+    grid-column-start: 1;
+    margin-top: 2px;
+  }
+}
 
 /* The switch stays beside the bar's actions on both tabs. */
 .routine-page__live,
