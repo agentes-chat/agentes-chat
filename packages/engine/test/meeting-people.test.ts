@@ -797,78 +797,84 @@ test("the transcript and the recap name who spoke, and people from outside own n
   expect(asked).toContain("masculine");
 });
 
-test("a whole meeting: a number only another agent knows, asked by who may, who may not and someone from outside", async () => {
-  const nora = await createAgent(
-    f.db,
-    f.owner.id,
-    f.org.id,
-    { name: "Nora", handle: "nora", role: "Warehouse", instructions: "x", credentialId: f.credential.id },
-    { model: "claude-sonnet-5-5" },
-  );
-  // The warehouse is the owner's alone to ask about.
-  await f.db
-    .update(schema.agents)
-    .set({ audienceMode: "owner", consultable: false })
-    .where(eq(schema.agents.id, nora.id));
-  models = (request) => {
-    if (inAgentDm(request)) return { chunks: ["It was 312 crates."] };
-    const last = lastText(request);
-    const heard = /question to @(\w+)\]:.*(It was \d+ crates\.)/s.exec(last);
-    if (heard) return { chunks: [`${heard[1]} says: ${heard[2]}`] };
-    if (/isn't|can't|not allowed|No agent/.test(last) && last.includes("tool_result"))
-      return { chunks: ["I can't get that one for you."] };
-    if (last.includes("tool_result")) return { chunks: ["I asked her."] };
-    const ask = /out loud just now: \\"([^"\\]+)/.exec(last)?.[1] ?? "";
-    const agent = ask === "And what does Dev say?" ? "@dev" : "@nora";
-    if (/crates|Dev say/.test(ask))
-      return { chunks: [], toolUses: [{ name: "ask_agent", input: { agent, question: "How many crates?" } }] };
-    return null;
-  };
-  const m = await meeting(ANA, BIA, RUI);
-  const work = () => drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, calls: deps }));
-  const cards = async () => (await f.db.select().from(schema.approvals)).length;
-  const before = await cards();
-  const heard = () => voice.said.filter((x) => x.text).map((x) => [x.text, x.askedBy]);
-  const at = (key: string) => `u:meet_${m.card.meetingId}#${key}`;
+// Teams draws no picture of anyone's account: there a member is known by their name alone.
+test.each(["meet", "teams"])(
+  "a whole meeting on %s, asked by who may, who may not and an outsider",
+  async (platform) => {
+    const pictured = platform === "meet";
+    const handle = pictured ? "nora" : "norah";
+    const nora = await createAgent(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      { name: "Nora", handle, role: "Warehouse", instructions: "x", credentialId: f.credential.id },
+      { model: "claude-sonnet-5-5" },
+    );
+    // The warehouse is the owner's alone to ask about.
+    await f.db
+      .update(schema.agents)
+      .set({ audienceMode: "owner", consultable: false })
+      .where(eq(schema.agents.id, nora.id));
+    models = (request) => {
+      if (inAgentDm(request)) return { chunks: ["It was 312 crates."] };
+      const last = lastText(request);
+      const heard = /question to @(\w+)\]:.*(It was \d+ crates\.)/s.exec(last);
+      if (heard) return { chunks: [`${heard[1]} says: ${heard[2]}`] };
+      if (/isn't|can't|not allowed|No agent/.test(last) && last.includes("tool_result"))
+        return { chunks: ["I can't get that one for you."] };
+      if (last.includes("tool_result")) return { chunks: ["I asked her."] };
+      const ask = /out loud just now: \\"([^"\\]+)/.exec(last)?.[1] ?? "";
+      const agent = ask === "And what does Dev say?" ? "@dev" : `@${handle}`;
+      if (/crates|Dev say/.test(ask))
+        return { chunks: [], toolUses: [{ name: "ask_agent", input: { agent, question: "How many crates?" } }] };
+      return null;
+    };
+    const m = await meeting(...[ANA, BIA, RUI].map((t) => (pictured ? t : { ...t, picture: undefined })));
+    await f.db.update(schema.callMeetings).set({ platform }).where(eq(schema.callMeetings.id, m.card.meetingId));
+    const work = () => drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, calls: deps }));
+    const cards = async () => (await f.db.select().from(schema.approvals)).length;
+    const before = await cards();
+    const heard = () => voice.said.filter((x) => x.text).map((x) => [x.text, x.askedBy]);
+    const at = (key: string) => `u:meet_${m.card.meetingId}#${key}`;
 
-  await m.ask("p1", "How many crates came in?");
-  await work();
-  expect(heard().at(-1)).toEqual(["nora says: It was 312 crates.", at("p1")]);
-  // The next ask means the same thing: the lines before it go along.
-  await m.say([{ by: "p1", name: "Ana Prado", text: "How many crates came in?" }]);
-  await m.ask("p1", "And what does Dev say?");
-  await work();
-  expect(heard().at(-1)).toEqual(["dev says: It was 312 crates.", at("p1")]);
+    await m.ask("p1", "How many crates came in?");
+    await work();
+    expect(heard().at(-1)).toEqual([`${handle} says: It was 312 crates.`, at("p1")]);
+    // The next ask means the same thing: the lines before it go along.
+    await m.say([{ by: "p1", name: "Ana Prado", text: "How many crates came in?" }]);
+    await m.ask("p1", "And what does Dev say?");
+    await work();
+    expect(heard().at(-1)).toEqual(["dev says: It was 312 crates.", at("p1")]);
 
-  const soFar = voice.said.length;
-  await m.ask("p2", "How many crates came in?");
-  await work();
-  const bias = voice.said.slice(soFar).filter((x) => x.text);
-  expect(bias.map((x) => [x.text, x.askedBy])).toEqual([["I can't get that one for you.", at("p2")]]);
-  expect(await m.reply("p2")).not.toContain("Nora");
-  expect(await m.reply("p1")).toContain("Nora");
+    const soFar = voice.said.length;
+    await m.ask("p2", "How many crates came in?");
+    await work();
+    const bias = voice.said.slice(soFar).filter((x) => x.text);
+    expect(bias.map((x) => [x.text, x.askedBy])).toEqual([["I can't get that one for you.", at("p2")]]);
+    expect(await m.reply("p2")).not.toContain("Nora");
+    expect(await m.reply("p1")).toContain("Nora");
 
-  const written = await messagesIn();
-  expect(await code(m.ask("p3", "How many crates came in?"))).toBe("meeting.outside");
-  expect([await messagesIn(), await cards()]).toEqual([written, before]);
+    const written = await messagesIn();
+    expect(await code(m.ask("p3", "How many crates came in?"))).toBe("meeting.outside");
+    expect([await messagesIn(), await cards()]).toEqual([written, before]);
 
-  // Its own screen, at once, for either member; what is shown is told to nobody as an ask.
-  await grantScopes(f.db, f.org.id, lodi, [{ connectionId: null, scope: "desktop:use" }]);
-  for (const by of ["p1", "p2"]) {
-    await m.control(by, "show");
+    // Its own screen, at once. Known by a name alone, what shows is the desktop everyone's work shares: an admin's to open.
+    await grantScopes(f.db, f.org.id, lodi, [{ connectionId: null, scope: "desktop:use" }]);
+    expect(await code(m.control("p2", "show"))).toBe(pictured ? "ok" : "forbidden");
+    await m.control("p1", "show");
     expect((await m.row()).shownAgentId).toBe(lodi);
-  }
-  expect(await cards()).toBe(before);
+    expect(await cards()).toBe(before);
 
-  // Five asks in one breath: every one is read, and answered aloud.
-  const [since, calls] = [voice.said.length, f.provider.calls.length];
-  const asks = ["Count the red ones", "And the blue ones", "And the tables", "And the lamps", "And the rugs"];
-  for (const text of asks) await m.ask("p1", text);
-  await work();
-  const read = JSON.stringify(f.provider.calls.slice(calls).map((c) => c.request.messages));
-  expect(asks.filter((text) => !new RegExp(`out loud just now: \\\\*"${text}`).test(read))).toEqual([]);
-  expect(voice.said.slice(since).map((x) => x.text)).toContain("Forty chairs are left.");
-});
+    // Five asks in one breath: every one is read, and answered aloud.
+    const [since, calls] = [voice.said.length, f.provider.calls.length];
+    const asks = ["Count the red ones", "And the blue ones", "And the tables", "And the lamps", "And the rugs"];
+    for (const text of asks) await m.ask("p1", text);
+    await work();
+    const read = JSON.stringify(f.provider.calls.slice(calls).map((c) => c.request.messages));
+    expect(asks.filter((text) => !new RegExp(`out loud just now: \\\\*"${text}`).test(read))).toEqual([]);
+    expect(voice.said.slice(since).map((x) => x.text)).toContain("Forty chairs are left.");
+  },
+);
 
 test("work that ends is told as it went: an answer with nothing to say aloud is in the app, one stopped is over", async () => {
   const m = await meeting(ANA);
