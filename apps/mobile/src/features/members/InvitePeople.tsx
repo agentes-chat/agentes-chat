@@ -42,6 +42,7 @@ import { useOrg } from "@/providers/org";
 import {
   Button,
   fieldText,
+  focusField,
   GroupedField,
   GroupedFooter,
   GroupedHeader,
@@ -236,7 +237,7 @@ function InviteForm({ family }: { family: boolean }) {
     commit();
     remove(a.email);
     setTyped(a.email);
-    input.current?.focus();
+    focusField(input.current);
   };
   const refusedBy = (e: unknown) => {
     const r = inviteRefusal(e);

@@ -48,6 +48,7 @@ export {
 export { CLICK_IN, FADE_IN, FADE_OUT, POP_IN, RISE_IN, risesIn } from "./entrances";
 export { FacePile } from "./FacePile";
 export { type FilterItem, Filters, type FiltersProps } from "./Filters";
+export { focusField } from "./focus-field";
 export {
   besideFold,
   FOLD_GAP,

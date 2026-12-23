@@ -3,10 +3,9 @@ import { useTranslation } from "react-i18next";
 import { findNodeHandle, Platform, StyleSheet, TextInput, type TextInputInstance, View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { Glass, Icon, PressScale, useTheme } from "@/ui";
+import { focusField, Glass, Icon, PressScale, useTheme } from "@/ui";
 import { liftedSurface } from "@/ui/field-surface";
 import { SPACE, TOUCH } from "@/ui/rhythm";
-import { focusSearchField } from "@/ui/SearchField";
 import { fieldText } from "@/ui/Text";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { openNew } from "../shared/tabHeader";
@@ -48,7 +47,7 @@ export const BarField = memo(function BarField({
   useEffect(() => {
     fieldTag.set(findNodeHandle(input.current) ?? -1);
     return control.field.hand({
-      focus: () => focusSearchField(input.current),
+      focus: () => focusField(input.current),
       blur: () => input.current?.blur(),
       focused: () => input.current?.isFocused() ?? false,
     });

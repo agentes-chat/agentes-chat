@@ -14,6 +14,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  focusField,
   LargeTitleScreen,
   LivePause,
   RefreshControl,
@@ -25,7 +26,7 @@ import {
 } from "@/ui";
 import { searchBarSurface } from "@/ui/field-surface";
 import { ReadableColumn, usePane } from "@/ui/pane";
-import { focusSearchField, SEARCH_BAR, SEARCH_RADIUS } from "@/ui/SearchField";
+import { SEARCH_BAR, SEARCH_RADIUS } from "@/ui/SearchField";
 import { type SearchModel, type SearchWords, useSearchModel, useSearchPull } from "./model";
 import { SearchBody } from "./SearchBody";
 
@@ -40,7 +41,7 @@ function useOwnWords() {
       setQ,
       searching,
       setSearching,
-      focus: () => focusSearchField(field.current),
+      focus: () => focusField(field.current),
       blur: () => field.current?.blur(),
     }),
     [q, searching],

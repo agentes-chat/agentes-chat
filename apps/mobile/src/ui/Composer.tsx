@@ -60,6 +60,7 @@ import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
 import { composerLayout, hintFits, hintWords, noteHint, recordingHintInset } from "./composer-layout";
 import { FADE_OUT, risesIn } from "./entrances";
 import { composerContent, composerGlass, composerSurface } from "./field-surface";
+import { focusField } from "./focus-field";
 import { Glass, liquidHere } from "./Glass";
 import { haptics } from "./haptics";
 import { Icon } from "./Icon";
@@ -504,7 +505,7 @@ export function Composer({
     const current = textRef.current;
     const next = prefill.join ? joinDrafts(handed, current) : current.trim() ? current : handed;
     put(next);
-    input.current?.focus();
+    focusField(input.current);
   }, [prefillAt]);
   const insertAt = insert?.at;
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per request (its time), whatever the text
@@ -512,10 +513,10 @@ export function Composer({
     const next = insert?.apply(textRef.current, caret.current);
     if (!next) return;
     put(next.text, next.caret);
-    input.current?.focus();
+    focusField(input.current);
   }, [insertAt]);
   useEffect(() => {
-    if (focusAt) input.current?.focus();
+    if (focusAt) focusField(input.current);
   }, [focusAt]);
   const typed = text.trim().length > 0;
   const [wraps, setWraps] = useState(false);
