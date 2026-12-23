@@ -3,7 +3,7 @@ import type { AgentColorName } from "../src/agent/engine.js";
 import { AgentCamera } from "../src/components/AgentCamera";
 import { Avatar } from "../src/components/Avatar";
 import { Button } from "../src/components/Button";
-import { CallTile, type CallTileState } from "../src/components/CallTile";
+import { CallTile, CallTileNotice, type CallTileState } from "../src/components/CallTile";
 import { CallTileSky } from "../src/components/CallTileSky";
 import { HandFace } from "../src/components/PixelHand";
 
@@ -108,6 +108,15 @@ export const VoiceTimeUsedUp: Story = {
     muted:
       "Voice time for this month is used up. Ada still listens, takes notes and answers in the chat. Voice comes back on January 1.",
   },
+};
+export const Notice: Story = {
+  name: "Why it can't answer",
+  args: { state: "joining", notice: <CallTileNotice icon="alert" words="Claude is signed out" /> },
+};
+export const NoticeNarrow: Story = {
+  name: "Why it can't answer, on a narrow tile",
+  parameters: { cell: 150 },
+  args: { state: "joining", notice: <CallTileNotice plain icon="clock" words="Out of plan usage until 6:20 PM" /> },
 };
 export const Person: Story = {
   args: {
