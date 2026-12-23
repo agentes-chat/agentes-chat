@@ -38,6 +38,7 @@ function server(state: "in" | "joining") {
   const calls = {
     media: async (_: string, __: string, req: MediaRequest) => ({ op: req.op }),
     get: async () => ({ participants: [{ kind: "person", id: "me", state }] }),
+    activity: async () => undefined,
     leave: () => {
       asked.push("leave");
       return new Promise<void>((r) => {
