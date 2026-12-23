@@ -266,12 +266,17 @@ label.ai-row__text {
     grid-area: 2 / 3;
     min-width: 0;
   }
-  /* With no state to share that line, its button ends the name's. */
-  .ai-row--ai:not(:has(> .ai-row__state:not(:empty))) > .ai-row__text {
-    grid-column: 2;
+  /* With no state to share that line, its button ends the words' where they fit beside it whole. */
+  .ai-rows .ai-row--ai:not(:has(> .ai-row__state:not(:empty))) {
+    display: flex;
+    flex-wrap: wrap;
   }
-  .ai-row--ai:not(:has(> .ai-row__state:not(:empty))) > .ai-row__end {
-    grid-area: 1 / 3;
+  .ai-row--ai:not(:has(> .ai-row__state:not(:empty))) > .ai-row__state {
+    display: none;
+  }
+  .ai-row--ai:not(:has(> .ai-row__state:not(:empty))) > .ai-row__text {
+    flex: 1 1 auto;
+    max-width: calc(100% - var(--control-h-sm) - var(--space-3));
   }
   .ai-row__end:empty {
     display: none;
