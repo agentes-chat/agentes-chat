@@ -250,7 +250,7 @@ export function StorageSection() {
                 </div>
               )
             )}
-            <ConnectDialog
+            <ConnectStorageDialog
               open={connect !== null}
               editing={connect === "edit"}
               config={config}
@@ -503,7 +503,7 @@ function CopyFiles({ config, place }: { config: StorageConfig; place: string }) 
  * service and takes what the step gives), test, then activate. Editing opens on the saved service's steps, the keys
  * blank (kept until replaced).
  */
-function ConnectDialog({
+function ConnectStorageDialog({
   open,
   editing,
   config,
