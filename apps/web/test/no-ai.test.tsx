@@ -242,7 +242,7 @@ describe("no AI connected: above the composer", () => {
     const first = dialog("Conectar uma IA para a Ada") as HTMLElement;
     expect(shownText(first)).not.toContain("sem IA");
     await click(within(first).getByRole("button", { name: "Conectar outra IA" }));
-    for (const name of ["Claude", "ChatGPT", "Outro plano", "Chave de API", "Começar grátis"])
+    for (const name of ["Claude", "ChatGPT", "Outro plano", "Chave de API", "Começar grátis com o OpenCode"])
       expect(within(first).getByRole("button", { name: new RegExp(`^${name}`) })).toBeTruthy();
     await click(within(first).getByRole("button", { name: /^Claude/ }), 6);
     // The plan is for her, on the MacBook he connected.
@@ -539,7 +539,7 @@ describe("no AI connected: above the composer", () => {
     const [all, ada] = within(whom).getAllByRole("button");
     expect(all?.getAttribute("aria-description")).toBe("Ada · Dev\nAtlas · Ops");
     expect(ada?.getAttribute("aria-description")).toBe("Dev");
-    for (const name of ["Claude", "ChatGPT", "Outro plano", "Começar grátis"])
+    for (const name of ["Claude", "ChatGPT", "Outro plano", "Começar grátis com o OpenCode"])
       expect(within(team).getByRole("button", { name: new RegExp(`^${name}`) })).toBeTruthy();
     cleanup();
     // The channel's notice, with no AI anywhere, is for the whole team: both on one line, and the way to pick.

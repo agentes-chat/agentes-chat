@@ -329,15 +329,9 @@ html:not([data-pointer]) .onbx__back:focus-visible {
   cursor: default;
   opacity: 0.6;
 }
-/* A way out in words alone ("Not now"): no arrow, its text on the box's edge; on a phone (`wayOut` under the
-   buttons) centred on its own line. */
+/* A way out in words alone ("Not now"): no arrow, its text on the box's edge. */
 .onbx__back--text {
   padding-inline: 8px;
-}
-@media (max-width: 640px) {
-  .onbx__back--text {
-    margin-inline: auto;
-  }
 }
 .onbx__note {
   display: inline-flex;

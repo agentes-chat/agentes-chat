@@ -47,7 +47,7 @@ import { useSheet } from "../shared/SheetHost";
  */
 
 /** The AIs the list names, the most used first; the rest are "Outra IA". */
-const NAMED_AIS = ["chatgpt", "gemini", "claude", "grok"] as const;
+const NAMED_AIS = ["claude", "chatgpt", "gemini", "grok"] as const;
 /** The apps the list names (the import's cards, with the import's own names); the rest are "Outro app". */
 export const NAMED_APPS = [
   { card: "openclaw", name: "OpenClaw" },

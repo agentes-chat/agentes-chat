@@ -287,7 +287,7 @@ describe("Contas: who uses each AI is its row's button", () => {
   test("Começar grátis asks for no key: the free models go straight to who uses them, all in one press", async () => {
     const { state } = await hub({ free: true });
     await click(button(document.body, "Adicionar IA"));
-    await click(button(dialog(), "Começar grátis"));
+    await click(button(dialog(), "Começar grátis com o OpenCode"));
     expect(within(dialog()).queryByText("Cole a chave aqui")).toBeNull();
     await click(button(dialog(), "Modelos grátis do OpenCode"));
     expect(within(dialog()).getByRole("heading", { name: "Quem usa os modelos grátis do OpenCode?" })).toBeTruthy();

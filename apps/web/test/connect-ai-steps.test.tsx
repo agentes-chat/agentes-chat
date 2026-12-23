@@ -800,7 +800,7 @@ describe("Conectar uma IA: which AI, then its own steps", () => {
         ],
       },
     });
-    await choose("Começar grátis");
+    await choose("Começar grátis com o OpenCode");
     expect(dialog.textContent).toContain("O OpenCode não está instalado no MacBook.");
     expect(within(dialog).queryByRole("button", { name: "Usar uma chave de API agora" })).toBeNull();
     // Another plan its computer can't take keeps the key one click away.
@@ -939,7 +939,7 @@ describe("Conectar uma IA: which AI, then its own steps", () => {
         ],
       },
     });
-    await choose("Começar grátis");
+    await choose("Começar grátis com o OpenCode");
     expect(dialog.textContent).toContain(`O OpenCode está no Estudio-PC, mas não abre: ${said}`);
     // Fixed there by hand: looked for again from here.
     await click(within(dialog).getByRole("button", { name: "Já instalei, verificar de novo" }));
@@ -1005,7 +1005,8 @@ describe("Conectar uma IA: which AI, then its own steps", () => {
   test("self-host with no computer for the agent: every plan dims, and a plan's steps say to connect one, in place", async () => {
     const { dialog, choose } = await connect({ computers: [], brain: { computer: null, machines: [] } });
     const dimmed = await dimmedAt(dialog);
-    for (const plan of ["Claude", "ChatGPT", "Gemini", "GLM Coding", "Começar grátis"]) expect(dimmed(plan)).toBe(true);
+    for (const plan of ["Claude", "ChatGPT", "Gemini", "GLM Coding", "Começar grátis com o OpenCode"])
+      expect(dimmed(plan)).toBe(true);
     await choose("Claude");
     expect(dialog.textContent).toContain("As contas ficam num computador conectado. Conecte um seu primeiro.");
     await click(within(dialog).getByRole("button", { name: "Conectar um computador" }));
