@@ -249,12 +249,14 @@ export function useMessageHold({
         holdFinger.value = { ...f, x: at.x, y: at.y, moved };
         if (moved) holdHover.value = targetAt(holdTargets.value, at.x, at.y);
       },
-      onDeactivate: () => {
+      onDeactivate: (e) => {
         "worklet";
         const f = holdFinger.value;
         holdFinger.value = { ...f, down: false };
         const key = holdHover.value;
-        if (f.moved && key) scheduleOnRN(pickHeld, key);
+        // Taken by the system (a call coming in), it chose nothing: the menu waits as it was.
+        if (e.canceled) holdHover.value = null;
+        else if (f.moved && key) scheduleOnRN(pickHeld, key);
       },
       // It moved, or left before the hold: the row comes back. One that lifted waits pressed in for its lifted copy.
       onFinalize: (e) => {

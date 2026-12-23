@@ -287,6 +287,35 @@ describe("a finger on a message", () => {
     }
   });
 
+  test("slid onto an action, the finger picks it as it lifts, not as a call coming in takes it away", async () => {
+    const state = seedState();
+    state.messages = [message({ body: "words of João" })];
+    await openChat({ state, over: <HoldMenu /> });
+    const slide = async (over: { canceled?: boolean }) => {
+      const hold = holdOf(said("words of João"));
+      await act(async () => hold?.onActivate({ absoluteX: 0, absoluteY: 0 }));
+      await pass();
+      const sized = (el: Element) => [...above(el)].find((at) => given.get(at)?.onLayout) as Element;
+      await act(async () => layOut(sized(toPress("Close")), { width: 390, height: 844 }));
+      await pass();
+      await act(async () => layOut(sized(toPress("Reply")), { width: 250, height: 44 }));
+      const { left = 0, top = 0 } = [...above(toPress("Reply"))].map(styleOf).find((at) => at.transformOrigin) ?? {};
+      const at = { absoluteX: Number(left) + 100, absoluteY: Number(top) + 20 };
+      await act(async () => {
+        hold?.onUpdate(at);
+        hold?.onDeactivate({ ...at, ...over });
+      });
+      await pass();
+    };
+    const replying = () => on().queryByLabelText(/^Replying to João/) !== null;
+    await slide({ canceled: true });
+    expect([replying(), controls().includes("Reply")]).toEqual([false, true]);
+    await press("Copy text");
+    await pass();
+    await slide({});
+    expect(replying()).toBe(true);
+  });
+
   test("the message held is always in sight: its row goes from under its copy, and is back before that goes", async () => {
     const state = seedState();
     state.messages = [message({ body: "words of João" })];
