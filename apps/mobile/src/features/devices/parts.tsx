@@ -4,22 +4,10 @@ import { joinLends, permissionWaitLines } from "@agenteschat/client/lib/devices"
 import { errorText } from "@agenteschat/client/lib/errors";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { ComputerPortrait } from "@/computer/ComputerPortrait";
 import { useOrg } from "@/providers/org";
-import {
-  Button,
-  Chip,
-  CodeWords,
-  fieldText,
-  GroupedField,
-  GroupedList,
-  GroupedRow,
-  Icon,
-  InkOrbit,
-  Text,
-  useToast,
-} from "@/ui";
+import { Button, Chip, CodeWords, GroupedList, GroupedRow, Icon, InkOrbit, Text, useToast } from "@/ui";
 import { AskButtons } from "../chat/asks";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useMeId, useWhen } from "../shared/hooks";
@@ -250,39 +238,7 @@ function PhoneName({ phone }: { phone: Pick<PhoneDevice, "id" | "name" | "mayMan
   );
 }
 
-export function DeviceNameField({
-  name,
-  onChange,
-  disabled,
-  maxLength,
-}: {
-  name: string;
-  onChange: (value: string) => void;
-  disabled: boolean;
-  maxLength?: number;
-}) {
-  const { t } = useTranslation();
-  const c = useColors();
-  const label = t("mobile.devices.page.name");
-  return (
-    <GroupedField label={label}>
-      <TextInput
-        value={name}
-        onChangeText={onChange}
-        maxLength={maxLength}
-        editable={!disabled}
-        returnKeyType="done"
-        autoCorrect={false}
-        accessibilityLabel={label}
-        style={[fieldText("callout"), styles.input, { color: c.ink }]}
-      />
-    </GroupedField>
-  );
-}
-
 const styles = StyleSheet.create({
-  // As the account's name field: the field's own line, no padding of its own at the sides.
-  input: { flex: 1, paddingVertical: 12, paddingHorizontal: 0 },
   hero: { alignItems: "center", gap: 8, paddingTop: 24, paddingBottom: 24, paddingHorizontal: 16 },
   heroTitle: { flexDirection: "row", alignItems: "center", gap: 8, maxWidth: "100%" },
   tick: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },

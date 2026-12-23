@@ -17720,8 +17720,6 @@
       },
       "phone": {
         "text": "{{name}} si collega solo tramite un'app su un computer. Apri agentes.chat sul tuo computer per collegarlo.",
-        "copy": "Copia link",
-        "copied": "Link copiato.",
         "share": "Condividi"
       }
     },

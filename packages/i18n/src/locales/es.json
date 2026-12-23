@@ -17621,8 +17621,6 @@
       },
       "phone": {
         "text": "{{name}} solo se conecta con una app en una computadora. Abre agentes.chat en tu computadora para conectar.",
-        "copy": "Copiar enlace",
-        "copied": "Enlace copiado.",
         "share": "Compartir"
       }
     },

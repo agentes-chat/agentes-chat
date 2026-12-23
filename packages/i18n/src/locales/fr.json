@@ -17696,8 +17696,6 @@
       },
       "phone": {
         "text": "{{name}} ne se connecte que par une app sur un ordinateur. Ouvre agentes.chat sur ton ordinateur pour le connecter.",
-        "copy": "Copier le lien",
-        "copied": "Lien copié.",
         "share": "Partager"
       }
     },

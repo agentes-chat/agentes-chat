@@ -399,7 +399,7 @@ export function ChannelWelcome({
                   onPress={() => void openDm({ agentId: host })}
                 />
               ) : null}
-              <Button variant="ghost" wide label={t("members.arrival.team")} onPress={() => router.push("/team")} />
+              <Button variant="text" wide label={t("members.arrival.team")} onPress={() => router.push("/team")} />
             </View>
           }
         </View>

@@ -16543,8 +16543,6 @@
       },
       "phone": {
         "text": "{{name}} hanya terhubung lewat aplikasi di komputer. Buka agentes.chat di komputermu untuk menghubungkan.",
-        "copy": "Salin tautan",
-        "copied": "Tautan disalin.",
         "share": "Bagikan"
       }
     },

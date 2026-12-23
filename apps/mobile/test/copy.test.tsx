@@ -115,7 +115,6 @@ const PLAIN = [
   "features/chat/TableCard.tsx: tsvOf(table)",
   "features/chat/sheets.tsx: text",
   "features/coding/CodingDetails.tsx: name",
-  "features/connectors/ComputerHandoff.tsx: link",
   "features/connectors/GitHubApp.tsx: url",
   "features/connectors/OwnClient.tsx: redirectUri",
   "features/connectors/PluginFlow.tsx: value",

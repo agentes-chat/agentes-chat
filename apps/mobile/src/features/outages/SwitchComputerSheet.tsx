@@ -201,7 +201,7 @@ function SwitchForm({
           disabled={!target || count === 0}
           onPress={submit}
         />
-        <Button variant="ghost" wide label={t("mobile.outage.sheet.later")} onPress={onClose} />
+        <Button variant="text" wide label={t("mobile.outage.sheet.later")} onPress={onClose} />
       </View>
     </>
   );

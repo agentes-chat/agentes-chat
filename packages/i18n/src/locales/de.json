@@ -17123,8 +17123,6 @@
       },
       "phone": {
         "text": "{{name}} verbindet sich nur über eine App auf einem Computer. Öffne agentes.chat auf deinem Computer, um zu verbinden.",
-        "copy": "Link kopieren",
-        "copied": "Link kopiert.",
         "share": "Teilen"
       }
     },

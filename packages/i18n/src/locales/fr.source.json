@@ -41735,12 +41735,6 @@
   "connectFlow.computer.phone.text": {
     "value": "{{name}} only connects through an app on a computer. Open agentes.chat on your computer to connect."
   },
-  "connectFlow.computer.phone.copy": {
-    "value": "Copy link"
-  },
-  "connectFlow.computer.phone.copied": {
-    "value": "Link copied."
-  },
   "connectFlow.computer.phone.share": {
     "value": "Share"
   },

@@ -18304,8 +18304,6 @@
       },
       "phone": {
         "text": "{{name}} łączy się tylko przez aplikację na komputerze. Otwórz agentes.chat na swoim komputerze, aby połączyć.",
-        "copy": "Kopiuj link",
-        "copied": "Skopiowano link.",
         "share": "Udostępnij"
       }
     },

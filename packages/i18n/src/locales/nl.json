@@ -17186,8 +17186,6 @@
       },
       "phone": {
         "text": "{{name}} maakt alleen verbinding via een app op een computer. Open agentes.chat op je computer om te verbinden.",
-        "copy": "Link kopiëren",
-        "copied": "Link gekopieerd.",
         "share": "Delen"
       }
     },

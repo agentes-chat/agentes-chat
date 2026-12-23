@@ -17927,8 +17927,6 @@ export const ptBR = {
       },
       phone: {
         text: "{{name}} só conecta por um app num computador. Abra o agentes.chat no seu computador para conectar.",
-        copy: "Copiar link",
-        copied: "Link copiado.",
         share: "Compartilhar",
       },
     },

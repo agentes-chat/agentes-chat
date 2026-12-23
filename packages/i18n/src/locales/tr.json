@@ -17046,8 +17046,6 @@
       },
       "phone": {
         "text": "{{name}} yalnızca bir bilgisayardaki uygulamayla bağlanır. Bağlamak için bilgisayarında agentes.chat'i aç.",
-        "copy": "Bağlantıyı kopyala",
-        "copied": "Bağlantı kopyalandı.",
         "share": "Paylaş"
       }
     },

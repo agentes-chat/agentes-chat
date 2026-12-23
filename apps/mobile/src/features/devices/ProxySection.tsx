@@ -11,22 +11,21 @@ import { upperFirst } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, TextInput } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
-  fieldText,
-  GROUPED_ROW,
+  CODE_INPUT,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
   GroupedRow,
+  GroupedTextField,
   SkeletonList,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useOrgId } from "../shared/hooks";
+import { useOrgId } from "../shared/hooks";
 
 /** The proxy's screen: one computer's (`machineId`) or, with none, the workspace's. */
 export const openProxy = (machineId: string | null) =>
@@ -57,7 +56,6 @@ export function useProxyWord(machineId: string | null): string | undefined {
 export function ProxyScreen({ machineId }: { machineId: string | null }) {
   const { t, i18n } = useTranslation();
   const { orgId, org } = useOrg();
-  const c = useColors();
   const toast = useToast();
   const proxies = useAgentProxies(orgId);
   const machines = useMachines(orgId);
@@ -148,20 +146,17 @@ export function ProxyScreen({ machineId }: { machineId: string | null }) {
             {t(own ? "agentProxy.replace" : "agentProxy.address")}
           </GroupedHeader>
           <GroupedList>
-            <TextInput
+            <GroupedTextField
+              headed
               value={url}
               onChangeText={setUrl}
-              autoCapitalize="none"
-              autoCorrect={false}
-              spellCheck={false}
+              {...CODE_INPUT}
               keyboardType="url"
               returnKeyType="done"
               onSubmitEditing={save}
               editable={!busy}
               placeholder={t("agentProxy.example")}
-              placeholderTextColor={c.faint}
-              accessibilityLabel={t(own ? "agentProxy.replace" : "agentProxy.address")}
-              style={[styles.field, fieldText("body"), { color: c.ink }]}
+              label={t(own ? "agentProxy.replace" : "agentProxy.address")}
             />
           </GroupedList>
           <Gap />
@@ -189,11 +184,3 @@ export function ProxyScreen({ machineId }: { machineId: string | null }) {
     </SettingsPage>
   );
 }
-
-const styles = StyleSheet.create({
-  field: {
-    minHeight: GROUPED_ROW.minHeight,
-    paddingHorizontal: GROUPED_ROW.padX,
-    paddingVertical: GROUPED_ROW.tallPadY,
-  },
-});

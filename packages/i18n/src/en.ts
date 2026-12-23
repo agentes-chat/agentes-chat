@@ -18345,8 +18345,6 @@ export const en = {
       /** The phone: no app there catches the sign-in. */
       phone: {
         text: "{{name}} only connects through an app on a computer. Open agentes.chat on your computer to connect.",
-        copy: "Copy link",
-        copied: "Link copied.",
         share: "Share",
       },
     },
