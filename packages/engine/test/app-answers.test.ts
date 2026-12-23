@@ -265,6 +265,33 @@ test.each(asks)("what my app's request needs from me notifies me: %s", async (ki
   expect((await dmRow(dm.id))?.unread).toBe(1);
 });
 
+const pick = (go_on: boolean) => ({
+  title: "The launch post",
+  questions: [
+    {
+      question: "Which picture goes first?",
+      options: [{ label: "The lake", recommended: true }, { label: "The pier" }],
+    },
+  ],
+  go_on,
+});
+
+test.each([
+  ["waits for my pick on its card of options", "ask_choices", pick(false), ["agent_reply"], 1],
+  ["opened a vote", "start_poll", { question: "Which day?", options: ["Tuesday", "Friday"] }, ["agent_reply"], 1],
+  ["went on with its own pick", "ask_choices", pick(true), [], 0],
+] as const)("an answer to my app that %s", async (_what, name, input, heard, unread) => {
+  f = await setup({
+    blockTools: true,
+    reply: (_req, call) => (call === 1 ? { chunks: [], toolUses: [{ name, input }] } : { chunks: ["Pick one."] }),
+  });
+  const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+  await say(dm.id, "Write the launch post", { app: true });
+  expect(await f.db.select().from(schema.artifacts)).toHaveLength(1);
+  expect(await kinds()).toEqual([...heard]);
+  expect((await dmRow(dm.id))?.unread).toBe(unread);
+});
+
 test("once I answer its question on the card, what it says next is mine to hear", async () => {
   f = await setup({
     askUser: true,

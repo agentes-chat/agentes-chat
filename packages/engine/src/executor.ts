@@ -9957,7 +9957,8 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   if (textOnly) meta.filesTextOnly = true;
   if (toolOff) meta.toolOff = toolOff;
   if (updates.length > 0) meta.memoryUpdates = updates;
-  if (files.length > 0) meta.artifacts = files.map(({ waitsForChoice: _, ...file }) => file);
+  if (files.length > 0) meta.artifacts = files.map(({ waitsForChoice: _, waitsForVotes: __, ...file }) => file);
+  if (files.some((file) => file.waitsForChoice || file.waitsForVotes)) meta.asksOnCard = true;
   if (link) meta.missionLink = link;
   if (suggestion) meta.codeSuggestion = suggestion;
   if (consulted.length > 0) meta.consulted = consulted;

@@ -32,6 +32,8 @@ const ASKS = [
   "codingUpdate",
   // A tool switched off on its computer, with the button that turns it on.
   "toolOff",
+  // A card that waits for a pick: options (`ask_choices`, not one the agent already went on from) or a vote.
+  "asksOnCard",
   // Why it can't answer yet, which its person may clear: no AI connected, a limit, a sign-in, a computer offline.
   "noAi",
   "usageWait",
