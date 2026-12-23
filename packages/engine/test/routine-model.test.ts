@@ -178,6 +178,26 @@ test("only who may change the routine sees its models or picks one; a widget's r
   expect((await edit(widget.routineId ?? "", { model: "sonnet" })).model?.value).toBe("sonnet");
 });
 
+test("with the agent's model at its weekly limit, a routine on a lighter one still runs", async () => {
+  const { turns, work } = await onClaudeCode();
+  const day = 86_400_000;
+  const windows = [
+    { kind: "seven_day" as const, usedPercent: 40, resetsAt: new Date(Date.now() + day).toISOString() },
+    { kind: "seven_day_opus" as const, usedPercent: 99, resetsAt: new Date(Date.now() + day).toISOString() },
+  ];
+  const ownUsage = { claude_code: { windows, source: "turn" as const, at: new Date().toISOString() } };
+  await f.db.update(schema.machines).set({ executors: { ...executors, ownUsage } });
+  const lighter = await channelRoutine(f);
+  await edit(lighter.id, { model: "haiku" });
+  const heavy = await channelRoutine(f, { prompt: "Veja o Sentry." });
+  for (const r of [heavy, lighter]) await runRoutineNow(routineDeps(f), f.owner.id, f.org.id, r.id);
+  // As their schedule's: run by hand, a routine goes past the pause line.
+  await f.db.update(schema.routineRuns).set({ trigger: "schedule" });
+  await work();
+  // The one on the agent's Opus waits for the week to turn.
+  expect(turns.map((t) => t.model)).toEqual(["haiku"]);
+});
+
 test("the lighter models are read against the one an agent really runs, a coding plan's alias too", async () => {
   f = await setup();
   const offers = (brain: string, agentModel: string | null, provider: string | null) =>
