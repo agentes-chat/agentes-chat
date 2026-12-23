@@ -22750,8 +22750,8 @@
   },
   "issues.now.stalledCount": {
     "value": {
-      "one": "{{count}} stalled",
-      "other": "{{count}} stalled"
+      "one": "{{count}} stopped",
+      "other": "{{count}} stopped"
     }
   },
   "issues.now.continue": {
@@ -22764,7 +22764,7 @@
     "value": "Asked: picks up where it left off."
   },
   "issues.now.stalledTitle": {
-    "value": "Stalled tasks"
+    "value": "Stopped tasks"
   },
   "issues.now.stalledText": {
     "value": "The agents stopped before finishing. Continue asks them to pick up where they left off."
@@ -22812,7 +22812,7 @@
     "value": "Starting…"
   },
   "issues.work.stalled": {
-    "value": "Stalled {{when}}"
+    "value": "Stopped {{when}}"
   },
   "issues.work.lastStep": {
     "value": "Last step: {{step}}"

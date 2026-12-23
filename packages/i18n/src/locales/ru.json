@@ -10034,7 +10034,7 @@
       "stalledText_female": "Задача всё ещё у {{name}}, но ни один запуск не идёт.",
       "started": "начато {{when}}",
       "starting": "Начинаем…",
-      "stalled": "Застопорилось {{when}}",
+      "stalled": "Остановилась {{when}}",
       "lastStep": "Последний шаг: {{step}}",
       "waitingApproval": "Ждёт одобрения",
       "waitingInput": "Есть вопрос",

@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import type { Issue, IssueActivity, IssuePriority, IssueStatus } from "../api/types";
 import { joinNames, namesText, timeAgo } from "./format";
+import { agentGrammar } from "./grammar";
 import { blockedText } from "./long-work";
 import { can } from "./permissions";
 
@@ -153,8 +154,17 @@ export const cardKeeps = (i: Pick<Issue, "priority" | "criteria">, unread: numbe
 export const withoutOwnNumber = <S extends { detail?: string | null }>(step: S, number: number): S =>
   step.detail?.trim() === `#${number}` ? { ...step, detail: undefined } : step;
 
-/** The state in words: "Pede aprovação", "Pergunta algo", "Trabalhando", "Parado há 2 dias", the blocked reason. */
-export function cardStateText(t: TFunction, s: CardState, now = new Date()): string {
+/** The agent whose work on a task stopped, when the task's one assignee is someone else: the state then names it. */
+export const stoppedAgentId = (i: Pick<Issue, "assignees" | "work">): string | null =>
+  isStalled(i) && i.work && !(i.assignees.length === 1 && isAssignee(i, "agent", i.work.agentId))
+    ? i.work.agentId
+    : null;
+
+/**
+ * The state in words: "Pede aprovação", "Pergunta algo", "Trabalhando", "Parado há 2 dias", the blocked reason.
+ * `stopped`: the name of `stoppedAgentId`, "O Atlas parou há 2 dias".
+ */
+export function cardStateText(t: TFunction, s: CardState, now = new Date(), stopped?: string): string {
   switch (s.kind) {
     case "approval":
       return t("issues.work.waitingApproval");
@@ -163,7 +173,9 @@ export function cardStateText(t: TFunction, s: CardState, now = new Date()): str
     case "running":
       return t("threads.status.working");
     case "stalled":
-      return t("issues.work.stalled", { when: timeAgo(t, s.since, now.getTime()) });
+      return stopped
+        ? t("issues.work.stalledTitle", { ...agentGrammar(stopped), when: timeAgo(t, s.since, now.getTime()) })
+        : t("issues.work.stalled", { when: timeAgo(t, s.since, now.getTime()) });
     case "blocked":
       return blockedText(t, s.blocked) ?? "";
   }

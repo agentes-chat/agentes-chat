@@ -9061,7 +9061,7 @@
       "stalledText": "タスクはまだ{{name}}が担当していますが、実行中の処理はありません。",
       "started": "{{when}}に開始",
       "starting": "開始中…",
-      "stalled": "{{when}}から停滞中",
+      "stalled": "{{when}}に停止",
       "lastStep": "最後のステップ: {{step}}",
       "waitingApproval": "承認を求めています",
       "waitingInput": "質問があります",

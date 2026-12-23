@@ -9102,7 +9102,7 @@
       "stalledText_female": "任务仍由 {{name}} 负责，但目前没有运行。",
       "started": "开始于 {{when}}",
       "starting": "正在开始…",
-      "stalled": "{{when}} 停滞",
+      "stalled": "{{when}}停止",
       "lastStep": "最后一步：{{step}}",
       "waitingApproval": "请求审批",
       "waitingInput": "有问题要问",
