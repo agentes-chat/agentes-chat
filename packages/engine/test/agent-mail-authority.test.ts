@@ -708,15 +708,12 @@ describe("a member's email", () => {
   test("once they left the workspace, a run they started is a stranger's", async () => {
     await world("never");
     const bia = await addMember(f.db, f.org.id, "member", "Bia");
-    const { ctx, room } = await mailRun(bia.id);
+    const { ctx } = await mailRun(bia.id);
     expect(await outcome(ctx, DESK_WRITE)).toBe("ran");
     await removeMember(f.db, f.owner.id, f.org.id, bia.id);
     const authority = await runAuthorityById(f.db, f.org.id, ctx.runId);
     expect(strangerMail(authority)).toBe(true);
     expect(await outcome(ctx, READS[2] as ToolDefinition)).toBe("asked");
-    // What was written there while they were a member stays out of a stranger's run.
-    const stranger = await email(room);
-    expect(stranger.runId).not.toBe(ctx.runId);
   });
 });
 
@@ -965,6 +962,26 @@ describe("what the run reads", () => {
       expect.stringContaining("You are Dev (@dev)"),
       ...headings.slice(3).map(() => expect.stringMatching(/^# (Now|Where you are)/)),
     ]);
+  });
+
+  test("a run left waiting by a member who has gone since reads as a stranger's, and not what they were told", async () => {
+    await full();
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    const room = await mailRoom();
+    await email(room, { memberId: bia.id });
+    await drainOutbox(f.db, f.handlers);
+    const told = "What the workspace keeps, said while she was a member.";
+    await f.db
+      .update(schema.messages)
+      .set({ body: told })
+      .where(and(eq(schema.messages.channelId, room.id), eq(schema.messages.authorType, "agent")));
+    const { runId } = await email(room, { memberId: bia.id }, "And on Saturdays?");
+    await removeMember(f.db, f.owner.id, f.org.id, bia.id);
+    await drainOutbox(f.db, f.handlers);
+    const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, runId));
+    expect(run?.status).toBe("done");
+    expect(prompt()).toContain("And on Saturdays?");
+    for (const kept of [...KEPT, told]) expect(prompt()).not.toContain(kept);
   });
 
   test("a stranger's run never takes up the computer session of a member's", async () => {
