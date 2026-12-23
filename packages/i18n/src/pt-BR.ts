@@ -19737,6 +19737,14 @@ export const ptBR = {
       none: "Nenhum agente autorizado",
       empty: "Para um agente aparecer aqui, permita o uso do navegador nas configurações dele.",
       remove: "Os agentes perderão o acesso a este navegador. Para reconectar, gere outro código.",
+      on: "Chrome em {{computer}}",
+      mine: "Meu navegador",
+      others: "Outros navegadores",
+      runsOn: "Roda em",
+      otherComputer: "Outro computador",
+      agentCount_one: "{{count}} agente",
+      agentCount_other: "{{count}} agentes",
+      noAgents: "Nenhum agente",
     },
     permission: {
       title: "Aguardando {{permission}} em {{computer}}",
@@ -28380,6 +28388,11 @@ export const ptBR = {
         fair: "Conexão lenta, {{ms}} ms de ida e volta",
         poor: "Conexão ruim, {{ms}} ms de ida e volta",
       },
+    },
+    micTrouble: {
+      silent: "Não estamos ouvindo seu microfone.",
+      faint: "Seu microfone está muito baixo.",
+      body: "Escolha outro ou veja se ele não está mudo no próprio fone.",
     },
     drop: {
       title: "Reconectando…",
