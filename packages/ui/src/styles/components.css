@@ -2094,7 +2094,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   color: var(--ink);
   background: var(--tray, var(--surface-sunken));
   font-weight: 600;
-  padding: 0 4px;
+  padding: 0 2px;
   border-radius: var(--radius-sm);
   overflow-wrap: anywhere;
   -webkit-box-decoration-break: clone;
@@ -2548,7 +2548,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   white-space: nowrap;
 }
 /* The chevron drawn at 12px, a step under the action's words. */
-.ac-eventpill__chev {
+.ac-eventpill__more > .ac-eventpill__chev {
   flex: none;
   width: 12px;
   height: 12px;
@@ -2564,30 +2564,17 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 0 var(--space-3);
+  gap: 0 var(--space-4);
   max-width: 100%;
 }
-/* An action is its words: a plate shows under them only on hover, inside the line's height. */
+/* The house link on a line as tall as the sentence's: its press area grows only to a finger's height, so two rows of
+   actions never take each other's taps. */
 .ac-eventpill__action {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--icon-gap-sm);
   min-height: var(--control-h-sm);
-  padding: 0 var(--space-1);
-  margin-inline: calc(-1 * var(--space-1));
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink2);
-  white-space: nowrap;
-  cursor: pointer;
+  font-size: var(--text-sm);
 }
-.ac-eventpill__action:hover:not(:disabled) {
-  background: var(--plate);
-  color: var(--ink);
+.ac-eventpill__action.ac-link--action::after {
+  inset-block: calc((var(--control-h-sm) - var(--touch-target)) / 2);
 }
 /* A request waiting for someone: its words in ink, what it asks for the kit's small button. */
 .ac-eventpill--waiting .ac-eventpill__text {
@@ -2613,16 +2600,8 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   justify-content: space-between;
   row-gap: var(--space-1);
 }
-.ac-eventpill__action:disabled {
-  cursor: progress;
-  opacity: 0.6;
-}
-html:not([data-pointer]) .ac-eventpill__action:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
 @media (prefers-reduced-motion: reduce) {
-  .ac-eventpill__chev {
+  .ac-eventpill__more > .ac-eventpill__chev {
     transition: none;
   }
 }
@@ -5229,6 +5208,10 @@ html:not([data-pointer]) .ac-back:focus-visible {
 .ac-diff__block--del {
   color: var(--ink-muted);
   text-decoration: line-through;
+}
+/* Code stays readable: its − and its ground already say it is gone. */
+.ac-diff--code .ac-diff__line--del .ac-diff__text {
+  text-decoration: none;
 }
 /* Words: each run rendered as one block, every block's text on the same 12px from the edge. */
 .ac-diff__block {
@@ -9917,7 +9900,7 @@ article.ac-msg[data-bubble-face][data-bare]:is([data-run="end"], [data-run="solo
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 12px;
+  gap: 2px var(--space-4);
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
@@ -9927,48 +9910,15 @@ article.ac-msg[data-bubble-face][data-bare]:is([data-run="end"], [data-run="solo
   overflow-wrap: anywhere;
 }
 .ac-workline__question {
-  display: -webkit-box;
-  margin: 4px 0 0;
-  overflow: hidden;
+  margin: var(--space-1) 0 0;
   color: var(--ink);
   overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-.ac-workline__action {
-  border: 0;
-  padding: 0;
-  background: none;
-  font: inherit;
-  font-weight: 600;
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: var(--line2);
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.ac-workline__action:hover {
-  text-decoration-color: currentColor;
-}
-html:not([data-pointer]) .ac-workline__action:focus-visible {
-  outline: 2px solid var(--focus-color);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-.ac-workline__action--danger {
-  color: var(--danger);
-}
-.ac-workline__action:disabled {
-  color: var(--faint);
-  cursor: default;
-  text-decoration: none;
 }
 .ac-workplan {
   margin-top: 12px;
 }
 .ac-workplan__head {
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-2);
   display: flex;
   gap: 8px;
   font-size: 12px;
@@ -10200,12 +10150,13 @@ html:not([data-pointer]) :is([data-theme="dark"] .ac-composer):has(textarea:focu
 .ac-composer[data-wide] textarea {
   padding-inline: calc((var(--composer-btn) - var(--composer-icon)) / 2);
 }
-/* Composer measures the text to set the height. Let the box grow up to its scroll limit. */
+/* Composer measures the text to set the height. Let the box grow up to its scroll limit: whole lines, so a long draft
+   is never cut through the middle of one. */
 .ac-composer textarea {
   flex: none;
   min-width: 0;
   min-height: var(--composer-row);
-  max-height: 240px;
+  max-height: calc(var(--composer-row) + 10 * var(--composer-line));
   padding: calc((var(--composer-row) - var(--composer-line)) / 2) var(--space-2);
   border: 0;
   outline: none;
@@ -11732,13 +11683,6 @@ html:not([data-pointer]) .ac-emoji__cell:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
-.ac-emoji__empty {
-  margin: 0;
-  padding: 24px 8px;
-  text-align: center;
-  font-size: 13px;
-  color: var(--muted);
-}
 @media (prefers-reduced-motion: reduce) {
   .ac-emoji__cell,
   .ac-emoji__tab {
@@ -11809,18 +11753,9 @@ html:not([data-pointer]) .ac-picker__panel:focus-visible {
 }
 /* Nothing found, or a failure: in the middle of the room the grid has. */
 .ac-media__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  box-sizing: border-box;
+  display: grid;
+  align-content: center;
   min-height: 100%;
-  margin: 0;
-  padding: var(--space-6) var(--space-3);
-  text-align: center;
-  font-size: 13px;
-  color: var(--muted);
 }
 .ac-media__more {
   display: flex;
@@ -11993,13 +11928,22 @@ html:not([data-pointer]) .ac-gif:focus-visible {
 .ac-gif:focus-visible .ac-gif__source {
   opacity: 1;
 }
-/* Its file no longer loads (GIFs turned off, the GIF gone): a quiet card of its size, its title, the mark. */
+/* Its file no longer loads (GIFs turned off, the GIF gone): a quiet card of its size that says so, and its title. */
 .ac-gif--off {
   display: grid;
-  place-items: center;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-1);
   box-sizing: border-box;
-  padding: 12px 12px 32px;
+  min-height: fit-content;
+  padding: var(--space-3);
+  text-align: center;
   line-height: 1.35;
+}
+.ac-gif__gone {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink2);
 }
 .ac-gif__title {
   display: -webkit-box;
@@ -12008,14 +11952,8 @@ html:not([data-pointer]) .ac-gif:focus-visible {
   overflow: hidden;
   max-width: 100%;
   overflow-wrap: anywhere;
-  text-align: center;
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--muted);
-}
-.ac-gif--off .ac-gif__mark {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px currentColor;
-  color: var(--faint);
 }
 @media (prefers-reduced-motion: reduce) {
   .ac-gif__source {
@@ -12187,7 +12125,7 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-react--add,
   border-radius: var(--control-r-sm);
 }
 .ac-tools:not(.ac-msgcard, .ac-tools--quiet) > .ac-tools__head {
-  min-height: var(--control-h-sm);
+  --head-h: var(--control-h-sm);
   padding-inline: var(--space-2);
 }
 /* Closed in a message, its words on the edge of the message's words (a bubble's, `--bubble-x` in, in Bolhas), the
@@ -12203,15 +12141,15 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-react--add,
 /* Its logos, mark and chevron in the lines' columns: 12 in from the card's edges (a line's 4 and 8), 10 apart. */
 .ac-tools__head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   width: 100%;
-  min-height: 40px;
-  padding: 0 var(--space-3);
+  padding: calc((var(--head-h, var(--control-h-md)) - 20px) / 2) var(--space-3);
   border: 0;
   background: transparent;
   font: inherit;
   font-size: 13px;
+  line-height: 20px;
   color: var(--muted);
   text-align: left;
   cursor: pointer;
@@ -12232,10 +12170,12 @@ html:not([data-pointer]) .ac-tools__head:focus-visible {
   border-end-start-radius: 0;
   border-end-end-radius: 0;
 }
+/* What stands beside the words keeps to their first line, 20 tall, when they wrap. */
 .ac-tools__logos {
   display: inline-flex;
   align-items: center;
   flex: none;
+  height: 20px;
 }
 /* Each logo centered in its own box, never on the text's baseline (a letter tile sat lower than an icon). */
 .ac-tools__logos > * {
@@ -12253,12 +12193,11 @@ html:not([data-pointer]) .ac-tools__head:focus-visible {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
+/* Done, its words wrap whole. */
 .ac-tools__text {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
   font-weight: 500;
   color: var(--ink2);
 }
@@ -12298,6 +12237,13 @@ html:not([data-pointer]) .ac-tools__head:focus-visible {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+/* At work the head's words change with every step: one line, so the conversation under it holds still. The step's own
+   line has them whole. */
+.ac-tools__text.ac-tools__shimmer {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ac-tools__fold {
   display: grid;
@@ -12342,10 +12288,11 @@ html:not([data-pointer]) .ac-tools__head:focus-visible {
   color: var(--ink2);
   text-align: left;
 }
-.ac-tools__row > .ac-tools__mark {
+:is(.ac-tools__row, .ac-tools__head) > .ac-tools__mark {
   margin-block: 2px;
 }
-.ac-tools__row > .ac-tools__linechev {
+.ac-tools__row > .ac-tools__linechev,
+.ac-tools__head > .ac-tools__chev {
   margin-block: 4px;
 }
 button.ac-tools__row {
@@ -16377,10 +16324,12 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   pointer-events: none;
 }
 .ac-card-more > .ac-btn {
+  max-width: calc(100% - 2 * var(--space-2));
   pointer-events: auto;
   box-shadow: var(--e1);
 }
 .ac-card-more__n {
+  flex: none;
   margin-inline-start: 4px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
