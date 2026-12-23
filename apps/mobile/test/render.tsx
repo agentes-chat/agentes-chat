@@ -223,10 +223,19 @@ export const controls = (part = inFront()) =>
     .sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1))
     .map((el) => `${el.getAttribute("aria-label") ?? el.textContent}${isOff(el) ? " (off)" : ""}`);
 
+/** The actions on the row with this name: on the part the finger presses, or on the whole row of that name around it. */
+function spokenOn(name: string) {
+  const part = pressable(name);
+  const said = part?.getAttribute("aria-label");
+  for (let el: HTMLElement | null = part; el; el = el.parentElement) {
+    const spoken = el === part || el.getAttribute("aria-label") === said ? spokenActions.get(el) : undefined;
+    if (spoken?.labels.length) return spoken;
+  }
+}
 /** What a screen reader offers on the row with this name: a row's "…" and its ×. */
-export const actionsOf = (name: string) => spokenActions.get(pressable(name) as HTMLElement)?.labels ?? [];
+export const actionsOf = (name: string) => spokenOn(name)?.labels ?? [];
 export async function pressAction(name: string, action: string) {
-  await act(async () => spokenActions.get(pressable(name) as HTMLElement)?.run(action));
+  await act(async () => spokenOn(name)?.run(action));
   await settle();
 }
 

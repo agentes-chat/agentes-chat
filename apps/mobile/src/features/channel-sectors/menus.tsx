@@ -19,7 +19,7 @@ import { router } from "@/ui/navigation";
 import { ArchiveAgentSheet } from "../agents/ArchiveAgentSheet";
 import { openAgentDelete } from "../agents/DeleteAgentScreen";
 import { channelMembersHrefs } from "../chat/members";
-import type { ConversationRow } from "../chats/logic";
+import { type ConversationRow, hasUnreadMark } from "../chats/logic";
 import { usePins } from "../chats/pins";
 import { chatHref } from "../links/logic";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
@@ -96,7 +96,7 @@ export function useRowMenus() {
   const markOf = (r: ConversationRow) => {
     if (r.kind !== "channel" && r.kind !== "dm") return null;
     const last = (r.kind === "dm" ? dmsById.get(r.channelId) : channelsById.get(r.channelId))?.lastMessage;
-    return readAction(r.unread, last, meId, r.kind === "channel" && r.muted === true);
+    return readAction(hasUnreadMark(r), last, meId, r.kind === "channel" && r.muted === true);
   };
   // What a row's long press offers: add it to Favoritos or take it off, mute a channel or move it to another
   // section. What the swipe's keys do is here too, for VoiceOver: a key under a closed row is not a focus stop.
