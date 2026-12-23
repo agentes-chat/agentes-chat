@@ -27192,7 +27192,7 @@ export const en = {
     offer: {
       /** The row's name for screen readers. */
       group: "Report about the app",
-      ready: "<b>Report ready</b>: {{summary}}",
+      ready: "Report ready: {{summary}}",
       goesCloud: "Goes in your name to the agentes.chat team",
       goesServer: "Goes in your name to whoever runs this server",
       see: "See the report",

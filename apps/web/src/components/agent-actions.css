@@ -231,20 +231,6 @@ html:not([data-pointer]) .ag-rc__btn:focus-visible {
   align-items: center;
 }
 
-/*
- * A report about the app the agent offered (ADR 0160 §12): a receipt's row with two actions at its end, on the middle
- * of its two lines of words; where they don't fit beside the words they go under them (`.ac-actline`). Opened, the
- * report comes down inside the row, under a hairline. One surface: nothing inside has a background of its own.
- */
-.ag-rc.ag-fb {
-  flex-wrap: wrap;
-}
-.ag-fb .ag-fb__acts {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  align-self: center;
-}
 /* "See the report", closing the second line, and "Ask before sending" under an opened report: quiet words. */
 .ag-fb__more {
   padding: 0;
@@ -264,12 +250,6 @@ html:not([data-pointer]) .ag-fb__more:focus-visible {
   outline: none;
   border-radius: 4px;
   box-shadow: var(--focus-ring);
-}
-.ag-fb__open {
-  flex: 1 0 100%;
-  margin: 4px -12px 0;
-  padding: 10px 12px 5px;
-  border-top: 1px solid var(--line);
 }
 /* The report is the agent's words, as the email carries them: its lines kept, a long word wrapped. */
 .ag-fb__text {

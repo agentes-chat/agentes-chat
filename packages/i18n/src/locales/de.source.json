@@ -60573,7 +60573,7 @@
     "value": "Report about the app"
   },
   "feedback.offer.ready": {
-    "value": "<b>Report ready</b>: {{summary}}"
+    "value": "Report ready: {{summary}}"
   },
   "feedback.offer.goesCloud": {
     "value": "Goes in your name to the agentes.chat team"

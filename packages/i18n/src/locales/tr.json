@@ -24933,7 +24933,7 @@
     "another": "Bir tane daha gönder",
     "offer": {
       "group": "Uygulama hakkında bildirim",
-      "ready": "<b>Bildirim hazır</b>: {{summary}}",
+      "ready": "Bildirim hazır: {{summary}}",
       "goesCloud": "Adınıza agentes.chat ekibine gider",
       "goesServer": "Adınıza bu sunucuyu yöneten kişiye gider",
       "see": "Bildirimi gör",
