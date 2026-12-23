@@ -122,8 +122,9 @@ describe("the period by who used it", () => {
     expect(matchCuts(cuts("models", many), "openai 3").rows.map((c) => c.name)).toEqual(["Model 3"]);
   });
 
-  test("a day's parts, the biggest first, with what nobody in sight used", () => {
+  test("a day's parts, the biggest first, and last what nobody in sight used, however much", () => {
     const list = cuts("agents");
+    expect(dayParts(list, 1, 5).map((p) => p.tokens)).toEqual([350, 140, 210]);
     expect(dayParts(list, 2, 3).map((p) => p.tokens)).toEqual([120, 80]);
     expect(dayParts(list, 1, 1).map((p) => p.name)).toEqual(["Ada"]);
   });

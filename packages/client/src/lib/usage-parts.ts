@@ -237,14 +237,15 @@ export function dayMarks(max: number) {
 export const dayName = (locale: string, date: string) =>
   dateFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(noon(date));
 
-/** Who used the day in place `i`, the biggest first, as many as `most`; none where the server doesn't split its days. */
+/**
+ * Who used the day in place `i`, the biggest first and the folded ones last, as many as `most`; none where the server
+ * doesn't split its days.
+ */
 export function dayParts(cuts: UsageCuts, i: number, most: number) {
   if (!splitsDays(cuts)) return [];
-  return [...cuts.shown, ...(cuts.rest ? [cuts.rest] : [])]
-    .map((c) => ({ key: c.key, name: c.name, tokens: c.days[i] ?? 0 }))
-    .filter((c) => c.tokens > 0)
-    .sort((a, b) => b.tokens - a.tokens)
-    .slice(0, most);
+  const at = (c: UsageCut) => ({ key: c.key, name: c.name, tokens: c.days[i] ?? 0 });
+  const shown = cuts.shown.map(at).sort((a, b) => b.tokens - a.tokens);
+  return [...shown, ...(cuts.rest ? [at(cuts.rest)] : [])].filter((c) => c.tokens > 0).slice(0, most);
 }
 
 /** The answers given from midnight to 7. */
