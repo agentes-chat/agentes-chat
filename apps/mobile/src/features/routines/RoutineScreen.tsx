@@ -15,7 +15,6 @@ import { formatBytes } from "@agenteschat/client/lib/files";
 import { formatTokensShort, formatUsd, whenAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { can } from "@agenteschat/client/lib/permissions";
-import { isAuto } from "@agenteschat/client/lib/providers";
 import { isGitHubPrEvent } from "@agenteschat/client/lib/routine-github";
 import {
   AGENTS_MODEL,
@@ -661,7 +660,6 @@ function ModelSection({
         label: m.label,
         ...(m.sub ? { sub: m.sub } : {}),
         ...(m.maker ? { keywords: m.maker } : {}),
-        ...(isAuto(m.value) ? { leading: { kind: "icon" as const, name: "sparkle" as const } } : {}),
       })),
       value,
       search: rows.length > 6,
@@ -672,6 +670,7 @@ function ModelSection({
   return (
     <Section title={label} hint={{ name: t("common.about", { label }), text: t("routines.model.hint") }}>
       <GroupedRow
+        icon="brain"
         label={routineModelText(t, r, agent)}
         labelLines={2}
         {...(r.canManage
