@@ -6,6 +6,7 @@ import { EmojiPicker, type EmojiPickerLabels, EmojiPickerPopover } from "../src/
 const labels: EmojiPickerLabels = {
   dialog: "Emojis",
   search: "Search emoji",
+  clearSearch: "Clear search",
   noResults: "No emoji found.",
   recent: "Recently used",
   results: "Results",
@@ -43,7 +44,7 @@ type Story = StoryObj<typeof meta>;
 // with no results would be only as wide as its field.
 const popoverWidth: Story["decorators"] = [
   (Story) => (
-    <div style={{ width: 314 }}>
+    <div style={{ width: 314, maxWidth: "calc(100vw - 48px)" }}>
       <Story />
     </div>
   ),

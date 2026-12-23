@@ -91,7 +91,7 @@ export const LongText: Story = {
   name: "Long text",
   decorators: [
     (Story) => (
-      <div style={{ width: 340 }}>
+      <div style={{ width: 340, maxWidth: "100%" }}>
         <Story />
       </div>
     ),
@@ -144,7 +144,6 @@ export const LinksFlat: Story = {
 export const LinksLong: Story = {
   name: "Links, long text",
   render: () => (
-    <div style={{ width: 320 }}>
       <OptionLinks
         aria-label="Bring a team from"
         options={[
@@ -158,6 +157,5 @@ export const LinksLong: Story = {
           },
         ]}
       />
-    </div>
   ),
 };

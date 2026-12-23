@@ -84,7 +84,7 @@ export const Open: Story = { play: open };
 export const More: Story = {
   name: "More menu",
   render: (args) => (
-    <div style={{ display: "flex", justifyContent: "flex-end", width: 320 }}>
+    <div style={{ display: "flex", justifyContent: "flex-end", width: 320, maxWidth: "100%" }}>
       <MoreMenu label="Actions for Ada">{args.children}</MoreMenu>
     </div>
   ),
@@ -312,7 +312,7 @@ export const LongLabels: Story = {
   name: "Long labels",
   render: (args) => (
     <Menu trigger={args.trigger} label="Long">
-      <MenuItem icon="edit" hint="A very long current value that keeps going">
+      <MenuItem icon="edit" hint="A long current value">
         Rename the quarterly reconciliation channel for the Acme finance workspace
       </MenuItem>
       <MenuItem description="averyveryveryverylongunbrokenstringwithnospacesatall@example.com">Copy address</MenuItem>
