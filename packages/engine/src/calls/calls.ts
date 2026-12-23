@@ -30,7 +30,7 @@ import type {
   CallWork,
 } from "./types";
 
-const { calls, callMeetings, callParticipants, channels, agents, users, artifacts } = schema;
+const { calls, callMeetings, callParticipants, calendarEvents, channels, agents, users, artifacts } = schema;
 
 export const CALL_RECAP_JOB = "call.recap";
 export const CALL_SWEEP_JOB = "call.sweep";
@@ -39,6 +39,8 @@ export const CALL_SAY_JOB = "call.say";
 export const CALL_WAIT_JOB = "call.wait";
 export const CALL_RING_TIMEOUT_JOB = "call.ring_timeout";
 export const CALL_SCREEN_OFF_JOB = "call.screen_off";
+/** Each minute with no payload: who the calendar sends to calls and outside meetings. With `callId`: to that call now. */
+export const CALENDAR_JOINS_JOB = "calendar.joins";
 
 /** How long a call rings on the people it rings before it counts as missed. */
 export const RING_MS = 45_000;
@@ -145,10 +147,11 @@ export async function callsAvailable(deps: Pick<CallsDeps, "db" | "voice" | "now
   return !(await standingRefusal(deps.db, orgId));
 }
 
-const unavailable = () => new ConflictError("Calls can't be started in this workspace now", "call.unavailable");
+export const callUnavailable = () =>
+  new ConflictError("Calls can't be started in this workspace now", "call.unavailable");
 
-async function requireAvailable(deps: CallsDeps, orgId: string) {
-  if (!(await callsAvailable(deps, orgId))) throw unavailable();
+async function requireAvailable(deps: Pick<CallsDeps, "db" | "voice" | "now">, orgId: string) {
+  if (!(await callsAvailable(deps, orgId))) throw callUnavailable();
 }
 
 /** The whole call as the apps draw it. */
@@ -290,6 +293,17 @@ async function requireCaller(db: Database, userId: string, orgId: string, channe
   return access;
 }
 
+/** Refused unless this person may hold a call in this conversation now, as starting one there would be. */
+export async function requireCallPlace(
+  deps: Pick<CallsDeps, "db" | "voice" | "now">,
+  userId: string,
+  orgId: string,
+  channelId: string,
+) {
+  callableKind((await requireCaller(deps.db, userId, orgId, channelId)).channel);
+  await requireAvailable(deps, orgId);
+}
+
 async function loadCall(db: Executor, orgId: string, callId: string): Promise<CallRow> {
   const [call] = await db
     .select()
@@ -397,7 +411,11 @@ async function takeSeat(deps: CallsDeps, call: CallRow, userId: string, now: Dat
  * Only from `joining`: an `open` answered after the person left must not put them back, and a real rejoin takes the
  * seat again first. Someone in already only has their seat's stamp moved: what was heard of them before it is old.
  */
-export async function personSeated(deps: Pick<CallsDeps, "db" | "pubsub" | "now">, call: CallRow, userId: string) {
+export async function personSeated(
+  deps: Pick<CallsDeps, "db" | "pubsub" | "now" | "wake">,
+  call: CallRow,
+  userId: string,
+) {
   const now = nowOf(deps);
   const seated = await deps.db
     .update(callParticipants)
@@ -425,6 +443,28 @@ export async function personSeated(deps: Pick<CallsDeps, "db" | "pubsub" | "now"
   }
   await deps.db.update(calls).set({ lastActivityAt: now }).where(eq(calls.id, call.id));
   await publishCall(deps, call, "call.updated");
+  await bringInvited(deps, call, userId);
+}
+
+/** A person is in a call: the agents a calendar event invites to it come now, not with the next minute's job. */
+export async function bringInvited(
+  deps: Pick<CallsDeps, "db" | "now" | "wake">,
+  call: Pick<CallRow, "id" | "orgId" | "channelId">,
+  userId: string,
+) {
+  const [event] = await deps.db
+    .select({ id: calendarEvents.id })
+    .from(calendarEvents)
+    .where(and(eq(calendarEvents.channelId, call.channelId), calendarEvents.call, isNull(calendarEvents.deletedAt)))
+    .limit(1);
+  if (!event) return;
+  await enqueue(deps.db, {
+    orgId: call.orgId,
+    kind: CALENDAR_JOINS_JOB,
+    payload: { callId: call.id },
+    dedupeKey: `${CALENDAR_JOINS_JOB}:${call.id}:${userId}:${nowOf(deps).getTime()}`,
+  });
+  deps.wake?.();
 }
 
 /**

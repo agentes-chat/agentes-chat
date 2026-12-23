@@ -48,6 +48,7 @@ import { accountInUse, assertCanWork } from "../standing";
 import { tellSurfaceMeeting } from "../surfaces/deliveries";
 import {
   agentLeft,
+  bringInvited,
   CALL_RECAP_JOB,
   CALL_SAY_JOB,
   type CallsDeps,
@@ -208,7 +209,10 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
           ),
         )
         .returning({ id: callParticipants.id });
-      if (joined.length) await db.update(calls).set({ lastActivityAt: now }).where(eq(calls.id, call.id));
+      if (joined.length) {
+        await db.update(calls).set({ lastActivityAt: now }).where(eq(calls.id, call.id));
+        await bringInvited(deps, call, who.id);
+      }
       return joined.length > 0;
     }
     case "agent_state": {

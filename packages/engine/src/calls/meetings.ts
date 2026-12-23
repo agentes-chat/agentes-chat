@@ -155,7 +155,10 @@ export const meetingCard = (m: MeetingRow): CallMeetingCard => ({
 });
 
 /** Where Lodi can join a meeting from this workspace now: nowhere while the server or its voice service offers none. */
-export async function meetingPlatforms(deps: CallsEngine, orgId: string): Promise<MeetingPlatform[]> {
+export async function meetingPlatforms(
+  deps: Pick<CallsEngine, "db" | "voice" | "now" | "meetings">,
+  orgId: string,
+): Promise<MeetingPlatform[]> {
   if (!deps.meetings) return [];
   // The service's word first, kept in memory: every run lists its tools, and most servers offer none of this.
   const offered = (await voiceConfig(deps)).meetings?.guest ?? [];

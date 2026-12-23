@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { createFakeVoiceService, type FakeVoiceService, VoiceServiceError } from "@agenteschat/adapters";
+import { schema } from "@agenteschat/db";
 import { forgetVoiceConfig, listPushDevices } from "@agenteschat/engine";
 import { CAMERA_SCENES } from "@agenteschat/ui/camera/catalog";
 import { type Browser, browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
@@ -343,4 +344,52 @@ test("the calls' own model is built from VOICE_REPLY_*: Chat Completions by defa
   expect(
     (await built({ ...reply, VOICE_REPLY_STYLE: "anthropic", VOICE_REPLY_PRICES: "0.1,0.4,0.02,0.2" }))?.prices,
   ).toEqual({ input: 100, output: 400, cacheRead: 20, cacheWrite: 200 });
+});
+
+test("an event held as a call: made and changed over HTTP, and it says who is in it", async () => {
+  const { owner, orgId } = await start();
+  const api = (path: string, init?: Parameters<Browser>[1]) => owner(`/api/app/organizations/${orgId}${path}`, init);
+  const { id: channelId } = (await (await api("/channels", { json: { name: "weekly" } })).json()) as { id: string };
+  const now = Date.now();
+  const begun = new Date(now - 60_000).toISOString();
+  const json = {
+    title: "Weekly",
+    start: begun,
+    end: new Date(now + 3_600_000).toISOString(),
+    participants: [],
+    channelId,
+    call: true,
+  };
+  const made = await api("/calendar/events", { json });
+  expect(made.status).toBe(201);
+  const event = (await made.json()) as { id: string };
+  expect(event).toMatchObject({ call: true, channelId, inCall: [], joinError: null });
+  await callIn(owner, orgId, channelId);
+  await (t as TestServer).db.update(schema.callParticipants).set({ state: "in" });
+  const range = `/calendar?from=${begun}&to=${new Date(now + 60_000).toISOString()}`;
+  const listed = (await (await api(range)).json()) as { events: unknown[] };
+  expect(listed.events).toEqual([
+    expect.objectContaining({ id: event.id, inCall: [{ type: "person", id: expect.any(String) }] }),
+  ]);
+  const plain = await api(`/calendar/events/${event.id}`, { method: "PATCH", json: { call: false } });
+  expect(await plain.json()).toMatchObject({ call: false, channelId, inCall: [] });
+});
+
+test("with no voice service an event can't be held as a call", async () => {
+  const { owner, orgId } = await start(null);
+  const { id: channelId } = (await (
+    await owner(`/api/app/organizations/${orgId}/channels`, { json: { name: "weekly" } })
+  ).json()) as { id: string };
+  const res = await owner(`/api/app/organizations/${orgId}/calendar/events`, {
+    json: {
+      title: "Weekly",
+      start: "2030-01-07T13:00:00Z",
+      end: "2030-01-07T14:00:00Z",
+      participants: [],
+      channelId,
+      call: true,
+    },
+  });
+  expect(res.status).toBe(409);
+  expect(await errorCode(res)).toBe("call.unavailable");
 });
