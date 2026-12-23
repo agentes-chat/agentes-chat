@@ -179,6 +179,6 @@ const styles = StyleSheet.create({
   limit: { gap: 4, marginTop: 4 },
   track: { height: 4, borderRadius: 2 },
   left: { position: "absolute", top: 0, bottom: 0, left: 0, borderRadius: 2 },
-  pace: { position: "absolute", top: -2, bottom: -2, width: 2, marginLeft: -1 },
+  pace: { position: "absolute", top: -2, bottom: -2, width: 2, transform: [{ translateX: -1 }] },
   limitWords: { flexDirection: "row", alignItems: "baseline", gap: 12 },
 });

@@ -12,7 +12,6 @@ import {
   seedState,
   settle,
   show,
-  type,
   words,
 } from "../render";
 
