@@ -1,9 +1,10 @@
 import type { WikiPageSummary } from "@agenteschat/client";
 import { resolveWikiLink } from "@agenteschat/client/lib/wiki";
 import { memo, useMemo } from "react";
-import { Pressable, Text as RNText, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon, Text } from "@/ui";
 import { RADIUS } from "@/ui/radius";
+import { TapText } from "@/ui/TapText";
 import { parseInline } from "../chat/logic";
 import { Spans, Table } from "../chat/MessageSpans";
 import { useColors } from "../shared/hooks";
@@ -164,7 +165,7 @@ function Runs({
         if (r.kind === "text") return <Spans key={i} inline={parseInline(r.text)} />;
         const page = resolveWikiLink(pages, r.title);
         return (
-          <RNText
+          <TapText
             // biome-ignore lint/suspicious/noArrayIndexKey: runs are positional
             key={i}
             accessibilityRole="link"
@@ -176,7 +177,7 @@ function Runs({
             }
           >
             {r.label}
-          </RNText>
+          </TapText>
         );
       })}
     </>

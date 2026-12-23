@@ -14,7 +14,7 @@ export function Pressable({
   onPress,
   ...rest
 }: ComponentProps<typeof NativePressable> & { tapOnly?: boolean }) {
-  const tap = useTap(tapOnly);
+  const tap = useTap({ always: tapOnly, aside: tapOnly });
   return (
     <NativePressable
       {...rest}

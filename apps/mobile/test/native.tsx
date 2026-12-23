@@ -352,7 +352,8 @@ function Text({ ref, children, onPress, ...p }: Props) {
       ref={useNative(ref, p)}
       {...aria(p)}
       data-selectable={p.selectable ? "" : undefined}
-      onClick={onPress && !p.disabled ? () => onPress(press()) : undefined}
+      onTouchStart={onPress ? () => p.onResponderGrant?.(press()) : undefined}
+      onClick={onPress && !p.disabled ? (e: Any) => onPress(press(e.clientX, e.clientY)) : undefined}
     >
       {children}
     </span>

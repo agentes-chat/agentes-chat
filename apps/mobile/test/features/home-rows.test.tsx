@@ -17,6 +17,7 @@ import {
   words,
 } from "../render";
 
+const { ScrollView } = await import("react-native");
 const { ChatsScreen } = await import("../../src/features/chats/ChatsScreen");
 const { CollapsibleSection } = await import("../../src/features/chats/HomeSection");
 const { ConversationListScreen } = await import("../../src/features/chats/ConversationListScreen");
@@ -102,6 +103,21 @@ test("a finger that moved the list presses nothing on the row it began on, one t
   await press("Archive", { slides: 40 });
   expect(ran).toBe(0);
   await press("Archive", { slides: 6 });
+  expect(ran).toBe(1);
+});
+
+test("a finger that moved the page opens nothing from the words it began on, one that taps them does", async () => {
+  let ran = 0;
+  await show(
+    <ScrollView>
+      <Text accessibilityRole="link" onPress={() => void ran++}>
+        The plan
+      </Text>
+    </ScrollView>,
+  );
+  await press("The plan", { slides: 40 });
+  expect(ran).toBe(0);
+  await press("The plan", { slides: 6 });
   expect(ran).toBe(1);
 });
 

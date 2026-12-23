@@ -69,6 +69,7 @@ describe("the requests over the field", () => {
     state.messages = [message({ id: "m-q", author: { type: "agent", id: ADA_ID }, meta: { question } as never })];
     await openChat({ state });
     await press(/Green$/, { slides: 40 });
+    await press(/Green$/, { across: 40 });
     expect(asked(state, "questions.answer")).toEqual([]);
     await press(/Green$/);
     expect(asked(state, "questions.answer")).toHaveLength(1);

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Platform, Text as RNText, type TextProps as RNTextProps, StyleSheet, type TextStyle } from "react-native";
+import { TapText } from "./TapText";
 import { useTextCap, useTextScale } from "./text-scale";
 import { useTheme } from "./theme";
 import {
@@ -169,8 +170,9 @@ export function Text({ variant = "body", tone, style, maxFontSizeMultiplier, ...
   const sized = k === 1 ? base : { ...base, ...scaleMetrics(base.fontSize, base.lineHeight, k) };
   // A line set over the variant (and no size of its own) grows with the size, or the letters clip.
   const line = k !== 1 && own?.lineHeight != null ? { lineHeight: Math.round(own.lineHeight * k) } : null;
+  const Words = rest.onPress ? TapText : RNText;
   return (
-    <RNText
+    <Words
       {...BREAKS}
       {...rest}
       maxFontSizeMultiplier={k !== 1 && cap != null && cap > 0 ? Math.max(1, cap / k) : cap}
