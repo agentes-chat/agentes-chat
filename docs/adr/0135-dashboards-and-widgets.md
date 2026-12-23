@@ -76,6 +76,25 @@ people than asked.
    at once when its run read with a tool the updates can't use (a connected app's tool that isn't a read, a tool the
    run policy doesn't know, asking another agent; `widgetRefreshCantUse`, marked on the call's step), so it switches
    the source or tells the person before the first scheduled update fails.
+
+   Addendum (2026-12-23): "Allow" on the widget. An agent that asks only before what is risky reads a connected app in a
+   conversation with a person there to approve; its widget's refresh has nobody, so a tool the app doesn't mark as a
+   read was refused and the widget kept failing, with nothing on it that solved it. Such a tool is now offered to the
+   refresh's agent marked as needing the person's word, and a call to it is refused as before, the refusal keeping what
+   "Always approve" would keep (`data.widgetGrant` on the call's step; no arguments). While that refusal is what the
+   last update failed on, the widget says what would solve it (`failure.allow`: the app, the tool and, for SQL, the
+   queries' target), and "Allow" stands in Resolve's place. It opens what is covered from now on, that it holds in
+   conversations too, that the app may be changed when the tool isn't marked as a read, and where to undo it.
+   Confirming keeps the same rules as "Always approve" (ADR 0015), audited the same way, and redoes the widget
+   (`POST …/widgets/{id}/allow` with the keys shown; `widget.allow_changed`, 409, when they are no longer what it
+   lacks).
+
+   The refresh itself gains nothing: it runs what a kept rule covers, as it did. Allow is shown only to someone who may
+   edit the widget and decides its agent's approvals; for a person's own connection, to that person alone (ADR 0099);
+   never for an agent that always asks, whose rules aren't kept. For SQL it covers only queries proven to read. A tool
+   whose name says it changes something (create, delete, send) is never offered: a refresh only reads. A widget that
+   failed before this has no refusal kept: Resolve runs it once more, and Allow appears if that is what it lacks.
+   Nothing retries by itself.
 6. **States, history, alerts.** A widget is `building` (its first run), `ok`, `updating` (a run is redoing it; the last
    data stays on screen) or `failed` (a human reason and "Resolve", which runs it again, takes the routine over when its
    creator can no longer run it, and resumes it when it paused itself: failures, its creator gone or out of the board).
@@ -287,10 +306,6 @@ people than asked.
     or nothing for whoever can't). The reason, often a paragraph the agent wrote, never goes in the balloon: on the web
     it is the balloon's hover text and the panel's history line; on the phone, the history on the widget's screen. A
     wait (a plan's reset, a paused budget) still says why in the foot, as before.
-
-    Addendum (2026-12-23): nothing on a card waits for a hover, which a touch screen doesn't have. On the web the title
-    and the balloon take a second line before anything is cut, and a failure's reason stands under its short line, cut
-    after a few lines (whole in the panel's history). On the phone the balloon of a board's card takes two lines too.
 23. **Sizes are cells (2026-12-09).** The mosaic of §21 let a card's height follow what it held: a two-line wait, a
     balloon or none moved a card by a step, and the cards around it broke out of line by a few pixels. A board is now a
     grid of fixed cells: 8 columns (4 on a narrow window, 2 on a phone-sized one) and rows 120 high, 12 between cells

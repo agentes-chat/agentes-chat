@@ -9130,7 +9130,7 @@
     },
     "gitlab_git_write": {
       "label": "Branches pushen (git push)",
-      "description": "Commits auf Branches agentes/{agent}/… pushen: nie auf den Standard-Branch, kein Force-Push, keine Tags. Branches löschen und auf den Branch einer anderen Person pushen fragt zuerst nach Freigabe."
+      "description": "Commits auf Branches agentes/{agent}/… pushen: nie auf den Standard-Branch, kein Force-Push, keine Tags. Branches löschen und auf den Branch einer anderen Person pushen fragt zuerst nach Freigabe, außer der Agent fragt nie."
     },
     "gitlab_pr_write": {
       "label": "Merge requests öffnen",
@@ -9142,7 +9142,7 @@
     },
     "bitbucket_git_write": {
       "label": "Branches pushen (git push)",
-      "description": "Commits auf Branches agentes/{agent}/… pushen: nie auf den Standard-Branch, kein Force-Push, keine Tags. Branches löschen und auf den Branch einer anderen Person pushen fragt zuerst nach Freigabe."
+      "description": "Commits auf Branches agentes/{agent}/… pushen: nie auf den Standard-Branch, kein Force-Push, keine Tags. Branches löschen und auf den Branch einer anderen Person pushen fragt zuerst nach Freigabe, außer der Agent fragt nie."
     },
     "bitbucket_pr_write": {
       "label": "Pull Requests öffnen",
@@ -9154,7 +9154,7 @@
     },
     "git_git_write": {
       "label": "Branches pushen (git push)",
-      "description": "Commits auf Branches agentes/{agent}/… pushen: nie auf den Standard-Branch, kein Force-Push, keine Tags. Branches löschen und auf den Branch einer anderen Person pushen fragt zuerst nach Freigabe."
+      "description": "Commits auf Branches agentes/{agent}/… pushen: nie auf den Standard-Branch, kein Force-Push, keine Tags. Auf den Branch einer anderen Person pushen fragt zuerst nach Freigabe, außer der Agent fragt nie."
     },
     "github_git_read": {
       "label": "Repositorys klonen (git)",
@@ -9162,7 +9162,7 @@
     },
     "github_git_write": {
       "label": "Branches pushen (git push)",
-      "description": "Commits auf Branches agentes/{agent}/… pushen: nie auf den Standard-Branch, kein Force-Push, keine Tags. Branches löschen und auf den Branch einer anderen Person pushen fragt zuerst nach Freigabe."
+      "description": "Commits auf Branches agentes/{agent}/… pushen: nie auf den Standard-Branch, kein Force-Push, keine Tags. Branches löschen und auf den Branch einer anderen Person pushen fragt zuerst nach Freigabe, außer der Agent fragt nie."
     },
     "telegram_messages_read": {
       "label": "Nachrichten lesen",
@@ -21712,7 +21712,7 @@
         "testingOnPhone": "Auf einem Handy getestet",
         "waitingForDevice": "Auf ein Gerät gewartet",
         "readingDashboards": "Die Dashboards angesehen",
-        "pushingBranch": "Um das Senden von Code gebeten",
+        "pushingBranch": "Das Senden von Code vorbereitet",
         "deletingBranches": "Branches gelöscht",
         "postingMessage": "Eine Nachricht gepostet",
         "sendingDm": "Eine Direktnachricht gesendet",
@@ -21852,7 +21852,7 @@
       "testingOnPhone": "Testen auf einem Handy",
       "waitingForDevice": "Warten auf ein Gerät",
       "readingDashboards": "Ansehen der Dashboards",
-      "pushingBranch": "Bitten um das Senden von Code",
+      "pushingBranch": "Vorbereiten des Sendens von Code",
       "deletingBranches": "Löschen von Branches",
       "postingMessage": "Posten einer Nachricht",
       "sendingDm": "Senden einer Direktnachricht",
@@ -23929,6 +23929,13 @@
     },
     "failure": {
       "resolve": "Beheben",
+      "allow": {
+        "action": "Erlauben",
+        "title": "{{name}} das ohne Nachfrage nutzen lassen?",
+        "body": "Dieses Widget aktualisiert sich von selbst, ohne dass jemand zustimmen kann. Wenn du es erlaubst, fragt {{name}} danach nicht mehr, auch nicht in Unterhaltungen.",
+        "tool": "„{{tool}}“ in {{app}}",
+        "changes": "{{app}} kennzeichnet das nicht als schreibgeschützt. Es kann dort also auch etwas ändern."
+      },
       "said": "Ich konnte das nicht aktualisieren",
       "saidNoAi": "Ich brauche eine KI, um das zu aktualisieren",
       "agent_reported": "{{detail}}",
@@ -24335,7 +24342,8 @@
       "needsAi": "{{agentName}} kann dieses Widget noch nicht aktualisieren. Das Widget sagt, warum.",
       "invalidLook": "Dieses Aussehen gibt es für Widgets nicht.",
       "pressInvalid": "Dieses Widget hat sich inzwischen geändert. Versuch es noch einmal.",
-      "pressNotReady": "Warte, bis das Widget fertig ist, und drück dann noch einmal."
+      "pressNotReady": "Warte, bis das Widget fertig ist, und drück dann noch einmal.",
+      "allowChanged": "Was dieses Widget braucht, hat sich geändert. Sieh noch einmal nach."
     }
   },
   "teamPlan": {
@@ -27171,6 +27179,14 @@
         "computer": "Mein Computer ist gerade nicht verfügbar. Ich mache das, sobald er wieder da ist.",
         "provider": "Die KI, mit der ich arbeite, antwortet gerade nicht. Ich mache das, sobald sie wieder da ist."
       }
+    },
+    "aiSay": {
+      "gettingReady": "Ich mache mich gerade bereit. Frag mich gleich noch einmal.",
+      "failing": "Ich konnte nicht rechtzeitig antworten. Frag mich noch einmal.",
+      "outside": "Ich kann gerade nicht antworten.",
+      "budget": "Ich kann gerade nicht antworten: Mein Monatsbudget ist aufgebraucht.",
+      "personLimit": "Ich kann dir gerade nicht antworten: Du hast dein Nutzungslimit für diesen Monat erreicht.",
+      "notYours": "Ich kann dir nicht antworten: Ich antworte hier nur bestimmten Personen."
     },
     "outside": {
       "hello": "Hallo, ich bin {{name}}, eine KI, und bin für {{sender}} hier. Ich höre dieses Meeting und schreibe {{sender}} eine Zusammenfassung. Ich bleibe still, außer ihr ruft mich: Sagt „{{name}}“ und fragt. Um mich wegzuschicken, sagt „{{name}}, verlass das Meeting“.",

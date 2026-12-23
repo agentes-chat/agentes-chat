@@ -533,7 +533,14 @@
   /** Two boxes on one line: they share more than half the shorter one's height. */
   const sameLine = (a, b) =>
     Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.bottom - a.top, b.bottom - b.top) / 2;
-  const textRects = (node) => [...textRange(node).getClientRects()].filter((r) => r.width > 1 && r.height > 1);
+  const textRects = (node) => {
+    // A clamped text still lays out the lines it cuts: only the ones that show count.
+    const box = node.nodeType === 3 ? node.parentElement : node;
+    const end = style(box).webkitLineClamp === "none" ? Infinity : box.getBoundingClientRect().bottom;
+    return [...textRange(node).getClientRects()].filter(
+      (r) => r.width > 1 && r.height > 1 && (r.top + r.bottom) / 2 < end,
+    );
+  };
   /** The distinct lines a set of boxes covers, however their type sizes differ on each line. */
   const lineCount = (rects) => {
     const lines = [];
@@ -1125,7 +1132,7 @@
           block = block.parentElement;
         if (!block || block === document.body) continue;
         const b = blocks.get(block) ?? { tops: [], text: "" };
-        for (const r of textRange(n).getClientRects()) if (r.width > 0) b.tops.push(r.top);
+        for (const r of textRects(n)) b.tops.push(r.top);
         b.text += n.textContent;
         blocks.set(block, b);
       }
@@ -1246,7 +1253,10 @@
         // A plate drawn by `::before` (a glyph's, a pair of icons' in a row of actions) is what shows, not the box.
         const box = el.getBoundingClientRect();
         const before = getComputedStyle(el, "::before");
-        const drawn = before.content !== "none" && before.position === "absolute";
+        const icons = icon.getBoundingClientRect();
+        // One smaller than the icon is a mark in the box's corner (a state's dot), not the plate.
+        const drawn =
+          before.content !== "none" && before.position === "absolute" && !(parseFloat(before.width) < icons.width);
         const inset = (side) => (drawn ? parseFloat(before[side]) || 0 : 0);
         const a = {
           left: box.left + inset("left"),
@@ -1254,7 +1264,7 @@
           top: box.top + inset("top"),
           bottom: box.bottom - inset("bottom"),
         };
-        const b = icon.getBoundingClientRect();
+        const b = icons;
         const dx = (a.left + a.right - b.left - b.right) / 2;
         const dy = (a.top + a.bottom - b.top - b.bottom) / 2;
         if (Math.abs(dx) > PLATE_DIFF || Math.abs(dy) > PLATE_DIFF)
@@ -3498,8 +3508,8 @@
      * Words 4.5:1 on what is behind them (3:1 from 24px, or 18.66px bold), as they are drawn: every tint and every
      * opacity counted, a field's value as well. The tokens' own pairs are `theme-contrast.test.ts`'s;
      * this reads the pairs a screen makes. A gradient counts by its kindest stop, and a picture, a canvas or a blur
-     * behind the words has no one colour to measure: left out. So is what is off or waits for its next content
-     * (`aria-busy`), which may fade. Once per theme, on the desktop: a width changes no colour.
+     * behind the words has no one colour to measure: left out. So is what is off, waits for its next content
+     * (`aria-busy`) or steps back while another is picked (`data-dim`), which may fade. Once per theme, on the desktop: a width changes no colour.
      */
     contrast(out) {
       if (innerWidth < 640) return;
@@ -3517,7 +3527,7 @@
         if (
           !seen(el) ||
           el.closest(
-            "script,style,svg,[aria-hidden=true],[aria-busy=true],:disabled,[aria-disabled=true],[data-disabled]",
+            "script,style,svg,[aria-hidden=true],[aria-busy=true],:disabled,[aria-disabled=true],[data-disabled],[data-dim]:not([data-dim=false])",
           )
         )
           continue;
@@ -3673,8 +3683,8 @@
      * A ghost at an end of a row of actions (`.ac-acts`) reaches out by its plate, so its icon or words sit on the
      * row's padding line: its plate, shown on hover, still stands `EDGE_MIN` from the sides of the row or card around
      * it. A padding thinner than the plate and those 8 puts the plate on the edge. Where something hovers (a pointer's
-     * widths): a phone's touch shows no plate. Not a glyph (a close's ×): its box reaches out by its air too, on
-     * purpose, its ink on the padding line (`closebtn`).
+     * widths): a phone's touch shows no plate. Not a glyph (a close's ×, the ⋯ that ends
+     * an `EventPill`): its box reaches out by its air too, on purpose, its ink on the padding line (`closebtn`, `pad`).
      */
     ghostedge(out) {
       // The nearest box whose sides show: a ground, a shadow's hairline or a side border (a named row's own edges are
@@ -3699,7 +3709,9 @@
         return null;
       };
       if (innerWidth < 640) return;
-      for (const el of document.querySelectorAll(".ac-acts > .ac-btn--ghost:not(.ac-btn--glyph)")) {
+      for (const el of document.querySelectorAll(
+        ".ac-acts > .ac-btn--ghost:not(.ac-btn--glyph,.ac-eventpill .ac-more)",
+      )) {
         if (!seen(el)) continue;
         const row = sidesOf(el);
         if (!row || !seen(row.box)) continue;
