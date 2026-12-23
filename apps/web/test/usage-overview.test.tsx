@@ -437,8 +437,11 @@ test("Compartilhar: the picture picked, for where and saying what the person cho
   await press(dialog.getByRole("radio", { name: "Time" }));
   await press(dialog.getByRole("radio", { name: "Story" }));
   await press(dialog.getByRole("radio", { name: "Dia" }));
+  const says = () => dialog.getByRole("img").getAttribute("aria-label");
+  expect(says()).toBe("Time: Ada carregou o time nas costas.");
+  // Without the names, the picture's words for who can't see it name nobody either.
   await press(dialog.getByRole("switch", { name: "Nome dos agentes" }));
-  expect(dialog.getByRole("img").getAttribute("aria-label")).toBe("Time: Ada carregou o time nas costas.");
+  expect(says()).toBe("Time: Um agente carregou o time nas costas.");
   await press(dialog.getByRole("button", { name: "Baixar" }));
   expect(asked).toHaveLength(1);
   expect(asked[0]).toMatchObject({

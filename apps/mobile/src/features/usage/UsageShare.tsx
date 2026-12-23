@@ -214,7 +214,7 @@ function Stage({ shot, night }: { shot: PosterShot; night: boolean }) {
       style={styles.stage}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={posterAlt(t, shot.data, shot.id)}
+      accessibilityLabel={posterAlt(t, shot.data, shot.id, shot.look.names)}
     >
       <View style={[styles.poster, { width, height, backgroundColor: c.plate }]}>
         <Dusk before={day} after={dark} k={k} width={width} height={height} />

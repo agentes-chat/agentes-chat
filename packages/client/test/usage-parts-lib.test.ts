@@ -231,6 +231,8 @@ describe("the pictures people share", () => {
     const data = posterData(pt, "pt-BR", view(), "", look);
     if (!data) throw new Error("no data");
     expect(posterAlt(pt, data, "night")).toContain("40 respostas enquanto a gente dormia.");
+    expect(posterAlt(pt, data, "team")).toContain("Ada carregou o time nas costas.");
+    expect(posterAlt(pt, data, "team", false)).toContain("Um agente carregou o time nas costas.");
     expect(posterFile(view(), "city")).toBe("agentes-chat-2026-12-city.png");
     expect(posterFile(view({ period: "last7" }), "team")).toBe("agentes-chat-2026-12-03-team.png");
   });

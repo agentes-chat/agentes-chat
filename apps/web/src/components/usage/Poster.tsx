@@ -41,7 +41,7 @@ export function Poster({ shot, night, hidden }: { shot: PosterShot; night?: numb
     <div className="uso-poster" ref={box} style={{ "--w": w, "--h": h } as CSSProperties}>
       <canvas
         ref={canvas}
-        {...(hidden ? { "aria-hidden": true } : { role: "img", "aria-label": posterAlt(t, data, id) })}
+        {...(hidden ? { "aria-hidden": true } : { role: "img", "aria-label": posterAlt(t, data, id, names) })}
       />
     </div>
   );

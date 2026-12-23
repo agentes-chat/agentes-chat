@@ -486,12 +486,12 @@ export function posterData(
   };
 }
 
-/** A picture in words, for who can't see it: what it says in large letters. */
-export function posterAlt(t: TFunction, { words, tokens, night }: PosterData, id: PosterId) {
+/** A picture in words, for who can't see it: what it says in large letters, no agent's name where it shows none. */
+export function posterAlt(t: TFunction, { words, tokens, night }: PosterData, id: PosterId, names = true) {
   const total = `${words.tokens(tokens)} ${words.unit}`;
   const said = {
     city: total,
-    team: words.lead || words.leadAnonymous,
+    team: (names && words.lead) || words.leadAnonymous,
     night: `${words.number(sum(night))} ${words.night}`,
     receipt: `${words.receipt.bill} ${total}`,
   }[id];
