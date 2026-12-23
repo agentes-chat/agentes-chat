@@ -21,15 +21,17 @@ import { officeGroups } from "./camera";
 import { callControls } from "./control";
 import { openCallRecap } from "./recap";
 import { liveRecordingOf, type RecordingDeps, stopCallRecording } from "./recordings";
-import type {
-  CallEndReason,
-  CallJoin,
-  CallKind,
-  CallMediaView,
-  CallParticipantView,
-  CallPresence,
-  CallView,
-  CallWork,
+import {
+  type CallAgentAi,
+  type CallEndReason,
+  type CallJoin,
+  type CallKind,
+  type CallMediaView,
+  type CallParticipantView,
+  type CallPresence,
+  type CallView,
+  type CallWork,
+  RING_MS,
 } from "./types";
 
 const { calls, callMeetings, callParticipants, channels, agents, agentRuns, messages, users, artifacts } = schema;
@@ -42,8 +44,6 @@ export const CALL_WAIT_JOB = "call.wait";
 export const CALL_RING_TIMEOUT_JOB = "call.ring_timeout";
 export const CALL_SCREEN_OFF_JOB = "call.screen_off";
 
-/** How long a call rings on the people it rings before it counts as missed. */
-export const RING_MS = 45_000;
 /** How long after a call ends its recap waits for the last words, unless the voice service says they are all in. */
 export const RECAP_DELAY_MS = 20_000;
 /** One person alone this long without a word: the call ends (their app asks "Still here?" a minute before). */
@@ -185,6 +185,7 @@ export async function callView(db: Executor, call: CallRow, channelKind?: string
               office: offices.get(p.agentId ?? "") ?? null,
               screenAsked: p.screenBy === "ask",
               controlledBy: controls.get(p.agentId ?? "") ?? null,
+              ai: p.ai as CallAgentAi | null,
             }
           : {}),
         micOn: p.micOn,
