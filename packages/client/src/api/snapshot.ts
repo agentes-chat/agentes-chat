@@ -603,7 +603,12 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
             if (who) void qc.resetQueries({ queryKey: ["org"] });
           }
         }
-        if (event.type === "removed") restored.delete(q.queryHash);
+        if (event.type === "removed") {
+          restored.delete(q.queryHash);
+          // A page nobody opened leaves the memory in a while: its copy here is what the next tap shows.
+          const page = chatPart(q.queryKey);
+          if (page?.part === "messages") hydratedChats.delete(page.chat);
+        }
         // Only new data is worth a save: a request starting, failing or marked stale changes nothing kept.
         if (event.type !== "updated" || (event.action.type !== "success" && event.action.type !== "setState")) return;
         // Fetched from the server (not written into the cache by the app): no longer the snapshot's.

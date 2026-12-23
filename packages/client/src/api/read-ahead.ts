@@ -13,14 +13,13 @@ export const AHEAD_AGAIN_MS = 8000;
 /** Reads on their way at once. */
 const AHEAD_AT_ONCE = 2;
 
-/** When a conversation was last read ahead, and up to which message. */
-type AheadRead = { lastId: string; at: number };
+/** When a conversation was last read ahead, and up to which message (`RecentRow.lastId`). */
+type AheadRead = { lastId: string | null; at: number };
 
 /**
  * The conversation to read ahead next, and in how long (0: now); null when every one of them is ready. `here`: ready
  * already, its page holding the message its row names, or kept current by a screen that has it open. One read up to
- * that very message and still without it (the read failed, or the message is a reply inside a thread) waits for the
- * next one: its opening reads it anyway.
+ * that very message and still without it (the read failed) waits for the next one: its opening reads it anyway.
  */
 export function nextAhead(
   rows: readonly RecentRow[],

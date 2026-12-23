@@ -1,10 +1,13 @@
 import type { Channel, DirectMessage } from "../api/types";
 import { hiddenDm } from "./audience";
 
-/** A conversation and the newest message its row in the lists names. */
+/**
+ * A conversation and the newest message its row in the lists names; null when its page never holds that one, a reply
+ * inside a thread.
+ */
 export interface RecentRow {
   id: string;
-  lastId: string;
+  lastId: string | null;
 }
 
 /**
@@ -16,7 +19,7 @@ export function recentConversations(
   dms: readonly DirectMessage[],
   count: number,
 ): RecentRow[] {
-  const all: { id: string; last: { id: string; createdAt: string }; unread: number }[] = [];
+  const all: { id: string; last: { id: string; threadId?: string; createdAt: string }; unread: number }[] = [];
   for (const c of channels)
     if (c.isMember && c.lastMessage)
       all.push({ id: c.id, last: c.lastMessage, unread: c.muted ? 0 : (c.unreadCount ?? 0) });
@@ -24,7 +27,7 @@ export function recentConversations(
   return all
     .sort((a, b) => Number(b.unread > 0) - Number(a.unread > 0) || b.last.createdAt.localeCompare(a.last.createdAt))
     .slice(0, count)
-    .map(({ id, last }) => ({ id, lastId: last.id }));
+    .map(({ id, last }) => ({ id, lastId: last.threadId ? null : last.id }));
 }
 
 /** Where a DM sorts: its latest message, or when it began while it has none, so a new DM lands on top. */

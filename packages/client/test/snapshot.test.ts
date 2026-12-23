@@ -218,6 +218,9 @@ test("recent conversations: unread first, then the latest activity, channels I'm
     { id: "new", lastId: "in new" },
     { id: "dm", lastId: "in dm" },
   ]);
+  // A reply inside a thread is never on the conversation's own page: nothing to look for there.
+  const inThread = { channelId: "dm", unread: 0, lastMessage: { id: "r9", threadId: "m1", createdAt: "" } } as never;
+  expect(recentConversations([], [inThread], 3)).toEqual([{ id: "dm", lastId: null }]);
 });
 
 test("a chat's agents' questions and thread links are kept with its messages: opened from the snapshot, its rows are whole", async () => {
@@ -568,6 +571,45 @@ test("an indexed cold chat reads once, never overtakes fresh messages and cannot
   pending[2]?.();
   await tick();
   expect(next.getQueryData(keys.messages("o1", "c3"))).toBeUndefined();
+});
+
+test("a chat whose page left the memory unopened is shown from the device again at the next tap", async () => {
+  let shell: string | null = null;
+  const chatBlobs = new Map<string, string>();
+  const store: SnapshotStorage = {
+    read: async () => shell,
+    readNow: () => shell,
+    write: async (v) => {
+      shell = v;
+    },
+    remove: async () => {
+      shell = null;
+    },
+    chats: {
+      readNow: (chat) => chatBlobs.get(chat) ?? null,
+      write: async (chat, v) => {
+        chatBlobs.set(chat, v);
+      },
+      remove: async (chat) => {
+        chatBlobs.delete(chat);
+      },
+    },
+  };
+  const before = new QueryClient();
+  before.setQueryData(keys.me, me("u1"));
+  before.setQueryData(keys.messages("o1", "c1"), [msg("m1", { channelId: "c1" })]);
+  await createSnapshot(before, store, { maxChats: 2 }).flush();
+
+  const qc = new QueryClient();
+  const saved = createSnapshot(qc, store, { maxChats: 2, revalidate: "stale" });
+  saved.restoreSaved(readSnapshot(shell) as NonNullable<ReturnType<typeof readSnapshot>>);
+  const stop = saved.start();
+  // Read ahead of any tap, then let go as a page no screen asked for is.
+  expect(saved.hydrateChat("o1", "c1")).toBe(true);
+  qc.removeQueries({ queryKey: keys.messages("o1", "c1") });
+  expect(saved.hydrateChat("o1", "c1")).toBe(true);
+  expect(qc.getQueryData<Message[]>(keys.messages("o1", "c1"))?.map((m) => m.id)).toEqual(["m1"]);
+  stop();
 });
 
 test("tiered snapshot keeps the startup shell lightweight and hydrates each chat synchronously on demand", async () => {
