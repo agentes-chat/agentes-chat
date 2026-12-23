@@ -267,14 +267,16 @@ const press = () => ({
   preventDefault: noop,
 });
 
-/** How tall a view is each time the app measures it, where a test says so (44 otherwise). */
-export const heights = new WeakMap<Element, () => number>();
+/** Where a view stands and how tall it is each time the app measures it, where a test says so (at the top, 44, else). */
+export const places = new WeakMap<Element, () => readonly [y: number, height: number]>();
 const native = (el: HTMLElement | null) =>
   el &&
   Object.assign(el, {
     measure: noop,
-    measureInWindow: (where: (x: number, y: number, w: number, h: number) => void) =>
-      where(0, 0, 44, heights.get(el)?.() ?? 44),
+    measureInWindow: (where: (x: number, y: number, w: number, h: number) => void) => {
+      const [y, height] = places.get(el)?.() ?? [0, 44];
+      where(0, y, 44, height);
+    },
     measureLayout: noop,
     // A scroll view's own: where its content stands (nothing is laid out here).
     getInnerViewRef: () => null,

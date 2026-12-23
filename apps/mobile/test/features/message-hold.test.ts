@@ -27,6 +27,7 @@ import {
   placeMore,
   pressOf,
   pressShift,
+  restOf,
   targetAt,
   unionBox,
 } from "../../src/features/chat/hold/logic";
@@ -236,6 +237,22 @@ describe("what of the row is lifted", () => {
     const [first = 0, ...rest] = way.map((out) => barFadeAt(edge, 60, out));
     expect([first, rest[0] !== undefined && rest[0] < first, rest.at(-1)]).toEqual([1, true, 0]);
     expect(way.map((out) => barFadeAt(edge, 300, out))).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe("where the row of a held message rests once a reaction made it taller or shorter", () => {
+  const was = { x: 0, y: 500, width: 390, height: 80 };
+  const taller = { ...was, height: 116 };
+  test("in a list at its end or near it, which goes to its end: up by what it gained, down by what it lost", () => {
+    expect(restOf(was, taller, 0)).toEqual({ ...taller, y: 464 });
+    expect(restOf(was, taller, 50)).toEqual({ ...taller, y: 414 });
+    expect(restOf(taller, was, 0)).toEqual({ ...was, y: 536 });
+  });
+
+  test("in a list read farther up its top stays; as tall as before, it is where it reads", () => {
+    expect(restOf(was, taller, null)).toEqual(taller);
+    // The keyboard went down meanwhile.
+    expect(restOf(was, { ...was, y: 620 }, 0).y).toBe(620);
   });
 });
 

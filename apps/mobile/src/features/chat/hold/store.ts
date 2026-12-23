@@ -13,7 +13,7 @@ import { makeMutable, type SharedValue } from "react-native-reanimated";
 import type { FileRef } from "../../files/logic";
 import type { Directory } from "../../shared/hooks";
 import type { MessageActionsContext } from "../sheets";
-import type { HoldBox, HoldEdge, HoldLift, HoldPress, HoldTarget } from "./logic";
+import type { HoldBox, HoldEdge, HoldLift, HoldList, HoldPress, HoldTarget } from "./logic";
 
 /** A native view, as its ref holds it. */
 export type NativeView = ComponentRef<typeof View>;
@@ -52,6 +52,8 @@ export interface Held {
   row: SharedValue<number>;
   /** Where the row is now (the keyboard going down moves it): the lifted one lands there. */
   measure: () => Promise<HoldBox | null>;
+  /** How far from its end its list stands, while it holds that (`restOf`). */
+  toEnd: HoldList["toEnd"];
   /** Whether a reaction's pill is under the message, and where, in the window: a picked one flies there. */
   hasPill: (reaction: string) => boolean;
   pillOf: (reaction: string) => Promise<HoldBox | null>;

@@ -65,6 +65,7 @@ import { ConsultPairRow } from "../ConsultGroup";
 import { DATE_PILL_IDLE_MS, DatePill } from "../DatePill";
 import { composerLift } from "../dock-height";
 import { EventLine } from "../EventLine";
+import type { HoldList } from "../hold/logic";
 import { windowBox } from "../hold/useMessageHold";
 import { IssueTakenLine } from "../issue-work";
 import { createLineFace } from "../line-leaves";
@@ -1068,10 +1069,16 @@ export function ChatList({
   // On a page that names who speaks, a reply starts with the face its working line had, in the same place.
   const sameFace = page && rowLook.faces && rowLook.names;
   // Where the rows go under the bar: into the page's colour, or cut there where nothing of the kind is over them.
-  const edgeOf = useLatest(async () => {
+  const edge = useLatest(async () => {
     const frame = await windowBox(listFrame.current);
     return frame && { at: frame.y + (hasPin ? 0 : headerHeight), reach: topEdge && !walled ? UNDER_BAR_FADE : 0 };
   });
+  const toEnd = useLatest(() => {
+    const at = listRef.current?.getState();
+    const holds = at && (at.isFollowingEnd || at.isAtEnd) && followAtEnd(movement, readHold, gap, placing) !== false;
+    return holds ? at.distanceFromEnd : null;
+  });
+  const held = useMemo<HoldList>(() => ({ edge, toEnd }), [edge, toEnd]);
 
   const renderItem = useCallback(
     ({ item }: { item: Row }) => {
@@ -1175,7 +1182,7 @@ export function ChatList({
               lineReceipt={item.message.id === receiptId ? receipt : undefined}
               connectInline={connectInline}
               offer={item.message.id === offerAt}
-              edgeOf={edgeOf}
+              list={held}
               hands={hands}
             />
           );
@@ -1207,7 +1214,7 @@ export function ChatList({
       linkThreads,
       replying,
       offerAt,
-      edgeOf,
+      held,
       hands,
       dir,
       dayLine,

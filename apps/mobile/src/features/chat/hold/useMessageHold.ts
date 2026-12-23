@@ -26,7 +26,7 @@ import {
   HOLD_DELAY,
   HOLD_TALL,
   type HoldBox,
-  type HoldEdge,
+  type HoldList,
   type HoldPress,
   holdLiftOf,
   movedPast,
@@ -96,12 +96,11 @@ function pressIn(turn: number, shown: SharedValue<number>, scale: number, x: num
 export function useMessageHold({
   context,
   mine,
-  edgeOf,
+  list,
 }: {
   context: MessageActionsContext;
   mine: boolean;
-  /** Where the conversation's rows go under its bar now. */
-  edgeOf: () => Promise<HoldEdge | null>;
+  list: HoldList;
 }) {
   const { t } = useTranslation();
   const meId = useRowMeId();
@@ -164,7 +163,7 @@ export function useMessageHold({
       const m = context.message;
       const tall = frame.height > Dimensions.get("window").height * HOLD_TALL;
       const image = tall ? null : await snapshotOf(rowRef).catch(() => null);
-      const edge = await edgeOf();
+      const edge = await list.edge();
       const words = plainLines(textOrMedia(t, m.body, m.meta))
         .slice(0, PREVIEW_LINES)
         .join("\n");
@@ -194,6 +193,7 @@ export function useMessageHold({
         dir,
         row: shown,
         measure: () => windowBox(rowRef.current),
+        toEnd: list.toEnd,
         hasPill: (reaction) => parts.pills.current.has(reaction),
         pillOf: (reaction) => windowBox(parts.pills.current.get(reaction) ?? null),
       });

@@ -85,6 +85,7 @@ import {
   placeHold,
   placeMore,
   pressShift,
+  restOf,
 } from "./logic";
 import {
   endHold,
@@ -140,9 +141,12 @@ const PREVIEW_LINES = 8;
 const SPRING_IN = { mass: 0.75, damping: 300, stiffness: 1200, overshootClamping: true };
 const OUT = { duration: 180, easing: Easing.out(Easing.cubic) };
 const QUIET = { duration: 120 };
-/** When the row is measured again as the lifted message lands, and how it follows it there. */
+/** When the row is measured again on the way back to it, and how the lifted message follows it there. */
 const SETTLES = [40, 100];
 const SETTLE = { duration: 80 };
+/** Every how long a message that is back looks whether its row is there too, and how many times at most. */
+const LOOK = 32;
+const LOOKS = 12;
 /** Where a pill that is not there yet will likely be: its middle under the row, and from my bubble's end. */
 const PILL_UNDER = 25;
 const PILL_AWAY = 30;
@@ -258,8 +262,10 @@ export function HoldView({ held }: { held: Held }) {
   const taken = useSharedValue(0);
   /** Where the lifted message lands as it closes: the row's place then. */
   const landing = useSharedValue<number | null>(null);
-  /** The row's height when its place was last read. */
-  const rowHeight = useRef(held.frame.height);
+  /** On the way back: its row as that began, how far its list stood from its end, and where the row rests (`restOf`). */
+  const way = useRef<{ from: HoldBox; toEnd: number | null; rest: HoldBox } | null>(null);
+  /** How much of its foot leaves on the way: a reaction taken back goes with the room of its pill. */
+  const lost = useSharedValue(0);
   const risen = useRef(false);
   /** How many of the lifted copy's canvases have their drawing. */
   const drawn = useRef(0);
@@ -275,15 +281,27 @@ export function HoldView({ held }: { held: Held }) {
   }, [held.id]);
   /** Where the lifted message stands over its row, with the row there. */
   const over = (row: HoldBox) => liftedBox(row, held.lift).y - (origin?.y ?? 0);
-  const land = useLatestCallback((again = false) => {
+  /** Where its row rests, by how it reads now. The lifted message is sent there each time that is another place. */
+  const aim = (now: HoldBox) => {
+    const on = way.current;
+    if (!on) return now;
+    const rest = restOf(on.from, now, on.toEnd);
+    if (rest.y === on.rest.y && rest.height === on.rest.height) return rest;
+    on.rest = rest;
+    landing.value = withTiming(over(rest), SETTLE);
+    const shorter = held.frame.height - rest.height;
+    if (shorter >= 1) lost.value = withTiming(shorter + held.lift.reach, SETTLE);
+    return rest;
+  };
+  const land = useLatestCallback((looks: number = LOOKS) => {
     settling.current.forEach(clearTimeout);
-    const back = (now: HoldBox | null) => {
-      // A reaction's pill just came in or left: the list is making room for it, and its place still reads as before.
-      if (now && !again && Math.abs(now.height - rowHeight.current) >= 1)
-        settling.current = [setTimeout(() => land(true), SETTLE.duration)];
+    const there = (now: HoldBox | null) => {
+      // The list is still making room for a reaction's pill: the words wait where their row is going.
+      if (now && looks > 0 && Math.abs(aim(now).y - now.y) >= 1)
+        settling.current = [setTimeout(() => land(looks - 1), LOOK)];
       else scheduleOnUI(giveBack, now && over(now), landing, held.row, taken, finish);
     };
-    held.measure().then(back, () => back(null));
+    held.measure().then(there, () => there(null));
   });
   // Closes it, then runs `then` once the menu is gone from the screen (the words to select, a sheet to open). The
   // lifted message lands where its row is then: the keyboard going down may have moved it.
@@ -304,19 +322,14 @@ export function HoldView({ held }: { held: Held }) {
         if (done) scheduleOnRN(land);
       });
     };
+    const toEnd = held.toEnd();
     held.measure().then((now) => {
       if (now && origin) {
-        rowHeight.current = now.height;
+        way.current = { from: now, toEnd, rest: held.frame };
         landing.value = over(now);
         // A reaction's pill makes the row taller, and the list may move it: it lands where the row ends up.
         settling.current = SETTLES.map((ms) =>
-          setTimeout(() => {
-            held.measure().then((then) => {
-              if (!then) return;
-              rowHeight.current = then.height;
-              landing.value = withTiming(over(then), SETTLE);
-            });
-          }, ms),
+          setTimeout(() => void held.measure().then((then) => then && aim(then)), ms),
         );
       }
       out();
@@ -568,11 +581,14 @@ export function HoldView({ held }: { held: Held }) {
 
   const fromY = lifted?.y ?? 0;
   const toY = place?.rowY ?? 0;
+  /** How much of it shows as it is lifted, and whether that is all of it. */
+  const shown = place?.shown ?? lifted?.height ?? 0;
+  const whole = shown === lifted?.height;
   const preview = !held.image;
   const scale = held.press?.scale ?? 1;
   const press = held.press && inHost(held.press, origin);
   const still = { x: 0, y: 0 };
-  const shift = press && lifted ? pressShift({ ...lifted, height: place?.shown ?? lifted.height }, press) : still;
+  const shift = press && lifted ? pressShift({ ...lifted, height: shown }, press) : still;
   const headShift = press && headAt ? pressShift(headAt, press) : still;
   const strength = BLURRED[scheme];
   // Each part wears its animated style from the start, unseen by its opacity: one given to a view already there comes
@@ -604,6 +620,7 @@ export function HoldView({ held }: { held: Held }) {
       ],
     };
   });
+  const foot = useAnimatedStyle(() => ({ height: shown - (whole ? lost.value : 0) }));
   const reactionsIn = useAnimatedStyle(() => ({
     opacity: holdIn.value,
     transform: [{ scale: interpolate(holdIn.value, [0, 1], [0.6, 1]) }],
@@ -684,33 +701,29 @@ export function HoldView({ held }: { held: Held }) {
               </CopyCanvas>
             </Animated.View>
           ) : null}
-          <Animated.View
-            style={[
-              styles.at,
-              { left: lifted.x, top: 0, width: lifted.width, height: place?.shown ?? lifted.height },
-              lift,
-            ]}
-          >
+          <Animated.View style={[styles.at, { left: lifted.x, top: 0, width: lifted.width, height: shown }, lift]}>
             {held.lift.reach > 0 ? (
               <Animated.View
                 style={[StyleSheet.absoluteFill, { borderRadius: HOLD_GROUND.radius, boxShadow: shadow }, veil]}
               />
             ) : null}
-            <Lifted
-              image={held.image}
-              row={frame}
-              lift={held.lift}
-              width={lifted.width}
-              height={lifted.height}
-              shown={place?.shown ?? lifted.height}
-              ground={colors.raised}
-              // The page's own black under a table or a fold's fade would read as a patch on the ground: only what is
-              // lighter than the ground is drawn over it. A picture keeps its own dark.
-              lighter={scheme === "dark" && !held.album}
-              progress={holdIn}
-              placed={placed}
-              onDrawn={onDrawn}
-            />
+            <Animated.View style={[styles.cut, foot]}>
+              <Lifted
+                image={held.image}
+                row={frame}
+                lift={held.lift}
+                width={lifted.width}
+                height={lifted.height}
+                shown={shown}
+                ground={colors.raised}
+                // The page's own black under a table or a fold's fade would read as a patch on the ground: only what is
+                // lighter than the ground is drawn over it. A picture keeps its own dark.
+                lighter={scheme === "dark" && !held.album}
+                progress={holdIn}
+                placed={placed}
+                onDrawn={onDrawn}
+              />
+            </Animated.View>
           </Animated.View>
         </UnderBar>
       ) : null}

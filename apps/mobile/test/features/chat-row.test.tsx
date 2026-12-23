@@ -4,7 +4,7 @@ import type { ChatPrefs } from "@agenteschat/client/lib/chat-look";
 import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { seedDm, withChatPrefs } from "../../../web/test/fake-api";
 import { above, drag, layOut, message, openChat, pansOf, pass, say } from "../chat";
-import { canvases, given, heights, styleOf } from "../native";
+import { canvases, chatList, given, places, styleOf } from "../native";
 import {
   ADA_ID,
   controls,
@@ -261,6 +261,8 @@ describe("a finger on a message", () => {
 
   /** The row's own hold, which opens the message's menu. */
   const holdOf = (el: Element) => pansOf(el).find((pan) => pan.activateAfterLongPress);
+  /** The part of the menu this is in that asks for its size. */
+  const sized = (el: Element) => [...above(el)].find((at) => given.get(at)?.onLayout) as Element;
 
   test("held still opens the menu of that message; dragged on from there, it doesn't answer it too", async () => {
     const state = seedState();
@@ -274,8 +276,7 @@ describe("a finger on a message", () => {
       expect(await drag(said(body), 80, 0, { held: true })).toBeNull();
       await act(async () => hold?.onActivate({ absoluteX: 0, absoluteY: 0 }));
       await pass();
-      const menu = [...above(toPress("Close"))].find((at) => given.get(at)?.onLayout) as Element;
-      await act(async () => layOut(menu, { width: 390, height: 844 }));
+      await act(async () => layOut(sized(toPress("Close")), { width: 390, height: 844 }));
       await pass();
       // It grows out of the message's own side.
       const grows = [...above(toPress("Reply"))].map((at) => styleOf(at).transformOrigin).find(Boolean);
@@ -296,7 +297,6 @@ describe("a finger on a message", () => {
       const hold = holdOf(said("words of João"));
       await act(async () => hold?.onActivate({ absoluteX: 0, absoluteY: 0 }));
       await pass();
-      const sized = (el: Element) => [...above(el)].find((at) => given.get(at)?.onLayout) as Element;
       await act(async () => layOut(sized(toPress("Close")), { width: 390, height: 844 }));
       await pass();
       await act(async () => layOut(sized(toPress("Reply")), { width: 250, height: 44 }));
@@ -360,24 +360,44 @@ describe("a finger on a message", () => {
     }
   });
 
-  test("a row that just grew (a reaction's pill) shows once its place is read again, after the list made room", async () => {
-    const state = seedState();
-    state.messages = [message({ body: "words of João" })];
-    await openChat({ state, over: <HoldMenu /> });
-    const row = said("words of João");
-    await act(async () => holdOf(row)?.onActivate({ absoluteX: 0, absoluteY: 0 }));
-    await until(() => expect(seen(row)).toBe(false));
-    /** Whether the row was in sight each time it was measured on the way back, one line taller from the second on. */
-    const looks: boolean[] = [];
-    for (const at of above(row))
-      heights.set(at, () => {
-        looks.push(seen(row));
-        return looks.length > 1 ? 86 : 44;
-      });
-    await press("Copy text");
-    await until(() => expect(seen(row)).toBe(true));
-    expect(looks).toEqual([false, false, false]);
-  });
+  // As a reaction's pill comes in or leaves on the way back. The row's top and its height: before, while the list still
+  // makes room, and after. Then what shows of the message as it waits for that, from its ground's top to its foot.
+  test.each([
+    ["taller, at the end of the list", 0, [100, 44], [100, 86], [58, 86], [78, 114]],
+    ["shorter, at the end of the list, without its pill's room", 0, [100, 86], [100, 44], [142, 44], [162, 186]],
+    ["taller, farther up, where its top stays", 300, [100, 44], [100, 86], [100, 86], null],
+  ] as const)(
+    "the message goes back where its row ends up, and that shows once there: %s",
+    async (_what, gap, ...at) => {
+      const [before, meanwhile, after, waits] = at;
+      const state = seedState();
+      state.messages = [message({ body: "words of João" })];
+      await openChat({ state, over: <HoldMenu /> });
+      chatList.gap = gap;
+      const row = said("words of João");
+      /** On the way back, at each look at the row: whether that is in sight, and what shows of its copy. */
+      const looks: unknown[] = [];
+      let back = false;
+      const place = () => {
+        if (!back) return before;
+        const canvas = [...document.querySelectorAll("[data-canvas]")].at(-1) as Element;
+        let top = 0;
+        for (const el of above(canvas)) for (const move of styleOf(el).transform ?? []) top += move.translateY ?? 0;
+        looks.push([seen(row), top, top + Number(styleOf(canvas.parentElement as Element).height)]);
+        return looks.length === 1 ? before : looks.length < 6 ? meanwhile : after;
+      };
+      for (const el of above(row)) places.set(el, place);
+      await act(async () => holdOf(row)?.onActivate({ absoluteX: 0, absoluteY: 0 }));
+      await pass();
+      await act(async () => layOut(sized(toPress("Close")), { width: 390, height: 844 }));
+      await act(async () => layOut(sized(toPress("Reply")), { width: 250, height: 300 }));
+      await until(() => expect(seen(row)).toBe(false));
+      back = true;
+      await press("Copy text");
+      await until(() => expect(seen(row)).toBe(true));
+      expect(looks.slice(2)).toEqual(waits ? Array(4).fill([false, ...waits]) : []);
+    },
+  );
 
   test("on an approval's hold, the row's own waits: until it lifts, or the card leaves under it", async () => {
     const state = seedState();

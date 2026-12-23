@@ -263,6 +263,23 @@ export interface HoldEdge {
   reach: number;
 }
 
+/** What a held message asks of the list its row is in, as it lifts and as it goes back. */
+export interface HoldList {
+  edge: () => Promise<HoldEdge | null>;
+  /** How far it stands from its end while it holds that; null where it holds what is being read instead. */
+  toEnd: () => number | null;
+}
+
+/**
+ * Where a held row rests once a reaction has made it taller or shorter: `was` and `toEnd`, its place and its list's
+ * (`HoldList`) before that. A list that holds its end makes room above the row, so it goes up by what it gained; else
+ * its top stays. Known at once, while the list still takes a moment to get there.
+ */
+export function restOf(was: HoldBox, now: HoldBox, toEnd: number | null): HoldBox {
+  const gained = now.height - was.height;
+  return toEnd === null || Math.abs(gained) < 1 ? now : { ...now, y: was.y - gained - toEnd };
+}
+
 /**
  * Where a held message is still cut by the bar its row goes under (`HoldEdge.at`) on its way out (`out`, 0 to 1): the
  * cut goes up out of its way, so one in full view never meets it.
