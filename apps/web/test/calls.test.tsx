@@ -882,6 +882,45 @@ describe("calls in a conversation", () => {
     expect(side().querySelector(".call-page__profile")?.textContent).toContain("Atlas");
   });
 
+  test("a profile's unsaved edits beside a call: the focus view leaves them alone, Back and the call ending ask first", async () => {
+    const state = withCall(seedState());
+    const { router, sockets } = await open(state);
+    await act(async () => sockets.last().open());
+    await click(screen().getByRole("button", { name: "Entrar" }));
+    const menu = await openMenu("Ações para Ada");
+    await click(within(menu).getByRole("menuitem", { name: "Ver perfil" }), 12);
+    await act(async () => fireEvent.mouseDown(screen().getByRole("tab", { name: /Instruções/ }), { button: 0 }));
+    await settle(6);
+    const words = () => screen().getByRole("textbox", { name: "Instruções" }) as HTMLTextAreaElement;
+    await act(async () => fireEvent.change(words(), { target: { value: "Outra coisa." } }));
+    const ask = () => screen().queryByRole("dialog", { name: "Sair sem salvar?" });
+    const keep = async () => {
+      await click(within(ask() as HTMLElement).getByRole("button", { name: "Continuar editando" }), 6);
+      expect(ask() === null).toBe(true);
+      expect(words().value).toBe("Outra coisa.");
+    };
+    // Nothing closes: nothing to ask.
+    await click(callPage().getByRole("button", { name: "Modo foco" }));
+    expect(ask() === null).toBe(true);
+    expect(router.state.location.search).toMatchObject({ focus: true });
+    await act(async () => void router.navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: ORG_ID, channelId: GENERAL_ID } }));
+    await settle(6);
+    await keep();
+    const call = state.voiceCalls?.live[0];
+    if (!call) throw new Error("no call");
+    const ended = { ...call, state: "ended" as const, endedAt: NOW.toISOString(), endReason: "empty" as const };
+    call.state = "ended";
+    const event = { type: "call.ended", channelId: ENG_ID, call: ended };
+    await act(async () => sockets.last().push({ type: "event", channelId: ENG_ID, event }));
+    await settle(8);
+    await keep();
+    expect(screen().getByText("A chamada terminou.")).toBeTruthy();
+    // Let go of, the page goes on to its conversation as it does with nothing unsaved.
+    await click(within(screen().getByRole("complementary", { name: "Ao lado da chamada" })).getByRole("button", { name: "Fechar" }));
+    await click(within(ask() as HTMLElement).getByRole("button", { name: "Descartar e sair" }), 12);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
+  });
+
   test("someone the workspace's lists don't have yet: a bar where the name goes, never a made-up name", async () => {
     const state = withCall(seedState());
     const id = "0190f000-0000-7000-8000-0000000000ff";
