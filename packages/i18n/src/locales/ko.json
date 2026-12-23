@@ -9189,6 +9189,7 @@
     "details": "작업 세부 정보",
     "due": "마감일",
     "noDue": "마감일 없음",
+    "addField": "추가",
     "seeCalendar": "캘린더에서 보기",
     "removeDue": "마감일 삭제",
     "links": "연결됨",

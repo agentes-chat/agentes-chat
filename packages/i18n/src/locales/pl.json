@@ -10220,6 +10220,7 @@
     "details": "Szczegóły zadania",
     "due": "Termin",
     "noDue": "Bez terminu",
+    "addField": "Dodaj",
     "seeCalendar": "Zobacz w kalendarzu",
     "removeDue": "Usuń termin",
     "links": "Powiązane",

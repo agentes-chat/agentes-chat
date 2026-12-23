@@ -9557,6 +9557,7 @@
     "details": "Details der Aufgabe",
     "due": "Fälligkeitsdatum",
     "noDue": "Kein Fälligkeitsdatum",
+    "addField": "Hinzufügen",
     "seeCalendar": "Im Kalender ansehen",
     "removeDue": "Fälligkeitsdatum entfernen",
     "links": "Verknüpft",

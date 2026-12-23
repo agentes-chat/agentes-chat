@@ -9838,6 +9838,7 @@
     "details": "Detalles de la tarea",
     "due": "Fecha límite",
     "noDue": "Sin fecha límite",
+    "addField": "Agregar",
     "seeCalendar": "Ver en el calendario",
     "removeDue": "Quitar la fecha límite",
     "links": "Vinculado",

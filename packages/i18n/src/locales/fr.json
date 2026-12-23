@@ -9887,6 +9887,7 @@
     "details": "Détails de la tâche",
     "due": "Échéance",
     "noDue": "Aucune échéance",
+    "addField": "Ajouter",
     "seeCalendar": "Voir dans le calendrier",
     "removeDue": "Retirer l'échéance",
     "links": "Liés",

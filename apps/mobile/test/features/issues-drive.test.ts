@@ -356,7 +356,7 @@ describe("issue row details", () => {
     expect(on(129)).toBe("Updated a task");
     expect(on(130)).toBe("Updated a task · #129");
     expect(await read("issues/IssueScreen.tsx")).toContain(
-      "shownSteps(w.steps).map((s) => withoutOwnNumber(s, i.number))",
+      "taskSteps(w.steps, i.number)",
     );
   });
 

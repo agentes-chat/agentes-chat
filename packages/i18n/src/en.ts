@@ -10654,6 +10654,7 @@ export const en = {
     details: "Task details",
     due: "Due date",
     noDue: "No due date",
+    addField: "Add",
     seeCalendar: "See in the calendar",
     removeDue: "Remove the due date",
     links: "Linked",

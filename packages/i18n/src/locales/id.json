@@ -9232,6 +9232,7 @@
     "details": "Detail tugas",
     "due": "Tenggat",
     "noDue": "Tanpa tenggat",
+    "addField": "Tambah",
     "seeCalendar": "Lihat di kalender",
     "removeDue": "Hapus tenggat",
     "links": "Tertaut",

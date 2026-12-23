@@ -9236,6 +9236,7 @@
     "details": "任务详情",
     "due": "截止日期",
     "noDue": "无截止日期",
+    "addField": "添加",
     "seeCalendar": "在日历中查看",
     "removeDue": "移除截止日期",
     "links": "关联内容",

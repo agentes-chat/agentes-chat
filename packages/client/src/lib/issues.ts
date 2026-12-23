@@ -4,6 +4,7 @@ import { joinNames, namesText, timeAgo } from "./format";
 import { agentGrammar } from "./grammar";
 import { blockedText } from "./long-work";
 import { can } from "./permissions";
+import { shownSteps } from "./work";
 
 export const BOARD: IssueStatus[] = ["todo", "in_progress", "in_review", "done"];
 export const STATUSES: IssueStatus[] = [...BOARD, "canceled"];
@@ -153,6 +154,15 @@ export const cardKeeps = (i: Pick<Issue, "priority" | "criteria">, unread: numbe
  */
 export const withoutOwnNumber = <S extends { detail?: string | null }>(step: S, number: number): S =>
   step.detail?.trim() === `#${number}` ? { ...step, detail: undefined } : step;
+
+/**
+ * An agent's steps on a task as its work box lists them, on the web and the phone alike: the ones a person reads,
+ * without the task's own number, and none that would only say it updated this very task.
+ */
+export const taskSteps = <S extends { tool: string; detail?: string | null }>(steps: readonly S[], number: number) =>
+  shownSteps(steps)
+    .filter((s) => s.tool !== "update_issue" || s.detail?.trim() !== `#${number}`)
+    .map((s) => withoutOwnNumber(s, number));
 
 /** The agent whose work on a task stopped, when the task's one assignee is someone else: the state then names it. */
 export const stoppedAgentId = (i: Pick<Issue, "assignees" | "work">): string | null =>

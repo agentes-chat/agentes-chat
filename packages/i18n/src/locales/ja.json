@@ -9192,6 +9192,7 @@
     "details": "タスクの詳細",
     "due": "期日",
     "noDue": "期日なし",
+    "addField": "追加",
     "seeCalendar": "カレンダーで見る",
     "removeDue": "期日を削除",
     "links": "リンク",

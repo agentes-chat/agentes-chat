@@ -9598,6 +9598,7 @@
     "details": "Details van de taak",
     "due": "Deadline",
     "noDue": "Geen deadline",
+    "addField": "Toevoegen",
     "seeCalendar": "Bekijk in de agenda",
     "removeDue": "De deadline verwijderen",
     "links": "Gekoppeld",

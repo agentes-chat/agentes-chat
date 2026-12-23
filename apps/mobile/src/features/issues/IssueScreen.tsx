@@ -29,11 +29,10 @@ import {
   isOpen,
   PRIORITIES,
   STATUSES,
-  withoutOwnNumber,
+  taskSteps,
 } from "@agenteschat/client/lib/issues";
 import { aiStateOf } from "@agenteschat/client/lib/no-ai";
 import { toggleTask } from "@agenteschat/client/lib/wiki";
-import { shownSteps } from "@agenteschat/client/lib/work";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -507,7 +506,7 @@ function WorkCard({ issue: i }: { issue: Issue }) {
           ? t("mobile.issues.justStarted")
           : t("mobile.issues.workingFor", { count: mins });
   // What a person reads: never an engine-only step (the silent `pass`), nor the task's own number.
-  const steps = shownSteps(w.steps).map((s) => withoutOwnNumber(s, i.number));
+  const steps = taskSteps(w.steps, i.number);
   const last = steps.at(-1);
   const lines = workLines(t, steps, state === "running", i18n.language);
   return (

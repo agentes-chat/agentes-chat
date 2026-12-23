@@ -523,7 +523,7 @@ describe("Issue detail", () => {
     );
   });
 
-  test("at every width the fields are one strip under who made it, in the order Projeto, Coluna, Responsável, Prioridade, Prazo, Depois de, Quem vê", async () => {
+  test("at every width the fields are one strip under who made it, in the order Coluna, Responsável, Prioridade, Prazo; what is not set waits behind Adicionar", async () => {
     await go("issues/131");
     // No side column, however wide the window.
     expect(screen().queryByRole("complementary", { name: "Detalhes da tarefa" })).toBeNull();
@@ -534,14 +534,26 @@ describe("Issue detail", () => {
     expect(strip.previousElementSibling?.classList.contains("issue-details__head")).toBe(true);
     expect(strip.nextElementSibling?.querySelector('[role="tablist"]')).toBeTruthy();
     expect([...strip.querySelectorAll(".issue-prop")].map((p) => p.getAttribute("title"))).toEqual([
-      "Projeto",
       "Coluna",
       "Responsável",
       "Prioridade",
       "Prazo",
-      "Depois de uma tarefa",
-      "Quem vê",
     ]);
+    const add = within(strip).getByRole("button", { name: "Adicionar" });
+    await act(async () => fireEvent.keyDown(add, { key: "Enter" }));
+    await settle(2);
+    const menu = () => screen().getByRole("menu", { name: "Adicionar" });
+    expect(
+      within(menu())
+        .getAllByRole("menuitem")
+        .map((m) => m.textContent),
+    ).toEqual(["Projeto", "Depois de uma tarefa", "Quem vê"]);
+    // The field comes to the strip with its list already open.
+    await click(within(menu()).getByRole("menuitem", { name: "Depois de uma tarefa" }));
+    await settle(3);
+    expect(strip.querySelector('[aria-label="Depois de uma tarefa"]')).toBeTruthy();
+    expect(screen().getByRole("listbox", { name: "Depois de uma tarefa" })).toBeTruthy();
+    await act(async () => fireEvent.keyDown(document.activeElement as Element, { key: "Escape" }));
     // A face in Responsável, the stage's mark in Coluna, the priority's in Prioridade.
     expect(within(strip).getByRole("button", { name: "Responsável: João" }).querySelector(".ac-avatar")).toBeTruthy();
     expect(within(strip).getByRole("combobox", { name: "Coluna" }).querySelector(".ac-icon")).toBeTruthy();
@@ -850,10 +862,8 @@ describe("Issue detail", () => {
     };
     await go("issues/129", api);
     const lines = [...document.querySelectorAll(".issue-work__steps li")];
-    expect(lines.map((li) => li.children[1]?.textContent)).toEqual([
-      "Atualizou uma tarefa · #7",
-      "Atualizou uma tarefa",
-    ]);
+    // "Updated a task" on that very task says nothing: no line.
+    expect(lines.map((li) => li.children[1]?.textContent)).toEqual(["Atualizou uma tarefa · #7"]);
   });
 });
 

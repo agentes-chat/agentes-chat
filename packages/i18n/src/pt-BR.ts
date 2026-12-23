@@ -10321,6 +10321,7 @@ export const ptBR = {
     details: "Detalhes da tarefa",
     due: "Prazo",
     noDue: "Sem prazo",
+    addField: "Adicionar",
     seeCalendar: "Ver no calendário",
     removeDue: "Tirar o prazo",
     links: "Ligados",
