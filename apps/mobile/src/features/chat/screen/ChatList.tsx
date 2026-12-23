@@ -1052,6 +1052,7 @@ export function ChatList({
           return () => {};
         }
         return passRoom(room, {
+          over: () => listRef.current?.getState().scroll,
           gap: () => listRef.current?.getState().distanceFromEnd,
           go: () => {
             const at = listRef.current?.getState();

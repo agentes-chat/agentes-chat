@@ -108,13 +108,24 @@ const PASS_FRAMES = 60;
 /**
  * Takes a list that rests at its end down over `room` points there which are about to go, and says when they may: at
  * once when its end is that far down already. Taken away under it, the system stops the list short, and the whole
- * conversation dropped by as much in one frame. Returns what calls it off.
+ * conversation dropped by as much in one frame. `over`: how much of the list is above the screen. With less than the
+ * room there (a few messages, all in sight) it has nothing to come down by, and was waited for a second with the room
+ * open under it. Returns what calls it off.
  */
 export function passRoom(
   room: number,
-  { gap, go, there }: { gap: () => number | undefined; go: () => void; there: () => void },
+  {
+    over,
+    gap,
+    go,
+    there,
+  }: { over: () => number | undefined; gap: () => number | undefined; go: () => void; there: () => void },
   frame: (run: () => void) => void = requestAnimationFrame,
 ): () => void {
+  if ((over() ?? 0) < room) {
+    there();
+    return () => {};
+  }
   let on = true;
   let looks = 0;
   const look = () => {

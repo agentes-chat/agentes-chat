@@ -52,14 +52,15 @@ test("another agent at the head of the line: the reply of the one before it stil
   expect(face.has("tito")).toBe(true);
 });
 
-/** A list told where it is on each frame, and what was asked of it. */
-function pass(room: number, downs: (number | undefined)[], stopAt = -1) {
+/** A list told where it is on each frame, `over` points of it above the screen, and what was asked of it. */
+function pass(room: number, downs: (number | undefined)[], { stopAt = -1, over = 900 } = {}) {
   const asked: string[] = [];
   let at = 0;
   let next: (() => void) | null = null;
   const stop = passRoom(
     room,
     {
+      over: () => over,
       gap: () => downs[Math.min(at, downs.length - 1)],
       go: () => asked.push(`go@${at}`),
       there: () => asked.push(`there@${at}`),
@@ -89,7 +90,12 @@ test("a list already that far up, or gone, has nothing to come down over", () =>
   expect(pass(0, [0])).toEqual(["there@0"]);
 });
 
+test("a few messages, all in sight, have nowhere to come down from: the room goes at once", () => {
+  expect(pass(60, [0], { over: 0 })).toEqual(["there@0"]);
+  expect(pass(60, [0], { over: 40 })).toEqual(["there@0"]);
+});
+
 test("a list that never says it moved is let be, and one called off is never told", () => {
   expect(pass(60, [0])).toEqual(["go@0", "there@60"]);
-  expect(pass(60, [0, 0, 20, 60], 1)).toEqual(["go@0"]);
+  expect(pass(60, [0, 0, 20, 60], { stopAt: 1 })).toEqual(["go@0"]);
 });
