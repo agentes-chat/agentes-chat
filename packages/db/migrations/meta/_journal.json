@@ -3370,9 +3370,16 @@
       "breakpoints": true
     },
     {
+      "idx": 518,
+      "version": "7",
+      "when": 1798036254471,
+      "tag": "0518_call_participant_ai",
+      "breakpoints": true
+    },
+    {
       "idx": 522,
       "version": "7",
-      "when": 1798035934037,
+      "when": 1798038843089,
       "tag": "0522_routine_model",
       "breakpoints": true
     }

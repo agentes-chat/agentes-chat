@@ -1,6 +1,6 @@
 {
-  "id": "7f15ae54-fc73-4fe0-a92e-16fdc318e8b3",
-  "prevId": "79a6d10a-854c-4f9a-b38d-926bc28e3c35",
+  "id": "d8641aec-7ea4-4e9a-b513-525ba7f1592d",
+  "prevId": "27f30458-be3d-4ed1-9a59-bd0466c4ddc9",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4160,6 +4160,12 @@
         "voice": {
           "name": "voice",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ai": {
+          "name": "ai",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
