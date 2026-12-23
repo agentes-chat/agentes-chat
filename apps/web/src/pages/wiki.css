@@ -721,6 +721,11 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   margin: 0;
   overflow-wrap: anywhere;
 }
+/* Whole at any width: broken inside the word it would make the bar taller, over the editor's toolbar. */
+.wiki-top .wiki-crumbs > a {
+  flex: none;
+  white-space: nowrap;
+}
 .wiki-top__acts {
   flex: none;
   display: flex;
