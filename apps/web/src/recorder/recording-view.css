@@ -34,3 +34,8 @@
   padding: 0;
   justify-content: center;
 }
+
+/* A document's "who made it, when": the view's directory holds only who was in the call, so a maker outside it has no name. */
+.rec-view .lf-meta {
+  display: none;
+}
