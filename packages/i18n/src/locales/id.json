@@ -3803,8 +3803,7 @@
       "title": "Sudah terhubung",
       "other": "Atau hubungkan yang lain",
       "onlyOwner_other": "{{count}} akun lagi yang hanya bisa diberikan {{name}}.",
-      "moreAgents_other": "dan {{count}} agen lagi",
-      "plenty": "Masih longgar"
+      "moreAgents_other": "dan {{count}} agen lagi"
     },
     "chat": {
       "mine": "Milikmu",

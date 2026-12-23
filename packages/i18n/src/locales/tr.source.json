@@ -9734,9 +9734,6 @@
       "other": "and {{count}} more agents"
     }
   },
-  "connectAi.have.plenty": {
-    "value": "Plenty left"
-  },
   "connectAi.chat.mine": {
     "value": "Yours"
   },

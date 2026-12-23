@@ -3967,8 +3967,7 @@
       "onlyOwner_one": "Noch {{count}} Konto, das nur {{name}} vergeben kann.",
       "onlyOwner_other": "Noch {{count}} Konten, die nur {{name}} vergeben kann.",
       "moreAgents_one": "und {{count}} weiterer Agent",
-      "moreAgents_other": "und {{count}} weitere Agenten",
-      "plenty": "Noch viel Luft"
+      "moreAgents_other": "und {{count}} weitere Agenten"
     },
     "chat": {
       "mine": "Deine",

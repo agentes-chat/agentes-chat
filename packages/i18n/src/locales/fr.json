@@ -4114,8 +4114,7 @@
       "onlyOwner_other": "Encore {{count}} comptes, à donner par {{name}} uniquement.",
       "moreAgents_one": "et {{count}} autre agent",
       "moreAgents_many": "et {{count}} autres agents",
-      "moreAgents_other": "et {{count}} autres agents",
-      "plenty": "Bonne marge"
+      "moreAgents_other": "et {{count}} autres agents"
     },
     "chat": {
       "mine": "Les vôtres",

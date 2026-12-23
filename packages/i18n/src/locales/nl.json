@@ -3964,8 +3964,7 @@
       "onlyOwner_one": "Nog {{count}} account dat alleen {{name}} kan geven.",
       "onlyOwner_other": "Nog {{count}} accounts die alleen {{name}} kan geven.",
       "moreAgents_one": "en nog {{count}} agent",
-      "moreAgents_other": "en nog {{count}} agents",
-      "plenty": "Ruim genoeg"
+      "moreAgents_other": "en nog {{count}} agents"
     },
     "chat": {
       "mine": "Van jou",

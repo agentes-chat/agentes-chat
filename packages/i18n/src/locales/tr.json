@@ -3944,8 +3944,7 @@
       "onlyOwner_one": "Yalnızca {{name}} tarafından verilebilecek {{count}} hesap daha var.",
       "onlyOwner_other": "Yalnızca {{name}} tarafından verilebilecek {{count}} hesap daha var.",
       "moreAgents_one": "ve {{count}} ajan daha",
-      "moreAgents_other": "ve {{count}} ajan daha",
-      "plenty": "Bolca yer var"
+      "moreAgents_other": "ve {{count}} ajan daha"
     },
     "chat": {
       "mine": "Sizinkiler",

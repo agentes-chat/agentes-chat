@@ -3788,8 +3788,7 @@
       "title": "已连接",
       "other": "或连接其他",
       "onlyOwner_other": "还有 {{count}} 个账号，只有 {{name}} 能提供。",
-      "moreAgents_other": "以及另外 {{count}} 个智能体",
-      "plenty": "余量充足"
+      "moreAgents_other": "以及另外 {{count}} 个智能体"
     },
     "chat": {
       "mine": "你的账号",

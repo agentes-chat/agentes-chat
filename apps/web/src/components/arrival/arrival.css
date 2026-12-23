@@ -573,9 +573,20 @@ html:not([data-pointer]) button.arrival-have__row[data-state="checked"]:focus-vi
 .arrival-have__row:has(> .ac-brand) :is(.arrival-have__line, .arrival-have__why) {
   grid-column: 1 / -1;
 }
-.arrival-have__row:has(> .ac-brand) > .arrival-have__room {
+.arrival-have__row > .aa-room {
+  line-height: 20px;
+}
+.arrival-have__row:has(> .ac-brand) > .aa-room {
   grid-row: 1;
   grid-column: 3;
+}
+/* On a phone it is a line of its own under the name's, which keeps its whole length. */
+@media (max-width: 640px) {
+  .arrival-have__row:has(> .ac-brand) > .aa-room {
+    grid-row: auto;
+    grid-column: 1 / -1;
+    margin-left: 0;
+  }
 }
 /* What tells one account from the next (its name, its email, whose it is) wraps whole, never cut. */
 .arrival-have__title,
@@ -634,45 +645,6 @@ html:not([data-pointer]) .arrival-have__edit:focus-visible {
 /* The state is the words; the colour only follows them. */
 .arrival-have__line[data-plan="almost"] {
   color: var(--attention);
-}
-/* The bar and its number share the title's line, so a row with no second line is still one line tall. */
-.arrival-have__room {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 20px;
-  color: var(--ink-muted);
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
-  line-height: 20px;
-}
-.arrival-have__pct {
-  min-width: 34px;
-  text-align: end;
-}
-.arrival-have__room[data-plan="almost"] .arrival-have__pct {
-  color: var(--attention);
-}
-.arrival-have__meter {
-  display: block;
-  width: 64px;
-  height: 6px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
-  overflow: hidden;
-}
-.arrival-have__meter i {
-  display: block;
-  width: var(--used);
-  height: 100%;
-  border-radius: 3px;
-  background: var(--ink-muted);
-}
-.arrival-have__room[data-plan="almost"] .arrival-have__meter i {
-  background: var(--attention);
-}
-.arrival-have__room[data-plan="limited"] .arrival-have__meter i {
-  background: var(--faint);
 }
 /* A way on from the list: every account, or another AI. */
 .arrival-have__link {

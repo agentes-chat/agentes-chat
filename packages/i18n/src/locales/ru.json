@@ -4268,8 +4268,7 @@
       "moreAgents_one": "и ещё {{count}} агент",
       "moreAgents_few": "и ещё {{count}} агента",
       "moreAgents_many": "и ещё {{count}} агентов",
-      "moreAgents_other": "и ещё {{count}} агента",
-      "plenty": "Запас есть"
+      "moreAgents_other": "и ещё {{count}} агента"
     },
     "chat": {
       "mine": "Ваши",

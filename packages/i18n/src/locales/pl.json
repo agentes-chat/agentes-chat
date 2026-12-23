@@ -4274,8 +4274,7 @@
       "moreAgents_one": "i jeszcze {{count}} agent",
       "moreAgents_few": "i jeszcze {{count}} agentów",
       "moreAgents_many": "i jeszcze {{count}} agentów",
-      "moreAgents_other": "i jeszcze {{count}} agenta",
-      "plenty": "Spory zapas"
+      "moreAgents_other": "i jeszcze {{count}} agenta"
     },
     "chat": {
       "mine": "Twoje",

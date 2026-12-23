@@ -102,7 +102,7 @@ export interface BrainListRow {
   still: boolean;
   /** The label over its group ("Em uso", "Suas", "Chaves do workspace", a maker…); "" where there is none. */
   group: string;
-  /** Its plan's limit as drawn on the row ("40%"); null where nothing says. */
+  /** Its plan's limit as drawn on the row ("5 horas 40% usado"); null where nothing says. */
   room: string | null;
   /** Its maker's mark ("claude", "openai", "zai"…); null for a key's plain icon or a model's row. */
   mark: string | null;
@@ -120,7 +120,7 @@ export function brainRows(d: HTMLElement): BrainListRow[] {
       off: r.hasAttribute("data-disabled"),
       still: r.hasAttribute("data-still"),
       group: label?.textContent ?? "",
-      room: r.querySelector(".arrival-have__pct")?.textContent ?? null,
+      room: r.querySelector(".aa-room")?.textContent ?? null,
       mark: r.querySelector(".ac-brand")?.getAttribute("data-mark") ?? null,
     };
   });

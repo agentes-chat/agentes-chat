@@ -3786,8 +3786,7 @@
       "title": "이미 연결됨",
       "other": "또는 다른 것 연결",
       "onlyOwner_other": "{{name}}님만 줄 수 있는 계정이 {{count}}개 더 있어요.",
-      "moreAgents_other": "외 에이전트 {{count}}개",
-      "plenty": "여유 있음"
+      "moreAgents_other": "외 에이전트 {{count}}개"
     },
     "chat": {
       "mine": "내 계정",

@@ -3788,8 +3788,7 @@
       "title": "接続済み",
       "other": "または別のものを接続",
       "onlyOwner_other": "{{name}}だけが渡せるアカウントがあと{{count}}件あります。",
-      "moreAgents_other": "ほか{{count}}体のエージェント",
-      "plenty": "余裕あり"
+      "moreAgents_other": "ほか{{count}}体のエージェント"
     },
     "chat": {
       "mine": "あなたのアカウント",
