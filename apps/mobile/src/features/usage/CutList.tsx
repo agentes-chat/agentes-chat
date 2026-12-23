@@ -119,7 +119,8 @@ function CutRow({
     <>
       <View style={styles.lead}>
         {other ? (
-          tone ? (
+          // An agent's face is its colour; anything else says its own at the row's end.
+          by === "agents" && tone ? (
             <Swatch color={tone} />
           ) : null
         ) : by === "agents" ? (
@@ -144,7 +145,7 @@ function CutRow({
             {c.sub}
           </Text>
           <View style={styles.share}>
-            {by !== "agents" && !other && tone ? <Swatch color={tone} /> : null}
+            {by !== "agents" && tone ? <Swatch color={tone} /> : null}
             <Text variant="footnote" tone="muted" style={styles.tabular}>
               {share}
             </Text>

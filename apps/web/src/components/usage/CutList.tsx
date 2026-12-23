@@ -97,10 +97,14 @@ function CutWords({ cut: c, by, tone, money }: { cut: UsageCut; by: UsageBy; ton
   const locale = i18n.language;
   const other = c.key === "other";
   const limit = c.source ? accountLimit(t, locale, c.source) : null;
+  // An agent's face is its colour; anything else says its own.
+  const swatch = tone && <i className="uso-cut__tone" style={{ background: tone }} aria-hidden="true" />;
   return (
     <>
       <span className="uso-cut__lead">
-        {other ? null : by === "agents" ? (
+        {other ? (
+          by === "agents" && swatch
+        ) : by === "agents" ? (
           <AgentAvatar agentId={c.key} name={c.name} size="sm" />
         ) : c.source ? (
           <SourceLogo source={c.source} size="chip" />
@@ -114,7 +118,7 @@ function CutWords({ cut: c, by, tone, money }: { cut: UsageCut; by: UsageBy; ton
       <b className="uso-cut__value tabular">{formatTokensShort(t, locale, c.tokens)}</b>
       <small className="uso-cut__sub">{c.sub}</small>
       <small className="uso-cut__share tabular">
-        {(by !== "agents" || other) && tone && <i style={{ background: tone }} aria-hidden="true" />}
+        {by !== "agents" && swatch}
         {money ? partLine(locale, c, c.share > 0 ? c.tokens / c.share : 0) : formatPercent(locale, c.share * 100)}
       </small>
       {limit && (
