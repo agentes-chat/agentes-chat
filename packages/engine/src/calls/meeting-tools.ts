@@ -182,10 +182,11 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
         .trim()
         .slice(0, MEETING_WRITE_CHARS);
       const { meeting } = on;
-      if (!meeting || !text || !(on.there ? meeting.state === "in" : await mayBeSaid(ctx, on)))
-        return { content: "Nothing was written: Lodi isn't in a meeting from here now.", isError: true };
+      const gone = { content: "Nothing was written: Lodi isn't in a meeting from here now.", isError: true };
+      if (!meeting || !text || !(on.there ? meeting.state === "in" : await mayBeSaid(ctx, on))) return gone;
       const answer = await deps.voice.writeInMeeting(ctx.orgId, meeting.callId, meeting.id, text);
       if (answer === "written") return { content: "It is in the meeting's chat now. Say so in a few words." };
+      if (answer === "gone") return gone;
       const locale = await personLocale(ctx.db, (await callAuthority(ctx))?.personId ?? null);
       return { content: `Not written. Say: "${serverText(locale, "call.meeting.noChat")}"`, isError: true };
     },

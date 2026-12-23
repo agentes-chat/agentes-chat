@@ -2,6 +2,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:te
 import { createFakeVoiceService, type FakeVoiceService } from "@agenteschat/adapters";
 import { and, desc, eq, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
+import type { ModelRequest } from "@agenteschat/providers";
+import type { FakeReply } from "@agenteschat/providers/testing";
 import {
   type ArtifactActor,
   agentSearchChannels,
@@ -11,6 +13,7 @@ import {
   type CallRecapCard,
   type CallsEngine,
   callTranscript,
+  createAgent,
   createArtifact,
   createChannel,
   createContextToolSource,
@@ -21,6 +24,7 @@ import {
   createNotebookToolSource,
   createScheduleToolSource,
   createWikiPage,
+  createWikiToolSource,
   drainOutbox,
   forgetVoiceConfig,
   getArtifact,
@@ -52,6 +56,7 @@ import { notebookPrompt, writeNotebook } from "../src/notebook";
 import { wikiActorOfCall } from "../src/requester";
 import type { ToolContext } from "../src/tools/types";
 import { vaultPersonOfRun } from "../src/vault/access";
+import { inAgentDm, lastText } from "./consultation-fixtures";
 import { addMember, everyoneWithout, type Fixture, SECRET, setup } from "./fixtures";
 
 /** Who an outside meeting's lines are from, and what each of them may have of the workspace. */
@@ -63,6 +68,8 @@ let lodi = "";
 /** Of the workspace, and never in the conversation Lodi was sent from. */
 let bia: { id: string };
 let n = 0;
+/** What the models answer, when a test says; else the same line to everything. */
+let models: ((request: ModelRequest) => FakeReply | null) | null = null;
 
 const picture = (who: string, size = "s96-c") => `https://lh3.googleusercontent.com/a/${who}=${size}`;
 const signedIn = (userId: string, who: string) =>
@@ -75,7 +82,11 @@ const signedIn = (userId: string, who: string) =>
   } as typeof schema.accounts.$inferInsert);
 
 beforeAll(async () => {
-  f = await setup({ rightHand: true, reply: () => ({ chunks: ["Forty chairs are left."] }) });
+  f = await setup({
+    rightHand: true,
+    askAgent: true,
+    reply: (request) => models?.(request) ?? { chunks: ["Forty chairs are left."] },
+  });
   lodi = (await rightHandId(f.db, f.org.id)) ?? "";
   bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
   await f.db.update(schema.users).set({ name: "Ana Prado" }).where(eq(schema.users.id, f.owner.id));
@@ -101,6 +112,7 @@ beforeEach(() => {
   };
 });
 afterEach(async () => {
+  models = null;
   await f.db.delete(schema.callMeetings);
   await f.db.update(schema.calls).set({ state: "ended" });
   await f.db.update(schema.agentRuns).set({ status: "done" });
@@ -231,6 +243,9 @@ test("a tile is a member's by their picture, else their exact full name, and not
   // The picture wins over any name, and another account's picture over the right one.
   expect(await as({ ...BIA, name: "A phone" })).toEqual([[bia.id, "picture"]]);
   expect(await as({ ...NAMED, picture: picture("someone-else") })).toEqual([nobody]);
+  // Of the kind of address Google never gave us for her, a picture says nothing: her name does.
+  const other = "https://lh3.googleusercontent.com/a-/other-kind=s192-c-mo";
+  expect(await as({ ...NAMED, picture: other })).toEqual([[bia.id, "name"]]);
   // The same path anywhere else is no Google picture.
   expect(await as({ key: "p1", name: "X", picture: "https://example.com/a/bia-face=s96-c" })).toEqual([nobody]);
   expect(await as(NAMED)).toEqual([[bia.id, "name"]]);
@@ -515,6 +530,16 @@ test("only a name says it is her: no file, task, page, reminder or device of her
   const reads = async (slug: string) => code(getWikiPage(f.db, await wikiActorOfCall(ctx), f.org.id, slug));
   expect(await reads((await page("Hers alone", [bia.id])).slug)).not.toBe("ok");
   expect(await reads((await page("Open to all")).slug)).toBe("ok");
+  // Nor written: her page stays as she left it.
+  const wiki = await createWikiToolSource({ pubsub: f.pubsub }).tools(ctx);
+  const secret = await page("Hers to write", [bia.id]);
+  const open = await page("Ours to write");
+  const writes = async (name: string, input: Record<string, unknown>) =>
+    (await wiki.find((t) => t.name === name)?.execute(input, ctx))?.isError ?? false;
+  expect(await writes("update_wiki_page", { page: secret.slug, content: "NOT-HERS", mode: "append" })).toBe(true);
+  expect(await writes("link_to_wiki", { page: secret.slug, to: [open.slug] })).toBe(true);
+  expect((await getWikiPage(f.db, hers, f.org.id, secret.slug)).body).toBe("x");
+  expect(await writes("update_wiki_page", { page: open.slug, content: "Forty.", mode: "append" })).toBe(false);
   expect(await deviceRequester(ctx)).toBeNull();
   const schedules = await createScheduleToolSource({ pubsub: f.pubsub }).tools(ctx);
   for (const name of ["list_reminders", "cancel_reminder", "delete_routine"]) {
@@ -652,8 +677,10 @@ test("Lodi writes in the meeting's own chat for who asked there, and says so whe
   const write = async (text: string) => (await toolOf(ctx, "write_in_meeting"))?.execute({ text }, ctx);
   expect((await write(" Forty chairs. "))?.isError).toBeUndefined();
   expect(voice.written).toMatchObject([{ seatId: m.card.meetingId, text: "Forty chairs." }]);
+  voice.writeInMeeting = async () => "closed";
+  expect((await write("Again"))?.content).toContain(serverText("pt-BR", "call.meeting.noChat"));
   voice.writeInMeeting = async () => "gone";
-  expect(await write("Again")).toMatchObject({ isError: true });
+  expect((await write("Again"))?.content).toContain("isn't in a meeting");
   // Her answer is spoken already: nothing else puts words in Lodi's mouth from there.
   expect(await toolOf(ctx, "say_in_meeting")).toBeUndefined();
 });
@@ -768,4 +795,104 @@ test("the transcript and the recap name who spoke, and people from outside own n
   expect(card.actionItems.map((i) => i.owner)).toEqual([null, { kind: "person", id: bia.id }]);
   expect(asked).toContain("g0 Someone in the meeting: Someone should also book");
   expect(asked).toContain("masculine");
+});
+
+test("a whole meeting: a number only another agent knows, asked by who may, who may not and someone from outside", async () => {
+  const nora = await createAgent(
+    f.db,
+    f.owner.id,
+    f.org.id,
+    { name: "Nora", handle: "nora", role: "Warehouse", instructions: "x", credentialId: f.credential.id },
+    { model: "claude-sonnet-5-5" },
+  );
+  // The warehouse is the owner's alone to ask about.
+  await f.db
+    .update(schema.agents)
+    .set({ audienceMode: "owner", consultable: false })
+    .where(eq(schema.agents.id, nora.id));
+  models = (request) => {
+    if (inAgentDm(request)) return { chunks: ["It was 312 crates."] };
+    const last = lastText(request);
+    const heard = /question to @(\w+)\]:.*(It was \d+ crates\.)/s.exec(last);
+    if (heard) return { chunks: [`${heard[1]} says: ${heard[2]}`] };
+    if (/isn't|can't|not allowed|No agent/.test(last) && last.includes("tool_result"))
+      return { chunks: ["I can't get that one for you."] };
+    if (last.includes("tool_result")) return { chunks: ["I asked her."] };
+    const ask = /out loud just now: \\"([^"\\]+)/.exec(last)?.[1] ?? "";
+    const agent = ask === "And what does Dev say?" ? "@dev" : "@nora";
+    if (/crates|Dev say/.test(ask))
+      return { chunks: [], toolUses: [{ name: "ask_agent", input: { agent, question: "How many crates?" } }] };
+    return null;
+  };
+  const m = await meeting(ANA, BIA, RUI);
+  const work = () => drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, calls: deps }));
+  const cards = async () => (await f.db.select().from(schema.approvals)).length;
+  const before = await cards();
+  const heard = () => voice.said.filter((x) => x.text).map((x) => [x.text, x.askedBy]);
+  const at = (key: string) => `u:meet_${m.card.meetingId}#${key}`;
+
+  await m.ask("p1", "How many crates came in?");
+  await work();
+  expect(heard().at(-1)).toEqual(["nora says: It was 312 crates.", at("p1")]);
+  // The next ask means the same thing: the lines before it go along.
+  await m.say([{ by: "p1", name: "Ana Prado", text: "How many crates came in?" }]);
+  await m.ask("p1", "And what does Dev say?");
+  await work();
+  expect(heard().at(-1)).toEqual(["dev says: It was 312 crates.", at("p1")]);
+
+  const soFar = voice.said.length;
+  await m.ask("p2", "How many crates came in?");
+  await work();
+  const bias = voice.said.slice(soFar).filter((x) => x.text);
+  expect(bias.map((x) => [x.text, x.askedBy])).toEqual([["I can't get that one for you.", at("p2")]]);
+  expect(await m.reply("p2")).not.toContain("Nora");
+  expect(await m.reply("p1")).toContain("Nora");
+
+  const written = await messagesIn();
+  expect(await code(m.ask("p3", "How many crates came in?"))).toBe("meeting.outside");
+  expect([await messagesIn(), await cards()]).toEqual([written, before]);
+
+  // Its own screen, at once, for either member; what is shown is told to nobody as an ask.
+  await grantScopes(f.db, f.org.id, lodi, [{ connectionId: null, scope: "desktop:use" }]);
+  for (const by of ["p1", "p2"]) {
+    await m.control(by, "show");
+    expect((await m.row()).shownAgentId).toBe(lodi);
+  }
+  expect(await cards()).toBe(before);
+
+  // Five asks in one breath: every one is read, and answered aloud.
+  const [since, calls] = [voice.said.length, f.provider.calls.length];
+  const asks = ["Count the red ones", "And the blue ones", "And the tables", "And the lamps", "And the rugs"];
+  for (const text of asks) await m.ask("p1", text);
+  await work();
+  const read = JSON.stringify(f.provider.calls.slice(calls).map((c) => c.request.messages));
+  expect(asks.filter((text) => !new RegExp(`out loud just now: \\\\*"${text}`).test(read))).toEqual([]);
+  expect(voice.said.slice(since).map((x) => x.text)).toContain("Forty chairs are left.");
+});
+
+test("work that ends is told as it went: an answer with nothing to say aloud is in the app, one stopped is over", async () => {
+  const m = await meeting(ANA);
+  const end = async (body: string | null, over: { channelId?: string; status?: "done" | "canceled" } = {}) => {
+    const { run } = await workOf(await m.ask("p1", "Count the chairs"));
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, run.id));
+    if (body !== null)
+      await insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId: over.channelId ?? run.channelId,
+        author: { type: "agent", agentId: lodi, runId: run.id, hop: 1 },
+        body,
+      });
+    const status = over.status ?? "done";
+    await sayRunAnswer(deps, { callId: m.card.callId, agentId: lodi, runId: run.id, status, personId: f.owner.id });
+    return voice.said.at(-1)?.text;
+  };
+  const inApp = serverText("pt-BR", "call.meeting.inApp");
+  expect(await end("https://example.com/plan")).toBe(inApp);
+  // What it wrote for others to read is theirs.
+  expect(await end("The chairs are late", { channelId: f.general.id })).toBe(inApp);
+  expect(await end("Forty, as I wrote.")).toBe("Forty, as I wrote.");
+  // Nothing is said, and the voice service hears that its work is over.
+  const before = voice.said.length;
+  expect([await end(null), await end(null, { status: "canceled" })]).toEqual(["", ""]);
+  expect(voice.said).toHaveLength(before + 2);
 });

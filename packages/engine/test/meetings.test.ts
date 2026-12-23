@@ -1003,8 +1003,9 @@ test("the meeting hears an answer, or in one sentence that the rest is in the ap
   await end("done", "Too soon.");
   await seat(m, "in");
   await f.db.update(schema.callParticipants).set({ state: "in" }).where(eq(schema.callParticipants.callId, m.callId));
+  // Nothing is said, and the voice service hears that the work is over.
   await end("canceled");
-  expect(voice.said).toEqual([]);
+  expect(voice.said.splice(0).map((x) => x.text)).toEqual([""]);
   await end("done", "Forty are left.");
   await end("waiting_approval", "I need a yes to email Rui the price of 40.");
   await end("failed", "The bank's page said no.");

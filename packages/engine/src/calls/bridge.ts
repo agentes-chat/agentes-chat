@@ -1615,8 +1615,13 @@ export async function sayRunAnswer(
     if (status === "parked") await tellAskerOfWait(deps, call, input.personId ?? meeting.byUserId, input.runId);
     if (call.state !== "live" || p?.state !== "in" || meeting.state !== "in") return;
     const words = await saidInMeeting(deps, call, input, status);
+    // With no words it still ends the work there.
+    if (!words && status !== "done" && status !== "canceled") return;
+    // The voice service knows who asked by their tile alone.
+    const tile = [...(await meetingTiles(db, call))].filter(([, userId]) => userId === input.personId).at(-1)?.[0];
+    const by = tile ? { askedBy: `${meetingIdentity(meeting.id)}#${tile}` } : {};
     // `null`: the voice it has there, never the one this workspace gave it.
-    if (words) await deps.voice.say(call.orgId, call.id, input.agentId, words, null, asker);
+    await deps.voice.say(call.orgId, call.id, input.agentId, words ?? "", null, by);
     return;
   }
   // Its work for the call is over: its screen leaves its tile a moment later, said or not (a failed `say` included).
@@ -1720,13 +1725,26 @@ async function saidInMeeting(
   if (status === "failed") return line("meeting.failed");
   if (input.text?.trim()) return input.text.trim();
   const [answer] = await db
-    .select({ meta: messages.meta })
+    .select({
+      body: messages.body,
+      meta: messages.meta,
+      channelId: messages.channelId,
+      home: agentRuns.channelId,
+      stuck: sql<boolean>`${agentRuns.transcript}->'stuck'->'endAt' is not null`,
+    })
     .from(messages)
+    .innerJoin(agentRuns, eq(agentRuns.id, messages.agentRunId))
     .where(and(eq(messages.agentRunId, input.runId), isNull(messages.deletedAt)))
     .orderBy(desc(messages.createdAt))
     .limit(1);
   if (!answer) return null;
-  return line(isConfidential((answer.meta ?? {}) as Record<string, unknown>) ? "meeting.inApp" : "meeting.failed");
+  const meta = (answer.meta ?? {}) as Record<string, unknown>;
+  if (isConfidential(meta)) return line("meeting.inApp");
+  // What stopped it, not an answer (`callAnswer`).
+  if (answer.stuck || meta.toolOff || meta.bodyCode) return line("meeting.failed");
+  // Its answer, posted before its end; what it wrote in another conversation is for who reads that one.
+  const said = answer.channelId === answer.home ? spokenPart(answer.body, meta) : "";
+  return said || line("meeting.inApp");
 }
 
 /** What work asked in an outside meeting waits on, to who asked: the conversation in the app shows it. */

@@ -95,6 +95,13 @@ test("a seat in an outside meeting: a service without the route offers none, and
   expect(down.asked).toHaveLength(1);
 });
 
+test("a line for a meeting's chat: written, or why it wasn't", async () => {
+  const write = (status: number) =>
+    service(() => new Response("{}", { status })).voice.writeInMeeting("o", "c", "m1", "x");
+  expect([await write(202), await write(409), await write(404)]).toEqual(["written", "closed", "gone"]);
+  await expect(write(503)).rejects.toThrow();
+});
+
 test("a seat refused: each cause is told apart, and a refusal with none is a full house", async () => {
   const seat = {
     seatId: "m1",

@@ -232,8 +232,8 @@ export interface VoiceService {
   startSeat(orgId: string, callId: string, input: VoiceSeatStart): Promise<SeatAnswer>;
   /** The guest leaves the meeting; safe twice. `gone`: it had no such guest. */
   endSeat(orgId: string, callId: string, seatId: string): Promise<"leaving" | "gone">;
-  /** Writes `text` in the meeting's own chat, as the guest. `gone`: it is not there. */
-  writeInMeeting(orgId: string, callId: string, seatId: string, text: string): Promise<"written" | "gone">;
+  /** Writes `text` in the meeting's own chat, as the guest. `closed`: guests can't write there. `gone`: it is not there. */
+  writeInMeeting(orgId: string, callId: string, seatId: string, text: string): Promise<"written" | "closed" | "gone">;
   /** A step of a person's media session in an `sfu` call, already checked by core (they are in the call). */
   media(orgId: string, callId: string, input: MediaInput): Promise<MediaResponse>;
   addAgent(orgId: string, callId: string, input: VoiceAgentJoin): Promise<VoiceAgentAnswer>;
@@ -459,6 +459,7 @@ export function createVoiceService(options: {
       const path = `${call(callId)}/seat/${encodeURIComponent(seatId)}/write`;
       const res = await send("POST", path, { orgId, body: { text }, retry: false });
       if (res.status === 404) return "gone";
+      if (res.status === 409) return "closed";
       if (!res.ok) throw new VoiceServiceError(`voice service write in meeting: ${res.status}`, res.status);
       return "written";
     },
