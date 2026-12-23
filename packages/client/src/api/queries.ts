@@ -382,6 +382,9 @@ const BOOT_PART_NAMES = Object.keys(BOOT_SEEDS) as WorkspaceBootPart[];
 /** How long a landed first-screen read keeps its lists fresh: theirs (30 s), so a quick return reads nothing. */
 const BOOT_FRESH_MS = 30_000;
 
+/** The longest a list with nothing kept waits for the first-screen read before it asks for itself. */
+const BOOT_WAIT_MS = 3_000;
+
 /** First-screen reads on their way, per workspace (whatever the query client: one per app). */
 const booting = new Map<string, number>();
 /** A first-screen read on its way: its answer (null when it failed, or is another session's), its landing, and the parts lists wait for in it. */
@@ -411,7 +414,7 @@ function bootPart(boot: WorkspaceBoot, name: WorkspaceBootPart): unknown {
 
 /**
  * The read of a list the first-screen read brings: with nothing kept and that read on its way, the list is its part of
- * it, and it asks for itself only when that part, or the whole read, failed. A list already kept that is read again
+ * it, and it asks for itself only when that part, or the whole read, failed or is slow (`BOOT_WAIT_MS`). A list already kept that is read again
  * (something changed) asks at once: what is on its way may be older than the change.
  */
 const bootFirst =
@@ -420,7 +423,10 @@ const bootFirst =
     const going = bootReads.get(client)?.get(orgId);
     if (!going || client.getQueryData(BOOT_SEEDS[name].key(orgId)) !== undefined) return own();
     going.awaited.add(name);
-    const boot = await going.answer;
+    const boot = await Promise.race([
+      going.answer,
+      new Promise<null>((resolve) => setTimeout(resolve, BOOT_WAIT_MS, null)),
+    ]);
     const part = boot ? bootPart(boot, name) : undefined;
     return part === undefined ? own() : (part as T);
   };

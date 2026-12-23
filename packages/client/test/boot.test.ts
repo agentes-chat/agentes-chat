@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, jest, test } from "bun:test";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import type { ApiClient, Message, WorkspaceBoot } from "../src/index";
 import {
@@ -137,6 +137,24 @@ test("a list waiting for a read that fails asks for itself, once", async () => {
   await until(() => qc.isFetching() === 0);
   expect(qc.getQueryData(keys.channels("o1"))).toEqual([{ id: "c1", name: "geral", own: true }]);
   expect(reads).toEqual(["boot", "channels"]);
+  off();
+});
+
+test("a list waiting for a slow read asks for itself, and the late answer leaves it alone", async () => {
+  jest.useFakeTimers();
+  const qc = new LiveQueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { api, reads, release } = countingApi({ channels: ok({ channels: [{ id: "late" }] }) });
+  const booted = readBoot(qc, api, "o1");
+  const off = new QueryObserver(qc, channelsQuery(api, "o1")).subscribe(() => {});
+  await sent();
+  expect(reads).toEqual(["boot"]);
+  jest.advanceTimersByTime(3_000);
+  jest.useRealTimers();
+  await until(() => qc.isFetching() === 0);
+  expect(reads).toEqual(["boot", "channels"]);
+  release();
+  expect(await booted).toBe(true);
+  expect(qc.getQueryData(keys.channels("o1"))).toEqual([{ id: "c1", name: "geral", own: true }]);
   off();
 });
 
