@@ -1,4 +1,5 @@
 import type { GitHubRoutineFilter, RoutineEvent } from "@agenteschat/client";
+import { joinNames } from "@agenteschat/client/lib/format";
 import {
   MAX_RUNS_PER_PR,
   runsPerPrOf,
@@ -6,10 +7,22 @@ import {
   splitPaths,
   splitRepos,
 } from "@agenteschat/client/lib/routine-github";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput, View } from "react-native";
-import { fieldText, GroupedField, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, Text } from "@/ui";
+import {
+  fieldText,
+  GROUPED_ROW,
+  GroupedField,
+  GroupedFooter,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  Text,
+} from "@/ui";
+import { router } from "@/ui/navigation";
+import { closeOptionPick, openOptionPick } from "../dashboards/option-pick";
+import { Face } from "../shared/Face";
 import { useColors, useDirectory } from "../shared/hooks";
 
 type ListKey = "repos" | "prAuthors" | "paths" | "ignorePaths";
@@ -38,6 +51,8 @@ export function GitHubFilterFields({
     () => [...dir.memberById.values()].sort((a, b) => a.name.localeCompare(b.name)),
     [dir.memberById],
   );
+  useEffect(() => () => closeOptionPick(), []);
+  const commenters = members.filter((m) => value.commentAuthors.includes(m.userId)).map((m) => m.name);
   const [text, setText] = useState(() => ({
     repos: value.repos.join(", "),
     prAuthors: value.prAuthors.join(", "),
@@ -78,9 +93,7 @@ export function GitHubFilterFields({
         <Text variant="footnote" tone="danger" style={styles.error} accessibilityLiveRegion="polite">
           {invalid}
         </Text>
-      ) : (
-        <GroupedFooter>{example}</GroupedFooter>
-      )}
+      ) : null}
     </>
   );
   return (
@@ -107,24 +120,27 @@ export function GitHubFilterFields({
         <>
           <GroupedHeader>{t("routines.github.commenters")}</GroupedHeader>
           <GroupedList>
-            {members.map((m) => {
-              const on = value.commentAuthors.includes(m.userId);
-              return (
-                <GroupedRow
-                  key={m.userId}
-                  label={m.name}
-                  toggle={on}
-                  onPress={() =>
-                    onChange((x) => ({
-                      ...x,
-                      commentAuthors: on
-                        ? x.commentAuthors.filter((id) => id !== m.userId)
-                        : [...x.commentAuthors, m.userId],
-                    }))
-                  }
-                />
-              );
-            })}
+            <GroupedRow
+              icon="person"
+              label={commenters.length > 0 ? joinNames(commenters, t) : t("repos.choose")}
+              labelLines={2}
+              chevron
+              onPress={() => {
+                openOptionPick({
+                  many: true,
+                  title: t("routines.github.commenters"),
+                  options: members.map((m) => ({
+                    key: m.userId,
+                    label: m.name,
+                    ...(m.email ? { sub: m.email } : {}),
+                    leading: <Face who={{ type: "person", id: m.userId }} size={GROUPED_ROW.lead} live={false} />,
+                  })),
+                  values: value.commentAuthors,
+                  apply: (commentAuthors) => onChange((x) => ({ ...x, commentAuthors })),
+                });
+                router.push("/option-pick");
+              }}
+            />
           </GroupedList>
           <GroupedFooter>{t("routines.github.commentersHint")}</GroupedFooter>
         </>

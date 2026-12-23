@@ -11,7 +11,7 @@ import {
 } from "@agenteschat/client";
 import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
-import { upperFirst } from "@agenteschat/client/lib/format";
+import { formatWallTime, upperFirst } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { splitAddresses } from "@agenteschat/client/lib/mail";
 import { routineReachWarnings } from "@agenteschat/client/lib/reach";
@@ -36,10 +36,11 @@ import {
 import { WEEKDAYS } from "@agenteschat/ui/recurrence";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   fieldText,
   GROUPED_ROW,
   GroupedField,
@@ -180,7 +181,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
     [dir.agents, routine?.agentId],
   );
   const editing = Boolean(routine);
-  const myZone = useMyZone("America/Sao_Paulo");
+  const myZone = useMyZone();
   const savedZone = zoneOf(routine);
   // The old UTC conversion is offered only when adjusting the schedule. A rename keeps its time zone.
   // Folding the fields keeps the draft and its validation, including a phrase the server is still reading.
@@ -358,7 +359,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
     choose(
       t("recurrence.times"),
       (HALF_HOURS.includes(time) ? HALF_HOURS : [...HALF_HOURS, time].sort()).map((hhmm) => ({
-        label: hhmm,
+        label: formatWallTime(i18n.language, hhmm),
         checked: hhmm === time,
         onPress: () => pickRule({ ...d.rule, times: [hhmm] }),
       })),
@@ -507,10 +508,11 @@ function Form({ routine }: { routine: Routine | undefined }) {
   };
   const pickTemplate = (o: RoutineTemplateOption) => {
     if (!ownWords(d.prompt, template)) return applyTemplate(o);
-    Alert.alert(t("routines.presets.replaceTitle"), undefined, [
-      { text: t("mobile.common.cancel"), style: "cancel" },
-      { text: t("routines.presets.replaceConfirm"), style: "destructive", onPress: () => applyTemplate(o) },
-    ]);
+    confirmAction({
+      title: t("routines.presets.replaceTitle"),
+      action: t("routines.presets.replaceConfirm"),
+      onConfirm: () => applyTemplate(o),
+    });
   };
 
   /**
@@ -792,7 +794,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
                     key="time"
                     icon="clock"
                     label={t("recurrence.times")}
-                    value={time}
+                    value={formatWallTime(i18n.language, time)}
                     menu
                     onPress={pickTime}
                   />
