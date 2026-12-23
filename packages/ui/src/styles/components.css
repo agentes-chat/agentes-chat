@@ -13918,8 +13918,9 @@ html:not([data-pointer]) .ac-filtertoggle:focus-visible {
   min-width: 0;
   max-width: 280px;
 }
+/* Squeezed, it keeps 4em of a longer label; a shorter one (a name, "All") asks for no more than its own width. */
 .ac-filter__trigger > .ac-filter__text {
-  min-width: min(4em, 100%);
+  min-width: calc-size(max-content, min(size, 4em));
 }
 .ac-filter--active .ac-filter__trigger {
   padding-right: 4px;
