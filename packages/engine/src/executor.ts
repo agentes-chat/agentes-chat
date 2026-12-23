@@ -3325,14 +3325,6 @@ async function executeRunInner(
           granted.some((t) => t.name === "browser_open")
             ? browserPlacePrompt(db, agent.browserMachineId ?? agent.machineId).catch(() => "")
             : "",
-          // A person's own message in their DM with it, and none of their browsers is its to use.
-          granted.some((t) => t.name === "browser_open") &&
-          !granted.some((t) => t.name === PERSONAL_BROWSER) &&
-          triggerMessage?.authorType === "person" &&
-          channelRow?.kind === "dm" &&
-          channelRow.dmKey === personAgentDmKey(triggerMessage.authorUserId ?? "", agent.id)
-            ? PERSONAL_BROWSER_HINT
-            : "",
         ]).then((parts) => parts.filter(Boolean).join(" ")),
         // Listed in every run of the agent (`EVERY_TOOL`): the prompt speaks of them only where they apply.
         every ? workMayStart(ctx, run) : true,
@@ -3343,6 +3335,16 @@ async function executeRunInner(
           : false,
         deps.voiceStatus ? deps.voiceStatus(run.orgId).catch(() => null) : null,
       ]);
+    // A person's own message in their DM with it, and none of their browsers is its to use. Not in `browsers`, which
+    // `promptKey` hashes: it follows who wrote, and an agent's message in that DM must not start a new session.
+    const personalBrowserHint =
+      granted.some((t) => t.name === "browser_open") &&
+      !granted.some((t) => t.name === PERSONAL_BROWSER) &&
+      triggerMessage?.authorType === "person" &&
+      channelRow?.kind === "dm" &&
+      channelRow.dmKey === personAgentDmKey(triggerMessage.authorUserId ?? "", agent.id)
+        ? PERSONAL_BROWSER_HINT
+        : "";
     // What its servers connected by address say on using their tools: granted, like the repositories above.
     const serverNotes = serverInstructionsPrompt(granted);
     const [context, memory, wikiPages, rules] = await Promise.all([
@@ -3373,6 +3375,7 @@ async function executeRunInner(
             // The right hand has a computer only as a seat on the workspace's own (ADR 0175).
             describeCapabilities(tools, pending, isRightHand(agent) && (await seatState(db, run)) === "none"),
             browsers,
+            personalBrowserHint,
             repositories,
             serverNotes,
           ]
