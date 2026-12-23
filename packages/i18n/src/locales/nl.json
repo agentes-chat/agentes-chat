@@ -9199,7 +9199,7 @@
     },
     "gitlab_git_write": {
       "label": "Branches pushen (git push)",
-      "description": "Commits pushen naar agentes/{agent}/…-branches: nooit naar de standaardbranch, geen force push, geen tags. Branches verwijderen en naar de branch van iemand anders pushen vragen eerst om goedkeuring."
+      "description": "Commits pushen naar agentes/{agent}/…-branches: nooit naar de standaardbranch, geen force push, geen tags. Branches verwijderen en naar de branch van iemand anders pushen vragen eerst om goedkeuring, tenzij de agent nooit vraagt."
     },
     "gitlab_pr_write": {
       "label": "Merge requests openen",
@@ -9211,7 +9211,7 @@
     },
     "bitbucket_git_write": {
       "label": "Branches pushen (git push)",
-      "description": "Commits pushen naar agentes/{agent}/…-branches: nooit naar de standaardbranch, geen force push, geen tags. Branches verwijderen en naar de branch van iemand anders pushen vragen eerst om goedkeuring."
+      "description": "Commits pushen naar agentes/{agent}/…-branches: nooit naar de standaardbranch, geen force push, geen tags. Branches verwijderen en naar de branch van iemand anders pushen vragen eerst om goedkeuring, tenzij de agent nooit vraagt."
     },
     "bitbucket_pr_write": {
       "label": "Pull requests openen",
@@ -9223,7 +9223,7 @@
     },
     "git_git_write": {
       "label": "Branches pushen (git push)",
-      "description": "Commits pushen naar agentes/{agent}/…-branches: nooit naar de standaardbranch, geen force push, geen tags. Branches verwijderen en naar de branch van iemand anders pushen vragen eerst om goedkeuring."
+      "description": "Commits pushen naar agentes/{agent}/…-branches: nooit naar de standaardbranch, geen force push, geen tags. Naar de branch van iemand anders pushen vraagt eerst om goedkeuring, tenzij de agent nooit vraagt."
     },
     "github_git_read": {
       "label": "Repositories klonen (git)",
@@ -9231,7 +9231,7 @@
     },
     "github_git_write": {
       "label": "Branches pushen (git push)",
-      "description": "Commits pushen naar agentes/{agent}/…-branches: nooit naar de standaardbranch, geen force push, geen tags. Branches verwijderen en naar de branch van iemand anders pushen vragen eerst om goedkeuring."
+      "description": "Commits pushen naar agentes/{agent}/…-branches: nooit naar de standaardbranch, geen force push, geen tags. Branches verwijderen en naar de branch van iemand anders pushen vragen eerst om goedkeuring, tenzij de agent nooit vraagt."
     },
     "telegram_messages_read": {
       "label": "Berichten lezen",
@@ -21849,7 +21849,7 @@
         "testingOnPhone": "Op een telefoon getest",
         "waitingForDevice": "Op een apparaat gewacht",
         "readingDashboards": "De dashboards bekeken",
-        "pushingBranch": "Gevraagd om code te versturen",
+        "pushingBranch": "Het versturen van code voorbereid",
         "deletingBranches": "Branches verwijderd",
         "postingMessage": "Een bericht geplaatst",
         "sendingDm": "Een direct bericht verstuurd",
@@ -21989,7 +21989,7 @@
       "testingOnPhone": "op een telefoon aan het testen",
       "waitingForDevice": "op een apparaat aan het wachten",
       "readingDashboards": "de dashboards aan het bekijken",
-      "pushingBranch": "aan het vragen om code te versturen",
+      "pushingBranch": "het versturen van code aan het voorbereiden",
       "deletingBranches": "branches aan het verwijderen",
       "postingMessage": "een bericht aan het plaatsen",
       "sendingDm": "een direct bericht aan het versturen",
@@ -24174,6 +24174,13 @@
     },
     "failure": {
       "resolve": "Oplossen",
+      "allow": {
+        "action": "Toestaan",
+        "title": "{{name}} dit laten gebruiken zonder te vragen?",
+        "body": "Deze widget werkt zichzelf bij, zonder dat er iemand is om goed te keuren. Als je het toestaat, vraagt {{name}} hier niet meer om, ook niet in gesprekken.",
+        "tool": "‘{{tool}}’ in {{app}}",
+        "changes": "{{app}} markeert dit niet als alleen-lezen, dus het kan daar ook dingen wijzigen."
+      },
       "said": "Ik kon dit niet bijwerken",
       "saidNoAi": "Ik heb een AI nodig om dit bij te werken",
       "agent_reported": "{{detail}}",
@@ -24581,7 +24588,8 @@
       "needsAi": "{{agentName}} kan deze widget nog niet bijwerken. De widget zegt waarom.",
       "invalidLook": "Dat uiterlijk bestaat niet voor een widget.",
       "pressInvalid": "Deze widget is intussen veranderd. Probeer het opnieuw.",
-      "pressNotReady": "Wacht tot de widget klaar is en druk dan opnieuw."
+      "pressNotReady": "Wacht tot de widget klaar is en druk dan opnieuw.",
+      "allowChanged": "Wat deze widget nodig heeft, is veranderd. Bekijk het opnieuw."
     }
   },
   "teamPlan": {
@@ -27418,6 +27426,14 @@
         "computer": "Mijn computer is nu niet beschikbaar. Ik doe dit zodra hij terug is.",
         "provider": "De AI waarmee ik werk reageert nu niet. Ik doe dit zodra die terug is."
       }
+    },
+    "aiSay": {
+      "gettingReady": "Ik maak me klaar. Vraag het me zo nog een keer.",
+      "failing": "Ik kon niet op tijd antwoorden. Vraag het me nog een keer.",
+      "outside": "Ik kan nu niet antwoorden.",
+      "budget": "Ik kan nu niet antwoorden: mijn budget voor deze maand is op.",
+      "personLimit": "Ik kan je nu niet antwoorden: je hebt je gebruikslimiet voor deze maand bereikt.",
+      "notYours": "Ik kan je niet antwoorden: ik antwoord hier alleen bepaalde mensen."
     },
     "outside": {
       "hello": "Hallo, ik ben {{name}}, een AI, en ik ben hier voor {{sender}}. Ik luister naar deze vergadering en schrijf er een samenvatting van voor {{sender}}. Ik blijf stil tenzij jullie me roepen: zeg \"{{name}}\" en stel je vraag. Om me weg te sturen, zeg \"{{name}}, verlaat de vergadering\".",
