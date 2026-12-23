@@ -113,6 +113,9 @@
 .wg__head:has(> .wg__arr) {
   align-items: center;
 }
+.wg__head:has(> .wg__arr) > .wg__title {
+  flex-basis: 0;
+}
 /* On the title's first line, however it wraps. */
 .wg__face,
 .wg__face > [aria-hidden] {
@@ -1292,6 +1295,7 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
 .wg__arr {
   display: flex;
   align-items: center;
+  flex: none;
   gap: 4px;
   animation: wg-arr-in 0.16s ease-out both;
 }
