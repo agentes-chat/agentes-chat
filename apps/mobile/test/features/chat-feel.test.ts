@@ -334,7 +334,6 @@ describe("the working line", () => {
     // the light a sweep turned round the face on it (the web's conic); with Reduce Motion the line alone, stronger.
     expect(aura).toContain("Skia.Shader.MakeSweepGradient(");
     expect(aura).toContain("canvas.drawDRRect(a.outer, a.inner, light);");
-    expect(aura).toContain("{ outer: tile(width), inner: tile(0) }");
     expect(aura).not.toContain("MaskFilter");
     expect(aura).toContain("glow.setAlphaf(WORK_AURA.stillGlow);");
     expect(aura.indexOf("<Canvas")).toBeLessThan(aura.indexOf("{children}"));

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { workAuraWidth } from "@agenteschat/ui/agent/aura";
+import { auraLayout, tileAura } from "../src/agent/aura-layout";
 import { PILL, PILL_INSET } from "../src/features/chat/pill-room";
 
 /*
@@ -125,9 +126,9 @@ describe("the agent's face on the pill", () => {
     const reach = Math.hypot(height / 2 - PILL_INSET - corner, height / 2 - PILL_INSET - corner) + corner;
     expect(PILL_INSET).toBe(8);
     expect(reach + workAuraWidth(lead)).toBeLessThan(height / 2 - 2);
+    const { width, box } = auraLayout(lead, lead);
+    expect(tileAura(lead, width, box, false).outer.corners[0]).toBeCloseTo(corner + width);
     const aura = src("agent/AuraFace.tsx");
-    expect(aura).toContain("const r = (round ? side / 2 : side * 0.3) + by;");
-    expect(aura).not.toContain("auraWithin");
     const pills = src("features/chat/screen/pills.tsx");
     // Sized for its aura on every bar, where it comes and goes with each reply and its tasks' work.
     expect(pills).toContain("const glowing = Boolean(agentId) && (aura || busy);");
@@ -155,6 +156,6 @@ describe("the agent's face on the pill", () => {
     expect(badge).toContain("if (!presence && !keep) return <>{children}</>;");
     // Off, the frame draws no aura and runs no clock; the aura keeps its place among the children.
     expect(aura).toContain("const clock = useAuraClock(on && !reduced && !paused);");
-    expect(aura.match(/\{on \? \(\s*<Canvas/g)).toHaveLength(1);
+    expect(aura).toContain("<Auras auras={auras} box={box} left={left} top={top} on={on} />");
   });
 });

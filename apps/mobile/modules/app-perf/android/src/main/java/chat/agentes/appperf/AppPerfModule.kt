@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.util.LruCache
 import android.widget.ImageView
 import expo.modules.core.interfaces.ApplicationLifecycleListener
@@ -12,6 +13,7 @@ import expo.modules.core.interfaces.Package
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.typedarray.Float32Array
 import expo.modules.kotlin.views.ExpoView
 import java.net.HttpURLConnection
 import java.net.URL
@@ -41,6 +43,26 @@ internal object StaticAvatarCache {
     cache.put(key, bitmap)
     return true
   }
+
+  /** The same picture drawn here from its numbers (`Drawing`), with no PNG made and read on the way. */
+  fun draw(key: String, drawing: FloatArray): Boolean {
+    if (drawing.size <= Drawing.HEADER) return false
+    val width = drawing[0].toInt().coerceAtLeast(1)
+    val height = drawing[1].toInt().coerceAtLeast(1)
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    canvas.scale(drawing[2], drawing[2])
+    Drawing().play(canvas, drawing)
+    cache.put(key, bitmap)
+    return true
+  }
+}
+
+/** The numbers themselves, copied: JavaScript's memory is only ours to read while it waits for the call. */
+private fun Float32Array.copied(): FloatArray {
+  val numbers = FloatArray(length)
+  toDirectBuffer().asFloatBuffer().get(numbers)
+  return numbers
 }
 
 class StaticAvatarView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
@@ -117,6 +139,22 @@ class AppPerfModule : Module() {
       StaticAvatarCache.store(key, bytes)
     }
 
+    Function("drawAvatar") { key: String, drawing: Float32Array ->
+      StaticAvatarCache.draw(key, drawing.copied())
+    }
+
+    Function("drawFace") { id: Int, sky: String, drawing: Float32Array ->
+      LiveFaces.draw(id, sky, drawing.copied())
+    }
+
+    Function("dropFace") { id: Int ->
+      LiveFaces.drop(id)
+    }
+
+    Function("holdAuras") { still: Boolean ->
+      AuraClock.hold(still)
+    }
+
     Function("preconnect") { urlString: String ->
       AppPerfPreconnect.warm(urlString)
     }
@@ -125,6 +163,46 @@ class AppPerfModule : Module() {
       Prop("avatarKey") { view: StaticAvatarView, key: String ->
         view.setAvatarKey(key)
       }
+    }
+
+    View(LiveAvatarView::class) {
+      Prop("face") { view: LiveAvatarView, id: Int ->
+        view.setFace(id)
+      }
+
+      Prop("avatarKey") { view: LiveAvatarView, key: String ->
+        view.setAvatarKey(key)
+      }
+
+      Prop("living") { view: LiveAvatarView, living: Boolean ->
+        view.setLiving(living)
+      }
+
+      OnViewDestroys<LiveAvatarView> { view ->
+        view.release()
+      }
+    }
+
+    View(AuraView::class) {
+      Prop("auras") { view: AuraView, auras: List<List<Double>> ->
+        view.setAuras(auras)
+      }
+
+      Prop("pixels") { view: AuraView, perPoint: Float ->
+        view.setPixels(perPoint)
+      }
+
+      Prop("moving") { view: AuraView, moving: Boolean ->
+        view.setMoving(moving)
+      }
+
+      Prop("steady") { view: AuraView, steady: Boolean ->
+        view.setSteady(steady)
+      }
+    }
+
+    OnDestroy {
+      LiveFaces.clear()
     }
   }
 }
