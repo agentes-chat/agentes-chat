@@ -31,7 +31,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div style={{ width: 320, minHeight: 420 }}>
+      <div style={{ width: 320, maxWidth: "100%", minHeight: 420 }}>
         <Story />
       </div>
     ),
@@ -55,7 +55,7 @@ export const LongName: Story = {
   },
   decorators: [
     (Story) => (
-      <div style={{ width: 220 }}>
+      <div style={{ width: 220, maxWidth: "100%" }}>
         <Story />
       </div>
     ),
