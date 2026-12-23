@@ -60,7 +60,7 @@ export const NewMissionDialog: StoryObj = screen(list, {
   },
 });
 
-/** The mission's thread: its header with the plan strip, what runs and the sessions, and the thread under it. */
+/** The mission's thread: its header, the title over one line that says how it goes, and the thread under it. */
 export const MissionThread: StoryObj = screen(thread, {
   state: missionMessages,
   prepare: (api) => startMission(api),
@@ -118,12 +118,13 @@ export const SettingsDialog: StoryObj = screen(thread, {
   },
 });
 
-/** "3 sessions ›": one running, one done, one failed. */
+/** Sessions, in the header's ⋯: one running, one done, one failed. */
 export const SessionsDialog: StoryObj = screen(thread, {
   state: missionMessages,
   prepare: (api) => startMission(api),
   play: async () => {
-    await click("button", "3 sessions");
+    await click("button", "More mission actions");
+    await click("menuitem", /^Sessions/);
     await shows("dialog");
   },
 });

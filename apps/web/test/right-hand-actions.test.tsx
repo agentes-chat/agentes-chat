@@ -275,7 +275,7 @@ describe("opening a screen", () => {
     expect(button.classList.contains("ac-btn--wrap")).toBe(true);
   });
 
-  test("who can't use the screen reads it beside its button, which stays off", async () => {
+  test("who can't use the screen reads who can open it, with no button", async () => {
     const state = withLodiCard(seedState(), {
       kind: "open_page",
       forUserId: "u-walter",
@@ -284,8 +284,8 @@ describe("opening a screen", () => {
     meWithRole(state, []);
     await go(state);
     const offer = offerIn("m-card");
-    expect(offer.textContent).toContain("Você não tem acesso a esta tela");
-    expect(within(offer).getByRole("button", { name: "Abrir “Cargos”" }).hasAttribute("disabled")).toBe(true);
+    expect(offer.textContent).toContain("Peça a um admin para abrir “Cargos”.");
+    expect(within(offer).queryByRole("button", { name: "Abrir “Cargos”" })).toBeNull();
   });
 });
 

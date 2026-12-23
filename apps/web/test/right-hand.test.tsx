@@ -145,7 +145,7 @@ describe("the right hand elsewhere", () => {
     expect(header.textContent).not.toContain("Computador");
     expect(screen().getByRole("combobox", { name: "Mensagem para Lodi" })).toBeTruthy();
     await click(picker);
-    expect(screen().getByRole("dialog", { name: "Quem pensa pelo Lodi para você" })).toBeTruthy();
+    expect(screen().getByRole("dialog", { name: "A IA do Lodi nesta conversa" })).toBeTruthy();
   });
 
   test("its greeting's paragraphs sit in a typed message's Markdown wrapper, so its first line is where any message's is", async () => {

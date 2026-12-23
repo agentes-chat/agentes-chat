@@ -36,7 +36,16 @@ import { useSeat } from "@agenteschat/client/lib/seat-context";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { Button, ComputerPortrait, cx, Dialog, gradientOf, Icon, NightGround, SkyStrip } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { type EntrySignal, QueueButton, useAgentMachineId } from "@/components/ComputerQueue";
@@ -688,18 +697,27 @@ function Banner({
  * The computer in the agent's DM header: while turns wait for its computer, "Computador · 4 aguardando" opening the
  * line (with a way on to the computer for whoever may watch it), else, for whoever may watch it, the computer's icon
  * opening the same dialog in place, with a dot while the agent needs someone (amber) or works on it (its color).
- * `queueOnly`: just that line.
+ * `queueOnly`: just that line. `opener`: just that line too, and how the computer opens for a phone header's ⋯.
  */
-export function ComputerButton({ agent, queueOnly }: { agent: Agent; queueOnly?: boolean }) {
+export function ComputerButton({
+  agent,
+  queueOnly,
+  opener,
+}: {
+  agent: Agent;
+  queueOnly?: boolean;
+  opener?: RefObject<(() => void) | null> | undefined;
+}) {
   const view = useAgentComputer(agent);
   const openComputer = useOpenComputer();
   const signal = useEntrySignal(agent, view);
   const watch = view.ready && !view.forbidden && view.facts;
+  if (opener) opener.current = watch ? () => openComputer(agent.id) : null;
   return (
     <QueueButton
       machineId={useAgentMachineId(agent.id)}
       signal={watch ? signal : undefined}
-      idle={watch && !queueOnly ? <WatchButton agent={agent} signal={signal} /> : null}
+      idle={watch && !queueOnly && !opener ? <WatchButton agent={agent} signal={signal} /> : null}
       onOpenComputer={watch ? () => openComputer(agent.id) : undefined}
     />
   );

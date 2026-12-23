@@ -133,15 +133,15 @@ test("a member's Lodi page has nothing of the workspace's: Sua IA is one row tha
   expect(screen().queryByRole("button", { name: "Conectar meu plano" })).toBeNull();
   await act(async () => fireEvent.click(mine));
   await settle(4);
-  const dialog = screen().getByRole("dialog", { name: "Quem pensa pelo Lodi para você" });
+  const dialog = screen().getByRole("dialog", { name: "A IA do Lodi nesta conversa" });
   // Its title says who it is for: no footer line repeating it.
   expect(dialog.textContent).not.toContain("Vale só para a sua conversa");
   // "Adicionar IA" at the account list's foot: the one flow, over which this dialog closes, and Back opens it again.
   const add = await addAi(dialog);
-  expect(screen().queryByRole("dialog", { name: "Quem pensa pelo Lodi para você" })).toBeNull();
+  expect(screen().queryByRole("dialog", { name: "A IA do Lodi nesta conversa" })).toBeNull();
   await act(async () => fireEvent.click(within(add).getByRole("button", { name: "Voltar" })));
   await settle(6);
-  expect(screen().getByRole("dialog", { name: "Quem pensa pelo Lodi para você" })).toBeTruthy();
+  expect(screen().getByRole("dialog", { name: "A IA do Lodi nesta conversa" })).toBeTruthy();
 });
 
 /** Ana's Claude plan on the workspace's computer, as Contas de IA lists it. */
@@ -202,7 +202,7 @@ test("Sua IA is the one picker: A do workspace first, then the plans; picking it
   await settle(8);
   await act(async () => fireEvent.click(row(/^Sua IA/)));
   await settle(4);
-  const dialog = screen().getByRole("dialog", { name: "Quem pensa pelo Lodi para você" });
+  const dialog = screen().getByRole("dialog", { name: "A IA do Lodi nesta conversa" });
   const account = within(dialog).getByRole("combobox", { name: "Conta" });
   expect(account.querySelector(".aa-opt__name")?.textContent).toBe("Trabalho");
   const options = await openSelect(account);

@@ -67,7 +67,7 @@ import {
 
 import { Link } from "@tanstack/react-router";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, type RefObject, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { AudienceChoice } from "@/components/AgentAudience";
 import { AgentAvatar } from "@/components/AgentAvatar";
@@ -173,9 +173,12 @@ export function RightHandMinePicker({
   agent,
   header = false,
   form,
+  opener,
 }: {
   agent: Agent;
   header?: boolean;
+  /** Opened from a phone header's ⋯: it draws no button and hands over how it opens. */
+  opener?: RefObject<(() => void) | null> | undefined;
   /** In the header: how much its button says (`ModelPickerForm`), as the header has room. */
   form?: ModelPickerForm;
 }) {
@@ -244,9 +247,10 @@ export function RightHandMinePicker({
     </span>
   );
   const g = agentGrammar(agent.name);
+  if (opener) opener.current = () => setOpen(true);
   return (
     <>
-      {header ? (
+      {opener ? null : header ? (
         <ModelPickerTrigger
           agent={agent}
           className="channel__brain"
