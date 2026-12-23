@@ -443,6 +443,8 @@ function useLivingFace({
     px,
   ].join("|");
   const faceKey = `${shape}|${nodAt}`;
+  // Whose face it is, whatever it does.
+  const looks = [drawn, eyes, accessory ?? "", size].join("|");
   // Its still as a native image, the same picture as the still face of that look elsewhere.
   const stillKey = nativeKeyOf(tile, shape);
   const keepNative = useCallback(
@@ -461,13 +463,13 @@ function useLivingFace({
     },
   ];
   const spoken = faceSpoken(tr, mode, name, author);
-  return { size, px, running, atWork, skyKey, skyAt, frameAt, faceKey, stillKey, keepNative, box, spoken };
+  return { size, px, running, atWork, skyKey, skyAt, frameAt, faceKey, looks, stillKey, keepNative, box, spoken };
 }
 
 /** A living agent on a Skia canvas. */
 function CanvasLiveAvatar(props: AgentAvatarProps) {
   const face = useLivingFace(props);
-  const { size, running, atWork, skyKey, skyAt, frameAt, faceKey, stillKey, keepNative } = face;
+  const { size, running, atWork, skyKey, skyAt, frameAt, faceKey, looks, stillKey, keepNative } = face;
   const sky = useMemo(() => {
     if (skyKey === null) return null;
     return kept(skies, skyKey, () => {
@@ -499,15 +501,19 @@ function CanvasLiveAvatar(props: AgentAvatarProps) {
   });
   const firstAt = useRef<number | null>(first.at);
   const moving = useSharedValue<SkPicture>(first.picture);
+  const shown = useRef(looks);
   useLayoutEffect(() => {
     if (!running) return;
     const show = (t: number) => {
       moving.value = kept(frames, `${faceKey}|${t}`, () => draw(t), FRAMES_KEPT);
     };
     if (!frameClock.still) show(firstAt.current ?? frameClock.time());
+    // Its agent became known while a screen slides, the clock held: never the body it had on the sky it has now.
+    else if (shown.current !== looks) moving.value = still;
+    shown.current = looks;
     firstAt.current = null;
     return frameClock.subscribe(show, atWork);
-  }, [running, atWork, faceKey, draw, moving]);
+  }, [running, atWork, faceKey, looks, still, draw, moving]);
   return (
     <View {...face.spoken} style={face.box}>
       {behind && StaticAvatarView ? (
@@ -527,8 +533,10 @@ let lastFace = 0;
 /** A living agent in Android's own view (`LiveAvatarView`): its still, and its frames sent there as numbers. */
 function WindowLiveAvatar(props: AgentAvatarProps) {
   const face = useLivingFace(props);
-  const { size, px, running, atWork, skyKey, skyAt, frameAt, faceKey, stillKey, keepNative } = face;
+  const { size, px, running, atWork, skyKey, skyAt, frameAt, faceKey, looks, stillKey, keepNative } = face;
   const [id] = useState(() => ++lastFace);
+  // The look of the last frame sent; none before the first, when the view shows its still, always the look it has now.
+  const sent = useRef<string | null>(null);
   useMemo(keepNative, [keepNative]);
   useLayoutEffect(() => {
     if (!running) return;
@@ -538,11 +546,14 @@ function WindowLiveAvatar(props: AgentAvatarProps) {
     const show = (t: number) => {
       const frame = () => drawingNumbers(size, size, px, frameAt(t));
       drawFace(id, sky, kept(frameNumbers, `${faceKey}|${t}`, frame, FRAMES_KEPT));
+      sent.current = looks;
     };
     // The first one is there before the view is: a face mounted moving never shows its still for a frame.
     if (!frameClock.still) show(frameClock.time());
+    // Another look while a screen slides, the clock held: not the old one until the slide ends.
+    else if (sent.current !== null && sent.current !== looks) show(STILL_T);
     return frameClock.subscribe(show, atWork);
-  }, [id, running, atWork, skyKey, skyAt, size, px, faceKey, frameAt]);
+  }, [id, running, atWork, skyKey, skyAt, size, px, faceKey, looks, frameAt]);
   useEffect(() => () => dropFace(id), [id]);
   return (
     <View {...face.spoken} style={face.box}>
