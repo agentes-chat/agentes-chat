@@ -16,11 +16,10 @@ import {
   setAddressEnabled,
   setAgentMailServer,
   strangerMail,
-  updateAgent,
 } from "../src";
 import { MAIL_LIMITS } from "../src/agent-mail/limits";
-import { addMember, addUser } from "./fixtures";
 import { type MailWorld, mailWorld, RUI, sentBefore } from "./agent-mail-fixtures";
+import { addMember, addUser } from "./fixtures";
 
 /** What reaches an agent's own address (ADR 0333): whose word it is, what is filed, and what starts a run. */
 
@@ -182,9 +181,7 @@ describe("whose conversation it is", () => {
     // She left since: her words stay hers. A member's run reads them all.
     await w.f.db.delete(schema.organizationMembers).where(eq(schema.organizationMembers.userId, w.f.owner.id));
     expect((await w.call(ctx, "mail_own_read", { thread_id: his.item.threadId })).text).not.toContain("forty percent");
-    await w.f.db
-      .insert(schema.organizationMembers)
-      .values({ orgId: w.f.org.id, userId: w.f.owner.id, role: "owner" });
+    await w.f.db.insert(schema.organizationMembers).values({ orgId: w.f.org.id, userId: w.f.owner.id, role: "owner" });
     expect((await w.call(member, "mail_own_read", { thread_id: hers.threadId })).text).toContain("forty percent");
   });
 });
@@ -307,7 +304,7 @@ describe("the job", () => {
     await world();
     const url = "https://app.example.com/api/webhooks/agent-mail";
     expect(await createAgentMailCatchUp(w.f.db, url)()).toMatchObject({ webhook: "missing" });
-    w.ms.webhooks.push({ id: "wh_1", endpoint: url, status: "disabled" });
+    w.ms.webhooks.push({ id: crypto.randomUUID(), endpoint: url, status: "disabled" });
     expect(await createAgentMailCatchUp(w.f.db, url)(later(2 * HOUR))).toMatchObject({ webhook: "reenabled" });
     expect(w.ms.webhooks).toMatchObject([{ status: "enabled" }]);
   });
@@ -343,17 +340,20 @@ describe("no answer", () => {
     await w.f.db.update(agentAddresses).set({ writers: "team" }).where(own);
     expect(await heardAs({ from: RUI })).toBe("none: not_allowed");
     expect(await heardAs({ from: ana })).toBe("member");
-    await w.f.db.update(agentAddresses).set({ writers: "rules", writerRules: ["@example.net"] }).where(own);
+    await w.f.db
+      .update(agentAddresses)
+      .set({ writers: "list", writerRules: ["@example.net"] })
+      .where(own);
     expect(await heardAs({ from: RUI })).toBe("outsider");
     expect(await heardAs({ from: "eve@example.org" })).toBe("none: not_allowed");
     const forged = { spf: "fail", dkim: "fail", dmarc: "fail" };
     expect(await heardAs({ from: RUI, trust: "known_thread", authentication: forged })).toBe("none: not_allowed");
     await w.f.db.update(agentAddresses).set({ writers: "anyone", writerRules: [] }).where(own);
 
-    await updateAgent(w.f.db, w.f.owner.id, w.f.org.id, w.f.agent.id, { audienceMode: "owner" });
+    await w.f.db.update(agents).set({ audienceMode: "owner" }).where(eq(agents.id, w.f.agent.id));
     expect(await heardAs({ from: RUI })).toBe("none: audience");
     expect(await heardAs({ from: ana })).toBe("member");
-    await updateAgent(w.f.db, w.f.owner.id, w.f.org.id, w.f.agent.id, { audienceMode: "everyone" });
+    await w.f.db.update(agents).set({ audienceMode: "everyone" }).where(eq(agents.id, w.f.agent.id));
 
     await w.f.db.update(agents).set({ archivedAt: new Date() }).where(eq(agents.id, w.f.agent.id));
     expect(await heardAs({ from: RUI })).toBe("none: archived");
@@ -398,7 +398,12 @@ describe("the room", () => {
     await world();
     const first = await w.arrives({ from: RUI, subject: "Opening hours", text: "Are you open on Sundays?" });
     await w.drain();
-    const second = await w.arrives({ from: RUI, threadId: first.threadId, trust: "known_thread", text: "And Mondays?" });
+    const second = await w.arrives({
+      from: RUI,
+      threadId: first.threadId,
+      trust: "known_thread",
+      text: "And Mondays?",
+    });
     expect(second.item.threadId).toBe(first.item.threadId);
     const [thread] = await threads();
     const rooms = await w.f.db
@@ -419,6 +424,6 @@ describe("the room", () => {
       readOutside: true,
       mail: { itemId: first.item.id, subject: "Opening hours" },
     });
-    expect((said[0]?.meta as { mail: object }).mail).not.toHaveProperty("memberId");
+    expect(said[0]?.meta).not.toHaveProperty("mail.memberId");
   });
 });

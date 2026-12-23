@@ -1,7 +1,7 @@
 import type { AgentMailEvent } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, schema } from "@agenteschat/db";
-import { type NotificationDeps, notify, resolveNotifications } from "../notifications";
 import { adminsOf } from "../notification-producers";
+import { type NotificationDeps, notify, resolveNotifications } from "../notifications";
 import { recordOperatorEvent } from "../operator-events";
 import { type EnqueueInput, enqueue } from "../outbox";
 import { AGENT_MAIL_RECEIVED_JOB } from "./ingest";

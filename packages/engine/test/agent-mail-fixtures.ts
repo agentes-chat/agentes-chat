@@ -2,8 +2,8 @@ import { createFakeMillionSend, type FakeDelivery } from "@agenteschat/adapters"
 import { asc, eq, schema } from "@agenteschat/db";
 import {
   type AgentMailItem,
-  currentAddress,
   createAgentMailToolSource,
+  currentAddress,
   drainOutbox,
   giveAddress,
   receiveMail,
@@ -58,7 +58,12 @@ export async function mailWorld(options: NonNullable<Parameters<typeof setup>[0]
   }
 
   /** One tool call, with a reason when it needs one: what it answered, or `approval` when it asks a person. */
-  async function call(ctx: ToolContext, name: string, input: Record<string, unknown>, toolUseId = crypto.randomUUID()) {
+  async function call(
+    ctx: ToolContext,
+    name: string,
+    input: Record<string, unknown>,
+    toolUseId: string = crypto.randomUUID(),
+  ) {
     if (!f.tools) throw new Error("no tools");
     const first = await f.tools.invoke(ctx, { toolUseId, name, input });
     const code = first.type === "result" ? (first.output.data as { code?: string } | undefined)?.code : undefined;

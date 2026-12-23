@@ -48,6 +48,9 @@ const NO_EMAIL = "There is no such email here.";
 const TOO_FAST =
   "Too many answers in this conversation in a short time. End your turn: the next email may be answered later.";
 
+/** An email as a call would send it, and the address it leaves from. */
+type Planned = OwnEmail & { from: string };
+
 /** The run a call belongs to, as the email tools read it. */
 interface Reader {
   ctx: ToolContext;
@@ -217,12 +220,14 @@ function ownMailTools(o: {
       readsOutside: true,
       execute: async (input, { db }) => {
         const threadId = str(input.thread_id);
-        const newest = !UUID.test(threadId) ? [] : await db
-          .select()
-          .from(agentMailItems)
-          .where(and(readable(reader), eq(agentMailItems.threadId, threadId)))
-          .orderBy(desc(agentMailItems.at), desc(agentMailItems.id))
-          .limit(THREAD_EMAILS);
+        const newest = !UUID.test(threadId)
+          ? []
+          : await db
+              .select()
+              .from(agentMailItems)
+              .where(and(readable(reader), eq(agentMailItems.threadId, threadId)))
+              .orderBy(desc(agentMailItems.at), desc(agentMailItems.id))
+              .limit(THREAD_EMAILS);
         if (newest.length === 0) return { content: "There is no such thread here.", isError: true };
         const max = Math.max(1000, Math.min(EMAIL_CHARS, Math.floor(THREAD_CHARS / newest.length)));
         return {
@@ -270,18 +275,40 @@ function ownMailTools(o: {
   // ── Sending ──────────────────────────────────────────────────────────────
 
   /** What each call checked would send, for its card. */
-  const planned = new Map<string, OwnEmail>();
+  const planned = new Map<string, Planned>();
   const callOf = ({ email_id, to, cc, bcc, subject, body }: Record<string, unknown>) =>
     JSON.stringify([email_id, to, cc, bcc, subject, body]);
 
-  const plan = async (verb: "send" | "reply", input: Record<string, unknown>): Promise<OwnEmail | string> => {
-    const rest = { cc: list(input.cc), bcc: list(input.bcc), text: signed(str(input.body), names.agent, names.workspace) };
+  const plan = async (verb: "send" | "reply", input: Record<string, unknown>): Promise<Planned | string> => {
+    const rest = {
+      cc: list(input.cc),
+      bcc: list(input.bcc),
+      text: signed(str(input.body), names.agent, names.workspace),
+    };
     if (verb === "send")
-      return { addressId: address.id, to: list(input.to), subject: oneLine(str(input.subject), 500), answers: null, ...rest };
+      return {
+        addressId: address.id,
+        from: address.address,
+        to: list(input.to),
+        subject: oneLine(str(input.subject), 500),
+        answers: null,
+        ...rest,
+      };
     const email = await emailOf(reader, str(input.email_id));
     if (email?.direction !== "in" || !email.addressId || !email.fromAddress) return NO_EMAIL;
-    const subject = `Re: ${withoutReplyPrefix(email.subject ?? "")}`;
-    return { addressId: email.addressId, to: [email.fromAddress], subject: oneLine(subject, 500), answers: email, ...rest };
+    // From the address they wrote to, which may be one the agent had before.
+    const [own] = await reader.ctx.db
+      .select({ address: agentAddresses.address })
+      .from(agentAddresses)
+      .where(eq(agentAddresses.id, email.addressId));
+    return {
+      addressId: email.addressId,
+      from: own?.address ?? address.address,
+      to: [email.fromAddress],
+      subject: oneLine(`Re: ${withoutReplyPrefix(email.subject ?? "")}`, 500),
+      answers: email,
+      ...rest,
+    };
   };
 
   const checkCall =
@@ -345,7 +372,7 @@ function ownMailTools(o: {
     return {
       title: `${verb === "reply" ? "Reply by email to" : "Send email to"} ${to}: "${oneLine(subject, 120)}"`,
       detail: mailDetail({
-        from: address.address,
+        from: email?.from ?? address.address,
         to: email?.to ?? list(input.to),
         cc: email?.cc ?? list(input.cc),
         bcc: email?.bcc ?? list(input.bcc),
@@ -417,7 +444,8 @@ function said(result: SendResult, email: OwnEmail): ToolOutput {
 }
 
 function fileFailure(error: unknown): ToolOutput {
-  if (error instanceof FileTooLargeError) return { content: "The file is too large to open (10 MB at most).", isError: true };
+  if (error instanceof FileTooLargeError)
+    return { content: "The file is too large to open (10 MB at most).", isError: true };
   if (error instanceof AgentMailError && error.code === "email_blocked")
     return { content: "The file has a virus, so it can't be opened.", isError: true };
   if (error instanceof MailError || error instanceof MailAuthError)

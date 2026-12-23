@@ -197,7 +197,10 @@ type Tally = { sent: number; bounced: number; reportable: number; complained: nu
 const HEALTHY: EmailHealth = { status: "ok", metric: null, rate: 0, limit: 0, sent: 0, resumesAt: null };
 
 /** The metric past a tier's line over `tally`, bounces first. */
-function past(tier: typeof WARN, tally: Tally): Pick<EmailHealth, "rate" | "limit" | "sent"> & { metric: "bounce" | "complaint" } | null {
+function past(
+  tier: typeof WARN,
+  tally: Tally,
+): (Pick<EmailHealth, "rate" | "limit" | "sent"> & { metric: "bounce" | "complaint" }) | null {
   const { sent, bounced, reportable, complained } = tally;
   if (sent >= MIN_VOLUME && bounced >= tier.bounces && bounced / sent >= tier.bounce)
     return { metric: "bounce", rate: bounced / sent, limit: tier.bounce, sent };
