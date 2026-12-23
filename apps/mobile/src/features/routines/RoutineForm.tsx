@@ -62,7 +62,7 @@ import { closeOptionPick, openOptionPick, type PickChoice } from "../dashboards/
 import { MissingScreen } from "../dashboards/parts";
 import { routineHref } from "../links/logic";
 import { ZoneList } from "../me/AccountPage";
-import { SettingsPage, useUnsavedGuard } from "../settings/parts";
+import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useEdition, useMeId, useNamesComputers, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
@@ -658,7 +658,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
       {agents.length === 0 && !dir.loading ? <GroupedFooter>{t("routines.form.noAgents")}</GroupedFooter> : null}
       {!editing ? <TemplatePicker value={template?.value} onPick={pickTemplate} /> : null}
 
-      {!editing ? <View style={styles.gap} /> : null}
+      {!editing ? <Gap /> : null}
       <GroupedList>
         <GroupedTextField
           stacked
@@ -709,7 +709,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
           {creator ? <AllowTalkAction agent={w.agent} userId={creator} /> : null}
         </View>
       ))}
-      <View style={styles.gap} />
+      <Gap />
       <GroupedList>
         <GroupedRow
           label={t("routines.panel.who")}
@@ -748,7 +748,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
       </GroupedList>
       {adjusting ? (
         <View style={whenOpen ? undefined : styles.folded}>
-          {editing ? <View style={styles.gap} /> : <GroupedHeader>{t("routines.form.when")}</GroupedHeader>}
+          {editing ? <Gap /> : <GroupedHeader>{t("routines.form.when")}</GroupedHeader>}
           {/* What starts it, picked in the app's picker (up to five kinds: a row of segments ran off a phone). */}
           <GroupedList>
             <GroupedRow
@@ -761,7 +761,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
           </GroupedList>
           {schedule ? (
             <>
-              <View style={styles.gap} />
+              <Gap />
               <GroupedList>
                 {/* A routine kept as a cron says so in its own words until a pick or a phrase replaces it. */}
                 {cron ? (
@@ -865,7 +865,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
           ) : null}
           {d.kind === "event" ? (
             <>
-              <View style={styles.gap} />
+              <Gap />
               <GroupedList>
                 <GroupedRow
                   icon="bolt"
@@ -911,7 +911,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
                     words={mailList.length === 0 ? "mail.routine.readsNone" : "mail.routine.cantRead"}
                   />
                 ) : null}
-                <View style={styles.gap} />
+                <Gap />
                 <GroupedList>
                   <GroupedRow
                     icon="mail"
@@ -993,7 +993,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
                   }}
                 />
               ) : null}
-              <View style={styles.gap} />
+              <Gap />
               <GroupedList>
                 <GroupedField stacked label={t("mail.routine.inboxAddress")}>
                   <TextInput
@@ -1091,7 +1091,6 @@ export function RoutineZonePage() {
 
 const styles = StyleSheet.create({
   folded: { display: "none" },
-  gap: { height: 16 },
   sentence: { paddingHorizontal: GROUPED_ROW.padX, paddingVertical: 12, gap: 4 },
   // Under its label in a stacked field, on the label's column: the field gives the room around it.
   input: { paddingVertical: 2, paddingHorizontal: 0 },

@@ -9,7 +9,7 @@ import {
 } from "@agenteschat/client/lib/routine-github";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, TextInput } from "react-native";
 import {
   fieldText,
   GROUPED_ROW,
@@ -22,6 +22,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { closeOptionPick, openOptionPick } from "../dashboards/option-pick";
+import { Gap } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { useColors, useDirectory } from "../shared/hooks";
 
@@ -100,7 +101,7 @@ export function GitHubFilterFields({
     <>
       <GroupedHeader>{t("routines.github.title")}</GroupedHeader>
       {field("repos", t("routines.github.repos"), t("routines.github.reposExample"), t("routines.github.reposInvalid"))}
-      <View style={styles.gap} />
+      <Gap />
       <GroupedList>
         <GroupedRow
           label={t("routines.github.byOurAgents")}
@@ -109,7 +110,7 @@ export function GitHubFilterFields({
           onPress={() => onChange((x) => ({ ...x, byOurAgents: !x.byOurAgents }))}
         />
       </GroupedList>
-      <View style={styles.gap} />
+      <Gap />
       {field(
         "prAuthors",
         t("routines.github.authors"),
@@ -145,16 +146,16 @@ export function GitHubFilterFields({
           <GroupedFooter>{t("routines.github.commentersHint")}</GroupedFooter>
         </>
       ) : null}
-      <View style={styles.gap} />
+      <Gap />
       {field("paths", t("routines.github.paths"), t("routines.github.pathsExample"), t("routines.github.pathsInvalid"))}
-      <View style={styles.gap} />
+      <Gap />
       {field(
         "ignorePaths",
         t("routines.github.ignorePaths"),
         t("routines.github.ignorePathsExample"),
         t("routines.github.pathsInvalid"),
       )}
-      <View style={styles.gap} />
+      <Gap />
       <GroupedList>
         <GroupedRow
           label={t("routines.github.sameRepoOnly")}
@@ -184,7 +185,6 @@ export function GitHubFilterFields({
 }
 
 const styles = StyleSheet.create({
-  gap: { height: 10 },
   input: { paddingVertical: 2, paddingHorizontal: 0 },
   error: { paddingTop: 7, paddingHorizontal: 16 },
 });

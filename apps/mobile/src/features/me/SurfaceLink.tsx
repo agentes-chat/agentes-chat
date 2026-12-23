@@ -56,6 +56,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { iconUri } from "../connectors/logic";
+import { Gap } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useNow } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
@@ -85,7 +86,7 @@ export function LinkedAccountsPage() {
   const links = useSurfaceLinks();
   return (
     <Page title={t("settings.section.links")}>
-      <View style={styles.gap} />
+      <Gap />
       {links.data ? (
         surfacesOf(links.data).map((entry) => <SurfaceLinkRow key={entry.id} entry={entry} />)
       ) : links.isError ? (
@@ -727,7 +728,6 @@ const ROW_FACE = rowFace(36);
 const CONFIRM_FACE = 40;
 
 const styles = StyleSheet.create({
-  gap: { height: 14 },
   who: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   words: { flex: 1, minWidth: 0, gap: 4 },
   col: { gap: 16 },

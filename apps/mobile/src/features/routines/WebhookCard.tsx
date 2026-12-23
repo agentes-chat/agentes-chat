@@ -19,7 +19,7 @@ import {
 } from "@agenteschat/client/lib/routines";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, TextInput } from "react-native";
 import {
   confirmAction,
   fieldText,
@@ -33,7 +33,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { chatHref } from "../links/logic";
-import { CommandBlock } from "../settings/parts";
+import { CommandBlock, Gap } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useMeId, useOrgId } from "../shared/hooks";
 import { useFailed } from "./hooks";
@@ -122,7 +122,7 @@ export function WebhookCard({ routine: r, runs }: { routine: Routine; runs: Rout
       <GroupedFooter>
         {t("common.joinSentences", { a: t("routines.webhook.addressHelp"), b: t(hookAccessKey(r)) })}
       </GroupedFooter>
-      <View style={styles.gap} />
+      <Gap />
       <GroupedList>
         <GroupedRow
           icon="undo"
@@ -179,7 +179,7 @@ export function WebhookCard({ routine: r, runs }: { routine: Routine; runs: Rout
         </>
       ) : null}
 
-      <View style={styles.gap} />
+      <Gap />
       <GroupedList>
         <GroupedRow
           label={t("routines.webhook.trustedSwitch")}
@@ -235,7 +235,7 @@ export function WebhookCard({ routine: r, runs }: { routine: Routine; runs: Rout
         // The example carries the address, which starts the agent, and the signing secret while it is shown.
         sensitive
       />
-      <View style={styles.gap} />
+      <Gap />
       <GroupedList>
         <GroupedRow
           icon="send"
@@ -388,6 +388,5 @@ function CallRow({ call, run, locale }: { call: RoutineHookCall; run: RoutineRun
 }
 
 const styles = StyleSheet.create({
-  gap: { height: 10 },
   input: { minHeight: GROUPED_ROW.minHeight, paddingHorizontal: GROUPED_ROW.padX, paddingVertical: GROUPED_ROW.padY },
 });

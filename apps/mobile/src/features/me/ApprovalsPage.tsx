@@ -10,6 +10,7 @@ import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, us
 import { DUE_CHOICES, dueDateOf } from "../issues/logic";
 import { openRightHandSettings } from "../right-hand/SettingsScreen";
 import { usePersonalView } from "../settings/hooks";
+import { Gap } from "../settings/parts";
 import { AgentFace, Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId } from "../shared/hooks";
@@ -147,7 +148,7 @@ export function ApprovalsPage() {
                       <GroupedRow label={formatShortDate(i18n.language, cover.endsAt as string)} checked />
                     ) : null}
                   </GroupedList>
-                  <View style={styles.gap} />
+                  <Gap />
                   <GroupedList>
                     <GroupedRow
                       label={t("approvalCover.risky")}
@@ -170,7 +171,7 @@ export function ApprovalsPage() {
       )}
       {rightHand ? (
         <>
-          <View style={styles.gap} />
+          <Gap />
           <GroupedList>
             <GroupedRow
               leading={<AgentFace agentId={rightHand.id} size={28} live={false} />}
@@ -210,6 +211,5 @@ export function ApprovalsPage() {
 }
 
 const styles = StyleSheet.create({
-  gap: { height: 16 },
   covering: { marginBottom: 12 },
 });
