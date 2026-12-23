@@ -43,12 +43,15 @@ its other people (`call.ringing` on their own topic, a `call_incoming` notificat
 brings that agent in.
 
 **Inviting people.** Invite in a call (`POST …/calls/{id}/people`) rings a person the same way, on every device of
-theirs: the ring dialog and its sound on the web; in the desktop app a notification whose icon keeps calling until
-they come; a push on Android's calls channel, and on an iPhone one whose buttons are Decline and Answer. Only someone
-who may be in the conversation rings: a DM's own people, a channel's members, or someone the caller may add to the
-channel (its creator or an admin), who is added first (else 403 `call.person_not_member`). Someone who declined or
-missed it can be rung again, each ring with its own 45 s. The phone's native call screens (the system's incoming
-call UI and call list) are not used yet: they need a VoIP push token per device.
+theirs: the ring dialog and its sound on the web; in the desktop app a notification whose icon keeps calling until they
+come; a push on Android's calls channel, and on an iPhone one whose buttons are Decline and Answer. A push sounds and
+vibrates once, so phones get it again every 5 s (`RING_AGAIN_MS`), each replacing the last, until someone answers,
+declines or the ring is over anywhere; a browser gets it once. It is kept for a device that is away only until the ring
+ends (`ttlSeconds`, which the push relay passes on). The open phone app vibrates and sounds for as long as its ring
+screen is up. Only someone who may be in the conversation rings: a DM's own people, a channel's members, or someone the
+caller may add to the channel (its creator or an admin), who is added first (else 403 `call.person_not_member`). Someone
+who declined or missed it can be rung again, each ring with its own 45 s. The phone's native call screens (the system's
+incoming call UI and call list) are not used yet: they need a VoIP push token per device.
 
 **Agents.** Bringing an agent into a call follows the rules of talking to it there: its audience, `talk_to_agents`,
 and `dm_agents` in a DM. An agent that isn't in the channel joins it only for someone who may place it there (else
@@ -141,6 +144,12 @@ workspace and the agent at its prices. Routing, summaries and agents' runs never
 it. Unset, calls use the workspace's own models. `VOICE_REPLY_STYLE` (`openai` by default, or `anthropic`) names the
 endpoint's API, as for workspaces' endpoints; spoken answers ask for effort `none` on any model, the recap keeps its own.
 
+**A stronger model for what is said.** `VOICE_TALK_MODEL` with `VOICE_TALK_PRICES` (both or none, on the same endpoint and
+key) answers people out loud (`voiceReply`) and nothing else: who answers each turn and the recap run far more often, or
+under a time limit, and stay on `VOICE_REPLY_MODEL`. A model that thinks before it speaks spends output tokens on that, so
+its answers are capped at 800 (`VOICE_TALK_MAX_TOKENS`) whatever the service asks. Its usage is recorded and told to the
+service as any spoken answer's, at its own prices, cache reads and writes included. Unset, nothing changes.
+
 **Hosted voices.** A service that speaks for a workspace with a hosted voice reports what that cost as `speech`
 events (`POST /api/voice/v1/events`): per agent, call and model, the characters spoken and their cost at the
 service's price. Each is one usage row of kind `voice` with the workspace and the agent (characters as input tokens,
@@ -183,7 +192,11 @@ nothing on it, the agent's browser opens first; when it doesn't, the screen stay
 
 **What an agent is doing, for its voice.** The step and the page of the work asked in the call go to
 `POST /v1/calls/{id}/agents/{agentId}/now` (`VoiceAgentNow`): only what changed, at most every 2 seconds, the page as
-its title and host, never its address. The first line of `/reply` says whether the agent's screen can show now
+its title and host, never its address. A step says what the tool does and where ("Pressing keys in example.com"), sent as
+the tool starts, never what is typed. `paused` names the person the work stopped on: someone in control of its computer
+(their name only when they took it from this call), its question, an approval, or something else it asked for. It is read
+anew whenever the work stops, goes on or ends (`pausedWork`), so a line told late is still true, and it is null once
+nobody is waited on. The first line of `/reply` says whether the agent's screen can show now
 (`screen`), since a person may have allowed it after the agent joined. An older service ignores both.
 
 **Taking control in a call.** A person in the call who may control an agent's desktop (ADR 0058 §4, unchanged) takes it

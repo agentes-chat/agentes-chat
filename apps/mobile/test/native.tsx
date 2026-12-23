@@ -102,6 +102,8 @@ export const phone = {
   /** The system refuses to copy. */
   refusesCopy: false,
   said: [] as string[],
+  /** It vibrates over and over until told to stop. */
+  vibrating: false,
   back: 0,
   noSheets: false,
   /** What the system's files picker hands over: none, the person closed it. */
@@ -191,6 +193,7 @@ export function resetPhone() {
     copied: [],
     refusesCopy: false,
     said: [],
+    vibrating: false,
     back: 0,
     noSheets: false,
     picks: [],
@@ -524,6 +527,14 @@ standIn("react-native", () => ({
   }),
   Share: { share: async (what: unknown) => void phone.opened.push(what) },
   findNodeHandle: () => 1,
+  Vibration: only("Vibration", {
+    vibrate: (_pattern: number | number[], repeat = false) => {
+      phone.vibrating = repeat;
+    },
+    cancel: () => {
+      phone.vibrating = false;
+    },
+  }),
   // Closing it leaves the field it was open on.
   Keyboard: only("Keyboard", {
     dismiss: () => {
