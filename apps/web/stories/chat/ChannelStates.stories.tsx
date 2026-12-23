@@ -266,3 +266,43 @@ export const StoppedReplies: StoryObj = screen(ENG, {
     await listStill();
   },
 });
+
+/** Two small questions under messages: letting João talk to Ada, and a report Ada wrote about the app. */
+export const TalkRequestAndReport: StoryObj = screen(ENG, {
+  state: (s) => {
+    s.messages.push(
+      said("msg-talk", { type: "person", id: "u-joao" }, "@ada can you look at the draft?", 4, {
+        mentionedAgentIds: [ADA_ID],
+      }),
+      said("msg-report", { type: "agent", id: ADA_ID }, "The search didn't answer me twice today.", 2, {
+        meta: {
+          feedbackOffer: {
+            id: "report-1",
+            forUserId: "u-walter",
+            summary: "Search timed out",
+            text: "Two searches in a row ended with no answer.",
+            state: "offered",
+          },
+        },
+      } as never),
+    );
+    s.talkAsks = [
+      {
+        id: "ask-1",
+        agentId: ADA_ID,
+        channelId: ENG_ID,
+        messageId: "msg-talk",
+        requesterUserId: "u-joao",
+        status: "pending",
+        decidedByUserId: null,
+        sentTo: [],
+        canDecide: true,
+        createdAt: new Date().toISOString(),
+      },
+    ];
+    return s;
+  },
+  play: async () => {
+    await expect(await page().findByRole("group", { name: /João/ }, { timeout: 5000 })).toBeVisible();
+  },
+});

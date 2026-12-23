@@ -4,7 +4,7 @@ import { expect, userEvent, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import { ADA_ID, ATLAS_ID, ENG_ID, NOW, ORG_ID, screen } from "../app";
 import { filesScreen } from "../files/page";
-import { dialogOpen, keyFocus, onPage } from "../plays";
+import { dialogOpen, keyFocus, onPage, openMenu, press } from "../plays";
 import { edited } from "../shell/shell";
 import { said } from "./said";
 
@@ -255,7 +255,8 @@ export const PlanLimitNote: StoryObj = screen(ENG, {
     s.messages.push(waitingNote);
   }),
   play: async () => {
-    await expect(await page().findByRole("button", { name: "Add another account" }, { timeout: 5000 })).toBeVisible();
+    const menu = await openMenu("More options");
+    await expect(await menu.findByRole("menuitem", { name: "Add another account" })).toBeVisible();
   },
 });
 
@@ -263,8 +264,8 @@ export const PlanLimitNote: StoryObj = screen(ENG, {
 export const UsageQueue: StoryObj = screen(ENG, {
   state: withQueue,
   play: async () => {
-    const [see] = await page().findAllByRole("button", { name: "See queue" }, { timeout: 5000 });
-    await userEvent.click(see as HTMLElement);
+    await openMenu("More options");
+    await press("See queue", "menuitem");
     await dialogOpen();
   },
 });

@@ -99,22 +99,12 @@ export function FeedbackOfferRow({ message, offer }: { message: Message; offer: 
             </span>
           </span>
           <span className="ag-fb__acts">
-            <button
-              type="button"
-              className="ag-rc__btn ag-fb__send"
-              disabled={busy}
-              onClick={() => decide.mutate("send")}
-            >
-              {t("feedback.offer.send")}
-            </button>
-            <button
-              type="button"
-              className="ag-rc__btn ag-fb__no"
-              disabled={busy}
-              onClick={() => decide.mutate("dismiss")}
-            >
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => decide.mutate("dismiss")}>
               {t("feedback.offer.notNow")}
-            </button>
+            </Button>
+            <Button size="sm" variant="primary" disabled={busy} onClick={() => decide.mutate("send")}>
+              {t("feedback.offer.send")}
+            </Button>
           </span>
         </span>
         {open && <div className="ag-fb__open">{report}</div>}
@@ -143,7 +133,7 @@ export function ContactOfferRow() {
             <span className="ag-rc__sentence">{t("supportChat.offer")}</span>
           </span>
           <span className="ag-fb__acts">
-            <Button variant="bare" className="ag-rc__btn ag-fb__send" onClick={() => show(true)}>
+            <Button size="sm" onClick={() => show(true)}>
               {t("supportChat.open")}
             </Button>
           </span>

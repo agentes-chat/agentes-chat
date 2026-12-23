@@ -39,11 +39,14 @@ import {
   Button,
   Chip,
   Dialog,
+  DialogBody,
   DialogFooter,
   EventPill,
   EventPillAction,
   Icon,
   InfoHint,
+  MenuItem,
+  MoreMenu,
   Notice,
 } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
@@ -769,27 +772,29 @@ export function KeyGuardDialog({
         onOpenChange={(o) => !o && onClose()}
         title={t(found?.ai ? "keyGuard.title" : "keyGuard.titleSecret")}
         closeLabel={t("common.close")}
-        size={ai ? "md" : "sm"}
+        size="sm"
       >
+        <DialogBody>
+          <p>{t("keyGuard.line")}</p>
+        </DialogBody>
         <DialogFooter>
-          <Button variant="ghost" onClick={onSend}>
-            {t("keyGuard.send")}
-          </Button>
+          <MoreMenu align="start">
+            {ai && (
+              <MenuItem
+                onSelect={() => {
+                  if (!ask) return;
+                  onEdit(withoutApiKeys(ask.text));
+                  connect.open({ account: true, start: "key", apiKey: ask.found.key });
+                }}
+              >
+                {t("keyGuard.useAsAi")}
+              </MenuItem>
+            )}
+            <MenuItem onSelect={onSend}>{t("keyGuard.send")}</MenuItem>
+          </MoreMenu>
           <Button onClick={() => ask && onEdit(withoutApiKeys(ask.text))}>{t("keyGuard.remove")}</Button>
-          {ai && (
-            <Button
-              onClick={() => {
-                if (!ask) return;
-                onEdit(withoutApiKeys(ask.text));
-                connect.open({ account: true, start: "key", apiKey: ask.found.key });
-              }}
-            >
-              {t("keyGuard.useAsAi")}
-            </Button>
-          )}
           <Button
             variant="primary"
-            icon="lock"
             onClick={() => {
               if (!ask) return;
               onEdit(withoutApiKeys(ask.text));

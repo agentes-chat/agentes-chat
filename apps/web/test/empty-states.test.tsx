@@ -317,7 +317,7 @@ describe("the right words for the right empty", () => {
 describe("gone: the line is the page's own, never a box framed on an empty page", () => {
   test("a channel, a thread and an agent's DM that are no longer there", async () => {
     await go(seedState(), "c/00000000-0000-4000-8000-0000000000ff");
-    expect(empty().textContent).toContain("Este canal não existe");
+    expect(empty().textContent).toContain("Canal não encontrado");
     expect(empty().classList.contains("ac-empty--page")).toBe(true);
     cleanup();
     await go(seedState(), "threads/nope");

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type FakeState, fakeDevicesOf } from "../../test/fake-api";
 import { acmeDevices } from "../../test/fixtures/devices";
 import { ADA_ID, ENG_ID, NOW, ORG_ID, screen } from "../app";
-import { openMenu } from "../plays";
+import { openMenu, press } from "../plays";
 
 const meta = {
   title: "Web/Chat/Waiting for a device",
@@ -59,7 +59,8 @@ export const Waiting: StoryObj = inEng("waiting");
 
 /** Use another device: the devices that can take the work now. */
 export const UseAnotherDevice: StoryObj = inEng("waiting", async () => {
-  await openMenu("Use another device");
+  await openMenu("More options");
+  await press("Use another device", "menuitem");
 });
 
 /** The device came back: one quiet line in place of the buttons. */
