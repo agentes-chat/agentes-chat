@@ -240,6 +240,8 @@ export function HoldView({ held }: { held: Held }) {
   /** Where the lifted message lands as it closes: the row's place then. */
   const landing = useSharedValue<number | null>(null);
   const closing = useRef(false);
+  /** On its way out: the conversation under it takes the touches again. */
+  const [leaving, setLeaving] = useState(false);
   const settling = useRef<ReturnType<typeof setTimeout>[]>([]);
   const after = useRef<(() => void)[]>([]);
 
@@ -260,6 +262,7 @@ export function HoldView({ held }: { held: Held }) {
     if (then) after.current.push(then);
     if (closing.current) return;
     closing.current = true;
+    setLeaving(true);
     holdTurn.value = 0;
     setHoldPicker(null);
     holdTargets.value = [];
@@ -580,6 +583,7 @@ export function HoldView({ held }: { held: Held }) {
     <View
       ref={root}
       collapsable={false}
+      pointerEvents={leaving ? "none" : "auto"}
       onLayout={onRoot}
       style={StyleSheet.absoluteFill}
       accessibilityViewIsModal

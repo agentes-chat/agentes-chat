@@ -5,7 +5,20 @@ import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-li
 import { seedDm, withChatPrefs } from "../../../web/test/fake-api";
 import { above, drag, layOut, message, openChat, pansOf, pass, say } from "../chat";
 import { given, styleOf } from "../native";
-import { ADA_ID, controls, ENG_ID, type FakeState, on, phone, press, seedState, show, toPress, words } from "../render";
+import {
+  ADA_ID,
+  controls,
+  ENG_ID,
+  type FakeState,
+  on,
+  phone,
+  press,
+  pressable,
+  seedState,
+  show,
+  toPress,
+  words,
+} from "../render";
 
 const { HoldMenu } = await import("../../src/features/chat/hold/HoldMenu");
 const { SpecBlock } = await import("../../src/features/blocks/SpecBlock");
@@ -279,7 +292,7 @@ describe("a finger on a message", () => {
     state.messages = [message({ body: "words of João" })];
     await openChat({ state, over: <HoldMenu /> });
     const row = said("words of João");
-    const now = () => [seen(row), controls().includes("Close")];
+    const now = () => [seen(row), on().queryByLabelText("Close") !== null];
     const { requestAnimationFrame } = globalThis;
     const frames: (() => void)[] = [];
     const frame = () => act(async () => frames.splice(0).forEach((draw) => void draw()));
@@ -294,6 +307,8 @@ describe("a finger on a message", () => {
       await press("Copy text");
       await pass();
       expect(now()).toEqual([true, true]);
+      // On its way out, a touch is already the conversation's.
+      expect(pressable("Close")).toBeNull();
       await frame();
       await frame();
       expect(now()).toEqual([true, false]);
