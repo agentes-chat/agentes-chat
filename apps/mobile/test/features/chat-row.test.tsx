@@ -9,6 +9,7 @@ import { ADA_ID, controls, ENG_ID, type FakeState, on, phone, press, seedState, 
 
 const { HoldMenu } = await import("../../src/features/chat/hold/HoldMenu");
 const { SpecBlock } = await import("../../src/features/blocks/SpecBlock");
+const { UNDRAWN } = await import("../../src/ui/palette");
 
 const GIF = { media: { kind: "gif", provider: "giphy", id: "g1", title: "a cat waves", width: 200, height: 100 } };
 const VOICE = { voice: { clipId: "c1", durationMs: 3000, peaks: [0.1, 0.5] } };
@@ -16,7 +17,7 @@ const mine = (state: FakeState) => ({ type: "person" as const, id: state.me?.use
 const said = (text: string) => on().getAllByText(text)[0] as HTMLElement;
 
 const seen = (el: Element) => {
-  for (const at of above(el)) if (styleOf(at).opacity === 0 || styleOf(at).color === "transparent") return false;
+  for (const at of above(el)) if (styleOf(at).opacity === 0 || styleOf(at).color === UNDRAWN) return false;
   return true;
 };
 /** How far its row slid with the pull. */
@@ -67,6 +68,24 @@ describe("the time of each message", () => {
     expect(slid(his)).toBe(0);
     await pull?.lift();
     expect(times()).toEqual([all[0], all[2]]);
+  });
+
+  test.each([
+    ["a GIF", GIF],
+    ["a sticker", { media: { kind: "sticker", agentId: ADA_ID, mood: "wave" } }],
+    ["a file", { artifacts: [{ id: "file-1", version: 1, title: "plan.pdf", kind: "file" }] }],
+  ])("in bubbles, %s someone sent holds its time once, with words and without", async (_what, meta) => {
+    const state = withChatPrefs(seedState(), { channelStyle: "bubbles" });
+    state.messages = [
+      message({ body: "words of João" }),
+      message({ body: "", meta }),
+      message({ body: "both at once", meta }),
+    ];
+    const all = state.messages.map(timeOf);
+    await openChat({ state });
+    expect(times()).toEqual(all);
+    await drag(said("words of João"), -80);
+    expect(times()).toEqual(all);
   });
 
   test("in compact rows, a pull shows every one, and every row slides over for it", async () => {
