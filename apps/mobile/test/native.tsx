@@ -99,9 +99,13 @@ export const phone = {
   links: [] as string[],
   /** A text the system may show in its preview of the copy, or `secret`, one it may not. */
   copied: [] as (string | { secret: string })[],
+  /** What went to the system's share sheet, by address. */
+  shared: [] as string[],
   /** The system refuses to copy. */
   refusesCopy: false,
   said: [] as string[],
+  /** It vibrates over and over until told to stop. */
+  vibrating: false,
   back: 0,
   /** The section's sheet goes when it is flicked down (`dismissible`); one that doesn't hears of it. */
   flicks: true,
@@ -126,8 +130,11 @@ export const hear = (event: string, run: (what?: unknown) => void) => {
 export const tell = (event: string, what?: unknown) => {
   for (const run of [...(heard.get(event) ?? [])]) run(what);
 };
-/** The app in front ("active") or not, this screen on top or under another one, or only peeked at, and the keyboard up. */
-export const now = { app: "active", focused: true, peeking: false, keyboard: false };
+/**
+ * The app in front ("active") or not, this screen on top or under another one, or only peeked at, the keyboard up, and
+ * the path of the screen on top.
+ */
+export const now = { app: "active", focused: true, peeking: false, keyboard: false, path: "/" };
 export const goTo = (next: Partial<typeof now>) => {
   const { app } = now;
   Object.assign(now, next);
@@ -191,8 +198,10 @@ export function resetPhone() {
     opened: [],
     links: [],
     copied: [],
+    shared: [],
     refusesCopy: false,
     said: [],
+    vibrating: false,
     back: 0,
     flicks: true,
     noSheets: false,
@@ -216,7 +225,7 @@ export function resetPhone() {
     at: 0,
   });
   Object.assign(chatList, { gap: 0, ready: true, moves: [], props: {}, firstEnd: 0 });
-  Object.assign(now, { app: "active", focused: true, peeking: false, keyboard: false });
+  Object.assign(now, { app: "active", focused: true, peeking: false, keyboard: false, path: "/" });
   keyboard.height.set(0);
   keyboard.progress.set(0);
   setAlerts([]);
@@ -519,6 +528,14 @@ standIn("react-native", () => ({
     addEventListener: listener,
   }),
   Share: { share: async (what: unknown) => void phone.opened.push(what) },
+  Vibration: only("Vibration", {
+    vibrate: (_pattern: number | number[], repeat = false) => {
+      phone.vibrating = repeat;
+    },
+    cancel: () => {
+      phone.vibrating = false;
+    },
+  }),
   // Closing it leaves the field it was open on.
   Keyboard: only("Keyboard", {
     dismiss: () => {
@@ -780,7 +797,11 @@ standIn("expo-router", () => ({
   useRouter: () => router,
   useLocalSearchParams: useParams,
   useGlobalSearchParams: useParams,
-  usePathname: () => "/",
+  usePathname: () =>
+    useSyncExternalStore(
+      (changed) => hear("screen", changed).remove,
+      () => now.path,
+    ),
   useSegments: () => [],
   useRoute: () => ({ key: "screen", name: "screen", params: useParams() }),
   useNavigation: () => navigation,
@@ -1547,7 +1568,11 @@ class File {
 standIn("expo-file-system", () => ({
   Directory,
   File,
-  Paths: only("Paths", { cache: { uri: "cache" }, document: { uri: "documents" } }),
+  Paths: only("Paths", { cache: { uri: "cache" }, document: { uri: "documents" }, bundle: { uri: "app" } }),
+}));
+standIn("expo-sharing", () => ({
+  isAvailableAsync: async () => true,
+  shareAsync: async (uri: string) => void phone.shared.push(uri),
 }));
 standIn("expo-document-picker", () => ({
   getDocumentAsync: async () => ({ canceled: phone.picks.length === 0, assets: phone.picks }),

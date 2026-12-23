@@ -239,7 +239,7 @@ async function guestsToBring(deps: CallsEngine, callId?: string) {
     if (wentOut || !sender) continue;
     // What an invite from its sender would be refused, it is refused: they may invite it themselves and read why.
     bring.set(`${call.id} ${guest.attendeeId}`, () =>
-      inviteAgent(deps, sender, event.orgId, call.id, guest.attendeeId).catch((error) => {
+      inviteAgent(deps, sender, event.orgId, call.id, guest.attendeeId, { firstOnly: true }).catch((error) => {
         if (!refusalOf(error)) throw error;
       }),
     );

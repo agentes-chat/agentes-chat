@@ -10560,6 +10560,9 @@
   "usageQueue.backBudget": {
     "value": "{{agent}} is back when the budget renews"
   },
+  "usageQueue.waits": {
+    "value": "{{agent}} is waiting"
+  },
   "usageQueue.resuming": {
     "value": "{{agent}} is picking up"
   },
@@ -11595,6 +11598,9 @@
   "agentActions.routineFields.report": {
     "value": "when it posts"
   },
+  "agentActions.routineFields.model": {
+    "value": "the model"
+  },
   "agentActions.someFields": {
     "value": "some fields"
   },
@@ -12541,6 +12547,9 @@
   },
   "messageRefs.dmLabel": {
     "value": "Message from {{author}} in the DM with {{name}}"
+  },
+  "messageRefs.conversationLabel": {
+    "value": "Message from {{author}} in the conversation on {{name}}"
   },
   "messageRefs.noAccess": {
     "value": "Message you can't see"
@@ -14158,6 +14167,15 @@
   },
   "approval.waitingAdmin": {
     "value": "Waiting for an admin"
+  },
+  "approval.askerOnly": {
+    "value": "Only {{name}} can decide: the agent uses the access of whoever asked"
+  },
+  "approval.askForMe": {
+    "value": "Ask me instead"
+  },
+  "approval.askForMeBody": {
+    "value": "@{{handle}} ask me instead to decide “{{title}}”"
   },
   "approval.reasonLine": {
     "value": "Reason: {{reason}}"
@@ -22245,7 +22263,7 @@
     "value": "Push branches (git push)"
   },
   "scopes.gitlab_git_write.description": {
-    "value": "Push commits to agentes/{agent}/… branches: never to the default branch, no force push, no tags. Deleting branches and pushing to someone else's branch ask for approval first."
+    "value": "Push commits to agentes/{agent}/… branches: never to the default branch, no force push, no tags. Deleting branches and pushing to someone else's branch ask for approval first, unless the agent never asks."
   },
   "scopes.gitlab_pr_write.label": {
     "value": "Open merge requests"
@@ -22263,7 +22281,7 @@
     "value": "Push branches (git push)"
   },
   "scopes.bitbucket_git_write.description": {
-    "value": "Push commits to agentes/{agent}/… branches: never to the default branch, no force push, no tags. Deleting branches and pushing to someone else's branch ask for approval first."
+    "value": "Push commits to agentes/{agent}/… branches: never to the default branch, no force push, no tags. Deleting branches and pushing to someone else's branch ask for approval first, unless the agent never asks."
   },
   "scopes.bitbucket_pr_write.label": {
     "value": "Open pull requests"
@@ -22281,7 +22299,7 @@
     "value": "Push branches (git push)"
   },
   "scopes.git_git_write.description": {
-    "value": "Push commits to agentes/{agent}/… branches: never to the default branch, no force push, no tags. Pushing to someone else's branch asks for approval first."
+    "value": "Push commits to agentes/{agent}/… branches: never to the default branch, no force push, no tags. Pushing to someone else's branch asks for approval first, unless the agent never asks."
   },
   "scopes.github_git_read.label": {
     "value": "Clone repositories (git)"
@@ -22293,7 +22311,7 @@
     "value": "Push branches (git push)"
   },
   "scopes.github_git_write.description": {
-    "value": "Push commits to agentes/{agent}/… branches: never to the default branch, no force push, no tags. Deleting branches and pushing to someone else's branch ask for approval first."
+    "value": "Push commits to agentes/{agent}/… branches: never to the default branch, no force push, no tags. Deleting branches and pushing to someone else's branch ask for approval first, unless the agent never asks."
   },
   "scopes.telegram_messages_read.label": {
     "value": "Read messages"
@@ -24086,6 +24104,15 @@
   },
   "routines.panel.ownActions": {
     "value": "Does on its own"
+  },
+  "routines.panel.model": {
+    "value": "Model"
+  },
+  "routines.model.agents": {
+    "value": "Same as {{name}}"
+  },
+  "routines.model.hint": {
+    "value": "Only this routine's runs use it. A lighter model spends less and handles simple checks."
   },
   "routines.ownActions.hint": {
     "value": "Every run does these in your connected apps without asking, and other ordinary changes too. Other sends, deletes, payments and invites ask a person first. If the agent always asks, everything asks. If it never asks, nothing does."
@@ -50773,17 +50800,11 @@
   "usageOverview.chart.added": {
     "value": "{{when}}: +{{value}}"
   },
-  "usageOverview.others": {
-    "value": "Other accounts"
-  },
   "usageOverview.parts": {
     "value": "Who used it so far"
   },
   "usageOverview.otherAgents": {
     "value": "other agents"
-  },
-  "usageOverview.idle": {
-    "value": "No agent on them now"
   },
   "usageOverview.usedBy": {
     "value": "used by {{names}}"
@@ -50808,18 +50829,6 @@
   },
   "usageOverview.apiPaceShort": {
     "value": "over the budget {{day}}"
-  },
-  "usageOverview.total.month": {
-    "value": "tokens in {{month}}"
-  },
-  "usageOverview.total.last7": {
-    "value": "tokens in the last 7 days"
-  },
-  "usageOverview.total.last30": {
-    "value": "tokens in the last 30 days"
-  },
-  "usageOverview.total.lastMonth": {
-    "value": "tokens in {{month}}"
   },
   "usageOverview.responses": {
     "value": {
@@ -50848,26 +50857,14 @@
   "usageOverview.than.lastMonth": {
     "value": "than {{month}}"
   },
-  "usageOverview.cost.mixed": {
-    "value": "{{total}} at API prices: {{billed}} paid through the key, the plans cover the rest."
-  },
-  "usageOverview.cost.billed": {
-    "value": "{{billed}} charged through the API key."
-  },
-  "usageOverview.cost.plans": {
-    "value": "{{total}} at API prices, covered by the plans."
-  },
   "usageOverview.days.label": {
     "value": "Tokens by day and model"
   },
   "usageOverview.days.byAccount": {
     "value": "Tokens by day and account"
   },
-  "usageOverview.days.average": {
-    "value": "weekday average · {{value}}"
-  },
-  "usageOverview.days.ahead": {
-    "value": "the days left, at today's pace"
+  "usageOverview.days.byAgent": {
+    "value": "Tokens by day and agent"
   },
   "usageOverview.days.today": {
     "value": "today"
@@ -50905,29 +50902,233 @@
   "usageOverview.kinds.input": {
     "value": "Input"
   },
-  "usageOverview.kinds.inputHint": {
-    "value": "what the models read fresh"
-  },
   "usageOverview.kinds.cacheRead": {
     "value": "Read from cache"
-  },
-  "usageOverview.kinds.cacheReadHint": {
-    "value": "{{percent}} of everything they read"
   },
   "usageOverview.kinds.cacheWrite": {
     "value": "Written to cache"
   },
-  "usageOverview.kinds.cacheWriteHint": {
-    "value": "to reuse later"
-  },
   "usageOverview.kinds.output": {
     "value": "Output"
   },
-  "usageOverview.kinds.outputHint": {
-    "value": "what the models wrote"
+  "usageOverview.soFar": {
+    "value": "{{month}} so far"
+  },
+  "usageOverview.tokensIn": {
+    "value": "tokens in {{responses}}"
+  },
+  "usageOverview.tokensOnly": {
+    "value": "tokens"
+  },
+  "usageOverview.shareOf": {
+    "value": "{{percent}} of the team's use"
+  },
+  "usageOverview.shareOfAccount": {
+    "value": "{{percent}} of this account's use"
+  },
+  "usageOverview.renewsOnly": {
+    "value": "It only renews {{day}}."
+  },
+  "usageOverview.by.label": {
+    "value": "View by"
+  },
+  "usageOverview.by.agents": {
+    "value": "Agents"
+  },
+  "usageOverview.by.models": {
+    "value": "Models"
+  },
+  "usageOverview.by.accounts": {
+    "value": "Accounts"
+  },
+  "usageOverview.first.title": {
+    "value": "First day"
+  },
+  "usageOverview.first.note": {
+    "value": "Each square is {{tokens}} tokens. The month gains a column every day."
+  },
+  "usageOverview.facts.label": {
+    "value": "In numbers"
+  },
+  "usageOverview.facts.record": {
+    "value": "Record day"
+  },
+  "usageOverview.facts.night": {
+    "value": "Midnight to 7 AM"
+  },
+  "usageOverview.facts.each": {
+    "value": "Per response"
+  },
+  "usageOverview.facts.tokens": {
+    "value": "{{n}} tokens"
+  },
+  "usageOverview.facts.price": {
+    "value": "API price"
+  },
+  "usageOverview.facts.billed": {
+    "value": "Charged by the API"
+  },
+  "usageOverview.facts.keys": {
+    "value": "{{billed}} paid through the key"
+  },
+  "usageOverview.when.title": {
+    "value": "When the team works"
+  },
+  "usageOverview.when.titleOf": {
+    "value": "When {{name}} works"
+  },
+  "usageOverview.when.line": {
+    "value": "Peak: {{peak}}. {{percent}} of the responses come outside office hours."
+  },
+  "usageOverview.when.label": {
+    "value": "Responses by weekday and hour"
+  },
+  "usageOverview.inside.title": {
+    "value": "Inside the tokens"
+  },
+  "usageOverview.inside.saved": {
+    "value": "At the API price, the cache saved about {{usd}}."
+  },
+  "usageOverview.inside.cached": {
+    "value": "{{percent}} of what the models read came from the cache."
   },
   "usageOverview.empty": {
     "value": "No AI use in this period."
+  },
+  "usageShare.title": {
+    "value": "Share"
+  },
+  "usageShare.picture": {
+    "value": "Picture"
+  },
+  "usageShare.pictures.city": {
+    "value": "City"
+  },
+  "usageShare.pictures.team": {
+    "value": "Team"
+  },
+  "usageShare.pictures.night": {
+    "value": "Night shift"
+  },
+  "usageShare.pictures.receipt": {
+    "value": "Receipt"
+  },
+  "usageShare.format": {
+    "value": "Format"
+  },
+  "usageShare.formats.post": {
+    "value": "Post"
+  },
+  "usageShare.formats.story": {
+    "value": "Story"
+  },
+  "usageShare.formats.wide": {
+    "value": "Landscape"
+  },
+  "usageShare.light": {
+    "value": "Light"
+  },
+  "usageShare.day": {
+    "value": "Day"
+  },
+  "usageShare.dark": {
+    "value": "Night"
+  },
+  "usageShare.workspace": {
+    "value": "Workspace name"
+  },
+  "usageShare.names": {
+    "value": "Agent names"
+  },
+  "usageShare.cost": {
+    "value": "Dollar amount"
+  },
+  "usageShare.toChat": {
+    "value": "Send to a conversation"
+  },
+  "usageShare.search": {
+    "value": "Search conversations"
+  },
+  "usageShare.sent": {
+    "value": "Picture sent."
+  },
+  "usageShare.failed": {
+    "value": "The picture couldn't be made. Try again."
+  },
+  "usageShare.recap": {
+    "value": "Recap"
+  },
+  "usageShare.shareThis": {
+    "value": "Share this one"
+  },
+  "usageShare.previous": {
+    "value": "Previous"
+  },
+  "usageShare.next": {
+    "value": "Next"
+  },
+  "usageShare.pause": {
+    "value": "Pause"
+  },
+  "usageShare.play": {
+    "value": "Play"
+  },
+  "usagePoster.unit": {
+    "value": "tokens on our AI team's tab"
+  },
+  "usagePoster.line": {
+    "value": {
+      "one": "{{responses}} in {{count}} day",
+      "other": "{{responses}} in {{count}} days"
+    }
+  },
+  "usagePoster.lead": {
+    "value": "{{name}} carried the team."
+  },
+  "usagePoster.leadAnonymous": {
+    "value": "One agent carried the team."
+  },
+  "usagePoster.leadLine": {
+    "value": "{{n}} of the team's {{total}} responses"
+  },
+  "usagePoster.agent": {
+    "value": "Agent {{n}}"
+  },
+  "usagePoster.others": {
+    "value": "Others"
+  },
+  "usagePoster.night": {
+    "value": {
+      "one": "response while we slept.",
+      "other": "responses while we slept."
+    }
+  },
+  "usagePoster.receipt.title": {
+    "value": "RECEIPT"
+  },
+  "usagePoster.receipt.bill": {
+    "value": "Our AI team's tab."
+  },
+  "usagePoster.receipt.agent": {
+    "value": "AGENT"
+  },
+  "usagePoster.receipt.responses": {
+    "value": "RESP."
+  },
+  "usagePoster.receipt.tokens": {
+    "value": "TOKENS"
+  },
+  "usagePoster.receipt.night": {
+    "value": "Overnight"
+  },
+  "usagePoster.receipt.sleep": {
+    "value": "Hours of sleep"
+  },
+  "usagePoster.receipt.total": {
+    "value": "TOTAL"
+  },
+  "usagePoster.receipt.thanks": {
+    "value": "thank you, come again"
   },
   "peopleUsage.tabs.summary": {
     "value": "Summary"
@@ -52942,7 +53143,7 @@
     "value": "Looked at the dashboards"
   },
   "chat.work.step.pushingBranch": {
-    "value": "Asked to send code"
+    "value": "Prepared to send code"
   },
   "chat.work.step.deletingBranches": {
     "value": "Deleted branches"
@@ -53353,7 +53554,7 @@
     "value": "looking at the dashboards"
   },
   "chat.activity.pushingBranch": {
-    "value": "asking to send code"
+    "value": "preparing to send code"
   },
   "chat.activity.deletingBranches": {
     "value": "deleting branches"
@@ -58007,6 +58208,21 @@
   "widgets.failure.resolve": {
     "value": "Resolve"
   },
+  "widgets.failure.allow.action": {
+    "value": "Allow"
+  },
+  "widgets.failure.allow.title": {
+    "value": "Let {{name}} use this without asking?"
+  },
+  "widgets.failure.allow.body": {
+    "value": "This widget updates by itself, with nobody there to approve. Once you allow it, {{name}} stops asking for this, in conversations too."
+  },
+  "widgets.failure.allow.tool": {
+    "value": "“{{tool}}” in {{app}}"
+  },
+  "widgets.failure.allow.changes": {
+    "value": "{{app}} doesn't mark this as read-only, so it may also change things there."
+  },
   "widgets.failure.said": {
     "value": "I couldn't update this"
   },
@@ -59039,6 +59255,9 @@
   "dashboards.errors.pressNotReady": {
     "value": "Wait for the widget to be ready, then press it again."
   },
+  "dashboards.errors.allowChanged": {
+    "value": "What this widget needs has changed. Check it again."
+  },
   "teamPlan.start.templates": {
     "value": "See team templates"
   },
@@ -59557,6 +59776,12 @@
   },
   "publicLink.permissionPeriod": {
     "value": "{{duration}} · Anyone can open “{{name}}” without signing in. Files included · {{total}}"
+  },
+  "publicLink.permissionOne": {
+    "value": "Anyone can open “{{name}}” without signing in for {{minutes}} min."
+  },
+  "publicLink.permissionPeriodOne": {
+    "value": "{{duration}} · Anyone can open “{{name}}” without signing in."
   },
   "publicLink.replace": {
     "value": "This replaces the current link."
@@ -65469,6 +65694,9 @@
   "call.inviteJoins": {
     "value": "Not in this channel yet"
   },
+  "call.inviteIn": {
+    "value": "Already in the call"
+  },
   "call.ringing": {
     "value": "Ringing"
   },
@@ -65643,6 +65871,9 @@
   "call.raiseHand": {
     "value": "Raise your hand"
   },
+  "call.control.takenOver": {
+    "value": "{{person}} is now in control of {{agent}}'s computer"
+  },
   "call.popOut": {
     "value": "Pop out"
   },
@@ -65700,6 +65931,9 @@
   "call.tile.mutedForYou": {
     "value": "Muted for you"
   },
+  "call.tile.stopScreen": {
+    "value": "Stop sharing {{name}}'s screen"
+  },
   "call.tile.poorLink": {
     "value": "Weak connection"
   },
@@ -65711,6 +65945,30 @@
   },
   "call.tile.remove": {
     "value": "Remove from the call"
+  },
+  "call.ai.notYou": {
+    "value": "Can't answer you"
+  },
+  "call.ai.gettingReady": {
+    "value": "Getting ready"
+  },
+  "call.ai.failing": {
+    "value": "AI not responding"
+  },
+  "call.ai.gettingReadyLine": {
+    "value": "{{name}}'s computer is getting ready. Ask again in a moment."
+  },
+  "call.ai.failingLine": {
+    "value": "{{name}}'s AI didn't answer in time. Ask again in a moment."
+  },
+  "call.ai.fixOwner": {
+    "value": "{{owner}} or an admin can fix it."
+  },
+  "call.ai.fixAdmins": {
+    "value": "Only an admin can fix it."
+  },
+  "call.ai.details": {
+    "value": "{{status}}. Why {{name}} isn't answering"
   },
   "call.joiningSoon": {
     "value": "{{name}} will join in a moment"
@@ -65874,6 +66132,9 @@
   "call.spoken.noAi": {
     "value": "I have no AI to work with right now, so I can't do this yet. The chat shows what's missing."
   },
+  "call.spoken.inTurn": {
+    "value": "I'm finishing something else first. I'll do this right after."
+  },
   "call.spoken.wait.plan": {
     "value": "My plan is at its limit. I'll do this as soon as it resets."
   },
@@ -65888,6 +66149,24 @@
   },
   "call.spoken.wait.provider": {
     "value": "The AI I work with isn't answering right now. I'll do this as soon as it's back."
+  },
+  "call.aiSay.gettingReady": {
+    "value": "I'm getting ready. Ask me again in a moment."
+  },
+  "call.aiSay.failing": {
+    "value": "I couldn't answer in time. Ask me again."
+  },
+  "call.aiSay.outside": {
+    "value": "I can't answer right now."
+  },
+  "call.aiSay.budget": {
+    "value": "I can't answer now: my budget for the month is used up."
+  },
+  "call.aiSay.personLimit": {
+    "value": "I can't answer you now: you reached your usage limit for this month."
+  },
+  "call.aiSay.notYours": {
+    "value": "I can't answer you: I only answer some people here."
   },
   "call.outside.hello": {
     "value": "Hi, I'm {{name}}, an AI, here for {{sender}}. I hear this meeting and write {{sender}} a summary of it. I stay quiet unless you call me: say \"{{name}}\" and ask. To send me away, say \"{{name}}, leave the meeting\"."

@@ -279,7 +279,7 @@
   padding: 0 10px;
   border-radius: 8px;
   background: var(--tray, var(--sunken));
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
@@ -298,7 +298,7 @@
   border-radius: 12px;
   background: var(--sunken);
   box-shadow: var(--sunken-edge, none);
-  font-size: 13.5px;
+  font-size: var(--text-sm);
 }
 .routine-details__where-icon {
   width: 28px;
@@ -318,7 +318,7 @@
 }
 .routine-details__where small {
   display: block;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--faint);
 }
 /* What was prepared for its runs (`schedule_action`): one box each, its Cancel at the end. */
@@ -402,19 +402,19 @@
 }
 .routine-runs__item b {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--text-sm);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 .routine-runs__words {
   margin-top: 1px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--muted);
 }
 .routine-runs__item time {
   /* On the outcome's first line: the same 22px line, so its words sit on that line's baseline. */
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--faint);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -452,7 +452,7 @@
 /* "Esperando sua aprovação" opens the request; "Abrir na conversa", the agent's message. */
 .routine-runs__link {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--ink);
   text-decoration: underline;
@@ -461,7 +461,7 @@
 .routine-runs__open {
   display: inline-block;
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 .routine-runs__open:hover,
@@ -549,7 +549,7 @@
 /* A webhook run's calls on its line in Runs: each one's headers and body, scrolling past a few lines. */
 .routine-run-calls__toggle {
   margin-top: var(--space-1);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
 }
 .routine-run-calls__list {
   display: flex;
@@ -624,7 +624,7 @@
   min-width: 0;
   padding-left: 28px;
   counter-increment: setup-step;
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 18px;
 }
 /* The step's number, as tall as the step's 18px line: centred on its first line's capitals. */
@@ -640,7 +640,7 @@
   border-radius: 50%;
   background: var(--raised);
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 600;
   line-height: 1;
 }

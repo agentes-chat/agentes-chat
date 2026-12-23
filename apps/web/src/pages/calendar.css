@@ -259,7 +259,7 @@
 }
 .cal-small__dow {
   text-align: center;
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 24px;
   color: var(--muted);
 }
@@ -415,7 +415,7 @@
 }
 .cal-ev__at {
   grid-column: 2;
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 14px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -443,7 +443,7 @@
   align-self: flex-start;
   border-radius: var(--radius-sm);
   padding: 0 var(--space-2);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 16px;
   color: var(--muted);
 }
@@ -587,7 +587,7 @@
   height: 0;
   display: flex;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
   white-space: nowrap;
 }

@@ -609,3 +609,9 @@ export function initialScrollMinutes(items: CalItem[], days: Date[]) {
   const firsts = days.flatMap((d) => layoutDay(items, d).map((p) => p.top - 30));
   return Math.max(0, Math.min(7 * 60, ...firsts));
 }
+
+/** An hour's label: "1 AM" … "12 PM" in 12-hour locales, "01:00" … "23:00" otherwise. */
+export function hourLabel(locale: string, h: number) {
+  if (uses12h(locale)) return new Intl.DateTimeFormat(locale, { hour: "numeric" }).format(new Date(2000, 0, 1, h));
+  return `${String(h).padStart(2, "0")}:00`;
+}
