@@ -51,6 +51,7 @@
     "./usage/days": "./src/usage/days.ts",
     "./usage/pen": "./src/usage/pen.ts",
     "./usage/posters": "./src/usage/posters.ts",
+    "./usage/tones": "./src/usage/tones.ts",
     "./agent-talk": "./src/agent-talk.ts",
     "./bounded-map": "./src/bounded-map.ts",
     "./channel-refs": "./src/channel-refs.ts",

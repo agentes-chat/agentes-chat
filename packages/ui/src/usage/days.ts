@@ -12,7 +12,7 @@ const MAX_COLS = 10;
 /** Room for the day's words under the columns, for a face and its number over the tallest, and for the marks' numbers. */
 const FOOT = 26;
 const HEAD = 44;
-const SIDE = 44;
+const SIDE = 52;
 /** The first day alone stands at a third of the chart: a full column would say the month is over. */
 const FIRST_DAY = 3.2;
 

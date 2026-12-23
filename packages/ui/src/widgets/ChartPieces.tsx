@@ -117,10 +117,11 @@ const STEP_KEYS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
 
 /**
  * The point a reader is on in a chart of `count` points: the nearest one (`nearest`, from x in the box) under the
- * pointer, kept after a tap on a touch screen until the chart loses focus; with the keyboard, the last one once the
- * chart has focus, then the arrow keys (Home, End) move it and Escape hides it. Spread `props` on the chart's box.
+ * pointer, kept after a tap on a touch screen until the chart loses focus; with the keyboard, the last one (or `start`:
+ * today, in a month with days to come) once the chart has focus, then the arrow keys (Home, End) move it and Escape
+ * hides it. Spread `props` on the chart's box.
  */
-export function useChartCursor(count: number, nearest: (x: number) => number) {
+export function useChartCursor(count: number, nearest: (x: number) => number, start = count - 1) {
   const [at, setAt] = useState<number | null>(null);
   const last = count - 1;
   const pick = (e: PointerEvent<HTMLElement>) => {
@@ -134,7 +135,7 @@ export function useChartCursor(count: number, nearest: (x: number) => number) {
     onPointerLeave: (e: PointerEvent<HTMLElement>) => {
       if (e.pointerType === "mouse") setAt(null);
     },
-    onFocus: () => setAt((a) => a ?? last),
+    onFocus: () => setAt((a) => a ?? start),
     onBlur: () => setAt(null),
     onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
       const step = STEP_KEYS[e.key];
