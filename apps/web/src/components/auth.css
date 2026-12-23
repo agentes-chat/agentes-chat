@@ -396,9 +396,6 @@ html:not([data-pointer]) .auth__quiet:focus-visible {
   .auth__lang {
     right: 16px;
   }
-  .auth__title {
-    font-size: var(--text-h2);
-  }
 }
 
 /* A registered host's look (ADR 0194). Its lockup stays in the flow, clear of the language on the right, so a long name

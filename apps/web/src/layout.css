@@ -12415,7 +12415,7 @@ html:not([data-pointer]) .sidebar__find:focus-visible {
 }
 /* No room beside the name on a phone: the arrows stay on its line, the choices go under it at the row's whole width,
    from under the icon too, so a third choice keeps its words on one line. */
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .sidebar-setup {
     grid-template-columns: auto 1fr auto;
     row-gap: 8px;

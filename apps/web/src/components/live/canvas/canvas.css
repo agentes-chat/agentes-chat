@@ -215,7 +215,7 @@ html:not([data-pointer]) .cnv__plane:focus-visible {
   justify-content: center;
   padding: var(--space-3);
   color: var(--ink);
-  font-size: var(--text-h3);
+  font-size: 18px;
   line-height: 1.35;
   text-align: center;
 }
@@ -408,7 +408,7 @@ html:not([data-pointer]) .cnv__plane:focus-visible {
   background: var(--raised);
   box-shadow: var(--e1);
   color: var(--ink);
-  font-size: var(--text-md);
+  font-size: 14px;
   line-height: 1.35;
   text-align: center;
   transform: translate(-50%, -50%);

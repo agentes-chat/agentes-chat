@@ -709,7 +709,7 @@ html:not([data-pointer]) .vlt-drop__area:focus-visible {
   font-size: var(--text-sm);
   line-height: 20px;
 }
-/* At the line's top, not the box's own 2px margin (made for a 22px line): measured, Source Sans 3's capitals at 13.5px
+/* At the line's top, not the box's own 2px margin (made for a 22px line): measured, Source Sans 3's capitals at 13px
    centre 0.8px above this 20px line's middle, so the 18px box's middle lands within 0.2px of theirs. */
 .vlt-save > .ac-check {
   margin-top: 0;

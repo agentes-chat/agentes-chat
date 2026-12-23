@@ -662,7 +662,6 @@ html:not([data-pointer]) .onbx__back:focus-visible {
   }
   .onbw__say {
     max-width: 210px;
-    font-size: var(--text-sm);
   }
   .onbx__lede {
     padding-top: 24px;
