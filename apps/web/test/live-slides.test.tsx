@@ -472,8 +472,11 @@ describe("drawn slides", () => {
     expect(screen().getByText("Slide 2 · oculto")).toBeTruthy();
   });
 
-  test("an uploaded deck's slide is drawn while it is still 400 px below what is on screen", async () => {
-    const undo = pastListEdge(400);
+  test.each([
+    [400, 1],
+    [800, 0],
+  ])("an uploaded deck's slide %i px below what is on screen: %i drawn", async (away, drawn) => {
+    const edge = pastListEdge(away);
     try {
       await renderPage(
         <div style={{ overflowY: "auto" }}>
@@ -494,9 +497,9 @@ describe("drawn slides", () => {
         </div>,
         { api: createFakeApi(seedState()), org: true },
       );
-      expect(screen().getByText("Acme")).toBeTruthy();
+      expect(screen().queryAllByText("Acme")).toHaveLength(drawn);
     } finally {
-      undo();
+      edge.undo();
     }
   });
 });

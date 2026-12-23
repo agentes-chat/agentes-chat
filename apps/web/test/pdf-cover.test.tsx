@@ -113,7 +113,7 @@ describe("a PDF in the viewer", () => {
     };
     pdfJs.load = async () =>
       ({ getDocument: () => ({ promise: Promise.resolve(doc), destroy: async () => {} }) }) as unknown as PdfLib;
-    const undo = pastListEdge(away);
+    const edge = pastListEdge(away);
     const unstyle = applyStyles(await appCss("components/live/media/media.css"));
     try {
       const marks = {
@@ -130,9 +130,12 @@ describe("a PDF in the viewer", () => {
       );
       await settle();
       expect([...pages].sort()).toEqual(read);
+      // Gone by in one scroll: read or not, no page that far keeps its pixels.
+      await act(async () => edge.scroll(0, 1500));
+      expect([...document.querySelectorAll("canvas")].map((c) => c.width)).toEqual([0, 0, 0]);
     } finally {
       unstyle();
-      undo();
+      edge.undo();
     }
   });
 });

@@ -67,16 +67,21 @@ describe("VideoPlayer", () => {
     [400, true],
     [800, false],
   ])("in a list that scrolls, a tile %i px past its edge: loads its first frame %p", (away, loads) => {
-    const undo = pastListEdge(away);
+    const edge = pastListEdge(away);
     try {
       render(
         <section style={{ overflowY: "auto", padding: 16 }}>
           <VideoPlayer src="/f" name="abertura.mp4" labels={labels} />
         </section>,
       );
-      expect(document.querySelector("video")?.hasAttribute("src")).toBe(loads);
+      const loaded = () => document.querySelector("video")?.hasAttribute("src");
+      expect(loaded()).toBe(loads);
+      // Loaded once near, it stays so however far it goes.
+      act(() => edge.scroll(400));
+      act(() => edge.scroll(800));
+      expect(loaded()).toBe(true);
     } finally {
-      undo();
+      edge.undo();
     }
   });
 
