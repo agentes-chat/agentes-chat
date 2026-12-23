@@ -267,6 +267,7 @@ import type {
   RosterMember,
   Routine,
   RoutineHook,
+  RoutineModelView,
   RoutineRun,
   RoutineRunCall,
   RoutineScriptDetail,
@@ -1014,8 +1015,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         ),
       usageReport: (orgId, since) => request<UsageReport>(`${org(orgId)}/usage/report`, { query: { since } }),
       planUsage: (orgId) => request<OrgPlanUsage>(`${org(orgId)}/usage/plans`),
-      usageOverview: (orgId, period, account) =>
-        request<UsageOverview>(`${org(orgId)}/usage/overview`, { query: { period, account: account || undefined } }),
+      usageOverview: (orgId, period, account, zone) =>
+        request<UsageOverview>(`${org(orgId)}/usage/overview`, {
+          query: { period, account: account || undefined, zone: zone || undefined },
+        }),
       peopleUsage: (orgId, period = {}) => request<PeopleUsage>(`${org(orgId)}/usage/people`, { query: period }),
       peopleUsageCsvUrl: (orgId, period = {}) => {
         const qs = new URLSearchParams(Object.entries(period).filter((e): e is [string, string] => !!e[1]));
@@ -2261,6 +2264,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       runs: async (orgId, id) => (await request<{ runs: RoutineRun[] }>(`${org(orgId)}/routines/${enc(id)}/runs`)).runs,
       script: async (orgId, id) =>
         (await request<{ script: RoutineScriptDetail | null }>(`${org(orgId)}/routines/${enc(id)}/script`)).script,
+      model: (orgId, id) => request<RoutineModelView>(`${org(orgId)}/routines/${enc(id)}/model`),
       undoScript: (orgId, id) => request<Routine>(`${org(orgId)}/routines/${enc(id)}/script`, { method: "DELETE" }),
       runCalls: async (orgId, id, runId) =>
         (await request<{ calls: RoutineRunCall[] }>(`${org(orgId)}/routines/${enc(id)}/runs/${enc(runId)}/calls`))
