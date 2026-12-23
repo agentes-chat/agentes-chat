@@ -110,7 +110,7 @@ afterAll(() => f.close());
 
 beforeEach(() => {
   forgetVoiceConfig();
-  voice = createFakeVoiceService({ meetings: { guest: ["meet", "teams"] } });
+  voice = createFakeVoiceService({ ownAiOrgs: [], meetings: { guest: ["meet", "teams"] } });
   clock = new Date("2026-12-12T15:00:00Z");
   deps = {
     db: f.db,
@@ -604,6 +604,7 @@ test("outside it is always the original Lodi, with the sender's words and files 
       instructions: "SECRET-PERSONA",
       appearance: { color: "red", eyes: "round", accessory: "none" },
       callLook: "expressive",
+      callPace: "faster",
       voiceId: "v9",
       voiceSource: "chosen",
     })
@@ -630,6 +631,7 @@ test("outside it is always the original Lodi, with the sender's words and files 
       voiceHint: "masculine",
       takenVoiceIds: [],
       look: "calm",
+      pace: "normal",
       locale: expect.any(String),
       outside: true,
     },

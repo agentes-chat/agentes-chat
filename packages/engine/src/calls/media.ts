@@ -3,7 +3,7 @@ import { and, eq, schema } from "@agenteschat/db";
 import { ConflictError, ForbiddenError, ValidationError } from "../errors";
 import {
   type CallsDeps,
-  callFor,
+  callHere,
   JOIN_GRACE_MS,
   MEETING_NAME,
   meetingIdentity,
@@ -32,7 +32,7 @@ export async function callMediaStep(
   callId: string,
   request: MediaRequest,
 ): Promise<MediaResponse> {
-  const { call } = await callFor(deps, userId, orgId, callId);
+  const { call } = await callHere(deps, userId, orgId, callId);
   if (call.state !== "live") throw new ConflictError("This call has ended", "call.ended");
   const people = await deps.db
     .select({

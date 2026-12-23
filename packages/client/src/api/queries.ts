@@ -85,7 +85,7 @@ import { firstVisitOf, teamAnswered } from "../lib/right-hand";
 import { type LodiPrefs, type LodiPrefsPatch, legacyPatch } from "../lib/right-hand-prefs";
 import type { RoutineRunRef } from "../lib/routine-run-line";
 import { usagePauseRefetchMs } from "../lib/routine-view";
-import { zoneOf } from "../lib/routines";
+import { browserTimezone, zoneOf } from "../lib/routines";
 import { withRead } from "../lib/seen";
 import {
   knownToolOrder,
@@ -1731,6 +1731,7 @@ function agentPatchOf(input: Partial<AgentInput>, agent: Agent): Partial<Agent> 
   if (input.mediaReplies !== undefined) patch.mediaReplies = input.mediaReplies;
   if (input.voiceId !== undefined) patch.voiceId = input.voiceId;
   if (input.callLook !== undefined) patch.callLook = input.callLook;
+  if (input.callPace !== undefined) patch.callPace = input.callPace;
   // Null goes back to the default room: which one that is, the answer says.
   if (input.cameraScene) patch.cameraScene = input.cameraScene;
   if (input.shareOffice !== undefined) patch.shareOffice = input.shareOffice;
@@ -5112,7 +5113,7 @@ export const useUsageOverview = (
   const api = useApi();
   return useQuery({
     queryKey: keys.usageOverview(orgId, period, account),
-    queryFn: () => api.orgs.usageOverview(orgId, period, account),
+    queryFn: () => api.orgs.usageOverview(orgId, period, account, browserTimezone()),
     // Another period or account keeps the last one's numbers on screen until its own come.
     placeholderData: (previous) => previous,
   });

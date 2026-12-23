@@ -18038,13 +18038,16 @@
       "personNotHere": "Alleen de mensen in dit gesprek doen mee aan het gesprek. Bel anderen vanuit een kanaal dat jullie delen.",
       "personNotMember": "{{personName}} zit niet in dit kanaal, en alleen de maker of een admin kan mensen toevoegen. Vraag een van hen om {{personName}} eerst toe te voegen.",
       "personSelf": "Je zit al in dit gesprek.",
+      "personMayNot": "{{name}} kan in deze workspace niet meedoen aan gesprekken.",
+      "guestInvite": "Alleen de mensen in het directe gesprek kunnen anderen erbij halen of de agents wijzigen.",
       "notIn": "Doe eerst mee aan het gesprek om het op te nemen.",
       "recording": {
         "forbidden": "Jouw rol kan geen gesprekken opnemen. Een admin kan het toestaan bij Rollen.",
         "busy": "Opnemen kan nu niet starten: er worden te veel gesprekken opgenomen. Probeer het over een paar minuten opnieuw.",
         "storageUnsupported": "Opnemen heeft bestandsopslag nodig die directe uploads aanneemt. Een admin kan dat wijzigen bij Instellingen, Opslag.",
         "storageFull": "Er is geen ruimte meer in de bestanden van deze workspace voor een opname. Maak wat ruimte vrij in de Drive.",
-        "off": "Gesprekken opnemen staat hier niet aan."
+        "off": "Gesprekken opnemen staat hier niet aan.",
+        "guest": "Alleen de mensen in het directe gesprek kunnen deze call opnemen."
       }
     },
     "meeting": {
@@ -20887,10 +20890,8 @@
       "renews": "vernieuwt {{when}}",
       "added": "{{when}}: +{{value}}"
     },
-    "others": "Andere accounts",
     "parts": "Wie het tot nu toe gebruikte",
     "otherAgents": "andere agents",
-    "idle": "Nu zonder agents",
     "usedBy": "gebruikt door {{names}}",
     "usedByCount_one": "gebruikt door {{count}} agent",
     "usedByCount_other": "gebruikt door {{count}} agents",
@@ -20899,12 +20900,6 @@
     "apiSpent": "{{spent}} van {{budget}}",
     "apiPace": "~{{value}} aan het eind van de maand",
     "apiPaceShort": "gaat {{day}} over het budget heen",
-    "total": {
-      "month": "tokens in {{month}}",
-      "last7": "tokens in de afgelopen 7 dagen",
-      "last30": "tokens in de afgelopen 30 dagen",
-      "lastMonth": "tokens in {{month}}"
-    },
     "responses_one": "{{n}} antwoord",
     "responses_other": "{{n}} antwoorden",
     "change": {
@@ -20918,16 +20913,10 @@
       "last30": "dan de 30 dagen ervoor",
       "lastMonth": "dan in {{month}}"
     },
-    "cost": {
-      "mixed": "{{total}} tegen API-prijzen: {{billed}} betaald via de sleutel, de rest zit al in de abonnementen.",
-      "billed": "{{billed}} in rekening gebracht via de API-sleutel.",
-      "plans": "{{total}} tegen API-prijzen, gedekt door de abonnementen."
-    },
     "days": {
       "label": "Tokens per dag en per model",
       "byAccount": "Tokens per dag en per account",
-      "average": "gemiddelde per werkdag · {{value}}",
-      "ahead": "de resterende dagen, in het tempo van vandaag",
+      "byAgent": "Tokens per dag en per agent",
       "today": "vandaag",
       "soFar": "tot nu toe"
     },
@@ -20942,15 +20931,103 @@
     "kinds": {
       "label": "Tokens per soort",
       "input": "Invoer",
-      "inputHint": "wat de modellen vers lazen",
       "cacheRead": "Uit de cache gelezen",
-      "cacheReadHint": "{{percent}} van alles wat ze lazen",
       "cacheWrite": "In de cache geschreven",
-      "cacheWriteHint": "om later opnieuw te gebruiken",
-      "output": "Uitvoer",
-      "outputHint": "wat de modellen schreven"
+      "output": "Uitvoer"
+    },
+    "soFar": "{{month}} tot nu toe",
+    "tokensIn": "tokens in {{responses}}",
+    "tokensOnly": "tokens",
+    "shareOf": "{{percent}} van het gebruik van het team",
+    "shareOfAccount": "{{percent}} van het gebruik van dit account",
+    "renewsOnly": "Het reset pas {{day}}.",
+    "by": {
+      "label": "Bekijk per",
+      "agents": "Agents",
+      "models": "Modellen",
+      "accounts": "Accounts"
+    },
+    "first": {
+      "title": "Eerste dag",
+      "note": "Elk vierkant is {{tokens}} tokens. De maand krijgt er elke dag een kolom bij."
+    },
+    "facts": {
+      "label": "In cijfers",
+      "record": "Recorddag",
+      "night": "Middernacht tot 7 uur",
+      "each": "Per antwoord",
+      "tokens": "{{n}} tokens",
+      "price": "API-prijs",
+      "billed": "Kosten via de API",
+      "keys": "{{billed}} betaald via de sleutel"
+    },
+    "when": {
+      "title": "Wanneer het team werkt",
+      "titleOf": "Wanneer {{name}} werkt",
+      "line": "Piek: {{peak}}. {{percent}} van de antwoorden komt buiten kantooruren.",
+      "label": "Antwoorden per weekdag en uur"
+    },
+    "inside": {
+      "title": "In de tokens",
+      "saved": "Tegen de API-prijs bespaarde de cache ongeveer {{usd}}.",
+      "cached": "{{percent}} van wat de modellen lazen kwam uit de cache."
     },
     "empty": "Geen AI-gebruik in deze periode."
+  },
+  "usageShare": {
+    "title": "Delen",
+    "picture": "Afbeelding",
+    "pictures": {
+      "city": "Stad",
+      "team": "Team",
+      "night": "Nachtdienst",
+      "receipt": "Bon"
+    },
+    "format": "Formaat",
+    "formats": {
+      "post": "Post",
+      "story": "Verhaal",
+      "wide": "Liggend"
+    },
+    "light": "Licht",
+    "day": "Dag",
+    "dark": "Nacht",
+    "workspace": "Naam van de werkruimte",
+    "names": "Namen van agents",
+    "cost": "Bedrag in dollars",
+    "toChat": "Naar een gesprek sturen",
+    "search": "Gesprekken zoeken",
+    "sent": "Afbeelding verstuurd.",
+    "failed": "De afbeelding kon niet worden gemaakt. Probeer het opnieuw.",
+    "recap": "Terugblik",
+    "shareThis": "Deze delen",
+    "previous": "Vorige",
+    "next": "Volgende",
+    "pause": "Pauzeren",
+    "play": "Afspelen"
+  },
+  "usagePoster": {
+    "unit": "tokens op rekening van ons AI-team",
+    "line_one": "{{responses}} in {{count}} dag",
+    "line_other": "{{responses}} in {{count}} dagen",
+    "lead": "{{name}} droeg het team.",
+    "leadAnonymous": "Eén agent droeg het team.",
+    "leadLine": "{{n}} van de {{total}} antwoorden van het team",
+    "agent": "Agent {{n}}",
+    "others": "Overige",
+    "night_one": "antwoord terwijl wij sliepen.",
+    "night_other": "antwoorden terwijl wij sliepen.",
+    "receipt": {
+      "title": "BON",
+      "bill": "De rekening van ons AI-team.",
+      "agent": "AGENT",
+      "responses": "ANTW.",
+      "tokens": "TOKENS",
+      "night": "'s Nachts",
+      "sleep": "Uren slaap",
+      "total": "TOTAAL",
+      "thanks": "bedankt en tot ziens"
+    }
   },
   "peopleUsage": {
     "tabs": {
@@ -27325,6 +27402,8 @@
       "failed": "Dat lukte me niet. Vraag het me zo nog een keer.",
       "noAi": "Ik heb nu geen AI om mee te werken, dus dit kan nog niet. De chat laat zien wat er ontbreekt.",
       "inTurn": "Ik maak eerst iets anders af. Dit doe ik meteen daarna.",
+      "inChat": "Het antwoord staat in de chat.",
+      "askInChat": "Ik heb een vraag in de chat gezet.",
       "wait": {
         "plan": "Mijn abonnement heeft de limiet bereikt. Ik doe dit zodra de limiet reset.",
         "planAt": "Mijn abonnement heeft de limiet bereikt. Ik doe dit {{when}}, als de limiet is gereset.",
@@ -27332,6 +27411,14 @@
         "computer": "Mijn computer is nu niet beschikbaar. Ik doe dit zodra hij terug is.",
         "provider": "De AI waarmee ik werk reageert nu niet. Ik doe dit zodra die terug is."
       }
+    },
+    "aiSay": {
+      "gettingReady": "Ik maak me klaar. Vraag het me zo nog een keer.",
+      "failing": "Ik kon niet op tijd antwoorden. Vraag het me nog een keer.",
+      "outside": "Ik kan nu niet antwoorden.",
+      "budget": "Ik kan nu niet antwoorden: mijn budget voor deze maand is op.",
+      "personLimit": "Ik kan je nu niet antwoorden: je hebt je gebruikslimiet voor deze maand bereikt.",
+      "notYours": "Ik kan je niet antwoorden: ik antwoord hier alleen bepaalde mensen."
     },
     "outside": {
       "hello": "Hallo, ik ben {{name}}, een AI, en ik ben hier voor {{sender}}. Ik luister naar deze vergadering en schrijf er een samenvatting van voor {{sender}}. Ik blijf stil tenzij jullie me roepen: zeg \"{{name}}\" en stel je vraag. Om me weg te sturen, zeg \"{{name}}, verlaat de vergadering\".",

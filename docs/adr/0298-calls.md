@@ -102,9 +102,9 @@ as the agent's marks (`camera`, `scene`, see Marks). Reactions are face events (
 `CAMERA_REACTIONS`) the service sends from what is said, within its budgets.
 
 **Talking.** When an agent is addressed, the service asks the server for its answer (`POST /api/voice/v1/reply`),
-which goes through the Model Gateway on the workspace's small model, streamed back as NDJSON and recorded as usage
-kind `voice` with the workspace and the agent; it never counts against the agent's budget. In a call the agent is
-the whole agent, as a thread of its conversation: what it can't answer from what it sees, it hands to its own run.
+which the agent's own AI writes (below), streamed back as NDJSON and recorded as usage kind `voice` with the workspace
+and the agent. In a call the agent is the whole agent, as a thread of its conversation: what it can't answer from what
+it sees, it hands to its own run.
 Real work asked out loud (`/handoff`: the person's words and what the voice took them to mean) wakes the agent's
 normal run in the call's conversation through a `call_ask` notice only the agent reads, on behalf of the person who
 said it (`refs.personId`), with their words, the call's last lines and how to answer. Nothing is posted in anyone's
@@ -156,7 +156,36 @@ the call already is left as they are and said to be there. An agent in a live ca
 own voice when asked (`set_call_voice`, saved as chosen), and its answer comes in the new voice. Short written
 answers go in as the agent's own line (`/chat`).
 
-**The calls' own model.** A workspace signed in with a plan instead of an API key has no small model to answer
+**Its own AI.** An agent speaks on the AI a message of the same person would get (`voiceAi`, `calls/voice-ai.ts`): the
+plan it thinks with, through its CLI on its computer, or the workspace's key. It never runs on the server's key, and a
+plan never leaves its computer.
+
+- **Whose plan.** `resolveBrain` with the speaker as its person. A line with no speaker is from who brought the agent,
+  one of an outside meeting from who sent it. A plan that doesn't answer the speaker gives way to the next account that
+  does, for them only. At its limit, signed out or on hold the next account takes the same line and keeps the call, then
+  the workspace's key where it chose that. Someone outside the agent's audience is not answered.
+- **Which model.** The one chosen, else the everyday one, never a judge's pick, at the lowest effort.
+- **On a computer** (`VOICE_BRAIN_PROTOCOL`): a `brain.turn` with `voice` and `permissions.mode: "chat"`, so with no
+  tools, straight through `hub.call`: a voice can't wait for a computer that dropped. Claude Code keeps one process per
+  call, agent and account, opened by `POST /warm` once the service has the prompt and closed by the same with `end`.
+  The other CLIs start at each answer.
+- **On a key:** `gateway.stream` with `ownKeyOnly`, so the platform's key is never used. The agent's budget and the
+  person's limit hold, as for its runs.
+- **Deadlines** are the server's: 5 seconds to the first word on an open process, 8 on one that starts, 15 for a CLI that
+  starts each time, 3 between words, 2,400 characters. Before a word there is one more try at most, the first one
+  stopped before it. After one, nothing else goes on with that answer.
+- **When it can't answer**, `/reply` refuses before any word with 409 `call.ai`: why (`ai`), the line to say (`say`) and
+  whether it is for the speaker alone (`forYou`). `call_participants.ai` shows it to the call, with `people` when only
+  some can't be answered. It is looked at as an agent or a person joins, at a refusal and every 15 seconds while
+  something is wrong (`call.ai` job). No word in time shows only after two in a row, until the next good answer. In a
+  meeting held elsewhere the line gives no reason: who sent the agent hears it. `/who` leaves out an agent that can't
+  answer the speaker unless the line names it.
+- **The switch.** Where the voice service's configuration has `ownAiOrgs` and it leaves a workspace out, its agents answer
+  on the calls' own model or the workspace's small one, as below, never against their budget. A configuration that can't
+  be read, or has no such list, puts nobody there.
+
+**The calls' own model.** For who answers each turn, the recap, and the spoken answers of a workspace the switch leaves
+out. A workspace signed in with a plan instead of an API key has no small model to answer
 with. `VOICE_REPLY_URL`, `VOICE_REPLY_API_KEY`, `VOICE_REPLY_MODEL` and `VOICE_REPLY_PRICES` (all four or none)
 name an OpenAI-compatible endpoint of the server's own that spoken answers and the recap use ahead of the
 workspace's models. Only the calls code holds it and hands it to `gateway.complete` per call (`OrgCall.server`), which
@@ -367,6 +396,22 @@ Lodi answers 409 `meeting.off` and no tool is listed. Whoever sends it needs the
 - **The address** is stored encrypted with the meeting, never in a card, an event, an error or a log, and erased at the
   end; after an end nobody decided (nobody answered, the connection dropped) it is kept an hour, for its sender to ask
   again. The message it was sent in and the stored request of a yes it waited for keep it as sent.
+
+**Guests of a direct call.** Anyone of the workspace who may post can be rung into a DM's live call by the people of that
+DM, and joins as its guest (`call_participants.guest`). They get the call itself and nothing of the conversation, then or
+after: `callFor` stays the rule of whoever reads the conversation, so a route nobody thought of refuses them, and only what
+the call needs takes `callHere`. They never subscribe to the conversation: the call's events reach them on their own topic,
+as a view with no file they can't open and nobody who didn't come. Bringing people or agents, removing an agent and
+recording stay with the conversation's people, any of whom takes a guest out.
+
+An agent can't be asked to be discreet, so it isn't given what it shouldn't say. As a guest comes in, `calls.fresh_at` is
+set and the voice service makes every agent there forget what it knew, before the join is answered; one that can't
+(`guests` absent from its config) takes no guests. While a guest is there, the agent's context and notes hold no chat, title or
+parked work. What a guest asks runs in their own DM with that agent, by the rules of writing to it there, and so with
+their reach. Work asked before they came answers in the conversation, and the call hears only that it did.
+
+**Pace.** `agents.call_pace` (slower, normal, faster) is how fast an agent speaks, changed by whoever edits it, on its page or
+by asking it. Asked by someone who may not, it holds for that call alone.
 
 **Realtime.** A call's roster goes only on its conversation's topic (`call.started`, `call.updated`, `call.ended`),
 where every subscriber passed the access check; rings on the callee's own topic; and the sidebar's lists hear an

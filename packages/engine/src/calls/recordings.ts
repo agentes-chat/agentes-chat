@@ -18,7 +18,7 @@ import { can } from "../organizations";
 import { enqueue } from "../outbox";
 import { personLocale } from "../requester";
 import { seesSharedSeat } from "../right-hand";
-import { type CallsDeps, callFor, callRoomTitle, callView, outsideMeetingOf, publishCall, voiceConfig } from "./calls";
+import { type CallsDeps, callHere, callRoomTitle, callView, outsideMeetingOf, publishCall, voiceConfig } from "./calls";
 import { callRecapOf, recapAuthor } from "./recap";
 import type {
   CallJoin,
@@ -132,7 +132,9 @@ const actorOf = (userId: string | null, agentId?: string | null): CallRecordingE
  * recording for a person the voice service just heard speak in the call, which proves them there.
  */
 async function requireRecorder(deps: Deps, userId: string, orgId: string, callId: string, heard = false) {
-  const { call, membership } = await callFor(deps, userId, orgId, callId);
+  const { call, membership, guest } = await callHere(deps, userId, orgId, callId);
+  if (guest)
+    throw new ForbiddenError("Only people in the direct conversation can record this call.", "recording.guest");
   if (call.state !== "live") throw new ConflictError("This call has ended", "call.ended");
   const [me] = await deps.db
     .select({ state: callParticipants.state })

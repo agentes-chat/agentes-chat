@@ -9,7 +9,7 @@ import { runState } from "../run-state";
 import { type AgentRun, type LongWait, longWaitOf } from "../runs";
 import { renewalWhen } from "../usage-pause";
 import { callAskBehind } from "./asked";
-import { CALL_WAIT_JOB } from "./calls";
+import { CALL_WAIT_JOB, workChannels } from "./calls";
 import { callScreenOffJob } from "./tools";
 
 const { agentRuns, agentRunSteps, messages, organizationMembers } = schema;
@@ -84,7 +84,7 @@ export async function runWaitNow(db: Executor, runId: string, now = new Date()) 
 /** What work asked of the agent out loud in this call waits on now; null when none of it is parked for long. */
 export async function callWorkWait(
   db: Executor,
-  call: { id: string; orgId: string; channelId: string; startedAt: Date },
+  call: { id: string; orgId: string; startedAt: Date },
   agentId: string,
   now = new Date(),
 ): Promise<LongWait | null> {
@@ -94,7 +94,7 @@ export async function callWorkWait(
     .where(
       and(
         eq(agentRuns.orgId, call.orgId),
-        eq(agentRuns.channelId, call.channelId),
+        inArray(agentRuns.channelId, await workChannels(db, call.id, agentId)),
         eq(agentRuns.agentId, agentId),
         eq(agentRuns.status, "waiting_input"),
         eq(agentRuns.background, false),

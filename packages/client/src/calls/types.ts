@@ -34,6 +34,10 @@ export interface CallAgentAi {
 export type CallLook = "calm" | "natural" | "expressive";
 export const CALL_LOOKS: readonly CallLook[] = ["calm", "natural", "expressive"];
 
+/** How fast an agent speaks in a call. */
+export type CallPace = "slower" | "normal" | "faster";
+export const CALL_PACES: readonly CallPace[] = ["slower", "normal", "faster"];
+
 /**
  * What someone's device last said about its microphone, camera and shared screen in the call (null: not said yet;
  * absent from a server older than it).
@@ -64,6 +68,8 @@ export interface CallParticipant extends CallMediaState {
   controlledBy?: string | null;
   /** Agents only: why its AI can't answer now (null: it can). Absent from an older server. */
   ai?: CallAgentAi | null;
+  /** People only: brought into this direct call without being in its conversation, for everyone in the call to see. */
+  guest?: true;
 }
 
 /** An agent's live file on the call's stage: everyone in the call sees it there, following the agent. */
@@ -88,6 +94,19 @@ export interface CallView {
   recording?: CallViewRecording | null;
   /** The call is this outside meeting (`CallMeetingCard`): people only watch it. Null, or absent from an older server: none. */
   meetingId?: string | null;
+  /**
+   * I am a guest in it: in this call while it is live, and never in its direct conversation. `channelId` opens nothing
+   * for me, and who isn't in the call now is left out of `participants`.
+   */
+  guest?: true;
+}
+
+/** What `GET …/calls/available` answers. */
+export interface CallsAvailability {
+  available: boolean;
+  recording?: boolean;
+  /** People from outside a direct conversation may be invited into its call. Absent from an older server: no. */
+  guests?: boolean;
 }
 
 /** Someone in a live call (`GET …/calls/presence`): `channelId` only for a channel I read or may join, never a DM. */

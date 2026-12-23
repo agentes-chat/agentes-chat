@@ -17975,13 +17975,16 @@
       "personNotHere": "Nur die Personen dieser Unterhaltung nehmen an ihrem Anruf teil. Ruf alle anderen aus einem gemeinsamen Kanal an.",
       "personNotMember": "{{personName}} ist nicht in diesem Kanal, und nur seine Ersteller oder ein Admin können Personen hinzufügen. Bitte eine dieser Personen, {{personName}} zuerst hinzuzufügen.",
       "personSelf": "Du bist schon in diesem Anruf.",
+      "personMayNot": "{{name}} kann in diesem Workspace nicht an Anrufen teilnehmen.",
+      "guestInvite": "Nur die Personen der direkten Unterhaltung können andere dazuholen oder ihre Agenten ändern.",
       "notIn": "Tritt zuerst dem Anruf bei, um ihn aufzuzeichnen.",
       "recording": {
         "forbidden": "Deine Rolle darf keine Anrufe aufzeichnen. Ein Admin kann es unter Rollen erlauben.",
         "busy": "Die Aufzeichnung kann gerade nicht starten: Zu viele Anrufe werden aufgezeichnet. Versuch es in ein paar Minuten noch einmal.",
         "storageUnsupported": "Zum Aufzeichnen braucht es einen Dateispeicher, der direkte Uploads annimmt. Ein Admin kann das unter Einstellungen, Speicher ändern.",
         "storageFull": "In den Dateien dieses Workspace ist kein Platz mehr für eine Aufzeichnung. Mach im Drive etwas Platz frei.",
-        "off": "Die Aufzeichnung von Anrufen ist hier nicht eingeschaltet."
+        "off": "Die Aufzeichnung von Anrufen ist hier nicht eingeschaltet.",
+        "guest": "Nur die Personen der direkten Unterhaltung können diesen Anruf aufzeichnen."
       }
     },
     "meeting": {
@@ -20824,10 +20827,8 @@
       "renews": "erneuert sich {{when}}",
       "added": "{{when}}: +{{value}}"
     },
-    "others": "Weitere Konten",
     "parts": "Wer es bisher genutzt hat",
     "otherAgents": "andere Agenten",
-    "idle": "Derzeit ohne Agenten",
     "usedBy": "genutzt von {{names}}",
     "usedByCount_one": "genutzt von {{count}} Agent",
     "usedByCount_other": "genutzt von {{count}} Agenten",
@@ -20836,12 +20837,6 @@
     "apiSpent": "{{spent}} von {{budget}}",
     "apiPace": "~{{value}} am Monatsende",
     "apiPaceShort": "überschreitet das Budget {{day}}",
-    "total": {
-      "month": "Tokens im {{month}}",
-      "last7": "Tokens in den letzten 7 Tagen",
-      "last30": "Tokens in den letzten 30 Tagen",
-      "lastMonth": "Tokens im {{month}}"
-    },
     "responses_one": "{{n}} Antwort",
     "responses_other": "{{n}} Antworten",
     "change": {
@@ -20855,16 +20850,10 @@
       "last30": "als in den 30 Tagen davor",
       "lastMonth": "als im {{month}}"
     },
-    "cost": {
-      "mixed": "{{total}} zu API-Preisen: {{billed}} über den Schlüssel bezahlt, den Rest decken die Abos ab.",
-      "billed": "{{billed}} über den API-Schlüssel abgerechnet.",
-      "plans": "{{total}} zu API-Preisen, durch die Abos abgedeckt."
-    },
     "days": {
       "label": "Tokens nach Tag und Modell",
       "byAccount": "Tokens nach Tag und Konto",
-      "average": "Schnitt an Werktagen · {{value}}",
-      "ahead": "die restlichen Tage, im heutigen Tempo",
+      "byAgent": "Tokens nach Tag und Agent",
       "today": "heute",
       "soFar": "bisher"
     },
@@ -20879,15 +20868,103 @@
     "kinds": {
       "label": "Tokens nach Art",
       "input": "Eingabe",
-      "inputHint": "was die Modelle neu gelesen haben",
       "cacheRead": "Aus dem Cache gelesen",
-      "cacheReadHint": "{{percent}} von allem, was sie gelesen haben",
       "cacheWrite": "In den Cache geschrieben",
-      "cacheWriteHint": "zum späteren Wiederverwenden",
-      "output": "Ausgabe",
-      "outputHint": "was die Modelle geschrieben haben"
+      "output": "Ausgabe"
+    },
+    "soFar": "{{month}} bisher",
+    "tokensIn": "Tokens in {{responses}}",
+    "tokensOnly": "Tokens",
+    "shareOf": "{{percent}} der Nutzung des Teams",
+    "shareOfAccount": "{{percent}} der Nutzung dieses Kontos",
+    "renewsOnly": "Es setzt sich erst {{day}} zurück.",
+    "by": {
+      "label": "Ansicht nach",
+      "agents": "Agenten",
+      "models": "Modelle",
+      "accounts": "Konten"
+    },
+    "first": {
+      "title": "Erster Tag",
+      "note": "Jedes Quadrat steht für {{tokens}} Tokens. Der Monat bekommt jeden Tag eine Spalte dazu."
+    },
+    "facts": {
+      "label": "In Zahlen",
+      "record": "Rekordtag",
+      "night": "Mitternacht bis 7 Uhr",
+      "each": "Pro Antwort",
+      "tokens": "{{n}} Tokens",
+      "price": "API-Preis",
+      "billed": "Von der API berechnet",
+      "keys": "{{billed}} über den Schlüssel bezahlt"
+    },
+    "when": {
+      "title": "Wann das Team arbeitet",
+      "titleOf": "Wann {{name}} arbeitet",
+      "line": "Spitze: {{peak}}. {{percent}} der Antworten kommen außerhalb der Bürozeiten.",
+      "label": "Antworten nach Wochentag und Uhrzeit"
+    },
+    "inside": {
+      "title": "In den Tokens",
+      "saved": "Zum API-Preis hat der Cache etwa {{usd}} gespart.",
+      "cached": "{{percent}} von dem, was die Modelle gelesen haben, kam aus dem Cache."
     },
     "empty": "Keine KI-Nutzung in diesem Zeitraum."
+  },
+  "usageShare": {
+    "title": "Teilen",
+    "picture": "Bild",
+    "pictures": {
+      "city": "Stadt",
+      "team": "Team",
+      "night": "Nachtschicht",
+      "receipt": "Kassenbon"
+    },
+    "format": "Format",
+    "formats": {
+      "post": "Beitrag",
+      "story": "Story",
+      "wide": "Querformat"
+    },
+    "light": "Licht",
+    "day": "Tag",
+    "dark": "Nacht",
+    "workspace": "Name des Workspace",
+    "names": "Namen der Agenten",
+    "cost": "Dollarbetrag",
+    "toChat": "In einer Unterhaltung senden",
+    "search": "Unterhaltungen suchen",
+    "sent": "Bild gesendet.",
+    "failed": "Das Bild konnte nicht erstellt werden. Versuch es noch einmal.",
+    "recap": "Rückblick",
+    "shareThis": "Dieses teilen",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "pause": "Pausieren",
+    "play": "Abspielen"
+  },
+  "usagePoster": {
+    "unit": "Tokens gehen auf unser KI-Team",
+    "line_one": "{{responses}} an {{count}} Tag",
+    "line_other": "{{responses}} an {{count}} Tagen",
+    "lead": "{{name}} hat das Team getragen.",
+    "leadAnonymous": "Ein Agent hat das Team getragen.",
+    "leadLine": "{{n}} von {{total}} Antworten des Teams",
+    "agent": "Agent {{n}}",
+    "others": "Andere",
+    "night_one": "Antwort, während wir schliefen.",
+    "night_other": "Antworten, während wir schliefen.",
+    "receipt": {
+      "title": "QUITTUNG",
+      "bill": "Die Rechnung unseres KI-Teams.",
+      "agent": "AGENT",
+      "responses": "ANTW.",
+      "tokens": "TOKENS",
+      "night": "In der Nacht",
+      "sleep": "Stunden Schlaf",
+      "total": "SUMME",
+      "thanks": "danke, bis bald"
+    }
   },
   "peopleUsage": {
     "tabs": {
@@ -27147,6 +27224,8 @@
       "failed": "Das konnte ich nicht fertigstellen. Frag mich gleich noch einmal.",
       "noAi": "Ich habe gerade keine KI, mit der ich arbeiten kann, deshalb geht das noch nicht. Der Chat zeigt, was fehlt.",
       "inTurn": "Ich mache erst noch etwas anderes fertig. Das hier kommt direkt danach.",
+      "inChat": "Die Antwort steht im Chat.",
+      "askInChat": "Ich habe eine Frage im Chat hinterlassen.",
       "wait": {
         "plan": "Mein Abo hat sein Limit erreicht. Ich mache das, sobald es sich zurücksetzt.",
         "planAt": "Mein Abo hat sein Limit erreicht. Ich mache das {{when}}, wenn es sich zurücksetzt.",
@@ -27154,6 +27233,14 @@
         "computer": "Mein Computer ist gerade nicht verfügbar. Ich mache das, sobald er wieder da ist.",
         "provider": "Die KI, mit der ich arbeite, antwortet gerade nicht. Ich mache das, sobald sie wieder da ist."
       }
+    },
+    "aiSay": {
+      "gettingReady": "Ich mache mich gerade bereit. Frag mich gleich noch einmal.",
+      "failing": "Ich konnte nicht rechtzeitig antworten. Frag mich noch einmal.",
+      "outside": "Ich kann gerade nicht antworten.",
+      "budget": "Ich kann gerade nicht antworten: Mein Monatsbudget ist aufgebraucht.",
+      "personLimit": "Ich kann dir gerade nicht antworten: Du hast dein Nutzungslimit für diesen Monat erreicht.",
+      "notYours": "Ich kann dir nicht antworten: Ich antworte hier nur bestimmten Personen."
     },
     "outside": {
       "hello": "Hallo, ich bin {{name}}, eine KI, und bin für {{sender}} hier. Ich höre dieses Meeting und schreibe {{sender}} eine Zusammenfassung. Ich bleibe still, außer ihr ruft mich: Sagt „{{name}}“ und fragt. Um mich wegzuschicken, sagt „{{name}}, verlass das Meeting“.",
