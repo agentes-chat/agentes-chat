@@ -42,11 +42,14 @@ export function Period({
   view,
   sources,
   onAccount,
+  aside = null,
 }: {
   view: UsageOverview;
   /** Every account; none in one account's view. */
   sources: OverviewSource[];
   onAccount: (key: string) => void;
+  /** At the end of the number's first line: what to do with the whole period. */
+  aside?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
@@ -71,7 +74,7 @@ export function Period({
   return (
     <>
       <UsageCard>
-        <Say view={view} cut={cut} first={first} day={day} tones={tones} profile={by === "agents"} />
+        <Say view={view} cut={cut} first={first} day={day} tones={tones} profile={by === "agents"} aside={aside} />
         <DayChart
           view={view}
           chart={chart}
@@ -151,6 +154,7 @@ function Say({
   day,
   tones,
   profile,
+  aside,
 }: {
   view: UsageOverview;
   cut: UsageCut | null;
@@ -159,6 +163,7 @@ function Say({
   tones: CutTones;
   /** The one alone has a usage page of its own. */
   profile: boolean;
+  aside: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
@@ -178,9 +183,12 @@ function Say({
           setTallest((old) => Math.max(old, Math.ceil(box.height)));
         }}
       >
-        <Text variant="small" tone="muted">
-          {title}
-        </Text>
+        <View style={styles.head}>
+          <Text variant="small" tone="muted" style={styles.grow}>
+            {title}
+          </Text>
+          {aside}
+        </View>
         <DotNumber words={formatTokensShort(t, locale, day ? day.tokens : tokens)} width={width} />
         <View style={{ minHeight: line * 2 }}>
           {day ? (
@@ -250,6 +258,8 @@ const styles = StyleSheet.create({
   bold: { fontWeight: "600" },
   tabular: { fontVariant: ["tabular-nums"] },
   shrink: { flexShrink: 1 },
+  grow: { flex: 1, minWidth: 0 },
+  head: { flexDirection: "row", alignItems: "center", gap: 8 },
   link: { fontWeight: "600" },
   number: { flexDirection: "row" },
   dot: { includeFontPadding: false },

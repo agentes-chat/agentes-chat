@@ -12,7 +12,7 @@ import {
 import { firstDay, statusLine } from "@agenteschat/client/lib/usage-parts";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Button, EmptyState, IconButton, Refreshing, Text } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -25,6 +25,8 @@ import { ALL_ACCOUNTS, shownAccount } from "./logic";
 import { Period } from "./Period";
 import { PlanMeter, UsageCard } from "./parts";
 import { UsageShare } from "./UsageShare";
+
+const ANDROID = Platform.OS === "android";
 
 /*
  * Uso's overview on the phone (ADR 0296, addendum of 2026-12-23), as the web's `UsageOverview`: every account or one,
@@ -60,10 +62,7 @@ export function UsageOverviewCards({
   const open = (key: string) => onAccount(key, true);
   return (
     <>
-      <View style={styles.bar}>
-        <Choices sources={sources} account={account} onAccount={onAccount} period={period} onPeriod={onPeriod} />
-        {!shown && view.tokens > 0 && !firstDay(view) ? <Tell view={view} /> : null}
-      </View>
+      <Choices sources={sources} account={account} onAccount={onAccount} period={period} onPeriod={onPeriod} />
       <Refreshing busy={busy} label={t("common.loading")}>
         <View style={styles.body}>
           <Status view={view} source={shown} onDetails={open} />
@@ -75,6 +74,7 @@ export function UsageOverviewCards({
               view={view}
               sources={shown ? [] : sources}
               onAccount={open}
+              aside={!shown && !firstDay(view) ? <Tell view={view} /> : null}
             />
           ) : (
             <UsageCard>
@@ -252,10 +252,16 @@ function Limits({ view, source }: { view: UsageOverview; source: OverviewSource 
 
 const styles = StyleSheet.create({
   bold: { fontWeight: "600" },
-  bar: { flexDirection: "row", alignItems: "center", gap: 8 },
   // A long account's name takes a line of its own under the period.
-  choices: { flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  tell: { flexDirection: "row", alignItems: "center", gap: 8 },
+  choices: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  // On the card's first line, its icons on the card's own edge: the room around them hangs out of the line.
+  tell: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: ANDROID ? 0 : 8,
+    marginVertical: -12,
+    marginRight: ANDROID ? -12 : -8,
+  },
   body: { gap: 16 },
   // On the page's ground, its words on the cards' own edge.
   status: { paddingHorizontal: 16, gap: 8 },
