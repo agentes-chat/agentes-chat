@@ -613,8 +613,8 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   padding: 0 0 10px;
 }
 /* Its face, under its controls, from the scroll area's top to its own bottom: no plate of its own on the bar. It also
-   reaches under the crumbs' room before them: a stuck bar draws its words sharp only over a face that covers all of
-   its boxes. */
+   reaches under the crumbs' first link, whose plate starts before the words: a stuck bar draws its words sharp only
+   over a face that covers all of its boxes. */
 .wiki-top::before {
   content: "";
   position: absolute;
@@ -622,11 +622,12 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   inset: calc(-1 * var(--page-top)) 0 0 calc(-2 * var(--ring-room));
   background: var(--bg);
 }
-/* Folders that don't fit beside the page's buttons take a second line: their names are never cut. */
+/* A long path takes a second line; it never pushes the page's actions or gets cut. */
 .wiki-top .wiki-crumbs {
   flex: 1;
   min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 .wiki-top__acts {
   flex: none;
