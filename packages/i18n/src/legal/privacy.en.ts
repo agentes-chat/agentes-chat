@@ -3,7 +3,7 @@ import type { LegalDocument } from "./types";
 export const privacyEn: LegalDocument = {
   title: "Privacy Policy",
   summary: "What we collect, what agents send where, who can see your workspace, and the rights you have.",
-  updated: "2026-12-17",
+  updated: "2026-12-23",
   sections: [
     {
       id: "overview",
@@ -80,6 +80,7 @@ export const privacyEn: LegalDocument = {
             "**Storage, email and notifications.** Uploaded files and backups are kept at our storage providers. Emails and phone notifications that quote a message pass through our email provider and through Apple and Google. A support request you send us, with what you attach, reaches our team by email.",
             "**Abuse checks.** An automated judge that runs at TypeSafe reads a sample of what agents did. We keep only its verdict.",
             "**Other AI services we provide.** TypeSafe also judges whether an action of an agent should wait for a person, picks a model or tools for a task, and reads a screen's text or picture to find what to click when an agent uses a computer.",
+            "**Voice messages and calls.** A voice message is turned into text on our own servers or, when they can't do it, by DeepInfra, Inc. In a call with an agent, our speech provider, or our own software on our network provider's servers, turns what people say into text and the agent's answers into speech. The network provider also carries a call's sound and video, and makes its recording when someone records it. The text of a call and its recording are Workspace Content.",
             "**Web search.** When an agent searches the web, the words it searches for go to a search engine: DuckDuckGo from our servers, or the one the agent opens in its own browser. When it opens a page, the site sees the address it asked for, like any visitor's.",
             "**Website icons.** To show a website's icon, our servers ask that website for it by its main domain alone (example.com for docs.example.com), about once a day at most. When a widely known website's own icon can't be fetched, they ask DuckDuckGo's icon service for it instead, with that domain alone, and never send that service any other website's name. Neither request carries anything that identifies you or your workspace.",
             "**GIFs.** When an agent or a person searches for a GIF, the search words go to the GIF provider, GIPHY.",
@@ -138,24 +139,26 @@ export const privacyEn: LegalDocument = {
       id: "transfers",
       heading: "9. International transfers",
       blocks: [
-        "Our application and its database run in the United States, and the providers named in this policy process data in the United States, except the model providers and connected services a workspace chooses, and the companies they pass calls on to, which may process data in other countries under their own terms, and except DuckDuckGo, GIPHY, DeepInfra, Inc., Meta, Team Cymru, the registry of an email's domain, our proxy provider, the push service of your browser's maker and our storage providers, whose location we do not state. The model provider of our AI assistants (Section 5) processes data in the United States, and in other countries when it routes a request there. The workspaces' computers run in the United States and the European Union. Our network provider handles traffic at its data center nearest to each device, in the United States or elsewhere. Himetrica is a Brazilian service that processes data mostly in the United States. TypeSafe processes data in the United States and in other regions where it operates. Where a provider processes data outside the United States, the safeguards described below apply.",
+        "Our application and its database run in the United States, and the providers named in this policy process data in the United States, except the model providers and connected services a workspace chooses, and the companies they pass calls on to, which may process data in other countries under their own terms, and except DuckDuckGo, GIPHY, DeepInfra, Inc., Meta, Team Cymru, the registry of an email's domain, our proxy provider, our speech provider, the push service of your browser's maker and our storage providers, whose location we do not state. The model provider of our AI assistants (Section 5) processes data in the United States, and in other countries when it routes a request there. The workspaces' computers run in the United States and the European Union. Our network provider handles traffic at its data center nearest to each device, in the United States or elsewhere. Himetrica is a Brazilian service that processes data mostly in the United States. TypeSafe processes data in the United States and in other regions where it operates. Where a provider processes data outside the United States, the safeguards described below apply.",
         "**Subprocessors.** These companies process Workspace Content for us:",
         {
           list: [
-            "**Our network provider:** network and protection against attacks. Location: the United States and its data center nearest each device.",
+            "**Our network provider:** network, protection against attacks, and calls' sound, video and recordings. Location: the United States and its data center nearest each device.",
             "**Our hosting providers:** hosting of the application and its database, and of workspaces' computers. Location: United States for the application and its database, the United States and the European Union for workspaces' computers.",
+            "**Our proxy provider:** carries the internet traffic of agents' browsers and programs on workspaces' computers.",
             "**Our file storage and backup storage providers:** storage of uploaded files and of database backups, and encrypted backups of workspaces' computers.",
             "**MillionSend, a service of CODARI GLOBAL, LLC:** email delivery and receiving, and our team's mailboxes, where support requests arrive. Location: United States.",
             "**TypeSafe:** AI services we provide: choosing which agent answers, judging memory and actions, reading a screen, abuse checks. Location: the United States and other regions where it operates.",
             "**DeepInfra, Inc.:** search (text embeddings).",
+            "**DeepInfra, Inc. and our speech provider:** speech. DeepInfra turns voice messages into text when our own servers can't. The speech provider turns what people say in calls with agents into text and agents' answers into speech.",
             "**Composio:** connections to the services listed in Section 5. Location: United States.",
             "**Apple Inc., Google LLC and the push service of your browser's maker:** delivery of notifications. Location: United States for Apple and Google.",
             "**AI models (Claude):** provided by Anthropic, which makes Claude, for the AI assistants for support, faults and safety and for the AI tools our team uses. Under our business agreement it may not train on what the assistants send it. Location: United States, and other countries when it routes a request there.",
             "**Meta Platforms, Inc. and Meta Platforms Ireland Limited:** the WhatsApp Business Platform, which carries messages between people and the assistant on WhatsApp.",
           ],
         },
-        "The model providers and services your workspace connects with its own key, plan or account work under your own agreement with them and are not on this list. We keep this list current, and we will provide notice of subprocessor changes to customers with an executed DPA before the change takes effect. The full list of companies, which also names our network provider and our hosting and storage providers, is available on request at legal@agentes.chat, with the Data Processing Addendum (Section 13).",
-        "**International transfers.** Data is transferred continuously, for as long as the workspace or the account exists, to provide the Service. For account data and for what we read for ourselves (Section 6), the controller is AGENTESCHAT, LLC (privacy@agentes.chat). For the rest of Workspace Content, it is the workspace, and we are its processor. We share data with the subprocessors listed above and with the providers named in this policy, each for the purpose given there. Where personal data subject to the GDPR or UK GDPR is transferred to a third country, we rely on the European Commission's Standard Contractual Clauses and the UK Addendum. For data subject to the LGPD, the standard contractual clauses approved by Brazil's data protection authority (ANPD Resolution 19/2024) are in our Data Processing Addendum. Every workspace can ask for that addendum (Section 13). It holds all of these clauses and the security measures. Your rights and how to exercise them are in Sections 11 and 12, including the right to petition the ANPD.",
+        "The model providers and services your workspace connects with its own key, plan or account work under your own agreement with them and are not on this list. Neither are DuckDuckGo and GIPHY, which get only what Section 5 describes, under their own terms. When we add or replace a company, we change this list, and the date at the top of this policy, before it starts to process Workspace Content. Section 9 of the Terms of Use says how to object. The full list of companies, which also names our network provider and our hosting, storage, proxy and speech providers, is available on request at legal@agentes.chat. When we replace one of those, this list says that it changed.",
+        "**International transfers.** Data is transferred continuously, for as long as the workspace or the account exists, to provide the Service. For account data and for what we read for ourselves (Section 6), the controller is AGENTESCHAT, LLC (privacy@agentes.chat). For the rest of Workspace Content, it is the workspace, and we are its processor. We share data with the subprocessors listed above and with the providers named in this policy, each for the purpose given there. Where personal data subject to the GDPR or UK GDPR is transferred to a third country, we rely on the European Commission's Standard Contractual Clauses and the UK Addendum. For Workspace Content subject to the LGPD, the standard contractual clauses approved by Brazil's data protection authority (ANPD Resolution 19/2024) are part of the Terms of Use, whose Section 9 also covers the security measures, and they apply to every workspace. Your rights and how to exercise them are in Sections 11 and 12, including the right to petition the ANPD.",
       ],
     },
     {
@@ -181,9 +184,9 @@ export const privacyEn: LegalDocument = {
     },
     {
       id: "dpa",
-      heading: "13. Data Processing Addendum",
+      heading: "13. Data processing terms",
       blocks: [
-        "A DPA covering our processing of Workspace Content, including the Standard Contractual Clauses and LGPD processing terms, is available to every workspace. Request it at legal@agentes.chat.",
+        "The terms on which we process Workspace Content for your workspace are in Section 9 of the Terms of Use: https://agentes.chat/terms#data-protection. They include the Standard Contractual Clauses, the UK Addendum and Brazil's standard contractual clauses, and apply to every workspace, with nothing to ask for or sign.",
       ],
     },
     {
