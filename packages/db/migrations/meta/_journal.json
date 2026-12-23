@@ -3365,8 +3365,15 @@
     {
       "idx": 517,
       "version": "7",
-      "when": 1798027052902,
-      "tag": "0517_routine_model",
+      "when": 1798034764390,
+      "tag": "0517_run_foreign_key_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 518,
+      "version": "7",
+      "when": 1798035934037,
+      "tag": "0518_routine_model",
       "breakpoints": true
     }
   ]

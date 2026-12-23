@@ -1,5 +1,5 @@
 {
-  "id": "bb3a77f4-9d8f-4591-8d73-e18904891494",
+  "id": "79a6d10a-854c-4f9a-b38d-926bc28e3c35",
   "prevId": "2ea989d7-5f2b-452a-a6a0-3eed80fb338d",
   "version": "7",
   "dialect": "postgresql",
@@ -2970,6 +2970,22 @@
           "method": "btree",
           "with": {}
         },
+        "browser_handoffs_run_id_index": {
+          "name": "browser_handoffs_run_id_index",
+          "columns": [
+            {
+              "expression": "run_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"browser_handoffs\".\"run_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "browser_handoffs_one_open_screen": {
           "name": "browser_handoffs_one_open_screen",
           "columns": [
@@ -3487,6 +3503,21 @@
           "columns": [
             {
               "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "browser_device_calls_run_id_index": {
+          "name": "browser_device_calls_run_id_index",
+          "columns": [
+            {
+              "expression": "run_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -24931,6 +24962,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "machine_access_requests_run_id_index": {
+          "name": "machine_access_requests_run_id_index",
+          "columns": [
+            {
+              "expression": "run_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"machine_access_requests\".\"run_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -25120,6 +25167,22 @@
           ],
           "isUnique": false,
           "where": "\"machine_holds\".\"ended_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "machine_holds_run_id_index": {
+          "name": "machine_holds_run_id_index",
+          "columns": [
+            {
+              "expression": "run_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"machine_holds\".\"run_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -25520,6 +25583,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "machine_tasks_run_id_index": {
+          "name": "machine_tasks_run_id_index",
+          "columns": [
+            {
+              "expression": "run_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"machine_tasks\".\"run_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -34138,6 +34217,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "vault_uses_run_id_index": {
+          "name": "vault_uses_run_id_index",
+          "columns": [
+            {
+              "expression": "run_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"vault_uses\".\"run_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -38146,12 +38241,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "model": {
-          "name": "model",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
         },
         "next_run_at": {
           "name": "next_run_at",
