@@ -17928,7 +17928,6 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
 }
 .ac-call-tile[data-foot="under"] .ac-call-tile__chip[data-control] {
   flex: 0 1 auto;
-  min-width: 0;
   color: var(--ink);
 }
 .ac-call-tile[data-foot="under"] .ac-call-tile__chip[data-control] > .ac-call-tile__control {

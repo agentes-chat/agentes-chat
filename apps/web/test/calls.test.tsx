@@ -630,7 +630,7 @@ describe("calls in a conversation", () => {
         cleanup();
         return w;
       };
-      // Atlas and me; then seven; then nine, which 1000 px holds only past the smallest tile.
+      // Two tiles, then seven that share the width, then seven a narrow stage cannot hold: two and a bit show.
       expect(await tileW(2)).toBe("192px");
       expect(await tileW(7)).toBe("142px");
       width = 700;
@@ -2412,6 +2412,45 @@ describe("which screen takes the stage's main place", () => {
     cleanup();
     await openScreens(withCall(seedState(), { screens: [`a:${ATLAS_ID}`] }, [ATLAS_ID]), []);
     expect(mainTile()).toBeUndefined();
+  });
+
+  test("an agent that left while its screen was up and comes back with it on waits for its new picture", async () => {
+    FakeRfb.held = [];
+    await openScreens(withCall(seedState(), { screens: [`a:${ADA_ID}`] }, [ADA_ID]), [ADA_ID]);
+    await act(async () => FakeRfb.held?.at(-1)?.());
+    await settle(4);
+    expect(mainTile()).toBe(`a:${ADA_ID}`);
+    const room = fakeMediaRooms.at(-1);
+    const ada = {
+      identity: `a:${ADA_ID}`,
+      kind: "agent" as const,
+      id: ADA_ID,
+      speaking: false,
+      micOn: true,
+      cameraOn: true,
+      screenOn: true,
+      activity: "listening" as const,
+      voice: "on" as const,
+      hand: null,
+      reconnecting: false,
+      weak: false,
+      quiet: false,
+    };
+    await act(async () => room?.members([]));
+    await settle(4);
+    // Longer than the picture it left is kept.
+    const now = Date.now;
+    Date.now = () => now() + 61_000;
+    try {
+      await act(async () => room?.members([ada]));
+      await settle(4);
+      expect(mainTile()).toBeUndefined();
+      await act(async () => FakeRfb.held?.at(-1)?.());
+      await settle(4);
+      expect(mainTile()).toBe(`a:${ADA_ID}`);
+    } finally {
+      Date.now = now;
+    }
   });
 
   test("a screen nobody asked for never takes the main place from one asked for; the newest asked wins, and my pin over both", async () => {

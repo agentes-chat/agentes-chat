@@ -313,7 +313,7 @@ export interface CallTileProps {
   small?: boolean;
   /** The stage's main tile: as big as its room holds, a shared screen in its own shape. */
   main?: boolean;
-  /** An agent's shared screen has its picture up on this tile (it keeps it through a drop), or no longer. */
+  /** An agent's shared screen has its picture up on this tile (it keeps it through a drop), or no longer (the tile gone too). */
   onScreenLive?: (identity: string, live: boolean) => void;
 }
 
@@ -365,6 +365,7 @@ export function CallTile({
   useEffect(() => {
     if (screenUp !== null) onScreenLive?.(member.identity, screenUp);
   }, [screenUp, onScreenLive, member.identity]);
+  useEffect(() => () => onScreenLive?.(member.identity, false), [onScreenLive, member.identity]);
   const control = useScreenControl(member, { on: showScreen && !plain, main });
   const sharing = showScreen || (showVideo && source === "screen");
   // The shared screen's width over its height, once its picture says it.
