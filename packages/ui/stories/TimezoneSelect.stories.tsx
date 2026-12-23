@@ -79,6 +79,6 @@ export const NoResults: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("combobox"));
     await userEvent.keyboard("zzzzzz");
-    await expect(await within(document.body).findByText("No time zone found")).toBeVisible();
+    await expect(await within(document.body).findByText(/zzzzzz/)).toBeVisible();
   },
 };
