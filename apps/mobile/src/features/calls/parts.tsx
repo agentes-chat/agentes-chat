@@ -1,3 +1,4 @@
+import { NAME_WAIT_MS } from "@agenteschat/client/lib/call-card";
 import { cameraSceneMeta } from "@agenteschat/ui/camera/catalog";
 import type { OfficeView } from "@agenteschat/ui/camera/office";
 import type { TFunction } from "i18next";
@@ -145,10 +146,18 @@ export function CallTile({
   const { colors, scheme } = useTheme();
   const dir = useDirectory();
   const agent = tile.kind === "agent" ? dir.anyAgent(tile.id) : undefined;
-  const name = tile.me
-    ? t("mobile.phoneCall.you")
-    : (tile.kind === "agent" ? agent?.name : dir.memberById.get(tile.id)?.name) || t("channel.unknownPerson");
-  const chip = chipText(t, tile, name);
+  const known = tile.me ? t("mobile.phoneCall.you") : dir.nameOf({ type: tile.kind, id: tile.id });
+  const name = known || t(tile.kind === "agent" ? "channel.unknownAgent" : "channel.unknownPerson");
+  // A name still on its way: a bar holds its place, until it stays unknown.
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (known) return;
+    const timer = setTimeout(() => setLate(true), NAME_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [known]);
+  const naming = !known && !late;
+  // "{name} will join in a moment" waits for the name too.
+  const chip = naming && tile.chip === "joining" ? null : chipText(t, tile, name);
   const opens = tile.kind === "agent" && tile.screen;
   const down = dropped ?? (tile.chip === "reconnecting" ? "trying" : undefined);
   const look = agent ? agentLook(agent) : null;
@@ -165,7 +174,7 @@ export function CallTile({
       : null;
   const [box, setBox] = useState({ width: 0, height: 0 });
   const onCamera = tile.agentCamera && tile.chip !== "joining";
-  const { micOff, cameraOn } = nameMarks(tile);
+  const { micOff, weak, cameraOn } = nameMarks(tile);
   const scene = cameraSceneMeta(tile.scene) ?? cameraSceneMeta(agent?.cameraScene);
   const reacting = !still && face?.reaction && now - face.reaction.at < REACTION_MS ? face.reaction.id : undefined;
   const expression = reactionFace(reacting) ?? (!still && face && face.happyUntil > now ? "happy" : undefined);
@@ -173,8 +182,9 @@ export function CallTile({
     <Pressable
       accessible={!opens}
       accessibilityLabel={[
-        name,
+        !naming && name,
         silenced && t("call.tile.mutedForYou"),
+        weak && t("call.tile.weakLink", { name }),
         micOff && t("call.micOff"),
         cameraOn && t("call.roster.camera"),
         hand,
@@ -233,9 +243,10 @@ export function CallTile({
       <View style={[styles.words, onCamera && [styles.wordsOnCamera, { backgroundColor: withAlpha(colors.bg, 0.86) }]]}>
         <Text variant="label" numberOfLines={2}>
           {silenced ? <InlineIcon name="mute" variant="label" color={colors.muted} /> : null}
+          {weak ? <InlineIcon name="wifi" variant="label" color={colors.muted} /> : null}
           {micOff ? <InlineIcon name="micOff" variant="label" color={colors.muted} /> : null}
           {cameraOn ? <InlineIcon name="video" variant="label" color={colors.muted} /> : null}
-          {name}
+          {naming ? <View style={[styles.naming, { backgroundColor: colors.plate }]} /> : name}
         </Text>
         {chip ? (
           <View style={styles.chip}>
@@ -310,6 +321,7 @@ const styles = StyleSheet.create({
     paddingVertical: SPACE[1],
     borderRadius: SPACE[2],
   },
+  naming: { width: SPACE[8] * 2, height: SPACE[3], borderRadius: SPACE[1] },
   chip: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },
   chipWords: { flexShrink: 1 },
   mark: {

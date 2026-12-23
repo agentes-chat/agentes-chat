@@ -7,6 +7,7 @@ import { addChannelMember, postRefusal, readableChannelIds, readsOrMayJoin, requ
 import { dmPeople, noDmRefusal } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { publishChannelEvent, publishListChanged, publishUserEvent } from "../events";
+import type { MachineCaller } from "../machine-hub";
 import { notify, resolveNotifications } from "../notifications";
 import { can, type Membership } from "../organizations";
 import { enqueue } from "../outbox";
@@ -66,6 +67,8 @@ export interface CallsDeps {
   /** Wakes the workers after a job was queued. */
   wake?: () => void;
   now?: () => Date;
+  /** The agents' computers: absent, whether an agent's desktop has anything to show isn't known. */
+  hub?: MachineCaller;
   /** Where recordings go; absent: calls aren't recorded on this server. */
   recordings?: RecordingDeps;
 }
@@ -404,7 +407,7 @@ export async function startOrJoinCall(
           ?.slice(2)
       : undefined;
   // Refused before anything starts: a call nobody may have with this agent never rings.
-  if (dmAgentId) await requireAgentCaller(deps, channel, membership, userId, dmAgentId);
+  const dmAgent = dmAgentId && (await requireAgentCaller(deps, channel, membership, userId, dmAgentId));
   const now = nowOf(deps);
   let [call] = await db
     .select()
@@ -440,8 +443,18 @@ export async function startOrJoinCall(
     for (const other of dmPeople(channel.dmKey).filter((id) => id !== userId)) {
       await ring(deps, call, channel, other, userId);
     }
-    // Checked above: what fails now is the voice service, and the person is in the call to try again.
-    if (dmAgentId) await bringAgent(deps, call, channel, membership, userId, dmAgentId).catch(() => {});
+    // Its tile shows with the answer; the voice service takes it meanwhile, so the person's own join never waits on
+    // that. What fails is the voice service, and the person is in the call to try again.
+    if (dmAgent && (await seatAgent(deps, call, dmAgent.id, userId))) {
+      const { orgId, id } = call;
+      void voiceAgent(deps, call, dmAgent, userId)
+        .catch(() => {})
+        .then(async () => {
+          const later = await loadCall(db, orgId, id);
+          if (later.state === "live") await publishCall(deps, later, "call.updated");
+        })
+        .catch(() => {});
+    }
   }
   const [fresh] = await db.select().from(calls).where(eq(calls.id, call.id));
   const current = fresh ?? call;
@@ -530,12 +543,14 @@ async function peopleIn(db: Executor, callId: string, now: Date, graceMs = JOIN_
 export async function leaveCall(deps: CallsDeps, userId: string, orgId: string, callId: string) {
   const { call } = await callFor(deps, userId, orgId, callId);
   if (call.state !== "live") return;
-  // Their devices leave the media server too (`sfu` calls). Not awaited: the leave never waits on the voice service,
-  // and the call's end or the service's 30 s presence window closes the session anyway.
+  // Their devices leave the media server too (`sfu` calls), named: it refuses a person with no name. Not awaited: the
+  // leave never waits on the voice service, and the call's end or the service's 30 s presence window closes the session
+  // anyway.
+  const name = await personName(deps.db, userId);
   void deps.voice
     .media(call.orgId, call.id, {
       identity: `u:${userId}`,
-      name: "",
+      name,
       publish: PERSON_PUBLISH,
       request: { op: "close" },
     })
@@ -672,7 +687,7 @@ export async function setCallMedia(
   );
   // A screen that went off is nobody's anymore, but one someone stopped stays so; one not on yet keeps why it was asked
   // to show.
-  const screenBy = sql`case when ${callParticipants.screenOn} and ${media.screenOn}::boolean is not true and ${callParticipants.screenBy} is distinct from 'stopped' then null else ${callParticipants.screenBy} end`;
+  const screenBy = sql`case when ${callParticipants.screenOn} and ${media.screenOn}::boolean is not true and coalesce(${callParticipants.screenBy} not in ('stopped', 'empty'), true) then null else ${callParticipants.screenBy} end`;
   const changed = await db
     .update(callParticipants)
     .set({ ...media, screenBy })
@@ -683,20 +698,21 @@ export async function setCallMedia(
 
 /**
  * Why an agent's screen shows in the call (`call_participants.screen_by`). `work` never replaces another reason, and
- * `null` (its work is over) clears only `work`. `asked`: someone asked for this now, the one thing that undoes a stop.
+ * `null` (its work is over) clears only `work`. `empty`: asked for, with nothing on its desktop to show, so it went off
+ * until something is there. `asked`: someone asked for this now, the one thing that undoes a stop.
  * False, with nothing changed: a stop holds, so the screen stays off.
  */
 export async function setScreenBy(
   db: Executor,
   callId: string,
   agentId: string,
-  by: "ask" | "work" | "stopped" | null,
+  by: "ask" | "work" | "stopped" | "empty" | null,
   asked = by === "stopped",
 ): Promise<boolean> {
   const now = callParticipants.screenBy;
   const value =
     by === "work"
-      ? sql`case when ${now} is null and ${callParticipants.screenOn} is not true then 'work' else ${now} end`
+      ? sql`case when coalesce(${now}, 'empty') = 'empty' and ${callParticipants.screenOn} is not true then 'work' else ${now} end`
       : by === null
         ? sql`nullif(${now}, 'work')`
         : by;
@@ -802,8 +818,13 @@ async function bringAgent(
   userId: string,
   agentId: string,
 ) {
-  const { db } = deps;
   const agent = await requireAgentCaller(deps, channel, membership, userId, agentId);
+  if (await seatAgent(deps, call, agentId, userId)) await voiceAgent(deps, call, agent, userId);
+}
+
+/** The agent's seat, `joining`; false when it is in the call already, or on its way. */
+async function seatAgent(deps: CallsDeps, call: CallRow, agentId: string, userId: string): Promise<boolean> {
+  const { db } = deps;
   const now = nowOf(deps);
   const brought = await db
     .insert(callParticipants)
@@ -824,8 +845,16 @@ async function bringAgent(
       setWhere: sql`not ${present(now, JOIN_GRACE_MS)}`,
     })
     .returning({ id: callParticipants.id });
-  if (brought.length === 0) return;
+  if (brought.length === 0) return false;
   await db.update(calls).set({ hadAgent: true }).where(eq(calls.id, call.id));
+  return true;
+}
+
+/** The voice service takes a seated agent; one it doesn't take leaves its seat. */
+async function voiceAgent(deps: CallsDeps, call: CallRow, agent: typeof agents.$inferSelect, userId: string) {
+  const { db } = deps;
+  const agentId = agent.id;
+  const now = nowOf(deps);
   const taken = await db
     .select({ voiceId: agents.voiceId })
     .from(agents)
@@ -869,7 +898,14 @@ async function bringAgent(
       ...(answer.state === "joined" ? { joinedAt: now } : {}),
       updatedAt: now,
     })
-    .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.agentId, agentId)));
+    .where(
+      and(
+        eq(callParticipants.callId, call.id),
+        eq(callParticipants.agentId, agentId),
+        // Taken out, or the call over, while the service answered.
+        inArray(callParticipants.state, ["joining", "in"]),
+      ),
+    );
 }
 
 export async function inviteAgent(deps: CallsDeps, userId: string, orgId: string, callId: string, agentId: string) {

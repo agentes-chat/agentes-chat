@@ -22,6 +22,7 @@ import {
   AntigravityBrain,
   APP_FAULT_HINT,
   type ArtifactDeps,
+  agentInCall,
   agentScopeFromDb,
   approvalsLevelOf,
   asksOf,
@@ -33,8 +34,10 @@ import {
   CodexBrain,
   type ContextDeps,
   CursorBrain,
+  callPage,
   callScreenInUse,
   callStageChanged,
+  callStep,
   captchaJobHandlers,
   captchaReporter,
   codeSessionTurnPermissions,
@@ -560,11 +563,15 @@ export function buildEngine(o: EngineOptions) {
   };
   const callVoice = adapters.voice;
   const tools = createToolGateway({
-    // An agent's tile in a call shows its computer while its work there uses its browser or desktop.
+    // An agent's tile in a call shows its computer while its work there uses its browser or desktop, and its voice there
+    // knows the step and the page that work is on.
     ...(callVoice
       ? {
-          afterTool: (tool, ctx) => {
-            if (/^(browser|desktop)_/.test(tool.name)) void callScreenInUse(callVoice, ctx, tool.name).catch(() => {});
+          beforeTool: (tool, ctx) => void callStep(callVoice, ctx, tool).catch(() => {}),
+          afterTool: (tool, ctx, output) => {
+            void callPage(callVoice, ctx, output).catch(() => {});
+            if (/^(browser|desktop)_/.test(tool.name))
+              void callScreenInUse(callVoice, ctx, tool.name, { hub: machineHub, output }).catch(() => {});
           },
         }
       : {}),
@@ -596,7 +603,9 @@ export function buildEngine(o: EngineOptions) {
       // How the person asked agents to talk to them (ADR 0147).
       createAgentStyleToolSource(),
       // Its own voice, screen and invites in a call, when someone there asks (ADR 0298): only with a voice service.
-      ...(adapters.voice ? [createCallVoiceToolSource({ db, pubsub: adapters.pubsub, voice: adapters.voice })] : []),
+      ...(adapters.voice
+        ? [createCallVoiceToolSource({ db, pubsub: adapters.pubsub, voice: adapters.voice, hub: machineHub })]
+        : []),
       // The agents' own line on their commits, off or on again when a person asks any agent (ADR 0156).
       createCoAuthorToolSource(),
       // A person's feedback, sent by the agent they asked or offered by it when the app fails, where the server takes
@@ -869,6 +878,10 @@ export function buildEngine(o: EngineOptions) {
       if (input.request.kind === "desktop" && "machineId" in target && !target.held && !input.preview) {
         warmBrowser({ orgId: input.orgId, agentId: input.agentId, machineId: target.machineId });
       }
+      // A call's tile and its recording watch as a card does. Not asked of the share itself: the apps hear of it from
+      // the voice service, maybe before it is written here.
+      if (input.preview && "machineId" in target && (await agentInCall(db, input.orgId, input.agentId)))
+        return { ...target, inCall: true };
       return target;
     },
     recheck: (stream) => recheckStream(db, stream),
@@ -1064,6 +1077,7 @@ export function buildEngine(o: EngineOptions) {
         db,
         pubsub: adapters.pubsub,
         voice: adapters.voice,
+        hub: machineHub,
         gateway,
         replyModel: (orgId) => smallModelFor({ db, gateway }, orgId, smallModels),
         judge: context.judge,

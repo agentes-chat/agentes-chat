@@ -32,7 +32,9 @@ export function SharedScreen({
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const name = useDirectory().nameOf({ type: tile.kind, id: tile.id }) || t("channel.unknownPerson");
+  const name =
+    useDirectory().nameOf({ type: tile.kind, id: tile.id }) ||
+    t(tile.kind === "agent" ? "channel.unknownAgent" : "channel.unknownPerson");
   const front = useAppActive(INACTIVE_GRACE_MS);
   const focused = useIsFocused();
   const [room, setRoom] = useState({ width: 0, height: 0 });

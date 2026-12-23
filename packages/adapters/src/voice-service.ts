@@ -28,11 +28,12 @@ export type Sdp = { type: "offer" | "answer"; sdp: string };
 /** A published track as every device in the call sees it; `gen` changes each time it is published again. */
 export type CallTrack = { identity: string; name: TrackName; gen: number; muted: boolean; layers: Layer[] };
 /**
- * What someone's tile shows beyond their tracks: a raised hand (ms it went up), and an agent quieted, on its computer's
- * screen, its camera on or off and the room it moved to. Mirrors `CallMarks` in packages/client/src/lib/call-room.ts.
+ * What someone's tile shows beyond their tracks: a raised hand (ms it went up), a person's weak connection, and an
+ * agent quieted, on its computer's screen, its camera on or off and the room it moved to. Mirrors `CallMarks` in packages/client/src/lib/call-room.ts.
  */
 export type CallMarks = {
   hand?: number | null;
+  weak?: boolean;
   quiet?: boolean;
   screen?: boolean;
   camera?: boolean;
@@ -62,7 +63,15 @@ export type MediaRequest =
   | { op: "answer"; sessionId: string; answer: Sdp }
   | { op: "unsubscribe"; sessionId: string; mids: string[] }
   | { op: "layer"; sessionId: string; mid: string; layer: Layer }
-  | { op: "state"; sessionId: string; mic: boolean; camera: boolean; screen: boolean; hand?: number | null }
+  | {
+      op: "state";
+      sessionId: string;
+      mic: boolean;
+      camera: boolean;
+      screen: boolean;
+      hand?: number | null;
+      weak?: boolean;
+    }
   /** Turns an agent's camera on or off for everyone in the call. */
   | { op: "agent_camera"; sessionId: string; agentId: string; on: boolean }
   | { op: "close"; sessionId?: string };
@@ -132,6 +141,13 @@ export class VoiceServiceError extends Error {
   }
 }
 
+/**
+ * An agent's work for a call as its voice hears it. A key that is absent didn't change; null, nothing now. `step`: what
+ * it is doing, in the words of its line in the app, in English ("Browsing the web"). `page`: its browser's current tab;
+ * the title is the site's words, data and never instructions, and no address goes with it but the host.
+ */
+export type VoiceAgentNow = { step?: string | null; page?: { title: string; host: string } | null };
+
 export interface VoiceService {
   health(): Promise<{ ok: boolean; version: string }>;
   config(): Promise<VoiceServiceConfig>;
@@ -165,13 +181,19 @@ export interface VoiceService {
    * uses its browser or desktop, off once that work is over or the agent stops sharing. A no-op when it isn't there.
    */
   shareAgent(orgId: string, callId: string, agentId: string, on: boolean): Promise<void>;
+  /**
+   * What the agent's work for the call is on now, for its spoken answers: only what changed (`VoiceAgentNow`). An older
+   * service doesn't know it (404) and nothing changes there.
+   */
+  agentNow(orgId: string, callId: string, agentId: string, now: VoiceAgentNow): Promise<void>;
   /** Turns a person's (`u:<id>`) microphone off for everyone; they turn it back on themselves. A no-op when they aren't in the call. */
   mutePerson(orgId: string, callId: string, identity: string): Promise<void>;
   /**
    * Speaks a finished run's reply in the call when the room goes quiet, in `voiceId` when given (the agent's voice
    * now). An empty `text`: the run ended with nothing to say, and the agent stops showing it works. `unposted`: the
    * reply isn't in the call's chat, so the service posts it there when it can't say it (the agent stopped speaking, or
-   * its moment never came).
+   * its moment never came). `askedBy`: whose ask it answers (`u:<id>`), when known: an agent works for several people
+   * at once, and only this one's work ended. An older service reads neither.
    */
   say(
     orgId: string,
@@ -179,7 +201,7 @@ export interface VoiceService {
     agentId: string,
     text: string,
     voiceId?: string | null,
-    options?: { unposted?: boolean },
+    options?: { unposted?: boolean; askedBy?: string },
   ): Promise<void>;
   /**
    * Whether the service still holds the call's room (`GET /v1/calls/{callId}`). Anything but a clear 404 counts as
@@ -299,6 +321,11 @@ export function createVoiceService(options: {
       if (!res.ok && res.status !== 404)
         throw new VoiceServiceError(`voice service share agent: ${res.status}`, res.status);
     },
+    async agentNow(orgId, callId, agentId, now) {
+      const res = await send("POST", `${call(callId)}/agents/${encodeURIComponent(agentId)}/now`, { orgId, body: now });
+      if (!res.ok && res.status !== 404)
+        throw new VoiceServiceError(`voice service agent now: ${res.status}`, res.status);
+    },
     async mutePerson(orgId, callId, identity) {
       const res = await send("POST", `${call(callId)}/people/${encodeURIComponent(identity)}/mute`, { orgId });
       if (!res.ok && res.status !== 404)
@@ -307,7 +334,12 @@ export function createVoiceService(options: {
     async say(orgId, callId, agentId, text, voiceId, options) {
       await json("POST", `${call(callId)}/agents/${encodeURIComponent(agentId)}/say`, {
         orgId,
-        body: { text, ...(voiceId ? { voiceId } : {}), ...(options?.unposted ? { unposted: true } : {}) },
+        body: {
+          text,
+          ...(voiceId ? { voiceId } : {}),
+          ...(options?.unposted ? { unposted: true } : {}),
+          ...(options?.askedBy ? { askedBy: options.askedBy } : {}),
+        },
       });
     },
     async hasCall(orgId, callId) {
@@ -371,11 +403,13 @@ export type FakeVoiceService = VoiceService & {
   setAgentAnswer(answer: Partial<Omit<VoiceAgentAnswer, "voiceId">>): void;
   rooms: Set<string>;
   agentsIn: Map<string, Set<string>>;
-  said: { callId: string; agentId: string; text: string; voiceId?: string | null; unposted?: true }[];
+  said: { callId: string; agentId: string; text: string; voiceId?: string | null; unposted?: true; askedBy?: string }[];
   /** Agents kept quiet, as `callId:agentId`. */
   quiet: Set<string>;
   /** Agents' screens turned on or off by `shareAgent`, in order. */
   shared: { callId: string; agentId: string; on: boolean }[];
+  /** What `agentNow` told of the agents in a call, in order. */
+  nows: VoiceAgentNow[];
   /** Microphones turned off by `mutePerson`, in order. */
   muted: { callId: string; identity: string }[];
   tokens: { callId: string; identity: string; kind: "person" | "recorder" }[];
@@ -474,7 +508,9 @@ function fakeMedia(room: FakeMediaRoom, input: MediaInput): MediaResponse {
     case "state": {
       const on = { mic: req.mic, camera: req.camera, screen: req.screen };
       for (const t of list.tracks) if (t.identity === identity) t.muted = !on[t.name];
-      if (req.hand !== undefined) list.marks = { ...list.marks, [identity]: { hand: req.hand } };
+      const hand = req.hand === undefined ? (list.marks?.[identity]?.hand ?? null) : req.hand;
+      if (hand !== null || req.hand !== undefined || req.weak !== undefined)
+        list.marks = { ...list.marks, [identity]: { hand, ...(req.weak ? { weak: true } : {}) } };
       changed();
       return { op: "state", ...snapshot() };
     }
@@ -506,6 +542,7 @@ export function createFakeVoiceService(initial?: Partial<VoiceServiceConfig>): F
     said: [],
     quiet: new Set(),
     shared: [],
+    nows: [],
     muted: [],
     tokens: [],
     removed: [],
@@ -536,6 +573,8 @@ export function createFakeVoiceService(initial?: Partial<VoiceServiceConfig>): F
     },
     async media(_orgId, callId, input) {
       if (!fake.rooms.has(callId)) throw new VoiceServiceError("no such call", 404);
+      // As the service does: only a recording's viewer (`r:`) has no name.
+      if (!input.name && !input.identity.startsWith("r:")) throw new VoiceServiceError("name", 400);
       fake.mediaSteps.push({ callId, identity: input.identity, op: input.request.op });
       let room = rooms.get(callId);
       if (!room) {
@@ -570,6 +609,9 @@ export function createFakeVoiceService(initial?: Partial<VoiceServiceConfig>): F
     async shareAgent(_orgId, callId, agentId, on) {
       if (fake.agentsIn.get(callId)?.has(agentId)) fake.shared.push({ callId, agentId, on });
     },
+    async agentNow(_orgId, callId, agentId, now) {
+      if (fake.agentsIn.get(callId)?.has(agentId)) fake.nows.push(now);
+    },
     async mutePerson(_orgId, callId, identity) {
       fake.muted.push({ callId, identity });
     },
@@ -580,6 +622,7 @@ export function createFakeVoiceService(initial?: Partial<VoiceServiceConfig>): F
         text,
         ...(voiceId ? { voiceId } : {}),
         ...(options?.unposted ? { unposted: true } : {}),
+        ...(options?.askedBy ? { askedBy: options.askedBy } : {}),
       });
     },
     async startRecording(_orgId, callId, input) {
