@@ -167,6 +167,7 @@ function useHave(f: Flow, one: Agent) {
     notes: view ? existingNotes(t, view, stored) : [],
     loading: (!view && !gates.failed) || credentials.isLoading,
     failed: gates.failed || (credentials.isError && !credentials.data),
+    error: gates.error ?? credentials.error,
     retry: () => {
       if (gates.failed) gates.retry();
       if (credentials.isError) void credentials.refetch();
@@ -182,7 +183,7 @@ function useHave(f: Flow, one: Agent) {
 /** Few rows by whose they are, many the three with most room and a row to the rest, then a new one. */
 function ForAgent({ f, one }: { f: Flow; one: Agent }) {
   const { t } = useTranslation();
-  const { rows, notes, loading, failed, retry, at, edition, busy, now, pick } = useHave(f, one);
+  const { rows, notes, loading, failed, error, retry, at, edition, busy, now, pick } = useHave(f, one);
   if (now) return <AgentThinks f={f} agent={one} now={now} />;
   const layout = haveLayout(rows, notes);
   const row = (r: HaveRow) => <AiRow key={r.key} row={r} disabled={dims(r, at)} onPress={() => pick(r.row)} />;
@@ -196,7 +197,7 @@ function ForAgent({ f, one }: { f: Flow; one: Agent }) {
         <SkeletonList rows={4} />
       ) : (
         <Locked when={busy}>
-          {failed ? <LoadFailed onRetry={retry} /> : null}
+          {failed ? <LoadFailed error={error} onRetry={retry} /> : null}
           {layout.best ? (
             <>
               <GroupedHeader>{t("connectAi.chat.best")}</GroupedHeader>
@@ -235,7 +236,7 @@ function ForAgent({ f, one }: { f: Flow; one: Agent }) {
 
 function AllHave({ f, one }: { f: Flow; one: Agent }) {
   const { t } = useTranslation();
-  const { rows, notes, loading, failed, retry, at, busy, now, pick } = useHave(f, one);
+  const { rows, notes, loading, failed, error, retry, at, busy, now, pick } = useHave(f, one);
   if (now) return <AgentThinks f={f} agent={one} now={now} />;
   const { groups } = haveLayout(rows, notes, true);
   return (
@@ -247,10 +248,10 @@ function AllHave({ f, one }: { f: Flow; one: Agent }) {
       {loading ? (
         <SkeletonList rows={5} />
       ) : failed && rows.length === 0 ? (
-        <LoadFailed onRetry={retry} />
+        <LoadFailed error={error} onRetry={retry} />
       ) : (
         <Locked when={busy}>
-          {failed ? <LoadFailed onRetry={retry} /> : null}
+          {failed ? <LoadFailed error={error} onRetry={retry} /> : null}
           <PickList
             options={groups.flatMap((g) =>
               g.rows.map((r) => ({
@@ -306,7 +307,7 @@ function ForAny({ f }: { f: Flow }) {
         <SkeletonList rows={4} />
       ) : (
         <>
-          {gates.failed ? <LoadFailed onRetry={gates.retry} /> : null}
+          {gates.failed ? <LoadFailed error={gates.error} onRetry={gates.retry} /> : null}
           {first ? (
             <>
               <GroupedHeader>{first.group.label}</GroupedHeader>

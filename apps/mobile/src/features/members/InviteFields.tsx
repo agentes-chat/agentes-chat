@@ -158,6 +158,7 @@ export function useStartFields(
   const waiting = failed.length ? (
     <LoadFailed
       key="failed"
+      error={failed[0]?.error}
       onRetry={() => {
         for (const q of failed) void q.refetch();
       }}

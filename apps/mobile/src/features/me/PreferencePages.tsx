@@ -138,7 +138,7 @@ export function NotificationsPage() {
           <SkeletonList rows={4} />
         </>
       ) : prefs.isError && !prefs.data ? (
-        <LoadFailed onRetry={() => void prefs.refetch()} />
+        <LoadFailed error={prefs.error} onRetry={() => void prefs.refetch()} />
       ) : null}
       {prefs.data ? (
         <>

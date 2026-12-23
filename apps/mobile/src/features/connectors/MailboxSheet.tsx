@@ -58,7 +58,7 @@ export function MailboxSheet({ accountId }: { accountId: string }) {
   // The shape of what is coming, never a bare spinner; one that didn't load says so.
   if (!account)
     return accounts.isError ? (
-      <LoadFailed onRetry={() => void accounts.refetch()} />
+      <LoadFailed error={accounts.error} onRetry={() => void accounts.refetch()} />
     ) : accounts.data ? (
       <EmptyState size="inline" title={t("common.gone")} />
     ) : (

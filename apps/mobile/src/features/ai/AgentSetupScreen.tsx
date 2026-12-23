@@ -236,6 +236,7 @@ export function AgentSetupScreen({
         <SkeletonList rows={4} />
       ) : !setup || preview.isError ? (
         <LoadFailed
+          error={preview.error ?? brain.error ?? ai.error}
           onRetry={() => {
             // The preview is asked again only once there is a setup to preview (a refetch ignores `enabled`).
             if (setup) void preview.refetch();

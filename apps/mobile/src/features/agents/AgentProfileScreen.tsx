@@ -652,7 +652,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
         </>
       ) : forYou.isError ? (
         // What didn't load is never "Nothing yet": what happened, and the way to ask again.
-        <LoadFailed onRetry={() => void forYou.refetch()} />
+        <LoadFailed error={forYou.error} onRetry={() => void forYou.refetch()} />
       ) : null}
       <PerformanceSection orgId={orgId} agentId={id} enabled={decides} />
     </TabPage>
@@ -678,7 +678,9 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
           </GroupedList>
         </>
       ) : null}
-      {access.isError && !access.data ? <LoadFailed onRetry={() => void access.refetch()} /> : null}
+      {access.isError && !access.data ? (
+        <LoadFailed error={access.error} onRetry={() => void access.refetch()} />
+      ) : null}
       {access.data || mailboxes.length > 0 ? (
         <>
           <GroupedHeader>{t("mobile.agent.canUse")}</GroupedHeader>
@@ -896,7 +898,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
   const memoryFailed = (
     <>
       <GroupedHeader>{t("mobile.intentAgents.knows.title", agentGrammar(name))}</GroupedHeader>
-      <LoadFailed onRetry={() => void knows.refetch()} />
+      <LoadFailed error={knows.error} onRetry={() => void knows.refetch()} />
     </>
   );
   const memoryView = (
@@ -1284,7 +1286,7 @@ export function AlwaysApproved({ agentId, name, mayRemove }: { agentId: string; 
     return rules.isError ? (
       <>
         <GroupedHeader>{t("agentPage.access.always.title")}</GroupedHeader>
-        <LoadFailed onRetry={() => void rules.refetch()} />
+        <LoadFailed error={rules.error} onRetry={() => void rules.refetch()} />
       </>
     ) : null;
   return (
@@ -1355,7 +1357,7 @@ function GivenRules({ agentId, name, rightHand }: { agentId: string; name: strin
     return memory.isError && !memory.data ? (
       <>
         <GroupedHeader>{t("agentPage.memory.rules")}</GroupedHeader>
-        <LoadFailed onRetry={() => void memory.refetch()} />
+        <LoadFailed error={memory.error} onRetry={() => void memory.refetch()} />
       </>
     ) : null;
   const ask = (m: Memory) =>
@@ -1434,7 +1436,7 @@ function Notebook({ agentId, name }: { agentId: string; name: string }) {
     return (
       <>
         <GroupedHeader>{title}</GroupedHeader>
-        <LoadFailed onRetry={() => void notebook.refetch()} />
+        <LoadFailed error={notebook.error} onRetry={() => void notebook.refetch()} />
       </>
     );
   const pages = notebookPages(notebook.data);

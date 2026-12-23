@@ -388,7 +388,7 @@ function Apps() {
         <SkeletonList rows={4} />
       ) : catalogFailed ? (
         // A catalog that didn't load is not an empty one: what happened, and the way to ask again.
-        <LoadFailed onRetry={() => void catalog.refetch()} size="panel" />
+        <LoadFailed error={catalog.error} onRetry={() => void catalog.refetch()} size="panel" />
       ) : (
         <>
           {/* The way to the app store, with how many apps wait there, as the web's band over what is connected. */}
@@ -517,7 +517,7 @@ function Category({ category, personal }: { category: string; personal: boolean 
       {catalog.isLoading || connections.isLoading || servers.isLoading ? (
         <SkeletonList rows={4} />
       ) : catalog.isError && !catalog.data ? (
-        <LoadFailed onRetry={() => void catalog.refetch()} />
+        <LoadFailed error={catalog.error} onRetry={() => void catalog.refetch()} />
       ) : rows.length === 0 ? (
         <EmptyState size="inline" title={t("connectors.emptyCategory")} />
       ) : (

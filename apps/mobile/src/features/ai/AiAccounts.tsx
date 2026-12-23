@@ -257,7 +257,7 @@ export function OlderAccounts({ keyRows }: { keyRows: KeyRowsView }) {
           })}
         </OrderSection>
       ))}
-      {order.isError && !order.data ? <LoadFailed onRetry={() => void order.refetch()} /> : null}
+      {order.isError && !order.data ? <LoadFailed error={order.error} onRetry={() => void order.refetch()} /> : null}
       {keyRows.rows.length > 0 ? (
         <>
           <GroupedHeader>{t("settings.keysTitle")}</GroupedHeader>
@@ -513,7 +513,7 @@ export function RenameAiAccountScreen({ machineId, accountId }: { machineId: str
       {ai.isPending ? (
         <SkeletonList rows={1} />
       ) : !ai.data ? (
-        <LoadFailed onRetry={() => void ai.refetch()} />
+        <LoadFailed error={ai.error} onRetry={() => void ai.refetch()} />
       ) : !account ? (
         <EmptyState size="inline" title={t("common.gone")} />
       ) : (

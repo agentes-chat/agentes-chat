@@ -171,7 +171,7 @@ function MachinePage({ machineId }: { machineId: string }) {
         {machines.isLoading ? (
           <SkeletonList rows={4} />
         ) : machines.isError && !machines.data ? (
-          <LoadFailed onRetry={() => void machines.refetch()} />
+          <LoadFailed error={machines.error} onRetry={() => void machines.refetch()} />
         ) : (
           <View style={styles.missing}>
             <EmptyState title={t("machines.page.notFound")} subtitle={t("machines.page.notFoundText")} />
@@ -512,7 +512,7 @@ function MachineSubPage({
       ) : machines.isLoading ? (
         <SkeletonList rows={4} />
       ) : machines.isError && !machines.data ? (
-        <LoadFailed onRetry={() => void machines.refetch()} />
+        <LoadFailed error={machines.error} onRetry={() => void machines.refetch()} />
       ) : (
         <View style={styles.missing}>
           <EmptyState title={t("machines.page.notFound")} subtitle={t("machines.page.notFoundText")} />
@@ -1005,11 +1005,12 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
     })),
   });
   /** One read per agent: the rows' shape until they are all in, or the way to ask again; "nobody" only after. */
-  const reading = (reads: { isError: boolean; isPending: boolean; refetch: () => unknown }[]) => {
+  const reading = (reads: { isError: boolean; error: unknown; isPending: boolean; refetch: () => unknown }[]) => {
     const lost = reads.filter((q) => q.isError);
     if (lost.length > 0)
       return (
         <LoadFailed
+          error={lost[0]?.error}
           onRetry={() => {
             for (const q of lost) void q.refetch();
           }}
@@ -1364,7 +1365,9 @@ export function FolderScreen({ machineId, path }: { machineId: string; path: str
     <SettingsPage title={folder}>
       <GroupedFooter>{path}</GroupedFooter>
       {machines.isLoading ? <SkeletonList rows={2} /> : null}
-      {machines.isError && !machines.data ? <LoadFailed onRetry={() => void machines.refetch()} /> : null}
+      {machines.isError && !machines.data ? (
+        <LoadFailed error={machines.error} onRetry={() => void machines.refetch()} />
+      ) : null}
       {machines.data && !grant ? <EmptyState size="inline" title={t("common.gone")} /> : null}
       {grant && m && canReduceAccess(m) ? (
         <>

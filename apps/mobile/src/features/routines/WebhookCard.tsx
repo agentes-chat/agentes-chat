@@ -79,7 +79,11 @@ export function WebhookCard({ routine: r, runs }: { routine: Routine; runs: Rout
     return (
       <>
         <GroupedHeader>{t("routines.webhook.address")}</GroupedHeader>
-        {hook.isError ? <LoadFailed onRetry={() => void hook.refetch()} /> : <SkeletonList rows={2} />}
+        {hook.isError ? (
+          <LoadFailed error={hook.error} onRetry={() => void hook.refetch()} />
+        ) : (
+          <SkeletonList rows={2} />
+        )}
       </>
     );
   }

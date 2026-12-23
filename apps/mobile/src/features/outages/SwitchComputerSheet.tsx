@@ -44,7 +44,7 @@ export function SwitchComputerSheet({ machineId, onClose }: { machineId: string;
 
   let body: ReactNode;
   if (!q.data) {
-    body = q.isError ? <LoadFailed onRetry={() => void q.refetch()} /> : <SkeletonList rows={3} />;
+    body = q.isError ? <LoadFailed error={q.error} onRetry={() => void q.refetch()} /> : <SkeletonList rows={3} />;
   } else if (!outage || outage.agents.length === 0) {
     body = (
       <>

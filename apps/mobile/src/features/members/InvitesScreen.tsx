@@ -159,7 +159,7 @@ function Invites() {
       <MembersFullNote />
       {failedToLoad ? (
         // A list that didn't load is not an empty one: what happened, and the way to ask again.
-        <LoadFailed onRetry={retry} />
+        <LoadFailed error={requests.error ?? links.error ?? invitations.error} onRetry={retry} />
       ) : !loaded ? (
         // The rows' shape while they load: nothing jumps when they come.
         <>

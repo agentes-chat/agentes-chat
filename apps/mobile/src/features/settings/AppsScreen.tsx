@@ -28,7 +28,11 @@ export function AppsScreen() {
   if (!list.data) {
     return (
       <SettingsPage title={title}>
-        {list.isError ? <LoadFailed onRetry={() => void list.refetch()} /> : <SkeletonList rows={4} />}
+        {list.isError ? (
+          <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
+        ) : (
+          <SkeletonList rows={4} />
+        )}
       </SettingsPage>
     );
   }

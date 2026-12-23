@@ -89,7 +89,7 @@ export function LinkedAccountsPage() {
       {links.data ? (
         surfacesOf(links.data).map((entry) => <SurfaceLinkRow key={entry.id} entry={entry} />)
       ) : links.isError ? (
-        <LoadFailed onRetry={() => void links.refetch()} />
+        <LoadFailed error={links.error} onRetry={() => void links.refetch()} />
       ) : links.isLoading ? (
         <SkeletonList rows={3} />
       ) : null}

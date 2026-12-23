@@ -58,7 +58,7 @@ export function WikiGitSyncScreen() {
   if (config.isError && !config.data)
     return (
       <SettingsPage title={title}>
-        <LoadFailed onRetry={() => void config.refetch()} />
+        <LoadFailed error={config.error} onRetry={() => void config.refetch()} />
       </SettingsPage>
     );
   const submit = (command: WikiGitAction) =>
@@ -117,7 +117,7 @@ function Setup({ orgId, busy, submit }: Controls & { orgId: string }) {
   if (form.connections.isError)
     return (
       <SettingsPage title={title}>
-        <LoadFailed onRetry={() => void form.connections.refetch()} />
+        <LoadFailed error={form.connections.error} onRetry={() => void form.connections.refetch()} />
       </SettingsPage>
     );
   if (!form.accounts.length)
@@ -367,7 +367,11 @@ function Review({ orgId, id, ...controls }: ReviewControls & { orgId: string; id
   if (!detail.data)
     return (
       <SettingsPage title={t("wiki.gitSync.resolve")} action={{ label: t("common.back"), onPress: controls.back }}>
-        {detail.isError ? <LoadFailed onRetry={() => void detail.refetch()} /> : <SkeletonList rows={3} />}
+        {detail.isError ? (
+          <LoadFailed error={detail.error} onRetry={() => void detail.refetch()} />
+        ) : (
+          <SkeletonList rows={3} />
+        )}
       </SettingsPage>
     );
   return <Resolve conflict={detail.data} {...controls} />;

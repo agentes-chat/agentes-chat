@@ -115,7 +115,9 @@ export function MemoryScreen({ agent: initialAgent }: { agent?: string } = {}) {
       ) : null}
       {/* Loading: the rows' own shape; failed: what happened and the way to ask again. */}
       {memories.isLoading ? <SkeletonList rows={4} /> : null}
-      {memories.isError && !memories.data ? <LoadFailed onRetry={() => void memories.refetch()} size="page" /> : null}
+      {memories.isError && !memories.data ? (
+        <LoadFailed error={memories.error} onRetry={() => void memories.refetch()} size="page" />
+      ) : null}
       {memories.isSuccess && (memories.data ?? []).length === 0 ? (
         <FirstUse
           place="memory"
@@ -216,6 +218,7 @@ function RightHandLearning({ agentId }: { agentId: string }) {
   if (lost.length > 0)
     return (
       <LoadFailed
+        error={lost[0]?.error}
         onRetry={() => {
           for (const q of lost) void q.refetch();
         }}
@@ -307,7 +310,7 @@ function MemoryDetail({ id }: { id: string }) {
           {memories.isLoading ? (
             <SkeletonList rows={3} />
           ) : memories.isError && !memories.data ? (
-            <LoadFailed onRetry={() => void memories.refetch()} size="page" />
+            <LoadFailed error={memories.error} onRetry={() => void memories.refetch()} size="page" />
           ) : (
             <EmptyState size="page" icon="brain" title={t("mobile.memory.gone")} />
           )}

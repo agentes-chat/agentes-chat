@@ -418,7 +418,7 @@ export function GeneralScreen() {
       {/* The form fills from the settings: until they come, the rows' shape (typing into an empty form would be lost). */}
       {!settings.data ? (
         settings.isError ? (
-          <LoadFailed onRetry={() => void settings.refetch()} />
+          <LoadFailed error={settings.error} onRetry={() => void settings.refetch()} />
         ) : (
           <SkeletonList rows={3} />
         )
@@ -488,7 +488,7 @@ function TeamMemoryList() {
       <>
         <Gap />
         <GroupedHeader>{t("teamMemory.title")}</GroupedHeader>
-        <LoadFailed onRetry={() => void list.refetch()} />
+        <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
       </>
     ) : null;
   const fix = (m: Memory) =>
@@ -543,7 +543,7 @@ function UsageStatistics() {
     return telemetry.isError ? (
       <>
         <GroupedHeader>{t("settings.telemetry.title")}</GroupedHeader>
-        <LoadFailed onRetry={() => void telemetry.refetch()} />
+        <LoadFailed error={telemetry.error} onRetry={() => void telemetry.refetch()} />
       </>
     ) : null;
   // What is being saved shows at once: the switch moves as it is tapped, not when the server answers.
@@ -616,7 +616,7 @@ export function TelemetryScreen() {
           </ScrollView>
         </GroupedList>
       ) : telemetry.isError ? (
-        <LoadFailed onRetry={() => void refetch()} />
+        <LoadFailed error={telemetry.error} onRetry={() => void refetch()} />
       ) : telemetry.isLoading ? (
         <SkeletonList rows={3} />
       ) : null}

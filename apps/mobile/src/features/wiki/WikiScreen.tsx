@@ -371,7 +371,7 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
       ) : null}
       {/* Loading: the rows' own shape; failed: what happened and the way to ask again. */}
       {tree.isLoading ? <SkeletonList rows={5} /> : null}
-      {failed ? <LoadFailed onRetry={() => void tree.refetch()} size="page" /> : null}
+      {failed ? <LoadFailed error={tree.error} onRetry={() => void tree.refetch()} size="page" /> : null}
       {empty ? (
         <FirstUse
           place="wiki"
@@ -836,7 +836,7 @@ export function WikiPageScreen({ slug }: { slug: string }) {
                 : {})}
             />
           ) : (
-            <LoadFailed onRetry={() => void page.refetch()} />
+            <LoadFailed error={page.error} onRetry={() => void page.refetch()} />
           )
         ) : null}
         {p ? (
@@ -1076,7 +1076,9 @@ export function WikiHistoryScreen({ slug }: { slug: string }) {
       ) : null}
       {/* Loading: the rows' own shape; failed: what happened and the way to ask again. */}
       {history.isLoading ? <SkeletonList rows={4} /> : null}
-      {history.isError && !history.data ? <LoadFailed onRetry={() => void history.refetch()} /> : null}
+      {history.isError && !history.data ? (
+        <LoadFailed error={history.error} onRetry={() => void history.refetch()} />
+      ) : null}
       {(history.data ?? []).map((v, i) => {
         const person = v.author.onBehalfOf ? dir.memberById.get(v.author.onBehalfOf)?.name : undefined;
         const who = person ? t("wiki.byFor", { name: dir.nameOf(v.author), person }) : dir.nameOf(v.author);
@@ -1164,7 +1166,11 @@ export function WikiMoveScreen({ slug }: { slug: string }) {
   if (!p)
     return (
       <SettingsPage title={t("wiki.renameOrMove")}>
-        {page.isError ? <LoadFailed onRetry={() => void page.refetch()} /> : <SkeletonList rows={2} />}
+        {page.isError ? (
+          <LoadFailed error={page.error} onRetry={() => void page.refetch()} />
+        ) : (
+          <SkeletonList rows={2} />
+        )}
       </SettingsPage>
     );
   return (

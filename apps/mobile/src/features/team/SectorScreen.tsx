@@ -180,7 +180,7 @@ export function SectorScreen({ id }: { id: string }) {
         ) : groups.data ? (
           <EmptyState size="page" title={t("common.gone")} />
         ) : (
-          <LoadFailed onRetry={() => void groups.refetch()} size="page" />
+          <LoadFailed error={groups.error} onRetry={() => void groups.refetch()} size="page" />
         )}
       </SettingsPage>
     );

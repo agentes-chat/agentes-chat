@@ -111,6 +111,7 @@ export function MergeReposScreen({ agentId }: { agentId: string }) {
       {failed ? (
         // What didn't load is never an empty list: what happened, and the way to ask again.
         <LoadFailed
+          error={merge.error ?? reach.error}
           onRetry={() => {
             void merge.refetch();
             void reach.refetch();

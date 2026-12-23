@@ -40,7 +40,11 @@ export function IntegrationsScreen() {
   if (!list.data) {
     return (
       <SettingsPage title={title}>
-        {list.isError ? <LoadFailed onRetry={() => void list.refetch()} /> : <SkeletonList rows={3} />}
+        {list.isError ? (
+          <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
+        ) : (
+          <SkeletonList rows={3} />
+        )}
       </SettingsPage>
     );
   }

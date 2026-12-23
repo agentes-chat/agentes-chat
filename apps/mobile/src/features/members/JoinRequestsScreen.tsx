@@ -78,6 +78,7 @@ export function JoinRequestsScreen({ focus }: { focus?: string | undefined }) {
     body =
       list.isError || roles.isError ? (
         <LoadFailed
+          error={list.error ?? roles.error}
           onRetry={() => {
             if (list.isError) void list.refetch();
             if (roles.isError) void roles.refetch();

@@ -164,7 +164,7 @@ function IssueView({ number, focusId }: { number: number; focusId: string | null
           {gone ? (
             <EmptyState size="page" icon="issue" title={t("issues.notFound")} />
           ) : issue.isError ? (
-            <LoadFailed onRetry={() => void issue.refetch()} />
+            <LoadFailed error={issue.error} onRetry={() => void issue.refetch()} />
           ) : (
             // Loading: the rows' own shape, never a spinner.
             <SkeletonList rows={3} />

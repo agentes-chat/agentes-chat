@@ -159,7 +159,7 @@ function ScriptCode({
       </Text>
       {summary ? <Text tone="muted">{summary}</Text> : null}
       {code.isError ? (
-        <LoadFailed onRetry={() => void code.refetch()} />
+        <LoadFailed error={code.error} onRetry={() => void code.refetch()} />
       ) : code.data === undefined ? (
         <SkeletonList rows={3} />
       ) : code.data ? (

@@ -40,7 +40,7 @@ export function VaultConnectionScreen({ id }: { id: string }) {
     return (
       <SettingsPage title={t("settings.section.vault")}>
         {vault.isError ? (
-          <LoadFailed onRetry={() => void vault.refetch()} />
+          <LoadFailed error={vault.error} onRetry={() => void vault.refetch()} />
         ) : vault.isSuccess && !vault.isFetching ? (
           // Gone only once the Vault is read again: a connection just made opens here while the Vault refetches.
           <View style={styles.note}>

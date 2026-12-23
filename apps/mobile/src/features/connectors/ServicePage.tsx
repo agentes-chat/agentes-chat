@@ -71,7 +71,7 @@ function Service({ id, personal: fromPersonal }: { id: string; personal: boolean
         {g.catalog.isLoading ? (
           <SkeletonList rows={4} />
         ) : g.catalog.isError ? (
-          <LoadFailed onRetry={() => void g.catalog.refetch()} />
+          <LoadFailed error={g.catalog.error} onRetry={() => void g.catalog.refetch()} />
         ) : (
           <EmptyState size="inline" title={t("mobile.connectors.page.missing")} />
         )}
@@ -293,7 +293,8 @@ function CodingActions({ app, g }: { app: CodingTile; g: Gallery }) {
     },
   }[app.provider];
   if (query.isLoading) return <SkeletonList rows={1} />;
-  if (query.isError && !query.data) return <LoadFailed onRetry={() => void query.refetch()} size="panel" />;
+  if (query.isError && !query.data)
+    return <LoadFailed error={query.error} onRetry={() => void query.refetch()} size="panel" />;
   const canAdd = !g.frozen && (computer ? g.pair : g.manages && !g.personal);
   if (!app.targets.length) {
     return (

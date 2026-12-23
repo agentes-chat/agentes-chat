@@ -84,7 +84,11 @@ export function EventWebhookSetup({ provider }: { provider: WebhookProvider }) {
     return (
       <>
         {title}
-        {query.isError ? <LoadFailed onRetry={() => void query.refetch()} /> : <SkeletonList rows={1} />}
+        {query.isError ? (
+          <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
+        ) : (
+          <SkeletonList rows={1} />
+        )}
       </>
     );
   return (

@@ -438,7 +438,7 @@ export function BlockScreen({ id, version }: { id: string; version?: number }) {
         <PushedHeader title="" />
         {query.isError ? (
           <View style={[styles.fill, styles.center]}>
-            <LoadFailed onRetry={() => void query.refetch()} />
+            <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
           </View>
         ) : (
           <PageBones />

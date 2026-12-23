@@ -111,7 +111,7 @@ function Mission({ id }: { id: string }) {
           {gone ? (
             <EmptyState size="page" icon="target" title={t("mobile.mission.notFound")} />
           ) : mission.isError ? (
-            <LoadFailed onRetry={() => void mission.refetch()} />
+            <LoadFailed error={mission.error} onRetry={() => void mission.refetch()} />
           ) : (
             // Loading: the rows' own shape, never a spinner.
             <SkeletonList rows={3} />

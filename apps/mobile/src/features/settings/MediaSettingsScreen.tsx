@@ -35,7 +35,11 @@ export function MediaSettingsScreen() {
   if (!settings.data) {
     return (
       <SettingsPage title={title}>
-        {settings.isError ? <LoadFailed onRetry={() => void settings.refetch()} /> : <SkeletonList rows={4} />}
+        {settings.isError ? (
+          <LoadFailed error={settings.error} onRetry={() => void settings.refetch()} />
+        ) : (
+          <SkeletonList rows={4} />
+        )}
       </SettingsPage>
     );
   }

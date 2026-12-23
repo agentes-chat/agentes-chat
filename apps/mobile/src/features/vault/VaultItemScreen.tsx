@@ -61,7 +61,7 @@ export function VaultItemScreen({ id }: { id: string }) {
             <Note icon="x">{t("mobile.vault.item.gone")}</Note>
           </View>
         ) : item.isError ? (
-          <LoadFailed onRetry={() => void item.refetch()} />
+          <LoadFailed error={item.error} onRetry={() => void item.refetch()} />
         ) : (
           <SkeletonList rows={4} />
         )}

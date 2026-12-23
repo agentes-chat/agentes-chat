@@ -810,7 +810,7 @@ function RunCalls({ routine: r, run: x, count }: { routine: Routine; run: Routin
       </Pressable>
       {open ? (
         calls.isError ? (
-          <LoadFailed onRetry={() => void calls.refetch()} />
+          <LoadFailed error={calls.error} onRetry={() => void calls.refetch()} />
         ) : !calls.data ? (
           <SkeletonList rows={1} />
         ) : (

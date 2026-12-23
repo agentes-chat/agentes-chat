@@ -148,7 +148,7 @@ export function AiAccountScreen({ accountId }: { accountId: string }) {
         ) : hub ? (
           <EmptyState size="inline" title={t("common.gone")} />
         ) : (
-          <LoadFailed onRetry={() => void ai.refetch()} />
+          <LoadFailed error={ai.error} onRetry={() => void ai.refetch()} />
         )}
       </SettingsPage>
     );
@@ -434,6 +434,7 @@ export function AccountAudienceScreen({
         <SkeletonList rows={4} />
       ) : !hub || !list.data ? (
         <LoadFailed
+          error={ai.error ?? list.error}
           onRetry={() => {
             if (!hub) void ai.refetch();
             if (!list.data) void list.refetch();
@@ -504,7 +505,7 @@ export function AccountOrderScreen() {
     <SettingsPage title={t("mobile.aiHub.order")} onRefresh={() => order.refetch()}>
       <GroupedFooter>{t("mobile.aiHub.orderSub")}</GroupedFooter>
       {order.isPending ? <SkeletonList rows={3} /> : null}
-      {order.isError && !order.data ? <LoadFailed onRetry={() => void order.refetch()} /> : null}
+      {order.isError && !order.data ? <LoadFailed error={order.error} onRetry={() => void order.refetch()} /> : null}
       {order.isSuccess && groups.length === 0 ? <GroupedFooter>{t("mobile.aiHub.noOrder")}</GroupedFooter> : null}
       {groups.map((g) => {
         const rows = draft?.group === groupKey(g) ? draft.rows : orderRows(g);

@@ -185,7 +185,7 @@ function Store({ personal: asked, fromApps }: { personal: boolean | undefined; f
         <SkeletonList rows={4} />
       ) : catalogFailed ? (
         // A catalog that didn't load is not an empty one: what happened, and the way to ask again.
-        <LoadFailed onRetry={() => void catalog.refetch()} size="panel" />
+        <LoadFailed error={catalog.error} onRetry={() => void catalog.refetch()} size="panel" />
       ) : searching ? (
         <>
           {/* A pasted address connects a server by it, from the search itself. */}

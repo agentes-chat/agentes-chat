@@ -255,6 +255,7 @@ function FirstRunAppsStep() {
       <Gap />
       {failed.length > 0 ? (
         <LoadFailed
+          error={failed[0]?.error}
           onRetry={() => {
             for (const q of failed) void q.refetch();
           }}
@@ -374,7 +375,9 @@ function AppsStep({ agent }: { agent: Agent }) {
       {/* No lead sentence: a row that asks first says so on its level ("Read and write · asks for approval"). */}
       <Gap />
       {access.isPending ? <Bones /> : null}
-      {access.isError && !access.data ? <LoadFailed onRetry={() => void access.refetch()} /> : null}
+      {access.isError && !access.data ? (
+        <LoadFailed error={access.error} onRetry={() => void access.refetch()} />
+      ) : null}
       {access.isSuccess && ordered.length === 0 ? (
         <GroupedFooter>{t(modeKey(org, "agentSetup.apps.empty"), { org: org?.name ?? "" })}</GroupedFooter>
       ) : null}
@@ -475,6 +478,7 @@ function WhereStep({ agent }: { agent: Agent }) {
       <Gap />
       {ready ? null : (detail.isError && !detail.data) || visible.failed ? (
         <LoadFailed
+          error={detail.error}
           onRetry={() => {
             if (detail.isError) void detail.refetch();
             if (visible.failed) visible.retry();

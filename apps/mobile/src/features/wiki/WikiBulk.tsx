@@ -178,7 +178,7 @@ export function WikiTrashScreen() {
       </Text>
       {/* Loading: the rows' own shape; failed: what happened and the way to ask again; empty: says so. */}
       {trash.isLoading ? <SkeletonList rows={4} /> : null}
-      {trash.isError && !trash.data ? <LoadFailed onRetry={() => void trash.refetch()} /> : null}
+      {trash.isError && !trash.data ? <LoadFailed error={trash.error} onRetry={() => void trash.refetch()} /> : null}
       {trash.isSuccess && pages.length === 0 ? (
         <EmptyState size="panel" icon="trash" title={t("wiki.trash.none")} />
       ) : null}

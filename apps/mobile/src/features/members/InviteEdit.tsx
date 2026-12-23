@@ -139,7 +139,7 @@ export function EditLinkScreen() {
           </>
         ) : links.isError ? (
           // Not loaded is not gone: what happened, and the way to ask again.
-          <LoadFailed onRetry={() => void links.refetch()} />
+          <LoadFailed error={links.error} onRetry={() => void links.refetch()} />
         ) : (
           <GroupedFooter>{t("common.gone")}</GroupedFooter>
         )}
@@ -256,7 +256,7 @@ export function EditInvitationScreen() {
           </>
         ) : invitations.isError ? (
           // Not loaded is not gone: what happened, and the way to ask again.
-          <LoadFailed onRetry={() => void invitations.refetch()} />
+          <LoadFailed error={invitations.error} onRetry={() => void invitations.refetch()} />
         ) : (
           <GroupedFooter>{t("common.gone")}</GroupedFooter>
         )}

@@ -63,7 +63,7 @@ export function AgentsAiTab({ picks }: { picks: AgentPicks }) {
   const aiOf = useAgentAi(orgId);
   const [q, setQ] = useState("");
   if (agents.isPending || status.isPending || ai.isPending) return <SkeletonList rows={4} />;
-  if (!agents.data) return <LoadFailed onRetry={() => void agents.refetch()} />;
+  if (!agents.data) return <LoadFailed error={agents.error} onRetry={() => void agents.refetch()} />;
   const all = agents.data.filter((a) => a.listed !== false);
   if (all.length === 0) return <EmptyState size="panel" icon="members" title={t("aiFlow.noAgents")} />;
   const query = q.trim().toLowerCase();

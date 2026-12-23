@@ -216,7 +216,7 @@ export function DeleteAccountScreen() {
           </Card>
         ) : null}
         {plan.isError ? (
-          <LoadFailed onRetry={() => void plan.refetch()} />
+          <LoadFailed error={plan.error} onRetry={() => void plan.refetch()} />
         ) : !plan.data ? (
           <SkeletonList rows={2} />
         ) : blockers.length > 0 ? (

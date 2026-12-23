@@ -75,7 +75,7 @@ export function BrowserScreen({ profile }: { profile?: string }) {
     >
       <Gap />
       {list.isError && !list.data ? (
-        <LoadFailed onRetry={() => void list.refetch()} />
+        <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
       ) : profile ? (
         list.isLoading ? (
           <GroupedList>

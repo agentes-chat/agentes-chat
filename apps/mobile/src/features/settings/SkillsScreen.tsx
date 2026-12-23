@@ -234,7 +234,7 @@ export function SkillsScreen() {
           ) : null}
           <Gap />
           {skills.isLoading ? <SkeletonList rows={4} /> : null}
-          {failedToLoad ? <LoadFailed onRetry={() => void skills.refetch()} /> : null}
+          {failedToLoad ? <LoadFailed error={skills.error} onRetry={() => void skills.refetch()} /> : null}
           {none && scope === "personal" ? (
             <FirstUse
               place="skills"
@@ -464,7 +464,7 @@ export function SkillScreen({ id }: { id: string }) {
       toolbar={mode === "edit"}
     >
       {skill.isLoading ? <SkeletonList rows={3} /> : null}
-      {skill.isError && !s ? <LoadFailed onRetry={() => void skill.refetch()} /> : null}
+      {skill.isError && !s ? <LoadFailed error={skill.error} onRetry={() => void skill.refetch()} /> : null}
       {s ? (
         <>
           {via ? (
@@ -1026,7 +1026,7 @@ export function SkillChangeScreen({ id, changeId }: { id: string; changeId: stri
       ) : skill.isLoading ? (
         <SkeletonList rows={3} />
       ) : skill.isError ? (
-        <LoadFailed onRetry={() => void skill.refetch()} />
+        <LoadFailed error={skill.error} onRetry={() => void skill.refetch()} />
       ) : (
         <EmptyState size="inline" title={t("common.gone")} />
       )}

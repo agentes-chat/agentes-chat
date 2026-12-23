@@ -617,7 +617,7 @@ export function NewWidgetScreen({ dashboardId }: { dashboardId: string }) {
           ) : null}
         </GroupedList>
         {/* Without the boards there is nowhere to add it. */}
-        {list.isError && !list.data ? <LoadFailed onRetry={() => void list.refetch()} /> : null}
+        {list.isError && !list.data ? <LoadFailed error={list.error} onRetry={() => void list.refetch()} /> : null}
       </Locked>
     </SettingsPage>
   );

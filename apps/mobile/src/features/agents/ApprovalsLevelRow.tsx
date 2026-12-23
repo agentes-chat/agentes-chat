@@ -103,7 +103,8 @@ export function WorkspaceApprovalsRow() {
   const set = useSetWorkspaceApprovalsLevel(orgId);
   const level = (set.isPending ? set.variables?.level : undefined) ?? settings.data?.approvalsLevel ?? "risky";
   const title = t("approvalsLevel.title");
-  if (settings.isError && !settings.data) return <LoadFailed onRetry={() => void settings.refetch()} />;
+  if (settings.isError && !settings.data)
+    return <LoadFailed error={settings.error} onRetry={() => void settings.refetch()} />;
   const own = ownApprovalsCount(agents);
   const choose = async () => {
     const picked = await pickOne({

@@ -38,7 +38,7 @@ export function DeviceAudienceScreen({ deviceId }: { deviceId: string }) {
             </GroupedList>
           </>
         ) : list.isError && !list.data ? (
-          <LoadFailed onRetry={() => void list.refetch()} />
+          <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
         ) : (
           <EmptyState title={t("mobile.devices.page.notFound")} subtitle={t("mobile.devices.page.notFoundText")} />
         )}

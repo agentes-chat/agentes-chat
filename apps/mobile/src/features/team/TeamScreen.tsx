@@ -129,6 +129,7 @@ export function TeamScreen() {
       {lost.length > 0 ? (
         // A team that didn't load is not an empty one: what happened, and the way to ask again.
         <LoadFailed
+          error={lost[0]?.error}
           onRetry={() => {
             for (const q of lost) void q.refetch();
           }}
@@ -239,7 +240,7 @@ function TeamBody({
         <SectionHeader title={t("team.view.sectors")} {...(sectors.length > 0 ? { count: sectors.length } : {})} />
       ) : null}
       {groups.isError && !groups.data ? (
-        <LoadFailed onRetry={() => void groups.refetch()} />
+        <LoadFailed error={groups.error} onRetry={() => void groups.refetch()} />
       ) : !groups.data ? null : sectors.length === 0 ? (
         // What setores give, and the first one for who may make it (the bar's "+" too).
         <EmptyState

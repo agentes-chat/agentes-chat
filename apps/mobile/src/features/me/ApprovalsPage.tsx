@@ -164,7 +164,7 @@ export function ApprovalsPage() {
           )}
         </>
       ) : covers.isError ? (
-        <LoadFailed onRetry={() => void covers.refetch()} />
+        <LoadFailed error={covers.error} onRetry={() => void covers.refetch()} />
       ) : (
         <SkeletonList rows={3} />
       )}

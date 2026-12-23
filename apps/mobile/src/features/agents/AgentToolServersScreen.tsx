@@ -50,7 +50,7 @@ export function AgentToolServersScreen({ agentId, server }: { agentId: string; s
         ) : pc.isLoading ? (
           <SkeletonList rows={3} />
         ) : pc.isError && !pc.data ? (
-          <LoadFailed onRetry={() => void pc.refetch()} />
+          <LoadFailed error={pc.error} onRetry={() => void pc.refetch()} />
         ) : (
           <EmptyState icon="plug" title={t("common.gone")} />
         )}

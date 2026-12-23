@@ -9,6 +9,6 @@ export function AgentMissing() {
   const { t } = useTranslation();
   const agents = useAllAgents(useOrgId());
   if (agents.data) return <EmptyState icon="agent" title={t("mobile.agentEdit.missing")} />;
-  if (agents.isError) return <LoadFailed onRetry={() => void agents.refetch()} />;
+  if (agents.isError) return <LoadFailed error={agents.error} onRetry={() => void agents.refetch()} />;
   return <SkeletonList rows={3} />;
 }

@@ -185,7 +185,7 @@ export function PinScreen() {
               <GroupedList>
                 {/* With My Home alone, nothing to pick: the row says where it goes. */}
                 {list.isError && !list.data ? (
-                  <LoadFailed onRetry={() => void list.refetch()} />
+                  <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
                 ) : (
                   <GroupedRow
                     label={t("dashboards.newWidget.destination")}

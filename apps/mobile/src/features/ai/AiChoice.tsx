@@ -204,7 +204,7 @@ export function AiChoiceFields({
     active && state.sandboxPartial(active)
       ? { name: t("common.about", { label: t("mobile.aiHub.choice.account") }), text: t("brain.sandboxPartial") }
       : null;
-  if (!hub && hubError) return <LoadFailed onRetry={() => void hubAgain()} />;
+  if (!hub && hubError) return <LoadFailed error={hubError} onRetry={() => void hubAgain()} />;
   return (
     <>
       <GroupedList>

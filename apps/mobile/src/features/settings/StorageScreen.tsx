@@ -86,7 +86,7 @@ export function StorageScreen() {
       {admin ? <StorageUse /> : null}
       {admin && (storage.isLoading || (storage.data && !edition)) ? <SkeletonList rows={2} /> : null}
       {admin && storage.isError && !storage.data ? (
-        <LoadFailed onRetry={() => void storage.refetch()} size="page" />
+        <LoadFailed error={storage.error} onRetry={() => void storage.refetch()} size="page" />
       ) : null}
       {config && edition ? (
         <>

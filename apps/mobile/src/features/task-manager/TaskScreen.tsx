@@ -87,7 +87,7 @@ function Task({ runId }: { runId: string }) {
             // Loading: the rows' own shape, never a spinner.
             <SkeletonList rows={3} />
           ) : tasks.isError && !tasks.data ? (
-            <LoadFailed onRetry={() => void tasks.refetch()} />
+            <LoadFailed error={tasks.error} onRetry={() => void tasks.refetch()} />
           ) : (
             // Ended before today, or out of reach: said in the page's middle, as an empty place is.
             <EmptyState

@@ -76,7 +76,7 @@ export function AccountsTab() {
   const hub = ai.data?.hub ?? null;
   const keyRows = useKeyRows({ theirs: hub?.keys ?? [], uses: hub !== null });
   if (ai.isPending || planUsage.isPending || status.isPending || keyRows.loading) return <SkeletonList rows={4} />;
-  if (!ai.data) return <LoadFailed onRetry={() => void ai.refetch()} />;
+  if (!ai.data) return <LoadFailed error={ai.error} onRetry={() => void ai.refetch()} />;
   // One box: its groups keep the headers' own space, never the page's gap over it.
   return (
     <View>

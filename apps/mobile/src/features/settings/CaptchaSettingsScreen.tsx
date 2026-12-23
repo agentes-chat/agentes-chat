@@ -16,7 +16,8 @@ export function CaptchaRecoverySwitch() {
   const settings = useCaptcha(orgId);
   const save = useSaveCaptcha(orgId);
   const editable = can(org, "configure") && !settingsFrozen(org, "general");
-  if (!settings.data) return settings.isError ? <LoadFailed onRetry={() => void settings.refetch()} /> : null;
+  if (!settings.data)
+    return settings.isError ? <LoadFailed error={settings.error} onRetry={() => void settings.refetch()} /> : null;
   const enabled =
     save.isPending && save.variables?.enabled !== undefined ? save.variables.enabled : settings.data.policy.enabled;
   return (

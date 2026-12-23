@@ -145,7 +145,7 @@ export function MembersPage() {
         </Loaded>
       ) : people.isError ? (
         // A list that didn't load is not a spinner forever: what happened, and the way to ask again (or the pull).
-        <LoadFailed onRetry={() => void people.refetch()} />
+        <LoadFailed error={people.error} onRetry={() => void people.refetch()} />
       ) : (
         // The rows' shape while they load: nothing jumps when they come.
         <GroupedList>

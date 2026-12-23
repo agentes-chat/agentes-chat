@@ -152,7 +152,8 @@ export function usePlanGates(orgId: string, agentId: string | undefined, poll: n
   const retry = useCallback(() => {
     for (const again of [brainAgain, accountsAgain, setupAgain]) void again();
   }, [brainAgain, accountsAgain, setupAgain]);
-  return { gateOf, view, row, failed, retry, edition, catching };
+  const error = brain.error ?? ai.error ?? setupQ.error;
+  return { gateOf, view, row, failed, error, retry, edition, catching };
 }
 
 export type PlanGates = ReturnType<typeof usePlanGates>;
@@ -190,6 +191,7 @@ export function useGatesWithoutAgent(orgId: string, machineId: string | undefine
     accounts: ai.data?.accounts,
     loading: ai.isPending,
     failed,
+    error: reads.find((q) => q.error)?.error,
     retry,
     pinned: machineId !== undefined,
   };
@@ -488,7 +490,7 @@ export function PlanWithoutAgent({
     : (gates.accounts ?? []).filter(
         (a) => a.mine && a.machineId === computer?.machineId && planOfAccount(a) === choice,
       );
-  if (gates.failed) return <LoadFailed onRetry={gates.retry} />;
+  if (gates.failed) return <LoadFailed error={gates.error} onRetry={gates.retry} />;
   return (
     <View style={styles.gap}>
       <GateWait
@@ -647,7 +649,7 @@ export function PlanSteps({
     }
   };
 
-  if (gates.failed) return <LoadFailed onRetry={gates.retry} />;
+  if (gates.failed) return <LoadFailed error={gates.error} onRetry={gates.retry} />;
   if (saving) return <SkeletonList rows={2} />;
   if (failedAccount) {
     return (
