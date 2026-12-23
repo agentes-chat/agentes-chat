@@ -70,7 +70,7 @@ describe("VideoPlayer", () => {
     const undo = pastListEdge(away);
     try {
       render(
-        <section style={{ overflowY: "auto" }}>
+        <section style={{ overflowY: "auto", padding: 16 }}>
           <VideoPlayer src="/f" name="abertura.mp4" labels={labels} />
         </section>,
       );
