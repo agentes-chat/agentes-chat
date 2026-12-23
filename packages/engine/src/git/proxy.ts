@@ -13,6 +13,7 @@ import { place } from "../places";
 import { isRightHand } from "../right-hand";
 import { rightHandPlaceOn } from "../right-hand-seats";
 import { standingRefusal } from "../standing";
+import { approvalsLevelOf } from "../tools/run-policy";
 import { CONNECTOR_ALL, freshGrantedKeys, grantKey, isAllowed, toolAccess } from "../tools/scopes";
 import {
   branchBlock,
@@ -302,7 +303,6 @@ async function proxyGit(
       machineId: agents.machineId,
       builtin: agents.builtin,
       orgId: agents.orgId,
-      approvalsLevel: agents.approvalsLevel,
     })
     .from(agents)
     .where(and(eq(agents.id, claims.agentId), eq(agents.orgId, claims.orgId)));
@@ -465,13 +465,15 @@ async function proxyGit(
   const wanted = [...others.values()].map((b) => pushGrantKey(repoName, b));
   // A denied request_branch_push grants nothing: no rule, approval or level is read (ADR 0015).
   const mayAsk = isAllowed(toolAccess(keys, { name: pushTool, scope: scopes.write, connectionId: connection.id }));
-  // "Nunca perguntar" (ADR 0173) is a grant by itself, read now. A run that text from outside the team feeds, which the
+  // "Nunca perguntar" (ADR 0173) is a grant by itself, read once the whole push is here: an upload can take minutes, and
+  // an agent moved to another level meanwhile must stop. A run that text from outside the team feeds, which the
   // level doesn't cover, never pushes here: at that level it has no shell (`turnLock`) and no command (`outsideWrite`).
-  const grants = !mayAsk
-    ? new Map<string, PushGrant>()
-    : agent.approvalsLevel === "never"
-      ? new Map(wanted.map((key): [string, PushGrant] => [key, { approvalsLevel: "never" }]))
-      : await pushGrants(deps.db, granting, wanted, now);
+  const grants =
+    !mayAsk || wanted.length === 0
+      ? new Map<string, PushGrant>()
+      : (await approvalsLevelOf(deps.db, claims.orgId, claims.agentId)) === "never"
+        ? new Map(wanted.map((key): [string, PushGrant] => [key, { approvalsLevel: "never" }]))
+        : await pushGrants(deps.db, granting, wanted, now);
   const granted = new Map<string, { branch: string; grant: PushGrant }>();
   const ungranted: string[] = [];
   for (const [ref, branch] of others) {

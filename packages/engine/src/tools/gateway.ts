@@ -401,7 +401,7 @@ export function readsSqlOnly(a: Pick<Approval, "approveAlways">): boolean {
  * Whether a waiting call may be approved together with others in one tap, as far as its row tells. It errs towards
  * leaving a call on its own card: only a connected app's named action passes, or SQL proven read-only (`readsSqlOnly`).
  * Never one that is high risk, sends, posts, deletes or pays by any word of its name, runs whatever its input says
- * (Composio's executor too: nothing vouches for the actions its input names), asks by choice, or names who decides
+ * (Composio's executor too: nothing vouches for the actions its input names), or names who decides
  * (`request_approval`, someone's mailbox). Our own tools stay out whole: a command on the agent's computer, its
  * browser, the workspace's people, keys and settings. A row does not say why its call asked, so a name is never
  * enough: the connection has its say after this (`routineIds` in `approvals.ts`).

@@ -124,6 +124,7 @@ describe("Auditoria in words (web and phone)", () => {
         },
       });
     expect(auditHint(t, push({ approvalsLevel: "never" }))).toBe("ana/fix (acme/app)");
+    expect(auditHint(t, push({ input: { repo: "acme/app" } }))).not.toContain("null");
     expect(auditHint(t, push({ approvalId: "a1" }))).toContain("approval.titles.request_branch_push");
     // A change keeps its own name.
     expect(auditHint(t, row({ action: "wiki.page_created", details: { title: "Onboarding" } }))).toBe("Onboarding");

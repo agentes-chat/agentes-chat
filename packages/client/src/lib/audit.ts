@@ -318,7 +318,8 @@ function auditCallTitle(t: TFunction, row: AuditRow) {
   const label = auditStr(row.details.connector);
   const tool = row.target.id ?? "";
   // The card's title says 24 h, which only an approval sets: not a kept rule or an agent that never asks.
-  if (isBranchPush(tool) && !row.details.approvalId) return `${auditStr(params.branch)} (${auditStr(params.repo)})`;
+  const [branch, repo] = [auditStr(params.branch), auditStr(params.repo)];
+  if (isBranchPush(tool) && !row.details.approvalId && branch && repo) return `${branch} (${repo})`;
   return approvalTitle(t, { tool, title, params, connector: label ? serviceKey(label) : null });
 }
 

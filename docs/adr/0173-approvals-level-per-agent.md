@@ -172,7 +172,7 @@ sentence of 5 above, and the Consequences where they differ.
 12. **Pushing to someone else's branch is an ordinary push** (added 2026-12-23). `request_branch_push` is the
     permission step of a push, not a question the agent chose to put, so it isn't in item 3's list. At `never` the git
     proxy lets the agent push to an existing branch that isn't its own with no call first, and a call of the tool,
-    after its own checks, answers "Go ahead" with no card. The level is read from the agent's row on each push, so an
+    after its own checks, answers "Go ahead" with no card. The level is read on each push, once it has arrived whole, so an
     agent moved to `risky` or `always` stops with the next one, and a card already waiting is released as any other
     when it is moved to `never`. The proxy's limits all hold: the agent's repositories, no new branch in someone
     else's name, no tag, no delete, never the default or a protected branch (its host is asked on every push),
@@ -184,6 +184,11 @@ sentence of 5 above, and the Consequences where they differ.
       none of its pushes reaches the proxy, and its call of the tool is refused as any connected app's write. A grant
       left by the tool for the proxy to read would add a step and a record for the same answer, and any run of the
       agent could use it anyway.
+    - A git server by address doesn't say which branches are protected, and a host's token may not be allowed to read
+      it: there we refuse the default branch, and the server's own rules decide the rest.
+    - The computer's git credential (6 hours, ADR 0024) names the agent, not a run, so at `never` it is enough by itself
+      for these pushes. Agents whose computer runs them as one OS user share that reach, as they share the rest of
+      that user's files (ADR 0025).
     - A mission's turn and a background task push through the same proxy, so the level lets theirs go too, as an
       approval or a rule already did. What a mission asks before a command stays its own setting.
 

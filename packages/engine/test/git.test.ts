@@ -394,7 +394,7 @@ async function world(scopes: string[] = ["github:git.read", "github:git.write"],
     path: string,
     init: {
       method?: string;
-      body?: Uint8Array;
+      body?: Uint8Array | ReadableStream<Uint8Array>;
       auth?: string | null;
       query?: string;
       limits?: GitProxyDeps["limits"];
@@ -976,6 +976,22 @@ describe("branches that aren't the agent's own", () => {
     expect(await push("refs/heads/ana/fix")).toContain("ana/fix isn't your branch");
     await access([]);
     expect(await push("refs/heads/ana/fix")).toContain("unpack ok");
+
+    // Moved while the push is still uploading: read once it is all here, so it is refused.
+    const slow = await w.call("acme/app.git/git-receive-pack", {
+      method: "POST",
+      body: new ReadableStream<Uint8Array>(
+        {
+          async pull(c) {
+            await level("always");
+            c.enqueue(pushBody([{ old: a.oid, new: b.oid, ref: "refs/heads/ana/fix" }], packOf([b])));
+            c.close();
+          },
+        },
+        { highWaterMark: 0 },
+      ),
+    });
+    expect(await slow.text()).toContain("ana/fix isn't your branch");
 
     // Read on the push itself: moved to a level that asks, what went a moment ago is refused.
     for (const asks of ["risky", "always"] as const) {
