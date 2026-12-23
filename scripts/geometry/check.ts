@@ -232,10 +232,9 @@ export function writeFrame(out: string, css: string, reverse: string) {
   for (const file of ["rules.js", "fixture-a.css", "fixture-b.css"]) copyFileSync(join(HERE, file), join(out, file));
   const links = (sheets: string[]) => sheets.map((href) => `<link rel="stylesheet" href="${href}">`).join("");
   // Layout only: no motion mid-measure, scrollbars don't take width differently per machine, and nothing is painted (a
-  // clear page is measured the same). The scrollbars' color stands still: the app sets it, inherited, on a scroller
-  // with the focus inside, and each focus restyled all it holds.
+  // clear page is measured the same).
   const frame = (sheets: string[]) =>
-    `<!doctype html><html lang="pt-BR" data-theme="light" data-pointer><head><meta charset="utf-8">${links(sheets)}<style>*,*::before,*::after{animation:none!important;transition:none!important}html{opacity:0!important}*{--scroll-thumb:transparent!important}</style><script src="rules.js"></script></head><body></body></html>`;
+    `<!doctype html><html lang="pt-BR" data-theme="light" data-pointer><head><meta charset="utf-8">${links(sheets)}<style>*,*::before,*::after{animation:none!important;transition:none!important}html{opacity:0!important}</style><script src="rules.js"></script></head><body></body></html>`;
   writeFileSync(join(out, "frame.html"), frame([css, "fixture-a.css", "fixture-b.css"]));
   writeFileSync(join(out, "frame-rev.html"), frame(["fixture-b.css", "fixture-a.css", reverse]));
   return { url: `file://${join(out, "frame.html")}`, reverse: `file://${join(out, "frame-rev.html")}` };
@@ -542,6 +541,20 @@ async function selfTest(tab: Tab, reverse: Tab) {
     (e: Error) => e.message,
   );
   if (!stopped.includes("RING_ROOM")) wrong.push("focusring let a ring longer than RING_ROOM through");
+  // A conversation's thumb and those inside it are clear until the focus is in it, and no message in it is given that
+  // color: one they inherit restyles every message on each Tab.
+  await tab.run(`geometry.load('<div class="channel__messages"><p>Oi</p><pre>oi</pre><textarea></textarea></div>')`);
+  const thumbs = () =>
+    tab.run<string>(
+      `["div", "pre", "p"].map((el) => getComputedStyle(document.body.querySelector(el)).getPropertyValue("--scroll-thumb")).join()`,
+    );
+  const rest = await thumbs();
+  await tab.run('document.querySelector("textarea").focus()');
+  const focused = await thumbs();
+  if (rest !== "transparent,transparent," || focused !== ",,")
+    wrong.push(
+      `thumbs of a conversation, a box in it and a message: "${rest}" at rest, "${focused}" with the focus in it`,
+    );
   if (wrong.length) throw new Error(`Self-test: ${wrong.join(", ")}`);
 }
 
