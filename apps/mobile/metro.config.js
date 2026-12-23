@@ -71,6 +71,8 @@ const resolveBase = (context, moduleName, platform) => {
   if (moduleName === "#segmenter" || moduleName === "#segmenter-runtime") return { type: "empty" };
   // A Vite asset address (`?url`: the web's strong noise suppression files), reached the same way and never run here.
   if (moduleName.endsWith("?url")) return { type: "empty" };
+  // A Vite worker (`?worker`: the camera backgrounds' cut-out), reached the same way and never run here.
+  if (moduleName.endsWith("?worker")) return { type: "empty" };
   const singleton = SINGLETONS.some((name) => moduleName === name || moduleName.startsWith(`${name}/`));
   if (singleton && context.originModulePath !== fromApp) {
     return context.resolveRequest({ ...context, originModulePath: fromApp }, moduleName, platform);
