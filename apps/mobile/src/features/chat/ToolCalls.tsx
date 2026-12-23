@@ -76,6 +76,7 @@ import {
 } from "@/ui";
 import { openAgentView } from "../agents/AgentProfileScreen";
 import { ConnectorIcon, IconTile } from "../connectors/ConnectorIcon";
+import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useOrgId } from "../shared/hooks";
 import { MONO, tapHaptic } from "../shared/parts";
 import { AccountSwitchLine } from "./AccountRef";
@@ -1094,9 +1095,11 @@ export function SavedTools({
   const note = (key: string, node: ReactNode): BlockItem => ({ kind: "note", key, node });
   // The steps loading, or not come: said in the block, or in a lone call's open line.
   const pending = runError ? (
-    <Text variant="footnote" tone="muted">
-      {t("chat.work.failed")}
-    </Text>
+    <LoadFailed
+      title={t("chat.work.failed")}
+      error={qc.getQueryState(keys.run(orgId, runId))?.error}
+      onRetry={() => void qc.refetchQueries({ queryKey: keys.run(orgId, runId), exact: true })}
+    />
   ) : !work ? (
     <View style={styles.loading}>
       <PixelOrbit color={color} size={14} />
@@ -1225,9 +1228,7 @@ export function RunSteps({
   const blockItems = work ? [...leftOutNotes(t, work), ...blockItemsOf(items, t, language, logo)] : [];
   if (!work)
     return run.isError ? (
-      <Text variant="footnote" tone="muted">
-        {t("chat.work.failed")}
-      </Text>
+      <LoadFailed title={t("chat.work.failed")} error={run.error} onRetry={() => void refetch()} />
     ) : (
       <View style={styles.loading}>
         <PixelOrbit color={color} size={14} />

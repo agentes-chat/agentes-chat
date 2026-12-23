@@ -88,6 +88,7 @@ export { InlineIcon } from "./InlineIcon";
 export { ItemRows } from "./ItemRows";
 export { ICON_NAMES } from "./icons.data";
 export { SF_SYMBOLS, sfSymbolOf, TILE_TINTS, type TileTint } from "./icons.sf";
+export { KeyCap } from "./KeyCap";
 export { LargeTitleHead, useLargeTitleScroll } from "./LargeTitleHead";
 export { LargeTitleScreen, type LargeTitleScreenProps, TabFoot } from "./LargeTitleScreen";
 export { LineIcon, type LineIconProps } from "./LineIcon";

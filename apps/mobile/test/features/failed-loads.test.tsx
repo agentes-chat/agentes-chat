@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { type ApiClient, ApiError } from "@agenteschat/client";
 import type { ReactNode } from "react";
-import { press, show, until, words } from "../render";
+import { GENERAL_ID, press, show, until, words } from "../render";
 
 const { ActivityScreen } = await import("../../src/features/activity/ActivityScreen");
 const { ConversationListScreen } = await import("../../src/features/chats/ConversationListScreen");
@@ -26,8 +26,17 @@ const { VaultItemScreen } = await import("../../src/features/vault/VaultItemScre
 const { VaultScreen } = await import("../../src/features/vault/VaultScreen");
 const { WikiScreen } = await import("../../src/features/wiki/WikiScreen");
 
+const { ChatScreen } = await import("../../src/features/chat/ChatScreen");
+const { ConversationSwitcher } = await import("../../src/features/chat/ConversationSwitcher");
+const { FolderScreen } = await import("../../src/features/coding/FolderScreen");
+const { PeopleScreen } = await import("../../src/features/coding/PeopleScreen");
+
 /** Each screen, and what it reads that didn't answer. */
 const SCREENS: [string, ReactNode, string][] = [
+  ["a conversation", <ChatScreen key="" channelId={GENERAL_ID} />, "chat.messages"],
+  ["changing conversation", <ConversationSwitcher key="" channelId="c1" onPick={() => {}} />, "chat.channels"],
+  ["a coding session's folder", <FolderScreen key="" sessionId="s1" dir="src" />, "code.get"],
+  ["who is in a coding session", <PeopleScreen key="" sessionId="s1" />, "code.get"],
   ["Inbox", <ActivityScreen key="" />, "notifications.list"],
   ["the conversations", <ConversationListScreen key="" />, "chat.channels"],
   ["the threads", <ThreadsScreen key="" />, "threads.list"],
