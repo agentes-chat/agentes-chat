@@ -78,7 +78,7 @@ function useNearScreen<T extends HTMLElement>() {
   const [near, setNear] = useState(typeof IntersectionObserver !== "function");
   useEffect(() => {
     if (!el || typeof IntersectionObserver !== "function") return;
-    const list = scrollerOf(el);
+    const list = scrollerOf(el, true);
     const seen = new IntersectionObserver(([e]) => setNear(e?.isIntersecting ?? true), {
       // The document's own box is empty (the app is fixed over it): nothing would ever be near it.
       root: list === document.scrollingElement ? null : list,

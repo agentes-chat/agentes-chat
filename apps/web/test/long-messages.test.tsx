@@ -375,8 +375,24 @@ describe("a block taller than its card", () => {
     unwatch();
   });
 
-  test("an agent's page grows down from where it is opened, and stays while it is near the list's edge", async () => {
-    const roots: unknown[] = [];
+  /** The conversation with one message, an agent's page in it. */
+  const withPage = async () => {
+    const state = seedState({ messages: [] });
+    return open(state, async (api) => {
+      const { id } = await api.artifacts.create(ORG_ID, {
+        title: "Jogo",
+        channelId: ENG_ID,
+        content: { kind: "block", subtitle: "", html: "<p>oi</p>" },
+      });
+      state.messages.push(said("b1", ADA_ID, "Pronto.", 2, { meta: { artifacts: [{ id, version: 1 }] } }));
+    });
+  };
+
+  test.each([
+    ["a conversation longer than the window", 2100],
+    ["one that still fits it", 500],
+  ])("an agent's page in %s grows down from where it is opened, and stays near the list's edge", async (_, tallest) => {
+    const watched: (IntersectionObserverInit | undefined)[] = [];
     const native = globalThis.IntersectionObserver;
     globalThis.IntersectionObserver = class {
       constructor(
@@ -385,7 +401,7 @@ describe("a block taller than its card", () => {
       ) {}
       observe(target: Element) {
         if (!target.querySelector(":scope > .live-block__view")) return;
-        roots.push(this.options?.root);
+        watched.push(this.options);
         this.answer([{ isIntersecting: true, target } as IntersectionObserverEntry], this as never);
       }
       unobserve() {}
@@ -395,23 +411,15 @@ describe("a block taller than its card", () => {
     const sizes = watchSizes();
     const unstyle = applyStyles(await appCss());
     try {
-      const state = seedState({ messages: [] });
-      await open(state, async (api) => {
-        const { id } = await api.artifacts.create(ORG_ID, {
-          title: "Jogo",
-          channelId: ENG_ID,
-          content: { kind: "block", subtitle: "", html: "<p>oi</p>" },
-        });
-        state.messages.push(said("b1", ADA_ID, "Pronto.", 2, { meta: { artifacts: [{ id, version: 1 }] } }));
-      });
+      await withPage();
       const { log, grow } = sizes.list();
-      await grow(2100);
-      expect(log.scrollTop).toBe(2100);
+      await grow(tallest);
+      expect(log.scrollTop).toBe(tallest);
       await act(async () => fireEvent.click(within(row("b1")).getByRole("button", { name: "Abrir bloco" })));
       await grow(2460);
-      expect(log.scrollTop).toBe(2100);
-      // Near the list that scrolls: the window's own margin never reaches past what the list cuts.
-      expect(roots.every((root) => root === log) && roots.length).toBe(1);
+      expect(log.scrollTop).toBe(tallest);
+      // Near the list, though it had nothing to scroll yet: the window's own margin never reaches past what it cuts.
+      expect(watched.map((o) => [o?.root === log, Number.parseInt(o?.rootMargin ?? "", 10)])).toEqual([[true, 600]]);
       await settle(4);
       expect(row("b1").querySelector("iframe")).not.toBeNull();
     } finally {
