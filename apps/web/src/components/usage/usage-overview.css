@@ -99,6 +99,19 @@ p.uso-status,
   white-space: nowrap;
   color: var(--tone);
 }
+/* The dot face's full stop is a cross, which reads as a plus: its middle dot, a single square, stands on the line. */
+.uso-say__point {
+  position: relative;
+  color: transparent;
+}
+.uso-say__point::after {
+  content: "·" / "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.3em;
+  line-height: normal;
+  color: var(--tone);
+}
 .uso-say .uso-say__unit {
   font-weight: 600;
 }

@@ -61,3 +61,26 @@ export interface PixelArt {
 
 /** What `shot` gave: only the pen that took it reads it. */
 export type Shot = { readonly shot: unknown };
+
+/** How far under its own place the dot face's middle dot stands on the line, of the size. */
+export const DOT_DROP = 0.3;
+/**
+ * A number in the dot face. Its full stop is a cross, which between two digits reads as a plus: its middle dot, a
+ * single square, stands on the line in its place.
+ */
+export function dotNumber(pen: Pick<Pen, "text" | "measure">, words: string, x: number, y: number, style: PenText) {
+  const parts = words.split(".");
+  if (parts.length === 1) return pen.text(words, x, y, style);
+  const width = pen.measure(words, style);
+  const left = style.align === "center" ? x - width / 2 : style.align === "right" ? x - width : x;
+  const at: PenText = { ...style, align: "left" };
+  let before = "";
+  parts.forEach((part, i) => {
+    const place = left + (before ? pen.measure(before, at) + (at.track ?? 0) : 0);
+    if (part) pen.text(part, place, y, at);
+    if (i === parts.length - 1) return;
+    before += part;
+    pen.text("·", left + (before ? pen.measure(before, at) + (at.track ?? 0) : 0), y + at.size * DOT_DROP, at);
+    before += ".";
+  });
+}

@@ -356,7 +356,20 @@ function Say({
       <p className="uso-say__of">
         {cut ? cut.name : first ? t("usageOverview.first.title") : periodTitle(t, locale, view)}
       </p>
-      <p className="uso-say__number tabular">{formatTokensShort(t, locale, tokens)}</p>
+      <p className="uso-say__number tabular">
+        {formatTokensShort(t, locale, tokens)
+          .split(/(\.)/)
+          .map((part, i) =>
+            part === "." ? (
+              // biome-ignore lint/suspicious/noArrayIndexKey: the number's pieces, in order
+              <span key={i} className="uso-say__point">
+                .
+              </span>
+            ) : (
+              part
+            ),
+          )}
+      </p>
       <p className="uso-say__unit">{tokensIn(t, locale, responses)}</p>
       {!first && compared && (
         <p className="uso-say__more">

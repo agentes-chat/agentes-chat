@@ -23,7 +23,7 @@ import {
   towerTop,
 } from "./city";
 import { easeOut } from "./days";
-import type { Pen, PenText } from "./pen";
+import { dotNumber, type Pen, type PenText } from "./pen";
 
 /*
  * The pictures people share of their AI's month (ADR 0296, addendum of 2026-12-23): the city it built, who carried it,
@@ -316,7 +316,7 @@ function city(s: Scene) {
   else dayGround(pen, w, h, base, color);
 
   pen.text(head, side, top, headStyle);
-  pen.text(r >= 1 ? total : words.tokens(data.tokens * easeOut(r * 1.5)), side - number.size * 0.04, y, number);
+  dotNumber(pen, r >= 1 ? total : words.tokens(data.tokens * easeOut(r * 1.5)), side - number.size * 0.04, y, number);
   pen.text(unit, side, y + (wide ? 58 : 74), unitStyle);
   pen.text(under, side, underY, underStyle);
   paintCity(pen, plan, towers, r, !look.night);
@@ -506,7 +506,7 @@ function night(s: Scene) {
   if (wanted > most) number.size = Math.floor((number.size * most) / wanted);
   number.track = -number.size * 0.03;
   const y = top + number.size * 0.86;
-  pen.text(words.number(Math.round(answers * easeOut(r * 1.6))), side - number.size * 0.05, y, number);
+  dotNumber(pen, words.number(Math.round(answers * easeOut(r * 1.6))), side - number.size * 0.05, y, number);
   const size = wide ? 54 : 72;
   const title = sans(s, size, 700, { track: -size * 0.015 });
   linesOf(pen, words.night, room, title).forEach((line, i) => {
@@ -680,7 +680,7 @@ function paperWords(s: Scene, height: number, rest: PosterData["rest"], cost: st
     { font: "dot", weight: 900, size: 76, color: INK, align: "right" },
     0.5,
   );
-  pen.text(total, right, y + 6, totalStyle);
+  dotNumber(pen, total, right, y + 6, totalStyle);
   y += 34;
   rule(y);
   y += 34;
