@@ -684,6 +684,8 @@ interface Desktop extends Saved {
   lastUsed: number;
   /** Open viewers: a desktop being watched is never parked. */
   streams: number;
+  /** Of those, a live call's tiles, and the people in control. */
+  viewing: { call: number; control: number };
   /** Being stopped on purpose: its processes ending isn't a crash. */
   ending?: boolean;
   /** Its Browser's socket, while it listens. */
@@ -1031,11 +1033,18 @@ export class DesktopSessions {
     return { display, socket, xauthority, home, passwords };
   }
 
+  /** The people of a live call watch the agent's desktop, and nobody is in control of it. */
+  inCall(agentId: string): boolean {
+    const { call = 0, control = 0 } = this.desktops.get(agentId)?.viewing ?? {};
+    return call > 0 && control === 0;
+  }
+
   /** A viewer on the agent's desktop: it isn't parked until the returned release is called. */
-  hold(agentId: string): (() => void) | null {
+  hold(agentId: string, as?: "call" | "control"): (() => void) | null {
     const d = this.desktops.get(agentId);
     if (!d) return null;
     d.streams++;
+    if (as) d.viewing[as]++;
     d.lastUsed = this.now();
     this.opts.onViewers?.(agentId);
     let held = true;
@@ -1043,6 +1052,7 @@ export class DesktopSessions {
       if (!held) return;
       held = false;
       d.streams--;
+      if (as) d.viewing[as]--;
       d.lastUsed = this.now();
       this.opts.onViewers?.(agentId);
     };
@@ -1092,6 +1102,7 @@ export class DesktopSessions {
           file,
           lastUsed: Math.min(saved.usedAt ?? this.now(), this.now()),
           streams: 0,
+          viewing: { call: 0, control: 0 },
           refresh: { current: false, queued: false, params: false, look: false },
         };
         this.add(d);
@@ -1459,6 +1470,7 @@ export class DesktopSessions {
           file: path.join(this.dir, `${id8(agent)}.json`),
           lastUsed: saved.startedAt,
           streams: 0,
+          viewing: { call: 0, control: 0 },
           refresh: { current: true, queued: false, params: true, look: looked === 0 },
           untold: true,
         };

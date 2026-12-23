@@ -124,6 +124,8 @@ const sessionGone = (error: string | null) => error !== null && /session with gi
 const FETCH = { patterns: [{ urlPattern: "*", requestStage: "Request" }] };
 /** How long a guard waits for Chrome to acknowledge `Fetch.enable` on its sessions before it gives up. */
 export const GUARD_READY_MS = 3_000;
+/** A window that just opened is looked at once more after this (`fullScreen`). */
+const WINDOW_OPENS_MS = 1000;
 /** A connection that closed is made again after this long, twice as long each time it closes again, up to the second. */
 const RECONNECT_MS = 250;
 const RECONNECT_MAX_MS = 30_000;
@@ -187,6 +189,11 @@ export interface TrafficCounter {
    * Null ends it on every tab.
    */
   emulate(commands: CdpCommand[] | null): void;
+  /**
+   * Every window with tabs goes full screen, those that open later too, so nothing shows but its page; off, each goes
+   * back to how it was. A sign-in window has no tabs: it stays over the page as it is.
+   */
+  fullScreen(on: boolean): void;
   /**
    * Runs `expression` in an isolated world (`FRAME_WORLD`) of every frame of every tab: a tab's own frames on its
    * session, a frame of another site on its own. The page's scripts share the DOM there but can't patch what the
@@ -459,6 +466,34 @@ export function countChromeTraffic(
   let guardTimer: ReturnType<typeof setTimeout> | undefined;
   /** What each new tab gets (`emulate`), while a size is emulated. */
   let emulation: CdpCommand[] | null = null;
+  /** `fullScreen`, and the tabs whose page another one opened and can reach. */
+  let full = false;
+  const popups = new Set<string>();
+  /** The windows that were maximized before. */
+  const maximized = new Set<number>();
+  const setFullScreen = (targets: readonly string[], again = true) => {
+    const done = new Set<unknown>();
+    // A window Chrome is still opening may show at its own size after it was asked.
+    if (full && again) {
+      const later = setTimeout(() => full && setFullScreen(targets, false), WINDOW_OPENS_MS);
+      (later as { unref?: () => void }).unref?.();
+    }
+    for (const targetId of targets) {
+      send("Browser.getWindowForTarget", { targetId }, undefined, ({ windowId, bounds }) => {
+        const state = isObject(bounds) ? bounds.windowState : undefined;
+        // `normal` ends full screen, and would also shrink a window that is only maximized.
+        if (typeof windowId !== "number" || done.has(windowId) || (state === "fullscreen") === full) return;
+        if (full && popups.has(targetId) && state !== "maximized") return;
+        done.add(windowId);
+        const show = (windowState: string, then?: () => void) =>
+          send("Browser.setWindowBounds", { windowId, bounds: { windowState } }, undefined, then);
+        if (full) {
+          if (state === "maximized") maximized.add(windowId);
+          show("fullscreen");
+        } else show("normal", () => maximized.delete(windowId) && show("maximized"));
+      });
+    }
+  };
   const pageIdentity = (identity ?? []).filter((c) => c.method.startsWith("Emulation."));
   const otherIdentity = (identity ?? []).filter((c) => c.method.startsWith("Network."));
   /** Dropping a size's user agent goes back to this Chrome's own identity, not to what headless Chrome says. */
@@ -512,6 +547,7 @@ export function countChromeTraffic(
   const pageClosed = (targetId: string) => {
     opening.delete(targetId);
     newTabs.delete(targetId);
+    popups.delete(targetId);
     if (told.delete(targetId)) onPageClosed?.(targetId);
   };
   /** Tabs that opened while connected whose first address isn't known yet, and new tabs not attached yet. */
@@ -777,8 +813,11 @@ export function countChromeTraffic(
             told.add(target.targetId);
             // A link's new tab (noopener, as `target=_blank` is by default) names its opener too, but can't reach it.
             const openerId = typeof target.openerId === "string" && target.openerId ? target.openerId : null;
-            onPage?.(target.targetId, openerId !== null && target.canAccessOpener !== false, openerId);
+            const popup = openerId !== null && target.canAccessOpener !== false;
+            if (popup) popups.add(target.targetId);
+            onPage?.(target.targetId, popup, openerId);
           }
+          if (full) setFullScreen([target.targetId]);
           for (const c of [...pageIdentity, ...NO_PASSKEYS, ...ownUserAgent(emulation ?? [])]) {
             send(c.method, c.params, p.sessionId);
           }
@@ -965,6 +1004,11 @@ export function countChromeTraffic(
       emulation = commands;
       for (const id of pages.keys())
         for (const c of ownUserAgent(commands ?? CLEAR_EMULATION)) send(c.method, c.params, id);
+    },
+    fullScreen(on) {
+      if (on === full) return;
+      full = on;
+      setFullScreen([...pages.values()]);
     },
     async eachFrame(expression, ms = FRAME_CALL_MS) {
       const found: { at: FrameWorld; value: unknown }[] = [];

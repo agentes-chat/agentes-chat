@@ -1841,7 +1841,8 @@ export interface BrowserManagerOptions {
   windowMs?: number;
   windowDrawMs?: number;
   /** The agents' desktops (ADR 0058 §7; a worker's are root's): without them every Chrome is headless. */
-  desktops?: Pick<DesktopSessions, "ensure" | "status"> & { session(agentId: string): ChromeDisplay | null };
+  desktops?: Pick<DesktopSessions, "ensure" | "status"> &
+    Partial<Pick<DesktopSessions, "inCall">> & { session(agentId: string): ChromeDisplay | null };
   /** Tests: whether a pid left in `chromes.json` is still that Chrome (default: asks the system). */
   isOurChrome?: (pid: number, profile: string) => Promise<boolean>;
   /** Tests: when a process started (default: `processStartedAt`, Windows only). */
@@ -4155,6 +4156,7 @@ export class BrowserManager {
     let timer: ReturnType<typeof setTimeout> | undefined;
     await Promise.race([counter.attached, new Promise((r) => (timer = setTimeout(r, TRAFFIC_ATTACH_MS)))]);
     clearTimeout(timer);
+    this.hideTabs(session.agentId);
   }
 
   /** `agentes:viewport` (protocol 52): every tab of the session's Chrome shows its page at that size, or its own. */
@@ -5313,7 +5315,22 @@ export class BrowserManager {
         ...(isLink(handoff.link) ? { link: handoff.link } : {}),
       });
     } else this.handoffs.delete(agentId);
+    this.hideTabs(agentId);
     this.changed();
+  }
+
+  /**
+   * While a live call shows the agent's desktop, its Chrome there is full screen: the titles of its other tabs are for
+   * nobody in the call, nor in its recording. A person in control gets them back, to work in the browser.
+   */
+  hideTabs(agentId: string) {
+    const session = this.sessions.get(agentId);
+    const chrome = session?.chrome;
+    if (!session || chrome?.display === undefined) return;
+    const hidden = this.opts.desktops?.inCall?.(agentId) === true && this.handoffs.get(agentId)?.status !== "active";
+    // The page's corner on that screen moves with it.
+    session.pointerCorner = undefined;
+    this.counters.get(chrome)?.fullScreen(hidden);
   }
 
   /**
