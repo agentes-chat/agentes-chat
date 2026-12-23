@@ -662,7 +662,8 @@ html:not([data-pointer]) .rq__more:focus-visible {
   margin-top: var(--rq-y);
 }
 /* A card that is only its buttons (an Open card with no reason): the card's own padding above them, as below. */
-.rq__foot:first-child {
+.rq > .rq__foot:first-child,
+.rq > .ac-locked:first-child > .rq__foot:first-child {
   margin-top: calc(var(--space-2) - var(--rq-y));
 }
 .rq--headed > .rq__more + .ac-locked > .rq__foot,

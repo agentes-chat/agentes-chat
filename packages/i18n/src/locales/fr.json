@@ -25825,7 +25825,7 @@
     "another": "En envoyer un autre",
     "offer": {
       "group": "Rapport sur l'application",
-      "ready": "<b>Rapport prêt</b> : {{summary}}",
+      "ready": "Rapport prêt : {{summary}}",
       "goesCloud": "Part en votre nom à l'équipe d'agentes.chat",
       "goesServer": "Part en votre nom à la personne qui gère ce serveur",
       "see": "Voir le rapport",
