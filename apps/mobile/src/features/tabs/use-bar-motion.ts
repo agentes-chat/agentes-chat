@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Keyboard } from "react-native";
 import { useGenericKeyboardHandler, useKeyboardContext } from "react-native-keyboard-controller";
 import {
@@ -84,7 +84,16 @@ export function useBarMotion(control: BarControl, parts: BarParts, glass: boolea
     [],
   );
 
-  const told = control.fold;
+  // What the list says reaches JavaScript late, and the list may have turned again since: it is never sent back to it.
+  const byList = useRef(false);
+  const told = useCallback(
+    (aside: boolean) => {
+      byList.current = true;
+      control.fold(aside);
+      byList.current = false;
+    },
+    [control],
+  );
   const follow = useCallback(
     (y: number, end: number) => {
       "worklet";
@@ -123,13 +132,15 @@ export function useBarMotion(control: BarControl, parts: BarParts, glass: boolea
       fold.set(hidden || reduced ? 0 : withSpring(0, FOLDS));
       scheduleOnRN(quiet);
     };
-    let { tab, searching } = control.get();
+    let { tab, searching, folded } = control.get();
     return control.subscribe(() => {
       const now = control.get();
       const moved = now.tab !== tab;
       const turned = now.searching !== searching;
+      const back = folded && !now.folded;
       tab = now.tab;
       searching = now.searching;
+      folded = now.folded;
       if (turned && searching) {
         held.set(true);
         search.set(reduced ? 1 : withTiming(1, SEARCH_MOVES));
@@ -138,8 +149,9 @@ export function useBarMotion(control: BarControl, parts: BarParts, glass: boolea
         const aside = reduced ? withTiming(1, { duration: 0 }) : withSpring(1, FOLDS);
         fold.set(typing ? withDelay(NO_KEYBOARD_MS, aside) : aside);
       } else if (turned) scheduleOnUI(shut);
-      else if (moved && !searching) {
-        // Another list in front: the bar stands whole over it, wherever that one was left.
+      else if (!searching && (moved || (back && !byList.current))) {
+        // Another list in front, or another workspace's in the same one: the bar stands whole over it, wherever the one
+        // before was left.
         read.set(IN_PLACE);
         fold.set(reduced ? 0 : withSpring(0, FOLDS));
       }

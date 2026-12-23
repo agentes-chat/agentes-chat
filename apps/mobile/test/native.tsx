@@ -494,6 +494,7 @@ standIn("react-native", () => ({
     addEventListener: listener,
   }),
   Share: { share: async (what: unknown) => void phone.opened.push(what) },
+  findNodeHandle: () => 1,
   // Closing it leaves the field it was open on.
   Keyboard: only("Keyboard", {
     dismiss: () => {
@@ -675,6 +676,7 @@ const navigation = only("navigation", {
   setOptions: (options: Props) => queueMicrotask(() => setBar(options)),
   addListener: () => noop,
   dispatch: noop,
+  dispatchSync: noop,
   goBack: router.back,
   getParent: () => undefined,
   getState: () => ({ routes: [], index: 0 }),
@@ -727,6 +729,7 @@ standIn("expo-router", () => ({
   DefaultTheme: { colors: {} },
 }));
 standIn("expo-router/react-navigation", () => ({
+  CommonActions: { navigate: (name: string) => ({ type: "NAVIGATE", payload: { name } }) },
   useHeaderHeight: () => 0,
   HeaderHeightContext: inContext("HeaderHeight"),
   NavigationContext: inContext("Navigation"),
@@ -1092,8 +1095,9 @@ standIn("react-native-keyboard-controller", () => ({
       keysHear.add(hears);
       return () => void keysHear.delete(hears);
     }),
+  useGenericKeyboardHandler: noop,
   useKeyboardState: () => false,
-  useKeyboardContext: () => ({ enabled: true, setEnabled: noop }),
+  useKeyboardContext: () => ({ enabled: true, setEnabled: noop, reanimated: keyboard }),
   useReanimatedKeyboardAnimation: () => keyboard,
 }));
 standIn("react-native-screens/experimental", () => ({ ScrollToTopGuard: View }));
