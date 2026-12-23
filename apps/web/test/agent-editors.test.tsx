@@ -331,7 +331,7 @@ describe("Who can edit, for someone it names who doesn't talk to it", () => {
     await act(async () => fireEvent.click(screen().getByRole("button", { name: "Nova rotina" })));
     await settle(4);
     const field = within(screen().getByRole("dialog", { name: "Nova rotina" })).getByRole("combobox", {
-      name: "Agente",
+      name: "Quem faz",
     });
     field.focus();
     await act(async () => fireEvent.keyDown(field, { key: "Enter" }));
