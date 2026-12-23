@@ -8,7 +8,6 @@ import { lastPostedId } from "@agenteschat/client/lib/timeline";
 import { type ConversationWait, waitingOpen } from "@agenteschat/client/lib/waiting";
 import type { LegendListRef } from "@legendapp/list/react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform } from "react-native";
 import type { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { useSharedValue } from "react-native-reanimated";
 import { useReducedMotion } from "@/ui";
@@ -153,9 +152,7 @@ export function useFollowEnd({
   // If the phone already holds that message, include the line and stop following the end before mounting
   // the list. Otherwise useListPlacement can still place the line as a fresh page comes in.
   const [openingKey] = useState(() =>
-    Platform.OS === "ios" && focused && !peeking && !gap && openFrom && top.data?.length
-      ? unreadKey(rows, list, openFrom, meId)
-      : null,
+    focused && !peeking && !gap && openFrom && top.data?.length ? unreadKey(rows, list, openFrom, meId) : null,
   );
   // Held at the start of a long message someone else wrote (see "Reading from the top"), or where "Ver mais" opened
   // one: the list doesn't follow the end until the person gets there, sends, or takes the pill.
