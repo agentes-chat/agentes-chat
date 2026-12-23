@@ -1414,7 +1414,6 @@
   },
   "calendar": {
     "proposalBy": "{{name}}の提案",
-    "confirm": "確定",
     "due": "期限",
     "allDay": "終日",
     "until": "{{time}}まで",
@@ -2018,7 +2017,6 @@
       "internet_shared": "エージェントは今後 {{device}} のインターネットを通じてウェブサイトを開きます",
       "allowOnce": "今回のみ許可",
       "always": "{{name}}を常に許可",
-      "no": "許可しない",
       "stop": "停止",
       "stopTitle": "{{device}}の使用を停止しますか？"
     },

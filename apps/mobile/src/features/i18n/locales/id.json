@@ -1414,7 +1414,6 @@
   },
   "calendar": {
     "proposalBy": "Usulan {{name}}",
-    "confirm": "Konfirmasi",
     "due": "tenggat",
     "allDay": "sepanjang hari",
     "until": "sampai {{time}}",
@@ -2018,7 +2017,6 @@
       "internet_shared": "Agen kini membuka situs web lewat internet {{device}}",
       "allowOnce": "Izinkan sekali",
       "always": "Selalu izinkan {{name}}",
-      "no": "Tidak",
       "stop": "Hentikan",
       "stopTitle": "Hentikan penggunaan {{device}}?"
     },

@@ -1510,7 +1510,6 @@
   },
   "calendar": {
     "proposalBy": "{{name}} adlı ajanın önerisi",
-    "confirm": "Onayla",
     "due": "son tarih",
     "allDay": "tüm gün",
     "until": "{{time}} saatine kadar",
@@ -2127,7 +2126,6 @@
       "internet_shared": "Ajanlar artık web sitelerini {{device}} bilgisayarının internetiyle açıyor",
       "allowOnce": "Bir kez izin ver",
       "always": "{{name}} için her zaman izin ver",
-      "no": "Hayır",
       "stop": "Durdur",
       "stopTitle": "{{device}} kullanımı durdurulsun mu?"
     },

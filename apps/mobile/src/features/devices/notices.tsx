@@ -280,7 +280,7 @@ function AccessNotice({ n, d, first }: { n: AppNotification; d: DeviceNotice; fi
         <View style={styles.decide}>
           <AskButtons
             primary={button("once", allowOnce, first)}
-            secondary={button("no", t("mobile.devices.notice.no"), false)}
+            secondary={button("no", t("approval.notNow"), false)}
           />
           <Button
             variant="ghost"

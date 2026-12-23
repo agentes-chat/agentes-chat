@@ -1583,7 +1583,6 @@ export const featureKeysPtBR = {
     // The chosen day's rows under the month.
     proposalBy: "Proposta do {{name}}",
     proposalBy_female: "Proposta da {{name}}",
-    confirm: "Confirmar",
     due: "prazo",
     allDay: "dia todo",
     until: "até {{time}}",
@@ -2225,7 +2224,6 @@ export const featureKeysPtBR = {
       internet_shared: "Agora os agentes abrem sites pela internet de {{device}}",
       allowOnce: "Permitir uma vez",
       always: "Sempre permitir {{name}}",
-      no: "Não",
       stop: "Parar",
       /** The system alert before stopping an agent on this person's phone, from the inbox. */
       stopTitle: "Parar o uso do {{device}}?",

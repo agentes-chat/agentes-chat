@@ -71,7 +71,7 @@ import { chatHref } from "../links/logic";
 import { type ActionChoice, chooseAction } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, useMeId, useNow, useOrgId, usePullRefresh } from "../shared/hooks";
+import { useColors, useDirectory, useErrorToast, useMeId, useNow, useOrgId, usePullRefresh } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { SheetTitle } from "../shared/PromptForm";
 import {
@@ -204,22 +204,21 @@ function IssueView({ number, focusId }: { number: number; focusId: string | null
 
 /** Opens the task's conversation (ADR 0145), made on first use, at `messageId` when one is named. */
 function useOpenConversation() {
-  const { t } = useTranslation();
   const orgId = useOrgId();
   const api = useApi();
-  const toast = useToast();
+  const failed = useErrorToast();
   return useCallback(
     (i: Issue, messageId?: string | null) => {
       void (async () => {
         try {
           const at = i.conversation ?? (await api.issues.conversation(orgId, i.id));
           router.push(taskConversationHref(at, messageId));
-        } catch {
-          toast({ title: t("mobile.app.failed"), icon: "x" });
+        } catch (err) {
+          failed(err);
         }
       })();
     },
-    [api, orgId, toast, t],
+    [api, orgId, failed],
   );
 }
 
@@ -418,6 +417,7 @@ function GithubLinkForm({ issue: i }: { issue: Issue }) {
   const sheet = useSheet();
   const action = useIssueAction(useOrgId());
   const toast = useToast();
+  const failed = useErrorToast();
   const [text, setText] = useState(i.githubUrl ?? "");
   const [invalid, setInvalid] = useState(false);
   const save = (githubUrl: string | null) =>
@@ -428,7 +428,7 @@ function GithubLinkForm({ issue: i }: { issue: Issue }) {
           sheet.close();
           toast({ title: t("mobile.issues.changed") });
         },
-        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+        onError: failed,
       },
     );
   const submit = () => {
@@ -679,7 +679,7 @@ function Description({ issue: i }: { issue: Issue }) {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const action = useIssueAction(orgId);
-  const toast = useToast();
+  const failed = useErrorToast();
   const tree = useWikiTree(orgId);
   // A tick shows at once; the task comes back from the server with it.
   const [sent, setSent] = useState<{ body: string; was: string } | null>(null);
@@ -693,10 +693,10 @@ function Description({ issue: i }: { issue: Issue }) {
     action.mutate(
       { type: "update", id: i.id, patch: { description: next } },
       {
-        onError: () => {
+        onError: (err) => {
           setSent(null);
           errorHaptic();
-          toast({ title: t("mobile.app.failed"), icon: "x" });
+          failed(err);
         },
       },
     );
@@ -735,7 +735,7 @@ function Criteria({ issue: i }: { issue: Issue }) {
   const surface = useSurface();
   const orgId = useOrgId();
   const action = useIssueAction(orgId);
-  const toast = useToast();
+  const failed = useErrorToast();
   // The tap shows at once; the issue comes back from the server with it.
   const [pending, setPending] = useState<Record<string, boolean>>({});
   if (i.criteria.length === 0) return null;
@@ -764,9 +764,9 @@ function Criteria({ issue: i }: { issue: Issue }) {
                       const { [x.id]: _, ...rest } = s;
                       return rest;
                     }),
-                  onError: () => {
+                  onError: (err) => {
                     errorHaptic();
-                    toast({ title: t("mobile.app.failed"), icon: "x" });
+                    failed(err);
                   },
                 },
               );
@@ -1000,6 +1000,7 @@ function useFinish(i: Issue) {
   const { t } = useTranslation();
   const action = useIssueAction(useOrgId());
   const toast = useToast();
+  const failed = useErrorToast();
   const open = isOpen(i);
   const status: IssueStatus = open ? "done" : "todo";
   const run = () =>
@@ -1010,9 +1011,9 @@ function useFinish(i: Issue) {
           successHaptic();
           toast({ title: t(open ? "mobile.issues.finished" : "mobile.issues.reopened", { number: i.number }) });
         },
-        onError: () => {
+        onError: (err) => {
           errorHaptic();
-          toast({ title: t("mobile.app.failed"), icon: "x" });
+          failed(err);
         },
       },
     );
@@ -1042,7 +1043,7 @@ function useIssuePickers(i: Issue) {
   const columns = useIssueColumns(orgId);
   const columnLabel = useColumnLabel();
   const toast = useToast();
-  const failed = () => toast({ title: t("mobile.app.failed"), icon: "x" });
+  const failed = useErrorToast();
   const update = (patch: Parameters<typeof action.mutate>[0], done?: string) =>
     action.mutate(patch, {
       onSuccess: () => toast({ title: done ?? t("mobile.issues.changed") }),
@@ -1056,7 +1057,7 @@ function useIssuePickers(i: Issue) {
     const starter = firstAgentAdded(was, next);
     if (starter) return start.run({ ...i, assignees: was }, starter.id, { done: t("mobile.issues.changed") });
     return action.mutateAsync({ type: "update", id: i.id, patch: { assignees: next } }).catch((error: unknown) => {
-      failed();
+      failed(error);
       throw error;
     });
   };
@@ -1146,7 +1147,7 @@ function useIssueMenu(i: Issue): HeaderMenuItem[] {
     mutationFn: (runId: string) => api.agents.cancelRun(orgId, runId),
     onSettled: () => void qc.invalidateQueries({ queryKey: keys.issues(orgId) }),
   });
-  const failed = () => toast({ title: t("mobile.app.failed"), icon: "x" });
+  const failed = useErrorToast();
   const w = i.work;
   const items: HeaderMenuItem[] = [
     {

@@ -5,6 +5,7 @@ import {
   useSavedForSecret,
   useSaveSecretToVault,
 } from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { formatTime } from "@agenteschat/client/lib/format";
 import { secretAad } from "@agenteschat/client/lib/secret-box";
 import {
@@ -110,7 +111,7 @@ export function SecretCard({ request }: { request: SecretRequest }) {
   const failed = async (err: unknown) => {
     const away = secretRefusalKey(err);
     if (away) return setError(t(away, { agent: agentName, time: formatTime(i18n.language, r.expiresAt) }));
-    if ((err as { status?: number }).status !== 409) return setError(t("secret.failed", { agent: agentName }));
+    if ((err as { status?: number }).status !== 409) return setError(errorText(t, err, i18n.language));
     const fresh = await api.secrets.get(orgId, r.id).catch(() => null);
     const closed = secretClosedBy(err, r, fresh);
     if (closed) return done(closed);

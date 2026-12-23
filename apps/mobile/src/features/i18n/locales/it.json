@@ -1602,7 +1602,6 @@
   },
   "calendar": {
     "proposalBy": "Proposta di {{name}}",
-    "confirm": "Conferma",
     "due": "scadenza",
     "allDay": "tutto il giorno",
     "until": "fino alle {{time}}",
@@ -2232,7 +2231,6 @@
       "internet_shared": "Ora gli agenti aprono i siti web tramite la connessione internet di {{device}}",
       "allowOnce": "Consenti una volta",
       "always": "Consenti sempre a {{name}}",
-      "no": "No",
       "stop": "Ferma",
       "stopTitle": "Smettere di usare {{device}}?"
     },

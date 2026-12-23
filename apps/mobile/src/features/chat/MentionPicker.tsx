@@ -5,9 +5,9 @@ import { Fragment, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
-import { Icon, OPTION_ROW, PressScale, RowPressable, Text, useTheme, useToast } from "@/ui";
+import { Icon, OPTION_ROW, PressScale, RowPressable, Text, useTheme } from "@/ui";
 import { Face } from "../shared/Face";
-import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
+import { useDirectory, useErrorToast, useMeId, useOrgId } from "../shared/hooks";
 import { type MentionOption, mentionOptions, splitMatch } from "./mentions";
 
 /**
@@ -52,7 +52,7 @@ export function MentionPicker({
   const meId = useMeId();
   const dir = useDirectory();
   const qc = useQueryClient();
-  const toast = useToast();
+  const failed = useErrorToast();
   const add = useAddChannelMember(orgId);
   const people = useMemo(() => [...dir.memberById.values()], [dir.memberById]);
   const options = mentionOptions({ query, agents: dir.agents, people, meId, members });
@@ -68,7 +68,7 @@ export function MentionPicker({
           // No toast: the conversation's own line says who joined, for everyone.
           pick(o.handle);
         },
-        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+        onError: failed,
       },
     );
 

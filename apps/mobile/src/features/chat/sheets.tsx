@@ -68,7 +68,7 @@ import { chatHref } from "../links/logic";
 import { messageTalkFile } from "../live-files/talk/hooks";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { type Directory, useColors, useDirectory, useOrgId } from "../shared/hooks";
+import { type Directory, useColors, useDirectory, useErrorToast, useOrgId } from "../shared/hooks";
 import { genderOf, previewOf } from "../shared/logic";
 import { SheetTitle } from "../shared/PromptForm";
 import { type ActionItem, ActionList, copyText, successHaptic, Tile, tapHaptic } from "../shared/parts";
@@ -150,7 +150,7 @@ export function messageActionsOf(
         onError: (e) => {
           cachePinned(qc, orgId, m.channelId, m.id, pinned);
           const full = e instanceof ApiError && e.code === "pins.limit";
-          toast({ title: t(full ? "mobile.pins.full" : "mobile.app.failed"), icon: "x" });
+          toast({ title: full ? t("mobile.pins.full") : errorText(t, e), icon: "x" });
         },
       },
     );
@@ -163,7 +163,7 @@ export function messageActionsOf(
     close();
     resolve(
       { channelId: m.channelId, messageId: m.id, resolved: !resolved, by: { type: "person", id: meId ?? "" } },
-      { onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }) },
+      { onError: (err) => toast({ title: errorText(t, err), icon: "x" }) },
     );
   };
   const agentName = m.author.type === "agent" ? dir.nameOf(m.author) : "";
@@ -488,6 +488,7 @@ export function useThreadOptionRows(of: ThreadOptionsOf | null): [OptionRow[], O
   const orgId = useOrgId();
   const dir = useDirectory();
   const toast = useToast();
+  const fail = useErrorToast();
   const sheet = useSheet();
   const qc = useQueryClient();
   const api = useApi();
@@ -509,16 +510,15 @@ export function useThreadOptionRows(of: ThreadOptionsOf | null): [OptionRow[], O
     follow.mutate(
       { threadId: thread.id, following: next },
       {
-        onError: () => {
+        onError: (err) => {
           put(!next);
-          fail();
+          fail(err);
         },
       },
     );
   };
   const name = mission ? (dir.agentById.get(mission.agentId)?.name ?? "") : "";
   const g = genderOf(name);
-  const fail = () => toast({ title: t("mobile.app.failed"), icon: "x" });
   const run = (action: "close" | "reopen" | "archive") =>
     mutate.mutate(
       { type: "action", thread, action },

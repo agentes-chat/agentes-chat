@@ -3704,9 +3704,6 @@
     "value": "{{name}}'s proposal",
     "female": "{{name}}'s proposal"
   },
-  "calendar.confirm": {
-    "value": "Confirm"
-  },
   "calendar.due": {
     "value": "due"
   },
@@ -5214,9 +5211,6 @@
   },
   "devices.notice.always": {
     "value": "Always allow {{name}}"
-  },
-  "devices.notice.no": {
-    "value": "No"
   },
   "devices.notice.stop": {
     "value": "Stop"

@@ -1682,8 +1682,6 @@ export const featureKeysEn = {
     /** An agent's proposed time among the day's rows, under its title. */
     proposalBy: "{{name}}'s proposal",
     proposalBy_female: "{{name}}'s proposal",
-    /** A proposal's answer that makes it an event and sends the invitations. */
-    confirm: "Confirm",
     /** A task due that day, in the time's column. */
     due: "due",
     /** An all-day event, in the time's column. */
@@ -2372,7 +2370,6 @@ export const featureKeysEn = {
       internet_shared: "Agents now open websites through the internet of {{device}}",
       allowOnce: "Allow once",
       always: "Always allow {{name}}",
-      no: "No",
       stop: "Stop",
       /** The system alert before stopping an agent on this person's phone, from the inbox. */
       stopTitle: "Stop the use of {{device}}?",

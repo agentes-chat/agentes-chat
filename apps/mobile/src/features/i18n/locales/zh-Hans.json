@@ -1414,7 +1414,6 @@
   },
   "calendar": {
     "proposalBy": "{{name}} 的提议",
-    "confirm": "确认",
     "due": "截止",
     "allDay": "全天",
     "until": "到 {{time}}",
@@ -2018,7 +2017,6 @@
       "internet_shared": "智能体现在通过 {{device}} 的网络打开网站",
       "allowOnce": "允许一次",
       "always": "始终允许 {{name}}",
-      "no": "不允许",
       "stop": "停止",
       "stopTitle": "停止使用 {{device}}？"
     },

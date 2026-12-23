@@ -1510,7 +1510,6 @@
   },
   "calendar": {
     "proposalBy": "Voorstel van {{name}}",
-    "confirm": "Bevestigen",
     "due": "deadline",
     "allDay": "hele dag",
     "until": "tot {{time}}",
@@ -2127,7 +2126,6 @@
       "internet_shared": "Agents openen websites nu via het internet van {{device}}",
       "allowOnce": "Eén keer toestaan",
       "always": "{{name}} altijd toestaan",
-      "no": "Nee",
       "stop": "Stoppen",
       "stopTitle": "Stoppen met het gebruik van {{device}}?"
     },

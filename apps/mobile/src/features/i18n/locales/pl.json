@@ -1702,7 +1702,6 @@
   },
   "calendar": {
     "proposalBy": "Propozycja {{name}}",
-    "confirm": "Potwierdź",
     "due": "termin",
     "allDay": "cały dzień",
     "until": "do {{time}}",
@@ -2345,7 +2344,6 @@
       "internet_shared": "Agenci otwierają teraz strony przez internet komputera {{device}}",
       "allowOnce": "Zezwól raz",
       "always": "Zawsze zezwalaj: {{name}}",
-      "no": "Nie",
       "stop": "Zatrzymaj",
       "stopTitle": "Przestać używać {{device}}?"
     },

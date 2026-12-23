@@ -1602,7 +1602,6 @@
   },
   "calendar": {
     "proposalBy": "Proposition de {{name}}",
-    "confirm": "Confirmer",
     "due": "échéance",
     "allDay": "toute la journée",
     "until": "jusqu’à {{time}}",
@@ -2232,7 +2231,6 @@
       "internet_shared": "Les agents ouvrent désormais les sites web via la connexion internet de {{device}}",
       "allowOnce": "Autoriser une fois",
       "always": "Toujours autoriser {{name}}",
-      "no": "Non",
       "stop": "Arrêter",
       "stopTitle": "Arrêter d’utiliser {{device}} ?"
     },

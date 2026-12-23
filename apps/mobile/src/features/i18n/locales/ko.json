@@ -1414,7 +1414,6 @@
   },
   "calendar": {
     "proposalBy": "{{name}}의 제안",
-    "confirm": "확정",
     "due": "마감",
     "allDay": "하루 종일",
     "until": "{{time}}까지",
@@ -2018,7 +2017,6 @@
       "internet_shared": "이제 에이전트가 {{device}}의 인터넷으로 웹사이트를 열어요",
       "allowOnce": "한 번 허용",
       "always": "{{name}} 항상 허용",
-      "no": "아니요",
       "stop": "중지",
       "stopTitle": "{{device}} 사용을 중지할까요?"
     },

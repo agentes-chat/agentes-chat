@@ -59,7 +59,12 @@ function TalkRow({ line, message }: { line: TalkLine; message: Message }) {
   const share = usePlanShare(line.kind === "plan" ? agent : undefined, { resend: true });
   if ((line.kind === "decide" || line.kind === "plan") && !agent) return null;
   if (line.kind === "plan" && !share) return null;
-  const decide = line.kind === "decide" && agent ? <DecideActions agent={agent} ask={line.ask} /> : null;
+  const decide =
+    line.kind === "decide" && agent ? (
+      <View style={styles.act}>
+        <RequestButtons agent={agent} ask={line.ask} />
+      </View>
+    ) : null;
   const person =
     line.kind === "decide" ? (dir.memberById.get(line.ask.requesterUserId)?.name ?? t("channel.unknownPerson")) : "";
   const sentence =
@@ -149,24 +154,6 @@ function useTalkDecision(agent: Agent, ask: { id: string; requesterUserId: strin
   return { run, always, busy: decide.isPending || widen.busy };
 }
 
-function DecideActions({
-  agent,
-  ask,
-}: {
-  agent: Agent;
-  ask: { id: string; requesterUserId: string; channelId: string };
-}) {
-  const { t } = useTranslation();
-  const { run, always, busy } = useTalkDecision(agent, ask);
-  return (
-    <View style={[styles.act, styles.acts]}>
-      <RowAction label={t("talkAsk.once")} strong disabled={busy} onPress={() => run("once")} />
-      <RowAction label={t("talkAsk.always")} strong disabled={busy} onPress={always} />
-      <RowAction label={t("talkAsk.notNow")} disabled={busy} onPress={() => run("denied")} />
-    </View>
-  );
-}
-
 /** `talk_request` in Atividade: the same three answers as under the message. */
 export function TalkRequestActions({ n }: { n: AppNotification }) {
   const dir = useRowDirectory();
@@ -189,7 +176,7 @@ function RequestButtons({
   return (
     <View style={styles.buttons}>
       <Button variant="primary" size="sm" label={t("talkAsk.once")} disabled={busy} onPress={() => run("once")} />
-      <Button variant="secondary" size="sm" label={t("talkAsk.always")} disabled={busy} onPress={always} />
+      <Button variant="ghost" size="sm" label={t("talkAsk.always")} disabled={busy} onPress={always} />
       <Button variant="ghost" size="sm" label={t("talkAsk.notNow")} disabled={busy} onPress={() => run("denied")} />
     </View>
   );

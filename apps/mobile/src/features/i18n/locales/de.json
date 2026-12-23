@@ -1510,7 +1510,6 @@
   },
   "calendar": {
     "proposalBy": "Vorschlag von {{name}}",
-    "confirm": "Bestätigen",
     "due": "fällig",
     "allDay": "ganztägig",
     "until": "bis {{time}}",
@@ -2127,7 +2126,6 @@
       "internet_shared": "Agenten öffnen Websites jetzt über die Internetverbindung von {{device}}",
       "allowOnce": "Einmal erlauben",
       "always": "{{name}} immer erlauben",
-      "no": "Nein",
       "stop": "Stoppen",
       "stopTitle": "Die Nutzung von {{device}} stoppen?"
     },

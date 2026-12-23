@@ -91,16 +91,25 @@ describe("deciding a request", () => {
     expect(asked(state, "approvals.approve").map((args) => args[1])).toEqual(["merge"]);
   });
 
-  test("Always approve goes with the approval only when it is turned on", async () => {
+  test("Always approve waits behind the ⋯, and Approve alone never carries it", async () => {
     const always = async (turnOn: boolean) => {
       const request = merge({ approveAlways: { tool: "github_merge_pull_request", actions: [] } });
       const { state } = await show(<Sheet id="merge" />, { state: withApprovals(request) });
-      if (turnOn) await press(/^Always approve/);
-      await press("Approve");
+      if (turnOn) await press("More options");
+      await press(turnOn ? /^Always approve/ : "Approve");
       return asked(state, "approvals.approve").map((args) => args[3]);
     };
     expect(await always(true)).toEqual([true]);
     expect(await always(false)).toEqual([undefined]);
+  });
+
+  test("a switch it asks for is allowed or left off at once, on its sheet as on its card", async () => {
+    const { state } = await show(<Sheet id="merge" />, {
+      state: withApprovals(merge({ tool: "request_permission", connector: null })),
+    });
+    inOrder("Not now", "Allow");
+    await press("Not now");
+    expect(asked(state, "approvals.refuse").map((args) => args.slice(1, 3))).toEqual([["merge", undefined]]);
   });
 
   test("refusing asks first, and sends the reason typed there", async () => {
@@ -253,10 +262,10 @@ describe("a request that ended", () => {
     expect(words()).toContain("Scheduled for");
     await press("Cancel");
     expect(asked(state, "approvals.cancel")).toEqual([]);
-    await press("Back");
+    await press("Cancel");
     expect(asked(state, "approvals.cancel")).toEqual([]);
     await press("Cancel");
-    await press("Cancel");
+    await press("Don't run it");
     expect(asked(state, "approvals.cancel").map((args) => args[1])).toEqual(["merge"]);
     await show(<Card />, { state: withApprovals({ ...later, canCancel: false }, ...others) });
     expect(words()).toContain("Scheduled for");

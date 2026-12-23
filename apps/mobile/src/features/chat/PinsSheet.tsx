@@ -17,12 +17,11 @@ import {
   SkeletonList,
   Text,
   TOUCH,
-  useToast,
   weights,
 } from "@/ui";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, useOrgId, useWhen } from "../shared/hooks";
+import { useColors, useDirectory, useErrorToast, useOrgId, useWhen } from "../shared/hooks";
 import { previewOf } from "../shared/logic";
 import { SheetTitle } from "../shared/PromptForm";
 import { Tile } from "../shared/parts";
@@ -109,7 +108,7 @@ export function PinsSheet({
   const { orgId, org } = useOrg();
   // As on the web: unpinning needs "post" (the server answers 403 otherwise).
   const mayUnpin = can(org, "post");
-  const toast = useToast();
+  const failed = useErrorToast();
   const dir = useDirectory();
   const when = useWhen();
   const qc = useQueryClient();
@@ -120,9 +119,9 @@ export function PinsSheet({
     pin.mutate(
       { channelId, messageId: p.messageId, pinned: false },
       {
-        onError: () => {
+        onError: (err) => {
           cachePinned(qc, orgId, channelId, p.messageId, true);
-          toast({ title: t("mobile.app.failed"), icon: "x" });
+          failed(err);
         },
       },
     );
