@@ -86,7 +86,7 @@ test("a note shaped like a code never goes on the first press: the page's field 
 test("a note in words goes at once", async () => {
   const state = await inControl(false);
   await press("More options");
-    await press("Leave a note");
+  await press("Leave a note");
   await type("Anything to add?", "Use the test account");
   await press("Give back");
   expect(handedBack(state)).toEqual([["ask-1", "Use the test account"]]);
