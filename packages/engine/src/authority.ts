@@ -47,8 +47,26 @@ export type RunAuthority =
   /**
    * `brief`: the routine whose report or work woke it (reasons `routine_report` and `routine`), whose bounds it keeps.
    * `appId`: the integration app whose message it answers (reason `app`).
+   * `mail`, `memberId`: the email it answers and the member who wrote it (`MailRoot`).
    */
-  | { kind: "unattended"; personId: null; reason: UnattendedReason; brief?: RoutineBrief | null; appId?: string };
+  | ({
+      kind: "unattended";
+      personId: null;
+      reason: UnattendedReason;
+      brief?: RoutineBrief | null;
+      appId?: string;
+    } & MailRoot);
+
+/**
+ * An email to the agent's own address, as the server marked its message (`meta.mail`). `itemId`: the email that started
+ * the work, so a follow-up still knows whom it may answer; `messageId`: its message in the room. `memberId`: the member
+ * it was proven to come from, absent for anyone else, and from a run's authority once they are no member. An email is not
+ * a session: it never puts that member behind the run.
+ */
+export interface MailRoot {
+  mail?: { itemId: string; messageId: string };
+  memberId?: string;
+}
 
 /**
  * Why nobody is behind an unattended run: a routine's report woke it (`routine_report`), its chain roots in a
@@ -76,9 +94,10 @@ export type MessageRoot =
   | { kind: "routine_report"; backgroundRunId: string | null }
   /**
    * An integration app's message (ADR 0251): nobody is behind it, whoever writes into the run later. `conversation`:
-   * its channel and thread (the message itself when it starts one), the one outside conversation it relays.
+   * its channel and thread (the message itself when it starts one), the one outside conversation it relays. An email's
+   * is its room and who writes (`mailRootOf`).
    */
-  | { kind: "app"; appId: string; conversation: string }
+  | ({ kind: "app"; appId: string; conversation: string } & MailRoot)
   | { kind: "agent"; at?: RootAt };
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -98,6 +117,14 @@ type MessageLink = {
   channelId: string;
   threadId: string | null;
 };
+
+/** The email an app message's `meta.mail` marks; undefined for any other. Only `app` authors are asked. */
+function mailRootOf(messageId: string, meta: Record<string, unknown>): MailRoot | undefined {
+  const mail = meta.mail as { itemId?: unknown; memberId?: unknown } | undefined;
+  if (typeof mail?.itemId !== "string") return undefined;
+  const { itemId, memberId } = mail;
+  return { mail: { itemId, messageId }, ...(typeof memberId === "string" && memberId ? { memberId } : {}) };
+}
 
 const noticeOf = (meta: Record<string, unknown>) =>
   meta.notice as { kind?: unknown; refs?: Record<string, unknown> } | undefined;
@@ -253,9 +280,12 @@ async function walkRoot(
     const at: RootAt = { channelId: m.channelId, threadId: m.threadId, messageId: id };
     if (m.authorType === "app") {
       const appId = (m.meta.app as { id?: unknown } | undefined)?.id;
-      return typeof appId === "string"
-        ? { kind: "app", appId, conversation: conversationOf(at) }
-        : { kind: "agent", at };
+      if (typeof appId !== "string") return { kind: "agent", at };
+      const mail = mailRootOf(id, m.meta);
+      // An email's room is flat, so its conversation is the room. A member's and a stranger's are two: a stranger's
+      // email never joins a run that reads the workspace.
+      const conversation = mail ? `${m.channelId}:${mail.memberId ? "member" : "outsider"}` : conversationOf(at);
+      return { kind: "app", appId, conversation, ...mail };
     }
     if (m.authorType === "person") {
       // A routine's brief is written by its creator, but nobody is behind the work it starts.
@@ -517,7 +547,19 @@ export async function runAuthority(db: Executor, run: AuthorityRun, trigger?: Me
     const steeredBy = root.answerOnly ? steeredByOf(run.transcript ?? run.state) : null;
     return steeredBy ? steeredAuthority(db, run, steeredBy, run.transcript ?? run.state) : root;
   }
-  if (root.kind === "app") return { kind: "unattended", personId: null, reason: "app", appId: root.appId };
+  if (root.kind === "app") {
+    const { appId, mail } = root;
+    // Read now: someone who left the workspace since they wrote is a stranger to a follow-up, or to a run still going.
+    const memberId = root.memberId && (await getMembership(db, root.memberId, run.orgId)) ? root.memberId : undefined;
+    return {
+      kind: "unattended",
+      personId: null,
+      reason: "app",
+      appId,
+      ...(mail && { mail }),
+      ...(memberId && { memberId }),
+    };
+  }
   const unsteered: RunAuthority =
     root.kind === "agent"
       ? { kind: "unattended", personId: null, reason: "agent" }
@@ -559,7 +601,7 @@ export async function feedingBrief(
  * never sends a credential, its writes to connected apps and its mail sends always ask a person (ADR 0038, 0053 §3),
  * except the routine's own actions on its own run and on the runs its report or the job's own work coming back woke
  * (`onOwnJob`).
- * A run an integration app's message woke (reason `app`, ADR 0251) is fed the same way: by someone outside.
+ * A run an integration app's message or an email woke (reason `app`, ADR 0251) is fed the same way: by someone outside.
  */
 export const fedByRoutine = (authority: RunAuthority | null): boolean =>
   authority?.kind === "routine" || (authority?.kind === "unattended" && authority.reason !== "agent");
@@ -581,11 +623,18 @@ export const fedByInbound = (authority: RunAuthority | null): boolean =>
   !!authority && authority.kind !== "person" && fedByRoutine(authority) && authority.brief?.inbound === true;
 
 /**
- * A run an integration app's message started (ADR 0251): someone outside wrote what feeds it and reads its reply, so
- * it also keeps the workspace's own data out of reach unless a person approves (ADR 0252).
+ * A run an integration app's message started (ADR 0251), or a stranger's email: someone outside wrote what feeds it and
+ * reads its reply, so it also keeps the workspace's own data out of reach unless a person approves (ADR 0252).
  */
 export const fromApp = (authority: RunAuthority | null): authority is Extract<RunAuthority, { kind: "unattended" }> =>
-  authority?.kind === "unattended" && authority.reason === "app";
+  authority?.kind === "unattended" && authority.reason === "app" && !authority.memberId;
+
+/** A run an email to the agent's own address started, a member's or a stranger's: nobody reads the room it works in. */
+export const mailFed = (authority: RunAuthority | null): authority is Extract<RunAuthority, { kind: "unattended" }> =>
+  authority?.kind === "unattended" && authority.mail !== undefined;
+
+/** `mailFed`, by someone not proven to be a member: a person approves whatever it reads or changes, at every level. */
+export const strangerMail = (authority: RunAuthority | null): boolean => mailFed(authority) && !authority.memberId;
 
 /** The one outside conversation a run an app's message started relays (`MessageRoot` `app`); null for any other run. */
 export async function appConversationOfRun(db: Executor, orgId: string, runId: string): Promise<string | null> {

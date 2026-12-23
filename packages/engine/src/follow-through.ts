@@ -19,7 +19,7 @@ import {
 import { announceAgentStatus } from "./agent-status";
 import { agentsOnlyIn, viewerFacts } from "./agent-work";
 import { managesAgent, ownsAgent, REACH_COLUMNS } from "./audience";
-import { runAuthority } from "./authority";
+import { messageRoot, runAuthority } from "./authority";
 import { askStillOpen, unrequested } from "./brakes";
 import { caches } from "./cache";
 import { requireChannelAccess } from "./channels";
@@ -35,8 +35,9 @@ import { cutText, cutTextEnd, numberRefs } from "./format";
 import type { Judge } from "./judge";
 import { getMessage, insertMessage, type Message, messageView } from "./messages";
 import { isWithdrawnHandoff } from "./open-requests";
-import { can } from "./organizations";
+import { can, getMembership } from "./organizations";
 import { enqueue } from "./outbox";
+import { isMailRoomKey } from "./routine-brief";
 import { personCanPost } from "./routine-state";
 import { deliverNoticeToRun, lateNoticeSent } from "./run-resume";
 import { runColumns } from "./run-state";
@@ -822,8 +823,12 @@ export async function wakeFollowUp(deps: { db: Database; pubsub?: PubSub }, orgI
 async function stillHere(tx: Executor, run: AgentRun, channelId: string) {
   // An agents' DM no person reads (`returnPlaceOf`'s last place): its agent is all it needs.
   const channel = await getChannelCached(tx, run.orgId, channelId);
-  if (channel && isAgentOnlyDm(channel))
+  if (channel && isAgentOnlyDm(channel)) {
+    // In an email's room it comes back for who wrote: nobody, once that member left the workspace.
+    const root = isMailRoomKey(channel.dmKey) ? await messageRoot(tx, run.orgId, run.triggerMessageId) : null;
+    if (root?.kind === "app" && root.memberId && !(await getMembership(tx, root.memberId, run.orgId))) return false;
     return (await eligibleChannelAgents(tx, run.orgId, channelId, [run.agentId])).length > 0;
+  }
   const personId = (await runAuthority(tx, run)).personId;
   const agents = await eligibleChannelAgents(
     tx,

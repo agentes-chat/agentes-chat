@@ -81,6 +81,7 @@ import {
   noteRunTrigger,
   personOfMessage,
   runAuthority,
+  strangerMail,
 } from "./authority";
 import {
   type AutoChoice,
@@ -3331,7 +3332,10 @@ async function executeRunInner(
     if (judging && !granted.every((t) => isCore(t) || !CONTEXT_TOOLS.includes(t.name))) await judging;
     // Someone outside reads what a run an app's message started replies (ADR 0252): nothing of memory or the wiki
     // comes in by itself, found by their words; each read of them asks a person. A person's message roots in them.
-    const appRun = trigger?.authorType !== "person" && fromApp(await authority().catch(() => null));
+    const behindRun = trigger?.authorType === "person" ? null : await authority();
+    const appRun = fromApp(behindRun);
+    // A stranger's email: nothing but the short list `buildRunContext` makes for it reaches the prompt.
+    const stranger = strangerMail(behindRun);
     // A routine's instructions name what it checks; the wiki stays one `read_wiki_page` away.
     const searchesWiki = tools.some((t) => t.name === "read_wiki_page" && !t.connectionId) && !viaRoutine && !appRun;
     // Read beside the context, not before it: a thin trigger's earlier messages are a round trip of their own.
@@ -3442,6 +3446,7 @@ async function executeRunInner(
         ai: { gateway: deps.gateway, machines: deps.machines },
         workspaceComputer: deps.workspaceComputer,
         unseal: brainOf(agent.brain) === "model",
+        stranger,
       }),
       contextDeps && !appRun
         ? // A person's own message already names who is behind the run: no read for it. A routine's brief names its
@@ -3491,7 +3496,9 @@ async function executeRunInner(
             },
           ).catch(() => ({ text: "", pageIds: [] as string[], held: false }))
         : Promise.resolve({ text: "", pageIds: [] as string[], held: false }),
-      rulesForRun(db, run, agent).catch(() => ({ text: "", itemIds: [] as string[] })),
+      stranger
+        ? { text: "", itemIds: [] as string[] }
+        : rulesForRun(db, run, agent).catch(() => ({ text: "", itemIds: [] as string[] })),
     ]);
     const [, , repositories, browsers] = await facts;
     prof.part("build");
@@ -3511,7 +3518,7 @@ async function executeRunInner(
     }
     const issueId = context.issueId;
     if (issueId) later(() => linkRunToIssue({ db, pubsub: deps.pubsub }, run, issueId));
-    const system: ContextBlock[] = [...context.system];
+    let system: ContextBlock[] = [...context.system];
     if (contextDeps && context.stats.truncated) {
       // Long thread: a kept version that covers what the history leaves out stands in at once, the same one while
       // the history's anchor holds so the cached history after it is read again (ADR 0050); one covering the newest
@@ -3628,6 +3635,7 @@ async function executeRunInner(
       personal: context.personal,
     });
     if (places) system.push({ turn: true, found: true, text: places });
+    if (stranger) system = [...context.system];
     const stats = {
       ...context.stats,
       model: agent.model,
@@ -6521,7 +6529,7 @@ async function executeRunInner(
     const reading = await usageReading(plan.usage ?? null);
     transcript.system = transcript.system.filter((b) => !(b as ContextBlock).usage);
     const usesExtra = reading !== null && "extra" in reading && reading.extra === true;
-    if (reading && reading.used >= PLAN_NOTICE) {
+    if (reading && reading.used >= PLAN_NOTICE && !strangerMail(await authority())) {
       const name = planName(plan.kind, plan.account?.provider);
       const t = transcript as Transcript;
       const granted = Boolean(t.usageGrant) || overrideHolds(t.usagePause?.override);
