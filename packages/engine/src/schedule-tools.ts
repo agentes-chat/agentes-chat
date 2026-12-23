@@ -726,7 +726,7 @@ async function modelsText(deps: RoutineDeps, orgId: string, requester: string, r
   if (!models) return "";
   const own = r.model
     ? ""
-    : `  thinks with its agent's model${models.agents ? `, ${models.agents}` : ", picked for each run"}\n`;
+    : `  thinks with its agent's model${models.agents ? `, ${models.agents}` : models.auto ? ", picked for each run" : ""}\n`;
   const offers = [...listed(models.offers, priced), '"auto"'].join("; ");
   return `\n${own}  models it may use when the person picks one (update_routine, \`model\`): ${offers}`;
 }

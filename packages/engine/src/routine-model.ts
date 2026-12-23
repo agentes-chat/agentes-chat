@@ -8,7 +8,7 @@ import {
   pricedModelOf,
   type TokenPrices,
 } from "@agenteschat/providers";
-import { planModelValue, planOf } from "@agenteschat/providers/plans";
+import { planModel, planModelValue, planOf } from "@agenteschat/providers/plans";
 import type { Agent } from "./agents";
 import { autoLine } from "./auto-model";
 import { type BrainOption, brainModelLabel, brainOf, brainOptions, normalizeBrainModel } from "./brain-settings";
@@ -169,8 +169,10 @@ export interface RoutineModelOffer {
 }
 
 export interface RoutineModelOffers {
-  /** The agent's own model by its name; null on Automático, which already picks one per run. */
+  /** The agent's own model by its name; null on Automático and on its CLI's own default. */
   agents: string | null;
+  /** The agent is on Automático, which already picks one for each run. */
+  auto: boolean;
   offers: RoutineModelOffer[];
 }
 
@@ -212,12 +214,16 @@ export async function routineModelOffers(
             ...(m.modelId ? { modelId: m.modelId } : {}),
             weight: weightOf(m.modelId ?? m.value),
           }));
-  const current = view.agentModel ?? option?.defaultModel ?? null;
+  const chosen = view.agentModel ?? option?.defaultModel ?? null;
+  const auto = isAutoModel(chosen);
+  // On a coding plan an alias runs the plan's own model for it, `sonnet`'s where it has none.
+  const current = plan && !auto ? planModelValue(planModel(plan, chosen)) : chosen;
   const own = models.find((m) => m.value === current || m.modelId === current);
-  const base = isAutoModel(current) ? null : (own?.weight ?? (current ? weightOf(current) : null));
+  const base = auto ? null : (own?.weight ?? (current ? weightOf(current) : null));
   const label = own?.label ?? (view.brain === "model" ? null : brainModelLabel(view.brain, current, view.provider));
   return {
-    agents: isAutoModel(current) || !current ? null : (label ?? modelLabelOf(current)),
+    agents: auto || !current ? null : (label ?? modelLabelOf(current)),
+    auto,
     offers: models.map(({ weight, ...m }) => ({ ...m, ratio: weight !== null && base ? weight / base : null })),
   };
 }

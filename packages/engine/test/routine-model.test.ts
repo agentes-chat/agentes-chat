@@ -19,6 +19,9 @@ import {
   runRoutineNow,
   updateRoutine,
 } from "../src";
+import { brainOptions } from "../src/brain-settings";
+import type { BrainKind } from "../src/brains/types";
+import { lighterModels, routineModelOffers } from "../src/routine-model";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
 import { channelRoutine, routineDeps, routineRow } from "./routine-fixtures";
@@ -173,4 +176,24 @@ test("only who may change the routine sees its models or picks one; a widget's r
     createdByUserId: f.owner.id,
   });
   expect((await edit(widget.routineId ?? "", { model: "sonnet" })).model?.value).toBe("sonnet");
+});
+
+test("the lighter models are read against the one an agent really runs, a coding plan's alias too", async () => {
+  f = await setup();
+  const offers = (brain: string, agentModel: string | null, provider: string | null) =>
+    routineModelOffers(f.db, f.org.id, {
+      brain: brain as BrainKind,
+      agentModel,
+      provider,
+      endpointKey: null,
+      options: brainOptions(statusOf("m")).filter((o) => o.kind === brain && brain !== "model"),
+    });
+  const names = async (...of: Parameters<typeof offers>) => lighterModels(await offers(...of)).map((m) => m.label);
+  // GLM Coding runs GLM-5.3 for `opus`: itself is no lighter model.
+  expect(await names("claude_code", "opus", "zai")).toEqual(["GLM-5.3 Flash"]);
+  expect(await names("model", "gpt-6.2-sol", "openai")).toEqual(["GPT-6.1 Terra", "GPT-6 Luna"]);
+  // Nothing to compare: Automático picks per run, and a CLI's own default isn't known here.
+  expect(await offers("model", "auto", "openai")).toMatchObject({ agents: null, auto: true });
+  expect(await names("model", "auto", "openai")).toEqual([]);
+  expect(await offers("grok", null, null)).toMatchObject({ agents: null, auto: false });
 });

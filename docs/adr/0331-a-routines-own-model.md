@@ -39,11 +39,21 @@ is a choice per routine, and no model fits all of them.
 5. A fixed model keeps the agent's effort. `auto` picks the effort too, as it does for an agent.
 6. The right hand thinks with each person's own AI (ADR 0137), so its routine's model is applied after that AI is
    known.
-7. Whoever may change the routine picks the model on the routine's page, on the web and the phone. A widget's routine
-   takes one too. Anyone else reads it only while the routine has one of its own.
+7. Whoever may change the routine picks the model on the routine's page, on the web and the phone, or by asking an
+   agent in the chat. A widget's routine takes one too, on its page. Anyone else reads it only while the routine has
+   one of its own.
+8. An agent may suggest a model and never picks one. `create_routine` and `update_routine` take `model`, a name among
+   what the routine's agent's AI offers, only for the person who asked and who may change that routine. A name the AI
+   doesn't have, or one that means several models, is answered with the list. The change shows in the chat with Undo.
+9. When a routine is made without a model, the tool's answer names the agent's model and the lighter ones, each with
+   its price per token against the agent's (four parts input, one part output, as a run reads far more than it
+   writes). One under a fifth of that price is offered only for watching one thing. The agent then asks the person
+   once, if the job is simple or runs many times a day. There is no suggestion when the agent is on `auto`, or when a
+   price isn't known. `list_routines` with an `id` shows the same list later.
 
-We don't pick a lighter model for anyone, and the agents' own tools don't change it: a cheaper run that reports a
-wrong fact costs more than it saves, and the person who reads the reports is the one who can tell.
+Nothing picks a lighter model by itself: a cheaper run that reports a wrong fact costs more than it saves, and the
+person who reads the reports is the one who can tell. The routine is made first and asked about after, so nobody has
+to answer about models to get a routine.
 
 ## Consequences
 
