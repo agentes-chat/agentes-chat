@@ -1,4 +1,4 @@
-import { and, type Database, eq, gte, inArray, isNull, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, gte, inArray, isNotNull, isNull, or, schema, sql } from "@agenteschat/db";
 import { caches } from "./cache";
 import { can, getMembership, requirePermission } from "./organizations";
 import { readRefusal } from "./standing";
@@ -104,7 +104,11 @@ export async function agentSpendThisMonth(db: Database, orgId: string, agentId: 
       and(
         eq(usageRecords.orgId, orgId),
         eq(usageRecords.agentId, agentId),
-        inArray(usageRecords.kind, BUDGET_KINDS),
+        or(
+          inArray(usageRecords.kind, BUDGET_KINDS),
+          // What it says in calls, on the workspace's key; the server's own (no credential) is never its budget's.
+          and(eq(usageRecords.kind, "voice"), isNotNull(usageRecords.credentialId)),
+        ),
         gte(usageRecords.createdAt, monthStartUtc(now)),
       ),
     );
