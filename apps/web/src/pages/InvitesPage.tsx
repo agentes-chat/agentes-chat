@@ -97,7 +97,6 @@ export function InvitesPage() {
   const invitations = useAllInvitations(org.id);
   const roles = useRoles(org.id).data?.roles ?? [];
   const channels = useChannels(org.id).data ?? [];
-  const invite = useInviteDialog();
   const [query, setQuery] = useState("");
   const [kinds, setKinds] = useState<Kind[]>([]);
   const filterCopy = useFilterCopy();
@@ -166,14 +165,7 @@ export function InvitesPage() {
         <MembersFull />
         {loaded && total === 0 && (
           <List>
-            <div className="ac-list__row members-empty">
-              <span className="muted">{t("members.invitations.empty")}</span>
-              {invite && (
-                <Button variant="ghost" size="sm" onClick={() => invite.open()}>
-                  {t("members.inviteTitle")}
-                </Button>
-              )}
-            </div>
+            <div className="ac-list__row muted">{t("members.invitations.empty")}</div>
           </List>
         )}
         {loaded &&
@@ -408,6 +400,11 @@ function WaitingRequests({
                       </span>
                     )}
                   </Who>
+                  {r.note && (
+                    <p className="ac-mediarow__body members-row__note">
+                      {t("members.requests.note", { note: r.note })}
+                    </p>
+                  )}
                   <span className="ac-mediarow__end ac-mediarow__end--wrap members-row__acts">
                     <RolesPicker
                       size="sm"
@@ -464,11 +461,6 @@ function WaitingRequests({
                         </State>
                       )}
                     </span>
-                  )}
-                  {r.note && (
-                    <p className="ac-mediarow__body members-row__note">
-                      {t("members.requests.note", { note: r.note })}
-                    </p>
                   )}
                 </div>
               );
@@ -563,7 +555,8 @@ function InviteLinks({ links, look }: { links: readonly InviteLink[]; look: Look
       <List>
         {shown.rows.map((l) => {
           const cargos = sortRoles(look.roles.filter((r) => (l.roleIds ?? []).includes(r.id))).map((r) => r.name);
-          const title = cargos.length ? joinNames(cargos, t) : t("roles.member");
+          const gives = cargos.length ? joinNames(cargos, t) : t("roles.member");
+          const title = t("invites.linkTitle", { name: gives });
           const left = l.neverExpires ? null : timeLeft(t, l.expiresAt);
           const soon = linkNeedsAttention(l);
           const uses = l.uses ?? 0;
@@ -575,7 +568,7 @@ function InviteLinks({ links, look }: { links: readonly InviteLink[]; look: Look
           ]
             .filter(Boolean)
             .join(" · ");
-          const more = t("invites.linkMore", { name: title });
+          const more = t("invites.linkMore", { name: gives });
           if (l.url === null)
             return (
               // biome-ignore lint/a11y/useSemanticElements: a row of the list, named for the link
@@ -597,20 +590,17 @@ function InviteLinks({ links, look }: { links: readonly InviteLink[]; look: Look
                   }
                 />
                 <span className="ac-mediarow__end ac-mediarow__end--wrap members-row__acts ac-acts">
-                  <Button variant="ghost" size="sm" className="ac-btn--danger" onClick={() => setClosing(l)}>
-                    {t("members.link.turnOff")}
-                  </Button>
+                  <MoreMenu label={more}>
+                    <MenuItem icon="trash" danger onSelect={() => setClosing(l)}>
+                      {t("invites.turnOff")}
+                    </MenuItem>
+                  </MoreMenu>
                 </span>
               </div>
             );
           return (
             // biome-ignore lint/a11y/useSemanticElements: a row of the list, named for the link
-            <div
-              key={l.id}
-              className="ac-list__row members-row ac-mediarow"
-              role="group"
-              aria-label={t("invites.linkLabel", { name: title })}
-            >
+            <div key={l.id} className="ac-list__row members-row ac-mediarow" role="group" aria-label={title}>
               <Who
                 face={<MarkOf roles={look.roles} ids={l.roleIds ?? []} size={32} />}
                 name={title}
@@ -851,9 +841,11 @@ function EmailInvitations({
                     <Button size="sm" icon="refresh" loading={sending} onClick={() => sendAgain(inv, true)}>
                       {t("members.invitations.renew")}
                     </Button>
-                    <Button variant="ghost" size="sm" disabled={sending} onClick={() => takeOff(inv, "dropped")}>
-                      {t("members.invitations.drop")}
-                    </Button>
+                    <MoreMenu label={t("members.invitations.more", { email: inv.email })} disabled={sending}>
+                      <MenuItem icon="trash" danger onSelect={() => takeOff(inv, "dropped")}>
+                        {t("members.invitations.drop")}
+                      </MenuItem>
+                    </MoreMenu>
                   </>
                 ) : (
                   <>

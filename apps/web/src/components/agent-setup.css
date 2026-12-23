@@ -291,11 +291,6 @@ html:not([data-pointer]) .setup-task:focus-visible {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.setup-dlg__people {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
 .setup-dlg__instr {
   min-height: 132px;
 }

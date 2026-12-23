@@ -190,7 +190,6 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
         several ? (
           <AskFoot>
             <AskButtons
-              request
               primary={
                 <Button
                   variant="ghost"

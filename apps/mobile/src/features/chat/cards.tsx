@@ -698,7 +698,6 @@ function PlanAskButtons({ approval: a, ask }: { approval: Approval; ask: PlanAsk
   return (
     <>
       <AskButtons
-        request
         primary={
           <Button
             variant="primary"
@@ -719,7 +718,6 @@ function PlanAskButtons({ approval: a, ask }: { approval: Approval; ask: PlanAsk
         }
       />
       <AskButtons
-        request
         primary={
           <Button
             variant="secondary"
@@ -901,7 +899,6 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
           {/* The request cards' decision: with choices, Skip alone, a key across the card; with none, "Answer", the
               card's one strong button, and Skip beside it. */}
           <AskButtons
-            request
             primary={
               choices.length > 0 ? null : (
                 <Button variant="primary" size="ask" label={t("question.answer")} disabled={skipping} onPress={write} />

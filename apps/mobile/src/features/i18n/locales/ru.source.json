@@ -125,9 +125,6 @@
   "chart.table": {
     "value": "Table"
   },
-  "chart.item": {
-    "value": "Item"
-  },
   "chart.share": {
     "value": "Share"
   },
@@ -399,10 +396,10 @@
     "value": "{{name}} will remember next time."
   },
   "approval.alwaysUndoF": {
-    "value": "To undo it, open her profile, in Always approved."
+    "value": "To undo it, open its profile, in Always approved."
   },
   "approval.alwaysUndoM": {
-    "value": "To undo it, open his profile, in Always approved."
+    "value": "To undo it, open its profile, in Always approved."
   },
   "approval.via": {
     "value": "Through"
@@ -3996,8 +3993,7 @@
     "value": "Owner: you"
   },
   "intentAgents.did.title": {
-    "value": "What he did for you",
-    "female": "What she did for you"
+    "value": "What it did for you"
   },
   "intentAgents.did.month": {
     "value": {
@@ -4081,8 +4077,7 @@
     "value": "Closed the thread {{title}}"
   },
   "intentAgents.knows.title": {
-    "value": "What he knows about you",
-    "female": "What she knows about you"
+    "value": "What it knows about you"
   },
   "intentAgents.knows.footSwipe": {
     "value": "Tap to correct. Swipe to forget."
@@ -4174,8 +4169,7 @@
     "value": "Thinks with"
   },
   "intentAgents.uses.title": {
-    "value": "What he can use",
-    "female": "What she can use"
+    "value": "What it can use"
   },
   "intentAgents.uses.level.read": {
     "value": "Read"
@@ -5642,8 +5636,7 @@
     "value": "Move it here"
   },
   "ai.audience": {
-    "value": "Who he answers",
-    "female": "Who she answers"
+    "value": "Who it answers"
   },
   "ai.another": {
     "value": "Another AI"

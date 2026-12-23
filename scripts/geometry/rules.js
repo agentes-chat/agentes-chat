@@ -1167,7 +1167,8 @@
      * only at text right inside a row; this catches it however deep the row that squeezes it is (a title beside a bar's
      * buttons, wrapped in a link or an edit-in-place). A name alone, one word of up to 30 letters ("Pesquisador" on an
      * agent's card), on two lines is broken too. A longer word fits no line and wraps, as an address or a code of one
-     * piece does, and Chinese, Japanese, Korean and Thai break between any two letters. A box that hyphenates
+     * piece does (told where it may break, `<wbr>`, it is still one word), and Chinese, Japanese, Korean and Thai break
+     * between any two letters. A box that hyphenates
      * (`hyphens: auto`: a narrow calendar item's title) breaks a long word at its syllables on purpose.
      */
     midword(out) {
@@ -1184,6 +1185,7 @@
             count++;
             lines += Math.ceil(piece.length / 30);
           }
+          if (n.previousSibling?.nodeName === "WBR") count--;
           text += n.textContent;
           for (const r of textRange(n).getClientRects()) if (r.width > 0) tops.add(Math.round(r.top));
         }
@@ -2291,7 +2293,7 @@
      * (40, 58 and 44 on touch), a wrapped name or description by its extra lines. In a select's list where some options
      * have a description, one without takes theirs. They stand 2 apart, the first
      * `--menu-pad` under the menu's top. Headings, separators, the reactions' row and a face that changes the photo on
-     * top (`MenuFace`, no row) keep their own.
+     * top (`MenuFace`, no row) keep their own. A listbox laid out as a grid is cards to pick from, no menu.
      */
     menuitem(out) {
       const touch = matchMedia("(pointer: coarse)").matches;
@@ -2304,6 +2306,7 @@
       const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
       for (const menu of document.querySelectorAll(MENU)) {
         if (!seen(menu) || menu.parentElement?.closest(MENU)) continue;
+        if (!menu.matches(".ac-menu") && style(menu).display === "grid") continue;
         const items = [...menu.querySelectorAll(ITEM)].filter(
           (el) => seen(el) && !el.closest(OWN) && !el.parentElement.closest(ITEM),
         );
@@ -2467,6 +2470,12 @@
               walk(n);
               continue;
             }
+            // A MediaRow's lead takes its slot, as tall as a face, however small the glyph in it.
+            if (n.matches(".ac-mediarow__face")) {
+              const r = n.getBoundingClientRect();
+              add(r.top, r.bottom);
+              continue;
+            }
             // A plate or a control as tall as the row (its whole row a button) holds the row's content: look inside.
             // So does the line of a row that opens under it (`.ac-foldrow__head`): the row's room is above what the
             // line holds and below what it unfolds.
@@ -2570,7 +2579,8 @@
      * A picture taller than 1.25 lines leading two lines or more (an `.ac-faceline`, a face, a tile, a logo): the first
      * line's capitals start at its top within 1px. A pill on that line (or ending the row on it, `.ac-captail`) doesn't
      * rise: it never starts above the picture's top, and the name centres on it instead (measured in a MediaRow
-     * `--beside`, whose face box holds the picture, as a `--button` row's does).
+     * `--beside`, whose face box holds the picture, as a `--button` row's does). A card's cover, as tall as the card
+     * that clips it, starts at the card's edge: no line starts there.
      */
     captop(out) {
       for (const row of document.body.querySelectorAll("*")) {
@@ -2592,6 +2602,7 @@
         const text = nodes.slice(1).map(wordsOf).find(Boolean);
         if (!text) continue;
         const p = pic.getBoundingClientRect();
+        if (style(row).overflow === "hidden" && p.height >= row.getBoundingClientRect().height - 2) continue;
         if (!row.matches(".ac-faceline") && p.height <= 1.25 * lineHeightOf(text.parentElement) + 0.5) continue;
         const beside = [];
         for (const node of nodes.slice(1)) {
@@ -3506,8 +3517,8 @@
      * Words 4.5:1 on what is behind them (3:1 from 24px, or 18.66px bold), as they are drawn: every tint and every
      * opacity counted, a field's value as well. The tokens' own pairs are `theme-contrast.test.ts`'s;
      * this reads the pairs a screen makes. A gradient counts by its kindest stop, and a picture, a canvas or a blur
-     * behind the words has no one colour to measure: left out. So is what is off or waits for its next content
-     * (`aria-busy`), which may fade. Once per theme, on the desktop: a width changes no colour.
+     * behind the words has no one colour to measure: left out. So is what is off, waits for its next content
+     * (`aria-busy`) or steps back while another is picked (`data-dim`), which may fade. Once per theme, on the desktop: a width changes no colour.
      */
     contrast(out) {
       if (innerWidth < 640) return;
@@ -3525,7 +3536,7 @@
         if (
           !seen(el) ||
           el.closest(
-            "script,style,svg,[aria-hidden=true],[aria-busy=true],:disabled,[aria-disabled=true],[data-disabled]",
+            "script,style,svg,[aria-hidden=true],[aria-busy=true],:disabled,[aria-disabled=true],[data-disabled],[data-dim]:not([data-dim=false])",
           )
         )
           continue;
@@ -3681,8 +3692,8 @@
      * A ghost at an end of a row of actions (`.ac-acts`) reaches out by its plate, so its icon or words sit on the
      * row's padding line: its plate, shown on hover, still stands `EDGE_MIN` from the sides of the row or card around
      * it. A padding thinner than the plate and those 8 puts the plate on the edge. Where something hovers (a pointer's
-     * widths): a phone's touch shows no plate. Not a glyph (a close's ×): its box reaches out by its air too, on
-     * purpose, its ink on the padding line (`closebtn`).
+     * widths): a phone's touch shows no plate. Not a glyph (a close's ×, the ⋯ that ends
+     * an `EventPill`): its box reaches out by its air too, on purpose, its ink on the padding line (`closebtn`, `pad`).
      */
     ghostedge(out) {
       // The nearest box whose sides show: a ground, a shadow's hairline or a side border (a named row's own edges are
@@ -3707,7 +3718,9 @@
         return null;
       };
       if (innerWidth < 640) return;
-      for (const el of document.querySelectorAll(".ac-acts > .ac-btn--ghost:not(.ac-btn--glyph)")) {
+      for (const el of document.querySelectorAll(
+        ".ac-acts > .ac-btn--ghost:not(.ac-btn--glyph,.ac-eventpill .ac-more)",
+      )) {
         if (!seen(el)) continue;
         const row = sidesOf(el);
         if (!row || !seen(row.box)) continue;
@@ -3937,10 +3950,15 @@
         }
       }
     },
-    /** Every modal is the kit's dialog (`Dialog`, `DetailsDialog`): one scrim, one inset, one close, one way out. */
+    /**
+     * Every modal is the kit's dialog (`Dialog`, `DetailsDialog`): one scrim, one inset, one close, one way out. A
+     * phone's sheet (`useModalSheet`), flush with the screen's right and bottom edges, is no dialog.
+     */
     dialogshell(out) {
       for (const d of document.querySelectorAll("[role=dialog][aria-modal=true],[role=alertdialog]")) {
         if (!seen(d) || d.matches(".ac-dialog,.ac-details")) continue;
+        const r = d.getBoundingClientRect();
+        if (style(d).position === "fixed" && innerWidth - r.right < 1 && innerHeight - r.bottom < 1) continue;
         out.push({ rule: "dialogshell", node: d, el: sig(d) });
       }
     },

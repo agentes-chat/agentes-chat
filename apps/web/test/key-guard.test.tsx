@@ -5,6 +5,7 @@ setupDom();
 
 import type { ApiClient, VaultItem, VaultItemInput } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { openMenu } from "./catalog";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -63,7 +64,8 @@ describe("an API key in a message: nothing goes out until the person chooses", (
     expect(posts(state)).toEqual([]);
 
     await send(`usa essa ${KEY}`);
-    await click(within(guard() as HTMLElement).getByRole("button", { name: "Enviar mesmo assim" }));
+    await openMenu("Mais opções", guard() as HTMLElement);
+    await click(screen().getByRole("menuitem", { name: "Enviar mesmo assim" }));
     expect(posts(state)).toEqual([`usa essa ${KEY}`]);
     expect(composer().value).toBe("");
   });
@@ -102,7 +104,8 @@ describe("an API key in a message: nothing goes out until the person chooses", (
   test("an admin can use an AI key as the organization's instead: Adicionar IA opens on the key, with it, then who uses it", async () => {
     const { state } = await open();
     await send(`minha chave ${KEY}`);
-    await click(within(guard() as HTMLElement).getByRole("button", { name: "Usar como chave de IA" }));
+    await openMenu("Mais opções", guard() as HTMLElement);
+    await click(screen().getByRole("menuitem", { name: "Usar como chave de IA" }));
     const add = screen().getByRole("dialog", { name: "Adicionar uma chave de API" });
     expect((within(add).getByLabelText("Cole aqui") as HTMLInputElement).value).toBe(KEY);
     expect(within(add).getByRole("combobox", { name: "Provedor" }).textContent).toBe("Claude");

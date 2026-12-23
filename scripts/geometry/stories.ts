@@ -45,7 +45,7 @@ const { values } = parseArgs({
 
 type Tab = Awaited<ReturnType<typeof openTab>>;
 
-/** What the rules find on one story, width by width. One that breaks throws: it was not measured, so it is not clean. */
+/** What the rules find on one story, width by width. One that breaks throws. */
 async function measure(tab: Tab, rules: string, url: string, modes: (typeof DEVICES)[number]) {
   const found: { width: number; finding: Finding }[] = [];
   for (const [i, { width, height }] of modes.entries()) {
@@ -103,8 +103,11 @@ async function main() {
             tab = await openTab(browser, 1, mode.touch);
             tabs.set(mode.touch, tab);
           }
+          const url = storyUrl(base, story.id, mode);
           try {
-            for (const { width, finding } of await measure(tab, rules, storyUrl(base, story.id, mode), modes))
+            // A slow machine can break a story once. One that breaks twice was not measured, so it is not clean.
+            const found = await measure(tab, rules, url, modes).catch(() => measure(tab, rules, url, modes));
+            for (const { width, finding } of found)
               hits.push({ key: keyOf(finding, width), story: `${story.title}/${story.name}`, finding });
           } catch (e) {
             broken.push(`${story.id} at ${mode.width}: ${(e as Error).message.split("\n")[0]}`);

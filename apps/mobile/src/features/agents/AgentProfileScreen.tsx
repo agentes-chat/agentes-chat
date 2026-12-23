@@ -970,11 +970,6 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
               {roleLine}
             </Text>
           ) : null}
-          {tellsNameStory(agent) ? (
-            <Text variant="small" tone="muted" style={styles.center}>
-              {t("rightHand.profile.nameStory")}
-            </Text>
-          ) : null}
           {/* Asking for access stays one action under the name; talking is the message field at the foot. */}
           {talksHere ? null : ownerId ? (
             <View style={styles.acts}>
@@ -1008,7 +1003,18 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
             {nowBlock}
             <GroupedHeader>{t("rightHand.settings.mine")}</GroupedHeader>
             <RightHandMine agent={agent} />
-            <GroupedHeader>{t("rightHand.profile.how")}</GroupedHeader>
+            <GroupedHeader
+              {...(tellsNameStory(agent)
+                ? {
+                    hint: {
+                      name: t("common.about", { label: t("rightHand.profile.how") }),
+                      text: t("rightHand.profile.nameStory"),
+                    },
+                  }
+                : {})}
+            >
+              {t("rightHand.profile.how")}
+            </GroupedHeader>
             <GroupedList>
               {/* Its instructions, as any agent's: on "Editar", for whoever may change them. */}
               {decides || editsAgent(agent) ? (

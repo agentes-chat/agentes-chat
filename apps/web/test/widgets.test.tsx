@@ -111,8 +111,8 @@ const live = () => mural().querySelector("p.ac-visually-hidden[aria-live]")?.tex
  * paragraph, which is its hover text (`why`).
  */
 const said = (card: HTMLElement) => ({
-  line: card.querySelector(".wg__say .wg__line")?.firstChild?.textContent ?? "",
-  why: card.querySelector(".wg__say .wg__why")?.textContent ?? "",
+  line: card.querySelector(".wg__say .wg__line")?.textContent ?? "",
+  why: card.querySelector(".wg__say .wg__saybub")?.getAttribute("title") ?? "",
 });
 const COULDNT = "Não consegui atualizar";
 const NEEDS_AI = "Preciso de uma IA para atualizar";
@@ -182,11 +182,12 @@ describe("My Home as a mural (ADR 0135)", () => {
     expect(card.querySelector(".wg__head")?.nextElementSibling?.classList.contains("wg__say")).toBe(true);
     expect(card.querySelector(".wg__foot")).toBeNull();
     expect(card.getAttribute("data-w")).toBe("2");
-    // The bars, and the failed one: its agent says it couldn't update, and why, with Resolve beside it.
+    // The bars, and the failed one: its agent says it couldn't update (why on hover), with Resolve beside it.
     expect(widget("Pedidos por status").querySelectorAll(".wk-bar")).toHaveLength(3);
     const failed = widget("Tempo de build");
     expect(failed.getAttribute("data-state")).toBe("failed");
     expect(said(failed)).toEqual({ line: COULDNT, why: "A última atualização terminou sem dados." });
+    expect(failed.textContent).not.toContain("terminou sem dados");
     expect(within(failed).getByRole("button", { name: "Resolver" }).closest(".wg__sayact")).toBeTruthy();
     expect(failed.querySelector(".wg__foot")).toBeNull();
     // A widget is added from Início's page header (+ Widget, then a ⋯ with Organize and the boards' list):
@@ -254,6 +255,44 @@ describe("My Home as a mural (ADR 0135)", () => {
     expect(widget("Vendas hoje").getAttribute("data-state")).toBe("updating");
     // The last data stays under the sweep while it updates.
     expect(widget("Vendas hoje").querySelector(".wk-num")?.textContent).toBe("R$18.420");
+  });
+
+  test("Allow stands in for Resolve when only a permission is missing, and says what it covers first", async () => {
+    const s = setup();
+    Object.assign(s.builds, {
+      status: "failed",
+      failure: {
+        code: "agent_reported",
+        detail: "I need permission to run the report.",
+        allow: [
+          { key: "k1", app: "Acme CRM", tool: "Run report", reads: false, target: null },
+          { key: "k2", app: "Banco", tool: "Execute SQL", reads: true, target: "projeto acme" },
+        ],
+      },
+    });
+    const { state, builds } = await open(`/org/${ORG_ID}/home`, s);
+    const card = widget("Tempo de build");
+    expect(within(card).queryByRole("button", { name: "Resolver" })).toBeNull();
+    await click(within(card).getByRole("button", { name: "Permitir" }));
+    const dialog = await screen().findByRole("dialog", { name: "Deixar Ada usar isto sem perguntar?" });
+    const text = dialog.textContent ?? "";
+    // Each tool with its app, what it covers, where to undo it; only the one not proven a read is cautioned.
+    expect(text).toContain("“Run report” em Acme CRM");
+    expect(text).toContain("Acme CRM não marca isto como só leitura");
+    expect(text).toContain("projeto acme");
+    expect(text).toContain("na página da Ada");
+    expect(text).not.toContain("Banco não marca");
+    // Nothing is allowed before the person says so.
+    await click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    await settle(3);
+    expect(calls(state, "dashboards.allowWidget")).toEqual([]);
+    await click(within(widget("Tempo de build")).getByRole("button", { name: "Permitir" }));
+    const again = await screen().findByRole("dialog", { name: "Deixar Ada usar isto sem perguntar?" });
+    await click(within(again).getByRole("button", { name: "Permitir" }));
+    await settle(3);
+    expect(last(state, "dashboards.allowWidget")).toEqual([ORG_ID, builds.id, ["k1", "k2"]]);
+    expect(calls(state, "dashboards.refreshWidget")).toEqual([]);
+    expect(widget("Tempo de build").getAttribute("data-state")).toBe("updating");
   });
 
   test("a widget stopped after failing in a row says so, then the last failure and that failure's one way out", async () => {

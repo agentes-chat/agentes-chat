@@ -86,10 +86,9 @@ export function ApprovalsSection() {
   return (
     <>
       {(!solo || cover) && (
-        <Card aria-labelledby="cover-title">
-          <CardHeader id="cover-title" title={t("approvalCover.title")} subtitle={t("approvalCover.subtitle")} />
+        <Card aria-label={t("approvalCover.title")}>
           <SettingRows>
-            <SettingRow id="cover-person" title={t("approvalCover.person")}>
+            <SettingRow id="cover-person" title={t("approvalCover.person")} sub={t("approvalCover.subtitle")}>
               <Select
                 value={coverPerson}
                 onValueChange={(userId) => save({ userId: userId === NOBODY ? "" : userId })}
