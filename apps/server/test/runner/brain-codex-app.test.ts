@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { ASK_IN_CHAT, approvalMessage, PLAN_MESSAGE } from "@agenteschat/adapters/command-policy";
@@ -17,6 +17,7 @@ import {
 } from "../../runner/brain-codex";
 import {
   approvalCalls,
+  BROKEN_MS,
   CodexAppMapper,
   CodexAppServers,
   type CodexAppServersOptions,
@@ -42,6 +43,7 @@ const servers: CodexAppServers[] = [];
 const ENV = ["FAKE_CODEX_LOG", "FAKE_CODEX_NO_APP", "FAKE_CODEX_EXEC_MS"];
 const CODEX_HOME = process.env.CODEX_HOME;
 afterEach(() => {
+  setSystemTime();
   for (const s of servers.splice(0)) s.close();
   for (const k of ENV) delete process.env[k];
   if (CODEX_HOME === undefined) delete process.env.CODEX_HOME;
@@ -599,6 +601,24 @@ test.skipIf(!posix)(
     ).toMatchObject({ status: "unsupported" });
     await second.done;
     expect(second.events.at(-1)).toMatchObject({ type: "done", text: "exec: again" });
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "an app-server that missed its start is tried again after a while: one slow handshake never keeps turns on exec",
+  async () => {
+    const t = await setup();
+    process.env.FAKE_CODEX_NO_APP = "1";
+    await start(t.ctx, request(7, "hi")).done;
+    delete process.env.FAKE_CODEX_NO_APP;
+    await start(t.ctx, request(8, "still exec")).done;
+    expect(t.starts().map((s) => s.start)).toEqual(["app-server", "exec", "exec"]);
+    setSystemTime(new Date(Date.now() + BROKEN_MS));
+    const later = start(t.ctx, request(9, "later"));
+    await later.done;
+    expect(t.starts().map((s) => s.start)).toEqual(["app-server", "exec", "exec", "app-server"]);
+    expect(later.events.at(-1)).toMatchObject({ type: "done", text: "pong" });
   },
   20_000,
 );

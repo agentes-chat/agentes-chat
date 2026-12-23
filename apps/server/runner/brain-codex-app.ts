@@ -107,7 +107,7 @@ import type { Spawn } from "./scope-gate";
  * - `codex exec` instead (its turns answer steering with `unsupported`): an
  *   HTTP bridge (its token is per run), a Codex older than
  *   `CODEX_APP_MIN_VERSION`, all processes busy, an app-server that fails to
- *   start or to `initialize` (remembered for that binary and version), or one
+ *   start or to `initialize` (for that binary and version, `BROKEN_MS`), or one
  *   that dies mid-turn (that turn runs again with exec, resuming the thread).
  *   A turn where Codex would load someone's own rules runs on exec as well,
  *   which leaves them out (`codexRulesNear` in `runCodexTurn`): an allow there
@@ -129,8 +129,12 @@ export const CODEX_APP_IDLE_MS = 10 * 60_000;
 export const CODEX_APP_MAX_PROCESSES = 3;
 /** Text deltas are sent at most this often (batched), as Claude Code's. */
 export const CODEX_APP_DELTA_MS = 50;
-const START_TIMEOUT_MS = 20_000;
 const RPC_TIMEOUT_MS = 60_000;
+/**
+ * How long a Codex whose app-server didn't start runs its turns on `codex exec`: a computer under load misses one
+ * handshake, and must not lose its open processes for as long as the runner lives.
+ */
+export const BROKEN_MS = 10 * 60_000;
 /** `turn/steer` and `turn/interrupt` answer at once. */
 const STEER_RPC_MS = 5_000;
 const CLOSE_GRACE_MS = 3_000;
@@ -932,8 +936,8 @@ export class CodexAppServers implements CodexAppRunner {
   private readonly execRuns = new Map<string, string | null>();
   /** Turns from their start to their end (an app-server's handshake too), with their account like `execRuns`. */
   private readonly turns = new Map<string, string | null>();
-  /** `<bin>@<version>` whose app-server didn't start: exec for it from then on. */
-  private readonly broken = new Set<string>();
+  /** `<bin>@<version>` whose app-server didn't start, and until when its turns run on exec. */
+  private readonly broken = new Map<string, number>();
   private closed = false;
   private readonly log: (line: string) => void;
 
@@ -1024,7 +1028,7 @@ export class CodexAppServers implements CodexAppRunner {
       }
     };
     if (this.closed || input.mcp.url || !input.agentId || !codexAtLeast(input.version)) return viaExec();
-    if (this.broken.has(`${opts.bin ?? "codex"}@${input.version}`)) return viaExec();
+    if ((this.broken.get(`${opts.bin ?? "codex"}@${input.version}`) ?? 0) > Date.now()) return viaExec();
     const threadKey = codexThreadKey(input.sessionId, input.account?.id);
     const key = `${input.agentId}:${threadKey}`;
     const prev = this.chains.get(key) ?? Promise.resolve();
@@ -1172,7 +1176,7 @@ export class CodexAppServers implements CodexAppRunner {
             ],
           },
         },
-        this.opts.startTimeoutMs ?? START_TIMEOUT_MS,
+        this.opts.startTimeoutMs,
       );
       client.notify("initialized");
     } catch (err) {
@@ -1180,7 +1184,7 @@ export class CodexAppServers implements CodexAppRunner {
       this.log(
         `codex app-server handshake failed (${err instanceof Error ? err.message : String(err)}${tail ? `: ${tail}` : ""}); using codex exec`,
       );
-      this.broken.add(brokenKey);
+      this.broken.set(brokenKey, Date.now() + BROKEN_MS);
       client.close(0);
       return null;
     }
