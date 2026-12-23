@@ -20,7 +20,8 @@ const REPLY_MIN = 156;
 /**
  * The widgets an agent made in its reply (ADR 0324 §6), as the web shows them: each as it is now and in its look, as
  * wide as the message's cards, for whoever sees its board. One this person can't see (another's board, a widget since
- * removed) isn't drawn; one that didn't load says so. A tap opens its screen, where it is pressed, changed or updated; its buttons work here too.
+ * removed) isn't drawn; one that didn't load says so. A tap opens its screen, where it is pressed, changed or updated;
+ * its buttons work here too.
  */
 export function ReplyWidgets({ meta }: { meta: Record<string, unknown> | null | undefined }) {
   const top = useCardTop();

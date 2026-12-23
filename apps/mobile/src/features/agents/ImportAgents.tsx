@@ -641,7 +641,6 @@ const styles = StyleSheet.create({
   step: { gap: 8, alignSelf: "stretch", alignItems: "flex-start" },
   arrivals: { gap: 8, alignSelf: "stretch", marginTop: 8 },
   waiting: { flexDirection: "row", alignItems: "center", gap: 8 },
-
   previewHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   // Words and their button past the lead: the button under the words once they take more than their line.
   line: { flex: 1, minWidth: 0, alignItems: "center", columnGap: 16, rowGap: 8 },

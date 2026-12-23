@@ -229,6 +229,5 @@ export function ArchiveAgentSheet({ agent, onDone }: { agent: { id: string; name
 
 const styles = StyleSheet.create({
   sheet: { gap: 16 },
-
   acts: { gap: 8, paddingTop: 8 },
 });

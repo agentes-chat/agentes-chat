@@ -175,7 +175,6 @@ export function ReportProblemSheet({ onClose, ...props }: ReportProblemProps & {
 
 const styles = StyleSheet.create({
   box: { gap: 12 },
-
   text: { maxHeight: 260, borderRadius: 12, padding: 12 },
   mono: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 18 },
 });
