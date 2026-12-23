@@ -44,7 +44,9 @@ export async function callWorkWaits(db: Database, runId: string, now = new Date(
   const read = await db
     .select({ ids: sql<string[]>`${agentRunSteps.data}->'steeredMessageIds'` })
     .from(agentRunSteps)
-    .where(and(eq(agentRunSteps.runId, runId), sql`jsonb_typeof(${agentRunSteps.data}->'steeredMessageIds') = 'array'`));
+    .where(
+      and(eq(agentRunSteps.runId, runId), sql`jsonb_typeof(${agentRunSteps.data}->'steeredMessageIds') = 'array'`),
+    );
   const [newest] = await db
     .select({ id: messages.id, meta: messages.meta })
     .from(messages)
