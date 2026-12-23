@@ -335,7 +335,7 @@ export function useConversationUnder(channelId: string, threadId: string | null)
 export function useOverTabs(): boolean {
   const navigation = useNavigation();
   const route = useRoute();
-  const read = () => overTabs(navigation.getState()?.routes ?? [], route.key);
+  const read = () => overTabs(navigation.getState(), route.key);
   const [over, setOver] = useState(read);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the screen opens
   useLayoutEffect(() => setOver(read()), []);

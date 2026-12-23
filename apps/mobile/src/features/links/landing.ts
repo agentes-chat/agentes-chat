@@ -46,11 +46,25 @@ export interface StackRoute {
   params?: object;
 }
 
+/** What a stack's navigator says of it (`navigation.getState()`), as much of it as is read here. */
+export interface StackNow<R> {
+  index?: number;
+  routes: readonly R[];
+}
+
+/**
+ * The screens of a stack that are up, the one in front last. expo-router keeps others after it, made ready for a tap on
+ * an iPhone's preview: they are on no screen, and nothing goes back through them.
+ */
+export const routesUp = <R>(stack: StackNow<R> | undefined): readonly R[] =>
+  stack ? stack.routes.slice(0, (stack.index ?? stack.routes.length - 1) + 1) : [];
+
 /**
  * Whether the screen `key` of a stack stands right over its tabs. A stack that doesn't hold it yet (what a screen being
  * pushed reads as it is first drawn) is about to: what is on top now will be under it.
  */
-export function overTabs(routes: readonly Pick<StackRoute, "key" | "name">[], key: string): boolean {
+export function overTabs(stack: StackNow<Pick<StackRoute, "key" | "name">> | undefined, key: string): boolean {
+  const routes = routesUp(stack);
   const at = routes.findIndex((r) => r.key === key);
   return (at < 0 ? routes.at(-1) : routes[at - 1])?.name === "(tabs)";
 }

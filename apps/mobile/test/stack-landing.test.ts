@@ -156,18 +156,20 @@ describe("a thread opened from anywhere else has its conversation under it", () 
 
   test("only a conversation right over the tabs goes back to a list", () => {
     const channel = { key: "c", name: CHAT, params: { channelId: "c1" } };
-    expect(overTabs([tabs, channel], "c")).toBe(true);
+    expect(overTabs({ routes: [tabs, channel] }, "c")).toBe(true);
     // Its thread goes back to it, and one opened from a profile goes back there.
-    expect(overTabs([tabs, channel, thread], "t")).toBe(false);
-    expect(overTabs([tabs, { key: "p", name: "agent/[id]" }, channel], "c")).toBe(false);
+    expect(overTabs({ routes: [tabs, channel, thread] }, "t")).toBe(false);
+    expect(overTabs({ routes: [tabs, { key: "p", name: "agent/[id]" }, channel] }, "c")).toBe(false);
     // Nothing under it (a link opened cold).
-    expect(overTabs([channel], "c")).toBe(false);
+    expect(overTabs({ routes: [channel] }, "c")).toBe(false);
   });
 
   test("a conversation being pushed isn't in the stack its first draw reads: what is on top will be under it", () => {
     const channel = { key: "c", name: CHAT, params: { channelId: "c1" } };
-    expect(overTabs([tabs], "new")).toBe(true);
-    expect(overTabs([tabs, channel], "new")).toBe(false);
-    expect(overTabs([], "new")).toBe(false);
+    expect(overTabs({ routes: [tabs] }, "new")).toBe(true);
+    expect(overTabs({ routes: [tabs, channel] }, "new")).toBe(false);
+    expect(overTabs(undefined, "new")).toBe(false);
+    // One made ready for an iPhone's preview waits after the tabs, on no screen: they are still what is on top.
+    expect(overTabs({ index: 0, routes: [tabs, channel] }, "new")).toBe(true);
   });
 });
