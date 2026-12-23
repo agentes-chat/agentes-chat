@@ -12,6 +12,7 @@ import {
   claimSweep,
   cleanAgentMail,
   clearOldOutboxPayloads,
+  createAgentMailCatchUp,
   createAgentMailSweep,
   createOutboxPump,
   type DesktopControl,
@@ -27,6 +28,7 @@ import {
   enqueueRightHandChecks,
   enqueueSkillUpdates,
   enqueueVaultSyncs,
+  finishSends,
   enqueueWaitingResets,
   enqueueWaitlistContacts,
   expireAgentProposalAsks,
@@ -171,7 +173,7 @@ export interface WorkerDeps {
   /** People's mailboxes (ADR 0038): IMAP polling for routines, and Composio account checks. */
   mail?: { deps: MailDeps; pollSeconds: number };
   /** Agents have email addresses of their own (`AGENT_MAIL_*`, ADR 0333): their sweeps run only then. */
-  agentMail?: boolean;
+  agentMail?: { webhookUrl: string };
   /** Connectors of our own (ADR 0170): Telegram bots without a webhook are polled. */
   connectors?: ConnectorDeps;
   /** Connected Git repositories for wiki Markdown sync. */
@@ -335,6 +337,8 @@ export const WORKER_INTERVALS_MS = {
   surfaceNudges: 15 * 60_000,
   /** Agents with no address get one, and inboxes nobody made are asked for again, a few a turn (`createAgentMailSweep`). */
   agentMail: 60_000,
+  /** Agents' email no webhook told of (`createAgentMailCatchUp`). */
+  agentMailCatchUp: 5 * 60_000,
   /** Live Activities' broadcast channels whose time came are closed at Apple (ADR 0210 addendum of 2026-12-01). */
   liveActivityChannels: 5 * 60_000,
   /** Live calls looked at for their idle end (ADR 0298): a minute is the precision of its five. */
@@ -541,6 +545,33 @@ export function startWorkers(deps: WorkerDeps) {
         await oneAtATime(db, "agentMail", AGENT_MAIL_LEASE_MS, async () => {
           const asked = await turn();
           if (asked > 0) log.info("agents' inboxes asked for", { asked });
+        });
+      },
+      bootDelay,
+    );
+    every(
+      "agentMailSends",
+      WORKER_INTERVALS_MS.agentMail,
+      async () => {
+        if (!(await sweepsHere(db, deps.role))) return;
+        await oneAtATime(db, "agentMailSends", AGENT_MAIL_LEASE_MS, async () => {
+          const tried = await finishSends(db);
+          if (tried > 0) log.info("went on with agents' unsent email", { tried });
+        });
+      },
+      bootDelay,
+    );
+    const catchUp = createAgentMailCatchUp(db, deps.agentMail.webhookUrl);
+    every(
+      "agentMailCatchUp",
+      WORKER_INTERVALS_MS.agentMailCatchUp,
+      async () => {
+        if (!(await sweepsHere(db, deps.role))) return;
+        await oneAtATime(db, "agentMailCatchUp", AGENT_MAIL_LEASE_MS, async () => {
+          const { queued, webhook } = await catchUp();
+          if (queued > 0) log.info("agents' email found without its webhook", { queued });
+          if (webhook === "reenabled") log.warn("agents' email webhook was off at the provider: turned on again");
+          if (webhook === "missing") log.error("agents' email webhook isn't registered at the provider");
         });
       },
       bootDelay,

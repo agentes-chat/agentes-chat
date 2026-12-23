@@ -153,6 +153,8 @@ export const agentMailItems = pgTable(
     toAddresses: text().array().notNull().default(sql`'{}'::text[]`),
     ccAddresses: text().array().notNull().default(sql`'{}'::text[]`),
     bccAddresses: text().array().notNull().default(sql`'{}'::text[]`),
+    /** In: where its sender wants answers. Never followed by itself: an answer goes to who wrote. */
+    replyTo: text().array().notNull().default(sql`'{}'::text[]`),
     subject: text(),
     /** Plain text. The HTML is never stored. */
     text: text(),
@@ -162,6 +164,13 @@ export const agentMailItems = pgTable(
     reason: text(),
     /** The sender proved to be who the From says, by the check a member has to pass. */
     verified: boolean().notNull().default(false),
+    /**
+     * In: the member whose account address its From is, proven or not. Out: a member it went to, when nobody else got
+     * it. An outsider's run never sees either. No foreign key: it stays so once that person has left.
+     */
+    memberId: text(),
+    /** Out: the email it answers. No foreign key: that one may be deleted first. */
+    answersId: uuid(),
     /** In: the run it started or joined. Out: the run that sent it. No foreign key: runs go before their emails. */
     runId: uuid(),
     /** Out: the approval a person gave it. */
@@ -181,6 +190,8 @@ export const agentMailItems = pgTable(
     index().on(t.providerEmailId),
     index().on(t.orgId, t.direction, t.at),
     index().on(t.agentId, t.direction, t.at),
+    // The provider keeps one unsent draft per email answered: a second answer would take the first one's place.
+    uniqueIndex("agent_mail_items_one_answer").on(t.answersId).where(sql`${t.state} = 'sending'`),
     index("agent_mail_items_to_check").on(t.checkedAt).where(sql`${t.state} in ('sending', 'sent', 'held')`),
   ],
 );

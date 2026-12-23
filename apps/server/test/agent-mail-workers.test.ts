@@ -28,7 +28,7 @@ const working = (agentMail: boolean, until: () => Promise<boolean>) =>
       db,
       handlers: {},
       pubsub: createMemoryPubSub(),
-      agentMail,
+      agentMail: agentMail ? { webhookUrl: "https://app.example.com/api/webhooks/agent-mail" } : undefined,
       builtInDatabase: true,
       log: createLogger("error"),
     });

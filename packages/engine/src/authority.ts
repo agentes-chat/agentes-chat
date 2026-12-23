@@ -122,12 +122,17 @@ type MessageLink = {
   threadId: string | null;
 };
 
-/** The email an app message's `meta.mail` marks; undefined for any other. Only `app` authors are asked. */
+/**
+ * The email an app message's `meta.mail` marks; undefined for any other. Only `app` authors are asked. `apart`: it says
+ * it is from a member and doesn't read as theirs (an outsider is in the thread, or it proves nothing), so what it says
+ * and what it was answered stay out of every other outsider's run in the thread.
+ */
 function mailRootOf({ channelId, messageId }: RootAt, meta: Record<string, unknown>) {
-  const mail = meta.mail as { itemId?: unknown; memberId?: unknown } | undefined;
+  const mail = meta.mail as { itemId?: unknown; memberId?: unknown; apart?: unknown } | undefined;
   if (typeof mail?.itemId !== "string") return undefined;
   const memberId = typeof mail.memberId === "string" && mail.memberId ? mail.memberId : undefined;
-  const conversation = `${channelId}:${memberId ? "member" : "outsider"}`;
+  const apart = typeof mail.apart === "string" ? `:${mail.apart}` : "";
+  const conversation = `${channelId}:${memberId ? "member" : `outsider${apart}`}`;
   return { mail: { itemId: mail.itemId, messageId, conversation }, ...(memberId && { memberId }) };
 }
 

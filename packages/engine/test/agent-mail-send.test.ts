@@ -1,0 +1,599 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { and, eq, schema } from "@agenteschat/db";
+import {
+  AGENT_MAIL_STATUS_JOB,
+  type ApprovalsLevel,
+  createAgent,
+  createOrganization,
+  decideApproval,
+  deleteAgent,
+  drainOutbox,
+  emailHealth,
+  finishSends,
+  mailEventJob,
+  openPersonAgentDm,
+  postPersonMessage,
+  receiveMail,
+  setAddressEnabled,
+  setAgentMailServer,
+  setSentStatus,
+  updateAgent,
+} from "../src";
+import { MAIL_LIMITS } from "../src/agent-mail/limits";
+import { signed } from "../src/agent-mail/send";
+import { addMember, addUser } from "./fixtures";
+import { type MailWorld, mailWorld, RUI, sentBefore } from "./agent-mail-fixtures";
+
+/** What an agent sends from its own address (ADR 0333): to whom without asking, once, and until which limit. */
+
+let w: MailWorld;
+afterEach(async () => {
+  setAgentMailServer(null);
+  const current = w;
+  w = undefined as unknown as MailWorld;
+  await current?.f.close();
+});
+
+const { agentMailItems, agentMailThreads, agents, approvals, notifications, operatorEvents, users } = schema;
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+const later = (ms: number) => new Date(Date.now() + ms);
+const SIGNATURE = "\n\nDev\nAI agent at Acme";
+
+async function world(options: Parameters<typeof mailWorld>[0] = {}) {
+  w = await mailWorld(options);
+  return { ana: w.f.owner.email };
+}
+const setLevel = (approvalsLevel: ApprovalsLevel) =>
+  updateAgent(w.f.db, w.f.owner.id, w.f.org.id, w.f.agent.id, { approvalsLevel });
+/** An email from outside and the run that answers it. */
+async function stranger(email: Parameters<MailWorld["arrives"]>[0] = {}) {
+  const got = await w.arrives(email);
+  return { ...got, ctx: await w.contextOf(got.item.runId), id: got.item.id };
+}
+/** A run of a person's own message to the agent. */
+async function chat(body = "Write to Rui.", userId = w.f.owner.id) {
+  const dm = await openPersonAgentDm(w.f.db, w.f.org.id, userId, w.f.agent.id);
+  const { message } = await postPersonMessage(w.f, userId, w.f.org.id, dm.id, { body });
+  const [run] = await w.f.db
+    .select()
+    .from(schema.agentRuns)
+    .where(eq(schema.agentRuns.triggerMessageId, message.id));
+  return w.contextOf(run?.id);
+}
+const cards = () => w.f.db.select().from(approvals);
+const outgoing = async () => (await w.items()).filter((i) => i.direction === "out");
+const hello = (to: string, body = "Hello.") => ({ to: [to], subject: "Hello", body });
+
+describe("who gets an email with nobody asked", () => {
+  test("a stranger's run answers who wrote it, and nobody else", async () => {
+    await world();
+    for (const level of ["risky", "never"] as const) {
+      await setLevel(level);
+      const { ctx, id } = await stranger({ from: `Rui <rui-${level}@example.net>` });
+      const said = await w.call(ctx, "mail_own_reply", { email_id: id, body: "We open at nine." });
+      expect(said).toMatchObject({ asked: false, isError: false });
+      expect(w.ms.sent.at(-1)).toMatchObject({
+        to: [`rui-${level}@example.net`],
+        subject: "Re: Hello",
+        text: `We open at nine.${SIGNATURE}`,
+        approved: false,
+      });
+      for (const more of [{ cc: ["eve@example.org"] }, { bcc: ["eve@example.org"] }])
+        expect(await w.call(ctx, "mail_own_reply", { email_id: id, body: "Again.", ...more })).toMatchObject({
+          asked: true,
+        });
+      expect(await w.call(ctx, "mail_own_send", hello(`rui-${level}@example.net`))).toMatchObject({ asked: true });
+    }
+    expect(w.ms.sent).toHaveLength(2);
+  });
+
+  test("where answers should go elsewhere, a person decides, and it goes to who wrote", async () => {
+    await world();
+    const { ctx, id } = await stranger({ replyTo: ["eve@example.org"] });
+    expect(await w.call(ctx, "mail_own_reply", { email_id: id, body: "Hi." })).toMatchObject({ asked: true });
+    const [card] = await cards();
+    expect(card?.detail).toContain("rui@example.net");
+    expect(card?.detail).not.toContain("eve@example.org");
+    const same = await stranger({ from: "Bia <bia@example.org>", replyTo: ["bia@example.org"] });
+    expect(await w.call(same.ctx, "mail_own_reply", { email_id: same.id, body: "Hi." })).toMatchObject({ asked: false });
+  });
+
+  test("at always, every answer asks", async () => {
+    await world();
+    await setLevel("always");
+    const { ctx, id } = await stranger();
+    expect(await w.call(ctx, "mail_own_reply", { email_id: id, body: "Hi." })).toMatchObject({ asked: true });
+    expect(w.ms.sent).toEqual([]);
+  });
+
+  test("a stranger's run can't answer another conversation", async () => {
+    await world();
+    const other = await stranger({ from: "bia@example.org" });
+    const { ctx } = await stranger();
+    for (const email_id of [other.id, crypto.randomUUID(), "1"])
+      expect(await w.call(ctx, "mail_own_reply", { email_id, body: "Hi." })).toMatchObject({ isError: true });
+    expect(w.ms.sent).toEqual([]);
+  });
+
+  test("a member's run asks before it answers a stranger whose email came while it worked", async () => {
+    const { ana } = await world();
+    const hers = await stranger({ from: ana });
+    await w.arrives({ from: ana, threadId: hers.threadId, trust: "known_thread", cc: ["rui@example.net"] });
+    const his = await w.arrives({ from: RUI, threadId: hers.threadId, trust: "known_thread" });
+    expect(his.item.threadId).toBe(hers.item.threadId);
+    expect(await w.call(hers.ctx, "mail_own_reply", { email_id: his.item.id, body: "Hi." })).toMatchObject({
+      asked: true,
+    });
+    expect(await w.call(hers.ctx, "mail_own_reply", { email_id: hers.id, body: "Hi." })).toMatchObject({ asked: false });
+    expect(w.ms.sent).toMatchObject([{ to: [ana] }]);
+  });
+
+  test("in a chat: to a colleague it goes, to somebody new it asks, and after reading an email all of it asks", async () => {
+    const { ana } = await world();
+    const bia = await addMember(w.f.db, w.f.org.id, "member", "bia");
+    await w.f.db.update(users).set({ emailVerified: true });
+    const { ctx: mailed, id } = await stranger();
+    await w.call(mailed, "mail_own_reply", { email_id: id, body: "We open at nine." });
+    const ctx = await chat();
+    expect(await w.call(ctx, "mail_own_send", hello(bia.email))).toMatchObject({ asked: false, isError: false });
+    // It answered him before, but no person here ever said he may be written to.
+    expect(await w.call(ctx, "mail_own_send", hello("rui@example.net"))).toMatchObject({ asked: true });
+    expect((await w.call(ctx, "mail_own_search", {})).text).toContain("rui@example.net");
+    expect(await w.call(ctx, "mail_own_send", hello(ana, "What he wrote."))).toMatchObject({ asked: true });
+    expect(w.ms.sent.map((e) => e.to)).toEqual([["rui@example.net"], [bia.email]]);
+  });
+
+  test("the card shows the email whole, and a yes sends just that and opens the way for the next", async () => {
+    await world();
+    const ctx = await chat();
+    const input = { ...hello("rui@example.net", "Can we talk on Monday?"), cc: ["bia@example.org"] };
+    expect(await w.call(ctx, "mail_own_send", input)).toMatchObject({ asked: true });
+    const [card] = await cards();
+    for (const shown of [w.address.address, "rui@example.net", "bia@example.org", "Can we talk on Monday?", "AI agent at Acme"])
+      expect(card?.detail).toContain(shown);
+    await decideApproval(w.f, w.f.owner.id, w.f.org.id, card?.id ?? "", { decision: "approve" });
+    if (!card || !w.f.tools) throw new Error("no card");
+    const [approved] = await cards();
+    const done = await w.f.tools.executeApproved(ctx, approved ?? card);
+    expect(done.content).toStartWith("Sent");
+    expect(w.ms.sent).toMatchObject([
+      { to: ["rui@example.net"], cc: ["bia@example.org"], text: `Can we talk on Monday?${SIGNATURE}`, approved: true },
+    ]);
+    expect(await outgoing()).toMatchObject([{ approvalId: card.id, state: "sent" }]);
+    expect(await w.f.db.select().from(agentMailThreads)).toMatchObject([
+      { counterpart: "rui@example.net", outsider: true, participants: expect.arrayContaining(["bia@example.org"]) },
+    ]);
+    // The second time nobody is asked.
+    expect(await w.call(ctx, "mail_own_send", hello("rui@example.net", "Or Tuesday?"))).toMatchObject({ asked: false });
+  });
+
+  test("bad addresses, too many of them and no words are refused before anybody is asked", async () => {
+    await world();
+    const ctx = await chat();
+    const many = Array.from({ length: 6 }, (_, i) => `p${i}@example.org`);
+    for (const input of [
+      hello("rui"),
+      { ...hello("a@example.org"), to: many, cc: many.map((a) => `x${a}`) },
+      hello("rui@example.net", "  "),
+    ])
+      expect(await w.call(ctx, "mail_own_send", input)).toMatchObject({ asked: false, isError: true });
+    expect(await cards()).toEqual([]);
+  });
+});
+
+describe("the signature", () => {
+  test("is the server's: once, whatever the agent wrote there", () => {
+    const whole = `Hi.${SIGNATURE}`;
+    for (const text of ["Hi.", "Hi.\n\n", `Hi.${SIGNATURE}`, "Hi.\n--\nDev", `Hi.${SIGNATURE}${SIGNATURE}`])
+      expect(signed(text, "Dev", "Acme")).toBe(whole);
+    expect(signed("Hi.", "Dev", "Acme\nCall 555\r\nnow").split("\n")).toHaveLength(4);
+    // A name that is also a last word stays where it isn't a line of its own.
+    expect(signed("Ask Dev", "Dev", "Acme")).toBe(`Ask Dev${SIGNATURE}`);
+  });
+});
+
+describe("one email, once", () => {
+  test("held by the provider's own rules for sending: it goes out as its draft, under a key of its own", async () => {
+    await world();
+    const { ctx, id } = await stranger();
+    w.ms.state.holdReplies = ["send_policy"];
+    expect((await w.call(ctx, "mail_own_reply", { email_id: id, body: "Hi." })).text).toStartWith("Sent");
+    expect(w.ms.sent).toHaveLength(1);
+    const keys = w.ms.calls.flatMap((c) => (c.key ? [c.key] : []));
+    expect(new Set(keys).size).toBe(2);
+  });
+
+  test("held because of what it holds or a loop: it never leaves, and is not called sent", async () => {
+    await world();
+    for (const reason of ["private_code", "loop_guard"]) {
+      const { ctx, id } = await stranger({ from: `${reason}@example.org` });
+      w.ms.state.holdReplies = [reason];
+      const said = await w.call(ctx, "mail_own_reply", { email_id: id, body: "Hi." });
+      expect(said).toMatchObject({ isError: true });
+      expect(said.text).not.toContain("Sent");
+    }
+    await finishSends(w.f.db, later(10 * MINUTE));
+    expect(w.ms.sent).toEqual([]);
+    expect(await outgoing()).toMatchObject([
+      { state: "failed", reason: "private_code" },
+      { state: "failed", reason: "loop_guard" },
+    ]);
+  });
+
+  test("the answer lost after the provider took it: the sweep finds it sent", async () => {
+    await world();
+    const { ctx, id } = await stranger();
+    w.ms.next("/reply", "lost");
+    const said = await w.call(ctx, "mail_own_reply", { email_id: id, body: "Hi." });
+    expect(said.isError).toBe(false);
+    expect(said.text).toContain("Do not send it again");
+    expect(await outgoing()).toMatchObject([{ state: "sending" }]);
+    expect(await finishSends(w.f.db)).toBe(0);
+    expect(await finishSends(w.f.db, later(3 * MINUTE))).toBe(1);
+    expect(w.ms.sent).toHaveLength(1);
+    expect(await outgoing()).toMatchObject([{ state: "sent", providerEmailId: w.ms.sent[0]?.id }]);
+  });
+
+  test("the same tool call twice, and at once, sends one", async () => {
+    await world();
+    const { ctx, id } = await stranger();
+    const input = { email_id: id, body: "Hi." };
+    await Promise.all([w.call(ctx, "mail_own_reply", input, "tu_1"), w.call(ctx, "mail_own_reply", input, "tu_1")]);
+    expect(w.ms.sent).toHaveLength(1);
+    expect(await outgoing()).toHaveLength(1);
+    // The very words again, in another call.
+    expect(await w.call(ctx, "mail_own_reply", input)).toMatchObject({ isError: true });
+    expect(w.ms.sent).toHaveLength(1);
+  });
+
+  test("a draft already there for that email leaves with the words approved, not with its old ones", async () => {
+    await world();
+    const { ctx, id, threadId, emailId } = await stranger();
+    await w.ms.mail.createDraft({
+      inboxId: w.address.inboxId,
+      to: ["rui@example.net"],
+      cc: [],
+      bcc: [],
+      subject: "Old",
+      text: "Old words.",
+      answers: { threadId, emailId },
+    });
+    await w.call(ctx, "mail_own_reply", { email_id: id, body: "New words.", cc: ["bia@example.org"] });
+    const [card] = await cards();
+    await decideApproval(w.f, w.f.owner.id, w.f.org.id, card?.id ?? "", { decision: "approve" });
+    const [approved] = await cards();
+    if (!approved || !w.f.tools) throw new Error("no card");
+    await w.f.tools.executeApproved(ctx, approved);
+    expect(w.ms.sent).toMatchObject([{ text: `New words.${SIGNATURE}`, cc: ["bia@example.org"] }]);
+  });
+
+  test("off, archived or paused after it was approved, or between two tries: not sent", async () => {
+    await world();
+    const { organizations } = schema;
+    const stops: [string, () => Promise<unknown>, () => Promise<unknown>][] = [
+      ["off", () => setAddressEnabled(w.f.db, w.f.agent, false), () => setAddressEnabled(w.f.db, w.f.agent, true)],
+      [
+        "archived",
+        () => w.f.db.update(agents).set({ archivedAt: new Date() }),
+        () => w.f.db.update(agents).set({ archivedAt: null }),
+      ],
+      [
+        "workspace_paused",
+        () => w.f.db.update(organizations).set({ standing: "hold" }),
+        () => w.f.db.update(organizations).set({ standing: "active" }),
+      ],
+    ];
+    for (const [reason, stop, start] of stops) {
+      const { ctx, id } = await stranger({ from: `${reason.replace("_", "-")}@example.org` });
+      const cc = { cc: ["bia@example.org"] };
+      await w.call(ctx, "mail_own_reply", { email_id: id, body: "Approved.", ...cc });
+      const card = (await cards()).find((c) => c.runId === ctx.runId);
+      await decideApproval(w.f, w.f.owner.id, w.f.org.id, card?.id ?? "", { decision: "approve" });
+      const approved = (await cards()).find((c) => c.runId === ctx.runId);
+      w.ms.next("/reply", "unreachable");
+      await w.call(ctx, "mail_own_reply", { email_id: id, body: "On its way." });
+      await stop();
+      if (!approved || !w.f.tools) throw new Error("no card");
+      expect((await w.f.tools.executeApproved(ctx, approved)).isError).toBe(true);
+      await finishSends(w.f.db, later(5 * MINUTE));
+      const mine = (await outgoing()).filter((i) => i.runId === ctx.runId);
+      expect([reason, mine.map((i) => [i.state, i.reason])]).toEqual([reason, [["failed", reason]]]);
+      await start();
+    }
+    expect(w.ms.sent).toEqual([]);
+  });
+
+  test("a colleague's answer goes from the address they wrote to, also an older one", async () => {
+    await world();
+    const { agentAddresses } = schema;
+    const old = w.address;
+    await w.f.db.update(agentAddresses).set({ isCurrent: false }).where(eq(agentAddresses.id, old.id));
+    const { inboxId } = await w.ms.mail.createInbox({ address: "dev.new@acme.agents.example.com", fromNames: ["Dev"] });
+    await w.f.db.insert(agentAddresses).values({
+      orgId: w.f.org.id,
+      agentId: w.f.agent.id,
+      address: "dev.new@acme.agents.example.com",
+      isCurrent: true,
+      enabled: true,
+      state: "ready",
+      inboxId,
+    });
+    const { ctx, id } = await stranger();
+    await w.call(ctx, "mail_own_reply", { email_id: id, body: "Hi." });
+    expect(w.ms.sent[0]?.from).toContain(old.address);
+    const bia = await addMember(w.f.db, w.f.org.id, "member", "bia");
+    await w.f.db.update(users).set({ emailVerified: true });
+    await w.call(await chat(), "mail_own_send", hello(bia.email));
+    expect(w.ms.sent[1]?.from).toContain("dev.new@acme.agents.example.com");
+  });
+});
+
+describe("loops and limits", () => {
+  test("two of our agents writing to each other end", async () => {
+    await world({
+      reply: (request) => {
+        const text = JSON.stringify(request.messages);
+        const id = [...text.matchAll(/Email id: ([0-9a-f-]{36})/g)].at(-1)?.[1];
+        const answered = text.includes("tool_result");
+        return answered || !id
+          ? { chunks: ["done"] }
+          : { chunks: [], toolUses: [{ name: "mail_own_reply", input: { email_id: id, body: `Thanks ${id}` } }] };
+      },
+    });
+    const ada = await createAgent(
+      w.f.db,
+      w.f.owner.id,
+      w.f.org.id,
+      { name: "Ada", handle: "ada", credentialId: w.f.credential.id, approvalsLevel: "never" },
+      { model: "claude-sonnet-5-5" },
+    );
+    await setLevel("never");
+    await w.drain();
+    const [hers] = await w.f.db
+      .select()
+      .from(schema.agentAddresses)
+      .where(eq(schema.agentAddresses.agentId, ada.id));
+    if (!hers?.inboxId) throw new Error("no inbox");
+    const sides = [
+      { address: w.address.address, inboxId: w.address.inboxId, id: w.address.id, threadId: undefined as string | undefined },
+      { address: hers.address, inboxId: hers.inboxId, id: hers.id, threadId: undefined as string | undefined },
+    ];
+    // Each email one sends reaches the other, as the provider would carry it.
+    let from = sides[1] as (typeof sides)[number];
+    let to = sides[0] as (typeof sides)[number];
+    let text = "Hello";
+    let hops = 0;
+    for (; hops < 60; hops++) {
+      const got = w.ms.deliver({ from: from.address, to: to.address, text, trust: "external", threadId: to.threadId });
+      to.threadId = got.threadId;
+      await receiveMail(w.f.db, { inboxId: to.inboxId, emailId: got.emailId });
+      const before = w.ms.sent.length;
+      await w.drain();
+      if (w.ms.sent.length === before) break;
+      text = w.ms.sent.at(-1)?.text ?? "";
+      [from, to] = [to, from];
+    }
+    expect(hops).toBeGreaterThan(2);
+    expect(hops).toBeLessThan(25);
+  });
+
+  test("past the pace of one conversation an answer waits for a person, at never too; their yes starts it over", async () => {
+    const { ana } = await world();
+    await setLevel("never");
+    const { ctx, id, item } = await stranger();
+    const answered = { threadId: item.threadId, toAddresses: ["rui@example.net"] };
+    await sentBefore(w, 9, { ...answered, at: later(-60 * MINUTE) });
+    const say = (body: string) => w.call(ctx, "mail_own_reply", { email_id: id, body });
+    expect(await say("The tenth.")).toMatchObject({ asked: false });
+    expect(await say("The eleventh.")).toMatchObject({ asked: true });
+    await w.f.db.update(agentMailItems).set({ approvalId: crypto.randomUUID() }).where(eq(agentMailItems.text, `The tenth.${SIGNATURE}`));
+    expect(await say("Goes on.")).toMatchObject({ asked: false });
+
+    // Where nobody is asked at all, it is refused.
+    const hers = await stranger({ from: ana });
+    await sentBefore(w, 3, { threadId: hers.item.threadId, toAddresses: [ana] });
+    expect(await w.call(hers.ctx, "mail_own_reply", { email_id: hers.id, body: "The fourth." })).toMatchObject({
+      asked: false,
+      isError: true,
+    });
+  });
+
+  test("two sends at the last place of a limit: one goes", async () => {
+    await world();
+    const one = await stranger({ from: "one@example.org" });
+    const two = await stranger({ from: "two@example.org" });
+    await sentBefore(w, MAIL_LIMITS.sentByAgent - 1);
+    const said = await Promise.all(
+      [one, two].map(({ ctx, id }) => w.call(ctx, "mail_own_reply", { email_id: id, body: "Hi." })),
+    );
+    expect(said.filter((s) => s.isError)).toHaveLength(1);
+    expect(w.ms.sent).toHaveLength(1);
+    expect(said.find((s) => s.isError)?.text).toContain("00:00 UTC");
+  });
+
+  test("people never written to before are counted by themselves", async () => {
+    await world();
+    await setLevel("never");
+    const people = Array.from({ length: MAIL_LIMITS.newPeopleByAgent }, (_, i) => `p${i}@example.org`);
+    for (const address of people) await sentBefore(w, 1, { toAddresses: [address] });
+    const ctx = await chat();
+    expect(await w.call(ctx, "mail_own_send", hello("new@example.org"))).toMatchObject({ isError: true });
+    expect(await w.call(ctx, "mail_own_send", hello("p1@example.org"))).toMatchObject({ isError: false });
+    // Who wrote first is nobody new.
+    const { ctx: mailed, id } = await stranger();
+    expect(await w.call(mailed, "mail_own_reply", { email_id: id, body: "Hi." })).toMatchObject({ isError: false });
+  });
+});
+
+describe("bounces and complaints", () => {
+  const status = async (now?: Date) => {
+    const { status, metric } = await emailHealth(w.f.db, w.f.org.id, now);
+    return metric ? `${status}: ${metric}` : status;
+  };
+  const clear = () => w.f.db.delete(agentMailItems);
+
+  test("each line of the rule: just under, at and past it", async () => {
+    await world();
+    const cases: [sent: number, state: "bounced" | "complained", bad: number, daysAgo: number, says: string][] = [
+      [99, "bounced", 50, 0, "ok"],
+      [100, "bounced", 3, 0, "ok"],
+      [100, "bounced", 4, 0, "warning: bounce"],
+      [100, "bounced", 9, 0, "warning: bounce"],
+      [201, "bounced", 10, 0, "warning: bounce"],
+      [200, "bounced", 10, 0, "paused: bounce"],
+      [200, "bounced", 11, 0, "paused: bounce"],
+      [200, "bounced", 10, 1, "paused: bounce"],
+      [200, "bounced", 10, 2, "warning: bounce"],
+      [200, "bounced", 10, 6, "warning: bounce"],
+      [200, "bounced", 10, 7, "ok"],
+      [99, "complained", 9, 0, "ok"],
+      [100, "complained", 1, 0, "ok"],
+      [100, "complained", 2, 0, "warning: complaint"],
+      [4001, "complained", 2, 0, "ok"],
+      [3001, "complained", 3, 0, "warning: complaint"],
+      [3000, "complained", 3, 0, "paused: complaint"],
+      [100, "complained", 3, 0, "paused: complaint"],
+    ];
+    for (const [sent, state, bad, daysAgo, says] of cases) {
+      await clear();
+      const at = later(-daysAgo * DAY);
+      for (let left = sent - bad; left > 0; left -= 1000) await sentBefore(w, Math.min(left, 1000), { at });
+      await sentBefore(w, bad, { at, state });
+      expect([sent, state, bad, daysAgo, await status()]).toEqual([sent, state, bad, daysAgo, says]);
+    }
+  });
+
+  test("a full mailbox isn't held against them, and mailboxes that report no spam hide no rate", async () => {
+    await world();
+    await sentBefore(w, 90);
+    await sentBefore(w, 30, { state: "bounced", reason: "soft_bounce" });
+    expect(await status()).toBe("ok");
+    await clear();
+    await sentBefore(w, 3000, { toAddresses: ["a@gmail.com"] });
+    await sentBefore(w, 97);
+    await sentBefore(w, 3, { state: "complained" });
+    expect(await status()).toBe("paused: complaint");
+  });
+
+  test("a pause ends by itself: what today holds alone lasts until the day after tomorrow", async () => {
+    await world();
+    const noon = new Date("2026-03-10T12:00:00Z");
+    await sentBefore(w, 180, { at: noon });
+    await sentBefore(w, 20, { at: noon, state: "bounced" });
+    expect(await emailHealth(w.f.db, w.f.org.id, noon)).toMatchObject({
+      status: "paused",
+      rate: 0.1,
+      sent: 200,
+      resumesAt: new Date("2026-03-12T00:00:00Z"),
+    });
+    const lateNext = new Date("2026-03-11T23:59:00Z");
+    expect(await emailHealth(w.f.db, w.f.org.id, lateNext)).toMatchObject({
+      status: "paused",
+      resumesAt: new Date("2026-03-12T00:00:00Z"),
+    });
+    expect((await emailHealth(w.f.db, w.f.org.id, new Date("2026-03-12T00:00:00Z"))).status).not.toBe("paused");
+  });
+
+  test("paused: nothing leaves by any path, codes are still found, and admins hear once", async () => {
+    const { ana } = await world();
+    const held = await stranger({ from: "early@example.org" });
+    w.ms.next("/reply", "unreachable");
+    await w.call(held.ctx, "mail_own_reply", { email_id: held.id, body: "On its way." });
+    await sentBefore(w, 98);
+    await sentBefore(w, 9, { state: "bounced" });
+    // Three more that come back, told by the webhook.
+    await sentBefore(w, 3, { state: "sent" });
+    const out = (await outgoing()).filter((i) => i.state === "sent");
+    for (const [i, { id }] of out.entries()) {
+      await w.f.db.update(agentMailItems).set({ providerEmailId: `e_${i}` }).where(eq(agentMailItems.id, id));
+      await setSentStatus(w.f.db, { emailId: `e_${i}`, kind: "bounced", permanent: true });
+      // The same news twice changes nothing.
+      await setSentStatus(w.f.db, { emailId: `e_${i}`, kind: "bounced", permanent: true });
+    }
+    expect(await status()).toBe("paused: bounce");
+    await drainOutbox(w.f.db, w.f.handlers);
+    const told = await w.f.db.select().from(notifications).where(eq(notifications.kind, "mail_paused"));
+    expect(told).toMatchObject([{ userId: w.f.owner.id }]);
+    const events = await w.f.db.select().from(operatorEvents);
+    expect(events.every((e) => !JSON.stringify(e.data).includes("@"))).toBe(true);
+
+    await finishSends(w.f.db, later(5 * MINUTE));
+    const ctx = await chat();
+    expect(await w.call(ctx, "mail_own_send", hello(ana))).toMatchObject({ isError: true });
+    const hers = await stranger({ from: ana, subject: "Your code", text: "Your sign-up code is 418203." });
+    expect(await w.call(hers.ctx, "mail_own_reply", { email_id: hers.id, body: "Hi." })).toMatchObject({
+      isError: true,
+    });
+    expect((await w.call(ctx, "mail_own_search", { query: "sign-up CODE" })).text).toContain("418203");
+    expect(w.ms.sent).toEqual([]);
+
+    // Deleting the agent clears none of it.
+    await deleteAgent({ db: w.f.db, pubsub: w.f.pubsub }, w.f.owner.id, w.f.org.id, w.f.agent.id);
+    expect(await status()).toBe("paused: bounce");
+
+    // Another workspace's agents write on.
+    const caio = await addUser(w.f.db, "caio");
+    const { organization } = await createOrganization(w.f.db, caio.id, { name: "Borealis" });
+    expect((await emailHealth(w.f.db, organization.id)).status).toBe("ok");
+  });
+
+  test("news of an email comes in any order, never goes back, and says nothing of somebody else's", async () => {
+    await world();
+    const { ctx, id } = await stranger();
+    await w.call(ctx, "mail_own_reply", { email_id: id, body: "Hi." });
+    const emailId = w.ms.sent[0]?.id ?? "";
+    const state = async () => (await outgoing())[0]?.state;
+    const hook = w.ms.webhook("email.bounced", { email_id: emailId, bounce: { type: "Permanent" } });
+    expect(mailEventJob(w.ms.mail.readWebhook(hook.headers, hook.body))).toMatchObject({
+      kind: AGENT_MAIL_STATUS_JOB,
+      payload: { emailId, kind: "bounced", permanent: true },
+    });
+    await setSentStatus(w.f.db, { emailId: crypto.randomUUID(), kind: "bounced", permanent: true });
+    expect(await state()).toBe("sent");
+    await setSentStatus(w.f.db, { emailId, kind: "bounced", permanent: true });
+    await setSentStatus(w.f.db, { emailId, kind: "delivered" });
+    expect(await state()).toBe("bounced");
+    await setSentStatus(w.f.db, { emailId, kind: "complained" });
+    expect(await state()).toBe("complained");
+    expect(
+      await w.f.db
+        .select()
+        .from(agentMailItems)
+        .where(and(eq(agentMailItems.direction, "in"), eq(agentMailItems.state, "received"))),
+    ).toHaveLength(1);
+  });
+});
+
+describe("where the tools are", () => {
+  const listed = async (ctx: Parameters<NonNullable<MailWorld["f"]["tools"]>["list"]>[0]) =>
+    (await w.f.tools?.list(ctx))?.map((t) => t.name).filter((n) => n.startsWith("mail_own_")) ?? [];
+
+  test("nowhere with the feature or the address off; a stranger's run has no search", async () => {
+    await world();
+    const ctx = await chat();
+    const { ctx: mailed } = await stranger();
+    expect(new Set(await listed(ctx))).toEqual(
+      new Set(["mail_own_search", "mail_own_read", "mail_own_attachment", "mail_own_reply", "mail_own_send"]),
+    );
+    expect(await listed(mailed)).not.toContain("mail_own_search");
+    await setAddressEnabled(w.f.db, w.f.agent, false);
+    expect(await listed(ctx)).toEqual([]);
+    await setAddressEnabled(w.f.db, w.f.agent, true);
+    await w.drain();
+    setAgentMailServer(null);
+    expect(await listed(ctx)).toEqual([]);
+  });
+
+  test("an attachment is saved as a file with what is in it", async () => {
+    await world();
+    const { ctx, item } = await stranger({
+      attachments: [{ name: "menu.txt", contentType: "text/plain", data: new TextEncoder().encode("Soup of the day") }],
+    });
+    const input = { email_id: item.id, attachment_id: item.attachments[0]?.id };
+    expect((await w.call(ctx, "mail_own_attachment", input)).text).toContain("Soup of the day");
+    expect(await w.call(ctx, "mail_own_attachment", { ...input, attachment_id: "nope" })).toMatchObject({
+      isError: true,
+    });
+  });
+});

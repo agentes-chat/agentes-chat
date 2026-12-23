@@ -1,8 +1,28 @@
-import { and, asc, type Database, eq, inArray, isNull, lt, or, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
+import type { AgentMail } from "@agenteschat/adapters";
+import {
+  and,
+  asc,
+  type Database,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  or,
+  rowsOf,
+  type SQL,
+  schema,
+  sql,
+} from "@agenteschat/db";
+import { type EnqueueInput, enqueueBatch } from "../outbox";
+import { claimSweep } from "../server-tasks";
 import { openOrg } from "../standing";
 import { type AgentAddress, agentMailServer, giveAddress, provisionAgain } from "./addresses";
+import { AGENT_MAIL_RECEIVED_JOB } from "./ingest";
+import { deliver } from "./send";
+import { setSentStatus } from "./status";
 
-const { agentAddresses } = schema;
+const { agentAddresses, agentMailItems } = schema;
 
 /** Inboxes asked for in one turn: at one a minute, half of what the provider creates in an hour stays for new agents. */
 export const INBOXES_PER_TURN = 5;
@@ -107,4 +127,170 @@ async function retryInboxes(db: Database, onlyOrgs: string[] | null, now: Date):
     asked++;
   }
   return asked;
+}
+
+// ── What was missed ───────────────────────────────────────────────────────────
+
+const HOUR_MS = 3600_000;
+const DAY_MS = 24 * HOUR_MS;
+/** A send's own attempt is over by then. */
+const SEND_AGAIN_MS = 2 * 60_000;
+/** A webhook may still be on its way before this. */
+const MISSED_AFTER_MS = 10 * 60_000;
+const LOOK_BACK_MS = 2 * HOUR_MS;
+/** At the start and once a day: the provider's webhooks may have been off for as long. */
+const LOOK_FAR_BACK_MS = 3 * DAY_MS;
+const HELD_LOOKED_AT_MS = 30 * DAY_MS;
+const PER_PASS = 50;
+
+/** Goes on with emails that couldn't leave when they were written. Returns how many it tried. */
+export async function finishSends(db: Database, now = new Date()): Promise<number> {
+  const due = await db
+    .select({ id: agentMailItems.id })
+    .from(agentMailItems)
+    .where(
+      and(eq(agentMailItems.state, "sending"), lt(agentMailItems.checkedAt, new Date(now.getTime() - SEND_AGAIN_MS))),
+    )
+    .orderBy(asc(agentMailItems.checkedAt))
+    .limit(PER_PASS);
+  const failures: unknown[] = [];
+  for (const { id } of due) await deliver(db, id, now).catch((error) => failures.push(error));
+  if (failures.length > 0) throw failures[0];
+  return due.length;
+}
+
+/**
+ * Finds what no webhook told: the provider keeps none of those it couldn't deliver. Emails that arrived, held ones an
+ * operator has released since (their time of arrival stays old, so only looking at each says it), and what became of
+ * those sent. `webhookUrl`: this server's, turned on again there when it was turned off. Returns how many emails it
+ * queued, and whether the provider knows the webhook.
+ */
+export function createAgentMailCatchUp(db: Database, webhookUrl: string) {
+  let started = false;
+
+  return async function turn(now = new Date()): Promise<{ queued: number; webhook?: "on" | "reenabled" | "missing" }> {
+    const mail = agentMailServer()?.mail;
+    if (!mail) return { queued: 0 };
+    const farBack = (await claimSweep(db, "agentMail:farBack", DAY_MS, now)) || !started;
+    const since = new Date(now.getTime() - (farBack ? LOOK_FAR_BACK_MS : LOOK_BACK_MS));
+    const queued = (await queueMissed(db, mail, since, false, now)) + (await queueMissed(db, mail, since, true, now));
+    started = true;
+    await queueHeld(db, now);
+    await readStatuses(db, mail, now);
+    if (!(await claimSweep(db, "agentMail:webhook", HOUR_MS, now))) return { queued };
+    return { queued, webhook: await mail.keepWebhookOn(webhookUrl) };
+  };
+}
+
+/** `why`: which look asks. The hour in the key: the webhook's own job may have failed for good, and still holds its key. */
+const receivedJob = (inboxId: string, emailId: string, why: string, now: Date): EnqueueInput => ({
+  orgId: null,
+  kind: AGENT_MAIL_RECEIVED_JOB,
+  payload: { inboxId, emailId },
+  dedupeKey: `${AGENT_MAIL_RECEIVED_JOB}:${emailId}:${inboxId}:${why}:${now.toISOString().slice(0, 13)}`,
+});
+
+async function queueMissed(db: Database, mail: AgentMail, since: Date, held: boolean, now: Date): Promise<number> {
+  let queued = 0;
+  let after: string | undefined;
+  do {
+    const page = await mail.receivedSince({ since, held, after });
+    after = page.next;
+    const old = page.items.filter((i) => now.getTime() - Date.parse(i.at) > MISSED_AFTER_MS);
+    if (old.length === 0) continue;
+    const ours = await db
+      .select({ inboxId: agentAddresses.inboxId, receivesFrom: agentAddresses.receivesFrom })
+      .from(agentAddresses)
+      .where(
+        and(
+          agentAddresses.enabled,
+          inArray(agentAddresses.inboxId, [...new Set(old.flatMap((i) => i.inboxIds))].concat(FIRST_ID)),
+        ),
+      );
+    const filed = await db
+      .select({ emailId: agentMailItems.providerEmailId, inboxId: agentAddresses.inboxId })
+      .from(agentMailItems)
+      .innerJoin(agentAddresses, eq(agentAddresses.id, agentMailItems.addressId))
+      .where(
+        inArray(
+          agentMailItems.providerEmailId,
+          old.map((i) => i.emailId),
+        ),
+      );
+    const seen = new Set(filed.map((f) => `${f.emailId}:${f.inboxId}`));
+    const jobs = old.flatMap(({ emailId, inboxIds, at }) =>
+      ours
+        .filter((a) => a.inboxId && inboxIds.includes(a.inboxId) && new Date(at) >= a.receivesFrom)
+        .filter((a) => !seen.has(`${emailId}:${a.inboxId}`))
+        .map((a) => receivedJob(a.inboxId ?? "", emailId, "missed", now)),
+    );
+    await enqueueBatch(db, jobs);
+    queued += jobs.length;
+  } while (after);
+  return queued;
+}
+
+/** The outgoing or held emails looked at longest ago, their look recorded. */
+async function nextToCheck(db: Database, where: SQL | undefined, now: Date) {
+  const rows = await db
+    .select({ id: agentMailItems.id, emailId: agentMailItems.providerEmailId, addressId: agentMailItems.addressId })
+    .from(agentMailItems)
+    .where(where)
+    .orderBy(asc(agentMailItems.checkedAt))
+    .limit(PER_PASS);
+  if (rows.length > 0)
+    await db
+      .update(agentMailItems)
+      .set({ checkedAt: now })
+      .where(
+        inArray(
+          agentMailItems.id,
+          rows.map((r) => r.id),
+        ),
+      );
+  return rows.flatMap((r) => (r.emailId ? [{ ...r, emailId: r.emailId }] : []));
+}
+
+async function queueHeld(db: Database, now: Date) {
+  const held = await nextToCheck(
+    db,
+    and(eq(agentMailItems.state, "held"), gt(agentMailItems.at, new Date(now.getTime() - HELD_LOOKED_AT_MS))),
+    now,
+  );
+  if (held.length === 0) return;
+  const inboxes = await db
+    .select({ id: agentAddresses.id, inboxId: agentAddresses.inboxId })
+    .from(agentAddresses)
+    .where(
+      inArray(
+        agentAddresses.id,
+        held.flatMap((h) => h.addressId ?? []),
+      ),
+    );
+  const inboxOf = new Map(inboxes.map((i) => [i.id, i.inboxId]));
+  await enqueueBatch(
+    db,
+    held.flatMap(({ emailId, addressId }) => {
+      const inboxId = inboxOf.get(addressId ?? "");
+      return inboxId ? [receivedJob(inboxId, emailId, "held", now)] : [];
+    }),
+  );
+}
+
+async function readStatuses(db: Database, mail: AgentMail, now: Date) {
+  const quiet = await nextToCheck(
+    db,
+    and(
+      eq(agentMailItems.state, "sent"),
+      lt(agentMailItems.at, new Date(now.getTime() - HOUR_MS)),
+      gt(agentMailItems.at, new Date(now.getTime() - 3 * DAY_MS)),
+    ),
+    now,
+  );
+  for (const { emailId } of quiet) {
+    const kind = await mail.emailStatus(emailId);
+    // Whether a bounce is for good, only its webhook says: one read here isn't held against the workspace.
+    if (kind === "delivered" || kind === "bounced" || kind === "complained")
+      await setSentStatus(db, { emailId, kind }, now);
+  }
 }

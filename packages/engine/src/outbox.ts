@@ -170,6 +170,8 @@ export const LONG_JOB_KINDS = [
   "agent_mail.provision",
   "agent_mail.release",
   "agent_mail.rename",
+  // An email read back from the provider: after an outage the catch-up queues them by the hundred.
+  "agent_mail.received",
 ];
 
 const longJobSql = inArray(outbox.kind, LONG_JOB_KINDS);

@@ -1,5 +1,6 @@
 import { AgentMailError, MailAuthError } from "@agenteschat/adapters";
 import { and, type Database, eq, isNull, schema } from "@agenteschat/db";
+import type { NotificationDeps } from "../notifications";
 import type { JobHandlers } from "../outbox";
 import { claimSweep } from "../server-tasks";
 import {
@@ -10,7 +11,9 @@ import {
   agentMailServer,
   releaseLate,
 } from "./addresses";
+import { AGENT_MAIL_RECEIVED_JOB, receiveMail } from "./ingest";
 import { fromNames } from "./names";
+import { AGENT_MAIL_PAUSED_JOB, AGENT_MAIL_STATUS_JOB, type SentStatus, setSentStatus, tellMailPaused } from "./status";
 
 const { agentAddresses, agents, organizations } = schema;
 
@@ -78,8 +81,8 @@ async function release(address: string) {
   await server.mail.deleteInbox(address);
 }
 
-/** The jobs of agents' own addresses, there with the feature off too: one queued before must not fail as unknown. */
-export function agentMailJobHandlers(db: Database): JobHandlers {
+/** The jobs of agents' own email, there with the feature off too: one queued before must not fail as unknown. */
+export function agentMailJobHandlers({ db, pubsub }: Pick<NotificationDeps, "db" | "pubsub">): JobHandlers {
   const run = (work: () => Promise<void>) =>
     work().catch(async (error) => {
       throw await mailJobError(db, error);
@@ -89,5 +92,11 @@ export function agentMailJobHandlers(db: Database): JobHandlers {
       run(() => provision(db, String(job.payload.addressId), String(job.payload.address))),
     [AGENT_MAIL_RENAME_JOB]: (job) => run(() => rename(db, String(job.payload.addressId))),
     [AGENT_MAIL_RELEASE_JOB]: (job) => run(() => release(String(job.payload.address))),
+    [AGENT_MAIL_RECEIVED_JOB]: ({ payload }) =>
+      run(() => receiveMail(db, { inboxId: String(payload.inboxId), emailId: String(payload.emailId) })),
+    [AGENT_MAIL_STATUS_JOB]: ({ payload }) => setSentStatus(db, payload as unknown as SentStatus),
+    [AGENT_MAIL_PAUSED_JOB]: async ({ orgId, payload }) => {
+      if (orgId) await tellMailPaused({ db, pubsub }, orgId, String(payload.since));
+    },
   };
 }
