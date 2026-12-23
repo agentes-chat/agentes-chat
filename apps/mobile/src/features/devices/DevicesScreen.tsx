@@ -30,12 +30,12 @@ import {
   type HeaderAction,
   type HeaderMenuItem,
   Locked,
+  RowBones,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { openPage } from "../ai/parts";
 import { SetupWait } from "../computer/SetupWait";
-import { RowBones } from "../roles/parts";
 import { AgentComputers, HostComputerOff } from "../settings/ComputersScreen";
 import { chooseAction, Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";

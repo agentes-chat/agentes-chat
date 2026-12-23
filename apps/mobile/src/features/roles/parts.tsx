@@ -5,19 +5,8 @@ import { everyoneOf } from "@agenteschat/client/lib/roles";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
-import {
-  GROUPED_ROW,
-  GroupedHeader,
-  GroupedList,
-  GroupedRow,
-  RoleMark,
-  Text,
-  usePulse,
-  useTheme,
-  useToast,
-} from "@/ui";
+import { GroupedHeader, GroupedList, GroupedRow, RoleMark, RowBones, Text, useToast } from "@/ui";
 import { Note } from "../ai/parts";
 import { SettingsPage } from "../settings/parts";
 import { useMeId } from "../shared/hooks";
@@ -206,28 +195,6 @@ export function Waiting({
   );
 }
 
-/** A cargo row's shape while it loads: the mark's circle, the name and the reach line, pulsing. */
-export function RowBones({ name = 44 }: { name?: number }) {
-  const { colors } = useTheme();
-  const pulse = usePulse();
-  const bone = { backgroundColor: colors.sunken };
-  return (
-    <Animated.View
-      style={[styles.bones, pulse]}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <View style={styles.lead}>
-        <View style={[styles.circle, bone]} />
-      </View>
-      <View style={styles.grow}>
-        <View style={[styles.bar, bone, { width: `${name}%` }]} />
-        <View style={[styles.bar, styles.small, bone, { width: "72%" }]} />
-      </View>
-    </Animated.View>
-  );
-}
-
 /**
  * A cargo's head on its page, under the bar that names it: its mark and how many people hold it, as the owners' page
  * shows their mark. The name is the bar's title, and the rows under it count the rest.
@@ -261,19 +228,6 @@ export function Gone({ title }: { title: string }) {
 
 const styles = StyleSheet.create({
   note: { paddingHorizontal: 4, paddingVertical: 10 },
-  bones: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    minHeight: GROUPED_ROW.minHeight,
-    paddingHorizontal: GROUPED_ROW.padX,
-    paddingVertical: GROUPED_ROW.padY,
-  },
-  lead: { width: 36, alignItems: "center" },
-  circle: { width: 30, height: 30, borderRadius: 15 },
-  grow: { flex: 1, gap: 6 },
-  bar: { height: 12, borderRadius: 6 },
-  small: { height: 10 },
   head: { alignItems: "center", gap: 6, paddingTop: 12, paddingBottom: 8, paddingHorizontal: 16 },
   center: { textAlign: "center" },
 });

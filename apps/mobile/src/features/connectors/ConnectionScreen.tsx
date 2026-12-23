@@ -18,6 +18,7 @@ import {
   GroupedRow,
   type HeaderAction,
   type HeaderMenuItem,
+  RowBones,
   SkeletonList,
   Text,
   useTheme,
@@ -25,7 +26,6 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
-import { RowBones } from "../roles/parts";
 import { chooseAction, confirmAction, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useErrorToast, useMeId, useOrgId } from "../shared/hooks";

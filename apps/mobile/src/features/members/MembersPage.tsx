@@ -25,6 +25,7 @@ import {
   GroupedRow,
   Locked,
   PersonAvatar,
+  RowBones,
   type RowMenuItem,
   rowFace,
   useRevealCount,
@@ -34,7 +35,7 @@ import { router } from "@/ui/navigation";
 import { openAgentAi } from "../ai/AgentAiScreen";
 import { Page } from "../me/parts";
 import { useOpenDm } from "../new/useOpenDm";
-import { RowBones, rolesHref } from "../roles/parts";
+import { rolesHref } from "../roles/parts";
 import { Gap } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
