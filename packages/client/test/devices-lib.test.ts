@@ -761,14 +761,12 @@ describe("in the chat and the inbox", () => {
       state: "waiting",
     });
     if (!w) throw new Error("parsed");
-    expect(waitText(t, "en-US", w, { now: NOW })).toBe(
-      "Sam's MacBook Pro is offline (last seen 2:02 PM), so I can't reach Pixel 8 on it. I'll start when it's back.",
-    );
+    expect(waitText(t, "en-US", w, { now: NOW })).toBe("Sam's MacBook Pro · Offline since 2:02 PM");
     expect(waitText(t, "en-US", { ...w, reason: "asked" }, { owner: "Sam Rivera" })).toBe(
       "I've asked Sam to let me use Pixel 8.",
     );
     expect(waitText(t, "en-US", { ...w, reason: "needs_you", detail: "developer_mode_off" })).toBe(
-      "Pixel 8 can't take work yet. Developer Mode is off. I'll start when it can.",
+      "Developer Mode is off",
     );
     expect(waitEndedText(t, { ...w, state: "back" })).toBe("Pixel 8 is back");
     expect(waitEndedText(t, { ...w, state: "denied" }, "Sam Rivera")).toBe("Sam said no to Pixel 8");
