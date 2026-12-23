@@ -1,7 +1,7 @@
 import type { ApiClient } from "@agenteschat/client";
 import { Platform, Settings } from "react-native";
 import { englishAnswers, inEnglish } from "../../web/stories/english";
-import { createFakeApi, fakeLiveOf, seedState } from "../../web/test/fake-api";
+import { ADA_ID, createFakeApi, fakeDashboardsOf, fakeLiveOf, seedState } from "../../web/test/fake-api";
 import { FakeSocket, fakeSockets } from "../../web/test/fake-socket";
 import { demoGallery } from "./gallery";
 import { DM_ADA_ID, demoAttachment, firstFile, pageCards, team, teamApi, timingDm } from "./worlds";
@@ -39,6 +39,23 @@ function idsOf(made: Promise<Record<string, string | undefined>>): Ids {
   return ids;
 }
 
+/** A widget that failed for want of a permission, as the catalog's "Board states" has it (PR #3296's pictures). */
+function permissionWidget(api: ApiClient) {
+  const fake = fakeDashboardsOf.get(api);
+  fake?.addBoard({ id: "dash-states", title: "Renewals", audience: "private" });
+  const lacking = fake?.addWidget("dash-states", {
+    id: "widget-lacking",
+    agentId: ADA_ID,
+    title: "Waiting for permission",
+    layout: { position: 0, w: 2, h: 2 },
+  });
+  if (!lacking) return;
+  fake?.finish(lacking.id, { failure: "agent_reported", detail: "I need permission to run the report." });
+  Object.assign(lacking.failure ?? {}, {
+    allow: [{ key: "report", app: "Acme CRM", tool: "Run report", reads: false, target: null }],
+  });
+}
+
 let built: Built | null = null;
 
 /** The made-up workspace, built once per process. */
@@ -57,6 +74,7 @@ export function current(): Built {
   englishAnswers(api);
   pageCards(api);
   teamApi(api);
+  permissionWidget(api);
   if (interactive) {
     void demoAttachment(api);
     void demoGallery(api);
