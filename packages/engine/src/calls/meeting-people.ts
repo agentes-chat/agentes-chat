@@ -72,6 +72,9 @@ function signInPicture(idToken: string | null): string | null {
   }
 }
 
+/** Google serves an account's picture under `/a/` or `/a-/`, with another name in each: only two of a kind can differ. */
+const sameKind = (a: string, b: string) => a.split("/")[1] === b.split("/")[1];
+
 type Member = { userId: string; names: string[]; pictures: string[] };
 
 async function membersToMatch(db: Executor, orgId: string): Promise<Member[]> {
@@ -129,7 +132,7 @@ function matchPeople(
     // The real one is there already, or the picture is of another account.
     if (!member || proven.has(member.userId)) continue;
     const picture = googlePicture(item.picture);
-    if (picture && member.pictures.length > 0) continue;
+    if (picture && member.pictures.some((p) => sameKind(p, picture))) continue;
     matched.set(item.key, { userId: member.userId, sure: "name" });
   }
   return matched;
