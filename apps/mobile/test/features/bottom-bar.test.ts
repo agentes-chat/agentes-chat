@@ -119,12 +119,16 @@ describe("the places step aside for a list being read", () => {
     expect(read([40, 50, 42, 52, 44, 54, 46]).aside).toBe(false);
   });
 
-  test("at the list's top and at its end they are there, whatever was read", () => {
+  test("at the list's top they are there, whatever was read", () => {
     expect(read([40, 900, 895, 0]).aside).toBe(false);
     // A pull past the top is the top.
     expect(read([40, 900, -60]).aside).toBe(false);
-    expect(read([40, 900, 4000 - FOLD.end]).aside).toBe(false);
-    expect(read([40, 900, 4080]).aside).toBe(false);
+  });
+
+  test("a list that runs to its end and bounces there leaves them aside, until the person goes back up", () => {
+    const bounced = [40, 900, 3990, 4072, 4031, 4000];
+    expect(read(bounced).aside).toBe(true);
+    expect(read([...bounced, 4000 - FOLD.up]).aside).toBe(false);
   });
 
   test("they stay with little left to read, and in a list that hardly moves", () => {

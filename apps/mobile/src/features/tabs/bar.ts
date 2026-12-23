@@ -110,10 +110,11 @@ export function stretchAt(aim: number, from: number, to: number): number {
 }
 
 /**
- * When the places step aside for a list being read (`foldAfter`): this far down, back this far up. Never near the list's
- * top or its end, where the person is done reading; nor with little left to read, or in a list that hardly moves.
+ * When the places step aside for a list being read (`foldAfter`): this far down, back this far up. Never at the list's
+ * top; nor with little left to read, or in a list that hardly moves. At the list's end they stay as they were: come back
+ * by themselves as it ran out and bounced, they moved under a finger that had asked for nothing.
  */
-export const FOLD = { down: 24, up: 12, top: 8, end: 24, left: 120, least: 160 } as const;
+export const FOLD = { down: 24, up: 12, top: 8, left: 120, least: 160 } as const;
 
 /** Whether the places are aside, and where the list last turned: the lowest it went, or the highest since. */
 export interface Fold {
@@ -128,7 +129,7 @@ export const IN_PLACE: Fold = { aside: false, turn: 1e9 };
 export function foldAfter(was: Fold, y: number, end: number): Fold {
   "worklet";
   const at = Math.max(0, Math.min(end, y));
-  if (end < FOLD.least || at <= FOLD.top || end - at <= FOLD.end) return { aside: false, turn: at };
+  if (end < FOLD.least || at <= FOLD.top) return { aside: false, turn: at };
   if (was.aside) {
     const turn = Math.max(was.turn, at);
     return turn - at >= FOLD.up ? { aside: false, turn: at } : { aside: true, turn };

@@ -668,8 +668,9 @@ places under it as icons alone. Here that field is the search.
   screen reader hears the name with it ("Caixa, 3 esperando você"). The Inbox's icon is its tray. A plate says which one
   is in front. It goes with a tap, stretching on its way, or under a finger that slides across them, with a tick at each
   place. A tap on the one in front takes its list to the top.
-- **They step aside for a list being read**: 24 points down, back after 12 up, and always whole near the list's top and
-  end. The field comes down onto their line, so reading loses the least. Never with Reduce Motion or a screen reader on.
+- **They step aside for a list being read**: 24 points down, back after 12 up, and always whole at the list's top. The
+  field comes down onto their line, so reading loses the least. A list that runs out and bounces leaves them aside, as
+  the system's own bar does. Never with Reduce Motion or a screen reader on.
 - **A place is on screen on the next frame**, as with the system's bar, which changes tabs without JavaScript. Ours asks
   the tabs' native view first (`showTab`) and the navigation follows in a transition, which gives way to the next touch.
   Sent as a link (`router.navigate`), the change went through a queue, a match against every route of the app and one
