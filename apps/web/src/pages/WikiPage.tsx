@@ -233,7 +233,8 @@ export function WikiPage({ slug, newTitle }: { slug?: string; newTitle?: string 
           onClick={() => setNavOpen(false)}
         />
       )}
-      <div className="wiki__center">
+      {/* Each view a scroll area of its own: the graph opened from far down the home starts at its title. */}
+      <div key={writing ? "new" : view === "home" ? slug : view} className="wiki__center">
         {(slug || writing || view !== "home") && (
           <Button size="sm" variant="ghost" icon="menu" className="wiki__navbtn" onClick={() => setNavOpen(true)}>
             {t("wiki.tree")}

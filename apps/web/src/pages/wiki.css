@@ -1637,6 +1637,9 @@ html:not([data-pointer]) .wiki-graph__node:focus-visible {
   /* A ghost on the page's edge reaches out by its plate, as the kit's do at a row's edge: its icon stands where the
      title under it starts. */
   .wiki__center > .wiki__navbtn {
+    /* Over the article's bar, whose face reaches up past it (`.wiki-top::before`). */
+    position: relative;
+    z-index: 5;
     margin-bottom: var(--space-2);
     margin-inline-start: calc(-1 * var(--ghost-plate));
     padding-inline: var(--ghost-plate);

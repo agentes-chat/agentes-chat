@@ -55,7 +55,8 @@ export const Teach: StoryObj = screen(`${skills}?teach=1`, {
 /** Install a skill someone already wrote, from its GitHub link. */
 export const Install: StoryObj = screen(skills, {
   play: async () => {
-    await press("Bring it from a GitHub link");
+    await openMenu(/^More actions$/);
+    await press("Bring from a GitHub link", "menuitem");
     await dialogOpen();
   },
 });

@@ -23,11 +23,13 @@
   flex-direction: column;
 }
 .home-board-picker {
-  max-width: min(32ch, 100%);
+  /* No percentage: the header would count the whole name and send the buttons under the title. */
+  max-width: 32ch;
 }
 @media (max-width: 760px) {
   .home-board-picker {
-    flex: 1 1 0;
+    /* Most of the row's spare room: a dashboard's name needs it, "+ Widget" doesn't. */
+    flex: 3 1 6em;
     max-width: 100%;
   }
 }
