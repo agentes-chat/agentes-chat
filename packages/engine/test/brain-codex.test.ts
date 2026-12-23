@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import {
-  BRAIN_WARM_PROTOCOL,
   brainTopic,
   CODEX_FOLDER_PROTOCOL,
+  CODEX_WARM_PROTOCOL,
   CODEX_WINDOWS_PROTOCOL,
   CONTEXT_LIMIT_PROTOCOL,
   createMemoryPubSub,
@@ -128,7 +128,7 @@ test("brain.warm: Codex starts ahead with what starts its turn's process; nothin
         os: "darwin",
         online: over.online ?? true,
         execAllowed: true,
-        protocol: over.protocol ?? BRAIN_WARM_PROTOCOL,
+        protocol: over.protocol ?? CODEX_WARM_PROTOCOL,
         executors: { codex: { version: "codex-cli 0.170.0" } },
       }),
       call: async (_machineId: string, request: MachineRequest) => {
@@ -160,7 +160,7 @@ test("brain.warm: Codex starts ahead with what starts its turn's process; nothin
     } as MachineRequest,
   ]);
   for (const over of [
-    { protocol: BRAIN_WARM_PROTOCOL - 1 },
+    { protocol: CODEX_WARM_PROTOCOL - 1 },
     { online: false },
     { mode: "chat" as const },
     { keepAlive: false },

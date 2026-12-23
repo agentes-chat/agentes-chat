@@ -4,12 +4,12 @@ import {
   ANTIGRAVITY_WINDOWS_PROTOCOL,
   BRAIN_PROFILES_PROTOCOL,
   BRAIN_PROTOCOL,
-  BRAIN_WARM_PROTOCOL,
   type BrainTurnRequest,
   type BrainWarmRequest,
   brainTopic,
   CLI_COPIES_PROTOCOL,
   CODEX_FOLDER_PROTOCOL,
+  CODEX_WARM_PROTOCOL,
   CODEX_WINDOWS_PROTOCOL,
   CURSOR_PROTOCOL,
   DEVIN_PROTOCOL,
@@ -141,7 +141,7 @@ export interface ComputerBrainLink {
     target: { runId: string; session: string; agent: AgentScope },
     messages: SteerMessage[],
   ): Promise<SteerReply>;
-  /** `BRAIN_WARM_PROTOCOL`: starts the session's process before its turn; whether it is open now. */
+  /** `CODEX_WARM_PROTOCOL`: starts the session's process before its turn; whether it is open now. */
   warm?(machineId: string, request: BrainWarmRequest & { agent: AgentScope }): Promise<boolean>;
 }
 
@@ -315,17 +315,14 @@ export class CodexBrain implements Brain {
     this.kind = cli.kind;
   }
 
-  /**
-   * Only Codex keeps a process between turns. The model stays out: each turn names its own on the open process. A
-   * runner that knows the call but not for Codex says nothing is open.
-   */
+  /** Only Codex keeps a process between turns. The model stays out: each turn names its own on the open process. */
   async warm(turn: BrainTurn): Promise<boolean> {
     const { link } = this.deps;
     const session = turn.session;
     if (this.kind !== "codex" || !session || !link.warm || this.deps.keepAlive === false) return false;
     try {
       const status = await link.status(session.machineId);
-      if (!status?.online || status.paused || (status.protocol ?? 0) < BRAIN_WARM_PROTOCOL) return false;
+      if (!status?.online || status.paused || (status.protocol ?? 0) < CODEX_WARM_PROTOCOL) return false;
       if (accountUnavailable(status, turn.account, this.kind)) return false;
       const [agent, allowed] = await Promise.all([this.deps.agent?.(turn), this.deps.permissions?.(turn)]);
       const permissions = askingPermissions(allowed, false);

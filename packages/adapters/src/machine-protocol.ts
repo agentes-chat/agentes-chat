@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 123;
+export const MACHINE_PROTOCOL_VERSION = 125;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1124,6 +1124,12 @@ export const CLI_RELEASES_PROTOCOL = 122;
  * runner reads the file whole and sends it in one request, so the server asks it for 256 MB at most.
  */
 export const PUSH_PARTS_PROTOCOL = 123;
+/**
+ * From this protocol on, `brain.warm` starts a session's Codex too (`kind: "codex"`). An older runner opens nothing for
+ * it, yet hands it a shared ChatGPT sign-in that is due for its refresh, which the person's own turn would then wait
+ * for: the server never asks one.
+ */
+export const CODEX_WARM_PROTOCOL = 125;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -3553,9 +3559,9 @@ export const ROUTE_TIMEOUT_MS = 30_000;
 export const ROUTE_LIMITS = { system: 8000, prompt: 32_000, schema: 8000 } as const;
 
 /**
- * `brain.warm` (protocol 74): the engine claimed a run that will think with Claude Code or Codex here (a runner that
- * starts only Claude Code ahead answers a Codex one with nothing open), and asks before it builds the turn's context:
- * the session's CLI starts now (or stays open), with the launch the turn will most likely ask for,
+ * `brain.warm` (protocol 74; Codex from `CODEX_WARM_PROTOCOL`): the engine claimed a run that will think with Claude
+ * Code or Codex here, and asks before it builds the turn's context: the session's CLI starts now (or stays open), with
+ * the launch the turn will most likely ask for,
  * so the turn finds it warm. Best effort: the runner may decline (no room, nothing to start it with) and the turn
  * starts its CLI as before; a turn whose launch differs starts its own. The server sends it to no older runner.
  */
@@ -4224,7 +4230,7 @@ export type MachineRequest = (
   | ({ op: "brain.steer" } & BrainSteerRequest)
   /** Protocol 24: a plan picks who answers a message (ADR 0074); the request's agent is the one it is lent to. */
   | ({ op: "brain.route" } & BrainRouteRequest)
-  /** Protocol 74: start (or keep) a session's Claude Code or Codex before its turn comes (`BRAIN_WARM_PROTOCOL`). */
+  /** Start (or keep) a session's Claude Code (`BRAIN_WARM_PROTOCOL`) or Codex (`CODEX_WARM_PROTOCOL`) before its turn. */
   | ({ op: "brain.warm" } & BrainWarmRequest)
   /** Protocol 11: clone or update the agent's checkouts through our git proxy. */
   | ({ op: "git.sync" } & GitSyncRequest)
