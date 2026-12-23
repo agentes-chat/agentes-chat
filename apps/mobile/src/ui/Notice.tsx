@@ -1,15 +1,14 @@
 import type { ReactNode } from "react";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
-import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
+import { FadeInDown, FadeOut } from "react-native-reanimated";
 import { ACT_LINE } from "./ActLine";
 import { BUTTON_SIZES, Button } from "./Button";
-import { risesIn } from "./entrances";
 import { Icon, type IconName } from "./Icon";
 import { LineIcon } from "./LineIcon";
 import { withAlpha } from "./palette";
 import { useWide } from "./TwoPane";
 import { useReducedMotion, useTheme } from "./theme";
-import { OnGlass, useFieldSurface } from "./useFieldSurface";
+import { OnGlass, Rises, useFieldSurface } from "./useFieldSurface";
 
 /**
  * A notice and its way out (an agent with no AI and Connect above the box, a session that failed and Try again), as
@@ -59,8 +58,9 @@ export function Notice({
     />
   ) : null;
   return (
-    <Animated.View
-      entering={glass ? risesIn(reduced, glass) : reduced ? undefined : FadeInDown.duration(220)}
+    <Rises
+      glass={glass}
+      entering={COMES}
       exiting={reduced ? undefined : FadeOut.duration(160)}
       accessibilityRole={danger ? "alert" : undefined}
       accessibilityLiveRegion="polite"
@@ -93,9 +93,11 @@ export function Notice({
           {button}
         </Words>
       )}
-    </Animated.View>
+    </Rises>
   );
 }
+
+const COMES = FadeInDown.duration(220);
 
 /** The notice's room around its button: its corner is the button's and this much more (rounded inside rounded). */
 const PAD = 8;

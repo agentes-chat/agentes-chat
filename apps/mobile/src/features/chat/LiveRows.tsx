@@ -42,24 +42,13 @@ import Animated, {
 } from "react-native-reanimated";
 import { useLivePaused } from "@/agent/live";
 import { loopStyle } from "@/agent/loop";
-import {
-  CHROME_MAX_SCALE,
-  haptics,
-  Icon,
-  liquidHere,
-  PixelStop,
-  risesIn,
-  Text,
-  TOUCH,
-  useReducedMotion,
-  useTheme,
-} from "@/ui";
+import { CHROME_MAX_SCALE, haptics, Icon, liquidHere, PixelStop, Text, TOUCH, useReducedMotion, useTheme } from "@/ui";
 import { ComposerBackdrop, FIELD_COLUMNS } from "@/ui/Composer";
 import { composerGlass } from "@/ui/field-surface";
 import { SPACE } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
 import { weightOn, weights } from "@/ui/type-scale";
-import { OnGlass } from "@/ui/useFieldSurface";
+import { OnGlass, Rises } from "@/ui/useFieldSurface";
 import { AgentFace, AgentWho, Face } from "../shared/Face";
 import { useNow } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
@@ -576,8 +565,9 @@ export function TypingLine({ typing, style }: { typing: TypingWho[]; style?: Sty
   if (entries.length === 0) return null;
   return (
     <View style={[styles.dock, style]}>
-      <Animated.View
-        entering={glass ? risesIn(reduced, glass) : reduced ? undefined : LINE_IN}
+      <Rises
+        glass={glass}
+        entering={LINE_IN}
         exiting={reduced ? undefined : LINE_OUT}
         style={glass ? styles.typingGlass : null}
         accessible
@@ -589,7 +579,7 @@ export function TypingLine({ typing, style }: { typing: TypingWho[]; style?: Sty
           {someoneTypes(entries) && !bothAtIt(entries) ? <TypingDots color={c.muted} /> : null}
           <TurningWords entries={entries} piece={piece} reduced={reduced} />
         </Words>
-      </Animated.View>
+      </Rises>
     </View>
   );
 }

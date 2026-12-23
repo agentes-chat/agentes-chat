@@ -58,7 +58,7 @@ import { PixelStop } from "@/agent/PixelMarks";
 import { drafts } from "@/lib/drafts";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
 import { composerLayout, hintFits, hintWords, noteHint, recordingHintInset } from "./composer-layout";
-import { FADE_OUT, risesIn } from "./entrances";
+import { FADE_OUT } from "./entrances";
 import { composerContent, composerGlass, composerSurface } from "./field-surface";
 import { focusField } from "./focus-field";
 import { Glass, liquidHere } from "./Glass";
@@ -72,7 +72,7 @@ import { os, systemText } from "./Text";
 import { useToast } from "./Toast";
 import { useTheme } from "./theme";
 import { CHROME_MAX_SCALE, CONTENT_MAX_SCALE, weights } from "./type-scale";
-import { OnGlass } from "./useFieldSurface";
+import { OnGlass, Rises } from "./useFieldSurface";
 
 /** The "@" (or, with `sigil: "#"`, the channel) being typed right before the caret. */
 export interface ComposerToken {
@@ -220,7 +220,7 @@ export const COMPOSER_FIELD = FIELD;
 
 /**
  * Keep the native glass behind the controls so their touch targets can extend beyond its edges. `comes`: behind a part
- * that comes and goes, whose glass comes in by itself (`Glass`'s `on`) while the part rises (`risesIn`) and its words
+ * that comes and goes, whose glass comes in by itself (`Glass`'s `on`) while the part rises (`Rises`) and its words
  * fade over it (`OnGlass`).
  */
 export function ComposerBackdrop({ radius = FIELD / 2, comes = false }: { radius?: number; comes?: boolean }) {
@@ -754,14 +754,14 @@ export function Composer({
         voice?.above
       )}
       {voice?.bar ? (
-        <Animated.View
-          entering={risesIn(reducedMotion, glass)}
+        <Rises
+          glass={glass}
           exiting={reducedMotion ? undefined : FADE_OUT}
           style={[styles.bar, glass ? null : surface]}
         >
           {glass ? <ComposerBackdrop comes /> : null}
           {glass ? <OnGlass style={styles.barLine}>{voice.bar}</OnGlass> : voice.bar}
-        </Animated.View>
+        </Rises>
       ) : null}
       <Animated.View style={[styles.capsule, glass ? null : surface, shakeStyle]}>
         {glass ? <ComposerBackdrop /> : null}

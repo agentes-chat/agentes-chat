@@ -1,13 +1,15 @@
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import { StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { cubicBezier } from "react-native-reanimated";
-import { CHROME_MAX_SCALE, Icon, motion, PressScale, risesIn, TextCap, TOUCH, useReducedMotion, useTheme } from "@/ui";
+import { CHROME_MAX_SCALE, Icon, motion, PressScale, TextCap, TOUCH, useTheme } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
-import { OnGlass, useFieldGlass, useFieldSurface } from "@/ui/useFieldSurface";
+import { OnGlass, Rises, useFieldGlass, useFieldSurface } from "@/ui/useFieldSurface";
 import { DOCK_PILL_END } from "./screen/constants";
 
 /** Whether the pill is here to stay, or on its way out (`DockPillRow`, the dock's): its glass goes by itself. */
 export const PillStays = createContext(true);
+/** Whether its conversation opened with it: its glass and its words are there from the first drawing. */
+const PillThere = createContext(false);
 
 /**
  * One line over the message field, for what waits out of view: a pill on the field's own surface, as tall as a finger's
@@ -38,7 +40,8 @@ export function DockPill({
 }) {
   const { colors } = useTheme();
   const stays = useContext(PillStays);
-  const { glass, surface, back } = useFieldSurface(TOUCH / 2, stays);
+  const there = useContext(PillThere);
+  const { glass, surface, back } = useFieldSurface(TOUCH / 2, stays, there);
   const up = toward === "up";
   const press = {
     onPress,
@@ -52,7 +55,7 @@ export function DockPill({
   // On glass they fade by themselves, never with the pill.
   const over = (what: ReactNode, style: ViewStyle) =>
     glass ? (
-      <OnGlass on={stays} style={style}>
+      <OnGlass on={stays} there={there} style={style}>
         {what}
       </OnGlass>
     ) : (
@@ -98,26 +101,28 @@ export function DockPill({
  * The pill's row over the field, from the field's left edge: the other end is for the way back to the latest messages,
  * which its words never reach. It rises into place and leaves by fading where it stood (`useLeaving`), out of the dock's
  * height from the first frame of it: what stood over its row moves with it, not after. On glass it only rises, and the
- * pill's glass and words come and go by themselves.
+ * pill's glass and words come and go by themselves. The one a conversation opens with just stands there (`there`).
  */
-export function DockPillRow({ leaving, children }: { leaving: boolean; children: ReactNode }) {
-  const reduced = useReducedMotion();
+export function DockPillRow({ leaving, there, children }: { leaving: boolean; there: boolean; children: ReactNode }) {
   const glass = useFieldGlass();
+  const [opened] = useState(there);
   return (
     <PillStays.Provider value={!leaving}>
-      <Animated.View
-        pointerEvents={leaving ? "none" : "box-none"}
-        style={[
-          styles.row,
-          leaving ? styles.going : null,
-          glass ? null : LEAVE,
-          glass ? null : { opacity: leaving ? 0 : 1 },
-        ]}
-      >
-        <Animated.View entering={risesIn(reduced, glass)} style={styles.shrink} pointerEvents="box-none">
-          {children}
+      <PillThere.Provider value={opened}>
+        <Animated.View
+          pointerEvents={leaving ? "none" : "box-none"}
+          style={[
+            styles.row,
+            leaving ? styles.going : null,
+            glass ? null : LEAVE,
+            glass ? null : { opacity: leaving ? 0 : 1 },
+          ]}
+        >
+          <Rises glass={glass} there={opened} style={styles.shrink} pointerEvents="box-none">
+            {children}
+          </Rises>
         </Animated.View>
-      </Animated.View>
+      </PillThere.Provider>
     </PillStays.Provider>
   );
 }

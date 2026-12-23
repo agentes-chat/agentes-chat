@@ -24,12 +24,14 @@ export interface GlassProps {
    * Never by an opacity, its own or a parent's: the system draws no glass under one, and none once it is whole again.
    */
   on?: boolean;
+  /** With `on`: what it stands behind was there before the screen first showed, so no transition brings it in. */
+  there?: boolean;
   children?: ReactNode;
 }
 
-/** `on`, a frame late as it mounts: what comes in by a transition has somewhere to come from. */
-export function useShown(on: boolean): boolean {
-  const [shown, setShown] = useState(false);
+/** `on`, a frame late as it mounts: what comes in by a transition has somewhere to come from. `there`: it was already. */
+export function useShown(on: boolean, there = false): boolean {
+  const [shown, setShown] = useState(there && on);
   useEffect(() => setShown(on), [on]);
   return shown;
 }
@@ -49,10 +51,11 @@ export function Glass({
   interactive = true,
   tint,
   on,
+  there = false,
   children,
 }: GlassProps) {
   const { colors, scheme, reducedMotion } = useTheme();
-  const shown = useShown(on ?? true);
+  const shown = useShown(on ?? true, there);
   if (solid || Platform.OS !== "ios")
     return <View style={[{ backgroundColor: solid ? colors.bg : colors.glassSolid }, style]}>{children}</View>;
   if (liquid && liquidHere)

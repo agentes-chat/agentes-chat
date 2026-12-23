@@ -364,7 +364,7 @@ function Dock({ dm, step: stepMs, only }: { dm: boolean; step: number; only: str
             >
               {s === "waiting" ? (
                 <Animated.View style={capsuleRest}>
-                  <DockPillRow leaving={false}>
+                  <DockPillRow leaving={false} there>
                     <AskBar away={AWAY} onSee={noop} runs={[]} consults={[]} canStop={notNow} onStop={noop} />
                   </DockPillRow>
                 </Animated.View>

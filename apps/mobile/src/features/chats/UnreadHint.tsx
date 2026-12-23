@@ -23,18 +23,18 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 import {
   CHROME_MAX_SCALE,
+  FADE_IN,
   Icon,
   type ListSight,
   motion,
   PressScale,
-  risesIn,
   TabFoot,
   Text,
   TOUCH,
   useReducedMotion,
 } from "@/ui";
 import { SPACE, TOOL_H } from "@/ui/rhythm";
-import { OnGlass, useFieldGlass, useFieldSurface } from "@/ui/useFieldSurface";
+import { OnGlass, Rises, useFieldGlass, useFieldSurface } from "@/ui/useFieldSurface";
 import { useLeaving } from "@/ui/useLeaving";
 import { useColors } from "../shared/hooks";
 import { PAST, pastEdges, sightNow } from "./unread-hint";
@@ -192,7 +192,6 @@ function Hint({
 function Pill({ edge, stays, onPress }: { edge: Edge; stays: boolean; onPress: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
-  const reduced = useReducedMotion();
   const glass = useFieldGlass();
   const { surface, back } = useFieldSurface(TOOL_H / 2, stays);
   const words = (
@@ -205,7 +204,8 @@ function Pill({ edge, stays, onPress }: { edge: Edge; stays: boolean; onPress: (
   );
   return (
     <Animated.View style={glass ? null : [LEAVE, { opacity: stays ? 1 : 0 }]}>
-      <Animated.View entering={edge === "below" ? risesIn(reduced, glass) : undefined}>
+      {/* The one at the top fades in where it stands: it would rise away from the list. */}
+      <Rises glass={glass} {...(edge === "above" ? { entering: FADE_IN, from: 0 } : {})}>
         <PressScale
           onPress={onPress}
           haptic={false}
@@ -225,7 +225,7 @@ function Pill({ edge, stays, onPress }: { edge: Edge; stays: boolean; onPress: (
             <View style={styles.line}>{words}</View>
           )}
         </PressScale>
-      </Animated.View>
+      </Rises>
     </Animated.View>
   );
 }

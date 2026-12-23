@@ -358,7 +358,11 @@ export function ChatDock({
         {/* As wide as the field under them. Each stands on a surface of its own over the conversation. */}
         <Animated.View style={capsuleRest}>
           {/* First, on the row the way back to the latest messages shares. */}
-          {pill.shown ? <DockPillRow leaving={pill.leaving}>{pill.shown}</DockPillRow> : null}
+          {pill.shown ? (
+            <DockPillRow leaving={pill.leaving} there={showList && !placed}>
+              {pill.shown}
+            </DockPillRow>
+          ) : null}
           {banner && !org?.deletion ? <NoAiBanner banner={banner} /> : null}
           {channel?.name === "general" && !threadId && !dmAgentId && !org?.deletion ? <TeamStalledLine /> : null}
           <UnavailableLines notices={notices} />

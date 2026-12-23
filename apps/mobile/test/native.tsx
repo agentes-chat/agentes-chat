@@ -1040,7 +1040,12 @@ standIn("expo-image", () => ({
 }));
 standIn("expo-linear-gradient", () => ({ LinearGradient: View }));
 standIn("expo-blur", () => ({ BlurView: View }));
-standIn("expo-glass-effect", () => ({ GlassView: View, isLiquidGlassAvailable: () => true }));
+/** `first`, among what it was given (`given`): what the system was asked for as it was first drawn. */
+function GlassView(p: Props) {
+  const [first] = useState(p.glassEffectStyle);
+  return <View {...p} first={first} />;
+}
+standIn("expo-glass-effect", () => ({ GlassView, isLiquidGlassAvailable: () => true }));
 
 // ---------------------------------------------------------------- the window and the keyboard
 
