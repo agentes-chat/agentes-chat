@@ -1,13 +1,13 @@
 import { afterEach, expect, test } from "bun:test";
 import { createFakeVoiceService } from "@agenteschat/adapters";
 import { schema } from "@agenteschat/db";
-import { forgetVoiceConfig, type MeetingsEngine } from "@agenteschat/engine";
+import { forgetVoiceConfig, rightHandId, type ToolContext } from "@agenteschat/engine";
 import { createLogger } from "../src/logger";
 import { operatorFetch } from "../src/operator/app";
 import { VOICE_PREFIX } from "../src/voice-bridge/app";
 import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
 
-/** Bringing an agent to an outside meeting: off until switched on, its page's secret, and the voice service's word. */
+/** Sending Lodi to an outside meeting: Agentes Cloud alone, its page's secret, and the voice service's word. */
 
 const VOICE = "voice-bridge-test-token-".padEnd(48, "z");
 const LINK = "https://meet.google.com/abc-defg-hij";
@@ -19,25 +19,25 @@ afterEach(async () => {
   forgetVoiceConfig();
 });
 
-async function start() {
+async function start(env: Record<string, string> = {}) {
   forgetVoiceConfig();
-  const voice = createFakeVoiceService({ meetings: { browser: true, guest: ["meet"] } });
+  const voice = createFakeVoiceService({ meetings: { guest: ["meet"] } });
   const server = await createTestServer({
     env: {
       ALLOW_SIGNUP: "true",
       VOICE_SERVICE_URL: "http://voice.example.com:7890",
       VOICE_SERVICE_TOKEN: "voice-service-test-token-".padEnd(48, "v"),
       VOICE_BRIDGE_TOKEN: VOICE,
+      ...env,
     },
     voice,
   });
   t = server;
-  const owner = browser(server);
+  const owner = browser(server, env.PUBLIC_URL);
   await signUp(owner, "owner@example.com");
   const org = await seedOrg(owner);
   const base = `/api/app/organizations/${org.orgId}`;
-  const bring = (link = LINK) =>
-    owner(`${base}/channels/${org.channelId}/meetings`, { json: { agentId: org.agentId, way: "guest", link } });
+  const bring = (link = LINK) => owner(`${base}/channels/${org.channelId}/meetings`, { json: { link } });
   const bridge = operatorFetch({
     db: server.db,
     config: server.config,
@@ -60,19 +60,24 @@ async function start() {
   const page = (path: string, token: string) =>
     server.app.request(path, { headers: { authorization: `Bearer ${token}` } });
   const on = () => {
-    (server.engine.calls as MeetingsEngine).meetings = {
-      keyWrappers: [server.adapters.keyWrapper],
-      appUrl: "https://app.example.com",
-    };
+    if (!server.engine.calls) throw new Error("no calls");
+    server.engine.calls.meetings = { keyWrappers: [server.adapters.keyWrapper], appUrl: "https://app.example.com" };
   };
-  return { server, voice, owner, base, bring, voiceApi, page, on, ...org };
+  const lodi = (await rightHandId(server.db, org.orgId)) ?? "";
+  /** The meeting tools an agent is listed here. */
+  const tools = async () => {
+    const ctx = { db: server.db, orgId: org.orgId, agentId: org.agentId, channelId: org.channelId, runId: "" };
+    return (await server.engine.tools.list(ctx as ToolContext)).map((x) => x.name).filter((n) => n.includes("meeting"));
+  };
+  return { server, voice, owner, base, bring, voiceApi, page, on, lodi, tools, ...org };
 }
 
 const code = async (res: Response) => ((await res.json()) as { error: { code: string } }).error.code;
 
-test("off as the server ships, even where the voice service offers it", async () => {
+test("a self-hosted server offers none of it, even with a voice service that does", async () => {
   const s = await start();
-  expect(await (await s.owner(`${s.base}/meetings/ways`)).json()).toEqual({ browser: false, guest: [] });
+  expect(await (await s.owner(`${s.base}/meetings/ways`)).json()).toEqual({ guest: [] });
+  expect(await s.tools()).toEqual([]);
   const res = await s.bring();
   expect([res.status, await code(res)]).toEqual([409, "meeting.off"]);
   // Nor is its permission drawn in Roles, until there is something it opens.
@@ -82,6 +87,15 @@ test("off as the server ships, even where the voice service offers it", async ()
   s.on();
   expect(await keys()).toContain("bring_agents_out");
   expect(s.voice.rooms.size).toBe(0);
+});
+
+test("Agentes Cloud wires it by itself, once its voice service offers it", async () => {
+  const s = await start({ PUBLIC_URL: "https://app.agentes.chat" });
+  expect(s.server.engine.calls?.meetings?.appUrl).toBe("https://app.agentes.chat");
+  expect(await s.tools()).toEqual(["join_meeting"]);
+  s.voice.setConfig({ calls: "on", orgs: "all" });
+  forgetVoiceConfig();
+  expect(await s.tools()).toEqual([]);
 });
 
 test("a guest's page, the voice service's events and the end of the meeting", async () => {
@@ -102,7 +116,7 @@ test("a guest's page, the voice service's events and the end of the meeting", as
   expect(session.status).toBe(200);
   expect(session.headers.get("cache-control")).toBe("no-store");
   const body = await session.text();
-  expect(JSON.parse(body)).toMatchObject({ agent: { id: s.agentId }, meeting: { meetingId: m.meetingId } });
+  expect(JSON.parse(body)).toMatchObject({ agent: { id: s.lodi, name: "Lodi" }, meeting: { meetingId: m.meetingId } });
   expect(body).not.toContain("owner@example.com");
   // The secret opens nothing else, and a signed-in person's cookies don't open the page.
   for (const path of [`${s.base}/meetings/${m.meetingId}`, "/api/app/me", "/api/recorder/v1/session"]) {
@@ -110,11 +124,11 @@ test("a guest's page, the voice service's events and the end of the meeting", as
   }
   expect((await s.owner("/api/meeting/v1/session")).status).toBe(401);
 
-  const context = await s.voiceApi(`/calls/${m.callId}/context?agentId=${s.agentId}`);
+  const context = await s.voiceApi(`/calls/${m.callId}/context?agentId=${s.lodi}`);
   expect(await context.json()).toMatchObject({
     org: { name: "", context: "" },
     recentChat: [],
-    outside: { brief: "", files: [] },
+    outside: { sender: expect.any(String), brief: "", files: [] },
   });
 
   const at = new Date().toISOString();
@@ -127,9 +141,10 @@ test("a guest's page, the voice service's events and the end of the meeting", as
   expect((await event({ type: "seat", state: "in", at })).ok).toBe(true);
   expect((await state()).state).toBe("in");
   expect((await event({ type: "seat_speakers", items: [{ at, name: "Someone" }] })).ok).toBe(true);
+  expect((await event({ type: "seat_ask", text: "What was last month's total?", at })).ok).toBe(true);
   expect((await event({ type: "seat", state: "ended", at })).status).toBe(400);
-  expect((await event({ type: "seat", state: "ended", reason: "meeting_ended", at })).ok).toBe(true);
-  expect(await state()).toMatchObject({ state: "ended", reason: "meeting_ended" });
+  expect((await event({ type: "seat", state: "ended", reason: "quiet", at })).ok).toBe(true);
+  expect(await state()).toMatchObject({ state: "ended", reason: "quiet" });
   for (const path of ["session", "events"]) expect((await s.page(`/api/meeting/v1/${path}`, token)).status).toBe(401);
 });
 
@@ -146,4 +161,23 @@ test("a guest's page that starts listening as its meeting ends is told so", asyn
   };
   const res = await s.page("/api/meeting/v1/events", s.voice.seats.at(-1)?.token ?? "");
   expect(await res.text()).toMatch(/^event: ended/);
+});
+
+test("asking again is the sender's one press, for a meeting nobody let Lodi into", async () => {
+  const s = await start();
+  s.on();
+  const made = (await (await s.bring()).json()) as { meetingId: string; callId: string };
+  const again = () => s.owner(`${s.base}/meetings/${made.meetingId}/again`, { json: {} });
+  const early = await again();
+  expect([early.status, await code(early)]).toEqual([409, "meeting.link_gone"]);
+  const { meetingId: seatId, callId } = made;
+  const ended = { type: "seat", state: "ended", reason: "not_admitted", at: new Date().toISOString() };
+  await s.voiceApi("/events", { events: [{ id: crypto.randomUUID(), callId, seatId, ...ended }] });
+  const next = await again();
+  expect(next.status).toBe(201);
+  expect(((await next.json()) as { meetingId: string }).meetingId).not.toBe(made.meetingId);
+  expect(s.voice.seats.map((x) => x.link)).toEqual([LINK, LINK]);
+  // Its call says which meeting it is, so the apps never draw it as an ordinary one.
+  const live = (await (await s.owner(`${s.base}/calls/live`)).json()) as { meetingId: string | null }[];
+  expect(live.map((c) => c.meetingId)).toEqual([expect.any(String)]);
 });

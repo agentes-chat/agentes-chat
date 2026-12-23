@@ -1,9 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { callRecapOf, callRecordingOf } from "../lib/call-card";
+import { callMeetingOf, callRecapOf, callRecordingOf } from "../lib/call-card";
 import { callKeys } from "./queries";
 import {
   CALL_CHANNEL_EVENTS,
   CALL_MEDIA,
+  CALL_MEETING_UPDATED,
   CALL_RECAP_UPDATED,
   CALL_RECORDING,
   CALL_RECORDING_UPDATED,
@@ -12,6 +13,7 @@ import {
   CALL_ROOM,
   CALLS_CHANGED,
   type CallMediaList,
+  type CallMeetingCard,
   type CallRecapCard,
   type CallRecordingCard,
   type CallRecordingEvent,
@@ -155,6 +157,17 @@ export function callRecordingUpdateOf(event: {
   if (typeof e.channelId !== "string" || typeof e.messageId !== "string") return null;
   const recording = callRecordingOf({ callRecording: e.recording });
   return recording ? { channelId: e.channelId, messageId: e.messageId, recording } : null;
+}
+
+/** `call_meeting.updated`: an outside meeting's card as it is now, for its message's cached meta. */
+export function callMeetingUpdateOf(event: {
+  type: string;
+}): { channelId: string; messageId: string; meeting: CallMeetingCard } | null {
+  if (event.type !== CALL_MEETING_UPDATED) return null;
+  const e = event as { channelId?: unknown; messageId?: unknown; meeting?: unknown };
+  if (typeof e.channelId !== "string" || typeof e.messageId !== "string") return null;
+  const meeting = callMeetingOf({ callMeeting: e.meeting });
+  return meeting ? { channelId: e.channelId, messageId: e.messageId, meeting } : null;
 }
 
 /** `call.media` for this call: its media list (null for any other event or call). */

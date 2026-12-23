@@ -40,6 +40,8 @@ export interface CallView {
   work?: CallWork | null;
   /** The recording running on it (`recording.ts`); absent from a server that doesn't record calls. */
   recording?: { id: string; startedAt: string | null; state: "starting" | "recording" } | null;
+  /** The call is this outside meeting, which people only watch; null, or absent from an older server: none. */
+  meetingId?: string | null;
 }
 
 export interface CallWork {

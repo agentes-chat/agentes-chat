@@ -1,13 +1,16 @@
 import type { TFunction } from "i18next";
-import type {
-  CallParticipantKind,
-  CallRecapCard,
-  CallRecapItem,
-  CallRecapOwner,
-  CallRecapState,
-  CallRecordingCard,
-  CallRecordingFailure,
-  CallTranscriptItem,
+import {
+  type CallMeetingCard,
+  type CallParticipantKind,
+  type CallRecapCard,
+  type CallRecapItem,
+  type CallRecapOwner,
+  type CallRecapState,
+  type CallRecordingCard,
+  type CallRecordingFailure,
+  type CallTranscriptItem,
+  MEETING_REASONS,
+  MEETING_STATES,
 } from "../calls/types";
 import { toCsv } from "./artifacts";
 import { taskClock } from "./task-manager";
@@ -81,6 +84,7 @@ export function callRecapOf(meta: unknown): CallRecapCard | null {
       if (!recordingId || !messageId) return [];
       return [{ recordingId, messageId, artifactId: str(r.artifactId), durationMs: num(r.durationMs) }];
     }),
+    ...(c.outside === true ? { outside: true } : {}),
   };
 }
 
@@ -116,6 +120,37 @@ export function callRecordingOf(meta: unknown): CallRecordingCard | null {
     width: num(c.width),
     height: num(c.height),
     reason: RECORDING_FAILURES.find((r) => r === c.reason) ?? null,
+  };
+}
+
+/** An outside meeting's card from its message's `meta.callMeeting`, checked like the recap (null when broken). */
+export function callMeetingOf(meta: unknown): CallMeetingCard | null {
+  if (!isObj(meta) || !isObj(meta.callMeeting)) return null;
+  const c = meta.callMeeting;
+  const meetingId = str(c.meetingId);
+  const callId = str(c.callId);
+  const agentId = str(c.agentId);
+  const startedAt = str(c.startedAt);
+  const platform = c.platform === "meet" || c.platform === "teams" ? c.platform : null;
+  const state = MEETING_STATES.find((s) => s === c.state);
+  if (!meetingId || !callId || !agentId || !startedAt || !platform || !state) return null;
+  const { shown } = c;
+  const shownId = isObj(shown) && (shown.kind === "file" || shown.kind === "screen") ? str(shown.id) : null;
+  return {
+    v: 1,
+    meetingId,
+    callId,
+    agentId,
+    byUserId: str(c.byUserId),
+    platform,
+    state,
+    reason: MEETING_REASONS.find((r) => r === c.reason) ?? null,
+    shown: shownId && isObj(shown) ? { kind: shown.kind === "file" ? "file" : "screen", id: shownId } : null,
+    startedAt,
+    stateAt: str(c.stateAt) ?? startedAt,
+    joinedAt: str(c.joinedAt),
+    endedAt: str(c.endedAt),
+    againUntil: str(c.againUntil),
   };
 }
 

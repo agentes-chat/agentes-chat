@@ -534,6 +534,7 @@
                   "meeting_ended",
                   "asked_to_leave",
                   "alone",
+                  "quiet",
                   "time_limit",
                   "lost",
                   "page_changed",
@@ -589,6 +590,38 @@
             },
             "required": ["id", "type", "callId", "seatId", "items"],
             "description": "Who the meeting's page shows as speaking, as strangers typed it. Accepted and not kept yet."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "type": {
+                "type": "string",
+                "enum": ["seat_ask"]
+              },
+              "callId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "seatId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "at": {
+                "type": "string",
+                "maxLength": 40
+              }
+            },
+            "required": ["id", "type", "callId", "seatId", "text", "at"],
+            "description": "What someone in the meeting asked for beyond talk. Accepted and not kept yet."
           }
         ]
       },
@@ -990,6 +1023,11 @@
           "outside": {
             "type": "object",
             "properties": {
+              "sender": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "The first name of who sent it; empty: gone since."
+              },
               "language": {
                 "type": "string",
                 "maxLength": 16
@@ -1017,7 +1055,7 @@
                 "maxItems": 5
               }
             },
-            "required": ["language", "brief", "files"],
+            "required": ["sender", "language", "brief", "files"],
             "description": "The call is a meeting with people from outside: all the agent knows there is this, its name and its role; every field about the workspace is empty. Anyone there may ask for any of it."
           }
         },

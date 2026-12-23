@@ -28,6 +28,7 @@ import {
   cacheReceipts,
   cacheResolved,
   cacheTeamCard,
+  callMeetingUpdateOf,
   callRecapUpdateOf,
   catchUpChannel,
   consultSeeds,
@@ -306,6 +307,9 @@ function applyToCache(qc: QueryClient, orgId: string, channelId: string, event: 
     cacheMessageMeta(qc, orgId, recording.channelId, recording.messageId, () => ({
       callRecording: recording.recording,
     }));
+  // Lodi's outside meeting moved on: let in, showing something, or over.
+  const met = callMeetingUpdateOf(event);
+  if (met) cacheMessageMeta(qc, orgId, met.channelId, met.messageId, () => ({ callMeeting: met.meeting }));
   switch (event.type) {
     // A question to another agent went out, came back or waits on a person: the reply that asked redraws it, and its
     // thread's link says how the work stands.
