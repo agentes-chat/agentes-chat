@@ -39,7 +39,7 @@ import { createContext, type ReactNode, useCallback, useContext, useState } from
 import { Trans, useTranslation } from "react-i18next";
 import { Pressable, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Button, haptics, Icon, IconButton, LineIcon, Text, useToast } from "@/ui";
+import { Button, haptics, Icon, IconButton, LineIcon, slopOf, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { CHAT_CARD_EDGES, SPACE, TOUCH } from "@/ui/rhythm";
 import { chatHref, routineHref } from "../links/logic";
@@ -392,7 +392,7 @@ function WorkBubble({
                 }}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: open }}
-                hitSlop={SPACE[1]}
+                hitSlop={slopOf(20)}
                 style={styles.stepsNow}
               >
                 <Text

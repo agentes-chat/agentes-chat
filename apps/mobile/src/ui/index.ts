@@ -17,7 +17,7 @@ export { PlanTrack, type PlanTrackProps } from "@/sky/PlanTrack";
 export { Sky, type SkyProps, WorkspaceSky } from "@/sky/Sky";
 export { ACT_LINE } from "./ActLine";
 export { AppMark } from "./AppMark";
-export { Button, type ButtonProps, type ButtonVariant } from "./Button";
+export { Button, type ButtonProps, type ButtonVariant, slopOf } from "./Button";
 export { Card, type CardProps } from "./Card";
 export { ChartAxis } from "./ChartAxis";
 export { Chip, type ChipProps } from "./Chip";

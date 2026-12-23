@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Text as RNText, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { CHROME_MAX_SCALE, Icon, PressScale, Text } from "@/ui";
+import { CHROME_MAX_SCALE, Icon, PressScale, slopOf, Text } from "@/ui";
 import { router } from "@/ui/navigation";
 import { ChoicesCard } from "../blocks/ChoicesCard";
 import { LiveBlockCard } from "../blocks/LiveBlock";
@@ -334,6 +334,7 @@ function InlineAudio({
         onLongPress={onHold}
         accessibilityRole="button"
         accessibilityLabel={t("artifacts.open", { title })}
+        hitSlop={slopOf(16)}
         style={styles.audioName}
       >
         <Text variant="caption" tone="muted">

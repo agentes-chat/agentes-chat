@@ -33,6 +33,7 @@ import {
   EmptyState,
   motion,
   SheetBar,
+  slopOf,
   Text,
   useReducedMotion,
   useRouteSheetScrollable,
@@ -309,6 +310,7 @@ function Bars({
             onPress={() => toggle(i)}
             accessibilityRole="button"
             accessibilityLabel={`${label}: ${formatChartValue(value, spec.unit, i18n.language)}`}
+            hitSlop={slopOf(34)}
             style={({ pressed }) => [
               styles.barRow,
               picked !== null && picked !== i ? styles.dim : null,
@@ -568,6 +570,7 @@ function SeriesBars({
               // biome-ignore lint/suspicious/noArrayIndexKey: the rows of one chart, in order
               key={i}
               {...press(i)}
+              hitSlop={slopOf(34)}
               style={({ pressed }) => [
                 styles.barRow,
                 picked !== null && picked !== i ? styles.dim : null,
@@ -826,6 +829,7 @@ function Pie({
               onPress={() => toggle(i)}
               accessibilityRole="button"
               accessibilityLabel={`${label}: ${formatChartValue(values[i] ?? 0, spec.unit, i18n.language)}`}
+              hitSlop={slopOf(20)}
               style={({ pressed }) => [
                 styles.legendRow,
                 picked !== null && picked !== i ? styles.dim : null,

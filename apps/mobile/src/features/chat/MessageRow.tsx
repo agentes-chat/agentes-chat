@@ -1731,10 +1731,9 @@ function StoppedLine({
   const owner = author?.ownerUserId ?? null;
   // Holding the role that answers for it counts as its owner (ADR 0085, addendum of 2026-11-21).
   const owns = ownsIn(dir.memberById, meId, author);
-  const loaded = [
-    ...(qc.getQueryData<Message[]>(keys.messages(orgId, m.channelId)) ?? []),
-    ...((m.threadId && qc.getQueryData<Message[]>(keys.thread(orgId, m.channelId, m.threadId))) || []),
-  ];
+  const inChannel = qc.getQueryData<Message[]>(keys.messages(orgId, m.channelId));
+  const inThread = m.threadId ? qc.getQueryData<Message[]>(keys.thread(orgId, m.channelId, m.threadId)) : undefined;
+  const loaded = useMemo(() => [...(inChannel ?? []), ...(inThread ?? [])], [inChannel, inThread]);
   // Same people who may stop it (the server checks again): who manages the agent, its owner, or who asked.
   const may =
     byMe ||

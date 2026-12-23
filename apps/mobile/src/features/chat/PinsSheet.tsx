@@ -15,6 +15,7 @@ import {
   Icon,
   RowPressable,
   SkeletonList,
+  slopOf,
   Text,
   TOUCH,
   weights,
@@ -64,7 +65,7 @@ export function PinnedLines({
         onPress={onOpen}
         accessibilityRole="button"
         accessibilityLabel={t("mobile.pins.title")}
-        hitSlop={{ top: 8, bottom: 4 }}
+        hitSlop={slopOf(24)}
         style={({ pressed }) => [styles.peekHead, pressed && styles.pressed]}
       >
         <Text variant="subhead" tone="ink" style={styles.bold}>

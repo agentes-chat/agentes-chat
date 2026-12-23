@@ -382,7 +382,13 @@ export function PlusActions({
             contentStyle={[styles.tileIn, { backgroundColor: c.raised }]}
           >
             <Icon name={x.icon} size={24} />
-            <Text variant="caption" tone="ink2" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+            <Text
+              variant="caption"
+              tone="ink2"
+              numberOfLines={2}
+              maxFontSizeMultiplier={CHROME_MAX_SCALE}
+              style={styles.tileWords}
+            >
               {x.label}
             </Text>
           </PressScale>
@@ -979,13 +985,16 @@ export function MissionSummaryView({ missionId }: { missionId: string }) {
 const styles = StyleSheet.create({
   tiles: { flexDirection: "row", gap: 8 },
   tileBtn: { flex: 1 },
+  tileWords: { textAlign: "center" },
   // The four share the list's width and edges (its sides are theirs), each a flat raised square as the list is.
   tileIn: {
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    height: 76,
+    minHeight: 76,
+    flexGrow: 1,
     paddingHorizontal: 4,
+    paddingVertical: 8,
     borderRadius: 18,
     borderCurve: "continuous",
   },

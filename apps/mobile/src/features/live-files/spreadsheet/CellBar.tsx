@@ -10,7 +10,7 @@ import {
   type TextInputSelectionChangeEvent,
   View,
 } from "react-native";
-import { Button, IconButton, SCREEN_X, Text, useFieldText, useTheme } from "@/ui";
+import { Button, IconButton, SCREEN_X, slopOf, Text, useFieldText, useTheme } from "@/ui";
 
 /**
  * The cell bar under a spreadsheet (ADR 0196): the active cell's address and what it holds as the person would type it
@@ -101,7 +101,7 @@ export function CellBar({
               onPress={() => typeKey(key)}
               accessibilityRole="button"
               accessibilityLabel={t("mobile.live.sheet.typeKey", { key })}
-              hitSlop={4}
+              hitSlop={slopOf(32)}
               style={({ pressed }) => [styles.key, { backgroundColor: pressed ? c.line2 : c.plate }]}
             >
               <RNText allowFontScaling={false} style={[styles.keyText, { color: c.ink2 }]}>

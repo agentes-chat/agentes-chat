@@ -50,6 +50,7 @@ import {
   GroupedHeader,
   type HeaderMenuItem,
   Icon,
+  IconButton,
   type IconName,
   LineIcon,
   Locked,
@@ -59,6 +60,7 @@ import {
   RowPressable,
   SCREEN_X,
   SkeletonList,
+  slopOf,
   Text,
   useReducedMotion,
   useToast,
@@ -634,7 +636,7 @@ function WaitingCard({ issue: i }: { issue: Issue }) {
           {t("issues.after.waits", { ...agentGrammar(name), number: after.number })}
         </Text>
       </View>
-      <Pressable accessibilityRole="link" onPress={() => router.push(`/issues/${after.number}`)}>
+      <Pressable accessibilityRole="link" hitSlop={slopOf(20)} onPress={() => router.push(`/issues/${after.number}`)}>
         <Text variant="small" tone="muted">
           {`#${after.number}${after.title ? ` ${after.title}` : ""} · ${t(`issues.statusLower.${after.status}`)}`}
         </Text>
@@ -790,7 +792,7 @@ function Criteria({ issue: i }: { issue: Issue }) {
   );
 }
 
-/** `remove`: what a held touch (and VoiceOver's actions) offers to take the row off. */
+/** `remove`: takes the row off, by its × or a held touch. */
 function LinkRow({
   icon,
   label,
@@ -828,7 +830,7 @@ function LinkRow({
       <Text variant="body" numberOfLines={1} style={styles.grow}>
         {label}
       </Text>
-      <Disclosure />
+      {remove ? <IconButton icon="x" small label={remove.label} onPress={remove.run} /> : <Disclosure />}
     </RowPressable>
   );
 }
@@ -870,7 +872,7 @@ function useRemoveFile(i: Issue) {
   });
 }
 
-/** Ligados: the message it came from, the Drive files (held, one comes off the task), the pull requests. */
+/** Ligados: the message it came from, the Drive files (each with an × that takes it off the task), the pull requests. */
 function Linked({ issue: i }: { issue: Issue }) {
   const { t } = useTranslation();
   const surface = useSurface();

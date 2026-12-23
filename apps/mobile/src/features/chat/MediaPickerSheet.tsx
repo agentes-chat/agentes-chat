@@ -254,7 +254,11 @@ function GifTab({ onSend }: { onSend: (media: MessageMedia) => void }) {
               ))}
           </View>
         )}
-        {search.isFetchingNextPage ? <ActivityIndicator color={c.muted} style={styles.more} /> : null}
+        {search.isFetchingNextPage ? (
+          <ActivityIndicator color={c.muted} style={styles.more} />
+        ) : search.isFetchNextPageError ? (
+          <LoadFailed error={search.error} onRetry={() => void search.fetchNextPage()} />
+        ) : null}
       </ScrollView>
       <Text variant="caption" tone="faint" style={[styles.centered, styles.bold]}>
         {t("media.gifs.attribution")}
