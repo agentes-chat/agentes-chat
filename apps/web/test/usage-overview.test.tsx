@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -447,6 +447,26 @@ test("Compartilhar: the picture picked, for where and saying what the person cho
     look: { night: false, workspace: true, names: false, cost: false },
   });
   expect(saved).toEqual([expect.stringMatching(/^agentes-chat-\d{4}-\d\d-team\.png$/)]);
+});
+
+test("on a phone the pictures are offered beside the number, apart from the choices", async () => {
+  const media = spyOn(window, "matchMedia").mockImplementation(
+    (query: string) =>
+      ({
+        matches: query.includes("max-width"),
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList,
+  );
+  try {
+    await openUsage();
+    const page = within(screen().getByRole("region", { name: "Quanto foi usado" }));
+    expect(screen().getAllByRole("button", { name: "Compartilhar" })).toHaveLength(1);
+    await press(page.getByRole("button", { name: "Compartilhar" }));
+    expect(screen().getByRole("dialog", { name: "Compartilhar" })).toBeTruthy();
+  } finally {
+    media.mockRestore();
+  }
 });
 
 test("a member's pictures never offer an amount", async () => {

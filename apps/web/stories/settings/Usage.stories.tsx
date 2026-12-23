@@ -125,12 +125,15 @@ export const FirstDay: StoryObj = { ...settingsScreen(URL_OF, { state: usageFirs
 /** A period nobody used: the accounts' limits now, and no picture to share. */
 export const NoUse: StoryObj = { ...settingsScreen(URL_OF, { state: usageNone }), tags: ["long-text"] };
 
-/** The toolbar's last button opens the pictures; the one before it, the story. Without motion both open finished. */
+/** In the toolbar, or on a phone beside the number: the last button opens the pictures; the one before it, the story. */
+const SHARE = ":is(.ac-toolbar__actions, .uso-say__head > .ac-acts) > button:last-of-type";
+
+/** The pictures, opened. Without motion they open finished. */
 const told = (then?: () => Promise<unknown>): StoryObj => ({
   ...settingsScreen(URL_OF, {
     state: manyUsageRows,
     play: async () => {
-      await userEvent.click(await onPage(".uso .ac-toolbar__actions > button:last-of-type"));
+      await userEvent.click(await onPage(SHARE));
       await dialogOpen();
       await then?.();
     },

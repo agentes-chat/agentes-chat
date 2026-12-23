@@ -84,7 +84,14 @@ p.uso-status,
   font-size: var(--text-md);
   line-height: 20px;
 }
+.uso-say__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
 .uso-say__of {
+  min-width: 0;
   color: var(--muted);
   overflow-wrap: anywhere;
 }

@@ -63,6 +63,7 @@ export function UsageOverview({ orgId, children }: { orgId: string; children?: R
   const { t } = useTranslation();
   const [period, setPeriod] = useState<UsageOverviewPeriod>("month");
   const [account, setAccount] = useState<string | null>(null);
+  const phone = useMatchMedia(PHONE_QUERY);
   const query = useUsageOverview(orgId, period, account);
   const view = query.data;
   const sources = useMemo(() => overviewSources(t, view?.sources ?? []), [t, view?.sources]);
@@ -82,9 +83,11 @@ export function UsageOverview({ orgId, children }: { orgId: string; children?: R
   if (!view) return <LoadingPage rows={3} />;
   // What the numbers on screen are for: the last view's while the next one loads.
   const shown = view.account ? (sources.find((s) => s.key === view.account) ?? null) : null;
+  // On a phone, at the end of the number's first line: beside the choices they would take a line of their own.
+  const tell = !shown && view.tokens > 0 && !firstDay(view) && <Tell view={view} phone={phone} />;
   return (
     <div className="uso" ref={top}>
-      <Toolbar size="sm" actions={!shown && view.tokens > 0 && !firstDay(view) && <Tell view={view} />}>
+      <Toolbar size="sm" actions={!phone && tell}>
         <Select
           size="sm"
           aria-label={t("peopleUsage.periodLabel")}
@@ -98,9 +101,10 @@ export function UsageOverview({ orgId, children }: { orgId: string; children?: R
         <Status view={view} source={shown} onDetails={open} />
         {shown && <Limits view={view} source={shown} />}
         {view.tokens > 0 ? (
-          <Period view={view} sources={shown ? [] : sources} onAccount={open} />
+          <Period view={view} sources={shown ? [] : sources} onAccount={open} aside={phone && tell} />
         ) : (
-          <div className="uso-none">
+          // The rows reach past the page's line as its lists do, their words on it.
+          <div className="uso-none" style={{ "--card-pad": "var(--space-2)" } as CSSProperties}>
             <SettingNote icon="chart">{t("usageOverview.empty")}</SettingNote>
             {!shown && sources.length > 0 && <AccountRows sources={sources} total={0} onPick={open} />}
           </div>
@@ -142,11 +146,10 @@ function AccountPick({
 }
 
 /** The period told: its story to watch and its pictures to share. */
-function Tell({ view }: { view: Overview }) {
+function Tell({ view, phone }: { view: Overview; phone: boolean }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
-  const phone = useMatchMedia(PHONE_QUERY);
   const [recap, setRecap] = useState(false);
   const [picture, setPicture] = useState<PosterId | null>(null);
   const data = useMemo(
@@ -158,7 +161,13 @@ function Tell({ view }: { view: Overview }) {
   return (
     <>
       <Button size="sm" variant="ghost" icon="play" onClick={() => setRecap(true)} {...words(t("usageShare.recap"))} />
-      <Button size="sm" icon="send" onClick={() => setPicture("city")} {...words(t("usageShare.title"))} />
+      <Button
+        size="sm"
+        variant={phone ? "ghost" : "default"}
+        icon="send"
+        onClick={() => setPicture("city")}
+        {...words(t("usageShare.title"))}
+      />
       <UsageRecap
         open={recap}
         data={data}
@@ -252,11 +261,14 @@ function Period({
   view,
   sources,
   onAccount,
+  aside,
 }: {
   view: Overview;
   /** Every account; none in one account's view. */
   sources: OverviewSource[];
   onAccount: (key: string) => void;
+  /** At the end of the number's first line: what to do with the whole period. */
+  aside: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
@@ -280,7 +292,7 @@ function Period({
   return (
     <div className="uso-page" style={{ "--tone": tone ?? "var(--ink)" } as CSSProperties}>
       <section className="uso-main" aria-label={t("usageOverview.title")}>
-        <Say view={view} cut={cut} first={first} profile={by === "agents" && cut?.key === pinned} />
+        <Say view={view} cut={cut} first={first} profile={by === "agents" && cut?.key === pinned} aside={aside} />
         <DayChart
           view={view}
           cuts={cuts}
@@ -339,12 +351,14 @@ function Say({
   cut,
   first,
   profile,
+  aside,
 }: {
   view: Overview;
   cut: UsageCut | null;
   first: boolean;
   /** Offer the agent's own usage page. */
   profile: boolean;
+  aside: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
@@ -353,9 +367,12 @@ function Say({
   const compared = compareLine(t, locale, view, cut);
   return (
     <div className="uso-say">
-      <p className="uso-say__of">
-        {cut ? cut.name : first ? t("usageOverview.first.title") : periodTitle(t, locale, view)}
-      </p>
+      <div className="uso-say__head">
+        <p className="uso-say__of">
+          {cut ? cut.name : first ? t("usageOverview.first.title") : periodTitle(t, locale, view)}
+        </p>
+        {aside && <div className="ac-acts">{aside}</div>}
+      </div>
       <p className="uso-say__number tabular">
         {formatTokensShort(t, locale, tokens)
           .split(/(\.)/)
