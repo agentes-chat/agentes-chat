@@ -16,23 +16,33 @@ export type MeetingAct = "cancel" | "leave" | "stopShowing" | "again" | "link" |
 const TRY_AGAIN = new Set<CallMeetingCard["reason"]>(["not_admitted", "refused_by_platform", "lost", "page_changed"]);
 const OTHER_LINK = new Set<CallMeetingCard["reason"]>(["refused_by_host", "sign_in_needed", "check_needed"]);
 
-/** What a meeting's card offers, the main one first. `writes`: this person may write in the conversation. */
+/** A company's own rule names the Teams admin; the other service has no such setting to change. */
+const reasonOf = ({ reason, platform }: CallMeetingCard) =>
+  reason === "bots_blocked" && platform !== "teams" ? "refused_by_platform" : reason;
+
+/**
+ * What a meeting's card offers, the main one first. `writes`: this person may write in the conversation. `later`: Lodi
+ * was sent to a meeting from here again since, so this card asks for no link.
+ */
 export function meetingActs(
   card: CallMeetingCard,
-  at: { meId: string | null; now: number; writes: boolean; recap: boolean },
+  at: { meId: string | null; now: number; writes: boolean; later: boolean; recap: boolean },
 ): MeetingAct[] {
-  const { state, reason } = card;
+  const { state } = card;
+  const reason = reasonOf(card);
   if (state !== "ended") {
     if (!at.writes) return [];
     if (state !== "in") return ["cancel"];
     return card.shown ? ["stopShowing", "leave"] : ["leave"];
   }
   const acts: MeetingAct[] = [];
+  const mine = card.byUserId !== null && card.byUserId === at.meId;
+  const sends = at.writes && !at.later;
   if (reason === "bots_blocked") acts.push("setting");
   else if (at.writes && TRY_AGAIN.has(reason)) {
-    const mine = card.byUserId !== null && card.byUserId === at.meId;
-    acts.push(mine && card.againUntil && at.now < Date.parse(card.againUntil) ? "again" : "sameLink");
-  } else if (at.writes && (OTHER_LINK.has(reason) || (reason === "left" && !card.joinedAt))) acts.push("link");
+    if (mine && card.againUntil && at.now < Date.parse(card.againUntil)) acts.push("again");
+    else if (sends) acts.push("sameLink");
+  } else if (sends && (OTHER_LINK.has(reason) || (reason === "left" && !card.joinedAt))) acts.push("link");
   if (at.recap) acts.push("recap");
   return acts;
 }
@@ -41,7 +51,7 @@ export function meetingActs(
 export function meetingWords(card: CallMeetingCard): string {
   if (card.state !== "ended") return card.state;
   if (card.reason === "left" && !card.joinedAt) return "ended.canceled";
-  return `ended.${card.reason ?? "other"}`;
+  return `ended.${reasonOf(card) ?? "other"}`;
 }
 
 /** When the clock beside a live state began; null once it is over. */

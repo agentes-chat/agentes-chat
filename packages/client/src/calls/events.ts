@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { cacheMessageMeta } from "../api/queries";
 import { callMeetingOf, callRecapOf, callRecordingOf } from "../lib/call-card";
 import { callKeys } from "./queries";
 import {
@@ -168,6 +169,21 @@ export function callMeetingUpdateOf(event: {
   if (typeof e.channelId !== "string" || typeof e.messageId !== "string") return null;
   const meeting = callMeetingOf({ callMeeting: e.meeting });
   return meeting ? { channelId: e.channelId, messageId: e.messageId, meeting } : null;
+}
+
+/**
+ * An outside meeting's card into its message, from an event, an action's answer or a read: one that left the server
+ * before the state held here (an answer slower than the event of the meeting's end) changes nothing.
+ */
+export function cacheCallMeeting(
+  qc: QueryClient,
+  orgId: string,
+  { channelId, messageId, meeting }: { channelId: string; messageId: string; meeting: CallMeetingCard },
+) {
+  cacheMessageMeta(qc, orgId, channelId, messageId, (meta) => {
+    const held = callMeetingOf(meta);
+    return held && Date.parse(held.stateAt) > Date.parse(meeting.stateAt) ? {} : { callMeeting: meeting };
+  });
 }
 
 /** `call.media` for this call: its media list (null for any other event or call). */

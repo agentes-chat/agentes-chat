@@ -220,7 +220,6 @@ export function useChatSend({
     setQuote(m);
     setReplyAt(Date.now());
   }, []);
-  const writeHere = useCallback(() => setReplyAt(Date.now()), []);
   // "Citar" on a passage of a message (its "Selecionar texto"): a quote at the field's caret, its source kept beside the
   // draft (`rememberQuote`) and sent with the words that still hold it (`takeQuotes`). The field's draft key.
   const quoteKey = draftKeyOf(channelId, threadId);
@@ -1002,7 +1001,6 @@ export function useChatSend({
     voiceOn,
     onDiscard,
     voiceAsk,
-    writeHere,
   };
 }
 

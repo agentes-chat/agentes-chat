@@ -1,12 +1,22 @@
-import { type CallMeetingCard, cacheMessageMeta, type Message, useApi, useMessages } from "@agenteschat/client";
-import { recapStateOf, recordingLength } from "@agenteschat/client/lib/call-card";
+import {
+  type CallMeetingCard,
+  type Channel,
+  cacheCallMeeting,
+  keys,
+  type Message,
+  useApi,
+  useMessages,
+} from "@agenteschat/client";
+import { callMeetingOf, recapStateOf, recordingLength } from "@agenteschat/client/lib/call-card";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, LineIcon, PixelOrbit, Text, useTheme, useToast } from "@/ui";
+import { Button, LineIcon, PixelOrbit, Text, useFontScale, useTheme, useToast } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
+import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { AskButtons } from "../chat/asks";
+import { requestComposerText } from "../chat/composer-request";
 import { useArtifacts } from "../files/source";
 import { Face } from "../shared/Face";
 import { useDirectory, useMeId, useNow, useOrgId } from "../shared/hooks";
@@ -37,19 +47,18 @@ const LABEL: Record<MeetingAct, string> = {
 /**
  * Lodi in a Google Meet or Teams meeting, in the conversation its link was sent in: where, how it is going with its
  * clock, where the host lets Lodi in while Lodi waits, what people there see, and the way out of each state. It changes
- * in place as the meeting goes on. Who can't write here (`writeHere` null) only reads it.
+ * in place as the meeting goes on. Who can't write here (`canWrite` false) only reads it.
  */
 export function MeetingCard({
   message,
   card,
   time,
-  writeHere,
+  canWrite,
 }: {
   message: Message;
   card: CallMeetingCard;
   time?: string;
-  /** Brings the keyboard up on the conversation's field. */
-  writeHere: (() => void) | null;
+  canWrite: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
@@ -62,12 +71,17 @@ export function MeetingCard({
   const now = useNow(60_000);
   const over = card.state === "ended";
   const place = MEETING_PLACE[card.platform];
-  const messages = useMessages(orgId, message.channelId, over && card.joinedAt !== null).data;
-  const recap =
-    over && card.joinedAt
-      ? (messages?.map((m) => callRecapOf(m.meta)).find((r) => r?.callId === card.callId) ?? null)
-      : null;
+  // What the conversation already holds: this card asks for none of it.
+  const messages = useMessages(orgId, message.channelId, false).data;
+  const recap = over
+    ? (messages?.map((m) => callRecapOf(m.meta)).find((r) => r?.callId === card.callId) ?? null)
+    : null;
+  const later = over && messages?.some((m) => m.createdAt > message.createdAt && callMeetingOf(m.meta));
+  // Kept by the app, not the card: scrolled away and back, it still knows a press is on its way.
+  const mutationKey = ["call-meeting", card.meetingId];
+  const sending = useIsMutating({ mutationKey }) > 0;
   const act = useMutation({
+    mutationKey,
     mutationFn: (what: MeetingAct) =>
       what === "again"
         ? api.calls.meetingAgain(orgId, card.meetingId)
@@ -77,21 +91,30 @@ export function MeetingCard({
     meta: { silent: true },
     onSuccess: (next, what) => {
       // Asked again, the new meeting has a card of its own; this one stays as it ended.
-      if (what !== "again") cacheMessageMeta(qc, orgId, message.channelId, message.id, () => ({ callMeeting: next }));
+      if (what !== "again")
+        cacheCallMeeting(qc, orgId, { channelId: message.channelId, messageId: message.id, meeting: next });
     },
     onError: (error) => toast({ title: errorText(t, error, i18n.language), icon: "x" }),
   });
   const press = (what: MeetingAct) => {
-    if (what === "link" || what === "sameLink") writeHere?.();
-    else if (what === "recap") recap && openRecap(recap);
+    if (what === "link" || what === "sameLink") {
+      // In a channel, a link that names nobody sends nobody.
+      const channel = qc.getQueryData<Channel[]>(keys.channels(orgId))?.some((c) => c.id === message.channelId);
+      const handle = dir.agentById.get(card.agentId)?.handle;
+      requestComposerText(message.channelId, channel && handle ? `@${handle} ` : "");
+    } else if (what === "recap") recap && openRecap(recap);
     else if (what === "setting")
       void copyText(TEAMS_BOTS_SETTING, { confirm: () => toast({ title: t("common.copied"), icon: "copy" }) });
     else act.mutate(what);
   };
   const askedAgain = act.isSuccess && act.variables === "again";
-  const acts = meetingActs(card, { meId, now, writes: writeHere !== null, recap: recap !== null }).filter(
-    (what) => !(askedAgain && (what === "again" || what === "sameLink")),
-  );
+  const acts = meetingActs(askedAgain ? { ...card, againUntil: null } : card, {
+    meId,
+    now,
+    writes: canWrite,
+    later: askedAgain || Boolean(later),
+    recap: recap !== null,
+  });
   const button = (what: MeetingAct | undefined, main: boolean) =>
     what ? (
       <Button
@@ -101,7 +124,7 @@ export function MeetingCard({
         wrap
         label={t(LABEL[what])}
         loading={act.isPending && act.variables === what}
-        disabled={act.isPending || (what === "recap" && recap !== null && recapStateOf(recap) === "writing")}
+        disabled={sending || (what === "recap" && recap !== null && recapStateOf(recap) === "writing")}
         onPress={() => press(what)}
       />
     ) : null;
@@ -117,6 +140,9 @@ export function MeetingCard({
     .filter(Boolean)
     .join(" · ");
   const from = meetingClockFrom(card);
+  const clock = from ? <Clock from={from} /> : null;
+  // At the largest text sizes the clock beside them would leave the words less than a word's width.
+  const big = useFontScale() > CHROME_MAX_SCALE;
   return (
     <View style={[styles.card, { backgroundColor: colors.raised, borderColor: colors.line }]}>
       <View style={styles.head}>
@@ -147,8 +173,9 @@ export function MeetingCard({
             {t(`mobile.phoneCall.meeting.${meetingWords(card)}`, { place })}
             {over && card.reason === "page_changed" ? <OtherPlace card={card} /> : null}
           </Text>
-          {from ? <Clock from={from} /> : null}
+          {big ? null : clock}
         </View>
+        {big ? clock : null}
         {over || card.state === "in" ? null : (
           <Text variant="footnote" tone="muted">
             {t(`mobile.phoneCall.meeting.admit.${card.platform}`)}

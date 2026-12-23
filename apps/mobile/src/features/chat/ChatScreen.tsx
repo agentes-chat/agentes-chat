@@ -417,7 +417,6 @@ function Chat({
     voiceFromField,
     voiceOn,
     voiceAsk,
-    writeHere,
   } = useChatSend({
     channelId,
     threadId,
@@ -596,7 +595,6 @@ function Chat({
   const hands = useMemo<RowHands>(
     () => ({
       onReply,
-      writeHere,
       onSelectText,
       onMission,
       onRemind,
@@ -607,19 +605,7 @@ function Chat({
       onResend,
       onOfferDone,
     }),
-    [
-      onReply,
-      writeHere,
-      onSelectText,
-      onMission,
-      onRemind,
-      onMoreReactions,
-      onRetry,
-      onDiscard,
-      onQuote,
-      onResend,
-      onOfferDone,
-    ],
+    [onReply, onSelectText, onMission, onRemind, onMoreReactions, onRetry, onDiscard, onQuote, onResend, onOfferDone],
   );
 
   // Pushes about this conversation stay quiet while it is on screen (no banner, no buzz), and so does the island.

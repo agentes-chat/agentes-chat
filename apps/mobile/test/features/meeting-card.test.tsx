@@ -1,13 +1,22 @@
 import { expect, test } from "bun:test";
-import { ApiError, type CallMeetingCard, cacheMessageMeta, type Message, useMessages } from "@agenteschat/client";
+import {
+  type ApiClient,
+  ApiError,
+  type CallMeetingCard,
+  cacheMessageMeta,
+  type Message,
+  useMessages,
+} from "@agenteschat/client";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { act } from "react";
+import { act, useState } from "react";
 import {
   ADA_ID,
   ATLAS_ID,
   controls,
+  ENG_ID,
   GENERAL_ID,
   ORG_ID,
+  on,
   phone,
   press,
   seedState,
@@ -17,6 +26,7 @@ import {
   words,
 } from "../render";
 
+const { connect, draft, openChat, pass, sockets } = await import("../chat");
 const { useCallEntry, useCallStrip } = await import("../../src/features/calls/entry");
 const { Text } = await import("../../src/ui");
 const { EventLine } = await import("../../src/features/chat/EventLine");
@@ -55,10 +65,6 @@ const line = (meta: Message["meta"], id = "msg-meeting"): Message => ({
   createdAt: ago(6 * MIN),
   meta,
 });
-let wrote = 0;
-const writeHere = () => {
-  wrote++;
-};
 const draw = (
   card: CallMeetingCard | Record<string, unknown>,
   { writes = true, ...options }: Parameters<typeof show>[1] & { writes?: boolean } = {},
@@ -67,7 +73,7 @@ const draw = (
     <EventLine
       message={line({ bodyCode: "call_meeting", bodyParams: { name: "Lodi" }, callMeeting: card } as Message["meta"])}
       gap={0}
-      writeHere={writes ? writeHere : null}
+      canWrite={writes}
     />,
     options,
   );
@@ -77,7 +83,7 @@ let client: QueryClient;
 function Conversation() {
   client = useQueryClient();
   const message = useMessages(ORG_ID, GENERAL_ID).data?.find((m) => m.id === "msg-meeting");
-  return message ? <EventLine message={message} gap={0} writeHere={writeHere} /> : null;
+  return message ? <EventLine message={message} gap={0} canWrite /> : null;
 }
 
 test("while Lodi asks to be let in: the words, the clock, where the host admits, and Cancel, held while it goes", async () => {
@@ -139,6 +145,16 @@ test("in the meeting: its own clock and Leave; what it shows is named, with Stop
   expect(words()).toContain("The meeting sees a file");
 });
 
+test("at the largest text sizes the clock goes under the words, never beside them", async () => {
+  const beside = () => on().getByText("Lodi is in the meeting").parentElement?.textContent ?? "";
+  const card = cardOf({ state: "in", joinedAt: ago(170 * MIN) });
+  await draw(card);
+  expect(beside()).toContain("2:50:0");
+  await draw(card, { width: 320, fontScale: 3 });
+  expect(beside()).not.toContain("2:50:0");
+  expect(words()).toContain("2:50:0");
+});
+
 test("each end says its cause and offers its one way out", async () => {
   const cases: [CallMeetingCard, string, string[]][] = [
     [ended("not_admitted", again), "Nobody let Lodi in", ["Ask again"]],
@@ -152,6 +168,8 @@ test("each end says its cause and offers its one way out", async () => {
     // Too late for one press, or sent by someone else: the link goes again.
     [ended("not_admitted", { againUntil: ago(MIN) }), "Nobody let Lodi in", ["Send the link again"]],
     [ended("lost", { ...again, byUserId: "u-other" }), "Lodi lost the connection", ["Send the link again"]],
+    // Only Teams has a setting to change.
+    [ended("bots_blocked"), "Google Meet turned Lodi away", ["Send the link again"]],
     // A cause from a newer server.
     [ended(null), "Lodi is out of the meeting", []],
   ];
@@ -160,9 +178,6 @@ test("each end says its cause and offers its one way out", async () => {
     expect(words()).toContain(says);
     expect(controls()).toEqual(acts);
   }
-  await draw(cases[3]?.[0] as CallMeetingCard);
-  await press("Send another link");
-  expect(wrote).toBe(1);
   await draw(cases[6]?.[0] as CallMeetingCard);
   await press("Copy the setting's name");
   expect(phone.copied).toEqual(["Manage external bots and their access to meetings (ExternalBotAccessMode)"]);
@@ -202,6 +217,85 @@ test("Ask again asks once; refused, it says why and can be pressed again", async
   expect(controls()).toEqual([]);
 });
 
+test("asked again since, the old card offers nothing more, on any phone; its sender may still ask while it is allowed", async () => {
+  const state = seedState();
+  const old = line({ bodyCode: "call_meeting", callMeeting: ended("not_admitted") } as Message["meta"]);
+  const next = line({ bodyCode: "call_meeting", callMeeting: cardOf({ meetingId: "m2" }) } as Message["meta"], "msg-2");
+  state.messages.push(old, { ...next, createdAt: ago(MIN) });
+  await show(<Conversation />, { state });
+  expect(words()).toContain("Nobody let Lodi in");
+  expect(controls()).toEqual([]);
+  // The later one was another meeting: this one's link is still kept.
+  old.meta = { ...old.meta, callMeeting: ended("not_admitted", again) };
+  await show(<Conversation />, { state });
+  expect(controls()).toEqual(["Ask again"]);
+});
+
+test("scrolled away and back while a press is on its way, its button is still off", async () => {
+  const state = seedState();
+  state.messages.push(line({ bodyCode: "call_meeting", callMeeting: cardOf() } as Message["meta"]));
+  let scroll: (away: boolean) => void = () => {};
+  function List() {
+    const [away, setAway] = useState(false);
+    scroll = setAway;
+    // The conversation keeps its messages whatever rows are drawn.
+    useMessages(ORG_ID, GENERAL_ID);
+    return away ? null : <Conversation />;
+  }
+  const answer = Promise.withResolvers<CallMeetingCard>();
+  await show(<List />, {
+    state,
+    server: (api) => {
+      api.calls.leaveMeeting = () => answer.promise;
+    },
+  });
+  await press("Cancel");
+  await act(async () => scroll(true));
+  await act(async () => scroll(false));
+  await settle();
+  expect(controls()).toEqual(["Cancel (off)"]);
+  answer.resolve(ended("left"));
+  await settle();
+  expect(words()).toContain("Lodi stopped asking to join");
+});
+
+/** #eng with this card in it, on its screen and socket. */
+const inChannel = (card: CallMeetingCard, server?: (api: ApiClient) => void) => {
+  const state = seedState();
+  const meta = { bodyCode: "call_meeting", bodyParams: { name: "Lodi" }, callMeeting: card } as Message["meta"];
+  state.messages.push({ ...line(meta), channelId: ENG_ID, createdAt: ago(0) });
+  return openChat({ state, ...(server ? { server } : {}) });
+};
+
+test("another link in a channel starts with who takes it there", async () => {
+  await inChannel(ended("refused_by_host"));
+  await press("Send another link");
+  await pass();
+  expect(draft()).toBe("@ada ");
+});
+
+test("the end of a meeting missed while offline shows once back, and a slower answer never brings it back", async () => {
+  const joined = cardOf({ state: "in", stateAt: ago(12 * MIN), joinedAt: ago(12 * MIN) });
+  const over = ended("meeting_ended", { joinedAt: joined.joinedAt, stateAt: ago(0) });
+  let now = joined;
+  const slow = Promise.withResolvers<CallMeetingCard>();
+  const shown = { kind: "screen", id: ATLAS_ID } as const;
+  await inChannel({ ...joined, shown }, (api) => {
+    api.calls.meeting = async () => ({ ...now, shown: now.state === "in" ? shown : null });
+    api.calls.showInMeeting = () => slow.promise;
+  });
+  await press("Stop showing");
+  now = over;
+  await act(async () => sockets.at(-1)?.drop());
+  await until(() => expect(sockets.length).toBe(2));
+  await connect(ENG_ID);
+  expect(words()).toContain("The meeting ended");
+  slow.resolve(joined);
+  await pass();
+  expect(words()).toContain("The meeting ended");
+  expect(words()).not.toContain("Lodi is in the meeting");
+});
+
 test("a place Lodi can't get into names the other one only while the server offers it", async () => {
   const down = ended("page_changed", again);
   await draw(down);
@@ -238,8 +332,8 @@ test("over, it opens the meeting's recap once the conversation has it, which say
   };
   const posted = line({ bodyCode: "call_recap", callRecap: recap } as Message["meta"], "msg-recap");
   const state = seedState();
-  state.messages.push(posted);
-  await draw(over, { state });
+  state.messages.push(line({ bodyCode: "call_meeting", callMeeting: over } as Message["meta"]), posted);
+  await show(<Conversation />, { state });
   await until(() => expect(controls()).toEqual(["Open the recap"]));
   await press("Open the recap");
   expect(phone.opened).toEqual(["/call-recap/call-1"]);

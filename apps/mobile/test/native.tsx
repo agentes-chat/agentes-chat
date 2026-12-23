@@ -106,6 +106,8 @@ export const phone = {
   picks: [] as { uri: string; name: string; size?: number }[],
   /** The window's width: a phone's held upright; a large screen's shows two panes. */
   width: 390,
+  /** The system's text size, 1 at its default. */
+  fontScale: 1,
   /** The screen's address parameters (`useLocalSearchParams`). */
   params: {} as Record<string, string>,
 };
@@ -190,6 +192,7 @@ export function resetPhone() {
     noSheets: false,
     picks: [],
     width: 390,
+    fontScale: 1,
     params: {},
   });
   Object.assign(session, { asked: [], answer: null });
@@ -433,7 +436,9 @@ const WINDOW = {
   },
   height: 844,
   scale: 3,
-  fontScale: 1,
+  get fontScale() {
+    return phone.fontScale;
+  },
 };
 const listener = () => ({ remove: noop });
 

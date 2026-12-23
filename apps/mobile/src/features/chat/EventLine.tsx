@@ -49,20 +49,20 @@ import { StoppedLine } from "./StoppedLine";
  * A task a person stopped has its own pill (`StoppedLine`), drawn in the stopped reply's when that reply is here.
  * Drawn again only when what it shows changes (the conversation redraws its rows when a receipt or a thread changes),
  * and opened, it comes back open when its row comes back into view (`keptOpen`).
- * `writeHere` brings the keyboard up on the conversation's field; null where this person can't write.
+ * `canWrite`: this person may write in the conversation.
  */
 export const EventLine = memo(function EventLine({
   message,
   fold,
   talk,
   gap,
-  writeHere = null,
+  canWrite = false,
 }: {
   message: Message;
   fold?: ConsultNoticeFold;
   talk?: TalkNotice[];
   gap: number;
-  writeHere?: (() => void) | null;
+  canWrite?: boolean;
 }) {
   const { t } = useTranslation();
   const dir = useRowDirectory();
@@ -71,7 +71,7 @@ export const EventLine = memo(function EventLine({
   const [open, setOpen] = useState(() => keptOpen(keep));
   const syncLayout = useSyncLayout();
   // What the workspace posts itself (a call's recap, the voice time used up): no sender, whoever it is stored as.
-  if (isSystemLine(message.meta)) return <SystemLine message={message} gap={gap} writeHere={writeHere} />;
+  if (isSystemLine(message.meta)) return <SystemLine message={message} gap={gap} canWrite={canWrite} />;
   // A person stopped one of the agent's tasks (ADR 0128): its own line, with the reason, or a way to give one.
   const stopped = stoppedNoticeOf(message.meta);
   if (stopped) return <StoppedLine message={message} notice={stopped} gap={gap} />;
@@ -193,7 +193,7 @@ export const EventLine = memo(function EventLine({
  * A line the workspace posts itself (the web's `SystemLine`): a call's recap, its recording and an outside meeting are
  * cards, their time in their facts; the month's voice time used up is a pill with its time.
  */
-function SystemLine({ message, gap, writeHere }: { message: Message; gap: number; writeHere: (() => void) | null }) {
+function SystemLine({ message, gap, canWrite }: { message: Message; gap: number; canWrite: boolean }) {
   const { t, i18n } = useTranslation();
   const when = useWhen();
   const time = when.time(message.createdAt);
@@ -214,7 +214,7 @@ function SystemLine({ message, gap, writeHere }: { message: Message; gap: number
   if (meeting)
     return (
       <View style={eventRowFrame(gap, "card")}>
-        <MeetingCard message={message} card={meeting} time={time} writeHere={writeHere} />
+        <MeetingCard message={message} card={meeting} time={time} canWrite={canWrite} />
       </View>
     );
   return (
