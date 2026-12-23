@@ -17950,27 +17950,14 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
     white-space: nowrap;
   }
 }
-/* Smaller still, the button keeps its words over its icon, and Hand back says who is in control by itself. */
+/* A tile smaller than the button's longest words: its icon alone, the words for a screen reader (its menu shows them). */
 @container (max-width: 199px) {
-  .ac-call-tile__act {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-  .ac-call-tile__act > .ac-btn {
-    min-width: 0;
-  }
-  .ac-call-tile__act .ac-icon {
-    display: none;
-  }
   .ac-call-tile__act .ac-btn__label {
-    min-width: 0;
+    position: absolute;
+    width: 1px;
+    height: 1px;
     overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-@container (max-width: 159px) {
-  .ac-call-tile[data-foot-action] .ac-call-tile__chip[data-control] {
-    display: none;
+    clip-path: inset(50%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
