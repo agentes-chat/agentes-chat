@@ -9,6 +9,8 @@ import {
   stuckStep,
 } from "@agenteschat/client/lib/call-audio";
 import { MediaStream, mediaDevices, RTCPeerConnection, registerGlobals } from "@livekit/react-native-webrtc";
+import { AppState } from "react-native";
+import { followAppActive, INACTIVE_GRACE_MS } from "@/lib/useAppActive";
 import { routeToSpeaker, startCallAudioSession, stopCallAudioSession } from "./audio-route";
 import {
   callEndedIn,
@@ -202,6 +204,12 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
   const remote = new Map<string, Track>();
   /** Per person, the layer each tile showing their camera asks for. */
   const watching = new Map<string, Map<symbol, Layer>>();
+  /** With the app out of sight nobody looks at them: each camera comes in at its smallest until it is back. */
+  let inFront = AppState.currentState !== "background";
+  const wantCamera = (identity: string) => {
+    const layer = bestLayer(watching.get(identity)?.values() ?? []);
+    sfu.want(identity, "camera", layer && !inFront ? "q" : layer);
+  };
   /** A remote microphone's track id → whose it is, for the levels. */
   const owners = new Map<string, string>();
   /** "Mute for me": how loud each one plays on this phone, kept for a voice that comes back. */
@@ -231,6 +239,11 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
   const state = () => sfu.setState({ mic, camera: camera !== null, screen: false, hand });
 
   const offs: (() => void)[] = [
+    followAppActive((active) => {
+      if (active === inFront) return;
+      inFront = active;
+      for (const identity of watching.keys()) wantCamera(identity);
+    }, INACTIVE_GRACE_MS),
     sfu.onList((next) => {
       const myMic = (l: CallMediaList) => l.tracks.find((t) => t.identity === o.me && t.name === "mic");
       // My microphone went from on to muted in the room though I didn't turn it: an owner or admin did, for everyone. It
@@ -421,12 +434,11 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
       watching.set(identity, tiles);
       const tile = Symbol(identity);
       tiles.set(tile, videoLayerFor(width));
-      const want = () => sfu.want(identity, "camera", bestLayer(tiles.values()));
-      want();
+      wantCamera(identity);
       return () => {
         tiles.delete(tile);
         if (!tiles.size) watching.delete(identity);
-        want();
+        wantCamera(identity);
       };
     },
     disconnect: async () => {

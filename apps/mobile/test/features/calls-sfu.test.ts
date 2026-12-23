@@ -2,6 +2,7 @@ import { describe, expect, mock, test } from "bun:test";
 import type { RoomMember } from "../../src/features/calls/logic";
 import type { SfuSession } from "../../src/features/calls/sfu";
 import type { CallJoin, CallMediaList, MediaRequest } from "../../src/features/calls/types";
+import { app, to } from "../app-state";
 
 const audio: string[] = [];
 /** How long the phone takes to start its audio session. */
@@ -473,6 +474,24 @@ describe("the phone's call over our own media signaling", () => {
     expect(engine.calls.at(-1)).toEqual(["want", "u:ana", "camera", "q"]);
     grid();
     expect(engine.calls.at(-1)).toEqual(["want", "u:ana", "camera", null]);
+  });
+
+  test("the app out of sight: every camera comes in at its smallest, and as its tiles need once it is back", async () => {
+    const { engine, room } = await connect();
+    room.watch("u:ana", 400);
+    const wants = () => engine.calls.filter((c) => c[0] === "want").map((c) => c[3]);
+    expect(wants()).toEqual(["h"]);
+    to("background");
+    expect(wants()).toEqual(["h", "q"]);
+    // A tile that comes or goes meanwhile changes nothing that is seen.
+    const stop = room.watch("u:bo", 400);
+    stop();
+    expect(wants()).toEqual(["h", "q", "q", null]);
+    to("active");
+    expect(wants()).toEqual(["h", "q", "q", null, "h"]);
+    const following = app.listeners.size;
+    await room.disconnect();
+    expect(app.listeners.size).toBe(following - 1);
   });
 
   test("the engine knows me, the join's expiry, and asks the call's token route for fresh ICE servers", async () => {
