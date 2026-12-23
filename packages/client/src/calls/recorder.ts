@@ -71,7 +71,9 @@ export function createRecorderClient(
     const seat = desktop && new URL(asked, "http://recorder.invalid").searchParams.get("seat");
     const input = desktop
       ? `${RECORDER_API}desktop/${desktop}${seat ? `?seat=${enc(seat)}` : ""}`
-      : file ? `${RECORDER_API}files/${file}` : asked;
+      : file
+        ? `${RECORDER_API}files/${file}`
+        : asked;
     if (!pathOf(input).startsWith(RECORDER_API)) return Promise.reject(new RecorderRefused(input));
     const headers = new Headers(init.headers);
     headers.set("authorization", `Bearer ${token}`);

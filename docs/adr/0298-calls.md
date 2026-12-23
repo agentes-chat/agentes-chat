@@ -179,6 +179,13 @@ text frame on their control stream (shares of the screen, at most one move and o
 never passes to the computer: the others watching get it as `call.desktop.pointer`. Apps send it only when the takeover's
 answer carries `callId`: an older server closes the stream on a text frame.
 
+On the web the shown desktop is driven on its own tile: Take control sits in the band under the picture and in the tile's
+menu, one click, and Hand back takes its place. While a person drives, that tile holds the main place on their page and
+every key is the computer's, Esc too (in full screen through the Keyboard Lock). The small window, the popped-out one and
+the recording's view only watch. Everyone else sees who is in control on the tile and that person's named pointer. An app
+offers it only when the call's view carries `controlledBy`, which an older server leaves out. The phone opens the
+computer from the call with its `callId` and takes control there; its tiles name who is in control, with no pointer yet.
+
 **What an agent needs to show its screen.** Its tile shows its desktop, so its browser has to run there. For an agent
 in a live call `browser:use` is enough: `showsDesktop` puts its browser on its desktop and lets who may watch the
 desktop do so, with no desktop tools for the agent and nobody's control of it; after the call its browser is out of
