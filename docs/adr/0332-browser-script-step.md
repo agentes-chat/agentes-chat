@@ -60,6 +60,19 @@ A confidential conversation refuses it with the rest of the browser (ADR 0190). 
 300 moves, 10 s for one wait, 40,000 characters returned and 16,000 of code, with the interpreter's own 120 s in all
 and one second of computing. A script that fails stops the plan, says the line, and says what it had already done.
 
+### 4. The agent has to know what `page` is
+
+An agent whose browser tools aren't loaded ahead (no judge, or the judge didn't expect them) finds `browser_do` with
+`find_tools`, which cut every schema at 1,500 characters. The last field of a step, `code`, was gone, and the agent
+spent five calls on finding out what `page` has. So:
+
+- `find_tools` shows its best match whole (its description to 3,000 characters, its input to 9,000), the others cut as
+  before with a line that says how to see the rest, and a tool the query names in full comes first. The input a refused
+  call is shown is whole too. Fifteen more tools had lost fields to the cut.
+- A script that reaches for `document`, `fetch` or a move `page` lacks is told everything `page` has.
+- A selector given to `click` is refused as one. A name that no control ever had is listed with the result, since the
+  `false` alone looks like the end of a list.
+
 ### Rejected
 
 - **The agent's JavaScript in the page.** The outbound check can't see a `fetch`, an image's address or a form it
@@ -69,8 +82,18 @@ and one second of computing. A script that fails stops the plan, says the line, 
 
 ## Measured (2026-12-23)
 
-Codex with `gpt-6.2-sol` at low effort, all 153 of an agent's tools listed, real Chrome, three carousels
-on a local site (19 slides, 22 facts to bring back), the judge simulated at 250 ms a question. Three runs each, medians:
+The task: read three carousels on a local site (19 slides, 22 facts to bring back). Codex with `gpt-6.2-sol` at low
+effort and real Chrome.
+
+In the app, asked in a direct message, on a server with no judge, a new agent for every run:
+
+| | Time | Tool calls | Input tokens | Facts |
+| --- | --- | --- | --- | --- |
+| Before | 96 s, 81 s | 26, 26 | 1.12M | 22 and 22 of 22 |
+| Script step alone | 80 s, 81 s | 11, 12 | 0.57M | 21 and 22 of 22 |
+| With §4 | 52 s, 49 s | 3, 3 | 0.21M | 22 and 22 of 22 |
+
+On a bench where all 153 tools are listed whole, the judge simulated at 250 ms a question, medians of three runs:
 
 | | Time | Model turns | Input tokens | Facts |
 | --- | --- | --- | --- | --- |
@@ -78,7 +101,7 @@ on a local site (19 slides, 22 facts to bring back), the judge simulated at 250 
 | JavaScript in the page (rejected) | 47.9 s | 3 | 159k | 22 of 22 |
 | This decision | 38.0 s | 3 | 162k | 22 of 22 |
 
-The runs vary by several seconds (34 to 44 s here), so the difference between the last two rows says nothing. One
+Runs of one version vary by 10 to 15 seconds, so the difference between the bench's last two rows says nothing. One
 click costs about 0.4 s, 0.3 s of it the page settling.
 
 ## Consequences
@@ -86,6 +109,7 @@ click costs about 0.4 s, 0.3 s of it the page settling.
 - Work that repeats takes one or two turns of the model, whatever its length.
 - Three runs of one kind of task on made-up pages say little about a site that fights automation or loads as it
   scrolls. There the script stops with its error and the agent goes on in steps, as before.
-- The description of `browser_do` grows by about a thousand characters in every prompt that lists it.
+- The description of `browser_do` grows by about a thousand characters in every prompt that lists it, and an answer of
+  `find_tools` by up to 9,000, once.
 - A control with an unusual name that the judge finds costly stops a script that was harmless. The agent clicks it in
   a step.
