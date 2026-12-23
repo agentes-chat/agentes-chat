@@ -20,7 +20,7 @@ async function handleTyped() {
 test("another row asks before it replaces a form with changes, and only then", async () => {
   await handleTyped();
   await press(/^Notifications, /);
-  await press("Keep editing");
+  await press("Cancel");
   expect(field("Your @").value).toBe("walter-new");
   // The row of the page already there replaces nothing.
   await press("Edit");
@@ -35,7 +35,7 @@ test("another row asks before it replaces a form with changes, and only then", a
 
 test("a form saved stays beside the list, a new one: what is typed next asks again", async () => {
   const state = await handleTyped();
-  await press("OK");
+  await press("Save");
   expect(asked(state, "orgs.updateMe")).toMatchObject([[ORG_ID, { handle: "walter-new" }]]);
   expect(phone.back).toBe(0);
   await type("Your @", "walter-newer");

@@ -125,11 +125,9 @@ const PLAIN = [
   // biome-ignore lint/suspicious/noTemplateCurlyInString: the copied expression, as written
   'features/files/ShareSheet.tsx: `${serverUrl().replace(/\\/+$/, "")}${filePath(orgId, a.id)}`',
   "features/live-files/spreadsheet/SpreadsheetScreen.tsx: clip.tsv",
-  "features/members/InviteEdit.tsx: url",
-  "features/members/InvitePeople.tsx: shown.url",
+  "features/members/InviteLinkList.tsx: url",
   "features/members/InviteSheets.tsx: url",
   "features/members/InvitesScreen.tsx: link.url",
-  "features/members/InvitesScreen.tsx: url",
   "features/onboarding/AskSheet.tsx: text",
   "features/onboarding/AskSheet.tsx: prompt",
   "features/report/ReportProblemSheet.tsx: text",
