@@ -73,7 +73,15 @@ import { heldBehind, markNotRun, notRunAfter, notRunText, wakeLine } from "./app
 import { decidedByLine, deciderName, publishApproval } from "./approvals";
 import { oncePerContent, readersSee, withFileFacts } from "./artifacts";
 import { judgeAskKind, recordAskKind } from "./asks";
-import { accountablePerson, fedByRoutine, fedByWebhook, fromApp, personOfMessage, runAuthority } from "./authority";
+import {
+  accountablePerson,
+  fedByRoutine,
+  fedByWebhook,
+  fromApp,
+  noteRunTrigger,
+  personOfMessage,
+  runAuthority,
+} from "./authority";
 import {
   type AutoChoice,
   type AutoLine,
@@ -112,13 +120,12 @@ import {
   NO_AI_CODES,
   NO_INTERNET_CODES,
   noteAnswered,
-  noteModelLimit,
   notePlanLimit,
+  notePlanRefusal,
   offRefusal,
   paidUsageOpen,
   reachUnavailable,
   recordRunBrain,
-  refusalScope,
   regionRefusal,
   resolveBrain,
   storedPlanLimit,
@@ -1836,6 +1843,7 @@ async function executeRunInner(
   }
   // status is `running` here.
   prof.mark("claim");
+  noteRunTrigger(run);
   if (fresh && options.routerMs !== undefined) prof.before("router", options.routerMs);
   // Each refusal for room ends its claim: this one profiles the wait since the last refusal, so a run's waits add up.
   if (waitedOn === "busy" && waitedAt !== undefined) prof.before("room_wait", prof.startedAt - waitedAt);
@@ -6094,43 +6102,16 @@ async function executeRunInner(
   };
 
   /**
-   * The plan refused this turn (`plan_limit`): whose limit it is (`refusalScope`), kept where the next turns look (the
-   * account's in this process's cache, a model's own on its account, which the pages show too).
+   * The plan refused this turn (`plan_limit`): whose limit it is, kept where the next turns look (`notePlanRefusal`),
+   * and on the pages when it is a model's own.
    */
   const refusalOf = async (
     machineId: string,
     error: BrainFailure,
   ): Promise<Pick<BrainUnavailability, "scope" | "resetsAt">> => {
-    const account = plan.account;
-    const ownModel = ownLimitsModel(account?.provider, plan.model);
-    if (!account || !ownModel) return error.resetsAt ? { resetsAt: error.resetsAt } : {};
-    const stored = await storedPlanUsage(db, run.orgId, machineId, plan.kind, account.id).catch(() => null);
-    const found = refusalScope(account.provider, plan.model, error.message, stored);
-    const resetsAt = error.resetsAt ?? (found.scope === "account" ? undefined : found.resetsAt);
-    if (found.scope === "account") {
-      notePlanLimit(machineId, plan.kind, resetsAt, Date.now(), account.id);
-      return resetsAt ? { resetsAt } : {};
-    }
-    // The region a model needs, the model switched off for the key, or no subscription: nothing resets them.
-    const fixed = found.scope === "region" || found.scope === "off" || found.scope === "inactive";
-    await noteModelLimit(
-      db,
-      run.orgId,
-      account.id,
-      ownModel.id,
-      found.scope === "region"
-        ? { region: true }
-        : found.scope === "off"
-          ? { off: true }
-          : found.scope === "inactive"
-            ? { inactive: true }
-            : resetsAt
-              ? { until: resetsAt }
-              : {},
-    )
-      .then(() => publishAccountsChanged(deps.pubsub, run.orgId, machineId))
-      .catch(() => {});
-    return { scope: found.scope, ...(!fixed && resetsAt ? { resetsAt } : {}) };
+    const refusal = await notePlanRefusal(db, run.orgId, machineId, plan, error);
+    if (refusal.scope) await publishAccountsChanged(deps.pubsub, run.orgId, machineId).catch(() => {});
+    return refusal;
   };
 
   /**
@@ -9283,92 +9264,98 @@ async function thinkOnce(
   const limitFailure = (message: string, worked?: boolean) =>
     new BrainFailure("plan_limit", message, false, limit?.resetsAt, false, worked);
   const events = brain.run(turn, io)[Symbol.asyncIterator]();
-  for (;;) {
-    // After a `limit`, a turn that fails or goes quiet past the deadline was cut: either way it ends here.
-    const next: IteratorResult<BrainEvent> | "timeout" = limit
-      ? await withTimeout(
-          events.next(),
-          Math.max(0, limit.deadline - Date.now()),
-          "the turn after its plan limit",
-        ).catch(() => "timeout" as const)
-      : await events.next();
-    if (next === "timeout") {
-      void events.return?.()?.catch(() => {});
-      throw limitFailure(`The plan limit was reached${limit?.resetsAt ? ` until ${limit.resetsAt}` : ""}.`);
-    }
-    if (next.done) {
-      // Ended after a `limit` without an answer: the plan cut it (it worked only if a call ran in it).
-      if (limit && text === null)
-        throw limitFailure(
-          `The plan limit was reached${limit.resetsAt ? ` until ${limit.resetsAt}` : ""}.`,
-          executedCount > 0 || toolCalls.length > 0,
-        );
-      break;
-    }
-    const event: BrainEvent = next.value;
-    hooks.onEvent?.(event);
-    if (!taken && event.type !== "error") {
-      taken = true;
-      await hooks.onTaken?.();
-    }
-    if (event.type === "text_delta") onDelta(event.text);
-    else if (event.type === "tool_started") hooks.onStarted?.(event);
-    else if (event.type === "tool_output") hooks.onOutput?.(event);
-    else if (event.type === "tool_progress") hooks.onProgress?.(event);
-    else if (event.type === "note") hooks.onNote?.(event.text);
-    else if (event.type === "stalled") hooks.onStalled?.(event);
-    else if (event.type === "refused") hooks.onRefused?.(event);
-    else if (event.type === "tool_call") {
-      // Executed elsewhere (a computer brain through the runner bridge, which recorded its steps): shown only.
-      if (event.executed) {
-        executedCount++;
-        hooks.onExecuted?.({ id: event.id, name: event.name, input: event.input, result: event.executed });
-      } else toolCalls.push({ id: event.id, name: event.name, input: (event.input ?? {}) as Record<string, unknown> });
-    } else if (event.type === "usage") {
-      usage = event;
-      if (event.source === "plan") hooks.onUsage?.(event);
-    }
-    // Plan limit: the plan is marked limited, and the turn is read on: its `done` is posted, its error is the cut.
-    else if (event.type === "limit") {
-      if (!limit) {
-        hooks.onLimit?.(event.resetsAt);
-        limit = {
-          ...(event.resetsAt ? { resetsAt: event.resetsAt } : {}),
-          deadline: Date.now() + (hooks.limitGraceMs ?? PLAN_LIMIT_GRACE_MS),
-        };
+  try {
+    for (;;) {
+      // After a `limit`, a turn that fails or goes quiet past the deadline was cut: either way it ends here.
+      const next: IteratorResult<BrainEvent> | "timeout" = limit
+        ? await withTimeout(
+            events.next(),
+            Math.max(0, limit.deadline - Date.now()),
+            "the turn after its plan limit",
+          ).catch(() => "timeout" as const)
+        : await events.next();
+      if (next === "timeout") {
+        throw limitFailure(`The plan limit was reached${limit?.resetsAt ? ` until ${limit.resetsAt}` : ""}.`);
       }
-    } else if (event.type === "error") {
-      // After a `limit`, whatever ended the turn was the plan's refusal. Without one, only before anything ran: the
-      // words of a later failure can be a command's own.
-      const untouched = executedCount === 0 && toolCalls.length === 0;
-      if (limit) throw limitFailure(event.message, event.worked);
-      if (event.code === "claude_failed" && untouched && hooks.refusedByPlan?.(event.message))
-        throw limitFailure(event.message, false);
-      throw new BrainFailure(
-        event.code,
-        event.message,
-        event.retryable === true,
-        undefined,
-        event.serverStop === true,
-        event.worked,
-        {
-          ...(event.cause ? { cause: event.cause } : {}),
-          ...(event.httpStatus ? { httpStatus: event.httpStatus } : {}),
-        },
-      );
-    } else if (event.type === "steer_read") hooks.onSteerRead?.(event.uuids);
-    else if (event.type === "answer") {
-      // Its text and what it posts come before anything the brain says after it. Not out (a failure before it was
-      // saved): it leads the final answer.
-      if (!(await hooks.onAnswer?.(event.text).catch(() => false))) kept.push(event.text);
-    } else if (event.type === "file") hooks.onFile?.(event.path);
-    else if (event.type === "speed_fallback") hooks.onSpeedFallback?.(event.message);
-    else if (event.type === "session_fresh") hooks.onSessionFresh?.();
-    // `event.session`: computer brains keep a stable session per conversation (`brainSessionId`); nothing to store.
-    else if (event.type === "done") {
-      text = kept.length > 0 ? [...kept, event.text].filter(Boolean).join("\n\n") : event.text;
-      timings = event.timings;
+      if (next.done) {
+        // Ended after a `limit` without an answer: the plan cut it (it worked only if a call ran in it).
+        if (limit && text === null)
+          throw limitFailure(
+            `The plan limit was reached${limit.resetsAt ? ` until ${limit.resetsAt}` : ""}.`,
+            executedCount > 0 || toolCalls.length > 0,
+          );
+        break;
+      }
+      const event: BrainEvent = next.value;
+      hooks.onEvent?.(event);
+      if (!taken && event.type !== "error") {
+        taken = true;
+        await hooks.onTaken?.();
+      }
+      if (event.type === "text_delta") onDelta(event.text);
+      else if (event.type === "tool_started") hooks.onStarted?.(event);
+      else if (event.type === "tool_output") hooks.onOutput?.(event);
+      else if (event.type === "tool_progress") hooks.onProgress?.(event);
+      else if (event.type === "note") hooks.onNote?.(event.text);
+      else if (event.type === "stalled") hooks.onStalled?.(event);
+      else if (event.type === "refused") hooks.onRefused?.(event);
+      else if (event.type === "tool_call") {
+        // Executed elsewhere (a computer brain through the runner bridge, which recorded its steps): shown only.
+        if (event.executed) {
+          executedCount++;
+          hooks.onExecuted?.({ id: event.id, name: event.name, input: event.input, result: event.executed });
+        } else
+          toolCalls.push({ id: event.id, name: event.name, input: (event.input ?? {}) as Record<string, unknown> });
+      } else if (event.type === "usage") {
+        usage = event;
+        if (event.source === "plan") hooks.onUsage?.(event);
+      }
+      // Plan limit: the plan is marked limited, and the turn is read on: its `done` is posted, its error is the cut.
+      else if (event.type === "limit") {
+        if (!limit) {
+          hooks.onLimit?.(event.resetsAt);
+          limit = {
+            ...(event.resetsAt ? { resetsAt: event.resetsAt } : {}),
+            deadline: Date.now() + (hooks.limitGraceMs ?? PLAN_LIMIT_GRACE_MS),
+          };
+        }
+      } else if (event.type === "error") {
+        // After a `limit`, whatever ended the turn was the plan's refusal. Without one, only before anything ran: the
+        // words of a later failure can be a command's own.
+        const untouched = executedCount === 0 && toolCalls.length === 0;
+        if (limit) throw limitFailure(event.message, event.worked);
+        if (event.code === "claude_failed" && untouched && hooks.refusedByPlan?.(event.message))
+          throw limitFailure(event.message, false);
+        throw new BrainFailure(
+          event.code,
+          event.message,
+          event.retryable === true,
+          undefined,
+          event.serverStop === true,
+          event.worked,
+          {
+            ...(event.cause ? { cause: event.cause } : {}),
+            ...(event.httpStatus ? { httpStatus: event.httpStatus } : {}),
+          },
+        );
+      } else if (event.type === "steer_read") hooks.onSteerRead?.(event.uuids);
+      else if (event.type === "answer") {
+        // Its text and what it posts come before anything the brain says after it. Not out (a failure before it was
+        // saved): it leads the final answer.
+        if (!(await hooks.onAnswer?.(event.text).catch(() => false))) kept.push(event.text);
+      } else if (event.type === "file") hooks.onFile?.(event.path);
+      else if (event.type === "speed_fallback") hooks.onSpeedFallback?.(event.message);
+      else if (event.type === "session_fresh") hooks.onSessionFresh?.();
+      // `event.session`: computer brains keep a stable session per conversation (`brainSessionId`); nothing to store.
+      else if (event.type === "done") {
+        text = kept.length > 0 ? [...kept, event.text].filter(Boolean).join("\n\n") : event.text;
+        timings = event.timings;
+      }
     }
+  } finally {
+    // A turn left before its end is closed: its brain still listens for the run, which would keep the whole run in
+    // memory for as long as this process lives.
+    void events.return?.()?.catch(() => {});
   }
   if (text === null) throw new Error(`The ${brain.kind} brain ended the turn without an answer`);
   if (brain instanceof ModelBrain && brain.last) {
@@ -9948,7 +9935,8 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   if (textOnly) meta.filesTextOnly = true;
   if (toolOff) meta.toolOff = toolOff;
   if (updates.length > 0) meta.memoryUpdates = updates;
-  if (files.length > 0) meta.artifacts = files.map(({ waitsForChoice: _, ...file }) => file);
+  if (files.length > 0) meta.artifacts = files.map(({ waitsForChoice: _, waitsForVotes: __, ...file }) => file);
+  if (files.some((file) => file.waitsForChoice || file.waitsForVotes)) meta.asksOnCard = true;
   if (link) meta.missionLink = link;
   if (suggestion) meta.codeSuggestion = suggestion;
   if (consulted.length > 0) meta.consulted = consulted;
