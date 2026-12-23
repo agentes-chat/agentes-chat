@@ -12,6 +12,7 @@ import {
   drainOutbox,
   ForbiddenError,
   getRoutineModel,
+  getRoutineView,
   insertWidget,
   type MachineStatus,
   postPersonMessage,
@@ -106,9 +107,9 @@ test("the agent moved to another brain: the routine's model means nothing there,
   await work();
   expect(turns).toEqual([]);
   expect(f.provider.calls.at(-1)?.request.model).toBe(f.agent.model);
+  expect((await getRoutineView(f.db, f.owner.id, f.org.id, routine.id))?.model).toBeNull();
   expect(await getRoutineModel(routineDeps(f), f.owner.id, f.org.id, routine.id)).toMatchObject({
     brain: "model",
-    model: null,
     agentModel: f.agent.model,
     provider: "anthropic",
   });
@@ -132,6 +133,7 @@ test("on an API key it takes the models that key calls, and lets one go once the
   await setAgent({ model: "gpt-6.1-sol", credentialId: openai.id });
   await runRoutineNow(routineDeps(f), f.owner.id, f.org.id, routine.id);
   await drainOutbox(f.db, f.handlers);
+  expect((await getRoutineView(f.db, f.owner.id, f.org.id, routine.id))?.model).toBeNull();
   expect(f.openaiProvider.calls.at(-1)?.request.model).toBe("gpt-6.1-sol");
 });
 

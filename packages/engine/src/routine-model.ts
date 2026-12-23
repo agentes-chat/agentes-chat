@@ -7,6 +7,7 @@ import type { BrainKind } from "./brains/types";
 import { modelInfoFor } from "./credentials";
 import { ValidationError } from "./errors";
 import { getMachine } from "./machines";
+import { isRightHand } from "./right-hand";
 import { type RoutineModel, withRoutineModel } from "./routine-brief";
 
 /*
@@ -82,19 +83,34 @@ export async function normalizeRoutineModel(
   return { brain, model };
 }
 
-/** The model's name for whoever reads the routine ("Sonnet 5.5"); null for Automático, which the apps word. */
-export async function routineModelLabel(db: Executor, orgId: string, own: RoutineModel, provider?: string | null) {
-  if (isAutoModel(own.model)) return null;
-  if (own.brain !== "model") return brainModelLabel(own.brain as BrainKind, own.model, provider);
-  return (await modelInfoFor(db, own.model, orgId))?.label ?? modelLabelOf(own.model);
+/**
+ * The model a routine's runs think with, for whoever reads it (`RoutineView.model`), by its name ("Sonnet 5.5"; null
+ * for Automático, which the apps word); null while its agent's is used. The right hand's is as stored: whose AI it
+ * thinks with is known only as it fires.
+ */
+export async function routineModelShown(
+  db: Executor,
+  agent: Pick<Thinker, "orgId" | "brain" | "model" | "credentialId"> & { builtin?: string | null },
+  own: RoutineModel | null,
+  provider?: string | null,
+): Promise<{ value: string; label: string | null } | null> {
+  if (!own) return null;
+  if (!isRightHand(agent)) {
+    if (brainOf(agent.brain) !== own.brain) return null;
+    if (own.brain === "model" && !(await keyCalls(db, agent, own.model))) return null;
+  }
+  if (isAutoModel(own.model)) return { value: own.model, label: null };
+  const label =
+    own.brain === "model"
+      ? ((await modelInfoFor(db, own.model, agent.orgId))?.label ?? modelLabelOf(own.model))
+      : brainModelLabel(own.brain as BrainKind, own.model, provider);
+  return { value: own.model, label };
 }
 
 /** What a routine may think with, for whoever changes it (`GET …/routines/{id}/model`). */
 export interface RoutineModelView {
   /** What its runs think on: the agent's own brain, which a routine never changes. */
   brain: BrainKind;
-  /** Its own model; null: the agent's. */
-  model: string | null;
   /** The agent's: `auto`, a model, or null for its brain's default. */
   agentModel: string | null;
   /** A computer brain's models there; empty on the API, whose models are the catalog's of `provider`. */
@@ -111,11 +127,7 @@ export async function routineModelView(
   stored: RoutineModel | null,
 ): Promise<RoutineModelView> {
   const brain = brainOf(thinker.brain);
-  if (brain === "model") {
-    const model = stored?.brain === brain && (await keyCalls(db, thinker, stored.model)) ? stored.model : null;
-    return { brain, model, agentModel: thinker.model, options: [], ...(await apiLine(db, thinker)) };
-  }
-  const model = stored?.brain === brain ? stored.model : null;
+  if (brain === "model") return { brain, agentModel: thinker.model, options: [], ...(await apiLine(db, thinker)) };
   const { machineAccounts } = schema;
   const [machine, [account]] = await Promise.all([
     thinker.machineId ? getMachine(db, thinker.orgId, thinker.machineId) : undefined,
@@ -126,11 +138,11 @@ export async function routineModelView(
           .where(and(eq(machineAccounts.orgId, thinker.orgId), eq(machineAccounts.id, thinker.brainAccountId)))
       : [],
   ]);
+  const current = stored?.brain === brain ? stored.model : thinker.brainModel;
   return {
     brain,
-    model,
     agentModel: thinker.brainModel,
-    options: brainOptions(machine ?? null, { current: model ?? thinker.brainModel }).filter((o) => o.kind === brain),
+    options: brainOptions(machine ?? null, { current }).filter((o) => o.kind === brain),
     provider: account?.provider ?? null,
     endpointKey: null,
   };

@@ -113,7 +113,7 @@ import {
 } from "./routine-hooks";
 import { inboundOfRun } from "./routine-inbound";
 import { afterRoutineRunEnded, endRoutineRun } from "./routine-ledger";
-import { normalizeRoutineModel, type RoutineModelView, routineModelLabel, routineModelView } from "./routine-model";
+import { normalizeRoutineModel, type RoutineModelView, routineModelShown, routineModelView } from "./routine-model";
 import { startRoutineRun } from "./routine-room";
 import { hasPreparedAction, scriptWork } from "./routine-scripts/guards";
 import { latestScript, NO_SCRIPT_LINE, retireScript, scriptableKind } from "./routine-scripts/store";
@@ -1066,7 +1066,10 @@ async function views(
       db
         .select({
           id: agents.id,
+          orgId: agents.orgId,
           brain: agents.brain,
+          model: agents.model,
+          credentialId: agents.credentialId,
           builtin: agents.builtin,
           machineId: agents.machineId,
           provider: machineAccounts.provider,
@@ -1107,13 +1110,11 @@ async function views(
   );
   const machineName = new Map(machineRows.map((m) => [m.id, m.name]));
   const agentById = new Map(agentRows.map((a) => [a.id, a]));
-  // The model picked for each, while its agent still thinks with that brain (the right hand's is its person's own).
-  const models = new Map<string, NonNullable<RoutineView["model"]>>();
+  // The model picked for each, while its agent can think with it.
+  const models = new Map<string, RoutineView["model"]>();
   for (const r of rows) {
-    const agent = agentById.get(r.agentId);
-    const own = routineModelOf(r.model);
-    if (!own || !agent || (!isRightHand(agent) && brainOf(agent.brain) !== own.brain)) continue;
-    models.set(r.id, { value: own.model, label: await routineModelLabel(db, orgId, own, agent.provider) });
+    const agent = r.model && agentById.get(r.agentId);
+    if (agent) models.set(r.id, await routineModelShown(db, agent, routineModelOf(r.model), agent.provider));
   }
   // A widget's routine is shown with its widget (ADR 0135 §4).
   const widgetIds = [...new Set(rows.map(widgetIdOf).filter(Boolean))];
@@ -1371,7 +1372,7 @@ async function routineAgent(deps: Pick<RoutineDeps, "db" | "ai">, agent: Agent, 
 }
 
 /**
- * What a routine may think with (ADR 0331): its own model, its agent's and what its agent's AI offers. For who may
+ * What a routine may think with (ADR 0331): its agent's model and what its agent's AI offers. For who may
  * change the routine, who need not see who thinks for the agent (`getAgentBrain`).
  */
 export async function getRoutineModel(
