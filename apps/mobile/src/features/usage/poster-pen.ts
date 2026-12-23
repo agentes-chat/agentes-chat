@@ -40,7 +40,7 @@ function faceOf(font: PenFont, weight: number) {
 }
 
 let loaded: Promise<SkTypefaceFontProvider> | null = null;
-/** Every face, loaded once: a picture is drawn whole or not yet. */
+/** Every face, loaded once: a picture is drawn whole or not yet. A read that failed is tried again by the next one. */
 export function penFaces(): Promise<SkTypefaceFontProvider> {
   loaded ??= (async () => {
     const provider = Skia.TypefaceFontProvider.Make();
@@ -57,7 +57,10 @@ export function penFaces(): Promise<SkTypefaceFontProvider> {
       if (face) provider.registerFont(face, font);
     }
     return provider;
-  })();
+  })().catch((error) => {
+    loaded = null;
+    throw error;
+  });
   return loaded;
 }
 
