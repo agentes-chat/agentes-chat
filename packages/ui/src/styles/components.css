@@ -9489,22 +9489,17 @@ article.ac-msg[data-bubble-face]:is([data-run="end"], [data-run="solo"]) {
   position: relative;
   margin-top: 0;
 }
-/* While its card loads, a row can hold only the name, or nothing. Keep room for the face, or content-visibility clips
-   its top. Its anchor then has no bubble to follow, so the face stands at the row's foot. */
+/* While its card loads, a row can hold only the name, one short line or nothing. Keep room for the face, or
+   content-visibility clips its top. An anchor with no bubble before it leaves the face at the row's foot, as in a row
+   with no anchor. */
 article.ac-msg[data-bubble-face][data-bare]:is([data-run="end"], [data-run="solo"]) {
   min-height: calc(var(--msg-block) + var(--bubble-face-size) + var(--msg-block-end));
 }
-.ac-msg.ac-msg
-  .ac-msg__body
-  > :is(.ac-msg__bubble-head, .ac-visually-hidden:first-child, .ac-tools--away:not([data-open]))
-  + .ac-msg__bubble-end {
+.ac-msg.ac-msg[data-bare] .ac-msg__body > :not(.ac-msgcard--bubble) + .ac-msg__bubble-end {
   position: static;
 }
 .ac-msg > .ac-msg__bubble-face,
-.ac-msg__body
-  > :is(.ac-msg__bubble-head, .ac-visually-hidden:first-child, .ac-tools--away:not([data-open]))
-  + .ac-msg__bubble-end
-  > .ac-msg__bubble-face {
+.ac-msg[data-bare] .ac-msg__body > :not(.ac-msgcard--bubble) + .ac-msg__bubble-end > .ac-msg__bubble-face {
   inset-inline-start: var(--msg-inline);
   bottom: var(--msg-block-end, var(--msg-block));
 }
