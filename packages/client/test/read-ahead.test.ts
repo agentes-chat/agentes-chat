@@ -93,6 +93,9 @@ test("with nothing kept, a part of it missing or more news than a page holds, it
   const { api, asked } = server(Array.from({ length: MESSAGES_PAGE + 20 }, (_, i) => msg(i)));
   await readNews(qc, api, "o1", "c1");
   expect(asked.splice(0).sort()).toEqual(["questions", "threads", "whole"]);
+  // With no screen on it nothing keeps it current (a reaction, a reply in a thread): its opening reads it again.
+  expect(qc.getQueryState(page)?.isInvalidated).toBe(true);
+  expect(qc.getQueryState(keys.channelThreads("o1", "c1", "all"))?.isInvalidated).toBe(true);
 
   qc.clear();
   qc.setQueryData(page, [msg(1)]);
@@ -120,6 +123,19 @@ test("opened while its news was on its way, a conversation keeps what it has now
   answer();
   await reading;
   expect(qc.getQueryData<Message[]>(page)?.[1]?.body).toBe("editada");
+  expect(qc.getQueryState(page)?.isInvalidated).toBe(false);
+  close();
+});
+
+test("opened while it was read whole, a conversation is as fresh as that read: its screen has it from there", async () => {
+  const qc = new QueryClient();
+  const world = server([msg(1)]);
+  const answer = world.hold();
+  const reading = readNews(qc, world.api, "o1", "c1");
+  const close = openConversation(qc, "o1", "c1");
+  answer();
+  await reading;
+  expect(ids(qc)).toEqual(["m1"]);
   expect(qc.getQueryState(page)?.isInvalidated).toBe(false);
   close();
 });

@@ -2479,6 +2479,25 @@ export async function readNews(qc: QueryClient, api: ApiClient, orgId: string, c
     }
   }
   await prefetchConversation(qc, api, orgId, channelId);
+  // Whole, but no screen's live events keep it current from here on.
+  if (!openConversationIds(qc, orgId).includes(channelId)) await leaveUnattended(qc, orgId, channelId);
+}
+
+/**
+ * A conversation's message lists and thread lines once nothing keeps them current: marked stale, not read, so the next
+ * showing has them at once and reads them again whatever their `staleTime`, within which it would show the
+ * conversation as it was. Only these: its members, consultations, follow-ups, pins and archived threads have their own
+ * staleTime and events, and reading them all at each return would be six requests more.
+ */
+function leaveUnattended(qc: QueryClient, orgId: string, channelId: string): Promise<unknown> {
+  return Promise.all([
+    qc.invalidateQueries({
+      queryKey: ["org", orgId, "channel", channelId],
+      predicate: (q) => isMessageList(q.queryKey),
+      refetchType: "none",
+    }),
+    qc.invalidateQueries({ queryKey: keys.channelThreads(orgId, channelId, "all"), refetchType: "none" }),
+  ]);
 }
 
 /**
@@ -2889,9 +2908,7 @@ export function keptLive(qc: QueryClient, orgId: string, channelId: string): boo
 
 /**
  * A screen opened that applies a conversation's live events to its caches; call what this returns when it closes.
- * Once its last one closes, nothing keeps those caches current: they are marked stale, not read, so the next showing
- * reads them whatever their `staleTime`, within which it would show the conversation (and its thread lines) as it
- * was when it closed.
+ * Once its last one closes, nothing keeps those caches current (`leaveUnattended`).
  */
 export function openConversation(qc: QueryClient, orgId: string, channelId: string): () => void {
   const counts = openScreens.get(qc) ?? new Map<string, number>();
@@ -2910,18 +2927,12 @@ export function openConversation(qc: QueryClient, orgId: string, channelId: stri
     counts.delete(key);
     sessions.delete(key);
     wholeReads(qc).delete(key);
-    const conversation = ["org", orgId, "channel", channelId];
     // A read still on its way would be joined by the next showing, which would take an answer older than itself.
-    void qc.cancelQueries({ queryKey: conversation, predicate: (q) => q.getObserversCount() === 0 });
-    // Only invalidate message lists and active thread lines on close; members, consultations, follow-ups, pins,
-    // and archived threads have their own staleTime and realtime invalidations, so revisiting a conversation
-    // stays fast without firing a 6-endpoint metadata storm.
-    void qc.invalidateQueries({
-      queryKey: conversation,
-      predicate: (q) => isMessageList(q.queryKey),
-      refetchType: "none",
+    void qc.cancelQueries({
+      queryKey: ["org", orgId, "channel", channelId],
+      predicate: (q) => q.getObserversCount() === 0,
     });
-    void qc.invalidateQueries({ queryKey: keys.channelThreads(orgId, channelId, "all"), refetchType: "none" });
+    void leaveUnattended(qc, orgId, channelId);
   };
 }
 
