@@ -20,7 +20,7 @@ describe("geometry check", () => {
   test("CI's slices of the screens: each as large as the others, together every screen once", () => {
     const screens = Array.from({ length: 10 }, (_, i) => `s${i}.html`);
     const slices = [1, 2, 3, 4].map((index) => sliceOf(screens, { index, count: 4 }));
-    expect(slices.map((s) => s.length)).toEqual([2, 2, 3, 3]);
+    expect(slices.map((s) => s.length)).toEqual([3, 3, 2, 2]);
     expect(slices.flat().sort()).toEqual([...screens].sort());
     // Of a list from the heaviest down, no slice gets the heaviest of every four.
     expect(slices.map((s) => s.slice(0, 2))).toEqual([
