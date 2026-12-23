@@ -24,6 +24,7 @@ import {
 import { setupsBefore } from "@agenteschat/client/lib/agents-bulk";
 import { type AiChoice, aiChoiceRows, aiChoiceSetup, aiChoiceStart } from "@agenteschat/client/lib/ai-choice";
 import { setupPlanOpens, setupPlanQuestion } from "@agenteschat/client/lib/audience";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { firstName } from "@agenteschat/client/lib/format";
 import { hasAiToAdd } from "@agenteschat/client/lib/no-ai";
 import { accountPlan } from "@agenteschat/client/lib/plans";
@@ -200,8 +201,8 @@ export function AgentSetupScreen({
             : {}),
         });
       return true;
-    } catch {
-      toast({ title: t("agentPage.work.failed"), icon: "x" });
+    } catch (error) {
+      toast({ title: errorText(t, error), icon: "x" });
       return false;
     } finally {
       for (const key of [...aiLists(orgId), keys.newAgentSetup(orgId)]) void qc.invalidateQueries({ queryKey: key });

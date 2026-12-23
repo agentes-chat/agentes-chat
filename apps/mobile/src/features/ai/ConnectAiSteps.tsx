@@ -595,7 +595,7 @@ export function PlanSteps({
   const machines = useMachines(orgId, edition !== null);
   const kind = kindOf(choice);
   const coding = isPlanId(choice);
-  const [failedAccount, setFailedAccount] = useState<MachineAccount | null>(null);
+  const [notAssigned, setNotAssigned] = useState<{ account: MachineAccount; error: unknown } | null>(null);
   const [saving, setSaving] = useState(false);
   const [other, setOther] = useState(false);
   // A sign-in begun here keeps its steps while its computer is offline: they say Reconectando, and it goes on.
@@ -622,7 +622,7 @@ export function PlanSteps({
   // The sign-in ended: the agent thinks with that account right away (no confirming tap).
   const assign = async (a: MachineAccount) => {
     setSaving(true);
-    setFailedAccount(null);
+    setNotAssigned(null);
     try {
       qc.setQueryData(
         keys.agentBrain(orgId, agentId),
@@ -630,8 +630,8 @@ export function PlanSteps({
       );
       refresh();
       onDone(a);
-    } catch {
-      setFailedAccount(a);
+    } catch (error) {
+      setNotAssigned({ account: a, error });
     } finally {
       setSaving(false);
     }
@@ -644,25 +644,21 @@ export function PlanSteps({
       );
       refresh();
       onDone(null);
-    } catch {
-      toast({ title: t("agentPage.work.failed"), icon: "x" });
+    } catch (error) {
+      toast({ title: errorText(t, error), icon: "x" });
     }
   };
 
   if (gates.failed) return <LoadFailed error={gates.error} onRetry={gates.retry} />;
   if (saving) return <SkeletonList rows={2} />;
-  if (failedAccount) {
+  if (notAssigned)
     return (
-      <InfoCard
-        icon="x"
-        action={
-          <Button size="sm" variant="secondary" label={t("common.retry")} onPress={() => void assign(failedAccount)} />
-        }
-      >
-        {t("connectAi.assignFailed", { label: failedAccount.label, agent: agentName })}
-      </InfoCard>
+      <LoadFailed
+        title={t("connectAi.assignFailed", { label: notAssigned.account.label, agent: agentName })}
+        error={notAssigned.error}
+        onRetry={() => void assign(notAssigned.account)}
+      />
     );
-  }
 
   const ready = gate.state === "ready";
   const hold = holdText(t, org?.standing);
