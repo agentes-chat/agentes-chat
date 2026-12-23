@@ -279,6 +279,18 @@ p {
   flex: none;
   margin-block: 6px;
 }
+/* Open on a phone, the way back goes under them: beside them it takes a column of the screen for its one line. */
+@media (max-width: 640px) {
+  .shell__notices-stack:not([data-folded]) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .shell__notices-stack:not([data-folded]) > .ac-btn {
+    align-self: flex-end;
+    margin: 0 var(--space-1) var(--space-1);
+  }
+}
 .shell__notices-stack[data-folded] .outages ~ .outages,
 .shell__notices-stack[data-folded] .outage ~ .outage {
   display: none;
