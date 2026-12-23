@@ -2780,7 +2780,7 @@ html:not([data-pointer]) .ac-chip--button:focus-visible {
 .ac-logo {
   display: inline-flex;
   align-items: center;
-  gap: 0.16em;
+  gap: max(4px, 0.16em);
   /* Funnel Display light (the landing's headings); the app falls back to its sans. */
   font-family: var(--font-brand, var(--font-display, var(--font-sans)));
   font-weight: 300;
@@ -4904,7 +4904,8 @@ html:not([data-pointer]) .ac-row:focus-visible {
 .ac-empty__title {
   margin: 0 0 var(--space-1);
   color: var(--ink);
-  font-size: 15px;
+  /* Never smaller than the words under it, which take the place's own size (16px on touch). */
+  font-size: max(var(--text-base), 1em);
   line-height: 22px;
   font-weight: 600;
   /* A title that wraps breaks into even lines, never one word alone under a long line. */
@@ -14386,6 +14387,13 @@ html:not([data-pointer]) .ac-filter__option:focus-visible {
   }
   :is(.ac-dialog, .ac-details) :is(.ac-dialog__foot, .ac-details__foot):has(> .ac-btn ~ .ac-btn) > :not(.ac-btn) {
     order: 1;
+  }
+  /* A foot outside a dialog (a page's box): the main button over its quiet way out, each the foot's width. */
+  .ac-dialog__foot-acts:has(> .ac-btn:first-child + .ac-btn--ghost:last-child),
+  .ac-dialog__foot-acts:has(> .ac-btn:first-child + .ac-btn--ghost:last-child) > .ac-btn {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
   }
 }
 /* A phone's page head takes half the screen: the button stays in reach. */
