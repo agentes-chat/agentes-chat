@@ -281,6 +281,15 @@ export function restOf(was: HoldBox, now: HoldBox, toEnd: number | null): HoldBo
 }
 
 /**
+ * Whether a row that stood at `was` still has some way to go to where it rests. There, or taken past it (a message came
+ * under it meanwhile), it has none.
+ */
+export function onItsWay(was: number, now: number, rest: number): boolean {
+  const left = rest - now;
+  return Math.abs(left) >= 1 && left * (rest - was) > 0;
+}
+
+/**
  * Where a held message is still cut by the bar its row goes under (`HoldEdge.at`) on its way out (`out`, 0 to 1): the
  * cut goes up out of its way, so one in full view never meets it.
  */

@@ -295,10 +295,8 @@ export function messageActionsOf(
             icon: "clock" as const,
             symbol: "doc.text" as const,
             label: t("channel.routineReport"),
-            onPress: () => {
-              close();
-              onReport();
-            },
+            // It opens over the words: once they are back in their place.
+            onPress: () => close(onReport),
           },
         ]
       : []),

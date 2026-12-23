@@ -22,6 +22,7 @@ import {
   holdRowsFor,
   liftedBox,
   movedPast,
+  onItsWay,
   PRESS_AFTER,
   placeHold,
   placeMore,
@@ -253,6 +254,13 @@ describe("where the row of a held message rests once a reaction made it taller o
     expect(restOf(was, taller, null)).toEqual(taller);
     // The keyboard went down meanwhile.
     expect(restOf(was, { ...was, y: 620 }, 0).y).toBe(620);
+  });
+
+  test("it is on its way until it is there, whichever way that is, or was taken past it", () => {
+    const on = (rest: number, ...now: number[]) => now.map((y) => onItsWay(was.y, y, rest));
+    expect(on(464, 500, 480, 464.5, 464, 420)).toEqual([true, true, false, false, false]);
+    expect(on(536, 500, 520, 535.5, 536, 560)).toEqual([true, true, false, false, false]);
+    expect(on(500, 500)).toEqual([false]);
   });
 });
 

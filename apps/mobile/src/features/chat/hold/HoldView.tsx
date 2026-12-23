@@ -82,6 +82,7 @@ import {
   holdMostOf,
   holdRowsFor,
   liftedBox,
+  onItsWay,
   placeHold,
   placeMore,
   pressShift,
@@ -267,6 +268,8 @@ export function HoldView({ held }: { held: Held }) {
   const way = useRef<{ from: HoldBox; toEnd: number | null; rest: HoldBox } | null>(null);
   /** How much of its foot leaves on the way: a reaction taken back goes with the room of its pill. */
   const lost = useSharedValue(0);
+  /** Its row changes over its words, not under them: a pin's line comes or goes there. */
+  const above = useRef(false);
   const risen = useRef(false);
   /** How many of the lifted copy's canvases have their drawing. */
   const drawn = useRef(0);
@@ -281,25 +284,32 @@ export function HoldView({ held }: { held: Held }) {
     for (const then of after.current.splice(0)) then();
   }, [held.id]);
   /** Where the lifted message stands over its row, with the row there. */
-  const over = (row: HoldBox) => liftedBox(row, held.lift).y - (origin?.y ?? 0);
-  /** Where its row rests, by how it reads now. The lifted message is sent there each time that is another place. */
+  const over = (row: HoldBox) => {
+    const y = liftedBox(row, held.lift).y - (origin?.y ?? 0);
+    return above.current && way.current ? y + row.height - way.current.from.height : y;
+  };
+  /**
+   * Where its row rests, by how it reads now: the lifted message is sent there each time that is another place. Says
+   * whether the row is still on its way.
+   */
   const aim = (now: HoldBox) => {
     const on = way.current;
-    if (!on) return now;
-    const rest = restOf(on.from, now, on.toEnd);
-    if (rest.y === on.rest.y && rest.height === on.rest.height) return rest;
-    on.rest = rest;
-    landing.value = withTiming(over(rest), SETTLE);
-    const shorter = held.frame.height - rest.height;
-    if (shorter >= 1) lost.value = withTiming(shorter + held.lift.reach, SETTLE);
-    return rest;
+    if (!on) return false;
+    // A finger may have taken the list since.
+    const rest = restOf(on.from, now, held.toEnd() === null ? null : on.toEnd);
+    if (rest.y !== on.rest.y || rest.height !== on.rest.height) {
+      on.rest = rest;
+      landing.value = withTiming(over(rest), SETTLE);
+      const shorter = held.frame.height - rest.height;
+      if (shorter >= 1 && !above.current) lost.value = withTiming(shorter + held.lift.reach, SETTLE);
+    }
+    return onItsWay(on.from.y, now.y, rest.y);
   };
   const land = useLatestCallback((looks: number = LOOKS) => {
     settling.current.forEach(clearTimeout);
     const there = (now: HoldBox | null) => {
       // The list is still making room for a reaction's pill: the words wait where their row is going.
-      if (now && looks > 0 && Math.abs(aim(now).y - now.y) >= 1)
-        settling.current = [setTimeout(() => land(looks - 1), LOOK)];
+      if (now && looks > 0 && aim(now)) settling.current = [setTimeout(() => land(looks - 1), LOOK)];
       else scheduleOnUI(giveBack, now && over(now), landing, held.row, taken, finish);
     };
     held.measure().then(there, () => there(null));
@@ -418,6 +428,8 @@ export function HoldView({ held }: { held: Held }) {
     }
     if (key === "more") {
       haptics.selection();
+      // A finger that slid onto it left it lit, still so once "More" closes.
+      holdHover.value = null;
       setMore(true);
       return;
     }
@@ -427,6 +439,7 @@ export function HoldView({ held }: { held: Held }) {
     }
     const action = all.find((a) => a.key === key);
     if (!action) return;
+    above.current = key === "pin";
     action.onPress?.();
     // An action that opens what takes its place (a reminder's sheet, a mission) leaves the menu to go now.
     close();
@@ -531,6 +544,8 @@ export function HoldView({ held }: { held: Held }) {
   });
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      // On its way out it is the conversation's, as a touch is.
+      if (closing.current) return false;
       back();
       return true;
     });

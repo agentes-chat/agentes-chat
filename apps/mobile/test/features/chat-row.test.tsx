@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import type { ApiClient, Message, MessagePin } from "@agenteschat/client";
 import type { ChatPrefs } from "@agenteschat/client/lib/chat-look";
 import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
@@ -21,6 +21,7 @@ import {
   words,
 } from "../render";
 
+const { BackHandler } = await import("react-native");
 const { HoldMenu } = await import("../../src/features/chat/hold/HoldMenu");
 const { SpecBlock } = await import("../../src/features/blocks/SpecBlock");
 const { UNDRAWN } = await import("../../src/ui/palette");
@@ -332,6 +333,9 @@ describe("a finger on a message", () => {
   test("the message held is always in sight: its row goes from under its copy, and is back before that goes", async () => {
     const state = seedState();
     state.messages = [message({ body: "words of João" })];
+    const listens = spyOn(BackHandler, "addEventListener");
+    /** Android's Back, as the latest to listen answers it: whether it was its own. */
+    const back = () => act(async () => listens.mock.calls.at(-1)?.[1]({ type: "hardwareBackPress", timeStamp: 0 }));
     await openChat({ state, over: <HoldMenu /> });
     const row = said("words of João");
     /** What is in sight of the row, of its copy, and whether the menu is there. */
@@ -357,34 +361,39 @@ describe("a finger on a message", () => {
       await frame();
       await frame();
       expect(now()).toEqual([false, true, true]);
-      await press("Copy text");
+      expect(await back()).toBe(true);
       await pass();
       // Never the words twice: the row may have moved from under its copy.
       expect(now()).toEqual([true, false, true]);
-      // On its way out, a touch is already the conversation's.
+      // On its way out, a touch and Android's Back are already the conversation's.
       expect(pressable("Close")).toBeNull();
+      expect(await back()).toBe(false);
       await frame();
       await frame();
       expect(now()).toEqual([true, false, false]);
     } finally {
       canvases.read();
       globalThis.requestAnimationFrame = requestAnimationFrame;
+      listens.mockRestore();
     }
   });
 
-  // As a reaction's pill comes in or leaves on the way back. The row's top and its height: before, while the list still
-  // makes room, and after. Then what shows of the message as it waits for that, from its ground's top to its foot.
+  // As a reaction's pill comes in or leaves under its words on the way back, or a pin's line over them. The row's top and
+  // its height: before, while the list still makes room, and after. Then what shows of the message as it waits for that,
+  // from its ground's top to its foot.
   test.each([
-    ["taller, at the end of the list", 0, [100, 44], [100, 86], [58, 86], [78, 114]],
-    ["shorter, at the end of the list, without its pill's room", 0, [100, 86], [100, 44], [142, 44], [162, 186]],
-    ["taller, farther up, where its top stays", 300, [100, 44], [100, 86], [100, 86], null],
+    ["taller, at the end of the list", "Copy text", 0, [100, 44], [100, 86], [58, 86], [78, 114]],
+    ["shorter there, without its pill's room", "Copy text", 0, [100, 86], [100, 44], [142, 44], [162, 186]],
+    ["taller, farther up, where its top stays", "Copy text", 300, [100, 44], [100, 86], [100, 86], null],
+    ["taller, a message that came under it meanwhile", "Copy text", 0, [100, 44], [20, 86], [20, 86], null],
+    ["taller over its words, which stay", "Pin", 0, [100, 44], [100, 66], [78, 66], [120, 156]],
   ] as const)(
     "the message goes back where its row ends up, and that shows once there: %s",
-    async (_what, gap, ...at) => {
+    async (_what, picked, gap, ...at) => {
       const [before, meanwhile, after, waits] = at;
       const state = seedState();
       state.messages = [message({ body: "words of João" })];
-      await openChat({ state, over: <HoldMenu /> });
+      await openChat({ state, server: pinning(state), over: <HoldMenu /> });
       chatList.gap = gap;
       const row = said("words of João");
       /** On the way back, at each look at the row: whether that is in sight, and what shows of its copy. */
@@ -405,7 +414,7 @@ describe("a finger on a message", () => {
       await act(async () => layOut(sized(toPress("Reply")), { width: 250, height: 300 }));
       await until(() => expect(seen(row)).toBe(false));
       back = true;
-      await press("Copy text");
+      await press(picked);
       await until(() => expect(seen(row)).toBe(true));
       expect(looks.slice(2)).toEqual(waits ? Array(4).fill([false, ...waits]) : []);
     },
