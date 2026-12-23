@@ -22,7 +22,6 @@ import {
   MIC_SENSE_START,
   type MicSense,
   MUTED_SPEECH_START,
-  micConstraints,
   micSensePaused,
   micSenseStep,
   mutedSpeechLoud,
@@ -43,14 +42,15 @@ import { activityOf, type CallAgentActivity, marksOf } from "@agenteschat/client
 import type { CallMember } from "@agenteschat/client/lib/call-store";
 import { sameSet } from "@agenteschat/client/lib/sets";
 import { followLevel } from "@agenteschat/ui/agent/engine";
+import { onUnseen } from "@/lib/unseen";
 import type { Cutout } from "./backgrounds";
 import type { CameraPreview } from "./camera-preview";
 import {
   type CallMedia,
   CallMediaError,
   type CallMediaOptions,
-  isMicBlocked,
   micListKey,
+  openMicTrack,
   savedAudio,
   savedBackground,
   savedCamera,
@@ -102,7 +102,7 @@ const layerFor = (el: HTMLVideoElement) => {
 
 /** A voice's level reader: its noise floor sets the level it counts as speaking at (`speakingThreshold`). */
 type Meter = { analyser: AnalyserNode; bytes: Uint8Array<ArrayBuffer>; loudAt: number; floor: number };
-type View = { el: HTMLVideoElement; layer: "f" | "h" | "q"; show(): void };
+type View = { el: HTMLVideoElement; layer: "f" | "h" | "q"; unseen: boolean; show(): void };
 
 /**
  * Joins the call's media through the forwarding unit (`packages/client/src/calls/sfu.ts`): my mic publishes, every
@@ -305,23 +305,6 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
   };
   const offEvents = options.events(room);
 
-  const getMic = async (deviceId: string | null) => {
-    try {
-      // The kept microphone if it is still there, else the system's.
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { ...micConstraints(noise), ...(deviceId ? { deviceId } : {}) },
-      });
-      const track = stream.getAudioTracks()[0];
-      if (!track) throw new CallMediaError("mic_blocked");
-      // Left while the browser was opening it (or still connecting after): no microphone stays on.
-      if (signal?.aborted) track.stop();
-      else signal?.addEventListener("abort", () => track.stop(), { once: true });
-      return track;
-    } catch (error) {
-      throw isMicBlocked(error) ? new CallMediaError("mic_blocked") : error;
-    }
-  };
-
   /** Strong suppression's filter on my microphone: what goes out instead of it. */
   let filter: NoiseFilter | null = null;
   /** A copy of my microphone that stays on while I'm muted: my own level, and speech while muted, read from it. */
@@ -329,16 +312,17 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
   type OpenedMic = { raw: MediaStreamTrack; filter: NoiseFilter | null; fellBack: boolean };
   /**
    * My microphone, ready to go out. A kept one that is gone or won't start gives the system's (`fellBack`), never
-   * none; strong suppression that can't start here drops to standard for good and says so (`noiseFellBack`).
+   * none; strong suppression that can't start here drops to standard for good and says so (`noiseFellBack`). `early`:
+   * one already opening with these settings.
    */
-  const openMic = async (): Promise<OpenedMic> => {
+  const openMic = async (early?: Promise<MediaStreamTrack>): Promise<OpenedMic> => {
     let raw: MediaStreamTrack;
     let fellBack = false;
     try {
-      raw = await getMic(input);
+      raw = await (early ?? openMicTrack(input, noise, signal));
     } catch (error) {
       if (!input || error instanceof CallMediaError) throw error;
-      raw = await getMic(null);
+      raw = await openMicTrack(null, noise, signal);
       fellBack = true;
     }
     let f: NoiseFilter | null = null;
@@ -370,7 +354,11 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     copy?.stop();
   };
   // Asked from the Join click, so the browser's prompt and its "may play sound" both come with it.
-  const firstMic = await openMic().catch(() => undefined);
+  const early = options.mic;
+  const asChosen = early?.input === input && early.noise === noise;
+  // Another microphone picked while the call was starting: the first one closes.
+  if (!asChosen) void early?.track.then((t) => t.stop()).catch(() => {});
+  const firstMic = await openMic(asChosen ? early.track : undefined).catch(() => undefined);
 
   let background = savedBackground();
   /** My last camera choice: a camera still starting (its cut-out loading) that I turned off meanwhile never goes out. */
@@ -742,17 +730,22 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
       const mine = who === identity;
       const want = () => {
         if (mine || source === "plain") return;
-        s.want(who, source, bestLayer([...(views.get(key) ?? [])].map((v) => v.layer)));
+        const seen = [...(views.get(key) ?? [])].filter((v) => !v.unseen);
+        s.want(who, source, bestLayer(seen.map((v) => v.layer)));
       };
+      /** Not streamed while nobody saw it: its last picture stays until the video is back. */
+      let still = false;
       // The tile shows as soon as the camera is on, often before its track arrives here: show it when it does.
       const view: View = {
         el,
         layer: layerFor(el),
+        unseen: false,
         show() {
           const own = { camera: camera(), screen: local.screen, plain: local.camera ?? preview?.plain() };
           const track = mine ? own[source] : remote.get(key);
           const current = el.srcObject instanceof MediaStream ? el.srcObject.getVideoTracks()[0] : undefined;
-          if (track === current) return;
+          if (track === current || (!track && still)) return;
+          still = false;
           el.srcObject = track ? new MediaStream([track]) : null;
           if (track) void el.play().catch(() => {});
         },
@@ -772,8 +765,17 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
             })
           : null;
       resize?.observe(el);
+      const offUnseen =
+        mine || source === "plain"
+          ? null
+          : onUnseen(el, (unseen) => {
+              view.unseen = unseen;
+              still ||= unseen;
+              want();
+            });
       return () => {
         resize?.disconnect();
+        offUnseen?.();
         set.delete(view);
         if (!set.size) views.delete(key);
         el.srcObject = null;

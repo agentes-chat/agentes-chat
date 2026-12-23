@@ -1442,6 +1442,45 @@ describe("calls in a conversation", () => {
     expect(document.querySelector("main.call-page")).toBeNull();
   });
 
+  test("my microphone opens while the server starts the call, and closes at once when that fails or I leave", async () => {
+    const devices = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+    const peer = Object.getOwnPropertyDescriptor(window, "RTCPeerConnection");
+    const opened: { stopped: boolean }[] = [];
+    Object.defineProperty(window, "RTCPeerConnection", { configurable: true, value: function Peer() {} });
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: async () => {
+          const track = { stopped: false, stop: () => void Object.assign(track, { stopped: true }) };
+          opened.push(track);
+          return { getAudioTracks: () => [track] };
+        },
+      },
+    });
+    try {
+      const api = createFakeApi(withCall(seedState()));
+      const { start } = api.calls;
+      let fail: ((error: Error) => void) | undefined;
+      api.calls.start = (...args) => new Promise((_, reject) => (fail = reject)).then(() => start(...args));
+      await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+      await settle(6);
+      await click(screen().getByRole("button", { name: "Entrar" }));
+      expect(opened).toEqual([expect.objectContaining({ stopped: false })]);
+      await click(within(stage()).getByRole("button", { name: "Sair" }));
+      expect(opened[0]?.stopped).toBe(true);
+      await click(screen().getByRole("button", { name: "Entrar" }));
+      expect(opened[1]?.stopped).toBe(false);
+      await act(async () => fail?.(new Error("down")));
+      await settle(4);
+      expect(opened.map((t) => t.stopped)).toEqual([true, true]);
+    } finally {
+      if (devices) Object.defineProperty(navigator, "mediaDevices", devices);
+      else Reflect.deleteProperty(navigator, "mediaDevices");
+      if (peer) Object.defineProperty(window, "RTCPeerConnection", peer);
+      else Reflect.deleteProperty(window, "RTCPeerConnection");
+    }
+  });
+
   test("no WebRTC here: the way out is the browser, and the call started on the server is left at once", async () => {
     const state = voiceChannel(seedState());
     state.voiceCalls = fakeVoiceCalls({ room: { fail: "no_webrtc" } });

@@ -9,8 +9,10 @@ import { LINK_EVERY_MS } from "@agenteschat/client/lib/call-audio";
 import { CALL_BACKGROUND_KEY, type CallBackground } from "@agenteschat/client/lib/call-backgrounds";
 import type { FaceEvent } from "@agenteschat/client/lib/call-faces";
 import type { CallMember } from "@agenteschat/client/lib/call-store";
-import { type CallMedia, CallMediaError, type CallMediaHandlers } from "../src/calls/media";
+import { type CallMedia, CallMediaError, type CallMediaHandlers, type CallMediaOptions } from "../src/calls/media";
 import { connectSfu, OPEN_LIMIT_MS } from "../src/calls/media-sfu";
+
+import { pageSight } from "./unseen";
 
 class FakeMediaTrack {
   enabled = true;
@@ -194,7 +196,7 @@ const until = async (done: () => boolean) => {
 const ME = "u:me";
 const mic = (identity: string, gen = 1): CallTrack => ({ identity, name: "mic", gen, muted: false, layers: [] });
 
-async function join(tracks: CallTrack[]) {
+async function join(tracks: CallTrack[], options: Partial<CallMediaOptions> = {}) {
   const server = fakeSfuServer(tracks);
   const seen = {
     members: [] as CallMember[],
@@ -244,6 +246,7 @@ async function join(tracks: CallTrack[]) {
           push = () => {};
         };
       },
+      ...options,
     },
   );
   await settle();
@@ -278,6 +281,27 @@ describe("call media through the forwarding unit (web)", () => {
     const all = { echoCancellation: true, autoGainControl: true, noiseSuppression: true, voiceIsolation: true };
     expect(micAsked).toEqual([all, { ...all, deviceId: "desk-mic" }]);
     media.disconnect();
+  });
+
+  test("the microphone already opening goes out as it is; one that is no longer my choice closes and mine opens", async () => {
+    const early = (input: string | null) => {
+      const track = newTrack("audio", `early-${input}`);
+      return {
+        track,
+        mic: { input, noise: "standard" as const, track: Promise.resolve(track as unknown as MediaStreamTrack) },
+      };
+    };
+    const same = early(null);
+    const first = await join([], { mic: same.mic });
+    expect(peers[0]?.transceivers[0]?.sent).toBe(same.track);
+    expect(micAsked).toEqual([]);
+    first.media.disconnect();
+    expect(same.track.stopped).toBe(true);
+    const other = early("old-mic");
+    const second = await join([], { mic: other.mic });
+    expect(other.track.stopped).toBe(true);
+    expect(peers[1]?.transceivers[0]?.sent?.id).toBe("my-mic");
+    second.media.disconnect();
   });
 
   test("another microphone swaps in place with no new offer; one that won't start leaves the system's, never a dead one", async () => {
@@ -552,6 +576,37 @@ describe("call media through the forwarding unit (web)", () => {
     expect(server.requests.at(-1)).toEqual({ op: "unsubscribe", sessionId: "s1", mids: ["101"] });
     expect(el.srcObject).toBeNull();
     media.disconnect();
+  });
+
+  test("a camera nobody sees stops streaming over its last picture, and streams again once seen", async () => {
+    const page = pageSight();
+    try {
+      const { server, media } = await join([
+        mic("u:bo"),
+        { identity: "u:bo", name: "camera", gen: 1, muted: false, layers: ["q", "h", "f"] },
+      ]);
+      const el = document.createElement("video");
+      document.body.append(el);
+      const detach = media.attachVideo("u:bo", "camera", el);
+      await settle();
+      const shown = el.srcObject;
+      expect(shown).not.toBeNull();
+      const asked = server.requests.length;
+      const since = () => server.requests.slice(asked).map((r) => r.op);
+      await page.hide();
+      await settle();
+      expect(since()).toEqual(["unsubscribe"]);
+      expect(el.srcObject).toBe(shown);
+      page.see();
+      await settle();
+      expect(since()).toEqual(["unsubscribe", "subscribe", "answer"]);
+      expect(el.srcObject).not.toBe(shown);
+      expect(el.srcObject).not.toBeNull();
+      detach();
+      media.disconnect();
+    } finally {
+      page.restore();
+    }
   });
 
   test("mute keeps the track and tells the others; the camera publishes three layers and goes away when off", async () => {
