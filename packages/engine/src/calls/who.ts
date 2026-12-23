@@ -1,3 +1,4 @@
+import { escapeRegExp } from "../format";
 import type { JudgeAnswer, JudgeQuestion } from "../judge";
 
 /**
@@ -165,14 +166,18 @@ export interface WhoInput {
 }
 
 /**
- * The agent the speaker called in their own line right before, with nobody heard since: a pause splits one breath in two
- * ("Ada, forget it." "Just tell me the total."), and the second piece names nobody.
+ * The one agent the speaker called in their own line right before, with nobody heard since: a pause splits one breath in
+ * two ("Ada, forget it." "Just tell me the total."), and the second piece names nobody. Called means its name set off by
+ * the punctuation the hearing writes ("Ada, stop.", "Thanks, Ada."): a line that only mentions an agent ("did Ada send
+ * it?") counts for nothing, and even named with a caveat it pulls the model to that agent.
  */
 function stillTalkingTo(input: WhoInput): string | undefined {
   const last = input.recent.at(-1);
   if (last?.from !== input.speaker) return undefined;
-  const words = ` ${last.text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")} `;
-  const called = input.agents.filter((a) => words.includes(` ${a.name.trim().toLowerCase()} `));
+  const called = input.agents.filter(({ name }) => {
+    const n = escapeRegExp(name.trim());
+    return n && new RegExp(`(?:^|[.!?]\\s+)${n}\\s*[,.!?]|,\\s*${n}\\s*[.!?]*$`, "iu").test(last.text.trim());
+  });
   return called.length === 1 ? called[0]?.name : undefined;
 }
 
