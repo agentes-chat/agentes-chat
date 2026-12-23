@@ -294,6 +294,7 @@ export function createFakeCalls(
       record("calls.meetingAgain", id);
       return { ...meeting(id), meetingId: `${id}-again`, state: "starting", reason: null };
     },
+    decideMeetingAsk: noMeetings,
     showInMeeting: async (_orgId, id, fileId) => {
       record("calls.showInMeeting", id, fileId);
       return meeting(id, { shown: fileId ? { kind: "file", id: fileId } : null });

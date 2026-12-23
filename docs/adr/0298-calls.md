@@ -114,7 +114,11 @@ a person (a question, an approval, a key or a decision; not a park on its comput
 still at its work), one read of its trigger message queues `call.say` (once per pause) with the agent's voice now: an
 answer is spoken when the room is quiet, a question is said as asked with "you can answer in the chat", an approval, any
 other wait or a failure is a short line in the language of who asked, and a stopped run says nothing. Each ends the
-`working` state the agent shows from the handoff on. An agent in a live call changes its
+`working` state the agent shows from the handoff on. Told to
+stop, the service moves `stop_work` (`/control`), which stops the runs that call's asks started as the person who spoke
+would from the app (`cancelRun`), and drops what they asked and the agent hadn't read. A run may call someone into the
+call (`invite_to_call`), only as the person who asked for it in their own words and with their permissions; someone in
+the call already is left as they are and said to be there. An agent in a live call changes its
 own voice when asked (`set_call_voice`, saved as chosen), and its answer comes in the new voice. Short written
 answers go in as the agent's own line (`/chat`).
 
@@ -143,7 +147,9 @@ minutes (their app asks "Still here?" a minute before). An agent in the call spe
 handed over in the call counts as that person's activity: their app pings for it, so neither the prompt nor the end
 comes while they wait on it. When the last person only dropped (the service reports them
 gone, they never pressed Leave), the call stays live for two minutes (`REJOIN_GRACE_MS`, the apps' own reconnect
-limit) so their app can rejoin it with a fresh token; the sweep ends it after that. Two or more people stay connected in silence. The apps' activity pings
+limit) so their app can rejoin it with a fresh token; the sweep ends it after that. A person core still has in the call but the
+service's own list doesn't, a minute after they last took a seat, left too: every device's heartbeat brings that list
+(`callMediaStep`), which a short drop stays on through the service's presence window. Two or more people stay connected in silence. The apps' activity pings
 (`POST /calls/{id}/activity`, 4 a minute), the service's `activity` events and joins move `last_activity_at`. One
 `call.sweep` job a minute looks at every live call in one query; a call silent for 30 minutes whose room the service
 no longer has (`GET /v1/calls/{id}` answers 404) also ends.
@@ -156,8 +162,17 @@ not said yet), cleared when the person or agent leaves, and travel in the call's
 
 **How long an agent's screen stays.** `call_participants.screen_by` says why it shows. One someone asked for
 (`share_call_screen`, or a `media` event with `screenAsked`) stays until someone stops it, the agent does, or the call
-ends. One its own work opened (`work`) leaves a minute after that work ends (`call.screen_off`). A screen the voice
-service turned on by itself is not core's to take down.
+ends. One its own work opened (`work`) leaves a minute after that work ends (`call.screen_off`). One someone asked off
+(`stopped`: the same tool with `show: false`, or a `media` event with `screenAsked` and the screen off) stays off
+whatever the agent works on, until someone asks for it again. A screen the voice service turned on by itself is not
+core's to take down. The call's view tells the apps which screens someone asked for (`screenAsked`).
+
+**What an agent needs to show its screen.** Its tile shows its desktop, so its browser has to run there. For an agent
+in a live call `browser:use` is enough: `showsDesktop` puts its browser on its desktop and lets who may watch the
+desktop do so, with no desktop tools for the agent and nobody's control of it; after the call its browser is out of
+sight again at its next command. Without that permission, or with the desktop switched off on its computer,
+`share_call_screen` says which one is missing and the run posts the card that turns it on (`request_permission`, or
+the reply's `meta.toolOff`); the talker's notes say the same, so it hands the ask over as work instead of refusing.
 
 **Long work asked in a call** never moves to the background while the agent is in the live call (`workEligible`): the
 people there wait to hear it, and the move posts lines in the call's chat.
@@ -208,10 +223,21 @@ answer 409 `meeting.off` and no tool is listed. Whoever sends it needs the role'
 - **One yes.** A link the person typed is the yes, in a conversation (`join_meeting`) or in a routine of theirs. A link
   that came in a forwarded or quoted message, or from text outsiders write, waits for one.
 - **A meeting is a crowd.** It is one member of the call (`u:meet_<id>`) that sends sound and hears agents. Nobody in it
-  has any permission: no other agent joins, no control moves and no work starts from what is said there, refused before
-  anything is looked up, so the answer never tells who works here. People of the workspace only watch.
+  has any permission: no other agent joins, no control moves and no work starts by itself from what is said there,
+  refused before anything is looked up, so the answer never tells who works here. People of the workspace only watch.
 - **What Lodi knows there** is the first name of who sent it, their language, and the words and files named for that
   meeting (`outsideContext`): anyone there can ask for all it holds.
+- **Silent by default.** It comes in with its microphone and camera off, writes one line in the meeting's own chat
+  (`call.outside.hello`, in the sender's language: an AI, who sent it, that it hears and sums up, how to call it and send
+  it away) and speaks only when someone there calls it. Its camera goes on when someone there asks for it, or its sender
+  turns it on from the call; anyone else who watches only turns it off. Told to go (`agent_state` with
+  `asked_to_leave`), it leaves the meeting, not only the call.
+- **Asks.** What someone there wants that it can't answer from what it holds waits on the card for its sender alone
+  (`seat_ask`, `call_meetings.asks`, the newest five). Their yes, once, starts a run of Lodi's as them, with the words
+  marked as a stranger's: they teach it nothing and approve nothing. The meeting hears that run's answer, only while Lodi
+  is in, and the conversation keeps it; what the run waits on, what stopped it short or why it failed stays in the
+  conversation. Words the sender types for it to say there are said (`say_in_meeting`). No run shows a computer's screen
+  there.
 - **What is said there** stays in the transcript as that member's, and the recap is marked as outside content.
 - **Limits.** One Lodi a meeting, across workspaces (the voice service compares the link's `key`), three meetings at once
   and twenty a day for a workspace.

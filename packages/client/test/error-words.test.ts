@@ -568,6 +568,7 @@ const PLAIN_LINE = new Set([
   // A name an agent was asked aloud to invite: only the voice service meets these, and the agent says the line.
   "call.invitee_ambiguous",
   "call.invitee_not_found",
+  "call.already_in",
   // Recording a call: the recorder and the voice service meet the token, upload, size and agent-computer codes on
   // their own routes; `recording.already` is adopted by the app as the live recording; a stopped one is gone from the
   // bar.
@@ -579,6 +580,7 @@ const PLAIN_LINE = new Set([
   "recording.too_large",
   // Outside meetings (ADR 0298): the link and what is shown are asked through an agent, which says the refusal in its
   // own words; the rest only the meeting's own page and the voice service meet.
+  "meeting.ask_gone",
   "meeting.file_kind",
   "meeting.link",
   "meeting.media",

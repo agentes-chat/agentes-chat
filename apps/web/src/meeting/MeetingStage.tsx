@@ -24,7 +24,7 @@ import { KIND_ICON } from "@agenteschat/client/lib/artifacts";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
 import { Icon } from "@agenteschat/ui";
 import { type QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import AgentScreen from "@/calls/AgentScreen";
 import CallWorkView from "@/calls/CallWork";
@@ -156,14 +156,15 @@ function ShownScreen({
   const { t } = useTranslation();
   const user = { kind: "agent" as const, id: agentId };
   const { name, color } = usePeerLooks()(user);
+  const [shape, setShape] = useState<number>();
   useEffect(() => () => onReady(false), [onReady]);
   return (
     <section className="call-work" aria-label={t("callMeeting.screenOf", { name })}>
       <Strip client={client} agentIds={[agentId]} face={<PeerFace user={user} name={name} color={color} />}>
         <b>{t("callMeeting.screenOf", { name })}</b>
       </Strip>
-      <div className="call-work__file">
-        <AgentScreen agentId={agentId} name={name} onView={(state) => onReady(state === "live")} />
+      <div className="call-work__file" style={{ "--screen-shape": shape } as CSSProperties}>
+        <AgentScreen agentId={agentId} name={name} onView={(state) => onReady(state === "live")} onShape={setShape} />
       </div>
     </section>
   );

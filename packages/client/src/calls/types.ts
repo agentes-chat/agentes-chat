@@ -37,6 +37,11 @@ export interface CallParticipant extends CallMediaState {
    * (`callOffices`); null keeps its own room. Absent from an older server: none.
    */
   office?: string | null;
+  /**
+   * Agents only: someone asked for its screen, so it goes before one its work opened by itself. Absent from an older
+   * server.
+   */
+  screenAsked?: boolean;
 }
 
 /** An agent's live file on the call's stage: everyone in the call sees it there, following the agent. */
@@ -272,6 +277,8 @@ export interface CallMeetingCard {
   reason: MeetingReason | null;
   /** What people in the meeting see now: a file, or an agent's screen (`id` is that agent's). */
   shown: { kind: "file" | "screen"; id: string } | null;
+  /** What people there asked aloud that waits for `byUserId`'s yes or no (`decideMeetingAsk`), oldest first. */
+  asks: { id: string; text: string; at: string }[];
   startedAt: string;
   /** When `state` last changed: a wait's clock starts here. */
   stateAt: string;

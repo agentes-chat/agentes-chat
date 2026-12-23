@@ -4920,6 +4920,15 @@
       "merged": "Scalono PR <b>#{{number}}</b> w <b>{{repo}}</b>",
       "merged_branch": "Scalono <b>{{ref}}</b> w <b>{{repo}}</b>"
     },
+    "approval": {
+      "unasked": "Zrobione bez pytania: <b>{{summary}}</b>",
+      "undo": "Cofnij",
+      "undoMessage": "Cofnij to, proszę: {{summary}}",
+      "undoSent": "Poproszono o cofnięcie",
+      "askNext": "Zapytaj mnie następnym razem",
+      "askNextOn": "Takie zatwierdzenia trafiają teraz do ciebie jako karta.",
+      "dontAsk": "Nie pytaj mnie"
+    },
     "workspace": {
       "changed": "Wprowadzono zmianę w przestrzeni roboczej",
       "changed_create_role": "Utworzono rolę <b>{{name}}</b>",
@@ -23048,6 +23057,8 @@
         "sharingScreen": "Zmienił udostępnianie ekranu w rozmowie",
         "joiningMeeting": "Poszedł na spotkanie zewnętrzne",
         "leavingMeeting": "Opuścił spotkanie zewnętrzne",
+        "speakingInMeeting": "Zabrał głos na zewnętrznym spotkaniu",
+        "invitingToCall": "Zaprosił kogoś do rozmowy",
         "settingCommitLine": "Dostosowano linię agentów w commitach",
         "sendingFeedback": "Poproszono o wysłanie opinii",
         "offeringFeedback": "Zaproponowano zgłoszenie problemu",
@@ -23184,6 +23195,8 @@
       "sharingScreen": "zmienia udostępnianie ekranu w rozmowie",
       "joiningMeeting": "idzie na spotkanie zewnętrzne",
       "leavingMeeting": "opuszcza spotkanie zewnętrzne",
+      "speakingInMeeting": "zabiera głos na zewnętrznym spotkaniu",
+      "invitingToCall": "zaprasza kogoś do rozmowy",
       "settingCommitLine": "dostosowywanie linii agentów w commitach",
       "sendingFeedback": "przygotowywanie opinii",
       "offeringFeedback": "przygotowywanie zgłoszenia",
@@ -28640,7 +28653,6 @@
     "joiningSoon": "{{name}} zaraz dołączy",
     "capped": "Czas głosu na ten miesiąc się skończył. {{name}} dalej słucha, robi notatki i odpowiada na czacie. Głos wróci {{date}}.",
     "micOff": "Mikrofon wyłączony",
-    "sharing": "{{name}} udostępnia ekran",
     "cameraOffFor": "Wyłącz kamerę: {{name}}",
     "cameraOnFor": "Włącz kamerę: {{name}}",
     "cameraOf": "Kamera: {{name}}, {{scene}}",
@@ -28653,6 +28665,7 @@
       "quiet": "Zatrzymany od mówienia"
     },
     "captions": "Napisy",
+    "captionsHeight": "Wysokość napisów",
     "ring": {
       "title": "{{name}} dzwoni",
       "place": "Rozmowa głosowa w: {{place}}",
@@ -28703,6 +28716,10 @@
       "approval": "Potrzebuję twojej zgody na czacie, zanim pójdę dalej.",
       "input": "Potrzebuję czegoś od ciebie na czacie, zanim pójdę dalej.",
       "failed": "Nie udało mi się tego dokończyć. Poproś mnie jeszcze raz za chwilę."
+    },
+    "outside": {
+      "hello": "Cześć, tu {{name}}, AI. Wysyła mnie {{sender}}. Słucham tego spotkania i piszę z niego podsumowanie, które dostanie {{sender}}. Nie odzywam się, chyba że mnie zawołacie: powiedzcie „{{name}}” i zapytajcie. Żeby mnie odesłać, powiedzcie „{{name}}, wyjdź ze spotkania”.",
+      "helloNoSender": "Cześć, tu {{name}}, AI. Słucham tego spotkania i piszę z niego podsumowanie dla osoby, która mnie wysłała. Nie odzywam się, chyba że mnie zawołacie: powiedzcie „{{name}}” i zapytajcie. Żeby mnie odesłać, powiedzcie „{{name}}, wyjdź ze spotkania”."
     },
     "record": "Nagraj",
     "stopRecording": "Zatrzymaj nagrywanie",

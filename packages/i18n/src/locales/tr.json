@@ -4565,6 +4565,15 @@
       "merged": "<b>{{repo}}</b> içindeki <b>#{{number}}</b> PR'ını birleştirdim",
       "merged_branch": "<b>{{ref}}</b> dalını <b>{{repo}}</b> içine birleştirdim"
     },
+    "approval": {
+      "unasked": "Size sormadan yapıldı: <b>{{summary}}</b>",
+      "undo": "Geri al",
+      "undoMessage": "Lütfen bunu geri al: {{summary}}",
+      "undoSent": "Geri alma istendi",
+      "askNext": "Bir dahaki sefere sor",
+      "askNextOn": "Bu tür onaylar artık size kart olarak gelir.",
+      "dontAsk": "Bana sorma"
+    },
     "workspace": {
       "changed": "Çalışma alanında bir değişiklik yaptım",
       "changed_create_role": "<b>{{name}}</b> rolünü oluşturdum",
@@ -21610,6 +21619,8 @@
         "sharingScreen": "Görüşmedeki ekran paylaşımını değiştirdi",
         "joiningMeeting": "Bir dış toplantıya gitti",
         "leavingMeeting": "Dış toplantıdan ayrıldı",
+        "speakingInMeeting": "Dış toplantıda konuştu",
+        "invitingToCall": "Görüşmeye birini davet etti",
         "settingCommitLine": "Commit'lerdeki ajan satırını ayarladı",
         "sendingFeedback": "Geri bildirim göndermeyi istedi",
         "offeringFeedback": "Bir sorunu bildirmeyi önerdi",
@@ -21746,6 +21757,8 @@
       "sharingScreen": "görüşmedeki ekran paylaşımını değiştiriyor",
       "joiningMeeting": "bir dış toplantıya gidiyor",
       "leavingMeeting": "dış toplantıdan ayrılıyor",
+      "speakingInMeeting": "dış toplantıda konuşuyor",
+      "invitingToCall": "görüşmeye birini davet ediyor",
       "settingCommitLine": "commit'lerdeki ajan satırını ayarlıyor",
       "sendingFeedback": "geri bildirim hazırlıyor",
       "offeringFeedback": "bildirim hazırlıyor",
@@ -26964,7 +26977,6 @@
     "joiningSoon": "{{name}} birazdan katılacak",
     "capped": "Bu ayın ses süresi doldu. {{name}} dinlemeye ve not almaya devam eder, sohbette yanıt verir. Ses {{date}} tarihinde geri gelir.",
     "micOff": "Mikrofon kapalı",
-    "sharing": "{{name}} ekranı paylaşıyor",
     "cameraOffFor": "{{name}} adlı katılımcının kamerasını kapat",
     "cameraOnFor": "{{name}} adlı katılımcının kamerasını aç",
     "cameraOf": "{{name}} kamerası: {{scene}}",
@@ -26977,6 +26989,7 @@
       "quiet": "Konuşması durduruldu"
     },
     "captions": "Altyazı",
+    "captionsHeight": "Altyazı yüksekliği",
     "ring": {
       "title": "{{name}} arıyor",
       "place": "{{place}} içinde sesli arama",
@@ -27027,6 +27040,10 @@
       "approval": "Devam etmeden önce sohbette onayına ihtiyacım var.",
       "input": "Devam etmeden önce sohbette senden bir şeye ihtiyacım var.",
       "failed": "Bunu bitiremedim. Birazdan bana tekrar sor."
+    },
+    "outside": {
+      "hello": "Merhaba, ben {{name}}, bir yapay zekâyım ve {{sender}} adına buradayım. Bu toplantıyı dinliyor ve {{sender}} için özetini yazıyorum. Çağrılmadıkça konuşmam: \"{{name}}\" deyip sorun. Beni göndermek için \"{{name}}, toplantıdan çık\" deyin.",
+      "helloNoSender": "Merhaba, ben {{name}}, bir yapay zekâyım. Bu toplantıyı dinliyor ve beni gönderen kişi için özetini yazıyorum. Çağrılmadıkça konuşmam: \"{{name}}\" deyip sorun. Beni göndermek için \"{{name}}, toplantıdan çık\" deyin."
     },
     "record": "Kaydet",
     "stopRecording": "Kaydı durdur",

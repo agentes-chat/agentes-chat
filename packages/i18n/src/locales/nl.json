@@ -4589,6 +4589,15 @@
       "merged": "PR <b>#{{number}}</b> in <b>{{repo}}</b> gemerged",
       "merged_branch": "<b>{{ref}}</b> in <b>{{repo}}</b> gemerged"
     },
+    "approval": {
+      "unasked": "Gedaan zonder het je te vragen: <b>{{summary}}</b>",
+      "undo": "Ongedaan maken",
+      "undoMessage": "Maak dit ongedaan, alsjeblieft: {{summary}}",
+      "undoSent": "Gevraagd om ongedaan te maken",
+      "askNext": "Vraag het me volgende keer",
+      "askNextOn": "Zulke goedkeuringen komen nu als kaart bij je.",
+      "dontAsk": "Niet vragen"
+    },
     "workspace": {
       "changed": "Iets gewijzigd in de werkruimte",
       "changed_create_role": "Rol <b>{{name}}</b> aangemaakt",
@@ -21765,6 +21774,8 @@
         "sharingScreen": "Heeft het scherm delen in het gesprek aangepast",
         "joiningMeeting": "Is naar een externe vergadering gegaan",
         "leavingMeeting": "Heeft de externe vergadering verlaten",
+        "speakingInMeeting": "Heeft gesproken in de externe vergadering",
+        "invitingToCall": "Heeft iemand voor het gesprek uitgenodigd",
         "settingCommitLine": "De regel van de agents in commits aangepast",
         "sendingFeedback": "Gevraagd om feedback te versturen",
         "offeringFeedback": "Aangeboden om een probleem te melden",
@@ -21901,6 +21912,8 @@
       "sharingScreen": "past het scherm delen in het gesprek aan",
       "joiningMeeting": "gaat naar een externe vergadering",
       "leavingMeeting": "verlaat de externe vergadering",
+      "speakingInMeeting": "spreekt in de externe vergadering",
+      "invitingToCall": "nodigt iemand uit voor het gesprek",
       "settingCommitLine": "aan het aanpassen van de regel van de agents in commits",
       "sendingFeedback": "feedback aan het voorbereiden",
       "offeringFeedback": "een melding aan het voorbereiden",
@@ -27228,7 +27241,6 @@
     "joiningSoon": "{{name}} komt er zo bij",
     "capped": "De spreektijd voor deze maand is op. {{name}} blijft luisteren, maakt notities en antwoordt in de chat. De stem komt terug op {{date}}.",
     "micOff": "Microfoon uit",
-    "sharing": "{{name}} deelt het scherm",
     "cameraOffFor": "Camera van {{name}} uitzetten",
     "cameraOnFor": "Camera van {{name}} aanzetten",
     "cameraOf": "Camera van {{name}}: {{scene}}",
@@ -27241,6 +27253,7 @@
       "quiet": "Mag niet spreken"
     },
     "captions": "Ondertiteling",
+    "captionsHeight": "Hoogte van de ondertiteling",
     "ring": {
       "title": "{{name}} belt",
       "place": "Spraakgesprek in {{place}}",
@@ -27291,6 +27304,10 @@
       "approval": "Ik heb je OK in de chat nodig voordat ik verder ga.",
       "input": "Ik heb iets van je nodig in de chat voordat ik verder ga.",
       "failed": "Dat lukte me niet. Vraag het me zo nog een keer."
+    },
+    "outside": {
+      "hello": "Hallo, ik ben {{name}}, een AI, en ik ben hier voor {{sender}}. Ik luister naar deze vergadering en schrijf er een samenvatting van voor {{sender}}. Ik blijf stil tenzij jullie me roepen: zeg \"{{name}}\" en stel je vraag. Om me weg te sturen, zeg \"{{name}}, verlaat de vergadering\".",
+      "helloNoSender": "Hallo, ik ben {{name}}, een AI. Ik luister naar deze vergadering en schrijf er een samenvatting van voor wie me heeft gestuurd. Ik blijf stil tenzij jullie me roepen: zeg \"{{name}}\" en stel je vraag. Om me weg te sturen, zeg \"{{name}}, verlaat de vergadering\"."
     },
     "record": "Opnemen",
     "stopRecording": "Opname stoppen",

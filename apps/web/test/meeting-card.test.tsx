@@ -28,6 +28,7 @@ const card = (patch: Partial<CallMeetingCard> = {}): CallMeetingCard => ({
   state: "starting",
   reason: null,
   shown: null,
+  asks: [],
   startedAt: ago(2),
   stateAt: ago(1),
   joinedAt: null,

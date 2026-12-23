@@ -124,6 +124,15 @@ export function callRecordingOf(meta: unknown): CallRecordingCard | null {
   };
 }
 
+/** The services an outside meeting is held on: the name people know each by, and its own mark. */
+export const MEETING_PLATFORMS = {
+  meet: { name: "Google Meet", mark: "/brands/googlemeet.svg" },
+  teams: { name: "Teams", mark: "/brands/microsoftteams.svg" },
+} as const satisfies Record<MeetingPlatform, { name: string; mark: string }>;
+
+/** The option of a company's Teams that keeps AI guests out, as its admin finds it (and in PowerShell). */
+export const TEAMS_BOTS_SETTING = "Manage external bots and their access to meetings (ExternalBotAccessMode)";
+
 /** An outside meeting's card from its message's `meta.callMeeting`, checked like the recap (null when broken). */
 export function callMeetingOf(meta: unknown): CallMeetingCard | null {
   if (!isObj(meta) || !isObj(meta.callMeeting)) return null;
@@ -147,6 +156,11 @@ export function callMeetingOf(meta: unknown): CallMeetingCard | null {
     state,
     reason: MEETING_REASONS.find((r) => r === c.reason) ?? null,
     shown: shownId && isObj(shown) ? { kind: shown.kind === "file" ? "file" : "screen", id: shownId } : null,
+    asks: (Array.isArray(c.asks) ? c.asks : []).flatMap((a) => {
+      const id = isObj(a) && str(a.id);
+      const text = isObj(a) && str(a.text);
+      return id && text ? [{ id, text, at: str(a.at) ?? startedAt }] : [];
+    }),
     startedAt,
     stateAt: str(c.stateAt) ?? startedAt,
     joinedAt: str(c.joinedAt),
@@ -154,15 +168,6 @@ export function callMeetingOf(meta: unknown): CallMeetingCard | null {
     againUntil: str(c.againUntil),
   };
 }
-
-/** The services an outside meeting is held on: the name people know each by, and its own mark. */
-export const MEETING_PLATFORMS = {
-  meet: { name: "Google Meet", mark: "/brands/googlemeet.svg" },
-  teams: { name: "Teams", mark: "/brands/microsoftteams.svg" },
-} as const satisfies Record<MeetingPlatform, { name: string; mark: string }>;
-
-/** The option of a company's Teams that keeps AI guests out, as its admin finds it (and in PowerShell). */
-export const TEAMS_BOTS_SETTING = "Manage external bots and their access to meetings (ExternalBotAccessMode)";
 
 /** What a meeting's card says of it now: where Lodi is, or why Lodi is out of it. */
 export function meetingLine(t: TFunction, card: CallMeetingCard): string {

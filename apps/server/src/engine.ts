@@ -596,8 +596,8 @@ export function buildEngine(o: EngineOptions) {
       createSetStatusToolSource({ pubsub: adapters.pubsub }),
       // How the person asked agents to talk to them (ADR 0147).
       createAgentStyleToolSource(),
-      // Its own voice in calls, changed when someone in the call asks (ADR 0298): only with a voice service.
-      ...(adapters.voice ? [createCallVoiceToolSource(adapters.voice)] : []),
+      // Its own voice, screen and invites in a call, when someone there asks (ADR 0298): only with a voice service.
+      ...(adapters.voice ? [createCallVoiceToolSource({ db, pubsub: adapters.pubsub, voice: adapters.voice })] : []),
       // The right hand in meetings held elsewhere: `calls` is made below, from the same parts as these tools.
       ...(adapters.voice ? [createMeetingToolSource(() => calls)] : []),
       // The agents' own line on their commits, off or on again when a person asks any agent (ADR 0156).
