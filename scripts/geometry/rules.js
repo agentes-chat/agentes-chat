@@ -2159,8 +2159,11 @@
         const a = line.getBoundingClientRect();
         const b = root.getBoundingClientRect();
         const s = style(root);
+        // A page scrolled down is measured as it stands at its top.
+        let scrolled = 0;
+        for (let p = line; p !== root; p = p.parentElement) scrolled += p.parentElement.scrollTop;
         const at = {
-          Top: a.top - b.top - parseFloat(s.borderTopWidth),
+          Top: a.top - b.top - parseFloat(s.borderTopWidth) + scrolled,
           Left: a.left - b.left - parseFloat(s.borderLeftWidth),
         };
         const reach = line.matches(".ac-btn--ghost") ? parseFloat(style(line).paddingLeft) : 0;
@@ -4275,7 +4278,9 @@
       seenOf = new Map();
       const out = [];
       for (const name of names) rules[name](out);
-      return out.map(({ node, ...f }) => (kitOnly(f.el) && kitOnly(f.box) && node ? { ...f, at: placeOf(node) } : f));
+      // Another system's screen drawn as a picture (the install steps) keeps that system's own layout.
+      const real = out.filter(({ node }) => !node?.closest?.(".isc"));
+      return real.map(({ node, ...f }) => (kitOnly(f.el) && kitOnly(f.box) && node ? { ...f, at: placeOf(node) } : f));
     },
     /**
      * `cascadeorder`: one hash per element over what a tie between two sheets can change, for `check.ts` to compare
