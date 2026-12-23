@@ -27,8 +27,8 @@ import { Lagged, type Way } from "./rows";
 const ANDROID = Platform.OS === "android";
 /** Your face, as tall as the two buttons beside it. */
 const FACE = 44;
-/** The words end in the page's color by here, so none is read through the foot. */
-const FADE_TO = 0.36;
+/** The list ends in the page's color over this much, above your face and your words: none of it is read behind them. */
+const FADE = SPACE[6];
 
 /** How far the foot stands off the phone's own: over the home indicator, or over Android's bar. */
 const under = (bottom: number) => (ANDROID ? bottom + SPACE[2] : Math.max(SPACE[4], bottom - SPACE[1]));
@@ -37,7 +37,7 @@ export function useMenuFootHeight(): number {
   const { bottom } = useSafeAreaInsets();
   const scale = Math.min(useFontScale(), CHROME_MAX_SCALE);
   const lines = textLineOf("title", scale).height + textLineOf("small", scale).height;
-  return SPACE[6] + Math.max(TOUCH, lines) + under(bottom);
+  return FADE + Math.max(TOUCH, lines) + under(bottom);
 }
 
 /** You, at the menu's foot, over the list: your face with how you appear, Help and Settings. */
@@ -45,6 +45,7 @@ export function MenuFoot({ x, width, lag, close }: Way & { lag: number; close: (
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const height = useMenuFootHeight();
   const face = useMyFace();
   const me = useMyPerson();
   const help = useHelpItems();
@@ -60,7 +61,7 @@ export function MenuFoot({ x, width, lag, close }: Way & { lag: number; close: (
     <LinearGradient
       pointerEvents="box-none"
       colors={[withAlpha(colors.bg, 0), colors.bg]}
-      locations={[0, FADE_TO]}
+      locations={[0, FADE / height]}
       style={[styles.foot, { paddingBottom: under(insets.bottom) }]}
     >
       <Lagged x={x} width={width} lag={lag} style={styles.line}>
@@ -97,7 +98,7 @@ export function MenuFoot({ x, width, lag, close }: Way & { lag: number; close: (
 }
 
 const styles = StyleSheet.create({
-  foot: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: SPACE[6] },
+  foot: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: FADE },
   line: {
     flexDirection: "row",
     alignItems: "center",
