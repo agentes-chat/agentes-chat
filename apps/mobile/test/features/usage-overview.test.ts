@@ -145,6 +145,8 @@ describe("the usage page's drawings", () => {
   test("the page's number fills its box, grows a little with the person's text and never spills", () => {
     expect(dotSize("53,6 mi", 340, 1)).toBe(56);
     expect(dotSize("53,6 mi", 340, 2)).toBeGreaterThan(56);
+    // Its first frame, before the box is measured: never 0, which Android can't lay out.
+    expect(dotSize("53,6 mi", 0, 1)).toBeGreaterThan(0);
     for (const [words, width, scale] of [
       ["1.234,5 mi", 288, 1],
       ["1.234,5 mi", 288, 3],

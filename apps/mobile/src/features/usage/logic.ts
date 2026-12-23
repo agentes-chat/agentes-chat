@@ -55,9 +55,14 @@ export const shownAccount = <S extends { key: string }>(view: Pick<UsageOverview
 /** The dot face's letters are all as wide as this, of the size. */
 const DOT_ADVANCE = 0.6;
 const DOT_MOST = 56;
-/** How large the page's number is: as wide as its box at most, a little larger for who reads large. */
-export const dotSize = (words: string, width: number, fontScale: number) =>
-  Math.floor(Math.min(DOT_MOST * Math.min(Math.max(fontScale, 1), 1.3), width / (words.length * DOT_ADVANCE || 1)));
+/**
+ * How large the page's number is: as wide as its box at most, a little larger for who reads large. Before the box has a
+ * width, its largest: Android refuses to lay out a text of size 0.
+ */
+export function dotSize(words: string, width: number, fontScale: number) {
+  const most = DOT_MOST * Math.min(Math.max(fontScale, 1), 1.3);
+  return Math.floor(width > 0 ? Math.min(most, width / (words.length * DOT_ADVANCE || 1)) : most);
+}
 
 /** A number in the dot face, its full stops apart: each is drawn as a point on the line (`DOT_DROP`). */
 export const dotPieces = (words: string) =>
