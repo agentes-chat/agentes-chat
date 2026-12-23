@@ -144,10 +144,11 @@ interface SystemAlert {
   /** `Alert.prompt`: it takes a line of text, handed to the button pressed. */
   field?: boolean;
 }
-let alert: SystemAlert | null = null;
+/** The alerts up: one that comes over another leaves it to answer after. */
+let alerts: SystemAlert[] = [];
 const alertChanged = new Set<() => void>();
-const setAlert = (next: SystemAlert | null) => {
-  alert = next;
+const setAlerts = (next: SystemAlert[]) => {
+  alerts = next;
   for (const tell of alertChanged) tell();
 };
 
@@ -158,7 +159,7 @@ export function SystemAlerts() {
       alertChanged.add(tell);
       return () => void alertChanged.delete(tell);
     },
-    () => alert,
+    () => alerts.at(-1),
   );
   const typed = useRef("");
   if (!shown) return null;
@@ -172,7 +173,7 @@ export function SystemAlerts() {
           key={b.text}
           type="button"
           onClick={() => {
-            setAlert(null);
+            setAlerts(alerts.filter((other) => other !== shown));
             b.onPress?.(shown.field ? typed.current : undefined);
           }}
         >
@@ -213,7 +214,7 @@ export function resetPhone() {
   Object.assign(now, { app: "active", focused: true, peeking: false, keyboard: false });
   keyboard.height.set(0);
   keyboard.progress.set(0);
-  setAlert(null);
+  setAlerts([]);
 }
 
 // ---------------------------------------------------------------- views
@@ -499,9 +500,10 @@ standIn("react-native", () => ({
   }),
   Platform: system,
   Alert: {
-    alert: (title: string, text?: string, buttons: SystemAlert["buttons"] = []) => setAlert({ title, text, buttons }),
+    alert: (title: string, text?: string, buttons: SystemAlert["buttons"] = []) =>
+      setAlerts([...alerts, { title, text, buttons }]),
     prompt: (title: string, text?: string, buttons: SystemAlert["buttons"] = []) =>
-      setAlert({ title, text, buttons, field: true }),
+      setAlerts([...alerts, { title, text, buttons, field: true }]),
   },
   Linking: only("Linking", {
     openURL: async (url: string) => void phone.links.push(url),
@@ -793,9 +795,9 @@ standIn("expo-router", () => ({
       holds.add(hold);
       return () => void holds.delete(hold);
     });
-    return () => {
+    return useCallback(() => {
       if (own.current) holds.delete(own.current);
-    };
+    }, []);
   },
   Redirect: ({ href }: Props) => {
     useEffect(() => router.replace(href), [href]);
@@ -1528,8 +1530,11 @@ standIn("expo-document-picker", () => ({
 standIn("expo-media-library", () => ({ usePermissions: () => [null, unasked, unasked] }));
 standIn("expo-camera", () => ({ useCameraPermissions: () => [null, unasked, unasked], CameraView: nothing }));
 standIn("expo-notifications", () => ({
+  DEFAULT_ACTION_IDENTIFIER: "open",
   setNotificationHandler: noop,
-  addNotificationResponseReceivedListener: listener,
+  getLastNotificationResponse: () => null,
+  clearLastNotificationResponse: noop,
+  addNotificationResponseReceivedListener: (run: (what: unknown) => void) => hear("notification tapped", run),
   addPushTokenListener: listener,
   setBadgeCountAsync: async () => true,
   getPermissionsAsync: unasked,
