@@ -3328,10 +3328,17 @@
       "breakpoints": true
     },
     {
-      "idx": 510,
+      "idx": 512,
       "version": "7",
-      "when": 1797983092073,
-      "tag": "0510_machine_account_missing_since",
+      "when": 1797985103716,
+      "tag": "0512_browser_device_machine",
+      "breakpoints": true
+    },
+    {
+      "idx": 514,
+      "version": "7",
+      "when": 1797985203716,
+      "tag": "0514_machine_account_missing_since",
       "breakpoints": true
     }
   ]

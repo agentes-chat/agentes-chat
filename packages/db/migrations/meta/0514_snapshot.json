@@ -1,6 +1,6 @@
 {
-  "id": "852c4d7c-70ba-497a-a011-1a20d4957240",
-  "prevId": "3412bd16-a99c-4ec0-bf8b-52c837ab54db",
+  "id": "1b16ec23-2f48-43a6-b64d-a15db5089d7f",
+  "prevId": "f63dc092-01c6-4e5f-842a-5742b1f188bf",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -7045,6 +7045,12 @@
           "notNull": true,
           "default": false
         },
+        "machine_id": {
+          "name": "machine_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "desktop_app": {
           "name": "desktop_app",
           "type": "boolean",
@@ -7099,6 +7105,19 @@
         }
       },
       "foreignKeys": {
+        "browser_devices_machine_id_machines_id_fk": {
+          "name": "browser_devices_machine_id_machines_id_fk",
+          "tableFrom": "browser_devices",
+          "tableTo": "machines",
+          "columnsFrom": [
+            "machine_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
         "browser_devices_owner_fk": {
           "name": "browser_devices_owner_fk",
           "tableFrom": "browser_devices",
