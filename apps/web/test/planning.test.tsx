@@ -979,7 +979,7 @@ describe("Rotinas", () => {
     await click(screen().getByRole("button", { name: "Nova rotina" }));
     const dialog = screen().getByRole("dialog", { name: "Nova rotina" });
     await settle(4);
-    expect(dialog.textContent).toContain("Toda segunda às 09:00");
+    expect((within(dialog).getByLabelText("Frequência") as HTMLInputElement).value).toBe("Toda segunda às 09:00");
     // The zone has its own select, so the person can change it.
     expect(within(dialog).getByRole("combobox", { name: "Fuso horário" }).textContent).toContain(
       "Horário de Brasília · UTC−3",
@@ -1027,8 +1027,8 @@ describe("Rotinas", () => {
     await settle(4);
     expect((within(dialog).getByLabelText("O que fazer") as HTMLTextAreaElement).value).toContain("Resuma a semana");
     expect((within(dialog).getByLabelText("Nome (opcional)") as HTMLInputElement).value).toBe("Fechamento da semana");
-    expect(dialog.textContent).toContain("Toda sexta às 17:00");
-    expect(within(dialog).getByRole("radio", { name: "Toda vez" }).getAttribute("aria-checked")).toBe("true");
+    expect((within(dialog).getByLabelText("Frequência") as HTMLInputElement).value).toBe("Toda sexta às 17:00");
+    expect(within(dialog).getByRole("combobox", { name: "Quando posta" }).textContent).toBe("Toda vez");
     expect(select.textContent).toContain("Fechamento da semana");
     await type(within(dialog).getByLabelText("Nome (opcional)"), "Sexta da equipe");
     await click(within(dialog).getByRole("button", { name: "Criar rotina" }));
@@ -1046,7 +1046,9 @@ describe("Rotinas", () => {
     await settle(4);
     await pick(within(dialog).getByRole("combobox", { name: "Começar de um modelo" }), /Vigiar erros novos/);
     expect(dialog.textContent).toContain("Precisa deste app: Sentry");
-    expect(dialog.textContent).toContain("A cada hora");
+    expect((within(dialog).getByLabelText("Frequência") as HTMLInputElement).value).toBe(
+      "A cada hora, a partir das 00:00",
+    );
     // The fake workspace has Sentry on neither list, so its page in the app store is one click away, over this page.
     const toStore = new URL(
       within(dialog).getByRole("link", { name: "Abrir a loja de apps" }).getAttribute("href") ?? "",
@@ -1059,7 +1061,9 @@ describe("Rotinas", () => {
     ]);
     await pick(within(dialog).getByRole("combobox", { name: "Começar de um modelo" }), /Resumo diário de um canal/);
     expect(dialog.textContent).not.toContain("Precisa deste app");
-    expect(dialog.textContent).toContain("De segunda a sexta, às 09:00");
+    expect((within(dialog).getByLabelText("Frequência") as HTMLInputElement).value).toBe(
+      "De segunda a sexta, às 09:00",
+    );
     await pick(within(dialog).getByRole("combobox", { name: "Começar de um modelo" }), /Organizar tarefas novas/);
     expect(within(dialog).getByRole("combobox", { name: "Quando" }).textContent).toContain(
       "Quando um evento acontecer",

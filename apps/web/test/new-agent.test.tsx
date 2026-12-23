@@ -1353,12 +1353,12 @@ describe("Criar agente: what gets created", () => {
     const carry = screen().getByRole("switch", { name: "Levar a autonomia" });
     expect(carry.getAttribute("aria-checked")).toBe("true");
     expect(carry.closest(".ac-setrow")?.textContent).toContain(
-      "Não pergunta, como na última escolha. Desligado, começa com Só o que é arriscado.",
+      "Nunca perguntar, como na última escolha. Desligado, começa com Só o arriscado.",
     );
     await proceed();
     const [review, preview] = modelAndCost();
-    expect(review).toContain("Claude Opus 5.5 · Autonomia: Não pergunta");
-    expect(preview).toContain("Autonomia: Não pergunta");
+    expect(review).toContain("Claude Opus 5.5 · Autonomia: Nunca perguntar");
+    expect(preview).toContain("Autonomia: Nunca perguntar");
     await click(screen().getByRole("button", { name: "Criar Eva" }));
     await settle(8);
     expect(createdWith(state)).toMatchObject({ model: "claude-opus-5-5", autonomy: "never" });
