@@ -27,7 +27,7 @@ runs:
         KEPT: ${{ steps.kept.outputs.cache-hit }}
       run: |
         # shellcheck disable=SC2086 # PACKAGES is a list
-        if [ "$KEPT" = true ] && sudo apt-get install -y -qq --no-install-recommends --no-download ~/apt-packages/*.deb > /dev/null; then exit 0; fi
+        if [ "$KEPT" = true ] && sudo apt-get install -y -qq --no-install-recommends ~/apt-packages/*.deb > /dev/null; then exit 0; fi
         sudo apt-get update -qq
         mkdir -p ~/apt-packages/partial
         # shellcheck disable=SC2086
