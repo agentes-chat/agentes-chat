@@ -140,6 +140,17 @@ describe("a script step", () => {
     expect(f.screen).toContain("The script failed: Error: no more (line 3)\nIt logged:\none done");
   });
 
+  test("a selector that matches nothing answers null, so a script can tell it from an empty text", async () => {
+    const c = carousel();
+    c.surface.read = async (q) => ({ text: q.css === ".none" ? null : "" });
+    const report = await plan(c.surface, [
+      script(
+        `return [await page.text(".none"), await page.text("figure"), (await page.text(".none")) ?? "no such part"]`,
+      ),
+    ]);
+    expect(report.steps[0]?.script?.returned).toBe('[null,"","no such part"]');
+  });
+
   test("a control that went stale as the page redrew is found again, once", async () => {
     const c = carousel();
     const perform = c.surface.perform;
@@ -163,7 +174,7 @@ function reading(html: string) {
   return (query: Partial<PageQuery>) =>
     JSON.parse(
       new Function("window", `return ${pageReadScript({ css: null, all: false, from: 0, ...query })}`)(window),
-    ) as { text?: string; items?: Record<string, unknown>[]; more?: boolean; problem?: string };
+    ) as { text?: string | null; items?: Record<string, unknown>[]; more?: boolean; problem?: string };
 }
 
 describe("what a script reads of a page", () => {
@@ -177,7 +188,9 @@ describe("what a script reads of a page", () => {
     expect(read({ css: "img", all: true }).items?.[0]).toMatchObject({ alt: "A cat" });
     expect(JSON.stringify([read({}), read({ css: "input", all: true })])).not.toContain("typed words");
     expect(read({ css: "p" }).text).toBe("Total");
-    expect(read({ css: ".none" }).text).toBe("");
+    // Nothing there is not the same as nothing written there.
+    expect(read({ css: ".none" }).text).toBeNull();
+    expect(read({ css: "img" }).text).toBe("");
     expect(read({ css: "p:::", all: true }).problem).toBe("selector");
   });
 

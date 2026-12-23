@@ -25,7 +25,7 @@ export function readInPage(win: ReadPage, query: PageQuery): PageAnswer {
   const textOf = (e: PageNode) => (e.innerText ?? e.textContent ?? "").trim();
   if (!query.all) {
     const first = found[0];
-    if (!first) return { text: "" };
+    if (!first) return { text: null };
     const text = textOf(first);
     // Cut by its length as JSON: a page of quotes or line breaks takes more room than its characters.
     let end = Math.min(text.length, query.from + ROOM);

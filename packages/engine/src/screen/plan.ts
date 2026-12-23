@@ -579,7 +579,7 @@ export async function runPlan(deps: PlanDeps, steps: ScreenStep[]): Promise<Plan
       async read(query) {
         await ready();
         const answer = await read(query);
-        if ("text" in answer) deps.onScriptRead?.(answer.text, screen?.url ?? null);
+        if ("text" in answer) deps.onScriptRead?.(answer.text ?? "", screen?.url ?? null);
         else if ("items" in answer) {
           const words = answer.items.flatMap((i) => [i.text, i.label, i.href, i.src, i.alt]).filter(Boolean);
           deps.onScriptRead?.(words.join("\n"), screen?.url ?? null);

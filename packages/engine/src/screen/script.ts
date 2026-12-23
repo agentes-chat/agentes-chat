@@ -36,7 +36,8 @@ export interface PageItem {
   hidden?: true;
 }
 export type PageAnswer =
-  | { text: string; more?: boolean }
+  /** `null`: nothing matches, which an empty text would hide. */
+  | { text: string | null; more?: boolean }
   | { items: PageItem[]; more?: boolean }
   /** `secret`: the page holds a typed password or code; `selector`: not a CSS selector. */
   | { problem: "secret" | "selector" };
@@ -61,7 +62,7 @@ export type PageScriptOutcome =
 
 /** `page`, built inside the interpreter on the one function the host gives. The agent's code starts on the second line. */
 const wrap = (code: string) =>
-  `export default async function ({ tools, report }) { const ask = async (op, input) => { const { data } = await tools.page({ op, ...input }); if (data.error !== undefined) throw new Error(data.error); return data.value; }; const read = async (css, all) => { let out = all ? [] : ""; for (;;) { const part = await ask("read", { css: css ?? null, all, from: out.length }); if (all) out.push(...part.items); else out += part.text; if (!part.more) return out; } }; const known = Object.freeze({ open: (url) => ask("open", { url }), click: (name, nth = 0) => ask("click", { name, nth }), press: (key) => ask("press", { key }), scroll: (pixels = 800) => ask("scroll", { pixels }), wait: (ms = 500) => ask("wait", { ms }), waitFor: (css, ms = 5000) => ask("waitFor", { css, ms }), text: (css) => read(css, false), all: (css) => read(css, true), url: () => ask("url", {}) }); const page = new Proxy(known, { get(target, key) { if (typeof key !== "string" || key in target || key === "then" || key === "toJSON") return target[key]; throw new TypeError("page has no " + key + ": it has " + Object.keys(target).join(", ")); } }); const out = await (async (page) => {
+  `export default async function ({ tools, report }) { const ask = async (op, input) => { const { data } = await tools.page({ op, ...input }); if (data.error !== undefined) throw new Error(data.error); return data.value; }; const read = async (css, all) => { let out = all ? [] : ""; for (;;) { const part = await ask("read", { css: css ?? null, all, from: out.length }); if (all) out.push(...part.items); else if (part.text === null) return null; else out += part.text; if (!part.more) return out; } }; const known = Object.freeze({ open: (url) => ask("open", { url }), click: (name, nth = 0) => ask("click", { name, nth }), press: (key) => ask("press", { key }), scroll: (pixels = 800) => ask("scroll", { pixels }), wait: (ms = 500) => ask("wait", { ms }), waitFor: (css, ms = 5000) => ask("waitFor", { css, ms }), text: (css) => read(css, false), all: (css) => read(css, true), url: () => ask("url", {}) }); const page = new Proxy(known, { get(target, key) { if (typeof key !== "string" || key in target || key === "then" || key === "toJSON") return target[key]; throw new TypeError("page has no " + key + ": it has " + Object.keys(target).join(", ")); } }); const out = await (async (page) => {
 ${code}
 })(page); const said = typeof out === "string" ? out : JSON.stringify(out ?? null); const cut = said.length > ${PAGE_SCRIPT_LIMITS.returnChars}; return report((cut ? "1" : "0") + said.slice(0, ${PAGE_SCRIPT_LIMITS.returnChars})); }`;
 
