@@ -25,14 +25,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { Platform, type ScrollEvent, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  isStill,
-  landsOnRoot,
-  namesPlace,
-  overTabs,
-  STILL_PARAM,
-  withConversationUnder,
-} from "@/features/links/landing";
+import { isStill, landsOnRoot, overTabs, STILL_PARAM, withConversationUnder } from "@/features/links/landing";
+import { goesTo } from "@/features/links/place-asked";
 import { androidStackProps, needsHeaderBlur, pushAnimation, pushOnce } from "@/lib/nav";
 import { withAlpha } from "./palette";
 import { useTheme } from "./theme";
@@ -58,24 +52,11 @@ export function barTitleStyle(color: string): NativeStackNavigationOptions["head
   return ANDROID ? { color, fontFamily: "sans-serif", fontWeight: "400", fontSize: 22 } : { color };
 }
 
-const placeAsked = new Set<() => void>();
-
-/**
- * Hears that something of the app goes to one of the places at the tabs' foot by its name, as it goes. The place may be
- * the one in front already: nothing else says it was asked for.
- */
-export function onPlaceAsked(hear: () => void): () => void {
-  placeAsked.add(hear);
-  return () => {
-    placeAsked.delete(hear);
-  };
-}
-
 /** One of the router's ways to a screen, which says so when the screen is a place (`onPlaceAsked`). */
 const going =
   <A extends [href: Href, ...rest: unknown[]]>(go: (...args: A) => void) =>
   (...args: A) => {
-    if (namesPlace(args[0] as string | { pathname?: string })) for (const hear of [...placeAsked]) hear();
+    goesTo(args[0] as string | { pathname?: string });
     go(...args);
   };
 

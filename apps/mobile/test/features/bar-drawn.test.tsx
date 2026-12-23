@@ -8,6 +8,8 @@ const { BottomBar } = await import("../../src/features/tabs/BottomBar");
 const { createBarControl } = await import("../../src/features/tabs/control");
 const { useBarMotion } = await import("../../src/features/tabs/use-bar-motion");
 const { router } = await import("../../src/ui/navigation");
+const { noteWorkspaceOnScreen } = await import("../../src/features/links/on-screen");
+const { redirectSystemPath } = await import("../../app/+native-intent");
 
 const PARTS = barParts("ios", 34);
 /** A list with plenty to read, from its top. */
@@ -60,6 +62,25 @@ test("a link to the place under the search shows that place; a screen opened fro
   expect(control.get().searching).toBe(true);
   await act(async () => router.navigate("/"));
   expect(control.get().searching).toBe(false);
+});
+
+test("so does a link from outside the app", async () => {
+  const { control } = await overChats();
+  noteWorkspaceOnScreen("org-1");
+  const follow = async (path: string) => {
+    await act(async () => control.open());
+    await act(async () => {
+      redirectSystemPath({ path, initial: false });
+    });
+    return control.get().searching;
+  };
+  try {
+    expect(await follow("https://app.agentes.chat/org/org-1/home")).toBe(false);
+    expect(await follow("agenteschat://activity")).toBe(false);
+    expect(await follow("https://app.agentes.chat/org/org-1/c/geral")).toBe(true);
+  } finally {
+    noteWorkspaceOnScreen(null);
+  }
 });
 
 test("two quick taps on a place take the one being left nowhere, and one drawn on the way is never in front", async () => {

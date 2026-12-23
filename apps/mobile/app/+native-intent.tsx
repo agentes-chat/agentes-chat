@@ -2,6 +2,7 @@ import { appLinkFromUrl, liveActivityLinkHref } from "@/features/links/app-links
 import { workspaceOnScreen } from "@/features/links/on-screen";
 import { openOwnPage } from "@/features/links/own-page";
 import { rememberLink } from "@/features/links/pending";
+import { goesTo } from "@/features/links/place-asked";
 import { firstRunReturn, onboardingNow } from "@/features/onboarding/draft";
 import { SHARE_ROUTE } from "@/features/share/inbox";
 
@@ -12,7 +13,14 @@ import { SHARE_ROUTE } from "@/features/share/inbox";
  * screen opens straight away; another workspace's, or one that needs a lookup, goes through `/link`. What another app
  * shared through the system's share sheet opens "Compartilhar com…"; the agents' island, the conversation it shows.
  */
-export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string {
+export function redirectSystemPath(asked: { path: string; initial: boolean }): string {
+  const screen = screenOf(asked);
+  // The place in front, asked for under the open search: no root would come to the front to put the search away.
+  if (screen && !asked.initial) goesTo(screen);
+  return screen;
+}
+
+function screenOf({ path, initial }: { path: string; initial: boolean }): string {
   try {
     // A sign-in coming back to the first run (Android hands the browser session's return to the app as a link too):
     // the step that opened it has it already, so nothing opens.

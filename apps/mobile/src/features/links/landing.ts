@@ -9,9 +9,14 @@ export const TAB_ROOTS = ["/", "/drive", "/agents", "/activity", "/search"] as c
 /** The signed-out side's start: like the tabs, it sits at the bottom of its stack. */
 export const SIGN_IN = "/sign-in";
 
-/** `href`'s path, its query and hash left out, and its route groups (`/(main)`): a group names no place of its own. */
+/**
+ * `href`'s path: its query and hash left out, the app's scheme (`agenteschat://drive`) and its route groups (`/(main)`),
+ * which name no place of their own.
+ */
 const pathOf = (href: string | { pathname?: string }) =>
-  ((typeof href === "string" ? href : (href.pathname ?? "")).split(/[?#]/)[0] ?? "").replace(/\/\([^/]*\)/g, "") || "/";
+  ((typeof href === "string" ? href : (href.pathname ?? "")).split(/[?#]/)[0] ?? "")
+    .replace(/^[a-z][a-z\d+.-]*:\/{2,3}/i, "/")
+    .replace(/\/\([^/]*\)/g, "") || "/";
 
 /**
  * Whether `href` is a place already at the bottom of a stack (a tab's root, the sign-in): a screen leaving for it goes
