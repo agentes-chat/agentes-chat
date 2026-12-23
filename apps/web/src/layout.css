@@ -1403,7 +1403,8 @@ html:not([data-pointer]) .member-row--add:focus-visible {
   min-width: 0;
   color: var(--ink-muted);
 }
-.scope-row {
+.scope-row,
+.scope-row--fixed {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
@@ -1422,8 +1423,6 @@ html:not([data-pointer]) .member-row--add:focus-visible {
   cursor: default;
 }
 .scope-row__lead {
-  flex: none;
-  height: 1lh;
   color: var(--muted);
 }
 .list-col {

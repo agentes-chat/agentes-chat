@@ -106,7 +106,7 @@ export function RightHandPickRow({ query }: { query: string }) {
   if (!right || !listsAgent(org, right)) return null;
   if (q && !`${right.name} @${right.handle}`.toLowerCase().includes(q)) return null;
   return (
-    <div className="scope-row scope-row--fixed">
+    <div className="scope-row--fixed ac-iconline">
       <Icon name="at" size={18} className="scope-row__lead" />
       <ActorAvatar actor={{ type: "agent", id: right.id }} size="sm" name={right.name} />
       <span className="scope-row__text">
