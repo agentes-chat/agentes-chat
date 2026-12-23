@@ -20,6 +20,30 @@ index 54629aa..11b76d1 100644
          };
      }, [
          enqueue,
+diff --git a/build/native-tabs/NativeTabsView.android.js b/build/native-tabs/NativeTabsView.android.js
+index 76c7a15..7459408 100644
+--- a/build/native-tabs/NativeTabsView.android.js
++++ b/build/native-tabs/NativeTabsView.android.js
+@@ -86,15 +86,17 @@ function Screen(props) {
+         contentRenderer: contentRenderer
+     });
+     const wrappedContent = (0, _react().useMemo)(()=>{
+-        if (!options.disableAutomaticContentInsets && !tabBarHidden) {
++        if (!options.disableAutomaticContentInsets) {
+             return /*#__PURE__*/ (0, _jsxruntime().jsx)(_experimental().SafeAreaView, {
+                 // https://github.com/software-mansion/react-native-screens/issues/2662#issuecomment-2757735088
+                 collapsable: false,
+                 style: {
+                     flex: 1
+                 },
++                // agentes: kept with the bar hidden, taking no room. Without it a bar that comes back (a foldable opened)
++                // put every tab's screen under a new parent, which mounted them all again.
+                 edges: {
+-                    bottom: true
++                    bottom: !tabBarHidden
+                 },
+                 children: content
+             });
 diff --git a/build/native-tabs/NativeTabsView.shared.js b/build/native-tabs/NativeTabsView.shared.js
 index cefb047..a8087ca 100644
 --- a/build/native-tabs/NativeTabsView.shared.js
