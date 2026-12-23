@@ -9,7 +9,7 @@ defaults:
   run:
     shell: bash
 jobs:
-  apt-hit:
+  apt-fill:
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -18,7 +18,29 @@ jobs:
           - --no-install-recommends qemu-system-x86 qemu-utils genisoimage
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The first run of this pull request kept them: with no network to Ubuntu's mirror, only a real hit passes.
+      - uses: ./.github/actions/apt-packages
+        with:
+          packages: ${{ matrix.packages }}
+      - id: key
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        run: echo "key=apt-$ImageOS-$(sha256sum <<<"$PACKAGES" | cut -c1-16)-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/apt-packages
+          key: ${{ steps.key.outputs.key }}
+  apt-hit:
+    needs: apt-fill
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        packages:
+          - libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
+          - --no-install-recommends qemu-system-x86 qemu-utils genisoimage
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # With no way to Ubuntu's mirror, only a real hit passes.
       - run: echo '127.0.0.1 azure.archive.ubuntu.com archive.ubuntu.com security.ubuntu.com' | sudo tee -a /etc/hosts
       - uses: ./.github/actions/apt-packages
         with:
