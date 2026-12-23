@@ -640,9 +640,9 @@ jobs:
       - name: Database template
         run: bun packages/db/test/warm-template.ts
       # Test files run on every core, each in a process and with modules of its own (--parallel), and Bun splits them by
-      # the time each took (scripts/test-timings/backend.json): by count, the slowest shard took twice the fastest's
-      # time. A file with no time there counts as the median. Every shard keeps the times it measured (test-timings-*):
-      # to bring the split up to date, take a merge queue run's (scripts/test-timings/update.sh <run id>).
+      # the time each took (scripts/test-timings/backend.json): by count, one shard got several of the longest and took half
+      # as long again as the rest. A file with no time there counts as the median. Every shard keeps the times it measured
+      # (test-timings-*), and scripts/test-timings/update.sh brings the split up to date from several runs.
       - name: Test
         # Twice the slowest shard expected: a slow runner takes up to 1.5 times as long as another.
         timeout-minutes: 12
