@@ -106,6 +106,15 @@ opens on the web as before, one that doesn't know `?open=browser` opens its home
 there leaves the app's own steps as they were: install, "I've installed it", then its panel reads the open dialog or takes
 the code.
 
+## Addendum 2026-12-22: allowed from the chat in one click
+
+- A person's paired, unpaused browser that an agent may be given but isn't is offered by `request_permission` as
+  `personal-browser:<id>`, only on that person's own request in their DM with the agent (`browsersForRun` with
+  `granted` false). Anywhere else it isn't listed.
+- Its card is theirs alone (`ownerApprovers`, `required` and `personal`): no admin, owner role or cover decides it.
+  Allow writes the grant, the same row the Devices page writes, and the run goes on with `personal_browser`; Not now
+  leaves it off with no reason asked. Who the personal browser serves is unchanged.
+
 ## Addendum 2026-12-22: a browser belongs under the computer it runs on
 
 A browser may name one of its owner's own computers as the one it runs on (`browser_devices.machine_id`, null when

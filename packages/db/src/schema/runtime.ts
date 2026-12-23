@@ -184,7 +184,7 @@ export const agentRuns = pgTable(
      * analytics read it without decompressing the transcript; null on runs that ended before it existed.
      */
     profiles: jsonb().$type<unknown[]>(),
-    /** Model calls made so far (capped by AGENT_MAX_TOOL_TURNS, raised by it each time the run went on by itself). */
+    /** Model calls made so far (no cap: a run found stuck ends at its `stuck.endAt`). */
     turns: integer().notNull().default(0),
     /**
      * People's messages for this run that arrived while it was active (one
@@ -211,6 +211,11 @@ export const agentRuns = pgTable(
     browserProfileId: uuid(),
     browserProfileOwn: boolean(),
     browserProfileTurnAt: timestamp({ withTimezone: true }),
+    /**
+     * Another computer whose browser this run uses (`computer` on `browser_open` and `browser_do`), once the device
+     * check let it; null for the agent's own. A computer removed since makes the browser say so.
+     */
+    browserMachineId: uuid(),
     /** Bumped by the worker while it executes the run; a stale one means the worker died (recovered on boot). */
     heartbeatAt: timestamp({ withTimezone: true }),
     /**
@@ -272,7 +277,7 @@ export const agentRuns = pgTable(
     // The operator's work analytics read every workspace's runs in a range of dates.
     index().on(t.createdAt),
     index().on(t.issueId, t.createdAt),
-    // A stretch's runs, counted before an agent starts another (`stretchStop`).
+    // A stretch's runs, read by their stretch (`consultations.ts`).
     index().on(t.orgId, t.stretchId).where(sql`${t.stretchId} is not null`),
     // A computer brain's session's runs (`resolveBrain`, a cut tool call read back from an earlier run).
     index().on(t.orgId, t.brainSessionId).where(sql`${t.brainSessionId} is not null`),

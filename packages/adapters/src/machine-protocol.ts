@@ -333,6 +333,9 @@ export interface MachineSize {
 export const FORM_FACTORS = ["laptop", "desktop", "server"] as const;
 export type FormFactor = (typeof FORM_FACTORS)[number];
 
+/** The part of a computer's size that says which one it is (`runner.state.device`). */
+export type ReportedDevice = Pick<MachineSize, "model" | "formFactor">;
+
 /** A memory size as `MachineSize` says it: in GB (2^30 bytes), to 0.5. */
 export const halfGb = (bytes: number) => Math.round((bytes / 2 ** 30) * 2) / 2;
 
@@ -375,6 +378,11 @@ export interface MachineLoad {
    */
   diskParts?: DiskParts;
   /**
+   * What each agent's home holds, all kinds together (GB by agent id, one decimal, the largest `DISK_AGENTS_MAX`),
+   * measured with `diskParts`. Absent where it is, and from an older runner, as `oomKills`.
+   */
+  diskAgents?: Record<string, number>;
+  /**
    * What the agents' temporary folders hold in memory now (GB), ADR 0243: system mode on Linux. Absent from an older
    * runner: no protocol number, as `oomKills`.
    */
@@ -385,6 +393,9 @@ export interface MachineLoad {
 export const DISK_PARTS = ["projects", "apps", "agents", "caches", "system"] as const;
 export type DiskPart = (typeof DISK_PARTS)[number];
 export type DiskParts = Record<DiskPart, number>;
+
+/** The most agents `MachineLoad.diskAgents` names: the largest homes. */
+export const DISK_AGENTS_MAX = 200;
 
 /** How often the runner measures `diskParts`: `du` walks the whole disk. */
 export const DISK_PARTS_MS = 6 * 3600_000;
@@ -3070,6 +3081,13 @@ export interface BrainTurnTimings {
    * model or effort), and on `warm_mismatch` the block of its system text (the server's to name, by `warmMismatchAt`).
    */
   changed?: string[];
+  /**
+   * Before the turn's own start, which every measure below counts from: how long the computer took to make room for it
+   * (idle CLIs closing; left out when it had room at once), and in all from the server's ask to that start (the room, the
+   * agent's worker coming up).
+   */
+  roomMs?: number;
+  beforeMs?: number;
   initMs?: number;
   /**
    * Until the turn was handed to its CLI: on a process already open, the runner's own waits before it (the process's
@@ -3141,6 +3159,8 @@ export type BrainColdCause = (typeof BRAIN_COLD_CAUSES)[number];
 
 /** The measures of `BrainTurnTimings` past `warm`, each a whole number from 0 up to a day. */
 export const BRAIN_TURN_MEASURES = [
+  "roomMs",
+  "beforeMs",
   "initMs",
   "sentMs",
   "firstEventMs",
@@ -4587,6 +4607,8 @@ export interface MachineReplies {
     /** Protocol 52: the page size its browser emulates (`agentes:viewport`) after the command; absent at its own. */
     emulated?: NonNullable<BrowserViewport>;
     tabs?: BrowserTabs;
+    /** Asked on the agent's desktop, its browser runs without a window for now: nobody who watches that desktop sees it. */
+    offDesktop?: true;
   };
   /** `false`: there was no session. */
   "browser.stop": { stopped: boolean };
@@ -4606,6 +4628,7 @@ export interface MachineReplies {
     /** As `browser.act`'s, after the batch. */
     emulated?: NonNullable<BrowserViewport>;
     tabs?: BrowserTabs;
+    offDesktop?: true;
   };
   /** `false`: nothing was started (it runs or starts already, a person has the browser, or no room). */
   "browser.warm": { started: boolean; setup?: BrowserSetup };
@@ -4955,6 +4978,8 @@ export type RunnerFrame =
       maxTasks?: number;
       /** `TASK_ROOM_PROTOCOL`: the room for tasks, sent when it changed. */
       room?: TaskRoomReport;
+      /** Its model and kind of box, when they were read after `hello` went out. An older server leaves them out. */
+      device?: ReportedDevice;
     }
   /** Protocol 10: what the machine allows changed (the person granted, removed, or turned a tool on or off). */
   | { type: "access.changed"; access: RunnerAccess }
@@ -5765,11 +5790,13 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
       const paused = parsePause(f.paused);
       if (!paused) return null;
       const room = parseTaskRoom(f.room);
+      const device = parseReportedDevice(f.device);
       return {
         type: "runner.state",
         paused,
         ...(taskLimit(f.maxTasks) ? { maxTasks: f.maxTasks } : {}),
         ...(room ? { room } : {}),
+        ...(device.model || device.formFactor ? { device } : {}),
       };
     }
     case "access.changed": {
@@ -6495,8 +6522,6 @@ export function parseMachineSize(v: unknown): MachineSize | null {
   const room = parseTaskRoom(v.room);
   const cpuModel = sizeName(v.cpuModel);
   const system = sizeName(v.system);
-  const model = sizeName(v.model);
-  const formFactor = FORM_FACTORS.find((f) => f === v.formFactor);
   return {
     cpus: v.cpus,
     memoryGb: v.memoryGb,
@@ -6507,9 +6532,16 @@ export function parseMachineSize(v: unknown): MachineSize | null {
     ...(cpuModel ? { cpuModel } : {}),
     ...(inRange(v.cores, [1, v.cpus]) ? { cores: v.cores } : {}),
     ...(system ? { system } : {}),
-    ...(model ? { model } : {}),
-    ...(formFactor ? { formFactor } : {}),
+    ...parseReportedDevice(v),
   };
+}
+
+/** A computer's model and kind of box, each only when it is a sane one. */
+function parseReportedDevice(v: unknown): ReportedDevice {
+  if (!isObject(v)) return {};
+  const model = sizeName(v.model);
+  const formFactor = FORM_FACTORS.find((f) => f === v.formFactor);
+  return { ...(model ? { model } : {}), ...(formFactor ? { formFactor } : {}) };
 }
 
 /** `MachineSize.cpuModel`, `system` and `model`: one printable line of at most 80 characters, else none. */
@@ -6537,8 +6569,14 @@ export function parseMachineLoad(v: unknown): MachineLoad | null {
     ...(between(v.agentTmpRamGb, 0, 1e6) ? { agentTmpRamGb: v.agentTmpRamGb } : {}),
     ...(between(v.diskGb, 0, 1e6) ? { diskGb: v.diskGb } : {}),
     ...(isDiskParts(v.diskParts) ? { diskParts: pickDiskParts(v.diskParts) } : {}),
+    ...(isDiskAgents(v.diskAgents) ? { diskAgents: v.diskAgents } : {}),
   };
 }
+
+const isDiskAgents = (v: unknown): v is Record<string, number> =>
+  isObject(v) &&
+  Object.keys(v).length <= DISK_AGENTS_MAX &&
+  Object.entries(v).every(([id, gb]) => isAccountId(id) && between(gb, 0, 1e6));
 
 const isDiskParts = (v: unknown): v is DiskParts => isObject(v) && DISK_PARTS.every((k) => between(v[k], 0, 1e6));
 const pickDiskParts = (v: DiskParts) => Object.fromEntries(DISK_PARTS.map((k) => [k, v[k]])) as DiskParts;

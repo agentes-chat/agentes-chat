@@ -329,6 +329,12 @@ export async function pairedBrowser(db: Database, device: BrowserDeviceRow): Pro
   return pairedView(device, member, agents, name);
 }
 
+/** Whether the browser's owner may give it to `agentId`, as `updatePersonalBrowser` checks a grant. */
+export async function browserGivable(db: Database, device: BrowserDeviceRow, agentId: string) {
+  const member = await requireChangePermission(db, device.ownerUserId, device.orgId, "pair_computers");
+  return (await eligible(db, member, device.ownerUserId)).some((a) => a.id === agentId);
+}
+
 export async function updatePersonalBrowser(
   deps: BrowserDeviceDeps,
   orgId: string,
