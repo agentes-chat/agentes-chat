@@ -10191,6 +10191,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   margin-block-start: 0;
 }
 .agp-tag--dot {
+  margin-block: 2px;
   height: 18px;
   margin-left: auto;
   padding: 0 6px;
@@ -10779,11 +10780,7 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
 }
 /* Side sub-nav items are default controls of the ruler, like the sidebar's (40, r12). */
 .agp-subnav__item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--control-h-md);
-  padding: 0 10px;
+  padding: calc((var(--control-h-md) - 22px) / 2) 10px;
   border: 0;
   border-radius: var(--control-r-md);
   background: transparent;
@@ -10791,6 +10788,7 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   font: inherit;
   font-size: var(--text-sm);
   font-weight: 500;
+  line-height: 22px;
   text-align: left;
   cursor: pointer;
 }
