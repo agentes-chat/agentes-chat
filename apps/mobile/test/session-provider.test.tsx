@@ -6,8 +6,9 @@ const { keys } = await import("@agenteschat/client");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 const { render } = await import("../../../packages/ui/node_modules/@testing-library/react");
 const { SessionProvider, useSession } = await import("../src/providers/session");
-const { forgetAccount, markSignedIn, markSignedOut, rememberAccount } = await import("../src/lib/server");
+const { forgetAccount, markSignedIn, markSignedOut, rememberAccount, setServer } = await import("../src/lib/server");
 const { createApi } = await import("../src/lib/api");
+const { drafts } = await import("../src/lib/drafts");
 
 const ANA = { id: "ana", name: "Ana", email: "ana@example.com" };
 const BIA = { id: "bia", name: "Bia", email: "bia@example.com" };
@@ -74,6 +75,18 @@ test("who was last signed in opens the app at once, and is signed out with nothi
   // Signed out, a later check of the session names nobody again.
   await app.says(null, true);
   expect(app.seen()).toBe("nobody");
+});
+
+test("words left unsent wait for the person who wrote them, and whoever signs in there next finds none", async () => {
+  await setServer(HOME);
+  const app = await opened(ANA, ANA);
+  drafts.set("channel:eng", "from Ana");
+  await app.says(null);
+  await app.says(ANA);
+  expect(drafts.get("channel:eng")).toBe("from Ana");
+  await app.says(null);
+  await app.says(BIA);
+  expect(drafts.get("channel:eng")).toBe("");
 });
 
 test("the first request waits for the session kept on the phone, and goes with it", async () => {

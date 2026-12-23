@@ -97,6 +97,28 @@ describe("the words left unsent in a conversation's field", () => {
     expect([...kept.keys()]).toEqual([joao]);
   });
 
+  test("a session that ended by itself: the same person finds their words there, anyone else none", () => {
+    const { kept, state, start } = phone();
+    const at = state.place;
+    const app = start();
+    app.belongTo(at, "ana");
+    app.set(ENG, "from Ana");
+    app.flush();
+    const again = start();
+    again.belongTo(at, "ana");
+    expect(again.get(ENG)).toBe("from Ana");
+    const next = start();
+    next.belongTo(at, "joao");
+    expect(next.get(ENG)).toBe("");
+    expect(kept.size).toBe(0);
+    next.set(ENG, "from João");
+    next.flush();
+    next.belongTo(at, "joao");
+    expect(next.get(ENG)).toBe("from João");
+    next.belongTo(at, "ana");
+    expect(next.get(ENG)).toBe("");
+  });
+
   test("words typed as the account signs out aren't written back after it", async () => {
     const { kept, state, start } = phone();
     const app = start();
