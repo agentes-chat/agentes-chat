@@ -17,7 +17,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SettingsPage } from "../settings/parts";
-import { LoadFailed } from "../shared/FirstUse";
+import { LoadFailed, NoMatch } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 
 /** Opens where an agent merges with no approval card, on its own screen. */
@@ -159,12 +159,7 @@ export function MergeReposScreen({ agentId }: { agentId: string }) {
           ) : null}
           {q.trim() && shown.length === 0 ? (
             // A search that names nothing says so, and offers to clear it.
-            <>
-              <GroupedFooter>{t("common.noMatch", { q: q.trim() })}</GroupedFooter>
-              <GroupedList>
-                <GroupedRow icon="x" label={t("filters.clearSearch")} onPress={() => setQ("")} />
-              </GroupedList>
-            </>
+            <NoMatch q={q} onClear={() => setQ("")} />
           ) : null}
         </>
       )}

@@ -58,7 +58,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { Children, Fragment, isValidElement, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   type SharedValue,
   useAnimatedReaction,
@@ -76,6 +76,7 @@ import {
   type AgentLookInput,
   type BadgePresence,
   Button,
+  confirmAction,
   EmptyState,
   GROUPED_ROW,
   GroupedFooter,
@@ -401,25 +402,19 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
   // Forgetting is the list's swipe (as the system's lists delete), confirmed by a system alert that says what stays.
   const memoryAct = useMemoryAction(orgId, id);
   const forgetAsk = (m: Memory) =>
-    Alert.alert(
-      t("mobile.intentAgents.knows.forgetTitle"),
-      t("mobile.intentAgents.knows.forgetBody", agentGrammar(name)),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("mobile.intentAgents.knows.forget"),
-          style: "destructive",
-          onPress: () =>
-            memoryAct.mutate(
-              { type: "archive", id: m.id, archived: true },
-              {
-                onSuccess: () => toast({ title: t("mobile.intentAgents.fix.forgotten"), agentId: id }),
-                onError: failed,
-              },
-            ),
-        },
-      ],
-    );
+    confirmAction({
+      title: t("mobile.intentAgents.knows.forgetTitle"),
+      text: t("mobile.intentAgents.knows.forgetBody", agentGrammar(name)),
+      action: t("mobile.intentAgents.knows.forget"),
+      onConfirm: () =>
+        memoryAct.mutate(
+          { type: "archive", id: m.id, archived: true },
+          {
+            onSuccess: () => toast({ title: t("mobile.intentAgents.fix.forgotten"), agentId: id }),
+            onError: failed,
+          },
+        ),
+    });
 
   // "Chat" and "Ask for access": a conversation already known here opens on the tap; else the server opens it while
   // the button spins, and a second tap meanwhile does nothing. Pushed over the profile, which back returns to (the
@@ -1361,21 +1356,19 @@ function GivenRules({ agentId, name, rightHand }: { agentId: string; name: strin
       </>
     ) : null;
   const ask = (m: Memory) =>
-    Alert.alert(t("mobile.intentAgents.knows.ruleTitle"), t("mobile.intentAgents.knows.ruleBody", agentGrammar(name)), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("mobile.intentAgents.knows.ruleRemove"),
-        style: "destructive",
-        onPress: () =>
-          remove.mutate(
-            { type: "archive", id: m.id, archived: true },
-            {
-              onSuccess: () => toast({ title: t("agentPage.memory.ruleRemoved"), agentId }),
-              onError: failed,
-            },
-          ),
-      },
-    ]);
+    confirmAction({
+      title: t("mobile.intentAgents.knows.ruleTitle"),
+      text: t("mobile.intentAgents.knows.ruleBody", agentGrammar(name)),
+      action: t("mobile.intentAgents.knows.ruleRemove"),
+      onConfirm: () =>
+        remove.mutate(
+          { type: "archive", id: m.id, archived: true },
+          {
+            onSuccess: () => toast({ title: t("agentPage.memory.ruleRemoved"), agentId }),
+            onError: failed,
+          },
+        ),
+    });
   return (
     <>
       <GroupedHeader
@@ -1586,28 +1579,22 @@ export function MemoryFix({
     );
   // Asked first, as the profile's swipe asks: the agent stops using it at once.
   const forget = () =>
-    Alert.alert(
-      t("mobile.intentAgents.knows.forgetTitle"),
-      t("mobile.intentAgents.knows.forgetBody", agentGrammar(agentName)),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("mobile.intentAgents.knows.forget"),
-          style: "destructive",
-          onPress: () =>
-            action.mutate(
-              { type: "archive", id: m.id, archived: true },
-              {
-                onSuccess: () => {
-                  toast({ title: t("mobile.intentAgents.fix.forgotten"), agentId });
-                  onDone();
-                },
-                onError: failed,
-              },
-            ),
-        },
-      ],
-    );
+    confirmAction({
+      title: t("mobile.intentAgents.knows.forgetTitle"),
+      text: t("mobile.intentAgents.knows.forgetBody", agentGrammar(agentName)),
+      action: t("mobile.intentAgents.knows.forget"),
+      onConfirm: () =>
+        action.mutate(
+          { type: "archive", id: m.id, archived: true },
+          {
+            onSuccess: () => {
+              toast({ title: t("mobile.intentAgents.fix.forgotten"), agentId });
+              onDone();
+            },
+            onError: failed,
+          },
+        ),
+    });
   return (
     <>
       <SheetTitle title={heading} />
