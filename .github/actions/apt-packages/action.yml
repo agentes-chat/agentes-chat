@@ -19,19 +19,19 @@ runs:
       with:
         path: ~/apt-packages
         key: ${{ steps.key.outputs.key }}
-    # The kept files are for this very version of the runner's image, so nothing is missing from them. Were it so, they
-    # are downloaded as if none had been kept.
+    # The kept files are for this very version of the runner's image, so nothing is missing from them, and dpkg, unlike
+    # apt, never looks for them on the mirror. Were something missing, all are downloaded as if none had been kept.
     - shell: bash
       env:
         PACKAGES: ${{ inputs.packages }}
         KEPT: ${{ steps.kept.outputs.cache-hit }}
       run: |
         # shellcheck disable=SC2086 # PACKAGES is a list
-        if [ "$KEPT" = true ] && sudo apt-get install -y -qq --no-install-recommends ~/apt-packages/*.deb > /dev/null; then exit 0; fi
+        if [ "$KEPT" = true ] && sudo dpkg -i ~/apt-packages/*.deb > /dev/null; then exit 0; fi
         sudo apt-get update -qq
         mkdir -p ~/apt-packages/partial
         # shellcheck disable=SC2086
-        sudo apt-get install -y -qq -o Dir::Cache::archives="$HOME/apt-packages" -o APT::Keep-Downloaded-Packages=true $PACKAGES > /dev/null
+        sudo apt-get install -y -qq --fix-broken -o Dir::Cache::archives="$HOME/apt-packages" -o APT::Keep-Downloaded-Packages=true $PACKAGES > /dev/null
         sudo rm -rf ~/apt-packages/partial ~/apt-packages/lock
         sudo chown -R "$USER" ~/apt-packages
     - if: github.ref == 'refs/heads/main' && steps.kept.outputs.cache-hit != 'true'
