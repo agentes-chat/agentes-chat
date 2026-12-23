@@ -223,8 +223,35 @@ index 28b0c28..7ba8dc4 100644
    }
  
    func updateMenu() {
+diff --git a/ios/LinkPreview/LinkPreviewNativePreviewView.swift b/ios/LinkPreview/LinkPreviewNativePreviewView.swift
+index 951540c..0c97f54 100644
+--- a/ios/LinkPreview/LinkPreviewNativePreviewView.swift
++++ b/ios/LinkPreview/LinkPreviewNativePreviewView.swift
+@@ -2,8 +2,22 @@ import ExpoModulesCore
+ 
+ class NativeLinkPreviewContentView: RouterViewWithLogger {
+   var preferredContentSize: CGSize = .zero
++  // agentes: the preferred size this view last heard its real size for.
++  private var sizedFor: CGSize?
+ 
+   func setInitialSize(bounds: CGRect) {
++    sizedFor = preferredContentSize
+     self.setShadowNodeSize(Float(bounds.width), height: Float(bounds.height))
+   }
++
++  // agentes: the content is drawn as UIKit asks for the menu, and its size comes only once the preview has appeared.
++  // Laid out with none it was as tall as what it holds, and Fabric gave the view that height, so the size read later
++  // was wrong too: the first look at a conversation, which opens at its end, stopped short of it. The size asked for
++  // stands until the real one comes.
++  func setExpectedSize() {
++    guard preferredContentSize.width > 0, preferredContentSize.height > 0, sizedFor != preferredContentSize else {
++      return
++    }
++    self.setShadowNodeSize(Float(preferredContentSize.width), height: Float(preferredContentSize.height))
++  }
+ }
 diff --git a/ios/LinkPreview/LinkPreviewNativeView.swift b/ios/LinkPreview/LinkPreviewNativeView.swift
-index 1b7d9be..9e49da6 100644
+index 1b7d9be..b67c68d 100644
 --- a/ios/LinkPreview/LinkPreviewNativeView.swift
 +++ b/ios/LinkPreview/LinkPreviewNativeView.swift
 @@ -1,11 +1,17 @@
@@ -269,7 +296,7 @@ index 1b7d9be..9e49da6 100644
          }
          super.unmountChildComponentView(child, index: index)
        } else {
-@@ -113,7 +122,16 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+@@ -113,8 +122,18 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
      _ interaction: UIContextMenuInteraction,
      configurationForMenuAtLocation location: CGPoint
    ) -> UIContextMenuConfiguration? {
@@ -285,9 +312,11 @@ index 1b7d9be..9e49da6 100644
 +    isPressMenus = false
 +    pressWatcher.forgetFinger()
      linkPreviewNativeNavigation.beginInteraction()
++    preview?.setExpectedSize()
      onWillPreviewOpen()
      return UIContextMenuConfiguration(
-@@ -132,6 +150,9 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+       identifier: nil,
+@@ -132,6 +151,9 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
      configuration: UIContextMenuConfiguration,
      highlightPreviewForItemWithIdentifier identifier: any NSCopying
    ) -> UITargetedPreview? {
@@ -297,7 +326,7 @@ index 1b7d9be..9e49da6 100644
      if let superview, let directChild {
        let triggerView: UIView =
          (directChild as? LinkPreviewIndirectTriggerProtocol)?.indirectTrigger ?? directChild
-@@ -148,6 +169,14 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+@@ -148,6 +170,14 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
      return nil
    }
  
@@ -312,7 +341,7 @@ index 1b7d9be..9e49da6 100644
    func contextMenuInteraction(
      _ interaction: UIContextMenuInteraction,
      willDisplayMenuFor configuration: UIContextMenuConfiguration,
-@@ -156,6 +185,13 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+@@ -156,6 +186,13 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
      // This happens when preview starts to become visible.
      // It is not yet fully extended at this moment though
      self.onDidPreviewOpen()
@@ -326,7 +355,7 @@ index 1b7d9be..9e49da6 100644
      animator?.addCompletion {
        // This happens around a second after the preview is opened and thus gives us no real value
        // User could have already interacted with preview beforehand
-@@ -167,6 +203,7 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+@@ -167,6 +204,7 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
      willEndFor configuration: UIContextMenuConfiguration,
      animator: UIContextMenuInteractionAnimating?
    ) {
@@ -334,7 +363,7 @@ index 1b7d9be..9e49da6 100644
      onPreviewWillClose()
      animator?.addCompletion { [weak self] in
        self?.onPreviewDidClose()
-@@ -194,9 +231,58 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+@@ -194,9 +232,58 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
      }
    }
  
@@ -395,7 +424,7 @@ index 1b7d9be..9e49da6 100644
    // still active and UIKit delivers touchesCancelled after this returns — resetting first
    // desyncs the touch registry (NSAssert in -[RCTSurfaceTouchHandler _updateTouches:]).
    private func cancelReactNativeTouches() {
-@@ -249,6 +335,53 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+@@ -249,6 +336,53 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
    }
  }
  
