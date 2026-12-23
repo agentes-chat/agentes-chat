@@ -21,6 +21,7 @@ import {
   type,
   words,
 } from "../render";
+import { longWork } from "./fixtures";
 
 const { ChatScreen } = await import("../../src/features/chat/ChatScreen");
 const { RealtimeProvider } = await import("../../src/providers/realtime");
@@ -278,6 +279,19 @@ test("an agent my message named that won't answer me: a line in my language, and
   expect(thinking()).toBe(0);
   expect(words()).toContain("Ada isn't replying to anyone right now.");
   expect(words()).not.toContain("As the server says it");
+});
+
+test("work in the background whose card is further up: the conversation still ends on who is at it", async () => {
+  const state = seedState();
+  const ada = { type: "agent", id: ADA_ID } as const;
+  const card = message({ id: "m-card", author: ada, body: "On it." });
+  card.longWork = longWork({ agentId: ADA_ID, channelId: ENG_ID, anchorMessageId: card.id });
+  state.messages.push(card);
+  await openChat({ state });
+  expect(on().queryByText("working…")).toBeNull();
+  state.messages.push(message({ body: "Thanks" }));
+  await openChat({ state });
+  expect(on().getByText("working…")).toBeTruthy();
 });
 
 test("an agent at work: one line with its step and the one stop, its name where the bar doesn't say it; Send held stops it too", async () => {

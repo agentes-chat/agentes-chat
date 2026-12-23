@@ -159,7 +159,8 @@ function WorkFooter() {
   const away = useFooterAway();
   const box = useRef<ComponentRef<typeof View>>(null);
   const under = useRef<ComponentRef<typeof View>>(null);
-  const entries = line ? workingEntries(line.runs, line.consults, String) : [];
+  // Who the line speaks for, as it counts them itself (`WorkingLine`): long work whose card is further up too.
+  const entries = line ? workingEntries([...(line.works ?? []), ...line.runs], line.consults, String) : [];
   const works = entries.length > 0;
   // The line as it last had work: what shows while it leaves.
   const last = useRef(line);
