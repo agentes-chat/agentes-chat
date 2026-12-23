@@ -1,6 +1,6 @@
 import {
   type CallMeetingCard,
-  cacheMessageMeta,
+  cacheCallMeeting,
   type Message,
   type OrgSummary,
   useApi,
@@ -8,6 +8,7 @@ import {
   useMessages,
 } from "@agenteschat/client";
 import {
+  callMeetingOf,
   callRecapOf,
   MEETING_PLATFORMS,
   meetingClock,
@@ -45,13 +46,27 @@ export function MeetingCard({
   card,
   time,
 }: {
-  message: Pick<Message, "id" | "channelId">;
+  message: Pick<Message, "id" | "channelId" | "createdAt">;
   card: CallMeetingCard;
   /** Posted with no sender: its time is its head's. */
   time?: string;
 }) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
+  const api = useApi();
+  const qc = useQueryClient();
+  // Its events alone move the card, and what the conversation catches up on is new messages: while it is live it is read
+  // as it shows and after each reconnect, or one whose end was missed would run its clock on.
+  useQuery({
+    queryKey: ["org", org.id, "meeting", card.meetingId],
+    queryFn: async () => {
+      const meeting = await api.calls.meeting(org.id, card.meetingId);
+      cacheCallMeeting(qc, org.id, { channelId: message.channelId, messageId: message.id, meeting });
+      return meeting;
+    },
+    enabled: card.state !== "ended",
+    staleTime: 0,
+  });
   const platform = MEETING_PLATFORMS[card.platform];
   const title = `Lodi · ${platform.name}`;
   const asking = card.state === "starting" || card.state === "waiting";
@@ -77,8 +92,8 @@ export function MeetingCard({
           {t(card.platform === "meet" ? "callMeeting.admitMeet" : "callMeeting.admitTeams")}
         </p>
       )}
-      {card.state === "in" && card.shown && <Shown shown={card.shown} />}
-      {can(org, "post") && <Ways org={org} me={me.user.id} message={message} card={card} />}
+      {card.state === "in" && card.shown && <Shown key={card.shown.id} shown={card.shown} />}
+      <Ways org={org} me={me.user.id} message={message} card={card} />
     </Card>
   );
 }
@@ -133,7 +148,7 @@ function Ways({
 }: {
   org: OrgSummary;
   me: string;
-  message: Pick<Message, "id" | "channelId">;
+  message: Pick<Message, "id" | "channelId" | "createdAt">;
   card: CallMeetingCard;
 }) {
   const { t } = useTranslation();
@@ -145,11 +160,13 @@ function Ways({
   const [copied, setCopied] = useState(false);
   const now = useNow(card.againUntil ? 60_000 : false);
   // What the conversation already holds: the recap is posted in it as the meeting ends.
-  const recap = useMessages(org.id, message.channelId, false).data?.find(
-    (m) => callRecapOf(m.meta)?.callId === card.callId,
-  );
+  const said = useMessages(org.id, message.channelId, false).data;
+  const recap = said?.find((m) => callRecapOf(m.meta)?.callId === card.callId);
+  // Lodi was sent to a meeting from here again since: that card is where it goes on, and this one asks for no link.
+  const later = said?.some((m) => m.createdAt > message.createdAt && callMeetingOf(m.meta));
   const act = useMutation({
-    mutationFn: (what: Act) =>
+    // Where it was pressed: a refusal said in one state is no word on the next.
+    mutationFn: ({ what }: { what: Act; state: CallMeetingCard["state"] }) =>
       what === "leave"
         ? api.calls.leaveMeeting(org.id, card.meetingId)
         : what === "again"
@@ -158,26 +175,27 @@ function Ways({
     onSuccess: (next) => {
       // Asked again is a meeting of its own, with a card of its own.
       if (next.meetingId === card.meetingId)
-        cacheMessageMeta(qc, org.id, message.channelId, message.id, () => ({ callMeeting: next }));
+        cacheCallMeeting(qc, org.id, { channelId: message.channelId, messageId: message.id, meeting: next });
     },
   });
   const press = (what: Act) => ({
     size: "sm" as const,
-    loading: act.isPending && act.variables === what,
+    loading: act.isPending && act.variables.what === what,
     disabled: act.isPending,
-    onClick: () => act.mutate(what),
+    onClick: () => act.mutate({ what, state: card.state }),
   });
   const way = meetingWay(card, { me, now, recap: Boolean(recap && actions?.jumpTo) });
-  const asked = act.isSuccess && act.variables === "again";
+  const asked = act.isSuccess && act.variables.what === "again";
+  // Someone who only reads here takes nothing out of a meeting and sends nothing.
+  const writes = can(org, "post");
+  const reads = way === "recap" || way === "setting";
   const button =
-    way === "cancel" ? (
+    asked || (later && way === "link") || !(writes || reads) ? null : way === "cancel" ? (
       <Button {...press("leave")}>{t("common.cancel")}</Button>
     ) : way === "leave" ? (
       <Button {...press("leave")}>{t("call.leave")}</Button>
     ) : way === "again" ? (
-      asked ? null : (
-        <Button {...press("again")}>{t("callMeeting.askAgain")}</Button>
-      )
+      <Button {...press("again")}>{t("callMeeting.askAgain")}</Button>
     ) : way === "setting" ? (
       <Button size="sm" icon="copy" onClick={() => void copyText(TEAMS_BOTS_SETTING, () => setCopied(true))}>
         {copied ? t("common.copied") : t("callMeeting.copySetting")}
@@ -191,10 +209,10 @@ function Ways({
         {t("callMeeting.anotherLink")}
       </Button>
     ) : null;
-  const showing = card.state === "in" && card.shown;
+  const showing = writes && card.state === "in" && card.shown;
   return (
     <>
-      {act.isError && (
+      {act.isError && act.variables.state === card.state && (
         <Notice tone="warn" icon="alert">
           {errorText(t, act.error)}
         </Notice>

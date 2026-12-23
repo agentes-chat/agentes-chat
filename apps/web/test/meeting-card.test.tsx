@@ -10,7 +10,7 @@ import {
   MEETING_REASONS,
   type Message,
 } from "@agenteschat/client";
-import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, NOW, ORG_ID, seedState } from "./fake-api";
 import { fakeVoiceCalls } from "./fakes/calls";
 import { renderApp, screen, settle } from "./render";
@@ -71,7 +71,15 @@ async function open(
     await act(async () => socket.push({ type: "event", channelId: ENG_ID, event }));
     await settle(4);
   };
-  return { state, api, change };
+  /** The connection drops with what happens meanwhile unheard, and comes back. */
+  const drop = async () => {
+    const was = r.sockets.last();
+    await act(async () => was.drop());
+    await waitFor(() => expect(r.sockets.last()).not.toBe(was), { timeout: 3000 });
+    await act(async () => r.sockets.last().open());
+    await settle(4);
+  };
+  return { state, api, change, drop };
 }
 const cards = () => screen().getAllByRole("region", { name: /^Lodi · / });
 const only = () => screen().getByRole("region", { name: /^Lodi · / });
@@ -80,6 +88,7 @@ const press = async (name: string) => {
   await act(async () => fireEvent.click(button(name)));
   await settle(4);
 };
+const status = () => within(only()).getByRole("status").textContent;
 const names = (el = only()) =>
   within(el)
     .queryAllByRole("button")
@@ -88,8 +97,7 @@ const asked = (state: State) => state.calls.filter((c) => c.method.startsWith("c
 
 describe("an outside meeting's card", () => {
   test("one card follows the meeting: on the way, at the door, in, showing a file, over", async () => {
-    const { change } = await open([card()]);
-    const status = () => within(only()).getByRole("status").textContent;
+    const { change } = await open([card({ stateAt: ago(4) })]);
     const clock = () =>
       only().querySelector(".call-meeting__state time, .call-meeting__state > :last-child")?.textContent;
     expect(status()).toBe("O Lodi está a caminho");
@@ -155,16 +163,28 @@ describe("an outside meeting's card", () => {
     expect(only().querySelector(".ac-notice")).toBeNull();
   });
 
+  test("a card Lodi was sent out again after asks for no link any more", async () => {
+    const { change } = await open([ended("sign_in_needed"), card({ meetingId: "meet-2" })], (s) => {
+      const last = s.messages.at(-1);
+      if (last) last.createdAt = new Date(NOW.getTime() + 60_000).toISOString();
+    });
+    expect(cards().map((el) => names(el))).toEqual([[], ["Cancelar"]]);
+    // It still leads to what is its own.
+    await change(ended("bots_blocked", { platform: "teams" }));
+    expect(names(cards()[0])).toEqual(["Copiar o nome da opção"]);
+  });
+
   test("nobody let Lodi in: who sent it asks again, once; anyone else sends another link", async () => {
     const later = new Date(Date.now() + 3_600_000).toISOString();
-    const { state } = await open([ended("not_admitted", { againUntil: later })], (s) => {
+    const { state, change } = await open([ended("not_admitted", { againUntil: later })], (s) => {
       if (s.me) s.me.user.id = "u-joao";
     });
     expect(names()).toEqual(["Pedir de novo"]);
     await press("Pedir de novo");
     expect(asked(state).at(-1)).toMatchObject({ method: "calls.meetingAgain", args: ["meet-1"] });
-    // The new asking has a card of its own: this one stays as it ended, with nothing to press twice.
-    expect(within(only()).getByRole("status").textContent).toContain("Ninguém");
+    // The new asking has a card of its own: this one stays as it ended, with nothing to press, its link gone too.
+    await change(ended("not_admitted"));
+    expect(status()).toContain("Ninguém");
     expect(names()).toEqual([]);
   });
 
@@ -235,6 +255,55 @@ describe("an outside meeting's card", () => {
     });
     expect(names()).toEqual([]);
     expect(within(only()).getByRole("status").textContent).toBe("O Lodi está na reunião");
+  });
+
+  test("an end that never reached this tab: the card is read again once the connection is back", async () => {
+    const { state, api, drop } = await open([inside()], (s) => {
+      // The conversation went on since: what it reads again is what came after this.
+      const since = new Date(NOW.getTime() + 60 * 60_000).toISOString();
+      s.messages.push({ ...message("m-since", {}), body: "E o orçamento?", createdAt: since });
+    });
+    const read = api.calls.meeting;
+    api.calls.meeting = async (...args) => {
+      await new Promise((done) => setTimeout(done, 20)); // its own answer, not the conversation's
+      return read(...args);
+    };
+    // Read whole once while it is open: from then on a short drop brings only what is newer than its last message.
+    await drop();
+    expect(names()).toEqual(["Sair"]);
+    const over = ended("alone", { stateAt: ago(0) });
+    if (state.voiceCalls?.meetings) state.voiceCalls.meetings["meet-1"] = over;
+    state.messages = state.messages.map((m) =>
+      m.id === "m-meet-1" ? message(m.id, { bodyCode: "call_meeting", callMeeting: over }) : m,
+    );
+    await drop();
+    await waitFor(() => expect(status()).toBe("Todo mundo saiu, então o Lodi saiu também"), { timeout: 3000 });
+    expect(only().querySelector(".call-clock")).toBeNull();
+  });
+
+  test("an answer slower than the meeting's end doesn't put Lodi back in it, and an old refusal goes with its state", async () => {
+    const { state, api, change } = await open([inside({ shown: { kind: "file", id: "gone" } })]);
+    const calls = state.voiceCalls;
+    if (!calls) throw new Error("no calls");
+    calls.meetingRefuses = "meeting.busy";
+    await press("Sair");
+    expect(only().querySelector(".ac-notice")).not.toBeNull();
+    calls.meetingRefuses = undefined;
+    const answer = api.calls.showInMeeting;
+    let go = () => {};
+    api.calls.showInMeeting = async (...args) => {
+      const late = await answer(...args);
+      await new Promise<void>((done) => {
+        go = done;
+      });
+      return late;
+    };
+    await press("Parar de mostrar");
+    await change(ended("removed", { joinedAt: ago(5), stateAt: ago(0) }));
+    await act(async () => go());
+    await settle(4);
+    expect(status()).toBe("O Lodi foi removido");
+    expect(only().querySelector(".ac-notice")).toBeNull();
   });
 
   test("a live outside meeting is nobody's call to join from here", async () => {
