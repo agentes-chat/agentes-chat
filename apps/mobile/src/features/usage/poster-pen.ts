@@ -4,7 +4,6 @@ import {
   ClipOp,
   ColorType,
   FilterMode,
-  loadData,
   MipmapMode,
   type SkImage,
   Skia,
@@ -13,9 +12,11 @@ import {
   type SkTypeface,
   type SkTypefaceFontProvider,
 } from "@shopify/react-native-skia";
+import { File, Paths } from "expo-file-system";
 import { Platform } from "react-native";
 import { asCtx, compile, RecordingContext, withAlpha } from "@/agent/recorder";
 import { buildPath, replay } from "@/agent/skia-ctx";
+import { fileUri } from "@/lib/push-payload";
 
 /*
  * The usage pictures' pen (`@agenteschat/ui/usage/pen`) on a Skia surface: the phone's `canvas-pen.ts`. Their words are
@@ -28,10 +29,8 @@ const SYSTEM: Record<"sans" | "mono", { family: string; weights: readonly number
   sans: { family: IOS ? "System" : "sans-serif", weights: [400, 600, 700] },
   mono: { family: IOS ? "Menlo" : "monospace", weights: [500, 700] },
 };
-const OWN: Record<"dot" | "brand", number> = {
-  dot: require("../../../assets/fonts/Doto-Rond100-SemiBold.ttf"),
-  brand: require("../../../assets/fonts/FunnelDisplay-Light.ttf"),
-};
+/** The app's own fonts, as it carries them (`app.config.ts`). */
+const OWN = { dot: "Doto-Rond100-SemiBold.ttf", brand: "FunnelDisplay-Light.ttf" } as const;
 
 /** A face's name in the provider: one per weight, so nothing guesses which one is meant. */
 function faceOf(font: PenFont, weight: number) {
@@ -52,12 +51,11 @@ export function penFaces(): Promise<SkTypefaceFontProvider> {
           system.matchFamilyStyle(family, { weight, width: 5, slant: 0 }) as SkTypeface,
           `${font}-${weight}`,
         );
-    await Promise.all(
-      Object.entries(OWN).map(async ([font, file]) => {
-        const face = await loadData(file, (data) => Skia.Typeface.MakeFreeTypeFaceFromData(data));
-        if (face) provider.registerFont(face, font);
-      }),
-    );
+    for (const [font, name] of Object.entries(OWN)) {
+      const file = IOS ? new File(fileUri(Paths.bundle.uri), name) : new File(Paths.bundle, "fonts", name);
+      const face = Skia.Typeface.MakeFreeTypeFaceFromData(Skia.Data.fromBytes(await file.bytes()));
+      if (face) provider.registerFont(face, font);
+    }
     return provider;
   })();
   return loaded;

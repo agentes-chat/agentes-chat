@@ -26,7 +26,7 @@ mock.module("@tanstack/react-query", () => ({ ...query }));
 plugin({
   name: "phone-assets",
   setup(build) {
-    build.onLoad({ filter: /apps\/mobile\/assets\/.*\.(png|jpg|ttf)$/ }, ({ path }) => ({
+    build.onLoad({ filter: /apps\/mobile\/assets\/.*\.(png|jpg)$/ }, ({ path }) => ({
       contents: `export default ${JSON.stringify(path)}`,
       loader: "js",
     }));
@@ -1156,7 +1156,6 @@ standIn("@shopify/react-native-skia", () => ({
   Canvas: nothing,
   ...Object.fromEntries([...SKIA, ...SKIA_MORE].map((name) => [name, nothing])),
   ...inertAll([...SKIA_VALUES, ...SKIA_ENUMS, "makeImageFromView", "usePathValue"]),
-  loadData: async () => null,
 }));
 const SVG = ["Path", "Rect", "G", "Defs", "Circle", "ClipPath", "Line", "Ellipse", "Polygon", "LinearGradient", "Stop"];
 standIn("react-native-svg", () => ({
@@ -1551,7 +1550,7 @@ class File {
 standIn("expo-file-system", () => ({
   Directory,
   File,
-  Paths: only("Paths", { cache: { uri: "cache" }, document: { uri: "documents" } }),
+  Paths: only("Paths", { cache: { uri: "cache" }, document: { uri: "documents" }, bundle: { uri: "app" } }),
 }));
 standIn("expo-sharing", () => ({
   isAvailableAsync: async () => true,
