@@ -873,7 +873,8 @@ describe("Rotinas", () => {
     );
     const pr = routineRow("Revisar PR aberto");
     expect(pr.textContent).toContain("PR aberto no GitHub");
-    expect(pr.textContent).toMatch(/Espera/);
+    // It waits on something other than the clock: no next run to say.
+    expect(pr.querySelector(".routine-row__next")?.textContent).toBe("");
     // Paused ones are last, and muted.
     const rows = [...document.querySelectorAll(".routines-list > li")];
     const monthly = routineRow("Relatório mensal de reviews");

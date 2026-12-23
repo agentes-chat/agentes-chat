@@ -785,13 +785,15 @@ function RoutineRow({
   const showState = (!done && routineStateWords(r).tone === "waiting") || r.state === "usage_paused";
   const trouble = mailTrouble(r);
   const line = nextLine(r, now);
-  // Beside the other rows' times, a time says its day; what isn't a time keeps its words.
+  // Beside the other rows' times, a time says its day; what waits on something other than the clock has none.
   const next =
     (line.kind === "hours" || line.kind === "at") && r.nextRunAt
       ? itemWhen(t, i18n.language, { kind: "reminder", start: new Date(r.nextRunAt), end: now, allDay: false }, now)
       : line.kind === "minutes"
         ? upperFirst(t("format.inMinutes", { count: line.minutes }), i18n.language)
-        : nextText(r, now);
+        : line.kind === "email" || line.kind === "event" || line.kind === "webhook"
+          ? ""
+          : nextText(r, now);
   const entries = (): MenuEntry[] => [
     ...(r.canManage && !reminder && (stoppable || !fired)
       ? ([
