@@ -65,6 +65,7 @@ import { ConsultPairRow } from "../ConsultGroup";
 import { DATE_PILL_IDLE_MS, DatePill } from "../DatePill";
 import { composerLift } from "../dock-height";
 import { EventLine } from "../EventLine";
+import { windowBox } from "../hold/useMessageHold";
 import { IssueTakenLine } from "../issue-work";
 import { createLineFace } from "../line-leaves";
 import type { ListEnd } from "../list-end";
@@ -95,7 +96,7 @@ import { StoppedRunsContext, StopsMovedOnContext } from "../stopped-runs";
 import { SwipeTimeFrame } from "../swipe-time";
 import { JumpToMessageContext } from "../WorkLine";
 import { ChatMessage, type RowHands } from "./ChatMessage";
-import { ENTER } from "./constants";
+import { ENTER, UNDER_BAR_FADE } from "./constants";
 import { createValueStore, useLatest, useValueOf, type ValueStore } from "./hooks";
 import { type ListBox, placingEnd, REACH_LAST, REACH_SETTLED, reachOf, showsBar, whenIdle } from "./reach";
 import {
@@ -1066,6 +1067,11 @@ export function ChatList({
   );
   // On a page that names who speaks, a reply starts with the face its working line had, in the same place.
   const sameFace = page && rowLook.faces && rowLook.names;
+  // Where the rows go under the bar: into its soft edge, or cut in one point where nothing is drawn over them.
+  const edgeOf = useLatest(async () => {
+    const frame = await windowBox(listFrame.current);
+    return frame && { at: frame.y + (hasPin ? 0 : headerHeight), reach: topEdge ? UNDER_BAR_FADE : 1 };
+  });
 
   const renderItem = useCallback(
     ({ item }: { item: Row }) => {
@@ -1169,6 +1175,7 @@ export function ChatList({
               lineReceipt={item.message.id === receiptId ? receipt : undefined}
               connectInline={connectInline}
               offer={item.message.id === offerAt}
+              edgeOf={edgeOf}
               hands={hands}
             />
           );
@@ -1200,6 +1207,7 @@ export function ChatList({
       linkThreads,
       replying,
       offerAt,
+      edgeOf,
       hands,
       dir,
       dayLine,

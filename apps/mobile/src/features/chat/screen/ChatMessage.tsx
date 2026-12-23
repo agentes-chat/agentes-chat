@@ -11,6 +11,7 @@ import { FanStrip } from "../../queue/parts";
 import { useColors } from "../../shared/hooks";
 import { AgentReceiptLine, EveryoneLine } from "../AgentReceipts";
 import { OpenedMessagesContext } from "../ClippedMessage";
+import type { HoldEdge } from "../hold/logic";
 import { HoldPartsContext } from "../hold/store";
 import { useMessageHold } from "../hold/useMessageHold";
 import { keepOpen } from "../kept-sizes";
@@ -69,6 +70,7 @@ export const ChatMessage = memo(function ChatMessage({
   lineReceipt,
   connectInline,
   offer,
+  edgeOf,
   hands,
 }: {
   item: MessageItem;
@@ -100,6 +102,8 @@ export const ChatMessage = memo(function ChatMessage({
   connectInline: boolean;
   /** The notifications' offer under it. */
   offer: boolean;
+  /** Where the rows go under the bar, read as one is held. */
+  edgeOf: () => Promise<HoldEdge | null>;
   hands: RowHands;
 }) {
   const m = item.message;
@@ -156,7 +160,7 @@ export const ChatMessage = memo(function ChatMessage({
   );
   // Held still, it lifts over the conversation (ADR 0310). A message still on its way is held too: its menu holds
   // what works before the server has it.
-  const hold = useMessageHold({ context: menu, mine: m.author.id === meId });
+  const hold = useMessageHold({ context: menu, mine: m.author.id === meId, edgeOf });
   // A routine's earlier report of the day is a line (`stackReports`), under the same hold and the same swipe.
   const row =
     item.stack === "first" || item.stack === "line" ? (

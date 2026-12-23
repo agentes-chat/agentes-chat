@@ -26,6 +26,7 @@ import {
   HOLD_DELAY,
   HOLD_TALL,
   type HoldBox,
+  type HoldEdge,
   type HoldPress,
   holdLiftOf,
   movedPast,
@@ -52,7 +53,7 @@ import {
 } from "./store";
 
 /** Where a view is drawn in the window, or null when it isn't laid out. */
-const windowBox = (view: NativeView | null) =>
+export const windowBox = (view: NativeView | null) =>
   new Promise<HoldBox | null>((resolve) => {
     if (!view) {
       resolve(null);
@@ -92,7 +93,16 @@ function pressIn(turn: number, shown: SharedValue<number>, scale: number, x: num
  * A finger that moves before the hold fails it at once (the system's own allowance, 10 points), so a scroll and a
  * swipe to answer start as before; the swipe waits for that (`SwipeReply`'s `waitFor`).
  */
-export function useMessageHold({ context, mine }: { context: MessageActionsContext; mine: boolean }) {
+export function useMessageHold({
+  context,
+  mine,
+  edgeOf,
+}: {
+  context: MessageActionsContext;
+  mine: boolean;
+  /** Where the conversation's rows go under its bar now. */
+  edgeOf: () => Promise<HoldEdge | null>;
+}) {
   const { t } = useTranslation();
   const meId = useRowMeId();
   const dir = useRowDirectory();
@@ -154,6 +164,7 @@ export function useMessageHold({ context, mine }: { context: MessageActionsConte
       const m = context.message;
       const tall = frame.height > Dimensions.get("window").height * HOLD_TALL;
       const image = tall ? null : await snapshotOf(rowRef).catch(() => null);
+      const edge = await edgeOf();
       const words = plainLines(textOrMedia(t, m.body, m.meta))
         .slice(0, PREVIEW_LINES)
         .join("\n");
@@ -176,6 +187,7 @@ export function useMessageHold({ context, mine }: { context: MessageActionsConte
           mine,
           emptyTop: top.current,
         }),
+        edge,
         mine,
         album: album.current,
         meId,

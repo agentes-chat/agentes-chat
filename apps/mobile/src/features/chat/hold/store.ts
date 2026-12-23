@@ -13,7 +13,7 @@ import { makeMutable, type SharedValue } from "react-native-reanimated";
 import type { FileRef } from "../../files/logic";
 import type { Directory } from "../../shared/hooks";
 import type { MessageActionsContext } from "../sheets";
-import type { HoldBox, HoldLift, HoldPress, HoldTarget } from "./logic";
+import type { HoldBox, HoldEdge, HoldLift, HoldPress, HoldTarget } from "./logic";
 
 /** A native view, as its ref holds it. */
 export type NativeView = ComponentRef<typeof View>;
@@ -42,6 +42,8 @@ export interface Held {
   preview: { name: string; words: string } | null;
   /** What of the row is lifted, and where across the reactions and the menu line up, in the window. */
   lift: HoldLift;
+  /** Where the row goes under the conversation's bar: the line that names who speaks stays under it (null: no bar). */
+  edge: HoldEdge | null;
   mine: boolean;
   album: HeldAlbum | null;
   meId: string | null;

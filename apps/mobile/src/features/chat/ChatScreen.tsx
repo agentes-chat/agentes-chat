@@ -34,7 +34,6 @@ import { BAR_FADE, barFade } from "@/ui/bar-fade";
 import { COMPOSER_FIELD, createComposerFloat } from "@/ui/Composer";
 import { ChatEdgeScope, EdgeBlur } from "@/ui/EdgeBlur";
 import { usePane } from "@/ui/pane";
-import { SPACE } from "@/ui/rhythm";
 import { ToastAnchorInView } from "@/ui/Toast";
 import { AgentSetupIntro } from "../agents/setup/SetupCard";
 import { OpenHandoffProvider } from "../browser/open";
@@ -70,7 +69,7 @@ import { ChatDock } from "./screen/ChatDock";
 import { ChatHeader, useChatTitle } from "./screen/ChatHeader";
 import { ChatList, useListPlacement } from "./screen/ChatList";
 import type { RowHands } from "./screen/ChatMessage";
-import { DOCK_REST, DOCK_SIDE, JUMP_END } from "./screen/constants";
+import { DOCK_REST, DOCK_SIDE, JUMP_END, UNDER_BAR_FADE } from "./screen/constants";
 import { createValueStore, useLatest, useTurnEndTap } from "./screen/hooks";
 import { useSettled } from "./screen/opening";
 import { ChannelGreeting, DockGestureArea, DockRoom, OpeningMark, ReadMark } from "./screen/parts";
@@ -102,8 +101,6 @@ const LIST_UP_MAX_MS = 120;
  * its own band. On iOS the conversation fades under the clear header.
  */
 const OPAQUE_BAR = Platform.OS === "android";
-/** Under that bar, how far the conversation's words take to fade into it: less than a line (`BarFade`). */
-const UNDER_BAR_FADE = SPACE[4];
 const ANDROID = Platform.OS === "android";
 
 /** The window's size: what an iPhone's pushed conversation fills, its bar clear over it. */

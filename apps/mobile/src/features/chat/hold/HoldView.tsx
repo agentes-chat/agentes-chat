@@ -27,6 +27,7 @@ import Animated, {
   useAnimatedProps,
   useAnimatedReaction,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withSpring,
   withTiming,
@@ -45,6 +46,7 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
+import { barFadeStops } from "@/ui/bar-fade";
 import { withAlpha } from "@/ui/palette";
 import { RowPressable } from "@/ui/RowPressable";
 import { ANDROID_MENU_CORNER } from "@/ui/rhythm";
@@ -59,6 +61,7 @@ import {
   HOLD_GROUND,
   HOLD_VEIL,
   type HoldBox,
+  type HoldEdge,
   type HoldLift,
   type HoldPress,
   type HoldTarget,
@@ -152,6 +155,11 @@ const BLURRED = { light: 40, dark: 50 };
 /** Drawn over a ground, what is darker than it is left to it. */
 const LIGHTER = Skia.Paint();
 LIGHTER.setBlendMode(BlendMode.Lighten);
+/** Under the conversation's bar, the way out of it as its rows take it (`BarFade`), seen as what is left of a row. */
+const UNDER_BAR = (({ alphas, locations }) => ({
+  colors: alphas.map((alpha) => withAlpha("#000000", 1 - alpha)),
+  positions: locations,
+}))(barFadeStops(0));
 /** The menu under "More": what of its rows still shows, and how much they blur (iOS), as the system's submenus do. */
 const DIMMED = 0.35;
 const DIM_BLUR = 20;
@@ -534,14 +542,15 @@ export function HoldView({ held }: { held: Held }) {
       ],
     };
   });
+  /** How far its row has moved since it was lifted (the keyboard going down took the list along). */
+  const moved = useDerivedValue(() => (landing.value === null ? 0 : landing.value - fromY));
   const headOut = useAnimatedStyle(() => {
     const p = pressed.value;
-    const moved = landing.value === null ? 0 : landing.value - fromY;
     return {
       opacity: taken.value * (1 - holdIn.value),
       transform: [
         { translateX: headShift.x * p },
-        { translateY: moved + headShift.y * p },
+        { translateY: moved.value + headShift.y * p },
         { scale: 1 - (1 - scale) * p },
       ],
     };
@@ -608,14 +617,20 @@ export function HoldView({ held }: { held: Held }) {
           ]}
         >
           <Canvas style={StyleSheet.absoluteFill}>
-            <SkiaImage
-              image={held.image}
-              x={0}
-              y={held.lift.head - held.lift.top}
-              width={headAt.width}
-              height={frame.height}
-              fit="fill"
-            />
+            <UnderBar
+              edge={held.edge && { ...held.edge, at: held.edge.at - (origin?.y ?? 0) }}
+              box={headAt}
+              moved={moved}
+            >
+              <SkiaImage
+                image={held.image}
+                x={0}
+                y={held.lift.head - held.lift.top}
+                width={headAt.width}
+                height={frame.height}
+                fit="fill"
+              />
+            </UnderBar>
           </Canvas>
         </Animated.View>
       ) : null}
@@ -818,6 +833,39 @@ function reactionsWidth(held: Held) {
 
 function litOf(a: MessageAction): Lit {
   return { key: a.key, label: a.label, icon: a.icon, leading: a.leading, danger: a.danger };
+}
+
+/**
+ * What stays of the row in its place, as it shows there: gone under the conversation's bar (`edge`), which the canvas
+ * stands over, so a name half under it lit up whole as its message lifted. `moved`: how far the canvas has gone since.
+ */
+function UnderBar({
+  edge,
+  box,
+  moved,
+  children,
+}: {
+  edge: HoldEdge | null;
+  box: HoldBox;
+  moved: SharedValue<number>;
+  children: ReactNode;
+}) {
+  const top = (edge?.at ?? 0) - box.y;
+  const reach = edge?.reach ?? 0;
+  const start = useDerivedValue(() => vec(0, top - moved.value));
+  const end = useDerivedValue(() => vec(0, top - moved.value + reach));
+  if (!edge) return children;
+  return (
+    <Mask
+      mask={
+        <Rect x={0} y={0} width={box.width} height={box.height}>
+          <LinearGradient start={start} end={end} {...UNDER_BAR} />
+        </Rect>
+      }
+    >
+      {children}
+    </Mask>
+  );
 }
 
 /**

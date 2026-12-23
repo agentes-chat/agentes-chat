@@ -1,4 +1,6 @@
+import { Platform } from "react-native";
 import { RISE_IN } from "@/ui";
+import { BAR_FADE } from "@/ui/bar-fade";
 import { FIELD_COLUMNS } from "@/ui/Composer";
 import { SPACE, TOUCH } from "@/ui/rhythm";
 
@@ -8,6 +10,8 @@ import { SPACE, TOUCH } from "@/ui/rhythm";
  */
 export const ENTER = RISE_IN;
 export const FRESH_MS = 800;
+/** Under the bar, how far the rows take to fade into it (`BarFade`): less than a line under Android's, opaque. */
+export const UNDER_BAR_FADE = Platform.OS === "android" ? SPACE[4] : BAR_FADE;
 /** The composer's capsule from the screen's sides; what lines up with it (the "@" picker, who is working) too. */
 export const DOCK_SIDE = 16;
 /**

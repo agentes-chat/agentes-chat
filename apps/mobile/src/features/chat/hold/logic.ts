@@ -257,6 +257,12 @@ export function holdLiftOf({ row, content, head, bare, mine, emptyTop }: HoldLif
   return { anchor: { left, right: end }, crop: { start: mine ? 0 : left - row.x, end: 0 }, ...whole };
 }
 
+/** Where a conversation's rows go under its bar, in the window: gone at `at`, whole `reach` under it (never 0). */
+export interface HoldEdge {
+  at: number;
+  reach: number;
+}
+
 /** The line that names who said it, where it is in the row. */
 export const headBox = (row: HoldBox, lift: HoldLift): HoldBox => ({
   x: row.x,
