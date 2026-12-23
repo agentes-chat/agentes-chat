@@ -10,7 +10,10 @@ import { useCallState } from "./CallProvider";
  * Control of an agent's computer from its tile (ADR 0298). `on`: its live screen is up on a tile that may drive it, so
  * never the small window's or the recording's, which only watch.
  */
-export function useScreenControl(member: Pick<CallMember, "kind" | "id">, { on, main }: { on: boolean; main: boolean }) {
+export function useScreenControl(
+  member: Pick<CallMember, "kind" | "id">,
+  { on, main }: { on: boolean; main: boolean },
+) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const toast = useToast();
@@ -27,7 +30,10 @@ export function useScreenControl(member: Pick<CallMember, "kind" | "id">, { on, 
   const pending = takeover.isPending || done.isPending;
   const failed = (error: unknown) => {
     const { status: http, code } = error as { status?: number; code?: string };
-    toast.show(http === 409 && !code?.startsWith("call.") ? t("browser.card.busy") : errorText(t, error), "error");
+    toast.show(
+      http === 409 && !code?.startsWith("call.") ? t("browser.live.notInControl") : errorText(t, error),
+      "error",
+    );
   };
   const may =
     on && callId !== null && by === null && status?.canControl === true && !status.held && !status.controllerUserId;

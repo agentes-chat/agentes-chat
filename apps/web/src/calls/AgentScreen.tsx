@@ -1,6 +1,7 @@
 import type { DesktopViewState } from "@agenteschat/client";
 import { useEffect, useRef, useState } from "react";
 import { DesktopView } from "@/components/desktop/DesktopView";
+import { useOrg } from "@/components/org-context";
 import { liveCanvas } from "@/lib/canvas";
 import { PersonCursor } from "./PersonCursor";
 
@@ -27,10 +28,12 @@ export default function AgentScreen({
   onView: (state: DesktopViewState) => void;
   onShape: (shape: number) => void;
 }) {
+  const { me } = useOrg();
   const box = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState(false);
   useEffect(() => {
-    const el = box.current;
+    // The screen alone: a cover over it has a canvas of its own (its spinner).
+    const el = box.current?.querySelector(".dsk-screen");
     if (!live || !el) return;
     // The viewer's canvas has the computer's own size in its attributes; only its style is scaled to the tile.
     const read = () => {
@@ -55,7 +58,9 @@ export default function AgentScreen({
         edition="selfhost"
         machine={null}
         canTakeOver={false}
-        cursor={by ? <PersonCursor key={by} agentId={agentId} userId={by} /> : undefined}
+        cursor={
+          by === null ? undefined : by === me.user.id ? null : <PersonCursor key={by} agentId={agentId} userId={by} />
+        }
         onView={(state) => {
           setLive(driving || state === "live");
           onView(driving ? "live" : state);

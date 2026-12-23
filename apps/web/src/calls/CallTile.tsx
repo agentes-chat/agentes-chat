@@ -51,7 +51,6 @@ import { contextMenuHandler, type MenuEntry, tidy } from "@/lib/context-menu";
 import { lookOf } from "@/lib/look";
 import { useToast } from "@/lib/toast";
 import { useCallState, useCalls } from "./CallProvider";
-import { useIsDm } from "./conversation";
 import { useOfficeView } from "./office";
 import { useScreenControl } from "./screen-control";
 
@@ -303,13 +302,13 @@ export function CallTile(props: CallTileProps) {
   const { org } = useOrg();
   const dir = useDirectory(org.id);
   const channelId = useCallState((s) => s.channelId);
-  const isDm = useIsDm();
+  const dm = useCallState((s) => s.kind) === "dm";
   const { kind, id } = props.member;
   const tile = <MemberTile {...props} />;
   if (kind !== "agent" || !channelId || !isRightHand(dir.anyAgent(id))) return tile;
   // The right hand works in the place its conversation reads (ADR 0175): the screen it shows is that one's.
   return (
-    <ConversationSeat orgId={org.id} channelId={channelId} rightHandId={id} dm={isDm(channelId)}>
+    <ConversationSeat orgId={org.id} channelId={channelId} rightHandId={id} dm={dm}>
       {tile}
     </ConversationSeat>
   );

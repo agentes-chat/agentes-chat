@@ -67,7 +67,11 @@ export function createRecorderClient(
   const guarded: FetchLike = (asked, init) => {
     const desktop = DESKTOP_STATUS.exec(pathOf(asked))?.[1];
     const file = FILE.exec(pathOf(asked))?.[1];
-    const input = desktop ? `${RECORDER_API}desktop/${desktop}` : file ? `${RECORDER_API}files/${file}` : asked;
+    // The right hand's shared place, when the call shows that one's screen (`Seat`).
+    const seat = desktop && new URL(asked, "http://recorder.invalid").searchParams.get("seat");
+    const input = desktop
+      ? `${RECORDER_API}desktop/${desktop}${seat ? `?seat=${enc(seat)}` : ""}`
+      : file ? `${RECORDER_API}files/${file}` : asked;
     if (!pathOf(input).startsWith(RECORDER_API)) return Promise.reject(new RecorderRefused(input));
     const headers = new Headers(init.headers);
     headers.set("authorization", `Bearer ${token}`);

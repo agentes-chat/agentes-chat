@@ -12,6 +12,7 @@ import {
   recorderFile,
   recorderMediaStep,
   recorderSession,
+  SHARED_SEAT,
   sortedFileFonts,
 } from "@agenteschat/engine";
 import { toBase64 } from "@agenteschat/live/base64";
@@ -96,7 +97,8 @@ export function registerRecorderRoutes(api: OpenAPIHono, deps: AppDeps) {
     }
     const { userId, orgId, callId } = await recorderAgentViewer(engine(), token, c.req.param("agentId"));
     const desktop = { db: deps.db, hub: deps.extras?.sandbox?.machines?.hub, streams: deps.extras?.streams };
-    return c.json(await desktopStatus(desktop, userId, orgId, c.req.param("agentId"), false, false, callId), 200);
+    const shared = c.req.query("seat") === SHARED_SEAT;
+    return c.json(await desktopStatus(desktop, userId, orgId, c.req.param("agentId"), shared, false, callId), 200);
   });
 
   /** The file an agent shows in the call, for the secret that asks (`recorderFile`); not found for any other. */

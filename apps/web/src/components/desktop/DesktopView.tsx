@@ -24,8 +24,8 @@ import { useSeat } from "@agenteschat/client/lib/seat-context";
 import { Button, cx, Icon } from "@agenteschat/ui";
 import type RFB from "@novnc/novnc";
 import {
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type PointerEvent as ReactPointerEvent,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -337,7 +337,8 @@ export function DesktopView({
             tile &&
             session === "control" &&
             e.code !== DESKTOP_CLOSE.controlEnded &&
-            next.retry !== "never" && holdPicture(el);
+            next.retry !== "never" &&
+            holdPicture(el);
           if (kept) setView(next.state);
           else if (e.code !== DESKTOP_CLOSE.controlEnded || !holdPicture(el)) {
             heldPicture(el)?.remove();

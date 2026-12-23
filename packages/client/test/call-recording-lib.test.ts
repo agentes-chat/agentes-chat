@@ -157,7 +157,9 @@ describe("the recording view's client", () => {
       return new Response("{}", { status: 200 });
     });
     await client.fetch("/api/app/organizations/o1/agents/a1/desktop?peek=1", {});
-    expect(sent).toEqual(["/api/recorder/v1/desktop/a1"]);
+    // The right hand's shared place, as its socket names it.
+    await client.fetch("/api/app/organizations/o1/agents/a1/desktop?seat=shared", {});
+    expect(sent).toEqual(["/api/recorder/v1/desktop/a1", "/api/recorder/v1/desktop/a1?seat=shared"]);
     await expect(client.fetch("/api/app/organizations/o1/agents/a1/desktop/picture", {})).rejects.toBeInstanceOf(
       RecorderRefused,
     );
