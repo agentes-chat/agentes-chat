@@ -665,7 +665,7 @@ function PhonePanel({ signIn, tailscale }: { signIn: ShownSignIn; tailscale: boo
         )}
       </span>
       <div className="dk-sx__devicetext">
-        <ol className="dk-sx__steps ac-captop">
+        <ol className="dk-sx__steps">
           <li>
             <span>{t("desktop.settings.server.phoneApp")}</span>
             <span className="ac-acts dk-sx__stores">
