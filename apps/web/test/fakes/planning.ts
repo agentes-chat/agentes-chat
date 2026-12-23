@@ -1191,6 +1191,7 @@ export function createMockPlanning(
             .filter((p) => p.type === "person")
             .map((p) => ({ ...p, status: "needs_action" as const })),
           channelId: input.channelId ?? null,
+          call: input.call ?? false,
           issueId: input.issueId ?? null,
           createdBy: await me(),
           rule: input.rule ?? null,

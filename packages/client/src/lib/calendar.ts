@@ -124,6 +124,11 @@ export interface CalItem {
   location?: string | null;
   /** A reminder: the conversation it is posted in. */
   target?: RoutineTarget;
+  /** An event held as a call, in `channelId`: null when the viewer may not see that channel. */
+  call?: boolean;
+  channelId?: string | null;
+  /** Who is in that call, as the calendar was read. */
+  inCall?: Actor[];
 }
 
 // ── Dates (local days) ──────────────────────────────────────────────────────
@@ -265,6 +270,9 @@ export function toItems(range: CalendarRange | undefined): CalItem[] {
         people: e.participants,
         description: e.description,
         location: e.location ?? null,
+        call: e.call ?? false,
+        channelId: e.channelId,
+        inCall: e.inCall ?? [],
       };
     }),
     ...(range.reminders ?? []).map(
