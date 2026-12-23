@@ -11,6 +11,7 @@ import { recordAudit } from "./audit";
 import { accountablePerson, fedByRoutine, fedByWebhook, personOfMessage, runAuthorityById } from "./authority";
 import type { BrainUnavailability, ModelScope } from "./brains/select";
 import { isComputerBrain } from "./brains/types";
+import { caches } from "./cache";
 import { ForbiddenError } from "./errors";
 import type { ModelGateway } from "./gateway";
 import type { MachineStatus } from "./machine-hub";
@@ -218,14 +219,17 @@ export async function ensureRightHands(db: Database, batch = 200): Promise<numbe
 export const rightHandPermanent = (what: string) =>
   new ForbiddenError(`The team's right hand can't be ${what}`, "agent.right_hand_permanent");
 
+/** 403 `agent.right_hand_name`: its name and handle stay as they are (ADR 0137, addendum of 2026-12-21). */
+export const rightHandNameFixed = () =>
+  new ForbiddenError("The team's right hand keeps its name and handle", "agent.right_hand_name");
+
 /**
- * What may change on it, as on any agent and by whoever may (ADR 0137, addendum of 2026-12-02): its name and handle,
- * its instructions, AI and model, budget, how much it asks. Look and audience have their own calls. Its role, owner
- * and built-in powers are the product's.
+ * What may change on it, as on any agent and by whoever may (ADR 0137, addendum of 2026-12-02): its instructions, AI
+ * and model, budget, how much it asks. Look and audience have their own calls. Its name and handle are fixed
+ * (addendum of 2026-12-21): linked chats and help pages reach it by them, and one renamed before keeps its own. Its
+ * role, owner and built-in powers are the product's.
  */
 export const RIGHT_HAND_EDITABLE: ReadonlySet<string> = new Set([
-  "name",
-  "handle",
   "instructions",
   "model",
   "credentialId",
@@ -239,11 +243,13 @@ export const RIGHT_HAND_EDITABLE: ReadonlySet<string> = new Set([
 
 /** Whether `agentId` is the workspace's right hand, for a caller that holds only its id. */
 export async function isRightHandId(db: Executor, orgId: string, agentId: string) {
-  const [row] = await db
-    .select({ builtin: agents.builtin })
-    .from(agents)
-    .where(and(eq(agents.orgId, orgId), eq(agents.id, agentId)));
-  return isRightHand(row);
+  return caches.rightHands.getOrLoad(`${orgId}:${agentId}`, async () => {
+    const [row] = await db
+      .select({ builtin: agents.builtin })
+      .from(agents)
+      .where(and(eq(agents.orgId, orgId), eq(agents.id, agentId)));
+    return isRightHand(row);
+  });
 }
 
 /** Refuses `what` for the right hand: archived, deleted. */

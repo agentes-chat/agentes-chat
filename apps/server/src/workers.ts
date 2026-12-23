@@ -75,6 +75,7 @@ import {
   reconcileComposioConnectors,
   reconcileWorks,
   recoverStaleRuns,
+  refreshLearnedModels,
   refreshNativeTokens,
   refreshPlanModels,
   releaseJobs,
@@ -84,6 +85,7 @@ import {
   sweepEndedInboxes,
   sweepExpiredVoice,
   sweepFeedbackFiles,
+  sweepFileUploads,
   sweepLiveActivityChannels,
   sweepPlugins,
   sweepSupportRequests,
@@ -340,11 +342,13 @@ export const WORKER_INTERVALS_MS = {
   rightHand: 10 * 60_000,
   /** The coding plans' public lists of models, each replica for itself: also at boot. */
   planModels: 3600_000,
+  /** The public model price lists (`MODEL_FEEDS`), each replica (what they agree on is kept for all): also at boot. */
+  modelFeeds: 3600_000,
   /** The coding CLIs' vendor releases (ADR 0327): one job an hour, whichever process queues it first. */
   cliReleases: 3600_000,
   /**
-   * Plans stuck at their limit, read again on their computers (each at most every 5 or 10 minutes); conversations parked
-   * on one sign-in's limit while their agent has room on another go on there (`wakeParkedWithRoom`).
+   * Plans stuck at their limit, read again on their computers (each at most every 5 or 10 minutes); runs parked on one
+   * sign-in's limit while their agent has room on another go on there (`wakeParkedWithRoom`).
    */
   planRechecks: 60_000,
   /** Phones whose setup sat on one step for 10 minutes, each reported once (`claimStuckPhoneSetups`). */
@@ -471,6 +475,7 @@ export function startWorkers(deps: WorkerDeps) {
     });
   }
   every("planModels", WORKER_INTERVALS_MS.planModels, () => refreshPlanModels());
+  every("modelFeeds", WORKER_INTERVALS_MS.modelFeeds, () => refreshLearnedModels(deps.db));
   if (deps.cliReleases) {
     every(
       "cliReleases",
@@ -645,6 +650,17 @@ export function startWorkers(deps: WorkerDeps) {
       const purged = await purgeDeletedArtifacts(files);
       if (purged > 0) log.info("deleted files purged", { versions: purged });
     });
+    // Uploads in parts nobody finished in a day give their room and their parts back (ADR 0328).
+    every(
+      "fileUploads",
+      SWEEP_LOOK_MS,
+      async () => {
+        if (!(await sweepsHere(db, deps.role))) return;
+        const { dropped, failed } = await sweepFileUploads(files);
+        if (dropped > 0) log.info("uploads past their time dropped", { dropped, failed });
+      },
+      bootDelay,
+    );
   }
 
   const feedbackFiles = deps.feedbackFiles;

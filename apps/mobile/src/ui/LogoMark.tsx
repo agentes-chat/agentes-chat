@@ -56,7 +56,7 @@ export function LogoMark({
       height={size}
       viewBox={fill ? `2 2 ${SIDE} ${SIDE}` : "0 0 32 32"}
       accessibilityElementsHidden
-      importantForAccessibility="no"
+      importantForAccessibility="no-hide-descendants"
     >
       <Defs>
         <ClipPath id={clip}>

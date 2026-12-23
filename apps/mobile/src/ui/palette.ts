@@ -322,12 +322,11 @@ export const withAlpha = (hex: string, alpha: number) =>
     .padStart(2, "0")}`;
 
 /**
- * The ink of words that only hold their room: a bubble's time at the end of its last line, the label under a button's
- * spinner. Never `transparent` on a text: Android gets a color as its number, `transparent` is 0, and React Native
- * reads 0 there as no color given (`HostPlatformColor`'s `UndefinedColor`), so those words took the ink of the words
- * around them, or the default black, and showed. This one is as unseen and has a number.
+ * Words that keep their room and aren't drawn (a button's while it works, a bubble's time at the end of its last line).
+ * Never "transparent": all zeros, which a text on Android reads as no color of its own, so it drew them in black, or in
+ * the color of the words around them.
  */
-export const UNSEEN_INK = "#00000001";
+export const UNDRAWN = "#ffffff00";
 
 export type ToastTone = "success" | "info" | "warning" | "danger" | "neutral";
 

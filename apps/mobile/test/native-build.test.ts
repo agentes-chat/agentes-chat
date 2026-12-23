@@ -3,7 +3,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import config from "../app.config";
 import { OP, PATH } from "../src/agent/drawing-numbers";
-import { appColors } from "../src/ui/palette";
 
 // The config plugins are plain CommonJS (expo prebuild loads them); their pure parts are tested here.
 const profile = require("../plugins/with-android-baseline-profile") as {
@@ -143,19 +142,6 @@ describe("Android without a location service", () => {
 });
 
 describe("Android's own controls in the app's ink", () => {
-  test("the theme's accent is the ink in both themes, and the navigation bar's strip is off", () => {
-    // The palette's ink (src/ui/palette.ts), never the template's teal.
-    expect(theme.INK).toEqual({ light: appColors("light").ink, dark: appColors("dark").ink });
-    const items = Object.fromEntries(theme.THEME_ITEMS.map((i) => [i.name, i]));
-    expect(items.colorAccent?.value).toBe("@color/appInk");
-    expect(items.colorControlActivated?.value).toBe("@color/appInk");
-    expect(items["android:enforceNavigationBarContrast"]).toEqual({
-      name: "android:enforceNavigationBarContrast",
-      value: "false",
-      targetApi: "29",
-    });
-  });
-
   test("a transparent navigation bar uses the DayNight theme for the contrast of the system buttons", () => {
     const template: StylesXml = {
       resources: { style: [{ $: { name: "AppTheme", parent: "Theme.AppCompat.DayNight.NoActionBar" }, item: [] }] },

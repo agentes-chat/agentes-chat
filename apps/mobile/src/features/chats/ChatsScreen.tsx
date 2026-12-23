@@ -83,6 +83,7 @@ import {
   favoriteKeyOf,
   favoritesFirst,
   type HomeSectorSection,
+  hasUnreadMark,
   keptWhenClosed,
   LIST_MAX,
   type ListKind,
@@ -98,6 +99,7 @@ import { RecentPlaceRow } from "./RecentPlaceRow";
 import { firstChatOf, useChatOpener } from "./split";
 import { TeamPeek } from "./TeamPeek";
 import { teamPeekers } from "./team-peek";
+import { UnreadHint, UnreadRows } from "./UnreadHint";
 import { getHomeLayout, setHomeLayout, useHomeLayout } from "./useHomeLayout";
 import { useRowStates } from "./useHomeNow";
 import { openArrange, useHomeViews } from "./useHomeViews";
@@ -151,7 +153,8 @@ export function useHidesQuietGeneral(): boolean {
  * `useHomeLayout`). An agent's row and face say it waits on your ok, waits for its computer, or what it is doing. A row
  * swiped left pins it (or takes it off), the long press's menu has the rest. While the list loads, rows of its own
  * shape stand in (no spinner); when it lands they fade away over the rows, which come in one after the other, and from
- * then on a row that changes place travels there. The search and "New" are the bar's at the foot (`features/tabs`),
+ * then on a row that changes place travels there. Unread ones out of sight have a pill at that edge of the list
+ * (`UnreadHint`). The search and "New" are the bar's at the foot (`features/tabs`),
  * Threads in the menu. Empty, it invites the first agent. Nothing opens over it on its own: the offer to turn on notifications comes as a line in the right hand's
  * conversation. When the server doesn't answer it says so (`HomeServerError`), over the kept rows as a card, and tries
  * again on its own. A personal workspace (ADR 0159), while its person is alone in it, leaves a quiet #general out.
@@ -162,23 +165,18 @@ export function ChatsScreen() {
   // On a large screen (ADR 0212: the iPhone Duo's inner display) the list and the open conversation side by side, each
   // pane with its own bar: the tab's bar would stand over both.
   const wide = useWide();
+  const home = (
+    <SheetHostProvider>
+      <UnreadRows>
+        <Home />
+      </UnreadRows>
+    </SheetHostProvider>
+  );
   return (
     <>
       <Stack.Screen options={wide ? SPLIT_OPTIONS : LIST_OPTIONS} />
       <SplitHandoff wide={wide} />
-      {wide ? (
-        <ChatsSplit
-          list={
-            <SheetHostProvider>
-              <Home />
-            </SheetHostProvider>
-          }
-        />
-      ) : (
-        <SheetHostProvider>
-          <Home />
-        </SheetHostProvider>
-      )}
+      {wide ? <ChatsSplit list={home} /> : home}
     </>
   );
 }
@@ -444,7 +442,14 @@ function Home() {
   // Swiped left: its keys; held: the menu (`HomeRow`). The row's key is on the box that travels: a conversation that
   // goes to the top with a new message moves there, and the ones it passes move down.
   const rowOf = (r: ConversationRow, index: number, { closed = false, moves = true } = {}) => (
-    <LandRow key={r.key} land={load.landing} fresh={fresh.has(r.key)} index={2 + index} moves={moves}>
+    <LandRow
+      key={r.key}
+      land={load.landing}
+      fresh={fresh.has(r.key)}
+      index={2 + index}
+      moves={moves}
+      unread={hasUnreadMark(r) ? r.key : null}
+    >
       <HomeRow
         row={r}
         facts={factsOf(r, stateOf(r))}
@@ -579,7 +584,13 @@ function Home() {
       frame={pullToMenu}
       of={orgId}
       grows={{ of: `${orgId} ${listed}`, more }}
-      {...(peekers ? { pastEnd: (scroll) => <TeamPeek scroll={scroll} agents={peekers} /> } : {})}
+      // Past the end, the team peeking up; over the list's edges, the way to unread rows out of sight.
+      pastEnd={(scroll, sight) => (
+        <>
+          {peekers ? <TeamPeek scroll={scroll} agents={peekers} /> : null}
+          <UnreadHint scroll={scroll} sight={sight} off={listed === "unread" || empty || failed} />
+        </>
+      )}
     >
       <HomeFocus
         onFresh={setFresh}

@@ -79,6 +79,17 @@
           }
         }
       }
+    },
+    {
+      "includes": ["apps/mobile/test/**"],
+      "javascript": { "globals": ["Bun"] },
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUndeclaredVariables": "error"
+          }
+        }
+      }
     }
   ]
 }

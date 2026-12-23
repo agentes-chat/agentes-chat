@@ -177,15 +177,6 @@
     "onlyOwnerRole": "{{role}} 역할이 있는 사람이나 관리자만 결정할 수 있어요.",
     "onlyAdmins": "관리자만 결정할 수 있어요.",
     "notFound": "이 요청은 더 이상 없거나 볼 수 없어요.",
-    "trait": {
-      "production": "프로덕션, 모두에게 적용",
-      "irreversible": "되돌릴 수 없음",
-      "reversible": "되돌릴 수 있음",
-      "external": "회사 밖으로 나가요",
-      "externalPersonal": "워크스페이스 밖으로 나가요",
-      "unsent": "아무것도 보내지 않아요",
-      "deletable": "삭제할 수 있음"
-    },
     "status": {
       "approved": "이미 승인됐어요.",
       "refused": "이미 거절됐어요.",
@@ -403,8 +394,6 @@
     "stopped": {
       "by": "{{name}}이(가) 여기서 멈춤",
       "plain": "여기서 멈춤",
-      "limit": "단계 한도에 도달함",
-      "stuck": "막혀서 중지됨",
       "continue": "계속",
       "failed": "계속하지 못했어요. 다시 시도해 주세요."
     },
@@ -2226,7 +2215,6 @@
     "dontRunTitle": "이 요청을 실행하지 않을까요?",
     "dontRunText": "취소되며 한도가 돌아와도 실행되지 않아요.",
     "change": "변경",
-    "how": "연결 방법",
     "whose": "누구의 키인가요",
     "meanwhile": "그동안에는 에이전트가 API 키로 생각할 수 있어요.",
     "failed": "이 키를 저장하지 못했어요. 키가 맞는지 확인하고 다시 시도해 주세요.",
@@ -2240,13 +2228,7 @@
     "audience": "답할 대상",
     "audience_female": "답할 대상",
     "another": "다른 AI",
-    "question": "{{name}}은(는) 어떤 AI로 생각할까요?",
-    "questionAny": "에이전트는 어떤 AI로 생각할까요?",
-    "planRow": "내 AI 요금제",
-    "planRowSub": "키 없이 에이전트의 컴퓨터에서 로그인해요",
-    "keyRow": "키",
-    "keyRowSub": "사용한 만큼 제공사에 직접 결제해요",
-    "stepOf": "{{step}}/{{total}}",
+    "whoUses": "누가 이 AI를 사용하나요?",
     "useOn": "{{name}}에 사용",
     "useOn_female": "{{name}}에 사용"
   },
@@ -2292,7 +2274,7 @@
       "toolsHowOwner": "도구를 탭해서 켜거나 끄세요.",
       "agents": "에이전트",
       "seeScreen": "화면 보기",
-      "specs": "CPU {{cpus}}개 · {{memoryGb}}GB · 디스크 {{diskGb}}GB",
+      "specs": "CPU {{cpus}}개 · {{memoryGb}}GB · 저장 공간 {{storage}}",
       "folders": "폴더",
       "toolsOn_other": "{{count}}개 켜짐",
       "toolsNone": "켜진 것 없음",
@@ -2317,7 +2299,7 @@
       "browserOnly": "{{sites}}만 허용",
       "browserHelping": "사람이 제어 중",
       "version": "버전",
-      "disk": "디스크"
+      "disk": "저장 공간"
     },
     "import": {
       "preparing": "파일을 준비하는 중…",
@@ -3123,8 +3105,6 @@
     }
   },
   "aiHub": {
-    "accounts": "계정",
-    "accountsHint": "누가 연결했든 이 워크스페이스의 모든 요금제와 API 키입니다. 계정을 탭하면 한도와 사용할 수 있는 사람을 볼 수 있어요.",
     "order": "사용 순서",
     "orderSub": "한도에 도달하면 에이전트가 다음 계정으로 이어갑니다.",
     "skipped": "건너뜀",

@@ -1,21 +1,6 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { DOCK_FADE, dockFade, jumpRise } from "../../src/features/chat/dock-height";
+import { dockFade, jumpRise } from "../../src/features/chat/dock-height";
 import { BAR_FADE, barFade, barFadeStops } from "../../src/ui/bar-fade";
-import { chatScreenSource } from "./chat-screen-source";
-
-const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
-
-test("the composer's box fades in in a short band at its top, solid under its first line", () => {
-  const wall = src("features/chat/ChatWallpaper.tsx");
-  expect(DOCK_FADE).toBe(16);
-  // Over a background: clear to solid in the ground's first points from the box's top, never down a third of the box.
-  expect(wall).toContain('const UNDER_ALPHA = ["rgba(0,0,0,0)", "rgba(0,0,0,1)"];');
-  expect(wall).toContain("const UNDER_TO = vec(0, DOCK_FADE);");
-  expect(wall).toContain("<LinearGradient start={UNDER_FROM} end={UNDER_TO} colors={UNDER_ALPHA} />");
-  expect(wall).not.toContain("positions={[0, 0.3, 1]}");
-});
 
 test("the glass composer never paints over the conversation, including with a working line", () => {
   expect(dockFade({ lead: true, glass: true })).toBeNull();
@@ -64,41 +49,4 @@ test("under a bar with a ground of its own only the way out is drawn", () => {
   const { alphas, locations } = barFadeStops(hold);
   expect([alphas[0], alphas.at(-1)]).toEqual([1, 0]);
   expect([locations[0], locations.at(-1)]).toEqual([0, 1]);
-});
-
-test("the floating day stays above the ground under the header, which is blurred only over a background", () => {
-  const chat = chatScreenSource();
-  // Drawn by the list under its floating day, which stays sharp over it; by the screen while the list is away or its
-  // skeleton stands over it.
-  expect(chat).toMatch(/\{topEdge \?\? null\}\s*<DayPill /);
-  expect(chat).toContain("const edgeInList = !loading && listUp && !skeleton;");
-  expect(chat).toContain("topEdge={edgeInList && !hasPin ? topEdge : null}");
-  expect(chat).toContain("<BarFade color={c.bg} bar={headerHeight} />");
-  expect(chat.match(/<EdgeBlur edge="top"/g)).toHaveLength(1);
-  expect(chat).toMatch(/isThread \? null : \(\s*<EdgeBlur edge="top" color=\{c\.bg\} hold=\{topHold\} wash=\{false\}/);
-  // Only the wallpaper needs a separate blur at the bottom.
-  expect(chat).toContain(
-    '<EdgeBlur edge="bottom" color={c.bg} hold={0} wash={false} style={StyleSheet.absoluteFill} />',
-  );
-  const wall = src("features/chat/ChatWallpaper.tsx");
-  expect(wall).toContain('const BAND_ALPHA = ["rgba(0,0,0,1)", "rgba(0,0,0,1)", "rgba(0,0,0,0)"];');
-  expect(wall).toContain("positions={[0, from, 1]}");
-});
-
-test("the native Android stack reserves its header, only a pane draws a band over its messages", () => {
-  const chat = chatScreenSource();
-  expect(chat).toContain('const OPAQUE_BAR = Platform.OS === "android";');
-  expect(src("features/chat/screen/ChatHeader.tsx")).toMatch(
-    /<PushedHeader\s+title=\{pill \?\? title\}\s+plate=\{IOS\}\s+solid=\{!IOS\}/,
-  );
-  expect(chat).toContain("const headerHeight = peeking || (OPAQUE_BAR && pane === null) ? 0 : barHeight;");
-  expect(chat).toMatch(
-    /const barBand =\s*OPAQUE_BAR && pane !== null \? \(\s*<View pointerEvents="none" style=\{\[styles\.topFade, \{ height: headerHeight, backgroundColor: c\.bg \}\]\} \/>\s*\) : null;/,
-  );
-  // The bar is the page's own color, and the words fade into it; over a background the bar cuts the picture. iOS keeps
-  // a background's band.
-  expect(chat).toMatch(/OPAQUE_BAR \? \(\s*walled \? null : \(\s*<BarFade [^>]*ownGround \/>/);
-  expect(chat).toContain("band={topBand}");
-  // A pinned mission's card stands under the same band, the first thing in its box under the bar.
-  expect(chat).toMatch(/paddingTop: headerHeight \}\}>\s*\{barBand\}/);
 });

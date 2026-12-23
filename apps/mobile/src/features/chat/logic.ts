@@ -15,7 +15,7 @@ import type {
   WorkView,
 } from "@agenteschat/client";
 import { codingAcknowledged, codingTaskId, codingUpdateLabel } from "@agenteschat/client";
-import { actionCardOf, agentProposalOf, costlyProposalOf, stretchCardOf } from "@agenteschat/client/lib/action-cards";
+import { actionCardOf, agentProposalOf, costlyProposalOf } from "@agenteschat/client/lib/action-cards";
 import { type ActivityEntry, barEntries, type barWords, markedPieces, markInk } from "@agenteschat/client/lib/activity";
 import { splitChannelRefs } from "@agenteschat/client/lib/channel-refs";
 import { type RunPosition, runPosition } from "@agenteschat/client/lib/chat";
@@ -50,6 +50,7 @@ import { secretRequestOf } from "@agenteschat/client/lib/secret-requests";
 import { shownReceipts } from "@agenteschat/client/lib/shown-receipts";
 import type { TableColumnKind } from "@agenteschat/client/lib/table";
 import type { TalkNotice } from "@agenteschat/client/lib/talk-line";
+import { byTime, placedAt } from "@agenteschat/client/lib/timeline";
 import { usagePauseCardOf } from "@agenteschat/client/lib/usage-pause";
 import { sameByline } from "@agenteschat/client/lib/via";
 import { voiceOf } from "@agenteschat/client/lib/voice";
@@ -401,9 +402,6 @@ export const eventRowFrame = (gap: number, kind: EventLineView["kind"] = "notice
 
 // ── Timeline ─────────────────────────────────────────────────────────────────
 
-const byTime = (a: Pick<Message, "createdAt" | "id">, b: Pick<Message, "createdAt" | "id">) =>
-  a.createdAt === b.createdAt ? a.id.localeCompare(b.id) : a.createdAt < b.createdAt ? -1 : 1;
-
 /** Top-level messages plus loaded thread replies (agents answer inside the thread of the message that called them). */
 /**
  * The messages of older pages with their pin as the pins list says (`pins`, once loaded). Those pages live in the
@@ -423,11 +421,11 @@ export function pinnedAsListed(older: Message[], pins: readonly { messageId: str
 }
 
 /**
- * Messages oldest first (by time, then id): the same array when they already are, as a conversation's list always is
- * (`mergeTimeline`), else a sorted copy. ISO times order as plain strings, so `<` sorts them, never the locale's
- * collation over every pair of a whole conversation at each message.
+ * Messages oldest first (`byTime`, mine on their way last): the same array when they already are, as a conversation's
+ * list always is (`mergeTimeline`), else a sorted copy. ISO times order as plain strings, so `<` sorts them, never the
+ * locale's collation over every pair of a whole conversation at each message.
  */
-export function inTimeOrder<T extends Pick<Message, "createdAt" | "id">>(list: T[]): T[] {
+export function inTimeOrder<T extends Pick<Message, "createdAt" | "id" | "local">>(list: T[]): T[] {
   for (let i = 1; i < list.length; i++) {
     if (byTime(list[i - 1] as T, list[i] as T) > 0) return [...list].sort(byTime);
   }
@@ -668,7 +666,7 @@ export function buildRows(
 ): ChatRow[] {
   const rows: ChatRow[] = [];
   let lastDay = "";
-  let lastAt = 0;
+  let lastAt = "";
   let lastAlone = false;
   let prev: Message | null = null;
   const answered = answeredNotices(messages);
@@ -683,15 +681,15 @@ export function buildRows(
       isAgentOnlyNotice(m.meta)
     )
       continue;
-    const date = new Date(m.createdAt);
-    const day = dayKey(date);
-    const at = date.getTime();
+    const at = placedAt(m, lastAt);
+    const day = dayKey(new Date(at));
+    const gap = Date.parse(at) - Date.parse(lastAt);
     if (day !== lastDay) {
-      rows.push({ kind: "day", key: `day-${day}`, iso: m.createdAt, ...(times && { at: true as const }) });
+      rows.push({ kind: "day", key: `day-${day}`, iso: at, ...(times && { at: true as const }) });
       lastDay = day;
       prev = null;
-    } else if (times && at - lastAt >= PAUSE_MS) {
-      rows.push({ kind: "day", key: `${PAUSE_KEY}${messageKey(m)}`, iso: m.createdAt, at: true });
+    } else if (times && gap >= PAUSE_MS) {
+      rows.push({ kind: "day", key: `${PAUSE_KEY}${messageKey(m)}`, iso: at, at: true });
       prev = null;
     }
     // A fast reply while its task works keeps its header ("enquanto trabalha"), and a reply to a message starts its
@@ -700,7 +698,7 @@ export function buildRows(
     const grouped =
       !replyOf(m.meta) &&
       (continuesReply(prev, m) ||
-        (prev !== null && !alone && !lastAlone && !isTalkerReply(m.meta) && groupsAcross(prev, m, at - lastAt)));
+        (prev !== null && !alone && !lastAlone && !isTalkerReply(m.meta) && groupsAcross(prev, m, gap)));
     const last = rows.at(-1);
     if (m.meta?.choiceReply && last?.kind === "message") {
       const id = choiceAnsweredBelow(last.message, m);
@@ -939,7 +937,6 @@ export const hidesBody = (m: Message) =>
       cardSaysItAll(m.meta) ||
       secretRequestOf(m.meta) ||
       agentProposalOf(m.meta) ||
-      stretchCardOf(m.meta) ||
       costlyProposalOf(m.meta) ||
       usagePauseCardOf(m.meta) ||
       m.meta?.missionStart ||
@@ -1023,7 +1020,7 @@ export function mayStopRun(
 
 /** A continuation on any device retires the recovery row. Without permission to continue, help for a failure stays. */
 export function recoveryActions(stop: {
-  limit?: "steps" | "stuck" | "failed";
+  limit?: "failed";
   by: string | null;
   may: boolean;
   continued: string | null;
@@ -1285,6 +1282,11 @@ export function askTitleOf(card: {
   if (card.heading) return "heading";
   if (ASKING.has(card.kind) && card.lead) return "lead";
   return card.headless ? null : "kind";
+}
+
+/** Answered in a conversation, a card with a receipt shows only it until opened; in the dock or a sheet it stays whole. */
+export function foldsToReceipt(receipt: unknown, answer: unknown, inRow: boolean) {
+  return Boolean(receipt && answer && inRow);
 }
 
 /** Keep the complete reason with an approval's decision, even when its sheet can show more. */

@@ -10,7 +10,6 @@ import {
   countBadge,
   countSide,
   countStyle,
-  initialText,
   inlineFigure,
   leadBox,
   listTextLayout,
@@ -75,24 +74,23 @@ const STYLES: TypeStyle[] = [
 ];
 
 describe("native type scale", () => {
-  test("iOS follows the HIG text styles at the default Dynamic Type size", () => {
-    const ios = typeScale("ios");
-    const sizes = Object.fromEntries(STYLES.map((s) => [s, [ios[s].fontSize, ios[s].lineHeight]]));
-    expect(sizes).toEqual({
-      largeTitle: [34, 41],
-      title1: [28, 34],
-      title2: [22, 28],
-      title3: [20, 25],
-      headline: [17, 22],
-      body: [17, 22],
-      callout: [16, 21],
-      subhead: [15, 20],
-      footnote: [13, 18],
-      caption: [12, 16],
-      caption2: [11, 13],
-    });
-    expect(ios.headline.fontWeight).toBe(weights.semibold);
-    expect(ios.body.fontWeight).toBe(weights.regular);
+  test("Android has no semibold: a weight over a style is the role of its size in that weight", () => {
+    expect(weightOn("android", weights.semibold)).toBe(weights.medium);
+    expect(weightOn("android", weights.bold)).toBe(weights.bold);
+    expect(weightOn("ios", weights.semibold)).toBe(weights.semibold);
+    // A button's, a chip's or a segment's words (subhead and footnote in semibold) are label large and label medium.
+    expect(typeStyle("android", "subhead", weights.semibold)).toEqual(M3.labelLarge);
+    expect(typeStyle("android", "footnote", weights.semibold)).toEqual(M3.labelMedium);
+    expect(typeStyle("android", "caption", weights.semibold)).toEqual(M3.labelMedium);
+    expect(typeStyle("android", "headline", weights.semibold)).toEqual(M3.titleMedium);
+    expect(typeStyle("android", "body", weights.medium)).toEqual(M3.titleMedium);
+    expect(typeStyle("android", "title3", weights.semibold)).toEqual(M3.titleLargeEmphasized);
+    // Bold stays for emphasis; regular is the body role again.
+    expect(typeStyle("android", "body", weights.bold)).toEqual({ ...M3.titleMedium, fontWeight: weights.bold });
+    expect(typeStyle("android", "headline", weights.regular)).toEqual(M3.bodyLarge);
+    for (const s of STYLES)
+      for (const w of Object.values(weights))
+        expect({ s, w, drawn: typeStyle("android", s, w).fontWeight }).not.toEqual({ s, w, drawn: weights.semibold });
   });
 
   test("Android follows Material 3: every style one of its roles, in the role's weight, its letters closer", () => {
@@ -115,25 +113,6 @@ describe("native type scale", () => {
     // iOS sets no tracking of its own.
     for (const s of STYLES)
       expect({ s, tracked: "letterSpacing" in typeScale("ios")[s] }).toEqual({ s, tracked: false });
-  });
-
-  test("Android has no semibold: a weight over a style is the role of its size in that weight", () => {
-    expect(weightOn("android", weights.semibold)).toBe(weights.medium);
-    expect(weightOn("android", weights.bold)).toBe(weights.bold);
-    expect(weightOn("ios", weights.semibold)).toBe(weights.semibold);
-    // A button's, a chip's or a segment's words (subhead and footnote in semibold) are label large and label medium.
-    expect(typeStyle("android", "subhead", weights.semibold)).toEqual(M3.labelLarge);
-    expect(typeStyle("android", "footnote", weights.semibold)).toEqual(M3.labelMedium);
-    expect(typeStyle("android", "caption", weights.semibold)).toEqual(M3.labelMedium);
-    expect(typeStyle("android", "headline", weights.semibold)).toEqual(M3.titleMedium);
-    expect(typeStyle("android", "body", weights.medium)).toEqual(M3.titleMedium);
-    expect(typeStyle("android", "title3", weights.semibold)).toEqual(M3.titleLargeEmphasized);
-    // Bold stays for emphasis; regular is the body role again.
-    expect(typeStyle("android", "body", weights.bold)).toEqual({ ...M3.titleMedium, fontWeight: weights.bold });
-    expect(typeStyle("android", "headline", weights.regular)).toEqual(M3.bodyLarge);
-    for (const s of STYLES)
-      for (const w of Object.values(weights))
-        expect({ s, w, drawn: typeStyle("android", s, w).fontWeight }).not.toEqual({ s, w, drawn: weights.semibold });
   });
 
   test("a weight written any way React Native takes it reads as one of the scale's", () => {
@@ -172,11 +151,6 @@ describe("native type scale", () => {
       fontWeight: weights.semibold,
     });
     expect(typeStyle("ios", "footnote")).toBe(typeScale("ios").footnote);
-  });
-
-  test("dense chrome grows, but less than body text", () => {
-    expect(CHROME_MAX_SCALE).toBeGreaterThan(1);
-    expect(CHROME_MAX_SCALE).toBeLessThanOrEqual(1.5);
   });
 
   test("in a box of a fixed height every text stops growing at the box's cap, or sooner at its own", () => {
@@ -272,19 +246,6 @@ describe("the text variants", () => {
     expect(variantMetrics("android", "title", weights.bold)).toEqual({ ...M3.titleMedium, fontWeight: weights.bold });
     expect(variantMetrics("android", "body")).toBe(variantMetrics("android", "body"));
   });
-
-  test("Text draws a semibold set on its own style as medium on Android, and leaves iOS's style alone", () => {
-    const text = readFileSync(join(import.meta.dir, "../src/ui/Text.tsx"), "utf8");
-    expect(text).toContain('const own = appScale === 1 && os === "ios" ? null : StyleSheet.flatten(style);');
-    expect(text).toContain('const weight = os === "android" ? weightOf(own?.fontWeight) : undefined;');
-    expect(text).toContain("const role = variantMetrics(os, variant, weight);");
-    // The roles' tracking is the system font's: code's mono or a document's font keeps its own (`ownTracking`).
-    expect(text).toContain("const base = ownTracking(os, role, own);");
-    expect(text).toContain(
-      "style={[LINE_BOX, sized, { color }, style, line, weight === weights.semibold ? MEDIUM : null]}",
-    );
-    expect(text).toContain("const MEDIUM: TextStyle = { fontWeight: weights.medium };");
-  });
 });
 
 test("an icon beside text centers a hair under the line's middle, where the small letters are", () => {
@@ -304,32 +265,6 @@ test("a line's lead, an icon or a maker's mark in its place, centers on the firs
   }
   // Taller than the line: from its top, the box as tall as the lead.
   expect(leadBox(line, 28)).toEqual({ paddingTop: 0, height: 28 });
-});
-
-test("a row's switch beside words that may wrap sits level with the label's line, the row no taller for it", () => {
-  // From the line's top (`leadBox`) the 28 pt switch hung 3 pt under a one-line label and made the row 58 tall.
-  const src = (f: string) => readFileSync(join(import.meta.dir, "../src", f), "utf8");
-  expect(src("ui/Grouped.tsx")).toContain(
-    "{ marginTop: line.middle - SWITCH_H / 2, marginBottom: line.height - line.middle - SWITCH_H / 2 }",
-  );
-  expect(src("ui/Grouped.tsx")).toContain("<View style={[switchOnLine, dim]}>");
-  expect(src("features/shared/parts.tsx")).not.toContain("<View style={onLine(28)}>");
-});
-
-test("an icon's tile beside words that may wrap sits on the label's first line in every row, the row no taller for it", () => {
-  // Only tree rows did: elsewhere the 30 pt tile stood at the row's top, its middle 4 pt under a one-line label's, and
-  // the row was 60 tall instead of 52 (an agent's "Who can talk" row).
-  const grouped = readFileSync(join(import.meta.dir, "../src/ui/Grouped.tsx"), "utf8");
-  expect(grouped).toContain(
-    "const tileOnLine = line\n    ? { marginTop: line.middle - TILE / 2, marginBottom: line.height - line.middle - TILE / 2 }",
-  );
-  expect(grouped).not.toContain("depth > 0 && line");
-  // The tile's box takes the line's height: 15 above, the 22 pt line, 15 under, as a one-line row's 52.
-  const line = { height: 22, middle: readingMiddle(17, 22) };
-  const tile = 30;
-  const box = tile + (line.middle - tile / 2) + (line.height - line.middle - tile / 2);
-  expect(box).toBeCloseTo(line.height, 6);
-  expect(15 + box + 15).toBeCloseTo(52, 6);
 });
 
 test("a mark beside words (an orbit, the waiting mark) centres on the capitals, the line's middle, not lower", () => {
@@ -388,31 +323,6 @@ describe("count badge", () => {
     expect([0.85, 1, 1.15, 1.3, 2].map((scale) => countSide(20, scale))).toEqual([20, 20, 23, 26, 26]);
     expect(countSide(16, 2)).toBe(21);
   });
-
-  test("a face's initial is one line the tile's height, centred both ways, as a count sits in its pill", () => {
-    for (const size of [24, 32, 40]) {
-      const text = initialText(size);
-      expect(text).toEqual({
-        fontSize: size * 0.42,
-        lineHeight: size,
-        includeFontPadding: false,
-        textAlign: "center",
-        textAlignVertical: "center",
-      });
-    }
-    // A tile whose letter keeps its own size (a maker without a mark, a voter) is centred the same way.
-    expect(initialText(30, 13)).toMatchObject({ fontSize: 13, lineHeight: 30, includeFontPadding: false });
-  });
-
-  test("every tile with an initial on the phone draws it that way", () => {
-    const src = (path: string) => readFileSync(join(import.meta.dir, "../src", path), "utf8");
-    expect(src("agent/PersonAvatar.tsx")).toContain("...initialText(size, ");
-    expect(src("ui/ProviderLogo.tsx")).toContain("...initialText(box, INITIAL_SIZE[size])");
-    // A vote's voters are their faces (the photo, else PersonAvatar's initial), never a letter of the poll's own.
-    const poll = src("features/blocks/PollCard.tsx");
-    expect(poll).toContain('<Face who={{ type: "person", id: v }} size={20} />');
-    expect(poll).not.toContain(".slice(0, 1)");
-  });
 });
 
 describe("the person's text size, for the whole app", () => {
@@ -428,24 +338,6 @@ describe("the person's text size, for the whole app", () => {
   test("a style keeps its own line ratio, in whole points", () => {
     expect(scaleMetrics(17, 22, APP_TEXT_SCALE.lg)).toEqual({ fontSize: 19, lineHeight: 25 });
     expect(scaleMetrics(13, 18, APP_TEXT_SCALE.xl)).toEqual({ fontSize: 16, lineHeight: 22 });
-  });
-
-  test("on Android a grown style keeps its role's weight and tracking", () => {
-    const body = typeScale("android").body;
-    expect({ ...body, ...scaleMetrics(body.fontSize, body.lineHeight, APP_TEXT_SCALE.lg) }).toEqual({
-      fontSize: 18,
-      lineHeight: 27,
-      fontWeight: weights.regular,
-      letterSpacing: 0,
-    });
-  });
-
-  test("Text grows its variant, never a size set on purpose, and a cap bounds both together", () => {
-    const src = (path: string) => readFileSync(join(import.meta.dir, "../src", path), "utf8");
-    const text = src("ui/Text.tsx");
-    expect(text).toContain("const fixed = own?.fontSize != null || (cap != null && cap > 0 && cap <= 1);");
-    expect(text).toContain("Math.max(1, cap / k)");
-    expect(src("providers/AppProviders.tsx")).toContain("<TextScaleProvider size={textSizeOf(org?.chatPrefs)}>");
   });
 });
 

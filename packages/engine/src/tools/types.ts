@@ -1,6 +1,7 @@
 import type { Database, schema } from "@agenteschat/db";
 import type { ToolImage } from "@agenteschat/providers";
 import type { RunAuthority } from "../authority";
+import type { browserProfilesFor } from "../browser/profiles";
 import type { CodeSessionContext } from "../code-sessions";
 import type { CodingModelQuestion } from "../coding/provider";
 import type { OutcomeKind } from "../context/outcomes";
@@ -55,6 +56,11 @@ export interface ToolContext {
    * under the message that asked it (`replyThreadOf`).
    */
   replyInThread?: boolean;
+  /**
+   * The run's row as whoever made this context for one list or one call just read it. Its trigger and `background`
+   * never change; anything else a permission rests on is read again.
+   */
+  readRun?: RunRow;
   /** The model's id of this tool call (set by the gateway): live output events refer to it. */
   toolUseId?: string;
   /** Aborted when a person cancels the run: long tools (running code) stop early. */
@@ -139,6 +145,8 @@ export interface ToolOutput {
   images?: ToolImage[];
   /** Structured result kept in the run steps, not sent to the model. */
   data?: Record<string, unknown>;
+  /** This answer carries text from outside the org, from a tool that otherwise reads the org's own (`readsOutside`). */
+  outside?: true;
   /** What the vendor bills this server for the call (X), in nano-US$: the gateway adds it to the connector's day. */
   costNanoUsd?: number;
   /** Ground truth this call produced (tests passed, PR merged…), recorded by the gateway. */
@@ -332,6 +340,16 @@ export interface ToolDefinition {
     | { ok: false; message: string }
   >;
   /**
+   * `request_approval` only: at "Nunca perguntar", the people it would ask when they are all who decide the agent's
+   * approvals; then the call runs with no card (`execute` without `ctx.approved`). Null: it asks. Not read in
+   * a run that text from outside the team started (`outsideFed`), which always asks.
+   */
+  selfApprovers?(
+    input: Record<string, unknown>,
+    ctx: ToolContext,
+    requestedBy: string | null,
+  ): Promise<string[] | null>;
+  /**
    * Rules about this call's arguments (which folders, recipients, daily cap…),
    * run by the gateway after the scope check and schema validation, before
    * running or asking anyone, and again before an approved action runs.
@@ -357,11 +375,16 @@ export type CallCheck =
  */
 export interface ListedFor {
   authority: Promise<RunAuthority | null>;
-  /** The run as its claim returned it, only in the listing its executor starts it with. */
+  /** The run as its claim returned it (its executor's first listing), or as the bridge's frame just read it. */
   claimed?: RunRow;
-  /** `missionOfRun` and `getSandboxSettings`, read when a source first asks and once for all of them. */
+  /** `missionOfRun`, `getSandboxSettings` and `browserProfilesFor`, read when a source first asks, once for all. */
   mission?(): Promise<RunMission | null>;
   sandbox?(): Promise<SandboxSettings>;
+  profiles?(): ReturnType<typeof browserProfilesFor>;
+  /** The computer the run's agent works on (`toolMachineId`): for the listing alone, a call finds its own again. */
+  computer?(): Promise<string | null>;
+  /** The other computer the run moved its browser to (`runBrowserMachine`), from the run as listed. */
+  browserMachine?(): Promise<string | null>;
 }
 
 /** Supplies tools for a run. The gateway filters them by the agent's scopes. */

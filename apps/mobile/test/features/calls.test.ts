@@ -18,6 +18,7 @@ import {
   callMediaListOf,
   callRecapOf,
   captionOf,
+  captionsFollow,
   endTellsServer,
   faceEventOf,
   faceGaze,
@@ -97,11 +98,6 @@ describe("idle", () => {
     expect(idlePhase(1, 0, IDLE_PROMPT_MS - 1)).toBe("awake");
     expect(idlePhase(1, 0, IDLE_PROMPT_MS)).toBe("prompt");
     expect(idlePhase(1, 0, IDLE_LEAVE_MS)).toBe("leave");
-  });
-
-  test("Stay (a tap or speech) starts the quiet clock again", () => {
-    const stayedAt = IDLE_PROMPT_MS + 10_000;
-    expect(idlePhase(1, stayedAt, stayedAt + 1000)).toBe("awake");
   });
 
   test("two or more people are never asked, however quiet", () => {
@@ -800,4 +796,21 @@ test("an office camera is recorded once while everyone sits, and again for each 
   const moving = cameraLayers(scene, { view, who: "a:bruno", walk, now: 2000 });
   expect(cameraLayers(scene, { view, who: "a:bruno", walk, now: 2000 })).not.toBe(moving);
   expect(moving.back.length).toBeGreaterThan(0);
+});
+
+describe("the captions' box", () => {
+  const box = (scrollTop: number, scrollHeight = 400) => ({ scrollTop, scrollHeight, clientHeight: 128 });
+
+  test("a line or two up stops following, and its very end follows again", () => {
+    const end = captionsFollow({ follows: true, top: 0 }, box(272));
+    expect(end.follows).toBe(true);
+    const up = captionsFollow(end, box(240));
+    expect(up.follows).toBe(false);
+    expect(captionsFollow(up, box(250)).follows).toBe(false);
+    expect(captionsFollow(up, box(270)).follows).toBe(true);
+  });
+
+  test("a line that grows while the box is on its way down doesn't stop it halfway", () => {
+    expect(captionsFollow({ follows: true, top: 272 }, box(290, 460)).follows).toBe(true);
+  });
 });

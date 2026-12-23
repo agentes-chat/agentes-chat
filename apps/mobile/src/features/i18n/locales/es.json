@@ -189,15 +189,6 @@
     "onlyOwnerRole": "Solo quien tenga el rol {{role}} o un admin puede decidir.",
     "onlyAdmins": "Solo un admin puede decidir.",
     "notFound": "Esta solicitud ya no existe o no puedes verla.",
-    "trait": {
-      "production": "Para todos, en producción",
-      "irreversible": "No se puede deshacer",
-      "reversible": "Se puede deshacer",
-      "external": "Sale de la empresa",
-      "externalPersonal": "Sale de tu espacio de trabajo",
-      "unsent": "No se envía nada",
-      "deletable": "Se puede eliminar"
-    },
     "status": {
       "approved": "Ya aprobado.",
       "refused": "Ya rechazado.",
@@ -431,8 +422,6 @@
     "stopped": {
       "by": "{{name}} lo detuvo aquí",
       "plain": "Se detuvo aquí",
-      "limit": "Llegó al límite de pasos",
-      "stuck": "Se detuvo porque se trabó",
       "continue": "Continuar",
       "failed": "No se pudo continuar. Inténtalo de nuevo."
     },
@@ -2444,7 +2433,6 @@
     "dontRunTitle": "¿No ejecutar este pedido?",
     "dontRunText": "Se cancela y no se ejecuta cuando vuelva el límite.",
     "change": "Cambiar",
-    "how": "Cómo conectar",
     "whose": "De quién es la clave",
     "meanwhile": "Mientras tanto, los agentes pueden pensar con una clave de API.",
     "failed": "No se pudo guardar esta clave. Revisa que sea correcta e inténtalo de nuevo.",
@@ -2460,13 +2448,7 @@
     "audience": "A quién atiende",
     "audience_female": "A quién atiende",
     "another": "Otra IA",
-    "question": "¿Cómo va a pensar {{name}}?",
-    "questionAny": "¿Cómo van a pensar los agentes?",
-    "planRow": "Mi plan de IA",
-    "planRowSub": "Inicia sesión en la computadora del agente, sin clave",
-    "keyRow": "Una clave",
-    "keyRowSub": "Pagas por uso, directo al proveedor",
-    "stepOf": "{{step}} de {{total}}",
+    "whoUses": "¿Quién usa esta IA?",
     "useOn": "Usar en {{name}}",
     "useOn_female": "Usar en {{name}}"
   },
@@ -2512,7 +2494,7 @@
       "toolsHowOwner": "Toca una herramienta para activarla o desactivarla.",
       "agents": "Agentes",
       "seeScreen": "Ver pantalla",
-      "specs": "{{cpus}} CPU · {{memoryGb}} GB · {{diskGb}} GB de disco",
+      "specs": "{{cpus}} CPU · {{memoryGb}} GB · {{storage}} de almacenamiento",
       "folders": "Carpetas",
       "toolsOn_one": "{{count}} activa",
       "toolsOn_many": "{{count}} activas",
@@ -2539,7 +2521,7 @@
       "browserOnly": "Solo {{sites}}",
       "browserHelping": "Una persona tiene el control",
       "version": "Versión",
-      "disk": "Disco"
+      "disk": "Almacenamiento"
     },
     "import": {
       "preparing": "Preparando el archivo…",
@@ -3391,8 +3373,6 @@
     }
   },
   "aiHub": {
-    "accounts": "Cuentas",
-    "accountsHint": "Todos los planes y claves de API de este workspace, de quien los haya conectado. Toca una cuenta para ver sus límites y quién puede usarla.",
     "order": "Orden de uso",
     "orderSub": "En el límite, los agentes siguen con la siguiente cuenta.",
     "skipped": "omitida",

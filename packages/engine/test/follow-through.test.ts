@@ -14,7 +14,6 @@ import {
   createAgentRuns,
   createFollowUpToolSource,
   createIssue,
-  createJobHandlers,
   createPassToolSource,
   createPlanJudge,
   createRole,
@@ -44,8 +43,6 @@ import {
   removeChannelMember,
   runAuthority,
   runReturns,
-  STRETCH,
-  STRETCH_JOB,
   saveAgentStyle,
   setMemberRoles,
   type ToolSource,
@@ -537,26 +534,6 @@ test("follow_up bounds: a day ahead at most, two per run, three per conversation
   expect((await call(other.id, { minutes: 5 })).result.isError).toBeUndefined();
   expect((await call(other.id, { minutes: 6 })).result.content).toContain("3 follow-ups already wait");
 
-  // Agents waking each other filled the stretch (ADR 0089): its own check here wakes no other agent, so that limit
-  // doesn't hold it, but its own bound still does, and the refusal says plainly that nothing is set.
-  await f.db.insert(schema.agentRuns).values(
-    Array.from({ length: STRETCH.runs }, () => ({
-      orgId: f.org.id,
-      agentId: f.agent.id,
-      channelId: f.general.id,
-      threadRootId: later.id,
-      triggerMessageId: Bun.randomUUIDv7(),
-      trigger: "mention" as const,
-      hop: 2,
-      stretchId: later.id,
-      status: "done" as const,
-    })),
-  );
-  const full = await call(other.id, { minutes: 5 });
-  expect(full.result).toMatchObject({ isError: true });
-  expect(full.result.content).toStartWith("Follow-up NOT set: 3 follow-ups already wait");
-  expect((await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, STRETCH_JOB))).length).toBe(0);
-
   // A routine's background work may set its own resume, for work it is blocked on (`routine-room.test.ts`).
   const tool = { name: FOLLOW_UP_TOOL, scope: "" };
   expect(toolPolicy({ kind: "routine", personId: null, brief: null }, tool).action).toBe("allow");
@@ -708,6 +685,55 @@ test("a run ends only its own person's returns elsewhere, even behind someone wh
   );
   expect(out.result.isError).toBe(true);
   expect(await lineState(f, line)).toBe("pending");
+});
+
+test("one naming the same alert or pull request as another due within 10 minutes is merged into it: one wake", async () => {
+  f = await setup({ followUps: true });
+  await ask(f, "@dev acompanha o PR #4821");
+  const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+  await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, dm.id, { body: "e o #4821?" });
+  const [first, inDm] = await f.db.select().from(schema.agentRuns).orderBy(schema.agentRuns.createdAt);
+  if (!first || !inDm) throw new Error("no runs");
+  let n = 0;
+  const set = (runId: string, minutes: number, note: string, about: string) =>
+    invokeToolForRun(
+      { db: f.db, pubsub: f.pubsub, tools: f.tools },
+      { orgId: f.org.id, agentId: f.agent.id, runId, machineId: "" },
+      { id: `fu-${++n}`, name: FOLLOW_UP_TOOL, input: { minutes, note, about } },
+    );
+  const lines = async () =>
+    (await f.db.select().from(schema.messages).orderBy(schema.messages.createdAt)).filter(
+      (m) =>
+        (m.meta.notice as { kind?: string; refs?: { wake?: string } } | undefined)?.kind === "follow_up" &&
+        !(m.meta.notice as { refs?: { wake?: string } }).refs?.wake,
+    );
+  const wakes = async () => (await f.db.select().from(schema.outbox)).filter((j) => j.kind === FOLLOW_UP_JOB);
+
+  expect(
+    (await set(first.id, 15, "Check the CI of PR #4821; merge it when green.", "ver o PR #4821")).result.isError,
+  ).toBeUndefined();
+  const [line] = await lines();
+  // Here again, 6 minutes after it: its note goes into that line, which wakes the agent once.
+  const again = await set(first.id, 21, "Then tell the team it went out.", "avisar o time do PR 4821");
+  expect(again.result.isError).toBeUndefined();
+  expect(again.result.content).toContain(`Merged into follow-up ${line?.id}`);
+  expect(again.result.content).toContain("you'll be woken once then, with both");
+  expect(await lines()).toHaveLength(1);
+  expect(await wakes()).toHaveLength(1);
+  const both = "Check the CI of PR #4821; merge it when green.\n\nThen tell the team it went out.";
+  expect((await lines())[0]?.meta.notice).toMatchObject({ text: both });
+  // Elsewhere for the same person: nothing set there, and its note doesn't go on to that line.
+  const elsewhere = await set(inDm.id, 12, "Look at alert 4821 again.", "rever o #4821");
+  expect(elsewhere.result.content).toContain(`Merged into follow-up ${line?.id}`);
+  expect(elsewhere.result.content).toContain("in #general");
+  expect(elsewhere.result.content).toContain("tell them where it will come");
+  expect(await lines()).toHaveLength(1);
+  expect((await lines())[0]?.meta.notice).toMatchObject({ text: both });
+  // Another pull request, or the same one more than 10 minutes away: each a line of its own.
+  expect((await set(inDm.id, 12, "Check the CI of PR #4822.", "ver o PR #4822")).result.content).toContain("set for");
+  expect((await set(inDm.id, 40, "Look at PR #4821 once more.", "rever o #4821")).result.content).toContain("set for");
+  expect(await lines()).toHaveLength(3);
+  expect(await wakes()).toHaveLength(3);
 });
 
 test("a run moved elsewhere after it set a follow-up still counts on it, and wakes where it answers now", async () => {
@@ -1457,17 +1483,18 @@ describe("a reply that names its own tools to a person", () => {
     expect(await bodiesOf(f)).toEqual([NAMED]);
   });
 
-  test("held for its wording, it goes out before the step limit's line when the rewrite runs out of steps", async () => {
+  test("held for its wording, it goes out before the stuck line when the rewrite goes in circles", async () => {
     f = await setup({
       toolSources: [secrets],
+      judge: (kind) => (kind === "stuck_run" ? 0.9 : undefined),
       reply: (_request, call): FakeReply =>
         call === 1 ? { chunks: [NAMED] } : { chunks: [], toolUses: [{ name: "request_secret", input: {} }] },
     });
     await ask(f, "@dev entra no painel da Northwind");
-    await drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, maxToolTurns: 3 }));
+    await drainOutbox(f.db, f.handlers);
     const messages = await agentMessages(f);
-    expect(messages.map((m) => m.body)).toEqual([NAMED, "I ran out of steps before finishing."]);
-    expect(messages[1]?.meta.stepLimit).toBeDefined();
+    expect(messages.map((m) => m.body)).toEqual([NAMED, "I got stuck and stopped before finishing."]);
+    expect(messages[1]?.meta.bodyCode).toBe("stuck");
   });
 
   test("held for its wording, it is part of what a run stopped during its rewrite wrote", async () => {
@@ -1735,17 +1762,6 @@ describe("a reply that names its own tools to a person", () => {
     await drainOutbox(f.db, f.handlers);
     expect(f.provider.calls.length).toBeGreaterThanOrEqual(2);
     expect((await agentMessages(f)).map((m) => m.body)).toEqual([answer]);
-  });
-
-  test("at the turn cap it has no turn left: the reply is posted as written", async () => {
-    const answer = "Me envie a senha do painel por `request_secret`.";
-    f = await setup({ toolSources: [secrets], reply: () => ({ chunks: [answer] }) });
-    await ask(f, "@dev entra no painel da Northwind");
-    await drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, maxToolTurns: 1 }));
-    expect(f.provider.calls.length).toBe(1);
-    expect((await agentMessages(f)).map((m) => m.body)).toEqual([answer]);
-    const steps = await f.db.select().from(schema.agentRunSteps);
-    expect(steps.filter((s) => s.data.nudged === "tool_names")).toEqual([]);
   });
 
   test("between agents it is posted as it is: another agent can use the name", async () => {

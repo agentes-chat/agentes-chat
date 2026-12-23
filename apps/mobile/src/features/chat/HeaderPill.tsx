@@ -257,7 +257,7 @@ function GlassPill({
           style={[styles.pill, !lead && styles.pillWords, { borderColor: colors.line2 }]}
         >
           {lead ? <View style={styles.lead}>{lead}</View> : null}
-          <View style={styles.text} importantForAccessibility="no-hide-descendants" pointerEvents="none">
+          <View style={styles.text} aria-hidden pointerEvents="none">
             <View style={styles.nameRow}>
               <WordCutText
                 room={room - ends - after}
@@ -362,7 +362,7 @@ function BarTitle({
         style={[styles.bar, leadGap !== BAR_GAP && { gap: leadGap }]}
       >
         {lead ? <View style={[styles.lead, { width: leadSize }]}>{lead}</View> : null}
-        <View style={styles.barWords} importantForAccessibility="no-hide-descendants">
+        <View style={styles.barWords} aria-hidden>
           <View style={styles.nameRow}>
             <WordCutText
               room={words}

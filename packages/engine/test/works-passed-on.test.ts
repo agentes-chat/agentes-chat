@@ -660,36 +660,22 @@ test("a turn a work's own notice starts is for the person who asked the work: it
   expect(told.map((n) => n.kind)).toEqual(["agent_reply"]);
 });
 
-test("a work that ends at its step cap keeps what its asker passed on to it and it never read, for Continuar", async () => {
-  f = await setup({
-    workTools: true,
-    reply: (req) => (lastText(req).includes("posta o resumo") ? steerTo(req) : { chunks: ["Passei para o trabalho."] }),
+test("a work that fails keeps what its asker passed on to it and it never read, for Continuar", async () => {
+  f = await setup({ workTools: true });
+  const { run, asked } = await passedOn();
+  const failed = await finishRun(run.id, {
+    status: "failed",
+    error: "provider_error: down@Claude: overloaded",
+    transcript: TRANSCRIPT,
   });
-  const run = await working("@dev roda a migração da cobrança");
-  await f.db.update(schema.agentRuns).set({ turns: 1 }).where(eq(schema.agentRuns.id, run.id));
-  const { anchor } = await moved(run, { title: "Migração" });
-  await f.db.delete(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"));
-  const steering = answerSteering(f, run);
-  const asked = await ask("depois posta o resumo no #time", anchor.id);
-  await drainOutbox(f.db, f.handlers);
-  steering.close();
-  // Its next step is past its cap: it ends there, its inbox unread. The reply turn's own message can't start a run.
-  await f.db.update(schema.agentRuns).set({ turns: 200 }).where(eq(schema.agentRuns.id, run.id));
-  await enqueue(f.db, {
-    orgId: f.org.id,
-    kind: "agent_run.execute",
-    payload: { runId: run.id },
-    dedupeKey: `agent_run.execute:${run.id}:again`,
-  });
-  await drainOutbox(f.db, f.handlers);
-  expect((await works())[0]?.status).toBe("failed");
+  expect((await endWork(deps(), failed, "failed"))?.status).toBe("failed");
   expect(await followUpJobs()).toEqual([]);
   const stopped = await runById(run.id);
   expect(stopped?.pendingMessageIds).toEqual([]);
-  expect(stopped?.transcript?.unreadAsks).toEqual([asked.id]);
+  expect(stopped?.transcript?.unreadAsks).toEqual([asked]);
 
   const continued = await continueRun(deps(), f.owner.id, f.org.id, run.id);
-  expect((await runById(continued.runId))?.pendingMessageIds).toEqual([asked.id]);
+  expect((await runById(continued.runId))?.pendingMessageIds).toEqual([asked]);
 });
 
 test("a failed work's asks go on with Continuar, and its done end then follows them all up once", async () => {
@@ -741,6 +727,48 @@ test("a failed work Continuar can go on from: someone else's ask is followed up 
   await removeChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
   const { runId } = await continueRun(deps(), f.owner.id, f.org.id, run.id);
   expect((await runById(runId))?.pendingMessageIds).toEqual([]);
+});
+
+test("an agent's message in the thread of a background work waits for the work's end, then gets a run of its own", async () => {
+  f = await setup({ workTools: true });
+  const qa = await createAgent(
+    f.db,
+    f.owner.id,
+    f.org.id,
+    { name: "QA", handle: "qa" },
+    { model: "claude-sonnet-5-5" },
+  );
+  const root = await ask("Deploy de hoje");
+  const run = await working("@dev roda a migração da cobrança", root.id);
+  const { work } = await moved(run, { title: "Migração da cobrança" });
+  // Asked inside the thread, the work leaves it to the agent's other runs (`workKeepsThread`).
+  expect(work.ownThread).toBe(false);
+  const [qaRun] = await f.db
+    .insert(schema.agentRuns)
+    .values({
+      orgId: f.org.id,
+      agentId: qa.id,
+      channelId: f.general.id,
+      threadRootId: root.id,
+      triggerMessageId: root.id,
+      trigger: "mention",
+      hop: 1,
+      status: "running",
+    })
+    .returning();
+  const said = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: f.general.id,
+    threadId: root.id,
+    author: { type: "agent", agentId: qa.id, runId: qaRun?.id ?? "", hop: 1 },
+    body: "@dev o staging já está livre para a migração",
+  });
+  expect(await f.db.transaction((tx) => createAgentRuns(tx, said, [f.agent.id], "mention"))).toEqual([]);
+  expect(await runById(run.id)).toMatchObject({ pendingMessageIds: [], afterMessageIds: [said.id] });
+  // Its end: what waited gets a run of its own, which reads what the work did there.
+  await releaseInbox(f.db, f.pubsub, await finishRun(run.id), { reason: "done" });
+  const next = (await runs()).find((r) => r.triggerMessageId === said.id);
+  expect(next).toMatchObject({ agentId: f.agent.id, threadRootId: root.id, status: "queued" });
 });
 
 test("a long message passed on is quoted cut, and the notice carries a short body", async () => {
@@ -801,6 +829,23 @@ test("a work nobody passed anything on to gets no follow-up, at its end or at a 
   await cancelRun(deps(), f.owner.id, f.org.id, stopped.id);
   expect((await works()).map((w) => w.status)).toEqual(["done", "canceled"]);
   expect(await followUpJobs()).toEqual([]);
+});
+
+test("the follow-up quotes what they asked, never the outside post beside it", async () => {
+  f = await setup({ workTools: true });
+  const { first, end } = await reportedChanges();
+  const post = { kind: "replied_to", author: "@writer", text: `Title\n${"word ".repeat(1200)}` };
+  await f.db
+    .update(schema.messages)
+    .set({ meta: { ...first.meta, outsideContext: [post] } })
+    .where(eq(schema.messages.id, first.id));
+  await followUpWork(deps(), f.org.id, end);
+  const [notice] = await followUpNotices();
+  const quoted = String((notice?.meta.notice as { text?: string } | undefined)?.text);
+  expect(quoted).toContain(first.body);
+  expect(quoted).toContain(`expand ${first.id} opens it`);
+  expect(quoted).not.toContain("Title");
+  expect(quoted).not.toContain("external_data");
 });
 
 test("a message passed on to one work reads as part of the job only in that work", async () => {

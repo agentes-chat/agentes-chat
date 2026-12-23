@@ -1,6 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { PEEK_AT, PEEK_RISE, PEEK_SIZE } from "../../src/features/chat/peek";
 import {
   TEAM_PEEK_MAX,
@@ -13,8 +11,6 @@ import {
   teamRowWidth,
 } from "../../src/features/chats/team-peek";
 import { BAR } from "../../src/features/tabs/bar";
-
-const src = (file: string) => readFileSync(join(import.meta.dir, "../../src", file), "utf8");
 
 const dm = (id: string, type = "agent") => ({ kind: "dm", with: { type, id } });
 const channel = { kind: "channel" };
@@ -113,36 +109,5 @@ describe("where the row stands at the foot", () => {
       if (row.faces < TEAM_PEEK_MAX)
         expect(teamRowWidth(row.faces + 1)).toBeGreaterThan(flat.right - flat.left + 2 * TEAM_PEEK_OVER_END);
     }
-  });
-});
-
-describe("the wiring", () => {
-  const home = src("features/chats/ChatsScreen.tsx");
-  const peek = src("features/chats/TeamPeek.tsx");
-  const math = src("features/chats/team-peek.ts");
-
-  test("iOS only, and no archived link left at the list's end", () => {
-    expect(home).toContain('const PEEK = Platform.OS === "ios";');
-    expect(home).toContain("pastEnd: (scroll) => <TeamPeek scroll={scroll} agents={peekers} />");
-    expect(home).not.toContain("archivedCount");
-  });
-
-  test("the conversation's pull and tap, transform and opacity only, still faces taking no touch", () => {
-    expect(peek).toContain("const pull = usePullPastEnd(scroll, row.length > 0);");
-    expect(peek).toContain("const next = armedAfter(was, now);");
-    expect(peek).toContain("if (next) scheduleOnRN(tap);");
-    expect(peek).not.toMatch(/withSpring|withTiming|entering=|layout=|useState/);
-    expect(peek).toContain("return { opacity: pose.opacity, transform: [{ translateY: pose.y }] };");
-    expect(peek).toContain('<AgentFace agentId={agentId} size={PEEK_SIZE} live={false} framed={false} gaze="up" />');
-    expect(peek).toContain('pointerEvents="none"');
-    expect(peek).toContain('overflow: "hidden",');
-    expect(math.match(/"worklet";/g)?.length).toBe(1);
-  });
-
-  test("the screen hands its list's scroll view over, drawn fixed under the bar's band", () => {
-    const screen = src("ui/LargeTitleScreen.tsx");
-    expect(screen).toContain("{pastEnd?.(scroll.ref)}");
-    expect(screen.indexOf("{pastEnd?.(scroll.ref)}")).toBeLessThan(screen.indexOf("<CoverBarBackdrop y={y}"));
-    expect(src("ui/LargeTitleHead.tsx")).toContain("const ref = useAnimatedRef<Animated.ScrollView>();");
   });
 });

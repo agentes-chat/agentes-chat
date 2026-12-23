@@ -177,15 +177,6 @@
     "onlyOwnerRole": "只有拥有 {{role}} 角色的人或管理员可以决定。",
     "onlyAdmins": "只有管理员可以决定。",
     "notFound": "此请求已不存在，或你无权查看。",
-    "trait": {
-      "production": "对所有人生效，在生产环境",
-      "irreversible": "无法撤销",
-      "reversible": "可以撤销",
-      "external": "会发到公司外部",
-      "externalPersonal": "会发到你的工作区外部",
-      "unsent": "不会发送任何内容",
-      "deletable": "可以删除"
-    },
     "status": {
       "approved": "已批准。",
       "refused": "已拒绝。",
@@ -403,8 +394,6 @@
     "stopped": {
       "by": "{{name}} 在这里停止了",
       "plain": "在这里停止",
-      "limit": "已达步骤上限",
-      "stuck": "卡住了，已停止",
       "continue": "继续",
       "failed": "无法继续，请重试。"
     },
@@ -2226,7 +2215,6 @@
     "dontRunTitle": "不运行此请求？",
     "dontRunText": "它会被取消，额度恢复后也不会运行。",
     "change": "更改",
-    "how": "如何连接",
     "whose": "谁的密钥",
     "meanwhile": "在此期间，智能体可以使用 API 密钥思考。",
     "failed": "无法保存此密钥。请确认它是否正确，然后重试。",
@@ -2240,13 +2228,7 @@
     "audience": "他回复谁",
     "audience_female": "她回复谁",
     "another": "其他 AI",
-    "question": "{{name}} 用什么来思考？",
-    "questionAny": "智能体用什么来思考？",
-    "planRow": "我的 AI 套餐",
-    "planRowSub": "在智能体的电脑上登录，无需密钥",
-    "keyRow": "密钥",
-    "keyRowSub": "按用量付费，直接付给提供方",
-    "stepOf": "{{step}}/{{total}}",
+    "whoUses": "谁使用这个 AI？",
     "useOn": "用于 {{name}}",
     "useOn_female": "用于 {{name}}"
   },
@@ -2292,7 +2274,7 @@
       "toolsHowOwner": "点按工具即可打开或关闭。",
       "agents": "智能体",
       "seeScreen": "查看屏幕",
-      "specs": "{{cpus}} 个 CPU · {{memoryGb}} GB · {{diskGb}} GB 磁盘",
+      "specs": "{{cpus}} 个 CPU · {{memoryGb}} GB · {{storage}} 存储空间",
       "folders": "文件夹",
       "toolsOn_other": "已开启 {{count}} 个",
       "toolsNone": "均未开启",
@@ -2317,7 +2299,7 @@
       "browserOnly": "仅 {{sites}}",
       "browserHelping": "有人正在控制",
       "version": "版本",
-      "disk": "磁盘"
+      "disk": "存储空间"
     },
     "import": {
       "preparing": "正在准备文件…",
@@ -3123,8 +3105,6 @@
     }
   },
   "aiHub": {
-    "accounts": "账号",
-    "accountsHint": "这个工作区的所有套餐和 API 密钥,不论是谁连接的。点按一个账号,查看它的限额和谁能使用。",
     "order": "使用顺序",
     "orderSub": "达到限额时,智能体会换用下一个账号继续。",
     "skipped": "已跳过",

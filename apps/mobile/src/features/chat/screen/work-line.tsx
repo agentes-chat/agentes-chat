@@ -236,8 +236,7 @@ function WorkFooter() {
           ref={box}
           collapsable={false}
           pointerEvents={left ? "none" : "auto"}
-          accessibilityElementsHidden={left !== null}
-          importantForAccessibility={left ? "no-hide-descendants" : "auto"}
+          aria-hidden={left !== null}
           style={[reduced ? null : FADES, left ? [styles.leaves, { top: -left.risen }] : styles.stands]}
         >
           <LiveWorkingLine {...shown} rest={null} fades={false} />

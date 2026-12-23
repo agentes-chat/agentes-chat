@@ -202,15 +202,6 @@ export const featureKeysPtBR = {
     onlyOwnerRole: "Só quem tem {{role}} ou quem administra pode decidir.",
     onlyAdmins: "Só quem administra pode decidir.",
     notFound: "Este pedido não existe mais ou você não tem acesso.",
-    trait: {
-      production: "Para todos, em produção",
-      irreversible: "Não dá para desfazer",
-      reversible: "Dá para desfazer",
-      external: "Sai da empresa",
-      externalPersonal: "Sai do seu workspace",
-      unsent: "Nada é enviado",
-      deletable: "Dá para apagar",
-    },
     status: {
       approved: "Já foi aprovado.",
       refused: "Já foi recusado.",
@@ -456,8 +447,6 @@ export const featureKeysPtBR = {
     stopped: {
       by: "{{name}} parou aqui",
       plain: "Parou aqui",
-      limit: "No limite de passos",
-      stuck: "Parou porque travou",
       continue: "Continuar",
       failed: "Não deu para continuar. Tente de novo.",
     },
@@ -2472,7 +2461,6 @@ export const featureKeysPtBR = {
     dontRunTitle: "Não rodar este pedido?",
     dontRunText: "Ele é cancelado e não roda quando o limite voltar.",
     change: "Trocar",
-    how: "Como conectar",
     whose: "De quem é a chave",
     meanwhile: "Enquanto isso, os agentes podem pensar com uma chave de API.",
     failed: "Não deu para salvar essa chave. Confira se ela está certa e tente de novo.",
@@ -2487,15 +2475,8 @@ export const featureKeysPtBR = {
     audience: "Quem ele atende",
     audience_female: "Quem ela atende",
     another: "Outra IA",
-    /** Connect an AI, first page: one question, then the two ways and what the workspace already has. */
-    question: "Como o {{name}} vai pensar?",
-    question_female: "Como a {{name}} vai pensar?",
-    questionAny: "Como os agentes vão pensar?",
-    planRow: "Meu plano de IA",
-    planRowSub: "Entra pelo computador do agente, sem chave",
-    keyRow: "Uma chave",
-    keyRowSub: "Você paga pelo uso, direto ao provedor",
-    stepOf: "{{step}} de {{total}}",
+    /** "Who uses X?" until the AI's name is in. */
+    whoUses: "Quem usa esta IA?",
     /** The key screen's one button: saves the key and puts the agent on it. */
     useOn: "Usar no {{name}}",
     useOn_female: "Usar na {{name}}",
@@ -2544,7 +2525,7 @@ export const featureKeysPtBR = {
       toolsHowOwner: "Toque numa ferramenta para ligar ou desligar.",
       agents: "Agentes",
       seeScreen: "Ver tela",
-      specs: "{{cpus}} CPUs · {{memoryGb}} GB · {{diskGb}} GB de disco",
+      specs: "{{cpus}} CPUs · {{memoryGb}} GB · {{storage}} de armazenamento",
       folders: "Pastas",
       toolsOn_one: "{{count}} ligada",
       toolsOn_other: "{{count}} ligadas",
@@ -2570,7 +2551,7 @@ export const featureKeysPtBR = {
       browserOnly: "Só {{sites}}",
       browserHelping: "Com uma pessoa no controle",
       version: "Versão",
-      disk: "Disco",
+      disk: "Armazenamento",
     },
     import: {
       preparing: "Preparando o arquivo…",
@@ -3417,9 +3398,6 @@ export const featureKeysPtBR = {
     },
   },
   aiHub: {
-    accounts: "Contas",
-    accountsHint:
-      "Todos os planos e chaves de API do workspace, de quem conectou cada um. Toque numa conta para ver os limites e quem pode usá-la.",
     order: "Ordem de uso",
     orderSub: "No limite, os agentes passam para a próxima conta.",
     skipped: "pulada",

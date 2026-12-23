@@ -189,15 +189,6 @@
     "onlyOwnerRole": "Solo chi ha il ruolo {{role}} o un admin può decidere.",
     "onlyAdmins": "Solo un admin può decidere.",
     "notFound": "Questa richiesta non esiste più o non puoi vederla.",
-    "trait": {
-      "production": "Per tutti, in produzione",
-      "irreversible": "Non si può annullare",
-      "reversible": "Si può annullare",
-      "external": "Esce dall'azienda",
-      "externalPersonal": "Esce dal tuo spazio di lavoro",
-      "unsent": "Non viene inviato nulla",
-      "deletable": "Si può eliminare"
-    },
     "status": {
       "approved": "Già approvata.",
       "refused": "Già rifiutata.",
@@ -431,8 +422,6 @@
     "stopped": {
       "by": "{{name}} l'ha fermato qui",
       "plain": "Fermato qui",
-      "limit": "Al limite di passaggi",
-      "stuck": "Fermato perché si è bloccato",
       "continue": "Continua",
       "failed": "Non è stato possibile continuare. Riprova."
     },
@@ -2444,7 +2433,6 @@
     "dontRunTitle": "Non eseguire questa richiesta?",
     "dontRunText": "Viene annullata e non verrà eseguita quando il limite tornerà.",
     "change": "Cambia",
-    "how": "Come collegare",
     "whose": "Di chi è la chiave",
     "meanwhile": "Nel frattempo, gli agenti possono pensare con una chiave API.",
     "failed": "Non è stato possibile salvare questa chiave. Controlla che sia giusta e riprova.",
@@ -2460,13 +2448,7 @@
     "audience": "A chi risponde",
     "audience_female": "A chi risponde",
     "another": "Un'altra IA",
-    "question": "Come penserà {{name}}?",
-    "questionAny": "Come penseranno gli agenti?",
-    "planRow": "Il mio piano di IA",
-    "planRowSub": "Accesso dal computer dell'agente, senza chiave",
-    "keyRow": "Una chiave",
-    "keyRowSub": "Paghi a consumo, direttamente al fornitore",
-    "stepOf": "{{step}} di {{total}}",
+    "whoUses": "Chi usa questa IA?",
     "useOn": "Usa per {{name}}",
     "useOn_female": "Usa per {{name}}"
   },
@@ -2512,7 +2494,7 @@
       "toolsHowOwner": "Tocca uno strumento per attivarlo o disattivarlo.",
       "agents": "Agenti",
       "seeScreen": "Vedi schermo",
-      "specs": "{{cpus}} CPU · {{memoryGb}} GB · {{diskGb}} GB di disco",
+      "specs": "{{cpus}} CPU · {{memoryGb}} GB · {{storage}} di archiviazione",
       "folders": "Cartelle",
       "toolsOn_one": "{{count}} attivo",
       "toolsOn_many": "{{count}} attivi",
@@ -2539,7 +2521,7 @@
       "browserOnly": "Solo {{sites}}",
       "browserHelping": "Una persona ha il controllo",
       "version": "Versione",
-      "disk": "Disco"
+      "disk": "Archiviazione"
     },
     "import": {
       "preparing": "Preparazione del file…",
@@ -3391,8 +3373,6 @@
     }
   },
   "aiHub": {
-    "accounts": "Account",
-    "accountsHint": "Tutti i piani e le chiavi API di questo workspace, di chiunque li abbia collegati. Tocca un account per vederne i limiti e chi può usarlo.",
     "order": "Ordine di utilizzo",
     "orderSub": "Al limite, gli agenti passano all'account successivo.",
     "skipped": "saltato",

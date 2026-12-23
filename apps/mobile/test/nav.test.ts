@@ -7,6 +7,7 @@ import {
   androidStackProps,
   androidTabBadge,
   contrastRatio,
+  endOnce,
   needsHeaderBlur,
   onePerTap,
   pushAnimation,
@@ -55,33 +56,21 @@ describe("native navigation helpers", () => {
     expect(contrastRatio(TAB_BADGE.background, TAB_BADGE.text)).toBeGreaterThanOrEqual(4.5);
   });
 
-  test("Android's tab badge is in the ink, as a row's count: red is left for what calls on the person by name", () => {
+  test("Android's tab badge is Material's: the theme's error color, its text legible in both themes", () => {
     for (const scheme of ["light", "dark"] as const) {
-      const colors = appColors(scheme, "android");
-      const badge = androidTabBadge(colors);
-      expect(badge).toEqual({ background: colors.ink, text: colors.bg });
+      const colors = appColors(scheme);
+      const badge = androidTabBadge(scheme, colors);
+      expect(badge.background).toBe(colors.danger);
       expect(contrastRatio(badge.background, badge.text)).toBeGreaterThanOrEqual(4.5);
     }
+    expect(androidTabBadge("light", appColors("light")).text).toBe("#ffffff");
+    expect(androidTabBadge("dark", appColors("dark")).text).toBe(appColors("dark").bg);
     // The bar hands it to Material's navigation bar on Android; iOS keeps its fixed red.
     const bar = readFileSync(join(import.meta.dir, "../src/features/tabs/SystemTabBar.tsx"), "utf8");
-    expect(bar).toContain("badge: androidTabBadge(colors),");
+    expect(bar).toContain("badge: androidTabBadge(scheme, colors),");
     expect(bar).toContain("badge: TAB_BADGE,");
     expect(bar).toContain("badgeBackgroundColor={look.badge.background}");
     expect(bar).toContain("badgeTextColor={look.badge.text}");
-  });
-
-  test("Android's navigation bar: Android's bar tone, Medium labels from the system's medium face, the app's ripple", () => {
-    const bar = readFileSync(join(import.meta.dir, "../src/features/tabs/SystemTabBar.tsx"), "utf8");
-    // A weight of 500 draws the regular face in Material's bar there; the medium family draws Medium (Label Medium).
-    const colors = appColors("light", "android");
-    expect(androidTabLabels(colors, 72, 1)).toEqual({
-      default: { color: colors.muted, fontSize: 12, fontFamily: "sans-serif-medium" },
-      selected: { color: colors.ink, fontSize: 12 },
-    });
-    expect(bar).not.toContain('fontWeight: "500"');
-    expect(bar).toContain("surface: colors.chrome,");
-    expect(bar).toContain("ripple: colors.ripple,");
-    expect(bar).toContain("rippleColor={look.ripple}");
   });
 
   test("Android tab labels follow the user's size without running into the next tab", () => {
@@ -251,6 +240,31 @@ describe("a quick double tap opens a screen once", () => {
     push({ pathname: "/chat/[channelId]", params: { channelId: "c1" } });
     push({ pathname: "/chat/[channelId]", params: { channelId: "c2" } });
     expect(pushed).toHaveLength(5);
+  });
+
+  test("a screen that saves and closes takes one press until it is gone, and another only once a save failed", async () => {
+    let locked = false;
+    let saves = 0;
+    let closed = 0;
+    const end = endOnce((on) => {
+      locked = on;
+    });
+    const press = (went: boolean) =>
+      end(
+        async () => {
+          saves++;
+          return went;
+        },
+        () => {
+          closed++;
+        },
+      );
+    await press(false);
+    expect({ saves, closed, locked }).toEqual({ saves: 1, closed: 0, locked: false });
+    // Pressed twice as it saves, then again while a slow phone still shows it.
+    await Promise.all([press(true), press(true)]);
+    await press(true);
+    expect({ saves, closed, locked }).toEqual({ saves: 2, closed: 1, locked: true });
   });
 
   test("a tap that makes a file and opens it makes one, until its screen is in; what failed can be tried at once", async () => {

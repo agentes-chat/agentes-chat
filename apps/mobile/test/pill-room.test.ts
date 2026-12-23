@@ -31,6 +31,18 @@ test("iOS before 26: 44-point buttons side by side, the counted views as wide as
   expect(pillRoom(400, 1, 60, false)).toBe(144);
 });
 
+test("the pill: a bar button's height, its face 8 from three edges, the name 8 after it and 16 from the end", () => {
+  expect(PILL.height).toBe(44);
+  expect(PILL_INSET * 2 + PILL.lead).toBe(PILL.height);
+  expect(pillChrome({ lead: true, mark: false })).toBe(8 + 28 + 8 + 16);
+  // A private channel's lock sits right after the name, inside the same ends.
+  expect(pillChrome({ lead: true, mark: true })).toBe(8 + 28 + 8 + 16 + NAME_MARK_ROOM);
+  // With no face the words keep the same room at both ends.
+  expect(pillChrome({ lead: false, mark: false })).toBe(32);
+  // A name of two letters is still a finger's target.
+  expect(PILL.min).toBeGreaterThanOrEqual(44);
+});
+
 describe("the room UIKit centres a title in: the wider side mirrored, 2 points of air on each side", () => {
   // The phones' widths: a 375-point one, 390, 393, 402, 420 and 440.
   const phones = [375, 390, 393, 402, 420, 440];
@@ -70,32 +82,6 @@ describe("the room UIKit centres a title in: the wider side mirrored, 2 points o
     // The wider side counts, whichever it is.
     expect(centredRoom(402, 1, 2, true, backGrows("3"))).toBe(centredRoom(402, 1, 2));
   });
-});
-
-test("the pill: a bar button's height, its face 8 from three edges, the name 8 after it and 16 from the end", () => {
-  expect(PILL.height).toBe(44);
-  expect(PILL_INSET * 2 + PILL.lead).toBe(PILL.height);
-  expect(pillChrome({ lead: true, mark: false })).toBe(8 + 28 + 8 + 16);
-  // A private channel's lock sits right after the name, inside the same ends.
-  expect(pillChrome({ lead: true, mark: true })).toBe(8 + 28 + 8 + 16 + NAME_MARK_ROOM);
-  // With no face the words keep the same room at both ends.
-  expect(pillChrome({ lead: false, mark: false })).toBe(32);
-  // A name of two letters is still a finger's target.
-  expect(PILL.min).toBeGreaterThanOrEqual(44);
-});
-
-test("Android's title in the native bar sizes itself in the room the bar gives a title: no pill room to work out there", () => {
-  const pill = readFileSync(join(import.meta.dir, "../src/features/chat/HeaderPill.tsx"), "utf8");
-  expect(pill).toContain('return Platform.OS === "android" ? <BarTitle {...props} /> : <GlassPill {...props} />;');
-  const bar = pill.slice(pill.indexOf("function BarTitle("), pill.indexOf("const styles = StyleSheet.create("));
-  expect(bar).not.toContain("pillRoom(");
-  // A drawn title on Android fills the bar's span from the back arrow to the buttons: no width kept for iOS's centring,
-  // only Material's 4 after the title (`titleEnd`).
-  const parts = readFileSync(join(import.meta.dir, "../src/features/shared/parts.tsx"), "utf8");
-  expect(parts).toContain(
-    "<View style={[styles.headerTitle, IOS ? { maxWidth: width - 2 * side } : styles.titleEnd]}>",
-  );
-  expect(parts).toContain("titleEnd: { marginRight: 4 },");
 });
 
 test("Android's title in a pane stands in the pane's middle, by Material's numbers, and clear of the buttons when short of room", () => {

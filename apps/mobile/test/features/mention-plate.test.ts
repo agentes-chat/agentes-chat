@@ -36,12 +36,4 @@ describe("a mention of me outside a bubble sits on a plate", () => {
     expect(tintsMention(true, false)).toBe(false);
     expect(tintsMention(false, true)).toBe(false);
   });
-
-  test("the row draws the plate behind its parts, not as its own background", () => {
-    const row = src("features/chat/MessageRow.tsx");
-    expect(row).toContain("{tintsMe && !inBubble ? (");
-    expect(row).toContain("mentionPlateFrame(rhythm.block, plateGap, quoteAbove || liveRef !== null),");
-    expect(row).toContain('mentionPlate: { position: "absolute", borderRadius: 14 },');
-    expect(row).not.toContain("tintsMe && !inBubble && { backgroundColor:");
-  });
 });

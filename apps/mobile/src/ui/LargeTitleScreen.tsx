@@ -90,10 +90,11 @@ export interface LargeTitleScreenProps {
   grows?: { of: string; more: () => void };
   /**
    * Drawn fixed over the screen's foot, under the bar's band and the tab foot, never scrolling: what shows as the list
-   * is pulled past its end (Conversas: the team peeking up from behind the tab bar), handed the list's scroll view to
-   * read the pull from on the UI thread. Used with `drawnTitle`.
+   * is pulled past its end (Conversas: the team peeking up from behind the tab bar) or what is out of view in it, handed
+   * the list's scroll view to read the pull from on the UI thread, and what of the list is in sight. Used with
+   * `drawnTitle`.
    */
-  pastEnd?: (scroll: AnimatedRef<Animated.ScrollView>) => ReactNode;
+  pastEnd?: (scroll: AnimatedRef<Animated.ScrollView>, sight: ListSight) => ReactNode;
   /**
    * The grouped gray background (settings-like screens) with white cards on it; the tabs, lists and chat
    * stay on the plain (white, in light) background.
@@ -110,6 +111,20 @@ export interface LargeTitleScreenProps {
    * hold the screen as their first child, so the scroll view still leads the chain of first views the system follows.
    */
   frame?: ((screen: ReactNode) => ReactNode) | undefined;
+}
+
+/**
+ * What of a list is in sight, for what is drawn over it (`pastEnd`): the bar covers `top` of the screen and what stands
+ * at the foot `bottom`, `screen` tall. The list has gone `y` from its top, in the points of its content, whose first
+ * `lead` are already the bar's (Android lays it out from the screen's own top). `content` is how long it is.
+ */
+export interface ListSight {
+  y: SharedValue<number>;
+  screen: SharedValue<number>;
+  content: SharedValue<number>;
+  top: number;
+  bottom: number;
+  lead: number;
 }
 
 /**
@@ -443,7 +458,14 @@ function DrawnTitleScreen({
           <FootGround bar={ownBar} color={ground} />
         </>
       ) : null}
-      {pastEnd?.(scroll.ref)}
+      {pastEnd?.(scroll.ref, {
+        y,
+        screen: nearEnd.screen,
+        content: nearEnd.content,
+        top: headerHeight,
+        bottom: IOS ? endInset : footRoom,
+        lead: IOS ? 0 : headerHeight,
+      })}
       {IOS && !pane ? (
         <BarGround y={y} bar={headerHeight} color={ground} />
       ) : (
@@ -511,6 +533,8 @@ function useNearEnd(y: SharedValue<number>, grows: LargeTitleScreenProps["grows"
     },
   );
   return {
+    screen,
+    content,
     onLayout: (e: LayoutChangeEvent) => screen.set(e.nativeEvent.layout.height),
     onContentSizeChange: (_width: number, height: number) => content.set(height),
   };

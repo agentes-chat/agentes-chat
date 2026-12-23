@@ -1616,6 +1616,9 @@
   "auth.desktop.openApp": {
     "value": "Open the app"
   },
+  "auth.desktop.openHere": {
+    "value": "Open in this browser"
+  },
   "auth.desktop.expired": {
     "value": "This request expired."
   },
@@ -4446,6 +4449,9 @@
   "onboarding.hire.fineAny": {
     "value": "Unlimited agents. Cancel in one click."
   },
+  "onboarding.hire.ai": {
+    "value": "The plan is the agents' computer. The AI is yours: Claude, ChatGPT or an API key, right after."
+  },
   "onboarding.hire.later": {
     "value": "Not now"
   },
@@ -5892,6 +5898,12 @@
       "other": "{{count}} mentions of you"
     }
   },
+  "shell.unreadForYou": {
+    "value": {
+      "one": "{{count}} for you",
+      "other": "{{count}} for you"
+    }
+  },
   "shell.unreadThreads": {
     "value": {
       "one": "Threads: {{count}} with unread replies",
@@ -5903,6 +5915,15 @@
       "one": "{{count}} unread notification",
       "other": "{{count}} unread notifications"
     }
+  },
+  "shell.unreadHint": {
+    "value": "Unread"
+  },
+  "shell.unreadHintNext": {
+    "value": "Go to the next unread conversation"
+  },
+  "shell.unreadHintPrevious": {
+    "value": "Go to the previous unread conversation"
   },
   "aiChoice.autoEffort": {
     "value": "Picks how much to think for each task, on the model you picked."
@@ -6167,6 +6188,12 @@
   },
   "appsDownload.phoneText": {
     "value": "Notifications in your pocket, to answer from anywhere."
+  },
+  "appsDownload.browser": {
+    "value": "Browser"
+  },
+  "appsDownload.browserText": {
+    "value": "The Chrome extension. Your agents work in the tabs you share with them."
   },
   "appsDownload.testFlight": {
     "value": "TestFlight"
@@ -8004,6 +8031,9 @@
   "rightHand.labelCapitalized": {
     "value": "Your right hand"
   },
+  "rightHand.dmLine": {
+    "value": "{{label}} · acts with your access, remembers only your chat"
+  },
   "rightHand.unusable.title": {
     "value": "Can't think for {{name}} now"
   },
@@ -8021,6 +8051,9 @@
   },
   "rightHand.intro.greeting": {
     "value": "Hi, I'm {{name}}. I'll build the team with you."
+  },
+  "rightHand.intro.who": {
+    "value": "I'm your right hand: I act with your access and remember only our chat."
   },
   "rightHand.intro.greetingPersonal": {
     "value": "Hi, I'm {{name}}. I'll set up your agents with you."
@@ -8106,17 +8139,11 @@
   "rightHand.profile.nameStory": {
     "value": "The name comes from lodestar, the star sailors steer by."
   },
-  "rightHand.saved.workspace": {
-    "value": "{{name}} now thinks with {{label}} for everyone without a plan of their own."
-  },
-  "rightHand.saved.mine": {
-    "value": "Your conversation with {{name}} now thinks with {{label}}. Only yours does."
-  },
   "rightHand.settings.name": {
     "value": "Name and look"
   },
   "rightHand.settings.nameHelp": {
-    "value": "In the sidebar it always shows as “{{label}}”."
+    "value": "Its name and @ stay the same, so everyone reaches it the same way in the app and in linked chats."
   },
   "rightHand.settings.changeLook": {
     "value": "Change look"
@@ -9414,53 +9441,8 @@
   "teamWeek.settings.dayHelp": {
     "value": "Every day {{name}} tells you in your DM what waits for you, what your agents finished and what is stuck, on days with something new."
   },
-  "routing.title": {
-    "value": "Who picks the agents"
-  },
-  "routing.reflectionOff": {
-    "value": "Memory doesn't learn from finished conversations yet: that needs a provider key, added above."
-  },
   "routing.how": {
     "value": "How agents are picked"
-  },
-  "routing.by.jev": {
-    "value": "Jev picks who answers each message without a mention."
-  },
-  "routing.by.model": {
-    "value": "{{model}} picks who answers each message without a mention."
-  },
-  "routing.by.plans": {
-    "value": "Each plan picks only for its owner's messages."
-  },
-  "routing.by.rules": {
-    "value": "Agents answer mentions, replies and follow-ups. A channel's responsible agent also answers what is said to the room."
-  },
-  "routing.by.off": {
-    "value": "Agents answer only when mentioned."
-  },
-  "routing.by.noSmall": {
-    "value": "{{provider}} has no small model for this. Agents answer mentions, replies and follow-ups. A channel's responsible agent also answers what is said to the room."
-  },
-  "routing.checks.label": {
-    "value": "Reply check"
-  },
-  "routing.checks.jev": {
-    "value": "Jev checks each reply before an agent finishes."
-  },
-  "routing.checks.model": {
-    "value": "{{model}} checks each reply before an agent finishes."
-  },
-  "routing.checks.plan": {
-    "value": "Your {{plan}} plan checks each reply to you before an agent finishes."
-  },
-  "routing.checks.agentPlan": {
-    "value": "The plan each agent thinks with checks its replies before it finishes."
-  },
-  "routing.checks.off": {
-    "value": "Replies aren't checked before an agent finishes: add a Jev key or a provider key."
-  },
-  "routing.checks.hint": {
-    "value": "Before an agent finishes, a quick second look reads its reply: did it really do what was asked, or did it stop halfway, say it would carry on later with nothing running, or ask you to approve something it never showed you? Then the agent goes back and finishes first. You get complete answers and rarely need to ask twice. Each check uses a little of the plan or key that runs it."
   },
   "noAi.banner.org": {
     "value": "Your agents don't have an AI yet."
@@ -9565,6 +9547,9 @@
   },
   "noAi.lockedAdmins": {
     "value": "Only an admin can connect an AI."
+  },
+  "noAi.useOwn": {
+    "value": "Use {{plan}} on {{computer}}"
   },
   "noAi.lockedRole": {
     "value": "Who connects {{name}}'s AI: an admin or whoever holds {{role}}."
@@ -9766,9 +9751,6 @@
   },
   "connectAi.have.other": {
     "value": "Or connect another"
-  },
-  "connectAi.have.manageKeys": {
-    "value": "Manage or delete keys"
   },
   "connectAi.have.onlyOwner": {
     "value": {
@@ -10071,7 +10053,7 @@
     "value": "API keys open with the workspace's agentes.chat plan."
   },
   "connectAi.key.notPlan": {
-    "value": "A coding plan's key goes in its own option above."
+    "value": "For a coding plan's key, choose the plan instead of the API key."
   },
   "connectAi.key.billing": {
     "value": "Turn on billing for the key's project. Without billing, Google may use what your agents send."
@@ -10172,20 +10154,11 @@
   "connectAi.who.state.next": {
     "value": "Waiting"
   },
-  "connectAi.for": {
-    "value": "For"
-  },
   "connectAi.all": {
     "value": "All agents"
   },
   "connectAi.agentAria": {
     "value": "Agents that use this plan"
-  },
-  "connectAi.each": {
-    "value": "One sign-in per agent, with the same account."
-  },
-  "connectAi.eachHint": {
-    "value": "Each agent keeps its own sign-in. They all share your plan's limits."
   },
   "connectAi.once": {
     "value": "One sign-in for all of them."
@@ -10218,9 +10191,6 @@
   "connectAi.reuse.signedOut": {
     "value": "{{label}} is disconnected here. Sign in to it again and its agents keep it."
   },
-  "connectAi.signInFor": {
-    "value": "Sign in for {{name}}"
-  },
   "connectAi.doneAll": {
     "value": "{{names}} now think with {{label}}."
   },
@@ -10251,17 +10221,11 @@
   "connectAi.assignFailed": {
     "value": "The {{label}} account is connected, but {{agent}} couldn't switch to it."
   },
-  "connectAi.forNewAgents": {
-    "value": "{{label}} is connected. The agents you create think with it."
-  },
   "connectAi.forNewAgentsHint": {
     "value": "The agents you create think with it."
   },
   "connectAi.done": {
     "value": "Done"
-  },
-  "connectAi.agent": {
-    "value": "For which agent"
   },
   "connectAi.keyLocked": {
     "value": "Only an admin adds an API key."
@@ -10517,6 +10481,9 @@
   },
   "usageCard.changeAccount": {
     "value": "Choose another account"
+  },
+  "usageCard.chooseTools": {
+    "value": "Choose tools"
   },
   "usageCard.addAccount": {
     "value": "Add another account"
@@ -11165,6 +11132,27 @@
   },
   "agentActions.pr.merged_branch": {
     "value": "Merged <b>{{ref}}</b> in <b>{{repo}}</b>"
+  },
+  "agentActions.approval.unasked": {
+    "value": "Went ahead without asking you: <b>{{summary}}</b>"
+  },
+  "agentActions.approval.undo": {
+    "value": "Undo"
+  },
+  "agentActions.approval.undoMessage": {
+    "value": "Undo this, please: {{summary}}"
+  },
+  "agentActions.approval.undoSent": {
+    "value": "Asked to undo"
+  },
+  "agentActions.approval.askNext": {
+    "value": "Ask me next time"
+  },
+  "agentActions.approval.askNextOn": {
+    "value": "Approvals like this now come to you as a card."
+  },
+  "agentActions.approval.dontAsk": {
+    "value": "Don't ask me"
   },
   "agentActions.workspace.changed": {
     "value": "Made a change in the workspace"
@@ -11909,6 +11897,9 @@
   },
   "channelMembers.addEveryone": {
     "value": "Everyone in {{org}} is already in #{{channel}}."
+  },
+  "channelMembers.rightHand": {
+    "value": "No need to add it: @{{handle}} reaches it here, and it acts for whoever asked."
   },
   "channelMembers.addConfirm": {
     "value": {
@@ -14435,6 +14426,18 @@
   "approval.refuse": {
     "value": "Refuse"
   },
+  "approval.allow": {
+    "value": "Allow"
+  },
+  "approval.onlyCanAllow": {
+    "value": "Only {{name}} can allow it"
+  },
+  "approval.personalBrowser": {
+    "value": "your browser “{{name}}”"
+  },
+  "approval.personalBrowserLasts": {
+    "value": "Your own Chrome, signed in to your accounts, for this agent in your chats with it. Remove it any time in Devices."
+  },
   "approval.viewDiff": {
     "value": "View diff"
   },
@@ -15121,6 +15124,9 @@
   },
   "notifications.wait.openThread": {
     "value": "Open the conversation"
+  },
+  "notifications.wait.whole": {
+    "value": "See the whole message"
   },
   "notifications.wait.approval": {
     "value": "asks for approval"
@@ -16787,14 +16793,8 @@
   "agentPage.work.brain.pinnedHint": {
     "value": "At a limit, waits for this account to reset instead of moving to the next."
   },
-  "agentPage.work.brain.addAccount": {
-    "value": "Add account"
-  },
   "agentPage.work.brain.signInAgain": {
     "value": "Sign in again"
-  },
-  "agentPage.work.brain.connectPlan": {
-    "value": "Connect another plan"
   },
   "agentPage.work.brain.effort": {
     "value": "Effort"
@@ -16955,15 +16955,6 @@
   "agentPage.work.brain.copy.title": {
     "value": "Use on other agents"
   },
-  "agentPage.work.brain.copy.all": {
-    "value": "All"
-  },
-  "agentPage.work.brain.copy.allLine": {
-    "value": {
-      "one": "{{count}} agent can take it",
-      "other": "{{count}} agents can take it"
-    }
-  },
   "agentPage.work.brain.copy.none": {
     "value": "No other agent can take it now."
   },
@@ -16978,6 +16969,9 @@
   },
   "agentPage.work.brain.copy.keepsOwn": {
     "value": "Keeps its computer's account"
+  },
+  "agentPage.work.brain.copy.computer": {
+    "value": "will work on {{computer}}"
   },
   "agentPage.work.brain.copy.autonomy": {
     "value": "Autonomy: {{from}} → {{to}}"
@@ -17050,27 +17044,6 @@
       "one": "{{count}} agent didn't change.",
       "other": "{{count}} agents didn't change."
     }
-  },
-  "agentPage.work.brain.add.pickTitle": {
-    "value": "Add account"
-  },
-  "agentPage.work.brain.add.pickFoot": {
-    "value": "You sign in on the AI's own page."
-  },
-  "agentPage.work.brain.add.have": {
-    "value": {
-      "one": "You have 1",
-      "other": "You have {{count}}"
-    }
-  },
-  "agentPage.work.brain.add.others": {
-    "value": "Another plan"
-  },
-  "agentPage.work.brain.add.key": {
-    "value": "API key"
-  },
-  "agentPage.work.brain.add.keyLine": {
-    "value": "Pay as you go"
   },
   "agentPage.work.brain.add.titlePlan": {
     "value": "Add {{plan}}"
@@ -17356,9 +17329,6 @@
       "one": "{{names}} kept the account it had.",
       "other": "{{names}} kept the accounts they had."
     }
-  },
-  "agentPage.work.brain.v2.added": {
-    "value": "Account added. {{name}} now thinks with {{account}}."
   },
   "agentPage.work.brain.v2.alsoUses": {
     "value": {
@@ -18274,6 +18244,9 @@
   },
   "agentPage.activity.errors.provider_said": {
     "value": "The answer from {{provider}}: {{detail}}"
+  },
+  "agentPage.activity.errors.provider_too_many_tools": {
+    "value": "{{provider}} refused the request for listing too many tools, even after the extra ones were left for search. Turn off tools this agent doesn't need."
   },
   "agentPage.activity.errors.canceled": {
     "value": "Someone stopped the task."
@@ -23086,7 +23059,7 @@
     "value": "Drop to attach to the task"
   },
   "issues.form.dropText": {
-    "value": "Photos, videos, PDFs, spreadsheets… up to {{max}} MB each."
+    "value": "Photos, videos, PDFs, spreadsheets… up to {{max}} each."
   },
   "issues.form.createHint": {
     "value": "{{keys}} creates the task"
@@ -27061,6 +27034,18 @@
   "threads.actions.return": {
     "value": "Return to the channel"
   },
+  "threads.actions.follow": {
+    "value": "Follow thread"
+  },
+  "threads.actions.unfollow": {
+    "value": "Unfollow thread"
+  },
+  "threads.actions.followed": {
+    "value": "You now follow this thread"
+  },
+  "threads.actions.unfollowed": {
+    "value": "You no longer follow this thread"
+  },
   "threads.notes.archivedTitle": {
     "value": "Read only."
   },
@@ -27552,6 +27537,15 @@
   },
   "endpoint.priceInvalid": {
     "value": "Use a number, like 0.50"
+  },
+  "endpoint.images": {
+    "value": "Reads images"
+  },
+  "endpoint.imagesFor": {
+    "value": "{{model}} reads images"
+  },
+  "endpoint.imagesHelp": {
+    "value": "Pictures the agent opens, like screenshots and photos, are sent to this model. Turn it on only for a model that reads images: one that doesn't may refuse the request."
   },
   "endpoint.unpriced": {
     "value": "A model without prices costs nothing in budgets: only its tokens are counted."
@@ -29318,11 +29312,92 @@
   "jev.remove.text": {
     "value": "Agents keep working without it."
   },
-  "aiHub.tab": {
-    "value": "AI accounts"
+  "aiFlow.title": {
+    "value": "Add AI"
   },
-  "aiHub.usageTab": {
+  "aiFlow.who": {
+    "value": "Who uses {{name}}?"
+  },
+  "aiFlow.selectAll": {
+    "value": "Select all"
+  },
+  "aiFlow.of": {
+    "value": "{{count}} of {{total}}"
+  },
+  "aiFlow.uses": {
+    "value": "Already uses it"
+  },
+  "aiFlow.none": {
+    "value": "No AI"
+  },
+  "aiFlow.onlyYou": {
+    "value": "Only in your conversation"
+  },
+  "aiFlow.onlyAi": {
+    "value": "There is no other AI to use"
+  },
+  "aiFlow.yours": {
+    "value": "Your AI"
+  },
+  "aiFlow.onKey": {
+    "value": "For whoever has no AI of their own"
+  },
+  "aiFlow.spare": {
+    "value": "Keep as backup"
+  },
+  "aiFlow.spareSaved": {
+    "value": "{{name}} is ready as backup."
+  },
+  "aiFlow.connected": {
+    "value": "{{name}} is connected."
+  },
+  "aiFlow.choose": {
+    "value": "Choose AI"
+  },
+  "aiFlow.use": {
+    "value": "Use"
+  },
+  "aiFlow.useIt": {
+    "value": "Use {{name}}"
+  },
+  "aiFlow.more": {
+    "value": "Use on more agents"
+  },
+  "aiFlow.agents": {
+    "value": {
+      "one": "{{count}} agent",
+      "other": "{{count}} agents"
+    }
+  },
+  "aiFlow.tabs.accounts": {
+    "value": "Accounts"
+  },
+  "aiFlow.tabs.agents": {
+    "value": "Agents"
+  },
+  "aiFlow.tabs.usage": {
     "value": "Usage"
+  },
+  "aiFlow.limit.title": {
+    "value": "When an account hits its limit"
+  },
+  "aiFlow.limit.next": {
+    "value": "Move on to the next account"
+  },
+  "aiFlow.pass": {
+    "value": {
+      "one": "Move {{count}} agent to {{name}}",
+      "other": "Move {{count}} agents to {{name}}"
+    }
+  },
+  "aiFlow.noAgents": {
+    "value": "No agent yet."
+  },
+  "aiFlow.eachOwner": {
+    "value": "With this AI, each one answers only its own owner."
+  },
+  "aiFlow.changeOf": {
+    "value": "Change {{name}}'s AI, now {{ai}}"
   },
   "aiHub.accounts": {
     "value": "Accounts"
@@ -29359,9 +29434,6 @@
   },
   "aiHub.choice.empty": {
     "value": "No account yet."
-  },
-  "aiHub.choice.add": {
-    "value": "Add account"
   },
   "aiHub.choice.addLine": {
     "value": "Claude, ChatGPT, Gemini and more, or an API key"
@@ -29525,9 +29597,6 @@
   "aiHub.modes.replyOwner": {
     "value": "Only the agent's owner"
   },
-  "aiAccounts.addFlow.title": {
-    "value": "Add an AI account"
-  },
   "aiAccounts.addFlow.done": {
     "value": "{{label}} is connected"
   },
@@ -29578,9 +29647,6 @@
   },
   "aiAccounts.share.switch": {
     "value": "Answers other people"
-  },
-  "aiAccounts.share.switchAll": {
-    "value": "Answer other people"
   },
   "aiAccounts.share.line.off": {
     "value": "{{name}} answers only you, on your {{plan}}."
@@ -30482,6 +30548,9 @@
   "voice.failed": {
     "value": "Couldn't open the microphone. Try again."
   },
+  "voice.asking": {
+    "value": "Your browser is asking for the microphone. Allow it next to the site's address to start recording."
+  },
   "voice.noPlayback": {
     "value": "Can't play it right now. You can still send it or keep recording."
   },
@@ -31051,6 +31120,9 @@
   },
   "palette.vaultKeywords": {
     "value": "password login key secret credential vault cofre senha"
+  },
+  "palette.extensionKeywords": {
+    "value": "browser extension chrome edge brave chromium"
   },
   "palette.themeOption": {
     "value": "Theme: {{theme}}"
@@ -34198,12 +34270,6 @@
   "run.continueRun": {
     "value": "Continue"
   },
-  "run.stepLimit": {
-    "value": "At the step limit"
-  },
-  "run.stuck": {
-    "value": "Stopped because it got stuck"
-  },
   "run.steer.waiting": {
     "value": "{{name}} reads it at the next pause"
   },
@@ -35473,6 +35539,21 @@
   "choices.answeredBy": {
     "value": "{{name}} picked"
   },
+  "choices.receipt": {
+    "value": {
+      "one": "You answered {{count}} question",
+      "other": "You answered {{count}} questions"
+    }
+  },
+  "choices.receiptBy": {
+    "value": {
+      "one": "{{name}} answered {{count}} question",
+      "other": "{{name}} answered {{count}} questions"
+    }
+  },
+  "choices.fold": {
+    "value": "Fold"
+  },
   "choices.failed": {
     "value": "Your pick didn't go through. Try again."
   },
@@ -35809,6 +35890,15 @@
   "drive.hideUploads": {
     "value": "Hide uploads"
   },
+  "drive.cancelUpload": {
+    "value": "Cancel uploading {{name}}"
+  },
+  "drive.uploadsFailed": {
+    "value": {
+      "one": "{{count}} file wasn't uploaded",
+      "other": "{{count}} files weren't uploaded"
+    }
+  },
   "drive.dropText": {
     "value": "Images, PDFs, spreadsheets, any file. To send it to a channel, drop it on the conversation."
   },
@@ -36066,6 +36156,12 @@
   },
   "storage.computer.bigger": {
     "value": "Another plan comes with {{gb}} GB of storage."
+  },
+  "storage.computer.agents": {
+    "value": "Storage by agent"
+  },
+  "storage.computer.agentsAll": {
+    "value": "See all {{count}}"
   },
   "storage.usage.files": {
     "value": "{{size}} of files"
@@ -43362,7 +43458,7 @@
     "value": "Uploading…"
   },
   "files.tooLarge": {
-    "value": "“{{name}}” is over {{max}} MB, the limit per file."
+    "value": "“{{name}}” is over {{max}}, the limit per file."
   },
   "files.dropHint": {
     "value": "Drop to upload to the Drive"
@@ -43888,6 +43984,9 @@
   },
   "errors.said.sendAgain": {
     "value": "The file didn't arrive whole. Send it again."
+  },
+  "errors.said.tooManyUploads": {
+    "value": "Too many files are uploading at once. Wait for some to finish and try again."
   },
   "errors.said.serverKey": {
     "value": "This key is set in the server's settings."
@@ -44502,7 +44601,7 @@
     "value": "Only who asked, the agent's owner or an admin can do this."
   },
   "errors.artifact.fileTooLarge": {
-    "value": "The file is over {{max}} MB, the limit per file."
+    "value": "The file is over {{max}}, the limit per file."
   },
   "errors.artifact.notVersioned": {
     "value": "An image, a video or a recording has no versions. Send it as a new file."
@@ -44641,6 +44740,9 @@
   },
   "errors.brain.invalid": {
     "value": "That AI choice isn't available. Choose again from the list."
+  },
+  "errors.brain.workspaceNoAi": {
+    "value": "The workspace's AI can't answer you yet: it has no API key and no plan that serves you. Keep your own AI, or add a key or a plan first."
   },
   "errors.machine.forbidden": {
     "value": "Only an admin, or whoever connected the computer, can do that."
@@ -44842,6 +44944,9 @@
   },
   "errors.rightHand.computer": {
     "value": "Each person picks where their own right hand works, under Computer on its page."
+  },
+  "errors.rightHand.name": {
+    "value": "The right hand keeps its name and @, so everyone reaches it the same way in the app and in linked chats."
   },
   "errors.rightHand.updateApp": {
     "value": "This app is too old to apply this card. Update it, or make the change in Settings."
@@ -45841,6 +45946,9 @@
   "devices.browser.title": {
     "value": "Browser"
   },
+  "devices.browser.extension": {
+    "value": "Browser extension"
+  },
   "devices.browser.line": {
     "value": "Share selected tabs with your agents in Chrome or another Chromium browser."
   },
@@ -45865,6 +45973,66 @@
   "devices.browser.useCode": {
     "value": "Use a code"
   },
+  "devices.browser.go": {
+    "value": "Connect"
+  },
+  "devices.browser.inBrowser": {
+    "value": "Continue in the browser"
+  },
+  "devices.browser.inBrowserText": {
+    "value": "Confirm on the page that opened."
+  },
+  "devices.browser.again": {
+    "value": "Open again"
+  },
+  "devices.browser.confirmHere": {
+    "value": "Confirm in the extension"
+  },
+  "devices.browser.confirmText": {
+    "value": "It opened beside this page, with this server’s address."
+  },
+  "devices.browser.open": {
+    "value": "Open the extension"
+  },
+  "devices.browser.busy": {
+    "value": "This browser is already connected"
+  },
+  "devices.browser.busyText": {
+    "value": "To use it in another workspace, disconnect it in the extension’s settings."
+  },
+  "devices.browser.another": {
+    "value": "Connect another browser"
+  },
+  "devices.browser.page.title": {
+    "value": "Connect this browser"
+  },
+  "devices.browser.page.install": {
+    "value": "Add the extension to this browser"
+  },
+  "devices.browser.page.installText": {
+    "value": "Come back to this tab after installing. It goes on by itself."
+  },
+  "devices.browser.page.chrome": {
+    "value": "Open this page in Chrome"
+  },
+  "devices.browser.page.chromeText": {
+    "value": "The extension also works in Edge, Brave and other Chromium browsers."
+  },
+  "devices.browser.page.copy": {
+    "value": "Copy link"
+  },
+  "devices.browser.page.app": {
+    "value": "Go on in the app"
+  },
+  "devices.browser.page.appText": {
+    "value": "In Devices, choose which agents can use this browser."
+  },
+  "devices.browser.page.signIn": {
+    "value": "Sign in here"
+  },
+  "devices.browser.page.doneText": {
+    "value": "You can go back to the app and ask there."
+  },
   "devices.browser.private": {
     "value": "The agent works only in the tabs it opens or you share."
   },
@@ -45875,13 +46043,22 @@
     "value": "Open the agentes.chat extension in the browser profile you want to connect."
   },
   "devices.browser.paste": {
-    "value": "Paste this code into the extension within 5 minutes. It works once. Keep it private."
+    "value": "Open agentes.chat in the browser’s extensions menu and paste this within 5 minutes. It’s this server’s address and a one-time code. Keep it private."
+  },
+  "devices.browser.https": {
+    "value": "The extension needs this server on an https address."
   },
   "devices.browser.expired": {
     "value": "This code expired. Generate another one."
   },
   "devices.browser.choose": {
     "value": "Choose your agents"
+  },
+  "devices.browser.ready": {
+    "value": "Browser connected"
+  },
+  "devices.browser.talk": {
+    "value": "Talk to {{name}}"
   },
   "devices.browser.agents": {
     "value": "Allowed agents"
@@ -45897,6 +46074,30 @@
   },
   "devices.browser.remove": {
     "value": "Agents will lose access to this browser. Generate a new code to reconnect."
+  },
+  "devices.browser.on": {
+    "value": "Chrome on {{computer}}"
+  },
+  "devices.browser.mine": {
+    "value": "My browser"
+  },
+  "devices.browser.others": {
+    "value": "Other browsers"
+  },
+  "devices.browser.runsOn": {
+    "value": "Runs on"
+  },
+  "devices.browser.otherComputer": {
+    "value": "Another computer"
+  },
+  "devices.browser.agentCount": {
+    "value": {
+      "one": "{{count}} agent",
+      "other": "{{count}} agents"
+    }
+  },
+  "devices.browser.noAgents": {
+    "value": "No agents"
   },
   "devices.permission.title": {
     "value": "Waiting for {{permission}} on {{computer}}"
@@ -46831,6 +47032,9 @@
   "devices.computer.noApp": {
     "value": "Can't install the app on it? Use a terminal line"
   },
+  "devices.thisApp.already": {
+    "value": "Already connected: {{name}}."
+  },
   "devices.thisApp.text": {
     "value": "The agentes.chat app connects it in one click, and asks you first."
   },
@@ -47571,6 +47775,9 @@
   },
   "devices.wait.ended.allowedAny": {
     "value": "Allowed to use {{deviceName}}"
+  },
+  "devices.wait.ended.permissionAllowed": {
+    "value": "Allowed: {{permission}} on {{deviceName}}"
   },
   "devices.wait.ended.denied": {
     "value": "{{owner}} said no to {{deviceName}}"
@@ -49438,9 +49645,6 @@
   "settings.section.generalPersonal": {
     "value": "About you"
   },
-  "settings.section.keysPersonal": {
-    "value": "AI and apps"
-  },
   "settings.section.membersPersonal": {
     "value": "People"
   },
@@ -50080,17 +50284,8 @@
   "settings.keyEndsIn": {
     "value": "Ends in {{hint}}"
   },
-  "settings.keyAdded": {
-    "value": "Added {{when}}"
-  },
   "settings.makeDefault": {
     "value": "Make default"
-  },
-  "settings.addKey": {
-    "value": "Add key"
-  },
-  "settings.addKeyTitle": {
-    "value": "Add an API key"
   },
   "settings.keyLabel": {
     "value": "Key name"
@@ -50214,9 +50409,6 @@
       "one": "{{agents}} thinks with this key and has nothing else. Once it's gone, it stops answering until you connect another AI.",
       "other": "{{agents}} think with this key and have nothing else. Once it's gone, they stop answering until you connect another AI."
     }
-  },
-  "settings.noKeys": {
-    "value": "With an API key, you pay the provider directly and choose the models."
   },
   "settings.platformAvailable": {
     "value": "This server's Claude key is also available."
@@ -50588,7 +50780,7 @@
     "value": "{{days}} and {{hours}}"
   },
   "usageOverview.connect": {
-    "value": "Connect another account"
+    "value": "Add another account"
   },
   "usageOverview.chart.label": {
     "value": "{{name}} so far and at today's pace"
@@ -51165,21 +51357,6 @@
   },
   "usageViews.serves.someone": {
     "value": "its owner"
-  },
-  "usageViews.serves.label": {
-    "value": "Who uses it"
-  },
-  "usageViews.serves.all": {
-    "value": "Everyone in the workspace"
-  },
-  "usageViews.serves.me": {
-    "value": "Only me"
-  },
-  "usageViews.serves.savedEveryone": {
-    "value": "Everyone in the workspace uses this plan now."
-  },
-  "usageViews.serves.savedOwner": {
-    "value": "Only you use this plan now."
   },
   "usageViews.logins": {
     "value": {
@@ -52482,6 +52659,15 @@
   "chat.work.leftOut.fix.vault": {
     "value": "Check in Settings, Vault that the key is shared with this agent."
   },
+  "chat.work.toolsCapped.line": {
+    "value": "This AI takes at most {{max}} tools per request: it was shown {{max}} of this agent's {{total}} and looks the others up when it needs one."
+  },
+  "chat.work.toolsCapped.lineNoTotal": {
+    "value": "This AI takes at most {{max}} tools per request: the agent's other tools are left for it to look up when it needs one."
+  },
+  "chat.work.toolsCapped.choose": {
+    "value": "Choose tools"
+  },
   "chat.work.error": {
     "value": "error"
   },
@@ -52811,6 +52997,9 @@
   },
   "chat.work.step.sharingScreen": {
     "value": "Changed its screen sharing in the call"
+  },
+  "chat.work.step.invitingToCall": {
+    "value": "Called someone into the call"
   },
   "chat.work.step.settingCommitLine": {
     "value": "Adjusted the agents' line on commits"
@@ -53204,6 +53393,9 @@
   },
   "chat.activity.sharingScreen": {
     "value": "changing its screen sharing in the call"
+  },
+  "chat.activity.invitingToCall": {
+    "value": "calling someone into the call"
   },
   "chat.activity.settingCommitLine": {
     "value": "adjusting the agents' line on commits"
@@ -53872,12 +54064,6 @@
     "value": {
       "one": "{{agents}} paused to check with you · used {{percent}}% of the month's budget",
       "other": "{{agents}} paused to check with you · each used {{percent}}% of the month's budget"
-    }
-  },
-  "chat.body.stretch_paused_spend_cost": {
-    "value": {
-      "one": "{{agents}} paused to check with you · used {{amount}} ({{percent}}% of the month's budget)",
-      "other": "{{agents}} paused to check with you · each used {{amount}} ({{percent}}% of the month's budget)"
     }
   },
   "chat.body.memory.proposed": {
@@ -56216,7 +56402,7 @@
     "value": "One user per agent: each one has its own folder."
   },
   "computerSetup.specs": {
-    "value": "{{cpus}} CPUs · {{memoryGb}} GB of memory · {{diskGb}} GB of disk"
+    "value": "{{cpus}} CPUs · {{memoryGb}} GB of memory · {{storage}} of storage"
   },
   "computerSetup.chip.preparing": {
     "value": "Being prepared"
@@ -60395,18 +60581,6 @@
   },
   "arrival.welcome.ready.rows.appsAction": {
     "value": "Choose"
-  },
-  "arrival.stage.ready": {
-    "value": "Your team is ready"
-  },
-  "arrival.stage.wake": {
-    "value": "All it needs to wake up is an AI."
-  },
-  "arrival.stage.morning": {
-    "value": "Good morning, team"
-  },
-  "arrival.stage.awake": {
-    "value": "Everyone is awake and thinking."
   },
   "arrival.connect.title": {
     "value": "Connect an AI for your team to think"
@@ -65403,6 +65577,15 @@
   "call.voice.quality.poor": {
     "value": "Poor connection, {{ms}} ms round trip"
   },
+  "call.micTrouble.silent": {
+    "value": "We can't hear your microphone."
+  },
+  "call.micTrouble.faint": {
+    "value": "Your microphone is very quiet."
+  },
+  "call.micTrouble.body": {
+    "value": "Pick another one, or check that it isn't muted on the headset."
+  },
   "call.drop.title": {
     "value": "Reconnecting…"
   },
@@ -65432,6 +65615,9 @@
   },
   "call.page.fullScreen": {
     "value": "Full screen"
+  },
+  "call.page.focus": {
+    "value": "Focus view"
   },
   "call.page.inCall": {
     "value": "In the call"
@@ -65490,6 +65676,18 @@
   "call.tile.unmuteForMe": {
     "value": "Unmute for me"
   },
+  "call.tile.pin": {
+    "value": "Pin for me"
+  },
+  "call.tile.unpin": {
+    "value": "Unpin"
+  },
+  "call.tile.pinName": {
+    "value": "Pin {{name}} for me"
+  },
+  "call.tile.unpinName": {
+    "value": "Unpin {{name}}"
+  },
   "call.tile.muteForAll": {
     "value": "Mute for everyone"
   },
@@ -65513,9 +65711,6 @@
   },
   "call.micOff": {
     "value": "Microphone off"
-  },
-  "call.sharing": {
-    "value": "{{name}} is sharing the screen"
   },
   "call.cameraOffFor": {
     "value": "Turn off {{name}}'s camera"
@@ -65546,6 +65741,9 @@
   },
   "call.captions": {
     "value": "Captions"
+  },
+  "call.captionsHeight": {
+    "value": "Captions height"
   },
   "call.ring.title": {
     "value": "{{name}} is calling"

@@ -54,11 +54,11 @@ describe("the words over the list of conversations", () => {
     expect(keys(filterRows(rows, "waiting", waits))).toEqual(["c:asked"]);
   });
 
-  test("a mention counts as unread in a channel I silenced, as its row's number says", () => {
+  test("a channel only in bold is unread, and so is a mention of me in one I silenced", () => {
     expect(keys(filterRows(rows, "unread", waits))).toEqual(["c:fresh", "c:called"]);
   });
 
-  test("reading everything reads the ones whose row carries a number, in the list's order", () => {
+  test("reading everything reads the ones that look unread, with a number or not, in the list's order", () => {
     expect(unreadIds([...rows, dm("luma", { unread: 2 }), dm("otto")])).toEqual(["fresh", "called", "d-luma"]);
     expect(unreadIds([read, asked])).toEqual([]);
   });

@@ -1,6 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { durations } from "@agenteschat/tokens";
 import { contrastRatio } from "../../src/lib/nav";
 import {
@@ -13,8 +11,6 @@ import {
   voiceSurface,
 } from "../../src/ui/field-surface";
 import { appColors, sheetColors } from "../../src/ui/palette";
-
-const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
 
 describe("the message field is one raised capsule on both systems", () => {
   test("light keeps the iOS hairline and the Android outline", () => {
@@ -52,18 +48,6 @@ describe("the message field is one raised capsule on both systems", () => {
     }
   });
 
-  test("the right hand's field on Conversas is lifted off the sky on both systems, in the message field's own way", () => {
-    for (const os of ["ios", "android"] as const) {
-      const light = appColors("light", os);
-      const lifted = liftedSurface(light, fieldEdges("light"));
-      expect(lifted.backgroundColor).toBe(light.raised);
-      // The hairline, and the shadow under it: white on the pale sky has to stand off it.
-      expect(lifted.boxShadow).toMatch(/^0px 0px 0px 0\.5px .+, 0px 8px 22px -12px /);
-      const dark = appColors("dark", os);
-      expect(liftedSurface(dark, fieldEdges("dark"))).toEqual(composerSurface(dark, fieldEdges("dark"), os));
-    }
-  });
-
   test("increased contrast strengthens the rim on the field, the page and a sheet", () => {
     const edges = fieldEdges("dark", true);
     if (!edges) throw new Error("Missing high-contrast field edges");
@@ -78,38 +62,24 @@ describe("the message field is one raised capsule on both systems", () => {
     }
   });
 
+  test("the right hand's field on Conversas is lifted off the sky on both systems, in the message field's own way", () => {
+    for (const os of ["ios", "android"] as const) {
+      const light = appColors("light", os);
+      const lifted = liftedSurface(light, fieldEdges("light"));
+      expect(lifted.backgroundColor).toBe(light.raised);
+      // The hairline, and the shadow under it: white on the pale sky has to stand off it.
+      expect(lifted.boxShadow).toMatch(/^0px 0px 0px 0\.5px .+, 0px 8px 22px -12px /);
+      const dark = appColors("dark", os);
+      expect(liftedSurface(dark, fieldEdges("dark"))).toEqual(composerSurface(dark, fieldEdges("dark"), os));
+    }
+  });
+
   test("chat uses native glass only when available and the reader permits it", () => {
     const standard = { moreContrast: false, reducedTransparency: false };
     expect(composerGlass(true, standard)).toBe(true);
     expect(composerGlass(false, standard)).toBe(false);
     expect(composerGlass(true, { ...standard, reducedTransparency: true })).toBe(false);
     expect(composerGlass(true, { ...standard, moreContrast: true })).toBe(false);
-  });
-
-  test("the formatting bar keeps its own opaque surface", () => {
-    const composer = src("ui/Composer.tsx");
-    expect(composer).toContain(
-      // biome-ignore lint/suspicious/noTemplateCurlyInString: the component's source, as written
-      "style={[styles.format, { backgroundColor: colors.raised, boxShadow: `${shadows.e1}, ${shadows.top}` }]}",
-    );
-  });
-
-  test("the quiet buttons are their glyph alone; the one filled circle is the mic, send or stop, in ink", () => {
-    const composer = src("ui/Composer.tsx");
-    const voice = src("features/voice/useVoiceComposer.tsx");
-    // The "+" and the stickers: no disc of their own (a grey one read as a sticker stuck on the field).
-    expect(composer.match(/style=\{styles\.media\}/g)).toHaveLength(2);
-    expect(composer).not.toContain("backgroundColor: colors.chip");
-    // Send and stop, and the mic at rest in their place.
-    expect(composer).toContain("const fill = colors.ink;");
-    expect(composer.match(/style=\{\[styles\.send, \{ backgroundColor: fill \}/g)).toHaveLength(2);
-    expect(voice).toContain("style={[styles.button, { backgroundColor: c.ink }, micStyle]}");
-    // Each keeps its finger's target and its label.
-    const media = composer.slice(composer.indexOf("{mediaButton ? ("), composer.indexOf("{button ? ("));
-    expect(media).toContain("hitSlop={INSET}");
-    expect(media).toContain("accessibilityLabel={mediaButton.label}");
-    expect(voice).toContain("hitSlop={MIC_SLOP}");
-    expect(voice).toContain('accessibilityLabel={t("voice.holdToRecord")}');
   });
 
   test("a recording keeps an opaque fill only with a solid field", () => {
@@ -132,44 +102,6 @@ describe("the message field is one raised capsule on both systems", () => {
         transitionDuration: 0,
       });
     }
-  });
-
-  test("the way back, notices and waiting files keep their own surfaces", () => {
-    expect(src("features/chat/screen/parts.tsx")).toContain(
-      // biome-ignore lint/suspicious/noTemplateCurlyInString: the component's source, as written
-      "style={[styles.jump, { backgroundColor: colors.raised, boxShadow: `${shadows.e2}, ${shadows.top}` }]}",
-    );
-    // A quiet notice is a hairline with no fill; a failure stands on its tint.
-    expect(src("ui/Notice.tsx")).toContain("? { backgroundColor: withAlpha(colors.danger, 0.09) }");
-    expect(src("ui/Notice.tsx")).toContain(": { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line2 },");
-    // A waiting file: a card on the field's quiet tray (the web's), a document's paper or its picture in it.
-    const strip = src("features/chat/AttachmentStrip.tsx");
-    expect(strip).toContain("<View style={[styles.card, { backgroundColor: c.chip }]}>");
-    expect(strip).toContain("ground={[c.raised, c.chip]}");
-    // A plain send until it acts.
-    const widget = src("features/dashboards/WidgetScreen.tsx");
-    expect(widget).toContain("style={[styles.send, { backgroundColor: ready ? c.ink : c.plate }]}");
-    expect(widget).toContain('accessibilityLabel={t("widgets.panel.send")}');
-    for (const file of [
-      "features/chat/screen/parts.tsx",
-      "ui/Notice.tsx",
-      "features/chat/AttachmentStrip.tsx",
-      "features/dashboards/WidgetScreen.tsx",
-    ])
-      expect(src(file)).not.toMatch(/useFieldGlass|FieldGlass|linePlate/);
-  });
-});
-
-describe("the conversation fades under the box from its top", () => {
-  test("the box's ground starts at its top: no field to measure, no ground moving with it", () => {
-    expect(src("features/chat/screen/ChatDock.tsx")).not.toMatch(/dockGroundTop|onFieldHeight|fieldRow/);
-    expect(src("features/chat/dock-height.ts")).not.toContain("dockGroundTop");
-    expect(src("ui/Composer.tsx")).not.toContain("onFieldHeight");
-    // The list still ends where the box starts: nothing about following the end, the place or the keyboard changes.
-    expect(src("features/chat/ChatScreen.tsx")).toContain(
-      "useListEnd({ keyboard: keyboardAt, box: boxHeight, lift, freeze })",
-    );
-    expect(src("features/chat/screen/ChatList.tsx")).toContain("contentInsetEndAdjustment={listEnd}");
   });
 
   test("nothing fades over the glass: a part on it only rises, and the glass comes in by itself", () => {

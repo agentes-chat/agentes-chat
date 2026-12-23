@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentRef, ReactNode, RefObject } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
@@ -33,6 +33,7 @@ import { HAS_SYSTEM_MENU, type MenuSymbol, SystemMenu, SystemMenuActions } from 
 import { useColors } from "../shared/hooks";
 import { showActionSheet } from "../shared/PickerSheet";
 import { HOME_SECTIONS, type HomeSection, parseCollapsed, toggleCollapsed } from "./logic";
+import { useUnreadSpot } from "./UnreadHint";
 
 /**
  * The sections the person collapsed, remembered across launches: Conversas' by default (Início's widgets, the pinned
@@ -82,6 +83,7 @@ export function LandRow({
   fresh = false,
   index = 0,
   moves = false,
+  unread = null,
   children,
 }: {
   land?: boolean;
@@ -89,9 +91,12 @@ export function LandRow({
   fresh?: boolean;
   index?: number;
   moves?: boolean;
+  /** The conversation's key while it carries an unread mark: what the hint over the list finds (`UnreadHint`). */
+  unread?: string | null;
   children: ReactNode;
 }) {
   const reduced = useReducedMotion();
+  const spot = useUnreadSpot(unread, index);
   // Decided once, when the row mounts: later renders never replay it.
   const [arrives] = useState(land && !reduced);
   const comes = fresh && !reduced;
@@ -102,21 +107,27 @@ export function LandRow({
   const layout = moves && !reduced ? LIST_MOVE : undefined;
   if (lands)
     return (
-      <LandingRow arrives={arrives} comes={comes} index={index} layout={layout}>
+      <LandingRow spot={spot} arrives={arrives} comes={comes} index={index} layout={layout}>
         {children}
       </LandingRow>
     );
-  return <Animated.View layout={layout}>{children}</Animated.View>;
+  return (
+    <Animated.View ref={spot} collapsable={false} layout={layout}>
+      {children}
+    </Animated.View>
+  );
 }
 
 /** A row that lands: it fades in where it stands, `index` rows after the first (`LandRow`). */
 function LandingRow({
+  spot,
   arrives,
   comes,
   index,
   layout,
   children,
 }: {
+  spot: RefObject<ComponentRef<typeof View> | null>;
   arrives: boolean;
   comes: boolean;
   index: number;
@@ -136,7 +147,7 @@ function LandingRow({
   }, [comes, delay, shown]);
   const look = useAnimatedStyle(() => ({ opacity: shown.get() }));
   return (
-    <Animated.View layout={layout} style={look}>
+    <Animated.View ref={spot} collapsable={false} layout={layout} style={look}>
       {children}
     </Animated.View>
   );

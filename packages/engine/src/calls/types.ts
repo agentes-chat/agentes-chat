@@ -16,6 +16,8 @@ export type CallParticipantView = {
   voice: CallVoice | null;
   /** Agents only: its office group (`officeGroups`); null keeps its own room. */
   office?: string | null;
+  /** Agents only: someone asked for its screen, so it goes before one its work opened by itself. */
+  screenAsked?: boolean;
 } & CallMediaView;
 
 /**
@@ -187,7 +189,7 @@ export type VoiceEvent =
       voice: CallVoice;
     }
   | { id: string; type: "activity"; callId: string; at: string }
-  | ({ id: string; type: "media"; callId: string; identity: string } & CallMediaView)
+  | ({ id: string; type: "media"; callId: string; identity: string; screenAsked?: boolean } & CallMediaView)
   | {
       id: string;
       type: "utterances";

@@ -183,15 +183,6 @@
     "onlyOwnerRole": "Yalnızca {{role}} rolüne sahip olanlar veya bir yönetici karar verebilir.",
     "onlyAdmins": "Yalnızca bir yönetici karar verebilir.",
     "notFound": "Bu istek artık yok ya da görme izniniz yok.",
-    "trait": {
-      "production": "Herkes için, canlı ortamda",
-      "irreversible": "Geri alınamaz",
-      "reversible": "Geri alınabilir",
-      "external": "Şirket dışına çıkar",
-      "externalPersonal": "Çalışma alanınızın dışına çıkar",
-      "unsent": "Hiçbir şey gönderilmez",
-      "deletable": "Silinebilir"
-    },
     "status": {
       "approved": "Zaten onaylandı.",
       "refused": "Zaten reddedildi.",
@@ -417,8 +408,6 @@
     "stopped": {
       "by": "{{name}} burada durdurdu",
       "plain": "Burada durdu",
-      "limit": "Adım sınırına ulaştı",
-      "stuck": "Takıldığı için durdu",
       "continue": "Devam et",
       "failed": "Devam edilemedi. Tekrar deneyin."
     },
@@ -2337,7 +2326,6 @@
     "dontRunTitle": "Bu istek çalıştırılmasın mı?",
     "dontRunText": "İptal edilir ve sınır geri geldiğinde çalışmaz.",
     "change": "Değiştir",
-    "how": "Nasıl bağlanır",
     "whose": "Anahtar kimin",
     "meanwhile": "Bu arada ajanlar bir API anahtarıyla düşünebilir.",
     "failed": "Bu anahtar kaydedilemedi. Doğru olduğunu kontrol edip tekrar deneyin.",
@@ -2352,13 +2340,7 @@
     "audience": "Kime yanıt verir",
     "audience_female": "Kime yanıt verir",
     "another": "Başka bir yapay zeka",
-    "question": "{{name}} nasıl düşünecek?",
-    "questionAny": "Ajanlar nasıl düşünecek?",
-    "planRow": "Yapay zeka planım",
-    "planRowSub": "Ajanın bilgisayarında oturum açar, anahtar gerekmez",
-    "keyRow": "Bir anahtar",
-    "keyRowSub": "Kullandıkça doğrudan sağlayıcıya ödersiniz",
-    "stepOf": "{{step}} / {{total}}",
+    "whoUses": "Bu yapay zekayı kullanan ajanlar",
     "useOn": "{{name}} için kullan",
     "useOn_female": "{{name}} için kullan"
   },
@@ -2404,7 +2386,7 @@
       "toolsHowOwner": "Açmak ya da kapatmak için bir araca dokunun.",
       "agents": "Ajanlar",
       "seeScreen": "Ekranı gör",
-      "specs": "{{cpus}} CPU · {{memoryGb}} GB · {{diskGb}} GB disk",
+      "specs": "{{cpus}} CPU · {{memoryGb}} GB · {{storage}} depolama",
       "folders": "Klasörler",
       "toolsOn_one": "{{count}} açık",
       "toolsOn_other": "{{count}} açık",
@@ -3262,8 +3244,6 @@
     }
   },
   "aiHub": {
-    "accounts": "Hesaplar",
-    "accountsHint": "Bu çalışma alanındaki tüm planlar ve API anahtarları, kim bağlamış olursa olsun. Sınırlarını ve kimin kullanabileceğini görmek için bir hesaba dokunun.",
     "order": "Kullanım sırası",
     "orderSub": "Sınıra gelince ajanlar sıradaki hesapla devam eder.",
     "skipped": "atlandı",

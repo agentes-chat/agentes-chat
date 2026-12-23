@@ -111,11 +111,7 @@ function Under({ control, children }: { control: BarControl; children: ReactNode
     };
   }, [covered]);
   return (
-    <View
-      collapsable={false}
-      style={[styles.fill, covered && whole ? styles.unseen : null]}
-      importantForAccessibility={covered ? "no-hide-descendants" : "auto"}
-    >
+    <View collapsable={false} style={[styles.fill, covered && whole ? styles.unseen : null]} aria-hidden={covered}>
       {children}
     </View>
   );

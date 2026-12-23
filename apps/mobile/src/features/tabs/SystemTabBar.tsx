@@ -104,15 +104,15 @@ export const SystemTabBar = memo(function SystemTabBar({
   host,
 }: SystemTabBarProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const counts: Record<string, number> = { "(chats)": chats, activity: waiting };
   // The bar's colors, built once per theme (the system bar is configured again whenever these change). Android's is
   // Material's navigation bar: Android's bar tone a step off the page's (`chrome`), the chosen tab's pill a tone of the
   // ink you can see (on the page's own color it vanished), the others' icons and labels in muted, labels 12 medium
   // (Material's Label Medium: the system's medium face, as a weight of 500 there draws the regular one), badges in the
-  // ink as a row's count, the press the app's ripple. iOS keeps the system's bar on the page's color, and draws badge
-  // text in white whatever we ask: a red dark enough for it, in both themes.
+  // error color, the press the app's ripple. iOS keeps the system's bar on the page's color, and draws badge text in
+  // white whatever we ask: a red dark enough for it, in both themes.
   const look = useMemo(
     () =>
       ANDROID
@@ -121,7 +121,7 @@ export const SystemTabBar = memo(function SystemTabBar({
             labelStyle: androidTabLabels(colors, width / TABS.length, fontScale),
             surface: colors.chrome,
             indicator: colors.tonal,
-            badge: androidTabBadge(colors),
+            badge: androidTabBadge(scheme, colors),
             ripple: colors.ripple,
             content: { backgroundColor: colors.bg },
           }
@@ -134,7 +134,7 @@ export const SystemTabBar = memo(function SystemTabBar({
             ripple: colors.plate,
             content: { backgroundColor: colors.bg },
           },
-    [colors, width, fontScale],
+    [colors, scheme, width, fontScale],
   );
   // What is handed here goes to the tabs' native view as it is, a ref too (which the library's types leave out).
   const view = useMemo(() => ({ ref: host }) as NativeTabsProps["unstable_nativeProps"] & object, [host]);

@@ -79,12 +79,12 @@ export { contrastRatio } from "@agenteschat/ui/sky/math";
 export const TAB_BADGE = { background: light.danger, text: "#ffffff" } as const;
 
 /**
- * Android's tab badge: the ink with the page's color, as the count on a conversation's row (iOS draws a tab's badge in
- * white whatever we ask, so its own keeps the system's red). Material's error color made every message read as
- * something gone wrong; red is left for what calls on the person by name.
+ * Android's tab badge, Material's: the theme's error color with its on-error text (BadgeTokens), which Material's
+ * navigation bar takes from us. The light theme's red keeps white text; the dark theme's lighter red takes the dark
+ * page's color, as white on it couldn't be read.
  */
-export function androidTabBadge(colors: { ink: string; bg: string }) {
-  return { background: colors.ink, text: colors.bg };
+export function androidTabBadge(scheme: "light" | "dark", colors: { danger: string; bg: string }) {
+  return { background: colors.danger, text: scheme === "dark" ? colors.bg : TAB_BADGE.text };
 }
 
 /** A quick double tap's two presses fall within this. */
@@ -121,5 +121,29 @@ export function onePerTap(rest = (ms: number) => new Promise<void>((done) => set
     } finally {
       going = false;
     }
+  };
+}
+
+/**
+ * The press that saves a screen and closes it, once. `hold` locks the screen from that press until it is gone: on a slow
+ * phone it still took presses as it closed, and one more saved again (its Desfazer gave nothing back) and closed the
+ * screen under it too. `save` says false when it failed: the screen stays, and may be pressed again.
+ */
+export function endOnce(hold: (on: boolean) => void) {
+  let ending = false;
+  return async (save: () => boolean | Promise<boolean>, leave: () => void) => {
+    if (ending) return;
+    ending = true;
+    hold(true);
+    let saved = false;
+    try {
+      saved = await save();
+    } finally {
+      if (!saved) {
+        ending = false;
+        hold(false);
+      }
+    }
+    if (saved) leave();
   };
 }

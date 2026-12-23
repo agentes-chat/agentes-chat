@@ -103,46 +103,4 @@ describe("the work-along line, the phone's Agora (ADR 0128 addendum)", () => {
     expect(alongStripBottom("android", 24)).toBe(0);
     expect(alongStripBottom("ios", 34)).toBe(83);
   });
-
-  test("the line reads its own words and clock: what stands around the tabs knows only whether there is one", () => {
-    const line = readFileSync(join(import.meta.dir, "../../src/features/work-along/WorkAlong.tsx"), "utf8");
-    expect(line).toContain(
-      "useSyncExternalStore(alongClock.subscribe, () => workAlong(pool, alongClock.now()) !== null)",
-    );
-    expect(line).not.toContain("useNow(");
-  });
-
-  test("its face and its aura move only while the screen it is on shows", () => {
-    const line = readFileSync(join(import.meta.dir, "../../src/features/work-along/WorkAlong.tsx"), "utf8");
-    expect(line).toContain("const focused = useIsFocused();");
-    expect(line).toContain("<LivePause paused={!focused}>");
-  });
-
-  test("on Android the strip is one block with Material's navigation bar: its tone, no divider, 56dp, its motion", () => {
-    const line = readFileSync(join(import.meta.dir, "../../src/features/work-along/WorkAlong.tsx"), "utf8");
-    expect(line).toContain("export const STRIP_HEIGHT = alongStrip(Platform.OS);");
-    expect(line).toContain("? { backgroundColor: colors.chrome }");
-    expect(line).toContain(": { backgroundColor: colors.raised, borderTopColor: colors.line },");
-    expect(line).toContain('? { height: STRIP_HEIGHT, flexDirection: "row" }');
-    expect(line).toContain(
-      ': { height: STRIP_HEIGHT, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: "row" },',
-    );
-    // In on the emphasized decelerate curve (300ms), out on the emphasized accelerate one (200ms); iOS keeps its slide.
-    expect(line).toContain("const STRIP_IN = SlideInDown.duration(300).easing(Easing.bezier(0.05, 0.7, 0.1, 1));");
-    expect(line).toContain("const STRIP_OUT = SlideOutDown.duration(200).easing(Easing.bezier(0.3, 0, 0.8, 0.15));");
-    expect(line).toContain("entering={reduced ? undefined : ANDROID ? STRIP_IN : SlideInDown.duration(200)}");
-    expect(line).toContain("exiting={reduced ? undefined : ANDROID ? STRIP_OUT : SlideOutDown.duration(200)}");
-    // A list item: 16 from the face to the words, the system's ripple in place of the fade, a long press felt as
-    // Android's own.
-    expect(line).toContain("gap: ANDROID ? 16 : 8");
-    expect(line).toContain("android_ripple={rippleOf(colors.ripple)}");
-    expect(line).toContain("pressed && !ANDROID && styles.pressed");
-    expect(line).toMatch(/if \(ANDROID\) haptics\.medium\(\);\s*else haptics\.selection\(\);/);
-  });
-
-  test("'esperando você' is a weight heavier in the ink, Medium on Android: no amber over Conversas", () => {
-    const line = readFileSync(join(import.meta.dir, "../../src/features/work-along/WorkAlong.tsx"), "utf8");
-    expect(line).toContain("waits: { fontWeight: ANDROID ? weights.medium : weights.semibold },");
-    expect(line).not.toContain("colors.amber");
-  });
 });

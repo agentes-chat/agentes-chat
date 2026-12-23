@@ -14,6 +14,7 @@ import {
   callEndedIn,
   callIsOver,
   callMediaListOf,
+  JOIN_LIMIT_MS,
   LEVEL_EVERY_MS,
   type RoomMember,
   roomSignalsOf,
@@ -93,6 +94,9 @@ export interface SfuRoomInput {
   refresh?(): Promise<CallJoin>;
   realtime: CallRealtime | null;
   open?: OpenSfu;
+  /** Aborted when the person leaves while it connects: the microphone closes at once. */
+  signal?: AbortSignal;
+  limitMs?: number;
 }
 
 /** A phone's camera goes out at half and a quarter of its size: tiles never need more. */
@@ -105,9 +109,23 @@ const CAMERA = { width: 1280, height: 720, frameRate: 30 };
 type Track = MediaStreamTrack;
 
 export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<RoomControl> {
-  await startCallAudioSession();
   let pc: RTCPeerConnection | null = null;
   let closed = false;
+  /** Joined: what this room says reaches the call from here on. */
+  let joined = false;
+  let limit: ReturnType<typeof setTimeout> | undefined;
+  const givenUp = new Promise<never>((_, reject) => {
+    limit = setTimeout(() => reject(new Error("The call's media didn't connect in time")), o.limitMs ?? JOIN_LIMIT_MS);
+    o.signal?.addEventListener("abort", () => reject(new Error("Left while joining")));
+  });
+  let over = false;
+  givenUp.catch(() => {
+    over = true;
+  });
+  let flows: () => void = () => undefined;
+  const flowing = new Promise<void>((resolve) => {
+    flows = resolve;
+  });
   const end = (why: "ended" | "moved" = "ended") => {
     if (closed) return;
     closed = true;
@@ -118,20 +136,27 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
       if (callIsOver(error)) end();
       throw error;
     });
-  let micTrack: Track | null = null;
+  let micTrack = null as Track | null;
   let sfu: Awaited<ReturnType<OpenSfu>>;
   const refresh = o.refresh;
-  try {
+  const audioUp = startCallAudioSession();
+  const start = async () => {
+    await audioUp;
     // The phone's own voice processing (echo cancellation, noise suppression, gain) is always on in its call audio,
     // with nothing to ask for: the library's constraints have no such keys.
     if (o.mic)
       micTrack = ((await mediaDevices.getUserMedia({ audio: true })).getAudioTracks()[0] as unknown as Track) ?? null;
-    sfu = await (o.open ?? openSfu)(
+    // Given up while the microphone opened: asking for the seat now would take it from the person's other device.
+    if (over) throw new Error("Given up while joining");
+    return (o.open ?? openSfu)(
       {
         media,
         createPeer: (iceServers) => {
-          pc = new RTCPeerConnection({ iceServers });
-          return pc as unknown as SfuPeer<Track>;
+          const next = new RTCPeerConnection({ iceServers });
+          pc = next;
+          const peer = next as unknown as SfuPeer<Track>;
+          peer.addEventListener("connectionstatechange", () => peer.connectionState === "connected" && flows());
+          return peer;
         },
         iceServers: o.join.iceServers,
         expiresAt: o.join.expiresAt,
@@ -147,8 +172,20 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
       },
       { mic: micTrack },
     );
+  };
+  const starting = start();
+  try {
+    sfu = await Promise.race([starting, givenUp]);
   } catch (error) {
+    clearTimeout(limit);
     micTrack?.stop();
+    // Answered after all, it holds a seat nobody is in, and a microphone nobody closes.
+    void starting
+      .then((late) => late.close())
+      .catch(() => undefined)
+      .finally(() => micTrack?.stop());
+    // Left while the session was still starting: stopped only after, or it would stay on with no call.
+    await audioUp.catch(() => undefined);
     await stopCallAudioSession();
     throw error;
   }
@@ -188,13 +225,25 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
   };
 
   const members = () => {
-    if (!closed) h.onMembers(sfuMembers({ list, me: o.me, mic, camera: camera !== null, hand, speaking, activity }));
+    if (!closed && joined)
+      h.onMembers(sfuMembers({ list, me: o.me, mic, camera: camera !== null, hand, speaking, activity }));
   };
   const state = () => sfu.setState({ mic, camera: camera !== null, screen: false, hand });
 
   const offs: (() => void)[] = [
     sfu.onList((next) => {
+      const myMic = (l: CallMediaList) => l.tracks.find((t) => t.identity === o.me && t.name === "mic");
+      // My microphone went from on to muted in the room though I didn't turn it: an owner or admin did, for everyone. It
+      // stops sending here too, or the others would still hear it and my next state would turn it back on. Not while a
+      // state turning my microphone is on its way: the list may answer my own mute, a click before my unmute.
+      const hostMuted = !sfu.micPending && mic && myMic(list)?.muted === false && myMic(next)?.muted === true;
       list = next;
+      if (hostMuted) {
+        if (micTrack) micTrack.enabled = false;
+        mic = false;
+        state();
+        h.onMicOff();
+      }
       members();
     }),
     sfu.onTrack((identity, name, track) => {
@@ -217,7 +266,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
     sfu.onStatus((status) => {
       // Moved: the person's newer device has the call. Ended here without a leave, which would take it from that one.
       if (status === "ended" || status === "moved") end(status);
-      else if (!closed) h.onStatus(status);
+      else if (!closed && joined) h.onStatus(status);
     }),
   ];
   if (o.realtime) {
@@ -306,11 +355,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
       .catch(() => undefined);
   }, LINK_EVERY_MS);
 
-  h.onStatus("connected");
-  state();
-  members();
-
-  return {
+  const room: RoomControl = {
     setMic: async (on) => {
       if (!micTrack) return;
       // Muted, the track still sends silence: a publication with no packets is dropped by the media server.
@@ -389,7 +434,8 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
       clearInterval(levels);
       clearInterval(link);
       for (const off of offs) off();
-      await sfu.close().catch(() => undefined);
+      // Not waited for: with the network gone its goodbye may never be answered, and the microphone closes now.
+      void sfu.close().catch(() => undefined);
       micTrack?.stop();
       camera?.stop();
       for (const s of streams.values()) s.release();
@@ -397,4 +443,20 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
       await stopCallAudioSession();
     },
   };
+
+  // Nothing of mine to send, nothing connects until there is someone to hear.
+  if (micTrack)
+    try {
+      await Promise.race([flowing, givenUp]);
+    } catch (error) {
+      clearTimeout(limit);
+      await room.disconnect();
+      throw error;
+    }
+  clearTimeout(limit);
+  joined = true;
+  if (!closed) h.onStatus("connected");
+  state();
+  members();
+  return room;
 }

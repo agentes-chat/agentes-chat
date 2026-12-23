@@ -37,6 +37,7 @@ export function useFontScale(): number {
 
 /** Use the same effective size for the item's line boxes and the space beside them. */
 export function useRowType() {
+  const { width } = useWindowDimensions();
   const fontScale = useFontScale();
-  return { fontScale, fullWidth: fullWidthRowText(useWindowDimensions().width, fontScale) };
+  return { width, fontScale, fullWidth: fullWidthRowText(width, fontScale) };
 }

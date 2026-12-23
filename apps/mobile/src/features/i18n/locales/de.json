@@ -183,15 +183,6 @@
     "onlyOwnerRole": "Nur Personen mit der Rolle {{role}} oder ein Admin können entscheiden.",
     "onlyAdmins": "Nur ein Admin kann entscheiden.",
     "notFound": "Diese Anfrage gibt es nicht mehr oder du kannst sie nicht sehen.",
-    "trait": {
-      "production": "Für alle, in Produktion",
-      "irreversible": "Lässt sich nicht rückgängig machen",
-      "reversible": "Lässt sich rückgängig machen",
-      "external": "Verlässt das Unternehmen",
-      "externalPersonal": "Verlässt deinen Workspace",
-      "unsent": "Es wird nichts gesendet",
-      "deletable": "Lässt sich löschen"
-    },
     "status": {
       "approved": "Schon freigegeben.",
       "refused": "Schon abgelehnt.",
@@ -417,8 +408,6 @@
     "stopped": {
       "by": "{{name}} hat hier gestoppt",
       "plain": "Hier gestoppt",
-      "limit": "Schrittlimit erreicht",
-      "stuck": "Gestoppt, weil er nicht weiterkam",
       "continue": "Weiter",
       "failed": "Weitermachen hat nicht geklappt. Versuch es noch einmal."
     },
@@ -2337,7 +2326,6 @@
     "dontRunTitle": "Diese Anfrage nicht ausführen?",
     "dontRunText": "Sie wird abgebrochen und läuft nicht, wenn das Limit zurück ist.",
     "change": "Ändern",
-    "how": "So verbindest du",
     "whose": "Wessen Schlüssel",
     "meanwhile": "Bis dahin können Agenten mit einem API-Schlüssel denken.",
     "failed": "Dieser Schlüssel ließ sich nicht speichern. Prüf, ob er stimmt, und versuch es noch einmal.",
@@ -2352,13 +2340,7 @@
     "audience": "Wem er antwortet",
     "audience_female": "Wem sie antwortet",
     "another": "Andere KI",
-    "question": "Wie soll {{name}} denken?",
-    "questionAny": "Wie sollen die Agenten denken?",
-    "planRow": "Mein KI-Abo",
-    "planRowSub": "Meldet sich auf dem Computer des Agenten an, ohne Schlüssel",
-    "keyRow": "Ein Schlüssel",
-    "keyRowSub": "Du zahlst nach Nutzung, direkt an den Anbieter",
-    "stepOf": "{{step}} von {{total}}",
+    "whoUses": "Wer nutzt diese KI?",
     "useOn": "Für {{name}} verwenden",
     "useOn_female": "Für {{name}} verwenden"
   },
@@ -2404,7 +2386,7 @@
       "toolsHowOwner": "Tippe auf ein Werkzeug, um es ein- oder auszuschalten.",
       "agents": "Agenten",
       "seeScreen": "Bildschirm ansehen",
-      "specs": "{{cpus}} CPUs · {{memoryGb}} GB · {{diskGb}} GB Festplatte",
+      "specs": "{{cpus}} CPUs · {{memoryGb}} GB · {{storage}} Speicher",
       "folders": "Ordner",
       "toolsOn_one": "{{count}} aktiv",
       "toolsOn_other": "{{count}} aktiv",
@@ -2430,7 +2412,7 @@
       "browserOnly": "Nur {{sites}}",
       "browserHelping": "Eine Person hat die Kontrolle",
       "version": "Version",
-      "disk": "Festplatte"
+      "disk": "Speicher"
     },
     "import": {
       "preparing": "Datei wird vorbereitet…",
@@ -3262,8 +3244,6 @@
     }
   },
   "aiHub": {
-    "accounts": "Konten",
-    "accountsHint": "Jedes Abo und jeder API-Schlüssel dieses Workspaces, egal wer ihn verbunden hat. Tippe auf ein Konto für seine Limits und wer es nutzen darf.",
     "order": "Nutzungsreihenfolge",
     "orderSub": "Am Limit machen die Agenten mit dem nächsten Konto weiter.",
     "skipped": "übersprungen",

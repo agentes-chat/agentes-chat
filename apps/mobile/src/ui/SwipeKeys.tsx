@@ -70,7 +70,7 @@ export function SwipeKeys({
   return (
     <View
       style={StyleSheet.absoluteFill}
-      accessibilityElementsHidden={!open}
+      aria-hidden={!open}
       onLayout={(e) => {
         const { width, height } = e.nativeEvent.layout;
         row.set(width);
