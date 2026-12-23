@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { playSound } from "@agenteschat/client/lib/sounds";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { letGo, lockTake, message, openChat, pansOf, pass, record, touchMic, voiceUploads, withVoice } from "../chat";
-import { audio, given, styleOf, tell } from "../native";
+import { audio, files, given, styleOf, tell } from "../native";
 import { controls, phone, press, pressable, seedState, words } from "../render";
 
 const { noteLaunched } = await import("../../src/lib/after-launch");
@@ -179,6 +179,64 @@ test("on a 320-point screen a paused recording's bar holds its longest time, eac
   expect(controls()).toContain("Listen to your recording");
   expect(controls()).not.toContain("Keep recording");
 });
+
+/** The phone takes its time to read a file: until the function given is called. */
+function slowReads() {
+  let done = () => {};
+  audio.reads = new Promise((read) => {
+    done = read;
+  });
+  return async () => {
+    done();
+    await pass();
+  };
+}
+
+test("a recording tapped again while its parts are made one file loses nothing and plays nothing half made", async () => {
+  await pauseAt(3000);
+  const sent = voiceUploads();
+  await press("Keep recording");
+  await pass(200);
+  const read = slowReads();
+  await press("Pause");
+  await pass();
+  since();
+  for (const again of ["Listen to your recording", "Keep recording", "Send"]) await press(again);
+  await pass(200);
+  expect(since()).toEqual([]);
+  await read();
+  expect(words()).toContain("0:06");
+  await press("Send");
+  await pass(200);
+  expect(sent.map((take) => take.durationMs)).toEqual(["6000"]);
+});
+
+test.each([
+  ["deleted", () => press("Delete recording")],
+  ["left with its conversation", () => withVoice()],
+])(
+  "a recording %s while its parts are made one file leaves nothing on the phone, nor in the next one",
+  async (_, go) => {
+    const kept = [...files.keys()];
+    await pauseAt(3000);
+    await press("Keep recording");
+    await pass(200);
+    const first = slowReads();
+    await press("Pause");
+    await pass();
+    const second = slowReads();
+    await first();
+    await go();
+    await pass(400);
+    await second();
+    expect([...files.keys()]).toEqual(kept);
+    audio.reads = null;
+    const sent = voiceUploads();
+    await record();
+    await letGo();
+    expect(sent.map((take) => take.durationMs)).toEqual(["3000"]);
+  },
+);
 
 /** The speaker is `s` into the file it plays, or at its end. */
 const playsTo = async (s: number) => {

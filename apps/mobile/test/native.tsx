@@ -198,7 +198,17 @@ export function resetPhone() {
     params: {},
   });
   Object.assign(session, { asked: [], answer: null });
-  Object.assign(audio, { log: [], asks: 0, allowed: false, broken: false, joins: true, on: false, ms: 3000, at: 0 });
+  Object.assign(audio, {
+    log: [],
+    asks: 0,
+    allowed: false,
+    broken: false,
+    joins: true,
+    reads: null,
+    on: false,
+    ms: 3000,
+    at: 0,
+  });
   Object.assign(chatList, { gap: 0, ready: true, moves: [], props: {}, firstEnd: 0 });
   Object.assign(now, { app: "active", focused: true, peeking: false, keyboard: false });
   keyboard.height.set(0);
@@ -1387,8 +1397,8 @@ const unasked = async () => ({ status: "undetermined", granted: false, canAskAga
 /**
  * The microphone and the speaker. `log`, in order: each way the app set its audio session up, and what the recorder and
  * the speaker did. `asks`: how often it asked whether it may record; `allowed`: it may. `broken`: the recorder won't
- * start; `joins`: what it records can be made one file with the rest. `on`: it records now. A take has recorded `ms` as
- * soon as it runs. `at`: how far into its file the speaker is (s).
+ * start. `on`: it records now. A take has recorded `ms` as soon as it runs, in a file that can be made one with the
+ * rest (`joins`) once both are read (`reads`). `at`: how far into its file the speaker is (s).
  */
 export const audio = {
   log: [] as unknown[],
@@ -1396,6 +1406,7 @@ export const audio = {
   allowed: false,
   broken: false,
   joins: true,
+  reads: null as Promise<void> | null,
   on: false,
   ms: 3000,
   at: 0,
@@ -1467,7 +1478,7 @@ standIn("expo-audio", () => ({
 }));
 
 /** What the app keeps on the phone, by address. */
-const files = new Map<string, string>();
+export const files = new Map<string, string>();
 const addressOf = (parts: unknown[]) => parts.map((p) => (p as { uri?: string }).uri ?? String(p)).join("/");
 class Directory {
   uri: string;
@@ -1494,7 +1505,11 @@ class File {
   write = (what: string | Uint8Array) =>
     void files.set(this.uri, typeof what === "string" ? what : String.fromCharCode(...what));
   textSync = () => files.get(this.uri) ?? "";
-  bytes = async () => Uint8Array.from(this.textSync(), (letter) => letter.charCodeAt(0));
+  bytes = async () => {
+    const all = Uint8Array.from(this.textSync(), (letter) => letter.charCodeAt(0));
+    await audio.reads;
+    return all;
+  };
   delete = () => void files.delete(this.uri);
   moveSync = (to: File) => {
     files.set(to.uri, this.textSync());

@@ -296,8 +296,9 @@ export function useVoiceTake(target: VoiceTarget) {
         out.push({ ...stretch });
       }
     }
-    // Thrown away meanwhile: the next take starts with none of it.
     if (stretches.current === all) stretches.current = out;
+    // Thrown away meanwhile: the file just made goes too, and the next take starts with none of it.
+    else for (const s of out) removeFile(s.uri);
     return out;
   }, []);
 
@@ -711,7 +712,10 @@ export function useVoiceTake(target: VoiceTarget) {
       stopTimer();
       if (phaseRef.current !== "idle" || warming.current) {
         void recorderRef.current?.stop().catch(() => undefined);
-        if (phaseRef.current !== "sending") for (const s of stretches.current) removeFile(s.uri);
+        if (phaseRef.current !== "sending") {
+          for (const s of stretches.current) removeFile(s.uri);
+          stretches.current = [];
+        }
         void appAudio();
       }
     },
