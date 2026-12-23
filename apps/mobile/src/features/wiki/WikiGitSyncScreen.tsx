@@ -28,7 +28,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
-import { moreAction, ReadOnlyNote, SettingsPage, useUnsavedGuard } from "../settings/parts";
+import { Gap, moreAction, ReadOnlyNote, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
@@ -214,7 +214,7 @@ function Setup({ orgId, busy, submit }: Controls & { orgId: string }) {
           {form.listing.isFetching ? t("common.loading") : t("wiki.gitSync.repositoryExample")}
         </GroupedFooter>
       )}
-      <GroupedHeader>{t("wiki.gitSync.repository")}</GroupedHeader>
+      <Gap />
       <GroupedList>
         <GroupedTextField
           label={t("wiki.gitSync.branch")}

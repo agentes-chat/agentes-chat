@@ -41,6 +41,7 @@ import {
   SCREEN_X,
   Segmented,
   SheetScreen,
+  SkeletonList,
   Text,
   useFieldText,
   useReducedMotion,
@@ -76,7 +77,7 @@ export function WikiWriteScreen(props: { slug: string } | { title: string; folde
   const page = useWikiPage(orgId, slug);
   // The page to edit not here yet (it usually is: it was just open): its bar from the first frame, and if it failed
   // to load, what happened and the way to ask again, never a blank screen.
-  if (slug && !page.data) return <WriterWaiting failed={page.isError} retry={() => void page.refetch()} />;
+  if (slug && !page.data) return <WriterWaiting error={page.error} retry={() => void page.refetch()} />;
   return (
     <Writer
       page={page.data ?? null}
@@ -87,14 +88,16 @@ export function WikiWriteScreen(props: { slug: string } | { title: string; folde
   );
 }
 
-function WriterWaiting({ failed, retry }: { failed: boolean; retry: () => void }) {
+function WriterWaiting({ error, retry }: { error: unknown; retry: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
   return (
     <View style={[styles.fill, { backgroundColor: c.bg }]}>
       {/* The writing's opaque bar from the first frame (a clear one here stayed clear over the text once it came). */}
       <PushedHeader title={t("wiki.edit")} />
-      <ScrollView>{failed ? <LoadFailed onRetry={retry} /> : null}</ScrollView>
+      <ScrollView contentInsetAdjustmentBehavior="automatic">
+        {error ? <LoadFailed error={error} onRetry={retry} /> : <SkeletonList rows={4} />}
+      </ScrollView>
     </View>
   );
 }

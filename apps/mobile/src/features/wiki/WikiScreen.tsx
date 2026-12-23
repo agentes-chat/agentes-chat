@@ -34,8 +34,8 @@ import {
   GroupedField,
   GroupedHeader,
   GroupedList,
+  GroupedRow,
   type HeaderAction,
-  Icon,
   IconButton,
   type IconName,
   LIST_AVATAR,
@@ -64,7 +64,7 @@ import { Constellation } from "../constellation/Constellation";
 import { aroundStar, linksOutOf, pagesMap } from "../constellation/logic";
 import { chatHref } from "../links/logic";
 import { useFailed } from "../routines/hooks";
-import { chooseAction, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
+import { chooseAction, Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { FirstUse, LoadFailed, NoMatch, useEmptyLook } from "../shared/FirstUse";
 import { useColors, useDirectory, useOrgId, usePullRefresh } from "../shared/hooks";
@@ -173,30 +173,21 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
   const fade = reduced ? {} : { entering: FadeIn.duration(160), exiting: FadeOut.duration(120) };
   // Who changed it last and when; a pinned page says what it is about instead.
   const byLine = (p: WikiPageSummary) => `${dir.nameOf(p.updatedBy)} · ${when(p.updatedAt)}`;
-  // A page chosen or let go, by its id: one function for every row (the rows are memoized).
-  const toggle = useCallback(
-    (id: string) =>
-      setChosen((was) => {
-        const next = new Set(was);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        return next;
-      }),
-    [],
-  );
+  const toggle = (id: string) =>
+    setChosen((was) => {
+      const next = new Set(was);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   const pageRow = (p: WikiPageSummary, i: number, sub: string, icon?: "pin") => (
     <WikiPageRow
       key={p.id}
-      id={p.id}
       slug={p.slug}
       title={p.title}
       sub={sub}
       locked={Boolean(p.locked)}
       pinned={icon === "pin"}
       divider={i > 0}
-      selecting={selecting}
-      selected={chosen.has(p.id)}
-      onToggle={toggle}
     />
   );
   const inThisFolder = folder ? pages.filter((p) => inFolder(p, folder)).length : 0;
@@ -388,7 +379,33 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
             title={chosen.size ? t("wiki.bulk.selected", { count: chosen.size }) : t("wiki.bulk.select")}
             count={choosable.length}
           />
-          <Locked when={bulkDelete.pending}>{choosable.map((p, i) => pageRow(p, i, p.folder || byLine(p)))}</Locked>
+          <Locked when={bulkDelete.pending}>
+            {choosable.length > 1 && choosable.some((p) => !chosen.has(p.id)) ? (
+              <>
+                <GroupedList>
+                  <GroupedRow
+                    icon="checkc"
+                    label={t("vault.bulk.selectAll", { count: choosable.length })}
+                    onPress={() => setChosen(new Set(choosable.map((p) => p.id)))}
+                  />
+                </GroupedList>
+                <Gap />
+              </>
+            ) : null}
+            <GroupedList>
+              {choosable.map((p) => (
+                <GroupedRow
+                  key={p.id}
+                  icon={p.locked ? "lock" : "file"}
+                  label={p.title}
+                  sub={p.folder || byLine(p)}
+                  many
+                  checked={chosen.has(p.id)}
+                  onPress={() => toggle(p.id)}
+                />
+              ))}
+            </GroupedList>
+          </Locked>
         </>
       ) : search ? (
         found.length === 0 ? (
@@ -422,7 +439,7 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
                 <ListRow
                   key={f.path}
                   divider={i > 0}
-                  leading={<Tile icon="archive" size={ROW_TILE} />}
+                  leading={<Tile icon="drive" size={ROW_TILE} />}
                   title={f.name}
                   sub={t("wiki.pageCount", { count: f.count })}
                   subLines={1}
@@ -439,7 +456,7 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
           ) : null}
         </Animated.View>
       ) : tree.isSuccess && pages.length > 0 ? (
-        <EmptyState size="panel" icon="archive" title={t("mobile.wiki.folderGone")} />
+        <EmptyState size="panel" icon="drive" title={t("mobile.wiki.folderGone")} />
       ) : null}
     </PushedLargeTitle>
   );
@@ -464,33 +481,24 @@ const FOLDER_LINE = 22;
 const inFolder = (p: WikiPageSummary, folder: string) => p.folder === folder || p.folder.startsWith(`${folder}/`);
 
 /**
- * A page in the wiki's lists: its tile, its title and its line; choosing pages, the check on the right and a tap
- * chooses it, else a tap opens it. Drawn again only when what it shows changes.
+ * A page in the wiki's lists: its tile, its title and its line; a tap opens it. Drawn again only when what it shows
+ * changes.
  */
 const WikiPageRow = memo(function WikiPageRow({
-  id,
   slug,
   title,
   sub,
   locked,
   pinned,
   divider,
-  selecting,
-  selected,
-  onToggle,
 }: {
-  id: string;
   slug: string;
   title: string;
   sub: string;
   locked: boolean;
   pinned: boolean;
   divider: boolean;
-  selecting: boolean;
-  selected: boolean;
-  onToggle: (id: string) => void;
 }) {
-  const c = useColors();
   return (
     <ListRow
       divider={divider}
@@ -498,13 +506,7 @@ const WikiPageRow = memo(function WikiPageRow({
       title={title}
       sub={sub}
       subLines={1}
-      {...(selecting
-        ? {
-            trailing: <Icon name={selected ? "checkc" : "circle"} size={22} color={selected ? c.ink : c.faint} />,
-            accessibilityState: { selected },
-            onPress: () => onToggle(id),
-          }
-        : { onPress: () => openWikiPage(slug) })}
+      onPress={() => openWikiPage(slug)}
     />
   );
 });
@@ -642,7 +644,7 @@ export function WikiPageScreen({ slug }: { slug: string }) {
     if (editable)
       items.push({
         key: "move",
-        icon: "archive",
+        icon: "drive",
         sf: "folder",
         label: t("wiki.renameOrMove"),
         run: () => router.push({ pathname: "/wiki-move", params: { slug: p.slug } }),
@@ -697,13 +699,7 @@ export function WikiPageScreen({ slug }: { slug: string }) {
             },
           ),
       });
-    items.push({
-      key: "history",
-      icon: "clock",
-      sf: "clock",
-      label: t("wiki.history"),
-      run: () => router.push({ pathname: "/wiki-history", params: { slug: p.slug } }),
-    });
+
     if (editable)
       items.push({ key: "delete", icon: "trash", sf: "trash", label: t("wiki.delete"), danger: true, run: remove });
     const imported = writes ? wikiImportOf(pages, p) : null;

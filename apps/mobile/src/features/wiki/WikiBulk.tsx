@@ -13,9 +13,6 @@ import {
   GroupedFooter,
   GroupedList,
   GroupedRow,
-  Icon,
-  LIST_AVATAR,
-  ListRow,
   Locked,
   padPastFold,
   RefreshControl,
@@ -32,7 +29,7 @@ import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
-import { successHaptic, Tile } from "../shared/parts";
+import { successHaptic } from "../shared/parts";
 
 /** The wiki's Lixeira on the phone. */
 export const openWikiTrash = () => router.push("/wiki-trash");
@@ -180,32 +177,34 @@ export function WikiTrashScreen() {
       ) : null}
       {pages.length > 0 ? (
         <Locked when={busy}>
-          {/* The wiki's own rows (its tile, the title, where it was and when it went), chosen as the wiki's are. */}
-          {pages.map((p, i) => {
-            const on = picked.has(p.id);
-            return (
-              <ListRow
+          {writes && pages.length > 1 && picked.size < pages.length ? (
+            <>
+              <GroupedList>
+                <GroupedRow
+                  icon="checkc"
+                  label={t("vault.bulk.selectAll", { count: pages.length })}
+                  onPress={() => setPicked(new Set(pages.map((p) => p.id)))}
+                />
+              </GroupedList>
+              <Gap />
+            </>
+          ) : null}
+          <GroupedList>
+            {pages.map((p) => (
+              <GroupedRow
                 key={p.id}
-                divider={i > 0}
-                leading={<Tile icon="file" size={LIST_AVATAR} />}
-                title={p.title}
+                icon="file"
+                label={p.title}
                 sub={[
                   p.folder || t("wiki.root"),
                   p.deletedAt ? t("wiki.trash.deletedWhen", { when: relativeTime(t, i18n.language, p.deletedAt) }) : "",
                 ]
                   .filter(Boolean)
                   .join(" · ")}
-                subLines={1}
-                {...(writes
-                  ? {
-                      trailing: <Icon name={on ? "checkc" : "circle"} size={22} color={on ? c.ink : c.faint} />,
-                      accessibilityState: { selected: on },
-                      onPress: () => toggle(p.id),
-                    }
-                  : {})}
+                {...(writes ? { many: true, checked: picked.has(p.id), onPress: () => toggle(p.id) } : {})}
               />
-            );
-          })}
+            ))}
+          </GroupedList>
           {writes ? (
             <View style={styles.empty}>
               <Button variant="secondary" size="sm" label={t("wiki.trash.empty")} onPress={() => purge()} />

@@ -1,4 +1,5 @@
 import { useSetChatPrefs, useWikiGraph } from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import {
   buildWikiScene,
@@ -274,8 +275,8 @@ function NightMap() {
       {graph.isLoading ? <ActivityIndicator color="#ffffff" style={styles.center} /> : null}
       {graph.isError && !graph.data ? (
         <View style={styles.center}>
-          <Text variant="subhead" style={styles.dim}>
-            {t("common.loadFailed")}
+          <Text variant="subhead" style={styles.dim} accessibilityLiveRegion="polite">
+            {errorText(t, graph.error)}
           </Text>
           <Button variant="secondary" size="sm" label={t("mobile.common.retry")} onPress={() => void graph.refetch()} />
         </View>
@@ -283,7 +284,7 @@ function NightMap() {
       {(drawn ? scene.pages.length === 0 : map && map.stars.length === 0) ? (
         <View style={styles.center}>
           <Text variant="subhead" style={styles.dim}>
-            {t("agentPage.activity.noneFilter")}
+            {t(graph.data?.nodes.length ? "agentPage.activity.noneFilter" : "mobile.wiki.noPages")}
           </Text>
         </View>
       ) : null}
