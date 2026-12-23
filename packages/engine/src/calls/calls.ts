@@ -3,7 +3,6 @@ import { and, type Database, type Executor, eq, inArray, isNull, schema, sql } f
 import { isFeminineName } from "@agenteschat/i18n/format";
 import { isLiveKind } from "@agenteschat/live";
 import { audienceError, canTalkTo, speakerOf } from "../audience";
-import { endCallControls } from "../browser/handoff";
 import { addChannelMember, postRefusal, readableChannelIds, readsOrMayJoin, requireChannelAccess } from "../channels";
 import { dmPeople, noDmRefusal } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
@@ -244,6 +243,17 @@ const callableKind = (channel: ChannelRow): CallKind => {
   if (channel.kind === "channel") return "channel";
   throw new ValidationError("Calls happen in channels and direct conversations", "call.not_here");
 };
+
+/** Hands back the controls taken from the call, never in the way of leaving or ending it: one that stays ends with its grace. */
+async function handBack(
+  deps: Pick<CallsDeps, "db" | "pubsub">,
+  callId: string,
+  left: { userId: string } | { agentId: string } | null,
+) {
+  // Here and not at the top: it loads most of the engine, which loads this file.
+  const { endCallControls } = await import("../browser/handoff");
+  await endCallControls(deps, callId, left).catch(() => {});
+}
 
 /** The person may talk in this conversation: a call is one more way of posting in it. */
 async function requireCaller(db: Database, userId: string, orgId: string, channelId: string) {
@@ -576,8 +586,7 @@ export async function personLeft(
     )
     .returning({ id: callParticipants.id });
   if (seatedBy && left.length === 0) return;
-  // Never in the way of leaving: a control that stays is over once its grace is (`touchControl`).
-  if (how === "left") await endCallControls(deps, call.id, { userId }).catch(() => {});
+  if (how === "left") await handBack(deps, call.id, { userId });
   if (how === "left" && ((await peopleIn(deps.db, call.id, now)) === 0 || (await nobodyArriving(deps, call, now))))
     await endCall(deps, call.id, "empty");
   else await publishCall(deps, call, "call.updated");
@@ -1059,7 +1068,7 @@ export async function agentLeft(deps: Pick<CallsDeps, "db" | "pubsub">, callId: 
     .update(calls)
     .set({ stageAgentId: null, stageFileId: null })
     .where(and(eq(calls.id, callId), eq(calls.stageAgentId, agentId)));
-  await endCallControls(deps, callId, { agentId }).catch(() => {});
+  await handBack(deps, callId, { agentId });
 }
 
 /**
@@ -1104,7 +1113,7 @@ export async function endCall(
     return { call, missed };
   });
   if (!ended) return false;
-  await endCallControls(deps, callId, null).catch(() => {});
+  await handBack(deps, callId, null);
   deps.wake?.();
   // The recap's card shows at once, "writing", before the room closes and its last words come in.
   if (ended.call.hadAgent) await openCallRecap(deps, callId).catch(() => null);
