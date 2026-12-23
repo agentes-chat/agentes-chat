@@ -8,7 +8,7 @@ import { decidesAgentApprovals } from "./approval-rules";
 import { cancelAheadApproval, cancelableAhead } from "./approvals";
 import { canTalkTo, NO_OWNER, OWNER_COLUMNS, speakerFor } from "./audience";
 import { runAuthorityById } from "./authority";
-import { ASK_CHOICES_TOOL } from "./blocks";
+import { ASK_CHOICES_TOOL, someoneAnswers } from "./blocks";
 import { channelNameIs, typedChannelName } from "./channels";
 import { cardPlace } from "./consultations";
 import { getChannelCached } from "./context";
@@ -714,16 +714,18 @@ async function pickedModel(deps: RoutineDeps, orgId: string, requester: string, 
 
 /**
  * After a routine is made on its agent's model: the lighter ones worth suggesting, for the person to pick. "" when
- * there is none (its agent is on Automático, or already on the lightest).
+ * there is none (its agent is on Automático, or already on the lightest), or when nobody reads the card here (a
+ * conversation between agents): the agent would pick by itself.
  */
-async function suggestModelText(deps: RoutineDeps, orgId: string, requester: string, routineId: string) {
-  const models = await offersOf(deps, orgId, requester, { routineId }).catch(() => null);
+async function suggestModelText(ctx: ToolContext, deps: RoutineDeps, requester: string, routineId: string) {
+  if (!(await someoneAnswers(ctx))) return "";
+  const models = await offersOf(deps, ctx.orgId, requester, { routineId }).catch(() => null);
   const lighter = models ? lighterModels(models) : [];
   if (!models?.agents || lighter.length === 0) return "";
   // Measured on routines (ADR 0331): a much smaller model gets facts of a longer report wrong.
   const fits = (m: RoutineModelOffer) =>
     `${priced(m)} (${(m.ratio ?? 1) < SMALL_BELOW ? "only to watch one thing and answer short" : "a summary or a judgment too"})`;
-  return ` Its runs think with its agent's model, ${models.agents}. Lighter ones it could use: ${lighter.map(fits).join("; ")}. If its job is simple or it runs many times a day, suggest the one that fits and ask the person once, with ${ASK_CHOICES_TOOL}: why in a few words, ${models.agents} among the options, and a line saying the routine is already on whatever they pick. Change it (update_routine, \`model\`) only when they pick one; until then it stays as it is.`;
+  return ` Its runs think with its agent's model, ${models.agents}. Lighter ones it could use: ${lighter.map(fits).join("; ")}. If its job is simple or it runs many times a day, suggest the one that fits and ask the person once, with ${ASK_CHOICES_TOOL}: why in a few words, ${models.agents} among the options, and a line saying the routine is already on whatever they pick. That card ends your turn, so do everything else they asked for first (every other routine too: one card for all of them). Change it (update_routine, \`model\`) only when they pick one; until then it stays as it is.`;
 }
 
 /** What one routine thinks with and what else it could, in `list_routines` with its `id`. */
@@ -947,7 +949,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           return {
             content: `Created routine ${routine.id}${by} ${await summaryOf(ctx, routine)}. Confirm it to the person.${await ownActionsText(ctx, routine)}${needsText(routine)}${
               routine.trigger.type === "webhook" ? WEBHOOK_HINT : ""
-            }${str(input.model) ? modelSetText(routine) : await suggestModelText(routineDeps(ctx), ctx.orgId, requester, routine.id)}`,
+            }${str(input.model) ? modelSetText(routine) : await suggestModelText(ctx, routineDeps(ctx), requester, routine.id)}`,
             data: { routine: { id: routine.id } },
           };
         } catch (error) {

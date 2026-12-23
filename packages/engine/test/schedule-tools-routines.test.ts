@@ -7,6 +7,7 @@ import {
   createWebhookEndpoint,
   getRoutineView,
   insertMessage,
+  openAgentDm,
   type ToolContext,
   type ToolDefinition,
   type ToolOutput,
@@ -552,6 +553,25 @@ describe("schedule tools: routines", () => {
     await f.db.update(schema.agents).set({ brainModel: "auto" }).where(eq(schema.agents.id, f.agent.id));
     const other = await call("create_routine", { ...daily, prompt: "Veja o Sentry." });
     expect(other.content).not.toContain("Lighter ones");
+  });
+
+  test("between two agents, where nobody picks on a card, no model is suggested", async () => {
+    const { ctx } = await onOpus();
+    const ops = await createAgent(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      { name: "Ops", handle: "ops", role: "Ops", credentialId: f.credential.id },
+      { model: "claude-sonnet-5-5" },
+    );
+    const dm = await openAgentDm(f.db, f.org.id, f.agent.id, ops.id);
+    await f.db.update(schema.agentRuns).set({ channelId: dm.id }).where(eq(schema.agentRuns.id, ctx.runId));
+    const made = await (await tools(f, { ...ctx, channelId: dm.id }))("create_routine", {
+      ...daily,
+      channel: "general",
+    });
+    expect(made.isError).toBeFalsy();
+    expect(made.content).not.toContain("Lighter ones");
   });
 
   test("the model the person picks is set as the routine is made; one its agent's AI lacks makes none", async () => {
