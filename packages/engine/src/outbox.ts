@@ -602,6 +602,8 @@ export type Brake = "processor" | "database" | "memory";
 
 export interface PumpTune extends LaneSlots {
   waits: Record<Lane, number>;
+  /** The long jobs running now: more than the lane's slots for as long as those it shed them from last. */
+  longRunning: number;
   resized: boolean;
   braked: Brake[];
   /** The lanes to tell about now (`laneAlarm`), this process being the one to tell. */
@@ -743,15 +745,15 @@ export const MEMORY_HELD_STEPS = 4;
 
 /**
  * Whether a process of `memoryBytes` should start over, told at each step (`heldByMemory(bytes)(tune)`): memory held its
- * long lane while runs waited past `LANE_SLOW_MS`, `MEMORY_HELD_STEPS` steps in a row, and the lane's runs explain less
- * than half of `RUNS_MEMORY_SHARE`. Shedding gives back what runs hold, never what the process itself keeps (a leak, an
+ * long lane while runs waited past `LANE_SLOW_MS`, `MEMORY_HELD_STEPS` steps in a row, and the runs under way explain
+ * less than half of `RUNS_MEMORY_SHARE`. Shedding gives back what runs hold, never what the process itself keeps (a leak, an
  * allocator's pages): the lane then stays where it was cut however few runs are left, and only a fresh process takes
  * them again. One full of runs has its work to finish: starting over would only put it off.
  */
 export function heldByMemory(memoryBytes = 0) {
   let steps = 0;
-  return ({ braked, waits, long }: Pick<PumpTune, "braked" | "waits" | "long">) => {
-    const full = long * RUN_MEMORY_BYTES >= (memoryBytes * RUNS_MEMORY_SHARE) / 2;
+  return ({ braked, waits, longRunning }: Pick<PumpTune, "braked" | "waits" | "longRunning">) => {
+    const full = longRunning * RUN_MEMORY_BYTES >= (memoryBytes * RUNS_MEMORY_SHARE) / 2;
     steps = braked.includes("memory") && waits.long > LANE_SLOW_MS.long && !full ? steps + 1 : 0;
     return steps >= MEMORY_HELD_STEPS;
   };
@@ -938,7 +940,7 @@ export function createOutboxPump(
       for (const lane of LANES)
         if (alarms[lane](w[lane] > LANE_SLOW_MS[lane], now.getTime()) && (await claimLaneAlarm(db, lane, now)))
           slow.push(lane);
-      return { ...slots, waits: w, resized, braked, slow };
+      return { ...slots, waits: w, longRunning, resized, braked, slow };
     },
   };
 }
