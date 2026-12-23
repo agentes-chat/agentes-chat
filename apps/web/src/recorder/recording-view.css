@@ -82,7 +82,7 @@
  * people, the captions) a column beside it, each with its own room so none moves another. Only a page about as wide as
  * the film's has room for the column.
  */
-@media (min-width: 1000px) {
+@media (min-width: 1200px) {
   .rec-view .call-stage[data-beside] {
     --rec-col: calc(var(--space-8) * 9);
     --rec-head: calc(var(--space-6) * 2);
