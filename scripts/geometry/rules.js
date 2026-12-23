@@ -506,7 +506,14 @@
   /** Two boxes on one line: they share more than half the shorter one's height. */
   const sameLine = (a, b) =>
     Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.bottom - a.top, b.bottom - b.top) / 2;
-  const textRects = (node) => [...textRange(node).getClientRects()].filter((r) => r.width > 1 && r.height > 1);
+  const textRects = (node) => {
+    // A clamped text still lays out the lines it cuts: only the ones that show count.
+    const box = node.nodeType === 3 ? node.parentElement : node;
+    const end = style(box).webkitLineClamp === "none" ? Infinity : box.getBoundingClientRect().bottom;
+    return [...textRange(node).getClientRects()].filter(
+      (r) => r.width > 1 && r.height > 1 && (r.top + r.bottom) / 2 < end,
+    );
+  };
   /** The distinct lines a set of boxes covers, however their type sizes differ on each line. */
   const lineCount = (rects) => {
     const lines = [];
@@ -1098,7 +1105,7 @@
           block = block.parentElement;
         if (!block || block === document.body) continue;
         const b = blocks.get(block) ?? { tops: [], text: "" };
-        for (const r of textRange(n).getClientRects()) if (r.width > 0) b.tops.push(r.top);
+        for (const r of textRects(n)) b.tops.push(r.top);
         b.text += n.textContent;
         blocks.set(block, b);
       }
@@ -1212,7 +1219,10 @@
         // A plate drawn by `::before` (a glyph's, a pair of icons' in a row of actions) is what shows, not the box.
         const box = el.getBoundingClientRect();
         const before = getComputedStyle(el, "::before");
-        const drawn = before.content !== "none" && before.position === "absolute";
+        const icons = icon.getBoundingClientRect();
+        // One smaller than the icon is a mark in the box's corner (a state's dot), not the plate.
+        const drawn =
+          before.content !== "none" && before.position === "absolute" && !(parseFloat(before.width) < icons.width);
         const inset = (side) => (drawn ? parseFloat(before[side]) || 0 : 0);
         const a = {
           left: box.left + inset("left"),
@@ -1220,7 +1230,7 @@
           top: box.top + inset("top"),
           bottom: box.bottom - inset("bottom"),
         };
-        const b = icon.getBoundingClientRect();
+        const b = icons;
         const dx = (a.left + a.right - b.left - b.right) / 2;
         const dy = (a.top + a.bottom - b.top - b.bottom) / 2;
         if (Math.abs(dx) > PLATE_DIFF || Math.abs(dy) > PLATE_DIFF)
