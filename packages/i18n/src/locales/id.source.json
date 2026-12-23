@@ -46177,6 +46177,18 @@
   "devices.browser.noAgents": {
     "value": "No agents"
   },
+  "devices.workFailed.title": {
+    "value": {
+      "one": "{{count}} agent can't run anything on {{computer}}",
+      "other": "{{count}} agents can't run anything on {{computer}}"
+    }
+  },
+  "devices.workFailed.next": {
+    "value": "Their commands, tasks and browser don't start there. Restart the computer and, if it goes on, update agentes.chat on it."
+  },
+  "devices.workFailed.said": {
+    "value": "What it said: {{error}}"
+  },
   "devices.permission.title": {
     "value": "Waiting for {{permission}} on {{computer}}"
   },
@@ -46810,6 +46822,9 @@
   "devices.reason.wifi_untrusted": {
     "value": "The iPhone doesn't trust this Mac"
   },
+  "devices.reason.work_failed": {
+    "value": "Agents can't run anything there"
+  },
   "devices.reason.other": {
     "value": "It needs something on the device"
   },
@@ -46890,6 +46905,9 @@
   },
   "devices.fix.wifi_untrusted": {
     "value": "Plug it in once and tap Trust"
+  },
+  "devices.fix.work_failed": {
+    "value": "Restart the computer"
   },
   "devices.fix.other": {
     "value": "See what it needs"
