@@ -233,9 +233,15 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = merge_group ]; then ALL=false; fi
           for g in isolation capture; do say "$g" changed "$g"; done
           # Only main saves what these two restore, and GitHub drops what nobody read lately once the repository is over its
-          # 10 GB: a push to main then makes it again, instead of the next one that touches their files.
+          # 10 GB: a push to main then makes it again, instead of the next one that touches their files. Their Ubuntu
+          # packages, one entry each (.github/actions/apt-packages), are also new with every version of the runner's image.
           if [ "$GITHUB_REF" = refs/heads/main ]; then
-            dropped() { [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/caches?ref=$GITHUB_REF&key=$1" --jq .total_count)" = 0 ]; }
+            # A key's start, and how many entries there are when all are kept. No answer: left alone.
+            dropped() {
+              local kept
+              kept=$(gh api "repos/$GITHUB_REPOSITORY/actions/caches?ref=$GITHUB_REF&key=$1" --jq .total_count) && [ "$kept" -lt "${2:-1}" ]
+            }
+            if dropped "apt-$ImageOS-$ImageVersion-" 2; then printf '%s\n' rust=true isolation=true >> "$GITHUB_OUTPUT"; fi
             if dropped v0-rust-test-desktop-rust-; then echo "rust=true" >> "$GITHUB_OUTPUT"; fi
             if dropped "isolation-image-ubuntu-$ISOLATION_IMAGE" || dropped "isolation-image-debian13-$ISOLATION_IMAGE"; then
               echo "isolation=true" >> "$GITHUB_OUTPUT"
