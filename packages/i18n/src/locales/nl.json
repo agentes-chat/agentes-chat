@@ -4328,6 +4328,7 @@
     "back": "{{agent}} is {{when}} terug",
     "backPlan": "{{agent}} is terug als het abonnement vernieuwt",
     "backBudget": "{{agent}} is terug als het budget vernieuwt",
+    "waits": "{{agent}} wacht",
     "resuming": "{{agent}} pakt het weer op",
     "shared_one": "{{agents}} gebruikt hetzelfde {{plan}}-abonnement. De gesprekken van allebei komen in dezelfde rij.",
     "shared_other": "{{agents}} gebruiken hetzelfde {{plan}}-abonnement. Al hun gesprekken komen in dezelfde rij.",
@@ -4734,7 +4735,8 @@
       "schedule": "het schema",
       "active": "de status",
       "access": "wat hij zelf mag doen",
-      "report": "wanneer hij post"
+      "report": "wanneer hij post",
+      "model": "het model"
     },
     "someFields": "enkele velden",
     "someone": "iemand",
@@ -5124,6 +5126,7 @@
     "label": "Bericht van {{author}} in #{{name}}",
     "threadLabel": "Bericht van {{author}} in een thread in #{{name}}",
     "dmLabel": "Bericht van {{author}} in het DM met {{name}}",
+    "conversationLabel": "Bericht van {{author}} in het gesprek over {{name}}",
     "noAccess": "Bericht zonder toegang"
   },
   "linkPills": {
@@ -5785,6 +5788,9 @@
     },
     "waitingFor": "Wacht op {{name}}",
     "waitingAdmin": "Wacht op een beheerder",
+    "askerOnly": "Alleen {{name}} kan beslissen: de agent gebruikt de toegang van wie het vroeg",
+    "askForMe": "Vraag het mij",
+    "askForMeBody": "@{{handle}} vraag mij om te beslissen over “{{title}}”",
     "reasonLine": "Reden: {{reason}}",
     "origin": {
       "routine": "Gevraagd door de routine “{{name}}” terwijl niemand meekeek",
@@ -9193,7 +9199,7 @@
     },
     "gitlab_git_write": {
       "label": "Branches pushen (git push)",
-      "description": "Commits pushen naar agentes/{agent}/…-branches: nooit naar de standaardbranch, geen force push, geen tags. Branches verwijderen en naar de branch van iemand anders pushen vragen eerst om goedkeuring."
+      "description": "Commits pushen naar agentes/{agent}/…-branches: nooit naar de standaardbranch, geen force push, geen tags. Branches verwijderen en naar de branch van iemand anders pushen vragen eerst om goedkeuring, tenzij de agent nooit vraagt."
     },
     "gitlab_pr_write": {
       "label": "Merge requests openen",
@@ -9205,7 +9211,7 @@
     },
     "bitbucket_git_write": {
       "label": "Branches pushen (git push)",
-      "description": "Commits pushen naar agentes/{agent}/…-branches: nooit naar de standaardbranch, geen force push, geen tags. Branches verwijderen en naar de branch van iemand anders pushen vragen eerst om goedkeuring."
+      "description": "Commits pushen naar agentes/{agent}/…-branches: nooit naar de standaardbranch, geen force push, geen tags. Branches verwijderen en naar de branch van iemand anders pushen vragen eerst om goedkeuring, tenzij de agent nooit vraagt."
     },
     "bitbucket_pr_write": {
       "label": "Pull requests openen",
@@ -9217,7 +9223,7 @@
     },
     "git_git_write": {
       "label": "Branches pushen (git push)",
-      "description": "Commits pushen naar agentes/{agent}/…-branches: nooit naar de standaardbranch, geen force push, geen tags. Branches verwijderen en naar de branch van iemand anders pushen vragen eerst om goedkeuring."
+      "description": "Commits pushen naar agentes/{agent}/…-branches: nooit naar de standaardbranch, geen force push, geen tags. Naar de branch van iemand anders pushen vraagt eerst om goedkeuring, tenzij de agent nooit vraagt."
     },
     "github_git_read": {
       "label": "Repositories klonen (git)",
@@ -9225,7 +9231,7 @@
     },
     "github_git_write": {
       "label": "Branches pushen (git push)",
-      "description": "Commits pushen naar agentes/{agent}/…-branches: nooit naar de standaardbranch, geen force push, geen tags. Branches verwijderen en naar de branch van iemand anders pushen vragen eerst om goedkeuring."
+      "description": "Commits pushen naar agentes/{agent}/…-branches: nooit naar de standaardbranch, geen force push, geen tags. Branches verwijderen en naar de branch van iemand anders pushen vragen eerst om goedkeuring, tenzij de agent nooit vraagt."
     },
     "telegram_messages_read": {
       "label": "Berichten lezen",
@@ -9970,7 +9976,12 @@
         "always": "Ook als er niets nieuws is",
         "when_new": "Stil als er niets nieuws is"
       },
-      "ownActions": "Doet zelf"
+      "ownActions": "Doet zelf",
+      "model": "Model"
+    },
+    "model": {
+      "agents": "Hetzelfde als {{name}}",
+      "hint": "Alleen de uitvoeringen van deze routine gebruiken het. Een lichter model verbruikt minder en is genoeg voor eenvoudige controles."
     },
     "ownActions": {
       "hint": "Elke run doet dit in je gekoppelde apps zonder te vragen, en ook andere gewone wijzigingen. Andere verzendingen, verwijderingen, betalingen en uitnodigingen vragen eerst een persoon om goedkeuring. Vraagt de agent altijd, dan vraagt alles om goedkeuring. Vraagt hij nooit, dan vraagt niets erom.",
@@ -20876,10 +20887,8 @@
       "renews": "vernieuwt {{when}}",
       "added": "{{when}}: +{{value}}"
     },
-    "others": "Andere accounts",
     "parts": "Wie het tot nu toe gebruikte",
     "otherAgents": "andere agents",
-    "idle": "Nu zonder agents",
     "usedBy": "gebruikt door {{names}}",
     "usedByCount_one": "gebruikt door {{count}} agent",
     "usedByCount_other": "gebruikt door {{count}} agents",
@@ -20888,12 +20897,6 @@
     "apiSpent": "{{spent}} van {{budget}}",
     "apiPace": "~{{value}} aan het eind van de maand",
     "apiPaceShort": "gaat {{day}} over het budget heen",
-    "total": {
-      "month": "tokens in {{month}}",
-      "last7": "tokens in de afgelopen 7 dagen",
-      "last30": "tokens in de afgelopen 30 dagen",
-      "lastMonth": "tokens in {{month}}"
-    },
     "responses_one": "{{n}} antwoord",
     "responses_other": "{{n}} antwoorden",
     "change": {
@@ -20907,16 +20910,10 @@
       "last30": "dan de 30 dagen ervoor",
       "lastMonth": "dan in {{month}}"
     },
-    "cost": {
-      "mixed": "{{total}} tegen API-prijzen: {{billed}} betaald via de sleutel, de rest zit al in de abonnementen.",
-      "billed": "{{billed}} in rekening gebracht via de API-sleutel.",
-      "plans": "{{total}} tegen API-prijzen, gedekt door de abonnementen."
-    },
     "days": {
       "label": "Tokens per dag en per model",
       "byAccount": "Tokens per dag en per account",
-      "average": "gemiddelde per werkdag · {{value}}",
-      "ahead": "de resterende dagen, in het tempo van vandaag",
+      "byAgent": "Tokens per dag en per agent",
       "today": "vandaag",
       "soFar": "tot nu toe"
     },
@@ -20931,15 +20928,103 @@
     "kinds": {
       "label": "Tokens per soort",
       "input": "Invoer",
-      "inputHint": "wat de modellen vers lazen",
       "cacheRead": "Uit de cache gelezen",
-      "cacheReadHint": "{{percent}} van alles wat ze lazen",
       "cacheWrite": "In de cache geschreven",
-      "cacheWriteHint": "om later opnieuw te gebruiken",
-      "output": "Uitvoer",
-      "outputHint": "wat de modellen schreven"
+      "output": "Uitvoer"
+    },
+    "soFar": "{{month}} tot nu toe",
+    "tokensIn": "tokens in {{responses}}",
+    "tokensOnly": "tokens",
+    "shareOf": "{{percent}} van het gebruik van het team",
+    "shareOfAccount": "{{percent}} van het gebruik van dit account",
+    "renewsOnly": "Het reset pas {{day}}.",
+    "by": {
+      "label": "Bekijk per",
+      "agents": "Agents",
+      "models": "Modellen",
+      "accounts": "Accounts"
+    },
+    "first": {
+      "title": "Eerste dag",
+      "note": "Elk vierkant is {{tokens}} tokens. De maand krijgt er elke dag een kolom bij."
+    },
+    "facts": {
+      "label": "In cijfers",
+      "record": "Recorddag",
+      "night": "Middernacht tot 7 uur",
+      "each": "Per antwoord",
+      "tokens": "{{n}} tokens",
+      "price": "API-prijs",
+      "billed": "Kosten via de API",
+      "keys": "{{billed}} betaald via de sleutel"
+    },
+    "when": {
+      "title": "Wanneer het team werkt",
+      "titleOf": "Wanneer {{name}} werkt",
+      "line": "Piek: {{peak}}. {{percent}} van de antwoorden komt buiten kantooruren.",
+      "label": "Antwoorden per weekdag en uur"
+    },
+    "inside": {
+      "title": "In de tokens",
+      "saved": "Tegen de API-prijs bespaarde de cache ongeveer {{usd}}.",
+      "cached": "{{percent}} van wat de modellen lazen kwam uit de cache."
     },
     "empty": "Geen AI-gebruik in deze periode."
+  },
+  "usageShare": {
+    "title": "Delen",
+    "picture": "Afbeelding",
+    "pictures": {
+      "city": "Stad",
+      "team": "Team",
+      "night": "Nachtdienst",
+      "receipt": "Bon"
+    },
+    "format": "Formaat",
+    "formats": {
+      "post": "Post",
+      "story": "Verhaal",
+      "wide": "Liggend"
+    },
+    "light": "Licht",
+    "day": "Dag",
+    "dark": "Nacht",
+    "workspace": "Naam van de werkruimte",
+    "names": "Namen van agents",
+    "cost": "Bedrag in dollars",
+    "toChat": "Naar een gesprek sturen",
+    "search": "Gesprekken zoeken",
+    "sent": "Afbeelding verstuurd.",
+    "failed": "De afbeelding kon niet worden gemaakt. Probeer het opnieuw.",
+    "recap": "Terugblik",
+    "shareThis": "Deze delen",
+    "previous": "Vorige",
+    "next": "Volgende",
+    "pause": "Pauzeren",
+    "play": "Afspelen"
+  },
+  "usagePoster": {
+    "unit": "tokens op rekening van ons AI-team",
+    "line_one": "{{responses}} in {{count}} dag",
+    "line_other": "{{responses}} in {{count}} dagen",
+    "lead": "{{name}} droeg het team.",
+    "leadAnonymous": "Eén agent droeg het team.",
+    "leadLine": "{{n}} van de {{total}} antwoorden van het team",
+    "agent": "Agent {{n}}",
+    "others": "Overige",
+    "night_one": "antwoord terwijl wij sliepen.",
+    "night_other": "antwoorden terwijl wij sliepen.",
+    "receipt": {
+      "title": "BON",
+      "bill": "De rekening van ons AI-team.",
+      "agent": "AGENT",
+      "responses": "ANTW.",
+      "tokens": "TOKENS",
+      "night": "'s Nachts",
+      "sleep": "Uren slaap",
+      "total": "TOTAAL",
+      "thanks": "bedankt en tot ziens"
+    }
   },
   "peopleUsage": {
     "tabs": {
@@ -21762,7 +21847,7 @@
         "testingOnPhone": "Op een telefoon getest",
         "waitingForDevice": "Op een apparaat gewacht",
         "readingDashboards": "De dashboards bekeken",
-        "pushingBranch": "Gevraagd om code te versturen",
+        "pushingBranch": "Het versturen van code voorbereid",
         "deletingBranches": "Branches verwijderd",
         "postingMessage": "Een bericht geplaatst",
         "sendingDm": "Een direct bericht verstuurd",
@@ -21902,7 +21987,7 @@
       "testingOnPhone": "op een telefoon aan het testen",
       "waitingForDevice": "op een apparaat aan het wachten",
       "readingDashboards": "de dashboards aan het bekijken",
-      "pushingBranch": "aan het vragen om code te versturen",
+      "pushingBranch": "het versturen van code aan het voorbereiden",
       "deletingBranches": "branches aan het verwijderen",
       "postingMessage": "een bericht aan het plaatsen",
       "sendingDm": "een direct bericht aan het versturen",
@@ -24087,6 +24172,13 @@
     },
     "failure": {
       "resolve": "Oplossen",
+      "allow": {
+        "action": "Toestaan",
+        "title": "{{name}} dit laten gebruiken zonder te vragen?",
+        "body": "Deze widget werkt zichzelf bij, zonder dat er iemand is om goed te keuren. Als je het toestaat, vraagt {{name}} hier niet meer om, ook niet in gesprekken.",
+        "tool": "‘{{tool}}’ in {{app}}",
+        "changes": "{{app}} markeert dit niet als alleen-lezen, dus het kan daar ook dingen wijzigen."
+      },
       "said": "Ik kon dit niet bijwerken",
       "saidNoAi": "Ik heb een AI nodig om dit bij te werken",
       "agent_reported": "{{detail}}",
@@ -24494,7 +24586,8 @@
       "needsAi": "{{agentName}} kan deze widget nog niet bijwerken. De widget zegt waarom.",
       "invalidLook": "Dat uiterlijk bestaat niet voor een widget.",
       "pressInvalid": "Deze widget is intussen veranderd. Probeer het opnieuw.",
-      "pressNotReady": "Wacht tot de widget klaar is en druk dan opnieuw."
+      "pressNotReady": "Wacht tot de widget klaar is en druk dan opnieuw.",
+      "allowChanged": "Wat deze widget nodig heeft, is veranderd. Bekijk het opnieuw."
     }
   },
   "teamPlan": {
@@ -24695,6 +24788,8 @@
     "noPreview": "Download het bestand om het op je apparaat te openen.",
     "permission": "Iedereen kan ‘{{name}}’ {{minutes}} min. zonder inloggen openen. Inbegrepen bestanden · {{total}}",
     "permissionPeriod": "{{duration}} · Iedereen kan ‘{{name}}’ zonder inloggen openen. Inbegrepen bestanden · {{total}}",
+    "permissionOne": "Iedereen kan ‘{{name}}’ {{minutes}} min. zonder inloggen openen.",
+    "permissionPeriodOne": "{{duration}} · Iedereen kan ‘{{name}}’ zonder inloggen openen.",
     "replace": "Dit vervangt de huidige link."
   },
   "share": {
@@ -27140,6 +27235,7 @@
     "invitePeople": "Mensen",
     "inviteAgents": "Agents",
     "inviteJoins": "Nog niet in dit kanaal",
+    "inviteIn": "Al in het gesprek",
     "ringing": "Gaat over",
     "inProgress": "Gesprek bezig",
     "nobody": "Niemand zit in het gesprek",
@@ -27214,7 +27310,8 @@
     "raiseHand": "Hand opsteken",
     "control": {
       "shared": "Jij hebt de controle. Iedereen in het gesprek ziet dit scherm.",
-      "alone": "Jij hebt de controle. Alleen jij ziet dit scherm."
+      "alone": "Jij hebt de controle. Alleen jij ziet dit scherm.",
+      "takenOver": "{{person}} heeft nu de controle over de computer van {{agent}}"
     },
     "popOut": "In eigen venster openen",
     "backToApp": "Terug naar de app",
@@ -27236,10 +27333,21 @@
       "unpinName": "{{name}} losmaken",
       "muteForAll": "Dempen voor iedereen",
       "mutedForYou": "Gedempt voor jou",
+      "stopScreen": "Scherm van {{name}} niet meer delen",
       "poorLink": "Zwakke verbinding",
       "weakLink": "De verbinding van {{name}} is zwak",
       "cameraStuck": "Anderen zien je camera niet",
       "remove": "Uit het gesprek halen"
+    },
+    "ai": {
+      "notYou": "Kan jou niet antwoorden",
+      "gettingReady": "Wordt voorbereid",
+      "failing": "AI reageert niet",
+      "gettingReadyLine": "De computer van {{name}} wordt voorbereid. Vraag het zo nog eens.",
+      "failingLine": "De AI van {{name}} antwoordde niet op tijd. Vraag het zo nog eens.",
+      "fixOwner": "{{owner}} of een beheerder kan dit oplossen.",
+      "fixAdmins": "Alleen een beheerder kan dit oplossen.",
+      "details": "{{status}}. Waarom {{name}} niet antwoordt"
     },
     "joiningSoon": "{{name}} komt er zo bij",
     "capped": "De spreektijd voor deze maand is op. {{name}} blijft luisteren, maakt notities en antwoordt in de chat. De stem komt terug op {{date}}.",
@@ -27308,6 +27416,7 @@
       "input": "Ik heb iets van je nodig in de chat voordat ik verder ga.",
       "failed": "Dat lukte me niet. Vraag het me zo nog een keer.",
       "noAi": "Ik heb nu geen AI om mee te werken, dus dit kan nog niet. De chat laat zien wat er ontbreekt.",
+      "inTurn": "Ik maak eerst iets anders af. Dit doe ik meteen daarna.",
       "wait": {
         "plan": "Mijn abonnement heeft de limiet bereikt. Ik doe dit zodra de limiet reset.",
         "planAt": "Mijn abonnement heeft de limiet bereikt. Ik doe dit {{when}}, als de limiet is gereset.",
@@ -27315,6 +27424,14 @@
         "computer": "Mijn computer is nu niet beschikbaar. Ik doe dit zodra hij terug is.",
         "provider": "De AI waarmee ik werk reageert nu niet. Ik doe dit zodra die terug is."
       }
+    },
+    "aiSay": {
+      "gettingReady": "Ik maak me klaar. Vraag het me zo nog een keer.",
+      "failing": "Ik kon niet op tijd antwoorden. Vraag het me nog een keer.",
+      "outside": "Ik kan nu niet antwoorden.",
+      "budget": "Ik kan nu niet antwoorden: mijn budget voor deze maand is op.",
+      "personLimit": "Ik kan je nu niet antwoorden: je hebt je gebruikslimiet voor deze maand bereikt.",
+      "notYours": "Ik kan je niet antwoorden: ik antwoord hier alleen bepaalde mensen."
     },
     "outside": {
       "hello": "Hallo, ik ben {{name}}, een AI, en ik ben hier voor {{sender}}. Ik luister naar deze vergadering en schrijf er een samenvatting van voor {{sender}}. Ik blijf stil tenzij jullie me roepen: zeg \"{{name}}\" en stel je vraag. Om me weg te sturen, zeg \"{{name}}, verlaat de vergadering\".",

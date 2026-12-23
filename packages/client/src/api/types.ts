@@ -1936,10 +1936,10 @@ export interface ChannelInput {
 export interface MessageCard {
   id: string;
   channelId: string;
-  /** The thread a reply is in; null for any other message. */
+  /** The thread a reply is in; null for any other message. A file's or a task's conversation: always its thread. */
   threadId: string | null;
-  kind: "channel" | "dm";
-  /** The channel's name, or who else is in the DM. */
+  kind: "channel" | "dm" | "file" | "task";
+  /** The channel's name, who else is in the DM, or the file's or task's title. */
   name: string;
   author: string;
 }
@@ -2916,9 +2916,16 @@ export interface Approval {
   canRunNow?: boolean;
   /**
    * Asked with `request_approval` (ADR 0126): who decides, in words ("Diretoria"), and whose request it was, who
-   * decides it only as an approver by role (`requesterDecides`). Null or absent: any other approval.
+   * decides it only as an approver by role (`requesterDecides`). `askerOnly`: the action uses the access of whose
+   * request it was (a public link to their file), so only they decide it and someone else asks the agent to ask them;
+   * absent from older servers. Null or absent: any other approval.
    */
-  approvers?: { label: string; requestedByUserId: string | null; requesterDecides: boolean } | null;
+  approvers?: {
+    label: string;
+    requestedByUserId: string | null;
+    requesterDecides: boolean;
+    askerOnly?: boolean;
+  } | null;
 }
 
 /** A kind of call the agent runs without asking, approved for good by someone who decides its approvals. */
@@ -4373,7 +4380,7 @@ export interface AgentActionTarget {
  *   `memory.forgotten`: `text`
  * - `routine.created`: `name`, `rule` (an `ApiRule`, said in the person's language), `schedule` (the server's
  *   English words, never shown), `active`; `routine.updated`: `name`,
- *   `fields` (name, prompt, target, schedule, active), `active`, `schedule`
+ *   `fields` (name, prompt, target, schedule, active, model), `active`, `schedule`
  * - `channel.agent_added`: `agentId`, `agentName`, `agentHandle`, `channel`
  * - `channel.lead_changed` (ADR 0095): `channel`, `agentId`, `agentName`, `agentHandle` (null: the channel has no
  *   responsible agent now), `self` (the agent made itself responsible), `previousAgentId`, `previousAgentName`
@@ -5684,6 +5691,11 @@ export interface Routine {
   /** Who thinks for it, and on which computer (`machineName` null for the API). */
   brain: { kind: BrainKind; machineName: string | null };
   /**
+   * The model its runs think with (ADR 0331), by its name (null on Automático); null: its agent's. Absent from older
+   * servers.
+   */
+  model?: { value: string; label: string | null } | null;
+  /**
    * The last 7 days: `ok` counts runs that reported; `skipped` slots that didn't run (replaced ones too);
    * `total` their sum, without the runs a person stopped.
    */
@@ -5862,7 +5874,22 @@ export type RoutinePatch = Partial<Omit<RoutineInput, "name">> & {
   ownActions?: string[];
   /** "Pode virar hábito" (ADR 0317): on, its agent may be asked for one; off retires its habit at once. */
   scriptsAllowed?: boolean;
+  /** The model its runs think with (ADR 0331): `auto` or one its agent's AI offers; null: its agent's. */
+  model?: string | null;
 };
+
+/** `GET …/routines/{id}/model`: what it may think with, for who may change it. */
+export interface RoutineModelView {
+  brain: BrainKind;
+  /** Its agent's model: `auto`, one, or null for its brain's default. */
+  agentModel: string | null;
+  /** Its computer brain with its models; empty on the API, whose models are the catalog's. */
+  options: BrainOption[];
+  /** The coding plan of its agent's account; on the API, whose models its key calls. */
+  provider: string | null;
+  /** On the API through an endpoint of the workspace: the key its models belong to. */
+  endpointKey: string | null;
+}
 
 /** Natural language → cron, in the workspace time zone (the backend decides). */
 export type ScheduleParse =
@@ -10241,7 +10268,7 @@ export interface UsageOutlook {
  * (one seat's logins as one), the API, an account that was removed, or a plan's use from before accounts were
  * recorded.
  */
-export interface UsageOverviewSource {
+export interface UsageOverviewSource extends UsagePart {
   /** What `account` takes for its own view: the account's key (a seat's first login's), `api` or `plan:<kind>`. */
   key: string;
   type: "plan" | "api";
@@ -10269,8 +10296,22 @@ export interface UsageOverviewSource {
   estimate?: boolean;
 }
 
-/** `GET …/usage/overview?period=&account=`: Configurações › IA e uso › Uso (ADR 0296). */
-export interface UsageOverview {
+/**
+ * What the period, a model, an agent or an account was made of (ADR 0296, addendum of 2026-12-23), so the app shows any
+ * of them alone. Older servers send none of it but the period's and the accounts' `responses`.
+ */
+export interface UsagePart {
+  /** The runs that called a model. */
+  responses?: number;
+  kinds?: { input: number; output: number; cacheRead: number; cacheWrite: number };
+  /** Those runs by when they started, on the reader's clock: 7 days of 24 hours, Sunday's midnight first. */
+  hours?: number[];
+  /** Money only: what the cache spared at the API's price; null: no price. */
+  savedUsd?: number | null;
+}
+
+/** `GET …/usage/overview?period=&account=&zone=`: Configurações › IA e uso › Uso (ADR 0296). */
+export interface UsageOverview extends UsagePart {
   period: UsageOverviewPeriod;
   /** The account this view is narrowed to (a `sources` key); null: every account. Absent: an older server. */
   account?: string | null;
@@ -10280,8 +10321,16 @@ export interface UsageOverview {
   /** The last day used so far: today, or `to` for a period that ended. */
   today: string;
   money: boolean;
-  /** Every day from `from` to `today`: tokens by model key, and by source key (`sources`, absent on an older server). */
-  days: { date: string; tokens: Record<string, number>; sources?: Record<string, number> }[];
+  /**
+   * Every day from `from` to `today`: tokens by model key, by source key and by agent (`agents`: only the ones the
+   * viewer sees, the rest is what they leave of the day). An older server sends neither `sources` nor `agents`.
+   */
+  days: {
+    date: string;
+    tokens: Record<string, number>;
+    sources?: Record<string, number>;
+    agents?: Record<string, number>;
+  }[];
   tokens: number;
   kinds: { input: number; output: number; cacheRead: number; cacheWrite: number };
   /** The runs that called a model. */
@@ -10292,17 +10341,21 @@ export interface UsageOverview {
   usd?: number | null;
   /** Money only: what the API keys charged. */
   billedUsd?: number;
-  /** Biggest first. `label`: the catalog's name (null: unknown); `provider`: its maker or program, for the logo. */
-  models: {
+  /**
+   * Biggest first. `label`: the catalog's name (null: unknown); `provider`: its maker or program, for the logo;
+   * `agents`: who used it, biggest first (absent on an older server).
+   */
+  models: (UsagePart & {
     key: string;
     label: string | null;
     provider: string;
+    agents?: string[];
     tokens: number;
     usd?: number | null;
     estimate?: boolean;
-  }[];
+  })[];
   /** Biggest first; without money, only the agents whose details the viewer sees. */
-  agents: (UsageOverviewNamed & { tokens: number; usd?: number | null; estimate?: boolean })[];
+  agents: (UsageOverviewNamed & UsagePart & { tokens: number; usd?: number | null; estimate?: boolean })[];
   outlook: UsageOutlook | null;
   /**
    * The workspace's other plan accounts, the ones agents think with now first. Each window says who used it so far

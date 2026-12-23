@@ -1,3 +1,4 @@
+import { NO_AI_REASONS } from "@agenteschat/engine";
 import { z } from "@hono/zod-openapi";
 
 const Iso = z.string().max(40);
@@ -31,6 +32,19 @@ export const CallParticipant = z
     controlledBy: z.string().max(64).nullable().optional().openapi({
       description: "Agents only: the person in control of its desktop from this call; null while nobody is.",
     }),
+    ai: z
+      .object({
+        code: z.enum(["no_ai", "limit", "budget", "not_yours", "getting_ready", "offline", "failing"]),
+        reason: z.enum(NO_AI_REASONS).optional(),
+        resetsAt: Iso.optional(),
+        people: z.array(z.string().max(64)).optional(),
+      })
+      .nullable()
+      .optional()
+      .openapi({
+        description:
+          "Agents only: why its AI can't answer in the call now; null while it can. `people`: the only ones it can't answer (absent: everyone).",
+      }),
   })
   .extend(CallMedia.shape)
   .openapi("CallParticipant");
@@ -242,6 +256,10 @@ export const CallsAvailable = z
       description: "Calls can be started in this workspace now. False: hide every call button.",
     }),
     recording: z.boolean().openapi({ description: "Calls here can be recorded. False: hide Record." }),
+    ownAi: z.boolean().openapi({
+      description:
+        "Agents here speak on their own AI in calls. False: one without AI answers there too, so don't say it won't.",
+    }),
   })
   .openapi("CallsAvailable");
 

@@ -29,6 +29,7 @@ import { sayRunAnswer } from "./calls/bridge";
 import { runCalendarJoins } from "./calls/calendar-joins";
 import {
   CALENDAR_JOINS_JOB,
+  CALL_AI_JOB,
   CALL_RECAP_JOB,
   CALL_RING_TIMEOUT_JOB,
   CALL_SAY_JOB,
@@ -49,6 +50,7 @@ import {
   recordingStartTimedOut,
 } from "./calls/recordings";
 import { callScreenIdle } from "./calls/tools";
+import { lookAtCallAis } from "./calls/voice-ai";
 import { CHANNEL_DELETE_JOB, purgeChannel } from "./channel-deletion";
 import { announceJoins, CHANNEL_JOINED_JOB } from "./channel-joins";
 import { tellChannelLead } from "./channel-lead";
@@ -1152,9 +1154,12 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     [CLI_RELEASES_JOB]: async () => {
       if (deps.cliReleases) await checkCliReleases({ db: deps.db, pubsub: deps.pubsub, ...deps.cliReleases });
     },
+    [CALL_AI_JOB]: async (job) => {
+      if (deps.calls) await lookAtCallAis(deps.calls, String(job.payload.callId));
+    },
     [CALL_SAY_JOB]: async (job) => {
       if (!deps.calls) return;
-      const { callId, agentId, runId, status, personId, text } = job.payload;
+      const { callId, agentId, runId, status, personId, text, handBack } = job.payload;
       await sayRunAnswer(deps.calls, {
         callId: String(callId),
         agentId: String(agentId),
@@ -1164,6 +1169,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
           : {}),
         ...(typeof personId === "string" ? { personId } : {}),
         ...(typeof text === "string" ? { text } : {}),
+        ...(handBack === true ? { handBack } : {}),
       });
     },
     [CALL_WAIT_JOB]: async (job) => {
@@ -1552,7 +1558,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       await deliverPush(
         { db: deps.db, push: deps.push, webPush: deps.webPush, presence: deps.presence, server: deps.pushServer },
         String(job.payload.notificationId),
-        { held: job.payload.held === true },
+        { held: job.payload.held === true, ring: Number(job.payload.ring) || 0 },
       );
     },
     // The Live Activity of a person's agents at work, on their iPhones (ADR 0210): sent when what it shows changed.
@@ -1580,7 +1586,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     // A Vault connection read again (ADR 0144); a source's refusal stays on the connection, never retried here.
     [VAULT_SYNC_JOB]: async (job) => {
       if (!deps.vault) return;
-      await runVaultSync(deps.vault, orgOf(job), String(job.payload.connectionId));
+      await runVaultSync(deps.vault, orgOf(job), String(job.payload.connectionId), job.createdAt);
     },
     // Queued once by migration 0310: the agents' "## Learned" sections become memory; a no-op once moved.
     [MOVE_LEARNED_JOB]: async (job) => {

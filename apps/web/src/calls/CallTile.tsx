@@ -4,7 +4,9 @@ import {
   useQuietAgentInCall,
   useRemoveAgentFromCall,
   useRemovePersonFromCall,
+  useStopAgentScreenInCall,
 } from "@agenteschat/client";
+import { callAiSilent } from "@agenteschat/client/lib/call-ai";
 import { NAME_WAIT_MS } from "@agenteschat/client/lib/call-card";
 import { gazeToward } from "@agenteschat/client/lib/call-faces";
 import { raisedHands, type TileFit } from "@agenteschat/client/lib/call-grid";
@@ -49,10 +51,12 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { contextMenuHandler, type MenuEntry, tidy } from "@/lib/context-menu";
 import { lookOf } from "@/lib/look";
 import { useToast } from "@/lib/toast";
+import { CallAiNotice } from "./CallAi";
 import { useCallState, useCalls } from "./CallProvider";
 import { MemberCamera } from "./MemberCamera";
 import { useOfficeView } from "./office";
 import { useScreenControl } from "./screen-control";
+import { ZoomScreen } from "./ZoomScreen";
 
 /** An agent's computer on its tile: the screen viewer loads only when an agent shares. */
 const AgentScreen = lazy(() => import("./AgentScreen"));
@@ -125,9 +129,9 @@ const FACE_STATE: Record<NonNullable<CallMember["activity"]>, AgentState> = {
 
 /**
  * What can be done to someone in the call from their tile, by its right click and its ⋯: an agent stopped from
- * speaking (or let speak), its camera off or on for everyone, muted for me, its profile, taken out of the call; a person muted for me, their profile, taken
- * out by owners and admins; my own hand. Only what the server would allow shows. `takeScreen`: takes control of the
- * computer its tile shows.
+ * speaking (or let speak), its camera off or on and its screen off for everyone, muted for me, its profile, taken out
+ * of the call; a person muted for me, their profile, taken out by owners and admins; my own hand. Only what the server
+ * would allow shows. `takeScreen`: takes control of the computer its tile shows.
  */
 export function useTileMenu(
   member: CallMember,
@@ -149,6 +153,7 @@ export function useTileMenu(
   const removeAgent = useRemoveAgentFromCall(callOrg, callId);
   const removePerson = useRemovePersonFromCall(callOrg, callId);
   const mutePerson = useMutePersonInCall(callOrg, callId);
+  const stopScreen = useStopAgentScreenInCall(callOrg, callId);
   const host = member.kind === "person" && can(org, "manage_members");
   const pin = useContext(StagePin);
   const failed = (error: unknown) => toast.show(errorText(t, error));
@@ -220,6 +225,18 @@ export function useTileMenu(
               label: member.cameraOn ? t("call.cameraOffFor", { name }) : t("call.cameraOnFor", { name }),
               icon: member.cameraOn ? "cameraOff" : "camera",
               run: () => calls.setAgentCamera(member.id, !member.cameraOn),
+            },
+          ] satisfies MenuEntry[])
+        : []),
+      // Whatever its computer is doing, one that froze too: the screen leaves the call, not the computer.
+      ...(member.kind === "agent" && member.screenOn
+        ? ([
+            {
+              kind: "item",
+              id: "screen",
+              label: t("call.tile.stopScreen", { name }),
+              icon: "screenShare",
+              run: () => stopScreen.mutate(member.id, { onError: failed }),
             },
           ] satisfies MenuEntry[])
         : []),
@@ -295,10 +312,12 @@ export interface CallTileProps {
   voiceBackOn?: string;
   /** No menu: a window of its own, where the page's menus don't reach. */
   plain?: boolean;
-  /** A small tile in the strip under live work: the face, the name, the ring and the hand, no chip. */
+  /** A small tile in the strip under live work: the face, the name, the ring and the hand, no chip but `ai`'s. */
   small?: boolean;
   /** The stage's main tile: as big as its room holds, a shared screen in its own shape. */
   main?: boolean;
+  /** An agent's shared screen has its picture up on this tile (it keeps it through a drop), or no longer (the tile gone too). */
+  onScreenLive?: (identity: string, live: boolean) => void;
 }
 
 /** One person or agent in the call, on the kit's tile: camera or live face, name, an agent's state, muted marks. */
@@ -310,6 +329,7 @@ export function CallTile({
   plain = false,
   small = false,
   main = false,
+  onScreenLive,
 }: CallTileProps) {
   const { t } = useTranslation();
   const calls = useCalls();
@@ -325,7 +345,9 @@ export function CallTile({
     !me ? null : s.cameraStuck && s.cameraOn ? "cameraStuck" : s.poorLink ? "poorLink" : null,
   );
   const [box, setBox] = useState<HTMLDivElement | null>(null);
-  const gaze = useGaze(box, face?.gaze, `u:${account.user.id}`);
+  // Its AI can't answer anyone here: it follows nobody, and nothing says it thinks.
+  const silent = !joining && callAiSilent(member.ai);
+  const gaze = useGaze(box, silent ? null : face?.gaze, `u:${account.user.id}`);
   const video = useRef<HTMLVideoElement>(null);
   const showVideo = member.kind === "person" && (member.screenOn || member.cameraOn);
   const source = member.screenOn ? "screen" : "camera";
@@ -339,10 +361,29 @@ export function CallTile({
   const [screenView, setScreenView] = useState<DesktopViewState>("connecting");
   const agentScreen = member.kind === "agent" && member.screenOn && !joining;
   const showScreen = agentScreen && screenView === "live";
+  // Shared again later, it opens anew: never live from the time before.
+  useEffect(() => {
+    if (!agentScreen) setScreenView("connecting");
+  }, [agentScreen]);
+  // Connecting says nothing: a screen on its way isn't up yet, and one that dropped is coming back.
+  const screenUp = !agentScreen ? false : screenView === "connecting" ? null : screenView === "live";
+  useEffect(() => {
+    if (screenUp !== null) onScreenLive?.(member.identity, screenUp);
+  }, [screenUp, onScreenLive, member.identity]);
+  useEffect(() => () => onScreenLive?.(member.identity, false), [onScreenLive, member.identity]);
   const control = useScreenControl(member, { on: showScreen && !plain, main });
   const sharing = showScreen || (showVideo && source === "screen");
   // The shared screen's width over its height, once its picture says it.
   const [shape, setShape] = useState<number | null>(null);
+  // Zoomed in where it is big enough to be read, for this person alone. In control, the presses and the wheel are the
+  // computer's.
+  const [zoomed, setZoomed] = useState(false);
+  const zoom = {
+    on: main && sharing && !plain && !control.mine,
+    label: `${name}, ${t("call.roster.screen")}`,
+    shape,
+    onZoomed: setZoomed,
+  };
   const readShape = (el: HTMLVideoElement) => {
     if (el.videoWidth && el.videoHeight) setShape(el.videoWidth / el.videoHeight);
   };
@@ -361,7 +402,7 @@ export function CallTile({
   const speaking = member.speaking || member.activity === "speaking";
   const state = joining
     ? "joining"
-    : isAtWork(member.activity)
+    : isAtWork(member.activity) && !silent
       ? (member.activity as "thinking" | "working")
       : member.activity === "speaking"
         ? "speaking"
@@ -392,7 +433,7 @@ export function CallTile({
       ? t("call.capped", { name, date: voiceBackOn })
       : member.quiet
         ? t("call.quiet", { name })
-        : member.kind === "person" && !member.micOn && !joining
+        : (member.kind === "person" && !member.micOn && !joining) || (silent && !speaking)
           ? t("call.micOff")
           : undefined;
   const level = calls?.level(member.identity);
@@ -432,8 +473,9 @@ export function CallTile({
     handUp && member.activity !== "speaking" && member.activity !== "thinking" ? HAND_GAZE : gaze;
   const onMenu = joining || plain ? undefined : contextMenuHandler(menu);
   const pin = useContext(StagePin);
-  // In control, a press on the picture and every key are the computer's.
-  const pickable = pin && !joining && !plain && !control.mine;
+  // In control, a press on the picture and every key are the computer's. One that zooms takes its own presses: the
+  // tile's menu lets it go.
+  const pickable = pin && !joining && !plain && !control.mine && !zoom.on;
   const inControl = control.mine
     ? t(control.shared ? "call.control.shared" : "call.control.alone")
     : control.by === account.user.id
@@ -478,7 +520,15 @@ export function CallTile({
         naming={naming && !me}
         state={state}
         chip={small ? undefined : chip}
+        notice={
+          member.ai && !joining ? (
+            <CallAiNotice agentId={member.id} name={name} ai={member.ai} plain={plain} />
+          ) : undefined
+        }
         control={inControl}
+        controlFace={
+          control.by ? <PersonAvatar id={control.by} name={driverName("person", control.by)} size="xs" /> : undefined
+        }
         footAction={
           act && (
             <Button
@@ -541,16 +591,21 @@ export function CallTile({
         }
         video={
           showVideo ? (
-            <video
-              ref={video}
-              autoPlay
-              playsInline
-              muted
-              data-screen={source === "screen" || undefined}
-              // On its first picture, and as the shared window changes size.
-              onLoadedMetadata={(e) => readShape(e.currentTarget)}
-              onResize={(e) => readShape(e.currentTarget)}
-            />
+            // Around a camera and a small tile too, off: a video in another box is a new one, black until it plays.
+            <ZoomScreen {...zoom}>
+              <video
+                ref={video}
+                autoPlay
+                playsInline
+                muted
+                data-screen={source === "screen" || undefined}
+                // The media sends it at its full size (`layerFor`).
+                data-zoomed={zoomed || undefined}
+                // On its first picture, and as the shared window changes size.
+                onLoadedMetadata={(e) => readShape(e.currentTarget)}
+                onResize={(e) => readShape(e.currentTarget)}
+              />
+            </ZoomScreen>
           ) : agentScreen || camera ? (
             // Its screen stays mounted (laid out, out of sight) while it can't show, so it keeps trying; the camera
             // stays in front until it does. Always this one box, whichever shows: a screen mounted again connects again.
@@ -558,7 +613,7 @@ export function CallTile({
               {agentCamera}
               {screen && (
                 <div className="call-tile-stack__screen" data-behind={!showScreen || undefined}>
-                  {screen}
+                  <ZoomScreen {...zoom}>{screen}</ZoomScreen>
                 </div>
               )}
             </div>
@@ -575,7 +630,7 @@ export function CallTile({
                 name={name}
                 size="fill"
                 framed={false}
-                state={joining ? "waiting" : member.activity ? FACE_STATE[member.activity] : "idle"}
+                state={joining ? "waiting" : member.activity && !silent ? FACE_STATE[member.activity] : "idle"}
                 reactionKey={reactionKey}
                 level={level}
                 gaze={faceGaze}
