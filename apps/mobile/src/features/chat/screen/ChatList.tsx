@@ -983,11 +983,12 @@ export function ChatList({
   // The list's reach once it shows and the push has ended: one step per idle moment up to a screen's height
   // (`reachOf`). A drag before it is there takes it there at once (`onDragStart`), so a fling never outruns the rows.
   const [reachStep, setReachStep] = useState(0);
-  // Opened at its end, the conversation measures the rows its reach takes in just after the push, on both systems. Keep
-  // the last bubble still as those estimates become real sizes: followed with a glide, it drifted by their difference a
-  // second after it showed. Only remember its key.
+  // Resting at its end as it opens, the conversation measures the rows its reach takes in just after the push, on both
+  // systems. Keep the last bubble still as those estimates become real sizes, also where it opened at the "Novas" line
+  // with all that is new in sight: followed with a glide, it drifted by their difference a second after it showed. Only
+  // remember its key.
   const last = shownRows.at(-1)?.key;
-  const [firstEnd] = useState(() => (openingLine ? undefined : last));
+  const [firstEnd] = useState(last);
   const lastStep = firstEnd === undefined ? REACH_LAST : REACH_SETTLED;
   const placing = placingEnd(reachStep, firstEnd, last, glide);
   useEffect(() => {

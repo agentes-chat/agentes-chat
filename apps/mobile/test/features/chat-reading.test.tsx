@@ -378,6 +378,17 @@ describe("opening", () => {
     expect(await late(touch)).toEqual([]);
   });
 
+  test("with all that is new in sight it rests at its end, still while the rows above are measured, and glides after", async () => {
+    await openTwice({}, { state: unread(), between: () => tell("reduceMotionChanged", false) });
+    const { data, maintainScrollAtEnd } = chatList.props;
+    expect(data.map((row: { key: string }) => row.key)).toContain("unseen-divider");
+    expect(maintainScrollAtEnd).toEqual({ animated: false });
+    await slideOver();
+    // The list reaches farther a step at a time, one per idle moment.
+    for (let step = 0; step < 4; step++) await pass(80);
+    expect(chatList.props.maintainScrollAtEnd).toEqual({ animated: true });
+  });
+
   test("not when it was opened at a message, or for its latest", async () => {
     const lines = () => chatList.props.data.filter((row: { key: string }) => row.key === "unseen-divider");
     const state = unread();
