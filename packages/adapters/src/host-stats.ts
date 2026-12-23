@@ -289,7 +289,10 @@ export class UsageReader {
   }
 }
 
-type DiskFigures = Pick<MachineLoad, "diskFreeGb" | "diskUse" | "sharedGb" | "agentTmpRamGb" | "diskGb" | "diskParts">;
+type DiskFigures = Pick<
+  MachineLoad,
+  "diskFreeGb" | "diskUse" | "sharedGb" | "agentTmpRamGb" | "diskGb" | "diskParts" | "diskAgents"
+>;
 
 /** `diskSpace`'s bytes as `pong.load` carries them: free GB and the size (one decimal) and the share in use. */
 export const diskFigures = (d: { sizeBytes: number; freeBytes: number } | null): DiskFigures =>
