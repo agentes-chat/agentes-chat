@@ -676,7 +676,6 @@ function IssuesBody({
         />
       ) : (
         <IssueList
-          all={all}
           groups={groups}
           stages={view.group === "stage" ? stages : null}
           columns={columns}
@@ -1120,23 +1119,11 @@ const LIST_COLUMNS: readonly IssueCardField[] = [
   "pullRequest",
 ];
 
-/** Whether a task has something to say in a column. */
-const COLUMN_FILLED: Record<(typeof LIST_COLUMNS)[number], (i: Issue) => boolean> = {
-  assignee: () => true,
-  project: (i) => Boolean(i.project),
-  label: (i) => i.labels.length > 0,
-  priority: (i) => i.priority !== "normal",
-  due: (i) => i.dueDate !== null && isOpen(i),
-  criteria: (i) => i.criteria.length > 0,
-  pullRequest: (i) => i.pullRequests.length > 0 || Boolean(i.githubUrl),
-};
-
 /**
- * The columns the list stands as a table: every one turned on in "Display" that some task fills. `all`, not only the
- * tasks shown, so a filter never changes the table's shape.
+ * The columns the list stands as a table: every one turned on in "Display", whether or not a task shown has it, so
+ * the table keeps its shape while tasks come and go.
  */
-const listColumns = (fields: IssuesView["fields"], all: readonly Issue[]) =>
-  LIST_COLUMNS.filter((c) => fields[c] && all.some(COLUMN_FILLED[c]));
+const listColumns = (fields: IssuesView["fields"]) => LIST_COLUMNS.filter((c) => fields[c]);
 
 /** The grid line a column ends at: the next column's, shown or not (one turned off is 0 wide), or the room left over. */
 const columnEnd = (column: IssueListColumn) =>
@@ -1432,7 +1419,6 @@ const IssueCard = memo(function IssueCard({
  * shows only while a card moves, so there is somewhere to drop it; a folded one shows its name and count.
  */
 function IssueList({
-  all,
   groups,
   stages,
   columns,
@@ -1448,8 +1434,6 @@ function IssueList({
   collapsed,
   onFold,
 }: {
-  /** Every task, the filtered out ones too. */
-  all: Issue[];
   groups: IssueGroup[];
   stages: { stage: IssueStatus; columns: IssueColumn[] }[] | null;
   columns: IssueColumn[];
@@ -1471,7 +1455,7 @@ function IssueList({
   const title = useColumnTitle();
   const custom = isCustomBoard(columns);
   const byId = new Map(groups.map((g) => [g.id, g]));
-  const shown = listColumns(fields, all);
+  const shown = listColumns(fields);
   const table = useRef<HTMLDivElement>(null);
   const guide = useRef<HTMLSpanElement>(null);
   // Wider than the page (its columns at their widths, the title at its least), it slides sideways: issues.css fades
@@ -1670,7 +1654,7 @@ function IssueRows({
 }
 
 /**
- * A task in the list, from the card's parts: wide, a table's row (its number, its title, each fact in its
+ * A task in the list, from the card's parts: wide, a table's row (its number, its title on one line, each fact in its
  * column, who has it); narrow, stacked as a card, the number among the facts. Memoized as the card is (`IssueCard`).
  */
 const IssueRow = memo(function IssueRow({
