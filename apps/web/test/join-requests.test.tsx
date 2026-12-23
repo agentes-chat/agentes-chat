@@ -1166,18 +1166,23 @@ describe("People › Convites › the workspace's link", () => {
     expect(state.calls.some((c) => c.method === "invites.createLink")).toBe(false);
 
     const links = screen().getByRole("region", { name: "Links" });
-    const plain = within(links).getByRole("group", { name: "Link Membro" });
+    const [plain, older] = within(links).getAllByRole("group", { name: "Link de Membro" }) as [
+      HTMLElement,
+      HTMLElement,
+    ];
     expect(plain.querySelector(".members-row__sub")?.textContent).toBe("#general");
     expect(plain.querySelector(".members-row__state")?.textContent).toMatch(
       /^Ninguém entrou ainda · expira em \d+ dias$/,
     );
-    const older = within(links).getByRole("group", { name: "Membro" });
     expect(older.textContent).toMatch(/Link anterior, criado por João .+\. Vale até /);
 
-    const more = within(links).getByRole("button", { name: "Mais ações para o link Membro" });
-    more.focus();
-    await act(async () => fireEvent.keyDown(more, { key: "Enter" }));
-    await click(screen().getByRole("menuitem", { name: "Desativar link" }));
+    const pickTurnOff = async (row: HTMLElement) => {
+      const more = within(row).getByRole("button", { name: "Mais ações para o link Membro" });
+      more.focus();
+      await act(async () => fireEvent.keyDown(more, { key: "Enter" }));
+      await click(screen().getByRole("menuitem", { name: "Desativar link" }));
+    };
+    await pickTurnOff(plain);
     const dialog = screen().getByRole("dialog", { name: "Desativar o link?" });
     expect(dialog.textContent).toContain(
       "Ninguém mais consegue pedir com ele, e os 2 pedidos feitos por ele fecham também.",
@@ -1185,7 +1190,7 @@ describe("People › Convites › the workspace's link", () => {
     await click(within(dialog).getByRole("button", { name: "Desativar link" }));
     await settle(4);
     expect(state.calls.find((c) => c.method === "invites.turnOff")?.args).toEqual([ORG_ID, "link-1"]);
-    await click(within(screen().getByRole("region", { name: "Links" })).getByRole("button", { name: "Desativar" }));
+    await pickTurnOff(screen().getByRole("group", { name: "Link de Membro" }));
     await click(
       within(screen().getByRole("dialog", { name: "Desativar o link?" })).getByRole("button", {
         name: "Desativar link",
