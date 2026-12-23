@@ -600,6 +600,7 @@ test("what people outside say is kept, as nobody of the workspace, and its recap
   });
   await applyVoiceEvents(deps, [
     {
+      id: crypto.randomUUID(),
       type: "utterances",
       callId: m.callId,
       items: [
@@ -686,7 +687,7 @@ const joinWith = async (ctx: ToolContext, link = LINK, approvals: ApprovalsLevel
   const tools = createToolGateway({ sources: [createMeetingToolSource(() => deps)] });
   const input = { link, brief: BRIEF, why: "They asked for Lodi in this meeting to present the catalog." };
   const done = await tools.invoke(ctx, { toolUseId: `tu_${crypto.randomUUID()}`, name: "join_meeting", input });
-  return done.type === "approval" ? "asks" : done.output;
+  return done.type === "result" ? done.output : done.type === "approval" ? "asks" : done.type;
 };
 
 test("a link the person typed takes Lodi there at once; one from anywhere else asks once", async () => {

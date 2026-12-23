@@ -272,12 +272,23 @@ export function createFakeCalls(
         stoppedAt: new Date().toISOString(),
       };
     },
+    // Outside meetings are off here, as on a server that offers none.
+    meetingWays: async () => ({ guest: [] }),
+    startMeeting: noMeetings,
+    meeting: noMeetings,
+    leaveMeeting: noMeetings,
+    meetingAgain: noMeetings,
+    showInMeeting: noMeetings,
     voices: async () => calls().voices,
     voicePreviewUrl: (orgId, voiceId, lang) => `/api/app/organizations/${orgId}/voices/${voiceId}/preview?lang=${lang}`,
   };
   fakeRooms.set(client, { calls, me });
   return client;
 }
+
+const noMeetings = async (): Promise<never> => {
+  throw new ApiError(409, "meeting.off", "Lodi can't join outside meetings on this server yet.");
+};
 
 const fakeRooms = new WeakMap<CallsApi, { calls: () => FakeVoiceCalls; me: () => string }>();
 
