@@ -179,7 +179,10 @@ export const openChangeSql = sql`(${contextProposals.status} = 'pending' or (${c
 export type AskRequest = OpenRequest & { kind: Exclude<OpenRequest["kind"], "change"> };
 export const isAsk = (r: OpenRequest): r is AskRequest => r.kind !== "change";
 
-/** Whether the agent has any open request `openRequestsOf` would list: one query with none, asked on every tool listing. */
+/**
+ * Whether the agent has any open request in this conversation: one query, asked on every tool listing. For an email's
+ * run it may be one that run can't take back (`askedHere`).
+ */
 export async function hasOpenRequest(db: Executor, caller: Caller) {
   const q = openRequestQueries(db, caller);
   const [row] = rowsOf<{ open: boolean }>(
@@ -187,7 +190,7 @@ export async function hasOpenRequest(db: Executor, caller: Caller) {
       sql`select (exists(${q.handoffs}) or exists(${q.secrets}) or exists(${q.questions}) or exists(${q.changes})) as open`,
     ),
   );
-  return row?.open === true && (await openRequestsOf(db, caller)).length > 0;
+  return row?.open === true;
 }
 
 /** The agent's open requests in this conversation (`openRequestQueries`), oldest first. */

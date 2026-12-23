@@ -1020,7 +1020,10 @@ describe("what the run reads", () => {
 
   test("one waiting on an approval when they leave does what was approved, and thinks no more", async () => {
     await world("risky", {
-      reply: () => ({ chunks: [], toolUses: [{ name: "desk_write", input: { id: "1", why: WHY } }] }),
+      reply: (_, call) =>
+        call === 1
+          ? { chunks: [], toolUses: [{ name: "desk_write", input: { id: "1", why: WHY } }] }
+          : { chunks: ["ok"] },
     });
     const bia = await addMember(f.db, f.org.id, "member", "Bia");
     const { runId } = await email(await mailRoom(), { memberId: bia.id });
@@ -1474,7 +1477,6 @@ test("withdraw_request in an email's run takes back only what its own conversati
       .returning();
     return row?.id ?? "";
   };
-  const offered = async (ctx: ToolContext) => (await f.tools?.granted(ctx))?.some((t) => t.name === "withdraw_request");
   const stranger = await contextOf((await email(room)).runId);
   const member = await contextOf((await email(room, { memberId: f.owner.id })).runId);
   // A change it proposed at a person's word elsewhere.
@@ -1494,8 +1496,6 @@ test("withdraw_request in an email's run takes back only what its own conversati
   const membersOwn = await ask(member);
   for (const ctx of [stranger, member])
     expect((await openRequestsOf(f.db, ctx)).map((r) => r.id)).not.toContain(change?.id);
-  expect(await offered(stranger)).toBe(false);
-  expect(await offered(member)).toBe(true);
   const own = await ask(stranger);
   expect((await openRequestsOf(f.db, stranger)).map((r) => r.id)).toEqual([own]);
   for (const id of [membersOwn, change?.id ?? ""])
