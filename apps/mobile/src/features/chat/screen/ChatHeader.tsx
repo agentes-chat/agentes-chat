@@ -523,6 +523,8 @@ export function ChatHeader({
         codeMore ?? { icon: "more", sf: "ellipsis", label: t("mobile.chat.options"), onPress: openOptions },
       ]
     : undefined;
+  // Peeked at from the list there is no bar: whose conversation it is stands at the top of the plate.
+  if (peeking) return <View style={styles.peek}>{pill}</View>;
   return (
     <>
       {/* Panes and iOS float the header over the conversation. A native Android stack keeps its
@@ -631,4 +633,6 @@ export function MenuBar({
 const styles = StyleSheet.create({
   // The counted buttons side by side, first in the bar's group (`barLead`).
   barLead: { flexDirection: "row", alignItems: "center" },
+  // Over the messages, which run under it.
+  peek: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 1 },
 });

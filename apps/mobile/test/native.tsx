@@ -728,7 +728,7 @@ function Bar({ options: o = {} }: { options?: Props }) {
 }
 const inContext = (name: string) => Object.assign(React.createContext<Any>(undefined), { displayName: name });
 let setBar: (options: Props) => void = noop;
-/** The bar a screen sets through `navigation.setOptions`. */
+/** The bar a screen sets through `navigation.setOptions`. A peek at a screen has none: only what the screen draws. */
 export function ScreenBar() {
   const [options, set] = useState<Props>({});
   useEffect(() => {
@@ -737,7 +737,7 @@ export function ScreenBar() {
       setBar = noop;
     };
   }, []);
-  return Object.keys(options).length ? (
+  return Object.keys(options).length && !now.peeking ? (
     <>
       <Bar options={options} />
       {typeof options.header === "object" ? options.header : null}

@@ -60,6 +60,7 @@ import { takeComposerRequest, useComposerRequest } from "./composer-request";
 import { LIST_END_AIR, openingDockHeight } from "./dock-height";
 import { FirstDay } from "./FirstDay";
 import { GroupCover, useGroupConversation } from "./GroupCover";
+import { PEEK_BAR } from "./HeaderPill";
 import { useListEnd } from "./list-end";
 import { CHAT_TEXT_MAX_SCALE, isPage, PAGE_X, replyTalkFile } from "./logic";
 import { endsOnNoAiCard, noAiBanner } from "./no-ai-banner";
@@ -646,10 +647,10 @@ function Chat({
   const bottomPad = Math.max(insets.bottom, 10);
   // Only a floating header needs an inset in the list. The native Android header already laid the
   // entire screen out below it, including the wallpaper and pinned messages.
-  // Peeked at from the list (iOS's long press): no bar over it and no composer, so no room for either (no stack's
-  // header there to measure: read without `useHeaderHeight`, which throws where there is none).
+  // Peeked at from the list (iOS's long press): no bar and no composer, only its title at the top of the plate (no
+  // stack's header there to measure: read without `useHeaderHeight`, which throws where there is none).
   const barHeight = useContext(HeaderHeightContext) ?? 0;
-  const headerHeight = peeking || (OPAQUE_BAR && pane === null) ? 0 : barHeight;
+  const headerHeight = peeking ? PEEK_BAR : OPAQUE_BAR && pane === null ? 0 : barHeight;
   const { band: topBand, hold: topHold } = barFade(headerHeight);
   // Android: the bar's own band, exactly its height, in the page's color: the bar and the conversation are one ground,
   // which its words fade into (`topEdge`). The same over a background or a pinned card.
@@ -806,7 +807,7 @@ function Chat({
   // A typing update leaves the native blur and wallpaper alone.
   const topEdge = useMemo(
     () =>
-      peeking ? null : OPAQUE_BAR ? (
+      OPAQUE_BAR ? (
         walled ? null : (
           <BarFade color={c.bg} bar={headerHeight} reach={UNDER_BAR_FADE} ownGround />
         )
@@ -827,7 +828,7 @@ function Chat({
       ) : (
         <BarFade color={c.bg} bar={headerHeight} />
       ),
-    [walled, wallSize, isThread, peeking, headerHeight, topHold, topBand, c.bg, backdrop.wallpaper, backdrop.strength],
+    [walled, wallSize, isThread, headerHeight, topHold, topBand, c.bg, backdrop.wallpaper, backdrop.strength],
   );
   // Over the conversation, under the header: the soft edge (`topEdge`) while the list doesn't draw it. Not under a
   // pinned bar or card: the list already starts below them, and a header-tall edge there was a dark band over the first

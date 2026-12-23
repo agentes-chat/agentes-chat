@@ -127,6 +127,11 @@ describe("what is on screen is read, and nothing else", () => {
     expect(reads(empty)).toEqual([]);
   });
 
+  test("a peek says whose conversation it is: the plate covers the row it came from", async () => {
+    await openChat({ over: <Before set={() => Object.assign(now, { peeking: true })} /> });
+    expect(on().getByRole("heading", { name: /eng/ })).toBeTruthy();
+  });
+
   test("a thread marks itself read, not its conversation", async () => {
     const { state } = await openChat({ threadId: "m-1" });
     await slideOver();

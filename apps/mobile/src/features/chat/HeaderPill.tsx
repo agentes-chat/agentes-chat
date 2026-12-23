@@ -1,3 +1,4 @@
+import { useIsPreview } from "expo-router";
 import { memo, type ReactNode, useEffect, useState } from "react";
 import { type LayoutChangeEvent, Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
@@ -50,6 +51,8 @@ const BAR_GAP = 16;
  * 28 and 16 grown by 1.2 is 53, inside its 56-point bar).
  */
 const PILL_MAX = 1.2;
+/** The band a peek's title stands in, at the top of its plate. */
+export const PEEK_BAR = 60;
 /** The quiet line's height at the default text size. */
 const LINE = 16;
 /*
@@ -133,8 +136,32 @@ export interface BarSides {
  * hands it the same props most of the time.
  */
 export const HeaderPill = memo(function HeaderPill(props: HeaderPillProps) {
+  if (useIsPreview()) return <PeekTitle {...props} />;
   return Platform.OS === "android" ? <BarTitle {...props} /> : <GlassPill {...props} />;
 });
+
+/**
+ * Peeked at from the list (the iPhone's long press on a row), over the row it came from: the same face and name at the
+ * top of the plate, to say whose words those are. No glass and nothing to press: the whole plate is one button there.
+ */
+function PeekTitle({ lead, title, mark }: HeaderPillProps) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.peek} pointerEvents="none">
+      {lead ? <View style={styles.lead}>{lead}</View> : null}
+      <Text
+        variant="callout"
+        numberOfLines={1}
+        maxFontSizeMultiplier={PILL_MAX}
+        style={[styles.title, styles.name]}
+        accessibilityRole="header"
+      >
+        {title}
+      </Text>
+      {mark ? <Icon name={mark} size={NAME_MARK.size} color={colors.muted} /> : null}
+    </View>
+  );
+}
 
 /**
  * The conversation's title as a glass pill in the header: who or where on the left (a face, a channel's members in one
@@ -493,6 +520,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   pillWords: { paddingLeft: PILL.end - BORDER },
+  peek: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: PILL.gap,
+    height: PEEK_BAR,
+    paddingHorizontal: PILL.end,
+  },
   lead: { alignItems: "center", justifyContent: "center", width: PILL.lead },
   text: { flex: 1, minWidth: 0 },
   // The name gives way to its mark, never the other way round.
