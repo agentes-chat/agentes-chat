@@ -42,7 +42,18 @@ import Animated, {
 } from "react-native-reanimated";
 import { useLivePaused } from "@/agent/live";
 import { loopStyle } from "@/agent/loop";
-import { CHROME_MAX_SCALE, haptics, Icon, liquidHere, PixelStop, Text, TOUCH, useReducedMotion, useTheme } from "@/ui";
+import {
+  CHROME_MAX_SCALE,
+  haptics,
+  Icon,
+  liquidHere,
+  PixelStop,
+  TakesOver,
+  Text,
+  TOUCH,
+  useReducedMotion,
+  useTheme,
+} from "@/ui";
 import { ComposerBackdrop, FIELD_COLUMNS } from "@/ui/Composer";
 import { composerGlass } from "@/ui/field-surface";
 import { SPACE } from "@/ui/rhythm";
@@ -266,9 +277,9 @@ export function WorkingLine({
           style={({ pressed }) => [styles.wordsTap, pressed && styles.pressed]}
         >
           {talk ? (
-            <TalkWords lines={talk} reduced={reduced} />
+            <TalkWords lines={talk} />
           ) : step !== null && lead ? (
-            <AwayStep name={page && !names ? null : lead.name} ink={leadInk} step={step} reduced={reduced} />
+            <AwayStep name={page && !names ? null : lead.name} ink={leadInk} step={step} />
           ) : (
             <TurningWords entries={entries} piece={piece} reduced={reduced} />
           )}
@@ -589,7 +600,7 @@ export function TypingLine({ typing, style }: { typing: TypingWho[]; style?: Sty
  * (kept whole while a long name ends in "…"), and under them its step, whole on its own line, amber while it waits on
  * the person reading. A new step fades in (a plain swap with Reduce Motion).
  */
-function TalkWords({ lines, reduced }: { lines: ConsultLines; reduced: boolean }) {
+function TalkWords({ lines }: { lines: ConsultLines }) {
   const { colors: c } = useTheme();
   return (
     <View style={styles.talk}>
@@ -609,7 +620,7 @@ function TalkWords({ lines, reduced }: { lines: ConsultLines; reduced: boolean }
           </Text>
         ) : null}
       </View>
-      <Animated.View key={lines.step} entering={reduced ? undefined : FadeIn.duration(160)}>
+      <TakesOver key={lines.step}>
         <Text
           variant="small"
           tone="muted"
@@ -619,7 +630,7 @@ function TalkWords({ lines, reduced }: { lines: ConsultLines; reduced: boolean }
         >
           {lines.step}
         </Text>
-      </Animated.View>
+      </TakesOver>
     </View>
   );
 }
@@ -635,13 +646,11 @@ function AwayStep({
   name,
   ink,
   step,
-  reduced,
 }: {
   name: string | null;
   /** Its name's own ink (`nameInk`), as over its messages; the page's ink without one. */
   ink: string | undefined;
   step: string;
-  reduced: boolean;
 }) {
   const page = useIsPage();
   const { text, wallpaper } = useRowLook();
@@ -665,7 +674,7 @@ function AwayStep({
       <View style={styles.barStep}>
         <Sheen on={page && !wallpaper}>
           {(lit) => (
-            <Animated.View key={step} entering={reduced ? undefined : FadeIn.duration(160)}>
+            <TakesOver key={step}>
               <Text
                 variant={LINE_VARIANT}
                 tone={lit ? "ink" : "muted"}
@@ -675,7 +684,7 @@ function AwayStep({
               >
                 {name === null ? step.charAt(0).toLocaleUpperCase(i18n.language) + step.slice(1) : step}
               </Text>
-            </Animated.View>
+            </TakesOver>
           )}
         </Sheen>
       </View>

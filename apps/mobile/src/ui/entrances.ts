@@ -4,7 +4,8 @@ import { motion } from "./theme";
 /*
  * The app's entrances and exits for a part that comes and goes (layout animations: opacity and transform only, on the
  * UI thread). Arrivals take `motion.base` on the strong ease-out, exits `motion.fast`. Where Reduce Motion is on, the
- * caller passes none and the part appears and goes at once.
+ * caller passes none and the part appears and goes at once. Each hides its part until its first frame runs: what comes in
+ * where something else just stood is `TakesOver`.
  */
 
 /**
@@ -18,14 +19,6 @@ export const RISE_IN = new Keyframe({
 
 /** Fades in where it stands (something drawn over what stays, as the recording over the field). */
 export const FADE_IN = new Keyframe({ 0: { opacity: 0 }, 100: { opacity: 1, easing: motion.easeOut } }).duration(
-  motion.base,
-);
-
-/**
- * Comes in where something else just stood (a row's new words, the list as another choice of it): seen from its first
- * frame, so the place is never empty between the two.
- */
-export const TAKES_OVER = new Keyframe({ 0: { opacity: 0.4 }, 100: { opacity: 1, easing: motion.easeOut } }).duration(
   motion.base,
 );
 

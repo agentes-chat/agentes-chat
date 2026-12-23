@@ -45,7 +45,7 @@ export {
   EventPillText,
   EventPillUnderName,
 } from "./EventPill";
-export { CLICK_IN, FADE_IN, FADE_OUT, POP_IN, RISE_IN, TAKES_OVER } from "./entrances";
+export { CLICK_IN, FADE_IN, FADE_OUT, POP_IN, RISE_IN } from "./entrances";
 export { FacePile } from "./FacePile";
 export { type FilterItem, Filters, type FiltersProps } from "./Filters";
 export { focusField } from "./focus-field";
@@ -180,6 +180,7 @@ export { Refreshing, SkeletonList, SkeletonOver, SkeletonRow, useFirstLoad, useP
 export { type SwipeAction, SwipeRow } from "./SwipeRow";
 export { searchCancelVisible, searchShowsResults } from "./searchMode";
 export { Tag } from "./Tag";
+export { TakesOver } from "./TakesOver";
 export {
   fieldText,
   systemText,

@@ -16,8 +16,8 @@ import {
   ListRow,
   POP_IN,
   ROOMY_ROW,
-  TAKES_OVER,
   Tag,
+  TakesOver,
   Text,
   type TextTone,
   useChanges,
@@ -263,15 +263,9 @@ function RowCount({ value, mention, pops }: { value: number; mention: boolean; p
 
 /** The second line, whose new words fade in where the old ones stood (what only ticks, as how long, just changes). */
 function SecondLine({ line, fresh, lines }: { line: RowLine; fresh: boolean; lines: number }) {
-  const { reducedMotion } = useTheme();
   const changes = useChanges(lineWords(line));
   const words = <LineWords line={line} fresh={fresh} lines={lines} />;
-  if (changes === 0) return words;
-  return (
-    <Animated.View key={changes} entering={reducedMotion ? undefined : TAKES_OVER}>
-      {words}
-    </Animated.View>
-  );
+  return changes === 0 ? words : <TakesOver key={changes}>{words}</TakesOver>;
 }
 
 /** What the second line says, in one tone: quiet, or in the ink when it is new or waits on you. */

@@ -9,7 +9,7 @@ import { Stack, useIsFocused, useNavigation } from "expo-router";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BackHandler, Platform, View } from "react-native";
-import Animated, { LayoutAnimationConfig, type SharedValue } from "react-native-reanimated";
+import type { SharedValue } from "react-native-reanimated";
 import { frameClock } from "@/agent/clock";
 import { afterLaunch } from "@/lib/after-launch";
 import { markFirstRows } from "@/lib/perf";
@@ -23,10 +23,10 @@ import {
   ROOMY_ROW,
   SkeletonList,
   SkeletonOver,
-  TAKES_OVER,
+  TakesOver,
+  useChanges,
   useFirstLoad,
   useOwnFoot,
-  useTheme,
   useToast,
   useWide,
 } from "@/ui";
@@ -280,8 +280,8 @@ function Home() {
   const views = useHomeViews();
   // Which conversations show, by the words over them, and how many rows of them so far.
   const { filter, listed, held, choose, more } = useListView(orgId);
+  const choices = useChanges(listed);
   const showAll = useCallback(() => choose("all"), [choose]);
-  const { reducedMotion } = useTheme();
   // Each row kept while nothing in it changes, and what it says worked out here once for all of them: a row redraws
   // only when its own changed.
   const list = useConversationRows();
@@ -546,30 +546,28 @@ function Home() {
         ) : null}
         {/* Another choice of conversations is another list: it comes in whole, fading, rather than rows crossing each
             other on their way to new places. */}
-        <LayoutAnimationConfig skipEntering>
-          <Animated.View key={listed} entering={reducedMotion ? undefined : TAKES_OVER}>
-            {recent.length === 0 ? (
-              // The team's agents are in Agentes and on the strip, never talked to yet: the first conversation.
-              <FirstUse
-                place="chats"
-                size="panel"
-                acts
-                label={t("mobile.empty.chats.action")}
-                icon="chat"
-                onPress={() => router.push("/new-chat")}
-              />
-            ) : listed !== "all" && rows.length === 0 ? (
-              <NoneLeft filter={listed} />
-            ) : grouped ? (
-              sectors.map(sectorOf)
-            ) : (
-              inList.map((r, i) => rowOf(r, i, glide))
-            )}
-            {!grouped && whole && rows.length > LIST_MAX ? (
-              <SeeAllRow label={t("mobile.chats.seeAll")} onPress={() => openWhole(listed)} />
-            ) : null}
-          </Animated.View>
-        </LayoutAnimationConfig>
+        <TakesOver key={choices} still={choices === 0}>
+          {recent.length === 0 ? (
+            // The team's agents are in Agentes and on the strip, never talked to yet: the first conversation.
+            <FirstUse
+              place="chats"
+              size="panel"
+              acts
+              label={t("mobile.empty.chats.action")}
+              icon="chat"
+              onPress={() => router.push("/new-chat")}
+            />
+          ) : listed !== "all" && rows.length === 0 ? (
+            <NoneLeft filter={listed} />
+          ) : grouped ? (
+            sectors.map(sectorOf)
+          ) : (
+            inList.map((r, i) => rowOf(r, i, glide))
+          )}
+          {!grouped && whole && rows.length > LIST_MAX ? (
+            <SeeAllRow label={t("mobile.chats.seeAll")} onPress={() => openWhole(listed)} />
+          ) : null}
+        </TakesOver>
       </Fragment>
     ),
   };
