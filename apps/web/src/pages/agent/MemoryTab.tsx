@@ -33,6 +33,7 @@ import {
   GroupHeading,
   Icon,
   InfoHint,
+  Input,
   Locked,
   overLimit,
   SearchField,
@@ -107,13 +108,14 @@ function LearnedRow({ m }: { m: Memory }) {
   const toast = useToast();
   const act = useMemoryAction(org.id, agent.id);
   const [draft, setDraft] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
   const limit = useTextLimit(FIELD_LIMITS.memory);
   const tooLong = draft !== null && overLimit(draft, limit);
   const save = () =>
     draft !== null &&
     !tooLong &&
     act.mutate(
-      { type: "edit", id: m.id, text: draft },
+      { type: "edit", id: m.id, text: draft, title },
       {
         onSuccess: () => {
           setDraft(null);
@@ -136,6 +138,13 @@ function LearnedRow({ m }: { m: Memory }) {
         )
       ) : (
         <Locked when={act.isPending}>
+          <Field
+            label={t("memory.summaryLabel")}
+            id={`learned-title-${m.id}`}
+            hint={{ name: t("common.about", { label: t("memory.summaryLabel") }), text: t("memory.summaryHint") }}
+          >
+            <Input value={title} maxLength={FIELD_LIMITS.memoryTitle} onChange={(e) => setTitle(e.target.value)} />
+          </Field>
           <Field label={t("agentPage.memory.edit")} id={`learned-${m.id}`}>
             <Textarea rows={3} limit={limit} value={draft} onChange={(e) => setDraft(e.target.value)} />
           </Field>
@@ -174,7 +183,13 @@ function LearnedRow({ m }: { m: Memory }) {
                 {t("teamMemory.make")}
               </Button>
             )}
-            <Button variant="link" onClick={() => setDraft(m.text)}>
+            <Button
+              variant="link"
+              onClick={() => {
+                setDraft(m.text);
+                setTitle(m.summary ?? "");
+              }}
+            >
               {t("agentPage.memory.edit")}
             </Button>
             <Button
