@@ -304,19 +304,17 @@ export function InstallSteps({ build, release }: { build: InstallBuild; release:
           <li key={s.scene} className="ist__step">
             <div className="ist__text">
               <span className="ist__n">{i + 1}</span>
-              <div>
-                <p className="ist__line">{s.long ?? s.text}</p>
-                {s.sub && <p className="ist__sub">{s.sub}</p>}
-                {s.cmd && <CommandBlock command={s.cmd} copied={t("install.copied")} />}
-                {s.settings && onMac && (
-                  <Button asChild size="sm">
-                    <a href={MAC_SECURITY}>
-                      <Icon name="settings" />
-                      {t("install.mac.openSettings")}
-                    </a>
-                  </Button>
-                )}
-              </div>
+              <p className="ist__line">{s.long ?? s.text}</p>
+              {s.sub && <p className="ist__sub">{s.sub}</p>}
+              {s.cmd && <CommandBlock command={s.cmd} copied={t("install.copied")} />}
+              {s.settings && onMac && (
+                <Button asChild size="sm">
+                  <a href={MAC_SECURITY}>
+                    <Icon name="settings" />
+                    {t("install.mac.openSettings")}
+                  </a>
+                </Button>
+              )}
             </div>
             <div className="ist__shot">
               <FitScene id={s.scene} version={version} file={file} />

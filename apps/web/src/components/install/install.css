@@ -479,7 +479,7 @@
 .isc-side {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1h);
   min-width: 0;
   padding: 2.5px 4px;
   border-radius: 5px;
@@ -562,7 +562,7 @@
 }
 .isc-row__value {
   color: var(--wm);
-  white-space: nowrap;
+  text-align: end;
 }
 .isc-toggle {
   position: relative;
@@ -1181,23 +1181,17 @@
   align-items: start;
   padding: 14px 0;
 }
-/* The line joining the numbers, from under this one (14 + 32 + 6) to 6 above the next (its 14 less 6). */
-.ist__step:not(:last-child)::before {
-  content: "";
-  position: absolute;
-  top: 52px;
-  bottom: -8px;
-  left: 15px;
-  width: 2px;
-  background: var(--line);
-}
+/* The number leads its step's line; what the step says and gives goes under both, at the column's width. */
 .ist__text {
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--space-2h) var(--space-3);
   align-items: start;
+  justify-items: start;
 }
-.ist__text > div,
+.ist__text > :nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
 .ist__stuck > div {
   display: flex;
   flex-direction: column;
@@ -1205,7 +1199,9 @@
   gap: 10px;
   min-width: 0;
 }
-.ist__text .machine-command,
+.ist__text .machine-command {
+  justify-self: stretch;
+}
 .ist__stuck .machine-command {
   align-self: stretch;
 }
@@ -1244,9 +1240,11 @@
     0 0 0 1px var(--line),
     0 14px 34px -18px #0005;
 }
-/* The icon on the title's first line (.ac-iconline); its gap puts the words on the steps' edge (32px + 14px). */
+/* The icon on the title's first line (`.ac-iconline`, in the title's type). */
 .ist__stuck.ac-iconline {
-  gap: 26px;
+  gap: var(--space-2h);
+  font-size: var(--text-base);
+  line-height: 24px;
   margin-top: 8px;
   padding-top: 20px;
   border-top: 1px solid var(--line);
@@ -1258,6 +1256,7 @@
   flex: 1;
 }
 .ist__stuck .ist__line {
+  margin-top: 0;
   font-size: 15px;
 }
 @media (max-width: 760px) {
@@ -1265,8 +1264,8 @@
     grid-template-columns: 1fr;
     gap: 14px;
   }
-  .ist__step::before {
-    display: none;
+  .ist__text {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
