@@ -1129,7 +1129,7 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
     !brief &&
     requests.questions.length + requests.secretRequestIds.length > 0 &&
     (run.trigger === "dm" || (await asksThroughAsker(tx, run)))
-      ? await cardOrigin(tx, run.orgId, run.id)
+      ? await cardOrigin(tx, run.orgId, run.id, run.channelId)
       : null;
   const asked = origin ? { channelId: origin.channelId, threadId: origin.threadId } : home;
   // Several works may ask in the same timeline, out of order. Each card points back to its own request.
@@ -1255,7 +1255,7 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
       ...(approval.origin ? { origin: approval.origin } : {}),
     };
     const elsewhere = !brief && approval.channelId !== run.channelId;
-    const placed = elsewhere ? await cardOrigin(tx, run.orgId, run.id) : null;
+    const placed = elsewhere ? await cardOrigin(tx, run.orgId, run.id, run.channelId) : null;
     const to = elsewhere
       ? { channelId: approval.channelId, threadId: placed ? placed.threadId : approval.threadRootId }
       : home;

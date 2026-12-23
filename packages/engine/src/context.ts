@@ -1077,7 +1077,7 @@ async function strangerContext(
     rows.map(async (m) => {
       if (m.id === trigger.id || (inMailRoom && mailOf(m))) return true;
       const made = await messageRoot(db, run.orgId, m.id);
-      return thread !== null && made.kind === "app" && made.conversation === thread;
+      return thread !== null && made.kind === "app" && !made.memberId && made.conversation === thread;
     }),
   );
   const history = rows

@@ -3437,22 +3437,23 @@ const keptFromPeople = async (db: Executor, c: Pick<AgentConsultationRow, "orgId
  * opens. From there (the run's own room, or that of the run that asked it) it goes to the main timeline of the DM
  * between the run's own agent and who decides for it: the member who wrote, when they do, else its owner, else an
  * administrator. `apart`: such a card is a conversation of its own, under its own message. Null: it goes where the run
- * replies. It may open that DM, so only what places a card calls it.
+ * replies. `channelId`: the run's own. It may open that DM, so only what places a card calls it.
  */
 export async function cardOrigin(
   db: Executor,
   orgId: string,
   runId: string,
+  channelId: string,
 ): Promise<{ channelId: string; threadRootId: string; threadId: string | null; apart?: true } | null> {
   const origin = await consultationOrigin(db, orgId, runId);
+  const place = await getChannelCached(db as Database, orgId, origin?.channelId ?? channelId);
+  if (!isMailRoomKey(place?.dmKey)) return origin;
   const [run] = await db
-    .select({ channelId: agentRuns.channelId, threadRootId: agentRuns.threadRootId, agent: agents })
+    .select({ threadRootId: agentRuns.threadRootId, agent: agents })
     .from(agentRuns)
     .innerJoin(agents, eq(agents.id, agentRuns.agentId))
     .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
   if (!run) return origin;
-  const place = await getChannelCached(db as Database, orgId, origin?.channelId ?? run.channelId);
-  if (!isMailRoomKey(place?.dmKey)) return origin;
   const authority = await runAuthorityById(db, orgId, runId);
   const writer = mailFed(authority) ? authority.memberId : undefined;
   // In a fixed order: every card of a run goes to the same person.

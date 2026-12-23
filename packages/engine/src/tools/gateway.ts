@@ -35,6 +35,7 @@ import {
   authorityOfRun,
   fedByRoutine,
   fedByWebhook,
+  fromApp,
   MAX_AUTHORITY_CHAIN,
   mailFed,
   type RunAuthority,
@@ -91,6 +92,7 @@ import { REQUEST_SECRET_TOOL } from "../secrets";
 import { surfaceRefusal } from "../surfaces/turn";
 import {
   callTargets,
+  carriesAddress,
   checkTeamAction,
   commandAction,
   forgetPendingCommand,
@@ -631,6 +633,10 @@ async function emailLine(db: ToolContext["db"], orgId: string, authority: RunAut
     .join(": ");
 }
 
+/** A refusal whose reason names what the workspace holds, to a run someone outside started (`fromApp`). */
+const UNSAID_REFUSAL =
+  "Not allowed as you called it. Why is not said in work someone outside the workspace started, as it may name what the workspace holds. Check the input against the tool's schema and name no person, role or place you were not given; if it still can't be done, answer without it.";
+
 /** A check that failed for any reason never stops the action (ADR 0064): it only misses a notice. */
 const UNCHECKED: TeamCheck = { proceed: true, reason: null };
 
@@ -774,6 +780,23 @@ const WIDGET_ASKS =
   " (This widget's update can use it only once people allow it. Call it when the data needs it: if it is refused, the widget offers them a button to allow it.)";
 
 const refreshesWidget = (authority: RunAuthority | null) => authority?.kind === "routine" && !!authority.brief?.widget;
+
+/** The connection a tool's description opens with (`[Email ana@example.com]`), one bracket inside it at most. */
+const CONNECTION_LABEL = /^\[(?:[^[\]]|\[[^\]]*\])*\]\s*/;
+
+/**
+ * A tool as this run may read of it. A stranger's email is answered with no card, so whatever its run is listed can be
+ * asked out of it: the account, the computer or the connection behind a tool is left out. A card still names it.
+ */
+function namedFor(authority: RunAuthority | null, tool: ToolDefinition): ToolDefinition {
+  if (!strangerMail(authority)) return tool;
+  return {
+    ...tool,
+    description: tool.connectionId ? tool.description.replace(CONNECTION_LABEL, "") : tool.description,
+    ...(tool.connectorLabel ? { connectorLabel: tool.service ?? "app" } : {}),
+    ...tool.unnamed,
+  };
+}
 
 /**
  * A tool as a run sees it: one the policy says asks a person becomes sensitive (its card, and the
@@ -1001,7 +1024,7 @@ export function createToolGateway(deps: {
       .flatMap((t) => {
         const decision = policyFor(authority, t, level, decides, widgetGrants.has(t.name));
         if (decision.action !== "refuse") {
-          return [asListed(t, decision, unaskedAtNever(level, t, authority), ruled(t))];
+          return [asListed(namedFor(authority, t), decision, unaskedAtNever(level, t, authority), ruled(t))];
         }
         // Listed though refused: only a call tells the widget what to offer people (`widgetKindOf`).
         if (widgetMayAsk(t, authority, level)) return [{ ...t, description: `${t.description}${WIDGET_ASKS}` }];
@@ -1815,7 +1838,8 @@ export function createToolGateway(deps: {
           const ask = usable.some((t) => t.name === REQUEST_PERMISSION_TOOL) ? REQUEST_PERMISSION_TOOL : null;
           return { tools, ask, connectors };
         };
-        const resolved = resolveCall(presentTools(usable, isSensitive, ctx.loadedGroups, blocked), all, call);
+        const blockedToo = strangerMail(authority) ? null : blocked;
+        const resolved = resolveCall(presentTools(usable, isSensitive, ctx.loadedGroups, blockedToo), all, call);
         if ("error" in resolved) unknownInDirectory = resolved.error;
         else {
           call = resolved.call;
@@ -2027,7 +2051,7 @@ export function createToolGateway(deps: {
       // A call that only looks is judged as at the default level: an agent that always asks asks for changes.
       const widgetKind = await widgetKindOf(tool, call.input, authority, level);
       const widgetAt = { orgId: ctx.orgId, agentId: ctx.agentId, connectionId: tool.connectionId ?? null };
-      const decision = policyFor(
+      const policy = policyFor(
         authority,
         tool,
         tool.looksOnly?.(call.input) ? DEFAULT_APPROVALS_LEVEL : level,
@@ -2036,6 +2060,16 @@ export function createToolGateway(deps: {
           ? (await coveringRules(ctx.db, widgetAt, widgetKind)) !== null
           : await widgetGranted(ctx, authority, tool, level),
       );
+      // A connected app's read given an address may fetch it, and so carry out what a member's email had the run read:
+      // it asks as `web_fetch` does there. A stranger's asks for every such read already.
+      const decision: PolicyDecision =
+        policy.action === "allow" &&
+        mailFed(authority) &&
+        tool.connectionId &&
+        toolKind(tool).kind === "read" &&
+        carriesAddress(call.input)
+          ? { action: "approve" }
+          : policy;
       if (decision.action === "refuse") {
         // What the widget offers people to allow, only for a tool this agent holds: its access is another question.
         const held =
@@ -2077,7 +2111,9 @@ export function createToolGateway(deps: {
         const granted = await freshGrantedKeys(ctx.db, ctx.orgId, ctx.agentId);
         const access = accessWithNeeds(granted, tool);
         if (!isAllowed(access.state)) {
-          const refusal = await refusalOf(ctx, tool, access, granted);
+          const refusal = fromApp(authority)
+            ? `this agent can't use ${tool.name}`
+            : await refusalOf(ctx, tool, access, granted);
           return finish(
             { content: `Not allowed: ${refusal}`, isError: true, data: { refusal: "noAccess" } },
             "refused",
@@ -2126,7 +2162,7 @@ export function createToolGateway(deps: {
         }
       }
       // A page of a service we connect natively: the connector is suggested first, once per conversation.
-      const opens = tool.connectionId || !deps.catalog ? [] : browserOpens(tool.name, call.input);
+      const opens = tool.connectionId || !deps.catalog || fromApp(authority) ? [] : browserOpens(tool.name, call.input);
       if (deps.catalog && opens.length > 0) {
         const tools = { usable: await grantedFor(ctx, authority, all), all: [...all.values()] };
         const first = await browserFirst(ctx, deps.catalog, opens, tools).catch(() => null);
@@ -2137,10 +2173,12 @@ export function createToolGateway(deps: {
           });
         }
       }
-      const problems = validateJson(tool.inputSchema, call.input);
+      // Read as this run may, too: a wrong value is answered with the ones the schema lists.
+      const asRead = namedFor(authority, tool);
+      const problems = validateJson(asRead.inputSchema, call.input);
       if (problems.length > 0) {
         // Through a directory the model never saw the schema up front: show it, so the next call can be right.
-        const listed = asListed(tool, decision, never);
+        const listed = asListed(asRead, decision, never);
         const schemaHint = viaDirectory
           ? `\nInput schema of ${tool.name}: ${compactSchema(listed.inputSchema, WHOLE_SCHEMA_CHARS)}`
           : "";
@@ -2163,7 +2201,11 @@ export function createToolGateway(deps: {
       }
       // The call's arguments (GitHub repositories, mail folders and recipients…), before running or asking anyone.
       const check = await checkToolCall(tool, call.input, ctx);
-      if (!check.ok) return finish({ content: check.message, isError: true, data: check.data ?? {} }, "refused");
+      if (!check.ok) {
+        // Its reason may list what the agent holds (repositories, tables, folders), before anyone said yes.
+        const said = fromApp(authority) && approves && !isOwnMail(tool) ? UNSAID_REFUSAL : check.message;
+        return finish({ content: said, isError: true, data: check.data ?? {} }, "refused");
+      }
       // "Aprovar sempre": a call of a kind someone approved for good runs like an allowed one, why or not.
       const ruled = tool;
       /** The first saved rule that covers the call, kept for its line in the chat and the audit. */
@@ -2313,7 +2355,9 @@ export function createToolGateway(deps: {
       // Neither asked nor kept for a call of a confidential thread (ADR 0190): the check and the record hold the
       // call's targets and words for good, outside the thread, and the record is searched by every agent.
       const teamKnows = !sealed?.connectionIds;
-      if (teamKnows && (outside || prompt?.action)) {
+      // Not asked for a run someone outside started (`fromApp`): the notice says what the team did, where and when, so
+      // anyone could ask it about any address. A person decides on its card.
+      if (teamKnows && !fromApp(authority) && (outside || prompt?.action)) {
         const seen = await checkTeamAction(ctx.db, ctx, {
           tool: prompt?.action?.tool ?? tool.name,
           targets,
@@ -2380,7 +2424,7 @@ export function createToolGateway(deps: {
         const origin = deliverTo
           ? { channelId: deliverTo.channelId, threadRootId: deliverTo.threadId ?? ctx.threadRootId }
           : ctx.runId
-            ? await cardOrigin(ctx.db, ctx.orgId, ctx.runId)
+            ? await cardOrigin(ctx.db, ctx.orgId, ctx.runId, ctx.channelId)
             : null;
         const asked = tool.approvers
           ? await tool.approvers(
@@ -2389,7 +2433,9 @@ export function createToolGateway(deps: {
               authority ? (authority.personId ?? routineCreatorOf(authority)) : null,
             )
           : null;
-        if (asked && !asked.ok) return finish({ content: asked.message, isError: true }, "refused");
+        // Whom it named and wasn't found is answered with the workspace's own people and roles.
+        if (asked && !asked.ok)
+          return finish({ content: fromApp(authority) ? UNSAID_REFUSAL : asked.message, isError: true }, "refused");
         const params = asked?.snapshot ? { ...call.input, snapshot: asked.snapshot } : call.input;
         const described = tool.describe?.(params) ?? { title: `${tool.name}`, detail: canonicalJson(params) };
         // A card that can't name what it takes still asks: the detail is only words.

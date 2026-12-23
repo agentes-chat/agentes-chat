@@ -161,6 +161,12 @@ const ELSEWHERE = new Set([
 /** Long work's tools (ADR 0121), on the run's own work: `self`. */
 const SELF_WORK = new Set(["work_in_background", "post_update", "steer_work", "stop_work"]);
 
+/**
+ * What a run an email started may use of `self`: its requests to people and its own work. Not its status line, which
+ * would show the whole workspace an email's words, nor what a person in the conversation asks for (none is there).
+ */
+const MAIL_SELF = new Set([...SELF_WORK, "request_approval", "withdraw_request"]);
+
 /** What a routine may use of `HERE`: its own resume, woken where it reports (`deliverNoticeToRun`). */
 const ROUTINE_RESUME = new Set(["follow_up", "cancel_follow_up"]);
 
@@ -588,6 +594,9 @@ export function toolPolicy(
   // The asker's DM copy of a held answer: only the run where they asked acts, so one request never runs twice.
   if (authority.kind === "person" && authority.answerOnly) return answerOnlyPolicy(what, tool);
   if (what.kind === "widget") return refuse(REFUSALS.widgetToolOnly);
+  if (mailFed(authority) && what.kind === "self" && !tool.connectionId && !MAIL_SELF.has(tool.name)) {
+    return refuse(REFUSALS.mailHere);
+  }
   if (what.kind === "directory" || what.kind === "pass" || what.kind === "self" || what.kind === "computer") {
     return ALLOW;
   }

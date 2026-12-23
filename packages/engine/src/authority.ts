@@ -60,8 +60,8 @@ export type RunAuthority =
 /**
  * An email to the agent's own address, as the server marked its message (`meta.mail`). `itemId`: the email that started
  * the work, so a follow-up still knows whom it may answer; `messageId`: its message in the room. `memberId`: the member
- * it was proven to come from, absent for anyone else. An email is not a session: it never puts that member behind the
- * run.
+ * it was proven to come from, absent for anyone else, and from a run's authority once they are no member. An email is not
+ * a session: it never puts that member behind the run.
  */
 export interface MailRoot {
   mail?: { itemId: string; messageId: string };
@@ -548,7 +548,9 @@ export async function runAuthority(db: Executor, run: AuthorityRun, trigger?: Me
     return steeredBy ? steeredAuthority(db, run, steeredBy, run.transcript ?? run.state) : root;
   }
   if (root.kind === "app") {
-    const { appId, mail, memberId } = root;
+    const { appId, mail } = root;
+    // Read now: someone who left the workspace since they wrote is a stranger to a follow-up, or to a run still going.
+    const memberId = root.memberId && (await getMembership(db, root.memberId, run.orgId)) ? root.memberId : undefined;
     return {
       kind: "unattended",
       personId: null,

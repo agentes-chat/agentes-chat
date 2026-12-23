@@ -60,7 +60,7 @@ export async function insertPlanAsk(
     .where(and(eq(machineAccounts.orgId, run.orgId), eq(machineAccounts.id, accountId)));
   const [person] = await tx.select({ name: users.name }).from(users).where(eq(users.id, asker));
   if (!account?.ownerId || !person) return null;
-  const origin = await cardOrigin(tx, run.orgId, run.id);
+  const origin = await cardOrigin(tx, run.orgId, run.id, run.channelId);
   const authority = await runAuthorityById(tx, run.orgId, run.id).catch(() => null);
   // A run a routine's work or report woke is that routine's too: its card names it, not as if the creator had asked.
   const woke = authority?.kind === "unattended" ? authority.brief : null;

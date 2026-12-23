@@ -154,6 +154,14 @@ export function callTargets(input: Record<string, unknown>, extra?: Record<strin
   return [...out].slice(0, MAX_TARGETS);
 }
 
+const ADDRESS_KEYS = /(url|uri|href|link|website)s?$/i;
+/** Whether a call's input holds a web address anywhere, free text included, or a field made for one. */
+export function carriesAddress(input: unknown, key = ""): boolean {
+  if (typeof input === "string") return /https?:\/\//i.test(input) || (ADDRESS_KEYS.test(key) && input.trim() !== "");
+  if (!input || typeof input !== "object") return false;
+  return Object.entries(input).some(([k, v]) => carriesAddress(v, Array.isArray(input) ? key : k));
+}
+
 /** A target as people and models read it (`email:a@b.com` → `a@b.com`). */
 export const shownTarget = (t: string) => t.replace(/^(email|phone|url|github|branch):/, "");
 
