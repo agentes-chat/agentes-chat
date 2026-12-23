@@ -569,6 +569,47 @@ test.if(posix)("a CLI that can't be fetched fails the begin with why, and leaves
   expect(existsSync(path.join(root, "codex", LOGIN(47)))).toBe(false);
 });
 
+test.if(posix)("signing in again keeps the login there until its CLI is ready", async () => {
+  let prepare = async () => {};
+  const { m, root } = setup({ lending: { chown: async () => {} }, prepare: () => prepare() });
+  const id = LOGIN(48);
+  const auth = path.join(root, "codex", id, "auth.json");
+  const lent = path.join(root, "codex", `${id}.lent`);
+  await m.begin("codex", id);
+  await waitFor(() => m.status(id).state !== "waiting", 5000);
+  expect(m.status(id).state).toBe("done");
+  expect(await m.lendTo("codex", id, 21001)).toBe(true);
+
+  // For all agents now, which starts it over: a CLI that can't be fetched leaves it as it was.
+  prepare = async () => {
+    throw new RunnerError("internal", `Couldn't get Codex ready on this computer: ${CLI_FETCH_WORDS.disk_full}.`);
+  };
+  const again = () => m.begin("codex", id, true, undefined, undefined, true);
+  expect(await errorCode(again)).toBe("internal");
+  expect(existsSync(auth)).toBe(true);
+  expect(existsSync(lent)).toBe(true);
+
+  // Lent while the CLI is fetched: root still takes it back and empties it before it writes there.
+  const other = LOGIN(49);
+  const otherLent = path.join(root, "codex", `${other}.lent`);
+  prepare = async () => {};
+  await m.begin("codex", other);
+  await waitFor(() => m.status(other).state !== "waiting", 5000);
+  const theirs = path.join(root, "codex", other, "from-the-agent");
+  prepare = async () => {
+    expect(await m.lendTo("codex", other, 21002)).toBe(true);
+    writeFileSync(theirs, "");
+  };
+  expect((await m.begin("codex", other, true)).url).toStartWith("https://");
+  expect(existsSync(otherLent)).toBe(false);
+  expect(existsSync(theirs)).toBe(false);
+
+  // Removed while the CLI is fetched: nothing is left to sign in to.
+  prepare = async () => void (await m.remove("codex", id));
+  expect(await errorCode(again)).toBe("not_found");
+  expect(existsSync(path.join(root, "codex", id))).toBe(false);
+});
+
 test.if(posix)("a sign-in nobody finishes expires: the CLI is killed and the folder removed", async () => {
   const { m, root } = setup({ ttlMs: 400 });
   const id = LOGIN(7);
