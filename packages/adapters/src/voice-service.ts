@@ -536,6 +536,8 @@ export function createFakeVoiceService(initial?: Partial<VoiceServiceConfig>): F
     },
     async media(_orgId, callId, input) {
       if (!fake.rooms.has(callId)) throw new VoiceServiceError("no such call", 404);
+      // As the service does: only a recording's viewer (`r:`) has no name.
+      if (!input.name && !input.identity.startsWith("r:")) throw new VoiceServiceError("name", 400);
       fake.mediaSteps.push({ callId, identity: input.identity, op: input.request.op });
       let room = rooms.get(callId);
       if (!room) {
