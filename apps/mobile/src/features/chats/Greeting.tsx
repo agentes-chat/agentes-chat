@@ -100,9 +100,10 @@ export function FirstAgentEmpty() {
 /** The empty state's card: its padding, which the sky runs past to the card's edges. */
 const EMPTY_PAD = CARD_PAD;
 const styles = StyleSheet.create({
-  // On the list's margins, a step under the bar. The first section's own room above it is the room under the field (one
-  // step between the home's blocks).
-  mini: { paddingHorizontal: PAGE_X, paddingTop: SPACE[2] },
+  // On the list's margins, a step under the bar. With the first section's own room over it (12), what follows stands 24
+  // under the field, as far as the field from the workspace's mark: a pill and a card's corners so close read as one
+  // shape gone wrong.
+  mini: { paddingHorizontal: PAGE_X, paddingTop: SPACE[2], paddingBottom: SPACE[3] },
   empty: {
     marginHorizontal: 16,
     marginTop: 6,
