@@ -8,6 +8,7 @@ import { Count, haptics, Icon, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useAskAgain, useOpenWorkspaceRow, useWorkspacesAcross, WorkspaceMark } from "../me/WorkspacesPages";
 import { meIn, workspaceLabel } from "../me/workspaces-logic";
+import { openWorkspace } from "../server";
 import { useSurface } from "../shared/parts";
 import { useMyFace } from "../shared/tabHeader";
 import { type MenuWorkspace, menuWorkspaces, PLATE, placeName, progress, rowShift } from "./logic";
@@ -45,7 +46,7 @@ export function WorkspaceRows({
   const openRow = useOpenWorkspaceRow();
   const askAgain = useAskAgain();
   const { groups } = useWorkspacesAcross(live);
-  const { rows, rest, unread, silent } = menuWorkspaces(groups, org.orgId);
+  const { rows, rest, unread, bare, silent } = menuWorkspaces(groups, org.orgId);
   const [boxes, setBoxes] = useState<Record<string, Box>>({});
   const [picked, setPicked] = useState<string | null>(null);
   const here = rows.find((w) => w.here)?.key ?? null;
@@ -121,8 +122,22 @@ export function WorkspaceRows({
           </View>
         );
       })}
-      {silent.map((group, i) => (
+      {bare.map((group, i) => (
         <Lagged key={group.place} x={x} width={width} lag={lag + rows.length + i}>
+          <MenuRow
+            look="workspace"
+            lead={<PlaceIcon name="person" />}
+            label={group.email ?? group.host}
+            note={t("mobile.me.accountNoWorkspace")}
+            onPress={() => {
+              haptics.light();
+              void openWorkspace(group.place, null);
+            }}
+          />
+        </Lagged>
+      ))}
+      {silent.map((group, i) => (
+        <Lagged key={group.place} x={x} width={width} lag={lag + rows.length + bare.length + i}>
           <MenuRow
             look="workspace"
             lead={<PlaceIcon name="wifi" />}
@@ -141,7 +156,7 @@ export function WorkspaceRows({
         </Lagged>
       ))}
       {rest > 0 ? (
-        <Lagged x={x} width={width} lag={lag + rows.length + silent.length}>
+        <Lagged x={x} width={width} lag={lag + rows.length + bare.length + silent.length}>
           <MenuRow
             look="workspace"
             lead={<PlaceIcon name="list" />}

@@ -104,6 +104,7 @@ export function useWorkspacesAcross(enabled = true): { groups: ServerWorkspaces[
       // open server's own list comes from the workspace in use, never faded.
       failed: Boolean(r?.isError) && !(s === server && org),
       asking: r?.isFetching === true,
+      unknown: !r?.data,
     });
   });
   return { groups, elsewhere: unreadElsewhere(groups, org?.orgId ?? null) };
@@ -215,7 +216,7 @@ export function WorkspaceGroups({
                   faint
                   action={{ label: t("mobile.common.retry"), disabled: g.asking, onPress: () => askAgain(g) }}
                 />
-              ) : g.orgs.length === 0 && g.several && !g.current ? (
+              ) : g.none ? (
                 // An account with no workspace yet: its own row is the way to it.
                 <GroupedRow
                   icon="person"

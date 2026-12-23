@@ -161,13 +161,15 @@ export interface MenuWorkspace {
 /**
  * The workspaces as the menu lists them: one list, each server's in its own order, so a row never changes place under a
  * thumb that knows it. Past `WORKSPACES` the last ones give way to "See all" (`rest`, how many, with `unread` in them),
- * never the one open. A server that didn't answer and has nothing known to list is still one of yours (`silent`).
+ * never the one open. A server that didn't answer and has nothing known to list is still one of yours (`silent`), and
+ * so is another account of yours with no workspace yet (`bare`), which nothing else would lead to.
  */
 export function menuWorkspaces(
   groups: readonly ServerWorkspaces[],
   openOrgId: string,
-): { rows: MenuWorkspace[]; rest: number; unread: number; silent: ServerWorkspaces[] } {
+): { rows: MenuWorkspace[]; rest: number; unread: number; bare: ServerWorkspaces[]; silent: ServerWorkspaces[] } {
   const silent = groups.filter((group) => group.failed);
+  const bare = groups.filter((group) => group.none);
   const all = groups.flatMap((group) =>
     group.orgs.map((org) => ({
       key: `${group.place} ${org.id}`,
@@ -176,12 +178,12 @@ export function menuWorkspaces(
       here: group.current && org.id === openOrgId,
     })),
   );
-  if (all.length <= WORKSPACES) return { rows: all, rest: 0, unread: 0, silent };
+  if (all.length <= WORKSPACES) return { rows: all, rest: 0, unread: 0, bare, silent };
   const rows = all.slice(0, WORKSPACES - 1);
   const open = all.find((w) => w.here);
   if (open && !rows.includes(open)) rows[rows.length - 1] = open;
   const hidden = all.filter((w) => !rows.includes(w));
-  return { rows, rest: hidden.length, unread: hidden.reduce((sum, w) => sum + w.org.unread, 0), silent };
+  return { rows, rest: hidden.length, unread: hidden.reduce((sum, w) => sum + w.org.unread, 0), bare, silent };
 }
 
 /**

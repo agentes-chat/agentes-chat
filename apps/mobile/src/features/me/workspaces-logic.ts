@@ -35,6 +35,8 @@ export interface ServerWorkspaces {
   /** The server the app is on now. */
   current: boolean;
   orgs: (OrgSummary & { unread: number })[];
+  /** Another account of yours that answered with no workspace yet: its own line is the way to it. */
+  none: boolean;
   /** It didn't answer and nothing is known of it. */
   failed: boolean;
   /** It didn't answer this time, but its workspaces are known: they stay in the list, faded. */
@@ -67,6 +69,8 @@ export function workspacesOf(input: {
   unread: readonly { orgId: string; unread: number }[];
   failed: boolean;
   asking?: boolean;
+  /** It hasn't answered yet: with nothing known of it, that isn't the same as having none. */
+  unknown?: boolean;
 }): ServerWorkspaces {
   const counts = new Map(input.unread.map((u) => [u.orgId, u.unread]));
   return {
@@ -78,6 +82,7 @@ export function workspacesOf(input: {
     host: input.server === CLOUD_SERVER ? "agentes.chat" : serverHost(input.server),
     current: input.current,
     orgs: input.orgs.map((o) => ({ ...o, unread: counts.get(o.id) ?? 0 })),
+    none: input.several === true && !input.current && !input.failed && !input.unknown && input.orgs.length === 0,
     failed: input.failed && input.orgs.length === 0,
     quiet: input.failed && input.orgs.length > 0,
     asking: input.asking === true,

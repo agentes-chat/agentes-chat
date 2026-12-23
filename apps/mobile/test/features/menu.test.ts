@@ -213,6 +213,12 @@ describe("the workspaces in the menu", () => {
     expect(menuWorkspaces([group(["a"]), quiet], "a")).toMatchObject({ rows: [{}, {}], silent: [] });
   });
 
+  test("another account of mine with no workspace yet has its own line, once it says so", () => {
+    const other = { place: "https://agentes.chat#2", current: false, several: true };
+    expect(menuWorkspaces([group(["a"]), group([], other)], "a").bare.map((g) => g.place)).toEqual([other.place]);
+    expect(menuWorkspaces([group(["a"]), group([], { ...other, unknown: true })], "a").bare).toEqual([]);
+  });
+
   test("where one lives is said only once there is more than one place", () => {
     const cloud = group(["a"]);
     const own = group(["b"], { server: "https://chat.example.com", current: false });
