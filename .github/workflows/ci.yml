@@ -712,11 +712,12 @@ jobs:
           GEOMETRY_OUT: ${{ github.event_name != 'merge_group' && format('{0}/geometry', runner.temp) || '' }}
         # Three workers for every four cores: with every core busy, tests that wait on a timer or on work off the
         # JS thread (a 30 ms limit, WebCrypto, a socket's retry) failed now and then, a different one each run. Bun
-        # splits the files by count, as the backend's.
+        # splits the files by the time each took, as the backend's: the geometry job waits for the last shard.
         run: |
           cores=$(nproc)
           workers=$(( cores * 3 / 4 )); [ "$workers" -ge 1 ] || workers=1
-          bun test --parallel="$workers" --retry=1 --shard=${{ matrix.shard }}/8 --preload ./scripts/geometry/capture.ts apps/web packages/ui 2>&1 | tee test.log
+          bun test --parallel="$workers" --retry=1 --shard=${{ matrix.shard }}/8 --timings="$RUNNER_TEMP/timings.json" \
+            --timings=scripts/test-timings/web.json --update-timings --preload ./scripts/geometry/capture.ts apps/web packages/ui 2>&1 | tee test.log
       # A screen is named by its shape's hash, so the shards' folders add up to the one a whole run saves.
       - name: Pack the screens
         if: (success() || failure()) && github.event_name != 'merge_group'
@@ -737,6 +738,14 @@ jobs:
         with:
           name: ci-logs-web-${{ matrix.shard }}
           path: test.log
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload the times
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: test-timings-web-${{ matrix.shard }}
+          path: ${{ runner.temp }}/timings.json
           if-no-files-found: ignore
           retention-days: 7
 
