@@ -2674,13 +2674,13 @@
       "groupBy": "Kelompokkan menurut",
       "by": {
         "sector": "Kelompokkan menurut: departemen",
-        "owner": "Kelompokkan menurut: penanggung jawab",
+        "owner": "Kelompokkan menurut: pemilik",
         "none": "Jangan dikelompokkan"
       },
       "col": {
         "agent": "Agen",
         "role": "Peran",
-        "owner": "Penanggung jawab",
+        "owner": "Pemilik",
         "channels": "Lokasinya",
         "now": "Sekarang",
         "menu": "Opsi",
@@ -2753,21 +2753,22 @@
       "backupOf": "Pengganti di {{name}}",
       "supervisor": "Supervisor",
       "supervisorOf": "Supervisor {{name}}",
+      "setLead": "Pilih penanggung jawab",
+      "setBackup": "Pilih pengganti",
+      "setSupervisor": "Pilih supervisor",
       "unsupervised_other": "{{count}} agen tanpa supervisor",
       "apply": "Terapkan",
       "supervisorDone_other": "{{count}} agen {{sector}} sekarang melapor ke {{name}}",
       "supervisorCleared_other": "{{count}} agen {{sector}} tidak lagi melapor ke supervisor",
       "nobody": "Tidak ada",
       "sameName": "Departemen lain punya nama ini.",
-      "none": "Tidak ada",
       "channels": "Kanal",
       "routines": "Rutinitas",
       "leads": "Memimpin {{name}}",
       "covers": "Menggantikan di {{name}}",
       "placeHint": "Seret agen ke sebuah departemen untuk menaruhnya di sana.",
       "gap": {
-        "noLead": "Belum ada penanggung jawab. Pilih siapa yang mengurus departemen ini.",
-        "noBackup": "Tidak ada pengganti. Kalau penanggung jawab pergi, tidak ada yang menggantikan."
+        "noLead": "Belum ada penanggung jawab. Pilih siapa yang mengurus departemen ini."
       },
       "emptyTitle": "Atur tim menurut bidang",
       "empty": "Setiap departemen punya penanggung jawab, jadi semua orang tahu siapa mengurus apa.",
@@ -6341,8 +6342,6 @@
     "budgetHelp": "Saat mencapai batas, {{name}} berhenti dan memberi tahu di kanal. {{ownerNote}}",
     "budgetDefaultChoice": "Default ruang kerja ({{amount}})",
     "budgetOther": "Jumlah lain",
-    "budgetDefaultHelp": "Kosong: default ruang kerja.",
-    "budgetDefaultHelpAmount": "Kosong: default ruang kerja ({{amount}}).",
     "budgetInvalid": "Gunakan nilai lebih dari nol.",
     "notFound": "Agen ini tidak ada atau sudah diarsipkan.",
     "notFoundTeam": "Lihat tim"
@@ -6485,24 +6484,20 @@
     },
     "work": {
       "cell": {
-        "label": "Cara kerjanya",
-        "label_female": "Cara kerjanya",
-        "computer": "Bekerja di",
         "brain": "Berpikir dengan",
         "brainWith": "Berpikir dengan {{plan}}",
         "browser": "Browser",
         "effort": "Upaya {{level}}"
       },
       "browser": {
-        "off": "tidak menjelajah situs web",
-        "waiting": "akan menjelajah situs web",
-        "any": "menjelajah situs web",
-        "only": "menjelajah beberapa situs web"
+        "off": "Mati",
+        "waiting": "Menunggu komputer",
+        "any": "Semua situs",
+        "only": "Beberapa situs"
       },
       "offline": "{{computer}} sedang offline. {{name}} menjawab lagi saat komputernya kembali.",
       "open": {
-        "computer": "Ganti tempatnya bekerja",
-        "computer_female": "Ganti tempatnya bekerja"
+        "computer": "Ganti komputer"
       },
       "saved": {
         "brain": "{{name}} sekarang berpikir dengan {{brain}}.",
@@ -6819,16 +6814,13 @@
       "activity": "Aktivitas",
       "settings": "Pengaturan",
       "more": "Lainnya",
-      "accessPersonal": "Bisa dipakai",
-      "settingsPersonal": "Pengaturan",
       "advanced": "Lanjutan"
     },
     "advanced": {
-      "elsewhere": "Aktivitas, file, dan penggunaan",
       "tools": "Alat dan aturan"
     },
     "ficha": {
-      "with": "Bekerja dengan siapa",
+      "with": "Dengan siapa {{name}} bekerja",
       "computer": "Komputer"
     },
     "undo": "Urungkan",
@@ -6939,7 +6931,6 @@
       "addFromWorkspace": "Di ruang kerja ini",
       "opensStore": "Membuka toko aplikasi",
       "noAppsTitle": "{{name}} belum memakai aplikasi apa pun",
-      "noAppsText": "Beri satu aplikasi, dan agen langsung bekerja di sana untukmu.",
       "builtinCount_zero": "Semua {{total}} nonaktif",
       "builtinCount_other": "{{count}} dari {{total}} aktif",
       "builtinChange": "Ubah",
@@ -7402,6 +7393,8 @@
     "accessOn": "Aktifkan: {{app}}",
     "accessOff": "Nonaktifkan: {{app}}",
     "reviewing": "Sedang ditinjau…",
+    "reviewingBy": "{{name}} sedang meninjaunya",
+    "reviewingHint": "Sebentar lagi diterapkan atau dilewati dengan sendirinya. Kamu tidak perlu memutuskan apa pun.",
     "appliedByAgent": "Diterapkan oleh {{name}}",
     "appliedByAgent_female": "Diterapkan oleh {{name}}",
     "appliedAuto": "Diterapkan otomatis",
@@ -7546,8 +7539,6 @@
       "doneOwner": "Aku bicara hanya dengan {{name}}",
       "donePeople": "Aku bicara dengan orang yang kamu pilih",
       "people": "Orang dan peran",
-      "add": "Pilih orang",
-      "addMore": "Tambahkan orang lain",
       "you": "kamu",
       "youCap": "Kamu",
       "ownerHelp": "Menerima permintaan persetujuan dan peringatannya.",
@@ -12977,7 +12968,6 @@
   "look": {
     "previous": "Sebelumnya",
     "next": "Berikutnya",
-    "onHead": "Di kepala",
     "change": "Ubah tampilan",
     "parts": "Bagian tampilan",
     "use": "Pakai tampilan ini",
@@ -20462,8 +20452,6 @@
       "title_female": "Pemakaian {{name}}",
       "empty": "{{name}} belum memakai apa pun di {{month}}.",
       "empty_female": "{{name}} belum memakai apa pun di {{month}}.",
-      "sentence": "Di {{month}}, {{name}} memakai {{tokens}} token: {{parts}}.",
-      "sentence_female": "Di {{month}}, {{name}} memakai {{tokens}} token: {{parts}}.",
       "accountPart": "{{percent}} di akun {{account}}",
       "computerPart": "{{percent}} di akun milik {{computer}} sendiri",
       "sharedPart": "{{percent}} di akun yang dipakai bersama agen-agenmu",

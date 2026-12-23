@@ -2963,6 +2963,9 @@
       "backupOf": "Suppléant dans {{name}}",
       "supervisor": "Superviseur",
       "supervisorOf": "Superviseur de {{name}}",
+      "setLead": "Choisir un responsable",
+      "setBackup": "Choisir un suppléant",
+      "setSupervisor": "Choisir un superviseur",
       "unsupervised_one": "{{count}} agent sans superviseur",
       "unsupervised_many": "{{count}} agents sans superviseur",
       "unsupervised_other": "{{count}} agents sans superviseur",
@@ -2975,15 +2978,13 @@
       "supervisorCleared_other": "{{count}} agents de {{sector}} ne rendent plus compte à un superviseur",
       "nobody": "Personne",
       "sameName": "Un autre service porte ce nom.",
-      "none": "Aucun",
       "channels": "Canaux",
       "routines": "Routines",
       "leads": "Responsable de {{name}}",
       "covers": "Suppléant dans {{name}}",
       "placeHint": "Faites glisser un agent sur un service pour l'y mettre.",
       "gap": {
-        "noLead": "Pas encore de responsable. Choisissez qui s'occupe de ce service.",
-        "noBackup": "Pas de suppléant. Si le responsable est absent, personne ne prend le relais."
+        "noLead": "Pas encore de responsable. Choisissez qui s'occupe de ce service."
       },
       "emptyTitle": "Organisez l'équipe par domaine",
       "empty": "Chaque service a un responsable, et tout le monde voit qui s'occupe de quoi.",
@@ -6824,8 +6825,6 @@
     "budgetHelp_female": "À la limite, {{name}} s'arrête et le signale dans le canal. {{ownerNote}}",
     "budgetDefaultChoice": "Valeur par défaut de l'espace de travail ({{amount}})",
     "budgetOther": "Autre montant",
-    "budgetDefaultHelp": "Vide : la valeur par défaut de l'espace de travail.",
-    "budgetDefaultHelpAmount": "Vide : la valeur par défaut de l'espace de travail ({{amount}}).",
     "budgetInvalid": "Indiquez une valeur supérieure à zéro.",
     "notFound": "Cet agent n'existe pas ou a été archivé.",
     "notFoundTeam": "Voir l'équipe"
@@ -6968,25 +6967,21 @@
     },
     "work": {
       "cell": {
-        "label": "Sa façon de travailler",
-        "label_female": "Sa façon de travailler",
-        "computer": "Travaille sur",
         "brain": "Réfléchit avec",
         "brainWith": "Réfléchit avec {{plan}}",
         "browser": "Navigateur",
         "effort": "Effort {{level}}"
       },
       "browser": {
-        "off": "ne navigue pas sur le web",
-        "waiting": "naviguera sur le web",
-        "any": "navigue sur le web",
-        "only": "navigue sur certains sites"
+        "off": "Désactivé",
+        "waiting": "En attente de l'ordinateur",
+        "any": "Tous les sites",
+        "only": "Certains sites"
       },
       "offline": "{{computer}} est hors ligne. {{name}} répondra de nouveau à son retour.",
       "offline_female": "{{computer}} est hors ligne. {{name}} répondra de nouveau à son retour.",
       "open": {
-        "computer": "Changer où il travaille",
-        "computer_female": "Changer où elle travaille"
+        "computer": "Changer d'ordinateur"
       },
       "saved": {
         "brain": "{{name}} réfléchit maintenant avec {{brain}}.",
@@ -7335,16 +7330,13 @@
       "activity": "Activité",
       "settings": "Paramètres",
       "more": "Plus",
-      "accessPersonal": "Peut utiliser",
-      "settingsPersonal": "Réglages",
       "advanced": "Avancé"
     },
     "advanced": {
-      "elsewhere": "Activité, fichiers et utilisation",
       "tools": "Outils et règles"
     },
     "ficha": {
-      "with": "Avec qui",
+      "with": "Avec qui {{name}} travaille",
       "computer": "Ordinateur"
     },
     "undo": "Annuler",
@@ -7473,8 +7465,6 @@
       "addFromWorkspace": "Dans cet espace de travail",
       "opensStore": "Ouvre la boutique d'apps",
       "noAppsTitle": "{{name}} n'utilise encore aucune app",
-      "noAppsText": "Donnez-lui une app et il y travaille pour vous.",
-      "noAppsText_female": "Donnez-lui une app et elle y travaille pour vous.",
       "builtinCount_zero": "Les {{total}} désactivés",
       "builtinCount_one": "{{count}} sur {{total}} activé",
       "builtinCount_many": "{{count}} sur {{total}} activés",
@@ -7978,6 +7968,8 @@
     "accessOn": "Activer : {{app}}",
     "accessOff": "Désactiver : {{app}}",
     "reviewing": "Examen en cours…",
+    "reviewingBy": "{{name}} examine ce changement",
+    "reviewingHint": "Dans un instant, il est appliqué ou écarté tout seul. Vous n'avez rien à décider.",
     "appliedByAgent": "Appliqué par {{name}}",
     "appliedByAgent_female": "Appliqué par {{name}}",
     "appliedAuto": "Appliqué automatiquement",
@@ -8129,8 +8121,6 @@
       "doneOwner": "Je parle seulement à {{name}}",
       "donePeople": "Je parle aux personnes que vous avez choisies",
       "people": "Personnes et rôles",
-      "add": "Choisir des personnes",
-      "addMore": "Ajouter quelqu'un d'autre",
       "you": "vous",
       "youCap": "Vous",
       "ownerHelp": "Reçoit ses demandes d'approbation et ses alertes.",
@@ -13918,7 +13908,6 @@
   "look": {
     "previous": "Précédent",
     "next": "Suivant",
-    "onHead": "Sur la tête",
     "change": "Changer de look",
     "parts": "Éléments du look",
     "use": "Choisir ce look",
@@ -21751,8 +21740,6 @@
       "title_female": "Utilisation de {{name}}",
       "empty": "{{name}} n'a encore rien utilisé en {{month}}.",
       "empty_female": "{{name}} n'a encore rien utilisé en {{month}}.",
-      "sentence": "En {{month}}, {{name}} a utilisé {{tokens}} jetons : {{parts}}.",
-      "sentence_female": "En {{month}}, {{name}} a utilisé {{tokens}} jetons : {{parts}}.",
       "accountPart": "{{percent}} sur le compte {{account}}",
       "computerPart": "{{percent}} sur le compte propre de {{computer}}",
       "sharedPart": "{{percent}} sur le compte que vos agents partagent",

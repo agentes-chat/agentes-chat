@@ -24,8 +24,6 @@ import {
   InfoHint,
   OptionList,
   PickerHeading,
-  RadioCard,
-  RadioGroup,
   RoleMark,
   ScrollArea,
   SearchField,
@@ -76,7 +74,7 @@ export function OnlyYouNote({ orgId, viewerId }: { orgId: string; viewerId: stri
  * The three choices (Todos do workspace / Só algumas pessoas ou cargos / Só o
  * responsável), with the roles and people picker under the second, and whether other agents may consult it for
  * the rest (ADR 0085 addendum).
- * `compact`: a segmented control and one line about the choice ("Criar agente").
+ * The choices are the kit's rows everywhere (the agent's page, its dialogs, the new agent, its setup, Lodi).
  * A personal workspace says them plainly, people before roles, and offers roles only when one is worth picking
  * (`rolePicksInSight`) unless `everyRole` (ADR 0159); the choices themselves are the same.
  */
@@ -87,8 +85,6 @@ export function AudienceChoice({
   ownerRoleId = null,
   agentName,
   idPrefix,
-  compact,
-  layout = "cards",
   onPlan = false,
   everyRole = false,
 }: {
@@ -99,9 +95,6 @@ export function AudienceChoice({
   ownerRoleId?: string | null;
   agentName: string;
   idPrefix: string;
-  compact?: boolean;
-  /** Compact's choices as cards (default) or as rows. */
-  layout?: "cards" | "rows";
   /** It thinks with a person's plan (ADR 0059 §5). */
   onPlan?: boolean;
   /** Every role to pick, in a personal workspace too (the agent page's own "Who can talk"). */
@@ -127,44 +120,21 @@ export function AudienceChoice({
       : t(audienceModeTextKey(org, mode), g);
   return (
     <div className="stack-4" style={{ gap: 12 }}>
-      {compact ? (
-        <OptionList
-          aria-label={t("audience.title", g)}
-          layout={layout}
-          value={value.mode}
-          onValueChange={(mode) => onChange({ ...value, mode })}
-          options={MODES.map((mode) => ({
-            value: mode,
-            leading: (
-              <span className="audience-card__icon">
-                <Icon name={AUDIENCE_ICON[mode]} size={20} />
-              </span>
-            ),
-            title: modeTitle(mode),
-            description: modeText(mode),
-          }))}
-        />
-      ) : (
-        <RadioGroup
-          value={value.mode}
-          onValueChange={(mode) => onChange({ ...value, mode: mode as AudienceMode })}
-          aria-label={t("audience.title", g)}
-          className="stack-4"
-          style={{ gap: 8 }}
-        >
-          {MODES.map((mode) => (
-            <RadioCard
-              key={mode}
-              value={mode}
-              id={`${idPrefix}-${mode}`}
-              checked={value.mode === mode}
-              disabled={mode === "owner" && !ownerUserId && !ownerRoleId}
-              title={modeTitle(mode)}
-              description={modeText(mode)}
-            />
-          ))}
-        </RadioGroup>
-      )}
+      <OptionList
+        aria-label={t("audience.title", g)}
+        value={value.mode}
+        onValueChange={(mode) => onChange({ ...value, mode })}
+        options={MODES.map((mode) => ({
+          value: mode,
+          leading: (
+            <span className="audience-card__icon">
+              <Icon name={AUDIENCE_ICON[mode]} size={20} />
+            </span>
+          ),
+          title: modeTitle(mode),
+          description: modeText(mode),
+        }))}
+      />
       {value.mode === "people" && (
         <AudiencePeoplePicker
           value={value}
@@ -223,7 +193,7 @@ export function EditorsChoice({
   ownerRoleId = null,
   agentName,
   idPrefix,
-  layout = "cards",
+  note = false,
 }: {
   value: EditorsValue;
   onChange: (next: EditorsValue) => void;
@@ -232,8 +202,8 @@ export function EditorsChoice({
   ownerRoleId?: string | null;
   agentName: string;
   idPrefix: string;
-  /** The choices as cards (default) or as rows (a dialog). */
-  layout?: "cards" | "rows";
+  /** Says what editing covers under the choice (a dialog), for a card that hasn't it behind its title's ⓘ. */
+  note?: boolean;
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -253,7 +223,6 @@ export function EditorsChoice({
     <div className="stack-4" style={{ gap: 12 }}>
       <OptionList
         aria-label={t("editors.title", g)}
-        layout={layout}
         value={value.mode}
         onValueChange={(mode) => onChange({ ...value, mode })}
         options={EDITORS_MODES.map((mode) => ({
@@ -287,8 +256,7 @@ export function EditorsChoice({
           everyRole
         />
       )}
-      {/* What editing covers: a dialog says it under the choice; the Settings card has it behind its title's ⓘ. */}
-      {layout === "rows" && <span className="small muted">{t("editors.note", g)}</span>}
+      {note && <span className="small muted">{t("editors.note", g)}</span>}
     </div>
   );
 }

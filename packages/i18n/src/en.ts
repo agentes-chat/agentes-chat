@@ -2000,8 +2000,7 @@ export const en = {
     meet: {
       eyebrow: "{{step}} · Your first agent",
       eyebrowAlone: "Your first agent",
-      apps: "Connect the apps he works in",
-      apps_female: "Connect the apps she works in",
+      apps: "Connect the apps it works in",
       connect: "Connect",
       connected: "Connected",
       account: "{{account}} · {{when}}",
@@ -3172,13 +3171,13 @@ export const en = {
       groupBy: "Group by",
       by: {
         sector: "Group by: department",
-        owner: "Group by: responsible",
+        owner: "Group by: owner",
         none: "Don't group",
       },
       col: {
         agent: "Agent",
         role: "Role",
-        owner: "Responsible",
+        owner: "Owner",
         channels: "Where it is",
         now: "Now",
         menu: "Options",
@@ -3275,6 +3274,9 @@ export const en = {
       backupOf: "Substitute in {{name}}",
       supervisor: "Supervisor",
       supervisorOf: "Supervisor of {{name}}",
+      setLead: "Set a lead",
+      setBackup: "Set a substitute",
+      setSupervisor: "Set a supervisor",
       unsupervised_one: "{{count}} agent without a supervisor",
       unsupervised_other: "{{count}} agents without a supervisor",
       apply: "Apply",
@@ -3285,7 +3287,6 @@ export const en = {
       nobody: "Nobody",
       /** On a department's card when another one has the same name, with the merge button after it. */
       sameName: "Another department has this name.",
-      none: "None",
       channels: "Channels",
       routines: "Routines",
       leads: "Leads {{name}}",
@@ -3293,7 +3294,6 @@ export const en = {
       placeHint: "Drag an agent onto a department to put it there.",
       gap: {
         noLead: "No lead yet. Pick who looks after this department.",
-        noBackup: "No substitute. If the lead is away, nobody covers.",
       },
       emptyTitle: "Organize the team by area",
       empty: "Each department has a lead, so everyone can see who looks after what.",
@@ -4398,14 +4398,12 @@ export const en = {
       org: "Your agents don't have an AI\u00a0yet.",
       orgHint: "You can also ask in the chat, like “use my Claude plan”.",
     },
-    agent: "{{name}} won't reply because he has no AI\u00a0connected.",
+    agent: "{{name}} won't reply because it has no AI connected.",
     /** Its computer has no such CLI installed (`reason: cli_missing`). */
     cliMissing: "{{name}} won't reply: the AI's program isn't installed on the computer.",
     /** Its AI thinks on a computer and it has none (`reason: no_computer`). */
     noComputer: "{{name}} won't reply: the AI needs a computer and there is none.",
-    agent_female: "{{name}} won't reply because she has no AI\u00a0connected.",
-    signedOut: "{{name}} won't reply because his AI is signed\u00a0out.",
-    signedOut_female: "{{name}} won't reply because her AI is signed\u00a0out.",
+    signedOut: "{{name}} won't reply because its AI is signed out.",
     /** On the agent's page and its computer's: its own account (`account`, its name) is signed out. */
     signedOutAccount: "{{name}} can't think: {{account}} is signed\u00a0out.",
     /** The same, while another account of the order (`via`) thinks for it. */
@@ -5088,8 +5086,7 @@ export const en = {
   dm: {
     subtitle: "{{role}} · owned by {{owner}}",
     subtitleNoOwner: "{{role}} · owned by the admins",
-    emptyAgent: "Ask him to remember, forget or work differently.",
-    emptyAgent_female: "Ask her to remember, forget or work differently.",
+    emptyAgent: "Ask it to remember, forget or work differently.",
     opening: "Opening the conversation…",
     title: "Direct message with {{name}}",
   },
@@ -5104,36 +5101,27 @@ export const en = {
   },
   reach: {
     group: "Who the message didn't call directly",
-    handed: "Handed to <b>{{name}}</b> by direct message, he isn't {{place}}",
-    handed_female: "Handed to <b>{{name}}</b> by direct message, she isn't {{place}}",
-    consulted: "Asked <b>{{name}}</b> privately: he answers me, not here directly",
-    consulted_female: "Asked <b>{{name}}</b> privately: she answers me, not here directly",
-    private: "Didn't pass this on to <b>{{name}}</b>: he isn't {{place}}, and what's said here stays here",
-    private_female: "Didn't pass this on to <b>{{name}}</b>: she isn't {{place}}, and what's said here stays here",
-    noAi: "Couldn't hand this to <b>{{name}}</b>: he isn't {{place}} and has no AI connected yet",
-    noAi_female: "Couldn't hand this to <b>{{name}}</b>: she isn't {{place}} and has no AI connected yet",
+    handed: "Handed to <b>{{name}}</b> by direct message, it isn't {{place}}",
+    consulted: "Asked <b>{{name}}</b> privately: it answers me, not here directly",
+    private: "Didn't pass this on to <b>{{name}}</b>: it isn't {{place}}, and what's said here stays here",
+    noAi: "Couldn't hand this to <b>{{name}}</b>: it isn't {{place}} and has no AI connected yet",
     inChannel: "in #{{name}}",
     inHere: "in this conversation",
-    blocked: "Couldn't call <b>{{name}}</b>: only the people who look after him can",
-    blocked_female: "Couldn't call <b>{{name}}</b>: only the people who look after her can",
+    blocked: "Couldn't call <b>{{name}}</b>: only the people who look after it can",
     routineRead: "Couldn't call <b>{{name}}</b>: this routine only looks and tells",
     routinePost: "Didn't call <b>{{name}}</b>: a routine that only looks and tells wakes nobody",
     outside: "Not {{place}}",
     routine: "Routine {{name}}",
     add: "Add to channel",
     added: "{{name}} joined the channel.",
-    allow: "Let {{person}} talk to him",
-    allow_female: "Let {{person}} talk to her",
+    allow: "Let {{person}} talk to it",
     allowed: "{{person}} can now talk to {{name}}.",
-    allowMe: "Let me talk to him",
-    allowMe_female: "Let me talk to her",
+    allowMe: "Let me talk to it",
     allowedMe: "You can now talk to {{name}}.",
     /** Before widening an agent's audience takes mailboxes other people gave it (only a mailbox's owner gives access). */
     mailLossTitle: "Remove mailbox access?",
     mailLoss:
-      "{{name}} has access to the mailbox of {{owners}}. With more people talking to him, they could reach those emails through him, so that access is removed. Whoever connected the mailbox can give it again.",
-    mailLoss_female:
-      "{{name}} has access to the mailbox of {{owners}}. With more people talking to her, they could reach those emails through her, so that access is removed. Whoever connected the mailbox can give it again.",
+      "{{name}} has access to the mailbox of {{owners}}. With more people talking to it, they could reach those emails through it, so that access is removed. Whoever connected the mailbox can give it again.",
     /** Before widening an agent on someone else's plan (ADR 0059 §5): it spends their plan, and they get an email. */
     planTitle: "Use {{owner}}'s plan?",
     planOpen:
@@ -5586,21 +5574,16 @@ export const en = {
     removeTitle: "Remove {{name}} from #{{channel}}?",
     removeTitlePersonal: "Remove {{name}} from {{channel}}?",
     removePersonBody: "They stop seeing the channel and getting its messages. You can add them back later.",
-    removeAgentBody: "He stops reading and answering in this channel. You can add him back later.",
-    removeAgentBody_female: "She stops reading and answering in this channel. You can add her back later.",
+    removeAgentBody: "It stops reading and answering in this channel. You can add it back later.",
     removeConfirm: "Remove from channel",
-    replyHeading: "When he answers",
-    replyHeading_female: "When she answers",
-    replyAlone: "On his own",
-    replyAlone_female: "On her own",
+    replyHeading: "When it answers",
+    replyAlone: "On its own",
     replyAloneHelp: "Answers when the topic calls for it, no @ needed",
     replyAloneRules: "Also answers replies and follow-ups",
-    replyAloneOff: "For now he answers only when mentioned",
-    replyAloneOff_female: "For now she answers only when mentioned",
+    replyAloneOff: "For now it answers only when mentioned",
     replyMention: "When mentioned",
     replyMentionHelp: "Only answers when someone writes @{{handle}}",
-    aloneLine: "Joins the conversation on his own",
-    aloneLine_female: "Joins the conversation on her own",
+    aloneLine: "Joins the conversation on its own",
     mentionLine: "Waits for someone to write @{{handle}}",
     lead: "Responsible for the channel",
     leadHelp: "Gets what is said to the whole team and keeps the work moving between the agents",
@@ -7453,8 +7436,7 @@ export const en = {
     ownerLine: "Owner: {{name}}",
     noOwnerLine: "No owner",
     ownKey: "its own key",
-    noInstructions: "{{name}} has no instructions yet. Say how he should work.",
-    noInstructions_female: "{{name}} has no instructions yet. Say how she should work.",
+    noInstructions: "{{name}} has no instructions yet. Say how it should work.",
     savedToast: "{{name}}'s changes saved.",
     connectHint: "Connect services",
     subtitle: "{{role}} · owned by <b>{{owner}}</b> · {{model}} {{key}}",
@@ -7490,8 +7472,6 @@ export const en = {
     budgetHelp: "At the limit, {{name}} stops and says so in the channel. {{ownerNote}}",
     budgetDefaultChoice: "Workspace default ({{amount}})",
     budgetOther: "Other amount",
-    budgetDefaultHelp: "Empty: the workspace default.",
-    budgetDefaultHelpAmount: "Empty: the workspace default ({{amount}}).",
     budgetInvalid: "Use a value greater than zero.",
     notFound: "This agent doesn't exist or was archived.",
     /** Its one way out: the workspace's agents. */
@@ -7645,24 +7625,20 @@ export const en = {
     },
     work: {
       cell: {
-        label: "How he works",
-        label_female: "How she works",
-        computer: "Works on",
         brain: "Thinks with",
         brainWith: "Thinks with {{plan}}",
         browser: "Browser",
         effort: "{{level}} effort",
       },
       browser: {
-        off: "doesn't browse websites",
-        waiting: "will browse websites",
-        any: "browses websites",
-        only: "browses some websites",
+        off: "Off",
+        waiting: "Waiting for the computer",
+        any: "Any website",
+        only: "Some websites",
       },
       offline: "{{computer}} is offline. {{name}} answers again when it's back.",
       open: {
-        computer: "Change where he works",
-        computer_female: "Change where she works",
+        computer: "Change computer",
       },
       saved: {
         brain: "{{name}} now thinks with {{brain}}.",
@@ -8004,8 +7980,7 @@ export const en = {
       },
       computer: {
         title: "Where does {{name}} work?",
-        sub: "Where he runs programs and keeps his files.",
-        sub_female: "Where she runs programs and keeps her files.",
+        sub: "Where it runs programs and keeps its files.",
         online: "On",
         offline: "Offline right now",
         browser: "Browser",
@@ -8058,20 +8033,16 @@ export const en = {
       activity: "Activity",
       settings: "Settings",
       more: "More",
-      /** A personal workspace's bar (ADR 0159): the access tab is what it can use; Settings keeps name, look, budget. */
-      accessPersonal: "Can use",
-      settingsPersonal: "Settings",
-      /** A personal workspace's tab with what one person rarely needs. */
+      /** The phone's screen with what a person rarely needs. */
       advanced: "Advanced",
     },
-    /** A personal workspace's Advanced tab: the tabs its bar leaves out, then the hard settings and tools. */
+    /** A personal workspace's Apps tab: the fold over the built-in areas, databases and rules. */
     advanced: {
-      elsewhere: "Activity, files and usage",
       tools: "Tools and rules",
     },
     /** The overview's two lists of rows: how it works, then who it works with. */
     ficha: {
-      with: "Who it works with",
+      with: "Who {{name}} works with",
       computer: "Computer",
     },
     undo: "Undo",
@@ -8184,11 +8155,9 @@ export const en = {
       seeAll: "See all",
       changeAccess: "Change access",
       seeAccess: "See access",
-      who: "Who answers for him",
-      who_female: "Who answers for her",
+      who: "Who answers for it",
       ownerRole: "Owner · gets approvals and budget alerts",
-      where: "Where he works",
-      where_female: "Where she works",
+      where: "Where it works",
       noChannels: "No channels: call @{{handle}} or send a direct message.",
       routines: "Routines",
       nextRun: "next: {{when}}",
@@ -8207,8 +8176,6 @@ export const en = {
       /** Under "Connect another app" in that menu. */
       opensStore: "Opens the app store",
       noAppsTitle: "{{name}} doesn't use any apps yet",
-      noAppsText: "Give him an app and he works in it for you.",
-      noAppsText_female: "Give her an app and she works in it for you.",
       /** The built-in tools' row: how many are on, of how many. */
       builtinCount_zero: "All {{total}} off",
       builtinCount_one: "{{count}} of {{total}} on",
@@ -8472,10 +8439,8 @@ export const en = {
       hidden: "Only admins and {{owner}} see this agent's computer.",
       unavailable: "This server doesn't have computers for agents yet.",
       folders: "Folders on the computer",
-      foldersOwn: "Only uses his own folder.",
-      foldersOwn_female: "Only uses her own folder.",
-      foldersMore: "Besides his own folder, he uses these:",
-      foldersMore_female: "Besides her own folder, she uses these:",
+      foldersOwn: "Only uses its own folder.",
+      foldersMore: "Besides its own folder, it uses these:",
       foldersUnknown: "{{machine}} hasn't reported its allowed folders yet.",
       foldersHidden: "Only admins and whoever connected {{machine}} see its allowed folders.",
       foldersHint: "Allowing another folder happens on the computer itself, by whoever connected it.",
@@ -8746,6 +8711,8 @@ export const en = {
     accessOff: "Turn off: {{app}}",
     /** The agent's review hasn't weighed it yet (ADR 0219): applied or left out in a few seconds. */
     reviewing: "Reviewing…",
+    reviewingBy: "{{name}} is reviewing this",
+    reviewingHint: "In a moment it's applied or left out by itself. You don't need to decide anything.",
     /** Applied by the agent whose review weighed it. */
     appliedByAgent: "Applied by {{name}}",
     /** A lesson for the whole workspace, applied with no agent behind it. */
@@ -8899,8 +8866,6 @@ export const en = {
       doneOwner: "I talk only to {{name}}",
       donePeople: "I talk to the people you picked",
       people: "People and roles",
-      add: "Choose people",
-      addMore: "Add someone else",
       /** Who it answers in "Only {{owner}} talks to…", when that's the person reading. */
       you: "you",
       youCap: "You",
@@ -9306,9 +9271,7 @@ export const en = {
     },
     plans: "With a plan, on a computer",
     planOnlyOwner:
-      "On a plan, {{name}} starts answering only {{owner}}. On {{name}}'s page, {{owner}} can choose whether he answers other people.",
-    planOnlyOwner_female:
-      "On a plan, {{name}} starts answering only {{owner}}. On {{name}}'s page, {{owner}} can choose whether she answers other people.",
+      "On a plan, {{name}} starts answering only {{owner}}. On {{name}}'s page, {{owner}} can choose whether it answers other people.",
     partly: "{{name}} is ready, but part of what you chose wasn't saved. {{reason}}",
     planNotSaved:
       "{{name}} is ready, but {{brain}} couldn't be set up now. Choose it again in Who thinks, on {{name}}'s page.",
@@ -10521,8 +10484,7 @@ export const en = {
       waitingInput: "Has a question",
       stop: "Stop",
       continue: "Ask to continue",
-      resumed: "Asked. {{name}} picks up where he left off.",
-      resumed_female: "Asked. {{name}} picks up where she left off.",
+      resumed: "Asked. {{name}} picks up where it left off.",
       reason: {
         failed: "The last run failed.",
         canceled: "Someone stopped the run.",
@@ -11343,9 +11305,7 @@ export const en = {
     },
     reachWarning: {
       blocked:
-        "This routine won't be able to call <b>{{name}}</b>: only the people who look after him can. The rest of the routine runs as usual.",
-      blocked_female:
-        "This routine won't be able to call <b>{{name}}</b>: only the people who look after her can. The rest of the routine runs as usual.",
+        "This routine won't be able to call <b>{{name}}</b>: only the people who look after it can. The rest of the routine runs as usual.",
     },
     report: {
       always: "Every time",
@@ -11559,8 +11519,7 @@ export const en = {
       codex: "Codex",
       codexText: "Codex codes on the computer.",
       agent: "{{name}} (the agent itself)",
-      agentText: "{{name}} codes straight on the computer, with his own tools.",
-      agentText_female: "{{name}} codes straight on the computer, with her own tools.",
+      agentText: "{{name}} codes straight on the computer, with its own tools.",
     },
     readOnlyNote: "You can read along. To ask for something, ask to take part.",
     items_one: "{{done}} of {{count}} item",
@@ -12011,8 +11970,7 @@ export const en = {
       dm: "DM",
       pickChannel: "Pick a channel",
       dmWith: "DM with {{name}}",
-      homeHint: "The mission gets a thread: that's where {{name}} talks, asks for decisions and shows his work.",
-      homeHint_female: "The mission gets a thread: that's where {{name}} talks, asks for decisions and shows her work.",
+      homeHint: "The mission gets a thread: that's where {{name}} talks, asks for decisions and shows its work.",
       offline: "{{name}} is offline. The plan starts when it's back.",
       start: "Start mission",
       created: "Mission created: {{name}} is putting the plan together.",
@@ -12085,8 +12043,7 @@ export const en = {
         claudeText: "Plans and does it on the computer.",
         codex: "Codex",
         codexText: "Does it on the computer.",
-        agentText: "{{name}} does it, with his own tools.",
-        agentText_female: "{{name}} does it, with her own tools.",
+        agentText: "{{name}} does it, with its own tools.",
         locked: "It can't change once the mission has started.",
         open: "It can change until the mission starts.",
         saved: "Who does the work: {{name}}",
@@ -13280,16 +13237,14 @@ export const en = {
       switch: "Answers other people",
       line: {
         off: "{{name}} answers only you, on your {{plan}}.",
-        on: "{{name}} answers anyone who can talk to him, on your {{plan}}.",
-        on_female: "{{name}} answers anyone who can talk to her, on your {{plan}}.",
+        on: "{{name}} answers anyone who can talk to it, on your {{plan}}.",
         offAll: "They answer only you, on your {{plan}}.",
         onAll: "They answer anyone who can talk to them, on your {{plan}}.",
       },
       /** The same line to an admin, on the plan of the agent's owner. */
       lineOf: {
         off: "{{name}} answers only {{owner}}, on {{owner}}'s {{plan}}.",
-        on: "{{name}} answers anyone who can talk to him, on {{owner}}'s {{plan}}.",
-        on_female: "{{name}} answers anyone who can talk to her, on {{owner}}'s {{plan}}.",
+        on: "{{name}} answers anyone who can talk to it, on {{owner}}'s {{plan}}.",
       },
       plan: {
         own: "{{provider}} plan",
@@ -13487,9 +13442,7 @@ export const en = {
     peopleOnly: "This covers people only.",
     consultable: "Other agents can consult {{name}}",
     consultableHint:
-      "For people not on the list, he answers only the agent that asked, never them directly. Sensitive actions still need approval from the people who look after him.",
-    consultableHint_female:
-      "For people not on the list, she answers only the agent that asked, never them directly. Sensitive actions still need approval from the people who look after her.",
+      "For people not on the list, it answers only the agent that asked, never them directly. Sensitive actions still need approval from the people who look after it.",
     /** Under a narrowed audience: whether it holds for other agents too (`agentsReach`). */
     agents: {
       consulted: "This covers people only. Other agents can still consult {{name}} for anyone not on the list.",
@@ -14725,7 +14678,6 @@ export const en = {
   look: {
     previous: "Previous",
     next: "Next",
-    onHead: "On the head",
     change: "Change look",
     parts: "Look parts",
     use: "Use this look",
@@ -15740,8 +15692,7 @@ export const en = {
     areaText: {
       context: {
         read: "Searches messages, summaries and facts in the channels.",
-        write: "Searches the context and keeps his own notes.",
-        write_female: "Searches the context and keeps her own notes.",
+        write: "Searches the context and keeps its own notes.",
       },
       drive: { read: "Reads Drive files.", write: "Reads, creates, edits, organizes and deletes Drive files." },
       issues: { read: "Reads tasks.", write: "Reads, creates and updates tasks." },
@@ -15758,16 +15709,12 @@ export const en = {
       },
       browser: {
         write:
-          "Browses websites in his own browser, on his computer. Logins are kept per agent. Can also use tabs someone explicitly shares through the extension.",
-        write_female:
-          "Browses websites in her own browser, on her computer. Logins are kept per agent. Can also use tabs someone explicitly shares through the extension.",
+          "Browses websites in its own browser, on its computer. Logins are kept per agent. Can also use tabs someone explicitly shares through the extension.",
       },
       setup: { write: "Offers to connect an AI and creates channels for whoever asked." },
       desktop: {
         write:
-          "Uses any app on his own desktop on his computer, while people watch or take control. Needs Run code too.",
-        write_female:
-          "Uses any app on her own desktop on her computer, while people watch or take control. Needs Run code too.",
+          "Uses any app on its own desktop on its computer, while people watch or take control. Needs Run code too.",
       },
       vault: {
         read: "Sees and uses what the Vault shares with it, without seeing passwords or keys.",
@@ -16615,9 +16562,7 @@ export const en = {
     truncated: "Some accounts have too many repositories to list here: search by name.",
     realTitle: "The repositories are enforced.",
     realText:
-      "Outside the list, {{name}} doesn't download or send code or open PRs. He says so in the chat and shows who can allow it.",
-    realText_female:
-      "Outside the list, {{name}} doesn't download or send code or open PRs. She says so in the chat and shows who can allow it.",
+      "Outside the list, {{name}} doesn't download or send code or open PRs. It says so in the chat and shows who can allow it.",
     allow: "Allow {{repo}}",
     deniedRun: "{{repo}} isn't one of {{name}}'s repositories.",
     added: "{{repo}} joins the list when you save.",
@@ -20092,10 +20037,8 @@ export const en = {
       readOnly: "Only {{name}} and admins change what this computer allows.",
       readOnlyNobody: "Only admins change what this computer allows.",
       agents: "Agents that use this computer",
-      agentFolders: "Uses {{folders}} and his own folder",
-      agentFolders_female: "Uses {{folders}} and her own folder",
-      agentOwnFolder: "Only his own folder",
-      agentOwnFolder_female: "Only her own folder",
+      agentFolders: "Uses {{folders}} and its own folder",
+      agentOwnFolder: "Only its own folder",
     },
     shared: {
       title: "Shared folder",
@@ -22710,7 +22653,6 @@ export const en = {
     agent: {
       title: "{{name}}'s usage",
       empty: "{{name}} hasn't used anything in {{month}} yet.",
-      sentence: "In {{month}}, {{name}} used {{tokens}} tokens: {{parts}}.",
       accountPart: "{{percent}} on the {{account}} account",
       computerPart: "{{percent}} on {{computer}}'s own account",
       sharedPart: "{{percent}} on the account your agents share",
@@ -23266,16 +23208,14 @@ export const en = {
     /** Next to the time on a reply of an agent nobody called. */
     joined: {
       label: "joined in",
-      tip: "Nobody called {{name}}. He joined to help.",
-      tip_female: "Nobody called {{name}}. She joined to help.",
+      tip: "Nobody called {{name}}. It joined to help.",
     },
     work: {
       steps_one: "{{count}} step",
       steps_other: "{{count}} steps",
       failed: "Couldn't load the steps.",
       /** The tool block (one per reply): its name, its closed line once done, a line's open view. */
-      block: "What he did",
-      block_female: "What she did",
+      block: "What it did",
       used_one: "Used {{count}} tool",
       used_other: "Used {{count}} tools",
       times: "×{{count}}",
@@ -24501,8 +24441,7 @@ export const en = {
       removeSite: "Remove {{site}}",
       badSite: "That doesn't look like a site. Use example.com or *.example.com.",
       saveFailed: "Couldn't save. Try again.",
-      signedIn: "{{name}} stays signed in to the sites he enters, on this computer.",
-      signedIn_female: "{{name}} stays signed in to the sites she enters, on this computer.",
+      signedIn: "{{name}} stays signed in to the sites it enters, on this computer.",
     },
     profiles: {
       title: "Browser profiles",
@@ -24545,16 +24484,15 @@ export const en = {
       failed: "That didn't work. Try again.",
       agentChoice: "Which browser profile does {{name}} use?",
       own: "{{name}}'s profile",
-      ownText: "Only his, with the sign-ins he makes",
-      ownText_female: "Only her, with the sign-ins she makes",
+      ownText: "Only for this agent, with the sign-ins it makes",
       default: "Default",
       askMore: "Ask for another profile",
       askHelp: "An admin decides which profiles {{name}} can use.",
       asked: "Request sent to the admins.",
       waiting: "<who/> is using {{profile}}",
       waitingPerson: "{{person}} is using {{profile}}",
-      waitingNext: "<who/> goes on by himself when {{holder}} is done",
-      waitingNext_female: "<who/> goes on by herself when {{holder}} is done",
+      waitingNext: "<who/> goes on by itself when {{holder}} is done",
+      waitingNext_female: "<who/> goes on by itself when {{holder}} is done",
       controlSub: "Browser profile · you're in control · the agents wait",
       controlSubOn: "On {{machine}} · you're in control · the agents wait",
       loginTitle: "Sign in to the {{name}} profile",
@@ -24595,8 +24533,7 @@ export const en = {
       waitingChip: "Waiting for you",
       see: "View",
       stop: "Stop",
-      stopConfirm: "Close {{name}}'s browser now? What he was doing stops here.",
-      stopConfirm_female: "Close {{name}}'s browser now? What she was doing stops here.",
+      stopConfirm: "Close {{name}}'s browser now? What it was doing stops here.",
       stopped: "{{name}}'s browser closed.",
       who: "Who can use it",
       whoHelp: "Turn it on per agent, on each agent's page.",
@@ -25468,8 +25405,7 @@ export const en = {
       offHelp: "Turn on the screens and commands on this computer:",
       /** Whoever connected it turns each switch on with the buttons that follow. */
       offOne: "This computer needs both the screen and commands on.",
-      agent: "{{name}} can't use apps on his screen on {{computer}} yet.",
-      agent_female: "{{name}} can't use apps on her screen on {{computer}} yet.",
+      agent: "{{name}} can't use apps on its screen on {{computer}} yet.",
     },
     /** In control of the browser alone on a computer with a screen, and why the whole computer isn't theirs. */
     browserOnly: {
@@ -26880,7 +26816,7 @@ export const en = {
     agents: {
       iara: {
         role: "Customer service",
-        line: "Answers customers on WhatsApp and email. Calls you when she doesn't know.",
+        line: "Answers customers on WhatsApp and email. Calls you when it doesn't know.",
         routine: "Sum up what was left unanswered",
         task: "Write a reply to this customer message:",
         hello: "Hi, {{first}}. Leave whoever writes on WhatsApp to me.",
@@ -27193,8 +27129,7 @@ export const en = {
         delivery: {
           done: "{{name}}'s first delivery is ready",
           working: "{{name}} is still working",
-          workingLine: "He says so in this conversation when he's done.",
-          workingLine_female: "She says so in this conversation when she's done.",
+          workingLine: "It says so in this conversation when it's done.",
           see: "See the delivery",
           open: "Go to the conversation",
         },

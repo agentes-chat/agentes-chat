@@ -2674,13 +2674,13 @@
       "groupBy": "묶기 기준",
       "by": {
         "sector": "묶기 기준: 부서",
-        "owner": "묶기 기준: 담당자",
+        "owner": "묶기 기준: 소유자",
         "none": "묶지 않기"
       },
       "col": {
         "agent": "에이전트",
         "role": "역할",
-        "owner": "담당자",
+        "owner": "소유자",
         "channels": "있는 곳",
         "now": "지금",
         "menu": "옵션",
@@ -2753,21 +2753,22 @@
       "backupOf": "{{name}} 대리",
       "supervisor": "감독",
       "supervisorOf": "{{name}}의 감독",
+      "setLead": "담당자 지정",
+      "setBackup": "대리 지정",
+      "setSupervisor": "감독 지정",
       "unsupervised_other": "감독이 없는 에이전트 {{count}}명",
       "apply": "적용",
       "supervisorDone_other": "{{sector}}의 에이전트 {{count}}명이 이제 {{name}}에게 보고해요",
       "supervisorCleared_other": "{{sector}}의 에이전트 {{count}}명이 더 이상 감독에게 보고하지 않아요",
       "nobody": "없음",
       "sameName": "같은 이름의 부서가 있어요.",
-      "none": "없음",
       "channels": "채널",
       "routines": "루틴",
       "leads": "{{name}} 담당자",
       "covers": "{{name}} 대리",
       "placeHint": "에이전트를 부서로 끌어다 놓으면 그 부서에 들어가요.",
       "gap": {
-        "noLead": "아직 담당자가 없어요. 이 부서를 맡을 사람을 고르세요.",
-        "noBackup": "대리가 없어요. 담당자가 없을 때 대신할 사람이 없어요."
+        "noLead": "아직 담당자가 없어요. 이 부서를 맡을 사람을 고르세요."
       },
       "emptyTitle": "팀을 분야별로 정리해 보세요",
       "empty": "부서마다 담당자가 있어서 누가 무엇을 맡는지 모두가 알 수 있어요.",
@@ -6318,8 +6319,6 @@
     "budgetHelp": "한도에 도달하면 {{name}}은(는) 멈추고 채널에 알려요. {{ownerNote}}",
     "budgetDefaultChoice": "워크스페이스 기본값({{amount}})",
     "budgetOther": "다른 금액",
-    "budgetDefaultHelp": "비워 두면 워크스페이스 기본값이 적용돼요.",
-    "budgetDefaultHelpAmount": "비워 두면 워크스페이스 기본값({{amount}})이 적용돼요.",
     "budgetInvalid": "0보다 큰 값을 입력하세요.",
     "notFound": "이 에이전트는 존재하지 않거나 보관되었어요.",
     "notFoundTeam": "팀 보기"
@@ -6462,24 +6461,20 @@
     },
     "work": {
       "cell": {
-        "label": "작동 방식",
-        "label_female": "작동 방식",
-        "computer": "작업 위치",
         "brain": "생각하는 AI",
         "brainWith": "{{plan}}(으)로 생각해요",
         "browser": "브라우저",
         "effort": "사고 수준 {{level}}"
       },
       "browser": {
-        "off": "웹사이트를 탐색하지 않아요",
-        "waiting": "웹사이트를 탐색할 예정이에요",
-        "any": "웹사이트를 탐색해요",
-        "only": "일부 웹사이트를 탐색해요"
+        "off": "꺼짐",
+        "waiting": "컴퓨터를 기다리는 중",
+        "any": "모든 사이트",
+        "only": "일부 사이트"
       },
       "offline": "{{computer}}이(가) 오프라인이에요. 돌아오면 {{name}}이(가) 다시 답해요.",
       "open": {
-        "computer": "작업 위치 바꾸기",
-        "computer_female": "작업 위치 바꾸기"
+        "computer": "컴퓨터 변경"
       },
       "saved": {
         "brain": "이제 {{name}}은(는) {{brain}}(으)로 생각해요.",
@@ -6796,16 +6791,13 @@
       "activity": "활동",
       "settings": "설정",
       "more": "더 보기",
-      "accessPersonal": "사용 가능",
-      "settingsPersonal": "설정",
       "advanced": "고급"
     },
     "advanced": {
-      "elsewhere": "활동, 파일, 사용량",
       "tools": "도구와 규칙"
     },
     "ficha": {
-      "with": "함께 일하는 사람",
+      "with": "{{name}}와(과) 함께 일하는 사람",
       "computer": "컴퓨터"
     },
     "undo": "실행 취소",
@@ -6916,7 +6908,6 @@
       "addFromWorkspace": "이 워크스페이스",
       "opensStore": "앱 스토어를 열어요",
       "noAppsTitle": "{{name}}은(는) 아직 앱을 사용하지 않아요",
-      "noAppsText": "앱을 주면 그 앱에서 대신 일해요.",
       "builtinCount_zero": "{{total}}개 모두 꺼짐",
       "builtinCount_other": "{{total}}개 중 {{count}}개 켜짐",
       "builtinChange": "변경",
@@ -7376,6 +7367,8 @@
     "accessOn": "켜기: {{app}}",
     "accessOff": "끄기: {{app}}",
     "reviewing": "검토 중…",
+    "reviewingBy": "{{name}}이(가) 검토하고 있어요",
+    "reviewingHint": "잠시 후 자동으로 적용되거나 제외돼요. 직접 결정할 것은 없어요.",
     "appliedByAgent": "{{name}}이(가) 적용함",
     "appliedByAgent_female": "{{name}}이(가) 적용함",
     "appliedAuto": "자동으로 적용됨",
@@ -7520,8 +7513,6 @@
       "doneOwner": "{{name}}님하고만 대화해요",
       "donePeople": "선택한 사람들과 대화해요",
       "people": "사람과 역할",
-      "add": "사람 선택",
-      "addMore": "다른 사람 추가",
       "you": "나",
       "youCap": "나",
       "ownerHelp": "승인 요청과 알림을 받아요.",
@@ -12916,7 +12907,6 @@
   "look": {
     "previous": "이전",
     "next": "다음",
-    "onHead": "머리 위",
     "change": "모습 바꾸기",
     "parts": "모습 구성 요소",
     "use": "이 모습 사용",
@@ -20398,8 +20388,6 @@
       "title_female": "{{name}}의 사용량",
       "empty": "{{name}}은(는) {{month}}에 아직 아무것도 사용하지 않았어요.",
       "empty_female": "{{name}}은(는) {{month}}에 아직 아무것도 사용하지 않았어요.",
-      "sentence": "{{month}}에 {{name}}이(가) 토큰 {{tokens}}개를 사용했어요: {{parts}}.",
-      "sentence_female": "{{month}}에 {{name}}이(가) 토큰 {{tokens}}개를 사용했어요: {{parts}}.",
       "accountPart": "{{account}} 계정 {{percent}}",
       "computerPart": "{{computer}}의 자체 계정 {{percent}}",
       "sharedPart": "에이전트들이 공유하는 계정 {{percent}}",

@@ -2762,13 +2762,13 @@
       "groupBy": "Gruplama",
       "by": {
         "sector": "Gruplama: departman",
-        "owner": "Gruplama: sorumlu",
+        "owner": "Gruplama: sahip",
         "none": "Gruplama yok"
       },
       "col": {
         "agent": "Ajan",
         "role": "Rol",
-        "owner": "Sorumlu",
+        "owner": "Sahip",
         "channels": "Bulunduğu yer",
         "now": "Şimdi",
         "menu": "Seçenekler",
@@ -2856,6 +2856,9 @@
       "backupOf": "{{name}} yedeği",
       "supervisor": "Yönetici",
       "supervisorOf": "{{name}} yöneticisi",
+      "setLead": "Sorumlu seç",
+      "setBackup": "Yedek seç",
+      "setSupervisor": "Yönetici seç",
       "unsupervised_one": "Yöneticisi olmayan {{count}} ajan",
       "unsupervised_other": "Yöneticisi olmayan {{count}} ajan",
       "apply": "Uygula",
@@ -2865,15 +2868,13 @@
       "supervisorCleared_other": "{{sector}} sektöründen {{count}} ajan artık bir yöneticiye rapor vermiyor",
       "nobody": "Kimse",
       "sameName": "Başka bir departman bu adı taşıyor.",
-      "none": "Yok",
       "channels": "Kanallar",
       "routines": "Rutinler",
       "leads": "{{name}} sorumlusu",
       "covers": "{{name}} yedeği",
       "placeHint": "Bir ajanı oraya koymak için bir departmanın üzerine sürükleyin.",
       "gap": {
-        "noLead": "Henüz sorumlu yok. Bu departmanla kimin ilgileneceğini seçin.",
-        "noBackup": "Yedek yok. Sorumlu yokken kimse onun yerine bakmaz."
+        "noLead": "Henüz sorumlu yok. Bu departmanla kimin ilgileneceğini seçin."
       },
       "emptyTitle": "Ekibi alanlara göre düzenle",
       "empty": "Her departmanın bir sorumlusu olur, böylece herkes kimin neyle ilgilendiğini görür.",
@@ -6566,8 +6567,6 @@
     "budgetHelp": "Sınıra ulaşınca {{name}} durur ve bunu kanalda söyler. {{ownerNote}}",
     "budgetDefaultChoice": "Çalışma alanı varsayılanı ({{amount}})",
     "budgetOther": "Başka tutar",
-    "budgetDefaultHelp": "Boş: çalışma alanı varsayılanı.",
-    "budgetDefaultHelpAmount": "Boş: çalışma alanı varsayılanı ({{amount}}).",
     "budgetInvalid": "Sıfırdan büyük bir değer girin.",
     "notFound": "Bu ajan yok ya da arşivlendi.",
     "notFoundTeam": "Ekibi gör"
@@ -6710,24 +6709,20 @@
     },
     "work": {
       "cell": {
-        "label": "Nasıl çalışır",
-        "label_female": "Nasıl çalışır",
-        "computer": "Çalıştığı yer",
         "brain": "Düşündüğü yapay zeka",
         "brainWith": "{{plan}} ile düşünür",
         "browser": "Tarayıcı",
         "effort": "{{level}} çaba"
       },
       "browser": {
-        "off": "web sitelerinde gezinmez",
-        "waiting": "web sitelerinde gezinecek",
-        "any": "web sitelerinde gezinir",
-        "only": "bazı web sitelerinde gezinir"
+        "off": "Kapalı",
+        "waiting": "Bilgisayar bekleniyor",
+        "any": "Tüm siteler",
+        "only": "Bazı siteler"
       },
       "offline": "{{computer}} çevrimdışı. Geri geldiğinde {{name}} yeniden yanıt verir.",
       "open": {
-        "computer": "Çalıştığı yeri değiştir",
-        "computer_female": "Çalıştığı yeri değiştir"
+        "computer": "Bilgisayarı değiştir"
       },
       "saved": {
         "brain": "{{name}} artık {{brain}} ile düşünüyor.",
@@ -7052,16 +7047,13 @@
       "activity": "Etkinlik",
       "settings": "Ayarlar",
       "more": "Diğer",
-      "accessPersonal": "Kullanabilir",
-      "settingsPersonal": "Ayarlar",
       "advanced": "Gelişmiş"
     },
     "advanced": {
-      "elsewhere": "Etkinlik, dosyalar ve kullanım",
       "tools": "Araçlar ve kurallar"
     },
     "ficha": {
-      "with": "Kimlerle",
+      "with": "{{name}} kimlerle çalışıyor",
       "computer": "Bilgisayar"
     },
     "undo": "Geri al",
@@ -7179,7 +7171,6 @@
       "addFromWorkspace": "Bu çalışma alanında",
       "opensStore": "Uygulama mağazasını açar",
       "noAppsTitle": "{{name}} henüz hiç uygulama kullanmıyor",
-      "noAppsText": "Bir uygulama verin, sizin için orada çalışsın.",
       "builtinCount_zero": "{{total}} aracın tümü kapalı",
       "builtinCount_one": "{{total}} araçtan {{count}} tanesi açık",
       "builtinCount_other": "{{total}} araçtan {{count}} tanesi açık",
@@ -7649,6 +7640,8 @@
     "accessOn": "Aç: {{app}}",
     "accessOff": "Kapat: {{app}}",
     "reviewing": "İnceleniyor…",
+    "reviewingBy": "{{name}} bunu inceliyor",
+    "reviewingHint": "Birazdan kendiliğinden uygulanır ya da dışarıda bırakılır. Karar vermeniz gereken bir şey yok.",
     "appliedByAgent": "{{name}} uyguladı",
     "appliedByAgent_female": "{{name}} uyguladı",
     "appliedAuto": "Otomatik olarak uygulandı",
@@ -7794,8 +7787,6 @@
       "doneOwner": "Yalnızca {{name}} ile konuşuyorum",
       "donePeople": "Seçtiğiniz kişilerle konuşuyorum",
       "people": "Kişiler ve roller",
-      "add": "Kişi seçin",
-      "addMore": "Başka birini ekleyin",
       "you": "siz",
       "youCap": "Siz",
       "ownerHelp": "Onay isteklerini ve uyarıları alır.",
@@ -13368,7 +13359,6 @@
   "look": {
     "previous": "Önceki",
     "next": "Sonraki",
-    "onHead": "Başta",
     "change": "Görünümü değiştir",
     "parts": "Görünüm parçaları",
     "use": "Bu görünümü kullan",
@@ -21032,7 +21022,6 @@
     "agent": {
       "title": "{{name}} kullanımı",
       "empty": "{{name}} {{month}} ayında henüz hiçbir şey kullanmadı.",
-      "sentence": "{{month}} ayında {{name}} {{tokens}} token kullandı: {{parts}}.",
       "accountPart": "{{percent}} {{account}} hesabında",
       "computerPart": "{{percent}} {{computer}} bilgisayarının kendi hesabında",
       "sharedPart": "{{percent}} ajanlarınızın paylaştığı hesapta",

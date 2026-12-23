@@ -590,7 +590,7 @@ describe("Equipe (ADR 0148)", () => {
   };
   const rows = () =>
     [...document.querySelectorAll(".team-table tbody tr.team-table__row")].map(
-      (r) => r.querySelector(".team-who b")?.textContent,
+      (r) => r.querySelector(".ac-mediarow__head b")?.textContent,
     );
 
   test("Lista: each agent with its role, who looks after it, where it is and what it does now", async () => {
@@ -613,8 +613,13 @@ describe("Equipe (ADR 0148)", () => {
     const head = document.querySelector(".ac-pagehead") as HTMLElement;
     // It opens the new agent's dialog over the page (ADR 0164).
     expect(within(head).getByRole("button", { name: "Criar agente" })).toBeTruthy();
-    // So does importing, never Settings.
-    await act(async () => fireEvent.click(within(head).getByRole("button", { name: "Trazer agentes de outro app" })));
+    // So does importing, behind the head's "…", never Settings.
+    const more = head.querySelector('[aria-haspopup="menu"]') as Element;
+    await act(async () => {
+      fireEvent.keyDown(more, { key: "Enter" });
+      fireEvent.keyUp(more, { key: "Enter" });
+    });
+    await act(async () => fireEvent.click(screen().getByRole("menuitem", { name: "Trazer agentes de outro app" })));
     await settle(6);
     const importing = screen().getByRole("dialog", { name: "Trazer agentes de outro app" });
     await act(async () => fireEvent.click(within(importing).getAllByRole("button", { name: "Fechar" })[0] as Element));

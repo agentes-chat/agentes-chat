@@ -444,9 +444,9 @@ export function TeamMap({ team }: { team: Team }) {
           </Link>
         )}
       </div>
-      <p className="team-map__hint muted">
+      <p className="team-map__hint ac-iconline muted">
         <Icon name="arrowRight" size={14} />
-        {t("team.map.hint", { name: look.lodi?.name ?? "" })}
+        <span>{t("team.map.hint", { name: look.lodi?.name ?? "" })}</span>
       </p>
     </section>
   );

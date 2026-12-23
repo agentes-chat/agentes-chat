@@ -182,10 +182,11 @@ describe("the right hand elsewhere", () => {
     expect(card).not.toContain("quando chamado");
   });
 
-  test("its page says it is each person's own and how it works, before its settings", async () => {
+  test("its page says it is each person's own and opens how it works in a dialog", async () => {
     await go(withRightHand(seedState()), `agents/${LODI_ID}`);
     expect(document.querySelector(".page")?.textContent).toContain("O assistente de cada pessoa.");
-    const how = screen().getByRole("region", { name: "Como funciona" });
+    await click(screen().getByRole("button", { name: "Como funciona" }));
+    const how = screen().getByRole("dialog", { name: "Como funciona" });
     expect(how.textContent).toContain("Age como você, sem ir além");
     // Said once on the page: the AI picker and the whole workspace's group below say the rest.
     expect(how.textContent).not.toContain("Pensa com a sua IA");

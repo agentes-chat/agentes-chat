@@ -701,7 +701,7 @@ describe("calls in a conversation", () => {
     state.voiceCalls = fakeVoiceCalls();
     const ada = state.agents.find((a) => a.id === ADA_ID);
     if (ada) ada.cameraScene = "lighthouse";
-    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=settings`, { api: createFakeApi(state) });
+    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=settings&sec=calls`, { api: createFakeApi(state) });
     await settle(8);
     const card = screen().getByRole("group", { name: "Câmera" }).closest(".camera-pick") as HTMLElement;
     // Never every room at once: the one shown and its neighbours draw, the rest hold their place empty.

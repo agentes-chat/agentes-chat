@@ -78,9 +78,34 @@ const view = (name: string, state?: (s: FakeState) => FakeState) =>
   });
 
 export const List: StoryObj = screen(TEAM, { state: (s) => withSectors(s) });
+/** The people, from the switch at the toolbar's start. */
+export const People: StoryObj = screen(TEAM, {
+  state: (s) => withSectors(s),
+  play: async () => {
+    await userEvent.click(await body().findByRole("radio", { name: /^People/ }, { timeout: 5000 }));
+    await body().findByRole("columnheader", { name: "Looks after" }, { timeout: 5000 });
+  },
+});
 export const OrgChart: StoryObj = view("Org chart", withSectors);
 export const ChannelMap: StoryObj = view("Map", withSectors);
 export const Departments: StoryObj = view("Departments", withSectors);
+/** Everything a department can have: its lead and substitute, its agents, channels and routines. */
+export const DepartmentsFilled: StoryObj = view("Departments", (s) => {
+  const state = withSectors(s);
+  state.agentGroups = state.agentGroups?.map((g) => ({ ...g, leadUserId: "u-walter", backupUserId: "u-joao" }));
+  return state;
+});
+/** Set a lead, pressed: its row comes, to pick who. */
+export const DepartmentsSetLead: StoryObj = screen(TEAM, {
+  state: (s) => withSectors(s),
+  play: async () => {
+    const group = await body().findByRole("radiogroup", { name: "Team view" }, { timeout: 5000 });
+    await userEvent.click(within(group).getByRole("radio", { name: "Departments" }));
+    const [set] = await body().findAllByRole("button", { name: "Set a lead" }, { timeout: 5000 });
+    await userEvent.click(set as HTMLElement);
+    await body().findByRole("combobox", { name: "Lead of Integrations" }, { timeout: 5000 });
+  },
+});
 export const DepartmentsNone: StoryObj = view("Departments");
 export const GovernanceAndUsage: StoryObj = view("Governance and usage");
 
