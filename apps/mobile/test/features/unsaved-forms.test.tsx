@@ -8,7 +8,20 @@ import {
 } from "@agenteschat/client";
 import { type ComponentType, useState } from "react";
 import { notification } from "../../../web/test/fakes/notifications";
-import { ADA_ID, ATLAS_ID, ENG_ID, field, ORG_ID, phone, press, seedState, show, swipeBack, type } from "../render";
+import {
+  ADA_ID,
+  ATLAS_ID,
+  ENG_ID,
+  field,
+  ORG_ID,
+  phone,
+  press,
+  pressable,
+  seedState,
+  show,
+  swipeBack,
+  type,
+} from "../render";
 
 const { QuestionScreen } = await import("../../src/features/activity/QuestionScreen");
 const { AgentEditScreen } = await import("../../src/features/agents/AgentEditScreen");
@@ -51,6 +64,8 @@ const login = {
   uses: [],
   can: { edit: true, delete: true },
 } as unknown as VaultItemDetail;
+
+const reconnected = { id: "c1", kind: "passwords", name: "Passwords", scope: "team", label: "", config: {} };
 
 const passwords = {
   kind: "passwords",
@@ -96,12 +111,18 @@ const open = async (Screen: ComponentType) => {
       const own = machine as unknown as Machine;
       api.machines = { ...api.machines, list: async () => [own], rename: async () => own };
       api.vault = {
-        overview: async () => ({ items: [login], connections: [], sources: [passwords], canManageTeam: true }),
+        overview: async () => ({
+          items: [login],
+          connections: [reconnected],
+          sources: [passwords],
+          canManageTeam: true,
+        }),
         item: async () => login,
         create: async () => login,
         update: async () => login,
         remove: async () => {},
         connect: async () => ({ id: "c1", scope: "team", access: login.access }),
+        updateConnection: async () => reconnected,
       } as unknown as NonNullable<typeof api.vault>;
       api.questions = { ...api.questions, answer: async () => ({ id: "q1" }) } as unknown as typeof api.questions;
       api.code = {
@@ -124,6 +145,8 @@ const writeSkill = async () => {
   await type(/When to use/, "On Fridays.");
   await type("Instructions (Markdown)", "Only what changed.");
 };
+
+const writeOnlyItsText = () => press("Write").then(() => type("Instructions (Markdown)", "Only what changed."));
 
 const suggest = async () => {
   await type("Email", "nina@example.com");
@@ -151,6 +174,7 @@ const FORMS: [string, ComponentType, () => Promise<void>, string?][] = [
   ["a .env pasted for the Vault", () => <VaultEnvScreen scope="personal" />, () => type(/paste/, "API_KEY=made-up")],
   ["a skill's text", ReportSkill, () => press("Edit").then(() => type("Text", "Only what changed."))],
   ["a new skill, written by hand", InstallSkillScreen, writeSkill, "Install"],
+  ["a new skill with only its text", InstallSkillScreen, writeOnlyItsText],
   [
     "how a new agent works",
     () => <SetupStepScreen agentId={ATLAS_ID} step="how" />,
@@ -160,6 +184,7 @@ const FORMS: [string, ComponentType, () => Promise<void>, string?][] = [
   ["the answer to an agent's question", () => <QuestionScreen id="q1" />, () => type("Reply", "Blue"), "Send"],
   ["what a coding session starts on", NewCodingScreen, () => type("What to do", "Fix the cart"), "Start"],
   ["a person suggested", SuggestPersonScreen, suggest, "Send"],
+  ["a suggestion with only who they are", SuggestPersonScreen, () => type(/^Who they are/, "She runs sales")],
   ["an AI provider of one's own", () => <EndpointForm orgId={ORG_ID} onDone={() => {}} />, () => type("Name", "Lab")],
   ["a password app's token", () => <VaultConnectScreen kind="passwords" />, () => type("Token", "made-up"), "Connect"],
   ["a new task", NewIssueForm, () => type("Title", "Ship it"), "Create"],
@@ -224,14 +249,37 @@ test("a Vault item deleted leaves without asking about the name typed on it", as
   expect(phone.back).toBe(1);
 });
 
-test("feedback half written is there again when its sheet, flicked away, is opened again, and gone once sent", async () => {
+test("an AI provider of one's own, saved: its models' tests are on screen, with nothing left to discard", async () => {
+  await open(() => <EndpointForm orgId={ORG_ID} onDone={() => {}} />);
+  await type("Name", "Lab");
+  await type("Address", "https://ai.example.com/v1");
+  await type("Add a model", "lab-1");
+  await press("Add");
+  await press("Save and test");
+  expect(pressable("Done")).not.toBeNull();
+  await swipeBack();
+  expect(phone.back).toBe(1);
+});
+
+test("a password app connected again leaves and asks nothing", async () => {
+  await open(() => <VaultConnectScreen kind="passwords" connectionId="c1" />);
+  await type("Token", "made-up");
+  await press("Save");
+  expect(phone.back).toBe(1);
+});
+
+test("feedback half written is there again for who wrote it when its sheet, flicked away, is opened again, and gone once sent", async () => {
   const { state } = await open(FeedbackSheet);
   await type(/./, "The list jumps");
+  const other = seedState();
+  Object.assign(other.me?.user ?? {}, { id: "u-someone-else" });
+  await show(<FeedbackSheet />, { state: other });
+  expect(field(/./).value).toBe("");
   await show(<FeedbackSheet />, { state });
-  expect((field(/./) as HTMLTextAreaElement).value).toBe("The list jumps");
+  expect(field(/./).value).toBe("The list jumps");
   await press("Send");
   await show(<FeedbackSheet />, { state });
-  expect((field(/./) as HTMLTextAreaElement).value).toBe("");
+  expect(field(/./).value).toBe("");
 });
 
 test("a personal workspace's sentence about its person is asked about too, and saved leaves", async () => {
