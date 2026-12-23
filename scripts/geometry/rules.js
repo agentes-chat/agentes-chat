@@ -1128,7 +1128,22 @@
         return false;
       };
       const presses = [...document.querySelectorAll(".ac-btn, .ac-more")].filter(seen);
-      const boxes = presses.map((el) => el.getBoundingClientRect());
+      // What of it shows: a button scrolled out of a dialog's body stands under the foot's, and nobody can press it.
+      const boxes = presses.map((el) => {
+        const r = el.getBoundingClientRect();
+        const box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+        for (const { edges, x, y } of clipsOf(el)) {
+          if (x) {
+            box.left = Math.max(box.left, edges.left);
+            box.right = Math.min(box.right, edges.right);
+          }
+          if (y) {
+            box.top = Math.max(box.top, edges.top);
+            box.bottom = Math.min(box.bottom, edges.bottom);
+          }
+        }
+        return box;
+      });
       for (let i = 0; i < presses.length; i++) {
         for (let j = i + 1; j < presses.length; j++) {
           const over = Math.min(

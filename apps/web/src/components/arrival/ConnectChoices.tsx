@@ -74,7 +74,6 @@ export function ConnectChoices({
           FREE_PLAN,
           <ProviderLogo id={planMark(FREE_PLAN)} size="xs" off={dims(FREE_PLAN)} />,
           t("arrival.connect.free"),
-          t("connectAi.own.free"),
         ),
       ]}
     />

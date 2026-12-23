@@ -809,7 +809,12 @@ function TaskRow({
         <RowName
           title={title}
           sub={sub}
-          state={status(task, stopping)[0]}
+          state={
+            <>
+              {look === "flat" && <TaskMark task={task} besideFace />}
+              {status(task, stopping)[0]}
+            </>
+          }
           tip={[sub, ...status(task, stopping)].filter(Boolean)}
           aria-pressed={selected}
           onClick={onSelect}
@@ -817,8 +822,6 @@ function TaskRow({
       </span>
       <span className="tm-cell tm-cell--state">
         <TaskStateChip task={task} stopping={stopping} line />
-        {/* Its face leads the row: with no room for the columns, how it stands is this mark (at work, the face). */}
-        {look === "flat" && <TaskMark task={task} besideFace />}
       </span>
       <span className="tm-cell tm-cell--use">
         <UsingNow task={task} line />
@@ -937,7 +940,12 @@ function AgentRow({
         </OpensAgent>
         <RowName
           title={name}
-          state={!working && group.waiting > 0 ? t("taskManager.waiting", { count: group.waiting }) : status(lead)[0]}
+          state={
+            <>
+              <TaskMark task={lead} besideFace />
+              {!working && group.waiting > 0 ? t("taskManager.waiting", { count: group.waiting }) : status(lead)[0]}
+            </>
+          }
           tip={[count, ...status(lead)]}
           aria-expanded={open}
           aria-label={t("taskManager.toggleAgent", { name })}
@@ -947,10 +955,7 @@ function AgentRow({
           {group.tasks.length}
         </CountChip>
       </span>
-      <span className="tm-cell tm-cell--state">
-        {state}
-        <TaskMark task={lead} besideFace />
-      </span>
+      <span className="tm-cell tm-cell--state">{state}</span>
       <span className="tm-cell tm-cell--use">
         <ProgramStack tasks={group.tasks} />
       </span>
