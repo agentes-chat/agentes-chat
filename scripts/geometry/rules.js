@@ -232,7 +232,7 @@
   };
   /**
    * The solid colours that may be behind the words of `el`: every tint from them down to the first opaque ground, laid
-   * over it. Null when a picture, a canvas or a blur is in between.
+   * over it. Null when a picture, a canvas, a blur or a ground of a pseudo-element's own is in between.
    */
   const groundsOf = (el) => {
     const tints = [];
@@ -240,6 +240,18 @@
       const s = style(p);
       if (s.backdropFilter !== "none" && s.backdropFilter) return null;
       if (/url\(|image-set|cross-fade/.test(s.backgroundImage)) return null;
+      // A ground a box draws in its own ::before or ::after (a widget's look) isn't its background.
+      if (
+        ["::before", "::after"].some((pseudo) => {
+          const b = getComputedStyle(p, pseudo);
+          return (
+            b.content !== "none" &&
+            b.position === "absolute" &&
+            (b.backgroundImage !== "none" || painted(b.backgroundColor))
+          );
+        })
+      )
+        return null;
       if (
         p !== el &&
         [...p.children].some(
@@ -3448,6 +3460,8 @@
         if (!grounds || !a) continue;
         let shown = a;
         for (let p = el; p !== document.documentElement; p = p.parentElement) shown *= Number(style(p).opacity);
+        // Out of sight until the pointer is on its row: read when it shows.
+        if (shown < 0.05) continue;
         const ratio = Math.max(...grounds.map((ground) => ratioOf(over([r, g, b, shown], ground), ground)));
         const want = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5;
         if (ratio < want - 0.05)
