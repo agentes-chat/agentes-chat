@@ -20,14 +20,12 @@ import {
   type AgentScope,
   ALL_AGENTS,
   DISK_PARTS_MS,
-  type DiskParts,
   isAccountId,
   isAccountKind,
   isOsPermission,
   LOAD_SAMPLE_MS,
   MACHINE_PROTOCOL_VERSION,
   type MachineAgent,
-  type MachineEgress,
   type MachineOs,
   type MachineReplies,
   type MachineRequest,
@@ -151,7 +149,7 @@ import {
 import { type ConnectionOutcome, type Dial, RunnerConnection } from "./connection";
 import { DesktopManager } from "./desktop";
 import { DesktopSessions, type DesktopUser, runnerUser, systemDesktopUser } from "./desktop-session";
-import { agentsDisk, diskLayout, keepDiskParts, keptDiskParts, measureDiskParts } from "./disk-parts";
+import { agentsDisk, type DiskMeasure, diskLayout, keepDiskParts, keptDiskParts, measureDiskParts } from "./disk-parts";
 import { EgressObservation, probeEgress } from "./egress";
 import {
   EGRESS_RELAY_SOCKET,
@@ -479,6 +477,8 @@ export interface DaemonOptions {
   executors?: () => RunnerInfo["executors"];
   /** App mode: takes the login shell's PATH again before "Check again" looks for the coding CLIs. */
   refreshPath?: () => void;
+  /** Tests: this computer's model and kind of box, and when they land. */
+  device?: () => Promise<MachineDevice>;
   /** Tests: how the coding CLIs' looks run (the background cache stays real). */
   executorRun?: ExecutorRun;
   /** Tests (system mode): how a CLI's `--version` runs as the agents (`agentsReach`). */
@@ -565,8 +565,8 @@ export class RunnerDaemon implements RequestObserver {
   private refused: { token: string; reason: ConnectionOutcome["reason"] } | null = null;
   private agents: MachineAgent[] = [];
   private egress = new EgressObservation();
-  /** The address every start page was last written with; undefined after a write that failed. */
-  private startPagesEgress: MachineEgress | null | undefined = null;
+  /** The start pages couldn't be written: the next look at the network tries again. */
+  private startPagesFailed = false;
   private probingEgress = false;
   /** The agent and network last looked through, and the regular looks passed over since (`EGRESS_IDLE_SKIPS`). */
   private egressLook = { through: "", skipped: 0 };
@@ -614,8 +614,8 @@ export class RunnerDaemon implements RequestObserver {
   /** The computer's shared folder (ADR 0115) once the session made it, and its last measured size. */
   private shared: string | null = null;
   private sharedGb: number | undefined;
-  /** What takes the workspace disk by kind (`disk-parts.ts`), once measured or kept from before a restart. */
-  private diskParts: DiskParts | null = null;
+  /** What takes the workspace disk by kind and by agent (`disk-parts.ts`), once measured or kept from before a restart. */
+  private diskParts: DiskMeasure | null = null;
   private measuringDisk = false;
   /** System mode's folder (real path) and group, for `shareFiles`; null elsewhere. */
   private sharedGroup: Required<SharedSpec> | null = null;
@@ -714,9 +714,11 @@ export class RunnerDaemon implements RequestObserver {
   private readonly specs = cpuAndSystem();
   /**
    * `hello.size.model` and `formFactor`, read once in the background (Windows' answer takes seconds): a hello sent
-   * before it lands says neither, and the server keeps what an earlier one said.
+   * before it lands says neither, the server keeps what an earlier one said, and `sayDevice` tells it after.
    */
   private device: MachineDevice | null = null;
+  /** `device` as this session's server last heard it. */
+  private toldDevice = "{}";
 
   constructor(private readonly opts: DaemonOptions) {
     this.uidNetworks = new AgentNetworks({}, readNetworkPins(opts.home));
@@ -1119,9 +1121,10 @@ export class RunnerDaemon implements RequestObserver {
   start() {
     if (this.booted) return;
     this.booted = true;
-    void machineDevice().then((d) => {
+    void (this.opts.device ?? machineDevice)().then((d) => {
       this.device = d;
       this.queueStatus();
+      this.sayDevice();
     });
     this.agents = readAgents(this.opts.home);
     this.logo = readCachedLogo(this.opts.home);
@@ -1184,7 +1187,7 @@ export class RunnerDaemon implements RequestObserver {
             this.load.add(l && oomKills !== undefined ? { ...l, oomKills } : l, undefined, {
               ...diskFigures(d),
               ...(this.sharedGb === undefined ? {} : { sharedGb: this.sharedGb }),
-              ...(this.diskParts ? { diskParts: this.diskParts } : {}),
+              ...(this.diskParts ? { diskParts: this.diskParts.parts, diskAgents: this.diskParts.agents } : {}),
               ...(this.stored?.mode === "system" && process.platform === "linux"
                 ? { agentTmpRamGb: Math.round((agentTmpMemoryBytes() / 2 ** 30) * 10) / 10 }
                 : {}),
@@ -2181,6 +2184,7 @@ export class RunnerDaemon implements RequestObserver {
         this.permissionNeeds.start();
         this.syncLogo(config);
         this.executorsChanged();
+        this.sayDevice();
         const accounts = this.accounts.snapshot();
         const usage = this.ownUsage();
         if (accounts && JSON.stringify([accounts, usage]) !== told) {
@@ -2478,14 +2482,14 @@ export class RunnerDaemon implements RequestObserver {
       if (this.session === session && generation === this.egressGeneration) {
         const egress = this.egress.current;
         if (egress && egress !== before) session.connection.send({ type: "pong", at: this.now(), egress });
-        if (egress !== this.startPagesEgress) this.updateStartPages();
+        if (this.startPagesFailed) this.updateStartPages();
       } else if (this.session && !this.stopped) void this.sampleEgress();
     }
   }
 
   private startPageData(agentId: string): StartPageData {
     const { locale, look, accent } = this.agents.find((a) => a.id === agentId) ?? {};
-    return { locale, look, accent, egress: this.egress.current };
+    return { locale, look, accent };
   }
 
   private updateStartPages() {
@@ -2497,9 +2501,9 @@ export class RunnerDaemon implements RequestObserver {
           if (agent) prepareSystemStartPage(user, agent, this.startPageData(agent.id));
         }
       } else this.session.browser.updateStartPages();
-      this.startPagesEgress = this.egress.current;
+      this.startPagesFailed = false;
     } catch {
-      this.startPagesEgress = undefined;
+      this.startPagesFailed = true;
       this.opts.log("Could not update the browser start page");
     }
   }
@@ -2629,7 +2633,7 @@ export class RunnerDaemon implements RequestObserver {
     if (kept) this.diskParts ??= keptDiskParts(this.opts.home, DISK_PARTS_MS);
     if (kept && this.diskParts) return;
     this.measuringDisk = true;
-    void measureDiskParts(diskLayout(workspace))
+    void measureDiskParts(diskLayout(workspace, readAgentUsers(this.opts.home)))
       .then((parts) => {
         if (!parts) return;
         this.diskParts = parts;
@@ -2692,6 +2696,8 @@ export class RunnerDaemon implements RequestObserver {
   /** What `hello` says (asked again on each connection). */
   private info(workspaceReal: string): RunnerInfo {
     const access = this.access();
+    const device = this.deviceSaid();
+    this.toldDevice = JSON.stringify(device);
     return {
       version: RUNNER_VERSION,
       protocol: MACHINE_PROTOCOL_VERSION,
@@ -2706,8 +2712,7 @@ export class RunnerDaemon implements RequestObserver {
       size: {
         ...machineSize(agentsDisk(workspaceReal, this.stored?.mode === "system")),
         ...this.specs,
-        ...(this.device?.model ? { model: this.device.model } : {}),
-        ...(this.device?.formFactor ? { formFactor: this.device.formFactor } : {}),
+        ...device,
         maxTasks: this.taskLimit(this.stored),
         ...this.taskRoom(),
       },
@@ -2715,6 +2720,20 @@ export class RunnerDaemon implements RequestObserver {
       ...(this.accounts.authEgressGroup() ? { authEgressGroup: true as const } : {}),
       ...(this.stored?.managedBy === "desktop" ? { app: true as const } : {}),
     };
+  }
+
+  /** What is known of its model and kind of box. */
+  private deviceSaid() {
+    const { model, formFactor } = this.device ?? {};
+    return { ...(model ? { model } : {}), ...(formFactor ? { formFactor } : {}) };
+  }
+
+  /** Read after `hello`: the server hears it now, or with `welcome` when it landed between the two. */
+  private sayDevice() {
+    const device = this.deviceSaid();
+    const said = JSON.stringify(device);
+    if (said === "{}" || said === this.toldDevice) return;
+    if (this.send({ type: "runner.state", paused: this.pauseState(), device })) this.toldDevice = said;
   }
 
   /** The computer's own sign-ins' usage, when anything is known (`hello`, `accounts.changed`). */

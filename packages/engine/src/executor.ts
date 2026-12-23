@@ -107,6 +107,7 @@ import {
   forgetModelLimit,
   forgetPlanLimit,
   type ModelScope,
+  movedSession,
   NO_AI_CODES,
   NO_INTERNET_CODES,
   noteAnswered,
@@ -139,12 +140,12 @@ import {
 import { splitLastQuestion } from "./brakes";
 import { takeBrowserRun } from "./browser/pictures";
 import { agentBrowserProfiles } from "./browser/profiles";
-import { browserPlacePrompt, browsersPrompt } from "./browser/tools";
-import { BROWSER_SCOPE } from "./browser/types";
+import { browserPlacePrompt, browsersPrompt, forgetMovedBrowser } from "./browser/tools";
+import { BROWSER_SCOPE, PERSONAL_BROWSER } from "./browser/types";
 import { tellBudgetPause } from "./budget-pause";
 import { resolveEarlierBudgetPaused } from "./budget-paused-rows";
 import { typingLogFor, waitWhileTyping } from "./burst";
-import { type CallsEngine, callHears, saidWhole, spokenRunEnded } from "./calls/bridge";
+import { type CallsEngine, callAnswer, spokenRunEnded } from "./calls/bridge";
 import { callOfRun } from "./calls/tools";
 import {
   isShutdown,
@@ -157,7 +158,13 @@ import {
   unregisterRunAbort,
   unregisterTurnAbort,
 } from "./cancel";
-import { COMPUTER_SECTIONS_LINE, describeCapabilities, forComputerBrain, withComputerLimit } from "./capabilities";
+import {
+  COMPUTER_SECTIONS_LINE,
+  describeCapabilities,
+  forComputerBrain,
+  PERSONAL_BROWSER_HINT,
+  withComputerLimit,
+} from "./capabilities";
 import { CATCH_UP_AFTER_MS, catchUpText, isCatchUp } from "./catch-up";
 import {
   askCatchUp,
@@ -293,7 +300,7 @@ import { WIDGET_FAILURES } from "./dashboards/types";
 import { publishDelivery } from "./delivery";
 import { personalComputer } from "./devices";
 import { kickParkedWakes } from "./dispatch";
-import { isAgentOnlyDm } from "./dms";
+import { isAgentOnlyDm, personAgentDmKey } from "./dms";
 import {
   BudgetExceededError,
   codedErrorMessage,
@@ -1517,7 +1524,10 @@ export async function executeRun(deps: EngineDeps, runId: string, options: RunJo
     // Words held for a step line no call took (the run ended, failed or paused first) would stay for the process's life.
     takeStepWords(runId);
     const browsed = takeBrowserRun(runId);
-    if (browsed) deps.keepPicture?.(browsed);
+    if (browsed) {
+      deps.keepPicture?.(browsed);
+      await forgetMovedBrowser(deps.db, runId).catch(() => undefined);
+    }
     if (holdsRunReads(runId)) {
       const [row] = await deps.db
         .select({ status: agentRuns.status })
@@ -1837,7 +1847,7 @@ async function executeRunInner(
   // So is work asked out loud in a call, from its first event: a device that missed the delivery's mark still hears it.
   let bg: { background?: true } =
     run.background || run.workId || callAskOf(claimedTrigger?.meta) ? { background: true as const } : {};
-  /** Its answer kept out of the chat for the call to say (`saidWhole`): `finished` hands it to the call. */
+  /** Its answer for the call to say (`callAnswer`), handed over by `finished`. */
   let unsaid: string | null = null;
   if (!askingForRoom) {
     await publishChannelEvent(deps.pubsub, { type: "agent.thinking", ...where, ...bg });
@@ -2780,7 +2790,7 @@ async function executeRunInner(
   /** Woken by a person's first delivery (`first-delivery.ts`): its replies carry `meta.firstDelivery`. */
   const firstDelivery = triggerNotice === "first_delivery";
   // Work asked out loud in a call: the call shows it at work (its tile) and hears its answer, so it holds no working
-  // row in the conversation, and the chat gets only what can't be said (`saidWhole`).
+  // row in the conversation, and the chat gets only what can't be said (`callAnswer`).
   const callAsk = callAskOf(triggerMessage?.meta);
   if (
     !ctx.confidential &&
@@ -3289,6 +3299,14 @@ async function executeRunInner(
             : "",
           granted.some((t) => t.name === "browser_open")
             ? browserPlacePrompt(db, agent.browserMachineId ?? agent.machineId).catch(() => "")
+            : "",
+          // A person's own message in their DM with it, and none of their browsers is its to use.
+          granted.some((t) => t.name === "browser_open") &&
+          !granted.some((t) => t.name === PERSONAL_BROWSER) &&
+          triggerMessage?.authorType === "person" &&
+          channelRow?.kind === "dm" &&
+          channelRow.dmKey === personAgentDmKey(triggerMessage.authorUserId ?? "", agent.id)
+            ? PERSONAL_BROWSER_HINT
             : "",
         ]).then((parts) => parts.filter(Boolean).join(" ")),
         // Listed in every run of the agent (`EVERY_TOOL`): the prompt speaks of them only where they apply.
@@ -4972,8 +4990,9 @@ async function executeRunInner(
   /** Accounts this claim thought with or was refused on: each at most once (a park with a timer separates claims). */
   const triedThisClaim = new Set<string>();
   /**
-   * At its plan's limit the run goes on with the next account of the workspace's order (ADR 0041 §6), in a fresh
-   * session there with the conversation so far, quietly: the reply goes on, so no line in the chat, which would also
+   * At its plan's limit the run goes on with the next account of the workspace's order (ADR 0041 §6), in the
+   * conversation's recent session there while the run did nothing yet (`movedSession`), else in a fresh one with the
+   * conversation so far, quietly: the reply goes on, so no line in the chat, which would also
    * end the run's working row in the apps (a message of the run reads as its reply). The run's details and Atividade
    * show it (`Transcript.accountSwitch`). Never a turn parked as cut (`turnStaysOnItsComputer`: its session finishes
    * it), nor a spilled run; a turn the plan cuts in this claim asks here before it parks, its calls kept in
@@ -4996,7 +5015,17 @@ async function executeRunInner(
     triedThisClaim.add(homeId);
     const tried = [...triedThisClaim];
     const person = isRightHand(agent) ? await rightHandPerson(db, agent, run) : null;
+    const kind = plan.kind;
+    // What the run already did is only in the session it leaves: a fresh one is told of it (`noteMoved`).
+    const started = run.turns > 0 || (await doneInRun()).length > 0;
     const next = await nextAccountPlan(deps, await planAgent(), plan, tried, {
+      session: async (machineId, accountId) =>
+        started
+          ? null
+          : movedSession(db, agent, run, kind, replyThreadId ?? run.channelId, machineId, accountId, {
+              fresh: Boolean(viaRoutine),
+              ...(t.promptKey ? { promptKey: t.promptKey } : {}),
+            }),
       ...(room ? { room } : {}),
       // Already going on into its owner's paid usage: only a free account is worth a move.
       ...(cause === "extra" ? { free: true } : {}),
@@ -5022,7 +5051,8 @@ async function executeRunInner(
         ...(next.lentBy ? { lentBy: next.lentBy } : {}),
         tried: [...tried, toId],
       };
-    t.freshSession = next.plan.session.id;
+    if (next.plan.session.resume) delete t.freshSession;
+    else t.freshSession = next.plan.session.id;
     await noteMoved();
     later(() => addRunStep(db, run, "context", { accountMove: t.accountMove }));
     await deferred;
@@ -8698,29 +8728,31 @@ async function executeRunInner(
         // Long work (ADR 0121): its report goes home, where it was asked, as a reply that notifies; one found stuck
         // twice didn't finish.
         const home = workEnd(t.stuck?.endAt !== undefined ? "run.stuck" : undefined);
-        // Asked out loud in a call that still hears it: an answer said whole stays out of the chat (`saidWhole`).
-        // One that made changes (their receipts), saved files or memory, or stopped short, is posted for what it shows.
-        unsaid =
-          text &&
-          callAsk &&
-          !ctx.confidential &&
-          t.stuck?.endAt === undefined &&
-          !(t.artifacts ?? []).length &&
-          !(t.memoryUpdates ?? []).length &&
-          saidWhole(text, {}) &&
-          !(await hasUnpostedReceipts(tx, run)) &&
-          (await callHears(tx, callAsk.callId, run.agentId))
-            ? text
-            : null;
-        const message =
-          text && !unsaid
-            ? await post(
-                tx,
-                await workThread(tx),
+        // Asked out loud in a call that still hears it: what is said stays out of the chat (`callAnswer`). One that
+        // made changes (their receipts), saved files or memory, or stopped short, is posted for what it shows.
+        const answer =
+          text && callAsk
+            ? await callAnswer(tx, {
+                callId: callAsk.callId,
+                agentId: run.agentId,
                 text,
-                withFallback(t, withCode({ ...takeMemoryUpdates(t), ...home }, code)),
-              )
-            : null;
+                confidential: ctx.confidential === true,
+                keep:
+                  t.stuck?.endAt !== undefined ||
+                  (t.artifacts ?? []).length > 0 ||
+                  (t.memoryUpdates ?? []).length > 0 ||
+                  (await hasUnpostedReceipts(tx, run)),
+              })
+            : { say: null, post: text };
+        unsaid = answer.say;
+        const message = answer.post
+          ? await post(
+              tx,
+              await workThread(tx),
+              answer.post,
+              withFallback(t, withCode({ ...takeMemoryUpdates(t), ...home }, code)),
+            )
+          : null;
         t.postedUpTo = t.messages.length;
         if (message) t.postedCount++;
         if (message) {
