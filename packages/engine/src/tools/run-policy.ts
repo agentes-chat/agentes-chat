@@ -101,7 +101,8 @@ export type InternalArea =
   | "desktop"
   | "dashboards"
   | "vault"
-  | "skills";
+  | "skills"
+  | "meetings";
 
 /** How much an agent asks before acting (`agents.approvals_level`, ADR 0173). */
 export const APPROVALS_LEVELS = ["always", "risky", "never"] as const;
@@ -210,6 +211,8 @@ const HERE = new Set([
   "offer_answers",
   "follow_up",
   "cancel_follow_up",
+  // Ends the outside meeting sent from this conversation.
+  "leave_meeting",
   // Lets another agent's wait here go, with a note here (`parked-asks.ts`).
   "release_waiting_agent",
 ]);
@@ -328,6 +331,8 @@ const INTERNAL_BY_NAME: Readonly<Record<string, InternalArea>> = {
   share_dashboard: "dashboards",
   // Its scope only says the agent may read the file: this sends it to an app.
   send_file_to_url: "drive",
+  // Whose words the link came in decides whether it asks (`meeting-tools.ts`).
+  join_meeting: "meetings",
 };
 
 /** Built-in scopes of internal changes (`issues:write` → issues…). */

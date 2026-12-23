@@ -8,7 +8,7 @@ import { clockOf } from "../format";
 import { type RunRef, toolMachineId } from "../right-hand-seats";
 import type { ToolContext, ToolDefinition, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
-import { CALL_SCREEN_OFF_JOB, setScreenBy } from "./calls";
+import { CALL_SCREEN_OFF_JOB, outsideMeetingOf, setScreenBy } from "./calls";
 import { callChannel, callTranscript, markedLine } from "./recap";
 
 const { agents, agentRuns, calls, callParticipants, messages } = schema;
@@ -264,7 +264,9 @@ export function createCallVoiceToolSource(voice: Pick<VoiceService, "voices" | "
   return {
     name: "call-voice",
     async tools(ctx) {
-      return (await liveCallOf(ctx.db, ctx.orgId, ctx.agentId, { channelId: ctx.channelId })) ? [tool, share] : [];
+      const live = await liveCallOf(ctx.db, ctx.orgId, ctx.agentId, { channelId: ctx.channelId });
+      // In an outside meeting neither its voice nor its computer's screen is the workspace's to change.
+      return live && !(await outsideMeetingOf(ctx.db, { id: live.id, orgId: ctx.orgId })) ? [tool, share] : [];
     },
   };
 }

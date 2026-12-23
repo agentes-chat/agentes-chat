@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { meetingLink } from "../src/meeting-link";
+import { meetingLink, meetingLinksIn } from "../src/meeting-link";
 
 test("a Meet, Teams or Zoom meeting is known by its host and path", () => {
   const is = (raw: string) => meetingLink(raw)?.platform ?? null;
@@ -7,6 +7,7 @@ test("a Meet, Teams or Zoom meeting is known by its host and path", () => {
   expect(is(" meet.google.com/abc-defg-hij ")).toBe("meet");
   expect(is("https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0?context=%7b%7d")).toBe("teams");
   expect(is("https://teams.live.com/meet/9312345678901?p=abc")).toBe("teams");
+  expect(is("https://teams.cloud.microsoft/meet/9312345678901?p=abc")).toBe("teams");
   expect(is("https://us02web.zoom.us/j/81234567890?pwd=abc")).toBe("zoom");
 });
 
@@ -45,4 +46,19 @@ test("two addresses of one meeting have one key, whatever passcode they carry", 
     key("https://teams.microsoft.com/l/meetup-join/19:meeting_x@thread.v2/0"),
   );
   expect(key("https://meet.google.com/abc-defg-hij")).not.toBe(key("https://meet.google.com/abc-defg-hik"));
+});
+
+test("the meetings a text holds, however it is written, but not the ones it quotes", () => {
+  const held = (text: string) => meetingLinksIn(text).map((l) => l.key);
+  const key = "meet:/abc-defg-hij";
+  for (const text of [
+    "https://meet.google.com/abc-defg-hij",
+    "join **https://meet.google.com/abc-defg-hij**.",
+    "at 3: meet.google.com/abc-defg-hij, ok?",
+    "[the call](https://meet.google.com/abc-defg-hij?authuser=1)",
+    "<https://meet.google.com/abc-defg-hij>",
+  ])
+    expect([text, held(text)]).toEqual([text, [key]]);
+  expect(held("> https://meet.google.com/abc-defg-hij\nwhat is this?")).toEqual([]);
+  expect(held("no link here, https://example.com")).toEqual([]);
 });

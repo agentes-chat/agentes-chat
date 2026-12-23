@@ -85,10 +85,7 @@ export function createVoiceBridgeApp(calls: CallsEngine, token: string, version:
     }),
     async (c) => {
       const { events } = c.req.valid("json");
-      await applyVoiceEvents(
-        calls,
-        events.filter((e) => e.type !== "seat" && e.type !== "seat_speakers") as VoiceEvent[],
-      );
+      await applyVoiceEvents(calls, events.filter((e) => !e.type.startsWith("seat")) as VoiceEvent[]);
       // After what was said: a meeting's end closes its call, which its last words come before.
       for (const event of events) if (event.type === "seat") await applySeatEvent(calls, event);
       // A line's numbers (an agent's voice, model, first audio and playout gaps; the media path's packets, loss,

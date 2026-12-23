@@ -1,21 +1,21 @@
 import { type MediaInput, VoiceServiceError } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import { ConflictError, ForbiddenError, ValidationError } from "../errors";
-import { type CallsDeps, callFor, PERSON_PUBLISH, personName, personSeated } from "./calls";
 import {
+  type CallsDeps,
+  callFor,
   MEETING_NAME,
-  MEETING_PUBLISH,
-  type MeetingRow,
-  type MeetingsEngine,
-  meetingAuth,
   meetingIdentity,
-  meetingJoined,
-  presentedMeeting,
-} from "./meetings";
+  outsideMeetingOf,
+  PERSON_PUBLISH,
+  personName,
+  personSeated,
+} from "./calls";
+import { MEETING_PUBLISH, type MeetingRow, meetingAuth } from "./meetings";
 import { recorderAuth } from "./recordings";
 import type { MediaRequest, MediaResponse } from "./types";
 
-const { callMeetings, callParticipants } = schema;
+const { callParticipants } = schema;
 
 /**
  * One step of a person's media session in an `sfu` call (ADR 0298): checked here (the call is live and the person is
@@ -23,7 +23,7 @@ const { callMeetings, callParticipants } = schema;
  * `call.media_gone`: the service no longer knows the session, so the device opens a new one.
  */
 export async function callMediaStep(
-  deps: CallsDeps & Pick<MeetingsEngine, "meetings">,
+  deps: CallsDeps,
   userId: string,
   orgId: string,
   callId: string,
@@ -40,7 +40,8 @@ export async function callMediaStep(
   const answer = await mediaStep(deps, call, {
     identity: `u:${userId}`,
     name: await personName(deps.db, userId),
-    publish: (await onlyWatches(deps, call, userId)) ? NOTHING : PERSON_PUBLISH,
+    // People from outside would hear the agent answer what is said to it here: a person only watches their meeting.
+    publish: (await outsideMeetingOf(deps.db, call)) ? NOTHING : PERSON_PUBLISH,
     request,
   });
   if (answer.op === "open") await personSeated(deps, call, userId);
@@ -49,40 +50,7 @@ export async function callMediaStep(
 
 const NOTHING = { audio: false, video: false, screen: false } as const;
 
-/**
- * Whether this person only watches the call: it is a meeting with people from outside, who would hear the agent answer
- * what is said to it here. The one person heard is who presents it from their browser: they are in that meeting too.
- */
-async function onlyWatches(
-  deps: CallsDeps & Pick<MeetingsEngine, "meetings">,
-  call: { orgId: string; id: string },
-  userId: string,
-) {
-  if (!deps.meetings) return false;
-  const [meeting] = await deps.db
-    .select({ way: callMeetings.way, byUserId: callMeetings.byUserId })
-    .from(callMeetings)
-    .where(and(eq(callMeetings.orgId, call.orgId), eq(callMeetings.callId, call.id)))
-    .limit(1);
-  return meeting !== undefined && !(meeting.way === "browser" && meeting.byUserId === userId);
-}
-
-/** A step of the meeting's own media session from the browser of who presents it (`browser`). */
-export async function presenterMediaStep(
-  deps: MeetingsEngine,
-  userId: string,
-  orgId: string,
-  meetingId: string,
-  request: MediaRequest,
-): Promise<MediaResponse> {
-  const { meeting, call } = await presentedMeeting(deps, userId, orgId, meetingId);
-  const answer = await meetingStep(deps, call, meeting, request);
-  // Its sound is opened only once the person said the agent is on everyone's screen: from here on it hears them.
-  if (answer.op === "open") await meetingJoined(deps, meeting.id);
-  return answer;
-}
-
-/** A step of the meeting's own media session from a guest's page, opened by its secret (`guest`). */
+/** A step of the meeting's own media session from a guest's page, opened by its secret. */
 export async function guestMediaStep(deps: CallsDeps, token: string, request: MediaRequest): Promise<MediaResponse> {
   const { meeting, call } = await meetingAuth(deps, token);
   return meetingStep(deps, call, meeting, request);

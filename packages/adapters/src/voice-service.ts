@@ -7,33 +7,42 @@
 import { withoutTrailingSlashes } from "./product-analytics";
 
 /** Where a meeting held outside agentes.chat runs. */
-export type MeetingPlatform = "meet" | "teams" | "zoom";
+export type MeetingPlatform = "meet" | "teams";
 
 /**
- * `recording`: whether it can film calls (absent: no). `meetings`: what it offers for a meeting held elsewhere (absent:
- * nothing): `browser`, its agents know they speak to outsiders there (`VoiceAgentJoin.outside`), so a person may present
- * one from their browser; `guest`, the platforms it can seat an agent in as a guest.
+ * `recording`: whether it can film calls (absent: no). `meetings.guest`: the platforms it can seat the right hand on as
+ * a guest now (absent: none).
  */
 export type VoiceServiceConfig = {
   calls: "off" | "on";
   orgs: "all" | string[];
   recording?: "on" | "off";
-  meetings?: { browser: boolean; guest: MeetingPlatform[] };
+  meetings?: { guest: MeetingPlatform[] };
 };
 
 /**
  * What the service needs to seat an agent in an outside meeting as a guest named `name`: the meeting's address, the page
- * it plays into the meeting and that page's secret, and the longest it may stay. `link` and `token` are never logged.
+ * it plays into the meeting and that page's secret, and the longest it may stay. `key` is the same for every address of
+ * one meeting, so two workspaces never seat two there. `link`, `key` and `token` are never logged.
  */
 export type VoiceSeatStart = {
   seatId: string;
   link: string;
+  key: string;
   platform: MeetingPlatform;
   name: string;
   viewUrl: string;
   token: string;
   maxMs: number;
 };
+
+/**
+ * Why the service seats nobody now (its 409's `code`): every seat it has is taken, this workspace's are, its voice time
+ * for the month is used up, or another workspace's agent is in that meeting.
+ */
+export const SEAT_REFUSALS = ["seats_busy", "workspace_busy", "capped", "already_there"] as const;
+/** `off`: not on that platform now (a service too old included). */
+export type SeatAnswer = "starting" | "off" | (typeof SEAT_REFUSALS)[number];
 
 /** What the service needs to film a call: the hidden viewer's page and its secret, and the longest it may run. */
 export type VoiceRecordingStart = { recordingId: string; viewUrl: string; token: string; maxMs: number };
@@ -180,8 +189,8 @@ export interface VoiceService {
   startRecording(orgId: string, callId: string, input: VoiceRecordingStart): Promise<"starting" | "busy" | "off">;
   /** Stops filming and uploads what it has; safe twice. `gone`: it had no such recording. */
   stopRecording(orgId: string, callId: string, recordingId: string): Promise<"stopping" | "gone">;
-  /** Sends an agent to an outside meeting as a guest. `off`: it can't there (a service too old included). */
-  startSeat(orgId: string, callId: string, input: VoiceSeatStart): Promise<"starting" | "busy" | "off">;
+  /** Sends an agent to an outside meeting as a guest, which asks its host to let it in. */
+  startSeat(orgId: string, callId: string, input: VoiceSeatStart): Promise<SeatAnswer>;
   /** The guest leaves the meeting; safe twice. `gone`: it had no such guest. */
   endSeat(orgId: string, callId: string, seatId: string): Promise<"leaving" | "gone">;
   /** A step of a person's media session in an `sfu` call, already checked by core (they are in the call). */
@@ -376,7 +385,10 @@ export function createVoiceService(options: {
     async startSeat(orgId, callId, input) {
       const res = await send("POST", `${call(callId)}/seat`, { orgId, body: input, retry: false });
       if (res.status === 404) return "off";
-      if (res.status === 409) return "busy";
+      if (res.status === 409) {
+        const { code } = ((await res.json().catch(() => null)) ?? {}) as { code?: unknown };
+        return SEAT_REFUSALS.find((c) => c === code) ?? "seats_busy";
+      }
       if (!res.ok) throw new VoiceServiceError(`voice service start seat: ${res.status}`, res.status);
       return "starting";
     },
@@ -432,7 +444,7 @@ export type FakeVoiceService = VoiceService & {
   setRecordingAnswer(answer: "starting" | "busy" | "off"): void;
   recordings: (VoiceRecordingStart & { callId: string; stopped: boolean })[];
   /** What `startSeat` answers from now on. */
-  setSeatAnswer(answer: "starting" | "busy" | "off"): void;
+  setSeatAnswer(answer: SeatAnswer): void;
   seats: (VoiceSeatStart & { callId: string; ended: boolean })[];
   /** Every media step asked for, in order. */
   mediaSteps: { callId: string; identity: string; op: MediaRequest["op"] }[];
@@ -541,7 +553,7 @@ function fakeMedia(room: FakeMediaRoom, input: MediaInput): MediaResponse {
 export function createFakeVoiceService(initial?: Partial<VoiceServiceConfig>): FakeVoiceService {
   let config: VoiceServiceConfig = { calls: "on", orgs: "all", recording: "on", ...initial };
   let recordingAnswer: "starting" | "busy" | "off" = "starting";
-  let seatAnswer: "starting" | "busy" | "off" = "starting";
+  let seatAnswer: SeatAnswer = "starting";
   let answer: Omit<VoiceAgentAnswer, "voiceId"> = { state: "joined", voice: "on" };
   const words: VoiceWord[] = [
     { id: "v1", word: "clear", kind: "feminine" },

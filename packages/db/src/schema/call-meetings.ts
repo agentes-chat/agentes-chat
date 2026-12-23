@@ -1,24 +1,12 @@
 import { sql } from "drizzle-orm";
-import {
-  boolean,
-  check,
-  foreignKey,
-  index,
-  jsonb,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { check, foreignKey, index, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { agents } from "./agents";
 import { users } from "./auth";
 import { calls } from "./calls";
 import { artifacts } from "./storage";
 import { organizations } from "./tenancy";
 
-export type MeetingWay = "browser" | "guest";
-export type MeetingPlatform = "meet" | "teams" | "zoom";
+export type MeetingPlatform = "meet" | "teams";
 export type MeetingState = "starting" | "waiting" | "in" | "ended";
 export type MeetingReason =
   | "not_admitted"
@@ -31,16 +19,17 @@ export type MeetingReason =
   | "meeting_ended"
   | "asked_to_leave"
   | "alone"
+  | "quiet"
   | "time_limit"
   | "lost"
   | "page_changed"
   | "left";
 
 /**
- * One agent brought to a meeting held elsewhere (Google Meet, Teams, Zoom), as a call of its own: the meeting's sound is
- * the member `u:meet_<id>` of that call. `browser`: a person presents the agent from their own browser; `guest`: the
- * voice service seats it as a guest. `link_enc` (the meeting's address, which may carry its passcode) and `token_hash`
- * (the sha256 of the guest view's secret) are cleared at the end.
+ * The workspace's right hand in a meeting held elsewhere (Google Meet, Teams), as a call of its own: the voice service
+ * seats it there, and the meeting's sound is the member `u:meet_<id>` of that call. `link_enc` is the meeting's address
+ * (it may carry the passcode), kept a little past an end the sender may ask again from; `token_hash`, the sha256 of its
+ * page's secret, is cleared at the end.
  */
 export const callMeetings = pgTable(
   "call_meetings",
@@ -56,9 +45,7 @@ export const callMeetings = pgTable(
       .notNull()
       .references(() => agents.id, { onDelete: "cascade" }),
     byUserId: text().references(() => users.id, { onDelete: "set null" }),
-    way: text().$type<MeetingWay>().notNull(),
-    /** Null: a meeting brought with no address, picked by its presenter in their browser. */
-    platform: text().$type<MeetingPlatform>(),
+    platform: text().$type<MeetingPlatform>().notNull(),
     linkEnc: jsonb().$type<{ ciphertext: string; wrappedDataKey: string; kekId: string }>(),
     /** What the agent is told of the meeting, and the files it reads for it: all it knows there. */
     brief: text().notNull().default(""),
@@ -69,7 +56,6 @@ export const callMeetings = pgTable(
     tokenHash: text(),
     /** The file someone who may share it let the meeting see; null: none. */
     shownFileId: uuid().references(() => artifacts.id, { onDelete: "set null" }),
-    keepTranscript: boolean().notNull().default(true),
     /** Its card in the call's conversation. */
     messageId: uuid(),
     startedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -80,16 +66,14 @@ export const callMeetings = pgTable(
     endedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
-    uniqueIndex("call_meetings_one_live").on(t.callId).where(sql`${t.state} <> 'ended'`),
-    uniqueIndex("call_meetings_one_guest").on(t.orgId).where(sql`${t.state} <> 'ended' and ${t.way} = 'guest'`),
-    index().on(t.orgId, t.callId),
+    unique().on(t.orgId, t.callId),
+    index().on(t.orgId, t.startedAt),
     foreignKey({ columns: [t.orgId, t.callId], foreignColumns: [calls.orgId, calls.id] }).onDelete("cascade"),
-    check("call_meetings_way", sql`${t.way} in ('browser', 'guest')`),
-    check("call_meetings_platform", sql`${t.platform} in ('meet', 'teams', 'zoom')`),
+    check("call_meetings_platform", sql`${t.platform} in ('meet', 'teams')`),
     check("call_meetings_state", sql`${t.state} in ('starting', 'waiting', 'in', 'ended')`),
     check(
       "call_meetings_reason",
-      sql`${t.reason} in ('not_admitted', 'refused_by_host', 'refused_by_platform', 'sign_in_needed', 'check_needed', 'bots_blocked', 'removed', 'meeting_ended', 'asked_to_leave', 'alone', 'time_limit', 'lost', 'page_changed', 'left')`,
+      sql`${t.reason} in ('not_admitted', 'refused_by_host', 'refused_by_platform', 'sign_in_needed', 'check_needed', 'bots_blocked', 'removed', 'meeting_ended', 'asked_to_leave', 'alone', 'quiet', 'time_limit', 'lost', 'page_changed', 'left')`,
     ),
   ],
 );

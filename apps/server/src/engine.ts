@@ -92,6 +92,7 @@ import {
   createMachineHub,
   createMailToolSource,
   createMediaToolSource,
+  createMeetingToolSource,
   createMissionHooks,
   createMissionRunToolSource,
   createMissionToolSource,
@@ -597,6 +598,8 @@ export function buildEngine(o: EngineOptions) {
       createAgentStyleToolSource(),
       // Its own voice in calls, changed when someone in the call asks (ADR 0298): only with a voice service.
       ...(adapters.voice ? [createCallVoiceToolSource(adapters.voice)] : []),
+      // The right hand in meetings held elsewhere: `calls` is made below, from the same parts as these tools.
+      ...(adapters.voice ? [createMeetingToolSource(() => calls)] : []),
       // The agents' own line on their commits, off or on again when a person asks any agent (ADR 0156).
       createCoAuthorToolSource(),
       // A person's feedback, sent by the agent they asked or offered by it when the app fails, where the server takes
@@ -1071,6 +1074,8 @@ export function buildEngine(o: EngineOptions) {
         recapModel: (orgId) => resolveSummaryModel(context, orgId),
         files: artifacts,
         recordings: { blobs: artifacts.blobs, appUrl: config.PUBLIC_URL },
+        // Agentes Cloud alone: the seats and the accounts that join meetings are its own.
+        ...(isAgentesCloud(config.PUBLIC_URL) ? { meetings: { keyWrappers, appUrl: config.PUBLIC_URL } } : {}),
         ...(config.VOICE_REPLY_URL &&
         config.VOICE_REPLY_API_KEY &&
         config.VOICE_REPLY_MODEL &&

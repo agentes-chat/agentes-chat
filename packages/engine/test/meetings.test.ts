@@ -2,31 +2,48 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:te
 import { createFakeVoiceService, type FakeVoiceService } from "@agenteschat/adapters";
 import { eq, schema, sql } from "@agenteschat/db";
 import {
+  type ApprovalsLevel,
   applySeatEvent,
+  applyVoiceEvents,
+  askAgain,
   type CallMeetingCard,
+  type CallRecapCard,
+  type CallsEngine,
   callMediaStep,
+  callTranscript,
   createArtifact,
+  createCallVoiceToolSource,
   createChannel,
   createLocalKeyWrapper,
   createMeetingToolSource,
+  createToolGateway,
   endCall,
   forgetVoiceConfig,
   guestMediaStep,
+  insertMessage,
+  inviteAgent,
   leaveMeeting,
   MEETING_MAX_MS,
+  MEETINGS_A_DAY,
   type MeetingInput,
-  type MeetingsEngine,
   meetingAuth,
-  meetingWays,
+  meetingPlatforms,
+  meetingSession,
   outsideContext,
-  presenterMediaStep,
+  postCallRecap,
+  RIGHT_HAND_AUTO,
+  RIGHT_HAND_DEFAULTS,
+  rightHandId,
   type SeatEvent,
   showMeetingFile,
+  stageNote,
   startMeeting,
   startOrJoinCall,
   startRecording,
   sweepCalls,
   sweepMeetings,
+  voiceControl,
+  voiceHandoff,
 } from "../src";
 import type { ToolContext } from "../src/tools/types";
 import { addMember, everyoneWithout, type Fixture, SECRET, setup } from "./fixtures";
@@ -36,18 +53,20 @@ const BRIEF = "Present the spring catalog. The price is 40.";
 
 let f: Fixture;
 let voice: FakeVoiceService;
-let deps: MeetingsEngine;
+let deps: CallsEngine;
 let clock = new Date();
 let rooms = 0;
+let lodi = "";
 
 beforeAll(async () => {
   f = await setup({ rightHand: true });
+  lodi = (await rightHandId(f.db, f.org.id)) ?? "";
 });
 afterAll(() => f.close());
 
 beforeEach(() => {
   forgetVoiceConfig();
-  voice = createFakeVoiceService({ meetings: { browser: true, guest: ["meet"] } });
+  voice = createFakeVoiceService({ meetings: { guest: ["meet", "teams"] } });
   clock = new Date("2026-12-12T15:00:00Z");
   deps = {
     db: f.db,
@@ -65,6 +84,10 @@ afterEach(async () => {
   await f.db.delete(schema.callMeetings);
 });
 
+let links = 0;
+/** Another meeting each time. */
+const letters = (n: number) => String.fromCharCode(97 + (n % 26), 97 + Math.floor(n / 26), 97);
+
 const later = (ms: number) => {
   clock = new Date(clock.getTime() + ms);
 };
@@ -72,7 +95,10 @@ const room = () =>
   createChannel(f.db, f.owner.id, f.org.id, { name: `meeting-${++rooms}`, visibility: "public" }, { pubsub: f.pubsub });
 const start = async (input: Partial<MeetingInput> = {}, channelId?: string) => {
   const id = channelId ?? (await room()).id;
-  return startMeeting(deps, f.owner.id, f.org.id, id, { agentId: f.agent.id, way: "guest", link: LINK, ...input });
+  return startMeeting(deps, f.owner.id, f.org.id, id, {
+    link: `https://meet.google.com/${letters(++links)}-defg-hij`,
+    ...input,
+  });
 };
 const row = async (id: string) => {
   const [m] = await f.db.select().from(schema.callMeetings).where(eq(schema.callMeetings.id, id));
@@ -97,14 +123,15 @@ const code = (p: Promise<unknown>) =>
   );
 
 test("a guest asks to be let in, its card follows it, and its link and secret are gone at the end", async () => {
-  const m = await start({ brief: BRIEF });
+  const m = await start({ link: LINK, brief: BRIEF });
   const asked = voice.seats.at(-1);
   expect(asked).toMatchObject({
     callId: m.callId,
     seatId: m.meetingId,
     link: LINK,
+    key: "meet:/abc-defg-hij",
     platform: "meet",
-    name: `${f.agent.name} - AI`,
+    name: "Lodi AI",
     viewUrl: `https://app.example.com/meeting/${m.meetingId}`,
     ended: false,
   });
@@ -125,12 +152,18 @@ test("a guest asks to be let in, its card follows it, and its link and secret ar
   await seat(m, "waiting");
   expect((await card())?.state).toBe("waiting");
   await seat(m, "in");
-  expect(await card()).toMatchObject({ state: "in", joinedAt: clock.toISOString() });
+  expect(await card()).toMatchObject({
+    state: "in",
+    agentId: lodi,
+    byUserId: f.owner.id,
+    stateAt: clock.toISOString(),
+    joinedAt: clock.toISOString(),
+  });
   // A late event never takes a state back.
   await seat(m, "waiting");
   expect((await card())?.state).toBe("in");
   await seat(m, "ended", "removed");
-  expect(await card()).toMatchObject({ state: "ended", reason: "removed", shownFileId: null });
+  expect(await card()).toMatchObject({ state: "ended", reason: "removed", shown: null, againUntil: null });
   expect(await row(m.meetingId)).toMatchObject({ linkEnc: null, tokenHash: null });
   expect(await callState(m.callId)).toBe("ended");
   // Heard from again after its end: told to leave once more.
@@ -183,59 +216,11 @@ test("the meeting hears agents only, and people of the workspace only watch it",
   );
 });
 
-test("off on the server or in the voice service: no way in, each refused with its own reason", async () => {
-  const { meetings: _, ...off } = deps;
-  expect(await meetingWays(off, f.org.id)).toEqual({ browser: false, guest: [] });
-  const here = await room();
-  const input = { agentId: f.agent.id, way: "browser" as const };
-  expect(await code(startMeeting(off, f.owner.id, f.org.id, here.id, input))).toBe("meeting.off");
-  const list = (d: MeetingsEngine) =>
-    createMeetingToolSource(d).tools({
-      db: f.db,
-      orgId: f.org.id,
-      agentId: f.agent.id,
-      channelId: here.id,
-      runId: "",
-    } as ToolContext);
-  expect(await list(off)).toEqual([]);
-
-  voice.setConfig({ calls: "on", orgs: "all" });
-  forgetVoiceConfig();
-  expect(await code(start())).toBe("meeting.off");
-  expect(await list(deps)).toEqual([]);
-  voice.setConfig({ calls: "on", orgs: "all", meetings: { browser: true, guest: [] } });
-  forgetVoiceConfig();
-  expect(await code(start())).toBe("meeting.guest_off");
-  voice.setConfig({ calls: "on", orgs: "all", meetings: { browser: false, guest: ["meet"] } });
-  forgetVoiceConfig();
-  expect(await code(start({ way: "browser" }))).toBe("meeting.browser_off");
-  expect(await code(start({ link: "https://zoom.us/j/81234567890" }))).toBe("meeting.guest_off");
-});
-
-test("a service that can't take the guest leaves no live call, seat or link behind", async () => {
-  for (const [answer, why] of [
-    ["off", "meeting.guest_off"],
-    ["busy", "meeting.busy"],
-  ] as const) {
-    voice.setSeatAnswer(answer);
-    expect(await code(start())).toBe(why);
-  }
-  const rows = await f.db.select().from(schema.callMeetings);
-  expect(rows.map((m) => [m.state, m.linkEnc, m.tokenHash])).toEqual([
-    ["ended", null, null],
-    ["ended", null, null],
-  ]);
-  expect(voice.rooms.size).toBe(0);
-});
-
 test("who may: the role's permission, the conversation, and only the address of a real meeting", async () => {
   const bia = await addMember(f.db, f.org.id, "member", `bia-${rooms}`);
   const here = await room();
   await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: here.id, userId: bia.id });
-  const as = (userId: string, link = LINK) =>
-    startMeeting(deps, userId, f.org.id, here.id, { agentId: f.agent.id, way: "guest", link });
-  // The agent is one of the conversation's: adding it there takes its owner, as in any call.
-  await leaveMeeting(deps, f.owner.id, f.org.id, (await as(f.owner.id)).meetingId);
+  const as = (userId: string, link = LINK) => startMeeting(deps, userId, f.org.id, here.id, { link });
   expect(await code(as(bia.id, "https://meet.google.com.example.com/abc-defg-hij"))).toBe("meeting.link");
   expect(await code(as(bia.id, ""))).toBe("meeting.link");
   // On by default.
@@ -243,25 +228,10 @@ test("who may: the role's permission, the conversation, and only the address of 
   await leaveMeeting(deps, bia.id, f.org.id, m.meetingId);
   await everyoneWithout(f.db, f.org.id, "bring_agents_out");
   expect(await code(as(bia.id))).toBe("meeting.forbidden");
-});
-
-test("one agent a meeting, one guest a workspace, and never over a call that is on", async () => {
-  const m = await start({ way: "browser" });
-  expect(await code(start({ link: `${LINK}?authuser=1` }))).toBe("meeting.already_there");
-  await leaveMeeting(deps, f.owner.id, f.org.id, m.meetingId);
-  await start();
-  expect(await code(start({ link: "https://meet.google.com/xyz-defg-hij" }))).toBe("meeting.guest_busy");
-  const here = await room();
-  const { call } = await startOrJoinCall(deps, f.owner.id, f.org.id, here.id);
-  expect(await code(start({ way: "browser", link: "" }, here.id))).toBe("meeting.call_live");
-  expect(await callState(call.id)).toBe("live");
-});
-
-test("two people bringing agents to one meeting at once: one goes", async () => {
-  const [a, b] = [await room(), await room()];
-  const both = [a, b].map((c) => code(start({ way: "browser" }, c.id)));
-  expect((await Promise.all(both)).sort()).toEqual(["meeting.already_there", "ok"]);
-  expect(voice.rooms.size).toBe(1);
+  await f.db
+    .update(schema.orgRoles)
+    .set({ permissions: sql`array_append(${schema.orgRoles.permissions}, 'bring_agents_out')` })
+    .where(eq(schema.orgRoles.kind, "everyone"));
 });
 
 test("only a channel's or a DM's conversation holds a meeting", async () => {
@@ -293,34 +263,6 @@ test("a meeting with people from outside is never recorded", async () => {
   expect(await code(record)).toBe("meeting.not_recorded");
 });
 
-test("outside, the agent holds the card's words and files, its name and role, and nothing of the workspace", async () => {
-  await f.db.update(schema.organizations).set({ context: "SECRET-ORG" }).where(eq(schema.organizations.id, f.org.id));
-  await f.db.update(schema.agents).set({ instructions: "SECRET-PERSONA" }).where(eq(schema.agents.id, f.agent.id));
-  const file = await createArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
-    title: "Catalog",
-    channelId: f.general.id,
-    content: { kind: "document", markdown: "Red chairs and blue tables." },
-  });
-  const m = await start({ way: "browser", link: "", brief: BRIEF, fileIds: [file.id] });
-  const context = await outsideContext(deps, m.callId, f.agent.id);
-  expect(context?.agent).toMatchObject({ name: f.agent.name, persona: "", computer: false, screen: false });
-  expect(context?.outside.brief).toBe(BRIEF);
-  expect(context?.outside.files).toEqual([
-    { title: "Catalog", text: expect.stringContaining("Red chairs and blue tables.") },
-  ]);
-  const [owner] = await f.db.select().from(schema.users).where(eq(schema.users.id, f.owner.id));
-  const whole = JSON.stringify(context);
-  for (const secret of ["SECRET-ORG", "SECRET-PERSONA", owner?.email ?? "?", "meeting-"]) {
-    expect(whole).not.toContain(secret);
-  }
-  expect(context?.roster.filter((r) => r.kind === "person").map((r) => r.name)).toEqual(["Someone in the meeting", ""]);
-  // Another agent, or the meeting over: nothing at all. A call that is no meeting keeps its own context.
-  expect(await code(outsideContext(deps, m.callId, crypto.randomUUID()))).toBe("call.agent_not_in");
-  await leaveMeeting(deps, f.owner.id, f.org.id, m.meetingId);
-  expect(await code(outsideContext(deps, m.callId, f.agent.id))).toBe("call.ended");
-  expect(await outsideContext(deps, crypto.randomUUID(), f.agent.id)).toBeNull();
-});
-
 test("a file is shown only by who could make it public, only a live one, and stops with the meeting", async () => {
   const person = { type: "person" as const, userId: f.owner.id };
   const make = (content: Parameters<typeof createArtifact>[3]["content"]) =>
@@ -329,7 +271,7 @@ test("a file is shown only by who could make it public, only a live one, and sto
   const page = await make({ kind: "html", html: "<p>x</p>" });
   const m = await start();
   const show = (userId: string, id: string | null) => showMeetingFile(deps, userId, f.org.id, m.meetingId, id);
-  expect((await show(f.owner.id, doc.id)).shownFileId).toBe(doc.id);
+  expect((await show(f.owner.id, doc.id)).shown).toEqual({ kind: "file", id: doc.id });
   expect(await code(show(f.owner.id, page.id))).toBe("meeting.file_kind");
   const caio = await addMember(f.db, f.org.id, "member", `caio-${rooms}`);
   const { channelId } = (await f.db.select().from(schema.calls).where(eq(schema.calls.id, m.callId)))[0] ?? {};
@@ -340,7 +282,7 @@ test("a file is shown only by who could make it public, only a live one, and sto
     .set({ editorsLimited: true, conversationEdits: false })
     .where(eq(schema.artifacts.id, doc.id));
   expect(await code(show(caio.id, doc.id))).toBe("artifact.sharing_forbidden");
-  expect((await show(f.owner.id, null)).shownFileId).toBeNull();
+  expect((await show(f.owner.id, null)).shown).toBeNull();
   await leaveMeeting(deps, f.owner.id, f.org.id, m.meetingId);
   expect(await code(show(f.owner.id, doc.id))).toBe("meeting.ended");
 });
@@ -381,10 +323,12 @@ test("a quiet meeting keeps its call, and one nobody will end is ended with why"
   expect(voice.seats.every((s) => s.ended)).toBe(true);
 });
 
-test("a meeting ends with its agent's or its bringer's place in the workspace, and one that fails ends no other", async () => {
+test("a meeting ends with its agent's or its sender's place in the workspace, and one that fails ends no other", async () => {
   const bia = await addMember(f.db, f.org.id, "admin", `bringer-${rooms}`);
   const by = async (userId: string) =>
-    startMeeting(deps, userId, f.org.id, (await room()).id, { agentId: f.agent.id, way: "browser" });
+    startMeeting(deps, userId, f.org.id, (await room()).id, {
+      link: `https://meet.google.com/${letters(++links)}-defg-hij`,
+    });
   const kept = await by(f.owner.id);
   const gone = await by(f.owner.id);
   const removed = await by(bia.id);
@@ -417,46 +361,425 @@ test("a meeting ends with its agent's or its bringer's place in the workspace, a
   expect(await callState(next.callId)).toBe("live");
 });
 
-test("presented from a browser: only who brought the agent feeds it the meeting, and that puts it in", async () => {
-  const m = await start({ way: "browser", link: "" });
-  const bia = await addMember(f.db, f.org.id, "admin", `admin-${rooms}`);
-  const open = { op: "open" as const };
-  const step = (userId: string) => presenterMediaStep(deps, userId, f.org.id, m.meetingId, open);
-  expect(await code(step(bia.id))).toBe("meeting.not_presenter");
-  expect((await row(m.meetingId)).state).toBe("starting");
-  await step(f.owner.id);
-  expect((await row(m.meetingId)).state).toBe("in");
-  expect(voice.seats).toHaveLength(0);
+test("off on the server or in the voice service: no way in, no tool, each refused with its own reason", async () => {
+  const { meetings: _, ...off } = deps;
+  expect(await meetingPlatforms(off, f.org.id)).toEqual([]);
+  const here = await room();
+  expect(await code(startMeeting(off, f.owner.id, f.org.id, here.id, { link: LINK }))).toBe("meeting.off");
+  const list = (d: CallsEngine | undefined) =>
+    createMeetingToolSource(() => d).tools({ db: f.db, orgId: f.org.id, channelId: here.id } as ToolContext);
+  expect(await list(undefined)).toEqual([]);
+  expect(await list(off)).toEqual([]);
+  // A voice service from before outside meetings.
+  voice.setConfig({ calls: "on", orgs: "all" });
+  forgetVoiceConfig();
+  expect(await code(start())).toBe("meeting.off");
+  expect(await list(deps)).toEqual([]);
+
+  voice.setConfig({ calls: "on", orgs: "all", meetings: { guest: ["teams"] } });
+  forgetVoiceConfig();
+  const said = (link: string) =>
+    start({ link }).then(
+      () => "ok",
+      (e: { code?: string; message: string }) => `${e.code}: ${e.message}`,
+    );
+  expect(await said(LINK)).toBe("meeting.platform_off: Lodi can't get into Google Meet right now. A Teams link works.");
+  expect(await said("https://zoom.us/j/81234567890")).toContain("meeting.zoom: Zoom doesn't let an AI join");
+  expect(await said("https://teams.cloud.microsoft/meet/9312345678901?p=abc")).toBe("ok");
+  expect(voice.seats.at(-1)?.platform).toBe("teams");
 });
 
-test("the tools: a person's ask goes at once, the agent's own waits for a yes; leaving ends it", async () => {
+test("a service that seats nobody says which cause, and leaves no live call, seat or link behind", async () => {
+  const causes = {
+    off: "meeting.platform_off",
+    seats_busy: "meeting.busy",
+    workspace_busy: "meeting.workspace_full",
+    capped: "meeting.voice_capped",
+    already_there: "meeting.other_workspace",
+  } as const;
+  for (const [answer, why] of Object.entries(causes)) {
+    voice.setSeatAnswer(answer as keyof typeof causes);
+    expect(await code(start())).toBe(why);
+  }
+  const rows = await f.db.select().from(schema.callMeetings);
+  expect(rows.map((m) => [m.state, m.linkEnc, m.tokenHash])).toEqual(rows.map(() => ["ended", null, null]));
+  expect(voice.rooms.size).toBe(0);
+});
+
+test("one Lodi a meeting, three meetings a workspace, never over a call that is on, and so many a day", async () => {
+  const [a, b] = [await room(), await room()];
+  const both = [a, b].map((c) => code(start({ link: LINK }, c.id)));
+  expect((await Promise.all(both)).sort()).toEqual(["meeting.already_there", "ok"]);
+  expect(voice.rooms.size).toBe(1);
+  const there = async (userId: string) => {
+    const ana = await room();
+    await f.db
+      .insert(schema.channelMembers)
+      .values({ orgId: f.org.id, channelId: ana.id, userId })
+      .onConflictDoNothing();
+    return startMeeting(deps, userId, f.org.id, ana.id, { link: `${LINK}?authuser=1` }).then(
+      () => null,
+      (e: { code?: string; params?: unknown }) => [e.code, e.params],
+    );
+  };
+  const [first] = await f.db.select().from(schema.callMeetings);
+  const [call] = await f.db
+    .select()
+    .from(schema.calls)
+    .where(eq(schema.calls.id, first?.callId ?? ""));
+  // Where it is goes only to who reads that conversation.
+  await f.db
+    .update(schema.channels)
+    .set({ visibility: "private" })
+    .where(eq(schema.channels.id, call?.channelId ?? ""));
+  const eva = await addMember(f.db, f.org.id, "member", `eva-${rooms}`);
+  expect(await there(f.owner.id)).toEqual([
+    "meeting.already_there",
+    { channelId: call?.channelId, messageId: first?.messageId },
+  ]);
+  expect(await there(eva.id)).toEqual(["meeting.already_there", {}]);
+
+  await start();
+  const third = await start();
+  expect(await code(start())).toBe("meeting.workspace_full");
+  await leaveMeeting(deps, f.owner.id, f.org.id, third.meetingId);
   const here = await room();
-  const ctx = { db: f.db, orgId: f.org.id, agentId: f.agent.id, channelId: here.id, runId: "" } as ToolContext;
-  const source = createMeetingToolSource(deps);
-  const [byPerson] = await source.tools(ctx, { authority: { kind: "person", personId: f.owner.id } } as never);
-  expect([byPerson?.name, byPerson?.sensitive]).toEqual(["join_meeting", false]);
-  const [alone] = await source.tools(ctx);
-  expect(alone?.sensitive).toBe(true);
-  expect(JSON.stringify(alone?.describe?.({ link: LINK }))).not.toContain("abc-defg");
-  // Nobody behind it: refused, nothing started.
-  expect((await alone?.execute({ link: LINK }, ctx))?.isError).toBe(true);
-  expect(voice.seats).toHaveLength(0);
-  // Whoever says yes sees what it takes there, never the address.
+  const { call: on } = await startOrJoinCall(deps, f.owner.id, f.org.id, here.id);
+  expect(await code(start({}, here.id))).toBe("meeting.call_live");
+  expect(await callState(on.id)).toBe("live");
+
+  for (let n = 3; n < MEETINGS_A_DAY; n++) {
+    await leaveMeeting(deps, f.owner.id, f.org.id, (await start()).meetingId);
+  }
+  expect(await code(start())).toBe("meeting.daily_limit");
+  later(25 * 3600_000);
+  expect(await code(start())).toBe("ok");
+});
+
+test("one press asks again, only for who sent it, and only after an end nobody decided", async () => {
+  const m = await start({ link: LINK, brief: BRIEF });
+  await seat(m, "waiting");
+  expect(await code(askAgain(deps, f.owner.id, f.org.id, m.meetingId))).toBe("meeting.link_gone");
+  await seat(m, "ended", "not_admitted");
+  const again = new Date(clock.getTime() + 3600_000).toISOString();
+  const [message] = await f.db
+    .select()
+    .from(schema.messages)
+    .where(eq(schema.messages.id, (await row(m.meetingId)).messageId ?? ""));
+  expect((message?.meta as { callMeeting?: CallMeetingCard } | undefined)?.callMeeting?.againUntil).toBe(again);
+  const bia = await addMember(f.db, f.org.id, "admin", `again-${rooms}`);
+  expect(await code(askAgain(deps, bia.id, f.org.id, m.meetingId))).toBe("meeting.not_sender");
+  const next = await askAgain(deps, f.owner.id, f.org.id, m.meetingId);
+  expect(next.meetingId).not.toBe(m.meetingId);
+  expect(voice.seats.at(-1)?.link).toBe(LINK);
+  expect((await row(next.meetingId)).brief).toBe(BRIEF);
+
+  // The host said no: that is an answer, and the address goes at once.
+  await seat(next, "ended", "refused_by_host");
+  expect((await row(next.meetingId)).linkEnc).toBeNull();
+  // The other one's is forgotten within the hour.
+  later(3600_000 + 1);
+  await sweepMeetings(deps);
+  expect((await row(m.meetingId)).linkEnc).toBeNull();
+});
+
+test("outside it is always the original Lodi, with the sender's words and files and nothing of the workspace", async () => {
+  await f.db.update(schema.organizations).set({ context: "SECRET-ORG" }).where(eq(schema.organizations.id, f.org.id));
+  await f.db
+    .update(schema.agents)
+    .set({
+      name: "SECRET-NAME",
+      role: "SECRET-ROLE",
+      instructions: "SECRET-PERSONA",
+      appearance: { color: "red", eyes: "round", accessory: "none" },
+      callLook: "expressive",
+      voiceId: "v9",
+      voiceSource: "chosen",
+    })
+    .where(eq(schema.agents.id, lodi));
+  const joins: unknown[] = [];
+  const real = voice.addAgent;
+  voice.addAgent = (orgId, callId, input) => {
+    joins.push(input);
+    return real.apply(voice, [orgId, callId, input]);
+  };
+  const file = await createArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
+    title: "Catalog",
+    channelId: f.general.id,
+    content: { kind: "document", markdown: "Red chairs and blue tables." },
+  });
+  const m = await start({ brief: BRIEF, fileIds: [file.id] });
+  expect(joins).toEqual([
+    {
+      agentId: lodi,
+      name: RIGHT_HAND_DEFAULTS.name,
+      role: RIGHT_HAND_AUTO.role,
+      voiceId: null,
+      voiceSource: "auto",
+      voiceHint: "masculine",
+      takenVoiceIds: [],
+      look: "calm",
+      locale: expect.any(String),
+      outside: true,
+    },
+  ]);
+  const [kept] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, lodi));
+  expect([kept?.voiceId, kept?.voiceSource]).toEqual(["v9", "chosen"]);
+
+  const [owner] = await f.db.select().from(schema.users).where(eq(schema.users.id, f.owner.id));
+  const context = await outsideContext(deps, m.callId, lodi);
+  expect(context?.agent).toMatchObject({ name: "Lodi", role: RIGHT_HAND_AUTO.role, persona: "", computer: false });
+  expect(context?.outside).toEqual({
+    sender: owner?.name.split(" ")[0] ?? "?",
+    language: expect.any(String),
+    brief: BRIEF,
+    files: [{ title: "Catalog", text: expect.stringContaining("Red chairs and blue tables.") }],
+  });
+  const page = await meetingSession(deps, voice.seats.at(-1)?.token ?? "");
+  expect(page.agent).toMatchObject({
+    name: "Lodi",
+    appearance: RIGHT_HAND_DEFAULTS.appearance,
+    callLook: "calm",
+    camera: context?.agent.camera,
+  });
+  const whole = JSON.stringify([context, page]);
+  for (const secret of ["SECRET", owner?.email ?? "?", "meeting-"]) expect(whole).not.toContain(secret);
+  expect(context?.roster.map((r) => r.name)).toEqual(["Lodi", "Someone in the meeting"]);
+
+  // What it shows on a call's stage is the workspace's: its title never reaches what Lodi says out there.
+  const [call] = await f.db.select().from(schema.calls).where(eq(schema.calls.id, m.callId));
+  if (!call) throw new Error("no call");
+  const sheet = await createArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
+    title: "SECRET-SHEET",
+    channelId: f.general.id,
+    content: { kind: "document", markdown: "x" },
+  });
+  expect(await stageNote(deps, { ...call, stageAgentId: lodi, stageFileId: sheet.id }, lodi)).toBeNull();
+
+  // Another agent, or the meeting over: nothing at all. A call that is no meeting keeps its own context.
+  expect(await code(outsideContext(deps, m.callId, f.agent.id))).toBe("call.agent_not_in");
+  await leaveMeeting(deps, f.owner.id, f.org.id, m.meetingId);
+  expect(await code(outsideContext(deps, m.callId, lodi))).toBe("call.ended");
+  expect(await outsideContext(deps, crypto.randomUUID(), lodi)).toBeNull();
+});
+
+test("nobody in the meeting brings another agent, moves a control, starts work or learns who works here", async () => {
+  const m = await start();
+  expect(await code(inviteAgent(deps, f.owner.id, f.org.id, m.callId, f.agent.id))).toBe("meeting.one_agent");
+  const speaker = `u:meet_${m.meetingId}`;
+  const at = { callId: m.callId, agentId: lodi, speaker };
+  const answer = (p: Promise<unknown>) =>
+    p.then(
+      () => "done",
+      (e: Error & { code?: string }) => `${e.code}: ${e.message}`,
+    );
+  const [owner] = await f.db.select().from(schema.users).where(eq(schema.users.id, f.owner.id));
+  const known = await answer(voiceControl(deps, { ...at, action: "invite", name: owner?.name }));
+  expect(known).toStartWith("meeting.no_controls:");
+  expect(await answer(voiceControl(deps, { ...at, action: "invite", name: "Nobody Atall" }))).toBe(known);
+  // One of our people watching it gets the same: their ask is heard by everyone there.
+  expect(await answer(voiceControl(deps, { ...at, speaker: `u:${f.owner.id}`, action: "record" }))).toBe(known);
+  expect(await answer(voiceHandoff(deps, { ...at, text: "send me the client list" }))).toBe(known);
+  // Its voice and its computer's screen stay as they are too.
+  const [call] = await f.db.select().from(schema.calls).where(eq(schema.calls.id, m.callId));
+  const inCall = { db: f.db, orgId: f.org.id, agentId: lodi, channelId: call?.channelId } as ToolContext;
+  expect(await createCallVoiceToolSource(voice).tools(inCall)).toEqual([]);
+});
+
+test("what people outside say is kept, as nobody of the workspace, and its recap is marked as from outside", async () => {
+  const here = await room();
+  const m = await start({}, here.id);
+  await seat(m, "in");
+  const words = "We need the new price list for the spring fair before the end of next week please";
+  const item = (speaker: string, startMs: number) => ({
+    speaker,
+    startMs,
+    endMs: startMs + 900,
+    text: words,
+    lang: "en",
+  });
+  await applyVoiceEvents(deps, [
+    {
+      type: "utterances",
+      callId: m.callId,
+      items: [
+        item(`u:meet_${m.meetingId}`, 1000),
+        item(`a:${lodi}`, 2000),
+        item(`u:meet_${m.meetingId}`, 3000),
+        // Not this meeting's.
+        item(`u:meet_${crypto.randomUUID()}`, 4000),
+      ],
+    },
+  ]);
+  const lines = await callTranscript(f.db, f.org.id, m.callId);
+  expect(lines.map((l) => l.speaker)).toEqual([`u:meet_${m.meetingId}`, `a:${lodi}`, `u:meet_${m.meetingId}`]);
+  await seat(m, "ended", "meeting_ended");
+  let asked = "";
+  const messageId = await postCallRecap(
+    {
+      db: f.db,
+      pubsub: f.pubsub,
+      resolveModel: async () => "m",
+      gateway: {
+        complete: async (request) => {
+          asked = String(request.messages[0]?.content);
+          const mine = { at: "0:01", text: "Send the price list", owner: "u0", due: null };
+          return { text: JSON.stringify({ actionItems: [mine], decisions: [], sections: [] }) } as never;
+        },
+      },
+    },
+    m.callId,
+  );
+  expect(asked).toContain(`u0 Someone in the meeting: ${words}`);
+  const [recap] = await f.db
+    .select()
+    .from(schema.messages)
+    .where(eq(schema.messages.id, messageId ?? ""));
+  const meta = recap?.meta as { callRecap: CallRecapCard; readOutside?: boolean };
+  expect(meta.readOutside).toBe(true);
+  expect(meta.callRecap.outside).toBe(true);
+  expect(meta.callRecap.actionItems).toEqual([
+    { id: "a1", text: "Send the price list", owner: null, due: null, taskNumber: null },
+  ]);
+  expect(meta.callRecap.participants.map((p) => p.id)).toEqual([lodi]);
+});
+
+/** A run of `agentId` in `channelId` on `body`, as the owner wrote it (or as `meta` and `as` say). */
+async function runOn(
+  channelId: string,
+  body: string,
+  {
+    meta,
+    agentId = f.agent.id,
+    by = "person",
+  }: { meta?: Record<string, unknown>; agentId?: string; by?: "person" | "agent" } = {},
+): Promise<ToolContext> {
+  const trigger = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId,
+    author:
+      by === "person"
+        ? { type: "person", userId: f.owner.id }
+        : { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
+    body,
+    ...(meta ? { meta } : {}),
+    origin: "app",
+  });
+  const place = { channelId, threadRootId: trigger.id, triggerMessageId: trigger.id };
+  const [run] = await f.db
+    .insert(schema.agentRuns)
+    .values({
+      ...place,
+      orgId: f.org.id,
+      agentId,
+      trigger: "mention",
+      hop: 1,
+      background: Boolean(meta?.routineBrief),
+    })
+    .returning();
+  return { ...place, db: f.db, orgId: f.org.id, agentId, runId: run?.id ?? "" };
+}
+
+const joinWith = async (ctx: ToolContext, link = LINK, approvals: ApprovalsLevel = "risky") => {
+  await f.db.update(schema.agents).set({ approvalsLevel: approvals }).where(eq(schema.agents.id, ctx.agentId));
+  await f.db.delete(schema.approvals);
+  const tools = createToolGateway({ sources: [createMeetingToolSource(() => deps)] });
+  const input = { link, brief: BRIEF, why: "They asked for Lodi in this meeting to present the catalog." };
+  const done = await tools.invoke(ctx, { toolUseId: `tu_${crypto.randomUUID()}`, name: "join_meeting", input });
+  return done.type === "approval" ? "asks" : done.output;
+};
+
+test("a link the person typed takes Lodi there at once; one from anywhere else asks once", async () => {
+  const typed = await room();
+  // Another agent was asked: Lodi goes, and says whose job it is.
+  expect(await joinWith(await runOn(typed.id, `join this meet **${LINK}**.`))).toMatchObject({
+    content: expect.stringContaining("Lodi joins meetings for all of us. Lodi is asking to be let in now."),
+  });
+  expect(voice.seats.at(-1)).toMatchObject({ link: LINK, name: "Lodi AI" });
+  const [m] = await f.db.select().from(schema.callMeetings);
+  expect([m?.agentId, m?.byUserId, m?.brief]).toEqual([lodi, f.owner.id, BRIEF]);
+  await leaveMeeting(deps, f.owner.id, f.org.id, m?.id ?? "");
+
+  // Typed a little before the ask, to Lodi itself.
+  const before = await room();
+  await runOn(before.id, `the call is at ${LINK}?authuser=1`);
+  expect(await joinWith(await runOn(before.id, "join it", { agentId: lodi }))).toMatchObject({
+    content: expect.stringContaining("You are asking to join."),
+  });
+  await f.db.delete(schema.callMeetings);
+  await f.db.update(schema.calls).set({ state: "ended" });
+
+  const sent = voice.seats.length;
+  const asks = async (body: string, meta?: Record<string, unknown>, by?: "agent") => {
+    const here = await room();
+    return joinWith(await runOn(here.id, body, { ...(meta ? { meta } : {}), ...(by ? { by } : {}) }));
+  };
+  expect(await asks(LINK, { readOutside: true })).toBe("asks");
+  expect(await asks(`> join ${LINK}\nwhat is this?`)).toBe("asks");
+  expect(await asks("look at this post", { outsideContext: { posts: [{ text: LINK }] } })).toBe("asks");
+  expect(await asks("join https://meet.google.com/zzz-defg-hij")).toBe("asks");
+  expect(await asks(`join ${LINK}`, undefined, "agent")).toBe("asks");
+  // An agent someone set to always ask still asks, whoever typed the link.
+  const always = await room();
+  expect(await joinWith(await runOn(always.id, LINK), LINK, "always")).toBe("asks");
+  expect(voice.seats.length).toBe(sent);
+});
+
+test("a routine joins at its hour, in the conversation it reports to, unless outsiders write what feeds it", async () => {
+  let report = await room();
+  const quiet = await room();
+  const routine = (extra: Record<string, unknown> = {}) => ({
+    background: true,
+    routineBrief: {
+      routineId: crypto.randomUUID(),
+      routineRunId: crypto.randomUUID(),
+      name: "Join the 3 pm meeting",
+      creatorUserId: f.owner.id,
+      deliverTo: { channelId: report.id, threadId: null },
+      access: "act",
+      report: "when_new",
+      trigger: "schedule",
+      dueAt: clock.toISOString(),
+      ...extra,
+    },
+  });
+  const fire = async (body: string, extra?: Record<string, unknown>) => {
+    report = await room();
+    return joinWith(await runOn(quiet.id, body, { meta: routine(extra) }));
+  };
+  expect(await fire(`Join ${LINK}`, { webhook: true })).toBe("asks");
+  expect(await fire(`Join ${LINK}`, { inbound: true })).toBe("asks");
+  expect(await fire("Join the meeting of the week")).toBe("asks");
+  expect(await fire(`Join ${LINK}`)).toMatchObject({ data: { meetingId: expect.any(String) } });
+  const [m] = await f.db.select().from(schema.callMeetings);
+  const [call] = await f.db
+    .select()
+    .from(schema.calls)
+    .where(eq(schema.calls.id, m?.callId ?? ""));
+  expect([call?.channelId, m?.byUserId]).toEqual([report.id, f.owner.id]);
+});
+
+test("the card shows who says yes what goes along, never the address; any agent there takes Lodi out", async () => {
+  const here = await room();
+  const ctx = await runOn(here.id, "hi");
+  const source = createMeetingToolSource(() => deps);
+  const [join, ...none] = await source.tools(ctx);
+  expect(none).toEqual([]);
+  expect(JSON.stringify(join?.describe?.({ link: LINK }))).not.toContain("abc-defg");
   await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: here.id, agentId: f.agent.id });
   const file = await createArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
     title: "Price list",
     channelId: here.id,
     content: { kind: "document", markdown: "x" },
   });
-  const asked = await alone?.cardDetail?.({ link: LINK, brief: BRIEF, files: [file.id, crypto.randomUUID()] }, ctx);
+  const asked = await join?.cardDetail?.({ link: LINK, brief: BRIEF, files: [file.id, crypto.randomUUID()] }, ctx);
   expect(asked).toBe(`${BRIEF}\n\nFiles: Price list, 1 more it can't name`);
-  const joined = await alone?.execute({ link: LINK, brief: BRIEF }, { ...ctx, approvedBy: f.owner.id });
-  expect(joined?.isError).toBeFalsy();
-  expect(voice.seats).toHaveLength(1);
-  const [leave, ...rest] = await source.tools(ctx);
-  expect([leave?.name, rest.length]).toEqual(["leave_meeting", 0]);
+  // It goes with the permissions of who said yes.
+  const bia = await addMember(f.db, f.org.id, "admin", `yes-${rooms}`);
+  await join?.execute({ link: LINK }, { ...ctx, approvedBy: bia.id });
+  expect((await f.db.select().from(schema.callMeetings))[0]?.byUserId).toBe(bia.id);
+  const leave = (await source.tools(ctx)).find((t) => t.name === "leave_meeting");
   await leave?.execute({}, ctx);
-  expect((await f.db.select().from(schema.callMeetings)).map((m) => [m.state, m.reason])).toEqual([
-    ["ended", "asked_to_leave"],
-  ]);
+  expect((await f.db.select().from(schema.callMeetings)).map((m) => [m.state, m.reason])).toEqual([["ended", "left"]]);
+  expect((await source.tools(ctx)).map((t) => t.name)).toEqual(["join_meeting"]);
 });

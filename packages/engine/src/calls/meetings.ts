@@ -1,6 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
-import { type CallJoin, type KeyWrapper, recorderTopic } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, inArray, ne, schema, sql } from "@agenteschat/db";
+import {
+  type CallJoin,
+  type KeyWrapper,
+  type MeetingPlatform,
+  recorderTopic,
+  type SeatAnswer,
+} from "@agenteschat/adapters";
+import { and, type Database, type Executor, eq, gt, inArray, isNotNull, lt, ne, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import { liveText } from "@agenteschat/live";
 import { CAMERA_SCENES } from "@agenteschat/ui/camera/catalog";
@@ -8,56 +14,72 @@ import { meetingLink } from "@agenteschat/ui/meeting-link";
 import { artifactText } from "../artifact-tools";
 import { type ArtifactDeps, fileForModel, getArtifact, isLiveArtifactKind, publicLinkFile } from "../artifacts";
 import { UUID } from "../authority";
-import { requireChannelAccess } from "../channels";
+import { readableChannelIds, requireChannelAccess } from "../channels";
 import { openSecret, safeEqual, sealSecret } from "../crypto";
 import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from "../errors";
 import { publishChannelEvent, publishMessageCreated } from "../events";
-import { cutText } from "../format";
+import { cutText, firstName } from "../format";
 import { docOf, loadStored } from "../live/store";
 import { insertMessage, messageView } from "../messages";
 import { can } from "../organizations";
 import { personLocale } from "../requester";
+import { rightHandId } from "../right-hand";
 import type { CallsEngine } from "./bridge";
-import { callFor, callsAvailable, endCall, inviteAgent, publishCall, voiceConfig } from "./calls";
-import { agentCamera } from "./camera";
+import {
+  callFor,
+  callsAvailable,
+  endCall,
+  inviteAgent,
+  MEETING_NAME,
+  meetingIdentity,
+  outsideCamera,
+  outsideLodi,
+  personName,
+  publishCall,
+  voiceConfig,
+} from "./calls";
 
-const { agents, calls, callMeetings, callParticipants, channels, messages } = schema;
+const { calls, callMeetings, callParticipants, channels, messages } = schema;
 
 export type MeetingRow = typeof callMeetings.$inferSelect;
 type CallRow = typeof calls.$inferSelect;
 
-/** What outside meetings need past calls; absent: this server brings no agent to one, and every way in says so. */
+/** What outside meetings need past calls; absent: this server sends nobody to one, and every way in says so. */
 export interface MeetingSettings {
   keyWrappers: KeyWrapper[];
   /** `PUBLIC_URL`: the meeting's page is `${appUrl}/meeting/<id>`. */
   appUrl: string;
 }
-export type MeetingsEngine = CallsEngine & { meetings?: MeetingSettings };
 
-/** The longest an agent stays in a meeting. */
+/** The longest Lodi stays in a meeting. */
 export const MEETING_MAX_MS = 3 * 3600_000;
 /** What the voice service has to report an end of its own before core does it here. */
 const END_GRACE_MS = 5 * 60_000;
 /** A guest nobody let in by now is out (the voice service gives up at 10 minutes). */
 const LOBBY_MAX_MS = 12 * 60_000;
-/** A meeting whose presenter hasn't begun sharing it by now never started. */
-const PRESENT_MAX_MS = 10 * 60_000;
 /** A guest nothing was heard from this long after its start. */
 const GUEST_START_MS = 2 * 60_000;
+/** Meetings one workspace's Lodi is in at once, and those it asks to join in a day. */
+export const MEETINGS_AT_ONCE = 3;
+export const MEETINGS_A_DAY = 20;
+const DAY_MS = 24 * 3600_000;
+/** How long after an end its sender may ask again with one press, and the ends that offer it. */
+const AGAIN_MS = 3600_000;
+const AGAIN: ReadonlySet<MeetingRow["reason"]> = new Set([
+  "not_admitted",
+  "refused_by_platform",
+  "lost",
+  "page_changed",
+]);
 export const MEETING_BRIEF_CHARS = 4000;
 export const MEETING_FILES = 5;
 /** All the files' text together: the talker's prompt has 40,000 characters for everything. */
 const FILES_CHARS = 20_000;
 
-const nowOf = (deps: Pick<MeetingsEngine, "now">) => deps.now?.() ?? new Date();
+const nowOf = (deps: Pick<CallsEngine, "now">) => deps.now?.() ?? new Date();
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const linkAad = (m: Pick<MeetingRow, "orgId" | "id">) => `call-meeting|${m.orgId}|${m.id}`;
 const live = ne(callMeetings.state, "ended");
-
-/** The meeting as a member of its call: what is heard in it, whoever says it. Never a person of the workspace. */
-export const meetingIdentity = (meetingId: string) => `u:meet_${meetingId}`;
-/** That member's name: the voice service seats nobody without one. */
-export const MEETING_NAME = "Someone in the meeting";
 
 /** `meta.callMeeting` of its card's message, and what every route and event gives: never its address or its brief. */
 export type CallMeetingCard = {
@@ -65,16 +87,21 @@ export type CallMeetingCard = {
   meetingId: string;
   callId: string;
   agentId: string;
+  /** Who sent it there. */
   byUserId: string | null;
-  way: MeetingRow["way"];
-  platform: MeetingRow["platform"];
+  platform: MeetingPlatform;
   state: MeetingRow["state"];
+  /** Why it ended; null until then. */
   reason: MeetingRow["reason"];
-  shownFileId: string | null;
-  keepTranscript: boolean;
+  /** What people in the meeting see on its shared window now. */
+  shown: { kind: "file" | "screen"; id: string } | null;
   startedAt: string;
+  /** When `state` last changed. */
+  stateAt: string;
   joinedAt: string | null;
   endedAt: string | null;
+  /** Until when who sent it may ask again with no link (`askAgain`); null: this end offers no such thing. */
+  againUntil: string | null;
 };
 
 export const meetingCard = (m: MeetingRow): CallMeetingCard => ({
@@ -83,40 +110,77 @@ export const meetingCard = (m: MeetingRow): CallMeetingCard => ({
   callId: m.callId,
   agentId: m.agentId,
   byUserId: m.byUserId,
-  way: m.way,
   platform: m.platform,
   state: m.state,
   reason: m.reason,
-  shownFileId: m.shownFileId,
-  keepTranscript: m.keepTranscript,
+  shown: m.shownFileId ? { kind: "file", id: m.shownFileId } : null,
   startedAt: m.startedAt.toISOString(),
+  stateAt: m.updatedAt.toISOString(),
   joinedAt: m.joinedAt?.toISOString() ?? null,
   endedAt: m.endedAt?.toISOString() ?? null,
+  againUntil: m.endedAt && m.linkEnc ? new Date(m.endedAt.getTime() + AGAIN_MS).toISOString() : null,
 });
 
-/** The ways into an outside meeting this workspace has now: none while the server or its voice service offers none. */
-export async function meetingWays(deps: MeetingsEngine, orgId: string) {
-  const none = { browser: false, guest: [] as NonNullable<MeetingRow["platform"]>[] };
-  if (!deps.meetings || !(await callsAvailable(deps, orgId))) return none;
-  return (await voiceConfig(deps)).meetings ?? none;
+/** Where Lodi can join a meeting from this workspace now: nowhere while the server or its voice service offers none. */
+export async function meetingPlatforms(deps: CallsEngine, orgId: string): Promise<MeetingPlatform[]> {
+  if (!deps.meetings || !(await callsAvailable(deps, orgId))) return [];
+  return (await voiceConfig(deps)).meetings?.guest ?? [];
+}
+
+export const MEETING_PLATFORM = { meet: "Google Meet", teams: "Teams" } as const;
+const OTHER = { meet: "teams", teams: "meet" } as const;
+
+const platformOff = (platform: MeetingPlatform, offered: readonly MeetingPlatform[]) =>
+  new ConflictError(
+    `Lodi can't get into ${MEETING_PLATFORM[platform]} right now.${
+      offered.includes(OTHER[platform]) ? ` A ${MEETING_PLATFORM[OTHER[platform]]} link works.` : ""
+    }`,
+    "meeting.platform_off",
+    { platform },
+  );
+const voiceCapped = () =>
+  new ConflictError("This workspace used its voice time for the month.", "meeting.voice_capped");
+const workspaceFull = () =>
+  new ConflictError(
+    `Lodi is in ${MEETINGS_AT_ONCE} meetings for this workspace already. End one to send Lodi here.`,
+    "meeting.workspace_full",
+  );
+
+/** The voice service's answer to a seat asked for, when it seats nobody. */
+function seatRefusal(answer: Exclude<SeatAnswer, "starting">, platform: MeetingPlatform, offered: MeetingPlatform[]) {
+  switch (answer) {
+    case "off":
+      return platformOff(
+        platform,
+        offered.filter((p) => p !== platform),
+      );
+    case "capped":
+      return voiceCapped();
+    case "workspace_busy":
+      return workspaceFull();
+    case "already_there":
+      return new ConflictError(
+        "Lodi is already in this meeting, sent from another workspace. The recap goes to whoever sent it.",
+        "meeting.other_workspace",
+      );
+    case "seats_busy":
+      return new ConflictError("Every seat Lodi has is taken right now. Try again in a few minutes.", "meeting.busy");
+  }
 }
 
 export interface MeetingInput {
-  agentId: string;
-  way: MeetingRow["way"];
-  link?: string | undefined;
+  link: string;
   brief?: string | undefined;
   fileIds?: string[] | undefined;
-  keepTranscript?: boolean | undefined;
 }
 
 /**
- * Brings one agent to a meeting held elsewhere, as a call of its own in this conversation. `browser`: a person presents
- * it from the meeting's page; `guest`: the voice service asks the meeting to let it in. The person needs the role's
- * `bring_agents_out` and whatever talking to that agent here takes.
+ * Sends the workspace's right hand to a meeting held elsewhere, as a call of its own in this conversation: the voice
+ * service asks the meeting to let it in. The person needs the role's `bring_agents_out` and whatever talking to it here
+ * takes.
  */
 export async function startMeeting(
-  deps: MeetingsEngine,
+  deps: CallsEngine,
   userId: string,
   orgId: string,
   channelId: string,
@@ -129,28 +193,27 @@ export async function startMeeting(
   }
   if (!can(membership, "bring_agents_out")) {
     throw new ForbiddenError(
-      "Your role can't bring agents to outside meetings. An admin can allow it in Roles.",
+      "Your role can't send Lodi to outside meetings. An admin can allow it in Roles.",
       "meeting.forbidden",
     );
   }
-  const ways = await meetingWays(deps, orgId);
+  const offered = await meetingPlatforms(deps, orgId);
   const settings = deps.meetings;
-  if (!settings || (!ways.browser && ways.guest.length === 0)) {
-    throw new ConflictError("Agents can't join outside meetings on this server yet.", "meeting.off");
+  if (!settings || offered.length === 0) {
+    throw new ConflictError("Lodi can't join outside meetings on this server yet.", "meeting.off");
   }
-  const link = input.link?.trim() ? meetingLink(input.link) : null;
-  if (!link && (input.link?.trim() || input.way === "guest")) {
-    throw new ValidationError("That isn't the link of a Google Meet, Teams or Zoom meeting.", "meeting.link");
-  }
-  if (input.way === "browser" && !ways.browser) {
-    throw new ConflictError("Presenting an agent from your browser isn't on here.", "meeting.browser_off");
-  }
-  if (input.way === "guest" && !(link && ways.guest.includes(link.platform))) {
+  const link = meetingLink(input.link);
+  if (!link) throw new ValidationError("That isn't the link of a Google Meet or Teams meeting.", "meeting.link");
+  const { platform } = link;
+  if (platform === "zoom") {
     throw new ConflictError(
-      "Agents can't join this kind of meeting as a guest yet. Present the agent from your browser instead.",
-      "meeting.guest_off",
+      "Zoom doesn't let an AI join from a link, so Lodi can't come to this one. A Google Meet or Teams link works.",
+      "meeting.zoom",
     );
   }
+  if (!offered.includes(platform)) throw platformOff(platform, offered);
+  const agentId = await rightHandId(db, orgId);
+  if (!agentId) throw new NotFoundError("Agent not found", "agent.not_found");
   const fileIds = [...new Set(input.fileIds ?? [])].slice(0, MEETING_FILES);
   if (fileIds.length && !deps.files) throw new NotFoundError("File not found", "artifact.not_found");
   for (const id of fileIds) await getArtifact(deps.files as ArtifactDeps, { type: "person", userId }, orgId, id);
@@ -160,42 +223,36 @@ export async function startMeeting(
   const id = crypto.randomUUID();
   // The room's title is the talker's to say: an outside meeting's names nobody of the workspace.
   await deps.voice.createCall({ callId, orgId, kind: channel.kind, title: "" });
-  const token = input.way === "guest" ? `${id}.${randomBytes(32).toString("base64url")}` : null;
-  const made = await db
+  const token = `${id}.${randomBytes(32).toString("base64url")}`;
+  const call = await db
     .transaction(async (tx) => {
-      if (link) await refuseTwice(tx, settings, orgId, link.key);
+      await requireRoom(tx, settings, { orgId, userId, key: link.key, now });
       const [call] = await tx
         .insert(calls)
         .values({ id: callId, orgId, channelId, startedByUserId: userId, startedAt: now, lastActivityAt: now })
         .onConflictDoNothing()
         .returning();
-      if (!call) throw new ConflictError("End the call going on in this conversation first.", "meeting.call_live");
-      const [meeting] = await tx
-        .insert(callMeetings)
-        .values({
-          id,
-          orgId,
-          callId,
-          agentId: input.agentId,
-          byUserId: userId,
-          way: input.way,
-          platform: link?.platform ?? null,
-          linkEnc: link
-            ? await sealSecret(settings.keyWrappers[0] as KeyWrapper, link.url, linkAad({ orgId, id }))
-            : null,
-          brief: (input.brief ?? "").trim().slice(0, MEETING_BRIEF_CHARS),
-          fileIds,
-          tokenHash: token && sha256(token),
-          keepTranscript: input.keepTranscript ?? true,
-          startedAt: now,
-          updatedAt: now,
-        })
-        .onConflictDoNothing()
-        .returning();
-      if (!meeting) {
-        throw new ConflictError("An agent is already a guest in another meeting. One at a time.", "meeting.guest_busy");
+      if (!call) {
+        throw new ConflictError(
+          "Lodi is already busy in this conversation. End that one, or send the link in another channel.",
+          "meeting.call_live",
+        );
       }
-      return { call, meeting };
+      await tx.insert(callMeetings).values({
+        id,
+        orgId,
+        callId,
+        agentId,
+        byUserId: userId,
+        platform,
+        linkEnc: await sealSecret(settings.keyWrappers[0] as KeyWrapper, link.url, linkAad({ orgId, id })),
+        brief: (input.brief ?? "").trim().slice(0, MEETING_BRIEF_CHARS),
+        fileIds,
+        tokenHash: sha256(token),
+        startedAt: now,
+        updatedAt: now,
+      });
+      return call;
     })
     .catch(async (error) => {
       await deps.voice.endCall(orgId, callId).catch(() => "gone");
@@ -203,81 +260,109 @@ export async function startMeeting(
     });
 
   try {
-    // Who may talk to this agent here, and its voice, as in any call.
-    await inviteAgent(deps, userId, orgId, callId, input.agentId);
+    // Who may talk to it here, and its voice time, as in any call.
+    await inviteAgent(deps, userId, orgId, callId, agentId);
     const [seat] = await db
-      .select({ voice: callParticipants.voice, name: agents.name })
+      .select({ voice: callParticipants.voice })
       .from(callParticipants)
-      .innerJoin(agents, eq(agents.id, callParticipants.agentId))
-      .where(and(eq(callParticipants.callId, callId), eq(callParticipants.agentId, input.agentId)));
-    if (seat?.voice === "capped") {
-      throw new ConflictError("This workspace used its voice time for the month.", "meeting.voice_capped");
-    }
-    if (link && token) {
-      const answer = await deps.voice.startSeat(orgId, callId, {
-        seatId: id,
-        link: link.url,
-        platform: link.platform,
-        name: `${seat?.name ?? ""} - AI`,
-        viewUrl: meetingPage(settings, id),
-        token,
-        maxMs: MEETING_MAX_MS,
-      });
-      if (answer === "off") {
-        throw new ConflictError(
-          "Agents can't join this kind of meeting as a guest yet. Present the agent from your browser instead.",
-          "meeting.guest_off",
-        );
-      }
-      if (answer === "busy") {
-        throw new ConflictError("Too many agents are in meetings now. Try again in a few minutes.", "meeting.busy");
-      }
-    }
-    await publishCall(deps, made.call, "call.started");
-    return await postCard(deps, made.call, id, userId);
+      .where(and(eq(callParticipants.callId, callId), eq(callParticipants.agentId, agentId)));
+    if (seat?.voice === "capped") throw voiceCapped();
+    const answer = await deps.voice.startSeat(orgId, callId, {
+      seatId: id,
+      link: link.url,
+      key: link.key,
+      platform,
+      name: `${outsideLodi().name} AI`,
+      viewUrl: meetingPage(settings, id),
+      token,
+      maxMs: MEETING_MAX_MS,
+    });
+    if (answer !== "starting") throw seatRefusal(answer, platform, offered);
+    await publishCall(deps, call, "call.started");
+    return await postCard(deps, call, id, userId);
   } catch (error) {
-    await endMeeting(deps, id, "lost");
+    // `left`: nobody saw it start, so nothing of it stays to ask again from.
+    await endMeeting(deps, id, "left");
     throw error;
   }
+}
+
+/** Once more to a meeting that ended with nobody having refused it, for who sent it: one press, one request to join. */
+export async function askAgain(deps: CallsEngine, userId: string, orgId: string, meetingId: string) {
+  const { meeting, call } = await meetingFor(deps, userId, orgId, meetingId);
+  if (meeting.byUserId !== userId) {
+    throw new ForbiddenError("Only who sent Lodi to this meeting can ask again.", "meeting.not_sender");
+  }
+  const { againUntil } = meetingCard(meeting);
+  if (!deps.meetings || !meeting.linkEnc || !againUntil || nowOf(deps) > new Date(againUntil)) {
+    throw new ConflictError("Send the meeting's link again.", "meeting.link_gone");
+  }
+  const link = await openSecret(deps.meetings.keyWrappers, meeting.linkEnc, linkAad(meeting));
+  return startMeeting(deps, userId, orgId, call.channelId, { link, brief: meeting.brief, fileIds: meeting.fileIds });
 }
 
 export const meetingPage = (settings: MeetingSettings, meetingId: string) =>
   `${settings.appUrl.replace(/\/$/, "")}/meeting/${meetingId}`;
 
 /**
- * One agent of a workspace per meeting: two there would speak over and to each other. One start at a time per
- * workspace, until its transaction ends: stored encrypted, two equal addresses can't be told by an index.
+ * Room for one more meeting: one Lodi per meeting, two there would speak over and to each other; a few at once and so
+ * many a day. One start at a time per workspace, until its transaction ends: stored encrypted, two equal addresses
+ * can't be told by an index.
  */
-async function refuseTwice(tx: Executor, settings: MeetingSettings, orgId: string, key: string) {
+async function requireRoom(
+  tx: Executor,
+  settings: MeetingSettings,
+  at: { orgId: string; userId: string; key: string; now: Date },
+) {
+  const { orgId } = at;
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`call-meeting:${orgId}`}))`);
   const rows = await tx
-    .select({ meeting: callMeetings, name: agents.name })
+    .select({ meeting: callMeetings, channelId: calls.channelId })
     .from(callMeetings)
-    .innerJoin(agents, eq(agents.id, callMeetings.agentId))
+    .innerJoin(calls, eq(calls.id, callMeetings.callId))
     .where(and(eq(callMeetings.orgId, orgId), live));
-  for (const { meeting, name } of rows) {
+  for (const { meeting, channelId } of rows) {
     if (!meeting.linkEnc) continue;
     const there = await openSecret(settings.keyWrappers, meeting.linkEnc, linkAad(meeting)).catch(() => "");
-    if (meetingLink(there)?.key === key) {
-      throw new ConflictError(`${name} is already in this meeting.`, "meeting.already_there", { agentName: name });
-    }
+    if (meetingLink(there)?.key !== at.key) continue;
+    // Where it is, only for someone who reads that conversation.
+    const readable = await readableChannelIds(tx, orgId, at.userId, [channelId]);
+    throw new ConflictError(
+      "Lodi is already in this meeting.",
+      "meeting.already_there",
+      readable.has(channelId) ? { channelId, messageId: meeting.messageId } : {},
+    );
+  }
+  if (rows.length >= MEETINGS_AT_ONCE) throw workspaceFull();
+  const [today] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(callMeetings)
+    .where(
+      and(
+        eq(callMeetings.orgId, orgId),
+        gt(callMeetings.startedAt, new Date(at.now.getTime() - DAY_MS)),
+        // One refused before it asked anybody has no card.
+        isNotNull(callMeetings.messageId),
+      ),
+    );
+  if (Number(today?.n ?? 0) >= MEETINGS_A_DAY) {
+    throw new ConflictError(
+      `Lodi asked to join ${MEETINGS_A_DAY} meetings for this workspace in the last day. Try again tomorrow.`,
+      "meeting.daily_limit",
+    );
   }
 }
 
-/** The card in the conversation, posted once as the agent: every later state changes it in place. */
-async function postCard(deps: MeetingsEngine, call: CallRow, meetingId: string, userId: string) {
+/** The card in the conversation, posted once as Lodi: every later state changes it in place. */
+async function postCard(deps: CallsEngine, call: CallRow, meetingId: string, userId: string) {
   const { db } = deps;
   const locale = await personLocale(db, userId);
   const { message, card } = await db.transaction(async (tx) => {
     // Held while it posts: a state the voice service reports meanwhile waits, then finds the message to change.
     const [m] = await tx.select().from(callMeetings).where(eq(callMeetings.id, meetingId)).for("update");
-    const [agent] = await tx
-      .select({ name: agents.name })
-      .from(agents)
-      .where(eq(agents.id, m?.agentId ?? ""));
-    if (!m || !agent) throw new NotFoundError("Meeting not found", "meeting.not_found");
+    if (!m) throw new NotFoundError("Meeting not found", "meeting.not_found");
     const card = meetingCard(m);
-    const bodyParams = { name: agent.name };
+    const bodyParams = { name: outsideLodi().name };
     const message = await insertMessage(tx, {
       orgId: call.orgId,
       channelId: call.channelId,
@@ -295,7 +380,7 @@ async function postCard(deps: MeetingsEngine, call: CallRow, meetingId: string, 
 
 /** A live meeting's row changed: its card too, for everyone in the conversation and its own page. */
 async function change(
-  deps: Pick<MeetingsEngine, "db" | "pubsub" | "now">,
+  deps: Pick<CallsEngine, "db" | "pubsub" | "now">,
   meetingId: string,
   set: Partial<MeetingRow>,
   only?: MeetingRow["state"][],
@@ -336,26 +421,26 @@ async function change(
 export const MEETING_CHANGED = "meeting.changed";
 
 /**
- * The agent leaves the meeting, once: its address and its page's secret are forgotten, the guest goes, and the call,
- * which was only ever this meeting, ends (its recap follows as any call's).
+ * Lodi leaves the meeting, once: its page's secret is forgotten, and its address too unless this end offers to ask
+ * again; the guest goes, and the call, which was only ever this meeting, ends (its recap follows as any call's).
  */
-export async function endMeeting(deps: MeetingsEngine, meetingId: string, reason: NonNullable<MeetingRow["reason"]>) {
+export async function endMeeting(deps: CallsEngine, meetingId: string, reason: NonNullable<MeetingRow["reason"]>) {
   const row = await change(deps, meetingId, {
     state: "ended",
     reason,
     endedAt: nowOf(deps),
-    linkEnc: null,
+    ...(AGAIN.has(reason) ? {} : { linkEnc: null }),
     tokenHash: null,
     shownFileId: null,
   });
   if (!row) return null;
-  if (row.way === "guest") await deps.voice.endSeat(row.orgId, row.callId, row.id).catch(() => "gone");
+  await deps.voice.endSeat(row.orgId, row.callId, row.id).catch(() => "gone");
   await endCall(deps, row.callId, "empty");
   return meetingCard(row);
 }
 
 /** A meeting, for someone who reads its conversation. */
-async function meetingFor(deps: Pick<MeetingsEngine, "db">, userId: string, orgId: string, meetingId: string) {
+async function meetingFor(deps: Pick<CallsEngine, "db">, userId: string, orgId: string, meetingId: string) {
   const [meeting] = await deps.db
     .select()
     .from(callMeetings)
@@ -364,12 +449,12 @@ async function meetingFor(deps: Pick<MeetingsEngine, "db">, userId: string, orgI
   return { meeting, ...(await callFor(deps, userId, orgId, meeting.callId)) };
 }
 
-export async function getMeeting(deps: MeetingsEngine, userId: string, orgId: string, meetingId: string) {
+export async function getMeeting(deps: CallsEngine, userId: string, orgId: string, meetingId: string) {
   return meetingCard((await meetingFor(deps, userId, orgId, meetingId)).meeting);
 }
 
 /** Someone who may write in the conversation takes the agent out of the meeting (safe twice). */
-export async function leaveMeeting(deps: MeetingsEngine, userId: string, orgId: string, meetingId: string) {
+export async function leaveMeeting(deps: CallsEngine, userId: string, orgId: string, meetingId: string) {
   const { meeting, membership } = await meetingFor(deps, userId, orgId, meetingId);
   if (!can(membership, "post")) throw new ForbiddenError();
   return (await endMeeting(deps, meeting.id, "left")) ?? getMeeting(deps, userId, orgId, meetingId);
@@ -380,7 +465,7 @@ export async function leaveMeeting(deps: MeetingsEngine, userId: string, orgId: 
  * file a public link, since people from outside see it. A file in the meeting is a live one: the page draws no other.
  */
 export async function showMeetingFile(
-  deps: MeetingsEngine,
+  deps: CallsEngine,
   userId: string,
   orgId: string,
   meetingId: string,
@@ -403,27 +488,11 @@ export async function showMeetingFile(
   return meetingCard(row);
 }
 
-/** The live meeting someone presents from their own browser: only they feed it the meeting's sound. */
-export async function presentedMeeting(deps: MeetingsEngine, userId: string, orgId: string, meetingId: string) {
-  const { meeting, call } = await meetingFor(deps, userId, orgId, meetingId);
-  if (meeting.way !== "browser" || meeting.byUserId !== userId) {
-    throw new ForbiddenError("Only who brought the agent presents this meeting", "meeting.not_presenter");
-  }
-  if (meeting.state === "ended" || call.state !== "live") {
-    throw new ConflictError("This meeting has ended", "meeting.ended");
-  }
-  return { meeting, call };
-}
-
-/** The agent hears the meeting now. */
-export const meetingJoined = (deps: MeetingsEngine, meetingId: string) =>
-  change(deps, meetingId, { state: "in", joinedAt: nowOf(deps) }, ["starting", "waiting"]);
-
 /**
  * A guest page's secret: its meeting while it goes on, its call live, and not past the longest meeting. It opens
  * nothing else. The hash is compared in constant time.
  */
-export async function meetingAuth(deps: Pick<MeetingsEngine, "db" | "now">, token: string) {
+export async function meetingAuth(deps: Pick<CallsEngine, "db" | "now">, token: string) {
   const refuse = () => new UnauthorizedError("This meeting's page can't open it now", "meeting.token");
   const id = token.split(".")[0] ?? "";
   if (!UUID.test(id)) throw refuse();
@@ -438,8 +507,8 @@ export async function meetingAuth(deps: Pick<MeetingsEngine, "db" | "now">, toke
   return row;
 }
 
-/** What a guest's page loads: its meeting, how to draw it, its one agent, and a join that only sends sound. */
-export async function meetingSession(deps: MeetingsEngine, token: string) {
+/** What a guest's page loads: its meeting, how to draw it, its Lodi, and a join that only sends sound. */
+export async function meetingSession(deps: CallsEngine, token: string) {
   const { meeting, call } = await meetingAuth(deps, token);
   const join: CallJoin = await deps.voice.token(call.orgId, call.id, {
     identity: meetingIdentity(meeting.id),
@@ -447,19 +516,17 @@ export async function meetingSession(deps: MeetingsEngine, token: string) {
     kind: "person",
     publish: MEETING_PUBLISH,
   });
-  const [agent] = await deps.db.select().from(agents).where(eq(agents.id, meeting.agentId));
-  if (!agent) throw new NotFoundError("Agent not found", "agent.not_found");
+  const lodi = outsideLodi();
   return {
     orgId: call.orgId,
     meeting: meetingCard(meeting),
     locale: await personLocale(deps.db, meeting.byUserId),
     agent: {
-      id: agent.id,
-      name: agent.name,
-      builtin: agent.builtin,
-      appearance: agent.appearance,
-      callLook: agent.callLook,
-      camera: await agentCamera(deps.db, call.orgId, agent.id),
+      id: meeting.agentId,
+      name: lodi.name,
+      appearance: lodi.appearance,
+      callLook: lodi.look,
+      camera: outsideCamera(),
     },
     join,
   };
@@ -478,12 +545,12 @@ export type SeatEvent = {
 };
 
 /** The voice service's word on a guest; each one safe twice, a state never going back. */
-export async function applySeatEvent(deps: MeetingsEngine, event: SeatEvent) {
+export async function applySeatEvent(deps: CallsEngine, event: SeatEvent) {
   const [meeting] = await deps.db
     .select()
     .from(callMeetings)
     .where(and(eq(callMeetings.id, event.seatId), eq(callMeetings.callId, event.callId)));
-  if (meeting?.way !== "guest") return;
+  if (!meeting) return;
   if (meeting.state === "ended") {
     // Taken out while it was on its way in: the guest hears it again.
     if (event.state !== "ended") {
@@ -492,24 +559,28 @@ export async function applySeatEvent(deps: MeetingsEngine, event: SeatEvent) {
     return;
   }
   if (event.state === "ended") await endMeeting(deps, meeting.id, event.reason ?? "lost");
-  else if (event.state === "in") await meetingJoined(deps, meeting.id);
-  else if (event.state === "waiting") await change(deps, meeting.id, { state: "waiting" }, ["starting"]);
+  else if (event.state === "in") {
+    await change(deps, meeting.id, { state: "in", joinedAt: nowOf(deps) }, ["starting", "waiting"]);
+  } else if (event.state === "waiting") await change(deps, meeting.id, { state: "waiting" }, ["starting"]);
 }
 
 /**
  * Before each `call.sweep`: ends the meetings nobody will end (the call is over, nobody let the guest in, nothing was
- * heard from it, the longest stay passed, its agent or who brought it is gone) and marks the others' calls as active. A meeting may be quiet, with nobody of
- * the workspace in its call, for as long as it lasts; the call's own rules would end it within a minute.
+ * heard from it, the longest stay passed, its agent or who sent it is gone), forgets the addresses nobody asks again from
+ * any more, and marks the others' calls as active: a meeting may be quiet, with nobody of the workspace in its call, for
+ * as long as it lasts, and the call's own rules would end it within a minute.
  */
-export async function sweepMeetings(deps: MeetingsEngine): Promise<number> {
+export async function sweepMeetings(deps: CallsEngine): Promise<number> {
   if (!deps.meetings) return 0;
   const now = nowOf(deps);
+  await deps.db
+    .update(callMeetings)
+    .set({ linkEnc: null })
+    .where(and(isNotNull(callMeetings.linkEnc), lt(callMeetings.endedAt, new Date(now.getTime() - AGAIN_MS))));
   const rows = await deps.db
     .select({
       meeting: callMeetings,
       call: calls,
-      presenting: sql<boolean>`exists (select 1 from call_participants p where p.call_id = ${calls.id}
-        and p.user_id = ${callMeetings.byUserId} and p.state in ('in', 'joining'))`,
       agentGone: sql<boolean>`exists (select 1 from call_participants p where p.call_id = ${calls.id}
         and p.agent_id = ${callMeetings.agentId} and p.state = 'left')`,
       bringerGone: sql<boolean>`not exists (select 1 from organization_members m where m.org_id = ${calls.orgId}
@@ -520,13 +591,13 @@ export async function sweepMeetings(deps: MeetingsEngine): Promise<number> {
     .where(live);
   let ended = 0;
   const failed: unknown[] = [];
-  for (const { meeting, call, presenting, agentGone, bringerGone } of rows) {
+  for (const { meeting, call, agentGone, bringerGone } of rows) {
     try {
       const over = await overdue(deps, meeting, call, now);
       const reason = over ?? (agentGone ? "lost" : bringerGone ? "left" : null);
       if (reason) {
         if (await endMeeting(deps, meeting.id, reason)) ended++;
-      } else if (meeting.way === "guest" || meeting.state === "starting" || presenting) {
+      } else {
         await deps.db.update(calls).set({ lastActivityAt: now }).where(eq(calls.id, call.id));
       }
     } catch (error) {
@@ -538,57 +609,47 @@ export async function sweepMeetings(deps: MeetingsEngine): Promise<number> {
   return ended;
 }
 
-async function overdue(deps: MeetingsEngine, m: MeetingRow, call: CallRow, now: Date) {
-  const service = call.endReason === "service" || call.endReason === "stale";
-  if (call.state !== "live") return m.way === "guest" && service ? "lost" : "left";
+async function overdue(deps: CallsEngine, m: MeetingRow, call: CallRow, now: Date) {
+  if (call.state !== "live") return call.endReason === "service" || call.endReason === "stale" ? "lost" : "left";
   const since = now.getTime() - m.updatedAt.getTime();
-  if (m.state === "starting" && since > (m.way === "guest" ? GUEST_START_MS : PRESENT_MAX_MS)) {
-    return m.way === "guest" ? "lost" : "left";
-  }
+  if (m.state === "starting" && since > GUEST_START_MS) return "lost";
   if (m.state === "waiting" && since > LOBBY_MAX_MS) return "not_admitted";
-  if (m.state === "in" && since > MEETING_MAX_MS + (m.way === "guest" ? END_GRACE_MS : 0)) return "time_limit";
-  if (m.way === "guest" && !(await deps.voice.hasCall(call.orgId, call.id).catch(() => true))) return "lost";
+  if (m.state === "in" && since > MEETING_MAX_MS + END_GRACE_MS) return "time_limit";
+  if (!(await deps.voice.hasCall(call.orgId, call.id).catch(() => true))) return "lost";
   return null;
 }
 
-/** The live meeting an agent is in from this conversation, or null. */
-export async function meetingIn(db: Database, orgId: string, channelId: string, agentId: string) {
+/** The live meeting Lodi is in from this conversation, or null. */
+export async function meetingIn(db: Database, orgId: string, channelId: string) {
   const [row] = await db
     .select({ meeting: callMeetings })
     .from(callMeetings)
     .innerJoin(calls, eq(calls.id, callMeetings.callId))
-    .where(and(eq(callMeetings.orgId, orgId), eq(callMeetings.agentId, agentId), eq(calls.channelId, channelId), live))
+    .where(and(eq(callMeetings.orgId, orgId), eq(calls.channelId, channelId), live))
     .limit(1);
   return row?.meeting ?? null;
 }
 
 /**
- * What an agent needs to speak in a meeting with people from outside, in place of `voiceContext`; null for any other
- * call. Anyone there may ask it for all it holds, so it holds its name, its role, its language, the card's words and
- * the card's files: no instructions, nothing of the workspace, of the conversation or of who is in either.
+ * What Lodi needs to speak in a meeting with people from outside, in place of `voiceContext`; null for any other call.
+ * Anyone there may ask it for all it holds, so it holds its own name and role as every workspace starts with them, the
+ * first name of who sent it, their language, the words and files they gave it for this meeting: no instructions,
+ * nothing of the workspace, of the conversation or of who is in either.
  */
-export async function outsideContext(deps: MeetingsEngine, callId: string, agentId: string) {
+export async function outsideContext(deps: CallsEngine, callId: string, agentId: string) {
   const { db } = deps;
   const [row] = await db
-    .select({ meeting: callMeetings, call: calls, agent: agents, kind: channels.kind })
+    .select({ meeting: callMeetings, call: calls, kind: channels.kind })
     .from(callMeetings)
     // Both columns, for the index: every agent's context in any call asks this.
     .innerJoin(calls, and(eq(calls.orgId, callMeetings.orgId), eq(calls.id, callMeetings.callId)))
     .innerJoin(channels, eq(channels.id, calls.channelId))
-    .innerJoin(agents, eq(agents.id, callMeetings.agentId))
-    .where(eq(calls.id, callId))
-    .orderBy(desc(callMeetings.startedAt))
-    .limit(1);
+    .where(eq(calls.id, callId));
   if (!row) return null;
-  const { meeting, call, agent } = row;
+  const { meeting, call } = row;
   if (meeting.state === "ended" || call.state !== "live") throw new ConflictError("This call has ended", "call.ended");
-  if (agent.id !== agentId) throw new ForbiddenError("This agent isn't in the call", "call.agent_not_in");
-  const name = agent.name.slice(0, 200);
-  const camera = await agentCamera(db, call.orgId, agentId);
-  const others = [
-    { identity: meetingIdentity(meeting.id), name: MEETING_NAME },
-    ...(meeting.way === "browser" ? [{ identity: `u:${meeting.byUserId}`, name: "" }] : []),
-  ];
+  if (meeting.agentId !== agentId) throw new ForbiddenError("This agent isn't in the call", "call.agent_not_in");
+  const { name, role } = outsideLodi();
   return {
     call: {
       orgId: call.orgId,
@@ -597,23 +658,17 @@ export async function outsideContext(deps: MeetingsEngine, callId: string, agent
       title: "",
       recording: false,
     },
-    agent: {
-      name,
-      role: agent.role.slice(0, 500),
-      persona: "",
-      computer: false,
-      screen: false,
-      ...(camera ? { camera } : {}),
-    },
+    agent: { name, role, persona: "", computer: false, screen: false, camera: outsideCamera() },
     org: { name: "", context: "" },
     cameraRooms: CAMERA_SCENES.map(({ id, name, line, kind }) => ({ id, name, line, office: kind === "offices" })),
     roster: [
       { identity: `a:${agentId}`, name, kind: "agent" as const },
-      ...others.map((who) => ({ ...who, kind: "person" as const })),
+      { identity: meetingIdentity(meeting.id), name: MEETING_NAME, kind: "person" as const },
     ],
     names: [name],
     recentChat: [],
     outside: {
+      sender: meeting.byUserId ? firstName(await personName(db, meeting.byUserId)) : "",
       language: await personLocale(db, meeting.byUserId),
       brief: meeting.brief,
       files: await briefFiles(deps, meeting),
@@ -622,7 +677,7 @@ export async function outsideContext(deps: MeetingsEngine, callId: string, agent
 }
 
 /** The card's files as text, read as the person who attached them; one they no longer read is left out. */
-async function briefFiles(deps: MeetingsEngine, m: MeetingRow) {
+async function briefFiles(deps: CallsEngine, m: MeetingRow) {
   const { files } = deps;
   const { byUserId } = m;
   if (!files || !byUserId || m.fileIds.length === 0) return [];

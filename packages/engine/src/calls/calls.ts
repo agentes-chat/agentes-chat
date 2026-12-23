@@ -2,6 +2,7 @@ import type { PubSub, VoiceService, VoiceServiceConfig } from "@agenteschat/adap
 import { and, type Database, type Executor, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { isFeminineName } from "@agenteschat/i18n/format";
 import { isLiveKind } from "@agenteschat/live";
+import { cameraSceneMeta, defaultCameraScenes } from "@agenteschat/ui/camera/catalog";
 import { audienceError, canTalkTo, speakerOf } from "../audience";
 import { addChannelMember, postRefusal, readableChannelIds, readsOrMayJoin, requireChannelAccess } from "../channels";
 import { dmPeople, noDmRefusal } from "../dms";
@@ -11,7 +12,7 @@ import { notify, resolveNotifications } from "../notifications";
 import { can, type Membership } from "../organizations";
 import { enqueue } from "../outbox";
 import { personLocale } from "../requester";
-import { isRightHand } from "../right-hand";
+import { isRightHand, RIGHT_HAND_AUTO, RIGHT_HAND_DEFAULTS } from "../right-hand";
 import { closedRefusal, standingRefusal } from "../standing";
 import { officeGroups } from "./camera";
 import { openCallRecap } from "./recap";
@@ -27,7 +28,7 @@ import type {
   CallWork,
 } from "./types";
 
-const { calls, callParticipants, channels, agents, users, artifacts } = schema;
+const { calls, callMeetings, callParticipants, channels, agents, users, artifacts } = schema;
 
 export const CALL_RECAP_JOB = "call.recap";
 export const CALL_SWEEP_JOB = "call.sweep";
@@ -71,6 +72,20 @@ export interface CallsDeps {
 }
 
 type CallRow = typeof calls.$inferSelect;
+/** The outside meeting this call is, or null: people who aren't of the workspace hear and speak in it. */
+export async function outsideMeetingOf(db: Executor, call: Pick<CallRow, "id" | "orgId">) {
+  const [row] = await db
+    .select({ id: callMeetings.id, agentId: callMeetings.agentId })
+    .from(callMeetings)
+    .where(and(eq(callMeetings.orgId, call.orgId), eq(callMeetings.callId, call.id)));
+  return row ?? null;
+}
+
+/** The meeting as a member of its call: what is heard in it, whoever says it. Never a person of the workspace. */
+export const meetingIdentity = (meetingId: string) => `u:meet_${meetingId}`;
+/** That member's name: the voice service seats nobody without one. */
+export const MEETING_NAME = "Someone in the meeting";
+
 type ChannelRow = typeof channels.$inferSelect;
 
 const nowOf = (deps: Pick<CallsDeps, "now">) => deps.now?.() ?? new Date();
@@ -159,6 +174,7 @@ export async function callView(db: Executor, call: CallRow, channelKind?: string
     ),
     work: await stageWork(db, call, rows),
     recording: call.state === "live" ? await liveRecordingOf(db, call.id) : null,
+    meetingId: (await outsideMeetingOf(db, call))?.id ?? null,
   };
 }
 
@@ -739,6 +755,40 @@ async function requireAgentCaller(
   return agent;
 }
 
+/**
+ * The right hand as people outside meet it: as every workspace starts with it. Its row's name, role, look and voice are
+ * the workspace's own to change, and may say something of the workspace.
+ */
+export const outsideLodi = () => ({
+  name: RIGHT_HAND_DEFAULTS.name,
+  role: RIGHT_HAND_AUTO.role,
+  appearance: RIGHT_HAND_DEFAULTS.appearance,
+  look: "calm" as const,
+});
+
+/** The room of an outside meeting: the one the right hand starts with, whatever this workspace changed it to. */
+export function outsideCamera() {
+  const { name, role } = outsideLodi();
+  const [scene] = defaultCameraScenes([{ id: name, role }]);
+  const meta = cameraSceneMeta(scene) as NonNullable<ReturnType<typeof cameraSceneMeta>>;
+  return { scene: meta.id, name: meta.name, line: meta.line };
+}
+
+/** How the right hand joins an outside meeting, whatever its row says: with no voice taken, the service picks its own. */
+const outsideJoin = () => {
+  const { name, role, look } = outsideLodi();
+  return {
+    name,
+    role,
+    look,
+    voiceId: null,
+    voiceSource: "auto" as const,
+    voiceHint: isFeminineName(name) ? ("feminine" as const) : ("masculine" as const),
+    takenVoiceIds: [],
+    outside: true as const,
+  };
+};
+
 /** Brings an agent into the call: the voice service answers whether it is in, or joins in a moment. */
 async function bringAgent(
   deps: CallsDeps,
@@ -749,6 +799,10 @@ async function bringAgent(
   agentId: string,
 ) {
   const { db } = deps;
+  const outside = await outsideMeetingOf(db, call);
+  if (outside && outside.agentId !== agentId) {
+    throw new ConflictError("Only Lodi joins outside meetings.", "meeting.one_agent");
+  }
   const agent = await requireAgentCaller(deps, channel, membership, userId, agentId);
   const now = nowOf(deps);
   await db
@@ -785,6 +839,7 @@ async function bringAgent(
       takenVoiceIds: taken.flatMap((t) => (t.voiceId ? [t.voiceId] : [])),
       look: agent.callLook,
       locale,
+      ...(outside ? outsideJoin() : {}),
     })
     .catch(async (error) => {
       // Never a tile stuck on "joining" for an agent the service never took.
@@ -792,7 +847,7 @@ async function bringAgent(
       throw error;
     });
   // A first voice, or an automatic one the service picked again; a person's choice stays.
-  if (answer.voiceId && answer.voiceId !== agent.voiceId && agent.voiceSource !== "chosen") {
+  if (!outside && answer.voiceId && answer.voiceId !== agent.voiceId && agent.voiceSource !== "chosen") {
     await db
       .update(agents)
       .set({ voiceId: answer.voiceId, voiceSource: "auto" })

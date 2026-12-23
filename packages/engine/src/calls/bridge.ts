@@ -50,12 +50,15 @@ import {
   endCall,
   inviteAgent,
   invitePerson,
+  meetingIdentity,
+  outsideMeetingOf,
   personLeft,
   publishCall,
   setCallMedia,
   setScreenBy,
 } from "./calls";
 import { agentCamera, officeLinks } from "./camera";
+import type { MeetingSettings } from "./meetings";
 import { markedLine } from "./recap";
 import { applyRecordingEvent, liveRecordingOf, startRecording, stopRecording } from "./recordings";
 import { callScreenOffJob, callScreenShows } from "./tools";
@@ -114,6 +117,8 @@ export type VoiceScreen = { speaker: string; mediaType: "image/png" | "image/jpe
 
 /** Everything calls need on the server: the routes, the bridge and the jobs. */
 export interface CallsEngine extends BridgeDeps {
+  /** What outside meetings need; absent: this server sends nobody to one. */
+  meetings?: MeetingSettings;
   /** The workspace's summary model, for the recap; null: none it can call. */
   recapModel: (orgId: string) => Promise<string | null>;
 }
@@ -252,16 +257,20 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
         .where(eq(callParticipants.callId, call.id));
       const people = new Set(present.flatMap((p) => (p.userId ? [p.userId] : [])));
       const team = new Set(present.flatMap((p) => (p.agentId ? [p.agentId] : [])));
+      // Everyone in an outside meeting speaks as one member with no row among the participants.
+      const meeting = await outsideMeetingOf(db, call);
+      const guest = meeting && meetingIdentity(meeting.id).slice(2);
       const rows = event.items.flatMap((item) => {
         const who = identityOf(item.speaker);
         const hand = item.mark === "hand" || item.mark === "hand_down";
-        if (!who || !(who.kind === "person" ? people : team).has(who.id) || (!hand && !item.text.trim())) return [];
+        const there = who?.id === guest || (who?.kind === "person" ? people : team).has(who?.id ?? "");
+        if (!who || !there || (!hand && !item.text.trim())) return [];
         return [
           {
             orgId: call.orgId,
             callId: call.id,
             speaker: item.speaker,
-            userId: who.kind === "person" ? who.id : null,
+            userId: who.kind === "person" && who.id !== guest ? who.id : null,
             agentId: who.kind === "agent" ? who.id : null,
             startMs: item.startMs,
             endMs: Math.max(item.startMs, item.endMs),
@@ -610,6 +619,8 @@ export async function stageNote(
   agentId: string,
 ): Promise<string | null> {
   if (!call.stageAgentId || !call.stageFileId) return null;
+  // People from outside hear every answer: a file's title is the workspace's own.
+  if (await outsideMeetingOf(deps.db, call)) return null;
   const [row] = await deps.db
     .select({ title: artifacts.title, kind: artifacts.kind, agent: agents.name, state: callParticipants.state })
     .from(artifacts)
@@ -806,6 +817,7 @@ export async function voiceHandoff(
   },
 ) {
   const { call, agent } = await liveCallWith(deps, input.callId, input.agentId);
+  await refuseInMeeting(deps, call);
   const who = identityOf(input.speaker);
   if (who?.kind !== "person") throw new ForbiddenError("Only a person hands work over", "call.speaker");
   const [p] = await deps.db
@@ -859,6 +871,16 @@ export async function voiceHandoff(
   return { messageId: delivered.message.id };
 }
 
+/**
+ * In an outside meeting nothing said aloud moves a control or starts work. Checked before anything of the ask is looked
+ * up: a name found and one not found answering differently would tell a stranger who works here.
+ */
+async function refuseInMeeting(deps: Pick<CallsDeps, "db">, call: CallRow) {
+  if (await outsideMeetingOf(deps.db, call)) {
+    throw new ForbiddenError("Nothing said in an outside meeting moves anything here.", "meeting.no_controls");
+  }
+}
+
 export type VoiceControlAction = "record" | "stop_recording" | "invite";
 
 /**
@@ -872,6 +894,7 @@ export async function voiceControl(
   input: { callId: string; agentId: string; speaker: string; action: VoiceControlAction; name?: string | undefined },
 ) {
   const { call } = await liveCallWith(deps, input.callId, input.agentId);
+  await refuseInMeeting(deps, call);
   const who = identityOf(input.speaker);
   if (who?.kind !== "person") throw new ForbiddenError("Only a person's ask moves the call's controls", "call.speaker");
   if (input.action === "record") {
@@ -938,7 +961,10 @@ export async function voiceChat(deps: BridgeDeps, input: { callId: string; agent
     channelId: call.channelId,
     author: { type: "agent", agentId: agent.id, runId: null, hop: 1, stretchId: null },
     body: input.text,
-    meta: { spoken: { callId: call.id, agentId: agent.id } },
+    meta: {
+      spoken: { callId: call.id, agentId: agent.id },
+      ...((await outsideMeetingOf(deps.db, call)) ? { readOutside: true } : {}),
+    },
     origin: "system",
   });
   if (deps.pubsub) await publishMessageCreated(deps.pubsub, messageView(m));

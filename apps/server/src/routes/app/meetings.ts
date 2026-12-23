@@ -1,25 +1,22 @@
 import {
+  askAgain,
   type CallsEngine,
   ConflictError,
   getMeeting,
   leaveMeeting,
   MEETING_BRIEF_CHARS,
   MEETING_FILES,
-  type MeetingsEngine,
-  meetingWays,
-  presenterMediaStep,
+  meetingPlatforms,
   showMeetingFile,
   startMeeting,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiError, errorResponse } from "../../http/errors";
-import { CallMediaRequest, CallMediaResponse } from "./call-schemas";
 import { type AppDeps, body, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
 const tags = ["Meetings"];
 const MeetingParams = OrgParams.extend({ meetingId: z.uuid() });
-const Platform = z.enum(["meet", "teams", "zoom"]);
-const Way = z.enum(["browser", "guest"]);
+const Platform = z.enum(["meet", "teams"]);
 const Iso = z.string().max(40);
 
 export const MEETING_REASONS = [
@@ -33,6 +30,7 @@ export const MEETING_REASONS = [
   "meeting_ended",
   "asked_to_leave",
   "alone",
+  "quiet",
   "time_limit",
   "lost",
   "page_changed",
@@ -46,60 +44,56 @@ export const CallMeeting = z
     meetingId: z.uuid(),
     callId: z.uuid(),
     agentId: z.uuid(),
-    byUserId: z.string().max(64).nullable(),
-    way: Way,
-    platform: Platform.nullable(),
+    byUserId: z.string().max(64).nullable().openapi({ description: "Who sent it there." }),
+    platform: Platform,
     state: z.enum(MEETING_STATES),
     reason: z.enum(MEETING_REASONS).nullable().openapi({ description: "Why it ended; null until then." }),
-    shownFileId: z.uuid().nullable().openapi({ description: "The file people in the meeting see now." }),
-    keepTranscript: z.boolean(),
+    shown: z
+      .object({ kind: z.enum(["file", "screen"]), id: z.uuid() })
+      .nullable()
+      .openapi({ description: "What people in the meeting see now: a file, or an agent's screen (its agent's id)." }),
     startedAt: Iso,
-    joinedAt: Iso.nullable().openapi({ description: "When the agent got in and could hear the meeting." }),
+    stateAt: Iso.openapi({ description: "When `state` last changed." }),
+    joinedAt: Iso.nullable().openapi({ description: "When it got in and could hear the meeting." }),
     endedAt: Iso.nullable(),
+    againUntil: Iso.nullable().openapi({
+      description: "Until when `byUserId` may ask again with no link (`/again`); null: this end offers no such thing.",
+    }),
   })
   .openapi("CallMeeting", {
     description:
-      "An agent in a meeting held elsewhere. Its card's message carries this as `meta.callMeeting`, replaced by each `call_meeting.updated` event. Never the meeting's address or what the agent was told.",
+      "Lodi in a meeting held elsewhere. Its card's message carries this as `meta.callMeeting`, replaced by each `call_meeting.updated` event. Never the meeting's address or what Lodi was told.",
   });
 
 const MeetingWays = z
-  .object({
-    browser: z.boolean().openapi({ description: "A person may present an agent from their own browser." }),
-    guest: z.array(Platform).openapi({ description: "Where an agent may ask to join as a guest." }),
-  })
+  .object({ guest: z.array(Platform).openapi({ description: "Where Lodi may ask to join; empty: nowhere now." }) })
   .openapi("MeetingWays");
 
 const MeetingStart = z
   .object({
-    agentId: z.uuid(),
-    way: Way,
-    link: z.string().max(2000).optional().openapi({ description: "Needed for `guest`." }),
+    link: z.string().max(2000),
     brief: z.string().max(MEETING_BRIEF_CHARS).optional().openapi({
-      description:
-        "What the agent is told of the meeting: with its files, all it knows there. People there may hear it.",
+      description: "What Lodi is told of the meeting: with its files, all it knows there. People there may hear it.",
     }),
     fileIds: z.array(z.uuid()).max(MEETING_FILES).optional(),
-    keepTranscript: z.boolean().optional(),
   })
   .openapi("MeetingStart");
 
 const STARTS = { limit: 10, windowMs: 60_000 };
 const ACTIONS = { limit: 60, windowMs: 60_000 };
 const READS = { limit: 120, windowMs: 60_000 };
-/** The same as a person's own media steps. */
-const MEDIA_STEPS = { limit: 20, windowMs: 1000 };
 const tooMany = { 429: errorResponse("Too many (`rate_limited`)") };
 
 /**
- * Agents in meetings held elsewhere (Google Meet, Teams, Zoom): one agent a meeting, as a call of its own in the
- * conversation. Off (409 `meeting.off`) while this server or its voice service offers no way in.
+ * Lodi in meetings held elsewhere (Google Meet, Teams), each as a call of its own in the conversation its link was sent
+ * in. Off (409 `meeting.off`) while this server or its voice service offers none.
  */
 export function meetingRoutes(deps: AppDeps) {
   const app = createAppRouter(deps);
   app.use("/organizations/*", requireSession(deps.auth));
-  const engine = (): MeetingsEngine => {
+  const engine = (): CallsEngine => {
     const calls: CallsEngine | undefined = deps.extras?.calls;
-    if (!calls) throw new ConflictError("Agents can't join outside meetings on this server yet.", "meeting.off");
+    if (!calls) throw new ConflictError("Lodi can't join outside meetings on this server yet.", "meeting.off");
     return calls;
   };
   const allowed = async (key: string, userId: string, limit: { limit: number; windowMs: number }) =>
@@ -112,15 +106,14 @@ export function meetingRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/meetings/ways",
       tags,
       security,
-      summary: "How an agent can join an outside meeting here now",
+      summary: "Where Lodi can join an outside meeting from here now",
       request: { params: OrgParams },
       responses: { 200: json(MeetingWays), ...errors, ...tooMany },
     }),
     async (c) => {
       if (!(await allowed("read", c.get("user").id, READS))) return slow(c);
       const calls: CallsEngine | undefined = deps.extras?.calls;
-      const ways = calls ? await meetingWays(calls, c.req.valid("param").orgId) : { browser: false, guest: [] };
-      return c.json(ways, 200);
+      return c.json({ guest: calls ? await meetingPlatforms(calls, c.req.valid("param").orgId) : [] }, 200);
     },
   );
 
@@ -130,12 +123,13 @@ export function meetingRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/channels/{channelId}/meetings",
       tags,
       security,
-      summary: "Bring an agent to an outside meeting",
+      summary: "Send Lodi to an outside meeting",
       description:
-        "Needs `bring_agents_out` (403 `meeting.forbidden`). 400 `meeting.link`: not a Google Meet, Teams or Zoom " +
-        "meeting. 409: `meeting.off`, `meeting.browser_off`, `meeting.guest_off` (not as a guest there: present it from " +
-        "a browser), `meeting.already_there`, `meeting.guest_busy`, `meeting.call_live` (a call is on in this " +
-        "conversation), `meeting.voice_capped`, `meeting.busy`.",
+        "Needs `bring_agents_out` (403 `meeting.forbidden`). 400 `meeting.link`: not a Google Meet or Teams meeting. " +
+        "409: `meeting.off`, `meeting.zoom`, `meeting.platform_off` (`platform`), `meeting.call_live` (a call is on in " +
+        "this conversation), `meeting.already_there` (`channelId` and `messageId` of its card, when the person reads " +
+        "it), `meeting.other_workspace`, `meeting.workspace_full`, `meeting.daily_limit`, `meeting.voice_capped`, " +
+        "`meeting.busy`.",
       request: { params: OrgParams.extend({ channelId: z.uuid() }), body: body(MeetingStart) },
       responses: { 201: json(CallMeeting), ...errors, ...tooMany },
     }),
@@ -153,7 +147,7 @@ export function meetingRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/meetings/{meetingId}",
       tags,
       security,
-      summary: "An agent's outside meeting, for who reads its conversation",
+      summary: "An outside meeting, for who reads its conversation",
       request: { params: MeetingParams },
       responses: { 200: json(CallMeeting), ...errors, ...tooMany },
     }),
@@ -171,7 +165,7 @@ export function meetingRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/meetings/{meetingId}/leave",
       tags,
       security,
-      summary: "Take the agent out of the meeting (safe twice)",
+      summary: "Take Lodi out of the meeting (safe twice)",
       request: { params: MeetingParams },
       responses: { 200: json(CallMeeting), ...errors, ...tooMany },
     }),
@@ -180,6 +174,27 @@ export function meetingRoutes(deps: AppDeps) {
       const user = c.get("user");
       if (!(await allowed("act", user.id, ACTIONS))) return slow(c);
       return c.json(await leaveMeeting(engine(), user.id, orgId, meetingId), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/meetings/{meetingId}/again",
+      tags,
+      security,
+      summary: "Ask to join the same meeting once more, as a new meeting",
+      description:
+        "Only who sent Lodi there (403 `meeting.not_sender`), until `againUntil` (409 `meeting.link_gone` after it). " +
+        "The other refusals are a start's.",
+      request: { params: MeetingParams },
+      responses: { 201: json(CallMeeting), ...errors, ...tooMany },
+    }),
+    async (c) => {
+      const { orgId, meetingId } = c.req.valid("param");
+      const user = c.get("user");
+      if (!(await allowed("start", user.id, STARTS))) return slow(c);
+      return c.json(await askAgain(engine(), user.id, orgId, meetingId), 201);
     },
   );
 
@@ -202,27 +217,6 @@ export function meetingRoutes(deps: AppDeps) {
       if (!(await allowed("act", user.id, ACTIONS))) return slow(c);
       const { fileId } = c.req.valid("json");
       return c.json(await showMeetingFile(engine(), user.id, orgId, meetingId, fileId), 200);
-    },
-  );
-
-  app.openapi(
-    createRoute({
-      method: "post",
-      path: "/organizations/{orgId}/meetings/{meetingId}/media/steps",
-      tags,
-      security,
-      summary: "A step of the meeting's own media session, from who presents it in their browser",
-      description:
-        "It sends the meeting's sound (`mic`) and hears agents only. Opening it marks the agent as in the meeting. The " +
-        "presenter's own microphone is their own session, as in any call.",
-      request: { params: MeetingParams, body: body(CallMediaRequest) },
-      responses: { 200: json(CallMediaResponse), ...errors, ...tooMany },
-    }),
-    async (c) => {
-      const { orgId, meetingId } = c.req.valid("param");
-      const user = c.get("user");
-      if (!(await allowed(`steps:${meetingId}`, user.id, MEDIA_STEPS))) return slow(c);
-      return c.json(await presenterMediaStep(engine(), user.id, orgId, meetingId, c.req.valid("json")), 200);
     },
   );
 

@@ -3,7 +3,6 @@ import {
   createRole,
   deleteRole,
   listRoles,
-  type MeetingsEngine,
   PERMISSION_ROWS,
   ROLE_NAME_MAX,
   reorderRoles,
@@ -118,7 +117,7 @@ export function roleRoutes(deps: AppDeps) {
   const rolesPayload = async (userId: string, orgId: string) => {
     const { roles, areas, colors, icons } = await listRoles(db, userId, orgId);
     // A switch for what this server doesn't do would change nothing: the key still holds, undrawn.
-    const meetings = Boolean((deps.extras?.calls as MeetingsEngine | undefined)?.meetings);
+    const meetings = Boolean(deps.extras?.calls?.meetings);
     const drawn = (key: string) => meetings || key !== "bring_agents_out";
     return {
       roles,

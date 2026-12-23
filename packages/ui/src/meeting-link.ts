@@ -14,11 +14,12 @@ const LINK_MAX = 2000;
 
 const MEET = /^\/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|lookup\/[a-z0-9_-]+)\/?$/i;
 const TEAMS = /^\/(?:l\/meetup-join|meet)\/[^/]+/i;
+const TEAMS_HOSTS = new Set(["teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft"]);
 const ZOOM = /^\/(?:j|w|s|my|wc)\/[^/]+/i;
 
 function platformOf(host: string): MeetingLink["platform"] | null {
   if (host === "meet.google.com") return "meet";
-  if (host === "teams.microsoft.com" || host === "teams.live.com") return "teams";
+  if (TEAMS_HOSTS.has(host)) return "teams";
   return host === "zoom.us" || host.endsWith(".zoom.us") ? "zoom" : null;
 }
 
@@ -42,4 +43,11 @@ export function meetingLink(raw: string): MeetingLink | null {
   // Zoom opens one meeting by its number on every path and subdomain; a personal room only has its name.
   const id = platform === "zoom" ? (/\d{9,11}/.exec(path)?.[0] ?? path) : path;
   return { platform, url: url.href, key: `${platform}:${id}` };
+}
+
+/** The meetings whose links a text holds, those on its quoted (`>`) lines left out: they are someone else's words. */
+export function meetingLinksIn(text: string): MeetingLink[] {
+  const own = text.replace(/^\s*>.*$/gm, "");
+  const words = own.match(/[^\s<>()[\]"'`]+/g) ?? [];
+  return words.flatMap((word) => meetingLink(word.replace(/^[*_]+|[.,;:!?*_]+$/g, "")) ?? []);
 }

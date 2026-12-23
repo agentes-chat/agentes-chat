@@ -147,6 +147,16 @@ const SeatSpeakers = z
   .openapi({
     description: "Who the meeting's page shows as speaking, as strangers typed it. Accepted and not kept yet.",
   });
+const SeatAsk = z
+  .object({
+    id: Id,
+    type: z.literal("seat_ask"),
+    callId: z.uuid(),
+    seatId: z.uuid(),
+    text: z.string().max(500),
+    at: Iso,
+  })
+  .openapi({ description: "What someone in the meeting asked for beyond talk. Accepted and not kept yet." });
 
 const Layer = z.enum(["f", "h", "q"]);
 // The same `type` as a seat's `Media`, told apart by its `list`: the media list of an `sfu` call.
@@ -204,6 +214,7 @@ export const VoiceEventSchema = z
     Recording,
     Seat,
     SeatSpeakers,
+    SeatAsk,
   ])
   .openapi("VoiceEvent");
 
@@ -303,6 +314,7 @@ export const VoiceContext = z
     recentChat: z.array(z.object({ identity: Identity, text: z.string().max(4000), at: Iso })).max(20),
     outside: z
       .object({
+        sender: z.string().max(200).openapi({ description: "The first name of who sent it; empty: gone since." }),
         language: z.string().max(16),
         brief: z.string().max(MEETING_BRIEF_CHARS),
         files: z.array(z.object({ title: z.string().max(200), text: z.string().max(20_000) })).max(MEETING_FILES),
