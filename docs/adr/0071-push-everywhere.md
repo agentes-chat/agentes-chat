@@ -150,7 +150,8 @@ of the bakery and of the studio read the same.
    person is in another workspace on this server, or when the device is signed in to another account or server, which
    the phone says as it registers (`elsewhere`, `push_devices.elsewhere`; a browser's other accounts say it for it).
    With a single workspace its name would only take room.
-2. **iPhone: the subtitle**, between the title and the text (`aps.alert.subtitle`).
+2. **iPhone: the subtitle**, between the title and the text (`aps.alert.subtitle`). The notification service extension
+   leaves it where it is: iOS keeps it when it turns the push into the sender's message.
 3. **Android: the title of the conversation.** FCM's data message carries the name as `subtitle`, which
    expo-notifications writes in the notification's header ("agentes.chat • Acme"), in every version of the app. Android
    leaves that header out of a conversation, so for a push from someone `modules/push-faces` titles the conversation
