@@ -16,7 +16,7 @@
   "apps/web/src/components/ai/cli-fetch.css": 1,
   "apps/web/src/components/ai/model-picker.css": 6,
   "apps/web/src/components/apps-download.css": 1,
-  "apps/web/src/components/arrival/arrival.css": 42,
+  "apps/web/src/components/arrival/arrival.css": 41,
   "apps/web/src/components/arrival/welcome-art.css": 30,
   "apps/web/src/components/arrival/welcome-wizard.css": 17,
   "apps/web/src/components/audit.css": 18,
