@@ -13,7 +13,14 @@ import { REQUEST_PERMISSION_TOOL } from "../tools/permission";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
 import { inviteByName } from "./bridge";
-import { CALL_SCREEN_OFF_JOB, type CallsDeps, outsideMeetingOf, publishCall, screenStopped, setScreenBy } from "./calls";
+import {
+  CALL_SCREEN_OFF_JOB,
+  type CallsDeps,
+  outsideMeetingOf,
+  publishCall,
+  screenStopped,
+  setScreenBy,
+} from "./calls";
 import { callChannel, callTranscript, markedLine } from "./recap";
 
 const { agents, agentRuns, calls, callParticipants, messages } = schema;
