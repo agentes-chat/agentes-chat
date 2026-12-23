@@ -23,7 +23,14 @@ import { useTranslation } from "react-i18next";
 import { softBreaks } from "@/lib/soft-breaks";
 
 export function SourceLogo({ source: s, size = "xs" }: { source: OverviewSource; size?: "xs" | "chip" }) {
-  if (s.type === "api") return <Icon name="key" size={size === "xs" ? 16 : 20} />;
+  if (s.type === "api")
+    return size === "xs" ? (
+      <Icon name="key" size={16} />
+    ) : (
+      <span className="ac-brand ac-brand--chip ac-brand--mono" aria-hidden="true">
+        <Icon name="key" />
+      </span>
+    );
   return (
     <ProviderLogo
       id={s.account?.provider ?? s.account?.kind ?? s.kind ?? "claude_code"}
