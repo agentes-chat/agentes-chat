@@ -565,7 +565,9 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
     const seat = isRightHand(dir.anyAgent(agentId))
       ? conversationSeat(agentId, ownDm ?? call?.kind === "dm")
       : undefined;
-    openComputer(agentId, seat?.seat, session.callId);
+    // Absent from a server that shares no control.
+    const shares = call?.participants.some((p) => p.id === agentId && p.controlledBy !== undefined);
+    openComputer(agentId, seat?.seat, shares ? session.callId : undefined);
   };
   const tileOf = (tile: Tile, size: number) => (
     <CallTile

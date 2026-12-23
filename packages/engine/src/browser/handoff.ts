@@ -1568,7 +1568,8 @@ export async function startTakeover(
     if (!theirs || "reason" in theirs) throw new ValidationError("This agent has no computer");
   }
   const inCall = seatUserOf(seat) ? null : callId;
-  const open = await openHandoffOf(deps.db, orgId, agentId, screen, seat);
+  // The call shows one window: help the agent asked for in its browser there is given on the shared screen too.
+  const open = await (callId ? openHandoffOn : openHandoffOf)(deps.db, orgId, agentId, screen, seat);
   if (open) return claimHandoff(deps, actorId, orgId, open.id, inCall);
   const machineId = await browserMachineOf(deps.db, orgId, agentId, screen, seat);
   if (!machineId) throw new ValidationError("This agent has no computer");

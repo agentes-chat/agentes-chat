@@ -171,7 +171,8 @@ core's to take down. The call's view tells the apps which screens someone asked 
 with `callId` (`POST …/desktop/takeover`); `browser_handoffs.call_id` keeps it. Meanwhile the people in that call who may
 already watch that desktop go on watching, and so does the call's recording (`seesControl`); everyone else's view closes
 with 4409, as for a control taken outside a call, which stays private to the person even inside one. A person's own seat
-of the right hand is never shared. The agent's tools wait as for any control, its talker's notes and the other agents'
+of the right hand is never shared. Help the agent asked for in its browser, on that same window, is given from here too,
+shared. The agent's tools wait as for any control, its talker's notes and the other agents'
 say who is in control (`controlNote`), and its screen stays on its tile (`call.screen_off` waits for the hand back). The
 control is handed back by itself when the person leaves, the agent leaves or the call ends; a dropped connection keeps it
 for the 2 minutes of grace. The call's view names the person (`controlledBy`). Where they point travels as a `pointer`

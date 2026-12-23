@@ -733,6 +733,8 @@ export function DesktopView({
       {asked && !tile && <p className="cmp-asked">“{asked}”</p>}
       <div
         className={preview || tile ? "dsk-stage" : "brw-ac__stage dsk-stage"}
+        // A panel beside it never closes on the Esc typed here, nor on the one replayed to the screen's canvas.
+        data-esc-own={inControl ? "" : undefined}
         {...ask.stage}
         onPointerMoveCapture={shares ? (e) => point(e, "move") : undefined}
         onPointerDownCapture={(e) => {

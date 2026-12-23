@@ -163,7 +163,8 @@ test("Try again on a call I started starts it again: leaving it alone ended it",
   expect(asked).toEqual(["start channel"]);
 });
 
-test("an agent's shown computer in someone's control says who; a tap opens the place this call shows, for this call", async () => {
+/** The call's screen with Lodi showing its computer; `control`: what the server says of who is in control. */
+async function lodiShowing(control: { controlledBy?: string | null }) {
   connects = async () => ({ disconnect: async () => undefined });
   const s = server("in");
   screenCalls = {
@@ -175,7 +176,7 @@ test("an agent's shown computer in someone's control says who; a tap opens the p
         state: "live",
         participants: [
           { kind: "person", id: "me", state: "in", voice: null },
-          { kind: "agent", id: LODI_ID, state: "in", voice: "on", controlledBy: "u-joao" },
+          { kind: "agent", id: LODI_ID, state: "in", voice: "on", ...control },
         ],
       }) as never,
   };
@@ -187,9 +188,20 @@ test("an agent's shown computer in someone's control says who; a tap opens the p
   ]);
   await show(<CallScreen callId="call" />, { state: withRightHand(seedState()) });
   await settle(4);
+}
+
+test("an agent's shown computer in someone's control says who; a tap opens the place this call shows, for this call", async () => {
+  await lodiShowing({ controlledBy: "u-joao" });
   expect(words()).toContain("João is in control");
   await press(/^Lodi, João is in control/);
   expect(phone.opened).toEqual([
     { pathname: "/computer/[agentId]", params: { agentId: LODI_ID, seat: "shared", call: "call" } },
   ]);
+});
+
+test("on a server whose calls share no control, a tap opens the computer for no call", async () => {
+  await lodiShowing({});
+  phone.opened.length = 0;
+  await press(/^Lodi/);
+  expect(phone.opened).toEqual([{ pathname: "/computer/[agentId]", params: { agentId: LODI_ID, seat: "shared" } }]);
 });

@@ -489,7 +489,8 @@ describe("control taken from a live call", () => {
     expect([views.bia.closed, views.film.closed]).toEqual([null, null]);
     // Opened or asked meanwhile, the same: the call's people see it, and only who may watch that computer at all.
     expect((await open(bia.id, WATCH)).closed).toBeNull();
-    expect((await opened(bia.id, WATCH, false, film)).viewer.closed).toBeNull();
+    // The film goes on when who started it isn't in the call any more.
+    expect((await opened(eva.id, WATCH, false, film)).viewer.closed).toBeNull();
     expect((await open(eva.id, WATCH)).closed?.code).toBe(STREAM_CLOSE.hidden);
     expect((await open(dani.id, WATCH)).closed?.code).toBe(STREAM_CLOSE.forbidden);
     const other = { preview: true, recording: crypto.randomUUID() };
@@ -542,6 +543,43 @@ describe("control taken from a live call", () => {
       startTakeover(deps(), f.owner.id, f.org.id, f.agent.id, null, "browser", false, call.id),
     ).rejects.toBeInstanceOf(ValidationError);
     expect(await f.db.select().from(schema.browserHandoffs)).toEqual([]);
+  });
+
+  test("someone whose app just joined counts as in the call, before the voice service says they arrived", async () => {
+    const { open } = await start();
+    const bia = await addMember(f.db, f.org.id, "admin", "bia");
+    const call = await callWith(f.owner.id, bia.id);
+    await f.db
+      .update(schema.callParticipants)
+      .set({ state: "joining" })
+      .where(and(eq(schema.callParticipants.callId, call.id), eq(schema.callParticipants.kind, "person")));
+    expect(await takeFrom(call.id)).toMatchObject({ callId: call.id });
+    expect((await open(bia.id, WATCH)).closed).toBeNull();
+  });
+
+  test("help the agent asked for in its browser, on the same window, is given from the call's screen, shared", async () => {
+    const { machine, opened, systemMode, setMachine } = await start();
+    await setMachine({ protocol: DESKTOP_SWITCH_PROTOCOL });
+    await systemMode();
+    const bia = await addMember(f.db, f.org.id, "admin", "bia");
+    const call = await callWith(f.owner.id, bia.id);
+    const [ask] = await f.db
+      .insert(schema.browserHandoffs)
+      .values({
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        machineId: machine.machineId,
+        screen: "browser",
+        kind: "ask",
+        instructions: "Sign in",
+        expiresAt: new Date(Date.now() + 60_000),
+      })
+      .returning();
+    const mine = await opened(f.owner.id, WATCH, true);
+    const hers = await opened(bia.id, WATCH);
+    expect(await takeFrom(call.id)).toMatchObject({ id: ask?.id, status: "active", callId: call.id });
+    await until(() => modeOf(mine.stream) === "control", "control");
+    expect(hers.viewer.closed).toBeNull();
   });
 
   test("handed back by itself when the person leaves, the agent leaves or the call ends; everyone hears who is in control", async () => {

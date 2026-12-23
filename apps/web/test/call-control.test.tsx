@@ -261,6 +261,25 @@ describe("control of an agent's computer in a call", () => {
     expect(offers("Assumir o controle")).toBe(true);
   });
 
+  test("Esc goes to the computer and leaves the agent's page open beside the call", async () => {
+    const t = await inCall();
+    await act(async () => void fireEvent.contextMenu(tile(), { clientX: 40, clientY: 60 }));
+    await settle(4);
+    await click(screen().getByRole("menuitem", { name: "Ver perfil" }));
+    await settle(8);
+    const beside = () => document.querySelector(".call-page__profile");
+    expect(beside()).not.toBeNull();
+    await click(button("Assumir o controle") as HTMLElement);
+    await t.controlledBy(ME);
+    await connected();
+    const field = within(tile()).getByRole("textbox", { name: "Digitar no computador da Ada" });
+    await act(async () => void field.focus());
+    await act(async () => void fireEvent.keyDown(field, { key: "Escape", code: "Escape" }));
+    await settle(4);
+    expect(rfb().keys).toEqual(["Escape"]);
+    expect(beside()).not.toBeNull();
+  });
+
   test("in full screen the keyboard is held for the computer while in control, and only then", async () => {
     const locks: string[] = [];
     const keyboard = { lock: async () => void locks.push("lock"), unlock: () => void locks.push("unlock") };

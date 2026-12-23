@@ -1,5 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, or, schema } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, inArray, or, schema } from "@agenteschat/db";
 import { plainLine } from "@agenteschat/ui/markdown";
 import { ConflictError, ForbiddenError } from "../errors";
 import { enqueue } from "../outbox";
@@ -11,6 +11,9 @@ import { enqueue } from "../outbox";
  */
 
 const { agents, browserHandoffs, callParticipants, calls, users } = schema;
+
+/** A person's app is in the call before the voice service says it arrived. */
+const HERE: ("in" | "joining")[] = ["in", "joining"];
 
 type HandoffRow = typeof browserHandoffs.$inferSelect;
 
@@ -26,10 +29,9 @@ export function seesControl(
   viewer: ControlViewer,
   inCall: ReadonlySet<string>,
 ): boolean {
-  // A film is everyone's in the call: one's own private control isn't in it.
-  if (viewer.userId === open.controllerUserId && !viewer.recording) return true;
-  if (!open.callId || (viewer.recording && viewer.recording !== open.callId)) return false;
-  return inCall.has(viewer.userId);
+  // A film is everyone's in the call, also once who started it left: one's own private control isn't in it.
+  if (viewer.recording) return viewer.recording === open.callId;
+  return viewer.userId === open.controllerUserId || inCall.has(viewer.userId);
 }
 
 /** The people in the live call a control was taken from; nobody for a private one. */
@@ -39,7 +41,7 @@ export async function peopleOfControl(db: Executor, open: Pick<HandoffRow, "call
     .select({ userId: callParticipants.userId })
     .from(callParticipants)
     .innerJoin(calls, eq(calls.id, callParticipants.callId))
-    .where(and(eq(calls.id, open.callId), eq(calls.state, "live"), eq(callParticipants.state, "in")));
+    .where(and(eq(calls.id, open.callId), eq(calls.state, "live"), inArray(callParticipants.state, HERE)));
   return new Set(rows.flatMap((r) => (r.userId ? [r.userId] : [])));
 }
 
@@ -66,8 +68,10 @@ export async function requireControlFromCall(
     .where(
       and(
         eq(callParticipants.callId, input.callId),
-        eq(callParticipants.state, "in"),
-        or(eq(callParticipants.userId, input.userId), eq(callParticipants.agentId, input.agentId)),
+        or(
+          and(eq(callParticipants.userId, input.userId), inArray(callParticipants.state, HERE)),
+          and(eq(callParticipants.agentId, input.agentId), eq(callParticipants.state, "in")),
+        ),
       ),
     );
   if (!seats.some((s) => s.userId)) throw new ForbiddenError("You aren't in this call", "call.not_in");

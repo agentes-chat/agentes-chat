@@ -616,7 +616,15 @@ test("the viewer watches the computer of an agent in the call, as the person who
     expect(await upgradeStatus(url("desktop", "control"), as(token))).toBe(403);
     expect(await upgradeStatus(url("terminal", "watch"), as(token))).toBe(403);
     expect(await upgradeStatus(url("desktop", "watch"), as(token, "https://elsewhere.example.com"))).toBe(403);
-    const socket = new WebSocket(url("desktop", "watch"), {
+    // The right hand's shared place, as its tile asks for it: never the starter's own.
+    const { streams } = s.server.engine;
+    const { open } = streams;
+    const opened: unknown[] = [];
+    streams.open = (viewer, input) => {
+      opened.push(input);
+      return open(viewer, input);
+    };
+    const socket = new WebSocket(`${url("desktop", "watch")}&seat=shared`, {
       headers: { origin: ORIGIN },
       protocols: [RECORDER_PROTOCOL, token],
     } as unknown as string[]);
@@ -625,6 +633,7 @@ test("the viewer watches the computer of an agent in the call, as the person who
       socket.onerror = () => reject(new Error("the socket didn't open"));
     });
     expect(openedAs).toBe(RECORDER_PROTOCOL);
+    expect(opened).toMatchObject([{ userId: s.ids.owner, recording: s.callId, shared: true }]);
     socket.close();
     const rec = s.voice.recordings[0]?.recordingId ?? "";
     await s.api(s.owner, `/recordings/${rec}`, { method: "DELETE" });
