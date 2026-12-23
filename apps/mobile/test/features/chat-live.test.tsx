@@ -25,6 +25,7 @@ import {
 const { ChatScreen } = await import("../../src/features/chat/ChatScreen");
 const { RealtimeProvider } = await import("../../src/providers/realtime");
 const { createQueryClient } = await import("../../src/providers/query");
+const { serverUrl } = await import("../../src/lib/server");
 
 /** Every read or write the phone asks the server for, by name, from here on. */
 function watch(api: ApiClient) {
@@ -43,7 +44,7 @@ const thinking = () => words().split("thinking…").length - 1;
 
 // First here: the phone keeps the session it read, and later sockets would find it read.
 test("the first socket waits for the session to be read, and carries it", async () => {
-  session.cookie = "session=made-up";
+  session.cookies[serverUrl()] = "session=made-up";
   await openChat();
   expect(sockets.map((socket) => socket.options.headers.Cookie)).toEqual(["session=made-up"]);
 });
