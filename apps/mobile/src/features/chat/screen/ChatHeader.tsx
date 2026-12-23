@@ -40,7 +40,7 @@ import { useRowMeId } from "../row-data";
 import { optionMenuItem, useChannelOptionRows, useThreadOptionRows } from "../sheets";
 import { MemberButton } from "./HeaderWho";
 import { useLatest } from "./hooks";
-import { ChannelName, ChannelPill, ChannelWho, DmName, DmPill, DmWho, ThreadPill, who } from "./pills";
+import { ChannelName, ChannelPill, ChannelWho, DmName, DmPill, DmWho, stateLed, ThreadPill, who } from "./pills";
 import type { ChatData } from "./useChatData";
 import type { ChatRows } from "./useChatRows";
 import type { ConversationActions, ConversationOptionsOf } from "./useConversationActions";
@@ -270,7 +270,10 @@ export function ChatHeader({
   const pillTitle = codeSession?.title ?? title;
   const pillSubtitle = codeSession
     ? codeSessionLine(t, codeBusy ? { ...codeSession, work: "working" } : codeSession)
-    : subtitle;
+    : // Closed, the line itself says it.
+      info?.state === "archived" && subtitle
+      ? stateLed(t, info.state, subtitle)
+      : subtitle;
   const pressCode = useLatest(() => {
     if (!codeId) return;
     leavePlace();

@@ -41,3 +41,9 @@ test("a coding thread's bar says it is closed or archived first, then its agent'
   expect(await barOf("closed", meta)).toContain(`Fix the cart, Closed · ${work}`);
   expect(await barOf("archived", meta)).toContain(`Fix the cart, Archived · ${work}`);
 });
+
+test("so does any other thread's, archived, before where it is", async () => {
+  expect(await barOf("open")).toContain("Fix the cart, Thread in #eng");
+  expect(await barOf("closed")).toContain("Fix the cart, Closed thread in #eng");
+  expect(await barOf("archived")).toContain("Fix the cart, Archived · Thread in #eng");
+});
