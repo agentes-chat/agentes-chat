@@ -348,16 +348,24 @@ export async function openTab(send: Send, url: string) {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? "evaluate failed");
     return r.result.value;
   };
-  for (let i = 0; i < 200 && !(await run<boolean>("document.readyState === 'complete' && !!window.geometry")); i++) {
-    await Bun.sleep(50);
-  }
+  const ready = async () => {
+    for (let i = 0; i < 200 && !(await run<boolean>("document.readyState === 'complete' && !!window.geometry")); i++)
+      await Bun.sleep(50);
+  };
+  await ready();
   const resize = async (width: number, height = HEIGHT) => {
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
     // Below the desktop width a screen is on a phone, whose touch sizes the kit grows controls to. Turned off in this
     // live page, it leaves Chrome's own pointer, not `launch`'s mouse: on Linux's headless one, none and no hover.
     await send("Emulation.setTouchEmulationEnabled", { enabled: width < 640, maxTouchPoints: 1 }, sessionId);
   };
-  return { run, resize, send: (method: string, params: object = {}) => send(method, params, sessionId) };
+  /** The page anew, with `launch`'s own pointer, which `resize` took from it. */
+  const reload = async () => {
+    await run("delete window.geometry");
+    await send("Page.reload", {}, sessionId);
+    await ready();
+  };
+  return { run, resize, reload, send: (method: string, params: object = {}) => send(method, params, sessionId) };
 }
 
 /** What `rules.js` reports, each with a `bad-` offender and a `good-` twin in `fixture.html`. */
@@ -452,6 +460,7 @@ export const SELF_TESTED = [
   "optheight",
   "tilefill",
   "tilerow",
+  "scrollthumb",
 ];
 
 /** Rules about a desktop layout only (panes floating beside the conversation, a toolbar's one row): a phone has none. */
@@ -542,20 +551,27 @@ async function selfTest(tab: Tab, reverse: Tab) {
     (e: Error) => e.message,
   );
   if (!stopped.includes("RING_ROOM")) wrong.push("focusring let a ring longer than RING_ROOM through");
-  // A conversation's thumb and those inside it are clear until the focus is in it, and no message in it is given that
-  // color: one they inherit restyles every message on each Tab.
-  await tab.run(`geometry.load('<div class="channel__messages"><p>Oi</p><pre>oi</pre><textarea></textarea></div>')`);
-  const thumbs = () =>
-    tab.run<string>(
-      `["div", "pre", "p"].map((el) => getComputedStyle(document.body.querySelector(el)).getPropertyValue("--scroll-thumb")).join()`,
+  // A conversation's thumb and those inside it are clear until the pointer or the focus is in it, and no message in it is
+  // given their color: one they inherit restyles every message on each Tab.
+  await tab.resize(WIDTHS[0] as number);
+  await tab.reload();
+  await tab.run(`geometry.load('<div class="channel__messages"><p>Oi</p><pre>oi</pre></div>')`);
+  const pointAt = (x: number, y: number) => tab.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  const thumbs = async (when: string, clear: boolean) => {
+    const [message, ...colors] = await tab.run<string[]>(
+      `[getComputedStyle(document.querySelector("p")).getPropertyValue("--scroll-thumb"), ...["div", "pre"].map((el) => getComputedStyle(document.body.querySelector(el), "::-webkit-scrollbar-thumb").backgroundColor)]`,
     );
-  const rest = await thumbs();
-  await tab.run('document.querySelector("textarea").focus()');
-  const focused = await thumbs();
-  if (rest !== "transparent,transparent," || focused !== ",,")
-    wrong.push(
-      `thumbs of a conversation, a box in it and a message: "${rest}" at rest, "${focused}" with the focus in it`,
-    );
+    if (message || colors.some((color) => (color === "rgba(0, 0, 0, 0)") !== clear))
+      wrong.push(`thumbs of a conversation and a box in it ${when}: ${colors.join(" and ")}, a message's "${message}"`);
+  };
+  await pointAt(0, HEIGHT - 1);
+  await thumbs("at rest", true);
+  await pointAt(20, 10);
+  await thumbs("under the pointer", false);
+  await pointAt(0, HEIGHT - 1);
+  await tab.run('document.querySelector("pre").tabIndex = 0');
+  await tab.run('document.querySelector("pre").focus()');
+  await thumbs("with the focus in it", false);
   if (wrong.length) throw new Error(`Self-test: ${wrong.join(", ")}`);
 }
 

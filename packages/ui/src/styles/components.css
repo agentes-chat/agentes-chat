@@ -184,10 +184,10 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
 }
 /* A column whose thumb is clear until the pointer or the keyboard is in it says so by this name (the app's layout.css):
    the thumb of what scrolls inside is clear with it. The token doesn't inherit, so each such box is named, here or in
-   the app. A question to the column, not a selector under its `:hover`: a hover restyles whatever any `:hover` rule
-   could reach below, half a conversation. */
+   the app (the geometry check's `scrollthumb` finds one that isn't). A question to the column, not a selector under its
+   `:hover`: a hover restyles whatever any `:hover` rule could reach below, half a conversation. */
 @container scroll-column style(--scroll-thumb: transparent) {
-  :is(pre, textarea, .ac-approval__detail, .ac-diff, .ac-menu, .ac-tabpanel) {
+  :is(pre, textarea, .ac-approval__detail, .ac-diff, .ac-menu, .ac-tabpanel, .ac-tools__io) {
     --scroll-thumb: transparent;
   }
 }
