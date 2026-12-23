@@ -540,8 +540,9 @@ async function peopleIn(db: Executor, callId: string, now: Date, graceMs = JOIN_
 export async function leaveCall(deps: CallsDeps, userId: string, orgId: string, callId: string) {
   const { call } = await callFor(deps, userId, orgId, callId);
   if (call.state !== "live") return;
-  // Their devices leave the media server too (`sfu` calls), named: it refuses a person with no name. Not awaited: the leave never waits on the voice service,
-  // and the call's end or the service's 30 s presence window closes the session anyway.
+  // Their devices leave the media server too (`sfu` calls), named: it refuses a person with no name. Not awaited: the
+  // leave never waits on the voice service, and the call's end or the service's 30 s presence window closes the session
+  // anyway.
   const name = await personName(deps.db, userId);
   void deps.voice
     .media(call.orgId, call.id, {

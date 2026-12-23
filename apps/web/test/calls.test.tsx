@@ -1805,6 +1805,29 @@ describe("a dropped call", () => {
     }
   });
 
+  test("left while a rejoin asks for its join: its late answer opens nothing, and the call joined since keeps its microphone", async () => {
+    const media: FakeRoom = {};
+    const api = createFakeApi(withCall(seedState(), media));
+    const { token } = api.calls;
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    api.calls.token = (...args) => held.then(() => token(...args));
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(6);
+    await click(screen().getByRole("button", { name: "Entrar" }));
+    await drop("lost");
+    await online();
+    await click(within(stage()).getByRole("button", { name: "Sair" }));
+    await click(screen().getByRole("button", { name: "Entrar" }));
+    const rooms = fakeMediaRooms.length;
+    await act(async () => answer());
+    await settle(6);
+    expect(fakeMediaRooms.length).toBe(rooms);
+    expect(media.signal?.aborted).toBe(false);
+  });
+
   test("the browser offline shows Reconnecting at once, media still up; back online, the same call with no rejoin", async () => {
     const state = withCall(seedState());
     await open(state);

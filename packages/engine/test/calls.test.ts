@@ -1324,6 +1324,16 @@ test("a call in a DM with an agent brings the agent in, and the person's join ne
   await new Promise((r) => setTimeout(r, 50));
   expect(heard).toEqual([]);
   expect(await seat(next.call.id)).toBe("left");
+
+  // One the service can't take: the person is in all the same, and its tile goes.
+  voice.addAgent = async () => {
+    throw new Error("voice service down");
+  };
+  const alone = await startOrJoinCall(calls, f.owner.id, f.org.id, dm.id);
+  await until(() => heard.includes("call.updated"));
+  expect(heard).toContain("call.updated");
+  expect(await seat(alone.call.id)).toBe("left");
+  await endCall(calls, alone.call.id, "empty");
   off();
 });
 

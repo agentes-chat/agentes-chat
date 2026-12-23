@@ -28,8 +28,8 @@ export type Sdp = { type: "offer" | "answer"; sdp: string };
 /** A published track as every device in the call sees it; `gen` changes each time it is published again. */
 export type CallTrack = { identity: string; name: TrackName; gen: number; muted: boolean; layers: Layer[] };
 /**
- * What someone's tile shows beyond their tracks: a raised hand (ms it went up), a person's weak connection, and an agent quieted, on its computer's
- * screen, its camera on or off and the room it moved to. Mirrors `CallMarks` in packages/client/src/lib/call-room.ts.
+ * What someone's tile shows beyond their tracks: a raised hand (ms it went up), a person's weak connection, and an
+ * agent quieted, on its computer's screen, its camera on or off and the room it moved to. Mirrors `CallMarks` in packages/client/src/lib/call-room.ts.
  */
 export type CallMarks = {
   hand?: number | null;

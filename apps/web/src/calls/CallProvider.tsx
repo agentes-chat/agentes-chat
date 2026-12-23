@@ -463,6 +463,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       rejoiner.current?.stop();
       const { callId, orgId: callOrg } = store.get();
       if (!callId) return;
+      const seat = joins.current;
       generation.current++;
       dial.current?.abort();
       media.current?.disconnect();
@@ -479,6 +480,8 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
         since,
         attempt: async () => {
           const join = await api.calls.token(callOrg ?? orgId, callId);
+          // Left meanwhile, or in a call again: this one would open a microphone for nobody, or close that call's.
+          if (seat !== joins.current) return;
           const handle = await connectMedia(join, callId, newDial());
           if (store.get().callId !== callId) return handle.disconnect();
           media.current = handle;
