@@ -229,7 +229,8 @@ export const MapPagePanel: StoryObj = screen(wiki, {
   play: async () => {
     await press(/^(Graph|See the graph)/);
     await page().findByRole("img", { name: "Town with 40 pages" }, { timeout: 5000 });
-    await press("Live");
+    // A `<summary>`, which has no button role.
+    await userEvent.click(await page().findByText("Live", {}, { timeout: 5000 }));
     await press(/Atlas read Product overview/);
     await page().findByRole("button", { name: "Open page" }, { timeout: 5000 });
   },
