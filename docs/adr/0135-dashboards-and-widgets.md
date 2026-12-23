@@ -287,6 +287,10 @@ people than asked.
     or nothing for whoever can't). The reason, often a paragraph the agent wrote, never goes in the balloon: on the web
     it is the balloon's hover text and the panel's history line; on the phone, the history on the widget's screen. A
     wait (a plan's reset, a paused budget) still says why in the foot, as before.
+
+    Addendum (2026-12-23): nothing on a card waits for a hover, which a touch screen doesn't have. On the web the title
+    and the balloon take a second line before anything is cut, and a failure's reason stands under its short line, cut
+    after a few lines (whole in the panel's history). On the phone the balloon of a board's card takes two lines too.
 23. **Sizes are cells (2026-12-09).** The mosaic of §21 let a card's height follow what it held: a two-line wait, a
     balloon or none moved a card by a step, and the cards around it broke out of line by a few pixels. A board is now a
     grid of fixed cells: 8 columns (4 on a narrow window, 2 on a phone-sized one) and rows 120 high, 12 between cells

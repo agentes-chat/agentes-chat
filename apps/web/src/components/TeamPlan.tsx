@@ -923,7 +923,7 @@ export function TeamTemplatesDialog({
               className="ac-link"
               onClick={() => {
                 onClose();
-                void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section: "import" } });
+                newAgent?.importAgents();
               }}
             >
               {t("teamPlan.templates.import")}
@@ -934,8 +934,7 @@ export function TeamTemplatesDialog({
               onClick={() => {
                 onClose();
                 // One agent from scratch: the new agent's dialog (ADR 0164).
-                if (newAgent) newAgent.open();
-                else void navigate({ to: "/org/$orgId/agents/new", params: { orgId: org.id } });
+                newAgent?.open();
               }}
             >
               {t("teamPlan.templates.scratch")}

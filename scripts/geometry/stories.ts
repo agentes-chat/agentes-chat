@@ -45,13 +45,14 @@ const { values } = parseArgs({
 
 type Tab = Awaited<ReturnType<typeof openTab>>;
 
-/** What the rules find on one story, width by width; one that doesn't render is the catalog's to report, not ours. */
+/** What the rules find on one story, width by width. One that breaks throws: it was not measured, so it is not clean. */
 async function measure(tab: Tab, rules: string, url: string, modes: (typeof DEVICES)[number]) {
   const found: { width: number; finding: Finding }[] = [];
   for (const [i, { width, height }] of modes.entries()) {
     await tab.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     if (i === 0) {
-      if (await settle(tab, url)) return [];
+      const broke = await settle(tab, url);
+      if (broke) throw new Error(broke);
       await tab.run(rules);
     } else {
       // What a part measures by itself on a new width (a row that folds its buttons) settles over two frames.
