@@ -4412,6 +4412,15 @@
       "merged": "Merge PR <b>#{{number}}</b> di <b>{{repo}}</b>",
       "merged_branch": "Merge <b>{{ref}}</b> di <b>{{repo}}</b>"
     },
+    "approval": {
+      "unasked": "Sudah dilakukan tanpa bertanya: <b>{{summary}}</b>",
+      "undo": "Urungkan",
+      "undoMessage": "Tolong urungkan ini: {{summary}}",
+      "undoSent": "Permintaan urungkan terkirim",
+      "askNext": "Tanya saya lain kali",
+      "askNextOn": "Persetujuan seperti ini sekarang datang kepadamu sebagai kartu.",
+      "dontAsk": "Jangan tanya saya"
+    },
     "workspace": {
       "changed": "Membuat perubahan di ruang kerja",
       "changed_create_role": "Membuat peran <b>{{name}}</b>",
@@ -26331,7 +26340,6 @@
     "joiningSoon": "{{name}} akan bergabung sebentar lagi",
     "capped": "Waktu suara bulan ini sudah habis. {{name}} tetap mendengarkan, mencatat, dan menjawab di chat. Suara kembali pada {{date}}.",
     "micOff": "Mikrofon mati",
-    "sharing": "{{name}} sedang membagikan layar",
     "cameraOffFor": "Matikan kamera {{name}}",
     "cameraOnFor": "Nyalakan kamera {{name}}",
     "cameraOf": "Kamera {{name}}: {{scene}}",
@@ -26344,6 +26352,7 @@
       "quiet": "Dihentikan bicara"
     },
     "captions": "Teks",
+    "captionsHeight": "Tinggi teks",
     "ring": {
       "title": "{{name}} menelepon",
       "place": "Panggilan suara di {{place}}",
