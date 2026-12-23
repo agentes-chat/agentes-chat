@@ -471,9 +471,6 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
     pointer-events: auto;
   }
 }
-.call-zoom__bar > .ac-btn:disabled {
-  opacity: 0.45;
-}
 .call-zoom__level {
   min-width: 5ch;
   font-size: var(--text-sm);

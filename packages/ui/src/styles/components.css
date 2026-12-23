@@ -17917,6 +17917,10 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
 .ac-call-plate .ac-btn {
   color: inherit;
 }
+/* The off colours are the page's, unreadable on this plate. */
+.ac-call-plate .ac-btn:disabled {
+  opacity: 0.45;
+}
 @media (hover: hover) and (pointer: fine) {
   .ac-call-tile__actions {
     opacity: 0;
