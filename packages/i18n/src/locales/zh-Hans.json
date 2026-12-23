@@ -24405,7 +24405,7 @@
     "another": "再发一条",
     "offer": {
       "group": "关于应用的报告",
-      "ready": "<b>报告已备好</b>：{{summary}}",
+      "ready": "报告已备好：{{summary}}",
       "goesCloud": "会以你的名义发给 agentes.chat 团队",
       "goesServer": "会以你的名义发给管理这台服务器的人",
       "see": "查看报告",

@@ -126,7 +126,6 @@ function DecideRow({ line, agent }: { line: TalkLine & { kind: "decide" }; agent
   return (
     <>
       <RequestNote
-        agent={agent}
         title={t("talkAsk.requestTitle", { person, name: agent.name })}
         actions={
           <>
