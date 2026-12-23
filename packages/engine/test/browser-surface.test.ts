@@ -117,7 +117,7 @@ test("ten different keys in a row are one round trip and one look; without burst
   expect([old.batches.length, old.looks()]).toEqual([10, 10]);
 });
 
-test("a burst holds 15 keys and 5 s of gaps at most, and ends at a checked step and at a key that sends or commands", async () => {
+test("a burst holds 15 keys and 5 s of gaps at most, and ends at a checked step and before a key that sends or commands", async () => {
   const sizes = async (steps: ScreenStep[], judge: Judge = JUDGE) => {
     const b = browser();
     await b.run(steps, { judge, expectGraceMs: 0 });
@@ -136,7 +136,9 @@ test("a burst holds 15 keys and 5 s of gaps at most, and ends at a checked step 
     ]),
   ).toEqual([15, 2]);
   expect(await sizes(Array(5).fill({ do: "press", key: "ArrowUp", interval_ms: 2000 }))).toEqual([3, 2]);
-  expect(await sizes(keys("ArrowDown", "ArrowDown", "Enter", "Tab", "Control+a", "Delete"))).toEqual([3, 2, 1]);
+  // Each sees the page the keys before it left, and the next key the page it left.
+  for (const key of ["Enter", "Space", "Escape", "Delete", "Control+a"])
+    expect(await sizes(keys("ArrowDown", "ArrowDown", key, "Tab", "Tab"))).toEqual([2, 1, 2]);
   // Anything between two keys is done with today's care.
   expect(await sizes([...keys("Tab"), { do: "click", target: "e1" }, ...keys("Tab", "Tab")])).toEqual([1, 2]);
   const yes = createFakeJudge(() => 0.99);

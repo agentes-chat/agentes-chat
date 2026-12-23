@@ -148,8 +148,11 @@ export function pressesOf(step: Pick<ScreenStep, "count" | "interval_ms">): { co
 
 /** The most the gaps between the keys of several `press` steps add up to in one action (`burstOf`). */
 export const BURST_GAPS_MS = 5000;
-/** A key that sends or commands (Enter, any shortcut): what follows it waits for the page. */
-const ENDS_BURST = /enter|return|\+/i;
+/**
+ * A key that sends or commands goes by itself: what it acts on may still be loading after the keys before it (a list's
+ * options), and what it opens may come later than the next key would.
+ */
+const GOES_ALONE = /enter|return|space|escape|delete|\+/i;
 
 /** A key, how many times in a row, and how far apart. */
 export interface Press {
@@ -160,8 +163,8 @@ export interface Press {
 
 /**
  * The `press` steps at the start of `steps` that go to the page as one action, with no look between them: at most
- * `MAX_PRESSES` keys and `BURST_GAPS_MS` of gaps. A key that sends or commands ends it, and so does a step whose result
- * is checked. Null for fewer than two.
+ * `MAX_PRESSES` keys and `BURST_GAPS_MS` of gaps. It ends before a key that sends or commands, and after a step whose
+ * result is checked. Null for fewer than two.
  */
 function burstOf(steps: ScreenStep[]): Extract<ScreenAction, { kind: "press" }> | null {
   const { min, usual, max } = PRESS_INTERVAL_MS;
@@ -171,14 +174,14 @@ function burstOf(steps: ScreenStep[]): Extract<ScreenAction, { kind: "press" }> 
   let afterMs = 0;
   for (const step of steps) {
     const key = step.key?.trim();
-    if (step.do !== "press" || !key) break;
+    if (step.do !== "press" || !key || GOES_ALONE.test(key)) break;
     const press = { key, ...pressesOf(step) };
     const count = press.count ?? 1;
     keys += count;
     gaps += afterMs + (count - 1) * (press.intervalMs ?? 0);
     if (presses.length > 0 && (keys > MAX_PRESSES || gaps > BURST_GAPS_MS)) break;
     presses.push({ ...press, afterMs });
-    if (step.expect?.trim() || ENDS_BURST.test(key)) break;
+    if (step.expect?.trim()) break;
     afterMs = Math.min(max, Math.max(min, Math.round(step.interval_ms ?? usual) || 0));
   }
   const [first, ...then] = presses;
