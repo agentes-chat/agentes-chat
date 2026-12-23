@@ -121,7 +121,7 @@ export function widgetData(
 /** Text as compared: the same words whatever the spacing, the case or a closing period. */
 export const words = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim().replace(/\.$/, "").toLowerCase();
 
-/** Its words with every number as \`#\`: two texts that differ in their numbers alone read the same. */
+/** Its words with every number as `#`: two texts that differ in their numbers alone read the same. */
 const unnumbered = (s: string) => words(s).replace(/\d[\d.,]*/g, "#");
 
 /** Two numbers that agree: equal, or within `NUMBER_TOLERANCE` of the larger. */
@@ -150,8 +150,9 @@ export function widgetDataDiff(mine: unknown, theirs: unknown, max = 5): string[
  * notes say the same in other words (`firingNoteVerdict`).
  */
 export function widgetMismatch(mine: unknown, theirs: unknown, sameNote = false) {
-  const kinds = (sameNote ? compareWidgetData(unnoted(mine), unnoted(theirs), 50) : compareWidgetData(mine, theirs, 50))
-    .map((d) => d.kind);
+  const kinds = (
+    sameNote ? compareWidgetData(unnoted(mine), unnoted(theirs), 50) : compareWidgetData(mine, theirs, 50)
+  ).map((d) => d.kind);
   return kinds.find((k) => k !== "widget_number") ?? kinds[0];
 }
 
@@ -179,7 +180,10 @@ function compareWidgetData(mine: unknown, theirs: unknown, max: number) {
     if (out.length >= max) return;
     const at = path || "data";
     const differ = (kind: WidgetMismatch) => {
-      out.push({ kind: path === "note" && kind !== "widget_number" ? "widget_note" : kind, detail: `${at}: ${shownValue(a)} vs ${shownValue(b)}` });
+      out.push({
+        kind: path === "note" && kind !== "widget_number" ? "widget_note" : kind,
+        detail: `${at}: ${shownValue(a)} vs ${shownValue(b)}`,
+      });
     };
     if (typeof a === "number" && typeof b === "number") {
       if (!near(a, b)) differ("widget_number");

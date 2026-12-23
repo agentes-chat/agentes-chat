@@ -82,8 +82,8 @@ export const SENT_BACK_HOLD = 30 * DAY;
  * null for neither. The gateway marks the calls a script can reproduce and the executor the computer's calls that left
  * nothing behind (`leavesNothing`). Fail closed on the rest, those of older workers included.
  */
-export type AgentWork = "acted" | "own" | null;
-export async function agentWork(db: Executor, orgId: string, runId: string): Promise<AgentWork> {
+export type FiringWork = "acted" | "own" | null;
+export async function firingWork(db: Executor, orgId: string, runId: string): Promise<FiringWork> {
   const unmarked = sql`${agentRunSteps.data}->>'scriptCompatible' is distinct from 'true'`;
   const [did] = await db
     .select({
@@ -103,7 +103,7 @@ export async function agentWork(db: Executor, orgId: string, runId: string): Pro
 
 /** A firing whose work is no source for a script: nothing is asked, tried or saved from it. */
 export const requiresAgent = async (db: Executor, orgId: string, runId: string) =>
-  (await agentWork(db, orgId, runId)) !== null;
+  (await firingWork(db, orgId, runId)) !== null;
 
 /** A routine is asked for a script when it fires at least this often in a week (weekday mornings and up). */
 export const SCRIPT_INVITE_PER_WEEK = 5;
@@ -472,7 +472,7 @@ export async function settleFiring(
   // A script's own report committed with the message or widget. A refused one has no state to confirm.
   if (active && attempted.outcome === "report") return none;
   // An active script that handed the firing over or failed it is measured by nothing the agent then did.
-  const work = !active && peek.agentRunId ? await agentWork(db, ended.orgId, peek.agentRunId) : null;
+  const work = !active && peek.agentRunId ? await firingWork(db, ended.orgId, peek.agentRunId) : null;
   const completed = ended.status === "reported" || ended.status === "silent";
   const held = attempted.message;
   const said: ReportVerdict =
@@ -520,15 +520,14 @@ export async function settleFiring(
     const ofWidget = target.type === "widget";
     let verdict: Settled["verdict"] = null;
     let mismatch: RoutineRunScript["mismatch"];
+    const measured = !active && completed && current;
     const did = line.outcome === "report" || line.outcome === "silent";
-    if (active) {
-      // Measured at its rechecks.
-    } else if (line.outcome === "escalate") {
+    if (did && work === "acted") mismatch = "agent_action";
+    else if (measured && line.outcome === "escalate") {
       // Right to hand over: the agent acted, or had news where it may stay silent. Else nothing says it was needed.
       const news = !ofWidget && ended.status === "reported" && run.report !== "always";
-      if (completed && current && (work === "acted" || news)) verdict = "agreed";
-    } else if (did && work === "acted") mismatch = "agent_action";
-    else if (did && completed && current) {
+      if (work === "acted" || news) verdict = "agreed";
+    } else if (measured && did) {
       if (ofWidget) {
         const theirs =
           data && typeof target.widgetId === "string"
