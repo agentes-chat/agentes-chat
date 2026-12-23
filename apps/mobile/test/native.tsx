@@ -208,6 +208,8 @@ export function resetPhone() {
     allowed: false,
     broken: false,
     joins: true,
+    silent: false,
+    opens: null,
     reads: null,
     on: false,
     ms: 3000,
@@ -1411,7 +1413,8 @@ const unasked = async () => ({ status: "undetermined", granted: false, canAskAga
  * The microphone and the speaker. `log`, in order: each way the app set its audio session up, and what the recorder and
  * the speaker did. `asks`: how often it asked whether it may record; `allowed`: it may. `broken`: the recorder won't
  * start. `on`: it records now. A take has recorded `ms` as soon as it runs, in a file that can be made one with the
- * rest (`joins`) once both are read (`reads`). `at`: how far into its file the speaker is (s).
+ * rest (`joins`) once both are read (`reads`). `at`: how far into its file the speaker is (s). `silent`: the speaker
+ * won't play. `opens`: the microphone's session waits for it.
  */
 export const audio = {
   log: [] as unknown[],
@@ -1419,6 +1422,8 @@ export const audio = {
   allowed: false,
   broken: false,
   joins: true,
+  silent: false,
+  opens: null as Promise<void> | null,
   reads: null as Promise<void> | null,
   on: false,
   ms: 3000,
@@ -1467,7 +1472,10 @@ standIn("expo-audio", () => ({
   RecordingPresets: { HIGH_QUALITY: {} },
   getRecordingPermissionsAsync: micAsked,
   requestRecordingPermissionsAsync: micAsked,
-  setAudioModeAsync: async (mode: Props) => void audio.log.push(mode),
+  setAudioModeAsync: async (mode: Props) => {
+    audio.log.push(mode);
+    if (mode.allowsRecording) await audio.opens;
+  },
   AudioModule: only("AudioModule", { AudioRecorder }),
   createAudioPlayer: (source: { uri: string } | null) =>
     only("the player", {
@@ -1477,7 +1485,10 @@ standIn("expo-audio", () => ({
       },
       duration: 3,
       currentStatus: { playbackState: "ready", isLoaded: true, playing: true, isBuffering: false },
-      play: () => void audio.log.push(`plays ${source?.uri.split("/").at(-1)}`),
+      play: () => {
+        if (audio.silent) throw new Error("the speaker is taken");
+        audio.log.push(`plays ${source?.uri.split("/").at(-1)}`);
+      },
       pause: noop,
       seekTo: async (to: number) => {
         audio.at = to;

@@ -14,7 +14,7 @@ import {
   requestRecordingPermissionsAsync,
 } from "expo-audio";
 import { File, Paths } from "expo-file-system";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, Alert, AppState, Linking, Platform } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
@@ -27,7 +27,7 @@ import { haptics, useToast } from "@/ui";
 import { levelOf, mustPrepare, peaksOf, pieceAt, START_SOUND_MS, secondsLeft } from "./logic";
 import { joinM4a } from "./m4a";
 import { flushVoice, queueVoice, type VoiceRefusal } from "./outbox";
-import { playingId, seekPlayback, startPlayback, stopPlayback } from "./playback";
+import { playingId, seekPlayback, startingId, startPlayback, stopPlayback, subscribePlayback } from "./playback";
 import { emptyWave, type WavePaths, wavePaths } from "./VoiceBars";
 
 /** Small files of speech: one channel, enough for a voice. Levels on, for the wave. */
@@ -56,6 +56,8 @@ function nativeRecording(options: RecordingOptions) {
 }
 const TICK_MS = 50;
 const REVIEW_ID = "voice-take";
+/** Whether the take is being heard, as the player has it: another voice, or the player itself, stops it too. */
+const reviewing = () => playingId() === REVIEW_ID || startingId() === REVIEW_ID;
 /** How much of the wave's height is drawn while recording. */
 export const LIVE_WAVE = 24;
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
@@ -161,7 +163,7 @@ export function useVoiceTake(target: VoiceTarget) {
   }, [recorderNow]);
   const [phase, setPhaseState] = useState<VoicePhase>("idle");
   const [seconds, setSeconds] = useState(0);
-  const [listening, setListening] = useState(false);
+  const listening = useSyncExternalStore(subscribePlayback, reviewing);
   /** Whole seconds of everything recorded, for the "0:05 / 0:12" of a paused take. */
   const [total, setTotal] = useState(0);
   const [foldFrom, setFoldFrom] = useState<VoiceFoldFrom>("hold");
@@ -261,7 +263,6 @@ export function useVoiceTake(target: VoiceTarget) {
     progress.value = 1;
     setSeconds(0);
     setTotal(0);
-    setListening(false);
     setPhase("idle");
     return appAudio();
   }, [setWave, progress, setPhase, stopTimer]);
@@ -529,7 +530,8 @@ export function useVoiceTake(target: VoiceTarget) {
 
   /** The hold reached its time. A first use only asks: the next hold records. */
   const start = useCallback(async () => {
-    if (phaseRef.current !== "idle" || starting.current) return;
+    // `ending`: a take thrown away while its microphone was still opening; two would share one timer.
+    if (phaseRef.current !== "idle" || starting.current || ending.current) return;
     if (inCall()) {
       haptics.warning();
       sayRefusal("call");
@@ -610,7 +612,6 @@ export function useVoiceTake(target: VoiceTarget) {
     }
     ending.current = true;
     stopPlayback();
-    setListening(false);
     setSeconds(Math.floor(doneMs.current / 1000));
     setWave(wavePaths(levels.current, width.current, LIVE_WAVE, true));
     setPhase("locked");
@@ -633,6 +634,7 @@ export function useVoiceTake(target: VoiceTarget) {
       const piece = pieceAt(stretches.current, at);
       if (!piece) return;
       const whole = doneMs.current;
+      const failed = () => toast({ title: t("voice.noPlayback"), icon: "x" });
       await startPlayback({
         id: REVIEW_ID,
         source: { uri: piece.uri },
@@ -647,14 +649,10 @@ export function useVoiceTake(target: VoiceTarget) {
         onEnd: () => {
           if (piece.next !== null) return void play(piece.next);
           progress.value = 0;
-          setListening(false);
           setSeconds(Math.floor(whole / 1000));
         },
-        onError: () => {
-          setListening(false);
-          toast({ title: t("voice.noPlayback"), icon: "x" });
-        },
-      });
+        onError: failed,
+      }).catch(failed);
     },
     [progress, t, toast],
   );
@@ -662,15 +660,13 @@ export function useVoiceTake(target: VoiceTarget) {
   const listen = useCallback(async () => {
     if (phaseRef.current !== "paused" || ending.current) return;
     haptics.selection();
-    if (playingId() === REVIEW_ID) {
-      stopPlayback();
-      setListening(false);
+    if (reviewing()) return stopPlayback();
+    if (inCall()) {
+      toast({ title: t("mobile.phoneCall.voiceNoteWaits"), icon: "x" });
       return;
     }
-    if (stretches.current.length === 0) return;
-    setListening(true);
     await play(progress.value < 0.999 ? progress.value * doneMs.current : 0);
-  }, [play, progress]);
+  }, [play, progress, t, toast]);
 
   const scrub = useCallback(
     (at: number) => {
@@ -678,7 +674,7 @@ export function useVoiceTake(target: VoiceTarget) {
       progress.value = at;
       setSeconds(Math.floor(ms / 1000));
       if (stretches.current.length < 2) seekPlayback(REVIEW_ID, at);
-      else if (playingId() === REVIEW_ID) void play(ms);
+      else if (reviewing()) void play(ms);
     },
     [play, progress],
   );

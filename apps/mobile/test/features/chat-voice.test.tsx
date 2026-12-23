@@ -19,6 +19,7 @@ import { audio, files, given, styleOf, tell } from "../native";
 import { controls, leave, phone, press, pressable, seedState, words } from "../render";
 
 const { noteLaunched } = await import("../../src/lib/after-launch");
+const { callAudio, endCallAudio } = await import("../../src/lib/audio-mode");
 const { useSounds } = await import("../../src/lib/sounds");
 
 function Sounds() {
@@ -115,8 +116,8 @@ test("a recorder that won't start says so, and the sound goes back to the app", 
 });
 
 /** A take left recording, then paused at `ms`. `joins`: what comes after it can be made one file with it. */
-async function pauseAt(ms: number, joins = true) {
-  await withVoice();
+async function pauseAt(ms: number, { joins = true, state = seedState() } = {}) {
+  await withVoice({ state });
   Object.assign(audio, { ms, joins });
   await record();
   await lockTake();
@@ -335,7 +336,7 @@ const dragToHalf = async () => {
 };
 
 test("a paused recording that couldn't be made one file is heard whole, each part as it will be sent", async () => {
-  await pauseAt(3000, false);
+  await pauseAt(3000, { joins: false });
   audio.ms = 5000;
   await press("Keep recording");
   await pass(200);
@@ -370,4 +371,62 @@ test("a paused recording that couldn't be made one file is heard whole, each par
   await press("Send");
   await pass(200);
   expect(sent.map((take) => take.durationMs)).toEqual(["3000", "5000"]);
+});
+
+test("a paused recording being heard stops for another voice, and its bar says so", async () => {
+  const state = seedState();
+  state.messages = [VOICE_NOTE];
+  await pauseAt(3000, { state });
+  await press("Listen to your recording");
+  await pass();
+  expect(controls()).not.toContain("Listen to your recording");
+  await press("Play");
+  await pass();
+  expect(controls()).toContain("Listen to your recording");
+  await press("Stop");
+});
+
+test("a paused recording the phone won't play says so and offers it again", async () => {
+  await pauseAt(3000);
+  audio.silent = true;
+  await press("Listen to your recording");
+  await pass();
+  expect(words()).toContain("Can't play it right now.");
+  expect(controls()).toContain("Listen to your recording");
+  audio.silent = false;
+  await press("Listen to your recording");
+  await pass();
+  expect(controls()).not.toContain("Listen to your recording");
+});
+
+test("a paused recording waits for a call to end to be heard, and says so", async () => {
+  await pauseAt(3000);
+  callAudio(() => undefined);
+  try {
+    await press("Listen to your recording");
+    await pass();
+    expect(words()).toContain("Voice messages wait until the call ends");
+    expect(controls()).toContain("Listen to your recording");
+  } finally {
+    await endCallAudio();
+  }
+});
+
+test("a new hold while a deleted recording's microphone is still opening records nothing twice", async () => {
+  await pauseAt(3000);
+  const open = Promise.withResolvers<void>();
+  audio.opens = open.promise;
+  await act(async () => pressable("Keep recording")?.click());
+  await press("Delete recording");
+  await pass(400);
+  since();
+  await record();
+  open.resolve();
+  await pass(200);
+  await letGo();
+  expect(since()).not.toContain("records");
+  audio.opens = null;
+  await record();
+  expect(since().filter((what) => what === "records")).toHaveLength(1);
+  await letGo();
 });
