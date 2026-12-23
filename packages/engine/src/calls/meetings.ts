@@ -525,6 +525,8 @@ export async function leaveMeeting(deps: CallsEngine, userId: string, orgId: str
   return (await endMeeting(deps, meeting.id, "left")) ?? getMeeting(deps, userId, orgId, meetingId);
 }
 
+type AgentReader = Parameters<typeof publicLinkFile>[4];
+
 /**
  * Whether this person may show `thing` to people from outside: a file only as who could give it a public link, a
  * screen only as who may watch it, never with an empty desktop. A file in the meeting is a live one: the page draws no
@@ -533,7 +535,7 @@ export async function leaveMeeting(deps: CallsEngine, userId: string, orgId: str
 async function requireShowable(
   deps: Pick<CallsEngine, "db" | "files" | "hub">,
   userId: string,
-  { orgId, channelId }: { orgId: string; channelId: string },
+  { orgId, channelId, byName }: { orgId: string; channelId: string; byName?: AgentReader | undefined },
   t: MeetingThing,
 ) {
   if (t.kind === "screen") {
@@ -549,7 +551,7 @@ async function requireShowable(
     return;
   }
   if (!deps.files) throw new NotFoundError("File not found", "artifact.not_found");
-  const file = await publicLinkFile(deps.files, orgId, userId, t.id);
+  const file = await publicLinkFile(deps.files, orgId, userId, t.id, byName);
   if (!isLiveArtifactKind(file.kind)) {
     throw new ValidationError(
       "Only documents, spreadsheets, slides and canvases can be shown in a meeting.",
@@ -565,7 +567,8 @@ const mayShowBut = (id: SQL) =>
 /**
  * One person's word to show one thing to everyone in the meeting, in place of what is shown, with their rights. Null:
  * nothing is shown. `askedThere`: they asked in the meeting itself, so they need not read its conversation; `at` is where
- * the agent works for them (`workPlace`).
+ * the agent works for them (`workPlace`), `byName` the run they asked it in when only a name says they are them, which
+ * opens less than they do.
  */
 export async function showInMeeting(
   deps: CallsEngine,
@@ -573,14 +576,14 @@ export async function showInMeeting(
   orgId: string,
   meetingId: string,
   thing: MeetingThing | null,
-  askedThere?: { at: string },
+  askedThere?: { at: string; byName?: AgentReader | undefined },
 ) {
   const { meeting, call, membership } = askedThere
     ? await meetingAsMember(deps, userId, orgId, meetingId)
     : await meetingFor(deps, userId, orgId, meetingId);
   if (!membership || !can(membership, "post")) throw new ForbiddenError();
   const at = askedThere?.at ?? call.channelId;
-  if (thing) await requireShowable(deps, userId, { orgId, channelId: at }, thing);
+  if (thing) await requireShowable(deps, userId, { orgId, channelId: at, byName: askedThere?.byName }, thing);
   const allowed = thing && [{ ...thing, by: userId, at }];
   const row = await setShown(deps, meeting.id, thing, {
     mayShow: allowed

@@ -3,6 +3,7 @@ import { createFakeVoiceService, type FakeVoiceService } from "@agenteschat/adap
 import { and, desc, eq, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import {
+  type ArtifactActor,
   agentSearchChannels,
   applySeatEvent,
   applyVoiceEvents,
@@ -13,12 +14,17 @@ import {
   createArtifact,
   createChannel,
   createContextToolSource,
+  createIssue,
   createJobHandlers,
   createLocalKeyWrapper,
   createMeetingToolSource,
   createNotebookToolSource,
+  createScheduleToolSource,
+  createWikiPage,
   drainOutbox,
   forgetVoiceConfig,
+  getArtifact,
+  getWikiPage,
   grantScopes,
   insertMessage,
   meetingAgentViewer,
@@ -39,8 +45,11 @@ import {
 import { requesterSharedChannels } from "../src/artifacts";
 import { runAuthorityById } from "../src/authority";
 import { callAskBehind } from "../src/calls/asked";
-import { meetingSpeaker } from "../src/calls/meeting-people";
+import { claimTile, meetingSpeaker } from "../src/calls/meeting-people";
+import { deviceRequester } from "../src/device-resolve";
+import { canSee } from "../src/issues";
 import { notebookPrompt, writeNotebook } from "../src/notebook";
+import { wikiActorOfCall } from "../src/requester";
 import type { ToolContext } from "../src/tools/types";
 import { vaultPersonOfRun } from "../src/vault/access";
 import { addMember, everyoneWithout, type Fixture, SECRET, setup } from "./fixtures";
@@ -249,15 +258,15 @@ test("a tile is a member's by their picture, else their exact full name, and not
   expect(twin.id).toBeString();
 });
 
-test("a line is its lit tile's; with none known it is the only one there, else nobody's", async () => {
+test("a line is its lit tile's; with none known it is nobody's, whoever is there", async () => {
   const m = await meeting(ANA);
-  expect(await m.who()).toMatchObject({ as: "ours", userId: f.owner.id, sure: "picture" });
+  expect(await m.who("p1")).toMatchObject({ as: "ours", userId: f.owner.id, sure: "picture" });
   expect(await m.who("p9")).toEqual({ as: "unknown" });
-  // The page says two are in, and shows one.
-  await m.people([ANA], 2);
+  // Typed in the meeting's chat, or said by someone who left as it was heard: alone there now, she isn't who said it.
   expect(await m.who()).toEqual({ as: "unknown" });
+  expect(await m.reply()).not.toMatch(/ORG-CONTEXT|MEMBER-NOTES/);
+  expect(await code(m.ask(undefined, "How many clients do we have?"))).toBe("meeting.unknown");
   await m.people([ANA, RUI]);
-  expect(await m.who()).toEqual({ as: "unknown" });
   expect(await m.who("p3")).toEqual({ as: "outside", name: "Rui Dias" });
   // Gone, their last line is still theirs.
   await m.people([RUI]);
@@ -458,6 +467,79 @@ test("only a name says it is her: the workspace's part, and nothing that is hers
   expect(second.run.threadRootId).not.toBe(run.threadRootId);
 });
 
+test("only a name says it is her: no file, task, page, reminder or device of hers alone, and all her place gives", async () => {
+  const m = await meeting(ANA, NAMED, RUI);
+  const { run, ctx } = await workOf(await m.ask("p2", "What is in it?"));
+  const actor = { type: "agent" as const, agentId: lodi, channelId: run.channelId, runId: run.id };
+  const hers = { type: "person" as const, userId: bia.id };
+  const content = { kind: "document" as const, markdown: "x" };
+  const dm = await openDm(f.db, bia.id, f.org.id, { userId: f.owner.id }, { pubsub: f.pubsub });
+  const room = await createChannel(
+    f.db,
+    bia.id,
+    f.org.id,
+    { name: `team-${++n}`, visibility: "private" },
+    { pubsub: f.pubsub },
+  );
+  const file = async (channelId: string | null, title: string) =>
+    (await createArtifact(f.artifactDeps, hers, f.org.id, { title, channelId, content })).id;
+  const [direct, own, team] = [await file(dm.id, "Direct"), await file(null, "Own"), await file(room.id, "Team")];
+  await f.db.update(schema.artifacts).set({ share: "people", shareUserIds: [] }).where(eq(schema.artifacts.id, own));
+  const opens = async (id: string, as: ArtifactActor = actor) =>
+    (await code(getArtifact(f.artifactDeps, as, f.org.id, id))) === "ok";
+  expect([await opens(direct), await opens(own), await opens(team)]).toEqual([false, false, true]);
+  // Nor on the meeting's window.
+  const show = await toolOf(ctx, "show_in_meeting");
+  expect(await show?.execute({ file: direct }, ctx)).toMatchObject({ isError: true });
+  expect((await show?.execute({ file: team }, ctx))?.isError).toBeUndefined();
+
+  const task = async (at: { channelId?: string; audience?: { mode: "people"; userIds: string[] } }) =>
+    createIssue(f, hers, f.org.id, { title: "Hers", ...at });
+  const sees = async (at: Parameters<typeof task>[0]) => {
+    const [row] = await f.db
+      .select()
+      .from(schema.issues)
+      .where(eq(schema.issues.id, (await task(at)).id));
+    return row ? canSee(f.db, actor, f.org.id, row) : null;
+  };
+  expect(await sees({ audience: { mode: "people", userIds: [bia.id] } })).toBe(false);
+  expect(await sees({ channelId: dm.id })).toBe(false);
+  expect(await sees({ channelId: room.id })).toBe(true);
+
+  const page = (title: string, userIds?: string[]) =>
+    createWikiPage({ db: f.db }, hers, f.org.id, {
+      title,
+      body: "x",
+      ...(userIds ? { audience: { mode: "people" as const, userIds } } : {}),
+    });
+  const reads = async (slug: string) => code(getWikiPage(f.db, await wikiActorOfCall(ctx), f.org.id, slug));
+  expect(await reads((await page("Hers alone", [bia.id])).slug)).not.toBe("ok");
+  expect(await reads((await page("Open to all")).slug)).toBe("ok");
+  expect(await deviceRequester(ctx)).toBeNull();
+  const schedules = await createScheduleToolSource({ pubsub: f.pubsub }).tools(ctx);
+  for (const name of ["list_reminders", "cancel_reminder", "delete_routine"]) {
+    const done = schedules.find((t) => t.name === name)?.execute({ id: crypto.randomUUID() }, ctx);
+    expect([name, (await done)?.data]).toEqual([name, { code: "request.relayed" }]);
+  }
+
+  // What this work makes is its own to go on with, there or at the next thing they ask.
+  const inThread = { ...actor, threadId: run.threadRootId };
+  const made = (await createArtifact(f.artifactDeps, inThread, f.org.id, { title: "Made", content })).id;
+  const { id: madeTask } = await createIssue(f, actor, f.org.id, { title: "Made" });
+  const done = () => f.db.update(schema.agentRuns).set({ status: "done" });
+  await done();
+  const later = await workOf(await m.ask("p2", "Show it"));
+  const next = { ...actor, runId: later.run.id };
+  expect([await opens(made), await opens(made, next)]).toEqual([true, true]);
+  const [row] = await f.db.select().from(schema.issues).where(eq(schema.issues.id, madeTask));
+  expect(row && (await canSee(f.db, next, f.org.id, row))).toBe(true);
+  // By her picture, all that is hers is hers again.
+  await m.people([ANA, BIA, RUI]);
+  await done();
+  const sure = await workOf(await m.ask("p2", "Open it"));
+  expect(await opens(direct, { ...actor, runId: sure.run.id })).toBe(true);
+});
+
 test("said in the app, a tile is theirs: once, by its exact name, never from words others wrote", async () => {
   const typed = async (body: string, meta: Record<string, unknown> = {}): Promise<ToolContext> => {
     const dm = await openDm(f.db, bia.id, f.org.id, { agentId: lodi }, { pubsub: f.pubsub });
@@ -495,6 +577,44 @@ test("said in the app, a tile is theirs: once, by its exact name, never from wor
   // Asked in the meeting itself, saying so proves nothing.
   const asked = await workOf(await next.ask("p5", "That's me, Bia"));
   expect(await toolOf(asked.ctx, "that_is_me_in_meeting")).toBeUndefined();
+});
+
+test("a tile someone claims stays theirs only while it is one person's, and never over another member's picture", async () => {
+  const claim = (name: string) => claimTile(deps, f.owner.id, f.org.id, name);
+  const LAPTOP: Tile = { key: "n:laptop", name: "Kitchen Laptop" };
+  const m = await meeting(BIA, LAPTOP);
+  await f.db.update(schema.callMeetings).set({ platform: "teams" }).where(eq(schema.callMeetings.id, m.card.meetingId));
+  expect(await claim("Kitchen Laptop")).toEqual({ taken: false });
+  expect(await m.who(LAPTOP.key)).toMatchObject({ userId: f.owner.id, sure: "app" });
+  // Two people of one name are one tile there.
+  await m.people([BIA, { ...LAPTOP, twice: true }]);
+  expect(await m.who(LAPTOP.key)).toEqual({ as: "outside", name: "Kitchen Laptop" });
+  expect(await claim("Kitchen Laptop")).toBeNull();
+
+  // Claimed before the page said whose it is.
+  const next = await meeting({ key: "p2", name: "Studio" });
+  expect(await claim("Studio")).toEqual({ taken: false });
+  await next.people([{ ...BIA, name: "Studio" }]);
+  expect(await next.who("p2")).toMatchObject({ userId: bia.id, sure: "picture" });
+});
+
+test("the picture Google gives whoever has none says nobody is who", async () => {
+  const image = "https://lh3.googleusercontent.com/a/default-user=s96-c";
+  const gil = await addMember(f.db, f.org.id, "member", "Gil Moura");
+  await f.db.update(schema.users).set({ image }).where(eq(schema.users.id, gil.id));
+  const m = await meeting({ key: "p1", name: "Rui Dias", picture: image });
+  expect(await m.who("p1")).toEqual({ as: "outside", name: "Rui Dias" });
+});
+
+test("work asked in a meeting that ended acts in no other one", async () => {
+  const first = await meeting(ANA);
+  const { ctx } = await workOf(await first.ask("p1", "Write the total in the chat"));
+  await f.db.update(schema.callMeetings).set({ state: "ended" });
+  await f.db.update(schema.calls).set({ state: "ended" });
+  const second = await meeting(ANA, RUI);
+  await f.db.update(schema.calls).set({ channelId: ctx.channelId }).where(eq(schema.calls.id, second.call.id));
+  for (const name of ["write_in_meeting", "show_in_meeting", "leave_meeting", "say_in_meeting"])
+    expect([name, await toolOf(ctx, name)]).toEqual([name, undefined]);
 });
 
 test("what is shown there is what who asks may open, and the page watches with their rights", async () => {
@@ -578,7 +698,18 @@ test("what her work found is said, whoever sent Lodi; a confidential answer only
     meta: { confidential: true },
   });
   await end("done");
-  expect(voice.said.map((x) => x.text)).toEqual(["Dev says forty.", serverText("pt-BR", "call.meeting.inApp")]);
+  // Nor what it asks from such a thread, which may repeat it.
+  const { id: runId, channelId, threadRootId } = run;
+  const place = { orgId: f.org.id, agentId: lodi, runId, channelId, messageId: threadRootId, toolUseId: "t1" };
+  await f.db
+    .insert(schema.agentQuestions)
+    .values({ ...place, text: "Is 90 the payroll you mean?", expiresAt: new Date(Date.now() + 60_000) });
+  const ask = () =>
+    sayRunAnswer(deps, { callId: m.card.callId, agentId: lodi, runId, status: "waiting_input", personId: bia.id });
+  await f.db.insert(schema.confidentialThreads).values({ orgId: f.org.id, channelId, rootMessageId: threadRootId });
+  await ask();
+  const said = ["inApp", "needsYes"].map((key) => serverText("pt-BR", `call.meeting.${key}`));
+  expect(voice.said.map((x) => x.text)).toEqual(["Dev says forty.", ...said]);
 });
 
 test("the transcript and the recap name who spoke, and people from outside own nothing", async () => {

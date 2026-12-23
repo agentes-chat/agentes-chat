@@ -57,7 +57,9 @@ const isFullName = (key: string) => key.includes(" ");
 function googlePicture(address: string | null | undefined): string | null {
   if (!address || !URL.canParse(address)) return null;
   const { host, pathname } = new URL(address);
-  return host === "lh3.googleusercontent.com" && pathname.length > 1 ? (pathname.split("=")[0] ?? null) : null;
+  const path = pathname.split("=")[0] as string;
+  // The one it gives every account without a picture tells nobody apart.
+  return host === "lh3.googleusercontent.com" && path.length > 1 && path !== "/a/default-user" ? path : null;
 }
 
 /** The picture a Google sign-in said the account has. Read from our own row, so nothing is verified again. */
@@ -92,20 +94,30 @@ async function membersToMatch(db: Executor, orgId: string): Promise<Member[]> {
   }));
 }
 
+/** Teams keys a tile by its name, so there two people of one name are one tile, which is nobody's. */
+const manyInOne = (platform: string, tile: { twice?: true | undefined }) => platform === "teams" && tile.twice === true;
+
 /** Each tile's member of the workspace, or none: `MeetingSpeaker` says what each proof is worth. */
-function matchPeople(items: SeatPeopleEvent["items"], members: Member[], before: readonly MeetingPerson[]) {
+function matchPeople(
+  platform: string,
+  items: SeatPeopleEvent["items"],
+  members: Member[],
+  before: readonly MeetingPerson[],
+) {
   const matched = new Map<string, { userId: string; sure: NonNullable<MeetingPerson["sure"]> }>();
   const one = (found: Member[]) => (found.length === 1 ? (found[0] as Member) : null);
   for (const item of items) {
-    const was = before.find((p) => p.key === item.key);
-    // Said here for this tile, and it never left: another person may come in under the same name later.
-    if (was?.here && was.sure === "app" && was.userId && was.name === tileName(item.name)) {
-      matched.set(item.key, { userId: was.userId, sure: "app" });
-      continue;
-    }
     const picture = googlePicture(item.picture);
     const member = picture && one(members.filter((m) => m.pictures.includes(picture)));
-    if (member) matched.set(item.key, { userId: member.userId, sure: "picture" });
+    if (member) {
+      matched.set(item.key, { userId: member.userId, sure: "picture" });
+      continue;
+    }
+    const was = before.find((p) => p.key === item.key);
+    if (manyInOne(platform, item)) continue;
+    // Said here for this tile, and it never left: another person may come in under the same name later.
+    if (was?.here && was.sure === "app" && was.userId && was.name === tileName(item.name))
+      matched.set(item.key, { userId: was.userId, sure: "app" });
   }
   const proven = new Set([...matched.values()].map((m) => m.userId));
   const names = items.map((i) => nameKey(tileName(i.name)));
@@ -136,14 +148,14 @@ export async function keepMeetingPeople(
 ): Promise<{ met: string[]; pictures: PictureSeen[] }> {
   return deps.db.transaction(async (tx) => {
     const [row] = await tx
-      .select({ orgId: callMeetings.orgId, people: callMeetings.people })
+      .select({ orgId: callMeetings.orgId, platform: callMeetings.platform, people: callMeetings.people })
       .from(callMeetings)
       .where(and(eq(callMeetings.id, event.seatId), eq(callMeetings.callId, event.callId), live))
       .for("update");
     if (!row) return { met: [], pictures: [] };
     const before = row.people?.items ?? [];
     const members = event.items.length > 0 ? await membersToMatch(tx, row.orgId) : [];
-    const matched = matchPeople(event.items, members, before);
+    const matched = matchPeople(row.platform, event.items, members, before);
     const here = event.items.map((item): MeetingPerson => {
       const m = matched.get(item.key);
       return {
@@ -182,8 +194,9 @@ export async function keepMeetingPeople(
 }
 
 /**
- * Who said a line of a meeting: the tile that was lit (`by`), or, when nobody could tell, the only one there. A name said
- * aloud changes nothing. Their membership, and whether they may write to the agent at all, are read each time.
+ * Who said a line of a meeting: the tile that was lit (`by`). Without one nobody can tell, even when a single person is
+ * there: a line of the meeting's chat, or of someone who left since, comes so. A name said aloud changes nothing. Their
+ * membership, and whether they may write to the agent at all, are read each time.
  */
 export async function meetingSpeaker(
   deps: Pick<CallsDeps, "db">,
@@ -196,12 +209,9 @@ export async function meetingSpeaker(
     .from(callMeetings)
     .innerJoin(agents, eq(agents.id, callMeetings.agentId))
     .where(and(eq(callMeetings.orgId, call.orgId), eq(callMeetings.callId, call.id)));
-  const { total, items, askedWho } = row?.people ?? { total: 0, items: [], askedWho: undefined };
-  const here = items.filter((p) => p.here);
-  const alone = total <= 1 && here.length === 1 ? here[0] : undefined;
-  const tile = by === undefined ? alone : items.find((p) => p.key === by);
+  const tile = by === undefined ? undefined : row?.people?.items.find((p) => p.key === by);
   if (!row || !tile) return { as: "unknown" };
-  if (askedWho) await setAskedWho(db, call, false);
+  if (row.people?.askedWho) await setAskedWho(db, call, false);
   const { userId, sure } = tile;
   const membership = userId && sure ? await getMembership(db, userId, call.orgId) : null;
   // As in the app: who may not write to it here gets from it what anyone there does.
@@ -365,13 +375,13 @@ export async function claimTile(
   if (!key) return null;
   return deps.db.transaction(async (tx) => {
     const rows = await tx
-      .select({ id: callMeetings.id, people: callMeetings.people })
+      .select({ id: callMeetings.id, platform: callMeetings.platform, people: callMeetings.people })
       .from(callMeetings)
       .where(and(eq(callMeetings.orgId, orgId), live))
       .for("update");
     const found = rows.flatMap((r) =>
       (r.people?.items ?? [])
-        .filter((p) => p.here && nameKey(p.name) === key)
+        .filter((p) => p.here && nameKey(p.name) === key && !manyInOne(r.platform, p))
         .map((tile) => ({ id: r.id, people: r.people, tile })),
     );
     const [one] = found;

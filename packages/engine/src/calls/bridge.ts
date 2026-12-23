@@ -24,7 +24,7 @@ import { plainLine } from "@agenteschat/ui/markdown";
 import { type ArtifactDeps, createFileArtifact } from "../artifacts";
 import { cancelRun } from "../cancel";
 import { findMember, plainName } from "../chat-tools";
-import { isConfidential, stubOf } from "../confidential";
+import { isConfidential, stubOf, threadIsConfidential } from "../confidential";
 import { nowLine, safeZone, zoneOf } from "../context";
 import { deliverNotice, publishDelivery } from "../delivery";
 import { personAgentDmKey } from "../dms";
@@ -103,7 +103,15 @@ import {
   showAskedScreen,
 } from "./tools";
 import type { CallRoomEvent, VoiceEvent } from "./types";
-import { givenInMeeting, lookAtSeat, ownAi, ownVoiceReply, ownVoiceWarm, unableToAnswer } from "./voice-ai";
+import {
+  givenInMeeting,
+  lookAtSeat,
+  memberStanding,
+  ownAi,
+  ownVoiceReply,
+  ownVoiceWarm,
+  unableToAnswer,
+} from "./voice-ai";
 import { callWorkWait, callWorkWaits, ownZone, runWaitNow, waitLine, waitNote } from "./waits";
 import {
   parseAside,
@@ -804,7 +812,7 @@ export async function voiceReply(
         seat,
         speaker,
         meeting: outside,
-        ...(outside ? { standing: ours ? (`u:${ours.userId}` as const) : ("room" as const) } : {}),
+        ...(outside ? { standing: ours ? memberStanding(ours) : ("room" as const) } : {}),
         system,
         messages: input.messages,
         notes,
@@ -882,7 +890,7 @@ async function warmFor(deps: BridgeDeps, callId: string, userIds: string[]) {
     if (!speaker) continue;
     const chat = await chatBefore(deps.db, call, agent.id, speaker);
     const system = `${given.system}\n\n${await memberPart(deps, call, agent, speaker, chat)}`;
-    const standing = `u:${userId}` as const;
+    const standing = memberStanding(speaker);
     await ownVoiceWarm(deps, { call, agentId: agent.id, seat, meeting, standing, ...given, system });
   }
 }
@@ -1700,7 +1708,12 @@ async function saidInMeeting(
   if (status === "canceled" || input.handBack) return null;
   if (status === "waiting_approval") return line("meeting.needsYes");
   if (status === "waiting_input") {
-    const question = await openQuestion(db, input.runId);
+    const [run] = await db
+      .select({ root: agentRuns.threadRootId })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, input.runId));
+    const sealed = run && (await threadIsConfidential(db, call.orgId, run.root));
+    const question = sealed ? null : await openQuestion(db, input.runId);
     return question ? line("spoken.question", { question }) : line("meeting.needsYes");
   }
   if (status === "parked") return (await runWaitNow(db, input.runId, nowOf(deps))) ? line("meeting.failed") : null;

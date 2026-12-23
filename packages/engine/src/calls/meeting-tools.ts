@@ -12,7 +12,9 @@ import { callAuthority, personLocale, relayedRefusal, typedPersonBehindCall } fr
 import { replyInApp, surfaceById } from "../surfaces/config";
 import { noAgentText } from "../team";
 import type { ToolContext, ToolDefinition, ToolSource } from "../tools/types";
+import { callAskBehind } from "./asked";
 import type { CallsEngine } from "./bridge";
+import { outsideMeetingOf } from "./calls";
 import { claimTile } from "./meeting-people";
 import {
   endMeeting,
@@ -25,7 +27,6 @@ import {
   showInMeeting,
   startMeeting,
 } from "./meetings";
-import { callOfRun } from "./tools";
 
 const { messages } = schema;
 
@@ -110,13 +111,16 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
       }
     },
   });
-  /** The meeting this run is about: `there` when it was asked in it, else the one sent from this conversation. */
+  /**
+   * The meeting this run is about: the one it was asked in (`there`), else the one sent from this conversation. What was
+   * asked in one that ended is about no other: the people there never heard it asked.
+   */
   const about = async (ctx: ToolContext) => {
     const live = await meetingsOn(ctx.db, ctx.orgId);
-    const callId = live.length ? await callOfRun(ctx.db, ctx) : null;
-    const asked = callId && live.find((m) => m.meeting.callId === callId);
-    const found = asked || live.find((m) => m.channelId === ctx.channelId);
-    return { meeting: found?.meeting ?? null, there: Boolean(asked), some: live.length > 0 };
+    const ask = live.length ? await callAskBehind(ctx.db, ctx, undefined, { unheard: true }) : null;
+    const there = !!ask && (await outsideMeetingOf(ctx.db, { id: ask.callId, orgId: ctx.orgId })) !== null;
+    const found = live.find((m) => (there ? m.meeting.callId === ask.callId : m.channelId === ctx.channelId));
+    return { meeting: found?.meeting ?? null, there, some: live.length > 0 };
   };
   type About = Awaited<ReturnType<typeof about>>;
   const leave = (deps: CallsEngine): ToolDefinition => ({
@@ -191,7 +195,12 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
     if (meeting?.state !== "in") return null;
     const asked = await callAuthority(ctx);
     if (!asked) return null;
-    if (there) return { userId: asked.personId, askedThere: { at: asked.byName ? meeting.callId : ctx.channelId } };
+    const { agentId, channelId, runId } = ctx;
+    if (there && asked.byName) {
+      const byName = { type: "agent" as const, agentId, channelId, runId };
+      return { userId: asked.personId, askedThere: { at: meeting.callId, byName } };
+    }
+    if (there) return { userId: asked.personId, askedThere: { at: channelId } };
     return asked.relayed ? null : { userId: asked.personId };
   };
   const show = (deps: CallsEngine): ToolDefinition => ({

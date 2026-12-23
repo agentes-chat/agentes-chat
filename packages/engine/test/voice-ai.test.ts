@@ -492,6 +492,14 @@ test("in an outside meeting a member's turn and a stranger's never share a proce
   // A process remembers what it was told: the strangers' is one of its own, all call long.
   expect(stranger?.[0]).not.toBe(member?.[0]);
   expect([unknown?.[0], again?.[0]]).toEqual([stranger?.[0], member?.[0]]);
+  // Nor is what she was told, once her account says who she is, for whoever comes with only her name.
+  const people = {
+    total: 1,
+    items: [{ key: "p1", name: "Ana Prado", userId: w.fx.owner.id, sure: "app", here: true }],
+  };
+  await w.fx.db.update(schema.callMeetings).set({ people } as never);
+  await ask("p1");
+  expect([stranger?.[0], member?.[0]]).not.toContain(w.turns.at(-1)?.session?.id);
   expect(w.turns.every((t) => t.permissions?.mode === "chat" && t.mcp.token === "")).toBe(true);
 });
 
