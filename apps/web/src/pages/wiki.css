@@ -608,7 +608,7 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   z-index: 4;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
   min-height: 40px;
   padding: 0 0 10px;
 }
@@ -628,6 +628,11 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
+}
+/* Whole at any width: broken inside the word it would make the bar taller, over the editor's toolbar. */
+.wiki-top .wiki-crumbs > a {
+  flex: none;
+  white-space: nowrap;
 }
 .wiki-top__acts {
   flex: none;

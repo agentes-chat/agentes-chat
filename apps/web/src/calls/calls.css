@@ -740,14 +740,14 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
   gap: var(--space-2);
 }
 
-/* The microphone's warning over the foot of the faces, taking no height from them: the bar has no room for its words. */
+/* What went wrong over the foot of the faces, taking no height from them: the bar has no room for its words. */
 .call-mini__trouble {
   position: relative;
   z-index: var(--z-lifted);
   height: 0;
   margin-top: calc(-1 * var(--space-2));
 }
-.call-mini__trouble > p {
+.call-mini__trouble > :is(p, .call-drop-line) {
   position: absolute;
   inset-inline: var(--space-2);
   bottom: var(--space-2);
@@ -760,6 +760,9 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
   font-size: var(--text-sm);
   line-height: var(--space-4);
   text-align: center;
+}
+.call-mini__trouble > .call-drop-line {
+  justify-content: center;
 }
 
 /* The resize grip: the corner facing the page's middle, a short diagonal pair of lines on its edge. */
