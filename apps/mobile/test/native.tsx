@@ -1247,6 +1247,19 @@ function LegendList({ ref, refScrollView: _s, ...props }: Props) {
 }
 standIn("@legendapp/list/keyboard", () => ({ KeyboardAwareLegendList: LegendList }));
 
+standIn("react-native-pager-view", () => ({
+  default: class PagerView extends React.Component<Props> {
+    setPage = noop;
+    setPageWithoutAnimation = noop;
+    override render() {
+      return <div>{this.props.children}</div>;
+    }
+  },
+}));
+standIn("expo-screen-orientation", () => ({
+  OrientationLock: { DEFAULT: 0, PORTRAIT_UP: 3, LANDSCAPE: 5 },
+  lockAsync: async () => {},
+}));
 /** A web page inside the app: nothing of it runs here. */
 standIn("react-native-webview", () => ({ WebView: () => <div /> }));
 standIn("expo-router/native-tabs", () => ({ NativeTabs: ({ children }: Props) => <>{children}</> }));
