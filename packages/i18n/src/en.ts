@@ -6719,6 +6719,14 @@ export const en = {
       other: "Approve",
     },
     refuse: "Refuse",
+    /** The one-click card for something an agent may have that is only switched off: its main button. */
+    allow: "Allow",
+    /** In a card's details, to whoever can't allow it. */
+    onlyCanAllow: "Only {{name}} can allow it",
+    /** What `request_permission` turns on when it is the person's own connected browser. */
+    personalBrowser: "your browser “{{name}}”",
+    personalBrowserLasts:
+      "Your own Chrome, signed in to your accounts, for this agent in your chats with it. Remove it any time in Devices.",
     viewDiff: "View diff",
     viewInChannel: "View in channel",
     group: "Approval request",
@@ -7020,6 +7028,8 @@ export const en = {
       stoppedForF: "Stopped for {{time}}",
       stoppedForM: "Stopped for {{time}}",
       openThread: "Open the conversation",
+      /** Under the start of the message an agent wrote just before its question: shows all of it. */
+      whole: "See the whole message",
       approval: "asks for approval",
       decide: "Decide in Approvals",
       wants: "<b>{{name}}</b> wants to <b>{{action}}</b>",
@@ -20971,6 +20981,8 @@ export const en = {
         movedOn: "Moved on without it",
         allowed: "{{owner}} said yes to {{deviceName}}",
         allowedAny: "Allowed to use {{deviceName}}",
+        /** An OS permission the work waited on, allowed on the computer (ADR 0255). */
+        permissionAllowed: "Allowed: {{permission}} on {{deviceName}}",
         denied: "{{owner}} said no to {{deviceName}}",
         deniedAny: "Not allowed to use {{deviceName}}",
         gaveUp: "Stopped waiting for {{deviceName}} after a day",

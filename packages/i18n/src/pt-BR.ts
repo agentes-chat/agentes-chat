@@ -6401,6 +6401,11 @@ export const ptBR = {
       other: "Aprovar",
     },
     refuse: "Recusar",
+    allow: "Permitir",
+    onlyCanAllow: "Só {{name}} pode permitir",
+    personalBrowser: "seu navegador “{{name}}”",
+    personalBrowserLasts:
+      "Seu próprio Chrome, com as suas contas, para este agente nas conversas com ele. Tire quando quiser em Dispositivos.",
     viewDiff: "Ver diff",
     viewInChannel: "Ver no canal",
     group: "Pedido de aprovação",
@@ -6702,6 +6707,8 @@ export const ptBR = {
       stoppedForF: "Parada há {{time}}",
       stoppedForM: "Parado há {{time}}",
       openThread: "Abrir a conversa",
+      /** Under the start of the message an agent wrote just before its question: shows all of it. */
+      whole: "Ver a mensagem inteira",
       approval: "pede uma aprovação",
       decide: "Decidir em Aprovações",
       wants: "<b>{{name}}</b> quer <b>{{action}}</b>",
@@ -20415,6 +20422,7 @@ export const ptBR = {
         movedOn: "Seguiu sem ele",
         allowed: "{{owner}} deixou usar {{deviceName}}",
         allowedAny: "Pode usar {{deviceName}}",
+        permissionAllowed: "Permitido: {{permission}} em {{deviceName}}",
         denied: "{{owner}} não deixou usar {{deviceName}}",
         deniedAny: "Não pode usar {{deviceName}}",
         gaveUp: "Parou de esperar {{deviceName}} depois de um dia",
