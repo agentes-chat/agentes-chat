@@ -105,3 +105,23 @@ The extension updates from the Chrome Web Store at its own pace and servers at t
 opens on the web as before, one that doesn't know `?open=browser` opens its home, and an extension that doesn't say it is
 there leaves the app's own steps as they were: install, "I've installed it", then its panel reads the open dialog or takes
 the code.
+
+## Addendum 2026-12-22: allowed from the chat in one click
+
+- A person's paired, unpaused browser that an agent may be given but isn't is offered by `request_permission` as
+  `personal-browser:<id>`, only on that person's own request in their DM with the agent (`browsersForRun` with
+  `granted` false). Anywhere else it isn't listed.
+- Its card is theirs alone (`ownerApprovers`, `required` and `personal`): no admin, owner role or cover decides it.
+  Allow writes the grant, the same row the Devices page writes, and the run goes on with `personal_browser`; Not now
+  leaves it off with no reason asked. Who the personal browser serves is unchanged.
+
+## Addendum 2026-12-22: a browser belongs under the computer it runs on
+
+A browser may name one of its owner's own computers as the one it runs on (`browser_devices.machine_id`, null when
+unknown). Only a computer its owner paired qualifies: never someone else's, a server running as a system service, the
+workspace's computer or this server's own. At pairing the server guesses it from the request's platform
+(`Sec-CH-UA-Platform`, else the User-Agent), and only when the owner has exactly one such computer of that system. The
+owner changes it in the browser's settings. A browser with a computer and no name of its own is shown as "Chrome on
+<that computer>" in the apps; the extension and the agent's `personal_browser` devices list get that computer's name, and
+a removed computer's name is no longer used. The devices list nests it under that computer, as a phone is, and lists the other browsers after
+every computer. The computer link changes nothing about who may use the browser: §1 and §2 still decide that.

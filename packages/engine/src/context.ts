@@ -109,7 +109,6 @@ import { inConversationRun } from "./run-scope";
 import { type AgentRun, replyThreadOf } from "./runs";
 import { REQUEST_SECRET_TOOL, SITE_SECRET_TTL_TEXT, secretStillHeld } from "./secrets";
 import { type VoiceStatus, voiceStatusText } from "./speech-settings";
-import { stretchCardOf } from "./stretch";
 import {
   allSurfaces,
   replyInApp,
@@ -2478,7 +2477,7 @@ async function lastSaidBy(db: Database, run: AgentRun, person: string) {
 }
 
 /** A zone the formatter knows, else "UTC". */
-function safeZone(zone: string) {
+export function safeZone(zone: string) {
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: zone });
     return zone;
@@ -3093,15 +3092,6 @@ export function taskNotice(
   // An event delivered to the agent (a routine's report, another agent's answer, a late wait result).
   const notice = noticeText(m.meta, current, personal, atWork);
   if (notice) return current ? `${notice}${handOffFilesLine(m.meta)}` : notice;
-  // A stretch's pause card (ADR 0089): the agents stopped for the people here; the run a person let go on reads it.
-  const paused = stretchCardOf(m.meta);
-  if (paused) {
-    return `[Paused: you and the other agents did what you may do on your own since a person last wrote, and waited for the people here.]${
-      current && paused.state === "continued"
-        ? "\nA person let you go on: pick up the work where you stopped, with your tools, and tell them briefly."
-        : ""
-    }`;
-  }
   // Agent mode (ADR 0029): what the mission tells its agent (an answer, a request, a message from people).
   const inbox = m.meta?.missionInbox as { from?: unknown; text?: unknown } | undefined;
   if (inbox && typeof inbox === "object") {

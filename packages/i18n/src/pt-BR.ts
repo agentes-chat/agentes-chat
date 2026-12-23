@@ -1969,6 +1969,7 @@ export const ptBR = {
       fine_other: "Agentes sem limite e até {{count}} pessoas. Cancele em um clique.",
       finePersonal: "Agentes sem limite, só para você. Cancele em um clique.",
       fineAny: "Agentes sem limite. Cancele em um clique.",
+      ai: "O plano é o computador dos agentes. A IA é sua: Claude, ChatGPT ou uma chave de API, logo depois.",
       later: "Agora não",
       subscribe: "Assinar o plano {{name}}",
       subscribeAny: "Assinar o plano",
@@ -3468,6 +3469,7 @@ export const ptBR = {
     },
     label: "seu braço direito",
     labelCapitalized: "Seu braço direito",
+    dmLine: "{{label}} · age com os seus acessos, só lembra da sua conversa",
     unusable: {
       title: "Não pensa pelo {{name}} agora",
       title_female: "Não pensa pela {{name}} agora",
@@ -3481,6 +3483,7 @@ export const ptBR = {
     intro: {
       greeting: "Oi, eu sou o {{name}}. Monto o time com você.",
       greeting_female: "Oi, eu sou a {{name}}. Monto o time com você.",
+      who: "Sou seu braço direito: ajo com os seus acessos e só lembro da nossa conversa.",
       greetingPersonal: "Oi, eu sou o {{name}}. Monto os seus agentes com você.",
       greetingPersonal_female: "Oi, eu sou a {{name}}. Monto os seus agentes com você.",
       heldLead:
@@ -3525,8 +3528,9 @@ export const ptBR = {
     },
     settings: {
       name: "Nome e visual",
-      nameHelp: "Na barra lateral ele aparece sempre como “{{label}}”.",
-      nameHelp_female: "Na barra lateral ela aparece sempre como “{{label}}”.",
+      nameHelp: "O nome e o @ dele não mudam, para todo mundo chamar ele do mesmo jeito no app e nos chats conectados.",
+      nameHelp_female:
+        "O nome e o @ dela não mudam, para todo mundo chamar ela do mesmo jeito no app e nos chats conectados.",
       changeLook: "Mudar visual",
       budget: "Orçamento mensal",
       perMonth: "/mês",
@@ -4686,6 +4690,7 @@ export const ptBR = {
     /** Buttons under a wait's note, to the agent's page. */
     changeModel: "Trocar modelo",
     changeAccount: "Escolher outra conta",
+    chooseTools: "Escolher ferramentas",
     addAccount: "Adicionar outra conta",
     /** An agent left without what it thought with (a plan not saved, its owner's plan gone): its "Quem pensa". */
     chooseBrain: "Escolher quem pensa",
@@ -5273,6 +5278,7 @@ export const ptBR = {
     addSearch: "Buscar pessoa ou agente",
     addEmpty: "Ninguém fora do canal com “{{q}}”.",
     addEveryone: "Todo mundo da {{org}} já está em #{{channel}}.",
+    rightHand: "Não precisa adicionar: @{{handle}} chama aqui, agindo por quem pediu.",
     addConfirm_one: "Adicionar {{count}}",
     addConfirm_other: "Adicionar {{count}}",
     actions: "Opções de {{name}}",
@@ -6384,6 +6390,11 @@ export const ptBR = {
       other: "Aprovar",
     },
     refuse: "Recusar",
+    allow: "Permitir",
+    onlyCanAllow: "Só {{name}} pode permitir",
+    personalBrowser: "seu navegador “{{name}}”",
+    personalBrowserLasts:
+      "Seu próprio Chrome, com as suas contas, para este agente nas conversas com ele. Tire quando quiser em Dispositivos.",
     viewDiff: "Ver diff",
     viewInChannel: "Ver no canal",
     group: "Pedido de aprovação",
@@ -6685,6 +6696,8 @@ export const ptBR = {
       stoppedForF: "Parada há {{time}}",
       stoppedForM: "Parado há {{time}}",
       openThread: "Abrir a conversa",
+      /** Under the start of the message an agent wrote just before its question: shows all of it. */
+      whole: "Ver a mensagem inteira",
       approval: "pede uma aprovação",
       decide: "Decidir em Aprovações",
       wants: "<b>{{name}}</b> quer <b>{{action}}</b>",
@@ -8030,6 +8043,8 @@ export const ptBR = {
         provider_timeout: "Sem resposta de {{provider}} a tempo. Peça de novo daqui a pouco.",
         provider_unreachable: "A conexão do nosso servidor com {{provider}} falhou. Peça de novo daqui a pouco.",
         provider_said: "A resposta de {{provider}}: {{detail}}",
+        provider_too_many_tools:
+          "{{provider}} recusou o pedido por ferramentas demais, mesmo com as extras deixadas para busca. Desligue as ferramentas de que este agente não precisa.",
         canceled: "Alguém parou a tarefa.",
         interrupted: "Interrompida porque o servidor reiniciou.",
         captcha_budget_mismatch:
@@ -12076,6 +12091,10 @@ export const ptBR = {
     priceUnit: "US$ por milhão de tokens",
     priceBoth: "Preencha entrada e saída, ou nenhum dos dois.",
     priceInvalid: "Use um número, como 0.50",
+    images: "Lê imagens",
+    imagesFor: "{{model}} lê imagens",
+    imagesHelp:
+      "As imagens que o agente abre, como capturas de tela e fotos, vão para este modelo. Ligue só para um modelo que lê imagens: um que não lê pode recusar o pedido.",
     unpriced: "Um modelo sem preço não custa nada nos orçamentos: só os tokens dele são contados.",
     save: "Salvar e testar",
     saveModels: "Salvar e testar de novo",
@@ -15025,8 +15044,6 @@ export const ptBR = {
     stopAgent_female: "Parar a {{name}}",
     stopped: "Parou aqui",
     continueRun: "Continuar",
-    stepLimit: "No limite de passos",
-    stuck: "Parou porque travou",
     steer: {
       waiting: "{{name}} lê na próxima pausa",
       computer: "{{name}} lê quando conseguir o computador",
@@ -15580,6 +15597,11 @@ export const ptBR = {
     closed: "{{title}} · fechado",
     reopen: "Mostrar de novo",
     answeredBy: "{{name}} escolheu",
+    receipt_one: "Você respondeu {{count}} pergunta",
+    receipt_other: "Você respondeu {{count}} perguntas",
+    receiptBy_one: "{{name}} respondeu {{count}} pergunta",
+    receiptBy_other: "{{name}} respondeu {{count}} perguntas",
+    fold: "Recolher",
     failed: "Não deu para mandar sua escolha. Tente de novo.",
     /** After the message's size and limit, when a written answer makes the reply too long. */
     tooLongFix: "Encurte a resposta.",
@@ -15818,6 +15840,8 @@ export const ptBR = {
       full: "Quase cheio, restam {{free}}. Um agente pode limpar caches e arquivos temporários e apagar o que ninguém usa mais.",
       ask: "Libere espaço no computador do workspace: limpe caches e arquivos temporários (gerenciadores de pacotes, navegadores, ferramentas de build), pastas node_modules e imagens de contêiner que ninguém usa, e me diga o que mais ocupa espaço.",
       bigger: "Outro plano vem com {{gb}} GB de armazenamento.",
+      agents: "Armazenamento por agente",
+      agentsAll: "Ver todos os {{count}}",
     },
     // What the option in use holds, no-break spaces inside each part: a narrow card breaks the line after its "·".
     usage: {
@@ -19250,6 +19274,7 @@ export const ptBR = {
       permanent:
         "O braço direito faz parte do workspace e fica fora dos canais. Uma @menção o chama em qualquer um deles.",
       computer: "Cada pessoa escolhe onde o seu braço direito trabalha, em Computador na página dele.",
+      name: "O braço direito mantém o nome e o @, para todo mundo o encontrar do mesmo jeito no app e nos chats conectados.",
       updateApp: "Este app é antigo demais para aplicar este card. Atualize o app ou faça a mudança nas Configurações.",
       nobodyNew:
         "Todo mundo deste card já está aqui ou já foi convidado. Descarte o card ou reenvie um convite em Membros e convites.",
@@ -19723,6 +19748,14 @@ export const ptBR = {
       none: "Nenhum agente autorizado",
       empty: "Para um agente aparecer aqui, permita o uso do navegador nas configurações dele.",
       remove: "Os agentes perderão o acesso a este navegador. Para reconectar, gere outro código.",
+      on: "Chrome em {{computer}}",
+      mine: "Meu navegador",
+      others: "Outros navegadores",
+      runsOn: "Roda em",
+      otherComputer: "Outro computador",
+      agentCount_one: "{{count}} agente",
+      agentCount_other: "{{count}} agentes",
+      noAgents: "Nenhum agente",
     },
     permission: {
       title: "Aguardando {{permission}} em {{computer}}",
@@ -20408,6 +20441,7 @@ export const ptBR = {
         movedOn: "Seguiu sem ele",
         allowed: "{{owner}} deixou usar {{deviceName}}",
         allowedAny: "Pode usar {{deviceName}}",
+        permissionAllowed: "Permitido: {{permission}} em {{deviceName}}",
         denied: "{{owner}} não deixou usar {{deviceName}}",
         deniedAny: "Não pode usar {{deviceName}}",
         gaveUp: "Parou de esperar {{deviceName}} depois de um dia",
@@ -22578,6 +22612,12 @@ export const ptBR = {
           vault: "Confira em Configurações, Cofre se a chave está compartilhada com este agente.",
         },
       },
+      toolsCapped: {
+        line: "Esta IA aceita no máximo {{max}} ferramentas por pedido: viu {{max}} das {{total}} deste agente e busca as outras quando precisa de uma.",
+        lineNoTotal:
+          "Esta IA aceita no máximo {{max}} ferramentas por pedido: as outras ferramentas do agente ficam para ela buscar quando precisar.",
+        choose: "Escolher ferramentas",
+      },
       error: "erro",
       seconds: "{{n}} s",
       step: {
@@ -22689,6 +22729,7 @@ export const ptBR = {
         settingReplyStyle: "Ajustou como responde",
         settingVoice: "Mudou a própria voz",
         sharingScreen: "Mudou o compartilhamento de tela na chamada",
+        invitingToCall: "Chamou alguém para a chamada",
         settingCommitLine: "Ajustou a linha dos agentes nos commits",
         sendingFeedback: "Pediu para enviar um feedback",
         offeringFeedback: "Ofereceu relatar um problema",
@@ -22823,6 +22864,7 @@ export const ptBR = {
       settingReplyStyle: "ajustando como responde",
       settingVoice: "mudando a própria voz",
       sharingScreen: "mudando o compartilhamento de tela na chamada",
+      invitingToCall: "chamando alguém para a chamada",
       settingCommitLine: "ajustando a linha dos agentes nos commits",
       sendingFeedback: "preparando um feedback",
       offeringFeedback: "preparando um relato",
@@ -23122,10 +23164,6 @@ export const ptBR = {
       stretch_paused_spend_one: "{{agents}} parou para checar com você · usou {{percent}}% do orçamento do mês",
       stretch_paused_spend_other:
         "{{agents}} pararam para checar com você · cada um usou {{percent}}% do orçamento do mês",
-      stretch_paused_spend_cost_one:
-        "{{agents}} parou para checar com você · usou {{amount}} ({{percent}}% do orçamento do mês)",
-      stretch_paused_spend_cost_other:
-        "{{agents}} pararam para checar com você · cada um usou {{amount}} ({{percent}}% do orçamento do mês)",
       memory: {
         proposed: "Proposta criada: {{text}}",
         forgot: 'Memória atualizada: esqueci "{{text}}".',
@@ -28348,6 +28386,11 @@ export const ptBR = {
         poor: "Conexão ruim, {{ms}} ms de ida e volta",
       },
     },
+    micTrouble: {
+      silent: "Não estamos ouvindo seu microfone.",
+      faint: "Seu microfone está muito baixo.",
+      body: "Escolha outro ou veja se ele não está mudo no próprio fone.",
+    },
     drop: {
       title: "Reconectando…",
       body: "Você volta para onde estava.",
@@ -28399,7 +28442,6 @@ export const ptBR = {
     capped:
       "O tempo de voz deste mês acabou. {{name}} continua ouvindo, anotando e respondendo no chat. A voz volta em {{date}}.",
     micOff: "Microfone desligado",
-    sharing: "{{name}} está compartilhando a tela",
     cameraOffFor: "Desligar a câmera de {{name}}",
     cameraOnFor: "Ligar a câmera de {{name}}",
     cameraOf: "Câmera de {{name}}: {{scene}}",
@@ -28412,6 +28454,7 @@ export const ptBR = {
       quiet: "Impedido de falar",
     },
     captions: "Legendas",
+    captionsHeight: "Altura das legendas",
     ring: {
       title: "{{name}} está ligando",
       place: "Chamada de voz em {{place}}",

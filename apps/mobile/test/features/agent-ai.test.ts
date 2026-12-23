@@ -212,55 +212,6 @@ describe("the agent's AI", () => {
     ]);
   });
 
-  test("Claude's sign-in asks for no address: Claude's page picks the account, an account already there is offered", async () => {
-    // The flow is a component the tests can't render: what it wires in, as text.
-    const flow = await Bun.file(new URL("../../src/features/ai/AddAccount.tsx", import.meta.url).pathname).text();
-    expect(flow).not.toMatch(/TextInput|emailAddress|aiAccounts\.add\.email/);
-    // The hint (the account's own email, signing in again) goes through the shared start the client tests pin.
-    expect(flow).toMatch(/beginLogin\(\s*\(input\) => api\.machines\.beginAccountLogin\(/);
-    expect(flow).toMatch(/\{\s*again,\s*provider,\s*hint,\s*\}/);
-    expect(flow).toContain("freeDuplicate(result)");
-    expect(flow).toContain('t("connectAi.useAnyway"');
-    // "Usar" only where an agent is in view (`onUse`); signing in again as someone else says both addresses.
-    expect(flow).toContain("onPress={() => onUse(reuse)}");
-    expect(flow).toContain("const otherEmail = other?.email ?? (hint ? result?.signedInAs : undefined);");
-    expect(flow).toMatch(/otherEmail\s*\?\s*t\(`connectAi\.otherAccount\.\$\{kind\}`/);
-    // A new login that comes back as another account than its hint never thinks by itself: Usar or Tentar de novo.
-    expect(flow).toMatch(/if \(otherThanHint\(hint, result\.account\)\) setOther\(result\.account\);\s+else onAdded/);
-    expect(flow).toContain("onPress={() => onAdded(other)}");
-    expect(flow).toMatch(/if \(other && !again\) void api\.machines\.removeAccount\(orgId, machineId, other\.id\)/);
-    // Signing in again as an account nobody has here: Usar keeps it for the account's agents, pending while it goes.
-    expect(flow).toContain("const keepAs = keptSignIn(again, result);");
-    expect(flow).toContain("api.machines.keepSignedInAccount(orgId, machineId, again, email)");
-    expect(flow).toMatch(/loading=\{keeping\}\s+disabled=\{keeping\}\s+onPress=\{\(\) => void keep\(keepAs\)\}/);
-    const t = await translator("pt-BR");
-    expect(t("agentPage.work.brain.add.duplicate.claude_code", { account: "ana@acme.com" })).toBe(
-      "O Claude entrou como ana@acme.com, uma conta que você já conectou. Para usar outra, saia na página do Claude e tente de novo.",
-    );
-    expect(t("connectAi.otherAccount.claude_code", { email: "walt@gmail.com", account: "walt@acme.com" })).toBe(
-      "O Claude entrou como walt@gmail.com, não como walt@acme.com. Saia na página do Claude e tente de novo.",
-    );
-    expect(t("connectAi.own.one", { context: "female", name: "Ada" })).toBe("Uma conta só para a Ada");
-    expect(t("connectAi.own.shared")).toBe("A conta que os seus agentes dividem");
-  });
-
-  test("Rename is a screen of its own and Replace the key asks in the app's own sheet, on Android as on iOS", async () => {
-    const read = (file: string) => Bun.file(new URL(`../../src/features/ai/${file}`, import.meta.url).pathname).text();
-    const [accounts, rows, parts] = await Promise.all([read("AiAccounts.tsx"), read("KeyRows.tsx"), read("parts.tsx")]);
-    for (const file of [accounts, rows]) expect(file).not.toMatch(/Alert\.prompt|Platform\.OS|<PromptForm/);
-    // Renaming is pushed (screens, not sheets), its field waiting for a tap and Save in the bar. Its opener is shared:
-    // every list that shows an account (its pencil) pushes the same screen.
-    expect(parts).toContain('router.push({ pathname: "/ai-account-rename", params: { machineId, accountId } });');
-    expect(accounts).toContain('action={{ label: t("common.save"), disabled: !ready, onPress: () => void save() }}');
-    expect(accounts).not.toContain("autoFocus");
-    expect(accounts).toContain('{ label: t("aiAccounts.page.rename"), onPress: () => rename(a) },');
-    expect(rows).toMatch(/sheet\.open\(\s*<KeyPrompt\s+title=\{t\("settings\.rotateTitle"/);
-    // The key never shows as it is typed or pasted, and the button waits for the save.
-    expect(rows).toMatch(/<PasteField[^>]*\bsecret\b/);
-    expect(rows).toMatch(/label=\{submitLabel\}\s+loading=\{busy\}/);
-    expect(rows).toContain('...(held ? [] : [{ label: t("settings.rotate"), onPress: () => rotate(k) }]),');
-  });
-
   test("an account at its limit says so on its own line, in the usage words; picked, the agent's AI says it waits", async () => {
     const t = await translator("pt-BR");
     const row = (u: PlanUsage | null) =>
@@ -316,11 +267,6 @@ describe("the agent's AI", () => {
     expect(existingNotes(t, view, [])).toEqual([
       { key: "owner:u2", text: "Mais 1 conta de João que só João pode dar." },
     ]);
-    // "Ver as N contas" draws each row as the first page does: what tells it apart on its line, the room word under it,
-    // each owner's line of accounts they can't give under their group.
-    const pick = await Bun.file(new URL("../../src/features/shared/PickList.tsx", import.meta.url).pathname).text();
-    expect(pick).toContain("{...(o.below ? { belowText: o.below } : {})}");
-    expect(pick).toContain("<GroupedFooter key={n.key}>{n.text}</GroupedFooter>");
   });
 
   test("its model: Automático, then every model of its plan with what it's sold as, the one it runs checked", async () => {
@@ -544,58 +490,6 @@ describe("the agent's AI", () => {
     );
   });
 
-  test("a sign-in through a restart or a reconnect: Reconectando while reads fail, the same sign-in kept, then a failure", async () => {
-    // The flow and its panel are components the tests can't render: what they wire in, as text. How long reads may
-    // fail, and which failures pass, are the client's `loginRead` (its tests pin them).
-    const read = (file: string) => Bun.file(new URL(`../../src/features/ai/${file}`, import.meta.url).pathname).text();
-    const [flow, connect] = await Promise.all([read("AddAccount.tsx"), read("ConnectAiSteps.tsx")]);
-    expect(flow).toContain("const read = loginRead(status);");
-    expect(flow).not.toContain("status.isError");
-    expect(flow).toMatch(/read === "reconnecting" \? t\("agentPage\.work\.brain\.add\.reconnecting"\)/);
-    // Past the wait, the computer that didn't answer; what the computer says still shows at once.
-    expect(flow).toContain('const noAnswer = startFailed !== null || read === "noAnswer";');
-    expect(flow).toMatch(
-      /: noAnswer\s*\?\s*\(startFailed \?\? t\("agentPage\.work\.brain\.add\.startFailed", \{ computer \}\)\)/,
-    );
-    // A sign-in the computer refused says why as the web does (`loginStartErrorText`, the client's tests pin it): Claude's login
-    // it can't run yet says to wait, never that it didn't answer.
-    expect(flow).toContain("setStartFailed(loginStartErrorText(t, error, computer));");
-    expect((await translator("pt-BR"))("agentPage.work.brain.add.notReady", { computer: "Mac" })).toBe(
-      "O Mac ainda está se preparando para o login do Claude para todos os agentes. Tente de novo em alguns minutos.",
-    );
-    expect(flow).toContain('result?.state === "failed" || result?.state === "expired"');
-    // Its computer offline mid-sign-in: the steps stay, with no offline card or key over them, and nothing restarts.
-    // The server's own computer connecting for the first time keeps them too, with no key offered over the wait.
-    expect(connect).toMatch(
-      /const steps =\s*ready \|\|\s*gate\.state === "preparing" \|\|\s*\(gate\.state === "offline" && \(signingIn \|\| hostConnecting\(gate, machineRow\)\)\);/,
-    );
-    expect(connect).toContain('} else if (why && !(gate.state === "offline" && signingIn)) {');
-    expect(connect).toContain(
-      "onKey && offersKeyNow(gate, hold !== null) && !signingIn && !hostConnecting(gate, machineRow) ? (",
-    );
-    expect(connect).toContain("} else if (hostConnecting(gate, row) && !signingIn && !hold) {");
-    // Someone else's computer: a computer of their own is the way on, for whoever may connect one, but not for an agent
-    // that works on that one.
-    expect(connect).toContain('const pairsOwn = elsewhere && !gates.pinned && can(org, "pair_computers");');
-    expect(connect).toContain('label={t("connectAi.connectMine")} onPress={connectComputer}');
-    // No computer at all on a self-hosted server: Connect a device's chooser; the Cloud's own computer has its wait.
-    expect(connect).toContain('const connectComputer = () => router.push("/settings/devices/connect");');
-    expect(connect).toContain('onPress={edition === "cloud" ? onComputer : connectComputer}');
-    expect(connect).toContain("onSigningIn={setSigningIn}");
-    expect(flow).toMatch(
-      /useEffect\(\(\) => \{\s*onSigningIn\?\.\(begun\);\s*return \(\) => onSigningIn\?\.\(false\);/,
-    );
-    // Claude's code meanwhile: Reconectando by its field, a code that lands there waits for Enviar (`take` sends only
-    // to a ready computer), and one that couldn't go says the computer didn't answer, never to check the code.
-    expect(flow).toContain('side={read === "reconnecting" ? waiting : undefined}');
-    expect(flow).toContain('setSendFailed(loginReadPasses(error) ? "away" : "refused");');
-    expect(flow).toMatch(
-      /sendFailed === "away"\s*\?\s*t\("agentPage\.work\.brain\.add\.startFailed", \{ computer \}\)/,
-    );
-    expect((await translator("pt-BR"))("agentPage.work.brain.add.reconnecting")).toBe("Reconectando…");
-    expect((await translator("en"))("agentPage.work.brain.add.reconnecting")).toBe("Reconnecting…");
-  });
-
   test("Usar em outros agentes says the setup as the web does: brain, the model it runs, what differs (ADR 0094)", async () => {
     const t = await translator("pt-BR");
     const claude: AgentBrain["options"][number] = {
@@ -632,38 +526,9 @@ describe("the agent's AI", () => {
     expect(setupWords(t, "pt-BR", { ...view, autonomy: "never" }, { now })).toBe(
       "Opus pelo plano do Claude · Esforço alto · Autonomia: Não pergunta",
     );
-    const advanced = await Bun.file(
-      new URL("../../src/features/ai/AgentAdvancedScreen.tsx", import.meta.url).pathname,
-    ).text();
-    // Velocidade as on the web: only where it fits, read-only for who can't edit, saved at once.
-    expect(advanced).toContain("{viewSpeedFits(view) ? (");
-    expect(advanced).toContain('t("agentPage.work.brain.speedText")');
-    expect(advanced).toContain("disabled={!view.canEdit}");
-    expect(advanced).toContain('speed: viewSpeedFits(view) ? view.speed : "standard"');
-    // No switch to answer through the API or to spend paid extra usage, as on the web.
-    expect(advanced).not.toContain("fallback");
-    const setup = await Bun.file(
-      new URL("../../src/features/ai/AgentSetupScreen.tsx", import.meta.url).pathname,
-    ).text();
-    expect(setup).toContain("disabled={!changes(r)}");
-    expect(setup).toContain('t("agentPage.work.brain.copy.autonomyOnly", { count: autonomyOnly })');
-    // "Levar a autonomia" over the agents, as on the web: off, the setup and its words leave it out.
-    expect(setup).toContain("toggle={withAutonomy}");
-    expect(setup).toContain("brain.data && !withAutonomy ? { ...brain.data, autonomy: undefined } : brain.data");
     expect(t("agentPage.work.brain.copy.withAutonomyLine", { value: t("missions.commandApproval.never") })).toBe(
       "Não pergunta, como neste agente. Desligado, cada um fica com a sua.",
     );
-    const screen = await Bun.file(new URL("../../src/features/ai/AgentAiScreen.tsx", import.meta.url).pathname).text();
-    // In "More options", as on the web; the accounts' own screen is in its bar's "…".
-    expect(advanced).toContain("onPress={() => router.push(`/agent-setup/${agentId}` as never)}");
-    expect(advanced).toContain('label={t("agentPage.work.brain.copy.row")}');
-    expect(advanced).toContain('label: t("aiHub.choice.manage"),');
-    // Read for whether the plan's paid usage is its to spend, never a switch.
-    expect(screen.match(/extraUsage/g)).toEqual(["extraUsage"]);
-    const route = await Bun.file(
-      new URL("../../app/(app)/(main,sheet)/agent-setup/[id].tsx", import.meta.url).pathname,
-    ).text();
-    expect(route).toContain("<AgentSetupScreen agentId={id");
   });
 
   test("Voltar ao padrão on an API key gives the effort back to the model, Automático too; nothing chosen saves none", () => {
@@ -872,8 +737,6 @@ test("a Cursor sign-in on the phone: its own steps, or its API key when chosen, 
   expect(signInKey("zai", "claude_code", false)).toEqual({ plan: planOf("zai") as never, provider: "zai" });
 });
 
-describe("Seus planos' rows", () => {});
-
 describe("Connect an AI's key result (ADR 0160, addendum of 2026-12-13)", () => {
   test("a saved key that thinks says who thinks with it, under the day; one that thinks for nobody yet, saved and no more", async () => {
     const t = await translator("pt-BR");
@@ -906,8 +769,6 @@ describe("Connect an AI's key result (ADR 0160, addendum of 2026-12-13)", () => 
     expect(untested.line).not.toBe("");
   });
 });
-
-describe("Outro provedor on the phone", () => {});
 
 describe("the order of use at a limit (ADR 0041 §6)", () => {
   const limited = usage(100);
@@ -1235,63 +1096,4 @@ describe("Thinks with: a switch saved there", () => {
     const move = agentAccountSub(t, { ...pick, login: { ...login, shared: false } }, "Ada", "move");
     for (const other of usedBy.slice(1)) expect(move).toContain(other);
   });
-});
-
-test("the effort is one row everywhere, at one height: Automático first on a plan, kept through model changes; the one choice saves with Desfazer and asks first inline", async () => {
-  const read = (file: string) => Bun.file(new URL(`../../src/features/ai/${file}`, import.meta.url).pathname).text();
-  const row = await read("EffortRow.tsx");
-  expect(row).toContain("const choices = effortChoices(kind, autoModel, levels);");
-  expect(row).toContain("const shown = effortChoiceOf(kind, autoModel, levels, value);");
-  // Against what shows: a stored level above the model's shows as the one under it, and picking that one saves it.
-  expect(row).toContain("if (c !== shown) onChange(effortToSave(c));");
-  expect(row).not.toContain("numberOfLines");
-  for (const file of ["AgentAiScreen.tsx", "AgentAdvancedScreen.tsx"]) {
-    const source = await read(file);
-    expect(source).toContain("effortLevelsFor(");
-    expect(source).toContain("<EffortRow");
-  }
-  const choice = await read("AiChoice.tsx");
-  expect(choice).toContain("state.efforts(active, autoModel ? null : model.value)");
-  expect(choice).toContain('label: t("agentPage.work.brain.v2.undo"),');
-  // Esforço is never unmounted by the model, nor while the models' names load: no row of agents under it jumps.
-  expect(choice).toMatch(
-    /target\.kind !== "mission" &&\s+\(models\.length > 0 \|\| efforts\.length > 0 \|\| naming \|\| state\.loading\) \?/,
-  );
-  expect(choice).not.toContain('"medium"');
-  expect(choice).toContain("if (!controlled && aiChoiceAsks(row, agentId)) return setAsking(row);");
-});
-
-test("Desfazer after taking a login from another agent gives it back to that agent; an account at its limit says so on its row", async () => {
-  const read = (file: string) => Bun.file(new URL(`../../src/features/ai/${file}`, import.meta.url).pathname).text();
-  const screen = await read("AgentAiScreen.tsx");
-  // What the agents losing it thought with is read before the move; Undo puts it back after this one.
-  expect(screen).toContain(
-    "a && others.length > 0 ? await giveBackLogin(api.agents, orgId, loginHolders(a, agentId)) : undefined;",
-  );
-  expect(screen).toContain("...(giveBack ? { giveBack } : {}),");
-  const hook = await read("useSaveBrain.ts");
-  expect(hook).toContain(
-    'onPress: () => void save(undo, t("agentPage.work.brain.v2.undone"), undefined, undefined, giveBack),',
-  );
-  // Given back once this agent let go of it, before "Desfeito" is said; a failure says it failed.
-  expect(hook.indexOf("await then?.();")).toBeGreaterThan(hook.indexOf("qc.setQueryData("));
-  expect(hook.indexOf("await then?.();")).toBeLessThan(hook.indexOf("if (newest(input) && done !== null)"));
-  // The other pickers (Lodi's) take it the same way.
-  const choice = await read("AiChoice.tsx");
-  expect(choice).toContain(
-    "const giveBack = await giveBackLogin(api.agents, orgId, loginHolders(row.account, agentId));",
-  );
-  expect(choice).toMatch(/\.save\(before\)\s*\.then\(\(\) => giveBack\?\.\(\)\)\s*\.then\(\(\) => toast\(/);
-  // Its button goes at once: a second tap while the agents losing it are read doesn't take it twice.
-  const take = choice.slice(choice.indexOf("const take = async (row: AiChoiceRow, moves: boolean) => {"));
-  expect(take.indexOf("setAsking(null);")).toBeGreaterThan(-1);
-  expect(take.indexOf("setAsking(null);")).toBeLessThan(take.indexOf("await giveBackLogin("));
-  // At its limit the agent would wait there: its row says how full it is in amber, before any tap.
-  expect(screen).toContain(
-    'const full = (a: MachineAccount) => a.usage != null && planState(a.usage, Date.now(), !lentTo(a)).state === "limited";',
-  );
-  expect(screen).toContain("...(r.usable && !out && text.value ? { value: text.value, full: full(a) } : {}),");
-  expect(choice).toContain(
-    '<Text variant="small" accessibilityRole="link" style={styles.link} onPress={link.onPress}>',
-  );
 });

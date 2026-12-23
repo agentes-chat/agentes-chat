@@ -1833,6 +1833,7 @@
       "fine_other": "Unbegrenzt viele Agenten und bis zu {{count}} Personen. Mit einem Klick kündbar.",
       "finePersonal": "Unbegrenzt viele Agenten, nur für dich. Mit einem Klick kündbar.",
       "fineAny": "Unbegrenzt viele Agenten. Mit einem Klick kündbar.",
+      "ai": "Der Tarif ist der Computer der Agenten. Die KI ist deine: Claude, ChatGPT oder ein API-Schlüssel, gleich danach.",
       "later": "Jetzt nicht",
       "subscribe": "Tarif {{name}} abonnieren",
       "subscribeAny": "Tarif abonnieren"
@@ -3268,6 +3269,7 @@
     },
     "label": "deine rechte Hand",
     "labelCapitalized": "Deine rechte Hand",
+    "dmLine": "{{label}} · handelt mit deinen Zugriffen, merkt sich nur deinen Chat",
     "unusable": {
       "title": "Kann gerade nicht für {{name}} denken",
       "computerOnly": "Nur auf {{computer}} angemeldet. {{name}} denkt mit einem Plan, der als Konto angemeldet ist.",
@@ -3277,6 +3279,7 @@
     },
     "intro": {
       "greeting": "Hallo, ich bin {{name}}. Ich stelle das Team mit dir zusammen.",
+      "who": "Ich bin deine rechte Hand: Ich handle mit deinen Zugriffen und merke mir nur unseren Chat.",
       "greetingPersonal": "Hallo, ich bin {{name}}. Ich richte deine Agenten mit dir ein.",
       "heldLead": "Wähle, was dein Unternehmen macht, und das Team erscheint hier. Die Agenten beginnen zu arbeiten, sobald der Workspace einen agentes.chat-Tarif hat.",
       "heldLeadPersonal": "Wähle, wobei du Hilfe möchtest, und deine Agenten erscheinen hier. Sie beginnen zu arbeiten, sobald du einen agentes.chat-Tarif hast.",
@@ -3316,7 +3319,8 @@
     },
     "settings": {
       "name": "Name und Aussehen",
-      "nameHelp": "In der Seitenleiste steht dabei immer „{{label}}“.",
+      "nameHelp": "Sein Name und sein @ bleiben gleich, damit alle ihn in der App und in verknüpften Chats gleich erreichen.",
+      "nameHelp_female": "Ihr Name und ihr @ bleiben gleich, damit alle sie in der App und in verknüpften Chats gleich erreichen.",
       "changeLook": "Aussehen ändern",
       "budget": "Monatliches Budget",
       "perMonth": "/Monat",
@@ -4296,6 +4300,7 @@
     "line": "Geht {{when}} weiter, wenn sich das Abo zurücksetzt. Schnelle Antworten laufen weiter.",
     "changeModel": "Modell wechseln",
     "changeAccount": "Anderes Konto wählen",
+    "chooseTools": "Tools auswählen",
     "addAccount": "Weiteres Konto hinzufügen",
     "chooseBrain": "Wählen, wer denkt",
     "raiseBudget": "Budget erhöhen",
@@ -4855,6 +4860,7 @@
     "addSearch": "Personen oder Agenten suchen",
     "addEmpty": "Niemand außerhalb des Kanals passt zu „{{q}}“.",
     "addEveryone": "Alle aus {{org}} sind schon in #{{channel}}.",
+    "rightHand": "Hinzufügen ist nicht nötig: Erwähne hier @{{handle}}. Gehandelt wird für die Person, die gefragt hat.",
     "addConfirm_one": "{{count}} hinzufügen",
     "addConfirm_other": "{{count}} hinzufügen",
     "actions": "Optionen für {{name}}",
@@ -5880,6 +5886,10 @@
       "other": "Freigeben"
     },
     "refuse": "Ablehnen",
+    "allow": "Erlauben",
+    "onlyCanAllow": "Nur {{name}} kann das erlauben",
+    "personalBrowser": "dein Browser „{{name}}“",
+    "personalBrowserLasts": "Dein eigenes Chrome, angemeldet bei deinen Konten, für diesen Agenten in deinen Chats mit ihm. Entferne es jederzeit unter Geräte.",
     "viewDiff": "Diff ansehen",
     "viewInChannel": "Im Kanal ansehen",
     "group": "Freigabeanfrage",
@@ -6170,6 +6180,7 @@
       "stoppedForF": "Steht seit {{time}} still",
       "stoppedForM": "Steht seit {{time}} still",
       "openThread": "Unterhaltung öffnen",
+      "whole": "Ganze Nachricht ansehen",
       "approval": "bittet um Freigabe",
       "decide": "In Freigaben entscheiden",
       "wants": "<b>{{name}}</b> möchte <b>{{action}}</b>",
@@ -7369,6 +7380,7 @@
         "provider_timeout": "Keine rechtzeitige Antwort von {{provider}}. Frag gleich noch einmal.",
         "provider_unreachable": "Die Verbindung von unserem Server zu {{provider}} ist fehlgeschlagen. Frag gleich noch einmal.",
         "provider_said": "Die Antwort von {{provider}}: {{detail}}",
+        "provider_too_many_tools": "{{provider}} hat die Anfrage wegen zu vieler Tools abgelehnt, auch nachdem die übrigen der Suche überlassen wurden. Schalte Tools ab, die dieser Agent nicht braucht.",
         "canceled": "Jemand hat die Aufgabe gestoppt.",
         "interrupted": "Durch einen Neustart des Servers unterbrochen.",
         "captcha_budget_mismatch": "Das CAPTCHA-Budget hat sich unerwartet geändert. Es wurde keine weitere Gebühr erhoben. Der Versuch muss geprüft werden.",
@@ -11326,6 +11338,9 @@
     "priceUnit": "US$ pro Million Tokens",
     "priceBoth": "Fülle Eingabe und Ausgabe aus, oder keins von beiden.",
     "priceInvalid": "Nutze eine Zahl, etwa 0.50",
+    "images": "Liest Bilder",
+    "imagesFor": "{{model}} liest Bilder",
+    "imagesHelp": "Bilder, die der Agent öffnet, etwa Screenshots und Fotos, gehen an dieses Modell. Schalte es nur für ein Modell ein, das Bilder liest: Eines, das es nicht kann, lehnt die Anfrage womöglich ab.",
     "unpriced": "Ein Modell ohne Preise kostet in Budgets nichts: Nur seine Tokens werden gezählt.",
     "save": "Speichern und testen",
     "saveModels": "Speichern und erneut testen",
@@ -14083,8 +14098,6 @@
     "stopAgent_female": "{{name}} stoppen",
     "stopped": "Hier gestoppt",
     "continueRun": "Weiter",
-    "stepLimit": "Am Schrittlimit",
-    "stuck": "Gestoppt, weil er feststeckte",
     "steer": {
       "waiting": "{{name}} liest es bei der nächsten Pause",
       "computer": "{{name}} liest es, sobald der Computer frei ist",
@@ -14612,6 +14625,11 @@
     "closed": "{{title}} · geschlossen",
     "reopen": "Wieder anzeigen",
     "answeredBy": "{{name}} hat gewählt",
+    "receipt_one": "Du hast {{count}} Frage beantwortet",
+    "receipt_other": "Du hast {{count}} Fragen beantwortet",
+    "receiptBy_one": "{{name}} hat {{count}} Frage beantwortet",
+    "receiptBy_other": "{{name}} hat {{count}} Fragen beantwortet",
+    "fold": "Einklappen",
     "failed": "Deine Auswahl wurde nicht gesendet. Versuch es noch einmal.",
     "tooLongFix": "Kürze die Antwort.",
     "recommended": "Empfohlen",
@@ -14833,7 +14851,9 @@
       },
       "full": "Fast voll, noch {{free}} frei. Ein Agent kann Caches und temporäre Dateien leeren und löschen, was niemand mehr nutzt.",
       "ask": "Schaffe Platz auf dem Computer des Workspace: Leere Caches und temporäre Dateien (Paketmanager, Browser, Build-Tools), node_modules-Ordner und Container-Images, die niemand nutzt, und sag mir dann, was sonst am meisten Platz belegt.",
-      "bigger": "Ein anderer Plan hat {{gb}} GB Speicher."
+      "bigger": "Ein anderer Plan hat {{gb}} GB Speicher.",
+      "agents": "Speicher nach Agent",
+      "agentsAll": "Alle {{count}} ansehen"
     },
     "usage": {
       "files": "{{size}} an Dateien",
@@ -18420,6 +18440,7 @@
     "rightHand": {
       "permanent": "Die rechte Hand gehört zum Workspace und bleibt außerhalb der Kanäle. Eine @Erwähnung erreicht sie in jedem davon.",
       "computer": "Jede Person wählt selbst, wo ihre rechte Hand arbeitet, unter Computer auf ihrer Seite.",
+      "name": "Die rechte Hand behält ihren Namen und ihr @, damit alle sie in der App und in verknüpften Chats gleich erreichen.",
       "updateApp": "Diese App ist zu alt, um diese Karte anzuwenden. Aktualisiere sie oder nimm die Änderung in den Einstellungen vor.",
       "nobodyNew": "Alle auf dieser Karte sind schon dabei oder schon eingeladen. Verwirf die Karte oder sende eine Einladung unter Mitglieder und Einladungen erneut."
     },
@@ -18872,7 +18893,15 @@
       "access": "Frag per Direktnachricht. Der Agent öffnet die Websites, die er braucht, und du kannst jederzeit übernehmen.",
       "none": "Keine Agenten zugelassen",
       "empty": "Erlaube einem Agenten in seinen Einstellungen den Browserzugriff, damit er hier erscheint.",
-      "remove": "Die Agenten verlieren den Zugriff auf diesen Browser. Erstelle zum erneuten Verbinden einen neuen Code."
+      "remove": "Die Agenten verlieren den Zugriff auf diesen Browser. Erstelle zum erneuten Verbinden einen neuen Code.",
+      "on": "Chrome auf {{computer}}",
+      "mine": "Mein Browser",
+      "others": "Weitere Browser",
+      "runsOn": "Läuft auf",
+      "otherComputer": "Anderer Computer",
+      "agentCount_one": "{{count}} Agent",
+      "agentCount_other": "{{count}} Agenten",
+      "noAgents": "Keine Agenten"
     },
     "permission": {
       "title": "Wartet auf {{permission}} auf {{computer}}",
@@ -19519,6 +19548,7 @@
         "movedOn": "Ohne es weitergemacht",
         "allowed": "{{owner}} hat {{deviceName}} freigegeben",
         "allowedAny": "Darf {{deviceName}} nutzen",
+        "permissionAllowed": "Erlaubt: {{permission}} auf {{deviceName}}",
         "denied": "{{owner}} hat {{deviceName}} abgelehnt",
         "deniedAny": "Darf {{deviceName}} nicht nutzen",
         "gaveUp": "Warten auf {{deviceName}} nach einem Tag beendet",
@@ -21523,6 +21553,11 @@
           "vault": "Prüfe unter Einstellungen, Vault, ob der Schlüssel mit diesem Agenten geteilt ist."
         }
       },
+      "toolsCapped": {
+        "line": "Diese KI nimmt höchstens {{max}} Tools pro Anfrage: Sie sah {{max}} der {{total}} dieses Agenten und sucht die anderen, wenn sie eines braucht.",
+        "lineNoTotal": "Diese KI nimmt höchstens {{max}} Tools pro Anfrage: Die übrigen Tools des Agenten sucht sie, wenn sie eines braucht.",
+        "choose": "Tools auswählen"
+      },
       "error": "Fehler",
       "seconds": "{{n}} s",
       "step": {
@@ -21634,6 +21669,7 @@
         "settingReplyStyle": "Die Art zu antworten angepasst",
         "settingVoice": "Hat seine Stimme geändert",
         "sharingScreen": "Hat die Bildschirmfreigabe im Anruf geändert",
+        "invitingToCall": "Hat jemanden zum Anruf eingeladen",
         "settingCommitLine": "Die Zeile der Agenten in Commits angepasst",
         "sendingFeedback": "Um das Senden von Feedback gebeten",
         "offeringFeedback": "Angeboten, ein Problem zu melden",
@@ -21768,6 +21804,7 @@
       "settingReplyStyle": "Anpassen der Art zu antworten",
       "settingVoice": "ändert seine Stimme",
       "sharingScreen": "ändert die Bildschirmfreigabe im Anruf",
+      "invitingToCall": "lädt jemanden zum Anruf ein",
       "settingCommitLine": "Anpassen der Zeile der Agenten in Commits",
       "sendingFeedback": "Feedback vorbereiten",
       "offeringFeedback": "Bericht vorbereiten",
@@ -21999,8 +22036,6 @@
       "stretch_paused_runs_other": "{{agents}} haben kurz angehalten, um sich mit dir abzustimmen, bevor es weitergeht",
       "stretch_paused_spend_one": "{{agents}} hat angehalten, um sich mit dir abzustimmen · hat {{percent}} % des Monatsbudgets verbraucht",
       "stretch_paused_spend_other": "{{agents}} haben angehalten, um sich mit dir abzustimmen · jeder hat {{percent}} % des Monatsbudgets verbraucht",
-      "stretch_paused_spend_cost_one": "{{agents}} hat angehalten, um sich mit dir abzustimmen · hat {{amount}} ({{percent}} % des Monatsbudgets) verbraucht",
-      "stretch_paused_spend_cost_other": "{{agents}} haben angehalten, um sich mit dir abzustimmen · jeder hat {{amount}} ({{percent}} % des Monatsbudgets) verbraucht",
       "memory": {
         "proposed": "Vorschlag erstellt: {{text}}",
         "forgot": "Gedächtnis aktualisiert: „{{text}}“ vergessen.",
@@ -26928,6 +26963,11 @@
         "poor": "Schlechte Verbindung, {{ms}} ms Umlaufzeit"
       }
     },
+    "micTrouble": {
+      "silent": "Wir hören dein Mikrofon nicht.",
+      "faint": "Dein Mikrofon ist sehr leise.",
+      "body": "Wähle ein anderes oder prüfe, ob es am Headset stummgeschaltet ist."
+    },
     "drop": {
       "title": "Verbindung wird wiederhergestellt…",
       "body": "Du kommst dorthin zurück, wo du warst.",
@@ -26978,7 +27018,6 @@
     "joiningSoon": "{{name}} kommt gleich dazu",
     "capped": "Die Sprechzeit für diesen Monat ist aufgebraucht. {{name}} hört weiter zu, macht Notizen und antwortet im Chat. Die Stimme ist am {{date}} wieder da.",
     "micOff": "Mikrofon aus",
-    "sharing": "{{name}} teilt den Bildschirm",
     "cameraOffFor": "Kamera von {{name}} ausschalten",
     "cameraOnFor": "Kamera von {{name}} einschalten",
     "cameraOf": "Kamera von {{name}}: {{scene}}",
@@ -26991,6 +27030,7 @@
       "quiet": "Darf nicht sprechen"
     },
     "captions": "Untertitel",
+    "captionsHeight": "Höhe der Untertitel",
     "ring": {
       "title": "{{name}} ruft an",
       "place": "Sprachanruf in {{place}}",

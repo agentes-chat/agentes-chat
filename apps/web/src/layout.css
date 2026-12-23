@@ -1403,7 +1403,8 @@ html:not([data-pointer]) .member-row--add:focus-visible {
   min-width: 0;
   color: var(--ink-muted);
 }
-.scope-row {
+.scope-row,
+.scope-row--fixed {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
@@ -1416,6 +1417,13 @@ html:not([data-pointer]) .member-row--add:focus-visible {
   min-width: 0;
   display: flex;
   flex-direction: column;
+}
+/* A row nothing ticks (the right hand on a channel's add list): its mark in the box's place, quiet, no pointer. */
+.scope-row--fixed {
+  cursor: default;
+}
+.scope-row__lead {
+  color: var(--muted);
 }
 .list-col {
   flex: 1 1 200px;
@@ -9936,8 +9944,15 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   margin-inline-end: calc((var(--control-h-md) - var(--control-h-sm)) / 2);
 }
 .endpoint-model__prices,
+.endpoint-model__images,
 .endpoint-model__error {
   grid-column: 2 / -1;
+}
+/* "Reads images" under the prices: its box, its words and its ⓘ on one line. */
+.endpoint-model__images {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 .endpoint-model__prices {
   display: grid;
@@ -13228,8 +13243,14 @@ html:not([data-pointer]) .app-icons__agent:focus-visible {
   align-items: center;
   gap: 8px;
 }
-.rh-set__name .ac-input {
-  width: 200px;
+/* Its name and @, fixed: one line each way, the @ quiet after the name. */
+.rh-set__fixed {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
 }
 /* The right hand's "How it works" (ADR 0137), on its card and its page: a fact a line, its icon muted (the icon's own tone). */
 .rh-facts {
@@ -13313,11 +13334,6 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
   .rh-set__name {
     display: flex;
     width: 100%;
-  }
-  .rh-set__name .ac-input {
-    flex: 1;
-    width: auto;
-    min-width: 0;
   }
 }
 

@@ -1761,6 +1761,7 @@
       "fine_other": "Agen tanpa batas dan hingga {{count}} orang. Batalkan dengan satu klik.",
       "finePersonal": "Agen tanpa batas, hanya untukmu. Batalkan dengan satu klik.",
       "fineAny": "Agen tanpa batas. Batalkan dengan satu klik.",
+      "ai": "Paket ini adalah komputer para agen. AI-nya milik Anda: Claude, ChatGPT, atau kunci API, tepat sesudahnya.",
       "later": "Nanti saja",
       "subscribe": "Langganan paket {{name}}",
       "subscribeAny": "Langganan paket"
@@ -3128,6 +3129,7 @@
     },
     "label": "tangan kanan Anda",
     "labelCapitalized": "Tangan kanan Anda",
+    "dmLine": "{{label}} · bertindak dengan akses Anda, hanya mengingat chat Anda",
     "unusable": {
       "title": "Tidak bisa berpikir untuk {{name}} sekarang",
       "computerOnly": "Hanya masuk di {{computer}}. {{name}} berpikir dengan paket yang masuk sebagai akun.",
@@ -3137,6 +3139,7 @@
     },
     "intro": {
       "greeting": "Halo, saya {{name}}. Saya menyusun tim bersama Anda.",
+      "who": "Saya tangan kanan Anda: saya bertindak dengan akses Anda dan hanya mengingat chat kita.",
       "greetingPersonal": "Halo, saya {{name}}. Saya akan menyiapkan agen-agenmu bersama kamu.",
       "heldLead": "Pilih bidang usahamu dan timnya muncul di sini. Agen mulai bekerja setelah workspace punya paket agentes.chat.",
       "heldLeadPersonal": "Pilih hal yang ingin dibantu, lalu agenmu muncul di sini. Mereka mulai bekerja setelah kamu punya paket agentes.chat.",
@@ -3176,7 +3179,7 @@
     },
     "settings": {
       "name": "Nama dan tampilan",
-      "nameHelp": "Di bilah samping selalu tampil sebagai “{{label}}”.",
+      "nameHelp": "Nama dan @-nya tetap sama, agar semua orang menjangkaunya dengan cara yang sama di aplikasi dan di chat yang terhubung.",
       "changeLook": "Ubah tampilan",
       "budget": "Anggaran bulanan",
       "perMonth": "/bulan",
@@ -4128,6 +4131,7 @@
     "line": "Lanjut {{when}}, saat paket diatur ulang. Balasan singkat tetap jalan.",
     "changeModel": "Ganti model",
     "changeAccount": "Pilih akun lain",
+    "chooseTools": "Pilih alat",
     "addAccount": "Tambah akun lain",
     "chooseBrain": "Pilih siapa yang berpikir",
     "raiseBudget": "Naikkan anggaran",
@@ -4678,6 +4682,7 @@
     "addSearch": "Cari orang atau agen",
     "addEmpty": "Tidak ada yang di luar kanal cocok dengan “{{q}}”.",
     "addEveryone": "Semua orang di {{org}} sudah ada di #{{channel}}.",
+    "rightHand": "Tidak perlu ditambahkan: @{{handle}} menjangkaunya di sini, dan ia bertindak untuk siapa pun yang meminta.",
     "addConfirm_other": "Tambahkan {{count}}",
     "actions": "Opsi untuk {{name}}",
     "remove": "Hapus dari kanal",
@@ -5662,6 +5667,10 @@
       "other": "Setujui"
     },
     "refuse": "Tolak",
+    "allow": "Izinkan",
+    "onlyCanAllow": "Hanya {{name}} yang bisa mengizinkan",
+    "personalBrowser": "browser kamu “{{name}}”",
+    "personalBrowserLasts": "Chrome milikmu sendiri, sudah masuk ke akun-akunmu, untuk agen ini di obrolanmu dengannya. Hapus kapan saja di Perangkat.",
     "viewDiff": "Lihat diff",
     "viewInChannel": "Lihat di kanal",
     "group": "Permintaan persetujuan",
@@ -5929,6 +5938,7 @@
       "stoppedForF": "Berhenti selama {{time}}",
       "stoppedForM": "Berhenti selama {{time}}",
       "openThread": "Buka percakapan",
+      "whole": "Lihat seluruh pesan",
       "approval": "meminta persetujuan",
       "decide": "Putuskan di Persetujuan",
       "wants": "<b>{{name}}</b> ingin <b>{{action}}</b>",
@@ -7089,6 +7099,7 @@
         "provider_timeout": "Tidak ada jawaban dari {{provider}} tepat waktu. Minta lagi sebentar lagi.",
         "provider_unreachable": "Koneksi dari server kami ke {{provider}} gagal. Minta lagi sebentar lagi.",
         "provider_said": "Jawaban dari {{provider}}: {{detail}}",
+        "provider_too_many_tools": "{{provider}} menolak permintaan karena terlalu banyak alat, bahkan setelah sisanya diserahkan ke pencarian. Matikan alat yang tidak dibutuhkan agen ini.",
         "canceled": "Seseorang menghentikan tugas.",
         "interrupted": "Terputus karena server dimulai ulang.",
         "captcha_budget_mismatch": "Anggaran CAPTCHA berubah secara tak terduga. Tidak ada biaya lebih lanjut. Percobaan ini perlu ditinjau.",
@@ -10911,6 +10922,9 @@
     "priceUnit": "US$ per juta token",
     "priceBoth": "Isi input dan output, atau tidak keduanya.",
     "priceInvalid": "Gunakan angka, seperti 0.50",
+    "images": "Membaca gambar",
+    "imagesFor": "{{model}} membaca gambar",
+    "imagesHelp": "Gambar yang dibuka agen, seperti tangkapan layar dan foto, dikirim ke model ini. Nyalakan hanya untuk model yang membaca gambar: model yang tidak bisa mungkin menolak permintaan.",
     "unpriced": "Model tanpa harga tidak menghabiskan anggaran: hanya tokennya yang dihitung.",
     "save": "Simpan dan uji",
     "saveModels": "Simpan dan uji lagi",
@@ -13571,8 +13585,6 @@
     "stopAgent_female": "Hentikan {{name}}",
     "stopped": "Berhenti di sini",
     "continueRun": "Lanjutkan",
-    "stepLimit": "Mencapai batas langkah",
-    "stuck": "Dihentikan karena macet",
     "steer": {
       "waiting": "{{name}} membacanya di jeda berikutnya",
       "computer": "{{name}} membacanya saat mendapat komputer",
@@ -14079,6 +14091,9 @@
     "closed": "{{title}} · ditutup",
     "reopen": "Tampilkan lagi",
     "answeredBy": "{{name}} memilih",
+    "receipt_other": "Anda menjawab {{count}} pertanyaan",
+    "receiptBy_other": "{{name}} menjawab {{count}} pertanyaan",
+    "fold": "Ciutkan",
     "failed": "Pilihanmu tidak terkirim. Coba lagi.",
     "tooLongFix": "Persingkat jawabannya.",
     "recommended": "Disarankan",
@@ -14285,7 +14300,9 @@
       },
       "full": "Hampir penuh, tersisa {{free}}. Agen bisa membersihkan cache dan file sementara serta menghapus yang tidak dipakai lagi.",
       "ask": "Kosongkan ruang di komputer ruang kerja: bersihkan cache dan file sementara (manajer paket, browser, alat build), folder node_modules, dan image kontainer yang tidak dipakai siapa pun, lalu beri tahu saya apa lagi yang paling banyak memakai ruang.",
-      "bigger": "Paket lain punya penyimpanan {{gb}} GB."
+      "bigger": "Paket lain punya penyimpanan {{gb}} GB.",
+      "agents": "Penyimpanan per agen",
+      "agentsAll": "Lihat semua {{count}}"
     },
     "usage": {
       "files": "{{size}} file",
@@ -17817,6 +17834,7 @@
     "rightHand": {
       "permanent": "Tangan kanan adalah bagian dari ruang kerja dan tetap di luar kanal. Sebuah @sebutan menjangkaunya di kanal mana pun.",
       "computer": "Setiap orang memilih tempat tangan kanannya sendiri bekerja, di Komputer pada halamannya.",
+      "name": "Tangan kanan tetap memakai nama dan @ yang sama, agar semua orang menjangkaunya dengan cara yang sama di aplikasi dan di chat yang terhubung.",
       "updateApp": "Aplikasi ini terlalu lama untuk menerapkan kartu ini. Perbarui aplikasinya atau lakukan perubahan di Pengaturan.",
       "nobodyNew": "Semua orang di kartu ini sudah ada di sini atau sudah diundang. Abaikan kartunya atau kirim ulang undangan di Anggota dan undangan."
     },
@@ -18267,7 +18285,14 @@
       "access": "Sampaikan permintaanmu lewat pesan langsung. Agen membuka situs yang dibutuhkannya dan kamu bisa mengambil alih kapan saja.",
       "none": "Belum ada agen yang diizinkan",
       "empty": "Izinkan agen menggunakan browser di pengaturannya agar muncul di sini.",
-      "remove": "Agen akan kehilangan akses ke peramban ini. Buat kode baru untuk menghubungkannya lagi."
+      "remove": "Agen akan kehilangan akses ke peramban ini. Buat kode baru untuk menghubungkannya lagi.",
+      "on": "Chrome di {{computer}}",
+      "mine": "Peramban saya",
+      "others": "Peramban lain",
+      "runsOn": "Berjalan di",
+      "otherComputer": "Komputer lain",
+      "agentCount_other": "{{count}} agen",
+      "noAgents": "Tidak ada agen"
     },
     "permission": {
       "title": "Menunggu {{permission}} di {{computer}}",
@@ -18908,6 +18933,7 @@
         "movedOn": "Lanjut tanpa perangkat itu",
         "allowed": "{{owner}} mengizinkan {{deviceName}}",
         "allowedAny": "Diizinkan memakai {{deviceName}}",
+        "permissionAllowed": "Diizinkan: {{permission}} di {{deviceName}}",
         "denied": "{{owner}} tidak mengizinkan {{deviceName}}",
         "deniedAny": "Tidak diizinkan memakai {{deviceName}}",
         "gaveUp": "Berhenti menunggu {{deviceName}} setelah sehari",
@@ -20865,6 +20891,11 @@
           "vault": "Periksa di Pengaturan, Vault bahwa kunci dibagikan dengan agen ini."
         }
       },
+      "toolsCapped": {
+        "line": "AI ini menerima paling banyak {{max}} alat per permintaan: ia melihat {{max}} dari {{total}} alat agen ini dan mencari yang lain saat membutuhkannya.",
+        "lineNoTotal": "AI ini menerima paling banyak {{max}} alat per permintaan: alat agen yang lain ia cari saat membutuhkannya.",
+        "choose": "Pilih alat"
+      },
       "error": "gagal",
       "seconds": "{{n}} dtk",
       "step": {
@@ -20976,6 +21007,7 @@
         "settingReplyStyle": "Menyesuaikan cara menjawab",
         "settingVoice": "Mengganti suaranya",
         "sharingScreen": "Mengubah berbagi layar di panggilan",
+        "invitingToCall": "Mengundang seseorang ke panggilan",
         "settingCommitLine": "Menyesuaikan baris agen di commit",
         "sendingFeedback": "Meminta mengirim masukan",
         "offeringFeedback": "Menawarkan untuk melaporkan masalah",
@@ -21110,6 +21142,7 @@
       "settingReplyStyle": "menyesuaikan cara menjawab",
       "settingVoice": "mengganti suaranya",
       "sharingScreen": "mengubah berbagi layar di panggilan",
+      "invitingToCall": "mengundang seseorang ke panggilan",
       "settingCommitLine": "menyesuaikan baris agen di commit",
       "sendingFeedback": "menyiapkan masukan",
       "offeringFeedback": "menyiapkan laporan",
@@ -21338,7 +21371,6 @@
       "no_reply_limit": "AI mencapai batas keluarannya sebelum menulis balasan. Yang diubahnya ada di bawah. Minta lagi jawabannya.",
       "stretch_paused_runs_other": "{{agents}} berhenti sebentar untuk memastikan denganmu sebelum lanjut",
       "stretch_paused_spend_other": "{{agents}} berhenti untuk memastikan denganmu · memakai {{percent}}% anggaran bulan ini",
-      "stretch_paused_spend_cost_other": "{{agents}} berhenti untuk memastikan denganmu · memakai {{amount}} ({{percent}}% anggaran bulan ini)",
       "memory": {
         "proposed": "Usulan dibuat: {{text}}",
         "forgot": "Memori diperbarui: melupakan \"{{text}}\".",
@@ -26235,6 +26267,11 @@
         "poor": "Koneksi buruk, pulang-pergi {{ms}} md"
       }
     },
+    "micTrouble": {
+      "silent": "Mikrofon Anda tidak terdengar.",
+      "faint": "Suara mikrofon Anda sangat pelan.",
+      "body": "Pilih yang lain, atau periksa apakah mikrofon dibisukan di headset."
+    },
     "drop": {
       "title": "Menyambungkan ulang…",
       "body": "Anda akan kembali ke posisi semula.",
@@ -26284,7 +26321,6 @@
     "joiningSoon": "{{name}} akan bergabung sebentar lagi",
     "capped": "Waktu suara bulan ini sudah habis. {{name}} tetap mendengarkan, mencatat, dan menjawab di chat. Suara kembali pada {{date}}.",
     "micOff": "Mikrofon mati",
-    "sharing": "{{name}} sedang membagikan layar",
     "cameraOffFor": "Matikan kamera {{name}}",
     "cameraOnFor": "Nyalakan kamera {{name}}",
     "cameraOf": "Kamera {{name}}: {{scene}}",
@@ -26297,6 +26333,7 @@
       "quiet": "Dihentikan bicara"
     },
     "captions": "Teks",
+    "captionsHeight": "Tinggi teks",
     "ring": {
       "title": "{{name}} menelepon",
       "place": "Panggilan suara di {{place}}",

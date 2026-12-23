@@ -64,11 +64,12 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { ApprovalDecision, type DecisionEntry, useApprovalEntries } from "../approvals/ApprovalDecision";
-import { approvalAction, approvalRisk, approveAlwaysGroupEntries } from "../approvals/logic";
+import { approvalRisk, approveAlwaysGroupEntries } from "../approvals/logic";
 import {
   ApprovalAheadLine,
   ApprovalMark,
   approvalHeadline,
+  decisionLabels,
   HeldLine,
   useApprovalWhere,
   useApproveAlwaysWith,
@@ -454,8 +455,7 @@ function LoneDecision({ approval: a, name }: { approval: Approval; name: string 
   return (
     <ApprovalDecision
       high={high}
-      label={high ? t("mobile.approval.hold") : t("mobile.approval.approve")}
-      refuseLabel={t("mobile.approval.refuse")}
+      {...decisionLabels(t, a, high)}
       onApprove={() => approve()}
       onRefuse={refuse}
       disabled={pending || refusing}
@@ -597,14 +597,7 @@ export function ApprovalAsk({
             ) : a.canDecide ? (
               <ApprovalDecision
                 high={high}
-                label={
-                  high
-                    ? t("mobile.approval.hold")
-                    : approvalAction(a) === "draft"
-                      ? t("approval.approve.draft")
-                      : t("mobile.approval.approve")
-                }
-                refuseLabel={t("mobile.approval.refuse")}
+                {...decisionLabels(t, a, high)}
                 onApprove={() => approve()}
                 onRefuse={refuse}
                 disabled={pending || refusing}
@@ -766,6 +759,17 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
   if (q.status === "answered") {
     const who = q.answeredByUserId && q.answeredByUserId !== meId ? dir.memberById.get(q.answeredByUserId)?.name : null;
     const said = markName(breaksAfterSlashes(q.answer ?? ""));
+    const words = q.withdrawn
+      ? t("question.withdrawn", agentGrammar(dir.anyAgent(q.agentId)?.name ?? t("channel.unknownAgent")))
+      : q.dismissed
+        ? who
+          ? t("question.dismissed", { name: who })
+          : t("question.dismissedByYou")
+        : q.answer === null
+          ? t(ended ? "mobile.chat.question.taken" : "mobile.chat.question.closed")
+          : who
+            ? t("mobile.chat.question.answered", { name: who, answer: said })
+            : t("mobile.chat.question.answeredByYou", { answer: said });
     return (
       <AskCard
         id={q.id}
@@ -775,19 +779,11 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
         lead={q.text}
         answer={{
           done: q.answer !== null && !q.withdrawn && !q.dismissed,
-          words: q.withdrawn
-            ? t("question.withdrawn", agentGrammar(dir.anyAgent(q.agentId)?.name ?? t("channel.unknownAgent")))
-            : q.dismissed
-              ? who
-                ? t("question.dismissed", { name: who })
-                : t("question.dismissedByYou")
-              : q.answer === null
-                ? t(ended ? "mobile.chat.question.taken" : "mobile.chat.question.closed")
-                : who
-                  ? t("mobile.chat.question.answered", { name: who, answer: said })
-                  : t("mobile.chat.question.answeredByYou", { answer: said }),
+          words,
           time: q.answeredAt ? whenAt(t, i18n.language, q.answeredAt) : undefined,
         }}
+        // In a conversation it folds to how it ended, as the web's.
+        receipt={words}
       />
     );
   }

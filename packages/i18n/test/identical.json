@@ -1311,7 +1311,8 @@
       "widgets.look.voices.mono",
       "aiFlow.agents",
       "aiFlow.tabs.agents",
-      "aiFlow.tabs.usage"
+      "aiFlow.tabs.usage",
+      "devices.browser.agentCount"
     ],
     "de": [
       "connectors.store.apps",
@@ -3106,7 +3107,8 @@
       "widgets.look.voices.mono",
       "aiFlow.agents",
       "aiFlow.tabs.accounts",
-      "aiFlow.tabs.agents"
+      "aiFlow.tabs.agents",
+      "devices.browser.agentCount"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -4650,7 +4652,8 @@
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
       "widgets.look.voices.mono",
-      "aiFlow.agents"
+      "aiFlow.agents",
+      "devices.browser.agentCount"
     ],
     "ru": [
       "artifacts.versionShort",

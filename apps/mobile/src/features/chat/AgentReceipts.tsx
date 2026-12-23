@@ -42,6 +42,7 @@ import {
   useReducedMotion,
   useToast,
 } from "@/ui";
+import { openAgentView } from "../agents/AgentProfileScreen";
 import { openAgentAi, openAgentModel } from "../ai/AgentAiScreen";
 import { openConnectAi } from "../ai/NoAiCard";
 import { Note, OpenPage, usePlanHold } from "../ai/parts";
@@ -122,7 +123,9 @@ export function FailureActions({
               ? openConnectAi({ agentId: failedAgent, intent: "api_key" })
               : fix === "changeModel"
                 ? openAgentModel(failedAgent)
-                : openAgentAi(failedAgent)
+                : fix === "chooseTools"
+                  ? openAgentView(failedAgent, "access")
+                  : openAgentAi(failedAgent)
           }
         />
       ) : null}
