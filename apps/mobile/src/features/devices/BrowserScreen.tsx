@@ -24,18 +24,20 @@ import {
   GroupedHeader,
   GroupedList,
   GroupedRow,
+  GroupedTextField,
   Locked,
   RowBones,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
-import { CommandBlock, chooseAction, Gap, SettingsPage } from "../settings/parts";
+import { CommandBlock, Gap, SettingsPage } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useMeId, useNow } from "../shared/hooks";
+import { pickOne } from "../shared/PickerSheet";
 import { copyText } from "../shared/parts";
-import { DeviceNameField, StatusLine } from "./parts";
+import { StatusLine } from "./parts";
 import { useDeviceMutation, useDevices } from "./queries";
 
 /**
@@ -105,6 +107,7 @@ export function BrowserScreen({ profile }: { profile?: string }) {
                 </>
               ) : null}
               <Gap />
+              {make.isError ? <Note icon="x">{errorText(t, make.error)}</Note> : null}
               <Button
                 variant="primary"
                 wide
@@ -123,7 +126,6 @@ export function BrowserScreen({ profile }: { profile?: string }) {
             label={t("devices.browser.copyLink")}
             onPress={() => void copyStoreLink()}
           />
-          {make.isError && <Note icon="x">{errorText(t, make.error)}</Note>}
         </>
       )}
     </SettingsPage>
@@ -156,6 +158,9 @@ function AgentToggles({
   );
 }
 
+/** A computer that isn't one of the workspace's, as a pick (a key can't be empty). */
+const OTHER = "other";
+
 function Profile({ browser, list }: { browser: PersonalBrowser; list: DevicesList }) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -185,6 +190,17 @@ function Profile({ browser, list }: { browser: PersonalBrowser; list: DevicesLis
     if (name === shown(machineId)) setName(shown(id));
     setMachineId(id);
   };
+  const chooseHost = async () => {
+    const picked = await pickOne({
+      title: t("devices.browser.runsOn"),
+      value: machineId || OTHER,
+      options: [
+        ...hosts.map((h) => ({ key: h.id, label: hostName(h.id) ?? h.name })),
+        { key: OTHER, label: t("devices.browser.otherComputer") },
+      ],
+    });
+    if (picked) pickHost(picked === OTHER ? "" : picked);
+  };
   const remove = useDeviceMutation((api, id, _: undefined) => api.devices.removeBrowser(id, browser.id));
   const busy = save.isPending || remove.isPending;
   const done = {
@@ -196,24 +212,29 @@ function Profile({ browser, list }: { browser: PersonalBrowser; list: DevicesLis
       title={saved}
       frozen={settingsFrozen(org, "devices")}
       locked={busy}
-      busy={remove.isPending}
-      bottom={
-        edit ? (
-          <Button
-            variant="primary"
-            wide
-            label={t("common.save")}
-            disabled={!name.trim() || busy}
-            loading={save.isPending}
-            onPress={() => save.mutate(undefined, done)}
-          />
-        ) : undefined
-      }
+      busy={busy}
+      {...(edit
+        ? {
+            action: {
+              label: t("common.save"),
+              disabled: !name.trim() || busy,
+              onPress: () => save.mutate(undefined, done),
+            },
+          }
+        : {})}
     >
       <Gap />
       <Locked when={!edit} readable>
         <GroupedList>
-          <DeviceNameField name={name} onChange={setName} maxLength={60} disabled={busy || !edit} />
+          <GroupedTextField
+            label={t("mobile.devices.page.name")}
+            value={name}
+            onChangeText={setName}
+            maxLength={60}
+            editable={!busy && edit}
+            returnKeyType="done"
+            autoCorrect={false}
+          />
           <GroupedRow
             label={t("devices.browser.title")}
             icon="globe"
@@ -225,16 +246,7 @@ function Profile({ browser, list }: { browser: PersonalBrowser; list: DevicesLis
               value={hostName(machineId) ?? t("devices.browser.otherComputer")}
               chevron
               disabled={busy || !edit}
-              onPress={() =>
-                chooseAction(
-                  t("devices.browser.runsOn"),
-                  [
-                    ...hosts.map((h) => ({ label: hostName(h.id) ?? h.name, onPress: () => pickHost(h.id) })),
-                    { label: t("devices.browser.otherComputer"), onPress: () => pickHost("") },
-                  ],
-                  t("common.cancel"),
-                )
-              }
+              onPress={() => void chooseHost()}
             />
           ) : null}
         </GroupedList>

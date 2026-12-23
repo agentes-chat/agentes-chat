@@ -68,7 +68,7 @@ import { chatHref } from "../links/logic";
 import { messageTalkFile } from "../live-files/talk/hooks";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { type Directory, useColors, useDirectory, useOrgId } from "../shared/hooks";
+import { type Directory, useColors, useDirectory, useErrorToast, useOrgId } from "../shared/hooks";
 import { genderOf, previewOf } from "../shared/logic";
 import { SheetTitle } from "../shared/PromptForm";
 import { type ActionItem, ActionList, copyText, successHaptic, Tile, tapHaptic } from "../shared/parts";
@@ -150,7 +150,7 @@ export function messageActionsOf(
         onError: (e) => {
           cachePinned(qc, orgId, m.channelId, m.id, pinned);
           const full = e instanceof ApiError && e.code === "pins.limit";
-          toast({ title: t(full ? "mobile.pins.full" : "mobile.app.failed"), icon: "x" });
+          toast({ title: full ? t("mobile.pins.full") : errorText(t, e), icon: "x" });
         },
       },
     );
@@ -163,7 +163,7 @@ export function messageActionsOf(
     close();
     resolve(
       { channelId: m.channelId, messageId: m.id, resolved: !resolved, by: { type: "person", id: meId ?? "" } },
-      { onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }) },
+      { onError: (err) => toast({ title: errorText(t, err), icon: "x" }) },
     );
   };
   const agentName = m.author.type === "agent" ? dir.nameOf(m.author) : "";
@@ -382,7 +382,13 @@ export function PlusActions({
             contentStyle={[styles.tileIn, { backgroundColor: c.raised }]}
           >
             <Icon name={x.icon} size={24} />
-            <Text variant="caption" tone="ink2" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+            <Text
+              variant="caption"
+              tone="ink2"
+              numberOfLines={2}
+              maxFontSizeMultiplier={CHROME_MAX_SCALE}
+              style={styles.tileWords}
+            >
               {x.label}
             </Text>
           </PressScale>
@@ -488,6 +494,7 @@ export function useThreadOptionRows(of: ThreadOptionsOf | null): [OptionRow[], O
   const orgId = useOrgId();
   const dir = useDirectory();
   const toast = useToast();
+  const fail = useErrorToast();
   const sheet = useSheet();
   const qc = useQueryClient();
   const api = useApi();
@@ -509,16 +516,15 @@ export function useThreadOptionRows(of: ThreadOptionsOf | null): [OptionRow[], O
     follow.mutate(
       { threadId: thread.id, following: next },
       {
-        onError: () => {
+        onError: (err) => {
           put(!next);
-          fail();
+          fail(err);
         },
       },
     );
   };
   const name = mission ? (dir.agentById.get(mission.agentId)?.name ?? "") : "";
   const g = genderOf(name);
-  const fail = () => toast({ title: t("mobile.app.failed"), icon: "x" });
   const run = (action: "close" | "reopen" | "archive") =>
     mutate.mutate(
       { type: "action", thread, action },
@@ -979,13 +985,16 @@ export function MissionSummaryView({ missionId }: { missionId: string }) {
 const styles = StyleSheet.create({
   tiles: { flexDirection: "row", gap: 8 },
   tileBtn: { flex: 1 },
+  tileWords: { textAlign: "center" },
   // The four share the list's width and edges (its sides are theirs), each a flat raised square as the list is.
   tileIn: {
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    height: 76,
+    minHeight: 76,
+    flexGrow: 1,
     paddingHorizontal: 4,
+    paddingVertical: 8,
     borderRadius: 18,
     borderCurve: "continuous",
   },

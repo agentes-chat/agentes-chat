@@ -125,9 +125,6 @@
   "chart.table": {
     "value": "Table"
   },
-  "chart.item": {
-    "value": "Item"
-  },
   "chart.share": {
     "value": "Share"
   },
@@ -715,6 +712,9 @@
   },
   "share.nothingHint": {
     "value": "Open what you want to send and tap Share."
+  },
+  "share.noneTakes": {
+    "value": "No agent here takes messages from you"
   },
   "share.noAgents": {
     "value": "No agents yet"
@@ -3695,9 +3695,6 @@
     "value": "{{name}}'s proposal",
     "female": "{{name}}'s proposal"
   },
-  "calendar.confirm": {
-    "value": "Confirm"
-  },
   "calendar.due": {
     "value": "due"
   },
@@ -3885,13 +3882,6 @@
   },
   "taskManager.request": {
     "value": "Request"
-  },
-  "taskManager.stopTitle": {
-    "value": "Stop “{{title}}”?"
-  },
-  "taskManager.stopBody": {
-    "value": "{{name}} stops now and tells the conversation what was done so far.",
-    "female": "{{name}} stops now and tells the conversation what was done so far."
   },
   "homeNow.working": {
     "value": {
@@ -4807,12 +4797,6 @@
   "devices.page.stop": {
     "value": "Stop {{name}}"
   },
-  "devices.page.stopTitle": {
-    "value": "Stop {{name}} on {{device}}?"
-  },
-  "devices.page.stopText": {
-    "value": "What runs on it stops now. You can ask again later."
-  },
   "devices.page.stopped": {
     "value": "{{device}} is back from {{name}}"
   },
@@ -5206,14 +5190,8 @@
   "devices.notice.always": {
     "value": "Always allow {{name}}"
   },
-  "devices.notice.no": {
-    "value": "No"
-  },
   "devices.notice.stop": {
     "value": "Stop"
-  },
-  "devices.notice.stopTitle": {
-    "value": "Stop the use of {{device}}?"
   },
   "devices.wait.waiting": {
     "value": "Waiting for {{device}}"
@@ -7416,6 +7394,12 @@
       "one": "Insert a column to the right",
       "other": "Insert {{count}} columns to the right"
     }
+  },
+  "live.sheet.menu.rowsCols": {
+    "value": "Rows and columns"
+  },
+  "live.sheet.menu.sort": {
+    "value": "Sort"
   },
   "live.sheet.menu.sortUp": {
     "value": "Sort A to Z"

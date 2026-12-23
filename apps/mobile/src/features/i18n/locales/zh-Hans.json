@@ -51,7 +51,6 @@
   },
   "chart": {
     "table": "表格",
-    "item": "项目",
     "share": "分享",
     "gone": "此图表已不再打开。"
   },
@@ -303,6 +302,7 @@
     "waiting": "正在接收…",
     "nothing": "没有可分享的内容",
     "nothingHint": "打开你想发送的内容，然后点按“分享”。",
+    "noneTakes": "这里没有智能体接收你的消息",
     "noAgents": "还没有智能体",
     "noAgentsHint": "创建后会显示在这里，随时可以接收。",
     "createAgent": "创建智能体"
@@ -1411,7 +1411,6 @@
   },
   "calendar": {
     "proposalBy": "{{name}} 的提议",
-    "confirm": "确认",
     "due": "截止",
     "allDay": "全天",
     "until": "到 {{time}}",
@@ -1483,9 +1482,7 @@
     "progress": "进度",
     "allSteps_other": "查看全部 {{count}} 个步骤",
     "stopAll_other": "停止全部 {{count}} 个任务",
-    "request": "请求",
-    "stopTitle": "停止“{{title}}”？",
-    "stopBody": "{{name}} 会立即停止，并在对话中说明目前完成了什么。"
+    "request": "请求"
   },
   "homeNow": {
     "working_other": "{{count}} 个工作中",
@@ -1862,8 +1859,6 @@
       "showHow": "告诉我怎么做",
       "name": "名称",
       "stop": "停止 {{name}}",
-      "stopTitle": "在 {{device}} 上停止 {{name}}？",
-      "stopText": "上面正在运行的内容会立即停止。之后可以再次请求。",
       "stopped": "{{device}} 已从 {{name}} 那里收回",
       "forget": "忘记这台手机",
       "forgetTitle": "忘记“{{name}}”？",
@@ -2015,9 +2010,7 @@
       "internet_shared": "智能体现在通过 {{device}} 的网络打开网站",
       "allowOnce": "允许一次",
       "always": "始终允许 {{name}}",
-      "no": "不允许",
-      "stop": "停止",
-      "stopTitle": "停止使用 {{device}}？"
+      "stop": "停止"
     },
     "wait": {
       "waiting": "正在等待 {{device}}",
@@ -2933,6 +2926,8 @@
         "rowsBelow_other": "在下方插入 {{count}} 行",
         "colsLeft_other": "在左侧插入 {{count}} 列",
         "colsRight_other": "在右侧插入 {{count}} 列",
+        "rowsCols": "行和列",
+        "sort": "排序",
         "sortUp": "按 A 到 Z 排序",
         "sortDown": "按 Z 到 A 排序",
         "deleteRows_other": "删除 {{count}} 行",

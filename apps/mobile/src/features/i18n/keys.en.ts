@@ -58,7 +58,6 @@ export const featureKeysEn = {
   },
   chart: {
     table: "Table",
-    item: "Item",
     share: "Share",
     gone: "This chart is no longer open.",
   },
@@ -347,6 +346,7 @@ export const featureKeysEn = {
     waiting: "Receiving…",
     nothing: "Nothing to share",
     nothingHint: "Open what you want to send and tap Share.",
+    noneTakes: "No agent here takes messages from you",
     noAgents: "No agents yet",
     noAgentsHint: "Create one and it shows here, ready to receive.",
     createAgent: "Create agent",
@@ -1679,8 +1679,6 @@ export const featureKeysEn = {
     /** An agent's proposed time among the day's rows, under its title. */
     proposalBy: "{{name}}'s proposal",
     proposalBy_female: "{{name}}'s proposal",
-    /** A proposal's answer that makes it an event and sends the invitations. */
-    confirm: "Confirm",
     /** A task due that day, in the time's column. */
     due: "due",
     /** An all-day event, in the time's column. */
@@ -1801,10 +1799,6 @@ export const featureKeysEn = {
     stopAll_other: "Stop all {{count}} tasks",
     /** The group over who asked for the task, on its screen. */
     request: "Request",
-    /** The system alert before stopping one task from its screen. */
-    stopTitle: "Stop “{{title}}”?",
-    stopBody: "{{name}} stops now and tells the conversation what was done so far.",
-    stopBody_female: "{{name}} stops now and tells the conversation what was done so far.",
   },
   // intentional: chats/activity/ui
   homeNow: {
@@ -2190,9 +2184,6 @@ export const featureKeysEn = {
       showHow: "Show me how",
       name: "Name",
       stop: "Stop {{name}}",
-      /** The system alert before stopping who uses the phone now. */
-      stopTitle: "Stop {{name}} on {{device}}?",
-      stopText: "What runs on it stops now. You can ask again later.",
       stopped: "{{device}} is back from {{name}}",
       forget: "Forget this phone",
       forgetTitle: "Forget {{name}}?",
@@ -2369,10 +2360,7 @@ export const featureKeysEn = {
       internet_shared: "Agents now open websites through the internet of {{device}}",
       allowOnce: "Allow once",
       always: "Always allow {{name}}",
-      no: "No",
       stop: "Stop",
-      /** The system alert before stopping an agent on this person's phone, from the inbox. */
-      stopTitle: "Stop the use of {{device}}?",
     },
     /** A run waiting for a device, in its conversation. */
     wait: {
@@ -3412,6 +3400,8 @@ export const featureKeysEn = {
         colsLeft_other: "Insert {{count}} columns to the left",
         colsRight_one: "Insert a column to the right",
         colsRight_other: "Insert {{count}} columns to the right",
+        rowsCols: "Rows and columns",
+        sort: "Sort",
         sortUp: "Sort A to Z",
         sortDown: "Sort Z to A",
         deleteRows_one: "Delete the row",

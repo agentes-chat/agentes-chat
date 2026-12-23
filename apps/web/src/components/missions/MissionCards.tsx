@@ -1340,7 +1340,7 @@ export function MissionSuggestionBar({ message, suggestion }: { message: Message
       </Chip>
       {m?.canAct ? (
         <Locked when={act.isPending}>
-          <Button size="sm" icon="check" loading={act.isPending} onClick={() => answer("accept")}>
+          <Button size="sm" variant="primary" icon="check" loading={act.isPending} onClick={() => answer("accept")}>
             {t("missions.suggestion.accept")}
           </Button>
           <Button size="sm" variant="ghost" icon="close" onClick={() => answer("decline")}>

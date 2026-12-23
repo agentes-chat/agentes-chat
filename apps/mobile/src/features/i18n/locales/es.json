@@ -53,7 +53,6 @@
   },
   "chart": {
     "table": "Tabla",
-    "item": "Elemento",
     "share": "Compartir",
     "gone": "Este gráfico ya no está abierto."
   },
@@ -319,6 +318,7 @@
     "waiting": "Recibiendo…",
     "nothing": "Nada para compartir",
     "nothingHint": "Abre lo que quieres enviar y toca Compartir.",
+    "noneTakes": "Ningún agente de aquí recibe mensajes tuyos",
     "noAgents": "Todavía no hay agentes",
     "noAgentsHint": "Crea uno y aparecerá aquí, listo para recibir.",
     "createAgent": "Crear agente"
@@ -1599,7 +1599,6 @@
   },
   "calendar": {
     "proposalBy": "Propuesta de {{name}}",
-    "confirm": "Confirmar",
     "due": "plazo",
     "allDay": "todo el día",
     "until": "hasta las {{time}}",
@@ -1675,9 +1674,7 @@
     "stopAll_one": "Detener la tarea",
     "stopAll_many": "Detener las {{count}} tareas",
     "stopAll_other": "Detener las {{count}} tareas",
-    "request": "Pedido",
-    "stopTitle": "¿Detener “{{title}}”?",
-    "stopBody": "{{name}} se detiene ahora y cuenta en la conversación lo que hizo hasta el momento."
+    "request": "Pedido"
   },
   "homeNow": {
     "working_one": "{{count}} trabajando",
@@ -2076,8 +2073,6 @@
       "showHow": "Muéstrame cómo",
       "name": "Nombre",
       "stop": "Detener {{name}}",
-      "stopTitle": "¿Detener {{name}} en {{device}}?",
-      "stopText": "Lo que se está ejecutando en él se detiene ahora. Puedes pedirlo de nuevo después.",
       "stopped": "{{device}} volvió de {{name}}",
       "forget": "Olvidar este teléfono",
       "forgetTitle": "¿Olvidar {{name}}?",
@@ -2229,9 +2224,7 @@
       "internet_shared": "Los agentes ahora abren sitios web a través del internet de {{device}}",
       "allowOnce": "Permitir una vez",
       "always": "Permitir siempre a {{name}}",
-      "no": "No",
-      "stop": "Detener",
-      "stopTitle": "¿Dejar de usar {{device}}?"
+      "stop": "Detener"
     },
     "wait": {
       "waiting": "Esperando a {{device}}",
@@ -3199,6 +3192,8 @@
         "colsRight_one": "Insertar una columna a la derecha",
         "colsRight_many": "Insertar {{count}} columnas a la derecha",
         "colsRight_other": "Insertar {{count}} columnas a la derecha",
+        "rowsCols": "Filas y columnas",
+        "sort": "Ordenar",
         "sortUp": "Ordenar de A a Z",
         "sortDown": "Ordenar de Z a A",
         "deleteRows_one": "Eliminar la fila",

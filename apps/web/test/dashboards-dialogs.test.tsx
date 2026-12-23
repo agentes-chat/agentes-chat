@@ -147,7 +147,7 @@ describe("Share (ADR 0135 §8, §12)", () => {
       "dash-m",
       {
         audience: "roles",
-        roleIds: [SALES_ROLE_ID, ADMIN_ROLE_ID],
+        roleIds: [ADMIN_ROLE_ID, SALES_ROLE_ID],
         editPolicy: "roles",
         editRoleIds: [ADMIN_ROLE_ID],
       },

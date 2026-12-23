@@ -9,6 +9,7 @@ import { Button, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, InkOrbit
 import { router } from "@/ui/navigation";
 import { Note, Step, StepsCard } from "../ai/parts";
 import { CommandBlock, Gap, SettingsPage } from "../settings/parts";
+import { LoadFailed } from "../shared/FirstUse";
 import { useMeId } from "../shared/hooks";
 import { BrowserScreen } from "./BrowserScreen";
 import { openComputer, openThisPhone } from "./DevicesScreen";
@@ -129,6 +130,8 @@ function AppFlow({ codingApp }: { codingApp?: string }) {
       <View style={styles.live}>
         {found ? (
           <Note icon="check">{t("mobile.devices.connect.appConnected", { name: found.name })}</Note>
+        ) : list.isError ? (
+          <LoadFailed size="inline" error={list.error} onRetry={() => void list.refetch()} />
         ) : (
           <Note icon={<InkOrbit size={15} />} live>
             {t("mobile.devices.connect.appWaiting")}

@@ -74,7 +74,7 @@ export function InputField({
   | "onSubmitEditing"
 >) {
   const c = useColors();
-  const font = mono ? styles.mono : fieldText("callout");
+  const font = [fieldText(mono ? "footnote" : "callout"), mono ? styles.mono : null];
   return (
     <GroupedField label={label} {...(hint ? { hint } : {})}>
       {editable ? (
@@ -90,7 +90,12 @@ export function InputField({
           {...input}
         />
       ) : (
-        <Text variant="callout" selectable numberOfLines={2} style={[mono ? styles.mono : null, styles.readOnly]}>
+        <Text
+          variant={mono ? "footnote" : "callout"}
+          selectable
+          numberOfLines={2}
+          style={[mono ? styles.mono : null, styles.readOnly]}
+        >
           {value}
         </Text>
       )}
@@ -274,7 +279,7 @@ const styles = StyleSheet.create({
   // As every form's field (General's name, an address): 12 over and under its words.
   input: { flex: 1, paddingVertical: 12, paddingHorizontal: 0 },
   readOnly: { paddingVertical: 12 },
-  mono: { fontFamily: MONO, fontSize: 14 },
+  mono: { fontFamily: MONO },
   grow: { flex: 1, minWidth: 0 },
   valueRow: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: GROUPED_ROW.minHeight },
 });

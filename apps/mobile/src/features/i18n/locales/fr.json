@@ -53,7 +53,6 @@
   },
   "chart": {
     "table": "Tableau",
-    "item": "Élément",
     "share": "Partager",
     "gone": "Ce graphique n'est plus ouvert."
   },
@@ -319,6 +318,7 @@
     "waiting": "Réception…",
     "nothing": "Rien à partager",
     "nothingHint": "Ouvrez ce que vous voulez envoyer et touchez Partager.",
+    "noneTakes": "Aucun agent ici ne reçoit vos messages",
     "noAgents": "Aucun agent pour l'instant",
     "noAgentsHint": "Créez-en un et il apparaît ici, prêt à recevoir.",
     "createAgent": "Créer un agent"
@@ -1599,7 +1599,6 @@
   },
   "calendar": {
     "proposalBy": "Proposition de {{name}}",
-    "confirm": "Confirmer",
     "due": "échéance",
     "allDay": "toute la journée",
     "until": "jusqu’à {{time}}",
@@ -1675,9 +1674,7 @@
     "stopAll_one": "Arrêter la tâche",
     "stopAll_many": "Arrêter les {{count}} tâches",
     "stopAll_other": "Arrêter les {{count}} tâches",
-    "request": "Demande",
-    "stopTitle": "Arrêter « {{title}} » ?",
-    "stopBody": "{{name}} s'arrête maintenant et dit dans la conversation ce qui a déjà été fait."
+    "request": "Demande"
   },
   "homeNow": {
     "working_one": "{{count}} au travail",
@@ -2076,8 +2073,6 @@
       "showHow": "Montrez-moi comment",
       "name": "Nom",
       "stop": "Arrêter {{name}}",
-      "stopTitle": "Arrêter {{name}} sur {{device}} ?",
-      "stopText": "Ce qui s’y exécute s’arrête maintenant. Vous pourrez redemander plus tard.",
       "stopped": "{{device}} est revenu de {{name}}",
       "forget": "Oublier ce téléphone",
       "forgetTitle": "Oublier {{name}} ?",
@@ -2229,9 +2224,7 @@
       "internet_shared": "Les agents ouvrent désormais les sites web via la connexion internet de {{device}}",
       "allowOnce": "Autoriser une fois",
       "always": "Toujours autoriser {{name}}",
-      "no": "Non",
-      "stop": "Arrêter",
-      "stopTitle": "Arrêter d’utiliser {{device}} ?"
+      "stop": "Arrêter"
     },
     "wait": {
       "waiting": "En attente de {{device}}",
@@ -3199,6 +3192,8 @@
         "colsRight_one": "Insérer une colonne à droite",
         "colsRight_many": "Insérer {{count}} colonnes à droite",
         "colsRight_other": "Insérer {{count}} colonnes à droite",
+        "rowsCols": "Lignes et colonnes",
+        "sort": "Trier",
         "sortUp": "Trier de A à Z",
         "sortDown": "Trier de Z à A",
         "deleteRows_one": "Supprimer la ligne",

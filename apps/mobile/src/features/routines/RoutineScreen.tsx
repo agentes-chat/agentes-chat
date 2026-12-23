@@ -51,7 +51,6 @@ import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } fr
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
 import {
-  confirmAction,
   GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
@@ -324,18 +323,7 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
                       icon="stop"
                       label={t(stopWordsKey(r))}
                       disabled={controls.action.isPending}
-                      // Asked first, as a task's stop: the run it ends can't be taken back.
-                      onPress={() =>
-                        confirmAction({
-                          title: t("mobile.taskManager.stopTitle", { title: r.name }),
-                          text:
-                            r.state === "usage_paused"
-                              ? t("usageCard.dontRunHint")
-                              : t("mobile.taskManager.stopBody", agentGrammar(agentName)),
-                          action: t(stopWordsKey(r)),
-                          onConfirm: controls.stop,
-                        })
-                      }
+                      onPress={controls.stop}
                     />
                   ) : (
                     <GroupedRow

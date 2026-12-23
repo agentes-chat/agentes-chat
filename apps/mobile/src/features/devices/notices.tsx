@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { ComputerIcon } from "@/computer/ComputerPortrait";
 import { useOrg } from "@/providers/org";
-import { Button, confirmAction, Text, useToast } from "@/ui";
+import { Button, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { AskButtons } from "../chat/asks";
 import { useRowDirectory } from "../chat/row-data";
@@ -280,7 +280,7 @@ function AccessNotice({ n, d, first }: { n: AppNotification; d: DeviceNotice; fi
         <View style={styles.decide}>
           <AskButtons
             primary={button("once", allowOnce, first)}
-            secondary={button("no", t("mobile.devices.notice.no"), false)}
+            secondary={button("no", t("approval.notNow"), false)}
           />
           <Button
             variant="ghost"
@@ -348,17 +348,10 @@ export function DeviceNoticeActions({ item: n }: { item: AppNotification }) {
         size="sm"
         label={t("mobile.devices.notice.stop")}
         disabled={stop.isPending}
-        // Asked first, as the phone's page asks: what runs on it now stops, and can't be taken back.
         onPress={() =>
-          confirmAction({
-            title: t("mobile.devices.notice.stopTitle", { device: d.device }),
-            text: t("mobile.devices.page.stopText"),
-            action: t("taskManager.confirm.stop", { count: 1 }),
-            onConfirm: () =>
-              stop.mutate(phoneId, {
-                onSuccess: done,
-                onError: (err) => toast({ title: errorText(t, err), icon: "x" }),
-              }),
+          stop.mutate(phoneId, {
+            onSuccess: done,
+            onError: (err) => toast({ title: errorText(t, err), icon: "x" }),
           })
         }
       />

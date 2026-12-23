@@ -51,7 +51,6 @@
   },
   "chart": {
     "table": "表",
-    "item": "項目",
     "share": "共有",
     "gone": "このグラフはもう開いていません。"
   },
@@ -303,6 +302,7 @@
     "waiting": "受信中…",
     "nothing": "共有するものがありません",
     "nothingHint": "送りたいものを開いて「共有」をタップしてください。",
+    "noneTakes": "ここにあなたのメッセージを受け取れるエージェントはいません",
     "noAgents": "まだエージェントがいません",
     "noAgentsHint": "作成すると、ここに表示されてすぐに受け取れます。",
     "createAgent": "エージェントを作成"
@@ -1411,7 +1411,6 @@
   },
   "calendar": {
     "proposalBy": "{{name}}の提案",
-    "confirm": "確定",
     "due": "期限",
     "allDay": "終日",
     "until": "{{time}}まで",
@@ -1483,9 +1482,7 @@
     "progress": "進み具合",
     "allSteps_other": "{{count}} 件のステップをすべて見る",
     "stopAll_other": "{{count}} 件のタスクをすべて停止",
-    "request": "依頼",
-    "stopTitle": "「{{title}}」を止めますか？",
-    "stopBody": "{{name}}はすぐに止まり、ここまでにやったことを会話で伝えます。"
+    "request": "依頼"
   },
   "homeNow": {
     "working_other": "{{count}}人が作業中",
@@ -1862,8 +1859,6 @@
       "showHow": "やり方を見る",
       "name": "名前",
       "stop": "{{name}}を停止",
-      "stopTitle": "{{device}}で{{name}}を停止しますか？",
-      "stopText": "実行中の処理はすぐに停止します。あとでもう一度依頼できます。",
       "stopped": "{{device}}が{{name}}から解放されました",
       "forget": "このスマートフォンをリストから外す",
       "forgetTitle": "{{name}}をリストから外しますか？",
@@ -2015,9 +2010,7 @@
       "internet_shared": "エージェントは今後 {{device}} のインターネットを通じてウェブサイトを開きます",
       "allowOnce": "今回のみ許可",
       "always": "{{name}}を常に許可",
-      "no": "許可しない",
-      "stop": "停止",
-      "stopTitle": "{{device}}の使用を停止しますか？"
+      "stop": "停止"
     },
     "wait": {
       "waiting": "{{device}}を待っています",
@@ -2933,6 +2926,8 @@
         "rowsBelow_other": "下に{{count}}行を挿入",
         "colsLeft_other": "左に{{count}}列を挿入",
         "colsRight_other": "右に{{count}}列を挿入",
+        "rowsCols": "行と列",
+        "sort": "並べ替え",
         "sortUp": "昇順で並べ替え（A→Z）",
         "sortDown": "降順で並べ替え（Z→A）",
         "deleteRows_other": "{{count}}行を削除",

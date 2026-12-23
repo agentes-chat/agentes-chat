@@ -52,7 +52,6 @@
   },
   "chart": {
     "table": "Tablo",
-    "item": "Öğe",
     "share": "Pay",
     "gone": "Bu grafik artık açık değil."
   },
@@ -311,6 +310,7 @@
     "waiting": "Alınıyor…",
     "nothing": "Paylaşılacak bir şey yok",
     "nothingHint": "Göndermek istediğinizi açın ve Paylaş'a dokunun.",
+    "noneTakes": "Buradaki hiçbir ajan sizden mesaj almıyor",
     "noAgents": "Henüz ajan yok",
     "noAgentsHint": "Bir tane oluşturun, almaya hazır şekilde burada görünür.",
     "createAgent": "Ajan oluştur"
@@ -1507,7 +1507,6 @@
   },
   "calendar": {
     "proposalBy": "{{name}} adlı ajanın önerisi",
-    "confirm": "Onayla",
     "due": "son tarih",
     "allDay": "tüm gün",
     "until": "{{time}} saatine kadar",
@@ -1581,9 +1580,7 @@
     "allSteps_other": "{{count}} adımın hepsini gör",
     "stopAll_one": "Görevi durdur",
     "stopAll_other": "{{count}} görevin hepsini durdur",
-    "request": "İstek",
-    "stopTitle": "“{{title}}” durdurulsun mu?",
-    "stopBody": "{{name}} hemen durur ve şimdiye kadar yapılanları sohbette anlatır."
+    "request": "İstek"
   },
   "homeNow": {
     "working_one": "{{count}} çalışıyor",
@@ -1971,8 +1968,6 @@
       "showHow": "Nasıl yapılır göster",
       "name": "Ad",
       "stop": "Durdur: {{name}}",
-      "stopTitle": "{{device}} üzerinde {{name}} durdurulsun mu?",
-      "stopText": "Üzerinde çalışan şey şimdi durur. Daha sonra yeniden isteyebilirsin.",
       "stopped": "{{device}} artık {{name}} tarafından kullanılmıyor",
       "forget": "Bu telefonu unut",
       "forgetTitle": "{{name}} unutulsun mu?",
@@ -2124,9 +2119,7 @@
       "internet_shared": "Ajanlar artık web sitelerini {{device}} bilgisayarının internetiyle açıyor",
       "allowOnce": "Bir kez izin ver",
       "always": "{{name}} için her zaman izin ver",
-      "no": "Hayır",
-      "stop": "Durdur",
-      "stopTitle": "{{device}} kullanımı durdurulsun mu?"
+      "stop": "Durdur"
     },
     "wait": {
       "waiting": "Bekleniyor: {{device}}",
@@ -3071,6 +3064,8 @@
         "colsLeft_other": "Sola {{count}} sütun ekle",
         "colsRight_one": "Sağa bir sütun ekle",
         "colsRight_other": "Sağa {{count}} sütun ekle",
+        "rowsCols": "Satırlar ve sütunlar",
+        "sort": "Sırala",
         "sortUp": "A'dan Z'ye sırala",
         "sortDown": "Z'den A'ya sırala",
         "deleteRows_one": "Satırı sil",

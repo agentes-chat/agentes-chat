@@ -402,7 +402,7 @@ function ItemRow({
       below={
         <>
           {item.kind === "key" && item.keyName ? (
-            <Text numberOfLines={1} style={[styles.code, { color: c.ink2 }]}>
+            <Text variant="caption" numberOfLines={1} style={[styles.code, { color: c.ink2 }]}>
               {item.keyName}
             </Text>
           ) : null}
@@ -509,5 +509,5 @@ const styles = StyleSheet.create({
   // The pills scroll to the screen's edges; their row has its own inset.
   filters: { marginHorizontal: -16, paddingTop: 10, paddingBottom: 10 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, paddingTop: 4 },
-  code: { fontFamily: MONO, fontSize: 12, lineHeight: 17, paddingTop: 2 },
+  code: { fontFamily: MONO, paddingTop: 2 },
 });

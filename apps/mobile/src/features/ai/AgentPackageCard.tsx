@@ -20,6 +20,7 @@ import {
   GroupedList,
   GroupedRow,
   IconButton,
+  InfoHint,
   Locked,
   PressScale,
   SkeletonList,
@@ -371,7 +372,7 @@ export function AgentPackageCard({ message, card }: { message: Message; card: Pa
   const sheet = useSheet();
   const mine = card.forUserId === useMeId();
   const decide = useDecidePackage(useOrgId(), messageId, card.digest);
-  const { notes, end } = packageWords(t, card);
+  const { notes, end, detail } = packageWords(t, card);
   const [choice] = usePackageChoice(messageId);
   const taken = useTakenHandles();
   // The package as its sender left it in the review: its agents renamed, and the requests of those that come.
@@ -394,7 +395,18 @@ export function AgentPackageCard({ message, card }: { message: Message; card: Pa
         {mine && card.state === "installed" && !!card.plugins?.length && (
           <PackagePlugins card={card} message={message} />
         )}
-        {mine && card.state === "invalid" && <PackageGuide />}
+        {mine && card.state === "invalid" && (
+          <>
+            {detail ? (
+              <InfoHint name={t("common.about", { label: t("agentPackage.invalid") })} text={detail} variant="footnote">
+                <Text variant="footnote" tone="muted">
+                  {t("agentPackage.invalid")}
+                </Text>
+              </InfoHint>
+            ) : null}
+            <PackageGuide />
+          </>
+        )}
       </View>
     );
   return (
@@ -416,37 +428,26 @@ export function AgentPackageCard({ message, card }: { message: Message; card: Pa
           {decide.isError ? <Text tone="danger">{errorText(t, decide.error, i18n.language)}</Text> : null}
           {mine ? (
             <Locked when={decide.isPending} style={styles.fields}>
-              <Button
-                wide
-                wrap
-                variant="primary"
-                label={t("agentPackage.install")}
-                loading={decide.isPending && decide.variables?.decision === "install"}
-                onPress={() => decide.mutate({ decision: "install", choices: packageChoices(card, choice, taken) })}
-              />
               <AskButtons
                 primary={
                   <Button
-                    wide
-                    wrap
-                    size="card"
+                    size="ask"
+                    variant="primary"
+                    label={t("agentPackage.install")}
+                    loading={decide.isPending && decide.variables?.decision === "install"}
+                    onPress={() => decide.mutate({ decision: "install", choices: packageChoices(card, choice, taken) })}
+                  />
+                }
+                secondary={
+                  <Button
+                    size="ask"
                     variant="secondary"
                     label={t("agentPackage.review")}
                     onPress={() => sheet.push(<PackageReviewSheet messageId={messageId} card={card} />)}
                   />
                 }
-                secondary={
-                  <Button
-                    wide
-                    wrap
-                    muted
-                    size="card"
-                    variant="ghost"
-                    label={t("agentPackage.decline")}
-                    loading={decide.isPending && decide.variables?.decision === "decline"}
-                    onPress={() => decide.mutate({ decision: "decline" })}
-                  />
-                }
+                title={card.name}
+                more={[{ label: t("agentPackage.decline"), onPress: () => decide.mutate({ decision: "decline" }) }]}
               />
             </Locked>
           ) : null}

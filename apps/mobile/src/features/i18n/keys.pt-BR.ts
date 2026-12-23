@@ -62,7 +62,6 @@ export const featureKeysPtBR = {
   },
   chart: {
     table: "Tabela",
-    item: "Item",
     share: "Parte",
     gone: "Esse gráfico não está mais aberto.",
   },
@@ -337,6 +336,7 @@ export const featureKeysPtBR = {
     waiting: "Recebendo…",
     nothing: "Nada para compartilhar",
     nothingHint: "Abra o que quer mandar e toque em Compartilhar.",
+    noneTakes: "Nenhum agente daqui recebe mensagens suas",
     noAgents: "Nenhum agente ainda",
     noAgentsHint: "Crie um e ele aparece aqui, pronto para receber.",
     createAgent: "Criar agente",
@@ -1580,7 +1580,6 @@ export const featureKeysPtBR = {
     // The chosen day's rows under the month.
     proposalBy: "Proposta do {{name}}",
     proposalBy_female: "Proposta da {{name}}",
-    confirm: "Confirmar",
     due: "prazo",
     allDay: "dia todo",
     until: "até {{time}}",
@@ -1677,10 +1676,6 @@ export const featureKeysPtBR = {
     stopAll_other: "Parar as {{count}} tarefas",
     /** The group over who asked for the task, on its screen. */
     request: "Pedido",
-    /** The system alert before stopping one task from its screen. */
-    stopTitle: "Parar “{{title}}”?",
-    stopBody: "O {{name}} para agora e conta o que já fez na conversa.",
-    stopBody_female: "A {{name}} para agora e conta o que já fez na conversa.",
   },
   // intentional: chats/activity/ui
   homeNow: {
@@ -2062,9 +2057,6 @@ export const featureKeysPtBR = {
       showHow: "Mostrar como",
       name: "Nome",
       stop: "Parar {{name}}",
-      /** The system alert before stopping who uses the phone now. */
-      stopTitle: "Parar {{name}} no {{device}}?",
-      stopText: "O que está rodando nele para agora. Dá para pedir de novo depois.",
       stopped: "{{device}} voltou de {{name}}",
       forget: "Esquecer este celular",
       forgetTitle: "Esquecer {{name}}?",
@@ -2222,10 +2214,7 @@ export const featureKeysPtBR = {
       internet_shared: "Agora os agentes abrem sites pela internet de {{device}}",
       allowOnce: "Permitir uma vez",
       always: "Sempre permitir {{name}}",
-      no: "Não",
       stop: "Parar",
-      /** The system alert before stopping an agent on this person's phone, from the inbox. */
-      stopTitle: "Parar o uso do {{device}}?",
     },
     wait: {
       waiting: "Esperando {{device}}",
@@ -3202,6 +3191,8 @@ export const featureKeysPtBR = {
         colsLeft_other: "Inserir {{count}} colunas à esquerda",
         colsRight_one: "Inserir uma coluna à direita",
         colsRight_other: "Inserir {{count}} colunas à direita",
+        rowsCols: "Linhas e colunas",
+        sort: "Ordenar",
         sortUp: "Classificar de A a Z",
         sortDown: "Classificar de Z a A",
         deleteRows_one: "Excluir a linha",

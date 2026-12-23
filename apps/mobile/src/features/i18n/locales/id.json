@@ -51,7 +51,6 @@
   },
   "chart": {
     "table": "Tabel",
-    "item": "Item",
     "share": "Bagikan",
     "gone": "Grafik ini sudah tidak terbuka."
   },
@@ -303,6 +302,7 @@
     "waiting": "Menerima…",
     "nothing": "Tidak ada yang dibagikan",
     "nothingHint": "Buka yang ingin kamu kirim lalu ketuk Bagikan.",
+    "noneTakes": "Tidak ada agen di sini yang menerima pesan dari Anda",
     "noAgents": "Belum ada agen",
     "noAgentsHint": "Buat satu dan agen itu muncul di sini, siap menerima.",
     "createAgent": "Buat agen"
@@ -1411,7 +1411,6 @@
   },
   "calendar": {
     "proposalBy": "Usulan {{name}}",
-    "confirm": "Konfirmasi",
     "due": "tenggat",
     "allDay": "sepanjang hari",
     "until": "sampai {{time}}",
@@ -1483,9 +1482,7 @@
     "progress": "Kemajuan",
     "allSteps_other": "Lihat semua {{count}} langkah",
     "stopAll_other": "Hentikan semua {{count}} tugas",
-    "request": "Permintaan",
-    "stopTitle": "Hentikan “{{title}}”?",
-    "stopBody": "{{name}} berhenti sekarang dan memberi tahu percakapan apa yang sudah dikerjakan sejauh ini."
+    "request": "Permintaan"
   },
   "homeNow": {
     "working_other": "{{count}} sedang bekerja",
@@ -1862,8 +1859,6 @@
       "showHow": "Tunjukkan caranya",
       "name": "Nama",
       "stop": "Hentikan {{name}}",
-      "stopTitle": "Hentikan {{name}} di {{device}}?",
-      "stopText": "Yang sedang berjalan di sana berhenti sekarang. Kamu bisa meminta lagi nanti.",
       "stopped": "{{device}} sudah dilepas oleh {{name}}",
       "forget": "Lupakan ponsel ini",
       "forgetTitle": "Lupakan {{name}}?",
@@ -2015,9 +2010,7 @@
       "internet_shared": "Agen kini membuka situs web lewat internet {{device}}",
       "allowOnce": "Izinkan sekali",
       "always": "Selalu izinkan {{name}}",
-      "no": "Tidak",
-      "stop": "Hentikan",
-      "stopTitle": "Hentikan penggunaan {{device}}?"
+      "stop": "Hentikan"
     },
     "wait": {
       "waiting": "Menunggu {{device}}",
@@ -2933,6 +2926,8 @@
         "rowsBelow_other": "Sisipkan {{count}} baris di bawah",
         "colsLeft_other": "Sisipkan {{count}} kolom di kiri",
         "colsRight_other": "Sisipkan {{count}} kolom di kanan",
+        "rowsCols": "Baris dan kolom",
+        "sort": "Urutkan",
         "sortUp": "Urutkan A ke Z",
         "sortDown": "Urutkan Z ke A",
         "deleteRows_other": "Hapus {{count}} baris",

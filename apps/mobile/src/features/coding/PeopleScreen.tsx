@@ -16,6 +16,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Face } from "../shared/Face";
+import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useErrorToast, useMeId, useOrgId } from "../shared/hooks";
 import { PushedHeader } from "../shared/parts";
 import { CODING_HREF } from "./logic";
@@ -35,7 +36,8 @@ export function PeopleScreen({ sessionId }: { sessionId: string }) {
   const qc = useQueryClient();
   const dir = useDirectory();
   const failed = useErrorToast();
-  const session = useCodeSession(orgId, sessionId).data;
+  const read = useCodeSession(orgId, sessionId);
+  const session = read.data;
   const members = useChannelMembers(orgId, session?.channelId ?? "", Boolean(session));
   const remove = useMutation({
     mutationFn: (m: { type: "agent" | "person"; id: string }) =>
@@ -62,7 +64,11 @@ export function PeopleScreen({ sessionId }: { sessionId: string }) {
         style={{ backgroundColor: c.grouped }}
         contentContainerStyle={styles.body}
       >
-        {!session || members.isLoading ? (
+        {read.isError && !session ? (
+          <LoadFailed error={read.error} onRetry={() => void read.refetch()} />
+        ) : members.isError && !members.data ? (
+          <LoadFailed error={members.error} onRetry={() => void members.refetch()} />
+        ) : !session || members.isLoading ? (
           <SkeletonList rows={3} />
         ) : (
           <>

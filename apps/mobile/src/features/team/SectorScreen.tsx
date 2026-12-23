@@ -275,7 +275,7 @@ export function SectorScreen({ id }: { id: string }) {
             />
           );
         })}
-        {agents.length === 0 ? <GroupedRow label={t("team.sectors.none")} faint /> : null}
+        {agents.length === 0 ? <GroupedRow label={t("team.sectors.nobody")} faint /> : null}
       </GroupedList>
       {manages ? (
         <>

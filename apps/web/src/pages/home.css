@@ -154,7 +154,8 @@ html:not([data-pointer]) :is(a, button).home-row:focus-visible {
 .wg--fixed .wg__head .home-sec__more {
   margin-right: 0;
   font-size: var(--text-sm);
-  line-height: 20px;
+  /* The title's first line, as tall as its fold button (`.wg__toggle`). */
+  line-height: var(--control-h-sm);
 }
 /* In a fixed tile the rows sit on its 20px inset, under its title. */
 .wg--fixed .home-row {

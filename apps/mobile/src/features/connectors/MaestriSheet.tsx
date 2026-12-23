@@ -82,7 +82,7 @@ function Manage({ link }: { link: MaestriDevices["links"][number] }) {
         disabled={forget.isPending}
         onPress={disconnect}
       />
-      <Button variant="text" label={t("common.cancel")} onPress={sheet.close} />
+      <Button variant="text" wide label={t("common.cancel")} onPress={sheet.close} />
     </>
   );
 }
@@ -175,7 +175,7 @@ function Pair({ devices }: { devices: MaestriDevices }) {
         disabled={!form.canPair}
         onPress={form.submit}
       />
-      <Button variant="text" label={t("common.cancel")} onPress={sheet.close} />
+      <Button variant="text" wide label={t("common.cancel")} onPress={sheet.close} />
     </>
   );
 }

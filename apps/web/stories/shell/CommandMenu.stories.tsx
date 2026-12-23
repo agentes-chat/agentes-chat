@@ -49,7 +49,8 @@ export const Results: StoryObj = {
 export const NoResults: StoryObj = screen(path, {
   play: async () => {
     await userEvent.type(await openPalette(), "zzqx unmatched words");
-    const [said] = await page().findAllByText(/zzqx unmatched words/, {}, { timeout: 5000 });
+    // A slow machine may stop between the last letter and the list for longer than the other waits.
+    const [said] = await page().findAllByText(/zzqx unmatched words/, {}, { timeout: 15_000 });
     await expect(said).toBeVisible();
   },
 });

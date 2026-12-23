@@ -1167,7 +1167,8 @@
      * only at text right inside a row; this catches it however deep the row that squeezes it is (a title beside a bar's
      * buttons, wrapped in a link or an edit-in-place). A name alone, one word of up to 30 letters ("Pesquisador" on an
      * agent's card), on two lines is broken too. A longer word fits no line and wraps, as an address or a code of one
-     * piece does, and Chinese, Japanese, Korean and Thai break between any two letters. A box that hyphenates
+     * piece does (told where it may break, `<wbr>`, it is still one word), and Chinese, Japanese, Korean and Thai break
+     * between any two letters. A box that hyphenates
      * (`hyphens: auto`: a narrow calendar item's title) breaks a long word at its syllables on purpose.
      */
     midword(out) {
@@ -1903,8 +1904,10 @@
           const lines = [];
           const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
           for (let n = walker.nextNode(); n; n = walker.nextNode())
-            if (n.textContent.trim() && !glyph.contains(n) && seen(n.parentElement)) lines.push(...textRects(n));
-          if (lineCount(lines) === 1 && lines.some((t) => sameLine(t, box))) {
+            if (n.textContent.trim() && !glyph.contains(n) && seen(n.parentElement)) lines.push(textRects(n));
+          // A wrapped text beside taller words overlaps them line after line, and would chain into one.
+          const wraps = lines.some((rects) => lineCount(rects) > 1);
+          if (!wraps && lineCount(lines.flat()) === 1 && lines.flat().some((t) => sameLine(t, box))) {
             if (Math.abs((box.top + box.bottom) / 2 - (capsAt(before)?.mid ?? 0)) <= 1) continue;
             caps = probeAt(before, () => glyph.getBoundingClientRect());
             // As for a lead: the probe moved the glyph, so this layout can't be measured this way.
@@ -2292,7 +2295,7 @@
      * (40, 58 and 44 on touch), a wrapped name or description by its extra lines. In a select's list where some options
      * have a description, one without takes theirs. They stand 2 apart, the first
      * `--menu-pad` under the menu's top. Headings, separators, the reactions' row and a face that changes the photo on
-     * top (`MenuFace`, no row) keep their own.
+     * top (`MenuFace`, no row) keep their own. A listbox laid out as a grid is cards to pick from, no menu.
      */
     menuitem(out) {
       const touch = matchMedia("(pointer: coarse)").matches;
@@ -2305,6 +2308,7 @@
       const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
       for (const menu of document.querySelectorAll(MENU)) {
         if (!seen(menu) || menu.parentElement?.closest(MENU)) continue;
+        if (!menu.matches(".ac-menu") && style(menu).display === "grid") continue;
         const items = [...menu.querySelectorAll(ITEM)].filter(
           (el) => seen(el) && !el.closest(OWN) && !el.parentElement.closest(ITEM),
         );
@@ -2468,6 +2472,12 @@
               walk(n);
               continue;
             }
+            // A MediaRow's lead takes its slot, as tall as a face, however small the glyph in it.
+            if (n.matches(".ac-mediarow__face")) {
+              const r = n.getBoundingClientRect();
+              add(r.top, r.bottom);
+              continue;
+            }
             // A plate or a control as tall as the row (its whole row a button) holds the row's content: look inside.
             // So does the line of a row that opens under it (`.ac-foldrow__head`): the row's room is above what the
             // line holds and below what it unfolds.
@@ -2571,7 +2581,8 @@
      * A picture taller than 1.25 lines leading two lines or more (an `.ac-faceline`, a face, a tile, a logo): the first
      * line's capitals start at its top within 1px. A pill on that line (or ending the row on it, `.ac-captail`) doesn't
      * rise: it never starts above the picture's top, and the name centres on it instead (measured in a MediaRow
-     * `--beside`, whose face box holds the picture, as a `--button` row's does).
+     * `--beside`, whose face box holds the picture, as a `--button` row's does). A card's cover, as tall as the card
+     * that clips it, starts at the card's edge: no line starts there.
      */
     captop(out) {
       for (const row of document.body.querySelectorAll("*")) {
@@ -2594,6 +2605,7 @@
         const text = nodes.slice(1).map(wordsOf).find(Boolean);
         if (!text) continue;
         const p = pic.getBoundingClientRect();
+        if (style(row).overflow === "hidden" && p.height >= row.getBoundingClientRect().height - 2) continue;
         if (!row.matches(".ac-faceline") && p.height <= 1.25 * lineHeightOf(text.parentElement) + 0.5) continue;
         const beside = [];
         for (const node of nodes.slice(1)) {
@@ -2603,7 +2615,12 @@
           }
           const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
           for (let n = walker.nextNode(); n; n = walker.nextNode())
-            if (n.textContent.trim() && seen(n.parentElement)) beside.push(...textRects(n));
+            if (n.textContent.trim() && seen(n.parentElement)) {
+              // A line that a box of the row's own hides (a role that wrapped past the name's one line) isn't there.
+              const clip = clipperOf(n.parentElement);
+              const end = clip && row.contains(clip) ? clip.getBoundingClientRect().bottom : Infinity;
+              beside.push(...textRects(n).filter((r) => (r.top + r.bottom) / 2 < end));
+            }
         }
         // Beside it is right of it and level with it: a line under it at the row's width (a MediaRow's facts) is not.
         if (lineCount(beside.filter((t) => t.left >= p.right - 1 && t.top < p.bottom - 1)) < 2) continue;
@@ -3941,10 +3958,15 @@
         }
       }
     },
-    /** Every modal is the kit's dialog (`Dialog`, `DetailsDialog`): one scrim, one inset, one close, one way out. */
+    /**
+     * Every modal is the kit's dialog (`Dialog`, `DetailsDialog`): one scrim, one inset, one close, one way out. A
+     * phone's sheet (`useModalSheet`), flush with the screen's right and bottom edges, is no dialog.
+     */
     dialogshell(out) {
       for (const d of document.querySelectorAll("[role=dialog][aria-modal=true],[role=alertdialog]")) {
         if (!seen(d) || d.matches(".ac-dialog,.ac-details")) continue;
+        const r = d.getBoundingClientRect();
+        if (style(d).position === "fixed" && innerWidth - r.right < 1 && innerHeight - r.bottom < 1) continue;
         out.push({ rule: "dialogshell", node: d, el: sig(d) });
       }
     },

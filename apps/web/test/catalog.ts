@@ -121,8 +121,8 @@ export const openDialogs = () =>
     );
 
 /** Opens the menu of a ⋯ named `label` from the keyboard, as Radix menus open in a test. */
-export async function openMenu(label: string) {
-  const button = screen().getByRole("button", { name: label });
+export async function openMenu(label: string, root: HTMLElement = document.body) {
+  const button = within(root).getByRole("button", { name: label });
   button.focus();
   await act(async () => {
     fireEvent.keyDown(button, { key: "Enter" });

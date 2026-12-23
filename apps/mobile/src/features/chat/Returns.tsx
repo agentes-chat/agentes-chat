@@ -254,6 +254,7 @@ export function ReturnsSheet({
                               when: returnWhen(t, i18n.language, r.at, now),
                             }),
                             action: t("followUps.cancel"),
+                            cancels: true,
                             onConfirm: () => {
                               mark(r.messageId, true);
                               cancel.mutate(

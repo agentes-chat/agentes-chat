@@ -264,7 +264,9 @@ const ActionRow = memo(function ActionRow({ item: it }: { item: ActionItem; lead
       </View>
       {it.code ? (
         <View style={tall || firstLine ? [styles.onLine, { minHeight: line.height }] : null}>
-          <Text style={[styles.mono, { color: c.faint }]}>{it.code}</Text>
+          <Text variant="footnote" style={[styles.mono, { color: c.faint }]}>
+            {it.code}
+          </Text>
         </View>
       ) : null}
       {it.trailing ? (
@@ -790,7 +792,7 @@ const styles = StyleSheet.create({
   // A grouped row's off marks (`GroupedRow`).
   actionOff: { opacity: 0.4 },
   actionText: { flex: 1, minWidth: 0 },
-  mono: { fontFamily: MONO, fontSize: 13 },
+  mono: { fontFamily: MONO },
   headerTitle: { alignItems: Platform.OS === "ios" ? "center" : "flex-start", minWidth: 0 },
   // Android: Material 3's 4 after a drawn title (TopAppBarHorizontalPadding), inside the bar's own 4 at its end.
   titleEnd: { marginRight: 4 },

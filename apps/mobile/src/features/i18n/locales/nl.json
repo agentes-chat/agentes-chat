@@ -52,7 +52,6 @@
   },
   "chart": {
     "table": "Tabel",
-    "item": "Onderdeel",
     "share": "Aandeel",
     "gone": "Deze grafiek is niet meer open."
   },
@@ -311,6 +310,7 @@
     "waiting": "Ontvangen…",
     "nothing": "Niets om te delen",
     "nothingHint": "Open wat je wilt versturen en tik op Delen.",
+    "noneTakes": "Geen agent hier ontvangt berichten van je",
     "noAgents": "Nog geen agents",
     "noAgentsHint": "Maak er een aan en hij verschijnt hier, klaar om te ontvangen.",
     "createAgent": "Agent aanmaken"
@@ -1507,7 +1507,6 @@
   },
   "calendar": {
     "proposalBy": "Voorstel van {{name}}",
-    "confirm": "Bevestigen",
     "due": "deadline",
     "allDay": "hele dag",
     "until": "tot {{time}}",
@@ -1581,9 +1580,7 @@
     "allSteps_other": "Alle {{count}} stappen bekijken",
     "stopAll_one": "De taak stoppen",
     "stopAll_other": "Alle {{count}} taken stoppen",
-    "request": "Verzoek",
-    "stopTitle": "“{{title}}” stoppen?",
-    "stopBody": "{{name}} stopt nu en vertelt in het gesprek wat er tot nu toe is gedaan."
+    "request": "Verzoek"
   },
   "homeNow": {
     "working_one": "{{count}} aan het werk",
@@ -1971,8 +1968,6 @@
       "showHow": "Laat zien hoe",
       "name": "Naam",
       "stop": "{{name}} stoppen",
-      "stopTitle": "{{name}} op {{device}} stoppen?",
-      "stopText": "Wat erop draait, stopt nu. Je kunt het later opnieuw vragen.",
       "stopped": "{{device}} is terug van {{name}}",
       "forget": "Deze telefoon vergeten",
       "forgetTitle": "{{name}} vergeten?",
@@ -2124,9 +2119,7 @@
       "internet_shared": "Agents openen websites nu via het internet van {{device}}",
       "allowOnce": "Eén keer toestaan",
       "always": "{{name}} altijd toestaan",
-      "no": "Nee",
-      "stop": "Stoppen",
-      "stopTitle": "Stoppen met het gebruik van {{device}}?"
+      "stop": "Stoppen"
     },
     "wait": {
       "waiting": "Wachten op {{device}}",
@@ -3071,6 +3064,8 @@
         "colsLeft_other": "{{count}} kolommen links invoegen",
         "colsRight_one": "Een kolom rechts invoegen",
         "colsRight_other": "{{count}} kolommen rechts invoegen",
+        "rowsCols": "Rijen en kolommen",
+        "sort": "Sorteren",
         "sortUp": "Sorteren van A naar Z",
         "sortDown": "Sorteren van Z naar A",
         "deleteRows_one": "De rij verwijderen",

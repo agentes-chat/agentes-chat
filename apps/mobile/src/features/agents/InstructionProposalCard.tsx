@@ -243,7 +243,6 @@ function ChangeBubble({ rows }: { rows: Proposal[] }) {
         foot={
           <AskFoot>
             <AskButtons
-              request
               primary={
                 <Button
                   variant="primary"

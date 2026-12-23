@@ -53,7 +53,6 @@
   },
   "chart": {
     "table": "Tabella",
-    "item": "Voce",
     "share": "Condividi",
     "gone": "Questo grafico non è più aperto."
   },
@@ -319,6 +318,7 @@
     "waiting": "Ricezione…",
     "nothing": "Niente da condividere",
     "nothingHint": "Apri quello che vuoi inviare e tocca Condividi.",
+    "noneTakes": "Nessun agente qui riceve i tuoi messaggi",
     "noAgents": "Ancora nessun agente",
     "noAgentsHint": "Creane uno e comparirà qui, pronto a ricevere.",
     "createAgent": "Crea agente"
@@ -1599,7 +1599,6 @@
   },
   "calendar": {
     "proposalBy": "Proposta di {{name}}",
-    "confirm": "Conferma",
     "due": "scadenza",
     "allDay": "tutto il giorno",
     "until": "fino alle {{time}}",
@@ -1675,9 +1674,7 @@
     "stopAll_one": "Ferma l’attività",
     "stopAll_many": "Ferma le {{count}} attività",
     "stopAll_other": "Ferma le {{count}} attività",
-    "request": "Richiesta",
-    "stopTitle": "Fermare “{{title}}”?",
-    "stopBody": "{{name}} si ferma subito e racconta nella conversazione cosa ha fatto finora."
+    "request": "Richiesta"
   },
   "homeNow": {
     "working_one": "{{count}} al lavoro",
@@ -2076,8 +2073,6 @@
       "showHow": "Mostrami come",
       "name": "Nome",
       "stop": "Ferma {{name}}",
-      "stopTitle": "Fermare {{name}} su {{device}}?",
-      "stopText": "Quello che ci sta girando si ferma ora. Potrai chiederlo di nuovo più tardi.",
       "stopped": "{{device}} è tornato da {{name}}",
       "forget": "Dimentica questo telefono",
       "forgetTitle": "Dimenticare {{name}}?",
@@ -2229,9 +2224,7 @@
       "internet_shared": "Ora gli agenti aprono i siti web tramite la connessione internet di {{device}}",
       "allowOnce": "Consenti una volta",
       "always": "Consenti sempre a {{name}}",
-      "no": "No",
-      "stop": "Ferma",
-      "stopTitle": "Smettere di usare {{device}}?"
+      "stop": "Ferma"
     },
     "wait": {
       "waiting": "In attesa di {{device}}",
@@ -3199,6 +3192,8 @@
         "colsRight_one": "Inserisci una colonna a destra",
         "colsRight_many": "Inserisci {{count}} colonne a destra",
         "colsRight_other": "Inserisci {{count}} colonne a destra",
+        "rowsCols": "Righe e colonne",
+        "sort": "Ordina",
         "sortUp": "Ordina dalla A alla Z",
         "sortDown": "Ordina dalla Z alla A",
         "deleteRows_one": "Elimina la riga",

@@ -1,7 +1,7 @@
 import { THEME_IDS, type ThemeId, themeOf } from "@agenteschat/live/slides";
 import type { TFunction } from "i18next";
-import { Alert, StyleSheet, View } from "react-native";
-import { type IconName, useTheme } from "@/ui";
+import { StyleSheet, View } from "react-native";
+import { confirmAction, type IconName, useTheme } from "@/ui";
 import { pickOne, showActionSheet } from "../../shared/PickerSheet";
 
 /**
@@ -19,10 +19,12 @@ export function chooseSlideAction(
 
 /** Before a slide goes: it goes for everyone in the file (Desfazer brings it back). */
 export function confirmDelete(t: TFunction, n: number, go: () => void) {
-  Alert.alert(t("mobile.live.slides.deleteTitle", { n }), t("mobile.live.slides.deleteText"), [
-    { text: t("mobile.common.cancel"), style: "cancel" },
-    { text: t("live.slides.rail.delete"), style: "destructive", onPress: go },
-  ]);
+  confirmAction({
+    title: t("mobile.live.slides.deleteTitle", { n }),
+    text: t("mobile.live.slides.deleteText"),
+    action: t("live.slides.rail.delete"),
+    onConfirm: go,
+  });
 }
 
 /** "Tema": the six themes, the one in use checked, each with its colors as a small slide. */

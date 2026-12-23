@@ -318,8 +318,7 @@ function WorkspaceActionView({
       primary={
         <Button
           variant="primary"
-          size="card"
-          wide
+          size="ask"
           label={t(actionCardApplyKey(card))}
           disabled={decide.isPending}
           loading={decide.isPending && decide.variables === "apply"}
@@ -329,8 +328,7 @@ function WorkspaceActionView({
       secondary={
         <Button
           variant="secondary"
-          size="card"
-          wide
+          size="ask"
           label={t(mine ? "rightHand.card.dismiss" : "rightHand.card.decline")}
           disabled={decide.isPending}
           onPress={() => act("dismiss")}
