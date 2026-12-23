@@ -46,6 +46,7 @@ import { agentSecrets, secretValue } from "../../runner/secrets";
 import { RelayCount } from "../../runner/streams";
 import {
   BROWSER_LEASE_MS,
+  RECENT_AGENTS_FILE,
   Supervisor,
   type SupervisorOptions,
   WORKER_TASKS_FILE,
@@ -353,6 +354,55 @@ test("with checks in the background, a restored task, agentReady, secret and sho
   await t.sup.close(0);
   expect(checks?.aborted).toBe(true);
 });
+
+test("a runner that starts brings up the workers of the agents that last had a turn, one at a time; none while memory is short", async () => {
+  const home = newHome();
+  const before = setup({}, home);
+  before.sup.boot();
+  before.sup.attach();
+  // A command isn't a turn: only a turn counts, the latest first.
+  for (const [agent, req] of [
+    [ANA, { op: "brain.turn", kind: "claude_code", runId: "run-1", prompt: "hi", agent: ANA }],
+    [BIA, { op: "brain.turn", kind: "claude_code", runId: "run-2", prompt: "hi", agent: BIA }],
+    [ANA, exec(ANA)],
+  ] as [typeof ANA, MachineRequest][]) {
+    const n = before.of(agent.id)[0]?.of("request").length ?? 0;
+    void before.sup.run(req, scope().scope).catch(() => {});
+    await waitFor(() => before.of(agent.id).length === 1);
+    if (n === 0) before.last(agent.id).hello();
+    await requestOn(before.last(agent.id), n + 1);
+  }
+  await before.sup.close(100);
+
+  let free = 0;
+  const short = setup({ memAvailable: () => free }, home);
+  short.sup.boot();
+  await sleep(1300);
+  expect(short.workers).toHaveLength(0);
+  await short.sup.close(100);
+
+  free = 8 * 1024 ** 3;
+  const next = setup({ memAvailable: () => free }, home);
+  next.sup.boot();
+  // Not before the pause: what the computer was asked meanwhile goes first.
+  expect(next.workers).toHaveLength(0);
+  await waitFor(() => next.workers.length === 1, 3000);
+  await sleep(1300);
+  expect(next.workers.map((w) => w.user.id)).toEqual([BIA.id]);
+  next.last(BIA.id).hello();
+  await waitFor(() => next.workers.length === 2, 3000);
+  expect(next.workers.map((w) => w.user.id)).toEqual([BIA.id, ANA.id]);
+  next.last(ANA.id).hello();
+  await waitFor(() => next.logs.filter((l) => /worker up in \d+ms/.test(l)).length === 2);
+  await next.sup.close(100);
+
+  // Last used more than a day ago: left to its next request.
+  writeFileSync(path.join(home, RECENT_AGENTS_FILE), JSON.stringify({ [ANA.id]: Date.now() - 25 * 3600_000 }));
+  const late = setup({ memAvailable: () => free }, home);
+  late.sup.boot();
+  await sleep(1300);
+  expect(late.workers).toHaveLength(0);
+}, 15_000);
 
 test("a worker that can't start fails what waits for it at once, saying why; another agent's still serves", async () => {
   const why =

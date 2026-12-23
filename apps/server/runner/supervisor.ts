@@ -37,6 +37,7 @@ import { backoffDelay } from "./connection";
 import type { DelegatedBridge } from "./delegated-tools";
 import { DESKTOP_USE_OPS } from "./desktop";
 import { SHOW_MS } from "./desktop-browser";
+import { freeMemoryNow, MIN_FREE_BYTES } from "./desktop-session";
 import { NetworkChangingError, RunnerError, toMachineError } from "./errors";
 import { localCloneSlot } from "./git";
 import type { RequestScope } from "./handlers";
@@ -82,6 +83,13 @@ import type { HostedExit } from "./tasks";
  * agent's task.
  */
 export const WORKER_TASKS_FILE = "worker-tasks.json";
+/** `<supervisor home>/recent-agents.json`: when each of the agents that last had a turn had it, the latest last. */
+export const RECENT_AGENTS_FILE = "recent-agents.json";
+/** How many of them get their worker as the runner starts, before anyone writes, and how recent their turn must be. */
+const RECENT_AGENTS_MAX = 8;
+const RECENT_AGENT_MS = 24 * 3600_000;
+/** Before each of those starts: a worker's bind check holds root's event loop, and what waits on it goes first. */
+const RECENT_AGENT_PAUSE_MS = 1000;
 /** How long a worker may take to say hello once started. */
 const WORKER_START_TIMEOUT_MS = 20_000;
 /** How long a crashed worker's last stderr lines get to arrive after its exit. */
@@ -424,6 +432,8 @@ export interface SupervisorOptions {
   locale?: (agentId: string) => string | undefined;
   /** Root's shared git cache (`systemGitCache`); without it a worker's clones get none. */
   gitCache?: (input: { connection: string; repo: string; github: string; uid: number }) => Promise<string | null>;
+  /** Tests: the memory available now (`freeMemoryNow`). */
+  memAvailable?: () => number | null;
   /** Tests: the clock of the browser's lease. */
   now?: () => number;
   /** Tests: how long a click on Browser waits for its worker (`SHOW_MS`). */
@@ -475,6 +485,8 @@ interface Worker {
   /** The `worker.state` line this session last got. */
   state: string;
   startedAt: number;
+  /** When its process started, until its first hello (what the log says it took). */
+  spawnedAt: number | null;
   /** Stops in a row soon after starting (the backoff). */
   attempt: number;
   notBefore: number;
@@ -524,6 +536,8 @@ export class Supervisor {
   private readonly workers = new Map<string, Worker>();
   private network: NetworkConfig;
   private readonly owners = new Map<string, { agentId: string; startedAt: string }>();
+  /** `RECENT_AGENTS_FILE`. */
+  private readonly recent = new Map<string, number>();
   /** `mcp.call` / `mcp.list` in flight → the worker that asked. */
   private readonly calls = new Map<string, Worker>();
   /** Open `browser.handoff`s, for a worker that says hello later. */
@@ -561,13 +575,49 @@ export class Supervisor {
       if (typeof o?.agentId !== "string" || typeof o.startedAt !== "string") continue;
       if (Date.parse(o.startedAt) > cutoff) this.owners.set(taskId, { agentId: o.agentId, startedAt: o.startedAt });
     }
+    for (const [agentId, at] of Object.entries(readJson<Record<string, unknown>>(this.recentFile) ?? {}))
+      if (typeof at === "number") this.recent.set(agentId, at);
   }
 
   private get ownersFile() {
     return path.join(this.opts.home, WORKER_TASKS_FILE);
   }
 
-  /** Starts the workers whose tasks need watching, and the pings. */
+  private get recentFile() {
+    return path.join(this.opts.home, RECENT_AGENTS_FILE);
+  }
+
+  /** The agent has a turn now: the next runner starts its worker ahead (`startRecent`). */
+  private noteRecent(agentId: string) {
+    this.recent.delete(agentId);
+    this.recent.set(agentId, Date.now());
+    for (const oldest of [...this.recent.keys()].slice(0, -RECENT_AGENTS_MAX)) this.recent.delete(oldest);
+    try {
+      writeJson(this.recentFile, Object.fromEntries(this.recent));
+    } catch (err) {
+      this.opts.log(`${RECENT_AGENTS_FILE}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  /**
+   * The workers of the agents that last had a turn, the latest first, one after another: their next turn finds its
+   * worker up instead of waiting for its checks and its start. None while the computer is short of memory.
+   */
+  private async startRecent(users: AgentUser[]) {
+    const { signal } = this.preparing;
+    const since = Date.now() - RECENT_AGENT_MS;
+    for (const [agentId, at] of [...this.recent].reverse()) {
+      const user = users.find((u) => u.id === agentId);
+      if (!user || at < since) continue;
+      await this.prepared?.(agentId);
+      await new Promise((r) => setTimeout(r, RECENT_AGENT_PAUSE_MS));
+      if (this.closed || ((this.opts.memAvailable ?? freeMemoryNow)() ?? 0) < MIN_FREE_BYTES) return;
+      // One that can't start is in the log; its next request tries again.
+      await this.ready(this.entry(user, false), signal).catch(() => {});
+    }
+  }
+
+  /** Starts the workers whose tasks need watching, then the recent agents', and the pings. */
   boot() {
     // Browser ports are guarded for the entire UID range before any worker can bind.
     this.opts.guard?.start();
@@ -582,6 +632,7 @@ export class Supervisor {
       if (this.prepared) void this.prepared(agentId).then(restore);
       else restore();
     }
+    void this.startRecent(users);
     this.pinger = setInterval(() => {
       for (const w of this.workers.values()) this.send(w, { type: "ping", at: Date.now() });
     }, WORKER_PING_MS);
@@ -598,6 +649,7 @@ export class Supervisor {
     let req = clean as MachineRequest;
     if (!req.agent) throw new RunnerError("bad_request", "This request belongs to an agent");
     if (this.closed) throw new RunnerError("dropped", STOPPING);
+    if (req.op === "brain.turn") this.noteRecent(String(req.agent.id));
     const now = this.opts.now ?? Date.now;
     const since = now();
     const cold = BROWSER_SETUP_OPS.has(req.op) && this.workers.get(String(req.agent.id))?.ready !== true;
@@ -666,6 +718,7 @@ export class Supervisor {
   /** Its OS user with the network it has now, its worker up (`AgentWorkers`). */
   async agentReady(agent: AgentScope, signal: AbortSignal): Promise<AgentUser> {
     if (this.closed) throw new RunnerError("dropped", STOPPING);
+    this.noteRecent(agent.id);
     const w = await this.workerFor(agent, "dropped", signal);
     await this.ready(w, signal);
     if (!w.ready) throw new RunnerError("internal", "The agent's worker isn't connected right now. Try again.");
@@ -1188,6 +1241,7 @@ export class Supervisor {
         networkStopTimer: null,
         state: "",
         startedAt: 0,
+        spawnedAt: null,
         attempt: 0,
         notBefore: 0,
         timer: null,
@@ -1269,6 +1323,7 @@ export class Supervisor {
       return;
     }
     w.proc = proc;
+    w.spawnedAt = Date.now();
     w.diskFull = false;
     const tag = `[${w.user.user}]`;
     // A broken pipe ends in the worker's exit, handled below.
@@ -1534,6 +1589,8 @@ export class Supervisor {
   private hello(w: Worker) {
     this.endSession(w, "The agent's worker started over. Try again.");
     w.ready = true;
+    if (w.spawnedAt !== null) this.opts.log(`[${w.user.user}] worker up in ${Date.now() - w.spawnedAt}ms`);
+    w.spawnedAt = null;
     // A new session's stream starts unpaced: its view, if any, says otherwise with its first frame.
     w.browserPaced = false;
     w.state = "";
@@ -2012,7 +2069,9 @@ export function launchWorker(
   containers: (agentId: string) => boolean = () => false,
 ): StartWorker {
   return (user) => {
+    const checkedFrom = Date.now();
     ensureBrowserBindPolicy(user, runner, policy);
+    log?.(`[${user.user}] isolation checked in ${Date.now() - checkedFrom}ms`);
     const problem = rootlessContainers() ? keepContainers(user, containers(user.id)) : null;
     if (problem) log?.(`[${user.user}] containers unavailable: ${problem}`);
     const home = workerHome(base, user);
