@@ -17,6 +17,10 @@ export const PAGE_SCRIPT_LIMITS = {
   waitMs: 10_000,
 } as const;
 
+/** All a script has, as it is told to one that reached for something else. */
+const PAGE_HAS =
+  "open(url), click(name, nth), press(key), scroll(pixels), wait(ms), waitFor(css), text(css), all(css) and url()";
+
 /** What a script asks the page for: the first match's text (the whole page without `css`), or every match. */
 export interface PageQuery {
   css: string | null;
@@ -62,14 +66,27 @@ export type PageScriptOutcome =
 
 /** `page`, built inside the interpreter on the one function the host gives. The agent's code starts on the second line. */
 const wrap = (code: string) =>
-  `export default async function ({ tools, report }) { const ask = async (op, input) => { const { data } = await tools.page({ op, ...input }); if (data.error !== undefined) throw new Error(data.error); return data.value; }; const read = async (css, all) => { let out = all ? [] : ""; for (;;) { const part = await ask("read", { css: css ?? null, all, from: out.length }); if (all) out.push(...part.items); else if (part.text === null) return null; else out += part.text; if (!part.more) return out; } }; const known = Object.freeze({ open: (url) => ask("open", { url }), click: (name, nth = 0) => ask("click", { name, nth }), press: (key) => ask("press", { key }), scroll: (pixels = 800) => ask("scroll", { pixels }), wait: (ms = 500) => ask("wait", { ms }), waitFor: (css, ms = 5000) => ask("waitFor", { css, ms }), text: (css) => read(css, false), all: (css) => read(css, true), url: () => ask("url", {}) }); const page = new Proxy(known, { get(target, key) { if (typeof key !== "string" || key in target || key === "then" || key === "toJSON") return target[key]; throw new TypeError("page has no " + key + ": it has " + Object.keys(target).join(", ")); } }); const out = await (async (page) => {
+  `export default async function ({ tools, report }) { const ask = async (op, input) => { const { data } = await tools.page({ op, ...input }); if (data.error !== undefined) throw new Error(data.error); return data.value; }; const read = async (css, all) => { let out = all ? [] : ""; for (;;) { const part = await ask("read", { css: css ?? null, all, from: out.length }); if (all) out.push(...part.items); else if (part.text === null) return null; else out += part.text; if (!part.more) return out; } }; const known = Object.freeze({ open: (url) => ask("open", { url }), click: (name, nth = 0) => ask("click", { name, nth }), press: (key) => ask("press", { key }), scroll: (pixels = 800) => ask("scroll", { pixels }), wait: (ms = 500) => ask("wait", { ms }), waitFor: (css, ms = 5000) => ask("waitFor", { css, ms }), text: (css) => read(css, false), all: (css) => read(css, true), url: () => ask("url", {}) }); const page = new Proxy(known, { get(target, key) { if (typeof key !== "string" || key in target || key === "then" || key === "toJSON") return target[key]; throw new TypeError("page has no " + key + ": it has ${PAGE_HAS}"); } }); const out = await (async (page) => {
 ${code}
 })(page); const said = typeof out === "string" ? out : JSON.stringify(out ?? null); const cut = said.length > ${PAGE_SCRIPT_LIMITS.returnChars}; return report((cut ? "1" : "0") + said.slice(0, ${PAGE_SCRIPT_LIMITS.returnChars})); }`;
 
-/** An error's place as a line of the agent's own code; none for one thrown inside `page`. */
-const placed = (error: string) =>
-  error.replace(/ \(at (?:[^()]* \()?routine\.js:(\d+)(?::\d+)?\)+/, (_all, line: string) =>
+/**
+ * An error's place as a line of the agent's own code; none for one thrown inside `page`. A name that isn't there
+ * (`document`, `fetch`) comes with what is, so the next script is right.
+ */
+const placed = (error: string) => {
+  const at = error.replace(/ \(at (?:[^()]* \()?routine\.js:(\d+)(?::\d+)?\)+/, (_all, line: string) =>
     Number(line) > 1 ? ` (line ${Number(line) - 1})` : "",
+  );
+  return /^ReferenceError: .* is not defined/.test(at)
+    ? `${at}. A script has no DOM and no network, only \`page\`: ${PAGE_HAS}`
+    : at;
+};
+
+/** A click's name written as a CSS selector, or as another browser tool's: no control is called that. */
+export const looksLikeSelector = (name: string) =>
+  /\[[\w-]+\s*[~^$*|]?=|:(?:has-text|text-is|text|contains|has|nth-[a-z-]+)\(|^[.#][\w-]+$|^[a-z]+[.#][\w-]+$/.test(
+    name,
   );
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");

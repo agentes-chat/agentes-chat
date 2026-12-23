@@ -13,7 +13,7 @@ import {
   screenDigest,
   screenRef,
 } from "./observation";
-import { type PageAnswer, type PageMoves, type PageQuery, runPageScript } from "./script";
+import { looksLikeSelector, type PageAnswer, type PageMoves, type PageQuery, runPageScript } from "./script";
 import { actionCosts, locateOnImage, namedElements, resolveTarget, type TargetCache, type TargetUse } from "./targets";
 
 /**
@@ -272,7 +272,16 @@ export interface StepReport {
     searched?: { lines: number; of: number };
   };
   /** `script`: what it did, and what it returned or how it failed (both the page's words: untrusted). */
-  script?: { opened: string[]; clicks: number; returned?: string; cut?: boolean; error?: string; logs?: string[] };
+  script?: {
+    opened: string[];
+    clicks: number;
+    /** Names it tried to click that nothing on the page ever had. */
+    missed: string[];
+    returned?: string;
+    cut?: boolean;
+    error?: string;
+    logs?: string[];
+  };
   ms: number;
 }
 
@@ -488,7 +497,8 @@ export async function runPlan(deps: PlanDeps, steps: ScreenStep[]): Promise<Plan
     if (!code) throw new Stop("give the script (`code`)");
     const { read, waitFor } = deps.surface;
     if (!read || !waitFor) throw new Stop(`scripts don't run on the ${noun}`);
-    const did = { opened: [] as string[], clicks: 0 };
+    const did = { opened: [] as string[], clicks: 0, missed: [] as string[] };
+    const hit = new Set<string>();
     report.script = did;
     /** Why the plan itself stops here, whatever the script does with the error. */
     let ended: Stop | null = null;
@@ -538,7 +548,18 @@ export async function runPlan(deps: PlanDeps, steps: ScreenStep[]): Promise<Plan
         for (let again = false; ; again = true) {
           const e = await named(name, nth);
           // A carousel's last slide keeps its Next, switched off: nothing left to click there either.
-          if (!e || /\[[^\]]*\bdisabled\b/.test(e.line.slice(e.line.lastIndexOf('"') + 1))) return false;
+          if (!e) {
+            if (looksLikeSelector(name)) {
+              throw new Error(
+                `click takes a control's name as the page shows it, such as "Next", not a selector (${name.slice(0, 80)})`,
+              );
+            }
+            if (nth === 0 && !hit.has(name) && !did.missed.includes(name)) did.missed.push(name);
+            return false;
+          }
+          hit.add(name);
+          did.missed = did.missed.filter((m) => m !== name);
+          if (/\[[^\]]*\bdisabled\b/.test(e.line.slice(e.line.lastIndexOf('"') + 1))) return false;
           await mayClick(e);
           try {
             await run({ do: "click", target: e.ref });

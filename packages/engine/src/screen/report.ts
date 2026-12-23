@@ -52,11 +52,13 @@ function scriptMoves(s: NonNullable<StepReport["script"]>): string {
 
 /** What a script returned, or how it failed: the page's words or the script's own, so it goes with the page. */
 function scriptSaid(s: NonNullable<StepReport["script"]>): string {
+  const missed = s.missed.slice(0, 5).map((name) => JSON.stringify(name.slice(0, 80)));
+  const none = missed.length > 0 ? `\nNo control it could click was named ${missed.join(" or ")}.` : "";
   if (s.returned !== undefined) {
-    return `The script returned:\n${s.returned}${s.cut ? "\n[cut here: return less, or in parts]" : ""}`;
+    return `The script returned:\n${s.returned}${s.cut ? "\n[cut here: return less, or in parts]" : ""}${none}`;
   }
   const logs = s.logs ? `\nIt logged:\n${s.logs.join("\n")}` : "";
-  return `The script failed: ${s.error ?? ""}${logs}`;
+  return `The script failed: ${s.error ?? ""}${logs}${none}`;
 }
 
 /** The key a `press` step presses, and how many times. */

@@ -151,6 +151,34 @@ describe("a script step", () => {
     expect(report.steps[0]?.script?.returned).toBe('[null,"","no such part"]');
   });
 
+  test("one written without knowing `page` is told what it has, so the next one is right", async () => {
+    const c = carousel();
+    const failure = async (code: string) => formatPlanReport(await plan(c.surface, [script(code)])).screen ?? "";
+    for (const code of [
+      "return document.body.innerText",
+      'await fetch("https://x.example")',
+      "return page.evaluate()",
+    ]) {
+      expect(await failure(code)).toContain("click(name, nth), press(key)");
+    }
+    // A selector never passes for a control that isn't there, which would end a loop as if all were read.
+    for (const name of ['button:has-text("more")', 'button[aria-label="Next"]', "#next", "button.next"]) {
+      expect(await failure(`return page.click(${JSON.stringify(name)})`)).toContain("not a selector");
+    }
+    expect(c.clicks()).toBe(0);
+  });
+
+  test("names the controls it never found, and not the one whose end stopped it", async () => {
+    const c = carousel();
+    const report = await plan(c.surface, [
+      script(`await page.click("Próximo"); while (await page.click("Next")); return "read"`),
+    ]);
+    const f = formatPlanReport(report);
+    expect(f.screen).toContain('The script returned:\nread\nNo control it could click was named "Próximo".');
+    // The page may have given the script that name: it stays with the page's words.
+    expect(f.summary).not.toContain("Próximo");
+  });
+
   test("a control that went stale as the page redrew is found again, once", async () => {
     const c = carousel();
     const perform = c.surface.perform;
