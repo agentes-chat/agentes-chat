@@ -190,8 +190,8 @@ export function useVoiceTake(target: VoiceTarget) {
   /** The finger left before the recorder started. */
   const starting = useRef(false);
   const released = useRef(false);
-  /** A pause or a send is stopping the recorder (or uploading what goes with it): a second tap meanwhile would keep
-   * the same stretch twice. */
+  /** A pause or a send is stopping the recorder, joining its files or uploading what goes with it, or going on is
+   * starting it: a second tap meanwhile would keep the same stretch twice, or play a file being joined. */
   const ending = useRef(false);
   const targetRef = useRef(target);
   targetRef.current = target;
@@ -277,7 +277,8 @@ export function useVoiceTake(target: VoiceTarget) {
   /** One file from every stretch; what can't be joined stays as a file of its own. */
   const joined = useCallback(async () => {
     const out: Stretch[] = [];
-    for (const stretch of stretches.current) {
+    const all = stretches.current;
+    for (const stretch of all) {
       const last = out[out.length - 1];
       if (!last) {
         out.push({ ...stretch });
@@ -295,7 +296,8 @@ export function useVoiceTake(target: VoiceTarget) {
         out.push({ ...stretch });
       }
     }
-    stretches.current = out;
+    // Thrown away meanwhile: the next take starts with none of it.
+    if (stretches.current === all) stretches.current = out;
     return out;
   }, []);
 
@@ -303,6 +305,7 @@ export function useVoiceTake(target: VoiceTarget) {
   const held = useCallback(async () => {
     setPhase("paused");
     await joined();
+    if (phaseRef.current !== "paused") return;
     wholeWave();
     progress.value = 0;
     const whole = Math.floor(doneMs.current / 1000);
@@ -328,10 +331,10 @@ export function useVoiceTake(target: VoiceTarget) {
       setPhase("paused");
       try {
         await finishStretch();
+        await held();
       } finally {
         ending.current = false;
       }
-      await held();
     },
     [finishStretch, held, setPhase, stopTimer],
   );
@@ -591,20 +594,44 @@ export function useVoiceTake(target: VoiceTarget) {
     setPhase("locked");
   }, [setPhase]);
 
+  /** Goes on with a paused take, hands free: a new stretch after what it holds. */
   const resume = useCallback(async () => {
-    if (phaseRef.current !== "paused") return;
+    const from = phaseRef.current;
+    if (from !== "paused" || ending.current) return;
+    if (inCall()) {
+      haptics.warning();
+      sayRefusal("call");
+      return;
+    }
+    ending.current = true;
     stopPlayback();
     setListening(false);
+    setSeconds(Math.floor(doneMs.current / 1000));
     setWave(wavePaths(levels.current, width.current, LIVE_WAVE, true));
     setPhase("locked");
-    await record().catch((error: unknown) => {
-      reportError(error, { where: "voice.resume" });
-      setPhase("paused");
-    });
-  }, [setWave, record, setPhase]);
+    try {
+      await record();
+      // Deleted while the recorder was starting (`cancel` found nothing to stop yet): it stops here, not never.
+      if (phaseRef.current !== "locked") {
+        stopTimer();
+        stretchAt.current = 0;
+        const recorder = recorderNow();
+        await recorder.stop();
+        if (recorder.uri) removeFile(recorder.uri);
+        void appAudio();
+      }
+    } catch (error) {
+      if (deviceFailure(error)) reportError(error, { where: "voice.resume" });
+      toast({ title: t("voice.failed"), icon: "x" });
+      void appAudio();
+      if (phaseRef.current === "locked") await held();
+    } finally {
+      ending.current = false;
+    }
+  }, [setWave, record, recorderNow, held, sayRefusal, setPhase, stopTimer, t, toast]);
 
   const listen = useCallback(async () => {
-    if (phaseRef.current !== "paused") return;
+    if (phaseRef.current !== "paused" || ending.current) return;
     haptics.selection();
     if (playingId() === REVIEW_ID) {
       stopPlayback();

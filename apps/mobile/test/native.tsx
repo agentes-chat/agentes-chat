@@ -9,6 +9,7 @@ import { plugin } from "bun";
 import type { ReactNode } from "react";
 import * as React from "../../../packages/ui/node_modules/react";
 import app from "../package.json";
+import { m4a } from "./m4a";
 
 // biome-ignore lint/suspicious/noExplicitAny: a native component takes whatever the app hands it
 type Any = any;
@@ -196,7 +197,7 @@ export function resetPhone() {
     params: {},
   });
   Object.assign(session, { asked: [], answer: null });
-  Object.assign(audio, { log: [], asks: 0, allowed: false, broken: false, ms: 3000 });
+  Object.assign(audio, { log: [], asks: 0, allowed: false, broken: false, on: false, ms: 3000 });
   Object.assign(chatList, { gap: 0, ready: true, moves: [], props: {}, firstEnd: 0 });
   Object.assign(now, { app: "active", focused: true, peeking: false, keyboard: false });
   keyboard.height.set(0);
@@ -1268,9 +1269,9 @@ const unasked = async () => ({ status: "undetermined", granted: false, canAskAga
 /**
  * The microphone and the speaker. `log`, in order: each way the app set its audio session up, and what the recorder and
  * the speaker did. `asks`: how often it asked whether it may record; `allowed`: it may. `broken`: the recorder won't
- * start. A take has recorded `ms` as soon as it runs.
+ * start. `on`: it records now. A take has recorded `ms` as soon as it runs.
  */
-export const audio = { log: [] as unknown[], asks: 0, allowed: false, broken: false, ms: 3000 };
+export const audio = { log: [] as unknown[], asks: 0, allowed: false, broken: false, on: false, ms: 3000 };
 const micAsked = async () => {
   audio.asks++;
   return { ...(await unasked()), granted: audio.allowed };
@@ -1296,13 +1297,13 @@ class AudioRecorder {
   };
   record = () => {
     if (!this.ready) throw new Error("not prepared");
-    this.on = true;
+    this.on = audio.on = true;
     this.uri = `cache/take-${crypto.randomUUID()}.m4a`;
-    files.set(this.uri, "sound");
+    files.set(this.uri, String.fromCharCode(...m4a([3], 1)));
     audio.log.push("records");
   };
   stop = async () => {
-    this.on = false;
+    this.on = audio.on = false;
     this.ready = false;
   };
   release = noop;
@@ -1357,9 +1358,10 @@ class File {
   get size() {
     return files.get(this.uri)?.length ?? 0;
   }
-  write = (text: string) => void files.set(this.uri, String(text));
+  write = (what: string | Uint8Array) =>
+    void files.set(this.uri, typeof what === "string" ? what : String.fromCharCode(...what));
   textSync = () => files.get(this.uri) ?? "";
-  bytes = async () => new TextEncoder().encode(files.get(this.uri));
+  bytes = async () => Uint8Array.from(this.textSync(), (letter) => letter.charCodeAt(0));
   delete = () => void files.delete(this.uri);
   moveSync = (to: File) => {
     files.set(to.uri, this.textSync());
