@@ -8,7 +8,8 @@ import type { ToolContext, ToolDefinition, ToolOutput } from "../tools/types";
 import { hostOf } from "../vault/views";
 import { WEB_FETCH_TOOL, WEB_SEARCH_TOOL } from "../web-tools";
 import { askedBeforeGuest, callAskBehind } from "./asked";
-import { guestHere, outsideMeetingOf } from "./calls";
+import { outsideMeetingOf } from "./calls";
+import { guestHere } from "./seats";
 import { callOfRun } from "./tools";
 
 const { agentQuestions, agentRuns, approvals, browserHandoffs, users } = schema;

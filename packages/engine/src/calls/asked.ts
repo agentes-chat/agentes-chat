@@ -2,7 +2,7 @@ import { and, type Executor, eq, inArray, ne, schema, sql } from "@agenteschat/d
 import { rootMessageId } from "../authority";
 import { caches } from "../cache";
 import { callAskOf } from "../notices";
-import { guestHere, workChannels } from "./calls";
+import { guestHere, workChannels } from "./seats";
 
 const { agentRuns, callMeetings, callParticipants, calls, messages } = schema;
 

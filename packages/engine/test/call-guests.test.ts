@@ -148,7 +148,7 @@ test("anyone in the workspace can be brought into a direct call: they ring, join
   expect((await liveCalls(calls, guest.id, f.org.id)).map((c) => [c.id, c.guest])).toEqual([[callId, true]]);
 
   // The call's changes reach them on their own topic, as they may see it.
-  const update = heard.findLast((e) => e.type === "call.updated") as { call: CallView };
+  const update = heard.filter((e) => e.type === "call.updated").at(-1) as { call: CallView };
   expect(update.call).toMatchObject({ id: callId, guest: true });
 
   // They leave and come back while it is live, and the call is gone for them once it ends.
@@ -300,7 +300,7 @@ test("only the conversation's own people bring others, change its agents and rec
   await expect(startRecording(...me, { captions: true, theme: "light" })).rejects.toMatchObject({
     code: "recording.guest",
   });
-  await expect(stopRecording(...me)).rejects.toMatchObject({ code: "recording.guest" });
+  await expect(stopRecording(...me, crypto.randomUUID())).rejects.toMatchObject({ code: "recording.guest" });
   await expect(removePerson(...me, f.owner.id)).rejects.toMatchObject({ code: "call.remove_forbidden" });
   await expect(mutePerson(...me, f.owner.id)).rejects.toMatchObject({ code: "call.mute_forbidden" });
   await expect(callFor(...me)).rejects.toMatchObject({ code: "call.not_found" });
@@ -657,7 +657,7 @@ test("the recap's tasks for a guest are made with nobody on them: what was agree
   const recap = await insertMessage(f.db, {
     orgId: f.org.id,
     channelId: dm.id,
-    author: { type: "agent", agentId: f.agent.id, runId: null, hop: 0 },
+    author: { type: "agent", agentId: f.agent.id, runId: crypto.randomUUID(), hop: 0 },
     body: "Recap",
     meta: {
       callRecap: {
@@ -677,8 +677,9 @@ test("the recap's tasks for a guest are made with nobody on them: what was agree
     .select({ title: schema.issues.title, userId: schema.issueAssignees.assigneeId })
     .from(schema.issues)
     .leftJoin(schema.issueAssignees, eq(schema.issueAssignees.issueId, schema.issues.id))
-    .where(eq(schema.issues.channelId, dm.id));
-  expect(tasks.toSorted((a, b) => a.title.localeCompare(b.title))).toEqual([
+    .where(eq(schema.issues.channelId, dm.id))
+    .orderBy(schema.issues.title);
+  expect(tasks).toEqual([
     { title: "Send the offer", userId: null },
     { title: "Sign it", userId: f.owner.id },
   ]);

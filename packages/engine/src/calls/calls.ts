@@ -7,7 +7,7 @@ import { readableTitles } from "../artifacts";
 import { audienceError, canTalkTo, speakerOf } from "../audience";
 import { rootMessageId, UUID } from "../authority";
 import { addChannelMember, postRefusal, readableChannelIds, readsOrMayJoin, requireChannelAccess } from "../channels";
-import { dmPeople, noDmRefusal, openPersonAgentDm, peopleDmOf, personAgentDmKey } from "../dms";
+import { dmPeople, noDmRefusal, openPersonAgentDm, peopleDmOf } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { publishChannelEvent, publishListChanged, publishUserEvent } from "../events";
 import type { MachineCaller } from "../machine-hub";
@@ -22,6 +22,7 @@ import { officeGroups } from "./camera";
 import { callControls } from "./control";
 import { openCallRecap } from "./recap";
 import { liveRecordingOf, type RecordingDeps, stopCallRecording } from "./recordings";
+import { isGuest, JOIN_GRACE_MS, present, REJOIN_GRACE_MS } from "./seats";
 import {
   type CallAgentAi,
   type CallEndReason,
@@ -55,16 +56,6 @@ export const IDLE_END_MS = 5 * 60_000;
 export const STALE_END_MS = 30 * 60_000;
 /** The sweep leaves a call with nobody in it this long: its starter is still being added (leaving ends it at once). */
 const EMPTY_GRACE_MS = 30_000;
-/**
- * A call whose last person dropped (the voice service saw them go, they never pressed Leave) stays live this long, so
- * their app can rejoin it. Mirrors `RECONNECT_LIMIT_MS` in `packages/client/src/lib/call-reconnect.ts`.
- */
-export const REJOIN_GRACE_MS = 120_000;
-/**
- * A person handed a join counts as on their way this long; the media server's word that they arrived makes them in.
- * Past it they never arrived (a dropped network, a closed app): no leave will ever come for them, so the sweep says so.
- */
-export const JOIN_GRACE_MS = 60_000;
 /** A join handed this recently may still be connecting: the media server not seeing it yet proves nothing. */
 const CONNECTING_MS = 10_000;
 const CONFIG_TTL_MS = 60_000;
@@ -435,38 +426,10 @@ async function requireMemberHere(deps: Pick<CallsDeps, "db">, userId: string, or
 }
 
 /** Whether this person may be in calls of the workspace at all, whatever the conversation. */
-export async function mayCall(db: Database, userId: string, orgId: string): Promise<boolean> {
+async function mayCall(db: Database, userId: string, orgId: string): Promise<boolean> {
   const membership = await getMembership(db, userId, orgId);
   return membership !== null && !closedRefusal(membership.standing) && can(membership, "post");
 }
-
-/** Whether they were brought into this call from outside its conversation. */
-export async function isGuest(db: Executor, callId: string, userId: string): Promise<boolean> {
-  const [seat] = await db
-    .select({ guest: callParticipants.guest })
-    .from(callParticipants)
-    .where(and(eq(callParticipants.callId, callId), eq(callParticipants.userId, userId)));
-  return seat?.guest === true;
-}
-
-/** The guests who hear the call, or heard it a moment ago and may be back without anyone letting them in. */
-export async function guestsHere(db: Executor, callId: string, now: Date): Promise<{ id: string; name: string }[]> {
-  return db
-    .select({ id: users.id, name: users.name })
-    .from(callParticipants)
-    .innerJoin(users, eq(users.id, callParticipants.userId))
-    .where(
-      and(
-        eq(callParticipants.callId, callId),
-        eq(callParticipants.guest, true),
-        sql`(${present(now, JOIN_GRACE_MS)} or (${callParticipants.state} = 'left' and ${callParticipants.leftAt} > ${new Date(now.getTime() - REJOIN_GRACE_MS).toISOString()}::timestamptz))`,
-      ),
-    );
-}
-
-/** Whether a guest is there: the agents are then told nothing of the conversation, and say nothing of it. */
-export const guestHere = async (db: Executor, callId: string, now: Date) =>
-  (await guestsHere(db, callId, now)).length > 0;
 
 /**
  * Where what this person asks of an agent in the call is worked on: the call's conversation, or for a guest their own
@@ -480,24 +443,6 @@ export async function workChannel(
 ): Promise<string> {
   if (!(await isGuest(deps.db, call.id, userId))) return call.channelId;
   return (await openPersonAgentDm(deps.db, call.orgId, userId, agentId)).id;
-}
-
-/** The conversations the agent's work for this call may be in: the call's own, and each guest's with the agent. */
-export async function workChannels(db: Executor, callId: string, agentId: string): Promise<string[]> {
-  const rows = await db
-    .select({ orgId: calls.orgId, channelId: calls.channelId, guestId: callParticipants.userId })
-    .from(calls)
-    .leftJoin(callParticipants, and(eq(callParticipants.callId, calls.id), eq(callParticipants.guest, true)))
-    .where(eq(calls.id, callId));
-  const [call] = rows;
-  if (!call) return [];
-  const keys = rows.flatMap((r) => (r.guestId ? [personAgentDmKey(r.guestId, agentId)] : []));
-  if (keys.length === 0) return [call.channelId];
-  const dms = await db
-    .select({ id: channels.id })
-    .from(channels)
-    .where(and(eq(channels.orgId, call.orgId), inArray(channels.dmKey, keys)));
-  return [call.channelId, ...dms.map((d) => d.id)];
 }
 
 /**
@@ -858,10 +803,6 @@ export async function callToken(deps: CallsDeps, userId: string, orgId: string, 
   await publishCall(deps, call, "call.updated");
   return joinFor(deps, call, userId);
 }
-
-/** A row that counts as in the call at `now`: connected, or on its way for less than `graceMs`. */
-export const present = (now: Date, graceMs: number) =>
-  sql`(${callParticipants.state} = 'in' or (${callParticipants.state} = 'joining' and ${callParticipants.updatedAt} > ${new Date(now.getTime() - graceMs).toISOString()}::timestamptz))`;
 
 /** People in the call now (their apps connected, or on their way). Agents never count: a call is its people's. */
 async function peopleIn(db: Executor, callId: string, now: Date, graceMs = JOIN_GRACE_MS) {

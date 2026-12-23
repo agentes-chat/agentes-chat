@@ -74,7 +74,6 @@ beforeAll(async () => {
   id.message = ((await posted.json()) as { id: string }).id;
   if (!t.engine.artifacts) throw new Error("no files here");
   const file = await createArtifact(t.engine.artifacts, { type: "person", userId: id.owner }, org.orgId, {
-    kind: "document",
     title: "SECRET file",
     channelId: id.dm,
     content: { kind: "document", markdown: "SECRET lines of a file" },
@@ -248,7 +247,7 @@ test("once it ends the call is gone for them, with its recap, its recording and 
   const recap = await insertMessage(t.db, {
     orgId: org.orgId,
     channelId: id.dm,
-    author: { type: "agent", agentId: org.agentId, runId: null, hop: 0 },
+    author: { type: "agent", agentId: org.agentId, runId: crypto.randomUUID(), hop: 0 },
     body: "SECRET recap of the call",
   });
   await t.db.update(schema.calls).set({ recapMessageId: recap.id }).where(eq(schema.calls.id, id.call));
