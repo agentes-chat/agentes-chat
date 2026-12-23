@@ -1,7 +1,16 @@
 import type { UsageOverview } from "@agenteschat/client";
-import { dateFormat, formatTokensShort } from "@agenteschat/client/lib/format";
-import { dayAxis, niceStep, overviewDays } from "@agenteschat/client/lib/usage-overview";
-import { firstDay, recordDay, splitsDays, type UsageCut, type UsageCuts } from "@agenteschat/client/lib/usage-parts";
+import { formatTokensShort } from "@agenteschat/client/lib/format";
+import { dayAxis, overviewDays } from "@agenteschat/client/lib/usage-overview";
+import {
+  dayMarks,
+  dayName,
+  dayParts,
+  firstDay,
+  recordUse,
+  splitsDays,
+  type UsageCut,
+  type UsageCuts,
+} from "@agenteschat/client/lib/usage-parts";
 import { ChartTip, useChartCursor, useElementSize } from "@agenteschat/ui";
 import {
   type DayPlan,
@@ -86,9 +95,7 @@ export function DayChart({
   const rise = usePlay(900, `${view.period}:${view.account ?? ""}:${drawn}`);
   const lit = usePlay(380, `${cuts.by}:${focus?.cut.key ?? ""}`);
   const ink = dayInk(dark);
-  const max = Math.max(0, ...totals);
-  const step = niceStep(max, 3);
-  const marks = first || !drawn ? [] : [1, 2, 3, 4].map((k) => k * step).filter((n) => n <= max);
+  const marks = first || !drawn ? [] : dayMarks(Math.max(0, ...totals));
   const named = splitsDays(cuts);
   useLayoutEffect(() => {
     if (!drawn) return;
@@ -112,32 +119,16 @@ export function DayChart({
   }, [unit, onUnit]);
 
   // The record: of everything, or of the one alone; with agents, under the face that used that day the most.
-  const own = focus ? focus.cut.days : totals.slice(0, view.days.length);
-  const record = first || !drawn ? -1 : recordDay(own);
-  const best =
-    cuts.by !== "agents" || record < 0 || !named
-      ? null
-      : (focus?.cut ??
-        cuts.shown.reduce<UsageCut | null>((a, c) => ((c.days[record] ?? 0) > (a?.days[record] ?? 0) ? c : a), null));
-  const top = record < 0 ? 0 : dayTop(plan, totals[record] ?? 0);
-  const middle = record < 0 ? 0 : dayMiddle(plan, record);
+  const record = first || !drawn ? null : recordUse(cuts, totals.slice(0, view.days.length), focus?.cut ?? null);
+  const best = record?.best;
+  const top = record ? dayTop(plan, totals[record.at] ?? 0) : 0;
+  const middle = record ? dayMiddle(plan, record.at) : 0;
   const arrived = easeOut((rise - 0.75) * 4);
 
   const hot = cursor.at === null || !drawn ? null : cursor.at;
   const day = hot === null ? undefined : days[hot];
-  const parts =
-    hot === null || !day || day.ahead || !named
-      ? []
-      : [...cuts.shown, ...(cuts.rest ? [cuts.rest] : [])]
-          .map((c) => ({ key: c.key, name: c.name, tokens: c.days[hot] ?? 0 }))
-          .filter((c) => c.tokens > 0)
-          .sort((a, b) => b.tokens - a.tokens)
-          .slice(0, TIP_ROWS);
+  const parts = hot === null || !day || day.ahead ? [] : dayParts(cuts, hot, TIP_ROWS);
   const tokens = (n: number) => formatTokensShort(t, locale, n);
-  const dayName = (date: string) =>
-    dateFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(
-      new Date(`${date}T12:00:00Z`),
-    );
   return (
     <div
       className="uso-days"
@@ -155,14 +146,14 @@ export function DayChart({
               {tokens(n)}
             </span>
           ))}
-          {record >= 0 && hot === null && arrived > 0 && (
+          {record && hot === null && arrived > 0 && (
             <span
               className="uso-days__record"
               data-side={middle > plan.right - RECORD_ROOM ? "start" : undefined}
               style={{ left: middle, top, opacity: arrived }}
             >
               {best && <AgentAvatar agentId={best.key} name={best.name} size="sm" />}
-              <b>{tokens(own[record] ?? 0)}</b>
+              <b>{tokens(record.tokens)}</b>
             </span>
           )}
           {days.map((d, i) => {
@@ -194,7 +185,7 @@ export function DayChart({
                 text: (
                   <span className="uso-tip">
                     <b>
-                      {dayName(day.date)}
+                      {dayName(locale, day.date)}
                       <em>{`${day.ahead ? "~" : ""}${tokens(day.total)}`}</em>
                     </b>
                     {parts.map((p) => (

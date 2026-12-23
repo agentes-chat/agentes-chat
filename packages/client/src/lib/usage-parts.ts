@@ -18,6 +18,7 @@ import {
   limitSegments,
   limitState,
   modelName,
+  niceStep,
   OTHER_MODELS,
   type OverviewSource,
   outlookWords,
@@ -213,6 +214,38 @@ export function compareLine(t: TFunction, locale: string, view: UsageOverview, c
 /** The day that used the most, by its place; -1 with no use. */
 export const recordDay = (days: readonly number[]) =>
   days.reduce((best, n, i) => (n > 0 && n > (days[best] ?? 0) ? i : best), -1);
+
+/** The record day of the period, or of one part alone, and who used it the most: agents alone have a face to show. */
+export function recordUse(cuts: UsageCuts, totals: readonly number[], cut: UsageCut | null) {
+  const own = cut && splitsDays(cuts) ? cut.days : totals;
+  const at = recordDay(own);
+  if (at < 0) return null;
+  const best =
+    cuts.by !== "agents" || !splitsDays(cuts)
+      ? null
+      : (cut ?? cuts.shown.reduce<UsageCut | null>((a, c) => ((c.days[at] ?? 0) > (a?.days[at] ?? 0) ? c : a), null));
+  return { at, tokens: own[at] ?? 0, best };
+}
+
+/** The round numbers the chart is read by, up to the tallest day. */
+export function dayMarks(max: number) {
+  const step = niceStep(max, 3);
+  return [1, 2, 3, 4].map((k) => k * step).filter((n) => n <= max);
+}
+
+/** "qua., 10 de dez.": a day as a reading of the chart names it. */
+export const dayName = (locale: string, date: string) =>
+  dateFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(noon(date));
+
+/** Who used the day in place `i`, the biggest first, as many as `most`; none where the server doesn't split its days. */
+export function dayParts(cuts: UsageCuts, i: number, most: number) {
+  if (!splitsDays(cuts)) return [];
+  return [...cuts.shown, ...(cuts.rest ? [cuts.rest] : [])]
+    .map((c) => ({ key: c.key, name: c.name, tokens: c.days[i] ?? 0 }))
+    .filter((c) => c.tokens > 0)
+    .sort((a, b) => b.tokens - a.tokens)
+    .slice(0, most);
+}
 
 /** The answers given from midnight to 7. */
 const NIGHT_HOURS = 7;
