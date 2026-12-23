@@ -94,16 +94,18 @@ export async function browsersForRun(db: Database, ctx: Run, deviceId?: string, 
   return rows;
 }
 
+export type RunBrowser = Awaited<ReturnType<typeof browsersForRun>>[number];
+
 const gone = () => new ConflictError("This browser request is no longer active");
 
 /** Rechecked when offering the action and again after any local permission prompt. */
-async function permit(deps: BrowserLinkDeps, call: Call) {
-  const [[target]] = await Promise.all([
+async function permit(deps: BrowserLinkDeps, call: Call, device: BrowserDeviceRow) {
+  const [[target], browser] = await Promise.all([
     browsersForRun(deps.db, call, call.deviceId),
+    pairedBrowser(deps.db, device),
     assertCanWork(deps.db, call.orgId, call.agentId),
   ]);
   if (!target || target.device.paused) throw gone();
-  const browser = await pairedBrowser(deps.db, target.device);
   if (!browser.agents.some((a) => a.id === call.agentId)) throw new ForbiddenError();
   const command = box(deps.secret, call).open<Request>("request", call.command);
   const { domains, agentName } = target;
@@ -170,15 +172,19 @@ const signalDevice = ({ pubsub }: BrowserDeviceDeps, deviceId: string, type: "ca
 
 const expired = { ok: false, text: "This browser action stopped or expired. Check the tab before trying it again." };
 
-/** Work for a person's browser, answered. Any number at once, from one agent or several (ADR 0335 §7). */
+/**
+ * Work for a person's browser, answered. Any number at once, from one agent or several (ADR 0335 §7). `found`: the
+ * browser as the caller just read it for this run. The extension's own request checks it all again before it gets it.
+ */
 export async function callPersonalBrowser(
   deps: BrowserLinkDeps,
   ctx: Run & { signal?: AbortSignal },
   deviceId: string,
   command: Request,
+  found?: RunBrowser,
 ): Promise<BrowserAnswer> {
   if (ctx.signal?.aborted) return expired;
-  const [target] = await browsersForRun(deps.db, ctx, deviceId);
+  const target = found ?? (await browsersForRun(deps.db, ctx, deviceId))[0];
   if (!target) return { ok: false, text: "This browser isn't shared with you here." };
   if (target.device.paused || !browserDeviceView(target.device, []).online)
     return { ok: false, text: "The person's browser is paused or offline. Ask them to reconnect or resume it." };
@@ -299,7 +305,7 @@ export async function pollPersonalBrowser(
       taken.map(async (call): Promise<BrowserOffer | null> => {
         try {
           const { id, agentId, expiresAt } = call;
-          return { id, agentId, expiresAt: expiresAt.getTime(), ...(await permit(deps, call)) };
+          return { id, agentId, expiresAt: expiresAt.getTime(), ...(await permit(deps, call, live)) };
         } catch {
           await db.delete(calls).where(and(eq(calls.orgId, device.orgId), eq(calls.id, call.id)));
           void signalDevice(deps, live.id, "answer", call.id);
@@ -323,7 +329,7 @@ export async function beginBrowserAction(deps: BrowserLinkDeps, device: BrowserD
     .from(calls)
     .where(and(forDevice(device), eq(calls.id, id), inArray(calls.state, ["offered", "started"])));
   if (!call) throw gone();
-  const { domains, command } = await permit(deps, call);
+  const { domains, command } = await permit(deps, call, device);
   if (command.action === "plan") return { domains };
   const [started] = await deps.db
     .update(calls)
@@ -354,7 +360,7 @@ export async function answerBrowserAction(
   const pictures = plan ? plan.steps.some((s) => s.action === "screenshot") : command.action === "screenshot";
   if (answer.image !== undefined && (!answer.ok || !pictures)) throw new ValidationError("Unexpected image");
   if (answer.text.length > DEVICE_LIMITS.text) throw new ValidationError("The answer is too long");
-  if (answer.ok) await permit(deps, call);
+  if (answer.ok) await permit(deps, call, device);
   const [done] = await deps.db
     .update(calls)
     .set({ state: "done", reply: crypt.seal("reply", answer) })

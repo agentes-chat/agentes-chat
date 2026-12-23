@@ -14,7 +14,7 @@ import {
   runSteps,
 } from "@agenteschat/adapters/browser-device";
 import { ownerApprovers } from "../personal-use";
-import type { ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
+import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
 import { browsersForRun, callPersonalBrowser } from "./device-link";
 import { steppedDriver } from "./device-plan";
@@ -64,8 +64,13 @@ export function createPersonalBrowserToolSource(options: { pubsub: PubSub; secre
   return {
     name: "personal-browser",
     async tools(ctx) {
-      const [first] = await browsersForRun(ctx.db, ctx);
+      const found = await browsersForRun(ctx.db, ctx);
+      const foundAt = Date.now();
+      const [first] = found;
       if (!first) return [];
+      /** The gateway lists an agent's tools right before each call: what was read for it a moment ago still holds. */
+      const browsers = (call: ToolContext) =>
+        call.runId === ctx.runId && Date.now() - foundAt < 2_000 ? found : browsersForRun(call.db, call);
       const ownerUserId = first.device.ownerUserId;
       const tool: ToolDefinition = {
         name: PERSONAL_BROWSER,
@@ -112,7 +117,7 @@ export function createPersonalBrowserToolSource(options: { pubsub: PubSub; secre
             : { title: "Use your browser", detail: JSON.stringify(input.steps ?? input) },
         approvers: (_, call, requestedBy) => ownerApprovers(call.db, call.orgId, ownerUserId, requestedBy, true),
         async execute(input, call): Promise<ToolOutput> {
-          const available = (await browsersForRun(call.db, call)).filter((r) => r.device.ownerUserId === ownerUserId);
+          const available = (await browsers(call)).filter((r) => r.device.ownerUserId === ownerUserId);
           if (!available.length) return { isError: true, content: "No personal browser is available here." };
           const choices = async () => {
             const devices = available.map(async ({ device }) => {
@@ -144,7 +149,7 @@ export function createPersonalBrowserToolSource(options: { pubsub: PubSub; secre
             ...(decided ? { resume: decided.id } : {}),
           };
           const send = (command: Parameters<typeof callPersonalBrowser>[3]) =>
-            callPersonalBrowser({ db: call.db, ...options }, call, picked.device.id, command);
+            callPersonalBrowser({ db: call.db, ...options }, call, picked.device.id, command, picked);
           const plans = picked.device.protocol >= BROWSER_PROTOCOL;
           const alone = !plans && plan.steps.length === 1 && plan.steps[0] && browserCommand(plan.steps[0]);
           const answer = await (plans || alone
