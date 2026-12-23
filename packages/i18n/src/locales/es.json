@@ -18496,13 +18496,16 @@
       "personNotHere": "Solo las personas de esta conversación entran en su llamada. Llama a cualquier otra persona desde un canal que compartan.",
       "personNotMember": "{{personName}} no está en este canal, y solo quien lo creó o un admin puede añadir personas. Pide a una de ellas que añada a {{personName}} primero.",
       "personSelf": "Ya estás en esta llamada.",
+      "personMayNot": "{{name}} no puede entrar en llamadas en este espacio.",
+      "guestInvite": "Solo las personas de la conversación directa pueden traer a otras o cambiar sus agentes.",
       "notIn": "Únete a la llamada antes de grabarla.",
       "recording": {
         "forbidden": "Tu rol no puede grabar llamadas. Un admin puede permitirlo en Roles.",
         "busy": "No se puede empezar a grabar ahora: se están grabando demasiadas llamadas. Vuelve a intentarlo en unos minutos.",
         "storageUnsupported": "Grabar necesita un almacenamiento de archivos que acepte subidas directas. Un admin puede cambiarlo en Configuración, Almacenamiento.",
         "storageFull": "No queda espacio en los archivos de este workspace para una grabación. Libera espacio en el Drive.",
-        "off": "La grabación de llamadas no está activada aquí."
+        "off": "La grabación de llamadas no está activada aquí.",
+        "guest": "Solo las personas de la conversación directa pueden grabar esta llamada."
       }
     },
     "meeting": {
@@ -27840,6 +27843,8 @@
       "failed": "No pude terminar eso. Pídemelo de nuevo en un momento.",
       "noAi": "Ahora mismo no tengo una IA con la que trabajar, así que todavía no puedo hacerlo. El chat muestra qué falta.",
       "inTurn": "Primero termino otra cosa. Hago esto justo después.",
+      "inChat": "La respuesta está en el chat.",
+      "askInChat": "Dejé una pregunta en el chat.",
       "wait": {
         "plan": "Mi plan llegó a su límite. Lo haré en cuanto se renueve.",
         "planAt": "Mi plan llegó a su límite. Lo haré {{when}}, cuando se renueve.",

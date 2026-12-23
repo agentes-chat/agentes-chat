@@ -43757,6 +43757,12 @@
   "errors.call.personSelf": {
     "value": "You're in this call already."
   },
+  "errors.call.personMayNot": {
+    "value": "{{name}} can't join calls in this workspace."
+  },
+  "errors.call.guestInvite": {
+    "value": "Only people in the direct conversation can bring others or change its agents."
+  },
   "errors.call.notIn": {
     "value": "Join the call first to record it."
   },
@@ -43774,6 +43780,9 @@
   },
   "errors.call.recording.off": {
     "value": "Call recording isn't turned on here."
+  },
+  "errors.call.recording.guest": {
+    "value": "Only people in the direct conversation can record this call."
   },
   "errors.meeting.forbidden": {
     "value": "Your role can't send Lodi to outside meetings. An admin can allow it in Roles."
@@ -66002,6 +66011,12 @@
   },
   "call.spoken.inTurn": {
     "value": "I'm finishing something else first. I'll do this right after."
+  },
+  "call.spoken.inChat": {
+    "value": "The answer is in the chat."
+  },
+  "call.spoken.askInChat": {
+    "value": "I left a question in the chat."
   },
   "call.spoken.wait.plan": {
     "value": "My plan is at its limit. I'll do this as soon as it resets."

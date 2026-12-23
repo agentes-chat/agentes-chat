@@ -19206,13 +19206,16 @@
       "personNotHere": "Do rozmowy dołączają tylko osoby z tej konwersacji. Do innych dzwoń z kanału, który z nimi dzielisz.",
       "personNotMember": "{{personName}} nie należy do tego kanału, a osoby może dodawać tylko jego twórca lub admin. Poproś jedno z nich, aby najpierw dodało {{personName}}.",
       "personSelf": "Już uczestniczysz w tej rozmowie.",
+      "personMayNot": "{{name}} nie może dołączać do rozmów w tej przestrzeni.",
+      "guestInvite": "Tylko osoby z rozmowy bezpośredniej mogą zapraszać innych lub zmieniać jej agentów.",
       "notIn": "Najpierw dołącz do rozmowy, żeby ją nagrać.",
       "recording": {
         "forbidden": "Twoja rola nie może nagrywać rozmów. Admin może na to pozwolić w sekcji Role.",
         "busy": "Nie można teraz zacząć nagrywania: nagrywanych jest zbyt wiele rozmów. Spróbuj ponownie za kilka minut.",
         "storageUnsupported": "Nagrywanie wymaga miejsca na pliki, które przyjmuje bezpośrednie przesyłanie. Admin może to zmienić w Ustawienia, Miejsce na dane.",
         "storageFull": "W plikach tego workspace nie ma już miejsca na nagranie. Zwolnij trochę miejsca w Drive.",
-        "off": "Nagrywanie rozmów nie jest tu włączone."
+        "off": "Nagrywanie rozmów nie jest tu włączone.",
+        "guest": "Tylko osoby z rozmowy bezpośredniej mogą nagrywać to połączenie."
       }
     },
     "meeting": {
@@ -28738,6 +28741,8 @@
       "failed": "Nie udało mi się tego dokończyć. Poproś mnie jeszcze raz za chwilę.",
       "noAi": "Nie mam teraz AI, z którą mogę pracować, więc jeszcze tego nie zrobię. Czat pokazuje, czego brakuje.",
       "inTurn": "Najpierw kończę coś innego. To zrobię zaraz potem.",
+      "inChat": "Odpowiedź jest na czacie.",
+      "askInChat": "Na czacie czeka moje pytanie.",
       "wait": {
         "plan": "Mój plan osiągnął limit. Zrobię to, gdy tylko się odnowi.",
         "planAt": "Mój plan osiągnął limit. Odnowienie: {{when}}, wtedy to zrobię.",

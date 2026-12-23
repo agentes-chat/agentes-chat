@@ -19182,6 +19182,8 @@ export const en = {
       personNotMember:
         "{{personName}} isn't in this channel, and only its creator or an admin can add people. Ask one of them to add {{personName}} first.",
       personSelf: "You're in this call already.",
+      personMayNot: "{{name}} can't join calls in this workspace.",
+      guestInvite: "Only people in the direct conversation can bring others or change its agents.",
       notIn: "Join the call first to record it.",
       /** Refusals of Record. */
       recording: {
@@ -19191,6 +19193,7 @@ export const en = {
           "Recording needs file storage that takes direct uploads. An admin can change it in Settings, Storage.",
         storageFull: "There's no room left in this workspace's files for a recording. Free some space in the Drive.",
         off: "Call recording isn't turned on here.",
+        guest: "Only people in the direct conversation can record this call.",
       },
     },
     /** Sending Lodi to a meeting held elsewhere (Google Meet, Teams). */
@@ -29524,6 +29527,9 @@ export const en = {
       noAi: "I have no AI to work with right now, so I can't do this yet. The chat shows what's missing.",
       /** Another person's ask in the same call is under way: this one starts when that ends. */
       inTurn: "I'm finishing something else first. I'll do this right after.",
+      /** Someone who can't read this conversation hears the call: the answer, or its question, isn't said to them. */
+      inChat: "The answer is in the chat.",
+      askInChat: "I left a question in the chat.",
       /**
        * Its work can't go on for now, and goes on by itself later. {{when}}: "at 3:00 PM", "Friday at 3:00 PM", "on
        * January 1", "in 2 hours".

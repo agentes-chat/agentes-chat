@@ -17975,13 +17975,16 @@
       "personNotHere": "Nur die Personen dieser Unterhaltung nehmen an ihrem Anruf teil. Ruf alle anderen aus einem gemeinsamen Kanal an.",
       "personNotMember": "{{personName}} ist nicht in diesem Kanal, und nur seine Ersteller oder ein Admin können Personen hinzufügen. Bitte eine dieser Personen, {{personName}} zuerst hinzuzufügen.",
       "personSelf": "Du bist schon in diesem Anruf.",
+      "personMayNot": "{{name}} kann in diesem Workspace nicht an Anrufen teilnehmen.",
+      "guestInvite": "Nur die Personen der direkten Unterhaltung können andere dazuholen oder ihre Agenten ändern.",
       "notIn": "Tritt zuerst dem Anruf bei, um ihn aufzuzeichnen.",
       "recording": {
         "forbidden": "Deine Rolle darf keine Anrufe aufzeichnen. Ein Admin kann es unter Rollen erlauben.",
         "busy": "Die Aufzeichnung kann gerade nicht starten: Zu viele Anrufe werden aufgezeichnet. Versuch es in ein paar Minuten noch einmal.",
         "storageUnsupported": "Zum Aufzeichnen braucht es einen Dateispeicher, der direkte Uploads annimmt. Ein Admin kann das unter Einstellungen, Speicher ändern.",
         "storageFull": "In den Dateien dieses Workspace ist kein Platz mehr für eine Aufzeichnung. Mach im Drive etwas Platz frei.",
-        "off": "Die Aufzeichnung von Anrufen ist hier nicht eingeschaltet."
+        "off": "Die Aufzeichnung von Anrufen ist hier nicht eingeschaltet.",
+        "guest": "Nur die Personen der direkten Unterhaltung können diesen Anruf aufzeichnen."
       }
     },
     "meeting": {
@@ -27147,6 +27150,8 @@
       "failed": "Das konnte ich nicht fertigstellen. Frag mich gleich noch einmal.",
       "noAi": "Ich habe gerade keine KI, mit der ich arbeiten kann, deshalb geht das noch nicht. Der Chat zeigt, was fehlt.",
       "inTurn": "Ich mache erst noch etwas anderes fertig. Das hier kommt direkt danach.",
+      "inChat": "Die Antwort steht im Chat.",
+      "askInChat": "Ich habe eine Frage im Chat hinterlassen.",
       "wait": {
         "plan": "Mein Abo hat sein Limit erreicht. Ich mache das, sobald es sich zurücksetzt.",
         "planAt": "Mein Abo hat sein Limit erreicht. Ich mache das {{when}}, wenn es sich zurücksetzt.",

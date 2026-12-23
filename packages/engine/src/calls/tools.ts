@@ -27,6 +27,7 @@ import {
   setScreenBy,
 } from "./calls";
 import { callControls, requireInCallWith } from "./control";
+import { tellNow } from "./now";
 import { callChannel, callTranscript, markedLine } from "./recap";
 
 const { agents, agentRuns, calls, callParticipants } = schema;
@@ -107,6 +108,10 @@ async function liveCallOf(
   return live ?? null;
 }
 
+/** The call a run may act in: its conversation's, or the one its work was asked in (a guest's, in their own conversation). */
+const callAt = async (ctx: ToolContext) =>
+  (await liveCallOf(ctx.db, ctx.orgId, ctx.agentId, { channelId: ctx.channelId })) ?? (await askedCallOf(ctx.db, ctx));
+
 /** Whether the agent is in a live call now, in any conversation. */
 export const agentInCall = async (db: Executor, orgId: string, agentId: string) =>
   (await liveCallOf(db, orgId, agentId)) !== null;
@@ -182,11 +187,11 @@ export async function somethingToShow(
  * The page already open on a screen that just went up, for the agent's spoken answers: opened before the call, or by a
  * person, no work of the agent's for the call says it (`callPage`).
  */
-async function tellOpenPage(deps: Pick<CallsDeps, "hub" | "voice">, at: CallScreenAt, callId: string) {
+async function tellOpenPage(deps: Pick<CallsDeps, "db" | "hub" | "voice">, at: CallScreenAt, callId: string) {
   if (!deps.hub || !(await agentUsesScreen(at.db, at.orgId, at.agentId))) return;
   const desktop = await desktopOf(deps.hub, at);
   const page = desktop && (await agentBrowserPage(deps.hub, desktop.machineId, desktop.scope));
-  if (page) await deps.voice.agentNow(at.orgId, callId, at.agentId, { page });
+  if (page) await tellNow(deps, { ...at, callId }, null, { page });
 }
 
 /**
@@ -325,7 +330,7 @@ export async function callScreenIdle(
   shownRuns.delete(input.runId);
   const live = await liveCallOf(deps.db, input.orgId, input.agentId, { id: input.callId });
   if (live?.screenBy !== "work" || (await callControls(deps.db, live.id)).has(input.agentId)) return;
-  if (await otherWork(deps.db, { ...input, channelId: live.channelId })) return;
+  if (await otherWork(deps.db, input, true)) return;
   await deps.voice.shareAgent(input.orgId, input.callId, input.agentId, false);
   await setScreenBy(deps.db, input.callId, input.agentId, null);
 }
@@ -440,7 +445,7 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
     describe: (input) => ({ title: input.show === false ? "Stop sharing screen" : "Share screen" }),
     async execute(input, ctx) {
       const show = input.show !== false;
-      const live = await liveCallOf(ctx.db, ctx.orgId, ctx.agentId, { channelId: ctx.channelId });
+      const live = await callAt(ctx);
       if (!live) return { content: "You aren't in a call in this conversation now.", isError: true };
       if (!show && (await callControls(ctx.db, live.id)).has(ctx.agentId)) return SCREEN_CONTROLLED;
       const again = input.asked_again === true;
@@ -483,7 +488,7 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
     },
     describe: (input) => ({ title: `Invite ${String(input.name ?? "")} to the call` }),
     async execute(input, ctx) {
-      const live = await liveCallOf(ctx.db, ctx.orgId, ctx.agentId, { channelId: ctx.channelId });
+      const live = await callAt(ctx);
       if (!live) return { content: "You aren't in a call in this conversation now.", isError: true };
       const userId = await typedPersonBehindCall(ctx);
       if (!userId) return { content: "Nobody asked for this in the call, so nobody was called.", isError: true };
@@ -507,7 +512,7 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
   return {
     name: "call-voice",
     async tools(ctx) {
-      const live = await liveCallOf(ctx.db, ctx.orgId, ctx.agentId, { channelId: ctx.channelId });
+      const live = await callAt(ctx);
       // In an outside meeting neither its voice nor its computer's screen is the workspace's to change.
       if (!live || (await outsideMeetingOf(ctx.db, { id: live.id, orgId: ctx.orgId }))) return [];
       return (await typedPersonBehindCall(ctx)) ? [tool, share, invite] : [tool, share];

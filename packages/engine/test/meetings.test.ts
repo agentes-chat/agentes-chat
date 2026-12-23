@@ -630,6 +630,7 @@ test("outside it is always the original Lodi, with the sender's words and files 
       voiceHint: "masculine",
       takenVoiceIds: [],
       look: "calm",
+      pace: "normal",
       locale: expect.any(String),
       outside: true,
     },

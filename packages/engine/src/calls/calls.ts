@@ -478,22 +478,38 @@ export async function workChannel(
 }
 
 /** The conversations the agent's work for this call may be in: the call's own, and each guest's with the agent. */
-export async function workChannels(
-  db: Executor,
-  call: Pick<CallRow, "id" | "orgId" | "channelId">,
-  agentId: string,
-): Promise<string[]> {
-  const guests = await db
-    .select({ userId: callParticipants.userId })
-    .from(callParticipants)
-    .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.guest, true)));
-  const keys = guests.flatMap((g) => (g.userId ? [personAgentDmKey(g.userId, agentId)] : []));
+export async function workChannels(db: Executor, callId: string, agentId: string): Promise<string[]> {
+  const rows = await db
+    .select({ orgId: calls.orgId, channelId: calls.channelId, guestId: callParticipants.userId })
+    .from(calls)
+    .leftJoin(callParticipants, and(eq(callParticipants.callId, calls.id), eq(callParticipants.guest, true)))
+    .where(eq(calls.id, callId));
+  const [call] = rows;
+  if (!call) return [];
+  const keys = rows.flatMap((r) => (r.guestId ? [personAgentDmKey(r.guestId, agentId)] : []));
   if (keys.length === 0) return [call.channelId];
   const dms = await db
     .select({ id: channels.id })
     .from(channels)
     .where(and(eq(channels.orgId, call.orgId), inArray(channels.dmKey, keys)));
   return [call.channelId, ...dms.map((d) => d.id)];
+}
+
+/**
+ * Why a guest can't ask anything of this agent, null when they may: the rules of writing to it in a direct conversation,
+ * where their work runs. Null for anyone else in the call.
+ */
+export async function guestRefusal(
+  db: Database,
+  call: Pick<CallRow, "id" | "orgId">,
+  agent: typeof agents.$inferSelect,
+  userId: string,
+): Promise<ForbiddenError | null> {
+  if (!(await isGuest(db, call.id, userId))) return null;
+  const membership = await getMembership(db, userId, call.orgId);
+  if (!membership) return new ForbiddenError();
+  if (!canTalkTo(agent, userId, speakerOf(membership))) return audienceError(db, agent, userId);
+  return noDmRefusal(membership, agent);
 }
 
 export async function getCall(deps: Pick<CallsDeps, "db">, userId: string, orgId: string, callId: string) {
@@ -1292,7 +1308,8 @@ export async function inviteAgent(deps: CallsDeps, userId: string, orgId: string
 /**
  * Rings a person into the call, on every device of theirs: the same ring as a DM's. Only someone who may be in the
  * conversation: in a channel, who reads it, or whom the caller may add to it (added first). In a DM, its own people, and
- * anyone else of the workspace as a guest of the live call, who gets nothing of the conversation. Someone in the call already is left as they are; someone who declined or missed it is rung again.
+ * anyone else of the workspace as a guest of the live call, who gets nothing of the conversation. Someone in the call
+ * already is left as they are; someone who declined or missed it is rung again.
  */
 export async function invitePerson(deps: CallsDeps, userId: string, orgId: string, callId: string, personId: string) {
   const { call, channel } = await requireMemberHere(deps, userId, orgId, callId);
