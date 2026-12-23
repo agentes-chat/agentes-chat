@@ -40,6 +40,12 @@ frameClock.watchStill((still) => {
   holdAuras(still);
 });
 
+/** The same for what only decorates (the skies): still while a list moves too, as idle faces are. */
+export const idleStill = makeMutable(false);
+frameClock.watchIdle((held) => {
+  idleStill.value = held;
+});
+
 /**
  * Living faces wake this long after the launch has left and the JS thread had a moment (`afterLaunch`): the first
  * screens draw them still, and the launch's own work (the first data, the first rows) has the thread to itself.

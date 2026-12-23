@@ -14,7 +14,7 @@ import {
   TAB_BADGE,
   tabBadge,
 } from "../src/lib/nav";
-import { coverTransform, PARALLAX, progress } from "../src/lib/parallax";
+import { coverGone, coverTransform, PARALLAX, progress } from "../src/lib/parallax";
 import { ICONS } from "../src/ui/icons.data";
 import { appColors } from "../src/ui/palette";
 import { parseTabGlyphKey, TAB_GLYPHS, tabGlyphKey, tabGlyphSvg } from "../src/ui/tabGlyphs";
@@ -129,6 +129,17 @@ describe("cover parallax", () => {
     const top = h / 2 - (h / 2) * t.scale + t.translateY;
     expect(bottom).toBeCloseTo(h, 6);
     expect(top).toBeCloseTo(-pull, 6);
+  });
+
+  test("the cover is gone once its last line has left by the top, later than the content's", () => {
+    expect(coverGone(0, 300)).toBe(false);
+    expect(coverGone(-80, 300)).toBe(false);
+    expect(coverGone(300, 300)).toBe(false);
+    expect(coverGone(449, 300)).toBe(false);
+    expect(coverGone(450, 300)).toBe(true);
+    expect(coverGone(5000, 300)).toBe(true);
+    // Not measured yet: nothing is gone.
+    expect(coverGone(500, 0)).toBe(false);
   });
 
   test("no size or a bad offset: no transform", () => {
