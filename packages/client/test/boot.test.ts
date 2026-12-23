@@ -141,7 +141,8 @@ test("a list waiting for a read that fails asks for itself, once", async () => {
 });
 
 test("a list waiting for a slow read asks for itself, and the late answer leaves it alone", async () => {
-  jest.useFakeTimers();
+  // The read leaves three seconds before the list's own answer lands.
+  jest.useFakeTimers({ now: Date.now() - 3_000 });
   const qc = new LiveQueryClient({ defaultOptions: { queries: { retry: false } } });
   const { api, reads, release } = countingApi({ channels: ok({ channels: [{ id: "late" }] }) });
   const booted = readBoot(qc, api, "o1");
