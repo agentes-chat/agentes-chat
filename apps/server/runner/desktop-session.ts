@@ -121,6 +121,8 @@ const STEP_MS = 10_000;
 const KILL_WAIT_MS = 3000;
 /** A running desktop takes a new look only after a minute without a request (its agent's steps come closer). */
 const REFRESH_IDLE_MS = 60_000;
+/** A call's tile that closed still counts this long: one that moves or reconnects opens again, and nothing flashes. */
+const CALL_LEFT_MS = 5000;
 /**
  * XFCE's session starts its programs one priority after another, each once the one before has registered (or
  * after 8 s): the window manager, the settings daemon, the panel (and the dock's own process), Thunar's daemon,
@@ -642,6 +644,8 @@ export interface DesktopSessionsOptions {
   now?: () => number;
   /** Tests: `STEP_MS`. */
   stepMs?: number;
+  /** Tests: `CALL_LEFT_MS`. */
+  callLeftMs?: number;
   /** Whether the agent's Chrome on its desktop is in use (its commands, its live view's viewers): never parked then. */
   inUse?: (agentId: string) => boolean;
   /** A viewer of the agent's desktop came or went (`status().streams`). */
@@ -1052,7 +1056,14 @@ export class DesktopSessions {
       if (!held) return;
       held = false;
       d.streams--;
-      if (as) d.viewing[as]--;
+      if (as === "control") d.viewing.control--;
+      if (as === "call") {
+        const left = setTimeout(() => {
+          d.viewing.call--;
+          this.opts.onViewers?.(agentId);
+        }, this.opts.callLeftMs ?? CALL_LEFT_MS);
+        left.unref?.();
+      }
       d.lastUsed = this.now();
       this.opts.onViewers?.(agentId);
     };

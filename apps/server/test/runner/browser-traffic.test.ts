@@ -794,8 +794,55 @@ test("full screen: each window with tabs once, those that open later too, never 
   c.fullScreen(false);
   expect(chrome()).toEqual(["1 normal", "2 normal", "1 maximized"]);
   expect(state).toEqual({ 1: "maximized", 2: "normal", 3: "normal" });
+  await waitFor(() => cdp.sent.slice(read).filter((m) => m.method === "Browser.getWindowForTarget").length >= 4);
+  expect(chrome()).toEqual([]);
   cdp.attach("e");
   expect(chrome()).toEqual([]);
+});
+
+test("full screen that ended while Chrome was slow to change, or while the connection was down, still ends", async () => {
+  const cdps: FakeCdp[] = [];
+  const c = countChromeTraffic("ws://127.0.0.1:9222/devtools/browser/abc", () => {
+    const cdp = new FakeCdp("");
+    cdps.push(cdp);
+    return cdp;
+  });
+  const open = () => {
+    const cdp = cdps.at(-1) as FakeCdp;
+    cdp.onopen?.();
+    cdp.reply(1);
+    cdp.attach("a");
+    return cdp;
+  };
+  /** Answers what was asked of the window with `state`; the states it was given. */
+  const answer = (cdp: FakeCdp, state: string) => {
+    const set: unknown[] = [];
+    for (const m of cdp.sent.splice(0)) {
+      if (m.method === "Browser.getWindowForTarget") cdp.reply(m.id, { windowId: 1, bounds: { windowState: state } });
+      if (m.method === "Browser.setWindowBounds") set.push((m.params.bounds as { windowState: unknown }).windowState);
+    }
+    return set;
+  };
+  const first = open();
+  c.fullScreen(true);
+  answer(first, "maximized");
+  c.fullScreen(false);
+  // It still says how it was before the window manager changed it: looked at again.
+  answer(first, "maximized");
+  expect(answer(first, "maximized")).toEqual([]);
+  await waitFor(() => first.sent.some((m) => m.method === "Browser.getWindowForTarget"));
+  answer(first, "fullscreen");
+  expect(answer(first, "fullscreen")).toContain("normal");
+
+  c.fullScreen(true);
+  answer(first, "maximized");
+  first.onclose?.();
+  c.fullScreen(false);
+  await waitFor(() => cdps.length === 2);
+  const second = open();
+  answer(second, "fullscreen");
+  expect(answer(second, "fullscreen")).toEqual(["normal"]);
+  c.close();
 });
 
 test("a phone is mobile with touch and Chrome on Android of the same version; a desktop size changes the size alone", () => {

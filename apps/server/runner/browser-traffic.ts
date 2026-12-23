@@ -124,8 +124,8 @@ const sessionGone = (error: string | null) => error !== null && /session with gi
 const FETCH = { patterns: [{ urlPattern: "*", requestStage: "Request" }] };
 /** How long a guard waits for Chrome to acknowledge `Fetch.enable` on its sessions before it gives up. */
 export const GUARD_READY_MS = 3_000;
-/** A window that just opened is looked at once more after this (`fullScreen`). */
-const WINDOW_OPENS_MS = 1000;
+/** A window whose state was set is looked at once more after this (`fullScreen`). */
+const WINDOW_SETTLES_MS = 1000;
 /** A connection that closed is made again after this long, twice as long each time it closes again, up to the second. */
 const RECONNECT_MS = 250;
 const RECONNECT_MAX_MS = 30_000;
@@ -469,28 +469,36 @@ export function countChromeTraffic(
   /** `fullScreen`, and the tabs whose page another one opened and can reach. */
   let full = false;
   const popups = new Set<string>();
-  /** The windows that were maximized before. */
-  const maximized = new Set<number>();
+  /** The windows it made full screen, and whether each was maximized before. */
+  const made = new Map<number, boolean>();
   const setFullScreen = (targets: readonly string[], again = true) => {
     const done = new Set<unknown>();
-    // A window Chrome is still opening may show at its own size after it was asked.
-    if (full && again) {
-      const later = setTimeout(() => full && setFullScreen(targets, false), WINDOW_OPENS_MS);
+    // Chrome says how a window was until the window manager has changed it, and one still opening may show at its own
+    // size after it was asked.
+    if (again) {
+      const later = setTimeout(() => setFullScreen(targets, false), WINDOW_SETTLES_MS);
       (later as { unref?: () => void }).unref?.();
     }
     for (const targetId of targets) {
       send("Browser.getWindowForTarget", { targetId }, undefined, ({ windowId, bounds }) => {
         const state = isObject(bounds) ? bounds.windowState : undefined;
-        // `normal` ends full screen, and would also shrink a window that is only maximized.
-        if (typeof windowId !== "number" || done.has(windowId) || (state === "fullscreen") === full) return;
-        if (full && popups.has(targetId) && state !== "maximized") return;
-        done.add(windowId);
+        if (typeof windowId !== "number" || done.has(windowId)) return;
         const show = (windowState: string, then?: () => void) =>
           send("Browser.setWindowBounds", { windowId, bounds: { windowState } }, undefined, then);
         if (full) {
-          if (state === "maximized") maximized.add(windowId);
+          if (state === "fullscreen" || (popups.has(targetId) && state !== "maximized")) return;
+          done.add(windowId);
+          made.set(windowId, made.get(windowId) || state === "maximized");
           show("fullscreen");
-        } else show("normal", () => maximized.delete(windowId) && show("maximized"));
+        } else if (made.has(windowId)) {
+          done.add(windowId);
+          const maximized = made.get(windowId);
+          if (state === "fullscreen") show("normal", () => maximized && show("maximized"));
+          else if (!again) {
+            made.delete(windowId);
+            if (maximized && state === "normal") show("maximized");
+          }
+        }
       });
     }
   };
@@ -817,7 +825,8 @@ export function countChromeTraffic(
             if (popup) popups.add(target.targetId);
             onPage?.(target.targetId, popup, openerId);
           }
-          if (full) setFullScreen([target.targetId]);
+          // Off too: the connection may have been down when it ended.
+          if (full || made.size > 0) setFullScreen([target.targetId]);
           for (const c of [...pageIdentity, ...NO_PASSKEYS, ...ownUserAgent(emulation ?? [])]) {
             send(c.method, c.params, p.sessionId);
           }

@@ -394,6 +394,29 @@ test.if(posix)(
   },
 );
 
+test.if(posix)(
+  "a live call that shows another app in front of the browser keeps it there: the tabs hide once the browser is in front",
+  async () => {
+    const windows: unknown[] = [];
+    let front = 7;
+    let looks = 0;
+    const t = setup({
+      connectDevtools: () => chromeWindow(windows),
+      frontWindowPid: async () => {
+        looks++;
+        return front;
+      },
+    });
+    t.desk.inCall = true;
+    await t.act("open", ["https://shop.example/"], true);
+    await waitFor(() => looks === 2);
+    expect(windows).toEqual([]);
+    front = 40_001;
+    await waitFor(() => windows.length === 1);
+    expect(windows).toEqual(["fullscreen"]);
+  },
+);
+
 test.if(posix)("never moved while someone watches it or a person's turn is open", async () => {
   const t = setup();
   await t.act("open", ["https://shop.example/"], true);
