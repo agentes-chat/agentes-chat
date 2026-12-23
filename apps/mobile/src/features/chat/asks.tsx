@@ -113,6 +113,7 @@ import {
   type Measurable,
   mayAsk,
   type PendingAsk,
+  scrolledSince,
   secretRequestOf,
   timerDelay,
 } from "./ask-store";
@@ -434,6 +435,8 @@ function ChangeProbe({ ids, messageId, order }: { ids: string[]; messageId: stri
 export interface AskView {
   /** The view the list fills: the band is measured from its frame in the window. */
   frame: () => Measurable | null;
+  /** What scrolls in that frame, and how far down the list is (`scrolledSince`). */
+  scrolls: () => { content: Measurable; at: number } | null;
   /**
    * The band inside that frame, from its top and from its bottom (the header, the composer); null until placed and while
    * the keyboard moves (no look then).
@@ -457,34 +460,37 @@ const ASK_LOOK_MS = 80;
  * 40 points of its card do, between the floating header and the composer. A look is asked for on a scroll (one every
  * `ASK_LOOK_MS` at most, and one after the last), on layout and when the list's size changes; it measures only the
  * waiting requests' cards, and the store publishes only when the set changes. Nothing runs while no request waits.
- * Returns the call that asks for a look.
+ * `watch` asks for a look, `lookNow` takes one.
  */
-export function useAskWatch(store: AskStore, view: AskView): () => void {
+export function useAskWatch(store: AskStore, view: AskView): { watch: () => void; lookNow: () => void } {
   const viewRef = useRef(view);
   viewRef.current = view;
   const frame = useRef<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastLook = useRef(0);
   const look = useRef(0);
+  const lookNow = useCallback(() => {
+    lastLook.current = Date.now();
+    look.current += 1;
+    lookAtAsks(store, viewRef.current, look.current, () => look.current);
+  }, [store]);
   const watch = useCallback(() => {
     if (frame.current !== null || timer.current !== null || !store.hasWaiting()) return;
-    const lookNow = () => {
+    const lookNext = () => {
       frame.current = requestAnimationFrame(() => {
         frame.current = null;
-        lastLook.current = Date.now();
-        look.current += 1;
-        lookAtAsks(store, viewRef.current, look.current, () => look.current);
+        lookNow();
       });
     };
     // While the list moves, a look at most every `ASK_LOOK_MS`; the last ask always gets one.
     const wait = lastLook.current + ASK_LOOK_MS - Date.now();
-    if (wait <= 0) lookNow();
+    if (wait <= 0) lookNext();
     else
       timer.current = setTimeout(() => {
         timer.current = null;
-        lookNow();
+        lookNext();
       }, wait);
-  }, [store]);
+  }, [store, lookNow]);
   // A request came, or its card was drawn or went.
   useEffect(() => store.watch(watch), [store, watch]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `view.insets` changes when the band's edges move
@@ -498,7 +504,7 @@ export function useAskWatch(store: AskStore, view: AskView): () => void {
     },
     [],
   );
-  return watch;
+  return { watch, lookNow };
 }
 
 /** One look at the waiting requests' cards against the list's band; a newer look drops an older one's answers. */
@@ -516,19 +522,27 @@ function lookAtAsks(store: AskStore, view: AskView, look: number, latest: () => 
       left -= 1;
       if (left === 0 && look === latest()) store.setHidden(hidden, view.going());
     };
-    for (const ask of waiting) {
-      const card = store.cardOf(ask.id);
-      if (card) {
-        card.measureInWindow((_cx, cy, _cw, ch) => {
-          if (!cardShows(cy, ch, band)) hidden.push(ask.id);
-          counted();
-        });
-        continue;
+    const see = (since: number) => {
+      for (const ask of waiting) {
+        const card = store.cardOf(ask.id);
+        if (card) {
+          card.measureInWindow((_cx, cy, _cw, ch) => {
+            if (!cardShows(cy - since, ch, band)) hidden.push(ask.id);
+            counted();
+          });
+          continue;
+        }
+        // No card: out of view when the list doesn't draw its row; a row it draws gets its card in a moment.
+        if (!view.drawn(ask.messageId)) hidden.push(ask.id);
+        counted();
       }
-      // No card: out of view when the list doesn't draw its row; a row it draws gets its card in a moment.
-      if (!view.drawn(ask.messageId)) hidden.push(ask.id);
-      counted();
-    }
+    };
+    const scrolls = view.scrolls();
+    if (!scrolls) see(0);
+    else
+      scrolls.content.measureInWindow((_sx, content, _sw, tall) =>
+        see(tall > 0 ? scrolledSince({ frame: y, content, scroll: scrolls.at }) : 0),
+      );
   });
 }
 

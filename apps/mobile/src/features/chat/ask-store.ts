@@ -501,6 +501,15 @@ export function cardShows(y: number, height: number, band: Band): boolean {
   return shown >= Math.min(SHOWN_MIN_PX, height);
 }
 
+/**
+ * How much further down a list is than the places React Native gives for what is in it (pt). It places them by the
+ * scroll it last heard of, and hears a few frames late of a list just put in its place, or sent somewhere at once: a
+ * card in full view was measured far under the composer. `frame` and `content`: the top of the list and of what scrolls
+ * in it, as measured; `scroll`: how far down the list itself is.
+ */
+export const scrolledSince = ({ frame, content, scroll }: { frame: number; content: number; scroll: number }) =>
+  scroll - (frame - content);
+
 /** The most that stands under the last message besides the dock: who works here, a line or two (pt). */
 const LINE_UNDER_LAST = 64;
 

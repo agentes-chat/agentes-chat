@@ -18,6 +18,7 @@ import {
   type PendingAsk,
   SHOWN_MIN_PX,
   saidAway,
+  scrolledSince,
   secretRequestOf,
   timerDelay,
 } from "../../src/features/chat/ask-store";
@@ -103,6 +104,19 @@ describe("the requests waiting in a conversation", () => {
     // The last message itself, over the keyboard's short room; and one the line of who works could cover.
     expect(asksAtEnd([ask("near", 1)], { ...at, end: 1000, room: 200 })).toEqual(["near"]);
     expect(asksAtEnd([ask("near", 1)], { ...at, room: 300 })).toEqual([]);
+  });
+
+  test("a card is looked at where the list is now, not where React Native last heard it was", () => {
+    // Put at its end 2400 down as it opens: React Native still places what is in it as if it were at its top.
+    const since = scrolledSince({ frame: 0, content: 0, scroll: 2400 });
+    const band = { top: 116, bottom: 700 };
+    expect(cardShows(2900, 180, band)).toBe(false);
+    expect(cardShows(2900 - since, 180, band)).toBe(true);
+    // One near the top of what is loaded is measured in the band, and is far above it.
+    expect(cardShows(300, 180, band)).toBe(true);
+    expect(cardShows(300 - since, 180, band)).toBe(false);
+    // Once it has heard, the places are the list's own (a list that starts under something else on the screen too).
+    expect(scrolledSince({ frame: 60, content: 60 - 2400, scroll: 2400 })).toBe(0);
   });
 
   test("out of view, back in view, out again", () => {

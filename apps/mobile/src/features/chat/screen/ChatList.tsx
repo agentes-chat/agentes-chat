@@ -264,16 +264,17 @@ export function useListPlacement({
   // ── Requests out of view ──
   // A waiting request shows while 40 points of its card do in the list's band: below the floating header (a pinned
   // card already holds that room) and above the composer, which rides the keyboard less `lift` (its dock's offset).
-  // Nothing is out of view before the list is placed at the end, so the line above the composer never flashes.
+  // Nothing is out of view before the list is in its place (`inPlace`), so the line above the composer never flashes.
   const listFrame = useRef<ComponentRef<typeof View>>(null);
   const [listPlaced] = useState(() => createValueStore(false));
+  const inPlace = useRef(false);
   const askInsets = useCallback(() => {
     // The list goes after the keyboard, a few frames late: a look on the way measured a card where it was against a
     // field already elsewhere, and the line over the field came and went.
-    if (!listPlaced.get() || keyboardMoves()) return null;
+    if (!inPlace.current || keyboardMoves()) return null;
     const keyboard = composerLift(keyboardAt.height.get(), keyboardAt.progress.get(), lift);
     return { top: hasPin ? 0 : headerHeight, bottom: dock.get() + keyboard };
-  }, [hasPin, headerHeight, lift, dock, keyboardAt, keyboardMoves, listPlaced]);
+  }, [hasPin, headerHeight, lift, dock, keyboardAt, keyboardMoves]);
   // A row with no card yet is out of view unless it is on the screen (its card comes in a moment). The rows the list
   // reaches far past the screen mount a few per frame (`patches/@legendapp%2Flist@3.9.2.patch`): one of them still
   // waiting to mount is out of view, never taken for one about to show its card.
@@ -286,8 +287,13 @@ export function useListPlacement({
     },
     [listRef, rowsRef],
   );
-  const watchList = useAskWatch(asks, {
+  const { watch: watchList, lookNow } = useAskWatch(asks, {
     frame: () => listFrame.current,
+    scrolls: () => {
+      const list = listRef.current;
+      const content = list?.getNativeScrollRef()?.getInnerViewRef();
+      return list && content ? { content, at: list.getState().scroll } : null;
+    },
     insets: askInsets,
     drawn: askDrawn,
     going: () => gliding.current || (listRef.current?.getState().isGlidingToEnd ?? false),
@@ -377,6 +383,7 @@ export function useListPlacement({
       const duration = revealDuration();
       listShown.value = duration ? withTiming(1, { duration }) : 1;
       listPlaced.set(true);
+      inPlace.current = true;
       watchList();
       chatOpenShown();
       // Measuring builds only: how long it took to show, and a scripted scroll when a bench link asked (`perf-bench`).
@@ -389,16 +396,25 @@ export function useListPlacement({
     // Opening at its latest message, it shows only once it sits at its end (nearly every opening finds it there):
     // nothing of it moves under the person's eyes. Measuring builds note how far from it it was (`perf-bench`).
     let looks = 0;
-    whenAtEnd({
-      gap: () => {
-        const gap = listRef.current?.getState().distanceFromEnd;
-        if (PERF_BENCH) noteChatOpeningValue(`endGap${looks++}`, gap);
-        return gap;
-      },
-      go: () => void listRef.current?.scrollToEnd({ animated: false }),
-      there: show,
+    const atEnd = (there: () => void) =>
+      whenAtEnd({
+        gap: () => {
+          const gap = listRef.current?.getState().distanceFromEnd;
+          if (PERF_BENCH) noteChatOpeningValue(`endGap${looks++}`, gap);
+          return gap;
+        },
+        go: () => void listRef.current?.scrollToEnd({ animated: false }),
+        there,
+      });
+    atEnd(() => {
+      // A request out of view there brings its pill over the field, and the pill takes room from the list: both before
+      // anything shows, or the conversation opened and moved up a moment later.
+      inPlace.current = true;
+      lookNow();
+      if (asks.getAway()) requestAnimationFrame(() => atEnd(show));
+      else show();
     });
-  }, [listShown, listPlaced, watchList, listRef, revealDuration]);
+  }, [asks, listShown, listPlaced, watchList, lookNow, listRef, revealDuration]);
   // Shown by `SHOW_LIST_MS` whatever happened (measuring builds say so: `perf-bench`).
   const revealLate = useCallback(() => {
     if (PERF_BENCH && !revealing.current) markChatOpening("revealLate");
