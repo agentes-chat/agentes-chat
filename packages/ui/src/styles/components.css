@@ -260,17 +260,7 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
  * root, it stayed the container's color, and a card there faded from the
  * container's face into its own in dark.
  */
-:where(
-  .ac-dialog,
-  .ac-details,
-  .ac-card,
-  .ac-list,
-  .ac-menu,
-  .ac-toast,
-  .ac-glass,
-  .ac-composer,
-  .ac-approval
-) > * {
+:where(.ac-dialog, .ac-details, .ac-card, .ac-list, .ac-menu, .ac-toast, .ac-glass, .ac-composer, .ac-approval) > * {
   --raised: var(--raised-2);
   --surface-raised: var(--raised-2);
   --card-face-top: var(--raised-2);
@@ -2347,7 +2337,16 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   text-align: left;
 }
 /* Its second button is a key lifted off the card: on the card's own gray a gray plate reads as a quiet link. */
-.ac-approval__actions > .ac-btn:not([class*="ac-btn--"]) {
+.ac-approval__actions
+> .ac-btn:not(
+  .ac-btn--primary,
+  .ac-btn--ghost,
+  .ac-btn--quiet,
+  .ac-btn--danger,
+  .ac-btn--well,
+  .ac-btn--tint,
+  :disabled
+) {
   --b2-face: none;
   --b2-ground: var(--msg-key);
   box-shadow: var(--msg-key-lift);
@@ -2669,7 +2668,8 @@ html:not([data-pointer]) .ac-eventpill__action:focus-visible {
 }
 .ac-chip--sm {
   min-height: calc(var(--space-4) + var(--space-half));
-  padding: 1px var(--space-1);
+  padding: 0 var(--space-1);
+  line-height: 18px;
   border-radius: var(--radius-xs);
 }
 .ac-chip--waiting {
@@ -4965,7 +4965,6 @@ html:not([data-pointer]) .ac-row:focus-visible {
   min-height: var(--control-h-sm);
   padding-block: 6px;
 }
-
 
 /*
  * A notice and its way out (`Notice`): the words with their icon on the first line (an `.ac-iconline`), then the
@@ -13031,10 +13030,14 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   padding: 0;
   overflow: hidden;
 }
-/* A row is a div of the list itself, outside any group, which the list's column rule (`.ac-tz__list > div`) would take. */
+/* A grid, so what it holds is centred in a row taller than its words, with the lead on the first of them. */
 .ac-searchsuggest__option.ac-tz__option {
-  flex-direction: row;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  grid-auto-columns: fit-content(50%);
+  grid-auto-flow: column;
+  align-content: center;
+  align-items: start;
   gap: var(--space-2);
 }
 /* As tall as the row's one line (`.ac-tz__option`'s 20), so it never makes the line taller. */
@@ -13046,12 +13049,9 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   height: 20px;
   color: var(--muted);
 }
-.ac-searchsuggest__option > .ac-searchsuggest__lead {
-  align-self: flex-start;
-}
+
 /* A name or an address too long for the row wraps, never cut. */
 .ac-searchsuggest__label {
-  flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -13059,8 +13059,7 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   font-weight: 650;
 }
 .ac-searchsuggest__side {
-  flex: 0 1 auto;
-  max-width: 50%;
+  align-self: center;
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -13640,6 +13639,13 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
   padding: 0;
   overflow: visible;
 }
+/* Beside actions it takes the room they leave, its label giving way: never a row of its own with the actions on a third. */
+.ac-toolbar[data-stack]:has(> .ac-toolbar__actions):has(
+  > .ac-toolbar__filters > :only-child:not(.ac-filterbar, .ac-seg),
+  > .ac-toolbar__filters > .ac-filterbar:only-child > :only-child
+) > .ac-toolbar__filters {
+  flex: 1 1 0;
+}
 .ac-toolbar[data-stack] > .ac-toolbar__filters > .ac-seg:only-child {
   flex: 1 1 auto;
   min-width: 0;
@@ -13960,6 +13966,7 @@ html:not([data-pointer]) .ac-filtertoggle:focus-visible {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  min-width: 0;
   max-width: 280px;
 }
 .ac-filter--active .ac-filter__trigger {
@@ -14959,7 +14966,7 @@ html:not([data-pointer]) .ac-optrow[data-state="checked"]:focus-visible {
 }
 /* An icon leading a name with a line under it belongs to the name's line, a picture or a face to both. */
 .ac-optlist:not(.ac-optlist--cards, .ac-optlist--tiles, .ac-optlist--list)
-  .ac-optrow:has(> .ac-optrow__lead > .ac-icon) {
+.ac-optrow:has(> .ac-optrow__lead > .ac-icon) {
   column-gap: var(--icon-gap-lg);
 }
 .ac-optlist:not(.ac-optlist--cards, .ac-optlist--tiles, .ac-optlist--list)
@@ -15653,7 +15660,7 @@ html:not([data-pointer])
   align-items: center;
 }
 /* Under the words, the way out starts at their edge, past the icon. */
-.ac-setnote-line > :not(:first-child) {
+.ac-setnote-line.ac-actline > :not(:first-child) {
   margin-inline-start: calc(14px + var(--icon-gap));
 }
 .ac-setnote-line > .ac-setnote,
@@ -17259,7 +17266,6 @@ html:not([data-pointer]) .ac-foldrow__head:focus-visible {
   min-width: 0;
   max-width: 100%;
 }
-
 
 /* In a narrow list what ends the line goes under it: the chevron takes its column, so no empty one (and its gap)
    narrows the name. */

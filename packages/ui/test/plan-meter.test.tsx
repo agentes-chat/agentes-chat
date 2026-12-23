@@ -483,7 +483,12 @@ test("a window whose own reading is out of date shows only its age, after the kn
     ["seven_day", true],
   ]);
   const line = planLine(usage, text, NOW);
-  expect(line).toMatchObject({ line: "5h 12% usado · semana: última leitura 05:00", stale: true, age: null, state: "ok" });
+  expect(line).toMatchObject({
+    line: "5h 12% usado · semana: última leitura 05:00",
+    stale: true,
+    age: null,
+    state: "ok",
+  });
   expect(line?.top?.kind).toBe("five_hour");
   expect(line?.title).toBe("5 horas 12% usado · renova 14:00\nSemana: última leitura 05:00");
   // The full meter: its age in place of the percentage, no bar, no reset it may no longer have.

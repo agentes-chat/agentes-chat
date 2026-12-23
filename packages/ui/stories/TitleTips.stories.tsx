@@ -16,12 +16,7 @@ function Tips({ children }: { children: ReactNode }) {
 /** A list row as the sidebar draws one: a face, a name and a line under it, each one line, cut with "…" short of room. */
 function Row({ title, line }: { title?: string; line: string }) {
   return (
-    <a
-      href="/dm/ada"
-      title={title}
-      className="ac-faceline"
-      style={{ width: 200, padding: 8, color: "inherit" }}
-    >
+    <a href="/dm/ada" title={title} className="ac-faceline" style={{ width: 200, padding: 8, color: "inherit" }}>
       <Avatar kind="agent" name="Ada" size="md" />
       <span className="ac-captop" style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
         <span data-tip-whole="" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>

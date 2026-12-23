@@ -646,7 +646,10 @@ describe("every account, or one", () => {
       source: "turn" as const,
       windows: [{ kind: "seven_day" as const, usedPercent, resetsAt: "2026-12-14T19:00:00.000Z", agents: [] }],
     });
-    expect(sourceState(pt, "pt-BR", source({ usage: usage(40) }), now)).toEqual({ text: "semana 40% usado", level: "ok" });
+    expect(sourceState(pt, "pt-BR", source({ usage: usage(40) }), now)).toEqual({
+      text: "semana 40% usado",
+      level: "ok",
+    });
     const full = sourceState(pt, "pt-BR", source({ usage: usage(100) }), now);
     expect(full?.level).toBe("limited");
     expect(full?.text.startsWith("semana 100% usado · No limite até ")).toBe(true);

@@ -173,7 +173,6 @@ export function EmojiPicker({
         aria-label={labels.search}
         placeholder={labels.search}
         value={query}
-        // biome-ignore lint/a11y/noAutofocus: the picker opens to search
         autoFocus={autoFocus}
         onChange={(e) => {
           setQuery(e.target.value);
