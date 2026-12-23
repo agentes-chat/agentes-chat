@@ -5657,6 +5657,10 @@
       "other": "承認"
     },
     "refuse": "却下",
+    "allow": "許可",
+    "onlyCanAllow": "許可できるのは{{name}}さんだけです",
+    "personalBrowser": "あなたのブラウザ「{{name}}」",
+    "personalBrowserLasts": "あなた自身のChrome（あなたのアカウントにログイン済み）を、このエージェントとのチャットで使えます。デバイスからいつでも外せます。",
     "viewDiff": "差分を見る",
     "viewInChannel": "チャンネルで見る",
     "group": "承認リクエスト",
@@ -5922,6 +5926,7 @@
       "stoppedForF": "{{time}}停止中",
       "stoppedForM": "{{time}}停止中",
       "openThread": "会話を開く",
+      "whole": "メッセージ全体を見る",
       "approval": "が承認を求めています",
       "decide": "承認で決定",
       "wants": "<b>{{name}}</b>が<b>{{action}}</b>しようとしています",
@@ -14225,7 +14230,9 @@
       },
       "full": "空きが残り {{free}} です。エージェントがキャッシュと一時ファイルを消去し、使われていないものを削除できます。",
       "ask": "ワークスペースのコンピューターの空き容量を増やしてください。キャッシュと一時ファイル（パッケージマネージャー、ブラウザー、ビルドツール）、誰も使っていない node_modules フォルダーとコンテナイメージを消去してから、ほかに容量を多く使っているものを教えてください。",
-      "bigger": "別のプランには{{gb}} GBのストレージが付いています。"
+      "bigger": "別のプランには{{gb}} GBのストレージが付いています。",
+      "agents": "エージェント別のストレージ",
+      "agentsAll": "{{count}}件すべて表示"
     },
     "usage": {
       "files": "ファイル{{size}}",
@@ -18848,6 +18855,7 @@
         "movedOn": "使わずに進めました",
         "allowed": "{{owner}}が{{deviceName}}の使用を許可しました",
         "allowedAny": "{{deviceName}}の使用が許可されました",
+        "permissionAllowed": "許可済み: {{deviceName}}の{{permission}}",
         "denied": "{{owner}}が{{deviceName}}の使用を断りました",
         "deniedAny": "{{deviceName}}の使用は許可されませんでした",
         "gaveUp": "1日待ったので、{{deviceName}}を待つのをやめました",
