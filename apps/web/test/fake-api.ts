@@ -332,7 +332,7 @@ export function fakeUsageOverview(money: boolean, period: UsageOverview["period"
       cacheWrite: Math.round((opus + sonnet) * 0.05),
     },
     responses: 40 * days.length,
-    before: null,
+    before: Math.round((opus + sonnet) * 0.86),
     ...(money ? { usd: 77, billedUsd: 1 } : {}),
     models: [
       {
