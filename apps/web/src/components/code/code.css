@@ -1136,13 +1136,18 @@ html:not([data-pointer]) .code-tabs :is(.code-tabs__tab, .code-tabs__open):focus
     min-width: 0;
     max-width: 100%;
   }
-  /* Stacked, the 8 of the gutter they lose stays between them. */
+  /* One column: the overview is one of the session's tabs, its pane under their row in place of the conversation. */
   .code-panes {
     flex-direction: column;
-    gap: var(--space-2);
   }
   .code-pane--talk {
     flex: 1 1 auto;
+  }
+  .code-panes[data-overview] > .code-pane--talk {
+    flex: none;
+  }
+  .code-panes:not([data-overview]) > .code-ov {
+    display: none;
   }
   .code-gutter {
     display: none;
@@ -1151,6 +1156,7 @@ html:not([data-pointer]) .code-tabs :is(.code-tabs__tab, .code-tabs__open):focus
      then shows whole on the row's width instead of in a column a few words wide. */
   .code-head {
     flex-wrap: wrap;
+    padding-inline: var(--space-4);
   }
   .code-head__t {
     flex-basis: auto;

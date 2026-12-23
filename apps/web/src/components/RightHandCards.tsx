@@ -571,14 +571,12 @@ export function OpenPageCardView({ message, card }: { message: Message; card: Op
     ? section.allowed(org, server) && (!page.may || can(org, page.may))
     : !page.may || can(org, page.may);
   const go = allowed && path ? () => void navigate({ href: `/org/${org.id}${path}` }) : undefined;
-  const agent = dir.anyAgent(message.author.id ?? "");
   const { lead, button } = openPageWords(t, card, message, {
     screen,
     locale: i18n.language,
   });
   return (
     <RequestNote
-      agent={agent}
       label={t("chat.body.action_open_page")}
       lead={lead}
       actions={

@@ -26533,7 +26533,7 @@
     "another": "Wyślij kolejną",
     "offer": {
       "group": "Zgłoszenie dotyczące aplikacji",
-      "ready": "<b>Zgłoszenie gotowe</b>: {{summary}}",
+      "ready": "Zgłoszenie gotowe: {{summary}}",
       "goesCloud": "Trafi w twoim imieniu do zespołu agentes.chat",
       "goesServer": "Trafi w twoim imieniu do osoby, która prowadzi ten serwer",
       "see": "Zobacz zgłoszenie",

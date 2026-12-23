@@ -25847,7 +25847,7 @@
     "another": "Invia un altro",
     "offer": {
       "group": "Segnalazione sull'app",
-      "ready": "<b>Segnalazione pronta</b>: {{summary}}",
+      "ready": "Segnalazione pronta: {{summary}}",
       "goesCloud": "Parte a tuo nome per il team di agentes.chat",
       "goesServer": "Parte a tuo nome per chi gestisce questo server",
       "see": "Vedi la segnalazione",

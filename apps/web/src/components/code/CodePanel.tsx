@@ -50,6 +50,7 @@ import {
   SECTION_HEAD,
   type Section,
   type SectionKey,
+  STACKED,
   sectionPhoneId,
 } from "./layout";
 import { useCodeKey } from "./shortcuts";
@@ -72,12 +73,6 @@ import "./code-overview.css";
 const ROW_NARROW = 440;
 const ROW_COMPACT = 420;
 const ROW_TIGHT = 350;
-
-/**
- * Where the window stacks the columns (code.css): each open section takes a set share of the window and none drags,
- * which the stylesheet reads from `data-stacked` (one query for both).
- */
-const STACKED = "(max-width: 960px)";
 
 /** The panel's width, read as it changes (a drag of its gutter, the window). */
 function useWidth(el: HTMLElement | null) {
@@ -174,6 +169,7 @@ export function CodeOverview({
   const narrow = width > 0 && width < ROW_NARROW;
   const compact = width > 0 && width < ROW_COMPACT;
   const tight = width > 0 && width < ROW_TIGHT;
+  // One column: each open section takes a set share of the window and none drags.
   const stacked = useMatchMedia(STACKED);
   const [stack, setStack] = useState<HTMLDivElement | null>(null);
   const heights = useHeights(stack);

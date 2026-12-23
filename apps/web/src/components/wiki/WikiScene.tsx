@@ -232,7 +232,8 @@ export function WikiSceneView({
             {t("wiki.scene.open")}
           </Button>
           {page.links.length > 0 && (
-            <>
+            // One piece: the heading stands on its list, without the panel's gap between them.
+            <div>
               <h3 className="wiki-scene__head">{t("wiki.scene.linked", { count: page.links.length })}</h3>
               <ul className="wiki-scene__links">
                 {page.links
@@ -247,7 +248,7 @@ export function WikiSceneView({
                     </li>
                   ))}
               </ul>
-            </>
+            </div>
           )}
         </aside>
       )}
