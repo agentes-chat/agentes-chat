@@ -123,7 +123,7 @@ try {
   const order = await page.evaluate<[number, string][]>("window.edits");
   console.log("edits interleaved:", order.map(([, name]) => name).join(" "));
   show("what another agent hears", await ask(0, { action: "read" }));
-  show("one click", await ask(1, { action: "click", on: "Publicar produto" }));
+  show("one click", await ask(1, { action: "click", on: "Publicar por R$ 4,90" }));
   await page.evaluate(
     `document.querySelector("main").insertAdjacentHTML("afterend","<table>"+Array.from({length:3000},(_,i)=>"<tr><td>Pedido "+i+"</td><td><a href='#"+i+"'>Cliente "+i+"</a></td><td><button>Ver "+i+"</button></td></tr>").join("")+"</table>")`,
   );

@@ -13,6 +13,35 @@ export async function picture(name: string, delay = 620) {
   execFileSync("scrot", ["-o", join(shots, `${name}.png`)]);
 }
 
+/** `EXTENSION_FILM`: a video of the display, at the pace of a person who types and reads (`ffmpeg` on the PATH). */
+const film = process.env.EXTENSION_FILM;
+export const pause = (ms: number) => (film ? Bun.sleep(ms) : undefined);
+export function record() {
+  if (!film) return async () => {};
+  const input = ["-f", "x11grab", "-framerate", "30", "-video_size", "1440x970", "-i", process.env.DISPLAY ?? ":0"];
+  const output = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", film];
+  const run = Bun.spawn(["ffmpeg", "-y", "-v", "error", ...input, ...output], { stdin: "pipe" });
+  return async () => {
+    run.stdin.write("q");
+    run.stdin.end();
+    await run.exited;
+  };
+}
+/** Where the side panel's page begins in the window. */
+const PANEL = { x: 1070, y: 126 };
+let mouse = { x: 900, y: 760 };
+async function glide(to: { x: number; y: number }) {
+  const from = mouse;
+  mouse = { x: Math.round(to.x + PANEL.x), y: Math.round(to.y + PANEL.y) };
+  for (let i = 1; i <= 18; i++) {
+    const at = 1 - (1 - i / 18) ** 3;
+    const [x, y] = [from.x + (mouse.x - from.x) * at, from.y + (mouse.y - from.y) * at];
+    display("mousemove", String(Math.round(x)), String(Math.round(y)));
+    await Bun.sleep(14);
+  }
+  await Bun.sleep(140);
+}
+
 export async function until<T>(check: () => Promise<T>, label: string, timeout = 12_000) {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
@@ -103,8 +132,8 @@ export async function sidePanel(ctx: BrowserContext, page: Page, open: () => unk
       () =>
         onDocument<{ x: number; y: number } | null>(
           `function (name) {
-            const button = [...this.querySelectorAll("button, summary")].find(b =>
-              !b.disabled && (b.innerText.trim() === name || b.getAttribute("aria-label") === name)
+            const button = [...this.querySelectorAll("button, summary, [role^=menuitem], [role=option]")].find(b =>
+              !b.disabled && (b.innerText.trim() === name || b.getAttribute("aria-label")?.split(" · ")[0] === name)
             );
             if (!button) return null;
             button.scrollIntoView({ block: "nearest" });
@@ -115,6 +144,7 @@ export async function sidePanel(ctx: BrowserContext, page: Page, open: () => unk
         ),
       name,
     );
+    if (film) await glide(pos);
     for (const type of ["mousePressed", "mouseReleased"])
       await send("Input.dispatchMouseEvent", { type, ...pos, button: "left", clickCount: 1 });
   };
@@ -132,7 +162,21 @@ export async function sidePanel(ctx: BrowserContext, page: Page, open: () => unk
         ),
       selector,
     );
-    await send("Input.insertText", { text: value });
+    for (const text of film ? value : [value]) {
+      await send("Input.insertText", { text });
+      await pause(28);
+    }
   };
-  return { text, has, click, enter, sw, evaluate };
+  const press = async (key: "Enter" | "Escape") => {
+    const code = key === "Enter" ? 13 : 27;
+    for (const type of ["keyDown", "keyUp"])
+      await send("Input.dispatchKeyEvent", {
+        type,
+        key,
+        code: key,
+        windowsVirtualKeyCode: code,
+        ...(type === "keyDown" && key === "Enter" ? { text: "\r" } : {}),
+      });
+  };
+  return { text, has, click, choose: click, enter, press, sw, evaluate };
 }
