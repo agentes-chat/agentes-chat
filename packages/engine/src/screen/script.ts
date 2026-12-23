@@ -93,6 +93,14 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : fallback);
 const waitOf = (v: unknown) => Math.min(PAGE_SCRIPT_LIMITS.waitMs, Math.max(0, num(v, 500)));
 
+/** Every word in what a call answers, a line each: a text, an address, a read's elements, an error. */
+const wordsIn = (value: unknown): string =>
+  typeof value === "string"
+    ? value
+    : value && typeof value === "object"
+      ? Object.values(value).map(wordsIn).filter(Boolean).join("\n")
+      : "";
+
 /** One call of `page`'s, checked and made. */
 async function move(moves: PageMoves, input: Record<string, unknown>): Promise<unknown> {
   switch (input.op) {
@@ -129,7 +137,11 @@ async function move(moves: PageMoves, input: Record<string, unknown>): Promise<u
 export async function runPageScript(
   code: string,
   moves: PageMoves,
-  options: { signal?: AbortSignal } = {},
+  options: {
+    signal?: AbortSignal;
+    /** What the script is about to be told, whichever call answers it: all it can put in an address it makes. */
+    onTold?: (text: string) => void;
+  } = {},
 ): Promise<PageScriptOutcome> {
   if (code.length > SCRIPT_LIMITS.codeChars) {
     return { ok: false, error: `The script is longer than ${SCRIPT_LIMITS.codeChars} characters.`, logs: [] };
@@ -157,6 +169,8 @@ export async function runPageScript(
             (value) => ({ value: value ?? null }),
             (error: unknown) => ({ error: error instanceof Error ? error.message : String(error) }),
           );
+          const told = wordsIn(data);
+          if (told) options.onTold?.(told);
           return { text: "", data, isError: false };
         },
       },

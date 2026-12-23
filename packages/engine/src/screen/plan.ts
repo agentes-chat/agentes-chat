@@ -286,7 +286,7 @@ export interface PlanDeps {
   dismiss?: boolean;
   /** A script is about to open this address: why not, in words for the agent, or null (a step's own is checked before the plan). */
   mayOpen?: (url: string) => Promise<string | null>;
-  /** What a script just read of the page at `url`: known before the next address it opens is checked. */
+  /** All a script is told (what it reads, an address, an error), at `url`: known before the next address it opens is checked. */
   onScriptRead?: (text: string, url: string | null) => void;
   /** How long an `expect` that isn't true yet may take to become true (default `EXPECT_GRACE_MS`). */
   expectGraceMs?: number;
@@ -675,20 +675,17 @@ export async function runPlan(deps: PlanDeps, steps: ScreenStep[]): Promise<Plan
       },
       async read(query) {
         await ready();
-        const answer = await read(query);
-        if ("text" in answer) deps.onScriptRead?.(answer.text ?? "", screen?.url ?? null);
-        else if ("items" in answer) {
-          const words = answer.items.flatMap((i) => [i.text, i.label, i.href, i.src, i.alt]).filter(Boolean);
-          deps.onScriptRead?.(words.join("\n"), screen?.url ?? null);
-        }
-        return answer;
+        return read(query);
       },
       async url() {
         await ready();
         return (await page()).url;
       },
     };
-    const out = await runPageScript(code, moves, { signal: deps.signal });
+    const out = await runPageScript(code, moves, {
+      signal: deps.signal,
+      onTold: (text) => deps.onScriptRead?.(text, screen?.url ?? null),
+    });
     // The report shows the page the script left.
     if (!screen) await lookAfter(null);
     if (ended) throw ended;

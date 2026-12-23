@@ -47,8 +47,8 @@ It needs nothing new of a connected computer: the moves are commands every runne
 - **Reading** is one fixed function of ours, run in the page. It never returns what is typed in a field, and reads
   nothing while the page holds a typed password or one-time code.
 - **Every address it opens passes the checks `open` passes** (what may leave in an address, meetings, the allowed
-  sites). What the script reads is recorded before it gets it, so an address built from a page's words is refused
-  within the same script.
+  sites). All the script is told is recorded before it gets it: what it reads, the address a page ended at, the
+  words of an error. So an address built from any of it is refused within the same script.
 - **A person who takes the browser ends it** at its next move, even when the script catches the error.
 - **What it returns, logs or fails with** goes inside the untrusted `page_content` block. The summary outside has only
   counts.
