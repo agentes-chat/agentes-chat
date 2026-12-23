@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import { EmptyState, GroupedList, GroupedRow, ProviderLogo, SearchField, SkeletonList } from "@/ui";
 import { openRightHandSettings } from "../right-hand/SettingsScreen";
-import { LoadFailed, NoResults } from "../shared/FirstUse";
+import { LoadFailed, NoMatch } from "../shared/FirstUse";
 import { useDirectory, useMeId } from "../shared/hooks";
 import { openAgentAi } from "./AgentAiScreen";
 import { openAgentsAi } from "./AgentSetupScreen";
@@ -108,11 +108,7 @@ export function AgentsAiTab({ picks }: { picks: AgentPicks }) {
         <SearchField raised value={q} onChangeText={setQ} placeholder={t("agentPage.work.brain.copy.search")} />
       ) : null}
       {shown.length === 0 ? (
-        <NoResults
-          title={t("common.noMatch", { q: q.trim() })}
-          label={t("filters.clearSearch")}
-          onPress={() => setQ("")}
-        />
+        <NoMatch q={q} onClear={() => setQ("")} />
       ) : (
         <GroupedList>
           {reach.length < 2 ? null : picks.picking ? (

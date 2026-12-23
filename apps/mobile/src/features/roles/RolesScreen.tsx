@@ -10,6 +10,7 @@ import { StyleSheet, View } from "react-native";
 import { Button, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, rowFace, SearchField, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SettingsPage } from "../settings/parts";
+import { NoMatch } from "../shared/FirstUse";
 import { successHaptic } from "../shared/parts";
 import { moveRole, OWNER_ROLE, orderChanged, orderSteps, ROLES_MAX, ROLES_SEARCH_FROM, reachLine } from "./logic";
 import { CargoMark, rolesHref, useFail, useRolesData, Waiting } from "./parts";
@@ -215,14 +216,7 @@ export function RolesScreen() {
       {/* Why the bar's + is off, under the list it counts. */}
       {full && manages ? <GroupedFooter>{t("mobile.roles.tooMany")}</GroupedFooter> : null}
       {list.length === 0 ? <GroupedFooter>{t("mobile.roles.none")}</GroupedFooter> : null}
-      {query.trim() && shown.length === 0 && !showOwner ? (
-        <>
-          <GroupedFooter>{t("common.noMatch", { q: query.trim() })}</GroupedFooter>
-          <GroupedList>
-            <GroupedRow icon="x" label={t("filters.clearSearch")} onPress={() => setQuery("")} />
-          </GroupedList>
-        </>
-      ) : null}
+      {query.trim() && shown.length === 0 && !showOwner ? <NoMatch q={query} onClear={() => setQuery("")} /> : null}
     </SettingsPage>
   );
 }

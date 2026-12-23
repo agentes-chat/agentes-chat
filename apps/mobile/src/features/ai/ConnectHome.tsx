@@ -29,9 +29,10 @@ import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
+  confirmAction,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -151,10 +152,13 @@ function useHave(f: Flow, one: Agent) {
       const says = move
         ? t("agentPage.work.brain.accountMove", { agents: takenFrom(a, one.name).join(", ") })
         : t("connectAi.chat.told", { name: firstName(a.ownerName ?? "") });
-      return Alert.alert(accountTitle(t, a), says, [
-        { text: t("common.cancel"), style: "cancel" },
-        { text: t(move ? "mobile.ai.moveHere" : "aiFlow.use"), onPress: () => onAccount(a, move) },
-      ]);
+      return confirmAction({
+        title: accountTitle(t, a),
+        text: says,
+        action: t(move ? "mobile.ai.moveHere" : "aiFlow.use"),
+        destructive: false,
+        onConfirm: () => onAccount(a, move),
+      });
     }
     const choice = planOfAccount(a);
     patchConnectAi(f.id, {

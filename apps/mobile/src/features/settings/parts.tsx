@@ -16,6 +16,7 @@ import { LayoutAnimationConfig } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Button,
+  confirmAction,
   GroupedList,
   GroupedRow,
   type HeaderAction,
@@ -258,10 +259,12 @@ export function useUnsavedGuard(dirty: boolean): () => void {
   const { t } = useTranslation();
   const leaving = useRef(false);
   const ask = (repeat: () => void) =>
-    Alert.alert(t("mobile.agentEdit.discardTitle"), t("mobile.agentEdit.discardText"), [
-      { text: t("mobile.agentEdit.keepEditing"), style: "cancel" },
-      { text: t("mobile.agentEdit.discard"), style: "destructive", onPress: repeat },
-    ]);
+    confirmAction({
+      title: t("mobile.agentEdit.discardTitle"),
+      text: t("mobile.agentEdit.discardText"),
+      action: t("mobile.agentEdit.discard"),
+      onConfirm: repeat,
+    });
   useHoldScreen(dirty, ({ repeat }) => {
     if (leaving.current) return repeat();
     ask(repeat);

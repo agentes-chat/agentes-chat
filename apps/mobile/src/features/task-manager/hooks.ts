@@ -5,8 +5,7 @@ import { useIsFocused } from "expo-router";
 import type { TFunction } from "i18next";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert } from "react-native";
-import { haptics, useToast } from "@/ui";
+import { confirmAction, haptics, useToast } from "@/ui";
 import { useOrgId } from "../shared/hooks";
 import { agentTasksOf, doneTodayOf, type Place } from "./logic";
 
@@ -110,16 +109,10 @@ export function askToStop(
   agentName: string,
   stop: (runIds: readonly string[], reason?: string, chain?: boolean) => void,
 ) {
-  Alert.alert(
-    t("mobile.taskManager.stopTitle", { title }),
-    task.helpers ? t("taskManager.confirm.chainBody") : t("mobile.taskManager.stopBody", agentGrammar(agentName)),
-    [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("taskManager.confirm.stop", { count: 1 + (task.helpers ?? 0) }),
-        style: "destructive",
-        onPress: () => stop([task.runId], undefined, true),
-      },
-    ],
-  );
+  confirmAction({
+    title: t("mobile.taskManager.stopTitle", { title }),
+    text: task.helpers ? t("taskManager.confirm.chainBody") : t("mobile.taskManager.stopBody", agentGrammar(agentName)),
+    action: t("taskManager.confirm.stop", { count: 1 + (task.helpers ?? 0) }),
+    onConfirm: () => stop([task.runId], undefined, true),
+  });
 }

@@ -23,12 +23,13 @@ import { WIDGET_SCHEDULES } from "@agenteschat/ui/widgets/spec";
 import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Platform, StyleSheet, TextInput, View } from "react-native";
+import { Platform, StyleSheet, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   GroupedHeader,
   GroupedList,
   GroupedRow,
@@ -151,28 +152,23 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
     );
   // The same words as the web's confirmation (ADR 0135): its routine stops and its history goes.
   const confirmRemove = () =>
-    Alert.alert(
-      t("widgets.removeConfirm.title", { title: shown }),
-      w.schedule === "manual"
-        ? t("widgets.removeConfirm.textManual")
-        : t("widgets.removeConfirm.textRoutine", { name: look.name || t("channel.unknownAgent") }),
-      [
-        { text: t("mobile.common.cancel"), style: "cancel" },
-        {
-          text: t("widgets.removeConfirm.confirm"),
-          style: "destructive",
-          onPress: () =>
-            remove.mutate(w.id, {
-              onSuccess: () => {
-                successHaptic();
-                toast({ title: t("mobile.dashboards.widget.removed") });
-                goBack();
-              },
-              onError: failed,
-            }),
-        },
-      ],
-    );
+    confirmAction({
+      title: t("widgets.removeConfirm.title", { title: shown }),
+      text:
+        w.schedule === "manual"
+          ? t("widgets.removeConfirm.textManual")
+          : t("widgets.removeConfirm.textRoutine", { name: look.name || t("channel.unknownAgent") }),
+      action: t("widgets.removeConfirm.confirm"),
+      onConfirm: () =>
+        remove.mutate(w.id, {
+          onSuccess: () => {
+            successHaptic();
+            toast({ title: t("mobile.dashboards.widget.removed") });
+            goBack();
+          },
+          onError: failed,
+        }),
+    });
 
   const alertLine = w.alert.enabled
     ? w.alert.condition

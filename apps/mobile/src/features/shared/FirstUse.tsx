@@ -72,6 +72,12 @@ export function NoResults({
   );
 }
 
+/** A search that names nothing: what was typed, and the way to clear it. */
+export function NoMatch({ q, onClear }: { q: string; onClear: () => void }) {
+  const { t } = useTranslation();
+  return <NoResults title={t("common.noMatch", { q: q.trim() })} label={t("filters.clearSearch")} onPress={onClear} />;
+}
+
 /**
  * A place with nothing in it yet: the agent, its words, and the first step. With `acts` false the button is gone
  * (the server would refuse it) and the words say who does it.

@@ -41,9 +41,10 @@ import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
+  confirmAction,
   EmptyState,
   GroupedFooter,
   GroupedHeader,
@@ -318,9 +319,9 @@ export function useAccountActions(
   const remove = (a: Account, gone?: () => void) => {
     // Where its agents go: another account of its owner's of its kind there, else none.
     const next = nextAccountOf(loginsOf(a), ai.data?.hub?.accounts ?? ai.data?.accounts ?? []);
-    Alert.alert(
-      t("aiAccounts.page.disconnectTitle", { label: accountInLine(t, a) }),
-      [
+    confirmAction({
+      title: t("aiAccounts.page.disconnectTitle", { label: accountInLine(t, a) }),
+      text: [
         a.usedBy.length > 0
           ? t(next ? "aiAccounts.page.disconnectMoves" : "aiAccounts.page.disconnectAgents", {
               count: a.usedBy.length,
@@ -331,28 +332,21 @@ export function useAccountActions(
           : t("aiAccounts.page.disconnectNone", { computer: computerOf(a.computer) }),
         ...(endsOnClaude(a, machineOf(a)) ? [t("aiAccounts.page.revokeOnClaude")] : []),
       ].join(" "),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("aiAccounts.page.disconnect"),
-          style: "destructive",
-          onPress: () =>
-            Promise.all(loginsOf(a).map((l) => api.machines.removeAccount(orgId, l.machineId, l.id))).then(
-              () => {
-                successHaptic();
-                toast({ title: t("aiAccounts.page.disconnected", { label: accountInLine(t, a) }), icon: "check" });
-                gone?.();
-                refetch();
-              },
-              (e: unknown) => {
-                // Some logins may be gone already: the list is read again either way.
-                failed(e);
-                refetch();
-              },
-            ),
-        },
-      ],
-    );
+      action: t("aiAccounts.page.disconnect"),
+      onConfirm: () =>
+        Promise.all(loginsOf(a).map((l) => api.machines.removeAccount(orgId, l.machineId, l.id))).then(
+          () => {
+            successHaptic();
+            toast({ title: t("aiAccounts.page.disconnected", { label: accountInLine(t, a) }), icon: "check" });
+            gone?.();
+            refetch();
+          },
+          (e: unknown) => {
+            failed(e);
+            refetch();
+          },
+        ),
+    });
   };
   const put = (accountId: string, index: number | null) => {
     if (index === null) return;

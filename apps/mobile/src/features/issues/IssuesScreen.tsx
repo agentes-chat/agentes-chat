@@ -40,7 +40,7 @@ import { useContentWidth, useReadableSide } from "@/ui/pane";
 import { useRowDirectory } from "../chat/row-data";
 import { mayCreate } from "../new/logic";
 import { Face } from "../shared/Face";
-import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
+import { FirstUse, LoadFailed, NoMatch, NoResults } from "../shared/FirstUse";
 import { useColors, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { type BoardColumn, issueBoard, taskListSections, taskTitleText } from "./logic";
@@ -206,11 +206,7 @@ function TaskList({
       </View>
       {sections.length === 0 ? (
         query ? (
-          <NoResults
-            title={t("common.noMatch", { q: q.trim() })}
-            label={t("filters.clearSearch")}
-            onPress={() => setQ("")}
-          />
+          <NoMatch q={q} onClear={() => setQ("")} />
         ) : project ? (
           <NoResults
             icon="filter"

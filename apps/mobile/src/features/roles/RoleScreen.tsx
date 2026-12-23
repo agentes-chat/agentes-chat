@@ -202,7 +202,6 @@ function OwnerScreen({ people }: { people: Person[] }) {
           title: t("mobile.roles.people.selfTitle", { name: owner }),
           text: t("mobile.roles.people.selfText", { name: owner }),
         },
-        t("common.cancel"),
         t("rolesPage.remove"),
         true,
       );

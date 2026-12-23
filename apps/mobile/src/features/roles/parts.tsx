@@ -2,6 +2,7 @@ import type { OrgRole, Person } from "@agenteschat/client";
 import { ApiError, useApi, usePeople, useRoles, useSetMemberRoles } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { everyoneOf } from "@agenteschat/client/lib/roles";
+import i18n from "i18next";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, StyleSheet, View } from "react-native";
@@ -72,14 +73,14 @@ export function useFail() {
   };
 }
 
-/** The system's alert as a question: true on `action`, false on `cancel` or when it is dismissed. */
-export function ask(question: { title: string; text?: string }, cancel: string, action: string, destructive = false) {
+/** The system's alert as a question: true on `action`, false on Cancel or when it is dismissed. */
+export function ask(question: { title: string; text?: string }, action: string, destructive = false) {
   return new Promise<boolean>((answer) =>
     Alert.alert(
       question.title,
       question.text,
       [
-        { text: cancel, style: "cancel", onPress: () => answer(false) },
+        { text: i18n.t("common.cancel"), style: "cancel", onPress: () => answer(false) },
         { text: action, style: destructive ? "destructive" : "default", onPress: () => answer(true) },
       ],
       { cancelable: true, onDismiss: () => answer(false) },
@@ -103,7 +104,7 @@ export function useMailLossAsk() {
       throw e;
     });
     if (losses.length === 0) return [];
-    return (await ask(mailLossQuestion(t, losses), t("common.back"), anyway)) ? losses.map((l) => l.accountId) : null;
+    return (await ask(mailLossQuestion(t, losses), anyway)) ? losses.map((l) => l.accountId) : null;
   };
 }
 

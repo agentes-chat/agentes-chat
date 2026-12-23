@@ -13,6 +13,7 @@ import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, rowFace, SearchF
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
 import { SettingsPage } from "../settings/parts";
+import { NoMatch } from "../shared/FirstUse";
 import { goBack, successHaptic, tapHaptic } from "../shared/parts";
 import {
   channelAudienceLine,
@@ -103,7 +104,6 @@ export function RoleChannelsScreen({ roleId }: { roleId: string }) {
               title: t("mobile.roles.channels.openTitle", { channel: channel.name, name }),
               text: t("mobile.roles.channels.openText", { name }),
             },
-        t("common.cancel"),
         t("mobile.roles.channels.openAction"),
       );
       if (sure) send(channel, intent.input);
@@ -130,7 +130,6 @@ export function RoleChannelsScreen({ roleId }: { roleId: string }) {
                 names: peopleNames(t, leave, viewer.userId),
               }),
             },
-            t("common.cancel"),
             t("mobile.roles.channels.leaveAction"),
             true,
           );
@@ -207,12 +206,7 @@ export function RoleChannelsScreen({ roleId }: { roleId: string }) {
               </GroupedList>
             </>
           ) : groups.length === 0 ? (
-            <>
-              <GroupedFooter>{t("common.noMatch", { q: query.trim() })}</GroupedFooter>
-              <GroupedList>
-                <GroupedRow icon="x" label={t("filters.clearSearch")} onPress={() => setQuery("")} />
-              </GroupedList>
-            </>
+            <NoMatch q={query} onClear={() => setQuery("")} />
           ) : null}
         </>
       )}

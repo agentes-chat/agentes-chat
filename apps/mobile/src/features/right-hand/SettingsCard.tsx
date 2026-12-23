@@ -32,7 +32,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Button, Icon, Text } from "@/ui";
+import { Button, Icon, SkeletonList, Text } from "@/ui";
 import { ApplyProposal, ChangeInChat, UndoProposal } from "../agents/InstructionProposalCard";
 import { proposalOutcome } from "../agents/logic";
 import { AgentProposalView } from "../agents/ProposalCard";
@@ -40,6 +40,7 @@ import { useDelegateUndoAction } from "../agents/RightHandDelegate";
 import { useInDock } from "../chat/ask-dock-parts";
 import { ASK_FACE, type AskAnswer, AskButtons, AskCard, AskFoot } from "../chat/asks";
 import { AgentFace } from "../shared/Face";
+import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useWhen } from "../shared/hooks";
 import { RuleChoiceView } from "./RuleChoiceCard";
 
@@ -96,8 +97,14 @@ export function ChangeRequestCard({ n }: { n: AppNotification }) {
 /** A card of a workspace change sent to this person's inbox: read on its own, decided here as them. */
 function InboxActionCard({ messageId, agentId }: { messageId: string; agentId: string | null }) {
   const { orgId } = useOrg();
-  const view = useActionCard(orgId, messageId).data;
-  if (!view) return null;
+  const query = useActionCard(orgId, messageId);
+  const view = query.data;
+  if (!view)
+    return query.isError ? (
+      <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
+    ) : (
+      <SkeletonList rows={2} />
+    );
   return (
     <WorkspaceActionView
       where={{ messageId: view.messageId, channelId: view.channelId }}
@@ -111,9 +118,15 @@ function ChangeRequestProposal({ n }: { n: AppNotification }) {
   const { orgId } = useOrg();
   const proposalId = n.source.proposalId;
   const [p] = useCardProposals(orgId, proposalId ? [proposalId] : []);
-  const agentCard = useAgentProposal(orgId, proposalId ? null : (n.source.messageId ?? null)).data;
+  const proposal = useAgentProposal(orgId, proposalId ? null : (n.source.messageId ?? null));
+  const agentCard = proposal.data;
   if (p) return changeView([p]) === "card" ? <SettingsRow p={p} /> : <ChangeInChat rows={[p]} />;
-  if (!agentCard) return null;
+  if (!agentCard)
+    return proposal.isError ? (
+      <LoadFailed error={proposal.error} onRetry={() => void proposal.refetch()} />
+    ) : proposal.isLoading ? (
+      <SkeletonList rows={2} />
+    ) : null;
   return (
     <AgentProposalView messageId={agentCard.messageId} proposerId={agentCard.proposedByAgentId} card={agentCard} />
   );

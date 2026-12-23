@@ -39,7 +39,7 @@ import { SPACE } from "@/ui/rhythm";
 import { useBulkToast } from "../agents/bulk-toast";
 import { confirmQuestion } from "../chat/ReachLines";
 import { Gap, SettingsPage } from "../settings/parts";
-import { LoadFailed, NoResults } from "../shared/FirstUse";
+import { LoadFailed, NoMatch } from "../shared/FirstUse";
 import { useDirectory, useEndOnce, useMeId } from "../shared/hooks";
 import { advancedOf } from "./AgentAdvancedScreen";
 import { AiChoiceFields, addAiExtra } from "./AiChoice";
@@ -317,11 +317,7 @@ export function AgentSetupScreen({
                 </View>
               ) : null}
               {shown.length === 0 ? (
-                <NoResults
-                  title={t("common.noMatch", { q: q.trim() })}
-                  label={t("filters.clearSearch")}
-                  onPress={() => setQ("")}
-                />
+                <NoMatch q={q} onClear={() => setQ("")} />
               ) : (
                 <GroupedList>
                   {reach.length > 1 ? (

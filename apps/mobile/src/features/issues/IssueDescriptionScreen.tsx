@@ -2,11 +2,11 @@ import { type Issue, useIssue, useIssueAction } from "@agenteschat/client";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Keyboard, StyleSheet, TextInput, type TextInputInstance, View } from "react-native";
+import { Keyboard, StyleSheet, TextInput, type TextInputInstance, View } from "react-native";
 import { KeyboardAvoidingView, useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Locked, SCREEN_X, SkeletonList, useToast } from "@/ui";
+import { confirmAction, Locked, SCREEN_X, SkeletonList, useToast } from "@/ui";
 import { useFailed } from "../routines/hooks";
 import { useHoldScreen } from "../shared/hold-screen";
 import { useColors, useOrgId } from "../shared/hooks";
@@ -51,17 +51,15 @@ function Writer({ issue: i }: { issue: Issue }) {
 
   useHoldScreen(dirty && !action.isPending, ({ repeat }) => {
     if (leaving.current) return repeat();
-    Alert.alert(t("mobile.wiki.discardTitle"), t("mobile.wiki.discardText"), [
-      { text: t("mobile.wiki.keepWriting"), style: "cancel" },
-      {
-        text: t("mobile.wiki.discard"),
-        style: "destructive",
-        onPress: () => {
-          leaving.current = true;
-          repeat();
-        },
+    confirmAction({
+      title: t("mobile.wiki.discardTitle"),
+      text: t("mobile.wiki.discardText"),
+      action: t("mobile.wiki.discard"),
+      onConfirm: () => {
+        leaving.current = true;
+        repeat();
       },
-    ]);
+    });
   });
 
   const apply = (r: { text: string; start: number; end: number }) => {

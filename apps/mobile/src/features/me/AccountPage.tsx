@@ -160,7 +160,7 @@ export function AccountPage() {
     <Page
       title={t("mobile.me.account.title")}
       action={{
-        label: t("mobile.me.account.save"),
+        label: t("common.save"),
         disabled: saving,
         onPress: () => void save(),
       }}

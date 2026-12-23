@@ -8,6 +8,7 @@ import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, rowFace, SearchF
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
 import { chooseAction, Gap, SettingsPage } from "../settings/parts";
+import { NoMatch } from "../shared/FirstUse";
 import { goBack, successHaptic, tapHaptic } from "../shared/parts";
 import {
   heldStep,
@@ -72,7 +73,6 @@ export function RolePermissionsScreen({ roleId }: { roleId: string }) {
         title: t("mobile.roles.admin.title", { name }),
         text: count ? t("common.joinSentences", { a: text, b: t("mobile.roles.admin.count", { count }) }) : text,
       },
-      t("common.cancel"),
       t("mobile.roles.admin.on"),
     );
     if (sure) save([...role.permissions, "administrator"]);
@@ -167,12 +167,7 @@ export function RolePermissionsScreen({ roleId }: { roleId: string }) {
         </View>
       ))}
       {groups.length === 0 ? (
-        <>
-          <GroupedFooter>{t("common.noMatch", { q: query.trim() })}</GroupedFooter>
-          <GroupedList>
-            <GroupedRow icon="x" label={t("filters.clearSearch")} onPress={() => setQuery("")} />
-          </GroupedList>
-        </>
+        <NoMatch q={query} onClear={() => setQuery("")} />
       ) : (
         <GroupedFooter>{t("mobile.roles.peopleOnly")}</GroupedFooter>
       )}

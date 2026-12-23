@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GROUPED_ROW, GroupedFooter, GroupedList, GroupedRow, SearchField, Text, useTheme } from "@/ui";
 import { AgentFace } from "../shared/Face";
-import { NoResults } from "../shared/FirstUse";
+import { NoMatch } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { goBack, PushedHeader } from "../shared/parts";
 import { chooseAgent, useAgentPick } from "./agent-pick";
@@ -75,11 +75,7 @@ export function AgentPickScreen() {
               {t("dashboards.newWidget.noAgents")}
             </Text>
           ) : (
-            <NoResults
-              title={t("common.noMatch", { q: query.trim() })}
-              label={t("filters.clearSearch")}
-              onPress={() => setQuery("")}
-            />
+            <NoMatch q={query} onClear={() => setQuery("")} />
           )
         ) : null}
         {pick && shown.length > 0 && note ? <GroupedFooter>{note}</GroupedFooter> : null}
