@@ -149,7 +149,9 @@ html:not([data-pointer]) .uso-share__picture:focus-visible {
 .uso-recap__side--next {
   inset: 72px 0 96px 40%;
 }
+/* The glyphs in full ink: the receipt's ground is pink, where the quiet tone all but goes. */
 .uso-recap__head {
+  --muted: var(--ink);
   position: absolute;
   top: var(--space-6);
   right: var(--space-3);
