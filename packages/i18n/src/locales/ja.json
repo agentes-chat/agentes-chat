@@ -20985,6 +20985,8 @@
         "joiningMeeting": "外部の会議に参加しに行きました",
         "leavingMeeting": "外部の会議から退出しました",
         "speakingInMeeting": "外部の会議で話しました",
+        "showingInMeeting": "外部の会議に見せる内容を変更しました",
+        "answeringMeetingAsk": "外部の会議への返事を伝えました",
         "invitingToCall": "通話に人を招待しました",
         "settingCommitLine": "コミットのエージェントの行を調整しました",
         "sendingFeedback": "フィードバックの送信を依頼しました",
@@ -21123,6 +21125,8 @@
       "joiningMeeting": "外部の会議に向かっています",
       "leavingMeeting": "外部の会議から退出しています",
       "speakingInMeeting": "外部の会議で話しています",
+      "showingInMeeting": "外部の会議に見せる内容を変更中",
+      "answeringMeetingAsk": "外部の会議への返事を伝えています",
       "invitingToCall": "通話に人を招待しています",
       "settingCommitLine": "コミットのエージェントの行を調整中",
       "sendingFeedback": "フィードバックを準備中",
@@ -21348,6 +21352,7 @@
       "surfaceAnswerAgain": "前のメッセージに返信できませんでした。もう一度送ってくれれば、ここで返信します。",
       "surfaceSecretSaved": "{{title}}をVaultに保存しました。値はこのチャットを通っていません。",
       "surfaceConnected": "{{name}}を接続しました。そこで入力した内容はこのチャットを通っていません。",
+      "surfaceMeeting": "{{line}}",
       "done": "完了しました。",
       "no_reply": "AIが返信を書かずにターンを終えました。変更した内容は下にあります。もう一度回答を求めてください。",
       "no_reply_limit": "AIが返信を書く前に出力の上限に達しました。変更した内容は下にあります。もう一度回答を求めてください。",
@@ -26375,6 +26380,12 @@
     "screenOf": "{{name}}の画面",
     "aFile": "ファイル",
     "stopShowing": "表示をやめる",
+    "asked": "会議の参加者からの依頼:「{{words}}」",
+    "doIt": "実行する",
+    "notNow": "今はしない",
+    "answerAsk": "「実行する」か「今はしない」と返信してください。",
+    "askLong": "長すぎるため、ワンタップでは実行できません。してほしいことをLodiに書いてください。",
+    "openIt": "開く",
     "askAgain": "もう一度頼む",
     "anotherLink": "別のリンクを送る",
     "seeRecap": "まとめを見る",
@@ -26403,7 +26414,8 @@
     "busy": "Lodiはここから外部の会議に参加しています",
     "view": {
       "camera": "{{name}} · AI · 聞いています",
-      "editing": "{{name}}が編集中"
+      "editing": "{{name}}が編集中",
+      "busy": "{{name}}は別の作業中です"
     }
   },
   "callRecap": {

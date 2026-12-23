@@ -24,6 +24,8 @@ import { bearer, registerViewFiles } from "./view-files";
 
 const PING_MS = 15_000;
 const SESSIONS = { limit: 30, windowMs: 60_000 };
+/** The page asks about the screen it shows every few seconds, from two places. */
+const SCREEN_READS = { limit: 60, windowMs: 60_000 };
 const MEDIA_STEPS = { limit: 20, windowMs: 1000 };
 
 /**
@@ -78,7 +80,7 @@ export function registerMeetingRoutes(api: OpenAPIHono, deps: AppDeps) {
   // whether it can be seen: never who else watches or drives it, or what its computer lacks.
   api.get("/meeting/v1/desktop/:agentId", async (c) => {
     const token = bearer(c);
-    if (!(await allowed("desktop", token, SESSIONS))) return apiError(c, 429, "rate_limited", "Slow down");
+    if (!(await allowed("desktop", token, SCREEN_READS))) return apiError(c, 429, "rate_limited", "Slow down");
     const agentId = c.req.param("agentId");
     const { userId, orgId, busy } = await meetingAgentViewer(engine(), token, agentId);
     const desktop = { db: deps.db, hub: deps.extras?.sandbox?.machines?.hub, streams: deps.extras?.streams };

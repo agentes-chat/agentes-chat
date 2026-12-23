@@ -18,6 +18,7 @@ import {
   rolesQuery,
   useApi,
   useArtifact,
+  useDesktopStatus,
   VIEW_REFUSED,
 } from "@agenteschat/client";
 import { KIND_ICON } from "@agenteschat/client/lib/artifacts";
@@ -42,6 +43,8 @@ type Shown = NonNullable<CallMeetingCard["shown"]>;
 
 /** How long the window stays shared with nothing drawn on it, while one thing gives way to the next. */
 export const SWITCH_MS = 5000;
+/** How soon a covered screen shows again once its agent is back at work the meeting may see. */
+const SCREEN_POLL_MS = 5000;
 
 /**
  * What people in an outside meeting are shown, the window its guest shares: one file or one agent's screen, full size,
@@ -156,14 +159,46 @@ function ShownScreen({
   const { t } = useTranslation();
   const user = { kind: "agent" as const, id: agentId };
   const { name, color } = usePeerLooks()(user);
-  useEffect(() => () => onReady(false), [onReady]);
+  const { org } = useOrg();
+  // The screen closes by itself as its agent turns to what strangers may not see: asked again, it comes back after.
+  const status = useDesktopStatus(org.id, agentId, { poll: SCREEN_POLL_MS }).data;
+  const busy = status?.reason === "busy_elsewhere";
+  useEffect(() => {
+    if (busy) onReady(true);
+    return () => onReady(false);
+  }, [busy, onReady]);
+  // Closed for something that ended before the page could hear why: the view gave up for good, so a new one opens.
+  const [opened, setOpened] = useState(0);
+  const [closed, setClosed] = useState(false);
+  useEffect(() => {
+    if (!closed || busy) return;
+    const timer = setTimeout(() => {
+      setClosed(false);
+      setOpened((n) => n + 1);
+    }, SCREEN_POLL_MS);
+    return () => clearTimeout(timer);
+  }, [closed, busy]);
   return (
     <section className="call-work" aria-label={t("callMeeting.screenOf", { name })}>
       <Strip client={client} agentIds={[agentId]} face={<PeerFace user={user} name={name} color={color} />}>
         <b>{t("callMeeting.screenOf", { name })}</b>
       </Strip>
       <div className="call-work__file">
-        <AgentScreen agentId={agentId} name={name} onView={(state) => onReady(state === "live")} />
+        {busy ? (
+          <p className="meeting-stage__busy">{t("callMeeting.view.busy", { name })}</p>
+        ) : (
+          status && (
+            <AgentScreen
+              key={opened}
+              agentId={agentId}
+              name={name}
+              onView={(state) => {
+                onReady(state === "live");
+                setClosed(state === "forbidden");
+              }}
+            />
+          )
+        )}
       </div>
     </section>
   );

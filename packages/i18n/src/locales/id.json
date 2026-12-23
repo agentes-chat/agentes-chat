@@ -21042,6 +21042,8 @@
         "joiningMeeting": "Pergi ke rapat luar",
         "leavingMeeting": "Keluar dari rapat luar",
         "speakingInMeeting": "Berbicara di rapat luar",
+        "showingInMeeting": "Mengubah yang dilihat rapat luar",
+        "answeringMeetingAsk": "Menyampaikan jawaban ke rapat luar",
         "invitingToCall": "Mengundang seseorang ke panggilan",
         "settingCommitLine": "Menyesuaikan baris agen di commit",
         "sendingFeedback": "Meminta mengirim masukan",
@@ -21180,6 +21182,8 @@
       "joiningMeeting": "pergi ke rapat luar",
       "leavingMeeting": "keluar dari rapat luar",
       "speakingInMeeting": "berbicara di rapat luar",
+      "showingInMeeting": "mengubah yang dilihat rapat luar",
+      "answeringMeetingAsk": "menyampaikan jawaban ke rapat luar",
       "invitingToCall": "mengundang seseorang ke panggilan",
       "settingCommitLine": "menyesuaikan baris agen di commit",
       "sendingFeedback": "menyiapkan masukan",
@@ -21405,6 +21409,7 @@
       "surfaceAnswerAgain": "Aku tidak bisa menjawab pesanmu sebelumnya. Kirim lagi dan aku jawab di sini.",
       "surfaceSecretSaved": "{{title}} tersimpan di Vault. Nilainya tidak pernah lewat obrolan ini.",
       "surfaceConnected": "{{name}} sudah terhubung. Tidak ada yang kamu ketik di sana yang lewat chat ini.",
+      "surfaceMeeting": "{{line}}",
       "done": "Selesai.",
       "no_reply": "AI mengakhiri gilirannya tanpa menulis balasan. Yang diubahnya ada di bawah. Minta lagi jawabannya.",
       "no_reply_limit": "AI mencapai batas keluarannya sebelum menulis balasan. Yang diubahnya ada di bawah. Minta lagi jawabannya.",
@@ -26479,6 +26484,12 @@
     "screenOf": "Layar {{name}}",
     "aFile": "sebuah file",
     "stopShowing": "Berhenti menampilkan",
+    "asked": "Seseorang di rapat meminta: “{{words}}”",
+    "doIt": "Lakukan",
+    "notNow": "Jangan sekarang",
+    "answerAsk": "Jawab “Lakukan” atau “Jangan sekarang”.",
+    "askLong": "Ini terlalu panjang untuk dilakukan dengan sekali tekan. Tulis ke Lodi apa yang Anda inginkan.",
+    "openIt": "Buka",
     "askAgain": "Minta lagi",
     "anotherLink": "Kirim tautan lain",
     "seeRecap": "Lihat ringkasan",
@@ -26507,7 +26518,8 @@
     "busy": "Lodi sedang di rapat luar yang dikirim dari sini",
     "view": {
       "camera": "{{name}} · AI · mendengarkan",
-      "editing": "{{name}} sedang mengedit"
+      "editing": "{{name}} sedang mengedit",
+      "busy": "{{name}} sedang mengerjakan hal lain"
     }
   },
   "callRecap": {

@@ -53073,6 +53073,12 @@
   "chat.work.step.speakingInMeeting": {
     "value": "Spoke in the outside meeting"
   },
+  "chat.work.step.showingInMeeting": {
+    "value": "Changed what the outside meeting sees"
+  },
+  "chat.work.step.answeringMeetingAsk": {
+    "value": "Passed on an answer to the outside meeting"
+  },
   "chat.work.step.invitingToCall": {
     "value": "Called someone into the call"
   },
@@ -53477,6 +53483,12 @@
   },
   "chat.activity.speakingInMeeting": {
     "value": "speaking in the outside meeting"
+  },
+  "chat.activity.showingInMeeting": {
+    "value": "changing what the outside meeting sees"
+  },
+  "chat.activity.answeringMeetingAsk": {
+    "value": "passing on an answer to the outside meeting"
   },
   "chat.activity.invitingToCall": {
     "value": "calling someone into the call"
@@ -54131,6 +54143,9 @@
   },
   "chat.body.surfaceConnected": {
     "value": "{{name}} is connected. Nothing you typed there went through this chat."
+  },
+  "chat.body.surfaceMeeting": {
+    "value": "{{line}}"
   },
   "chat.body.done": {
     "value": "Done."
@@ -66072,6 +66087,24 @@
   "callMeeting.stopShowing": {
     "value": "Stop showing"
   },
+  "callMeeting.asked": {
+    "value": "Someone in the meeting asked: “{{words}}”"
+  },
+  "callMeeting.doIt": {
+    "value": "Do it"
+  },
+  "callMeeting.notNow": {
+    "value": "Not now"
+  },
+  "callMeeting.answerAsk": {
+    "value": "Answer “Do it” or “Not now”."
+  },
+  "callMeeting.askLong": {
+    "value": "This one is too long to do with one press. Write to Lodi what you want done."
+  },
+  "callMeeting.openIt": {
+    "value": "Open it"
+  },
   "callMeeting.askAgain": {
     "value": "Ask again"
   },
@@ -66149,6 +66182,9 @@
   },
   "callMeeting.view.editing": {
     "value": "{{name}} is editing"
+  },
+  "callMeeting.view.busy": {
+    "value": "{{name}} is busy with something else"
   },
   "callRecap.title": {
     "value": "{{title}} ended"

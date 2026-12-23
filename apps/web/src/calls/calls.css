@@ -960,13 +960,18 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
-.call-meeting :is(.call-meeting__state > p, .call-meeting__how, .call-meeting__shown) {
+.call-meeting :is(.call-meeting__state > p, .call-meeting__how, .call-meeting__shown, .call-meeting__ask > p) {
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .call-meeting__how {
   color: var(--ink2);
+}
+/* Something asked there, whole, with its own two answers: apart from what the meeting itself offers under it. */
+.call-meeting__ask {
+  display: grid;
+  gap: var(--space-2);
 }
 .call-meeting__screen {
   position: relative;

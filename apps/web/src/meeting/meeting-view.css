@@ -50,6 +50,18 @@
   min-height: 0;
 }
 
+.meeting-stage__busy {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+  font-size: var(--text-h2);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 /* A document's "who made it, when": the page knows no person of the workspace, so a maker has no name here. */
 .meeting-stage .lf-meta {
   display: none;

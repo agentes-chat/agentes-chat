@@ -23432,6 +23432,8 @@ export const en = {
         joiningMeeting: "Went to an outside meeting",
         leavingMeeting: "Left the outside meeting",
         speakingInMeeting: "Spoke in the outside meeting",
+        showingInMeeting: "Changed what the outside meeting sees",
+        answeringMeetingAsk: "Passed on an answer to the outside meeting",
         invitingToCall: "Called someone into the call",
         settingCommitLine: "Adjusted the agents' line on commits",
         sendingFeedback: "Asked to send feedback",
@@ -23571,6 +23573,8 @@ export const en = {
       joiningMeeting: "going to an outside meeting",
       leavingMeeting: "leaving the outside meeting",
       speakingInMeeting: "speaking in the outside meeting",
+      showingInMeeting: "changing what the outside meeting sees",
+      answeringMeetingAsk: "passing on an answer to the outside meeting",
       invitingToCall: "calling someone into the call",
       settingCommitLine: "adjusting the agents' line on commits",
       sendingFeedback: "preparing feedback",
@@ -23918,6 +23922,8 @@ export const en = {
        * database). {{name}} is its name.
        */
       surfaceConnected: "{{name}} is connected. Nothing you typed there went through this chat.",
+      /** On an outside chat: how an outside meeting goes, one of `callMeeting`'s lines in the person's language. */
+      surfaceMeeting: "{{line}}",
       /** Older messages only: a run no longer stands in for a reply the model didn't write. */
       done: "Done.",
       /** What a run changed, when the model wrote no reply (its last call ended with no words). */
@@ -29545,6 +29551,18 @@ export const en = {
     /** A file the reader may not open. */
     aFile: "a file",
     stopShowing: "Stop showing",
+    /**
+     * Something asked aloud in the meeting that waits for who sent Lodi there. {{words}} are a stranger's, whole. The two
+     * buttons under it are `doIt` and `notNow`; on an outside chat, which has none, `answerAsk` follows it instead.
+     */
+    asked: "Someone in the meeting asked: “{{words}}”",
+    doIt: "Do it",
+    notNow: "Not now",
+    answerAsk: "Answer “Do it” or “Not now”.",
+    /** In place of `doIt`, for something long. */
+    askLong: "This one is too long to do with one press. Write to Lodi what you want done.",
+    /** Beside a refusal: opens the conversation where Lodi is busy, or that meeting's card. */
+    openIt: "Open it",
     askAgain: "Ask again",
     anotherLink: "Send another link",
     seeRecap: "See the recap",
@@ -29581,6 +29599,8 @@ export const en = {
       camera: "{{name}} · AI · listening",
       /** Beside a file's title: the agent changing it now. */
       editing: "{{name}} is editing",
+      /** In place of an agent's screen while it works on something people there may not see. */
+      busy: "{{name}} is busy with something else",
     },
   },
   /** The recap card posted when a call with an agent ends, and its panel. */

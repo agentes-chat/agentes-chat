@@ -22369,6 +22369,8 @@
         "joiningMeeting": "A rejoint une réunion externe",
         "leavingMeeting": "A quitté la réunion externe",
         "speakingInMeeting": "A parlé dans la réunion externe",
+        "showingInMeeting": "A changé ce que voit la réunion externe",
+        "answeringMeetingAsk": "A transmis une réponse à la réunion externe",
         "invitingToCall": "A invité quelqu'un dans l'appel",
         "settingCommitLine": "A ajusté la ligne des agents dans les commits",
         "sendingFeedback": "A demandé à envoyer un retour",
@@ -22507,6 +22509,8 @@
       "joiningMeeting": "rejoint une réunion externe",
       "leavingMeeting": "quitte la réunion externe",
       "speakingInMeeting": "parle dans la réunion externe",
+      "showingInMeeting": "change ce que voit la réunion externe",
+      "answeringMeetingAsk": "transmet une réponse à la réunion externe",
       "invitingToCall": "invite quelqu'un dans l'appel",
       "settingCommitLine": "réglage de la ligne des agents dans les commits",
       "sendingFeedback": "prépare un retour",
@@ -22735,6 +22739,7 @@
       "surfaceAnswerAgain": "Je n'ai pas pu répondre à ton message précédent. Renvoie-le et je réponds ici.",
       "surfaceSecretSaved": "{{title}} est enregistré dans le Vault. La valeur n'est jamais passée par ce chat.",
       "surfaceConnected": "{{name}} est connecté. Rien de ce que tu as saisi là-bas n'est passé par cette conversation.",
+      "surfaceMeeting": "{{line}}",
       "done": "C'est fait.",
       "no_reply": "L'IA a terminé son tour sans écrire de réponse. Ce qu'elle a modifié est ci-dessous. Redemandez-lui sa réponse.",
       "no_reply_limit": "L'IA a atteint sa limite de sortie avant d'écrire une réponse. Ce qu'elle a modifié est ci-dessous. Redemandez-lui sa réponse.",
@@ -28020,6 +28025,12 @@
     "screenOf": "Écran de {{name}}",
     "aFile": "un fichier",
     "stopShowing": "Ne plus montrer",
+    "asked": "Quelqu'un dans la réunion a demandé : « {{words}} »",
+    "doIt": "Le faire",
+    "notNow": "Pas maintenant",
+    "answerAsk": "Répondez « Le faire » ou « Pas maintenant ».",
+    "askLong": "C'est trop long à faire d'une simple pression. Écrivez à Lodi ce que vous voulez qu'il fasse.",
+    "openIt": "Ouvrir",
     "askAgain": "Redemander",
     "anotherLink": "Envoyer un autre lien",
     "seeRecap": "Voir le résumé",
@@ -28048,7 +28059,8 @@
     "busy": "Lodi est dans une réunion externe, envoyé d'ici",
     "view": {
       "camera": "{{name}} · IA · à l'écoute",
-      "editing": "{{name}} modifie le fichier"
+      "editing": "{{name}} modifie le fichier",
+      "busy": "{{name}} est sur autre chose"
     }
   },
   "callRecap": {

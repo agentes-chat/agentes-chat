@@ -21775,6 +21775,8 @@
         "joiningMeeting": "Is naar een externe vergadering gegaan",
         "leavingMeeting": "Heeft de externe vergadering verlaten",
         "speakingInMeeting": "Heeft gesproken in de externe vergadering",
+        "showingInMeeting": "Heeft gewijzigd wat de externe vergadering ziet",
+        "answeringMeetingAsk": "Heeft een antwoord doorgegeven aan de externe vergadering",
         "invitingToCall": "Heeft iemand voor het gesprek uitgenodigd",
         "settingCommitLine": "De regel van de agents in commits aangepast",
         "sendingFeedback": "Gevraagd om feedback te versturen",
@@ -21913,6 +21915,8 @@
       "joiningMeeting": "gaat naar een externe vergadering",
       "leavingMeeting": "verlaat de externe vergadering",
       "speakingInMeeting": "spreekt in de externe vergadering",
+      "showingInMeeting": "wijzigt wat de externe vergadering ziet",
+      "answeringMeetingAsk": "geeft een antwoord door aan de externe vergadering",
       "invitingToCall": "nodigt iemand uit voor het gesprek",
       "settingCommitLine": "aan het aanpassen van de regel van de agents in commits",
       "sendingFeedback": "feedback aan het voorbereiden",
@@ -22140,6 +22144,7 @@
       "surfaceAnswerAgain": "Ik kon je eerdere bericht niet beantwoorden. Stuur het opnieuw, dan antwoord ik hier.",
       "surfaceSecretSaved": "{{title}} staat in de Vault. De waarde ging nooit via deze chat.",
       "surfaceConnected": "{{name}} is gekoppeld. Niets wat je daar typte, ging via deze chat.",
+      "surfaceMeeting": "{{line}}",
       "done": "Klaar.",
       "no_reply": "De AI beëindigde zijn beurt zonder een antwoord te schrijven. Wat hij veranderde staat hieronder. Vraag opnieuw om zijn antwoord.",
       "no_reply_limit": "De AI bereikte zijn uitvoerlimiet voordat hij een antwoord schreef. Wat hij veranderde staat hieronder. Vraag opnieuw om zijn antwoord.",
@@ -27354,6 +27359,12 @@
     "screenOf": "Scherm van {{name}}",
     "aFile": "een bestand",
     "stopShowing": "Niet meer tonen",
+    "asked": "Iemand in de vergadering vroeg: ‘{{words}}’",
+    "doIt": "Doen",
+    "notNow": "Niet nu",
+    "answerAsk": "Antwoord ‘Doen’ of ‘Niet nu’.",
+    "askLong": "Dit is te lang om met één tik te doen. Schrijf Lodi wat er moet gebeuren.",
+    "openIt": "Openen",
     "askAgain": "Opnieuw vragen",
     "anotherLink": "Andere link sturen",
     "seeRecap": "Samenvatting bekijken",
@@ -27382,7 +27393,8 @@
     "busy": "Lodi zit vanaf hier in een externe vergadering",
     "view": {
       "camera": "{{name}} · AI · luistert",
-      "editing": "{{name}} is aan het bewerken"
+      "editing": "{{name}} is aan het bewerken",
+      "busy": "{{name}} is met iets anders bezig"
     }
   },
   "callRecap": {

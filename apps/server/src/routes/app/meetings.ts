@@ -132,7 +132,7 @@ export function meetingRoutes(deps: AppDeps) {
       description:
         "Needs `bring_agents_out` (403 `meeting.forbidden`). 400 `meeting.link`: not a Google Meet or Teams meeting. " +
         "409: `meeting.off`, `meeting.zoom`, `meeting.platform_off` (`platform`), `meeting.call_live` (a call is on in " +
-        "this conversation), `meeting.already_there` (`channelId` and `messageId` of its card, when the person reads " +
+        "this conversation; `channelId` and `messageId` of its card when it is a meeting's), `meeting.already_there` (`channelId` and `messageId` of its card, when the person reads " +
         "it), `meeting.other_workspace`, `meeting.workspace_full`, `meeting.daily_limit`, `meeting.voice_capped`, " +
         "`meeting.busy`.",
       request: { params: OrgParams.extend({ channelId: z.uuid() }), body: body(MeetingStart) },
@@ -234,8 +234,8 @@ export function meetingRoutes(deps: AppDeps) {
       summary: "Do something asked in the meeting, or drop it",
       description:
         "Only who sent Lodi there (403 `meeting.not_sender`). `do` true: Lodi does it as their ask, and its answer is " +
-        "said in the meeting; false: nobody there hears of it. 409 `meeting.ask_gone`: decided already, or the meeting " +
-        "ended.",
+        "said in the meeting; false: nobody there hears of it. 400 `meeting.ask_long`: over 200 characters, " +
+        "they write to Lodi what they want done instead. 409 `meeting.ask_gone`: decided already, or the meeting ended.",
       request: {
         params: MeetingParams.extend({ askId: z.string().max(64) }),
         body: body(z.object({ do: z.boolean() })),

@@ -21,9 +21,10 @@ import {
   sql,
 } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
+import type { AppLocale } from "@agenteschat/i18n/locale";
 import { liveText } from "@agenteschat/live";
 import { CAMERA_SCENES } from "@agenteschat/ui/camera/catalog";
-import { meetingLink } from "@agenteschat/ui/meeting-link";
+import { meetingAskTakesYes, meetingLink } from "@agenteschat/ui/meeting-link";
 import { artifactText } from "../artifact-tools";
 import { type ArtifactDeps, fileForModel, getArtifact, isLiveArtifactKind, publicLinkFile } from "../artifacts";
 import { UUID } from "../authority";
@@ -41,6 +42,7 @@ import { insertMessage, messageView } from "../messages";
 import { can } from "../organizations";
 import { personLocale } from "../requester";
 import { rightHandId } from "../right-hand";
+import { tellSurfaceMeeting } from "../surfaces/deliveries";
 import { neutralizeUntrusted, untrustedBlock } from "../untrusted";
 import type { CallsEngine } from "./bridge";
 import {
@@ -272,9 +274,11 @@ export async function startMeeting(
         .onConflictDoNothing()
         .returning();
       if (!call) {
+        const there = await meetingIn(tx, orgId, channelId);
         throw new ConflictError(
           "Lodi is already busy in this conversation. End that one, or send the link in another channel.",
           "meeting.call_live",
+          there?.messageId ? { channelId, messageId: there.messageId } : {},
         );
       }
       await tx.insert(callMeetings).values({
@@ -498,7 +502,22 @@ export async function endMeeting(deps: CallsEngine, meetingId: string, reason: N
   if (!row) return null;
   await deps.voice.endSeat(row.orgId, row.callId, row.id).catch(() => "gone");
   await endCall(deps, row.callId, "empty");
+  // `left`: someone took it out from here, and hears so there.
+  if (reason !== "left") {
+    await tellSender(deps, row, (l) =>
+      serverText(l, `callMeeting.ended.${reason}`, { platform: MEETING_PLATFORM[row.platform] }),
+    );
+  }
   return meetingCard(row);
+}
+
+/** What changed, said to who sent Lodi there where a card doesn't reach them. The card has it all: a line may fail. */
+async function tellSender(deps: CallsEngine, m: MeetingRow, line: (locale: AppLocale) => string, outside = false) {
+  if (!m.byUserId) return;
+  const [call] = await deps.db.select({ channelId: calls.channelId }).from(calls).where(eq(calls.id, m.callId));
+  if (!call) return;
+  const at = { orgId: m.orgId, channelId: call.channelId, userId: m.byUserId };
+  await tellSurfaceMeeting(deps, at, line, outside).catch(() => {});
 }
 
 /** A meeting, for someone who reads its conversation. */
@@ -778,8 +797,13 @@ export async function applySeatEvent(deps: CallsEngine, event: SeatEvent) {
   }
   if (event.state === "ended") await endMeeting(deps, meeting.id, event.reason ?? "lost");
   else if (event.state === "in") {
-    await change(deps, meeting.id, { state: "in", joinedAt: nowOf(deps) }, ["starting", "waiting"]);
-  } else if (event.state === "waiting") await change(deps, meeting.id, { state: "waiting" }, ["starting"]);
+    const row = await change(deps, meeting.id, { state: "in", joinedAt: nowOf(deps) }, ["starting", "waiting"]);
+    if (row) await tellSender(deps, row, (l) => serverText(l, "callMeeting.in"));
+  } else if (event.state === "waiting") {
+    const row = await change(deps, meeting.id, { state: "waiting" }, ["starting"]);
+    const admit = meeting.platform === "meet" ? "callMeeting.admitMeet" : "callMeeting.admitTeams";
+    if (row) await tellSender(deps, row, (l) => `${serverText(l, "callMeeting.waiting")} ${serverText(l, admit)}`);
+  }
 }
 
 /** Someone in the meeting told Lodi to go: it leaves the meeting, not only the call, or the service would seat it again. */
@@ -808,7 +832,7 @@ export async function keepMeetingAsk(deps: CallsEngine, event: SeatAskEvent) {
   if (meeting?.state !== "in" || !text || (await showAsked(deps, meeting, text))) return;
   const ask = JSON.stringify([{ id: event.id, text, at: event.at }]);
   const { asks } = callMeetings;
-  await change(
+  const row = await change(
     deps,
     meeting.id,
     {
@@ -817,6 +841,11 @@ export async function keepMeetingAsk(deps: CallsEngine, event: SeatAskEvent) {
     ["in"],
     { where: sql`not ${askWaits(event.id)}` },
   );
+  const answer = meetingAskTakesYes(text) ? "callMeeting.answerAsk" : "callMeeting.askLong";
+  if (row) {
+    const line = (l: AppLocale) => `${serverText(l, "callMeeting.asked", { words: text })}\n\n${serverText(l, answer)}`;
+    await tellSender(deps, row, line, true);
+  }
 }
 
 /** What Lodi's own run reads with it: its answer goes to strangers. */
@@ -841,6 +870,9 @@ export async function decideMeetingAsk(
     throw new ForbiddenError("Only who sent Lodi to this meeting can decide that.", "meeting.not_sender");
   }
   const ask = meeting.asks.find((a) => a.id === askId);
+  if (yes && ask && !meetingAskTakesYes(ask.text)) {
+    throw new ValidationError("That's too long to do with a yes. Write to Lodi what you want done.", "meeting.ask_long");
+  }
   const from = (await personName(deps.db, userId)) || "Someone";
   const deliver = async (tx: Executor, text: string) =>
     deliverNotice(tx, {
@@ -940,7 +972,7 @@ async function overdue(deps: CallsEngine, m: MeetingRow, call: CallRow, now: Dat
 }
 
 /** The live meeting Lodi is in from this conversation, or null. */
-export async function meetingIn(db: Database, orgId: string, channelId: string) {
+export async function meetingIn(db: Executor, orgId: string, channelId: string) {
   const [row] = await db
     .select({ meeting: callMeetings })
     .from(callMeetings)

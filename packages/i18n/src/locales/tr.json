@@ -21620,6 +21620,8 @@
         "joiningMeeting": "Bir dış toplantıya gitti",
         "leavingMeeting": "Dış toplantıdan ayrıldı",
         "speakingInMeeting": "Dış toplantıda konuştu",
+        "showingInMeeting": "Dış toplantının gördüğünü değiştirdi",
+        "answeringMeetingAsk": "Dış toplantıya bir yanıt iletti",
         "invitingToCall": "Görüşmeye birini davet etti",
         "settingCommitLine": "Commit'lerdeki ajan satırını ayarladı",
         "sendingFeedback": "Geri bildirim göndermeyi istedi",
@@ -21758,6 +21760,8 @@
       "joiningMeeting": "bir dış toplantıya gidiyor",
       "leavingMeeting": "dış toplantıdan ayrılıyor",
       "speakingInMeeting": "dış toplantıda konuşuyor",
+      "showingInMeeting": "dış toplantının gördüğünü değiştiriyor",
+      "answeringMeetingAsk": "dış toplantıya bir yanıt iletiyor",
       "invitingToCall": "görüşmeye birini davet ediyor",
       "settingCommitLine": "commit'lerdeki ajan satırını ayarlıyor",
       "sendingFeedback": "geri bildirim hazırlıyor",
@@ -21984,6 +21988,7 @@
       "surfaceAnswerAgain": "Önceki mesajını yanıtlayamadım. Tekrar gönder, buradan yanıtlayayım.",
       "surfaceSecretSaved": "{{title}} Vault'a kaydedildi. Değer bu sohbetten hiç geçmedi.",
       "surfaceConnected": "{{name}} bağlandı. Orada yazdıklarının hiçbiri bu sohbetten geçmedi.",
+      "surfaceMeeting": "{{line}}",
       "done": "Bitti.",
       "no_reply": "Yapay zeka yanıt yazmadan sırasını bitirdi. Değiştirdikleri aşağıda. Yanıtını yeniden isteyin.",
       "no_reply_limit": "Yapay zeka yanıt yazmadan önce çıktı sınırına ulaştı. Değiştirdikleri aşağıda. Yanıtını yeniden isteyin.",
@@ -27090,6 +27095,12 @@
     "screenOf": "{{name}} ekranı",
     "aFile": "bir dosya",
     "stopShowing": "Göstermeyi bırak",
+    "asked": "Toplantıda biri şunu istedi: “{{words}}”",
+    "doIt": "Yap",
+    "notNow": "Şimdi değil",
+    "answerAsk": "“Yap” veya “Şimdi değil” diye yanıtlayın.",
+    "askLong": "Bu, tek dokunuşla yapılamayacak kadar uzun. Ne yapılmasını istediğinizi Lodi'ye yazın.",
+    "openIt": "Aç",
     "askAgain": "Yeniden iste",
     "anotherLink": "Başka bağlantı gönder",
     "seeRecap": "Özeti gör",
@@ -27118,7 +27129,8 @@
     "busy": "Lodi buradan gönderildiği bir dış toplantıda",
     "view": {
       "camera": "{{name}} · YZ · dinliyor",
-      "editing": "{{name}} düzenliyor"
+      "editing": "{{name}} düzenliyor",
+      "busy": "{{name}} başka bir işle meşgul"
     }
   },
   "callRecap": {

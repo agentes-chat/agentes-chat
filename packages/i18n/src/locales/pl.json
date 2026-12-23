@@ -23058,6 +23058,8 @@
         "joiningMeeting": "Poszedł na spotkanie zewnętrzne",
         "leavingMeeting": "Opuścił spotkanie zewnętrzne",
         "speakingInMeeting": "Zabrał głos na zewnętrznym spotkaniu",
+        "showingInMeeting": "Zmienił to, co widzi spotkanie zewnętrzne",
+        "answeringMeetingAsk": "Przekazał odpowiedź na spotkanie zewnętrzne",
         "invitingToCall": "Zaprosił kogoś do rozmowy",
         "settingCommitLine": "Dostosowano linię agentów w commitach",
         "sendingFeedback": "Poproszono o wysłanie opinii",
@@ -23196,6 +23198,8 @@
       "joiningMeeting": "idzie na spotkanie zewnętrzne",
       "leavingMeeting": "opuszcza spotkanie zewnętrzne",
       "speakingInMeeting": "zabiera głos na zewnętrznym spotkaniu",
+      "showingInMeeting": "zmienia to, co widzi spotkanie zewnętrzne",
+      "answeringMeetingAsk": "przekazuje odpowiedź na spotkanie zewnętrzne",
       "invitingToCall": "zaprasza kogoś do rozmowy",
       "settingCommitLine": "dostosowywanie linii agentów w commitach",
       "sendingFeedback": "przygotowywanie opinii",
@@ -23425,6 +23429,7 @@
       "surfaceAnswerAgain": "Nie udało mi się odpowiedzieć na twoją wcześniejszą wiadomość. Wyślij ją jeszcze raz, a odpowiem tutaj.",
       "surfaceSecretSaved": "Zapisano {{title}} w Vault. Wartość nie przeszła przez ten czat.",
       "surfaceConnected": "Połączono {{name}}. Nic z tego, co tam wpisano, nie przeszło przez ten czat.",
+      "surfaceMeeting": "{{line}}",
       "done": "Gotowe.",
       "no_reply": "AI zakończyło swoją turę bez napisania odpowiedzi. To, co zmieniło, jest poniżej. Poproś ponownie o odpowiedź.",
       "no_reply_limit": "AI osiągnęło limit wyjścia przed napisaniem odpowiedzi. To, co zmieniło, jest poniżej. Poproś ponownie o odpowiedź.",
@@ -28766,6 +28771,12 @@
     "screenOf": "Ekran: {{name}}",
     "aFile": "plik",
     "stopShowing": "Przestań pokazywać",
+    "asked": "Ktoś na spotkaniu poprosił: „{{words}}”",
+    "doIt": "Zrób to",
+    "notNow": "Nie teraz",
+    "answerAsk": "Odpowiedz „Zrób to” albo „Nie teraz”.",
+    "askLong": "To jest za długie, żeby zrobić to jednym naciśnięciem. Napisz do Lodi, co ma zrobić.",
+    "openIt": "Otwórz",
     "askAgain": "Poproś ponownie",
     "anotherLink": "Wyślij inny link",
     "seeRecap": "Zobacz podsumowanie",
@@ -28794,7 +28805,8 @@
     "busy": "Lodi jest stąd na spotkaniu zewnętrznym",
     "view": {
       "camera": "{{name}} · AI · słucha",
-      "editing": "{{name}} edytuje"
+      "editing": "{{name}} edytuje",
+      "busy": "{{name}} zajmuje się czymś innym"
     }
   },
   "callRecap": {

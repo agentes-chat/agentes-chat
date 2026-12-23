@@ -20977,6 +20977,8 @@
         "joiningMeeting": "외부 회의에 갔어요",
         "leavingMeeting": "외부 회의에서 나왔어요",
         "speakingInMeeting": "외부 회의에서 말했어요",
+        "showingInMeeting": "외부 회의에 보이는 내용을 바꿨어요",
+        "answeringMeetingAsk": "외부 회의에 답을 전달했어요",
         "invitingToCall": "통화에 다른 사람을 초대했어요",
         "settingCommitLine": "커밋의 에이전트 줄을 조정했어요",
         "sendingFeedback": "피드백 전송을 요청했어요",
@@ -21115,6 +21117,8 @@
       "joiningMeeting": "외부 회의에 가는 중",
       "leavingMeeting": "외부 회의에서 나오는 중",
       "speakingInMeeting": "외부 회의에서 말하는 중",
+      "showingInMeeting": "외부 회의에 보이는 내용을 바꾸는 중",
+      "answeringMeetingAsk": "외부 회의에 답을 전달하는 중",
       "invitingToCall": "통화에 다른 사람을 초대하는 중",
       "settingCommitLine": "커밋의 에이전트 줄을 조정하는 중",
       "sendingFeedback": "피드백을 준비하는 중",
@@ -21340,6 +21344,7 @@
       "surfaceAnswerAgain": "이전 메시지에 답하지 못했어요. 다시 보내 주시면 여기서 답할게요.",
       "surfaceSecretSaved": "{{title}}을(를) Vault에 저장했어요. 값은 이 대화를 거치지 않았어요.",
       "surfaceConnected": "{{name}}이(가) 연결됐어요. 거기서 입력한 내용은 이 채팅을 거치지 않았어요.",
+      "surfaceMeeting": "{{line}}",
       "done": "완료했어요.",
       "no_reply": "AI가 답장을 쓰지 않고 차례를 끝냈어요. 바뀐 내용은 아래에 있어요. 답을 다시 요청하세요.",
       "no_reply_limit": "AI가 답장을 쓰기 전에 출력 한도에 도달했어요. 바뀐 내용은 아래에 있어요. 답을 다시 요청하세요.",
@@ -26367,6 +26372,12 @@
     "screenOf": "{{name}}의 화면",
     "aFile": "파일",
     "stopShowing": "그만 보여주기",
+    "asked": "회의에서 누군가 요청했어요: “{{words}}”",
+    "doIt": "실행",
+    "notNow": "나중에",
+    "answerAsk": "“실행” 또는 “나중에”라고 답해 주세요.",
+    "askLong": "한 번 눌러서 처리하기에는 너무 길어요. 원하는 일을 Lodi에게 글로 적어 주세요.",
+    "openIt": "열기",
     "askAgain": "다시 요청",
     "anotherLink": "다른 링크 보내기",
     "seeRecap": "요약 보기",
@@ -26395,7 +26406,8 @@
     "busy": "Lodi가 여기서 보낸 외부 회의에 있어요",
     "view": {
       "camera": "{{name}} · AI · 듣는 중",
-      "editing": "{{name}} 편집 중"
+      "editing": "{{name}} 편집 중",
+      "busy": "{{name}}: 다른 일을 하는 중"
     }
   },
   "callRecap": {

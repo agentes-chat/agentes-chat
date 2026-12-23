@@ -22387,6 +22387,8 @@
         "joiningMeeting": "È andato a una riunione esterna",
         "leavingMeeting": "Ha lasciato la riunione esterna",
         "speakingInMeeting": "Ha parlato nella riunione esterna",
+        "showingInMeeting": "Ha cambiato ciò che vede la riunione esterna",
+        "answeringMeetingAsk": "Ha passato una risposta alla riunione esterna",
         "invitingToCall": "Ha invitato qualcuno nella chiamata",
         "settingCommitLine": "Ha regolato la riga degli agenti nei commit",
         "sendingFeedback": "Ha chiesto di inviare un feedback",
@@ -22525,6 +22527,8 @@
       "joiningMeeting": "sta andando a una riunione esterna",
       "leavingMeeting": "sta lasciando la riunione esterna",
       "speakingInMeeting": "parla nella riunione esterna",
+      "showingInMeeting": "sta cambiando ciò che vede la riunione esterna",
+      "answeringMeetingAsk": "sta passando una risposta alla riunione esterna",
       "invitingToCall": "sta invitando qualcuno nella chiamata",
       "settingCommitLine": "regolando la riga degli agenti nei commit",
       "sendingFeedback": "preparando un feedback",
@@ -22753,6 +22757,7 @@
       "surfaceAnswerAgain": "Non sono riuscito a rispondere al tuo messaggio precedente. Mandalo di nuovo e ti rispondo qui.",
       "surfaceSecretSaved": "Ho salvato {{title}} nel Vault. Il valore non è mai passato da questa chat.",
       "surfaceConnected": "{{name}} è collegato. Niente di quello che hai scritto lì è passato da questa chat.",
+      "surfaceMeeting": "{{line}}",
       "done": "Fatto.",
       "no_reply": "L'IA ha chiuso il suo turno senza scrivere una risposta. Quello che ha cambiato è qui sotto. Chiedile di nuovo la risposta.",
       "no_reply_limit": "L'IA ha raggiunto il suo limite di output prima di scrivere una risposta. Quello che ha cambiato è qui sotto. Chiedile di nuovo la risposta.",
@@ -28040,6 +28045,12 @@
     "screenOf": "Schermo di {{name}}",
     "aFile": "un file",
     "stopShowing": "Smetti di mostrare",
+    "asked": "Qualcuno nella riunione ha chiesto: “{{words}}”",
+    "doIt": "Fallo",
+    "notNow": "Non ora",
+    "answerAsk": "Rispondi “Fallo” o “Non ora”.",
+    "askLong": "È troppo lungo da fare con un tocco. Scrivi a Lodi che cosa vuoi che faccia.",
+    "openIt": "Apri",
     "askAgain": "Chiedi di nuovo",
     "anotherLink": "Manda un altro link",
     "seeRecap": "Vedi il riepilogo",
@@ -28068,7 +28079,8 @@
     "busy": "Lodi è in una riunione esterna, mandato da qui",
     "view": {
       "camera": "{{name}} · IA · in ascolto",
-      "editing": "{{name}} sta modificando"
+      "editing": "{{name}} sta modificando",
+      "busy": "{{name}} si sta occupando di altro"
     }
   },
   "callRecap": {

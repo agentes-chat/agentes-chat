@@ -18,13 +18,13 @@ export default function AgentScreen({
   agentId: string;
   name: string;
   onView: (state: DesktopViewState) => void;
-  onShape: (shape: number) => void;
+  onShape?: (shape: number) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState(false);
   useEffect(() => {
     const el = box.current;
-    if (!live || !el) return;
+    if (!live || !el || !onShape) return;
     // The viewer's canvas has the computer's own size in its attributes; only its style is scaled to the tile.
     const read = () => {
       const canvas = liveCanvas(el);
