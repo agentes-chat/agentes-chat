@@ -112,6 +112,19 @@ describe("deciding a request", () => {
     expect(asked(state, "approvals.refuse").map((args) => args.slice(1))).toEqual([["merge", "Not today"]]);
   });
 
+  test.each([
+    ["card", <Card key="card" />],
+    ["sheet", <Sheet key="sheet" id="merge" />],
+  ])("on its %s, a switch an agent asks for is allowed or left off at once, with no reason asked", async (_, ui) => {
+    const github = { tool: "request_permission", scope: "", connector: null, title: "Turn on: GitHub" };
+    const { state } = await show(ui, {
+      state: withApprovals(merge({ ...github, params: { permission: "connector:conn-gh" } })),
+    });
+    expect(pressable("Allow")).not.toBeNull();
+    await press("Not now");
+    expect(asked(state, "approvals.refuse").map((args) => args.slice(1))).toEqual([["merge", undefined]]);
+  });
+
   test("the card says what is asked, where and why before its buttons, and opens the whole request", async () => {
     await show(<Card />, { state: withApprovals(merge()) });
     inOrder("Merge PR #42", "acme/shop", "The checks passed", "Approve");

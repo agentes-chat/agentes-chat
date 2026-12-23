@@ -655,8 +655,7 @@ export function HeldLine({ approval: a, waitsOn }: { approval: Approval; waitsOn
       {decidable ? (
         <ApprovalDecision
           high={high}
-          label={high ? t("mobile.approval.hold") : t("mobile.approval.approve")}
-          refuseLabel={t("mobile.approval.refuse")}
+          {...decisionLabels(t, waitsOn, high)}
           onApprove={() => approve()}
           onRefuse={refuse}
           disabled={busy}

@@ -48,7 +48,6 @@ import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
 import { TextArea } from "../shared/TextArea";
 import { ApprovalDecision } from "./ApprovalDecision";
 import {
-  approvalAction,
   approvalRisk,
   approveAlwaysLabel,
   approveAlwaysOffered,
@@ -63,6 +62,7 @@ import {
   ApprovalWarningLine,
   approvalHeadline,
   decisionHaptic,
+  decisionLabels,
   hasApprovalPreview,
   promptRefusal,
   useApprovalWhere,
@@ -253,8 +253,10 @@ function Request({
     );
   };
 
-  // Refuse: the system's alert where it takes the reason (iOS), else the field in the sheet.
+  // Refuse: the system's alert where it takes the reason (iOS), else the field in the sheet. A switch the agent asks to
+  // have turned on is left off at once, as on its card: "Not now" has nothing to explain.
   const askRefusal = () => {
+    if (a.tool === "request_permission") return done("refuse");
     if (Platform.OS === "ios") promptRefusal(t, name, (why) => done("refuse", false, why));
     else onRefusing(true);
   };
@@ -386,14 +388,7 @@ function Request({
             <ApprovalDecision
               size="md"
               high={high}
-              label={
-                high
-                  ? t("mobile.approval.hold")
-                  : approvalAction(a) === "draft"
-                    ? t("approval.approve.draft")
-                    : t("mobile.approval.approve")
-              }
-              refuseLabel={t("mobile.approval.refuse")}
+              {...decisionLabels(t, a, high)}
               onApprove={() => done("approve", always)}
               onRefuse={askRefusal}
               disabled={decide.isPending}
