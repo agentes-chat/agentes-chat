@@ -1025,27 +1025,27 @@ describe("the linked email's undo", () => {
     expect(calls(state, "surfaces.undo")).toEqual([]);
     await click(screen().getByRole("button", { name: /Desvincular/ }));
     expect(calls(state, "surfaces.undo")).toHaveLength(1);
-    expect(screen().getByRole("heading", { name: "Example Chat desvinculado" })).toBeTruthy();
+    expect(screen().getByRole("heading", { name: "Example Chat desvinculado." })).toBeTruthy();
     expect(document.body.textContent).toContain("+55 (11) 90000-0001 não alcança mais a sua conta.");
-    expect(screen().getByRole("link", { name: "Entrar" })).toBeTruthy();
+    expect(screen().getByRole("link", { name: "Abrir o agentes.chat" })).toBeTruthy();
   });
 
   test("already ended, a link that no longer works, and too many tries", async () => {
     await undoPage({ unlinked: false, display: null });
     await click(screen().getByRole("button", { name: /Desvincular/ }));
-    expect(screen().getByRole("heading", { name: "Já desvinculado" })).toBeTruthy();
+    expect(screen().getByRole("heading", { name: "Já desvinculado." })).toBeTruthy();
     // Said as what it means now, not that it happened before: the title says that.
     expect(document.body.textContent).toContain("Esse remetente no Example Chat não alcança mais a sua conta.");
     cleanup();
 
     await undoPage(undefined);
     await click(screen().getByRole("button", { name: /Desvincular/ }));
-    expect(screen().getByRole("heading", { name: "Este link para desfazer não funciona mais" })).toBeTruthy();
+    expect(screen().getByRole("heading", { name: "Este link para desfazer não funciona mais." })).toBeTruthy();
     expect(document.body.textContent).toContain("configurações de notificações");
     cleanup();
 
     await undoPage(undefined, "");
-    expect(screen().getByRole("heading", { name: "Este link para desfazer não funciona mais" })).toBeTruthy();
+    expect(screen().getByRole("heading", { name: "Este link para desfazer não funciona mais." })).toBeTruthy();
     expect(screen().queryByRole("button", { name: /Desvincular/ })).toBeNull();
     cleanup();
 

@@ -1157,7 +1157,7 @@ describe("an invitation into a workspace being deleted", () => {
     state.me = null;
     await renderApp("/invite/tok", { api: createFakeApi(state) });
     await settle(6);
-    expect(screen().getByRole("heading", { level: 1 }).textContent).toBe("Este link não funciona mais");
+    expect(screen().getByRole("heading", { level: 1 }).textContent).toBe("Este link não funciona mais.");
     expect(document.body.textContent).toContain("Peça um novo a quem mandou.");
     expect(screen().queryByLabelText("Seu nome")).toBeNull();
   });
