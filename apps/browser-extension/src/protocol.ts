@@ -75,7 +75,8 @@ export type Issue =
   | "refused"
   | "capture"
   | "disconnected"
-  | "slow";
+  | "slow"
+  | "older";
 export class Problem extends Error {
   constructor(readonly issue: Issue) {
     super(issue);
@@ -85,7 +86,7 @@ export class Problem extends Error {
 export type Message =
   | { type: "view" | "refresh" | "disconnect" }
   | { type: "pair"; pairing: string; name: string }
-  | { type: "share"; agentId: string; tabId: number; origin: string }
+  | { type: "share"; agentIds: string[]; tabId: number; origin: string }
   | { type: "unshare"; handle: string }
   | { type: "reveal"; id: string }
   | { type: "watch"; handle: string }

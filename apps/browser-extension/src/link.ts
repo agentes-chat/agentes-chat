@@ -3,8 +3,10 @@ import {
   BROWSER_PROTOCOL,
   type BrowserAnswer,
   type BrowserOffer,
+  type PageRef,
   type PairedBrowser,
 } from "@agenteschat/adapters/browser-device";
+import type { ChatMessage, ChatPage } from "./chat";
 import { type Credential, Problem, type Profile } from "./protocol";
 
 async function request<T>(
@@ -28,6 +30,8 @@ async function request<T>(
       cache: "no-store",
       referrerPolicy: "no-referrer",
       headers: {
+        // The language the panel draws in: a card's title comes in it.
+        "accept-language": navigator.language,
         ...(token ? { authorization: `Bearer ${token}` } : {}),
         ...(body !== undefined ? { "content-type": "application/json" } : {}),
       },
@@ -36,6 +40,8 @@ async function request<T>(
     });
     if (response.status === 401) throw new Problem(token ? "revoked" : "invalid");
     if (response.status === 429) throw new Problem("slow");
+    // A server from before the conversation in the panel has no such address.
+    if (response.status === 404 && path.startsWith("chat/")) throw new Problem("older");
     if (response.status === 409) throw new Problem("expired");
     if (response.status === 403) throw new Problem("access");
     if (!response.ok) throw new Problem("offline");
@@ -68,6 +74,15 @@ export function deviceApi({ server, token }: Credential, signal: AbortSignal) {
     begin: (id: string) => call<{ domains: string[] | null }>("begin", { id }),
     answer: (id: string, answer: BrowserAnswer) => call<void>("answer", { id, answer }),
     pause: (paused: boolean) => call<void>("pause", { paused }),
+    chat: (agent: string) => call<ChatPage>(`chat/${agent}?limit=40`),
+    say: (
+      agent: string,
+      message: { body: string; clientId: string; pages: PageRef[]; team?: string[]; steer?: "now" },
+    ) => call<ChatMessage>(`chat/${agent}`, message),
+    read: (agent: string) => call<void>(`chat/${agent}/read`, {}),
+    stop: (agent: string, runId: string) => call<void>(`chat/${agent}/stop`, { runId }),
+    decide: (agent: string, approvalId: string, decision: "approve" | "refuse") =>
+      call<void>(`chat/${agent}/decide`, { approvalId, decision }),
     disconnect: () => request<void>(server, "disconnect", token),
   };
 }

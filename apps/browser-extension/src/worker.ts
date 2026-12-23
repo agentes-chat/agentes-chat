@@ -212,9 +212,9 @@ class Session {
         approve: (prompt) => (active() ? this.confirm(prompt, job.handle) : Promise.resolve(false)),
         begin: () => this.api.begin(offer.id),
         active,
-        step: (action, handle) => {
+        step: (action, handle, target) => {
           job.handle = handle ?? job.handle;
-          return this.step(action, job.agentId, handle);
+          return this.step(action, job.agentId, handle, target);
         },
       });
       if (this !== current) return;
@@ -233,13 +233,13 @@ class Session {
     }
   }
   /** A short list of what the agents did, in memory. No typed values, addresses, page contents or screenshots. */
-  private step(action: BrowserAction, agentId: string, handle?: string) {
-    const activity: Activity = { id: ++steps, agentId, handle, at: Date.now(), action, state: "working" };
-    if (action !== "tabs") this.recent = [...this.recent.slice(-29), activity];
+  private step(action: BrowserAction, agentId: string, handle?: string, target?: string) {
+    const activity: Activity = { id: ++steps, agentId, handle, at: Date.now(), action, target, state: "working" };
+    if (action !== "tabs") this.recent = [...this.recent.slice(-79), activity];
     publish();
-    return (state: Activity["state"], target?: string) => {
+    return (state: Activity["state"], named?: string) => {
       activity.state = state;
-      activity.target = target?.slice(0, 80);
+      activity.target = (named ?? activity.target)?.slice(0, 80);
       publish();
     };
   }
@@ -340,20 +340,15 @@ class Session {
         break;
       }
       case "share": {
-        await this.sync();
-        const agent = this.profile?.agents.find((a) => a.id === message.agentId);
-        if (!agent || !this.online || this.profile?.paused) throw new Problem("unavailable");
-        await this.tabs.share(
-          message.tabId,
-          message.origin,
-          agent,
-          () =>
-            this === current &&
-            !!this.profile?.agents.some((a) => a.id === agent.id) &&
-            !this.profile?.paused &&
-            this.online,
-          true,
-        );
+        // While connected, a change to the browser's agents is already here. The server checks every command again.
+        if (!this.online) await this.sync();
+        const may = (id: string) =>
+          this === current && this.online && !this.profile?.paused && this.profile?.agents.find((a) => a.id === id);
+        for (const id of message.agentIds) {
+          const agent = may(id);
+          if (!agent) throw new Problem("unavailable");
+          await this.tabs.share(message.tabId, message.origin, agent, () => !!may(id), true);
+        }
         break;
       }
       case "unshare":

@@ -27,10 +27,12 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserSky } from "./BrowserSky";
+import { ChatPanel } from "./Chat";
 import {
   appAddress,
   appServer,
   ask,
+  type Credential,
   connectingPage,
   currentTab,
   type Issue,
@@ -46,7 +48,7 @@ import {
   type View,
 } from "./protocol";
 import { Approval, Sharing, useCandidate } from "./Sharing";
-import { t } from "./words";
+import { issueWords, t } from "./words";
 import "./panel.css";
 
 const media = matchMedia("(prefers-color-scheme: dark)");
@@ -55,7 +57,8 @@ theme();
 media.addEventListener("change", theme);
 trackInput();
 
-export type Controls = { run: (message: Message, permission?: string) => Promise<void>; busy: boolean };
+/** `run`: what the extension's worker says after it did what was asked, or nothing when it couldn't. */
+export type Controls = { run: (message: Message, permission?: string) => Promise<View | undefined>; busy: boolean };
 
 /** What the app's page in front offers: a code with its workspace, or `coming` while it makes one. */
 async function onAppPage() {
@@ -394,6 +397,22 @@ function Scene({
   );
 }
 
+/** The browser's own credential, for the conversation in the panel (ADR 0335 §1). It never leaves this extension. */
+function useCredential(server: string | undefined) {
+  const [credential, setCredential] = useState<Credential>();
+  useEffect(() => {
+    let live = true;
+    void chrome.storage.local
+      .get<{ credential?: Credential }>("credential")
+      .then((kept) => live && setCredential(kept.credential?.server === server ? kept.credential : undefined));
+    return () => {
+      live = false;
+    };
+  }, [server]);
+  return credential;
+}
+
+/** With a server older than the conversation in the panel, a tab is shared here and the app has the conversation. */
 function Home({
   view,
   server,
@@ -520,12 +539,14 @@ function Panel() {
       const next = await ask(message);
       setView(next);
       if (!next.server) setSettings(false);
+      return next;
     } catch (error) {
       setIssue(error instanceof Problem ? error.issue : "offline");
     } finally {
       setBusy(false);
     }
   };
+  const credential = useCredential(view?.server);
   const error = issue ?? view?.notice;
   const controls = { run, busy };
   const offline = error === "revoked" || error === "disconnected";
@@ -548,6 +569,16 @@ function Panel() {
       leave();
     };
   }, []);
+  const home = view?.profile && view.server && (
+    <Home
+      {...controls}
+      view={view}
+      profile={view.profile}
+      server={view.server}
+      button={button}
+      settings={() => setSettings(true)}
+    />
+  );
   return (
     <main>
       {error && (
@@ -572,7 +603,7 @@ function Panel() {
             )
           }
         >
-          {t(error)}
+          {issueWords(error)}
         </Notice>
       )}
       {!view || (view.server && !view.profile && !error) ? (
@@ -583,15 +614,18 @@ function Panel() {
         </Scene>
       ) : settings || !view.profile ? (
         <DeviceSettings {...controls} view={view} server={view.server} back={back} />
-      ) : (
-        <Home
+      ) : view.profile.agents.length ? (
+        <ChatPanel
           {...controls}
+          credential={credential}
           view={view}
           profile={view.profile}
-          server={view.server}
-          button={button}
           settings={() => setSettings(true)}
+          openApp={(agentId) => void openApp(view.server ?? "", view.profile as Profile, agentId)}
+          fallback={home}
         />
+      ) : (
+        home
       )}
     </main>
   );

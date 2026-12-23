@@ -1,3 +1,5 @@
+import type { Activity, Issue } from "./protocol";
+
 const pt = navigator.language.toLowerCase().startsWith("pt");
 document.documentElement.lang = pt ? "pt-BR" : "en";
 
@@ -45,7 +47,44 @@ const words = {
   ],
   refresh: ["Try again", "Tentar de novo"],
   agent: ["Choose an agent", "Escolher agente"],
-  chat: ["Ask in the app", "Conversar no app"],
+  chat: ["Open in the app", "Abrir no app"],
+  you: ["You", "Você"],
+  ask: ["Ask", "Peça a"],
+  send: ["Send", "Enviar"],
+  steer: ["Correct it or ask for more", "Corrija ou peça mais"],
+  askChange: ["Ask for a change", "Peça uma mudança"],
+  thinking: ["Thinking", "Pensando"],
+  goingOn: ["Going on", "Continuando"],
+  atWork: ["Working", "Trabalhando"],
+  workingHere: ["Working in this tab", "Trabalhando nesta aba"],
+  paused: ["Paused", "Em pausa"],
+  everyone: ["All together", "Todos juntos"],
+  agents: ["Agents", "Agentes"],
+  onlyOne: ["Go back to one agent", "Voltar a um agente"],
+  callAgent: ["Call an agent", "Chamar um agente"],
+  add: ["Add", "Adicionar"],
+  without: ["Without", "Sem"],
+  withoutPage: ["Without this page", "Sem esta página"],
+  fresh: ["New subject", "Novo assunto"],
+  before: ["Earlier messages", "Mensagens anteriores"],
+  more: ["More", "Mais"],
+  leaveTab: ["Take agents off this tab", "Tirar os agentes desta aba"],
+  pauseAll: ["Pause all agents", "Pausar todos os agentes"],
+  stopOne: ["Stop", "Parar"],
+  stopAll: ["Stop everyone", "Parar todos"],
+  unsent: ["Not sent. Check your connection.", "Não foi enviada. Confira a conexão."],
+  to: ["To", "Para"],
+  subject: ["Subject", "Assunto"],
+  refuse: ["Refuse", "Recusar"],
+  sendMail: ["Send", "Enviar"],
+  approved: ["approved", "aprovado"],
+  refused: ["refused", "recusado"],
+  canceled: ["canceled", "cancelado"],
+  hello: ["What are we doing?", "O que vamos fazer?"],
+  inBrowser: ["In your browser now", "No seu navegador agora"],
+  summarize: ["Summarize this page", "Resumir esta página"],
+  fillForm: ["Fill in this form", "Preencher este formulário"],
+  findTasks: ["Find what I have to do here", "Ver o que preciso fazer aqui"],
   reveal: ["View tab", "Ver aba"],
   share: ["Share this tab", "Compartilhar esta aba"],
   sharing: ["Shared tabs", "Abas compartilhadas"],
@@ -59,7 +98,8 @@ const words = {
   working: ["Working on this tab", "Trabalhando na aba"],
   shared: ["Tab shared", "Aba compartilhada"],
   tabsShared: ["shared tabs", "abas compartilhadas"],
-  approve: ["Allow once", "Permitir uma vez"],
+  approve: ["Approve", "Aprovar"],
+  allowOnce: ["Allow once", "Permitir uma vez"],
   deny: ["Deny", "Negar"],
   siteAccess: ["Allow access to this site?", "Permitir acesso a este site?"],
   useSite: ["Allow access", "Permitir acesso"],
@@ -77,7 +117,7 @@ const words = {
   recent: ["Recent activity", "Atividade recente"],
   denied: ["Denied", "Negado"],
   stopped: ["Stopped", "Interrompido"],
-  failed: ["Couldn’t complete the action", "A ação falhou"],
+  failed: ["Didn’t work", "Não deu certo"],
   tabs: ["List shared tabs", "Listar abas compartilhadas"],
   open: ["Open a new tab", "Abrir uma nova aba"],
   focus: ["Bring the tab to the front", "Trazer a aba para frente"],
@@ -125,8 +165,7 @@ const words = {
     "This tab is already shared, paused or unavailable.",
     "Esta aba já está compartilhada, pausada ou indisponível.",
   ],
-  expired: ["This request ended. Ask me to try again.", "O pedido terminou. Peça para eu tentar de novo."],
-  refused: ["Site permission was declined. The action was canceled.", "Permissão recusada. A ação foi cancelada."],
+  expired: ["expired", "expirou"],
   capture: [
     "Open the tab and click the extension icon. Then ask for a new screenshot.",
     "Abra a aba e clique no ícone da extensão. Depois peça outra captura.",
@@ -137,4 +176,51 @@ const words = {
   ],
   slow: ["Please try again in a moment.", "Aguarde um pouco e tente de novo."],
 };
+/** Why something here didn't go through. */
+const issues: Partial<Record<Issue, readonly [string, string]>> = {
+  expired: ["This request ended. Ask me to try again.", "O pedido terminou. Peça para eu tentar de novo."],
+  refused: ["Site permission was declined. The action was canceled.", "Permissão recusada. A ação foi cancelada."],
+  older: ["Update your server to talk here.", "Atualize o servidor para conversar aqui."],
+};
+export const issueWords = (issue: Issue) => issues[issue]?.[pt ? 1 : 0] ?? t(issue as keyof typeof words);
+
+/** What an agent is doing, or did, on what: `Preenchendo Preço`, then `Preenchi Preço`. */
+const acts: Record<string, readonly [string, string, string, string]> = {
+  read: ["Reading the page", "Read the page", "Lendo a página", "Li a página"],
+  tabs: ["Looking at the tabs", "Looked at the tabs", "Vendo as abas", "Vi as abas"],
+  open: ["Opening", "Opened", "Abrindo", "Abri"],
+  navigate: ["Going to", "Went to", "Indo para", "Fui para"],
+  focus: ["Bringing the tab forward", "Brought the tab forward", "Trazendo a aba", "Trouxe a aba"],
+  scroll: ["Scrolling", "Scrolled", "Rolando a página", "Rolei a página"],
+  click: ["Clicking", "Clicked", "Clicando em", "Cliquei em"],
+  fill: ["Filling in", "Filled in", "Preenchendo", "Preenchi"],
+  select: ["Choosing", "Chose", "Escolhendo", "Escolhi"],
+  press: ["Pressing a key in", "Pressed a key in", "Apertando uma tecla em", "Apertei uma tecla em"],
+  wait: ["Waiting for", "Found", "Esperando", "Encontrei"],
+  screenshot: ["Capturing the page", "Captured the page", "Capturando a página", "Capturei a página"],
+  close: ["Closing the tab", "Closed the tab", "Fechando a aba", "Fechei a aba"],
+};
+/** The agent's other tools, by a word of their names. The first that fits says it. */
+const kinds: [RegExp, readonly [string, string, string, string]][] = [
+  [/mail/, ["Working on the email", "Worked on the email", "Cuidando do e-mail", "Cuidei do e-mail"]],
+  [/search|find|query|list/, ["Searching", "Searched", "Pesquisando", "Pesquisei"]],
+  [/read|get|load|fetch|show/, ["Reading", "Read", "Lendo", "Li"]],
+  [/memor|remember|learn/, ["Taking note", "Took note", "Anotando", "Anotei"]],
+  [
+    /ask_agent|tell_agent/,
+    ["Talking to a colleague", "Talked to a colleague", "Falando com um colega", "Falei com um colega"],
+  ],
+  [/create|write|make|add/, ["Creating", "Created", "Criando", "Criei"]],
+  [/update|edit|set/, ["Changing", "Changed", "Mudando", "Mudei"]],
+];
+const other = ["Working", "Done", "Trabalhando", "Feito"] as const;
+export function doing(action: string, state: Activity["state"], target?: string) {
+  const act = acts[action] ?? kinds.find(([word]) => word.test(action))?.[1] ?? other;
+  const words = act[(pt ? 2 : 0) + (state === "done" ? 1 : 0)];
+  const said = target ? `${words} ${target}` : (words ?? "").replace(/ (em|in|para|to|for)$/, "");
+  return state === "failed" || state === "denied" || state === "stopped" ? `${said} · ${t(state).toLowerCase()}` : said;
+}
+export const together = (n: number) =>
+  n ? `${n} ${pt ? "trabalhando juntos" : "working together"}` : pt ? "Cada um faz a sua parte" : "Each takes a part";
+
 export const t = (key: keyof typeof words) => words[key][pt ? 1 : 0] ?? key;

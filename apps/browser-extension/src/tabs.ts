@@ -62,7 +62,7 @@ export type Context = {
   begin: () => Promise<{ domains: string[] | null }>;
   active: () => boolean;
   /** For the panel: a step began on this control. What it returns says how it ended. */
-  step?: (action: BrowserAction, handle?: string) => (state: State, target?: string) => void;
+  step?: (action: BrowserAction, handle?: string, target?: string) => (state: State, target?: string) => void;
 };
 
 type Outcome = { answer: BrowserAnswer; state: State; capture?: boolean };
@@ -468,7 +468,8 @@ export class Tabs {
     const wanted = kept?.held ? { command: kept.held.command, on: undefined } : stepCommand(one, current);
     if (!wanted) throw new Refusal("You have no tab here. Open one, or ask the person to share theirs.");
     const { command, on } = wanted;
-    const ended = step?.(command.action, "tab" in command ? command.tab : undefined);
+    const about = "url" in command ? new URL(command.url).host : command.action === "wait" ? command.text : on;
+    const ended = step?.(command.action, "tab" in command ? command.tab : undefined, about);
     try {
       let grant = kept ?? ("tab" in command ? await this.loaded(command.tab, active) : undefined);
       if (!active()) throw stopped();

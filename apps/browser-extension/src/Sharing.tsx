@@ -133,7 +133,7 @@ export function Sharing({
               variant="primary"
               loading={busy}
               disabled={!view.online}
-              onClick={() => void run({ type: "share", agentId: agent.id, ...candidate })}
+              onClick={() => void run({ type: "share", agentIds: [agent.id], ...candidate })}
             >
               {t("share")}
             </Button>
@@ -259,7 +259,7 @@ export function Approval({
           {t("deny")}
         </Button>
         <Button variant="primary" loading={busy} disabled={!remaining} onClick={() => decision(true)}>
-          {t(reason === "site" ? "useSite" : "approve")}
+          {t(reason === "site" ? "useSite" : "allowOnce")}
         </Button>
       </div>
       {remaining <= 30 && (
