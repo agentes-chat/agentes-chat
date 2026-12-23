@@ -1,3 +1,4 @@
+import { upperFirst } from "@agenteschat/client/lib/format";
 import { Button, Icon, Menu, MenuItem, MenuSeparator, PHONE_QUERY, Segmented, useMatchMedia } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -11,8 +12,8 @@ const VIEWS = Object.keys(VIEW_KEYS) as WebCalendarView[];
 
 /** Month and year in the reader's language, and the month alone where there is no room for the year. */
 const monthTitle = (locale: string, month: Date) => ({
-  whole: new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(month),
-  short: new Intl.DateTimeFormat(locale, { month: "long" }).format(month),
+  whole: upperFirst(new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(month), locale),
+  short: upperFirst(new Intl.DateTimeFormat(locale, { month: "long" }).format(month), locale),
 });
 
 export interface CalendarNav {
@@ -43,9 +44,9 @@ export function CalendarHeader({
       <Menu
         label={t("calendar.nav")}
         trigger={
-          <Button variant="bare" className="cal-bar__month">
+          <Button variant="bare">
             {month.short}
-            <Icon name="chevronDown" size={14} tone="muted" />
+            <Icon className="cal-bar__chev" name="chevronDown" size={14} tone="muted" />
           </Button>
         }
       >
@@ -71,6 +72,7 @@ export function CalendarHeader({
               return (
                 <Button
                   key={dir}
+                  className="cal-bar__step"
                   variant="ghost"
                   size="sm"
                   iconOnly

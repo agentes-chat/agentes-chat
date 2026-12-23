@@ -12,7 +12,7 @@ import {
 } from "@agenteschat/client/lib/calendar";
 import { relativeDay, toYmd, upperFirst } from "@agenteschat/client/lib/format";
 import { workDuration } from "@agenteschat/client/lib/long-work";
-import { Icon, Popover } from "@agenteschat/ui";
+import { Button, cx, Icon, Popover } from "@agenteschat/ui";
 import { type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useActors } from "@/components/actors";
@@ -90,6 +90,7 @@ function Row({ item, day, state }: { item: CalItem; day: Date; state: CardState 
   const live = isOnNow(item, state.now);
   const mark = itemMark(item);
   const place = usePlace()(item);
+  const voice = item.call && place.channel?.voice;
   const inCall = useCallPeople(item, live);
   const words =
     item.kind === "event" ? place.text || t("calendar.mark.event") : t(`calendar.mark.${mark as "task" | "reminder"}`);
@@ -106,7 +107,7 @@ function Row({ item, day, state }: { item: CalItem; day: Date; state: CardState 
         side="bottom"
         placeBy={name}
         trigger={
-          <button type="button">
+          <Button variant="bare">
             <span className="cal-list__at">
               {live ? t("calendar.now") : starts ? clockText(i18n.language, item.start) : ""}
             </span>
@@ -117,11 +118,11 @@ function Row({ item, day, state }: { item: CalItem; day: Date; state: CardState 
               </span>
               <AgentsIn item={item} />
             </span>
-            <span className="cal-list__where">
-              {place.channel?.voice && item.call && <Icon name="volume" size={16} />}
+            <span className={cx("cal-list__where", voice && "ac-iconline")}>
+              {voice && <Icon name="volume" size={16} />}
               <span dir="auto">{[words, how].filter(Boolean).join(", ")}</span>
             </span>
-          </button>
+          </Button>
         }
       />
       {live && <JoinButton item={item} main />}
@@ -149,7 +150,7 @@ function ProposalRow({
         className="cal-pop"
         placeBy={name}
         trigger={
-          <button type="button">
+          <Button variant="bare">
             <span className="cal-list__at">{clockText(i18n.language, new Date(proposal.start))}</span>
             <span className="cal-mark">{actors.avatar(agent)}</span>
             <span className="cal-list__name">
@@ -158,7 +159,7 @@ function ProposalRow({
               </span>
             </span>
             <span className="cal-list__where">{t("calendar.proposedBy", { name: actors.name(agent) })}</span>
-          </button>
+          </Button>
         }
       >
         {card(proposal)}

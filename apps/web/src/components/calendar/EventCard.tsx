@@ -63,7 +63,7 @@ export function CardRow({ icon, end, children }: { icon: IconName | ReactNode; e
         {typeof icon === "string" ? <Icon name={icon as IconName} size={18} tone="muted" /> : icon}
       </span>
       <div className="cal-card__words">{children}</div>
-      {end}
+      {end && <span className="cal-card__end">{end}</span>}
     </div>
   );
 }
@@ -83,19 +83,21 @@ function Faces({ label, who, answers }: { label: string; who: Actor[]; answers?:
               {actors.avatar(a)}
               <span dir="auto">{actors.name(a)}</span>
               {(answer === "accepted" || answer === "declined") && (
-                <Icon
-                  name={answer === "accepted" ? "check" : "close"}
-                  size={14}
-                  tone={answer === "accepted" ? "ok" : "muted"}
-                  label={t(`calendar.rsvp.${answer}`)}
-                />
+                <span className="cal-card__answer">
+                  <Icon
+                    name={answer === "accepted" ? "check" : "close"}
+                    size={14}
+                    tone={answer === "accepted" ? "ok" : "muted"}
+                    label={t(`calendar.rsvp.${answer}`)}
+                  />
+                </span>
               )}
             </li>
           );
         })}
       </ul>
       {shown.length < who.length && (
-        <Button variant="link" onClick={() => setAll(true)}>
+        <Button variant="link" className="cal-card__all" onClick={() => setAll(true)}>
           {t("calendar.more", { count: who.length - shown.length })}
         </Button>
       )}
@@ -254,7 +256,7 @@ export function EventCard({
         </div>
       )}
       {event.joinError && (
-        <Notice tone="warn" icon="alert">
+        <Notice className="cal-card__notice" tone="warn" icon="alert">
           {errorText(t, new ApiError(409, event.joinError, "", {}))}
         </Notice>
       )}

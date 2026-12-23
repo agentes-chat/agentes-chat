@@ -8,7 +8,7 @@ import {
   itemWhen,
 } from "@agenteschat/client/lib/calendar";
 import { toYmd } from "@agenteschat/client/lib/format";
-import { cx, HOVERLESS, Popover, Tip, useMatchMedia } from "@agenteschat/ui";
+import { Button, cx, HOVERLESS, Popover, Tip, useMatchMedia } from "@agenteschat/ui";
 import { type CSSProperties, type PointerEvent, type ReactNode, type RefObject, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { actorKey, useActors } from "@/components/actors";
@@ -177,9 +177,9 @@ export function MoreItems({
       side="bottom"
       className="cal-pop cal-more"
       trigger={
-        <button type="button" className={cx("cal-morebtn", className)} style={style} aria-label={`${words}, ${title}`}>
+        <Button variant="bare" className={cx("cal-morebtn", className)} style={style} aria-label={`${words}, ${title}`}>
           {words}
-        </button>
+        </Button>
       }
     >
       <h3>{title}</h3>

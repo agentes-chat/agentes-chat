@@ -371,6 +371,7 @@ export function RoutinesPage() {
         )}
         {noRoutines && (
           <EmptyState
+            className="routines__none"
             size="page"
             agent={look}
             title={t(mayCreate ? "routines.emptyTitle" : "routines.emptyViewerTitle")}
@@ -816,7 +817,7 @@ function RoutineRow({
       data-state={r.state}
       {...entityMenu(() => [{ kind: "header", label: menu.title }, ...entries()])}
     >
-      <button type="button" aria-haspopup="dialog" onClick={() => onOpen()}>
+      <Button variant="bare" aria-haspopup="dialog" onClick={() => onOpen()}>
         <AgentAvatar agentId={r.agentId} name={name} size="sm" running={running} />
         <span className="routine-row__name">
           <span dir="auto">{menu.title}</span>
@@ -832,7 +833,7 @@ function RoutineRow({
           {showState && <RoutineStateChip routine={r} />}
           {!trouble && !showState && next}
         </span>
-      </button>
+      </Button>
       {menu.dialog}
     </li>
   );

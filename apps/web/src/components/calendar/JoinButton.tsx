@@ -17,7 +17,7 @@ export function JoinButton({
   const meeting = eventMeeting(item.location);
   if (!meeting) return null;
   return (
-    <Button asChild size="sm" variant={main ? "primary" : "default"}>
+    <Button asChild className="cal-join" size="sm" variant={main ? "primary" : "default"}>
       <a href={meeting.url} target="_blank" rel="noreferrer" aria-label={`${t("call.join")}, ${item.title}`}>
         {t("call.join")}
       </a>
@@ -32,6 +32,7 @@ function JoinCall({ channelId, title, main }: { channelId: string; title: string
   const label = t(call.here ? "call.expand" : "call.join");
   return (
     <Button
+      className="cal-join"
       size="sm"
       variant={main ? "primary" : "default"}
       disabled={call.outside}

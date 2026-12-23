@@ -74,6 +74,7 @@ function Guests({
       </label>
       <ChipField
         id="ev-guests"
+        className="cal-form__guests"
         tokens={shown.map((person) => ({
           key: actorKey(person),
           label: actors.name(person),
@@ -141,8 +142,8 @@ function When({
   };
   return (
     <>
-      <button
-        type="button"
+      <Button
+        variant="bare"
         className="cal-card__row cal-form__summary"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
@@ -161,11 +162,11 @@ function When({
           )}
         </span>
         <Icon name="chevronDown" size={14} tone="muted" className="cal-form__chev" />
-      </button>
+      </Button>
       {open && (
         <div className="cal-form__when">
           <div className="cal-form__times" data-allday={allDay || undefined}>
-            <label className="ac-field__label" htmlFor="ev-sd">
+            <label className="ac-field__label cal-form__label" htmlFor="ev-sd">
               {t("calendar.form.startTime")}
             </label>
             <DatePicker
@@ -183,7 +184,7 @@ function When({
                 onChange={(time) => onChange(moveEventStart(fields, { startTime: time }))}
               />
             )}
-            <label className="ac-field__label" htmlFor="ev-ed">
+            <label className="ac-field__label cal-form__label" htmlFor="ev-ed">
               {t("calendar.form.endTime")}
             </label>
             <DatePicker
@@ -356,6 +357,7 @@ export function EventForm({
       unsaved={unsaved}
     >
       <form
+        className="cal-card"
         onSubmit={(e) => {
           e.preventDefault();
           if (ready) onSave(saveEvent(fields, event, me.user.id));
@@ -373,7 +375,7 @@ export function EventForm({
               placeholder={t("calendar.form.title")}
               dir="auto"
             />
-            <CloseButton onClick={onClose} />
+            <CloseButton className="cal-card__more" onClick={onClose} />
           </div>
           <When
             fields={fields}
@@ -401,12 +403,12 @@ export function EventForm({
               />
             </CardRow>
           ) : (
-            <button type="button" className="cal-card__row cal-form__add" onClick={() => setNoted(true)}>
+            <Button variant="bare" className="cal-card__row cal-form__add" onClick={() => setNoted(true)}>
               <span className="cal-card__icon" aria-hidden="true">
                 <Icon name="note" size={18} />
               </span>
               {t("calendar.form.addDescription")}
-            </button>
+            </Button>
           )}
           {lodiRow && (
             <div className="cal-card__agents">

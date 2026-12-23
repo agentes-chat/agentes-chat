@@ -121,7 +121,7 @@ const viewMenu = async (name: string) => {
 describe("the header", () => {
   test("the month, the way through it, one view menu, calendar or routines, Create and nothing else", async () => {
     const { router } = await go();
-    expect(heading()).toBe("novembro de 2026");
+    expect(heading()).toBe("Novembro de 2026");
     const header = document.querySelector(".cal-bar") as HTMLElement;
     expect(
       within(header)
@@ -129,9 +129,9 @@ describe("the header", () => {
         .map((b) => b.getAttribute("aria-label") ?? b.textContent),
     ).toEqual(["Mês anterior", "Próximo mês", "Visualização, Agenda", "Criar"]);
     await click(within(header).getByRole("button", { name: "Próximo mês" }));
-    expect(heading()).toBe("dezembro de 2026");
+    expect(heading()).toBe("Dezembro de 2026");
     await press("t");
-    expect(heading()).toBe("novembro de 2026");
+    expect(heading()).toBe("Novembro de 2026");
     await click(within(header).getByRole("radio", { name: "Rotinas" }));
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/routines`);
     expect(heading()).toBe("Rotinas");
@@ -166,7 +166,7 @@ describe("the header", () => {
     expect(screen().queryByRole("button", { name: /^Ensaio/ })).toBeNull();
     for (let i = 0; i < 2; i++) await click(screen().getByRole("button", { name: "Próxima semana" }));
     expect(block("Ensaio")).toBeTruthy();
-    expect(heading()).toBe("dezembro de 2026");
+    expect(heading()).toBe("Dezembro de 2026");
   });
 });
 
@@ -611,9 +611,9 @@ describe("the month and the week", () => {
       expect(screen().getByRole("group", { name: "Escolher dia" })).toBeTruthy();
       expect(days()).toEqual(["Hoje Quarta-feira 18"]);
       // The month's name holds the way through it.
-      await press("Enter", screen().getByRole("button", { name: "novembro" }));
+      await press("Enter", screen().getByRole("button", { name: "Novembro" }));
       await click(screen().getByRole("menuitem", { name: "Próximo mês" }));
-      expect(heading()).toBe("dezembro");
+      expect(heading()).toBe("Dezembro");
       await viewMenu("Semana");
       expect(document.querySelectorAll(".cal-week__col")).toHaveLength(3);
     } finally {
