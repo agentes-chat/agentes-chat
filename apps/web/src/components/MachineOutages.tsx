@@ -33,6 +33,7 @@ import {
   OptionList,
   type OptionListItem,
   ProviderLogo,
+  Stack,
   useNow,
 } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
@@ -276,47 +277,51 @@ export function SwitchComputerDialog({
     >
       <Locked when={move.isPending}>
         <DialogBody>
-          <p className="outage-dialog__h">{t("outage.dialog.where")}</p>
-          {options.length > 0 && (
-            <OptionList
-              aria-label={t("outage.dialog.whereLabel")}
-              value={value}
-              onValueChange={setTarget}
-              options={options}
-            />
-          )}
-          {!firstOpen && <p className="small muted outage-dialog__none">{t("outage.dialog.none")}</p>}
-          <p className="outage-dialog__h outage-dialog__h--gap">
-            <HintLine
-              name={t("common.about", { label: t("outage.dialog.who") })}
-              hint={t("outage.dialog.hint", { name: o.name })}
-            >
-              {t("outage.dialog.who")}
-            </HintLine>
-          </p>
-          <div className="outage-dialog__who">
-            {o.agents.map((a) => {
-              const check = `${id}-${a.agentId}`;
-              const waiting = waitingText(t, a.waiting);
-              return (
-                <label key={a.agentId} htmlFor={check} className="outage-dialog__agent">
-                  <span className="outage-dialog__line">
-                    <Checkbox
-                      id={check}
-                      aria-label={a.name}
-                      checked={picked.includes(a.agentId)}
-                      onCheckedChange={(on) =>
-                        setPicked((p) => (on ? [...p, a.agentId] : p.filter((x) => x !== a.agentId)))
-                      }
-                    />
-                    <AgentAvatar agentId={a.agentId} name={a.name} size="sm" state="idle" expression="closed" />
-                    <span className="outage-dialog__name">{a.name}</span>
-                  </span>
-                  {waiting && <small>{waiting}</small>}
-                </label>
-              );
-            })}
-          </div>
+          <Stack gap={2}>
+            <p className="outage-dialog__h">{t("outage.dialog.where")}</p>
+            {options.length > 0 && (
+              <OptionList
+                aria-label={t("outage.dialog.whereLabel")}
+                value={value}
+                onValueChange={setTarget}
+                options={options}
+              />
+            )}
+            {!firstOpen && <p className="small muted">{t("outage.dialog.none")}</p>}
+          </Stack>
+          <Stack gap={2}>
+            <p className="outage-dialog__h">
+              <HintLine
+                name={t("common.about", { label: t("outage.dialog.who") })}
+                hint={t("outage.dialog.hint", { name: o.name })}
+              >
+                {t("outage.dialog.who")}
+              </HintLine>
+            </p>
+            <div className="outage-dialog__who">
+              {o.agents.map((a) => {
+                const check = `${id}-${a.agentId}`;
+                const waiting = waitingText(t, a.waiting);
+                return (
+                  <label key={a.agentId} htmlFor={check} className="outage-dialog__agent">
+                    <span className="outage-dialog__line">
+                      <Checkbox
+                        id={check}
+                        aria-label={a.name}
+                        checked={picked.includes(a.agentId)}
+                        onCheckedChange={(on) =>
+                          setPicked((p) => (on ? [...p, a.agentId] : p.filter((x) => x !== a.agentId)))
+                        }
+                      />
+                      <AgentAvatar agentId={a.agentId} name={a.name} size="sm" state="idle" expression="closed" />
+                      <span className="outage-dialog__name">{a.name}</span>
+                    </span>
+                    {waiting && <small>{waiting}</small>}
+                  </label>
+                );
+              })}
+            </div>
+          </Stack>
         </DialogBody>
       </Locked>
       <DialogFooter bar>

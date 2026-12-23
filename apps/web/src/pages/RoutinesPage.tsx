@@ -1286,8 +1286,9 @@ function RoutineHorizon({
               onClick={() => pick(a.agentId)}
             >
               <AgentFace agentId={a.agentId} />
-              <b>{name}</b>
-              <small>{t("routines.horizon.agentRoutines", { count: a.mine.length })}</small>
+              <span>
+                <b>{name}</b> <small>{t("routines.horizon.agentRoutines", { count: a.mine.length })}</small>
+              </span>
             </button>
             <div
               className="routines-horizon__track"

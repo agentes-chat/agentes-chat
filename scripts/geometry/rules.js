@@ -2418,6 +2418,12 @@
               walk(n);
               continue;
             }
+            // A MediaRow's lead takes its slot, as tall as a face, however small the glyph in it.
+            if (n.matches(".ac-mediarow__face")) {
+              const r = n.getBoundingClientRect();
+              add(r.top, r.bottom);
+              continue;
+            }
             // A plate or a control as tall as the row (its whole row a button) holds the row's content: look inside.
             // So does the line of a row that opens under it (`.ac-foldrow__head`): the row's room is above what the
             // line holds and below what it unfolds.
@@ -3842,10 +3848,15 @@
         }
       }
     },
-    /** Every modal is the kit's dialog (`Dialog`, `DetailsDialog`): one scrim, one inset, one close, one way out. */
+    /**
+     * Every modal is the kit's dialog (`Dialog`, `DetailsDialog`): one scrim, one inset, one close, one way out. A
+     * phone's sheet (`useModalSheet`), flush with the screen's right and bottom edges, is no dialog.
+     */
     dialogshell(out) {
       for (const d of document.querySelectorAll("[role=dialog][aria-modal=true],[role=alertdialog]")) {
         if (!seen(d) || d.matches(".ac-dialog,.ac-details")) continue;
+        const r = d.getBoundingClientRect();
+        if (style(d).position === "fixed" && innerWidth - r.right < 1 && innerHeight - r.bottom < 1) continue;
         out.push({ rule: "dialogshell", node: d, el: sig(d) });
       }
     },

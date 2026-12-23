@@ -323,16 +323,10 @@ p {
 
 /* "Trocar o computador" */
 .outage-dialog__h {
-  margin: 4px 0 6px;
+  margin: 0;
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-muted);
-}
-.outage-dialog__h--gap {
-  margin-top: 14px;
-}
-.outage-dialog__none {
-  margin-top: 8px;
 }
 /* The rows' plate reaches past the column by their padding: their checks start on its edge, under "Quem troca". */
 .outage-dialog__who {
@@ -2058,6 +2052,10 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 .chart-viewer .md__table {
   width: 100%;
 }
+/* The table under the chart has every number. */
+.chart-viewer .chart-bar__value {
+  display: none;
+}
 /* The table scrolls inside the box (`TableBox`), so the hairline and the corners stay put; the side with more
    columns past it fades, the way the task board's does. */
 .md__table-scroll {
@@ -3687,7 +3685,6 @@ html:not([data-pointer]) .channel-ref:focus-visible {
   display: flex;
   flex-direction: column;
   gap: var(--msg-card-gap);
-  max-width: min(100%, 480px);
 }
 .link-preview {
   display: flex;
@@ -7363,6 +7360,10 @@ p.run-canceled {
 .sky-welcome__close {
   flex: none;
   translate: 0 calc(13px - var(--control-h-sm) / 2);
+}
+/* A request of this conversation already waits over the composer, docked or on its bar. */
+.channel__composer:has(> :is(.rq-dock--on, .ac-typing[data-ask], .wait-line)) .sky-welcome__waits {
+  display: none;
 }
 /* Each fact a row with its way there: the words, then "Ler" or "Ver" beside them while they fit on one line. */
 .sky-welcome__facts {
