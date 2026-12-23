@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        order: [round, back]
+        order: [skipped, drawn]
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,21 +34,12 @@ jobs:
       - run: |
           mkdir -p "$RUNNER_TEMP/geometry"
           for pack in "$RUNNER_TEMP"/packs/*/screens.tgz; do tar -xzf "$pack" -C "$RUNNER_TEMP/geometry"; done
-          python3 - "${{ matrix.order }}" <<'P'
-          import sys
-          f='scripts/geometry/check.ts'
-          s=open(f).read()
-          a="          const raw = read(name);\n"
-          assert a in s
-          s=s.replace(a,a+"          const t0 = performance.now();\n")
-          b="              for (const finding of await findingsAt(tab, width)) hits.push({ width, screen, finding });\n            }\n          }\n"
-          assert b in s
-          s=s.replace(b,b+"          console.log('T', i, Math.round(t0), Math.round(performance.now() - t0), raw.length, name);\n")
-          if sys.argv[1]=='round':
-              c="    return Math.min(turn, 2 * shard.count - 1 - turn) === shard.index - 1;"
-              assert c in s
-              s=s.replace(c,"    return turn % shard.count === shard.index - 1;")
-          open(f,'w').write(s)
-          P
+          if [ "${{ matrix.order }}" = skipped ]; then sed -i 's/\.ac-msg{content-visibility:visible!important}//; s/^  if (wrong.length) throw/  if (0) throw/' scripts/geometry/check.ts; fi
+          git diff --stat
       - name: Geometry
         run: GEOMETRY_BROWSERS=$(nproc) bun run check:geometry "$RUNNER_TEMP/geometry" --shard ${{ matrix.shard }}/8 --report r.md --text-size xs,xl
+      - run: sed -n '/^## By screen/,$p' r.md | sort > by-screen.txt; wc -l by-screen.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: geo-${{ matrix.order }}-${{ matrix.shard }}
+          path: r.md
