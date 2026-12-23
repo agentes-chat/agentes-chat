@@ -1,6 +1,7 @@
 import {
   type CallWork,
   useAgents,
+  useCallsTakeGuests,
   useChannelCall,
   useChannelMembers,
   useChannels,
@@ -59,7 +60,7 @@ import { useCallAiBefore } from "./CallAi";
 import { useCallState, useCalls } from "./CallProvider";
 import { CallName, CallSeat, CallTile, StagePin, tileFitStyle, useCallName } from "./CallTile";
 import { CameraPanel } from "./CameraPanel";
-import { useOpenConversation } from "./conversation";
+import { useIsGuest, useOpenConversation } from "./conversation";
 import { cameraSupported, screenShareSupported } from "./media";
 import { useRecordControl } from "./recording";
 import { useStageWork } from "./stage-work";
@@ -115,17 +116,23 @@ export function useStageMembers(channelId: string): { members: CallMember[]; joi
         voice: p.voice,
         hand: null,
         quiet: false,
+        ...(p.guest ? { guest: true } : {}),
       }));
     return { members: withSeats(members, call, me.user.id), joining };
   }, [roomMembers, connecting, micOn, me.user.id, call]);
 }
 
-/** What the call alone says of its agents: their voice time (the media's word for it may lag or be missing), their AI. */
+/**
+ * What the call alone says of who is in it: its agents' voice time (the media's word for it may lag or be missing) and
+ * their AI, and which people are guests.
+ */
 export function withSeats(members: CallMember[], call: ReturnType<typeof useChannelCall>, meId: string): CallMember[] {
   const seats = new Map((call?.participants ?? []).map((p) => [callIdentity(p.kind, p.id), p]));
   return members.map((m) => {
-    const seat = m.kind === "agent" && seats.get(m.identity);
-    return seat ? { ...m, voice: seat.voice ?? m.voice, ai: callAiFor(seat.ai, meId) } : m;
+    const seat = seats.get(m.identity);
+    if (!seat) return m;
+    if (m.kind === "person") return seat.guest ? { ...m, guest: true } : m;
+    return { ...m, voice: seat.voice ?? m.voice, ai: callAiFor(seat.ai, meId) };
   });
 }
 
@@ -357,6 +364,7 @@ function InviteDialog({
   const members = useChannelMembers(org.id, channelId);
   const channel = useChannels(org.id).data?.find((c) => c.id === channelId);
   const call = useChannelCall(org.id, channelId);
+  const guests = useCallsTakeGuests(org.id);
   const inviteAgent = useInviteAgentToCall(org.id, callId);
   const invitePerson = useInvitePersonToCall(org.id, callId);
   const [query, setQuery] = useState("");
@@ -368,6 +376,8 @@ function InviteDialog({
     agents: (agents.data ?? []).filter((a) => a.listed !== false),
     members: members.data,
     mayAdd: channel?.can?.manage === true,
+    dm: call?.kind === "dm",
+    guests,
     participants: call?.participants ?? [],
     present,
   });
@@ -411,7 +421,7 @@ function InviteDialog({
                   key={p.userId}
                   face={<PersonAvatar id={p.userId} name={p.name} size="sm" />}
                   name={p.name}
-                  meta={p.joins ? t("call.inviteJoins") : undefined}
+                  meta={p.guest ? t("call.inviteGuest") : p.joins ? t("call.inviteJoins") : undefined}
                   busy={invitePerson.isPending && invitePerson.variables === p.userId}
                   onClick={() => invitePerson.mutate(p.userId, done)}
                 />
@@ -476,6 +486,7 @@ export function CallControls({
   const cameraOn = useCallState((x) => x.cameraOn);
   const screenOn = useCallState((x) => x.screenOn);
   const captionsOn = useCallState((x) => x.captionsOn);
+  const guest = useCallState((x) => x.guest);
   const agentIds = useCallState((x) =>
     x.members
       .filter((m) => m.kind === "agent")
@@ -523,7 +534,7 @@ export function CallControls({
         onHand={calls.toggleHand}
         recording={compact ? undefined : record.state}
         onRecord={compact ? undefined : record.onRecord}
-        onInvite={compact ? undefined : () => setInviting(true)}
+        onInvite={compact || guest ? undefined : () => setInviting(true)}
         onLeave={() => calls.leave()}
         connecting={connecting}
       />
@@ -689,11 +700,12 @@ function CallTiles({
   );
 }
 
-/** An agent's live file on the stage; Open the file goes back to the conversation, the file beside it. */
+/** An agent's live file on the stage; Open the file goes back to the conversation, the file beside it (a guest: its page). */
 function StageWork({ channelId, work }: { channelId: string; work: CallWork }) {
   const openConversation = useOpenConversation();
+  const guest = useIsGuest()(channelId);
   return (
-    <FilePanelContext.Provider value={(fileId) => openConversation(channelId, fileId)}>
+    <FilePanelContext.Provider value={guest ? null : (fileId) => openConversation(channelId, fileId)}>
       <Suspense fallback={<div className="call-work" />}>
         <CallWorkView work={work} />
       </Suspense>

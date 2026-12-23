@@ -124,6 +124,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { useCallState } from "@/calls/CallProvider";
+import { GuestCalls } from "@/calls/GuestCalls";
 import { InCallLine, useInCallLine } from "@/calls/presence";
 import { VoiceConnectionPanel } from "@/calls/VoicePanel";
 import { VoiceRoster } from "@/calls/VoiceRoster";
@@ -728,15 +729,18 @@ export const Sidebar = memo(function Sidebar() {
     ),
     // A personal workspace lists people only once someone else is a member (a family, ADR 0159).
     people: !alone && (
-      <SidebarSection
-        id="people"
-        label={t("shell.directMessages")}
-        sections={sections}
-        className="sidebar__section--part"
-        headProps={sectionMenu("people")}
-      >
-        {dir.members.filter((m) => m.userId !== me.user.id).map((m) => personRow(m))}
-      </SidebarSection>
+      <>
+        <GuestCalls />
+        <SidebarSection
+          id="people"
+          label={t("shell.directMessages")}
+          sections={sections}
+          className="sidebar__section--part"
+          headProps={sectionMenu("people")}
+        >
+          {dir.members.filter((m) => m.userId !== me.user.id).map((m) => personRow(m))}
+        </SidebarSection>
+      </>
     ),
   };
 
@@ -819,6 +823,7 @@ export const Sidebar = memo(function Sidebar() {
       {favoriteRows}
       <hr className="sidebar__col-line" />
       {listedChannels.filter((c) => !isFavorite("channel", c.id)).map((c) => channelRows.row(c))}
+      <GuestCalls />
       <hr className="sidebar__col-line" />
       {agentRows.length > 0 && (
         <>
@@ -914,6 +919,7 @@ export const Sidebar = memo(function Sidebar() {
         {channelsPart}
       </div>
       {agentParts}
+      <GuestCalls />
       <div className="sidebar__block" data-section="people">
         <SidebarSection
           id="people"

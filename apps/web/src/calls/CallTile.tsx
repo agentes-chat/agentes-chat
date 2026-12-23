@@ -154,12 +154,19 @@ export function useTileMenu(
   const removePerson = useRemovePersonFromCall(callOrg, callId);
   const mutePerson = useMutePersonInCall(callOrg, callId);
   const stopScreen = useStopAgentScreenInCall(callOrg, callId);
+  const guest = useCallState((s) => s.guest);
   const host = member.kind === "person" && can(org, "manage_members");
+  // Whoever is in the direct conversation takes out a guest of its call; a guest takes out nobody of theirs.
+  const removes = member.kind === "agent" ? !guest : host || (member.guest === true && !guest);
   const pin = useContext(StagePin);
   const failed = (error: unknown) => toast.show(errorText(t, error));
   const mine = member.kind === "person" && member.id === me.user.id;
   return (): MenuEntry[] => {
     if (!calls) return [];
+    const head: MenuEntry[] = [
+      { kind: "header", label: name },
+      ...(member.guest ? ([{ kind: "header", label: t("call.guestMark"), plain: true }] satisfies MenuEntry[]) : []),
+    ];
     const pinEntry: MenuEntry[] = pin
       ? [
           {
@@ -187,7 +194,7 @@ export function useTileMenu(
     };
     if (mine) {
       return [
-        { kind: "header", label: name },
+        ...head,
         {
           kind: "item",
           id: "hand",
@@ -200,7 +207,7 @@ export function useTileMenu(
       ];
     }
     return tidy([
-      { kind: "header", label: name },
+      ...head,
       ...(takeScreen
         ? ([
             { kind: "item", id: "control", label: t("desktop.takeover"), icon: "person", run: takeScreen },
@@ -261,7 +268,7 @@ export function useTileMenu(
       },
       viewProfile,
       { kind: "separator" },
-      ...(talks
+      ...(talks && removes
         ? ([
             {
               kind: "item",
@@ -272,7 +279,7 @@ export function useTileMenu(
               run: () => removeAgent.mutate(member.id, { onError: failed }),
             },
           ] satisfies MenuEntry[])
-        : host
+        : member.kind === "person" && removes
           ? ([
               {
                 kind: "item",
@@ -581,7 +588,7 @@ export function CallTile({
         actions={
           joining || plain || control.mine ? undefined : (
             <MoreMenu label={t("call.tile.actions", { name })} align="end">
-              <MenuEntries entries={menu().filter((e) => e.kind !== "header")} />
+              <MenuEntries entries={menu().filter((e) => e.kind !== "header" || e.plain)} />
             </MoreMenu>
           )
         }

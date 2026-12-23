@@ -456,18 +456,50 @@ describe("call invite", () => {
   ];
 
   test("people of the conversation, and agents, not in the call or ringing, never me", () => {
-    const out = callInvitees({ me: "me", people, agents, members, mayAdd: false, participants });
+    const out = callInvitees({
+      me: "me",
+      people,
+      agents,
+      members,
+      mayAdd: false,
+      dm: false,
+      guests: false,
+      participants,
+    });
     expect(out.people.map((p) => [p.userId, p.joins])).toEqual([["ana", false]]);
     expect(out.agents.map((a) => a.id)).toEqual(["max", "ora"]);
   });
 
   test("whoever may add people sees everyone: who isn't a member joins, who declined is rung again", () => {
-    const out = callInvitees({ me: "me", people, agents, members, mayAdd: true, participants });
+    const out = callInvitees({
+      me: "me",
+      people,
+      agents,
+      members,
+      mayAdd: true,
+      dm: false,
+      guests: false,
+      participants,
+    });
     expect(out.people.map((p) => [p.userId, p.joins])).toEqual([
       ["ana", false],
       ["cy", true],
       ["di", true],
     ]);
+  });
+
+  test("a direct call offers its people, then everyone else as a guest; from an older server, its people alone", () => {
+    const direct = { me: "me", people: [...people].reverse(), agents, members, mayAdd: false, dm: true, participants };
+    expect(callInvitees({ ...direct, guests: true }).people.map((p) => [p.userId, p.guest, p.joins])).toEqual([
+      ["ana", false, false],
+      ["di", true, false],
+      ["cy", true, false],
+    ]);
+    expect(callInvitees({ ...direct, guests: false }).people.map((p) => p.userId)).toEqual(["ana"]);
+    // Who is in the conversation isn't known yet: nobody is called a guest before it is.
+    expect(callInvitees({ ...direct, guests: true, members: undefined }).people).toEqual([]);
+    // A channel has no guests: whoever isn't in it joins it, or isn't offered.
+    expect(callInvitees({ ...direct, dm: false, guests: true }).people.map((p) => p.userId)).toEqual(["ana"]);
   });
 
   test("an agent the room has already is not offered, before the call's row says so", () => {
@@ -477,6 +509,8 @@ describe("call invite", () => {
       agents,
       members: null,
       mayAdd: false,
+      dm: false,
+      guests: false,
       participants: [],
       present: new Set(["ora"]),
     });
@@ -491,6 +525,8 @@ describe("call invite", () => {
       agents: [{ id: "ora" }, { id: "max" }, { id: "zed" }],
       members: null,
       mayAdd: true,
+      dm: false,
+      guests: false,
       participants: [
         { kind: "person", id: "me", state: "in" },
         { kind: "person", id: "ana", state: "left" },

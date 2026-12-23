@@ -48,6 +48,8 @@ export interface CallMember {
   weak?: boolean;
   /** Agents only: someone stopped it from speaking (it still listens and answers in the chat). */
   quiet: boolean;
+  /** People only: brought into a direct call without being in its conversation (`CallParticipant.guest`). */
+  guest?: true;
   /** Agents only: why its AI can't answer this person now (`callAiFor`); the call says it, never the room. */
   ai?: CallAgentAi | null;
 }
@@ -66,6 +68,8 @@ export interface CallSnapshot {
   callId: string | null;
   channelId: string | null;
   kind: CallKind | null;
+  /** I am a guest in it (`CallView.guest`): in the call alone, never in the conversation it is of. */
+  guest: boolean;
   startedAt: string | null;
   /** When the connection dropped (ms since the epoch), while it reconnects: the banner's elapsed time. */
   droppedAt: number | null;
@@ -104,6 +108,7 @@ export const CALL_IDLE_SNAPSHOT: CallSnapshot = {
   callId: null,
   channelId: null,
   kind: null,
+  guest: false,
   startedAt: null,
   droppedAt: null,
   micOn: true,

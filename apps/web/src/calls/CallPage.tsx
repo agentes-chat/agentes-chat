@@ -15,6 +15,7 @@ import {
   PixelSpinner,
   ScrollArea,
 } from "@agenteschat/ui";
+import { useNavigate } from "@tanstack/react-router";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
@@ -39,7 +40,7 @@ import { useCallState, useCalls } from "./CallProvider";
 import { CallClock, CallStage, useDriving, useStageMembers } from "./CallStage";
 import { CallName, useCallName, useTileMenu } from "./CallTile";
 import { ConversationCall } from "./ConversationCall";
-import { useConversationName, useIsDm, useOpenConversation } from "./conversation";
+import { useConversationName, useIsDm, useIsGuest, useOpenConversation } from "./conversation";
 import { askPopOut, popOutKind } from "./pop-out";
 import { RecordingBadge } from "./recording";
 
@@ -105,6 +106,7 @@ function CallPerson({
       </span>
       <span className="ac-mediarow__head">
         <b>{mine ? t("call.you") : <CallName kind={member.kind} id={member.id} />}</b>
+        {member.guest && <span className="ac-mediarow__meta">{t("call.guestMark")}</span>}
         {member.kind === "agent" && (
           <span className="ac-mediarow__meta">
             {member.ai && !joining ? (
@@ -246,6 +248,7 @@ export function CallPage({
   const calls = useCalls();
   const inCall = useCallState((s) => s.channelId === channelId && (s.callId !== null || s.status === "connecting"));
   const status = useCallState((s) => s.status);
+  const problem = useCallState((s) => s.problem);
   const startedAt = useCallState((s) => s.startedAt);
   const { members, joining } = useStageMembers(channelId);
   // Left, ended or failed to start here: its conversation says so at its top, never a page with nothing on it.
@@ -256,15 +259,16 @@ export function CallPage({
       s.status !== "connecting" &&
       (s.ended !== null || s.problem !== null),
   );
+  const guest = useIsGuest()(channelId);
   // The conversation's live events while in its call, whatever the column beside it shows: a chat opened later
   // knows what its agents are doing now (a step's card), which no later read can tell it.
-  useChannelRealtime(org.id, channelId, inCall);
+  useChannelRealtime(org.id, channelId, inCall && !guest);
   const channel = useChannels(org.id).data?.find((c) => c.id === channelId);
   const place = useConversationName()(channelId);
   const dm = useIsDm()(channelId);
   const title = dm ? t("call.withName", { name: place }) : place;
   // The tab reads as the conversation's own does: "#eng", or a DM's "Call with Ada".
-  usePageTitle(title ? [dm || isPersonal(org) ? title : `#${title}`] : null);
+  usePageTitle(title ? [dm || guest || isPersonal(org) ? title : `#${title}`] : null);
   const page = useRef<HTMLElement>(null);
   const [body, setBody] = useState<HTMLDivElement | null>(null);
   const full = useFullScreen(page);
@@ -286,22 +290,22 @@ export function CallPage({
   // Over: the profile beside it closes first, asking about what is unsaved in it, then the page goes.
   const beside = profile !== null;
   const openConversation = useOpenConversation();
+  const navigate = useNavigate();
   useEffect(() => {
     if (left) setProfileClose((n) => n + 1);
   }, [left]);
+  // A guest's has no conversation to go back to: the workspace's home, or this page while it says why they couldn't join.
+  const stays = guest && problem !== null;
   useEffect(() => {
-    if (left && !beside) openConversation(channelId, undefined, { replace: true });
-  }, [left, beside, channelId, openConversation]);
+    if (!left || beside || stays) return;
+    if (guest) void navigate({ to: "/org/$orgId", params: { orgId: org.id }, replace: true });
+    else openConversation(channelId, undefined, { replace: true });
+  }, [left, beside, stays, guest, channelId, openConversation, navigate, org.id]);
   const markShown = calls?.markShown;
   useEffect(() => markShown?.(channelId), [markShown, channelId]);
   const count = members.length + joining.length;
-  const icon: IconName = dm
-    ? "call"
-    : channel?.voice
-      ? "volume"
-      : channel?.visibility === "private"
-        ? "lock"
-        : "channel";
+  const icon: IconName =
+    dm || guest ? "call" : channel?.voice ? "volume" : channel?.visibility === "private" ? "lock" : "channel";
   /** The page over the column closes first, asking about what is unsaved in it. */
   const show = (to: Side) => {
     setSide(to);
@@ -414,7 +418,7 @@ export function CallPage({
       <div ref={setBody} className="call-page__body">
         {inCall ? (
           <CallStage channelId={channelId} onMore={() => show("people")} />
-        ) : left && !beside ? null : (
+        ) : left && !beside && !stays ? null : (
           <div className="call-page__join">
             <ConversationCall channelId={channelId} voice />
           </div>
@@ -450,7 +454,9 @@ export function CallPage({
                   </h2>
                   <CloseButton onClick={() => setSide(null)} />
                 </header>
-                {side === "chat" ? (
+                {side === "chat" && guest ? (
+                  <p className="call-page__note">{t("call.guestChat")}</p>
+                ) : side === "chat" ? (
                   <div className="call-page__chat">
                     <ChannelPage
                       channelId={channelId}

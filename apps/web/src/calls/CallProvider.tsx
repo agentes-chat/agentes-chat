@@ -3,6 +3,7 @@ import {
   applyCallEvent,
   type CallJoin,
   type CallRinging,
+  type CallView,
   callEndedIn,
   callKeys,
   callRingEndedOf,
@@ -380,8 +381,8 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       media.current?.disconnect();
       media.current = null;
       videos.set(null);
-      const { channelId, audio } = store.get();
-      store.set({ ...idleSnapshot(audio), channelId: ended ? channelId : null, ended });
+      const { channelId, audio, guest } = store.get();
+      store.set({ ...idleSnapshot(audio), ...(ended ? { channelId, guest } : {}), ended });
       void qc.invalidateQueries({ queryKey: callKeys.live(orgId) });
     },
     [orgId, qc, store, videos],
@@ -406,7 +407,10 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       const current = () => mine === joins.current;
       seatElsewhere.current = false;
       stopVoicePlayback();
-      store.set({ ...idleSnapshot(now.audio), orgId, channelId, status: "connecting" });
+      // Known before the server answers where it is listed: a call that ended meanwhile still never opens its conversation.
+      const listed = qc.getQueryData<CallView[]>(callKeys.live(orgId))?.find((c) => c.channelId === channelId);
+      const guest = listed?.guest === true;
+      store.set({ ...idleSnapshot(now.audio), orgId, channelId, guest, status: "connecting" });
       const signal = newDial();
       const early = webrtcMissing() ? undefined : openMicEarly(signal);
       try {
@@ -421,7 +425,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
           return;
         }
         seatElsewhere.current = held;
-        store.set({ callId: call.id, kind: call.kind, startedAt: call.startedAt });
+        store.set({ callId: call.id, kind: call.kind, guest: call.guest === true, startedAt: call.startedAt });
         idle.current = callIdleStart(Date.now());
         const handle = await connectMedia(join, call.id, signal, early);
         if (!current()) {
@@ -691,8 +695,9 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
     postActivity(true);
   }, [postActivity, store]);
 
-  // The call ended for everyone: said on its conversation's topic, which this device follows while it is in the call.
-  const callChannel = useCallSnapshot(store, (s) => (s.callId ? s.channelId : null));
+  // The call ended for everyone: said on its conversation's topic, which this device follows while it is in the call. A
+  // guest may not follow it: theirs comes with their own events.
+  const callChannel = useCallSnapshot(store, (s) => (s.callId && !s.guest ? s.channelId : null));
   useEffect(() => {
     if (!connection || !callId || !callChannel) return;
     return connection.subscribe(callChannel, (event) => {
@@ -706,12 +711,14 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
     return connection.onUserEvent((event) => {
       for (const listener of callEvents) listener(event);
       applyCallEvent(qc, orgId, event);
+      const mine = store.get().callId;
+      if (mine && callEndedIn(event, mine)) finish("ended");
       const ring = callRingingOf(event);
       if (ring && ring.callId !== store.get().callId) setRinging(ring);
       const ended = callRingEndedOf(event);
       if (ended) setRinging((r) => (r?.callId === ended ? null : r));
     });
-  }, [callEvents, connection, orgId, qc, store]);
+  }, [callEvents, connection, finish, orgId, qc, store]);
   useEffect(() => {
     if (!ringing) return;
     playSound("ring");

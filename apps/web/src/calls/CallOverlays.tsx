@@ -27,7 +27,7 @@ import { useToast } from "@/lib/toast";
 import { useCallShown, useCallState, useCalls } from "./CallProvider";
 import { CallClock, CallControls, CallDrop, withSeats } from "./CallStage";
 import { CallSeat, CallTile, tileFitStyle, useCallName } from "./CallTile";
-import { useConversationName, useIsDm, useOpenCall } from "./conversation";
+import { useConversationName, useIsDm, useIsGuest, useOpenCall } from "./conversation";
 import { usePopOut } from "./pop-out";
 import { RecordingBadge } from "./recording";
 
@@ -170,6 +170,7 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
   const { t } = useTranslation();
   const back = useBackToCall();
   const place = useConversationName()(useCallState((s) => s.channelId));
+  const guest = useCallState((s) => s.guest);
   const people = useCallState((s) => s.members.length);
   const [box, setBox] = useState(savedBox);
   const [moving, setMoving] = useState(false);
@@ -243,7 +244,7 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
     <aside
       ref={el}
       className="call-mini"
-      aria-label={t("call.withName", { name: place })}
+      aria-label={guest ? place : t("call.withName", { name: place })}
       data-moving={moving || undefined}
       style={{ left: shown.x, top: shown.y, width: shown.w, height: shown.h }}
       onPointerDown={begin("move")}
@@ -338,6 +339,7 @@ function RingDialog() {
   const place = useConversationName();
   const openCall = useOpenCall();
   const isDmOf = useIsDm();
+  const isGuest = useIsGuest();
   const { org } = useOrg();
   const dms = useDms(org.id);
   const dir = useDirectory(org.id);
@@ -353,7 +355,11 @@ function RingDialog() {
   // A channel's ring says so (someone invited me to its call); one from a server from before is a DM's.
   const isDm = ring.kind ? ring.kind === "dm" : isDmOf(ring.channelId) || !known;
   const title = t("call.ring.title", { name: who });
-  const where = isDm || !known ? t("call.ring.dm") : t("call.ring.place", { place: place(ring.channelId) });
+  const where = isGuest(ring.channelId)
+    ? t("call.guestName")
+    : isDm || !known
+      ? t("call.ring.dm")
+      : t("call.ring.place", { place: place(ring.channelId) });
   const agent = ring.from.kind === "agent";
   const [top, bottom] = agentGradient(lookOf(agent ? dir.anyAgent(ring.from.id) : undefined)?.color ?? "sky");
   return (
@@ -433,6 +439,18 @@ function TakenOver() {
   return null;
 }
 
+/** Why a call I was a guest in ended: nothing else can say it, as its conversation, which does for the others, isn't mine. */
+function GuestEnded() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const ended = useCallState((s) => (s.guest && s.ended !== "left" ? s.ended : null));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: said once, as it ends.
+  useEffect(() => {
+    if (ended) toast.show(t(`call.ended.${ended}`), "info");
+  }, [ended]);
+  return null;
+}
+
 /** Everything a call shows over the pages: the small window, a call ringing me, Still here?. */
 export function CallOverlays() {
   const calls = useCalls();
@@ -440,6 +458,7 @@ export function CallOverlays() {
   return (
     <>
       <TakenOver />
+      <GuestEnded />
       <MiniCall />
       <RingDialog />
       <StillHere />

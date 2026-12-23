@@ -104,6 +104,8 @@ export interface FakeVoiceCalls {
   recordAnswer?: "recording" | "starting" | `recording.${string}`;
   /** Whether the server records calls (`GET …/calls/available`'s `recording`); true unless a test turns it off. */
   recordable?: boolean;
+  /** Whether people outside a direct conversation may be invited into its call (a server from before: no). */
+  guests?: boolean;
   /** Outside meetings by id, on a server that offers them; `meetingRefuses` refuses what is asked with this code. */
   meetings?: Record<string, CallMeetingCard>;
   meetingRefuses?: `meeting.${string}`;
@@ -156,6 +158,7 @@ export function createFakeCalls(
     available: async () => ({
       available: calls().available,
       recording: calls().available && calls().recordable !== false,
+      ...(calls().guests === undefined ? {} : { guests: calls().guests }),
     }),
     live: async () => calls().live.filter((c) => c.state === "live"),
     presence: async () =>
@@ -327,7 +330,8 @@ export function createFakeCalls(
       return next;
     },
     voices: async () => calls().voices,
-    voicePreviewUrl: (orgId, voiceId, lang) => `/api/app/organizations/${orgId}/voices/${voiceId}/preview?lang=${lang}`,
+    voicePreviewUrl: (orgId, voiceId, lang, pace = "normal") =>
+      `/api/app/organizations/${orgId}/voices/${voiceId}/preview?lang=${lang}&pace=${pace}`,
   };
   fakeRooms.set(client, { calls, me });
   return client;
