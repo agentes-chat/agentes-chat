@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import {
   agentAt,
   FACES,
@@ -11,6 +11,7 @@ import {
   jumpAt,
   LAUNCH,
   LOGO,
+  NATIVE_STILL,
   SHARDS,
   shardAt,
   waitLine,
@@ -38,6 +39,13 @@ describe("launch splash: hide and seek", () => {
     // The screen's plain color over the glass at first, going as the glass fogs in over the app.
     expect(splash).toContain("const plain = useSharedValue(reduced ? 0 : 1);");
     expect(splash).toContain("plain.set(withTiming(0, { duration: LAUNCH.fogIn * 1000 }));");
+  });
+
+  test("Android keeps the launch image's own drawable under the agent, by the name and size its plugin gives it", () => {
+    const plugin = dirname(require.resolve("expo-splash-screen/plugin"));
+    const made = source(relative(join(import.meta.dir, "../.."), join(plugin, "withAndroidSplashImages.js")));
+    expect(made).toContain(`const SPLASH_SCREEN_FILENAME = '${NATIVE_STILL.name}.png';`);
+    expect(made).toContain(`const canvasSize = ${NATIVE_STILL.size} * multiplier;`);
   });
 
   test("the app shows faintly behind a fogged glass: a real blur on iOS, the screen's color alone elsewhere", () => {

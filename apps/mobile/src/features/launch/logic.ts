@@ -24,6 +24,11 @@ export const LAUNCH = {
 
 /** The native launch image (assets/images/splash-icon.png, 512 px with the body at 56–456) is 120 pt wide. */
 export const NATIVE_IMAGE = 120;
+/**
+ * Android's copy of it: the drawable expo-splash-screen makes and the launch theme names, the image in the middle of the
+ * 288 points Android gives a launch icon.
+ */
+export const NATIVE_STILL = { name: "splashscreen_logo", size: 288 } as const;
 /** So the agent's body there is this wide, centered on the screen: the splash starts exactly on it. */
 export const LOGO = (NATIVE_IMAGE * 400) / 512;
 /** The agent in the logo (the same as the app icon). */

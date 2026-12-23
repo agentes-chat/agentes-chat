@@ -4,7 +4,7 @@ import { BlurView } from "expo-blur";
 import { useNetworkState } from "expo-network";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Image, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   Easing,
   type SharedValue,
@@ -33,6 +33,7 @@ import {
   LAUNCH,
   LOGO,
   LOGO_LOOK,
+  NATIVE_STILL,
   SHARDS,
   shardAt,
   waitLine,
@@ -44,6 +45,12 @@ const PAD = (BOX - LOGO) / 2;
 const EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
 /** The burst glass's two tones: a light pane and the sky's. */
 const SHARD_TONES = ["#cfe6ff", "#78b4ff"] as const;
+/**
+ * Android: the system's own picture of the agent (the launch image's drawable, by its name), under the canvas. A canvas
+ * there draws nothing until its surface is up, some frames after the window's first and seconds on a slow phone still
+ * building the app, and the screen stood empty between the launch image and the agent.
+ */
+const STILL = Platform.OS === "android" ? { uri: NATIVE_STILL.name } : null;
 /** How much of the screen's own color the fogged glass carries over the app (with the blur on iOS; alone elsewhere). */
 const FOG_BLURRED = 0.55;
 const FOG_PLAIN = 0.86;
@@ -241,8 +248,11 @@ export function LaunchSplash({ ready, onShown, onDone, waiting }: LaunchSplashPr
       )}
       <Animated.View
         style={[styles.mark, { left: width / 2 - BOX / 2, top: height / 2 - BOX / 2 }, agentStyle]}
+        // The picture and the canvas over it go as one: each fading by itself, the picture's eyes showed through.
+        needsOffscreenAlphaCompositing={STILL !== null}
         pointerEvents="none"
       >
+        {STILL ? <Image source={STILL} fadeDuration={0} style={styles.still} /> : null}
         <Canvas style={styles.agent}>
           <Picture picture={face} />
         </Canvas>
@@ -296,6 +306,13 @@ function Burst({
 const styles = StyleSheet.create({
   mark: { position: "absolute", width: BOX, height: BOX },
   agent: { width: BOX, height: BOX },
+  still: {
+    position: "absolute",
+    left: (BOX - NATIVE_STILL.size) / 2,
+    top: (BOX - NATIVE_STILL.size) / 2,
+    width: NATIVE_STILL.size,
+    height: NATIVE_STILL.size,
+  },
   // Under the body (the canvas has room around it), centered on the agent.
   line: { position: "absolute", top: PAD + LOGO + 18, left: BOX / 2 - 160, width: 320, alignItems: "center" },
   center: { textAlign: "center" },
