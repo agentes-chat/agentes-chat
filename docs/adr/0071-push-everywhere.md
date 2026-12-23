@@ -140,3 +140,22 @@ the row doesn't say it. The inbox keeps every one of them (`isOnScreen`, `island
 An account signed in again takes its notice away at once. `settleAccount` looks at the workspace on every change of an
 account's state (`queueTeamWatch`), where it only did when a sign-in ended and the notice waited for the sweep's next
 look, up to ten minutes.
+
+## Amendment (2026-12-23): quiet for who asked through their own AI app (§7)
+
+A person can connect an AI app (our MCP server, ADR 0119) that writes to agents in their name and reads the answers itself.
+Each of those answers still pinged the person and marked the conversation unread, though nobody but the app waited for it.
+
+1. **The mark.** As an agent's message is written, `askedByAppOf` (`app-answers.ts`) follows its run's chain to the
+   message it roots in. When a connected app sent that one (`meta.via.kind` `app`), the message carries
+   `meta.answersAppOf`, that person's id. Reads look at the mark and never walk a chain. Messages written before it stay
+   as they were.
+2. **What it silences, for that person alone.** No `agent_reply` nor `thread_reply`, so no push, and it never counts as
+   unread: channels, DMs, threads, recents, "mark as unread", the live count (`ActivityLine.quietFor`, which reaches
+   their devices as a line with `counts: false`) and the "New" line. Anyone else in the conversation hears and counts it
+   as before. The message, the list's last line and its order don't change.
+3. **What is never marked.** A message that mentions the person; anything they have to act on (a question, an approval,
+   a secret request, a screen handed to them, a card with buttons, why an agent can't answer); a DM an agent sends for
+   someone; a routine's result; an answer to a message from an outside chat (`via.kind` `surface`). Nor is an answer
+   once the person themselves wrote, since the app's message, in the conversation it goes to or into its run: it answers
+   them too.
