@@ -4751,6 +4751,15 @@
       "merged": "J'ai mergé la PR <b>#{{number}}</b> dans <b>{{repo}}</b>",
       "merged_branch": "J'ai mergé <b>{{ref}}</b> dans <b>{{repo}}</b>"
     },
+    "approval": {
+      "unasked": "Fait sans vous demander : <b>{{summary}}</b>",
+      "undo": "Annuler",
+      "undoMessage": "Annule ceci, s'il te plaît : {{summary}}",
+      "undoSent": "Annulation demandée",
+      "askNext": "Me demander la prochaine fois",
+      "askNextOn": "Les approbations de ce type vous arrivent désormais sous forme de carte.",
+      "dontAsk": "Ne pas me demander"
+    },
     "workspace": {
       "changed": "J'ai fait une modification dans l'espace de travail",
       "changed_create_role": "J'ai créé le rôle <b>{{name}}</b>",
@@ -22345,6 +22354,7 @@
         "sharingScreen": "A modifié le partage d'écran dans l'appel",
         "joiningMeeting": "A rejoint une réunion externe",
         "leavingMeeting": "A quitté la réunion externe",
+        "invitingToCall": "A invité quelqu'un dans l'appel",
         "settingCommitLine": "A ajusté la ligne des agents dans les commits",
         "sendingFeedback": "A demandé à envoyer un retour",
         "offeringFeedback": "A proposé de signaler un problème",
@@ -22481,6 +22491,7 @@
       "sharingScreen": "modifie le partage d'écran dans l'appel",
       "joiningMeeting": "rejoint une réunion externe",
       "leavingMeeting": "quitte la réunion externe",
+      "invitingToCall": "invite quelqu'un dans l'appel",
       "settingCommitLine": "réglage de la ligne des agents dans les commits",
       "sendingFeedback": "prépare un retour",
       "offeringFeedback": "prépare un rapport",
@@ -27880,7 +27891,6 @@
     "joiningSoon": "{{name}} arrive dans un instant",
     "capped": "Le temps de voix de ce mois est épuisé. {{name}} continue d'écouter, prend des notes et répond dans le chat. La voix revient le {{date}}.",
     "micOff": "Micro coupé",
-    "sharing": "{{name}} partage son écran",
     "cameraOffFor": "Couper la caméra de {{name}}",
     "cameraOnFor": "Allumer la caméra de {{name}}",
     "cameraOf": "Caméra de {{name}} : {{scene}}",
@@ -27893,6 +27903,7 @@
       "quiet": "Empêché de parler"
     },
     "captions": "Sous-titres",
+    "captionsHeight": "Hauteur des sous-titres",
     "ring": {
       "title": "{{name}} vous appelle",
       "place": "Appel vocal dans {{place}}",

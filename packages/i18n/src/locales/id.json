@@ -4417,6 +4417,15 @@
       "merged": "Merge PR <b>#{{number}}</b> di <b>{{repo}}</b>",
       "merged_branch": "Merge <b>{{ref}}</b> di <b>{{repo}}</b>"
     },
+    "approval": {
+      "unasked": "Sudah dilakukan tanpa bertanya: <b>{{summary}}</b>",
+      "undo": "Urungkan",
+      "undoMessage": "Tolong urungkan ini: {{summary}}",
+      "undoSent": "Permintaan urungkan terkirim",
+      "askNext": "Tanya saya lain kali",
+      "askNextOn": "Persetujuan seperti ini sekarang datang kepadamu sebagai kartu.",
+      "dontAsk": "Jangan tanya saya"
+    },
     "workspace": {
       "changed": "Membuat perubahan di ruang kerja",
       "changed_create_role": "Membuat peran <b>{{name}}</b>",
@@ -21018,6 +21027,7 @@
         "sharingScreen": "Mengubah berbagi layar di panggilan",
         "joiningMeeting": "Pergi ke rapat luar",
         "leavingMeeting": "Keluar dari rapat luar",
+        "invitingToCall": "Mengundang seseorang ke panggilan",
         "settingCommitLine": "Menyesuaikan baris agen di commit",
         "sendingFeedback": "Meminta mengirim masukan",
         "offeringFeedback": "Menawarkan untuk melaporkan masalah",
@@ -21154,6 +21164,7 @@
       "sharingScreen": "mengubah berbagi layar di panggilan",
       "joiningMeeting": "pergi ke rapat luar",
       "leavingMeeting": "keluar dari rapat luar",
+      "invitingToCall": "mengundang seseorang ke panggilan",
       "settingCommitLine": "menyesuaikan baris agen di commit",
       "sendingFeedback": "menyiapkan masukan",
       "offeringFeedback": "menyiapkan laporan",
@@ -26339,7 +26350,6 @@
     "joiningSoon": "{{name}} akan bergabung sebentar lagi",
     "capped": "Waktu suara bulan ini sudah habis. {{name}} tetap mendengarkan, mencatat, dan menjawab di chat. Suara kembali pada {{date}}.",
     "micOff": "Mikrofon mati",
-    "sharing": "{{name}} sedang membagikan layar",
     "cameraOffFor": "Matikan kamera {{name}}",
     "cameraOnFor": "Nyalakan kamera {{name}}",
     "cameraOf": "Kamera {{name}}: {{scene}}",
@@ -26352,6 +26362,7 @@
       "quiet": "Dihentikan bicara"
     },
     "captions": "Teks",
+    "captionsHeight": "Tinggi teks",
     "ring": {
       "title": "{{name}} menelepon",
       "place": "Panggilan suara di {{place}}",

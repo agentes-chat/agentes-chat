@@ -4920,6 +4920,15 @@
       "merged": "Scalono PR <b>#{{number}}</b> w <b>{{repo}}</b>",
       "merged_branch": "Scalono <b>{{ref}}</b> w <b>{{repo}}</b>"
     },
+    "approval": {
+      "unasked": "Zrobione bez pytania: <b>{{summary}}</b>",
+      "undo": "Cofnij",
+      "undoMessage": "Cofnij to, proszę: {{summary}}",
+      "undoSent": "Poproszono o cofnięcie",
+      "askNext": "Zapytaj mnie następnym razem",
+      "askNextOn": "Takie zatwierdzenia trafiają teraz do ciebie jako karta.",
+      "dontAsk": "Nie pytaj mnie"
+    },
     "workspace": {
       "changed": "Wprowadzono zmianę w przestrzeni roboczej",
       "changed_create_role": "Utworzono rolę <b>{{name}}</b>",
@@ -23034,6 +23043,7 @@
         "sharingScreen": "Zmienił udostępnianie ekranu w rozmowie",
         "joiningMeeting": "Poszedł na spotkanie zewnętrzne",
         "leavingMeeting": "Opuścił spotkanie zewnętrzne",
+        "invitingToCall": "Zaprosił kogoś do rozmowy",
         "settingCommitLine": "Dostosowano linię agentów w commitach",
         "sendingFeedback": "Poproszono o wysłanie opinii",
         "offeringFeedback": "Zaproponowano zgłoszenie problemu",
@@ -23170,6 +23180,7 @@
       "sharingScreen": "zmienia udostępnianie ekranu w rozmowie",
       "joiningMeeting": "idzie na spotkanie zewnętrzne",
       "leavingMeeting": "opuszcza spotkanie zewnętrzne",
+      "invitingToCall": "zaprasza kogoś do rozmowy",
       "settingCommitLine": "dostosowywanie linii agentów w commitach",
       "sendingFeedback": "przygotowywanie opinii",
       "offeringFeedback": "przygotowywanie zgłoszenia",
@@ -28626,7 +28637,6 @@
     "joiningSoon": "{{name}} zaraz dołączy",
     "capped": "Czas głosu na ten miesiąc się skończył. {{name}} dalej słucha, robi notatki i odpowiada na czacie. Głos wróci {{date}}.",
     "micOff": "Mikrofon wyłączony",
-    "sharing": "{{name}} udostępnia ekran",
     "cameraOffFor": "Wyłącz kamerę: {{name}}",
     "cameraOnFor": "Włącz kamerę: {{name}}",
     "cameraOf": "Kamera: {{name}}, {{scene}}",
@@ -28639,6 +28649,7 @@
       "quiet": "Zatrzymany od mówienia"
     },
     "captions": "Napisy",
+    "captionsHeight": "Wysokość napisów",
     "ring": {
       "title": "{{name}} dzwoni",
       "place": "Rozmowa głosowa w: {{place}}",

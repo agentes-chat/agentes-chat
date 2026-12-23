@@ -5003,6 +5003,15 @@ export const ptBR = {
       merged: "Fiz o merge do PR <b>#{{number}}</b> em <b>{{repo}}</b>",
       merged_branch: "Fiz o merge de <b>{{ref}}</b> em <b>{{repo}}</b>",
     },
+    approval: {
+      unasked: "Segui sem te perguntar: <b>{{summary}}</b>",
+      undo: "Desfazer",
+      undoMessage: "Desfaça isto, por favor: {{summary}}",
+      undoSent: "Pedido para desfazer enviado",
+      askNext: "Perguntar da próxima vez",
+      askNextOn: "Aprovações assim agora chegam para você como cartão.",
+      dontAsk: "Não perguntar",
+    },
     workspace: {
       changed: "Fiz uma mudança no workspace",
       changed_create_role: "Criei o cargo <b>{{name}}</b>",
@@ -22746,6 +22755,7 @@ export const ptBR = {
         sharingScreen: "Mudou o compartilhamento de tela na chamada",
         joiningMeeting: "Foi a uma reunião de fora",
         leavingMeeting: "Saiu da reunião de fora",
+        invitingToCall: "Chamou alguém para a chamada",
         settingCommitLine: "Ajustou a linha dos agentes nos commits",
         sendingFeedback: "Pediu para enviar um feedback",
         offeringFeedback: "Ofereceu relatar um problema",
@@ -22882,6 +22892,7 @@ export const ptBR = {
       sharingScreen: "mudando o compartilhamento de tela na chamada",
       joiningMeeting: "indo a uma reunião de fora",
       leavingMeeting: "saindo da reunião de fora",
+      invitingToCall: "chamando alguém para a chamada",
       settingCommitLine: "ajustando a linha dos agentes nos commits",
       sendingFeedback: "preparando um feedback",
       offeringFeedback: "preparando um relato",
@@ -28466,7 +28477,6 @@ export const ptBR = {
     capped:
       "O tempo de voz deste mês acabou. {{name}} continua ouvindo, anotando e respondendo no chat. A voz volta em {{date}}.",
     micOff: "Microfone desligado",
-    sharing: "{{name}} está compartilhando a tela",
     cameraOffFor: "Desligar a câmera de {{name}}",
     cameraOnFor: "Ligar a câmera de {{name}}",
     cameraOf: "Câmera de {{name}}: {{scene}}",
@@ -28479,6 +28489,7 @@ export const ptBR = {
       quiet: "Impedido de falar",
     },
     captions: "Legendas",
+    captionsHeight: "Altura das legendas",
     ring: {
       title: "{{name}} está ligando",
       place: "Chamada de voz em {{place}}",

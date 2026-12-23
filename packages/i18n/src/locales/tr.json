@@ -4565,6 +4565,15 @@
       "merged": "<b>{{repo}}</b> içindeki <b>#{{number}}</b> PR'ını birleştirdim",
       "merged_branch": "<b>{{ref}}</b> dalını <b>{{repo}}</b> içine birleştirdim"
     },
+    "approval": {
+      "unasked": "Size sormadan yapıldı: <b>{{summary}}</b>",
+      "undo": "Geri al",
+      "undoMessage": "Lütfen bunu geri al: {{summary}}",
+      "undoSent": "Geri alma istendi",
+      "askNext": "Bir dahaki sefere sor",
+      "askNextOn": "Bu tür onaylar artık size kart olarak gelir.",
+      "dontAsk": "Bana sorma"
+    },
     "workspace": {
       "changed": "Çalışma alanında bir değişiklik yaptım",
       "changed_create_role": "<b>{{name}}</b> rolünü oluşturdum",
@@ -21596,6 +21605,7 @@
         "sharingScreen": "Görüşmedeki ekran paylaşımını değiştirdi",
         "joiningMeeting": "Bir dış toplantıya gitti",
         "leavingMeeting": "Dış toplantıdan ayrıldı",
+        "invitingToCall": "Görüşmeye birini davet etti",
         "settingCommitLine": "Commit'lerdeki ajan satırını ayarladı",
         "sendingFeedback": "Geri bildirim göndermeyi istedi",
         "offeringFeedback": "Bir sorunu bildirmeyi önerdi",
@@ -21732,6 +21742,7 @@
       "sharingScreen": "görüşmedeki ekran paylaşımını değiştiriyor",
       "joiningMeeting": "bir dış toplantıya gidiyor",
       "leavingMeeting": "dış toplantıdan ayrılıyor",
+      "invitingToCall": "görüşmeye birini davet ediyor",
       "settingCommitLine": "commit'lerdeki ajan satırını ayarlıyor",
       "sendingFeedback": "geri bildirim hazırlıyor",
       "offeringFeedback": "bildirim hazırlıyor",
@@ -26950,7 +26961,6 @@
     "joiningSoon": "{{name}} birazdan katılacak",
     "capped": "Bu ayın ses süresi doldu. {{name}} dinlemeye ve not almaya devam eder, sohbette yanıt verir. Ses {{date}} tarihinde geri gelir.",
     "micOff": "Mikrofon kapalı",
-    "sharing": "{{name}} ekranı paylaşıyor",
     "cameraOffFor": "{{name}} adlı katılımcının kamerasını kapat",
     "cameraOnFor": "{{name}} adlı katılımcının kamerasını aç",
     "cameraOf": "{{name}} kamerası: {{scene}}",
@@ -26963,6 +26973,7 @@
       "quiet": "Konuşması durduruldu"
     },
     "captions": "Altyazı",
+    "captionsHeight": "Altyazı yüksekliği",
     "ring": {
       "title": "{{name}} arıyor",
       "place": "{{place}} içinde sesli arama",

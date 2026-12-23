@@ -11169,6 +11169,27 @@
   "agentActions.pr.merged_branch": {
     "value": "Merged <b>{{ref}}</b> in <b>{{repo}}</b>"
   },
+  "agentActions.approval.unasked": {
+    "value": "Went ahead without asking you: <b>{{summary}}</b>"
+  },
+  "agentActions.approval.undo": {
+    "value": "Undo"
+  },
+  "agentActions.approval.undoMessage": {
+    "value": "Undo this, please: {{summary}}"
+  },
+  "agentActions.approval.undoSent": {
+    "value": "Asked to undo"
+  },
+  "agentActions.approval.askNext": {
+    "value": "Ask me next time"
+  },
+  "agentActions.approval.askNextOn": {
+    "value": "Approvals like this now come to you as a card."
+  },
+  "agentActions.approval.dontAsk": {
+    "value": "Don't ask me"
+  },
   "agentActions.workspace.changed": {
     "value": "Made a change in the workspace"
   },
@@ -53013,6 +53034,9 @@
   "chat.work.step.leavingMeeting": {
     "value": "Left the outside meeting"
   },
+  "chat.work.step.invitingToCall": {
+    "value": "Called someone into the call"
+  },
   "chat.work.step.settingCommitLine": {
     "value": "Adjusted the agents' line on commits"
   },
@@ -53411,6 +53435,9 @@
   },
   "chat.activity.leavingMeeting": {
     "value": "leaving the outside meeting"
+  },
+  "chat.activity.invitingToCall": {
+    "value": "calling someone into the call"
   },
   "chat.activity.settingCommitLine": {
     "value": "adjusting the agents' line on commits"
@@ -65742,9 +65769,6 @@
   "call.micOff": {
     "value": "Microphone off"
   },
-  "call.sharing": {
-    "value": "{{name}} is sharing the screen"
-  },
   "call.cameraOffFor": {
     "value": "Turn off {{name}}'s camera"
   },
@@ -65774,6 +65798,9 @@
   },
   "call.captions": {
     "value": "Captions"
+  },
+  "call.captionsHeight": {
+    "value": "Captions height"
   },
   "call.ring.title": {
     "value": "{{name}} is calling"

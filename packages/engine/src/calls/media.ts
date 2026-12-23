@@ -4,10 +4,12 @@ import { ConflictError, ForbiddenError, ValidationError } from "../errors";
 import {
   type CallsDeps,
   callFor,
+  JOIN_GRACE_MS,
   MEETING_NAME,
   meetingIdentity,
   outsideMeetingOf,
   PERSON_PUBLISH,
+  personLeft,
   personName,
   personSeated,
 } from "./calls";
@@ -31,12 +33,19 @@ export async function callMediaStep(
 ): Promise<MediaResponse> {
   const { call } = await callFor(deps, userId, orgId, callId);
   if (call.state !== "live") throw new ConflictError("This call has ended", "call.ended");
-  const [me] = await deps.db
-    .select({ state: callParticipants.state })
+  const people = await deps.db
+    .select({
+      userId: callParticipants.userId,
+      state: callParticipants.state,
+      updatedAt: callParticipants.updatedAt,
+    })
     .from(callParticipants)
-    .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.userId, userId)));
+    .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.kind, "person")));
+  const me = people.find((p) => p.userId === userId);
   // A join on its way (`joining`) takes its steps too: its first `open` is how it reaches the call.
   if (me?.state !== "in" && me?.state !== "joining") throw new ForbiddenError("You aren't in this call", "call.not_in");
+  // From before the service is asked: whoever takes a seat meanwhile may not be on the list it answers with.
+  const seatedBy = new Date((deps.now?.() ?? new Date()).getTime() - JOIN_GRACE_MS);
   const answer = await mediaStep(deps, call, {
     identity: `u:${userId}`,
     name: await personName(deps.db, userId),
@@ -45,6 +54,7 @@ export async function callMediaStep(
     request,
   });
   if (answer.op === "open") await personSeated(deps, call, userId);
+  if (answer.op === "state") await clearGone(deps, call, people, answer.members, seatedBy);
   return answer;
 }
 
@@ -85,6 +95,23 @@ async function meetingStep(
     tracks: agentsOnly(answer.tracks),
     marks: Object.fromEntries(Object.entries(answer.marks ?? {}).filter(([who]) => who.startsWith("a:"))),
   };
+}
+
+/**
+ * Whoever core still has in the call but the media service doesn't, a minute after they last took a seat: they asked to
+ * join again and never came back, and the service's word that they were gone, stamped before that, was passed over. Every
+ * device's heartbeat brings the service's own list, where a short drop stays through its presence window.
+ */
+async function clearGone(
+  deps: CallsDeps,
+  call: Parameters<typeof personLeft>[1],
+  people: { userId: string | null; state: string; updatedAt: Date }[],
+  members: string[],
+  seatedBy: Date,
+) {
+  for (const p of people)
+    if (p.userId && p.state === "in" && p.updatedAt <= seatedBy && !members.includes(`u:${p.userId}`))
+      await personLeft(deps, call, p.userId, "dropped", seatedBy);
 }
 
 /** The hidden recording view's media steps: receive-only, opened by the recording's secret while it is live. */

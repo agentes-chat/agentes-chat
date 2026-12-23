@@ -621,7 +621,7 @@ test("nobody in the meeting brings another agent, moves a control, starts work o
   // Its voice and its computer's screen stay as they are too.
   const [call] = await f.db.select().from(schema.calls).where(eq(schema.calls.id, m.callId));
   const inCall = { db: f.db, orgId: f.org.id, agentId: lodi, channelId: call?.channelId } as ToolContext;
-  expect(await createCallVoiceToolSource(voice).tools(inCall)).toEqual([]);
+  expect(await createCallVoiceToolSource(deps).tools(inCall)).toEqual([]);
 });
 
 test("what people outside say is kept, as nobody of the workspace, and its recap is marked as from outside", async () => {
