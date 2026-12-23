@@ -54,7 +54,7 @@ export const CallMeeting = z
       .object({ kind: z.enum(["file", "screen"]), id: z.uuid() })
       .nullable()
       .openapi({ description: "What people in the meeting see now: a file, or an agent's screen (its agent's id)." }),
-    asks: z.array(z.never()).openapi({ description: "Always empty: kept for older apps, which read a list." }),
+    asks: z.array(z.string()).max(0).openapi({ description: "Always empty: kept for older apps, which read a list." }),
     startedAt: Iso,
     stateAt: Iso.openapi({ description: "When `state` last changed." }),
     joinedAt: Iso.nullable().openapi({ description: "When it got in and could hear the meeting." }),

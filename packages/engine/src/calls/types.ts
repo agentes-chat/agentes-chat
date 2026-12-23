@@ -223,6 +223,9 @@ export type VoiceEvent =
         text: string;
         lang: string | null;
         mark?: UtteranceMark;
+        /** In an outside meeting, the tile that was lit and the name it showed. */
+        by?: string;
+        name?: string;
         /** How the line was spoken and carried: logged by the bridge, never stored. */
         stats?: Record<string, number | string | null>;
       }[];

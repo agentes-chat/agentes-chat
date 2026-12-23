@@ -370,17 +370,19 @@ export async function claimTile(
       .where(and(eq(callMeetings.orgId, orgId), live))
       .for("update");
     const found = rows.flatMap((r) =>
-      (r.people?.items ?? []).filter((p) => p.here && nameKey(p.name) === key).map((p) => ({ row: r, tile: p })),
+      (r.people?.items ?? [])
+        .filter((p) => p.here && nameKey(p.name) === key)
+        .map((tile) => ({ id: r.id, people: r.people, tile })),
     );
     const [one] = found;
-    if (!one?.row.people || found.length !== 1) return null;
-    const { row, tile } = one;
+    if (!one?.people || found.length !== 1) return null;
+    const { id, people, tile } = one;
     if (tile.userId && tile.userId !== userId) return { taken: true };
-    const items = row.people.items.map((p) => (p === tile ? { ...p, userId, sure: "app" as const } : p));
+    const items = people.items.map((p) => (p === tile ? { ...p, userId, sure: "app" as const } : p));
     await tx
       .update(callMeetings)
-      .set({ people: { ...row.people, items } })
-      .where(eq(callMeetings.id, row.id));
+      .set({ people: { ...people, items } })
+      .where(eq(callMeetings.id, id));
     if (isFullName(key))
       await tx
         .update(organizationMembers)

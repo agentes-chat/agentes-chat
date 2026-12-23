@@ -48,7 +48,6 @@ const cardOf = (patch: Partial<CallMeetingCard> = {}): CallMeetingCard => ({
   state: "waiting",
   reason: null,
   shown: null,
-  asks: [],
   startedAt: ago(5 * MIN),
   stateAt: ago(42_500),
   joinedAt: null,

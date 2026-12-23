@@ -83,6 +83,7 @@ test("a seat in an outside meeting: a service without the route offers none, and
     token: "t",
     maxMs: 1000,
     hello: "Hi, I'm Lodi, an AI.",
+    people: true as const,
   };
   const older = service(() => new Response("no route", { status: 404 }));
   expect(await older.voice.startSeat("o", "c", seat)).toBe("off");
@@ -105,6 +106,7 @@ test("a seat refused: each cause is told apart, and a refusal with none is a ful
     token: "t",
     maxMs: 1000,
     hello: "Hi, I'm Lodi, an AI.",
+    people: true as const,
   };
   const said = (body: string) => service(() => new Response(body, { status: 409 })).voice.startSeat("o", "c", seat);
   for (const code of ["seats_busy", "workspace_busy", "capped", "already_there"]) {

@@ -492,7 +492,7 @@ test("in an outside meeting a member's turn and a stranger's never share a proce
   // A process remembers what it was told: the strangers' is one of its own, all call long.
   expect(stranger?.[0]).not.toBe(member?.[0]);
   expect([unknown?.[0], again?.[0]]).toEqual([stranger?.[0], member?.[0]]);
-  expect(w.turns.every((t) => t.permissions.mode === "chat" && t.mcp.token === "")).toBe(true);
+  expect(w.turns.every((t) => t.permissions?.mode === "chat" && t.mcp.token === "")).toBe(true);
 });
 
 test("who sent it hears the reason, once a cause, where they sent it from", async () => {
