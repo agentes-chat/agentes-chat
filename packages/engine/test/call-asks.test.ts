@@ -26,6 +26,7 @@ import {
   insertMessage,
   inviteAgent,
   type MachineCaller,
+  MachineOfflineError,
   runAuthorityById,
   sayRunAnswer,
   spokenPart,
@@ -478,6 +479,14 @@ test("an agent asked for its screen opens its browser when nothing is on it, and
   // Its browser has no window there either: nothing is shared, and it reads why.
   expect(await show()).toMatchObject({ isError: true, content: expect.stringContaining("nothing is open on it") });
   expect(voice.shared).toEqual([]);
+  // A computer that can't be reached: the same, never a wait without an end.
+  const { call: asked } = hub;
+  hub.call = async () => {
+    throw new MachineOfflineError("Studio", "managed");
+  };
+  expect((await show()).isError).toBe(true);
+  expect(voice.shared).toEqual([]);
+  hub.call = asked;
   // It opens, and only then the screen shows.
   desk.opens = true;
   expect(await show()).toMatchObject({ content: expect.stringContaining("your browser's start page") });
@@ -543,7 +552,7 @@ test("its work shows its screen only once it left something to see there", async
   const ctx = { ...at, runId: crypto.randomUUID(), triggerMessageId: messageId };
   const { hub, desk } = deskHub({ hasWindow: false, opens: true });
   // Its browser ran with no window there, it closed it, it only looked at an empty desktop.
-  await callScreenInUse(voice, ctx, "browser_do", { hub, output: { content: "", data: { offDesktop: true } } });
+  await callScreenInUse(voice, ctx, "browser_do", { hub, output: { content: "", browser: { offDesktop: true } } });
   await callScreenInUse(voice, ctx, "browser_close", { hub, output: { content: "" } });
   await callScreenInUse(voice, ctx, "desktop_read", { hub, output: { content: "" } });
   expect(voice.shared).toEqual([]);
@@ -570,7 +579,7 @@ test("the voice service hears the step and the page of work asked in a call: wha
   const at = { db: f.db, orgId: f.org.id, agentId: f.agent.id, channelId: room.id };
   const ctx = { ...at, runId, triggerMessageId: messageId };
   const tool = (name: string, scope = "") => ({ name, scope }) as ToolDefinition;
-  const on = (title: string, host = "example.com") => ({ content: "", data: { tab: { title, host } } });
+  const on = (title: string, host = "example.com") => ({ content: "", browser: { tab: { title, host } } });
   await callStep(voice, ctx, tool("browser_do", "browser:use"));
   expect(voice.nows).toEqual([{ step: "Browsing the web" }]);
   // The same step again, one that says nothing, and pages it went through meanwhile: nothing more yet.
@@ -601,10 +610,16 @@ test("the voice service hears the step and the page of work asked in a call: wha
   await f.db.update(schema.agentRuns).set({ status: "running" }).where(mine);
   await sayRunAnswer(calls, { callId: call.id, agentId: f.agent.id, runId, status: "canceled" });
   expect(voice.nows).toHaveLength(2);
-  await f.db.update(schema.agentRuns).set({ status: "done" }).where(mine);
-  await sayRunAnswer(calls, { callId: call.id, agentId: f.agent.id, runId, status: "canceled" });
+  // Its run's end drops what waited to go out, wherever the call is told.
+  await callStep(voice, ctx, tool("browser_do", "browser:use"));
+  await callStep(voice, ctx, tool("desktop_do", "desktop:use"));
+  await spokenRunEnded(f.db, { ...at, id: runId, triggerMessageId: messageId }, "canceled");
   await Bun.sleep(CALL_NOW_EVERY_MS + 100);
-  expect(voice.nows.slice(2)).toEqual([{ step: null }]);
+  expect(voice.nows.slice(2)).toEqual([{ step: "Browsing the web" }]);
+  // Work a chat message asked for goes on in the same conversation: it isn't the call's, so it holds nothing.
+  await f.db.update(schema.agentRuns).set({ triggerMessageId: chat.id }).where(mine);
+  await sayRunAnswer(calls, { callId: call.id, agentId: f.agent.id, runId, status: "canceled" });
+  expect(voice.nows.slice(3)).toEqual([{ step: null }]);
   await endCall(calls, call.id, "empty");
 }, 15_000);
 

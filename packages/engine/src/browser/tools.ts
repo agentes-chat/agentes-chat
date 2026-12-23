@@ -483,21 +483,24 @@ const int = (v: unknown, fallback: number, min: number, max: number) =>
 /** A tab's title: the site's words, on one line. */
 const tabTitle = (title: string) => neutralizeUntrusted(title).replace(/\s+/g, " ").trim().slice(0, 80);
 
-/**
- * What every answer of a browser step carries: the profile it ran in, for the chat's chip (`meta.browser.steps`), that
- * its browser had no window on the agent's desktop, and the tab it is on (null: a blank one).
- */
-const linkData = (linked: {
-  profile: { id: string; name: string } | null;
-  offDesktop: () => boolean;
-  tabs: () => BrowserTabs | undefined;
-}) => {
+/** The step's profile, for the chat's chip (`meta.browser.steps`). */
+const profileData = (profile: { id: string; name: string } | null) => (profile ? { browserProfile: profile } : {});
+
+/** The tab a step left the browser on, for `ToolOutput.browser`; null: a blank one ("blank" is the runner's word). */
+function currentTab(tabs: BrowserTabs): { title: string; host: string } | null {
+  const tab = tabs.open.find((t) => t.current);
+  if (!tab?.host || tab.host === "blank") return null;
+  // Chrome titles a page that has no title with its address, and an address can hold a token.
+  const words = tabTitle(tab.title).split(" ");
+  const address = (w: string) => /:\/\/|\.\S*[/?#]/.test(w) || w.startsWith(tab.host);
+  return { title: words.filter((w) => !address(w)).join(" "), host: tab.host.slice(0, 100) };
+}
+
+/** Where a browser step's answer left the browser (`ToolOutput.browser`). */
+const leftAt = (linked: { offDesktop: () => boolean; tabs: () => BrowserTabs | undefined }) => {
   const tabs = linked.tabs();
-  const tab = tabs?.open.find((t) => t.current);
   return {
-    ...(linked.profile ? { browserProfile: linked.profile } : {}),
-    ...(linked.offDesktop() ? { offDesktop: true } : {}),
-    ...(tabs ? { tab: tab?.host ? { title: tabTitle(tab.title), host: tab.host.slice(0, 100) } : null } : {}),
+    browser: { ...(linked.offDesktop() ? { offDesktop: true } : {}), ...(tabs ? { tab: currentTab(tabs) } : {}) },
   };
 };
 
@@ -1336,7 +1339,8 @@ export function createBrowserToolSource(
     const url = urlOf(r.data);
     return {
       content: `${done(r.data)}${emulatedLine(linked.emulated())}${offDesktopLine(linked.offDesktop())}${tabsLine(linked.tabs())}`,
-      data: { ...(url ? { url } : {}), ...linkData(linked), ...(extra?.(r.data) ?? {}) },
+      data: { ...(url ? { url } : {}), ...profileData(linked.profile), ...(extra?.(r.data) ?? {}) },
+      ...leftAt(linked),
     };
   }
 
@@ -1545,7 +1549,7 @@ export function createBrowserToolSource(
     const data: Record<string, unknown> = {
       ...(url ? { url } : {}),
       ...(options.trail ? { browserTrail: trailOf(report) } : {}),
-      ...linkData(linked),
+      ...profileData(linked.profile),
       timing,
     };
     const waiting = paused as ToolOutput | null;
@@ -1554,11 +1558,12 @@ export function createBrowserToolSource(
         content: `${content}\n${waiting.content}`,
         ...(waiting.isError ? { isError: true } : {}),
         data: { ...data, ...(waiting.data ?? {}) },
+        ...leftAt(linked),
       };
     }
     // A step that ran and only failed its check was done: not an error (it must not be done again).
     const nothingDone = report.steps.every((s) => s.status !== "done" && !s.ran);
-    return { content, ...(f.failed && nothingDone ? { isError: true } : {}), data };
+    return { content, ...(f.failed && nothingDone ? { isError: true } : {}), data, ...leftAt(linked) };
   }
 
   /**
@@ -2149,20 +2154,23 @@ export function createBrowserToolSource(
             const partly = found.answered === "partly" ? " (it may only partly answer it)" : "";
             return {
               content: `${head}Where the page answers "${question}"${partly}${part}:\n${wrapPage(found.text)}`,
-              data: { ...(url ? { url } : {}), ...linkData(linked) },
+              data: { ...(url ? { url } : {}), ...profileData(linked.profile) },
+              ...leftAt(linked),
             };
           }
           if (found) {
             return {
               content: `${head}Nothing on the page answers "${question}"${part}. Read the whole page (no \`find\`) to look yourself, or go where it would be.`,
-              data: { ...(url ? { url } : {}), ...linkData(linked) },
+              data: { ...(url ? { url } : {}), ...profileData(linked.profile) },
+              ...leftAt(linked),
             };
           }
         }
         const text = dataText(r.data).trim();
         return {
           content: `${head}${wrapPage(text || "(the page is empty)")}`,
-          data: { ...(url ? { url } : {}), ...linkData(linked) },
+          data: { ...(url ? { url } : {}), ...profileData(linked.profile) },
+          ...leftAt(linked),
         };
       },
       { seesThePage: true },
@@ -2472,12 +2480,12 @@ export function createBrowserToolSource(
       { type: "object", properties: {}, additionalProperties: false },
       async (_input, ctx) => {
         seen.forget(await seenKey(ctx));
-        return run(
+        const closed = await run(
           ctx,
           { command: "close", args: [], timeoutSeconds: COMMAND_SECONDS },
           () => "Closed. Logins stay saved.",
-          () => ({ tab: null }),
         );
+        return { ...closed, browser: { ...closed.browser, tab: null } };
       },
       { restarts: true },
     ),

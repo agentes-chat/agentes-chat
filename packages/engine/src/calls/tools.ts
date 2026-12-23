@@ -184,7 +184,7 @@ export async function showAskedScreen(
 
 /** What the talker is told once its screen went off for having nothing on it (`screen_by` `empty`). */
 export const CALL_SCREEN_EMPTY_NOTE =
-  "Your screen isn't showing in this call: nothing is open on it, and your browser didn't open there. If someone asks to see it, say so in a few words, and pass on as work what they want to see: your screen shows by itself once it is open.";
+  "Your screen isn't showing in this call: either your computer didn't answer, or nothing is open on it and your browser didn't open there. If someone asks to see it, say so in a few words, and pass on as work what they want to see: your screen shows by itself once it is open.";
 
 /** What the talker is told while a card could turn its screen on: its work is what posts one. */
 export const CALL_SCREEN_OFF_NOTE = {
@@ -229,7 +229,7 @@ const SCREEN_STOPPED: ToolOutput = {
 /** What it reads when nothing is on its desktop to show, and its browser, if it may use one, didn't open there. */
 const SCREEN_EMPTY: ToolOutput = {
   content:
-    "Your screen isn't showing: nothing is open on it, and your browser didn't open there. Open what they want to see with your browser or your desktop: your screen shows by itself then. If that fails too, say in a few words what went wrong.",
+    "Your screen isn't showing: either your computer didn't answer, or nothing is open on it and your browser didn't open there. Open what they want to see with your browser or your desktop: your screen shows by itself then. If that fails too, say in a few words what went wrong.",
   isError: true,
 };
 
@@ -238,7 +238,7 @@ const NO_PAGE_TOOLS = new Set(["browser_close", "browser_profile", "browser_ask_
 
 /** Whether a tool that just worked left something to see on the agent's desktop, as far as its computer can tell. */
 async function leftSomethingToSee(at: CallScreenAt, tool: string, seen: { hub?: MachineCaller; output?: ToolOutput }) {
-  const offDesktop = seen.output?.data?.offDesktop === true;
+  const offDesktop = seen.output?.browser?.offDesktop === true;
   if (tool.startsWith("browser_") && !NO_PAGE_TOOLS.has(tool) && !offDesktop) return true;
   if (!seen.hub) return !offDesktop;
   const hasWindow = (await desktopOf(seen.hub, at).catch(() => null))?.hasWindow;
@@ -276,10 +276,11 @@ export async function callScreenInUse(
   if (await screenStopped(ctx.db, live.id, ctx.agentId)) await voice.shareAgent(ctx.orgId, live.id, ctx.agentId, false);
 }
 
-/** Whether the agent has another run at work in the conversation. */
+/** Whether the agent has another run at work in the conversation; with `callId`, one asked for in that call. */
 export async function otherWork(
   db: Executor,
   run: { orgId: string; agentId: string; channelId: string; runId: string },
+  callId?: string,
 ): Promise<boolean> {
   const [busy] = await db
     .select({ id: agentRuns.id })
@@ -291,6 +292,12 @@ export async function otherWork(
         eq(agentRuns.channelId, run.channelId),
         ne(agentRuns.id, run.runId),
         inArray(agentRuns.status, ["queued", "running"]),
+        ...(callId
+          ? [
+              sql`exists (select 1 from ${messages} m where m.id = ${agentRuns.triggerMessageId} and m.org_id = ${run.orgId}::uuid
+                and m.meta->'notice'->>'kind' = 'call_ask' and m.meta->'notice'->'refs'->>'callId' = ${callId})`,
+            ]
+          : []),
       ),
     )
     .limit(1);

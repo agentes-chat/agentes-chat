@@ -44,9 +44,9 @@ export async function callStep(voice: Voice, ctx: RunContext, tool: ToolDefiniti
   if (step) await tell(voice, ctx, { step });
 }
 
-/** A browser tool ended: the page its browser is on now (`data.tab`; null, none). */
+/** A browser tool ended: the page its browser is on now (null, none). */
 export async function callPage(voice: Voice, ctx: RunContext, output: ToolOutput) {
-  const tab = output.data?.tab as VoiceAgentNow["page"] | undefined;
+  const tab = output.browser?.tab;
   if (tab !== undefined) await tell(voice, ctx, { page: tab });
 }
 

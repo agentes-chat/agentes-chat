@@ -1078,6 +1078,8 @@ export async function spokenRunEnded(
   pause?: string,
   unsaid?: string | null,
 ) {
+  // Here too, not only once the call hears it: that job may run in another process than the run did.
+  forgetCallRun(run.id);
   const [m] = await db
     .select({ authorAgentId: messages.authorAgentId, meta: messages.meta })
     .from(messages)
@@ -1200,7 +1202,7 @@ export async function sayRunAnswer(
     );
   // Nothing of it is under way anymore, unless other work of its in the call is. The page stays: it is still open.
   forgetCallRun(input.runId);
-  if (call?.state === "live" && p?.state === "in" && !(await otherWork(db, { ...call, ...input })))
+  if (call?.state === "live" && p?.state === "in" && !(await otherWork(db, { ...call, ...input }, call.id)))
     void deps.voice.agentNow(call.orgId, call.id, input.agentId, { step: null }).catch(() => {});
   const unsaid = input.text?.trim();
   if (unsaid && call) {
