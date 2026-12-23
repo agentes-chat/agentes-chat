@@ -13418,7 +13418,7 @@ export const en = {
       disconnectMoves_other: "{{agents}} move to {{next}}. {{computer}} signs out of it and deletes its sign-in.",
       disconnected: "{{label}} disconnected.",
       useFor: "Use for {{name}} too",
-      /** "Usar em todos os agentes" on a coding plan key's row: one model of the key for every agent that may take it. */
+      /** "Usar em todos os agentes" on an account's row: the account, and a model of it, for every agent that may take it. */
       useAll: "Use on every agent",
       textOnly: "Reads text only",
       useAllAgents: "Every agent",
