@@ -1,4 +1,4 @@
-import { heardVolume } from "@agenteschat/client/lib/call-audio";
+import { heardVolume, type MicTrouble } from "@agenteschat/client/lib/call-audio";
 import { applyFaceEvent, type CaptionLine, FACE_IDLE, withoutWaitsBefore } from "@agenteschat/client/lib/call-faces";
 import {
   dropShown,
@@ -110,6 +110,8 @@ export interface CallSession {
   poorLink: boolean;
   /** My camera is on but sends nothing: the screen says others can't see it. */
   cameraStuck: boolean;
+  /** My microphone is on and brings nothing, or only a very faint voice: the screen says so. */
+  micTrouble: MicTrouble | null;
   /** Who this phone turned down ("Mute for me"): room identities. */
   silenced: string[];
   /** Every voice in the call silenced on this phone, the microphone off with them. */
@@ -310,6 +312,7 @@ export async function joinCall(input: {
     micBlocked: false,
     poorLink: false,
     cameraStuck: false,
+    micTrouble: null,
     silenced: [],
     deafened: false,
     mySpeech: MY_SPEECH_IDLE,
@@ -379,6 +382,9 @@ function connectMedia(join: CallJoin, mic: boolean): Promise<RoomControl> {
     },
     onLink: ({ poor, cameraStuck }) => {
       if (live()) set({ poorLink: poor, cameraStuck });
+    },
+    onMicTrouble: (micTrouble) => {
+      if (live()) set({ micTrouble });
     },
   };
   const call = current;
@@ -481,7 +487,12 @@ function rejoin(since: number) {
   watched.set(null);
   void old?.disconnect().catch(() => undefined);
   // A line's final may be lost with the old room: its bars go now, not after their wait.
-  set({ status: "reconnecting", droppedAt: since, captionLines: withoutWaitsBefore(was.captionLines, Date.now()) });
+  set({
+    status: "reconnecting",
+    droppedAt: since,
+    captionLines: withoutWaitsBefore(was.captionLines, Date.now()),
+    micTrouble: null,
+  });
   const same = () => current?.callId === was.callId && current.status !== "ended";
   rejoiner = startRejoin({
     since,
@@ -519,9 +530,12 @@ function rejoin(since: number) {
   });
 }
 
-/** Try again after Couldn't reconnect: another round of rejoins, as long as the first. */
+/**
+ * Try again after Couldn't reconnect: another round of rejoins, as long as the first. With a microphone nobody hears,
+ * the same: back in the call with the audio session and the microphone opened anew.
+ */
 export function reconnectCall() {
-  if (current?.status === "lost") rejoin(Date.now());
+  if (current?.status === "lost" || current?.micTrouble) rejoin(Date.now());
 }
 
 /** Let go by the media server: taken out by an owner or admin, or my other device took the seat (no removal). */

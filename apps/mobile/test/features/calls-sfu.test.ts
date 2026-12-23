@@ -1,4 +1,4 @@
-import { describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, mock, test } from "bun:test";
 import type { RoomMember } from "../../src/features/calls/logic";
 import type { SfuSession } from "../../src/features/calls/sfu";
 import type { CallJoin, CallMediaList, MediaRequest } from "../../src/features/calls/types";
@@ -177,6 +177,7 @@ function handlers() {
     spoke: 0,
     micOff: 0,
     link: [] as { poor: boolean; cameraStuck: boolean }[],
+    micTrouble: [] as (string | null)[],
   };
   return {
     out,
@@ -193,6 +194,7 @@ function handlers() {
         out.micOff += 1;
       },
       onLink: (l: { poor: boolean; cameraStuck: boolean }) => void out.link.push(l),
+      onMicTrouble: (m: string | null) => void out.micTrouble.push(m),
     },
   };
 }
@@ -602,6 +604,61 @@ describe("the phone's call over our own media signaling", () => {
     },
     { timeout: 20_000 },
   );
+
+  describe("a microphone nobody hears", () => {
+    let said = { energy: 0, seconds: 0 };
+    /** This many seconds of stats, my microphone at `level` (0..1) at each quarter of one; null: they don't say it. */
+    async function hears(seconds: number, level: (i: number) => number | null) {
+      for (let i = 0; i < seconds * 4; i++) {
+        const l = level(i);
+        said = { energy: said.energy + (l ?? 0) ** 2 / 4, seconds: said.seconds + 1 / 4 };
+        const sums = { totalAudioEnergy: said.energy, totalSamplesDuration: said.seconds };
+        stats = [{ type: "media-source", kind: "audio", ...(l === null ? {} : { audioLevel: l, ...sums }) }];
+        jest.advanceTimersByTime(250);
+        for (let k = 0; k < 10; k++) await Promise.resolve();
+      }
+    }
+    beforeEach(() => void jest.useFakeTimers());
+    afterEach(() => {
+      jest.useRealTimers();
+      stats = [];
+      reaches = "connected";
+    });
+
+    test("no sound at all for 10 seconds says so, until it brings some", async () => {
+      const { out, room } = await connect();
+      await hears(9, () => 0);
+      expect(out.micTrouble).toEqual([]);
+      await hears(2, () => 0);
+      expect(out.micTrouble).toEqual(["silent"]);
+      await hears(1, () => 0.002);
+      expect(out.micTrouble).toEqual(["silent", null]);
+      await room.disconnect();
+    });
+
+    test("muted, not connected, or on a phone whose stats don't say, it is never judged", async () => {
+      const { out, room } = await connect();
+      await hears(20, () => null);
+      await room.setMic(false);
+      await hears(20, () => 0);
+      await room.setMic(true);
+      reaches = "disconnected";
+      await hears(20, () => 0);
+      expect(out.micTrouble).toEqual([]);
+      await room.disconnect();
+    });
+
+    test("a voice too faint to follow says it is very quiet; a person who is only quiet never does", async () => {
+      const quiet = await connect();
+      await hears(30, () => 0.001);
+      expect(quiet.out.micTrouble).toEqual([]);
+      await quiet.room.disconnect();
+      const faint = await connect();
+      await hears(30, (i) => (i % 4 ? 0.012 : 0.001));
+      expect(faint.out.micTrouble).toEqual(["faint"]);
+      await faint.room.disconnect();
+    });
+  });
 
   test("leaving closes the session, stops the tracks and hands the audio session back", async () => {
     audio.length = 0;

@@ -1,17 +1,22 @@
 import { afterEach, expect, mock, test } from "bun:test";
+import { NO_MARKS } from "@agenteschat/client/lib/call-room";
+import type { RoomMember } from "../../src/features/calls/logic";
+import type { RoomHandlers } from "../../src/features/calls/room-sfu";
 import type { CallsApi } from "../../src/features/calls/routes";
 import type { MediaRequest } from "../../src/features/calls/types";
-import { controls, press, show } from "../render";
+import { controls, on, press, settle, show, until } from "../render";
 
 /** The server as the screen asks it. */
 let screenCalls: Partial<CallsApi> = {};
 let connects: () => Promise<unknown> = async () => ({ disconnect: async () => undefined });
 let signal: AbortSignal | undefined;
 let media: (req: MediaRequest) => Promise<unknown> = async () => undefined;
+let room: RoomHandlers | undefined;
 const order: string[] = [];
 mock.module("../../src/features/calls/room-sfu", () => ({
-  connectSfuRoom: (o: { signal: AbortSignal; media: typeof media }) => {
+  connectSfuRoom: (o: { signal: AbortSignal; media: typeof media }, h: RoomHandlers) => {
     order.push("connect");
+    room = h;
     signal = o.signal;
     media = o.media;
     return connects();
@@ -150,4 +155,50 @@ test("Try again on a call I started starts it again: leaving it alone ended it",
   await show(<CallScreen callId="call" />);
   await press("Try again");
   expect(asked).toEqual(["start channel"]);
+});
+
+/** In the call, connected, its screen drawn, the room heard from by `room`. */
+async function inCall() {
+  connects = async () => ({
+    disconnect: async () => undefined,
+    setFacing: async () => undefined,
+    videoOf: () => null,
+    watch: () => () => undefined,
+  });
+  const s = server("in");
+  Object.assign(s.calls, { token: async () => ({ kind: "sfu", iceServers: [], expiresAt: "2030-01-01T00:00:00Z" }) });
+  screenCalls = { get: async () => new Promise<never>(() => undefined) };
+  await join(s.calls);
+  room?.onStatus("connected");
+  await show(<CallScreen callId="call" />);
+}
+const there = (identity: string, more: Partial<RoomMember> = {}): RoomMember => ({
+  identity,
+  speaking: false,
+  mic: true,
+  camera: false,
+  attributes: {},
+  marks: NO_MARKS,
+  ...more,
+});
+
+test("a microphone nobody hears says so with Try again, which opens it anew in the same call", async () => {
+  await inCall();
+  room?.onMicTrouble("silent");
+  await settle();
+  expect(on().getByRole("alert").textContent).toContain("We can't hear your microphone.");
+  order.length = 0;
+  await press("Try again");
+  await until(() => expect(order).toEqual(["connect"]));
+  room?.onStatus("connected");
+  await settle();
+  expect(on().queryByRole("alert")).toBeNull();
+  expect(callNow()?.status).toBe("connected");
+});
+
+test("a person whose connection dropped shows as Reconnecting on their tile", async () => {
+  await inCall();
+  room?.onMembers([there("u:me"), there("u:u-joao", { reconnecting: true })]);
+  await settle();
+  expect(on().getByText("Reconnecting")).toBeTruthy();
 });

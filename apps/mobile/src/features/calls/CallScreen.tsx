@@ -637,6 +637,15 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
           >
             {t("mobile.phoneCall.micBlocked")}
           </Notice>
+        ) : session.micTrouble && session.status === "connected" ? (
+          <Notice tone="danger" icon="micOff" action={{ label: t("call.problem.tryAgain"), onPress: reconnectCall }}>
+            <Text variant="small" tone="ink2">
+              <Text variant="small" style={styles.dropTitle}>
+                {t(`call.micTrouble.${session.micTrouble}`)}
+              </Text>
+              {`  ${t("mobile.phoneCall.micTroubleBody")}`}
+            </Text>
+          </Notice>
         ) : null}
         {work ? (
           // Live work on top, the people in a strip under it.

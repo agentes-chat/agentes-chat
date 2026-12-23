@@ -1,10 +1,16 @@
 import { bestLayer, type SfuPeer } from "@agenteschat/client";
 import {
+  followFloor,
   LINK_EVERY_MS,
   LINK_WARNING_START,
   type LinkReading,
   linkReading,
   linkWarningStep,
+  MIC_SENSE_START,
+  type MicSense,
+  type MicTrouble,
+  micSensePaused,
+  micSenseStep,
   STUCK_READINGS,
   stuckStep,
   VOICES_GONE_START,
@@ -22,6 +28,9 @@ import {
   identityOf,
   JOIN_LIMIT_MS,
   LEVEL_EVERY_MS,
+  type MicReading,
+  micReadingOf,
+  micRmsBetween,
   type RoomMember,
   roomSignalsOf,
   sfuMembers,
@@ -54,6 +63,8 @@ export interface RoomHandlers {
   onMicOff: () => void;
   /** My connection has been poor for a while (or is fine again); my camera sends nothing though it is on. */
   onLink: (link: { poor: boolean; cameraStuck: boolean }) => void;
+  /** My microphone is on and brings no sound, or only a very faint voice; null once it works again. */
+  onMicTrouble: (trouble: MicTrouble | null) => void;
 }
 
 /** A camera to draw: a stream's address for a video view. */
@@ -306,6 +317,26 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
     );
   }
 
+  /** Whether my microphone brings anything while it is on, by the web's rules (`micSenseStep`). */
+  let sense = MIC_SENSE_START;
+  let micAt: MicReading | null = null;
+  let floor = 1;
+  const senseMic = (next: MicSense) => {
+    const was = sense.trouble;
+    sense = next;
+    if (next.trouble !== was && !closed && joined) h.onMicTrouble(next.trouble);
+  };
+  const readMic = (now: MicReading | null) => {
+    const before = micAt;
+    micAt = now;
+    if (!mic || !now || pc?.connectionState !== "connected") return senseMic(micSensePaused(sense));
+    // Fewer samples than before: another microphone, or a rebuilt connection counting from zero.
+    if (!before || now.seconds < before.seconds) return;
+    floor = followFloor(floor, now.level, LEVEL_EVERY_MS);
+    const othersTalk = speaking.size > (speaking.has(o.me) ? 1 : 0);
+    senseMic(micSenseStep(sense, { rms: micRmsBetween(before, now), level: now.level, floor, othersTalk }, Date.now()));
+  };
+
   let reading = false;
   const levels = setInterval(() => {
     const peer = pc;
@@ -319,6 +350,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
         const changed = next.size !== speaking.size || [...next].some((who) => !speaking.has(who));
         speaking = next;
         if (changed) members();
+        readMic(micReadingOf(report));
       })
       .catch(() => undefined)
       .finally(() => {

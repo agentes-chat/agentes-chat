@@ -648,6 +648,30 @@ export function speakingFrom(
   return speaking;
 }
 
+/** What my microphone gave so far, from the connection's stats, and its level now (its peak, 0..1). */
+export interface MicReading {
+  level: number;
+  /** The sound's energy and its length in seconds, both since the microphone opened. */
+  energy: number;
+  seconds: number;
+}
+
+/** My microphone's reading of a connection's stats; null while they don't say. */
+export function micReadingOf(stats: { forEach(cb: (s: Record<string, unknown>) => void): void }): MicReading | null {
+  let out: MicReading | null = null;
+  stats.forEach((s) => {
+    if (s.type !== "media-source" || s.kind !== "audio") return;
+    const { audioLevel: level, totalAudioEnergy: energy, totalSamplesDuration: seconds } = s;
+    if (typeof level === "number" && typeof energy === "number" && typeof seconds === "number")
+      out = { level, energy, seconds };
+  });
+  return out;
+}
+
+/** How loud my microphone was between two readings (RMS, 0..1): none at all when it gave no samples. */
+export const micRmsBetween = (a: MicReading, b: MicReading) =>
+  b.seconds > a.seconds ? Math.sqrt(Math.max(0, b.energy - a.energy) / (b.seconds - a.seconds)) : 0;
+
 /**
  * The room's members from the call's media list: this phone first (with its own microphone and camera), then everyone
  * in the list or publishing in it. An agent's slow state comes from the room's activity events, everyone's marks from the
