@@ -46,6 +46,12 @@ export function teamLine(meta: Record<string, unknown> | null | undefined): stri
   return `\n(the person sent this same request, at the same time, to you and to ${names.join(", ")}, each in their own conversation. Do the part that fits you best and leave the others theirs: in a tab you share, the browser tells you what they did. When no part is clearly yours, take one nobody has started. Answer for your part alone, in a line or two.)`;
 }
 
+/** Asked for with Answer beside words they selected (`meta.draft`): the panel puts the block in the field in front. */
+export const draftLine = (meta: Record<string, unknown> | null | undefined): string =>
+  meta?.draft === true
+    ? "\n(they are writing in a field of that page, and their browser puts your words there for them to check and send. Give the text they would send, ready to go and in the language of the page, alone in one ```text block. Before it, at most one short line for them. Don't fill the field or send anything yourself.)"
+    : "";
+
 /**
  * The pages a message is about (`meta.pages`, ADR 0335 §1), under it in the agent's context. Everything a page wrote
  * (its title, the selected words, the markup) is outside text. The person's request is the message alone.

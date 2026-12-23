@@ -4,6 +4,7 @@ import { and, type Database, eq, inArray, schema } from "@agenteschat/db";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { approvalTitleIn } from "../approval-wording";
 import { type ApprovalView, decideApproval, listApprovals } from "../approvals";
+import { type ArtifactDeps, createFileArtifact } from "../artifacts";
 import { UUID } from "../authority";
 import { cancelRun } from "../cancel";
 import { markChannelRead, openDm, personAgentDmKey } from "../dms";
@@ -100,6 +101,8 @@ export async function postPanelMessage(
     steer?: "now";
     /** The others the same request went to, each in their own conversation (ADR 0335 §7). */
     team?: string[];
+    /** They want words to put in the field they are writing in (ADR 0335 §4). */
+    draft?: boolean;
   },
 ): Promise<MessageView> {
   const agents = await requireGranted(deps.db, device, agentId);
@@ -115,10 +118,37 @@ export async function postPanelMessage(
     attachments: input.attachments,
     steer: input.steer,
     origin: "app",
-    ...(pages.length || team.length
-      ? { meta: { ...(pages.length ? { pages } : {}), ...(team.length ? { team } : {}) } }
+    ...(pages.length || team.length || input.draft
+      ? {
+          meta: {
+            ...(pages.length ? { pages } : {}),
+            ...(team.length ? { team } : {}),
+            ...(input.draft ? { draft: true } : {}),
+          },
+        }
       : {}),
   });
+}
+
+/**
+ * A file for their next message to this agent: a picture of the page, or one they chose. It lands in the
+ * conversation, as one attached in the app does.
+ */
+export async function addPanelFile(
+  deps: ArtifactDeps,
+  device: BrowserDeviceRow,
+  agentId: string,
+  file: { name: string; contentType: string; bytes: Uint8Array },
+) {
+  await requireGranted(deps.db, device, agentId);
+  const { orgId, ownerUserId: userId } = device;
+  const dm = await openDm(deps.db, userId, orgId, { agentId }, { pubsub: deps.pubsub });
+  const { id, title } = await createFileArtifact(deps, { type: "person", userId }, orgId, {
+    ...file,
+    title: file.name,
+    channelId: dm.id,
+  });
+  return { id, title };
 }
 
 export async function readUpPanelChat(

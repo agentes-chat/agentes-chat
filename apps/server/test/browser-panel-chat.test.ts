@@ -129,3 +129,20 @@ test("what happens in every conversation reaches the open panel at once, until t
   await owner(`${api}/devices/browsers/${paired.id}`, { method: "PATCH", json: { agentIds: [] } });
   while (!(await reader.read()).done);
 }, 15_000);
+
+test("a picture of the page goes with the message, and a draft is asked for apart from the person's words", async () => {
+  const { agentId, chat, extension, say } = await setup();
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  const file = await read<{ id: string }>(
+    await extension(`chat/${agentId}/files`, { name: "Page.png", contentType: "image/png", data: png }),
+    201,
+  );
+  await say("Answer this", { attachments: [file.id], draft: true });
+  const [message] = (await chat()).messages;
+  if (!message) throw new Error("no message");
+  expect(message.body).toBe("Answer this");
+  expect(message.meta.artifacts).toMatchObject([{ id: file.id }]);
+  expect(attachedLine(message)).toContain("```text block");
+  const other = await extension(`chat/${crypto.randomUUID()}/files`, { name: "a", contentType: "b", data: png });
+  expect(other.status).toBe(404);
+});

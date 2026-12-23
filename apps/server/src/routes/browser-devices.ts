@@ -1,6 +1,7 @@
 import { BROWSER_RISKS, DEVICE_LIMITS, PAGE_LIMITS, PLAN_STEPS } from "@agenteschat/adapters/browser-device";
 import {
   APPROVAL_REASON_MAX,
+  addPanelFile,
   answerBrowserAction,
   authenticateBrowser,
   type BrowserDeviceRow,
@@ -206,6 +207,8 @@ const Page = z.object({
   selection: z.string().max(PAGE_LIMITS.selection).optional(),
   element: z.object({ label: z.string().max(1000), html: z.string().max(PAGE_LIMITS.html) }).optional(),
 });
+/** 5 MB of file: with the fields around it, inside the body every `/api` route takes. A larger one goes in the app. */
+const PANEL_FILE_CHARS = Math.ceil((5 * 1024 * 1024) / 3) * 4;
 const PING_MS = 15_000;
 /** The panel dials again: a longer stream would outlive the checks made when it opened. */
 const FOLLOW_MS = 10 * 60_000;
@@ -405,6 +408,9 @@ export function browserDeviceRoutes(deps: AppDeps) {
                 description:
                   "The browser's other agents this same request went to: each agent learns who has the rest of it.",
               }),
+              draft: z.boolean().optional().openapi({
+                description: "I want words for the field I'm writing in: the answer brings them in one text block.",
+              }),
             })
             .strict(),
         ),
@@ -431,6 +437,36 @@ export function browserDeviceRoutes(deps: AppDeps) {
       );
       deps.wakeWorkers?.();
       return c.json(message, 201);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/chat/{agentId}/files",
+      tags,
+      security,
+      summary: "Add a file to this conversation, for my next message",
+      description: "A picture of the page or a file of mine, as base64. Name its id in the message's `attachments`.",
+      request: {
+        params: ChatParams,
+        body: body(
+          z
+            .object({
+              name: z.string().trim().min(1).max(200),
+              contentType: z.string().max(200),
+              data: z.base64().max(PANEL_FILE_CHARS),
+            })
+            .strict(),
+        ),
+      },
+      responses: { 201: json(z.object({ id: z.uuid(), title: z.string() }), "Created"), ...refused },
+    }),
+    async (c) => {
+      const artifacts = deps.extras?.artifacts;
+      if (!artifacts) throw new Error("artifacts are not configured on this server");
+      const { name, contentType, data } = c.req.valid("json");
+      const file = { name, contentType, bytes: new Uint8Array(Buffer.from(data, "base64")) };
+      return c.json(await addPanelFile(artifacts, c.get("device"), c.req.valid("param").agentId, file), 201);
     },
   );
   app.openapi(
