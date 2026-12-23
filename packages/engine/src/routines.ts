@@ -17,7 +17,7 @@ import {
 } from "@agenteschat/db";
 import { ROUTINE_PROMPT_MAX } from "@agenteschat/tokens/routines";
 import { TOOL_CALL } from "./agent-audit";
-import { getAgent } from "./agents";
+import { type Agent, getAgent } from "./agents";
 import { type AiStatusDeps, rightHandWorkAi } from "./ai-status";
 import { decidesAgentApprovals, MAX_OWN_ACTIONS, OWN_ACTION_NAME } from "./approval-rules";
 import { cancelRoutineAhead, type RoutineAheadView, routinesAhead } from "./approvals";
@@ -82,12 +82,13 @@ import { can, getMembership, requirePermission } from "./organizations";
 import { PermanentJobError } from "./outbox";
 import { maySql } from "./permissions";
 import { firstIn, productEvent } from "./product-events";
-import { isRightHand } from "./right-hand";
+import { isRightHand, thinkingAgent } from "./right-hand";
 import {
   type RoutineAccess,
   type RoutineBrief,
   type RoutineReport,
   routineAccessOf,
+  routineModelOf,
   routineReportOf,
 } from "./routine-brief";
 import { enqueueRoutineJob, queueEventRun, startGatheredRun, wakeHeldRuns } from "./routine-events";
@@ -112,6 +113,7 @@ import {
 } from "./routine-hooks";
 import { inboundOfRun } from "./routine-inbound";
 import { afterRoutineRunEnded, endRoutineRun } from "./routine-ledger";
+import { normalizeRoutineModel, type RoutineModelView, routineModelLabel, routineModelView } from "./routine-model";
 import { startRoutineRun } from "./routine-room";
 import { hasPreparedAction, scriptWork } from "./routine-scripts/guards";
 import { latestScript, NO_SCRIPT_LINE, retireScript, scriptableKind } from "./routine-scripts/store";
@@ -162,6 +164,7 @@ const {
   usageRecords,
   channelMembers,
   channels,
+  machineAccounts,
   machines,
   messages,
   organizationMembers,
@@ -409,6 +412,8 @@ export interface RoutineView {
   } | null;
   /** Where it thinks: the agent's brain and, for a computer brain, the computer's name. */
   brain: { kind: BrainKind; machineName: string | null };
+  /** The model people picked for it (ADR 0331), by its name (null on Automático); null: its agent's. */
+  model: { value: string; label: string | null } | null;
   /**
    * The last week's runs by outcome (`ok`: reported; `skipped`: slots that didn't run, replaced ones too, as in
    * the run strip; `total`: their sum, without the runs a person stopped).
@@ -1062,9 +1067,12 @@ async function views(
         .select({
           id: agents.id,
           brain: agents.brain,
+          builtin: agents.builtin,
           machineId: agents.machineId,
+          provider: machineAccounts.provider,
         })
         .from(agents)
+        .leftJoin(machineAccounts, eq(machineAccounts.id, agents.brainAccountId))
         .where(and(eq(agents.orgId, orgId), inArray(agents.id, [...new Set(rows.map((r) => r.agentId))]))),
       lookup(wantedHooks, () =>
         db
@@ -1099,6 +1107,14 @@ async function views(
   );
   const machineName = new Map(machineRows.map((m) => [m.id, m.name]));
   const agentById = new Map(agentRows.map((a) => [a.id, a]));
+  // The model picked for each, while its agent still thinks with that brain (the right hand's is its person's own).
+  const models = new Map<string, NonNullable<RoutineView["model"]>>();
+  for (const r of rows) {
+    const agent = agentById.get(r.agentId);
+    const own = routineModelOf(r.model);
+    if (!own || !agent || (!isRightHand(agent) && brainOf(agent.brain) !== own.brain)) continue;
+    models.set(r.id, { value: own.model, label: await routineModelLabel(db, orgId, own, agent.provider) });
+  }
   // A widget's routine is shown with its widget (ADR 0135 §4).
   const widgetIds = [...new Set(rows.map(widgetIdOf).filter(Boolean))];
   const widgetRows = await lookup(widgetIds, () =>
@@ -1282,6 +1298,7 @@ async function views(
         kind,
         machineName: kind !== "model" && agent?.machineId ? (machineName.get(agent.machineId) ?? null) : null,
       },
+      model: models.get(r.id) ?? null,
       health: { ...health, total: health.ok + health.silent + health.failed + health.skipped + health.missed },
       canSeeDetails: right.reads,
       canManage: right.manages,
@@ -1344,6 +1361,32 @@ export async function getRoutineScript(
   if (!right?.reads && !right?.publicPrompt)
     throw new ForbiddenError("Only who reads a routine's instructions reads its script", "routine.script_hidden");
   return scriptDetailOf(await latestScript(db, orgId, row.id));
+}
+
+/** The agent as a routine's run thinks: the right hand on the AI its creator's work takes (ADR 0137 §11). */
+async function routineAgent(deps: Pick<RoutineDeps, "db" | "ai">, agent: Agent, creator: string | null) {
+  if (!isRightHand(agent)) return agent;
+  const person = deps.ai ? (await rightHandWorkAi({ ...deps.ai, db: deps.db }, agent, [creator])).person : creator;
+  return thinkingAgent(deps.db, agent, person);
+}
+
+/**
+ * What a routine may think with (ADR 0331): its own model, its agent's and what its agent's AI offers. For who may
+ * change the routine, who need not see who thinks for the agent (`getAgentBrain`).
+ */
+export async function getRoutineModel(
+  deps: Pick<RoutineDeps, "db" | "ai">,
+  actorId: string,
+  orgId: string,
+  id: string,
+): Promise<RoutineModelView> {
+  const { db } = deps;
+  const current = await loadRoutine(db, orgId, id);
+  await requireRoutineEditor(db, actorId, orgId, current);
+  const agent = await getAgent(db, orgId, current.agentId);
+  if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found");
+  const thinker = await routineAgent(deps, agent, current.createdByUserId);
+  return routineModelView(db, thinker, routineModelOf(current.model));
 }
 
 /**
@@ -1973,6 +2016,11 @@ export interface RoutinePatch {
    * on, its next firing may ask its agent for one.
    */
   scriptsAllowed?: boolean;
+  /**
+   * The model its runs think with (ADR 0331), a widget's routine's too: `auto` or one its agent's AI offers
+   * (`getRoutineModel`); null: its agent's, which moving it to another agent goes back to.
+   */
+  model?: string | null;
 }
 
 /**
@@ -2040,6 +2088,17 @@ export async function updateRoutine(
     set.scriptsAllowed = patch.scriptsAllowed;
     // Allowed: its next firing may ask its agent for a habit, whatever it answered before.
     if (patch.scriptsAllowed) set.scriptAskedAt = null;
+  }
+  if (patch.model !== undefined || (set.agentId && current.model)) {
+    const own = patch.model
+      ? await normalizeRoutineModel(
+          db,
+          await routineAgent(deps, agent, current.createdByUserId),
+          patch.model,
+          routineModelOf(current.model),
+        )
+      : null;
+    if (own?.brain !== current.model?.brain || own?.model !== current.model?.model) set.model = own;
   }
   if (patch.ownActions !== undefined) {
     const ownActions = ownActionsOf(patch.ownActions);
@@ -2979,6 +3038,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
       : [];
   // Text anyone outside could have written (an email, a Telegram message, a connector's event, a fork's pull request).
   const inbound = inboundOfRun(run.event ?? null, hook ?? null);
+  const model = routineModelOf(routine.model);
   const brief: RoutineBrief = {
     routineId: routine.id,
     routineRunId: run.id,
@@ -2994,6 +3054,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     dueAt: run.at.toISOString(),
     ...(widget ? { widget } : {}),
     ...(aiUserId !== undefined ? { aiUserId } : {}),
+    ...(model ? { model } : {}),
     // The habit's switch, read here with the routine (ADR 0317 §5): its run reads it from the brief alone.
     ...(routine.scriptsAllowed &&
     scriptableKind(routine) &&

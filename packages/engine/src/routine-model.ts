@@ -1,0 +1,137 @@
+import { and, type Database, type Executor, eq, schema } from "@agenteschat/db";
+import { AUTO_MODEL, isAutoModel, modelLabelOf, parseCustomModel } from "@agenteschat/providers";
+import type { Agent } from "./agents";
+import { autoLine } from "./auto-model";
+import { type BrainOption, brainModelLabel, brainOf, brainOptions, normalizeBrainModel } from "./brain-settings";
+import type { BrainKind } from "./brains/types";
+import { modelInfoFor } from "./credentials";
+import { ValidationError } from "./errors";
+import { getMachine } from "./machines";
+import { type RoutineModel, withRoutineModel } from "./routine-brief";
+
+/*
+ * A routine's own model (ADR 0331): its runs think with it in place of the agent's, on the same brain, account and
+ * key, so a check that repeats all day can cost less than the agent's conversations. `routines.model` keeps it with
+ * the brain it was picked for; the brief carries it to the run (`RoutineBrief.model`).
+ */
+
+type Thinker = Pick<Agent, "orgId" | "brain" | "brainModel" | "model" | "credentialId">;
+
+/** Whose models an API agent's key calls: a provider's, or one endpoint's of the workspace (ADR 0146). */
+interface ApiLine {
+  provider: string | null;
+  endpointKey: string | null;
+}
+
+async function apiLine(db: Executor, agent: Pick<Thinker, "orgId" | "model" | "credentialId">): Promise<ApiLine> {
+  if (isAutoModel(agent.model)) {
+    const { provider, endpoint } = await autoLine(db, agent);
+    return { provider, endpointKey: endpoint?.credentialId ?? null };
+  }
+  const info = await modelInfoFor(db, agent.model, agent.orgId);
+  return { provider: info?.provider ?? null, endpointKey: parseCustomModel(agent.model)?.credentialId ?? null };
+}
+
+/** Whether the agent's key calls this model: another maker's (or another endpoint's) needs another key. */
+async function keyCalls(db: Executor, agent: Pick<Thinker, "orgId" | "model" | "credentialId">, model: string) {
+  if (isAutoModel(model)) return true;
+  const [line, info] = await Promise.all([apiLine(db, agent), modelInfoFor(db, model, agent.orgId)]);
+  return (
+    info !== undefined &&
+    info.provider === line.provider &&
+    (parseCustomModel(model)?.credentialId ?? null) === line.endpointKey
+  );
+}
+
+/**
+ * The agent as a routine's run thinks: with the routine's model while it still means something to it (the brain it was
+ * picked for, a model the agent's key calls), else as it is.
+ */
+export async function routineThinker<A extends Thinker & Pick<Agent, "brainEffort">>(
+  db: Executor,
+  agent: A,
+  own: RoutineModel | null | undefined,
+): Promise<A> {
+  if (own?.brain === "model" && brainOf(agent.brain) === "model" && !(await keyCalls(db, agent, own.model)))
+    return agent;
+  return withRoutineModel(agent, own);
+}
+
+/**
+ * A model picked for a routine, as stored (null: its agent's). `thinker`: the agent as its brain sees it
+ * (`thinkingAgent`), whose brain, computer and key it runs on.
+ */
+export async function normalizeRoutineModel(
+  db: Database,
+  thinker: Agent,
+  value: string | null,
+  stored: RoutineModel | null,
+): Promise<RoutineModel | null> {
+  const model = value?.trim();
+  if (!model) return null;
+  const brain = brainOf(thinker.brain);
+  if (isAutoModel(model)) return { brain, model: AUTO_MODEL };
+  if (brain !== "model") {
+    const machine = thinker.machineId ? ((await getMachine(db, thinker.orgId, thinker.machineId)) ?? null) : null;
+    const kept = stored?.brain === brain ? stored.model : null;
+    const chosen = normalizeBrainModel(brain, model, kept, machine);
+    return chosen ? { brain, model: chosen } : null;
+  }
+  if (!(await keyCalls(db, thinker, model)))
+    throw new ValidationError("Choose auto or one of the models the agent's key calls", "routine.invalid_model");
+  return { brain, model };
+}
+
+/** The model's name for whoever reads the routine ("Sonnet 5.5"); null for Automático, which the apps word. */
+export async function routineModelLabel(db: Executor, orgId: string, own: RoutineModel, provider?: string | null) {
+  if (isAutoModel(own.model)) return null;
+  if (own.brain !== "model") return brainModelLabel(own.brain as BrainKind, own.model, provider);
+  return (await modelInfoFor(db, own.model, orgId))?.label ?? modelLabelOf(own.model);
+}
+
+/** What a routine may think with, for whoever changes it (`GET …/routines/{id}/model`). */
+export interface RoutineModelView {
+  /** What its runs think on: the agent's own brain, which a routine never changes. */
+  brain: BrainKind;
+  /** Its own model; null: the agent's. */
+  model: string | null;
+  /** The agent's: `auto`, a model, or null for its brain's default. */
+  agentModel: string | null;
+  /** A computer brain's models there; empty on the API, whose models are the catalog's of `provider`. */
+  options: BrainOption[];
+  /** The coding plan of the agent's account; on the API, whose models its key calls. */
+  provider: string | null;
+  /** On the API through an endpoint of the workspace: the key its models belong to. */
+  endpointKey: string | null;
+}
+
+export async function routineModelView(
+  db: Database,
+  thinker: Agent,
+  stored: RoutineModel | null,
+): Promise<RoutineModelView> {
+  const brain = brainOf(thinker.brain);
+  if (brain === "model") {
+    const model = stored?.brain === brain && (await keyCalls(db, thinker, stored.model)) ? stored.model : null;
+    return { brain, model, agentModel: thinker.model, options: [], ...(await apiLine(db, thinker)) };
+  }
+  const model = stored?.brain === brain ? stored.model : null;
+  const { machineAccounts } = schema;
+  const [machine, [account]] = await Promise.all([
+    thinker.machineId ? getMachine(db, thinker.orgId, thinker.machineId) : undefined,
+    thinker.brainAccountId
+      ? db
+          .select({ provider: machineAccounts.provider })
+          .from(machineAccounts)
+          .where(and(eq(machineAccounts.orgId, thinker.orgId), eq(machineAccounts.id, thinker.brainAccountId)))
+      : [],
+  ]);
+  return {
+    brain,
+    model,
+    agentModel: thinker.brainModel,
+    options: brainOptions(machine ?? null, { current: model ?? thinker.brainModel }).filter((o) => o.kind === brain),
+    provider: account?.provider ?? null,
+    endpointKey: null,
+  };
+}
