@@ -21,6 +21,7 @@ import {
   routinesQuery,
   sidebarItemsQuery,
   type ThreadInfo,
+  unlessBooting,
   usageQuery,
 } from "@agenteschat/client";
 import { opensInConversation } from "@agenteschat/client/lib/threads";
@@ -116,7 +117,7 @@ export function prefetchChannel(qc: QueryClient, api: ApiClient, orgId: string, 
   const channels = qc.getQueryData<Channel[]>(keys.channels(orgId));
   if (!channels || channels.some((c) => c.id === channelId && c.isMember))
     prefetchConversation(qc, api, orgId, channelId);
-  void qc.prefetchQuery(channelsQuery(api, orgId));
+  if (unlessBooting({ queryKey: keys.channels(orgId) })) void qc.prefetchQuery(channelsQuery(api, orgId));
 }
 
 /** The DM page's own query (`DmPage`): which conversation a DM with this agent or person is. */

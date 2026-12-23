@@ -5,6 +5,7 @@ setupDom();
 
 import type { ApiClient, WorkspaceBoot } from "@agenteschat/client";
 import { act, cleanup } from "@testing-library/react";
+import { STALE_MS } from "@/app/query-client";
 import { ATLAS_ID, createFakeApi, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, settle } from "./render";
 
@@ -24,15 +25,23 @@ function watched(state = seedState()) {
     holds[name] = { wait: new Promise<void>((r) => (open = r)), open: () => open() };
   }
   const fake = createFakeApi(state);
-  const ok = async (body: Promise<unknown>) => ({ status: 200, body: await body });
+  const ok = (body: unknown) => ({ status: 200, body });
+  const listed = async (name: string, list: Promise<unknown> | undefined) => ok({ [name]: await list });
   const boot = async (orgId: string): Promise<WorkspaceBoot> => ({
     parts: {
-      channels: { status: 200, body: { channels: await fake.chat.channels(orgId) } },
-      dms: { status: 200, body: { dms: await fake.dms.list(orgId) } },
-      agents: { status: 200, body: { agents: await fake.agents.list(orgId) } },
-      formerAgents: { status: 200, body: { agents: await fake.agents.former(orgId) } },
-      members: { status: 200, body: { members: await fake.orgs.members(orgId) } },
-      roles: await ok(fake.roles.list(orgId)),
+      channels: await listed("channels", fake.chat.channels(orgId)),
+      dms: await listed("dms", fake.dms.list(orgId)),
+      agents: await listed("agents", fake.agents.list(orgId)),
+      formerAgents: await listed("agents", fake.agents.former(orgId)),
+      members: await listed("members", fake.orgs.members(orgId)),
+      roles: ok(await fake.roles.list(orgId)),
+      agentStatus: await listed("agents", fake.agents.statuses(orgId)),
+      working: await listed("runs", fake.working?.list(orgId)),
+      approvals: await listed("approvals", fake.approvals.list(orgId)),
+      notificationCount: ok(await fake.notifications.count(orgId)),
+      unreadThreads: ok({ count: 0, waiting: 0 }),
+      machineOutages: ok(await fake.machines.outages(orgId)),
+      sidebarView: await listed("view", fake.orgs.sidebarView(orgId)),
     },
   });
   const areas = { ...fake, orgs: { ...fake.orgs, boot } } as unknown as Record<string, Record<string, unknown>>;
@@ -102,4 +111,37 @@ test("a DM opened by its address asks for its messages as soon as it is known, b
   answer("orgs.boot");
   await settle(6);
   expect(BESIDE.filter((c) => !asked.includes(c))).toEqual([]);
+});
+
+/** The reads of the lists the first-screen read brings. */
+const LISTS = [
+  "chat.channels",
+  "dms.list",
+  "agents.list",
+  "agents.former",
+  "orgs.members",
+  "roles.list",
+  "agents.statuses",
+  "working.list",
+  "approvals.list",
+  "notifications.count",
+  "reads.unreadThreads",
+  "machines.outages",
+  "orgs.sidebarView",
+];
+
+test("the workspace's lists come in the first-screen read alone, on a channel, Home and a thread's link", async () => {
+  for (const place of [`c/${GENERAL_ID}`, "home", "threads/t-1"]) {
+    const { api, asked, answer } = watched();
+    const { services } = await renderApp(`/org/${ORG_ID}/${place}`, { api });
+    // The app's own (`createQueryClient`), which the tests' defaults leave out.
+    services.queryClient.setDefaultOptions({ queries: { retry: false, staleTime: STALE_MS } });
+    answer("chat.messages");
+    await settle(4);
+    answer("orgs.boot");
+    await settle(8);
+    const lists = asked.filter((c) => c === "orgs.boot" || LISTS.includes(c));
+    expect({ place, lists }).toEqual({ place, lists: ["orgs.boot"] });
+    cleanup();
+  }
 });

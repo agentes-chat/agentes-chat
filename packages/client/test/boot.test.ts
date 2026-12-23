@@ -15,6 +15,7 @@ import {
   rememberWorkspace,
   seedCards,
 } from "../src/index";
+import { LiveQueryClient } from "../src/lib/live-query-client";
 
 /*
  * Coming back to the app, and opening it, read as little as the screens need: the lists every screen shares in one
@@ -103,6 +104,70 @@ test("the first screen's lists come in one read; a screen mounting meanwhile wai
   expect(await readBoot(qc, api, "o1")).toBe(true);
   expect(reads.filter((r) => r === "boot")).toHaveLength(1);
   for (const off of offs) off();
+});
+
+test("a list with nothing kept takes its part of the read on its way, and asks alone only when that part failed", async () => {
+  const qc = new LiveQueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { api, reads, release } = countingApi({
+    channels: ok({ channels: [{ id: "c1", name: "geral", fromBoot: true }] }),
+    dms: { status: 503, body: { error: { code: "overloaded" } } },
+  });
+  const booted = readBoot(qc, api, "o1");
+  const offs = [
+    new QueryObserver(qc, channelsQuery(api, "o1")).subscribe(() => {}),
+    new QueryObserver(qc, dmsQuery(api, "o1")).subscribe(() => {}),
+  ];
+  await sent();
+  expect(reads).toEqual(["boot"]);
+  release();
+  expect(await booted).toBe(true);
+  await until(() => qc.isFetching() === 0);
+  expect(qc.getQueryData(keys.channels("o1"))).toEqual([{ id: "c1", name: "geral", fromBoot: true }]);
+  expect(qc.getQueryData(keys.dms("o1"))).toEqual([{ channelId: "d1", own: true }]);
+  expect(reads).toEqual(["boot", "dms"]);
+  for (const off of offs) off();
+});
+
+test("a list waiting for a read that fails asks for itself, once", async () => {
+  const qc = new LiveQueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { api, reads } = countingApi(new Error("404"));
+  const booted = readBoot(qc, api, "o1");
+  const off = new QueryObserver(qc, channelsQuery(api, "o1")).subscribe(() => {});
+  expect(await booted).toBe(false);
+  await until(() => qc.isFetching() === 0);
+  expect(qc.getQueryData(keys.channels("o1"))).toEqual([{ id: "c1", name: "geral", own: true }]);
+  expect(reads).toEqual(["boot", "channels"]);
+  off();
+});
+
+test("a list that changed while the read is on its way is asked for at once", async () => {
+  const qc = new LiveQueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { api, reads, release } = countingApi({ channels: ok({ channels: [] }), dms: ok({ dms: [] }) });
+  qc.setQueryData(keys.channels("o1"), [{ id: "c1", name: "velho" }]);
+  const off = new QueryObserver(qc, channelsQuery(api, "o1")).subscribe(() => {});
+  const booted = readBoot(qc, api, "o1");
+  await sent();
+  await qc.invalidateQueries({ queryKey: keys.channels("o1") });
+  expect(reads).toEqual(["boot", "channels"]);
+  release();
+  await booted;
+  off();
+});
+
+test("the next person's lists never take the part of a read the one before left on its way", async () => {
+  const qc = new LiveQueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { api, reads, release } = countingApi({ channels: ok({ channels: [{ id: "theirs" }] }) });
+  qc.setQueryData(keys.me, { user: { id: "u1" } });
+  const booted = readBoot(qc, api, "o1");
+  await sent();
+  qc.clear();
+  const off = new QueryObserver(qc, channelsQuery(api, "o1")).subscribe(() => {});
+  release();
+  expect(await booted).toBe(false);
+  await until(() => qc.isFetching() === 0);
+  expect(qc.getQueryData(keys.channels("o1"))).toEqual([{ id: "c1", name: "geral", own: true }]);
+  expect(reads).toEqual(["boot", "channels"]);
+  off();
 });
 
 test("a sign-out while the read is out never puts the person's lists back in the cleared cache", async () => {
