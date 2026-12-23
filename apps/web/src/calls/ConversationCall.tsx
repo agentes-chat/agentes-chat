@@ -1,4 +1,5 @@
 import { useChannelCall } from "@agenteschat/client";
+import { parseCallIdentity } from "@agenteschat/client/lib/call-card";
 import type { CallProblem } from "@agenteschat/client/lib/call-store";
 import { AvatarStack, Button, CloseButton } from "@agenteschat/ui";
 import { useEffect } from "react";
@@ -6,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
 import { useCallState, useCalls } from "./CallProvider";
-import { CallClock, CallControls, CallDrop, useStageMembers } from "./CallStage";
+import { CallControls, CallDrop, CallTime, useCallSeats, useStageMembers } from "./CallStage";
 import { useCallName } from "./CallTile";
 import { useConversationName, useIsDm, useOpenCall } from "./conversation";
 import { RecordingBadge } from "./recording";
@@ -93,17 +94,18 @@ function CallStrip({ title, channelId }: { title: string; channelId: string }) {
   const openCall = useOpenCall();
   const startedAt = useCallState((s) => s.startedAt);
   const status = useCallState((s) => s.status);
-  const { members, joining } = useStageMembers(channelId);
+  const { members } = useStageMembers(channelId);
+  const { ringing } = useCallSeats(channelId);
   if (!calls) return null;
-  const count = members.length + joining.length;
-  // The conversation's header above already names it: the bar says how many are in the call. While it connects the
-  // room has reported nobody yet, so the bar says Connecting alone, with the faces the call says are there.
+  const count = members.length;
+  // The conversation's header above already names it: the bar says how many are in the call. While it connects or
+  // rings nobody else is known to be there, so the bar says that alone, with the faces the call says are there.
   return (
     <section className="call-strip" aria-label={title} data-channel={channelId}>
       <span className="call-strip__who">
-        {count > 0 && status !== "connecting" ? <b>{t("call.people", { count })}</b> : null}
+        {count > 0 && status !== "connecting" && !ringing ? <b>{t("call.people", { count })}</b> : null}
         {status === "connected" ? (
-          <CallClock since={startedAt} />
+          <CallTime channelId={channelId} since={startedAt} />
         ) : status === "connecting" ? (
           <span className="call-clock">{t("call.connecting")}</span>
         ) : (
@@ -111,7 +113,7 @@ function CallStrip({ title, channelId }: { title: string; channelId: string }) {
         )}
         <RecordingBadge channelId={channelId} size="sm" />
         <StripFaces
-          faces={[...members, ...joining].map((m) => ({
+          faces={members.map((m) => ({
             key: m.identity,
             kind: m.kind,
             id: m.id,
@@ -154,6 +156,9 @@ export function ConversationCall({ channelId, voice = false }: { channelId: stri
   const problem = useCallState((x) => x.problem);
   const here = useCallState((x) => x.callId !== null || x.status === "connecting");
   const endedWhy = useCallState((x) => x.ended);
+  const noAnswer = useCallState((x) => x.noAnswer);
+  const name = useCallName();
+  const { seats } = useCallSeats(channelId);
   const live = useChannelCall(org.id, channelId, Boolean(calls?.available));
   const title = useCallTitle(channelId);
   const markShown = calls?.markShown;
@@ -180,7 +185,9 @@ export function ConversationCall({ channelId, voice = false }: { channelId: stri
   if (ended) {
     return (
       <div className="call-notice" role="status">
-        <p>{t(`call.ended.${ended}`)}</p>
+        <p>
+          {noAnswer ? t("call.ended.noAnswer", { name: name(noAnswer.kind, noAnswer.id) }) : t(`call.ended.${ended}`)}
+        </p>
         <div className="call-notice__acts">
           <Button size="sm" icon={"call"} onClick={join}>
             {t(ended === "moved" ? "call.ended.joinHere" : "call.ended.again")}
@@ -190,7 +197,10 @@ export function ConversationCall({ channelId, voice = false }: { channelId: stri
       </div>
     );
   }
-  const inLive = (live?.participants ?? []).filter((p) => p.state === "in" || p.state === "joining");
+  const inLive = [...seats].flatMap(([key, seat]) => {
+    const who = seat === "in" || seat === "back" ? parseCallIdentity(key) : null;
+    return who ? [{ key, ...who }] : [];
+  });
   // Lodi in a meeting elsewhere: nobody joins that call from here, and its card in the conversation says it all.
   const outside = Boolean(live?.meetingId);
   if (!voice && (!live || outside)) return null;
@@ -198,9 +208,9 @@ export function ConversationCall({ channelId, voice = false }: { channelId: stri
     <section className="call-strip" aria-label={title}>
       <span className="call-strip__who">
         <b>{t(outside ? "callMeeting.busy" : live ? "call.inProgress" : "call.nobody")}</b>
-        {live && <CallClock since={live.startedAt} />}
+        {live && <CallTime channelId={channelId} since={live.startedAt} />}
         {live && <RecordingBadge channelId={channelId} size="sm" />}
-        <StripFaces faces={inLive.map((p) => ({ key: `${p.kind}:${p.id}`, kind: p.kind, id: p.id }))} />
+        <StripFaces faces={inLive} />
       </span>
       <span className="call-strip__acts">
         {!outside && (

@@ -28766,7 +28766,6 @@
       "fixAdmins": "Może to naprawić tylko administrator.",
       "details": "{{status}}. Dlaczego {{name}} nie odpowiada"
     },
-    "joiningSoon": "{{name}} zaraz dołączy",
     "capped": "Czas głosu na ten miesiąc się skończył. {{name}} dalej słucha, robi notatki i odpowiada na czacie. Głos wróci {{date}}.",
     "micOff": "Mikrofon wyłączony",
     "cameraOffFor": "Wyłącz kamerę: {{name}}",
@@ -28797,6 +28796,7 @@
     "ended": {
       "idle": "Rozmowa zakończyła się po 5 minutach ciszy.",
       "ended": "Rozmowa się zakończyła.",
+      "noAnswer": "{{name}} nie odbiera",
       "left": "Opuszczono rozmowę.",
       "moved": "Dołączono do tej rozmowy na innym urządzeniu.",
       "removed": "Usunięto cię z rozmowy.",

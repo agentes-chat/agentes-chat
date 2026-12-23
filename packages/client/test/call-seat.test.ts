@@ -1,0 +1,173 @@
+import { beforeEach, describe, expect, test } from "bun:test";
+import type { CallParticipant, CallView } from "../src/calls/types";
+import { callSeats, forgetCallSeats, whoDidNotPickUp } from "../src/lib/call-seat";
+
+const ME = "me";
+const T0 = "2026-12-01T10:00:00.000Z";
+const T6 = "2026-12-01T10:00:06.000Z";
+const T9 = "2026-12-01T10:00:09.000Z";
+
+const person = (id: string, state: CallParticipant["state"], joinedAt?: string | null): CallParticipant => ({
+  kind: "person",
+  id,
+  state,
+  voice: null,
+  ...(joinedAt === undefined ? {} : { joinedAt }),
+});
+const agent = (state: CallParticipant["state"], joinedAt?: string | null, id = "ada"): CallParticipant => ({
+  ...person(id, state, joinedAt),
+  kind: "agent",
+  voice: "on",
+});
+const call = (kind: CallView["kind"], participants: CallParticipant[], patch: Partial<CallView> = {}): CallView => ({
+  id: "c1",
+  channelId: "ch1",
+  kind,
+  state: "live",
+  startedAt: T0,
+  startedBy: { kind: "person", id: ME },
+  endedAt: null,
+  endReason: null,
+  participants,
+  ...patch,
+});
+const room = (...ids: string[]) => new Set([`u:${ME}`, ...ids]);
+const seat = (c: CallView, inRoom: ReadonlySet<string> | null, id = "a:ada") => callSeats(c, inRoom, ME).seats.get(id);
+const me = person(ME, "in", T0);
+
+beforeEach(forgetCallSeats);
+
+describe("a seat in a call", () => {
+  test("an agent on its way rings, whether the room has it already or not; so does one the room doesn't have yet", () => {
+    for (const kind of ["dm", "channel"] as const) {
+      forgetCallSeats();
+      expect(seat(call(kind, [me, agent("joining", null)]), room())).toBe("calling");
+      expect(seat(call(kind, [me, agent("joining", null)]), room("a:ada"))).toBe("calling");
+      expect(seat(call(kind, [me, agent("in", T6)]), room())).toBe("calling");
+      expect(seat(call(kind, [me, agent("in", T6)]), room("a:ada"))).toBe("in");
+    }
+  });
+
+  test("one that was in reconnects and never rings: as the server says, or as this device saw", () => {
+    expect(seat(call("dm", [me, agent("joining", T6)]), room())).toBe("back");
+    // An older server says nothing of when: this device saw it in the room.
+    forgetCallSeats();
+    expect(seat(call("dm", [me, agent("in")]), room("a:ada"))).toBe("in");
+    expect(seat(call("dm", [me, agent("joining")]), room())).toBe("back");
+    expect(seat(call("dm", [me, agent("in")]), room())).toBe("back");
+  });
+
+  test("one that left and is called again rings again", () => {
+    expect(seat(call("channel", [me, agent("in", T6)]), room("a:ada"))).toBe("in");
+    expect(seat(call("channel", [me, agent("left", T6)]), room())).toBeUndefined();
+    expect(seat(call("channel", [me, agent("joining", null)]), room())).toBe("calling");
+  });
+
+  test("an agent that called me is connecting, never rung", () => {
+    const from = { startedBy: { kind: "agent" as const, id: "ada" } };
+    expect(callSeats(call("dm", [me, agent("joining", null)], from), room(), ME)).toMatchObject({
+      tone: false,
+      ringing: false,
+    });
+    expect(seat(call("dm", [me, agent("joining", null)], from), room())).toBe("connecting");
+    expect(seat(call("dm", [me, agent("in", T6)], from), room())).toBe("connecting");
+  });
+
+  test("a person rings until they are in; one answering a direct call keeps ringing on their way", () => {
+    expect(seat(call("channel", [me, person("ana", "ringing", null)]), room(), "u:ana")).toBe("calling");
+    expect(seat(call("dm", [me, person("ana", "joining", null)]), room(), "u:ana")).toBe("calling");
+    expect(seat(call("dm", [me, person("ana", "in", T6)]), room(), "u:ana")).toBe("calling");
+    expect(seat(call("dm", [me, person("ana", "ringing", null)]), room("u:ana"), "u:ana")).toBe("in");
+  });
+
+  test("away from the call, the server alone says who is in", () => {
+    const { seats } = callSeats(call("channel", [me, agent("in", T6), agent("joining", null, "max")]), null, ME);
+    expect([...seats]).toEqual([
+      ["u:me", "in"],
+      ["a:ada", "in"],
+      ["a:max", "calling"],
+    ]);
+  });
+
+  test("whoever the room has before the call's row says so is in", () => {
+    expect(seat(call("channel", [me]), room("a:ada"))).toBe("in");
+    expect([...callSeats(undefined, room("a:ada"), ME).seats.values()]).toEqual(["in", "in"]);
+  });
+});
+
+describe("a direct call's line and tone", () => {
+  const calling = call("dm", [me, agent("joining", null)]);
+  const picked = call("dm", [me, agent("in", T6)]);
+
+  test("rings until the first pickup, then its clock starts there and never jumps back", () => {
+    expect(callSeats(calling, room(), ME)).toMatchObject({ ringing: true, tone: true, since: null });
+    expect(callSeats(picked, room("a:ada"), ME)).toMatchObject({ ringing: false, tone: false, since: T6 });
+    // It dropped, came back with a later time, then left, and another came in: one clock all along.
+    for (const next of [
+      call("dm", [me, agent("joining", T6)]),
+      call("dm", [me, agent("in", T9)]),
+      call("dm", [me, agent("left", T9), person("ana", "in", T9)]),
+      call("dm", [me, agent("joining", null)]),
+    ])
+      expect(callSeats(next, room(), ME)).toMatchObject({ ringing: false, tone: false, since: T6 });
+  });
+
+  test("someone who answers me starts it, and so do I when I answer", () => {
+    const theirs = { startedBy: { kind: "person" as const, id: "ana" } };
+    const answered = call("dm", [person("ana", "in", T0), person(ME, "in", T6)], theirs);
+    expect(callSeats(answered, room("u:ana"), ME)).toMatchObject({ ringing: false, tone: false, since: T6 });
+  });
+
+  test("nobody left to call makes no tone: taken out, declined or missed", () => {
+    for (const state of ["left", "declined", "missed"] as const) {
+      forgetCallSeats();
+      callSeats(calling, room(), ME);
+      expect(callSeats(call("dm", [me, agent(state, null)]), room(), ME)).toMatchObject({
+        ringing: false,
+        tone: false,
+        since: null,
+      });
+    }
+  });
+
+  test("a channel's call has no tone and no clock of its own", () => {
+    const joining = call("channel", [me, agent("joining", null)]);
+    expect(callSeats(joining, room(), ME)).toMatchObject({ ringing: false, tone: false, since: null });
+    expect(callSeats(call("channel", [me, agent("in", T6)]), room("a:ada"), ME).since).toBeNull();
+  });
+
+  test("a server that says nothing of when they came keeps the call's own clock; the tone still plays", () => {
+    const older = call("dm", [person(ME, "in"), agent("joining")], { startedBy: undefined });
+    expect(callSeats(older, room(), ME)).toMatchObject({ ringing: false, tone: true, since: null });
+    const there = call("dm", [person(ME, "in"), agent("in")], { startedBy: undefined });
+    expect(callSeats(there, room("a:ada"), ME)).toMatchObject({ ringing: false, tone: false, since: null });
+    expect(callSeats(there, room("a:ada"), ME).seats.get("a:ada")).toBe("in");
+  });
+});
+
+describe("whoDidNotPickUp", () => {
+  test("names who a direct call rang and never got", () => {
+    expect(whoDidNotPickUp(call("dm", [me, agent("missed", null)]), ME)).toEqual({ kind: "agent", id: "ada" });
+    expect(whoDidNotPickUp(call("dm", [me, person("ana", "declined", null)]), ME)).toEqual({
+      kind: "person",
+      id: "ana",
+    });
+    // The media says the call ended a moment before the server's word on who missed it.
+    expect(whoDidNotPickUp(call("dm", [me, agent("joining", null)]), ME)).toEqual({ kind: "agent", id: "ada" });
+    // An older server's.
+    expect(whoDidNotPickUp(call("dm", [person(ME, "in"), person("ana", "missed")]), ME)).toEqual({
+      kind: "person",
+      id: "ana",
+    });
+  });
+
+  test("nobody, once someone was in, in a channel, or where I didn't call", () => {
+    expect(whoDidNotPickUp(call("dm", [me, agent("left", T6)]), ME)).toBeNull();
+    expect(whoDidNotPickUp(call("dm", [me, agent("missed", null), person("ana", "left", T6)]), ME)).toBeNull();
+    expect(whoDidNotPickUp(call("channel", [me, agent("missed", null)]), ME)).toBeNull();
+    expect(whoDidNotPickUp(call("dm", [me]), ME)).toBeNull();
+    expect(whoDidNotPickUp(undefined, ME)).toBeNull();
+    const theirs = { startedBy: { kind: "agent" as const, id: "ada" } };
+    expect(whoDidNotPickUp(call("dm", [me, agent("joining", null)], theirs), ME)).toBeNull();
+  });
+});

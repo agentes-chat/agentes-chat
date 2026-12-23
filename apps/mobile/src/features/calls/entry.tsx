@@ -1,5 +1,6 @@
 import { keys, useChannels, useControlTakenOver, useDms } from "@agenteschat/client";
 import { inCallWords } from "@agenteschat/client/lib/call-card";
+import { callSeats } from "@agenteschat/client/lib/call-seat";
 import { answerWithin, errorText } from "@agenteschat/client/lib/errors";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -18,18 +19,19 @@ import { useSurface } from "../shared/parts";
 import { useCallAiBefore } from "./CallAi";
 import {
   homeCalls,
-  inCall,
   inElsewhere,
   JOIN_LIMIT_MS,
   liveCallIn,
   offersCall,
   ringEventOf,
+  roomIdentities,
+  seatedIn,
   stripFaces,
 } from "./logic";
 import { callKeys, useCall, useCallPresence, useCalls, useCallsAvailable, useLiveCalls } from "./queries";
 import { RecordingDotSaid } from "./RecordingMark";
 import { isCapturing, liveRecordingOf } from "./recording";
-import { callLeft, callNow, joinCall, useCallSession } from "./session";
+import { callLeft, callNow, joinCall, ringBackWhile, useCallSession } from "./session";
 import type { CallView } from "./types";
 
 /**
@@ -52,6 +54,17 @@ export function ControlTakenOver() {
       face: <Face who={{ type: "person", id: userId }} size={24} live={false} />,
     }),
   );
+  return null;
+}
+
+/** The caller's ring while a direct call placed on this phone is calling someone, whatever screen is open. */
+export function CallerRing() {
+  const session = useCallSession();
+  const meId = useMeId() ?? "";
+  const calling = session?.started && session.status === "connected" ? session : null;
+  const call = useCall(calling?.callId ?? null).data;
+  const rings = Boolean(calling) && callSeats(call, roomIdentities(calling?.members ?? []), meId).tone;
+  useEffect(() => ringBackWhile(rings), [rings]);
   return null;
 }
 
@@ -209,7 +222,8 @@ export function useCallStrip(channelId: string, enabled: boolean) {
     if (!enabled || !available || !live || live.meetingId) return null;
     const mine = session?.callId === live.id && session.status !== "ended";
     const elsewhere = !mine && inElsewhere(live, meId, null);
-    const count = live.participants.filter(inCall).length;
+    const count = seatedIn(live, meId).length;
+    const { ringing } = callSeats(live, null, meId);
     return (
       <View style={[styles.strip, glass ? null : { backgroundColor: colors.raised, borderColor: colors.line }]}>
         {glass ? <ComposerBackdrop radius={STRIP_RADIUS} /> : null}
@@ -217,7 +231,11 @@ export function useCallStrip(channelId: string, enabled: boolean) {
           <View style={styles.stripLine}>
             {isCapturing(liveRecordingOf(live)) ? <RecordingDotSaid /> : null}
             <Text variant="subhead" numberOfLines={2} style={styles.stripText}>
-              {elsewhere ? t("mobile.phoneCall.inElsewhere") : t("mobile.phoneCall.liveHere", { count })}
+              {ringing
+                ? t("call.ringing")
+                : elsewhere
+                  ? t("mobile.phoneCall.inElsewhere")
+                  : t("mobile.phoneCall.liveHere", { count })}
             </Text>
           </View>
           <StripFaces call={live} />
@@ -267,7 +285,7 @@ function LiveCallNotice({ call, elsewhere }: { call: CallView; elsewhere: boolea
   const surface = useSurface();
   const place = useCallPlace(call.channelId);
   const { start, pending } = useStartCall();
-  const count = call.participants.filter(inCall).length;
+  const count = seatedIn(call, useMeId() ?? "").length;
   const title = elsewhere ? t("mobile.phoneCall.inElsewhereHome") : t("mobile.phoneCall.liveIn", { count });
   return (
     <View style={[styles.homeCard, surface]}>
@@ -308,7 +326,7 @@ const FACE = 24;
 function StripFaces({ call }: { call: CallView }) {
   const { colors } = useTheme();
   const dir = useDirectory();
-  const { shown, more } = stripFaces(call);
+  const { shown, more } = stripFaces(call, useMeId() ?? "");
   return (
     <View accessible accessibilityLabel={shown.map((p) => dir.nameOf({ type: p.kind, id: p.id })).join(", ")}>
       <FacePile size={FACE} ground={colors.raised} more={more}>

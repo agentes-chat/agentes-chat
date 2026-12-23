@@ -22,6 +22,11 @@ export type CallParticipantView = {
   kind: "person" | "agent";
   id: string;
   state: CallParticipantState;
+  /**
+   * When they first came in, kept as they come back from a drop; null: not yet. An agent `joining` without it is still
+   * being called.
+   */
+  joinedAt: string | null;
   /** Agents only: `capped` once the workspace's voice time for the month is used up. */
   voice: CallVoice | null;
   /** Agents only: its office group (`officeGroups`); null keeps its own room. */
@@ -53,6 +58,8 @@ export type CallView = {
   kind: CallKind;
   state: "live" | "ended";
   startedAt: string;
+  /** Who started it (null: their account or agent is gone). */
+  startedBy: { kind: "person" | "agent"; id: string } | null;
   endedAt: string | null;
   endReason: CallEndReason | null;
   participants: CallParticipantView[];

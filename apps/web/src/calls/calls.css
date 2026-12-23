@@ -825,13 +825,11 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
   text-align: center;
 }
 
-/* The xl face's size and a face tile's corners (30%), so the rings follow a person's photo and an agent's sky alike. */
+/* The xl face's size, its rings the kit's (`ac-ring-out`). */
 .call-ring__face {
-  position: relative;
   display: grid;
   width: 112px;
   height: 112px;
-  border-radius: 30%;
 }
 
 .call-ring__face[data-agent] > * {
@@ -839,40 +837,9 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
   overflow: hidden;
 }
 
-.call-ring__face::before,
-.call-ring__face::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 2px solid var(--line-strong);
-  border-radius: inherit;
-  opacity: 0;
-  pointer-events: none;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .call-ring__face::before,
-  .call-ring__face::after {
-    animation: call-ring-out 2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
-  }
-
-  .call-ring__face::after {
-    animation-delay: 0.6s;
-  }
-
   .call-ring__face {
     animation: call-ring-nudge 3s ease-in-out infinite;
-  }
-}
-
-@keyframes call-ring-out {
-  0% {
-    opacity: 0.7;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.45);
   }
 }
 

@@ -17575,8 +17575,54 @@ html:not([data-pointer]) .ac-resize:focus-visible::after {
   width: 100%;
   height: 100%;
 }
-.ac-call-tile[data-state="joining"] .ac-call-tile__face {
-  opacity: 0.55;
+/* Rings going out from a face as its phone rings (a call's tile, a call ringing me): the face's own corners, so they
+   follow a photo and an agent's body alike. Still with reduced motion. */
+.ac-ring-out {
+  position: relative;
+  border-radius: 30%;
+}
+.ac-ring-out:has(> .ac-hand-face) {
+  border-radius: var(--radius-agent);
+}
+.ac-ring-out::before,
+.ac-ring-out::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--line-strong);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ac-ring-out::before,
+  .ac-ring-out::after {
+    animation: ac-ring-out 2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  }
+  .ac-ring-out::after {
+    animation-delay: 0.6s;
+  }
+}
+@keyframes ac-ring-out {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+/* Picked up: the camera fades in over the face it rang with. */
+@media (prefers-reduced-motion: no-preference) {
+  .ac-call-tile[data-arriving] .ac-call-tile__video {
+    animation: ac-call-camera-in 0.3s ease-out;
+  }
+}
+@keyframes ac-call-camera-in {
+  from {
+    opacity: 0;
+  }
 }
 /* This device lost the call: the tile dims under one mark in its middle (the loader while it reconnects). The foot's
    name stays readable over the scrim. */
@@ -17979,8 +18025,8 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
     white-space: nowrap;
   }
 }
-/* A narrow tile (the phone-sized grid, a mini window) keeps the name: the chip's words would cover the face. The
-   joining face still shows it waiting. With a button, the button has the room and the mark stays as its icon. */
+/* A narrow tile (the phone-sized grid, a mini window) keeps the name: the chip's words would cover the face, but for
+   the one word of someone not in the call yet. With a button, the button has the room and the mark stays as its icon. */
 @container (max-width: 279px) {
   .ac-call-tile[data-foot-action] .ac-call-tile__name {
     display: none;
@@ -17988,7 +18034,8 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
   .ac-call-tile__chip[data-control] > :first-child {
     translate: 0;
   }
-  .ac-call-tile__chip:not([data-control], [data-notice]),
+  .ac-call-tile:not([data-state="ringing"], [data-state="connecting"])
+    .ac-call-tile__chip:not([data-control], [data-notice]),
   .ac-call-tile__chip[data-control] > .ac-call-tile__control {
     position: absolute;
     width: 1px;

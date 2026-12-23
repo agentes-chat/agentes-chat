@@ -1,0 +1,118 @@
+import type { CallParticipant, CallView } from "../calls/types";
+import { callIdentity } from "./call-card";
+
+/**
+ * Where someone's seat in a call stands on this device, for the web and the phone. Nobody looks in before they hear:
+ * `calling`: not there yet, never was, so they ring as anyone called does; `connecting`: the same, but this agent
+ * placed the call; `back`: they were in and their connection is on its way back, which never rings; `in`.
+ */
+export type CallSeatState = "calling" | "connecting" | "back" | "in";
+
+type Seat = Pick<CallParticipant, "kind" | "id" | "state" | "joinedAt">;
+type Call = Pick<CallView, "id" | "kind" | "startedBy"> & { participants: readonly Seat[] };
+
+export interface CallSeats {
+  /** By room identity, in the call's order, then whoever only the room has yet. Who left, declined or missed it isn't. */
+  seats: ReadonlyMap<string, CallSeatState>;
+  /** A direct call nobody else is in yet, someone being called: "Ringing" stands where its clock goes. */
+  ringing: boolean;
+  /** The caller hears the ring: as `ringing`, and with an older server too. */
+  tone: boolean;
+  /** When a direct call was first picked up, for its clock; null while nobody did, and wherever the clock is the call's. */
+  since: string | null;
+}
+
+/** What this device saw of a call, so nobody it saw in rings again and a clock once started never moves. */
+interface Seen {
+  in: Set<string>;
+  since: string | null;
+}
+const CALLS_KEPT = 20;
+const calls = new Map<string, Seen>();
+
+function seenOf(callId: string): Seen {
+  const known = calls.get(callId);
+  if (known) return known;
+  const seen: Seen = { in: new Set(), since: null };
+  calls.set(callId, seen);
+  for (const id of calls.keys()) if (calls.size > CALLS_KEPT) calls.delete(id);
+  return seen;
+}
+
+/** Forgets what this device saw of its calls (tests, whose calls share ids). */
+export const forgetCallSeats = () => calls.clear();
+
+const GONE = new Set<string>(["left", "declined", "missed"]);
+
+function seatOf(p: Seat, o: { dm: boolean; here: boolean | null; seen: boolean; placed: boolean }): CallSeatState {
+  if (p.kind === "agent") {
+    if (p.state === "in" && o.here !== false) return "in";
+    // `in` for the server and not in the room yet: its picture is on its way, or it dropped a moment ago.
+    if (o.seen || (p.state === "joining" && p.joinedAt)) return "back";
+    return o.placed ? "connecting" : "calling";
+  }
+  if (o.here) return "in";
+  if (p.state === "ringing") return "calling";
+  // Answered a direct call and on their way: their tile goes on ringing, never gone for a moment.
+  const arrived = o.here === null ? p.state === "in" : o.seen;
+  return o.dm && !o.placed && !arrived ? "calling" : "in";
+}
+
+/**
+ * Everyone's seat in the call, and its line. `room`: the identities the media room has, null where this device isn't in
+ * it (or not yet), which leaves the server's word alone.
+ */
+export function callSeats(call: Call | null | undefined, room: ReadonlySet<string> | null, meId: string): CallSeats {
+  const seats = new Map<string, CallSeatState>();
+  if (!call) {
+    for (const id of room ?? []) seats.set(id, "in");
+    return { seats, ringing: false, tone: false, since: null };
+  }
+  const seen = seenOf(call.id);
+  const dm = call.kind === "dm";
+  const me = callIdentity("person", meId);
+  const caller = call.startedBy ? callIdentity(call.startedBy.kind, call.startedBy.id) : me;
+  for (const p of call.participants) {
+    const id = callIdentity(p.kind, p.id);
+    const here = room?.has(id) ?? null;
+    if (GONE.has(p.state)) {
+      seen.in.delete(id);
+      if (here) seats.set(id, "in");
+      continue;
+    }
+    const seat = seatOf(p, { dm, here, seen: seen.in.has(id), placed: id === caller });
+    if (seat === "in" && here) seen.in.add(id);
+    seats.set(id, seat);
+  }
+  for (const id of room ?? []) if (!seats.has(id)) seats.set(id, "in");
+  if (!dm) return { seats, ringing: false, tone: false, since: null };
+
+  const met = [...seats].some(([id, seat]) => id !== caller && (seat === "in" || seat === "back"));
+  if (met && !seen.since) {
+    const times = call.participants.flatMap((p) =>
+      p.joinedAt && callIdentity(p.kind, p.id) !== caller ? [p.joinedAt] : [],
+    );
+    seen.since = times.sort()[0] ?? new Date().toISOString();
+  }
+  const tone = !seen.since && [...seats].some(([id, seat]) => id !== me && seat === "calling");
+  // A server from before says nothing of when they came: the call's own clock then.
+  const says = call.participants.some((p) => p.joinedAt !== undefined);
+  return { seats, tone, ringing: tone && says, since: says ? seen.since : null };
+}
+
+/** Who a direct call I placed rang and never got, once it is over; null when someone came, and for any other call. */
+export function whoDidNotPickUp(
+  call: Call | null | undefined,
+  meId: string,
+): { kind: CallParticipant["kind"]; id: string } | null {
+  if (call?.kind !== "dm" || (call.startedBy && callIdentity(call.startedBy.kind, call.startedBy.id) !== `u:${meId}`))
+    return null;
+  const others = call.participants.filter((p) => !(p.kind === "person" && p.id === meId));
+  const seen = seenOf(call.id);
+  const never = (p: Seat) =>
+    !p.joinedAt &&
+    !seen.in.has(callIdentity(p.kind, p.id)) &&
+    (p.state === "missed" || p.state === "declined" || p.state === "ringing" || p.state === "joining");
+  const first = others[0];
+  return first && others.every(never) ? { kind: first.kind, id: first.id } : null;
+}

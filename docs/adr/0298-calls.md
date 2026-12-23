@@ -53,10 +53,19 @@ caller may add to the channel (its creator or an admin), who is added first (els
 who declined or missed it can be rung again, each ring with its own 45 s. The phone's native call screens (the system's
 incoming call UI and call list) are not used yet: they need a VoIP push token per device.
 
+**Being called.** Nobody looks in a call before they can hear it. Someone called and not in yet, a person or an agent,
+rings on every device in it: their tile, their line in the people list, and nowhere counted. `callSeats`
+(`packages/client/src/lib/call-seat.ts`) decides it once for the web and the phone, from the call's participants and who
+the media room has: `calling`, `connecting` (an agent that placed the call itself), `back` (was in, its connection
+coming back: Reconnecting, never ringing) or `in`. `joinedAt` is when someone was first in it, kept over a new
+connection and cleared when they are called anew; `startedBy` is who placed the call. A direct call says Ringing where
+its clock goes, and its clock runs from the first pickup; a channel's runs from its start. An agent the service gives up
+on before it was ever in is `missed`, and a direct call left with nobody to answer ends there.
+
 **Agents.** Bringing an agent into a call follows the rules of talking to it there: its audience, `talk_to_agents`,
 and `dm_agents` in a DM. An agent that isn't in the channel joins it only for someone who may place it there (else
-403 `call.agent_not_member`). The service answers whether the agent is in or will join in a moment (its machines'
-live limit); the apps never say a call is full. Each agent gets one voice for every language, picked by the service
+403 `call.agent_not_member`). The service answers whether the agent is in or on its way (its machines'
+live limit); the apps show it ringing, never a full call. Each agent gets one voice for every language, picked by the service
 the first time it joins (`agents.voice_id`), and a look for its face (`agents.call_look`: calm, natural, expressive).
 The server tells the service how the name reads (`voiceHint`: `feminine` or `masculine`, the same reading as the apps'
 grammar, `isFeminineName`) and who picked the voice it has (`voiceSource`). The service picks a voice of that kind

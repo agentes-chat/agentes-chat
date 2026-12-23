@@ -19,6 +19,10 @@ export const CallParticipant = z
     kind: Who,
     id: z.string().max(64),
     state: z.enum(["ringing", "joining", "in", "left", "declined", "missed"]),
+    joinedAt: Iso.nullable().openapi({
+      description:
+        "When they first came in, kept as they come back from a drop; null: not yet. An agent `joining` without it is still being called.",
+    }),
     voice: z.enum(["on", "capped"]).nullable().openapi({
       description: "Agents only: `capped` once the workspace's voice time for the month is used up; it still listens.",
     }),
@@ -56,6 +60,10 @@ export const CallView = z
     kind: z.enum(["dm", "channel"]),
     state: z.enum(["live", "ended"]),
     startedAt: Iso,
+    startedBy: z
+      .object({ kind: Who, id: z.string().max(64) })
+      .nullable()
+      .openapi({ description: "Who started it; null when their account or agent is gone." }),
     endedAt: Iso.nullable(),
     endReason: z.enum(["empty", "idle", "service", "deleted", "stale"]).nullable(),
     participants: z.array(CallParticipant).max(200),

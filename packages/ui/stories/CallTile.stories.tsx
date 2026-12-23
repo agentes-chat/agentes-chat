@@ -99,8 +99,8 @@ export const SilencedAndQuiet: Story = {
     hand: "Hand raised",
   },
 };
-export const Joining: Story = {
-  args: { state: "joining", chip: "Ada will join in a moment", backdrop: sky("sky", "joining") },
+export const Ringing: Story = {
+  args: { state: "ringing", chip: "Ringing", backdrop: sky("sky", "ringing") },
 };
 export const VoiceTimeUsedUp: Story = {
   name: "Voice time used up",
@@ -289,8 +289,8 @@ export const LongNames: Story = {
   parameters: { cell: 200 },
   args: {
     name: "Maximiliana Wolfeschlegelsteinhausenberger",
-    state: "joining",
-    chip: "Maximiliana Wolfeschlegelsteinhausenberger will join in a moment",
+    state: "ringing",
+    chip: "Ringing",
     muted: "Muted",
   },
 };

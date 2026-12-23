@@ -25,7 +25,7 @@ import { lookOf } from "@/lib/look";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
 import { useCallShown, useCallState, useCalls } from "./CallProvider";
-import { CallClock, CallControls, CallDrop, withSeats } from "./CallStage";
+import { CallControls, CallDrop, CallTime, useStageMembers } from "./CallStage";
 import { CallSeat, CallTile, tileFitStyle, useCallName } from "./CallTile";
 import { useConversationName, useIsDm, useOpenCall } from "./conversation";
 import { usePopOut } from "./pop-out";
@@ -44,14 +44,10 @@ function MiniTiles({
   count?: number;
   plain?: boolean;
 }) {
-  const room = useCallState((s) => s.members);
-  const channelId = useCallState((s) => s.channelId) ?? "";
+  const { members, joining } = useStageMembers(useCallState((s) => s.channelId) ?? "");
   const spokeAt = useCallState((s) => s.spokeAt);
-  const { org, me: account } = useOrg();
-  const meId = account.user.id;
-  const members = withSeats(room, useChannelCall(org.id, channelId), meId);
-  const me = `u:${meId}`;
-  const shown = speakerOrder(members, spokeAt, me).slice(0, count ?? miniTileCount(size).count);
+  const me = `u:${useOrg().me.user.id}`;
+  const shown = speakerOrder([...members, ...joining], spokeAt, me).slice(0, count ?? miniTileCount(size).count);
   if (shown.length === 0) return null;
   const fit = fitTiles({ width: size.w - MINI_CHROME.w, height: size.h - MINI_CHROME.h }, shown.length, {
     ratio: 16 / 9,
@@ -86,7 +82,7 @@ function MiniBar() {
           <b title={place}>{place}</b>
           <span className="call-mini__time">
             {status === "connected" ? (
-              <CallClock since={startedAt} />
+              <CallTime channelId={channelId ?? ""} since={startedAt} />
             ) : status === "reconnecting" || status === "lost" ? (
               <CallDrop inline />
             ) : (
@@ -169,8 +165,10 @@ function savedBox(): MiniBox {
 function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
   const { t } = useTranslation();
   const back = useBackToCall();
-  const place = useConversationName()(useCallState((s) => s.channelId));
-  const people = useCallState((s) => s.members.length);
+  const channelId = useCallState((s) => s.channelId);
+  const place = useConversationName()(channelId);
+  const { members, joining } = useStageMembers(channelId ?? "");
+  const people = members.length + joining.length;
   const [box, setBox] = useState(savedBox);
   const [moving, setMoving] = useState(false);
   const gesture = useRef<{ kind: "move" | "size"; x: number; y: number; from: MiniBox; at: MiniBox } | null>(null);
@@ -360,7 +358,7 @@ function RingDialog() {
     <Dialog open onOpenChange={(o) => !o && calls.decline()} title={title} size="sm" bare>
       <div className="call-ring">
         <div
-          className="call-ring__face"
+          className="call-ring__face ac-ring-out"
           data-agent={agent || undefined}
           style={agent ? { background: `linear-gradient(${top}, ${bottom})` } : undefined}
         >
