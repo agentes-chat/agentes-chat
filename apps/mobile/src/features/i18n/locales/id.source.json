@@ -1909,6 +1909,9 @@
   "team.sectorBackup": {
     "value": "{{name}} stands in"
   },
+  "agentEdit.reports": {
+    "value": "Who reports to {{name}}: {{names}}."
+  },
   "agentEdit.missing": {
     "value": "This agent no longer exists."
   },
@@ -1926,9 +1929,6 @@
   },
   "agentEdit.discard": {
     "value": "Discard"
-  },
-  "agentEdit.keepEditing": {
-    "value": "Keep editing"
   },
   "newAgent.planHint": {
     "value": "Or connect your AI plan: {{name}} then thinks with it, without spending the key.",
@@ -2895,10 +2895,7 @@
     "value": "Add workspace"
   },
   "me.addWorkspaceCreate": {
-    "value": "Create a new workspace"
-  },
-  "me.addWorkspaceCreateSub": {
-    "value": "On agentes.chat"
+    "value": "New workspace on agentes.chat"
   },
   "me.workspacesHoldHint": {
     "value": "Hold to switch workspace"
@@ -2944,9 +2941,6 @@
   },
   "me.account.title": {
     "value": "Account"
-  },
-  "me.account.save": {
-    "value": "OK"
   },
   "me.account.changePhoto": {
     "value": "Change photo"
@@ -3595,6 +3589,9 @@
   "proposals.undoneByYou": {
     "value": "Undone by you"
   },
+  "wiki.noPages": {
+    "value": "No pages yet."
+  },
   "wiki.graph": {
     "value": "Connections"
   },
@@ -3660,9 +3657,6 @@
   },
   "wiki.discard": {
     "value": "Discard"
-  },
-  "wiki.keepWriting": {
-    "value": "Keep writing"
   },
   "wiki.conflictText": {
     "value": "The saved version is now v{{version}}. See the difference and choose which one stays."
@@ -5465,6 +5459,9 @@
   "humanCheck.blocked": {
     "value": "The check didn't load. Try another network."
   },
+  "invitePeople.noChannels": {
+    "value": "No channels yet."
+  },
   "invitePeople.optional": {
     "value": "Optional"
   },
@@ -5670,6 +5667,9 @@
   "notFound.home": {
     "value": "Go to chats"
   },
+  "settings.onWebsite": {
+    "value": "Opens the website"
+  },
   "settings.edit": {
     "value": "Edit workspace"
   },
@@ -5864,9 +5864,6 @@
   },
   "roles.tooMany": {
     "value": "This workspace already has 100 roles. Delete one to create another."
-  },
-  "roles.loadFailed": {
-    "value": "Couldn't load the roles. {{cause}}"
   },
   "roles.nobody": {
     "value": "Nobody"
@@ -6198,6 +6195,9 @@
   },
   "roles.mail.giveAnyway": {
     "value": "Give it anyway"
+  },
+  "vault.env.tapToSee": {
+    "value": "Tap a key to see its value."
   },
   "vault.newItem": {
     "value": "New item"
@@ -6571,14 +6571,8 @@
   "vault.access.everyoneIn": {
     "value": "Yes"
   },
-  "vault.access.everyoneOut": {
-    "value": "No"
-  },
   "vault.access.levelIn": {
     "value": "Has access"
-  },
-  "vault.access.levelOut": {
-    "value": "No access"
   },
   "vault.access.managersHelp": {
     "value": "People who manage the workspace's keys always see team items."
@@ -7740,6 +7734,9 @@
   },
   "live.doc.notHere": {
     "value": "This part is edited on the computer"
+  },
+  "aiHub.ownerSignsIn": {
+    "value": "{{name}} has to sign in again."
   },
   "aiHub.order": {
     "value": "Order of use"

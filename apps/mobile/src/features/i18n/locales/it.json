@@ -840,13 +840,13 @@
     "sectorBackup": "Sostituto: {{name}}"
   },
   "agentEdit": {
+    "reports": "Chi risponde a {{name}}: {{names}}.",
     "missing": "Questo agente non esiste più.",
     "saved": "Modifiche salvate",
     "adminsOnly": "Solo chi può modificare questo agente ne cambia ruolo e istruzioni. Il nome, solo gli admin.",
     "discardTitle": "Annullare le modifiche?",
     "discardText": "Quello che hai cambiato non è ancora stato salvato.",
-    "discard": "Annulla modifiche",
-    "keepEditing": "Continua a modificare"
+    "discard": "Annulla modifiche"
   },
   "newAgent": {
     "planHint": "Oppure collega il tuo piano di IA: così {{name}} pensa con quello, senza consumare la chiave.",
@@ -1267,8 +1267,7 @@
     "workspacesFoot": "Resti connesso a ciascuno e ricevi le notifiche di tutti.",
     "workspacesUnreachable": "Nessuna risposta ora",
     "addWorkspace": "Aggiungi workspace",
-    "addWorkspaceCreate": "Crea un nuovo workspace",
-    "addWorkspaceCreateSub": "Su agentes.chat",
+    "addWorkspaceCreate": "Nuovo spazio di lavoro su agentes.chat",
     "workspacesHoldHint": "Tieni premuto per cambiare spazio di lavoro",
     "addWorkspaceTeamShort": "Accedi a un server",
     "addWorkspaceTeamSubShort": "Indirizzo o codice QR del computer",
@@ -1287,7 +1286,6 @@
     },
     "account": {
       "title": "Account",
-      "save": "OK",
       "changePhoto": "Cambia foto",
       "fromLibrary": "Scegli dalla libreria",
       "fromCamera": "Scatta una foto",
@@ -1558,6 +1556,7 @@
     "undoneByYou": "Annullato da te"
   },
   "wiki": {
+    "noPages": "Ancora nessuna pagina.",
     "graph": "Collegamenti",
     "links_one": "{{count}} collegamento",
     "links_other": "{{count}} collegamenti",
@@ -1582,7 +1581,6 @@
     "discardTitle": "Uscire senza salvare?",
     "discardText": "Quello che hai scritto qui andrà perso.",
     "discard": "Scarta",
-    "keepWriting": "Continua a scrivere",
     "conflictText": "La versione salvata ora è la v{{version}}. Guarda la differenza e scegli quale resta.",
     "conflictDiff": "Differenza: salvata → tua",
     "createAndWrite": "Crea e scrivi",
@@ -2341,6 +2339,7 @@
     "blocked": "La verifica non si è caricata. Prova un'altra rete."
   },
   "invitePeople": {
+    "noChannels": "Ancora nessun canale.",
     "optional": "Facoltativo",
     "ok": "OK",
     "noteHelp": "Compare nell'email con il tuo nome. Fino a {{max}} caratteri.",
@@ -2433,6 +2432,7 @@
     "home": "Vai alle chat"
   },
   "settings": {
+    "onWebsite": "Apre il sito",
     "edit": "Modifica spazio di lavoro",
     "group": {
       "org": "Spazio di lavoro",
@@ -2511,7 +2511,6 @@
     "orderChanged": "L'elenco dei ruoli è cambiato mentre lo spostavi. Ricarica e riprova.",
     "none": "Ancora nessun ruolo. Creane uno per dare di più ad alcune persone.",
     "tooMany": "Questo spazio di lavoro ha già 100 ruoli. Eliminane uno per crearne un altro.",
-    "loadFailed": "Non è stato possibile caricare i ruoli. {{cause}}",
     "nobody": "Nessuno",
     "reach": {
       "permissions_one": "{{count}} permesso",
@@ -2653,6 +2652,9 @@
     }
   },
   "vault": {
+    "env": {
+      "tapToSee": "Tocca una chiave per vederne il valore."
+    },
     "newItem": "Nuovo elemento",
     "search": "Cerca nel Vault",
     "missing": "Mancante",
@@ -2808,9 +2810,7 @@
       "everyone": "Tutti nello spazio di lavoro",
       "everyoneText": "Chiunque qui lo vede, e gli agenti lo usano per quella persona.",
       "everyoneIn": "Sì",
-      "everyoneOut": "No",
       "levelIn": "Ha accesso",
-      "levelOut": "Nessun accesso",
       "managersHelp": "Chi gestisce le chiavi dello spazio di lavoro vede sempre gli elementi del team.",
       "managersOnly": "Solo chi gestisce le chiavi",
       "inRole": "persone con {{role}}",
@@ -3339,6 +3339,7 @@
     }
   },
   "aiHub": {
+    "ownerSignsIn": "{{name}} deve accedere di nuovo.",
     "order": "Ordine di utilizzo",
     "orderSub": "Al limite, gli agenti passano all'account successivo.",
     "skipped": "saltato",

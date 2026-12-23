@@ -840,13 +840,13 @@
     "sectorBackup": "{{name}} supplée"
   },
   "agentEdit": {
+    "reports": "Qui rend compte à {{name}} : {{names}}.",
     "missing": "Cet agent n'existe plus.",
     "saved": "Modifications enregistrées",
     "adminsOnly": "Seules les personnes qui peuvent modifier cet agent changent son rôle et ses instructions. Son nom, seuls les admins.",
     "discardTitle": "Abandonner vos modifications ?",
     "discardText": "Vos modifications ne sont pas encore enregistrées.",
-    "discard": "Abandonner",
-    "keepEditing": "Continuer à modifier"
+    "discard": "Abandonner"
   },
   "newAgent": {
     "planHint": "Ou connectez votre abonnement IA : {{name}} s'en servira pour réfléchir, sans utiliser la clé.",
@@ -1267,8 +1267,7 @@
     "workspacesFoot": "Vous restez connecté à chacun et recevez les notifications de tous.",
     "workspacesUnreachable": "Pas de réponse pour l’instant",
     "addWorkspace": "Ajouter un workspace",
-    "addWorkspaceCreate": "Créer un nouveau workspace",
-    "addWorkspaceCreateSub": "Sur agentes.chat",
+    "addWorkspaceCreate": "Nouvel espace de travail sur agentes.chat",
     "workspacesHoldHint": "Maintenez pour changer d'espace de travail",
     "addWorkspaceTeamShort": "Se connecter à un serveur",
     "addWorkspaceTeamSubShort": "Adresse ou QR code de l'ordinateur",
@@ -1287,7 +1286,6 @@
     },
     "account": {
       "title": "Compte",
-      "save": "OK",
       "changePhoto": "Changer la photo",
       "fromLibrary": "Choisir dans la photothèque",
       "fromCamera": "Prendre une photo",
@@ -1558,6 +1556,7 @@
     "undoneByYou": "Annulé par vous"
   },
   "wiki": {
+    "noPages": "Aucune page pour l'instant.",
     "graph": "Connexions",
     "links_one": "{{count}} lien",
     "links_other": "{{count}} liens",
@@ -1582,7 +1581,6 @@
     "discardTitle": "Partir sans enregistrer ?",
     "discardText": "Ce que vous avez écrit ici sera perdu.",
     "discard": "Abandonner",
-    "keepWriting": "Continuer à écrire",
     "conflictText": "La version enregistrée est maintenant la v{{version}}. Voyez la différence et choisissez celle qui reste.",
     "conflictDiff": "Différence : enregistrée → la vôtre",
     "createAndWrite": "Créer et écrire",
@@ -2341,6 +2339,7 @@
     "blocked": "La vérification ne s'est pas chargée. Essayez un autre réseau."
   },
   "invitePeople": {
+    "noChannels": "Aucun canal pour l'instant.",
     "optional": "Facultatif",
     "ok": "OK",
     "noteHelp": "Il apparaît dans l'e-mail avec votre nom. Jusqu'à {{max}} caractères.",
@@ -2433,6 +2432,7 @@
     "home": "Aller aux discussions"
   },
   "settings": {
+    "onWebsite": "Ouvre le site",
     "edit": "Modifier l'espace de travail",
     "group": {
       "org": "Espace de travail",
@@ -2511,7 +2511,6 @@
     "orderChanged": "La liste des rôles a changé pendant que vous la déplaciez. Rechargez et réessayez.",
     "none": "Pas encore de rôle. Créez-en un pour donner plus à certaines personnes.",
     "tooMany": "Cet espace de travail a déjà 100 rôles. Supprimez-en un pour en créer un autre.",
-    "loadFailed": "Impossible de charger les rôles. {{cause}}",
     "nobody": "Personne",
     "reach": {
       "permissions_one": "{{count}} permission",
@@ -2653,6 +2652,9 @@
     }
   },
   "vault": {
+    "env": {
+      "tapToSee": "Touchez une clé pour voir sa valeur."
+    },
     "newItem": "Nouvel élément",
     "search": "Chercher dans le Vault",
     "missing": "Introuvable",
@@ -2808,9 +2810,7 @@
       "everyone": "Tout l'espace de travail",
       "everyoneText": "Toute personne d'ici le voit, et les agents l'utilisent pour elle.",
       "everyoneIn": "Oui",
-      "everyoneOut": "Non",
       "levelIn": "A accès",
-      "levelOut": "Aucun accès",
       "managersHelp": "Les personnes qui gèrent les clés de l'espace de travail voient toujours les éléments de l'équipe.",
       "managersOnly": "Seulement qui gère les clés",
       "inRole": "les personnes du rôle {{role}}",
@@ -3339,6 +3339,7 @@
     }
   },
   "aiHub": {
+    "ownerSignsIn": "{{name}} doit se reconnecter.",
     "order": "Ordre d'utilisation",
     "orderSub": "À la limite, les agents passent au compte suivant.",
     "skipped": "ignoré",

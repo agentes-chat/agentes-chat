@@ -900,6 +900,7 @@ export const featureKeysEn = {
     sectorBackup: "{{name}} stands in",
   },
   agentEdit: {
+    reports: "Who reports to {{name}}: {{names}}.",
     missing: "This agent no longer exists.",
     saved: "Changes saved",
     /** Under the instructions, for who can't edit them: neither its owner, who manages it, nor its "Who can edit". */
@@ -1312,8 +1313,7 @@ export const featureKeysEn = {
     /** A server in Workspaces that didn't answer. */
     workspacesUnreachable: "No answer right now",
     addWorkspace: "Add workspace",
-    addWorkspaceCreate: "Create a new workspace",
-    addWorkspaceCreateSub: "On agentes.chat",
+    addWorkspaceCreate: "New workspace on agentes.chat",
     /** The sheet from holding the workspace's mark in the bar, and its shorter words (ADR 0154). */
     workspacesHoldHint: "Hold to switch workspace",
     addWorkspaceTeamShort: "Sign in to a server",
@@ -1624,6 +1624,7 @@ export const featureKeysEn = {
     undoneByYou: "Undone by you",
   },
   wiki: {
+    noPages: "No pages yet.",
     /** The wiki's links as a sky: a page's section over its neighbours. */
     graph: "Connections",
     /** Under a page's title in the graph: how many links touch it. */
@@ -2603,6 +2604,7 @@ export const featureKeysEn = {
     home: "Go to chats",
   },
   settings: {
+    onWebsite: "Opens the website",
     edit: "Edit workspace",
     /** The page's four groups. */
     group: {
@@ -2707,7 +2709,6 @@ export const featureKeysEn = {
     orderChanged: "The roles changed while you were moving them. Reload and try again.",
     none: "No roles yet. Create one to give some people more.",
     tooMany: "This workspace already has 100 roles. Delete one to create another.",
-    loadFailed: "Couldn't load the roles. {{cause}}",
     /** A role nobody holds yet, at the start of its glance line. */
     nobody: "Nobody",
     /** What a role adds to what Everyone can, under its name: "+3 permissions · +2 channels · +1 agent". */
@@ -2860,6 +2861,7 @@ export const featureKeysEn = {
     },
   },
   vault: {
+    env: { tapToSee: "Tap a key to see its value." },
     newItem: "New item",
     search: "Search the Vault",
     missing: "Missing",
@@ -3559,6 +3561,7 @@ export const featureKeysEn = {
   },
   /** "Contas de IA" (ADR 0059, ADR 0041 §6): every AI account of the workspace, its permissions, the order of use. */
   aiHub: {
+    ownerSignsIn: "{{name}} has to sign in again.",
     /** The header's button to the order of use, and that screen's title. */
     order: "Order of use",
     orderSub: "At a limit, agents go on with the next account.",

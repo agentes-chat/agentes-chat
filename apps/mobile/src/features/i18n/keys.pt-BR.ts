@@ -858,6 +858,7 @@ export const featureKeysPtBR = {
     sectorBackup: "{{name}} substitui",
   },
   agentEdit: {
+    reports: "Quem responde a {{name}}: {{names}}.",
     missing: "Este agente não existe mais.",
     saved: "Alterações salvas",
     adminsOnly: "Só quem pode editar este agente muda a função e as instruções. O nome, só admins.",
@@ -1252,8 +1253,7 @@ export const featureKeysPtBR = {
     workspacesFoot: "Você continua conectado em cada um e recebe os avisos de todos.",
     workspacesUnreachable: "Sem resposta agora",
     addWorkspace: "Adicionar workspace",
-    addWorkspaceCreate: "Criar um workspace novo",
-    addWorkspaceCreateSub: "No agentes.chat",
+    addWorkspaceCreate: "Novo workspace no agentes.chat",
     /** The sheet from holding the workspace's mark in the bar, and its shorter words (ADR 0154). */
     workspacesHoldHint: "Segure para trocar de workspace",
     addWorkspaceTeamShort: "Entrar em um servidor",
@@ -1534,6 +1534,7 @@ export const featureKeysPtBR = {
     undoneByYou: "Desfeito por você",
   },
   wiki: {
+    noPages: "Nenhuma página ainda.",
     graph: "Conexões",
     links_one: "{{count}} conexão",
     links_other: "{{count}} conexões",
@@ -2447,6 +2448,7 @@ export const featureKeysPtBR = {
     home: "Ir para as conversas",
   },
   settings: {
+    onWebsite: "Abre o site",
     edit: "Editar workspace",
     group: {
       org: "Workspace",
@@ -2530,7 +2532,6 @@ export const featureKeysPtBR = {
     orderChanged: "A lista de cargos mudou enquanto você mexia. Recarregue e tente de novo.",
     none: "Nenhum cargo ainda. Crie um para dar mais a algumas pessoas.",
     tooMany: "Este workspace já tem 100 cargos. Apague um para criar outro.",
-    loadFailed: "Não consegui carregar os cargos. {{cause}}",
     nobody: "Ninguém",
     reach: {
       permissions_one: "{{count}} permissão",
@@ -2666,6 +2667,7 @@ export const featureKeysPtBR = {
     },
   },
   vault: {
+    env: { tapToSee: "Toque em uma chave para ver o valor." },
     newItem: "Novo item",
     search: "Buscar no Cofre",
     missing: "Sumiu",
@@ -3347,6 +3349,7 @@ export const featureKeysPtBR = {
     },
   },
   aiHub: {
+    ownerSignsIn: "{{name}} precisa entrar de novo.",
     order: "Ordem de uso",
     orderSub: "No limite, os agentes passam para a próxima conta.",
     skipped: "pulada",

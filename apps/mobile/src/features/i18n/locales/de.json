@@ -813,13 +813,13 @@
     "sectorBackup": "{{name}} vertritt"
   },
   "agentEdit": {
+    "reports": "Wer an {{name}} berichtet: {{names}}.",
     "missing": "Diesen Agenten gibt es nicht mehr.",
     "saved": "Änderungen gespeichert",
     "adminsOnly": "Nur wer diesen Agenten bearbeiten darf, ändert Rolle und Anweisungen. Den Namen nur Admins.",
     "discardTitle": "Änderungen verwerfen?",
     "discardText": "Deine Änderungen sind noch nicht gespeichert.",
-    "discard": "Verwerfen",
-    "keepEditing": "Weiter bearbeiten"
+    "discard": "Verwerfen"
   },
   "newAgent": {
     "planHint": "Oder verbinde dein KI-Abo: Dann denkt {{name}} damit, ohne den Schlüssel zu belasten.",
@@ -1183,8 +1183,7 @@
     "workspacesFoot": "Du bleibst in jedem angemeldet und bekommst die Benachrichtigungen von allen.",
     "workspacesUnreachable": "Gerade keine Antwort",
     "addWorkspace": "Workspace hinzufügen",
-    "addWorkspaceCreate": "Neuen Workspace erstellen",
-    "addWorkspaceCreateSub": "Auf agentes.chat",
+    "addWorkspaceCreate": "Neuer Workspace auf agentes.chat",
     "workspacesHoldHint": "Gedrückt halten, um den Workspace zu wechseln",
     "addWorkspaceTeamShort": "Bei einem Server anmelden",
     "addWorkspaceTeamSubShort": "Adresse oder QR-Code des Computers",
@@ -1203,7 +1202,6 @@
     },
     "account": {
       "title": "Konto",
-      "save": "Fertig",
       "changePhoto": "Foto ändern",
       "fromLibrary": "Aus der Mediathek wählen",
       "fromCamera": "Foto aufnehmen",
@@ -1468,6 +1466,7 @@
     "undoneByYou": "Von dir rückgängig gemacht"
   },
   "wiki": {
+    "noPages": "Noch keine Seiten.",
     "graph": "Verknüpfungen",
     "links_one": "{{count}} Verknüpfung",
     "links_other": "{{count}} Verknüpfungen",
@@ -1490,7 +1489,6 @@
     "discardTitle": "Ohne Speichern verlassen?",
     "discardText": "Was du hier geschrieben hast, geht verloren.",
     "discard": "Verwerfen",
-    "keepWriting": "Weiter schreiben",
     "conflictText": "Die gespeicherte Version ist jetzt v{{version}}. Sieh dir den Unterschied an und wähle, welche bleibt.",
     "conflictDiff": "Unterschied: gespeichert → deine",
     "createAndWrite": "Erstellen und schreiben",
@@ -2235,6 +2233,7 @@
     "blocked": "Die Prüfung wurde nicht geladen. Versuch ein anderes Netzwerk."
   },
   "invitePeople": {
+    "noChannels": "Noch keine Kanäle.",
     "optional": "Optional",
     "ok": "Fertig",
     "noteHelp": "Erscheint in der E-Mail mit deinem Namen. Bis zu {{max}} Zeichen.",
@@ -2324,6 +2323,7 @@
     "home": "Zu den Chats"
   },
   "settings": {
+    "onWebsite": "Öffnet die Website",
     "edit": "Workspace bearbeiten",
     "group": {
       "org": "Workspace",
@@ -2401,7 +2401,6 @@
     "orderChanged": "Die Rollen haben sich geändert, während du sie verschoben hast. Lade neu und versuch es noch einmal.",
     "none": "Noch keine Rollen. Erstelle eine, um manchen Personen mehr zu geben.",
     "tooMany": "Dieser Workspace hat schon 100 Rollen. Lösche eine, um eine neue zu erstellen.",
-    "loadFailed": "Die Rollen konnten nicht geladen werden. {{cause}}",
     "nobody": "Niemand",
     "reach": {
       "permissions_one": "{{count}} Berechtigung",
@@ -2537,6 +2536,9 @@
     }
   },
   "vault": {
+    "env": {
+      "tapToSee": "Tippe auf einen Schlüssel, um seinen Wert zu sehen."
+    },
     "newItem": "Neuer Eintrag",
     "search": "Im Vault suchen",
     "missing": "Fehlt",
@@ -2692,9 +2694,7 @@
       "everyone": "Alle im Workspace",
       "everyoneText": "Alle hier sehen es, und Agenten verwenden es für sie.",
       "everyoneIn": "Ja",
-      "everyoneOut": "Nein",
       "levelIn": "Hat Zugriff",
-      "levelOut": "Kein Zugriff",
       "managersHelp": "Wer die Schlüssel des Workspace verwaltet, sieht die Team-Einträge immer.",
       "managersOnly": "Nur wer Schlüssel verwaltet",
       "inRole": "Personen mit {{role}}",
@@ -3209,6 +3209,7 @@
     }
   },
   "aiHub": {
+    "ownerSignsIn": "{{name}} muss sich erneut anmelden.",
     "order": "Nutzungsreihenfolge",
     "orderSub": "Am Limit machen die Agenten mit dem nächsten Konto weiter.",
     "skipped": "übersprungen",
