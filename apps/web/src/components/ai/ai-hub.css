@@ -80,7 +80,7 @@
   padding-left: var(--space-4);
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   /* An order's row: its place, then the name, its plan and owner, and its state, each on a line. */
   .ac-dialog.aa-order .plan-row--placed > .plan-row__head {
     grid-template-columns: calc(var(--control-h-sm) + var(--space-3)) minmax(0, 1fr);

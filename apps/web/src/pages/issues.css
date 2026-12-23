@@ -632,7 +632,7 @@ html:not([data-pointer]) .issue-list__row:focus-visible {
  * tasks hold; the title takes the room left over, never under its least. With less room than that, the table scrolls
  * sideways.
  */
-@media (min-width: 721px) {
+@media (min-width: 761px) {
   /* The table scrolls in this box both ways, so its column names can stay at the top (a box that scrolls sideways
      only would hold them still against itself, not against the page). Where the page scrolls instead (a short or a
      narrow window) it is shorter than the window by the page's foot room (96) and the frame around the work area, so
@@ -1689,7 +1689,7 @@ html:not([data-pointer]) .issue-ask__other:focus-visible {
 }
 
 /* ── Responsive ─────────────────────────────────────────────────────────── */
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .issues-board {
     --cw: 78vw;
   }

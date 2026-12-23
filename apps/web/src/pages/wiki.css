@@ -1749,7 +1749,7 @@ html:not([data-pointer]) .wiki-graph__node:focus-visible {
     padding-inline: var(--ghost-plate);
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .wiki-history {
     grid-template-columns: minmax(0, 1fr);
   }

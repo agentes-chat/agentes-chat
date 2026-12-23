@@ -486,7 +486,7 @@ html:not([data-pointer]) .onbx__back:focus-visible {
 /* On a phone the agent and the person stand in the sky's middle, the bubble rising from the agent towards its right
    edge: it takes the room from there to that edge (half the screen and a little, the pair being centred), never past
    the sky. */
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .onbw__say.onb-photo__say {
     max-width: min(240px, calc(50vw + 8px));
   }
@@ -628,7 +628,7 @@ html:not([data-pointer]) .onbx__back:focus-visible {
 }
 
 /* ---------- a phone: the same box at full width, 16px from the edges ---------- */
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .onbw__top {
     height: calc(52px + env(safe-area-inset-top, 0px));
     padding: env(safe-area-inset-top, 0px) 16px 0;

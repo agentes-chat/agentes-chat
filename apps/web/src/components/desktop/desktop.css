@@ -89,7 +89,7 @@
  * stay one line, cut short only in a window too small for them. It is as tall as that room, a tablet's 40 px too, its
  * words on its middle where no Keyboard button leads them (watching), as they are on the button's.
  */
-@media (min-width: 721px) {
+@media (min-width: 761px) {
   .cmp-dialog .dsk-line {
     min-height: var(--cmp-line);
   }
@@ -145,7 +145,7 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .dsk-egress {
     display: none;
   }

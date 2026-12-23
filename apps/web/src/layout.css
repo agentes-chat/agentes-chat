@@ -3247,7 +3247,7 @@ html:not([data-pointer]) .table-card__more:focus-visible {
     transform: none;
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .drive {
     padding-left: 16px;
     padding-right: 16px;
@@ -5998,7 +5998,7 @@ html:not([data-pointer]) .photo-drop:focus-visible {
     transition: none;
   }
 }
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .avatar-ask {
     grid-template-columns: 1fr;
   }
@@ -6182,7 +6182,7 @@ html:not([data-pointer]) .avatar-builder__swatch:focus-visible {
     transition: none;
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .avatar-builder {
     grid-template-columns: 1fr;
     height: auto;
@@ -12420,7 +12420,7 @@ html:not([data-pointer]) .sidebar__find:focus-visible {
 }
 /* No room beside the name on a phone: the arrows stay on its line, the choices go under it at the row's whole width,
    from under the icon too, so a third choice keeps its words on one line. */
-@media (max-width: 680px) {
+@media (max-width: 640px) {
   .sidebar-setup {
     grid-template-columns: auto 1fr auto;
     row-gap: 8px;

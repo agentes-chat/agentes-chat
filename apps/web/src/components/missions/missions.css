@@ -1337,7 +1337,7 @@ html:not([data-pointer]) .mi-quiet:focus-visible {
   border-top: 1px solid var(--line);
 }
 
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   /* Narrow: the chip and menu go under the title, at the row's start, spread across it. */
   .mi-head__r {
     justify-self: stretch;
@@ -1468,7 +1468,7 @@ html:not([data-pointer]) .mi-quiet:focus-visible {
   margin-top: 12px;
   padding-left: 44px;
 }
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .mi-linkcard__foot {
     padding-left: 0;
   }

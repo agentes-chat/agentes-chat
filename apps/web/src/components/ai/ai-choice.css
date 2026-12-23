@@ -161,7 +161,7 @@
   margin-left: var(--space-1);
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   /* One line on a phone too: the name and the room; the plan and owner are the tooltip's. */
   .aa-opt > .aa-meta {
     min-width: 0;

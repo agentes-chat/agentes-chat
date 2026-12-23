@@ -826,7 +826,7 @@ html:not([data-pointer]) .routine-row__title:focus-visible {
     display: none;
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .routine-row {
     grid-template-columns: 36px minmax(0, 1fr) auto auto;
     gap: 10px 12px;
@@ -843,7 +843,7 @@ html:not([data-pointer]) .routine-row__title:focus-visible {
 /* On a narrow phone the face stands on its name's line, centred on it, and no column is the face's: when it runs and
    the runs take the row's width under them, the switch and the ⋯ on the row's other edge, where they are on a wide
    screen. */
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .routine-row {
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     row-gap: var(--space-1);

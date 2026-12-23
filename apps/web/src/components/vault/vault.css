@@ -275,7 +275,7 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
 .vlt-contact > .vlt-wide {
   grid-column: 1 / -1;
 }
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .vlt-contact {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -382,7 +382,7 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
 .vlt-aside > :where(p, ul, ol) {
   margin-block: 0;
 }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .vlt-aside {
     max-width: none;
   }

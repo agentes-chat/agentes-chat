@@ -978,7 +978,7 @@ html:not([data-pointer]) .brw-kc:focus-visible {
   outline-offset: 2px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .brw-ac__body--split {
     grid-template-columns: minmax(0, 1fr);
   }

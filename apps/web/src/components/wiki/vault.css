@@ -301,7 +301,7 @@ html:not([data-pointer]) .vault-drop__area:focus-visible {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .vault-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

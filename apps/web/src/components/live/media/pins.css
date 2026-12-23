@@ -144,7 +144,7 @@ html:not([data-pointer]) .mf-pin:focus-visible {
 }
 
 /* A pin's words come on hover: a narrow screen (a finger, no hover) opens the conversation instead. */
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .mf-peek {
     display: none;
   }

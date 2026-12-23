@@ -81,7 +81,7 @@ html:not([data-pointer]) .audit-row:focus-visible {
   color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .audit-row {
     grid-template-columns: 32px minmax(0, 1fr) 44px;
   }

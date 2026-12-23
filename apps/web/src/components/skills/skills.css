@@ -355,7 +355,7 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
 .sk-install-one [role="tablist"] {
   display: none;
 }
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .sk-teach__pair {
     grid-template-columns: minmax(0, 1fr);
   }

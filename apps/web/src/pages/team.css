@@ -366,7 +366,7 @@
   color: var(--ink);
   text-decoration: none;
 }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .team-lodi-chip {
     position: static;
   }
@@ -573,7 +573,7 @@
 .team-map__reports-to {
   display: none;
 }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .team-map__lines path[data-kind="line"] {
     display: none;
   }
@@ -790,7 +790,7 @@
   gap: 4px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .team-sectors__grid {
     grid-template-columns: 1fr;
   }

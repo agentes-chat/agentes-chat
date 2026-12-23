@@ -536,7 +536,7 @@ html:not([data-pointer]) .ap-link:focus-visible {
 }
 
 /* ── Responsive ─────────────────────────────────────────────────────────── */
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .ap-card {
     grid-template-columns: 36px minmax(0, 1fr);
     gap: 4px 10px;

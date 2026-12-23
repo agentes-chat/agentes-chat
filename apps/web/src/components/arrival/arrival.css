@@ -1039,7 +1039,7 @@ html:not([data-pointer]) .arrival-have__link:focus-visible {
   opacity: 1;
 }
 /* A phone: two faces, so the computer and the hello keep their room. */
-@media (max-width: 520px) {
+@media (max-width: 640px) {
   .paid-scene .team-scene__agent:nth-child(3) {
     display: none;
   }
@@ -1142,7 +1142,7 @@ html:not([data-pointer]) .arrival-have__link:focus-visible {
   align-self: flex-start;
   margin-top: var(--space-2);
 }
-@media (max-width: 520px) {
+@media (max-width: 640px) {
   .paid-card {
     bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-4));
   }

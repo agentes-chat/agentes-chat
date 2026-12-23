@@ -1102,7 +1102,7 @@ a.dv-chiplink:hover {
 /* ---------- Narrow screens: no picture owns a column of three lines -------------------------
    The chooser's line, a connected device's facts and the page header's chips drop under the picture at the full
    width; what stays beside it (a title, a name) centres on it. */
-@media (width <= 480px) {
+@media (width <= 640px) {
   .ac-faceline:has(> .dv-connected__text) {
     flex-wrap: wrap;
   }
@@ -1202,7 +1202,7 @@ html:not([data-pointer]) .dv-screen:focus-visible {
 .dv-screen__keys {
   justify-content: center;
 }
-@media (width <= 480px) {
+@media (width <= 640px) {
   .dv-screen {
     padding: var(--space-3);
   }

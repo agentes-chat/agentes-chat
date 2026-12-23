@@ -276,7 +276,7 @@ html:not([data-pointer]) .onb__logo:focus-visible {
   height: 100%;
 }
 /* A phone's width: the drawing a step smaller. */
-@media (max-width: 520px) {
+@media (max-width: 640px) {
   .onb-scene {
     height: 128px;
   }

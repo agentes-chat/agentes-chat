@@ -350,7 +350,7 @@ html:not([data-pointer]) .plan-row__place--grip:focus-visible {
 }
 /* A phone: the mark, the name and the chevron on one line, then the plan and whose it is, the meter and the limit's
    line, each at the row's width from the mark's edge. The mark never keeps a column beside them. */
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .plan-row__head {
     grid-template-columns: auto minmax(0, 1fr) auto;
     row-gap: var(--space-2);
@@ -501,7 +501,7 @@ html:not([data-pointer]) .plan-row__place--grip:focus-visible {
   text-decoration: underline;
 }
 /* A narrow row: the tokens go under the name, so the name keeps its words whole beside its share. */
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .plan-group {
     grid-template-columns: 20px minmax(0, 1fr) auto;
   }
@@ -641,7 +641,7 @@ html:not([data-pointer]) .plan-row__place--grip:focus-visible {
 
 /* A phone: the face, the name and the share on one line, the bar and the money under them as wide as the row, the
    money left-aligned (a column of their own squeezed the bar to a sliver and the money into several lines). */
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .plan-api,
   .plan-api[data-money] {
     grid-template-columns: 28px minmax(0, 1fr) auto;
