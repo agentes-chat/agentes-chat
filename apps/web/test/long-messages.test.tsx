@@ -388,6 +388,23 @@ describe("a block taller than its card", () => {
     });
   };
 
+  test("an agent's page that never starts says so, with a button that asks for it again", async () => {
+    const unwatch = onScreen("div:has(> .live-block__view)");
+    const later = globalThis.setTimeout;
+    // The page is given seconds to start, twice.
+    globalThis.setTimeout = ((fn: () => void, ms = 0) => later(fn, ms >= 4000 ? 0 : ms)) as typeof setTimeout;
+    try {
+      await withPage();
+      await act(async () => fireEvent.click(within(row("b1")).getByRole("button", { name: "Abrir bloco" })));
+      await settle(6);
+      expect(within(row("b1")).getByText("Esta parte não abriu")).toBeTruthy();
+      expect(within(row("b1")).getByRole("button", { name: "Pedir de novo" })).toBeTruthy();
+    } finally {
+      globalThis.setTimeout = later;
+      unwatch();
+    }
+  });
+
   test.each([
     ["a conversation longer than the window", 2100],
     ["one that still fits it", 500],
