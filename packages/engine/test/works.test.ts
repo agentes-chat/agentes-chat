@@ -1,7 +1,8 @@
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
 import { channelTopic } from "@agenteschat/adapters";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, schema, sql, tracingLogger } from "@agenteschat/db";
 import { type ModelRequest, systemText } from "@agenteschat/providers";
+import type { PGlite } from "@electric-sql/pglite";
 import {
   type AgentRun,
   addChannelMember,
@@ -14,7 +15,6 @@ import {
   createAgent,
   createChannel,
   createIssue,
-  createJobHandlers,
   drainOutbox,
   endWork,
   insertMessage,
@@ -680,6 +680,29 @@ test("lastExchange: the run's own lines and the people's messages it read, never
   expect(await lastExchange(f.db, run, new Date(Date.now() + 60_000))).toBeNull();
 });
 
+test("lastExchange looks each message it read up by its id, never through every message", async () => {
+  f = await setup();
+  const run = await working("@dev gera o vídeo");
+  const logger = tracingLogger as unknown as { logQuery: (query: string, params: unknown[]) => void };
+  const log = logger.logQuery;
+  let asked = { query: "", params: [] as unknown[] };
+  logger.logQuery = (query, params) => {
+    asked = { query, params };
+    log.call(logger, query, params);
+  };
+  try {
+    await lastExchange(f.db, run, new Date());
+  } finally {
+    logger.logQuery = log;
+  }
+  expect(asked.query).toContain("steeredMessageIds");
+  await f.db.execute(sql`set enable_seqscan = off`);
+  const { rows } = await (f.db as unknown as { $client: PGlite }).$client.query(`explain ${asked.query}`, asked.params);
+  await f.db.execute(sql`reset enable_seqscan`);
+  // No index lists messages by workspace or author: a plan that doesn't go by id reads whole partitions.
+  expect(JSON.stringify(rows)).not.toContain("Seq Scan on messages");
+});
+
 test("the promise: a nudge when no update came, then exactly one update of the server's; a racing update wins", async () => {
   f = await setup();
   await f.db.update(schema.users).set({ locale: "es" }).where(eq(schema.users.id, f.owner.id));
@@ -1283,41 +1306,6 @@ test("the agent's status: one work, two, three, and one that waits", async () =>
     .set({ status: "waiting_approval" })
     .where(eq(schema.agentRuns.id, r?.id ?? ""));
   expect((await status())?.status).toMatchObject({ kind: "work", wait: "approval", subject: "Migrar a cobrança" });
-});
-
-test("Continuar on a work stopped at its step limit carries the same work", async () => {
-  f = await setup({
-    workTools: true,
-    reply: (_req, call) =>
-      call === 1
-        ? {
-            chunks: [],
-            toolUses: [{ name: WORK_IN_BACKGROUND_TOOL, input: { title: "Migrar", say: "Vou cuidar disso." } }],
-          }
-        : {
-            chunks: ["ainda"],
-            toolUses: [{ name: POST_UPDATE_TOOL, input: { text: `passo ${call}`, important: true } }],
-          },
-  });
-  await ask("@dev migra");
-  await drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, maxToolTurns: 4 }));
-  const [stopped] = await runs();
-  const [work] = await works();
-  expect(stopped?.workId).toBe(work?.id as string);
-  // Out of steps isn't done: its line says it didn't finish and why, and the report (with Continuar) is home.
-  expect(work?.status).toBe("failed");
-  expect((await workView(f.db, f.org.id, work?.id ?? ""))?.errorCode).toBe("run.too_many_tool_calls");
-  const report = (await messages()).find((m) => m.id === work?.resultMessageId);
-  expect(report?.threadId).toBeNull();
-  expect(report?.meta.workEnd).toMatchObject({ id: work?.id, status: "failed", errorCode: "run.too_many_tool_calls" });
-  expect(report?.meta.stepLimit).toBeDefined();
-  expect((await messages()).some((m) => m.meta.workEnd && m.id !== report?.id)).toBe(false);
-  const { runId } = await continueRun(deps(), f.owner.id, f.org.id, stopped?.id ?? "");
-  const [next] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, runId));
-  expect(next?.workId).toBe(work?.id as string);
-  expect(next?.threadRootId).toBe(report?.id as string);
-  expect(next?.replyInThread).toBe(false);
-  expect((await workView(f.db, f.org.id, work?.id ?? ""))?.status).toBe("live");
 });
 
 test("Continuar on a work its AI provider cut off goes on from its end, once; other failures don't", async () => {

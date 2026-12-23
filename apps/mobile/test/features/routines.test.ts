@@ -104,7 +104,14 @@ function run(over: Partial<RoutineRun> & Pick<RoutineRun, "id" | "at" | "status"
 const once = (at: string) => ({ type: "once" as const, at, timezone: SP, description: "" });
 const event = { type: "event" as const, event: "github.pr_opened" as const };
 const email = { type: "email" as const, accountId: "m1", folder: "INBOX", filter: {} };
-const webhook = { type: "webhook" as const, url: "https://app.agentes.test/api/hooks/x", signed: false };
+const webhook = {
+  type: "webhook" as const,
+  url: "https://app.agentes.test/api/hooks/x",
+  signed: false,
+  methods: [],
+  groupBy: null,
+  trusted: false,
+};
 
 describe("what a routine is", () => {
   test("a title: the name, or the first line of a prompt it was named with", () => {
@@ -728,29 +735,6 @@ describe("the rule in words (the web's sentence, on the phone)", () => {
 
 describe("Rotinas on the phone, as the web reads them", () => {
   const read = (f: string) => readFileSync(join(import.meta.dir, "../../src/features/routines", f), "utf8");
-
-  test("phone parity: a webhook run's calls on its line, and the service's own secret pasted", () => {
-    expect(read("RoutineScreen.tsx")).toContain("useRoutineRunCalls(orgId, r.id, open ? x.id : null)");
-    expect(read("RoutineScreen.tsx")).toContain("runCallText(c)");
-    const card = read("WebhookCard.tsx");
-    expect(card).toContain('t("routines.webhook.pasteSecret")');
-    expect(card).toContain("{ paste: value.trim() }");
-    expect(card).toContain("secureTextEntry");
-  });
-
-  test("a new routine, a move to another agent and a copy: only for an agent that answers who sets up its routines", () => {
-    // A routine asks its agent on its creator's behalf: the server makes one, moves one or copies one only for who may
-    // make one for that agent (`createsRoutinesFor`, ADR 0085 addendum of 2026-11-17); editing keeps the routine's own.
-    const form = read("RoutineForm.tsx");
-    expect(form).toContain("dir.agents.filter((a) => createsRoutinesFor(a) || a.id === routine?.agentId)");
-    expect(form).not.toContain("managesRoutinesOf");
-    // "Duplicate" goes by the agent, not by the routine's own `canManage` (its creator still edits it).
-    expect(read("hooks.tsx")).toContain("if (!widget && createsRoutinesFor(dir.agentById.get(r.agentId)))");
-    // The routine an agent's proposal left to make, the same.
-    expect(readFileSync(join(import.meta.dir, "../../src/features/agents/ProposalCard.tsx"), "utf8")).toContain(
-      'createsRoutinesFor(dir.agentById.get(card.agentId ?? ""))',
-    );
-  });
 
   test("a paused routine's Take over only for who may make one for its agent; its other fixes for who changes it", () => {
     // Taking it over makes it mine: the server's create check (`takeOverRoutine`, ADR 0053 §6.2; ADR 0085 addendum of

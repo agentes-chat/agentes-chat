@@ -64,7 +64,7 @@ describe("an agent's look", () => {
     for (let i = 0; i < 50; i++) {
       const next = shuffleLook(now, rand);
       expect(sameLook(next, now)).toBe(false);
-      expect(AGENT_COLORS).toContain(next.color);
+      expect(AGENT_COLORS.some((color) => color === next.color)).toBe(true);
       expect(AGENT_EYES).toContain(next.eyes);
       expect(AGENT_ACCESSORIES).toContain(next.accessory);
     }
@@ -126,11 +126,17 @@ describe("editing an agent", () => {
     expect(agentChanges(saved, renamed, editor)).toBeNull();
     // An emptied name is never sent.
     expect(agentChanges(saved, { ...saved, name: "  " }, all)).toBeNull();
+    // The right hand keeps its name and @, whoever edits it.
+    const rightHand = editableFields({ admin: true, owner: true, rightHand: true });
+    expect(rightHand.has("name")).toBe(false);
+    expect(agentChanges(saved, { ...saved, name: "Outra", handle: "outra", instructions: "x" }, rightHand)).toEqual({
+      instructions: "x",
+    });
   });
 
   test("other agents can consult it (ADR 0085 addendum): its person or an admin switches it, sent with its audience", () => {
     const off = { ...saved, audience: { ...saved.audience, consultable: false } };
-    const sent = { audience: { mode: "people", userIds: ["u-bia"], roleIds: [], consultable: false } };
+    const sent = { audience: { mode: "people" as const, userIds: ["u-bia"], roleIds: [], consultable: false } };
     expect(agentChanges(saved, off, editableFields({ admin: false, owner: true }))).toEqual(sent);
     expect(agentChanges(saved, off, editableFields({ admin: true, owner: false }))).toEqual(sent);
     expect(agentChanges(saved, off, editableFields({ admin: false, owner: false }))).toBeNull();

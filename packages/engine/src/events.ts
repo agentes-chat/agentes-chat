@@ -19,6 +19,8 @@ import type { ChoicesView, PollView } from "./blocks";
 import type { BrainPhase } from "./brains/types";
 import type { BrowserHandoffView } from "./browser/handoff";
 import type { CalendarEventView, CalendarProposalView } from "./calendar";
+import type { MeetingInviteCard } from "./calls/meeting-invites";
+import type { CallMeetingCard } from "./calls/meetings";
 import type { CallMediaList, CallRecapCard, CallRecordingCard, CallRoomEvent, CallView } from "./calls/types";
 import type { CliProgress, CliToolSummary } from "./cli-tools";
 import type { CodeSuggestion } from "./code-suggestions";
@@ -520,8 +522,8 @@ export type ChannelEvent =
     }
   /**
    * A person pressed "Continuar" under a stopped reply (`messageId`): `newRunId` picks up where
-   * `runId` stopped (its reply's `meta.canceled.continuedRunId`, or `meta.stepLimit.continuedRunId` after
-   * its step limit), so every app hides the button.
+   * `runId` stopped (its reply's `meta.canceled.continuedRunId`, or `meta.workEnd.continuedRunId` on a long work's
+   * end), so every app hides the button.
    */
   | {
       type: "run.continued";
@@ -842,6 +844,22 @@ export type ChannelEvent =
       threadId: string | null;
       messageId: string;
       recording: CallRecordingCard;
+    }
+  /** An agent's outside meeting changed (let in, showing a file, over): the message's whole `meta.callMeeting` now. */
+  | {
+      type: "call_meeting.updated";
+      channelId: string;
+      threadId: string | null;
+      messageId: string;
+      meeting: CallMeetingCard;
+    }
+  /** A calendar invitation's card changed (answered, moved, called off): the message's whole `meta.meetingInvite` now. */
+  | {
+      type: "meeting_invite.updated";
+      channelId: string;
+      threadId: string | null;
+      messageId: string;
+      invite: MeetingInviteCard;
     };
 
 const INLINE_LIMIT = 6000;
@@ -1101,11 +1119,11 @@ export async function publishUserEvent(pubsub: PubSub | undefined, orgId: string
   } catch {}
 }
 
-/** An event for a call's hidden recording viewer (its event stream forwards it by `type`). */
 /** What the recording view's events say when it should stop filming: the recording stopped. */
 export const RECORDER_STOP = "recorder.stop";
 export type RecorderEvent = { type: string; [key: string]: unknown };
 
+/** An event for a call's hidden recording viewer (its event stream forwards it by `type`). */
 export async function publishRecorderEvent(pubsub: PubSub | undefined, callId: string, event: RecorderEvent) {
   if (!pubsub) return;
   try {

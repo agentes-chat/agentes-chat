@@ -20,6 +20,7 @@ import { plainLines } from "@agenteschat/ui/markdown";
 import { linkRunActions, publishMessageActions } from "./agent-actions";
 import { notifiedIds } from "./approvals";
 import { type AuthorityRun, runAuthority, samePrincipal } from "./authority";
+import { callOfRun } from "./calls/tools";
 import { confidentialThreadSql, threadIsConfidential } from "./confidential";
 import { answersHandOffs, consultationOrigin, settleHandedWorkTrace } from "./consultations";
 import { getChannelCached } from "./context";
@@ -631,11 +632,13 @@ type RunLike = Pick<
 
 /**
  * Whether a run may become long work (§1): a person is behind it, in a channel or DM people read,
- * not a mission's thread, not a routine's run and not one that already is.
+ * not a mission's thread, not a routine's run, not work a live call waits to hear and not one that already is.
  */
 export async function workEligible(db: Executor, run: RunLike): Promise<boolean> {
   if (run.workId || isTerminal(run.status)) return false;
-  return (await movableRun(db, run)) || Boolean(await handedHome(db, run));
+  // Asked out loud in a call: people wait to hear it there, and its move would post lines in the call's chat.
+  if (await movableRun(db, run)) return (await callOfRun(db, run)) === null;
+  return Boolean(await handedHome(db, run));
 }
 
 /**
@@ -1033,8 +1036,9 @@ export async function lastExchange(
       (select max(s.created_at) from ${agentRunSteps} s
         where s.org_id = ${run.orgId}::uuid and s.run_id = ${run.id}::uuid and s.kind = 'context' and s.created_at >= ${from}::timestamptz
           and jsonb_typeof(s.data->'steeredMessageIds') = 'array'
-          and exists (select 1 from ${messages} pm where pm.org_id = ${run.orgId}::uuid and pm.author_type = 'person'
-            and pm.id in (select jsonb_array_elements_text(s.data->'steeredMessageIds')::uuid)))
+          and exists (select 1 from jsonb_array_elements_text(s.data->'steeredMessageIds') read(id)
+            join ${messages} pm on pm.id = read.id::uuid
+            where pm.org_id = ${run.orgId}::uuid and pm.author_type = 'person'))
     ) as at`),
   );
   return row?.at ? new Date(row.at) : null;
@@ -1491,7 +1495,7 @@ export async function endWork(
       run.id,
       status === "canceled"
         ? "stopped"
-        : status === "failed" && continuableEnd({ ...run, status: runStatus }, reply)
+        : status === "failed" && continuableEnd({ ...run, status: runStatus })
           ? "continued"
           : "ended",
     );

@@ -1,6 +1,6 @@
 {
-  "id": "48f65e3f-d32e-41c4-9652-c6c2d8931eda",
-  "prevId": "539f6e64-d5a7-4ec5-99a3-38bf96a2a66b",
+  "id": "dc67a374-eb74-4e04-ab01-dfecdf8746f5",
+  "prevId": "31380e26-430b-435b-b9af-f54644da242d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3656,6 +3656,13 @@
           "notNull": true,
           "default": false
         },
+        "desktop_app": {
+          "name": "desktop_app",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3808,6 +3815,12 @@
         "screen_on": {
           "name": "screen_on",
           "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "screen_by": {
+          "name": "screen_by",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -16598,13 +16611,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
         "model": {
           "name": "model",
           "type": "text",
@@ -17022,13 +17028,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
         },
         "kind": {
           "name": "kind",

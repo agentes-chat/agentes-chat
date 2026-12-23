@@ -179,6 +179,7 @@ import { createFakeSandbox } from "./fakes/sandbox";
 import { createFakeSkills } from "./fakes/skills";
 import { createMockStorage } from "./fakes/storage";
 import { createFakeThreads } from "./fakes/threads";
+import { withParts } from "./fakes/usage-parts";
 import { createFakeWiki } from "./fakes/wiki";
 
 export const NOW = new Date("2026-10-14T13:44:00.000Z");
@@ -331,7 +332,7 @@ export function fakeUsageOverview(money: boolean, period: UsageOverview["period"
       cacheWrite: Math.round((opus + sonnet) * 0.05),
     },
     responses: 40 * days.length,
-    before: null,
+    before: Math.round((opus + sonnet) * 0.86),
     ...(money ? { usd: 77, billedUsd: 1 } : {}),
     models: [
       {
@@ -532,6 +533,18 @@ export function narrowView(view: UsageOverview, key: string): UsageOverview {
   const scale = (n: number) => Math.round(n * share);
   const priced = (usd: number | null | undefined) =>
     usd === undefined ? {} : { usd: usd === null ? null : usd * share };
+  const kinds = (k: UsageOverview["kinds"]) => ({
+    input: scale(k.input),
+    output: scale(k.output),
+    cacheRead: scale(k.cacheRead),
+    cacheWrite: scale(k.cacheWrite),
+  });
+  const parts = (p: Pick<UsageOverview["agents"][number], "tokens" | "responses" | "hours" | "kinds">) => ({
+    tokens: scale(p.tokens),
+    ...(p.responses === undefined ? {} : { responses: scale(p.responses) }),
+    ...(p.hours ? { hours: p.hours.map(scale) } : {}),
+    ...(p.kinds ? { kinds: kinds(p.kinds) } : {}),
+  });
   return {
     ...view,
     account: key,
@@ -543,20 +556,18 @@ export function narrowView(view: UsageOverview, key: string): UsageOverview {
         date: d.date,
         tokens: Object.fromEntries(Object.entries(d.tokens).map(([model, n]) => [model, n * part])),
         sources: mine > 0 ? { [key]: mine } : {},
+        agents: Object.fromEntries(Object.entries(d.agents ?? {}).map(([id, n]) => [id, n * part])),
       };
     }),
     tokens: source?.tokens ?? 0,
-    kinds: {
-      input: scale(view.kinds.input),
-      output: scale(view.kinds.output),
-      cacheRead: scale(view.kinds.cacheRead),
-      cacheWrite: scale(view.kinds.cacheWrite),
-    },
+    kinds: kinds(view.kinds),
     responses: source?.responses ?? 0,
     before: view.before === null ? null : scale(view.before) || null,
     ...(view.money ? { usd: source?.usd ?? null, billedUsd: key === "api" ? (source?.usd ?? 0) : 0 } : {}),
-    models: view.models.map((m) => ({ ...m, tokens: scale(m.tokens), ...priced(m.usd) })).filter((m) => m.tokens > 0),
-    agents: view.agents.map((a) => ({ ...a, tokens: scale(a.tokens), ...priced(a.usd) })).filter((a) => a.tokens > 0),
+    hours: view.hours?.map(scale),
+    ...(view.savedUsd ? { savedUsd: view.savedUsd * share } : {}),
+    models: view.models.map((m) => ({ ...m, ...parts(m), ...priced(m.usd) })).filter((m) => m.tokens > 0),
+    agents: view.agents.map((a) => ({ ...a, ...parts(a), ...priced(a.usd) })).filter((a) => a.tokens > 0),
     outlook: !source ? null : outlookSource(view) === key ? view.outlook : fakeOutlook(source),
     accounts: [],
     api: null,
@@ -687,7 +698,7 @@ export interface FakeState {
   /** Its `params`: the provider's name and words. */
   keyRefusalParams?: Record<string, unknown>;
   /** What an endpoint lists (ADR 0146); absent: nothing. */
-  endpointList?: { baseURL: string; models: { id: string }[]; error?: string };
+  endpointList?: { baseURL: string; models: { id: string; images?: boolean }[]; error?: string };
   /** The coding plans' models as the server read them from their makers' lists; absent: an older server. */
   planModels?: Partial<Record<string, readonly PlanModel[]>>;
   /** Each model's test result when an endpoint is saved; absent: `ok`. */
@@ -3200,7 +3211,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       usageOverview: async (_orgId, period = "month", account = null) => {
         const money = seesCost();
         if (account && state.usageOverviewOf) return state.usageOverviewOf(money, period, account);
-        const view = (state.usageOverview ?? fakeUsageOverview)(money, period);
+        const view = withParts((state.usageOverview ?? fakeUsageOverview)(money, period));
         return account ? narrowView(view, account) : view;
       },
       planUsage: async () =>
@@ -6195,6 +6206,24 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
   // unless a test's `setAiAccounts` gave one. Permissions start at their defaults (Gerenciar: its owner and admins,
   // Usar em agentes: as "Quem usa" was, Atender todos: the agent's owner) and keep what a test saved.
   const permissionsSaved = new Map<string, AccountPermissions>();
+  // Who thinks with each account, as the server lists it from then on.
+  const putOn = (agentId: string, accountId: string | null | undefined) =>
+    machines.putOn({ id: agentId, name: state.agents.find((a) => a.id === agentId)?.name ?? "" }, accountId ?? null);
+  const seededBrain = client.agents.setBrain;
+  client.agents.setBrain = async (...args) => {
+    const next = await seededBrain(...args);
+    putOn(args[1], next.brain === "model" ? null : next.account);
+    return next;
+  };
+  const seededSetup = client.agents.applySetup;
+  client.agents.applySetup = async (orgId, input) => {
+    const results = await seededSetup(orgId, input);
+    if (input.preview) return results;
+    const { setup } = input;
+    for (const r of results)
+      if (r.status === "applied" && !r.keeps) putOn(r.agentId, setup.brain === "model" ? null : setup.account);
+    return results;
+  };
   const seededPermissions = client.machines.setAccountPermissions;
   client.machines.setAccountPermissions = async (orgId, accountId, input) => {
     const saved = await seededPermissions(orgId, accountId, input);
@@ -6204,8 +6233,12 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
   };
   const seededAi = client.machines.aiAccounts;
   client.machines.aiAccounts = async (...args) => {
-    const view = await seededAi(...args);
-    if (view.hub) return view;
+    const answer = await seededAi(...args);
+    if (answer.hub) return answer;
+    // As the server's, who uses each account by id too (a test names them).
+    const idOf = (name: string) => state.agents.find((x) => x.name === name)?.id ?? [];
+    const accounts = answer.accounts.map((a) => ({ ...a, usedByIds: a.usedByIds ?? a.usedBy.flatMap(idOf) }));
+    const view = { ...answer, accounts };
     const nobody = { userIds: [], roleIds: [] };
     const { groups, keyFallback, canConfigure } = await client.machines.accountOrder(args[0]);
     return {
@@ -6247,6 +6280,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
             label: c.label,
             keyHint: c.keyHint,
             isDefault: c.id === (state.defaultCredentialId ?? null),
+            ...(c.usedBy ? { usedBy: c.usedBy } : {}),
             ...(c.endpoint ? { endpoint: c.endpoint } : {}),
           })),
         order: groups,
