@@ -9,14 +9,16 @@ import {
   emojiEntry,
   searchEmoji,
 } from "../emoji-data";
-import { Icon } from "../icons/Icon";
 import { Tabs } from "./Tabs";
+import { SearchField } from "./Toolbar";
 
 export interface EmojiPickerLabels {
   /** Accessible name of the picker ("Emojis"). */
   dialog: string;
   /** Search box label and placeholder ("Buscar emoji"). */
   search: string;
+  /** The search's × while it has words ("Limpar busca"). */
+  clearSearch?: string;
   /** "Nenhum emoji encontrado". */
   noResults: string;
   /** "Usados recentemente". */
@@ -165,32 +167,38 @@ export function EmojiPicker({
 
   return (
     <div className={cx("ac-emoji", className)}>
-      <div className="ac-emoji__search">
-        <Icon name="search" size={16} />
-        <input
-          ref={search}
-          type="search"
-          aria-label={labels.search}
-          placeholder={labels.search}
-          value={query}
-          // biome-ignore lint/a11y/noAutofocus: the picker opens to search
-          autoFocus={autoFocus}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setActive(0);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown" && layout.count > 0) {
-              e.preventDefault();
-              focusCell(0);
-            } else if (e.key === "Enter" && query.trim()) {
-              e.preventDefault();
-              const first = layout.rows[0]?.cells[0]?.entry;
-              if (first) pick(first.emoji);
-            }
-          }}
-        />
-      </div>
+      <SearchField
+        ref={search}
+        size="sm"
+        aria-label={labels.search}
+        placeholder={labels.search}
+        value={query}
+        // biome-ignore lint/a11y/noAutofocus: the picker opens to search
+        autoFocus={autoFocus}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setActive(0);
+        }}
+        clearLabel={labels.clearSearch}
+        onClear={
+          labels.clearSearch
+            ? () => {
+                setQuery("");
+                setActive(0);
+              }
+            : undefined
+        }
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" && layout.count > 0) {
+            e.preventDefault();
+            focusCell(0);
+          } else if (e.key === "Enter" && query.trim()) {
+            e.preventDefault();
+            const first = layout.rows[0]?.cells[0]?.entry;
+            if (first) pick(first.emoji);
+          }
+        }}
+      />
       {!query.trim() && (
         <div className="ac-emoji__tabs">
           {EMOJI_CATEGORIES.map((c) => (
