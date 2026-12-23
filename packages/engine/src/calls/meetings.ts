@@ -519,6 +519,8 @@ export async function meetingSession(deps: CallsEngine, token: string) {
   const lodi = outsideLodi();
   return {
     orgId: call.orgId,
+    /** Who the page is in the call's media. */
+    identity: meetingIdentity(meeting.id),
     meeting: meetingCard(meeting),
     locale: await personLocale(deps.db, meeting.byUserId),
     agent: {

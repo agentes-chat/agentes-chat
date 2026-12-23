@@ -181,3 +181,52 @@ test("asking again is the sender's one press, for a meeting nobody let Lodi into
   const live = (await (await s.owner(`${s.base}/calls/live`)).json()) as { meetingId: string | null }[];
   expect(live.map((c) => c.meetingId)).toEqual([expect.any(String)]);
 });
+
+test("the page hears its agent's voice and face as they happen, and never who watches", async () => {
+  const s = await start();
+  s.on();
+  const { callId } = (await (await s.bring()).json()) as { callId: string };
+  const token = s.voice.seats.at(-1)?.token ?? "";
+  const { identity } = (await (await s.page("/api/meeting/v1/session", token)).json()) as { identity: string };
+  const res = await s.page("/api/meeting/v1/events", token);
+  const reader = res.body?.pipeThrough(new TextDecoderStream()).getReader();
+  let heard = "";
+  const until = async (words: string) => {
+    while (!heard.includes(words)) heard += (await reader?.read())?.value ?? "";
+  };
+  await until('"meeting.changed"');
+  const track = (who: string) => ({ identity: who, name: "mic", gen: 1, layers: [], muted: false });
+  const lodi = `a:${s.lodi}`;
+  const members = [lodi, identity, "u:watcher"];
+  const list = { version: 3, members, tracks: members.map(track), marks: { "u:watcher": { hand: 1 } } };
+  expect((await s.voiceApi("/events", { events: [{ id: "m", type: "media", callId, list }] })).ok).toBe(true);
+  await until('"call.media"');
+  const events = [{ from: lodi, kind: "activity", activity: "speaking" }];
+  expect((await s.voiceApi("/room", { callId, events })).ok).toBe(true);
+  await until('"call.room"');
+  await reader?.cancel();
+  expect(heard).toContain(identity);
+  expect(heard).toContain('"speaking"');
+  expect(heard).not.toContain("watcher");
+});
+
+test("a read that fails as the page listens isn't the meeting's end: the stream closes, for the page to ask again", async () => {
+  const s = await start();
+  s.on();
+  await s.bring();
+  const token = s.voice.seats.at(-1)?.token ?? "";
+  const calls = s.server.engine.calls;
+  if (!calls) throw new Error("no calls");
+  const { db } = calls;
+  let reads = 0;
+  calls.db = new Proxy(db, {
+    get(target, key) {
+      if (key === "select" && ++reads === 2) throw new Error("connection lost");
+      const value = Reflect.get(target, key);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  expect(await (await s.page("/api/meeting/v1/events", token)).text()).toBe("");
+  calls.db = db;
+  expect((await s.page("/api/meeting/v1/session", token)).status).toBe(200);
+});

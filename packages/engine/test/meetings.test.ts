@@ -6,6 +6,7 @@ import {
   applySeatEvent,
   applyVoiceEvents,
   askAgain,
+  type CallMediaList,
   type CallMeetingCard,
   type CallRecapCard,
   type CallsEngine,
@@ -30,6 +31,7 @@ import {
   MEETINGS_A_DAY,
   type MeetingInput,
   meetingAuth,
+  meetingMediaList,
   meetingPlatforms,
   meetingSession,
   openDm,
@@ -216,6 +218,13 @@ test("the meeting hears agents only, and people of the workspace only watch it",
   // The person in the call is on the media server's list, and not on the one the meeting's page gets.
   expect(voice.mediaLists.get(m.callId)?.members).toContain(`u:${f.owner.id}`);
   expect(JSON.stringify(opened)).not.toContain(f.owner.id);
+  // Itself it finds there, or after a reconnect it would send its sound twice.
+  expect(opened.members).toContain(`u:meet_${m.meetingId}`);
+  // Lodi's camera is off there until the voice service says it is on, even before its marks came.
+  const lodiIn = (marks: CallMediaList["marks"]) =>
+    meetingMediaList({ version: 1, members: [`a:${lodi}`], tracks: [], marks }, m.meetingId).marks?.[`a:${lodi}`];
+  expect(lodiIn({})).toEqual({ camera: false });
+  expect(lodiIn({ [`a:${lodi}`]: { camera: true, scene: "attic" } })).toEqual({ camera: true, scene: "attic" });
   const person = { identity: `u:${f.owner.id}`, name: "mic" as const };
   const { sessionId } = opened;
   expect(await code(guestMediaStep(deps, token, { op: "subscribe", sessionId, tracks: [person] }))).toBe(
