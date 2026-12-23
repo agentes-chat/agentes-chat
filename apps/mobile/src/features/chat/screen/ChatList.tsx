@@ -372,9 +372,9 @@ export function useListPlacement({
   // shows. From a little opacity, not none, so the glass inside rows keeps drawing.
   const listShown = useSharedValue(0.05);
   const listFade = useAnimatedStyle(() => ({ opacity: listShown.value }));
-  // Read at placement, even if it took another frame to reach the end. The iOS slide is already revealing
+  // Read at placement, even if it took another frame to reach the end. The slide is already revealing
   // this content. Stacking a second fade on it made a ready conversation look empty halfway through the push.
-  const revealDuration = useLatest(() => listRevealMs(movement, Platform.OS === "ios" && !settled));
+  const revealDuration = useLatest(() => listRevealMs(movement, !settled));
   // Until then the conversation's skeleton stands where the messages will (`ChatSkeleton`), and leaves as they fade in.
   const placed = useValueOf(cachedSlide ? WAITING_FOR_SLIDE : listPlaced);
   useEffect(() => holdWhileOpening(listPlaced, frameClock.holdIdle), [listPlaced]);
