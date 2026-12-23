@@ -1080,7 +1080,7 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
       style={[styles.tlinkBox, surface, cardCorners]}
       contentStyle={styles.tlink}
     >
-      <FacePile size={20} ground={surface.backgroundColor} style={styles.faces}>
+      <FacePile size={20} ground={surface.backgroundColor} atWork={Boolean(worker)} style={styles.faces}>
         {faces.map((f) => (
           <Face
             key={`${f.type}:${f.id}`}
@@ -1322,7 +1322,7 @@ export function ThreadReplyingLink({
       contentStyle={styles.tlink}
     >
       {/* Each replying agent's face in its own aura (ADR 0084 §26), never one sign in the first one's colour. */}
-      <FacePile size={20} ground={surface.backgroundColor} style={styles.faces}>
+      <FacePile size={20} ground={surface.backgroundColor} atWork style={styles.faces}>
         {agentIds.slice(0, 2).map((id) => (
           <Face key={id} who={{ type: "agent", id }} size={20} live={false} mode="run" />
         ))}

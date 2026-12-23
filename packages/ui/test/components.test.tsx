@@ -1775,6 +1775,18 @@ describe("text and faces that are never cut", () => {
     expect(agent?.getAttribute("data-kind")).toBe("agent");
     expect(agent?.classList.contains("ac-avatar--framed")).toBe(false);
     expect(initials?.classList.contains("ac-avatar--framed")).toBe(true);
+    // A `framed` stack leaves each agent as it stands alone: its tile, and the receipts' size with none.
+    const tiles = render(
+      <AvatarStack framed>
+        <Avatar name="Theo" size="sm" kind="agent" />
+        <Avatar name="Nina" size="xs" kind="agent" />
+      </AvatarStack>,
+    ).container;
+    expect(
+      Array.from(tiles.querySelectorAll(".ac-avatar"), (face) => face.classList.contains("ac-avatar--framed")),
+    ).toEqual([true, false]);
+    // At work, a face is cut out past its aura: no light runs over the face before it.
+    expect(rule(".ac-avatar-stack > .ac-avatar--running")).toContain("calc(2px + var(--aura-width))");
     const alone = render(<Avatar name="Marina Alves" size="sm" />).container;
     expect(alone.querySelector(".ac-avatar")?.textContent).toBe("MA");
   });

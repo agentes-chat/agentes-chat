@@ -71,6 +71,7 @@
    the rows' 12), centred on the line, its words on that column. */
 .channel__messages[data-look="compact"] .working-tail {
   --name-face: 18px;
+  --tail-face: var(--name-face);
   padding-inline: calc(var(--space-3) + var(--msg-lead) - var(--space-2) - var(--name-face)) var(--space-3);
   column-gap: var(--space-2);
 }
