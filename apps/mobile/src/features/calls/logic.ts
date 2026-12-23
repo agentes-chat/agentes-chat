@@ -88,6 +88,8 @@ export interface RoomMember {
   attributes: Readonly<Record<string, string>>;
   /** A raised hand, an agent quieted or showing its screen. */
   marks: CallMarks;
+  /** A person sharing their screen. */
+  screen?: boolean;
   /** A person whose voice stopped coming: their connection dropped, and is coming back or leaving. */
   reconnecting?: boolean;
 }
@@ -116,8 +118,10 @@ export interface Tile {
   quiet: boolean;
   /** An agent thinking or on a longer job from the call: its face wears its aura. */
   atWork: boolean;
-  /** An agent showing its computer's screen in the call (a tap opens it). */
+  /** Showing a screen in the call: an agent its computer's (a tap opens it), a person theirs. */
   screen: boolean;
+  /** Someone asked for that screen, or shares their own: it goes before one an agent's work opened by itself. */
+  screenAsked: boolean;
   /** An agent's office group from the server: with others of it on office rooms, they share an office on camera. */
   office: string | null;
 }
@@ -144,11 +148,12 @@ function agentChip(p: CallParticipant | undefined, member: RoomMember | undefine
   return null;
 }
 
-/** A person still ringing, or in the call with their connection down. */
+/** A person still ringing, or in the call with their connection down or their screen shared. */
 function personChip(p: CallParticipant | undefined, member: RoomMember | undefined, me: boolean): TileChip | null {
   if (me) return null;
   if (!member) return p?.state === "ringing" ? "ringing" : null;
-  return member.reconnecting ? "reconnecting" : null;
+  if (member.reconnecting) return "reconnecting";
+  return member.screen ? "sharing" : null;
 }
 
 /**
@@ -168,6 +173,7 @@ export function tilesOf(call: CallView | undefined, room: readonly RoomMember[],
     if (kind === "person" && !member && !me && p?.state !== "ringing") return;
     seen.add(identity);
     const voice = member?.attributes.voice ?? p?.voice ?? null;
+    const screen = Boolean(kind === "agent" ? member?.marks.screen : member?.screen);
     tiles.push({
       identity,
       kind,
@@ -183,7 +189,8 @@ export function tilesOf(call: CallView | undefined, room: readonly RoomMember[],
       hand: member?.marks.hand ?? null,
       quiet: kind === "agent" && Boolean(member?.marks.quiet),
       atWork: kind === "agent" && Boolean(member) && isAtWork(activityOf(member?.attributes.state)),
-      screen: kind === "agent" && Boolean(member?.marks.screen),
+      screen,
+      screenAsked: screen && (kind === "person" || p?.screenAsked === true),
       office: kind === "agent" ? (p?.office ?? null) : null,
     });
   };
@@ -237,6 +244,15 @@ export const agentsBusy = (room: readonly RoomMember[]) =>
       identityOf(m.identity)?.kind === "agent" &&
       agentKeepsCallAwake({ activity: activityOf(m.attributes.state), speaking: m.speaking }),
   );
+
+/**
+ * Whose screen takes the main place, from who shares in the order they started (`screenOrder`): the newest one someone
+ * asked for, else the newest.
+ */
+export function mainScreen(order: readonly string[], tiles: readonly Tile[]): Tile | null {
+  const sharing = order.flatMap((who) => tiles.find((x) => x.identity === who && x.screen) ?? []);
+  return sharing.findLast((x) => x.screenAsked) ?? sharing.at(-1) ?? null;
+}
 
 /** A phone's stage shows this many tiles at most: past it, the last place is a "+N" tile that opens who is in it. */
 export const STAGE_CAP = 6;
@@ -707,6 +723,7 @@ export function sfuMembers(o: {
       speaking: o.speaking.has(identity),
       mic: on(identity, "mic"),
       camera: on(identity, "camera"),
+      screen: on(identity, "screen"),
       attributes: state ? { state } : NO_ATTRIBUTES,
       marks: marksOf(o.list.marks?.[identity]),
       ...(o.away?.has(identity) ? { reconnecting: true } : {}),

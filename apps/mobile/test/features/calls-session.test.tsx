@@ -1,10 +1,11 @@
 import { afterEach, expect, mock, test } from "bun:test";
+import type { DesktopViewState } from "@agenteschat/client";
 import { NO_MARKS } from "@agenteschat/client/lib/call-room";
 import type { RoomMember } from "../../src/features/calls/logic";
 import type { RoomHandlers } from "../../src/features/calls/room-sfu";
 import type { CallsApi } from "../../src/features/calls/routes";
 import type { MediaRequest } from "../../src/features/calls/types";
-import { controls, on, press, settle, show, until } from "../render";
+import { ADA_ID, controls, on, press, settle, show, until } from "../render";
 
 /** The server as the screen asks it. */
 let screenCalls: Partial<CallsApi> = {};
@@ -21,6 +22,17 @@ mock.module("../../src/features/calls/room-sfu", () => ({
     media = o.media;
     return connects();
   },
+}));
+/** What each agent's screen says of itself, by agent. */
+const watching = new Map<string, (state: DesktopViewState) => void>();
+mock.module("../../src/features/computer/ScreenWatch", () => ({
+  ScreenWatch: (o: { agentId: string; onState: (state: DesktopViewState) => void }) => {
+    watching.set(o.agentId, o.onState);
+    return <p>the screen of {o.agentId}</p>;
+  },
+}));
+mock.module("@livekit/react-native-webrtc", () => ({
+  RTCView: (o: { streamURL: string }) => <p>video {o.streamURL}</p>,
 }));
 mock.module("../../src/features/calls/call-service", () => ({
   startCallService: () => void order.push("service"),
@@ -157,12 +169,15 @@ test("Try again on a call I started starts it again: leaving it alone ended it",
   expect(asked).toEqual(["start channel"]);
 });
 
+/** What has arrived of the others' videos, as `identity/name`. */
+const sends = new Set<string>();
+
 /** In the call, connected, its screen drawn, the room heard from by `room`. */
 async function inCall() {
   connects = async () => ({
     disconnect: async () => undefined,
     setFacing: async () => undefined,
-    videoOf: () => null,
+    videoOf: (who: string, name?: string) => (sends.has(`${who}/${name}`) ? { streamURL: `${who}/${name}` } : null),
     watch: () => () => undefined,
   });
   const s = server("in");
@@ -201,4 +216,42 @@ test("a person whose connection dropped shows as Reconnecting on their tile", as
   room?.onMembers([there("u:me"), there("u:u-joao", { reconnecting: true })]);
   await settle();
   expect(on().getByText("Reconnecting")).toBeTruthy();
+});
+
+test("a person's shared screen takes the main place, opening until its picture comes, with their name out of it", async () => {
+  await inCall();
+  const people = [there("u:me"), there("u:u-joao", { screen: true })];
+  room?.onMembers(people);
+  await settle();
+  expect(on().getByText("Opening the screen…")).toBeTruthy();
+  // Under the picture, and on their tile in the strip.
+  expect(on().getAllByText("Sharing their screen")).toHaveLength(2);
+  sends.add("u:u-joao/screen");
+  room?.onMembers([...people]);
+  await settle();
+  expect(on().queryByText("Opening the screen…")).toBeNull();
+  expect(on().getByText("video u:u-joao/screen")).toBeTruthy();
+  room?.onMembers([there("u:me"), there("u:u-joao")]);
+  await settle();
+  expect(on().queryByText("video u:u-joao/screen")).toBeNull();
+  expect(on().queryByText("Sharing their screen")).toBeNull();
+});
+
+test("an agent's screen this person can't watch gives the stage back to the tiles until it is shared again", async () => {
+  await inCall();
+  const sharing = there(`a:${ADA_ID}`, { marks: { ...NO_MARKS, screen: true } });
+  room?.onMembers([there("u:me"), sharing]);
+  await settle();
+  expect(on().getByText(`the screen of ${ADA_ID}`)).toBeTruthy();
+  watching.get(ADA_ID)?.("live");
+  await settle();
+  expect(on().getByText(`the screen of ${ADA_ID}`)).toBeTruthy();
+  watching.get(ADA_ID)?.("offline");
+  await settle();
+  expect(on().queryByText(`the screen of ${ADA_ID}`)).toBeNull();
+  room?.onMembers([there("u:me"), there(`a:${ADA_ID}`)]);
+  await settle();
+  room?.onMembers([there("u:me"), sharing]);
+  await settle();
+  expect(on().getByText(`the screen of ${ADA_ID}`)).toBeTruthy();
 });

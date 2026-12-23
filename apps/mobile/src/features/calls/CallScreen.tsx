@@ -1,6 +1,6 @@
 import { useChannelMembers, useChannels, useStageLinger } from "@agenteschat/client";
 import { captionWaiting } from "@agenteschat/client/lib/call-faces";
-import { fitSquares, raisedHands } from "@agenteschat/client/lib/call-grid";
+import { fitSquares, raisedHands, screenOrder } from "@agenteschat/client/lib/call-grid";
 import { callInvitees } from "@agenteschat/client/lib/call-invite";
 import { RING_EVERY_MS } from "@agenteschat/client/lib/call-sounds";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -51,6 +51,7 @@ import {
   captionsFollow,
   identityOf,
   inCall,
+  mainScreen,
   officeViewsOf,
   ringsHere,
   stageTiles,
@@ -65,6 +66,7 @@ import { CallTile, RoundControl } from "./parts";
 import { useCall, useCalls } from "./queries";
 import { RecordingMark, useRecordingControl, useRecordingJoinNotice } from "./RecordingMark";
 import { isCapturing, liveRecordingOf } from "./recording";
+import { SharedScreen } from "./SharedScreen";
 import {
   type CallSession,
   flipCamera,
@@ -344,6 +346,22 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
   );
   const hands = raisedHands(tiles).map((x) => x.identity);
   const work = useStageWork(useStageLinger(call));
+  const sharers = useRef<string[]>([]);
+  sharers.current = screenOrder(
+    sharers.current,
+    tiles.map((x) => ({ identity: x.identity, screenOn: x.screen })),
+  );
+  /** The screens this phone couldn't show, until their sharing ends: the tiles have the stage instead. */
+  const [unseen, setUnseen] = useState<readonly string[]>([]);
+  useEffect(() => {
+    const still = (who: string) => tiles.some((x) => x.identity === who && x.screen);
+    setUnseen((was) => (was.every(still) ? was : was.filter(still)));
+  }, [tiles]);
+  const screen = mainScreen(
+    sharers.current.filter((who) => !unseen.includes(who)),
+    tiles,
+  );
+  const openComputer = (agentId: string) => router.push(`/computer/${agentId}`);
   // The tiles as big as the stage allows, six at most: a "+N" tile stands for the rest.
   const { shown, more } = useMemo(() => stageTiles(tiles), [tiles]);
   const tileWidth = box.width > 0 ? fitSquares(box, shown.length + (more.length ? 1 : 0), SPACE[2]).width : 0;
@@ -569,7 +587,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
       silenced={session.silenced.includes(tile.identity)}
       onCapped={setTipFor}
       onMenu={() => tileMenu(tile)}
-      onWatch={(agentId) => router.push(`/computer/${agentId}`)}
+      onWatch={openComputer}
       handPlace={hands.indexOf(tile.identity) + 1}
       office={offices.get(tile.identity) ?? null}
     />
@@ -647,10 +665,19 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
             </Text>
           </Notice>
         ) : null}
-        {work ? (
-          // Live work on top, the people in a strip under it.
+        {work || screen ? (
+          // Live work or a shared screen on top, the people in a strip under it.
           <>
-            <CallWorkView work={work} />
+            {work ? (
+              <CallWorkView work={work} />
+            ) : screen ? (
+              <SharedScreen
+                key={screen.identity}
+                tile={screen}
+                onWatch={openComputer}
+                onGone={() => setUnseen((was) => [...was, screen.identity])}
+              />
+            ) : null}
             <ScrollView
               horizontal
               style={styles.strip}

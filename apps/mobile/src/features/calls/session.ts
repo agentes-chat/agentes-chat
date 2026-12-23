@@ -52,7 +52,7 @@ import {
   peopleIn,
   type RoomMember,
 } from "./logic";
-import type { CallRealtime, CameraFacing, RoomControl, RoomHandlers } from "./room-sfu";
+import type { CallRealtime, CameraFacing, RoomControl, RoomHandlers, VideoName } from "./room-sfu";
 import type { CallJoin } from "./types";
 
 /**
@@ -122,8 +122,10 @@ export interface CallSession {
 
 let current: CallSession | null = null;
 let room: RoomControl | null = null;
-/** The tiles' cameras, watched again on each room: one drawn before the room connected, or kept over a rejoin, shows. */
-const watched = mediaViews<RoomControl, { identity: string; width: number }>((r, v) => r.watch(v.identity, v.width));
+/** The videos on screen, watched again on each room: one drawn before the room connected, or kept over a rejoin, shows. */
+const watched = mediaViews<RoomControl, { identity: string; width: number; name: VideoName }>((r, v) =>
+  r.watch(v.identity, v.width, v.name),
+);
 /**
  * The room being joined, to stop on leaving: `done` settles once it let go of the microphone and the audio session.
  * `seated`: the media server gave this phone the person's seat.
@@ -722,8 +724,8 @@ export function silence(identity: string, on: boolean) {
   });
 }
 
-/** A person's camera (or this phone's own) to draw in a tile. */
-export const videoOf = (identity: string) => room?.videoOf(identity) ?? null;
+/** A person's camera (or this phone's own), or the screen they share, to draw. */
+export const videoOf = (identity: string, name: VideoName) => room?.videoOf(identity, name) ?? null;
 
-/** A tile shows this person's camera at `width`; the returned function says it stopped. */
-export const watchVideo = (identity: string, width: number) => watched.add({ identity, width });
+/** A view shows this person's camera at `width`, or their screen; the returned function says it stopped. */
+export const watchVideo = (identity: string, width: number, name: VideoName) => watched.add({ identity, width, name });

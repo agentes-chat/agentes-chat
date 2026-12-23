@@ -467,6 +467,30 @@ describe("the phone's call over our own media signaling", () => {
     expect(room.videoOf("u:ana")).toEqual(first as never);
   });
 
+  test("a person's shared screen is subscribed to whole, beside their camera, and drawn from its own track", async () => {
+    const { engine, rt, out, room } = await connect();
+    const screen = {
+      identity: "u:ana",
+      name: "screen" as const,
+      gen: 1,
+      muted: false,
+      layers: ["h", "f"] as ("h" | "f")[],
+    };
+    rt.user({ type: "call.media", callId: "call-1", list: { ...list, tracks: [...list.tracks, screen] } });
+    expect(out.members.filter((m) => m.screen).map((m) => m.identity)).toEqual(["u:ana"]);
+    room.watch("u:ana", 88);
+    const stop = room.watch("u:ana", 358, "screen");
+    expect(engine.calls.filter((c) => c[0] === "want")).toEqual([
+      ["want", "u:ana", "camera", "q"],
+      ["want", "u:ana", "screen", "f"],
+    ]);
+    engine.track("u:ana", "screen", new FakeTrack("ana-screen"));
+    expect(room.videoOf("u:ana", "screen")).not.toBeNull();
+    expect(room.videoOf("u:ana")).toBeNull();
+    stop();
+    expect(engine.calls.at(-1)).toEqual(["want", "u:ana", "screen", null]);
+  });
+
   test("two tiles of one camera: it plays at the larger, and stops only when the last one goes", async () => {
     const { engine, room } = await connect();
     const grid = room.watch("u:ana", 150);

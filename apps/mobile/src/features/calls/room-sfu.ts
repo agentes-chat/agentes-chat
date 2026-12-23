@@ -67,7 +67,10 @@ export interface RoomHandlers {
   onMicTrouble: (trouble: MicTrouble | null) => void;
 }
 
-/** A camera to draw: a stream's address for a video view. */
+/** What someone sends as video. */
+export type VideoName = "camera" | "screen";
+
+/** A video to draw: a stream's address for a video view. */
 export type VideoSource = { streamURL: string };
 
 /** Which of the phone's cameras: the front (selfie) one or the back one. */
@@ -79,10 +82,10 @@ export interface RoomControl {
   /** The camera it uses: switched at once while it is on, and the one it turns on with next. */
   setFacing(facing: CameraFacing): Promise<void>;
   setSpeaker(on: boolean): Promise<void>;
-  /** A person's camera, or this phone's own. */
-  videoOf(identity: string): VideoSource | null;
-  /** A tile shows this person's camera at `width`; the returned function says it no longer does. */
-  watch(identity: string, width: number): () => void;
+  /** A person's camera (or this phone's own), or the screen they share. */
+  videoOf(identity: string, name?: VideoName): VideoSource | null;
+  /** A view shows this person's camera at `width`, or their screen; the returned function says it no longer does. */
+  watch(identity: string, width: number, name?: VideoName): () => void;
   /** How loud someone plays on this phone only (0: "Mute for me"). */
   setVolume(identity: string, volume: number): void;
   /** Raises or lowers my hand for everyone in the call. */
@@ -219,13 +222,14 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
   const loudAt = new Map<string, number>();
   /** `identity/name` → the track it arrives on. */
   const remote = new Map<string, Track>();
-  /** Per person, the layer each tile showing their camera asks for. */
+  /** `identity/name` → the layer each view showing that video asks for. */
   const watching = new Map<string, Map<symbol, Layer>>();
-  /** With the app out of sight nobody looks at them: each camera comes in at its smallest until it is back. */
+  /** With the app out of sight nobody looks at them: each video comes in at its smallest until it is back. */
   let inFront = AppState.currentState !== "background";
-  const wantCamera = (identity: string) => {
-    const layer = bestLayer(watching.get(identity)?.values() ?? []);
-    sfu.want(identity, "camera", layer && !inFront ? "q" : layer);
+  const wantVideo = (key: string) => {
+    const [identity, name] = key.split("/") as [string, VideoName];
+    const layer = bestLayer(watching.get(key)?.values() ?? []);
+    sfu.want(identity, name, layer && !inFront ? "q" : layer);
   };
   /** A remote microphone's track id → whose it is, for the levels. */
   const owners = new Map<string, string>();
@@ -259,7 +263,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
     followAppActive((active) => {
       if (active === inFront) return;
       inFront = active;
-      for (const identity of watching.keys()) wantCamera(identity);
+      for (const key of watching.keys()) wantVideo(key);
     }, INACTIVE_GRACE_MS),
     sfu.onList((next) => {
       const myMic = (l: CallMediaList) => l.tracks.find((t) => t.identity === o.me && t.name === "mic");
@@ -460,8 +464,8 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
       await camera?.applyConstraints({ facingMode: next });
     },
     setSpeaker: routeToSpeaker,
-    videoOf: (identity) => {
-      const track = identity === o.me ? camera : (remote.get(`${identity}/camera`) ?? null);
+    videoOf: (identity, name = "camera") => {
+      const track = identity === o.me ? camera : (remote.get(`${identity}/${name}`) ?? null);
       return track ? { streamURL: streamURL(track) } : null;
     },
     setVolume: (identity, volume) => {
@@ -477,18 +481,20 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
     setAgentCamera: async (agentId, on) => {
       await media({ op: "agent_camera", sessionId: sfu.sessionId, agentId, on });
     },
-    watch: (identity, width) => {
+    watch: (identity, width, name = "camera") => {
       if (identity === o.me) return () => undefined;
       // Several tiles may show one camera (the grid and full screen): it plays at the largest, until the last goes.
-      const tiles = watching.get(identity) ?? new Map<symbol, Layer>();
-      watching.set(identity, tiles);
-      const tile = Symbol(identity);
-      tiles.set(tile, videoLayerFor(width));
-      wantCamera(identity);
+      const key = `${identity}/${name}`;
+      const tiles = watching.get(key) ?? new Map<symbol, Layer>();
+      watching.set(key, tiles);
+      const tile = Symbol(key);
+      // A screen's words are read: always all of it.
+      tiles.set(tile, name === "screen" ? "f" : videoLayerFor(width));
+      wantVideo(key);
       return () => {
         tiles.delete(tile);
-        if (!tiles.size) watching.delete(identity);
-        wantCamera(identity);
+        if (!tiles.size) watching.delete(key);
+        wantVideo(key);
       };
     },
     disconnect: async () => {

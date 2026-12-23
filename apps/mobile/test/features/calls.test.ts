@@ -30,6 +30,7 @@ import {
   idlePhase,
   inElsewhere,
   liveCallIn,
+  mainScreen,
   mayMakeTasks,
   nameMarks,
   offersCall,
@@ -81,6 +82,7 @@ const member = (
   attributes: o.attributes ?? {},
   marks: { ...NO_MARKS, ...o.marks },
   ...(o.reconnecting ? { reconnecting: true } : {}),
+  ...(o.screen ? { screen: true } : {}),
 });
 
 describe("how a call ends here", () => {
@@ -181,7 +183,7 @@ describe("tiles", () => {
     expect(tiles.map((t) => t.capped)).toEqual([true, true]);
   });
 
-  test("an agent showing its computer's screen says so and opens it; a person's screen never counts", () => {
+  test("an agent showing its computer's screen says so; a person's mark for one never counts", () => {
     const view = call([
       { kind: "agent", id: "ada", state: "in", voice: "on" },
       { kind: "agent", id: "rex", state: "in", voice: "on" },
@@ -200,6 +202,32 @@ describe("tiles", () => {
       ["a:rex", "thinking", true],
       ["u:ana", null, false],
     ]);
+  });
+
+  test("the main place goes to the newest screen someone asked for, one an agent's work opened by itself only without any", () => {
+    const view = call([
+      { kind: "agent", id: "ada", state: "in", voice: "on", screenAsked: true },
+      { kind: "agent", id: "rex", state: "in", voice: "on", screenAsked: false },
+      { kind: "agent", id: "lia", state: "in", voice: "on" },
+    ]);
+    const sharing = (...who: string[]) =>
+      tilesOf(
+        view,
+        [
+          ...who.map((id) => member(id, id.startsWith("u:") ? { screen: true } : { marks: { screen: true } })),
+          member("u:bo"),
+        ],
+        "me",
+      );
+    const main = (...order: string[]) => mainScreen(order, sharing(...order))?.identity ?? null;
+    expect(main()).toBeNull();
+    expect(main("a:rex")).toBe("a:rex");
+    // Agents of a server that doesn't say: the newest.
+    expect(main("a:rex", "a:lia")).toBe("a:lia");
+    expect(main("a:ada", "a:rex")).toBe("a:ada");
+    expect(main("u:ana", "a:rex")).toBe("u:ana");
+    expect(main("u:ana", "a:ada", "a:rex")).toBe("a:ada");
+    expect(sharing("u:ana").find((x) => x.id === "ana")?.chip).toBe("sharing");
   });
 
   test("another person whose connection dropped says so on their tile; never my own", () => {
