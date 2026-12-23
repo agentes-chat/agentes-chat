@@ -985,6 +985,34 @@ test("warmed at the join and closed when it leaves: the same process its answers
   expect(w.warms[1]).toMatchObject({ session: opened?.session, voice: { callId: w.call.id, end: true } });
 });
 
+test("an agent that left while its computer was coming back opens nothing there", async () => {
+  const w = await world();
+  w.status.online = false;
+  w.status.standby = true;
+  const at = { callId: w.call.id, agentId: w.agentId, system: "You talk in a call." };
+  await voiceWarm(w.calls, at);
+  await w.until(() => w.woken.length > 0);
+  await voiceWarm(w.calls, { ...at, end: true });
+  await Bun.sleep(100);
+  w.status.online = true;
+  w.status.standby = false;
+  await Bun.sleep(400);
+  expect(w.warms.filter((r) => !r.voice?.end)).toEqual([]);
+});
+
+test("a process opened before the switch was turned off is still closed when its agent leaves", async () => {
+  const w = await world();
+  const at = { callId: w.call.id, agentId: w.agentId, system: "You talk in a call." };
+  await voiceWarm(w.calls, at);
+  await w.until(() => w.warms.length === 1);
+  forgetVoiceConfig();
+  const config = await w.voice.config();
+  w.voice.config = async () => ({ ...config, ownAiOrgs: [] });
+  await voiceWarm(w.calls, { ...at, end: true });
+  await w.until(() => w.warms.length === 2);
+  expect(w.warms[1]).toMatchObject({ session: w.warms[0]?.session, voice: { end: true } });
+});
+
 test("a warm that can't be done says nothing on the call", async () => {
   const w = await world();
   w.status.paused = { until: null, timezone: null };
@@ -1030,4 +1058,21 @@ test("back on the server's key, what its own AI left on its seat goes, and warmi
   await voiceWarm(w.calls, { callId: w.call.id, agentId: w.agentId, system: "You talk in a call." });
   await Bun.sleep(50);
   expect(w.warms).toHaveLength(0);
+});
+
+test("with the switch's list empty, a whole call asks nothing of the agent's computer", async () => {
+  const w = await world({ config: { ownAiOrgs: [] }, reply: () => ({ chunks: ["Served."] }) });
+  const asked: string[] = [];
+  w.calls.hub = new Proxy({} as NonNullable<typeof w.calls.hub>, {
+    get: (_, op) => async () => void asked.push(String(op)),
+  });
+  const at = { callId: w.call.id, agentId: w.agentId, system: "You talk in a call." };
+  await voiceWarm(w.calls, { ...at, own: "Who you are: Dev." });
+  expect(await w.ask()).toMatchObject({ said: "Served." });
+  await w.join(w.bia.id);
+  await w.look();
+  await voiceWarm(w.calls, { ...at, end: true });
+  await Bun.sleep(100);
+  expect(asked).toEqual([]);
+  expect(await w.seat()).toBeNull();
 });

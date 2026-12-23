@@ -937,11 +937,14 @@ export async function ownVoiceWarm(
   },
 ) {
   const { call, agentId, meeting, standing } = input;
+  const on = await ownAi(deps, call.orgId);
+  // Turned off meanwhile: what was opened before is still closed.
+  if (!on && !input.end) return;
   const s = seenOf(call.id, agentId);
   const asker = askerOf({ ...input, speaker: null });
   if (input.end) {
     // Opened by another process of this server: the one who brought it is whose it most likely is.
-    if (s.open.size === 0) {
+    if (on && s.open.size === 0) {
       const ai = await voiceAi(deps, call, agentId, asker);
       if (ai.on === "computer")
         starts(deps, s, call.id, ai, await requestOf(deps, call, agentId, ai, standing), standing);
@@ -959,6 +962,8 @@ export async function ownVoiceWarm(
   }
   if (ai.on !== "computer" || ai.plan.kind !== "claude_code" || !deps.hub) return;
   const request = await requestOf(deps, call, agentId, ai, standing);
+  // It left meanwhile: nothing would close what opens now.
+  if (seen.get(`${call.id}:${agentId}`) !== s) return;
   starts(deps, s, call.id, ai, request, standing);
   const voice = { callId: call.id, system: wholeSystem(input.system, opensWithOwn(meeting) ? input.own : undefined) };
   const reply = await deps.hub.call<"brain.warm">(
