@@ -22,7 +22,7 @@ export function useListView(orgId: string): {
     (to: (view: ListView) => ListView) => setKept((was) => to(was.of === orgId ? was : wholeList(orgId))),
     [orgId],
   );
-  const choose = useCallback((next: ListFilter) => change((was) => showing(was, next)), [change]);
+  const choose = useCallback((next: ListFilter) => change((was) => showing(was, next, listed)), [change, listed]);
   const more = useCallback(() => startTransition(() => change((was) => showingMore(was, listed))), [change, listed]);
   return { filter: view.filter, listed, held: held[listed], choose, more };
 }

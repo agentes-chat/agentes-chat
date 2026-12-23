@@ -40,9 +40,14 @@ export const wholeList = (of: string): ListView => ({
   held: { all: LIST_FIRST, unread: LIST_FIRST, waiting: LIST_FIRST },
 });
 
-/** Another word chosen: its conversations, from the first rows. The ones on screen until they come keep theirs. */
-export const showing = (view: ListView, filter: ListFilter): ListView =>
-  view.filter === filter ? view : { ...view, filter, held: { ...view.held, [filter]: LIST_FIRST } };
+/**
+ * Another word chosen: its conversations, from the first rows. The ones on screen until they come (`listed`) keep
+ * theirs, and so do they when a quick finger is back on their word before that.
+ */
+export const showing = (view: ListView, filter: ListFilter, listed: ListFilter): ListView =>
+  view.filter === filter
+    ? view
+    : { ...view, filter, held: filter === listed ? view.held : { ...view.held, [filter]: LIST_FIRST } };
 
 /** The end of a choice's rows came near: some more of them. */
 export function showingMore(view: ListView, filter: ListFilter): ListView {
