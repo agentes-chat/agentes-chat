@@ -738,6 +738,23 @@ export function laneAlarm() {
   };
 }
 
+/** Steps in a row, of 30 s, that memory holds a lane with work waiting before the process starts over (`heldByMemory`). */
+export const MEMORY_HELD_STEPS = 4;
+
+/**
+ * Whether a process should start over, told at each step (`heldByMemory()(tune)`): memory held its long lane while
+ * runs waited past `LANE_SLOW_MS`, `MEMORY_HELD_STEPS` steps in a row. Shedding gives back what runs hold, never what
+ * the process itself keeps (a leak, an allocator's pages): the lane then stays where it was cut however few runs are
+ * left, and only a fresh process takes them again.
+ */
+export function heldByMemory() {
+  let steps = 0;
+  return ({ braked, waits }: Pick<PumpTune, "braked" | "waits">) => {
+    steps = braked.includes("memory") && waits.long > LANE_SLOW_MS.long ? steps + 1 : 0;
+    return steps >= MEMORY_HELD_STEPS;
+  };
+}
+
 /**
  * Whether this process is the one to tell about a slow lane this hour, among every process on the database: the
  * first to record it (a finished outbox row, never claimed, whose dedupe key names the lane and the hour).

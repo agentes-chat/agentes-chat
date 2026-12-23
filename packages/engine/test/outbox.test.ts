@@ -3,6 +3,7 @@ import { type Database, eq, inArray, schema, sql, tracingLogger } from "@agentes
 import { createTestDatabase } from "@agenteschat/db/testing";
 import {
   APP_JOB_KINDS,
+  type Brake,
   BusyJobError,
   claimJobs,
   claimLaneAlarm,
@@ -13,9 +14,11 @@ import {
   drainOutbox,
   enqueue,
   failJob,
+  heldByMemory,
   LANE_SLOW_FOR_MS,
   laneAlarm,
   laneLimits,
+  MEMORY_HELD_STEPS,
   MissingCredentialError,
   memoryBudget,
   type OutboxJob,
@@ -715,6 +718,18 @@ test("laneAlarm: tells once a lane stayed slow 5 minutes, then at most every hou
   expect([step(false, 7), step(true, 8), step(true, 13), step(true, 64)]).toEqual([false, false, false, false]);
   expect(step(true, 65)).toBe(true);
   expect(LANE_SLOW_FOR_MS).toBe(5 * minute);
+});
+
+test("heldByMemory: a process memory keeps from taking the runs that wait, for steps in a row, starts over", () => {
+  const held = heldByMemory();
+  const step = (braked: Brake[], long: number) => held({ braked, waits: { quick: 0, long, background: 0 } });
+  for (let i = 1; i < MEMORY_HELD_STEPS; i++) expect(step(["processor", "memory"], 60_000)).toBe(false);
+  expect(step(["memory"], 60_000)).toBe(true);
+  // Nothing waits, or what waits doesn't wait on memory: counted from the start again.
+  expect(step(["memory"], 1_000)).toBe(false);
+  for (let i = 1; i < MEMORY_HELD_STEPS; i++) expect(step(["memory"], 60_000)).toBe(false);
+  expect(step(["processor"], 60_000)).toBe(false);
+  expect(step(["memory"], 60_000)).toBe(false);
 });
 
 test("createOutboxPump.tune: names each lane its jobs keep waiting in", async () => {
