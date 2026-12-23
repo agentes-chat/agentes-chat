@@ -998,17 +998,25 @@ async function bringAgent(
   membership: Membership,
   userId: string,
   agentId: string,
+  firstOnly: boolean,
 ) {
   const outside = await outsideMeetingOf(deps.db, call);
   if (outside && outside.agentId !== agentId) {
     throw new ConflictError("Only Lodi joins outside meetings.", "meeting.one_agent");
   }
   const agent = await requireAgentCaller(deps, channel, membership, userId, agentId);
-  if (await seatAgent(deps, call, agentId, userId)) await voiceAgent(deps, call, agent, userId, outside !== null);
+  if (await seatAgent(deps, call, agentId, userId, firstOnly))
+    await voiceAgent(deps, call, agent, userId, outside !== null);
 }
 
-/** The agent's seat, `joining`; false when it is in the call already, or on its way. */
-async function seatAgent(deps: CallsDeps, call: CallRow, agentId: string, userId: string): Promise<boolean> {
+/** The agent's seat, `joining`; false when it is in the call already, or on its way (`firstOnly`: or was ever in it). */
+async function seatAgent(
+  deps: CallsDeps,
+  call: CallRow,
+  agentId: string,
+  userId: string,
+  firstOnly = false,
+): Promise<boolean> {
   const { db } = deps;
   const now = nowOf(deps);
   const brought = await db
@@ -1027,7 +1035,7 @@ async function seatAgent(deps: CallsDeps, call: CallRow, agentId: string, userId
       target: [callParticipants.callId, callParticipants.agentId],
       targetWhere: sql`${callParticipants.kind} = 'agent'`,
       set: { state: "joining", invitedByUserId: userId, updatedAt: now, leftAt: null, ai: null },
-      setWhere: sql`not ${present(now, JOIN_GRACE_MS)}`,
+      setWhere: firstOnly ? sql`false` : sql`not ${present(now, JOIN_GRACE_MS)}`,
     })
     .returning({ id: callParticipants.id });
   if (brought.length === 0) return false;
@@ -1101,12 +1109,20 @@ async function voiceAgent(
     );
 }
 
-export async function inviteAgent(deps: CallsDeps, userId: string, orgId: string, callId: string, agentId: string) {
+/** `firstOnly`: one that was in the call and left, or was taken out, isn't brought back. */
+export async function inviteAgent(
+  deps: CallsDeps,
+  userId: string,
+  orgId: string,
+  callId: string,
+  agentId: string,
+  { firstOnly = false }: { firstOnly?: boolean } = {},
+) {
   const { call } = await callFor(deps, userId, orgId, callId);
   if (call.state !== "live") throw new ConflictError("This call has ended", "call.ended");
   const { channel, membership } = await requireCaller(deps.db, userId, orgId, call.channelId);
   await requireAvailable(deps, orgId);
-  await bringAgent(deps, call, channel, membership, userId, agentId);
+  await bringAgent(deps, call, channel, membership, userId, agentId, firstOnly);
   await publishCall(deps, call, "call.updated");
   return callView(deps.db, call, channel.kind);
 }
