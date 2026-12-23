@@ -2780,13 +2780,13 @@
       "groupBy": "Gruppieren nach",
       "by": {
         "sector": "Gruppieren nach: Abteilung",
-        "owner": "Gruppieren nach: verantwortlich",
+        "owner": "Gruppieren nach: Inhaber",
         "none": "Nicht gruppieren"
       },
       "col": {
         "agent": "Agent",
         "role": "Rolle",
-        "owner": "Verantwortlich",
+        "owner": "Inhaber",
         "channels": "Wo er ist",
         "now": "Jetzt",
         "menu": "Optionen",
@@ -2875,6 +2875,9 @@
       "backupOf": "Vertretung in {{name}}",
       "supervisor": "Supervisor",
       "supervisorOf": "Supervisor von {{name}}",
+      "setLead": "Leitung festlegen",
+      "setBackup": "Vertretung festlegen",
+      "setSupervisor": "Supervisor festlegen",
       "unsupervised_one": "{{count}} Agent ohne Supervisor",
       "unsupervised_other": "{{count}} Agenten ohne Supervisor",
       "apply": "Anwenden",
@@ -2884,15 +2887,13 @@
       "supervisorCleared_other": "{{count}} Agenten von {{sector}} berichten keinem Supervisor mehr",
       "nobody": "Niemand",
       "sameName": "Eine andere Abteilung hat diesen Namen.",
-      "none": "Keine",
       "channels": "Kanäle",
       "routines": "Routinen",
       "leads": "Leitet {{name}}",
       "covers": "Vertritt in {{name}}",
       "placeHint": "Zieh einen Agenten auf eine Abteilung, um ihn dort einzuordnen.",
       "gap": {
-        "noLead": "Noch keine Leitung. Wähle, wer sich um diese Abteilung kümmert.",
-        "noBackup": "Keine Vertretung. Wenn die Leitung weg ist, springt niemand ein."
+        "noLead": "Noch keine Leitung. Wähle, wer sich um diese Abteilung kümmert."
       },
       "emptyTitle": "Ordne das Team nach Bereichen",
       "empty": "Jede Abteilung hat eine Leitung, so sehen alle, wer sich um was kümmert.",
@@ -6619,8 +6620,6 @@
     "budgetHelp": "Am Limit hört {{name}} auf und sagt es im Kanal. {{ownerNote}}",
     "budgetDefaultChoice": "Standard des Workspace ({{amount}})",
     "budgetOther": "Anderer Betrag",
-    "budgetDefaultHelp": "Leer: der Standard des Workspace.",
-    "budgetDefaultHelpAmount": "Leer: der Standard des Workspace ({{amount}}).",
     "budgetInvalid": "Gib einen Wert über null ein.",
     "notFound": "Diesen Agenten gibt es nicht oder er wurde archiviert.",
     "notFoundTeam": "Team ansehen"
@@ -6763,24 +6762,20 @@
     },
     "work": {
       "cell": {
-        "label": "So arbeitet er",
-        "label_female": "So arbeitet sie",
-        "computer": "Arbeitet auf",
         "brain": "Denkt mit",
         "brainWith": "Denkt mit {{plan}}",
         "browser": "Browser",
         "effort": "Aufwand {{level}}"
       },
       "browser": {
-        "off": "surft nicht im Web",
-        "waiting": "wird im Web surfen",
-        "any": "surft im Web",
-        "only": "surft auf einigen Websites"
+        "off": "Aus",
+        "waiting": "Wartet auf den Computer",
+        "any": "Alle Websites",
+        "only": "Einige Websites"
       },
       "offline": "{{computer}} ist offline. {{name}} antwortet wieder, sobald er zurück ist.",
       "open": {
-        "computer": "Ändern, wo er arbeitet",
-        "computer_female": "Ändern, wo sie arbeitet"
+        "computer": "Computer wechseln"
       },
       "saved": {
         "brain": "{{name}} denkt jetzt mit {{brain}}.",
@@ -7105,16 +7100,13 @@
       "activity": "Aktivität",
       "settings": "Einstellungen",
       "more": "Mehr",
-      "accessPersonal": "Kann nutzen",
-      "settingsPersonal": "Einstellungen",
       "advanced": "Erweitert"
     },
     "advanced": {
-      "elsewhere": "Aktivität, Dateien und Nutzung",
       "tools": "Werkzeuge und Regeln"
     },
     "ficha": {
-      "with": "Mit wem",
+      "with": "Mit wem {{name}} arbeitet",
       "computer": "Computer"
     },
     "undo": "Rückgängig",
@@ -7232,8 +7224,6 @@
       "addFromWorkspace": "In diesem Workspace",
       "opensStore": "Öffnet den App-Store",
       "noAppsTitle": "{{name}} nutzt noch keine Apps",
-      "noAppsText": "Gib ihm eine App, und er arbeitet darin für dich.",
-      "noAppsText_female": "Gib ihr eine App, und sie arbeitet darin für dich.",
       "builtinCount_zero": "Alle {{total}} aus",
       "builtinCount_one": "{{count}} von {{total}} an",
       "builtinCount_other": "{{count}} von {{total}} an",
@@ -7715,6 +7705,8 @@
     "accessOn": "Einschalten: {{app}}",
     "accessOff": "Ausschalten: {{app}}",
     "reviewing": "Wird geprüft…",
+    "reviewingBy": "{{name}} prüft das",
+    "reviewingHint": "Gleich wird es von selbst übernommen oder verworfen. Du musst nichts entscheiden.",
     "appliedByAgent": "Angewendet von {{name}}",
     "appliedByAgent_female": "Angewendet von {{name}}",
     "appliedAuto": "Automatisch angewendet",
@@ -7866,8 +7858,6 @@
       "title": "Wer mit {{name}} spricht",
       "title_female": "Wer mit {{name}} spricht",
       "people": "Personen und Rollen",
-      "add": "Personen auswählen",
-      "addMore": "Jemand anderen hinzufügen",
       "you": "du",
       "youCap": "Du",
       "ownerHelp": "Bekommt seine Freigabeanfragen und Hinweise.",
@@ -13482,7 +13472,6 @@
   "look": {
     "previous": "Zurück",
     "next": "Weiter",
-    "onHead": "Auf dem Kopf",
     "change": "Aussehen ändern",
     "parts": "Teile des Aussehens",
     "use": "Dieses Aussehen verwenden",
@@ -21091,8 +21080,6 @@
       "title_female": "Verbrauch von {{name}}",
       "empty": "{{name}} hat im {{month}} noch nichts verbraucht.",
       "empty_female": "{{name}} hat im {{month}} noch nichts verbraucht.",
-      "sentence": "Im {{month}} hat {{name}} {{tokens}} Tokens verbraucht: {{parts}}.",
-      "sentence_female": "Im {{month}} hat {{name}} {{tokens}} Tokens verbraucht: {{parts}}.",
       "accountPart": "{{percent}} über das Konto {{account}}",
       "computerPart": "{{percent}} über das eigene Konto von {{computer}}",
       "sharedPart": "{{percent}} über das Konto, das deine Agenten teilen",

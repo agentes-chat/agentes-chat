@@ -2765,21 +2765,22 @@
       "backupOf": "{{name}} 的替补",
       "supervisor": "主管",
       "supervisorOf": "{{name}} 的主管",
+      "setLead": "设置负责人",
+      "setBackup": "设置替补",
+      "setSupervisor": "设置主管",
       "unsupervised_other": "{{count}} 个智能体没有主管",
       "apply": "应用",
       "supervisorDone_other": "{{sector}} 的 {{count}} 个智能体现在向 {{name}} 汇报",
       "supervisorCleared_other": "{{sector}} 的 {{count}} 个智能体不再向主管汇报",
       "nobody": "无人",
       "sameName": "另一个部门也叫这个名字。",
-      "none": "无",
       "channels": "频道",
       "routines": "例行工作",
       "leads": "负责 {{name}}",
       "covers": "替补 {{name}}",
       "placeHint": "把智能体拖到某个部门即可放入该部门。",
       "gap": {
-        "noLead": "还没有负责人。请选择负责这个部门的人。",
-        "noBackup": "没有替补。负责人不在时，没人接手。"
+        "noLead": "还没有负责人。请选择负责这个部门的人。"
       },
       "emptyTitle": "按领域整理团队",
       "empty": "每个部门都有负责人，大家都能看到谁负责什么。",
@@ -6348,8 +6349,6 @@
     "budgetHelp_female": "达到上限时，{{name}} 会停止并在频道中说明。{{ownerNote}}",
     "budgetDefaultChoice": "工作区默认值（{{amount}}）",
     "budgetOther": "其他金额",
-    "budgetDefaultHelp": "留空：使用工作区默认值。",
-    "budgetDefaultHelpAmount": "留空：使用工作区默认值（{{amount}}）。",
     "budgetInvalid": "请输入大于零的值。",
     "notFound": "该智能体不存在或已归档。",
     "notFoundTeam": "查看团队"
@@ -6492,25 +6491,21 @@
     },
     "work": {
       "cell": {
-        "label": "他的工作方式",
-        "label_female": "她的工作方式",
-        "computer": "工作位置",
         "brain": "思考方式",
         "brainWith": "用 {{plan}} 思考",
         "browser": "浏览器",
         "effort": "{{level}}投入"
       },
       "browser": {
-        "off": "不浏览网站",
-        "waiting": "即将可以浏览网站",
-        "any": "浏览网站",
-        "only": "浏览部分网站"
+        "off": "已关闭",
+        "waiting": "正在等待电脑",
+        "any": "任何网站",
+        "only": "部分网站"
       },
       "offline": "{{computer}} 已离线。恢复后 {{name}} 会再次回复。",
       "offline_female": "{{computer}} 已离线。恢复后 {{name}} 会再次回复。",
       "open": {
-        "computer": "更换他的工作位置",
-        "computer_female": "更换她的工作位置"
+        "computer": "更换电脑"
       },
       "saved": {
         "brain": "{{name}} 现在使用 {{brain}} 思考。",
@@ -6843,16 +6838,13 @@
       "activity": "动态",
       "settings": "设置",
       "more": "更多",
-      "accessPersonal": "可以使用",
-      "settingsPersonal": "设置",
       "advanced": "高级"
     },
     "advanced": {
-      "elsewhere": "活动、文件和用量",
       "tools": "工具和规则"
     },
     "ficha": {
-      "with": "与谁合作",
+      "with": "{{name}} 与谁合作",
       "computer": "电脑"
     },
     "undo": "撤销",
@@ -6967,8 +6959,6 @@
       "addFromWorkspace": "此工作区中",
       "opensStore": "打开应用商店",
       "noAppsTitle": "{{name}} 还没有使用任何应用",
-      "noAppsText": "给他一个应用，他就会在里面替你工作。",
-      "noAppsText_female": "给她一个应用，她就会在里面替你工作。",
       "builtinCount_zero": "全部 {{total}} 项已关闭",
       "builtinCount_other": "{{total}} 项中 {{count}} 项已开启",
       "builtinChange": "更改",
@@ -7438,6 +7428,8 @@
     "accessOn": "开启：{{app}}",
     "accessOff": "关闭：{{app}}",
     "reviewing": "评估中…",
+    "reviewingBy": "{{name}} 正在评估",
+    "reviewingHint": "稍后会自动应用或放弃。你不需要做任何决定。",
     "appliedByAgent": "由 {{name}} 应用",
     "appliedByAgent_female": "由 {{name}} 应用",
     "appliedAuto": "已自动应用",
@@ -7582,8 +7574,6 @@
       "title": "谁可以和{{name}}交流",
       "title_female": "谁可以和{{name}}交流",
       "people": "人员和角色",
-      "add": "选择人员",
-      "addMore": "再添加一个人",
       "you": "你",
       "youCap": "你",
       "ownerHelp": "接收它的批准请求和提醒。",
@@ -13033,7 +13023,6 @@
   "look": {
     "previous": "上一个",
     "next": "下一个",
-    "onHead": "头部",
     "change": "更换形象",
     "parts": "形象部件",
     "use": "使用这个形象",
@@ -20450,7 +20439,6 @@
     "agent": {
       "title": "{{name}} 的用量",
       "empty": "{{name}} 在{{month}}还没有使用任何额度。",
-      "sentence": "{{name}} 在{{month}}使用了 {{tokens}} 个 token：{{parts}}。",
       "accountPart": "{{percent}} 来自 {{account}} 账号",
       "computerPart": "{{percent}} 来自 {{computer}} 自己的账号",
       "sharedPart": "{{percent}} 来自你的智能体共用的账号",

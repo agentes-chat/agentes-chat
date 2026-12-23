@@ -2685,13 +2685,13 @@
       "groupBy": "グループ分け",
       "by": {
         "sector": "グループ分け: 部署",
-        "owner": "グループ分け: 担当者",
+        "owner": "グループ分け: オーナー",
         "none": "グループ分けしない"
       },
       "col": {
         "agent": "エージェント",
         "role": "役割",
-        "owner": "担当者",
+        "owner": "オーナー",
         "channels": "いる場所",
         "now": "いま",
         "menu": "オプション",
@@ -2765,21 +2765,22 @@
       "backupOf": "{{name}} の代理",
       "supervisor": "監督",
       "supervisorOf": "{{name}} の監督",
+      "setLead": "担当者を決める",
+      "setBackup": "代理を決める",
+      "setSupervisor": "監督を決める",
       "unsupervised_other": "監督のいないエージェント {{count}} 件",
       "apply": "適用",
       "supervisorDone_other": "{{sector}} のエージェント {{count}} 件が {{name}} に報告するようになりました",
       "supervisorCleared_other": "{{sector}} のエージェント {{count}} 件は監督に報告しなくなりました",
       "nobody": "なし",
       "sameName": "同じ名前の部署があります。",
-      "none": "なし",
       "channels": "チャンネル",
       "routines": "ルーティン",
       "leads": "{{name}} の担当者",
       "covers": "{{name}} の代理",
       "placeHint": "エージェントを部署にドラッグすると、その部署に入ります。",
       "gap": {
-        "noLead": "担当者がまだいません。この部署を担当する人を選んでください。",
-        "noBackup": "代理がいません。担当者が不在のとき、代わりに対応する人がいません。"
+        "noLead": "担当者がまだいません。この部署を担当する人を選んでください。"
       },
       "emptyTitle": "チームを分野ごとに整理しましょう",
       "empty": "部署ごとに担当者がいるので、誰が何を見ているかが全員にわかります。",
@@ -6339,8 +6340,6 @@
     "budgetHelp": "上限に達すると、{{name}}は停止してチャンネルでお知らせします。{{ownerNote}}",
     "budgetDefaultChoice": "ワークスペースのデフォルト（{{amount}}）",
     "budgetOther": "その他の金額",
-    "budgetDefaultHelp": "空欄: ワークスペースのデフォルト。",
-    "budgetDefaultHelpAmount": "空欄: ワークスペースのデフォルト（{{amount}}）。",
     "budgetInvalid": "0より大きい値を入力してください。",
     "notFound": "このエージェントは存在しないか、アーカイブされています。",
     "notFoundTeam": "チームを見る"
@@ -6483,24 +6482,20 @@
     },
     "work": {
       "cell": {
-        "label": "働き方",
-        "label_female": "働き方",
-        "computer": "作業場所",
         "brain": "考えるAI",
         "brainWith": "{{plan}}で考える",
         "browser": "ブラウザ",
         "effort": "思考レベル: {{level}}"
       },
       "browser": {
-        "off": "Webサイトは閲覧しません",
-        "waiting": "Webサイトを閲覧する予定です",
-        "any": "Webサイトを閲覧します",
-        "only": "一部のWebサイトを閲覧します"
+        "off": "オフ",
+        "waiting": "コンピューターを待っています",
+        "any": "すべてのサイト",
+        "only": "一部のサイト"
       },
       "offline": "{{computer}}はオフラインです。戻ると{{name}}はまた返信します。",
       "open": {
-        "computer": "作業場所を変更",
-        "computer_female": "作業場所を変更"
+        "computer": "コンピューターを変更"
       },
       "saved": {
         "brain": "{{name}}は{{brain}}で考えるようになりました。",
@@ -6817,16 +6812,13 @@
       "activity": "アクティビティ",
       "settings": "設定",
       "more": "その他",
-      "accessPersonal": "使えるもの",
-      "settingsPersonal": "設定",
       "advanced": "詳細"
     },
     "advanced": {
-      "elsewhere": "アクティビティ、ファイル、使用量",
       "tools": "ツールとルール"
     },
     "ficha": {
-      "with": "一緒に働く人",
+      "with": "{{name}}と一緒に働く人",
       "computer": "コンピューター"
     },
     "undo": "元に戻す",
@@ -6937,7 +6929,6 @@
       "addFromWorkspace": "このワークスペース",
       "opensStore": "アプリストアを開きます",
       "noAppsTitle": "{{name}}はまだアプリを使っていません",
-      "noAppsText": "アプリを渡すと、そこであなたの代わりに働きます。",
       "builtinCount_zero": "{{total}}個すべてオフ",
       "builtinCount_other": "{{total}}個中{{count}}個がオン",
       "builtinChange": "変更",
@@ -7399,6 +7390,8 @@
     "accessOn": "オンにする: {{app}}",
     "accessOff": "オフにする: {{app}}",
     "reviewing": "確認中…",
+    "reviewingBy": "{{name}}が確認しています",
+    "reviewingHint": "まもなく自動で適用されるか、見送られます。何も決める必要はありません。",
     "appliedByAgent": "{{name}}が適用",
     "appliedByAgent_female": "{{name}}が適用",
     "appliedAuto": "自動で適用",
@@ -7546,8 +7539,6 @@
       "title": "{{name}}と話せる人",
       "title_female": "{{name}}と話せる人",
       "people": "人と役割",
-      "add": "人を選択",
-      "addMore": "ほかの人を追加",
       "you": "あなた",
       "youCap": "あなた",
       "ownerHelp": "承認のリクエストとアラートが届きます。",
@@ -12962,7 +12953,6 @@
   "look": {
     "previous": "前へ",
     "next": "次へ",
-    "onHead": "頭につけるもの",
     "change": "見た目を変更",
     "parts": "見た目のパーツ",
     "use": "この見た目を使う",
@@ -20384,8 +20374,6 @@
       "title_female": "{{name}}の使用量",
       "empty": "{{month}}、{{name}}はまだ何も使っていません。",
       "empty_female": "{{month}}、{{name}}はまだ何も使っていません。",
-      "sentence": "{{month}}、{{name}}は{{tokens}}トークンを使いました: {{parts}}。",
-      "sentence_female": "{{month}}、{{name}}は{{tokens}}トークンを使いました: {{parts}}。",
       "accountPart": "{{account}}アカウントで{{percent}}",
       "computerPart": "{{computer}}専用のアカウントで{{percent}}",
       "sharedPart": "エージェント共有のアカウントで{{percent}}",

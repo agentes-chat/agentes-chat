@@ -47,6 +47,7 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
+  EmptyState,
   Icon,
   type IconName,
   Input,
@@ -97,6 +98,7 @@ export function useBrainLine() {
   const work = useWork();
   const aiStatus = useAiStatus(org.id);
   const noAi = aiStateOf(aiStatus.data, agent.id) === "no_ai";
+  const stopped = aiStatus.data?.agents.find((a) => a.agentId === agent.id)?.signedOut?.label;
   const held = usePlanHold() !== null;
   const view = work.brain.data;
   const kind: BrainKind = view?.brain ?? agent.brain?.kind ?? "model";
@@ -168,6 +170,8 @@ export function useBrainLine() {
   const limit = ai === "key" ? null : planWord(t, i18n.language, usage);
   return {
     noAi,
+    /** With no AI because its own account is signed out or on hold: that account's name. */
+    stopped,
     held,
     /** "Pensa com Claude": on a plan the title names it. */
     label:
@@ -563,11 +567,46 @@ function ComputerForm({ onClose }: { onClose: () => void }) {
         ))}
       </div>
     ) : undefined;
+  const connects = (primary: boolean) =>
+    thisMacFree ? (
+      <ThisMacButton orgId={org.id} canPair folders={false} onConnected={setChoice} />
+    ) : primary ? (
+      <Button asChild variant="primary">
+        <Link to="/org/$orgId/settings/$section" params={{ orgId: org.id, section: "devices" }}>
+          {t("devices.connectComputer")}
+        </Link>
+      </Button>
+    ) : (
+      <Link
+        to="/org/$orgId/settings/$section"
+        params={{ orgId: org.id, section: "devices" }}
+        className="small agp-wdlg__link"
+      >
+        <Icon name="plus" size={14} />
+        {t("agentPage.work.computer.connect")}
+      </Link>
+    );
+  // Nothing to choose between: the one thing to do is to connect a computer.
+  if (listed.length === 0 && none === "none")
+    return (
+      <Dialog
+        open
+        onOpenChange={(o) => !o && onClose()}
+        title={t("agentPage.ficha.computer")}
+        closeLabel={t("common.close")}
+      >
+        <DialogBody>
+          <EmptyState size="panel" icon="computer" title={noComputer.label(none)} actions={connects(true)}>
+            {t("agentPage.work.computer.sub", g)}
+          </EmptyState>
+        </DialogBody>
+      </Dialog>
+    );
   return (
     <Dialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={t("agentPage.work.computer.title", g)}
+      title={t("agentPage.ficha.computer")}
       description={t("agentPage.work.computer.sub", g)}
       closeLabel={t("common.close")}
       className="agp-wdlg"
@@ -587,7 +626,9 @@ function ComputerForm({ onClose }: { onClose: () => void }) {
                       leading: (
                         <span className="machine-row__pic">
                           {none === "none" ? (
-                            <Icon name="dash" size={20} />
+                            <span className="agp-wdlg__key">
+                              <Icon name="dash" size={20} />
+                            </span>
                           ) : (
                             <ComputerPortrait
                               kind={WORKSPACE_COMPUTER_KIND}
@@ -618,20 +659,7 @@ function ComputerForm({ onClose }: { onClose: () => void }) {
         </DialogBody>
       </Locked>
       <Footer
-        note={
-          thisMacFree ? (
-            <ThisMacButton orgId={org.id} canPair folders={false} onConnected={setChoice} />
-          ) : (
-            <Link
-              to="/org/$orgId/settings/$section"
-              params={{ orgId: org.id, section: "devices" }}
-              className="small agp-wdlg__link"
-            >
-              <Icon name="plus" size={14} />
-              {t("agentPage.work.computer.connect")}
-            </Link>
-          )
-        }
+        note={connects(false)}
         disabled={choice === work.machineId}
         busy={busy}
         primary={

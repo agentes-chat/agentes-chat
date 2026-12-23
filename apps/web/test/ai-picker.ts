@@ -62,7 +62,7 @@ const startsWith = (name: string | RegExp) => (typeof name === "string" ? new Re
  * conta da … está no limite".
  */
 export async function brainDialog(name: string | RegExp = /^Quem pensa/, button: string | RegExp = /^Conta/) {
-  const work = screen().getByRole("region", { name: "Como trabalha" });
+  const work = screen().getByRole("region", { name: "Como a Ada trabalha" });
   await clicked(within(work).getByRole("button", { name: button }));
   return screen().getByRole("dialog", { name });
 }

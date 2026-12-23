@@ -8913,21 +8913,21 @@ html:not([data-pointer]) .onb__step:focus-visible {
 .newag__title:focus {
   outline: none;
 }
+/* The step's last band, flush with the window's foot: nothing shows again under it. It reaches past the cards' sides
+   by the page's own margin, so their shadows don't show beside it, and its buttons end on the cards' edge. */
 .newag__foot {
   position: sticky;
-  bottom: 16px;
+  bottom: 0;
   z-index: var(--z-sticky);
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  max-width: 660px;
-  margin: 0 0 16px;
-  padding: 10px 10px 10px 16px;
-  border-radius: 18px;
+  max-width: calc(660px + 2 * var(--space-3));
+  margin-inline: calc(-1 * var(--space-3));
+  padding: var(--space-3) var(--space-3) var(--space-4);
   /* Opaque: the cards scrolling under it showed through as ghost words. */
-  background: var(--raised);
-  box-shadow: var(--e2), var(--top);
+  background: var(--pane);
   box-sizing: border-box;
 }
 /* As a dialog's footer note: beside the buttons while it fits on one line, on a line of its own above them when not. */
@@ -8972,6 +8972,9 @@ html:not([data-pointer]) .onb__step:focus-visible {
 /* "Connect an AI" under the model's notes, the 12px a note keeps from what is above it. */
 .newag__connect {
   margin-top: var(--space-3);
+}
+.newag__account {
+  margin-top: var(--space-4);
 }
 .newag__sect--first {
   margin-top: 0;
@@ -9567,10 +9570,6 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   .newag__grid2 {
     grid-template-columns: minmax(0, 1fr);
   }
-  .newag__foot {
-    bottom: 10px;
-    margin-bottom: 10px;
-  }
   .newag__hint {
     display: none;
   }
@@ -10079,7 +10078,16 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   color: var(--muted);
   font-size: 11.5px;
 }
+/* A fold's title and the chip that speaks for it while closed. */
+.agp-foldhead {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
 .agp-badge--edit {
+  align-items: flex-start;
+  line-height: 19px;
   background: var(--ink);
   color: var(--bg);
 }
@@ -10821,31 +10829,10 @@ html:not([data-pointer]) .agp-subnav__item:focus-visible {
 .agp-col--cfg {
   gap: 16px;
 }
-/* A personal workspace's Settings (ADR 0159): its name, look and budget, without the side list. */
-.agp-cfg[data-part="basic"] {
-  grid-template-columns: minmax(0, 1fr);
-}
-/* A personal workspace's Advanced tab: the tabs its bar leaves out, the hard settings, then the tools and rules. */
-.agp-adv {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.agp-adv__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.agp-sec {
-  scroll-margin-top: 64px;
-}
 .agp-look {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  margin-top: 4px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+  gap: var(--form-gap);
 }
 .agp-spent {
   display: flex;
@@ -10922,7 +10909,7 @@ html:not([data-pointer]) .agp-subnav__item:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 0 0 16px;
+  margin: 0;
   padding: 0;
   list-style: none;
   color: var(--ink2);

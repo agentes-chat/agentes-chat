@@ -45,7 +45,7 @@ async function open(state = seedState(), api = createFakeApi(state)) {
   return { state, api, services };
 }
 /** "Como trabalha" under the name: where, who thinks, the browser. */
-const sentence = () => screen().getByRole("region", { name: "Como trabalha" });
+const sentence = () => screen().getByRole("region", { name: "Como a Ada trabalha" });
 const MAC: AiComputer = {
   machineId: "machine_1",
   name: "MacBook",

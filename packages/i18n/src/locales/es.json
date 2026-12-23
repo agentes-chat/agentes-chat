@@ -2979,6 +2979,9 @@
       "backupOf": "Suplente en {{name}}",
       "supervisor": "Supervisor",
       "supervisorOf": "Supervisor de {{name}}",
+      "setLead": "Elegir responsable",
+      "setBackup": "Elegir suplente",
+      "setSupervisor": "Elegir supervisor",
       "unsupervised_one": "{{count}} agente sin supervisor",
       "unsupervised_many": "{{count}} agentes sin supervisor",
       "unsupervised_other": "{{count}} agentes sin supervisor",
@@ -2991,15 +2994,13 @@
       "supervisorCleared_other": "{{count}} agentes de {{sector}} ya no responden a un supervisor",
       "nobody": "Nadie",
       "sameName": "Otro departamento tiene este nombre.",
-      "none": "Ninguno",
       "channels": "Canales",
       "routines": "Rutinas",
       "leads": "Responsable de {{name}}",
       "covers": "Suplente en {{name}}",
       "placeHint": "Arrastra un agente a un departamento para ponerlo allí.",
       "gap": {
-        "noLead": "Sin responsable. Elige quién se ocupa de este departamento.",
-        "noBackup": "Sin suplente. Si el responsable no está, nadie lo cubre."
+        "noLead": "Sin responsable. Elige quién se ocupa de este departamento."
       },
       "emptyTitle": "Organiza el equipo por áreas",
       "empty": "Cada departamento tiene un responsable, así todos ven quién se ocupa de qué.",
@@ -6835,8 +6836,6 @@
     "budgetHelp": "Al llegar al límite, {{name}} se detiene y lo avisa en el canal. {{ownerNote}}",
     "budgetDefaultChoice": "Predeterminado del espacio de trabajo ({{amount}})",
     "budgetOther": "Otro monto",
-    "budgetDefaultHelp": "Vacío: el predeterminado del espacio de trabajo.",
-    "budgetDefaultHelpAmount": "Vacío: el predeterminado del espacio de trabajo ({{amount}}).",
     "budgetInvalid": "Usa un valor mayor que cero.",
     "notFound": "Este agente no existe o fue archivado.",
     "notFoundTeam": "Ver el equipo"
@@ -6979,24 +6978,20 @@
     },
     "work": {
       "cell": {
-        "label": "Cómo trabaja",
-        "label_female": "Cómo trabaja",
-        "computer": "Trabaja en",
         "brain": "Piensa con",
         "brainWith": "Piensa con {{plan}}",
         "browser": "Navegador",
         "effort": "Esfuerzo {{level}}"
       },
       "browser": {
-        "off": "no navega por sitios web",
-        "waiting": "navegará por sitios web",
-        "any": "navega por sitios web",
-        "only": "navega por algunos sitios web"
+        "off": "Apagado",
+        "waiting": "Esperando la computadora",
+        "any": "Cualquier sitio",
+        "only": "Algunos sitios"
       },
       "offline": "{{computer}} está desconectada. {{name}} vuelve a responder cuando regrese.",
       "open": {
-        "computer": "Cambiar dónde trabaja",
-        "computer_female": "Cambiar dónde trabaja"
+        "computer": "Cambiar la computadora"
       },
       "saved": {
         "brain": "{{name}} ahora piensa con {{brain}}.",
@@ -7329,16 +7324,13 @@
       "activity": "Actividad",
       "settings": "Configuración",
       "more": "Más",
-      "accessPersonal": "Puede usar",
-      "settingsPersonal": "Ajustes",
       "advanced": "Avanzado"
     },
     "advanced": {
-      "elsewhere": "Actividad, archivos y uso",
       "tools": "Herramientas y reglas"
     },
     "ficha": {
-      "with": "Con quién",
+      "with": "Con quién trabaja {{name}}",
       "computer": "Computadora"
     },
     "undo": "Deshacer",
@@ -7463,7 +7455,6 @@
       "addFromWorkspace": "En este espacio de trabajo",
       "opensStore": "Abre la tienda de apps",
       "noAppsTitle": "{{name}} todavía no usa ninguna app",
-      "noAppsText": "Dale una app y trabaja en ella por ti.",
       "builtinCount_zero": "Los {{total}} desactivados",
       "builtinCount_one": "{{count}} de {{total}} activado",
       "builtinCount_many": "{{count}} de {{total}} activados",
@@ -7955,6 +7946,8 @@
     "accessOn": "Activar: {{app}}",
     "accessOff": "Desactivar: {{app}}",
     "reviewing": "Evaluando…",
+    "reviewingBy": "{{name}} lo está evaluando",
+    "reviewingHint": "En un momento se aplica o se descarta solo. No tienes que decidir nada.",
     "appliedByAgent": "Aplicado por {{name}}",
     "appliedByAgent_female": "Aplicado por {{name}}",
     "appliedAuto": "Aplicado automáticamente",
@@ -8109,8 +8102,6 @@
       "title": "Quién habla con {{name}}",
       "title_female": "Quién habla con {{name}}",
       "people": "Personas y roles",
-      "add": "Elegir personas",
-      "addMore": "Agregar a alguien más",
       "you": "tú",
       "youCap": "Tú",
       "ownerHelp": "Recibe sus solicitudes de aprobación y avisos.",
@@ -13891,7 +13882,6 @@
   "look": {
     "previous": "Anterior",
     "next": "Siguiente",
-    "onHead": "En la cabeza",
     "change": "Cambiar aspecto",
     "parts": "Partes del aspecto",
     "use": "Usar este aspecto",
@@ -21658,8 +21648,6 @@
       "title_female": "Uso de {{name}}",
       "empty": "{{name}} aún no usó nada en {{month}}.",
       "empty_female": "{{name}} aún no usó nada en {{month}}.",
-      "sentence": "En {{month}}, {{name}} usó {{tokens}} tokens: {{parts}}.",
-      "sentence_female": "En {{month}}, {{name}} usó {{tokens}} tokens: {{parts}}.",
       "accountPart": "{{percent}} en la cuenta {{account}}",
       "computerPart": "{{percent}} en la cuenta propia de {{computer}}",
       "sharedPart": "{{percent}} en la cuenta que comparten tus agentes",

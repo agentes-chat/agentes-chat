@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { resources } from "@agenteschat/i18n";
 import i18next, { type TFunction } from "i18next";
 import type { Agent, DirectMessage, OrgSummary } from "../src/api/types";
-import { ADVANCED_SECTIONS, AGENT_SECTIONS, sameEditors } from "../src/lib/agent-edit";
+import { AGENT_SECTIONS, sameEditors } from "../src/lib/agent-edit";
 import {
   agentListTag,
   canEditAudience,
@@ -145,9 +145,8 @@ describe("Who can edit: what it names", () => {
     );
   });
 
-  test("Settings has its section right after Who can talk, in Advanced for a personal workspace", () => {
+  test("Settings has its section right after Who can talk", () => {
     expect(AGENT_SECTIONS.indexOf("editors")).toBe(AGENT_SECTIONS.indexOf("audience") + 1);
-    expect(ADVANCED_SECTIONS).toContain("editors");
   });
 });
 

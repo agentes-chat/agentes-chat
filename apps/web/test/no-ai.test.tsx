@@ -598,7 +598,7 @@ describe("no AI connected: above the composer", () => {
 
   test("the agent's page: who it thinks with says no AI too, not the model it's set to, and connects one", async () => {
     await open(seedState({ aiStatus: aiStatus(true, ADA_ID) }), `agents/${ADA_ID}`);
-    const work = screen().getByRole("region", { name: "Como trabalha" });
+    const work = screen().getByRole("region", { name: "Como a Ada trabalha" });
     const brain = within(work).getByRole("button", { name: /^Pensa com/ });
     expect(brain.querySelector(".ac-setrow__value")?.textContent).toBe("Sem IA");
     expect(brain.querySelector(".ac-setrow__status")?.textContent).toBe("Conectar uma IA");
@@ -610,7 +610,7 @@ describe("no AI connected: above the composer", () => {
     cleanup();
     await open(seedState({ aiStatus: aiStatus(true, ATLAS_ID) }), `agents/${ADA_ID}`);
     // Another agent without one: hers is her model, on the key she thinks with.
-    const hers = screen().getByRole("region", { name: "Como trabalha" }).textContent;
+    const hers = screen().getByRole("region", { name: "Como a Ada trabalha" }).textContent;
     expect(hers).toContain("Claude Sonnet 5.5");
     expect(hers).toContain("Claude da Acme");
     expect(hers).not.toContain("Sem IA");
@@ -683,7 +683,7 @@ describe("no AI connected: above the composer", () => {
     const ada = state.agents.find((a) => a.id === ADA_ID);
     if (ada) ada.brain = { kind: "codex", model: null };
     await open(state, `agents/${ADA_ID}`);
-    const work = screen().getByRole("region", { name: "Como trabalha" });
+    const work = screen().getByRole("region", { name: "Como a Ada trabalha" });
     await click(within(work).getByRole("button", { name: /^Pensa com/ }), 6);
     const cell = screen().getByRole("dialog", { name: "Quem pensa pela Ada" });
     expect(dialog("Conectar uma IA para a Ada")).toBeNull();

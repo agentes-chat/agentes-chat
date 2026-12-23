@@ -2964,13 +2964,13 @@
       "groupBy": "Grupuj według",
       "by": {
         "sector": "Grupuj według: dział",
-        "owner": "Grupuj według: odpowiedzialna osoba",
+        "owner": "Grupuj według: opiekun",
         "none": "Bez grupowania"
       },
       "col": {
         "agent": "Agent",
         "role": "Rola",
-        "owner": "Odpowiedzialna osoba",
+        "owner": "Opiekun",
         "channels": "Gdzie jest",
         "now": "Teraz",
         "menu": "Opcje",
@@ -3089,6 +3089,9 @@
       "backupOf": "Zastępca w dziale {{name}}",
       "supervisor": "Przełożony",
       "supervisorOf": "Przełożony działu {{name}}",
+      "setLead": "Wybierz kierownika",
+      "setBackup": "Wybierz zastępcę",
+      "setSupervisor": "Wybierz przełożonego",
       "unsupervised_one": "{{count}} agent bez przełożonego",
       "unsupervised_few": "{{count}} agentów bez przełożonego",
       "unsupervised_many": "{{count}} agentów bez przełożonego",
@@ -3104,15 +3107,13 @@
       "supervisorCleared_other": "{{count}} agenta z działu {{sector}} nie podlega już przełożonemu",
       "nobody": "Nikt",
       "sameName": "Inny dział ma tę nazwę.",
-      "none": "Brak",
       "channels": "Kanały",
       "routines": "Rutyny",
       "leads": "Kieruje działem {{name}}",
       "covers": "Zastępuje w dziale {{name}}",
       "placeHint": "Przeciągnij agenta na dział, żeby go tam umieścić.",
       "gap": {
-        "noLead": "Brak kierownika. Wybierz, kto opiekuje się tym działem.",
-        "noBackup": "Brak zastępcy. Gdy kierownika nie ma, nikt go nie zastąpi."
+        "noLead": "Brak kierownika. Wybierz, kto opiekuje się tym działem."
       },
       "emptyTitle": "Uporządkuj zespół według obszarów",
       "empty": "Każdy dział ma kierownika, więc wszyscy widzą, kto czym się zajmuje.",
@@ -7121,8 +7122,6 @@
     "budgetHelp_female": "Po osiągnięciu limitu {{name}} przerywa pracę i informuje o tym na kanale. {{ownerNote}}",
     "budgetDefaultChoice": "Domyślny dla przestrzeni roboczej ({{amount}})",
     "budgetOther": "Inna kwota",
-    "budgetDefaultHelp": "Puste: domyślny dla przestrzeni roboczej.",
-    "budgetDefaultHelpAmount": "Puste: domyślny dla przestrzeni roboczej ({{amount}}).",
     "budgetInvalid": "Podaj wartość większą od zera.",
     "notFound": "Ten agent nie istnieje albo został zarchiwizowany.",
     "notFoundTeam": "Zobacz zespół"
@@ -7265,25 +7264,21 @@
     },
     "work": {
       "cell": {
-        "label": "Jak pracuje",
-        "label_female": "Jak pracuje",
-        "computer": "Pracuje na",
         "brain": "Myśli z",
         "brainWith": "Myśli z {{plan}}",
         "browser": "Przeglądarka",
         "effort": "wysiłek: {{level}}"
       },
       "browser": {
-        "off": "nie przegląda stron",
-        "waiting": "będzie przeglądać strony",
-        "any": "przegląda strony",
-        "only": "przegląda niektóre strony"
+        "off": "Wyłączona",
+        "waiting": "Czeka na komputer",
+        "any": "Wszystkie strony",
+        "only": "Niektóre strony"
       },
       "offline": "{{computer}} jest offline. {{name}} odpowie znowu, gdy komputer wróci.",
       "offline_female": "{{computer}} jest offline. {{name}} odpowie znowu, gdy komputer wróci.",
       "open": {
-        "computer": "Zmień, gdzie pracuje",
-        "computer_female": "Zmień, gdzie pracuje"
+        "computer": "Zmień komputer"
       },
       "saved": {
         "brain": "{{name}} myśli teraz z {{brain}}.",
@@ -7640,16 +7635,13 @@
       "activity": "Aktywność",
       "settings": "Ustawienia",
       "more": "Więcej",
-      "accessPersonal": "Może używać",
-      "settingsPersonal": "Ustawienia",
       "advanced": "Zaawansowane"
     },
     "advanced": {
-      "elsewhere": "Aktywność, pliki i użycie",
       "tools": "Narzędzia i zasady"
     },
     "ficha": {
-      "with": "Z kim",
+      "with": "Z kim pracuje {{name}}",
       "computer": "Komputer"
     },
     "undo": "Cofnij",
@@ -7787,8 +7779,6 @@
       "addFromWorkspace": "W tej przestrzeni roboczej",
       "opensStore": "Otwiera sklep z aplikacjami",
       "noAppsTitle": "{{name}} nie używa jeszcze żadnej aplikacji",
-      "noAppsText": "Daj mu aplikację, a będzie w niej pracować za ciebie.",
-      "noAppsText_female": "Daj jej aplikację, a będzie w niej pracować za ciebie.",
       "builtinCount_zero": "Wszystkie {{total}} wyłączone",
       "builtinCount_one": "{{count}} z {{total}} włączone",
       "builtinCount_few": "{{count}} z {{total}} włączone",
@@ -8304,6 +8294,8 @@
     "accessOn": "Włącz: {{app}}",
     "accessOff": "Wyłącz: {{app}}",
     "reviewing": "Trwa ocena…",
+    "reviewingBy": "{{name}} to ocenia",
+    "reviewingHint": "Za chwilę zmiana zostanie zastosowana albo pominięta sama. Nie musisz o niczym decydować.",
     "appliedByAgent": "Zastosował {{name}}",
     "appliedByAgent_female": "Zastosowała {{name}}",
     "appliedAuto": "Zastosowane automatycznie",
@@ -8460,8 +8452,6 @@
       "title": "Kto rozmawia z {{name}}",
       "title_female": "Kto rozmawia z {{name}}",
       "people": "Osoby i role",
-      "add": "Wybierz osoby",
-      "addMore": "Dodaj kogoś jeszcze",
       "you": "ty",
       "youCap": "Ty",
       "ownerHelp": "Otrzymuje jego prośby o zatwierdzenie i alerty.",
@@ -14435,7 +14425,6 @@
   "look": {
     "previous": "Poprzedni",
     "next": "Następny",
-    "onHead": "Na głowie",
     "change": "Zmień wygląd",
     "parts": "Elementy wyglądu",
     "use": "Użyj tego wyglądu",
@@ -22413,7 +22402,6 @@
     "agent": {
       "title": "Zużycie: {{name}}",
       "empty": "{{name}}: brak zużycia w okresie {{month}}.",
-      "sentence": "Zużycie {{name}} w okresie {{month}}: {{tokens}} tokenów, w tym {{parts}}.",
       "accountPart": "{{percent}} na koncie {{account}}",
       "computerPart": "{{percent}} na własnym koncie komputera {{computer}}",
       "sharedPart": "{{percent}} na koncie wspólnym dla twoich agentów",

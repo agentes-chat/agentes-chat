@@ -7,7 +7,7 @@ import {
   useSurfaceLinks,
   useWikiTree,
 } from "@agenteschat/client";
-import { AGENT_SECTIONS, AGENT_TABS, PERSONAL_AGENT_TABS } from "@agenteschat/client/lib/agent-edit";
+import { AGENT_SECTIONS, AGENT_TABS, agentSectionKey } from "@agenteschat/client/lib/agent-edit";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import { canTalk, listsAgent, managesAgent, startsDm, writesDm } from "@agenteschat/client/lib/audience";
 import { joinable } from "@agenteschat/client/lib/channel-access";
@@ -19,11 +19,12 @@ import { recentFace, recentName, recentTarget, recentWhere } from "@agenteschat/
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { offersCode } from "@agenteschat/client/lib/sidebar-items";
 import { linksShown } from "@agenteschat/client/lib/surface-links";
-import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
+import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { Avatar, CommandPalette, Icon, type PaletteItem } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useCalls } from "@/calls/CallProvider";
 import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
 import { useAppStore } from "@/components/app-store-context";
 import { useHelpItems } from "@/components/Help";
@@ -86,6 +87,7 @@ function CommandMenuOpen({
 }) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
+  const calls = useCalls()?.available;
   const dir = useDirectory(org.id);
   const channels = useChannels(org.id);
   const server = useAuthConfig().data;
@@ -253,10 +255,8 @@ function CommandMenuOpen({
     }
     // Each agent's own options, only for a typed query ("ada model", "instructions").
     const agentsGroup = t("palette.agents");
-    // A personal workspace's bar has fewer tabs (ADR 0159); "advanced" is where its sections land, not a place to name.
-    const tabs = AGENT_TABS.filter(
-      (tab) => tab !== "advanced" && (!isPersonal(org) || (PERSONAL_AGENT_TABS as readonly string[]).includes(tab)),
-    );
+    // "advanced" is an older address, not a place to name.
+    const tabs = AGENT_TABS.filter((tab) => tab !== "advanced");
     // The roles I hold: an agent one of them answers for is mine too (ADR 0085, addendum of 2026-11-21).
     const myRoleIds = dir.members.find((m) => m.userId === me.user.id)?.roleIds ?? [];
     for (const a of dir.agents) {
@@ -304,12 +304,18 @@ function CommandMenuOpen({
       if (!edits) continue;
       for (const sec of AGENT_SECTIONS) {
         // "Quem pensa" is the model item above; archiving is for who manages the agent; the right hand's page has no
-        // "Quem pode editar": who manages agents edits it (ADR 0137).
-        if (sec === "brain" || (sec === "danger" && !manages) || (sec === "editors" && isRightHand(a))) continue;
+        // "Quem pode editar": who manages agents edits it (ADR 0137). Its voice and camera, where calls are on.
+        if (
+          (sec === "calls" && !calls) ||
+          sec === "brain" ||
+          (sec === "danger" && !manages) ||
+          (sec === "editors" && isRightHand(a))
+        )
+          continue;
         list.push({
           key: `as:${a.id}:${sec}`,
           group: agentsGroup,
-          label: t("palette.agentOption", { name: a.name, what: t(`agentPage.settings.${sec}`) }),
+          label: t("palette.agentOption", { name: a.name, what: t(agentSectionKey(sec)) }),
           keywords,
           mark,
           searchOnly: true,
@@ -391,6 +397,7 @@ function CommandMenuOpen({
     return list;
   }, [
     help,
+    calls,
     channels.data,
     recents.data,
     dir.authorName,

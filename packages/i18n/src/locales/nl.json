@@ -2777,13 +2777,13 @@
       "groupBy": "Groeperen op",
       "by": {
         "sector": "Groeperen op: afdeling",
-        "owner": "Groeperen op: verantwoordelijke",
+        "owner": "Groeperen op: eigenaar",
         "none": "Niet groeperen"
       },
       "col": {
         "agent": "Agent",
         "role": "Rol",
-        "owner": "Verantwoordelijke",
+        "owner": "Eigenaar",
         "channels": "Waar hij is",
         "now": "Nu",
         "menu": "Opties",
@@ -2872,6 +2872,9 @@
       "backupOf": "Vervanger bij {{name}}",
       "supervisor": "Supervisor",
       "supervisorOf": "Supervisor van {{name}}",
+      "setLead": "Hoofd kiezen",
+      "setBackup": "Vervanger kiezen",
+      "setSupervisor": "Supervisor kiezen",
       "unsupervised_one": "{{count}} agent zonder supervisor",
       "unsupervised_other": "{{count}} agenten zonder supervisor",
       "apply": "Toepassen",
@@ -2881,15 +2884,13 @@
       "supervisorCleared_other": "{{count}} agenten van {{sector}} rapporteren niet meer aan een supervisor",
       "nobody": "Niemand",
       "sameName": "Een andere afdeling heeft deze naam.",
-      "none": "Geen",
       "channels": "Kanalen",
       "routines": "Routines",
       "leads": "Hoofd van {{name}}",
       "covers": "Vervanger bij {{name}}",
       "placeHint": "Sleep een agent naar een afdeling om hem daar te zetten.",
       "gap": {
-        "noLead": "Nog geen hoofd. Kies wie voor deze afdeling zorgt.",
-        "noBackup": "Geen vervanger. Als het hoofd weg is, neemt niemand het over."
+        "noLead": "Nog geen hoofd. Kies wie voor deze afdeling zorgt."
       },
       "emptyTitle": "Deel het team in per gebied",
       "empty": "Elke afdeling heeft een hoofd, zodat iedereen ziet wie waarvoor zorgt.",
@@ -6625,8 +6626,6 @@
     "budgetHelp_female": "Bij de limiet stopt {{name}} en meldt dat in het kanaal. {{ownerNote}}",
     "budgetDefaultChoice": "Standaard van de werkruimte ({{amount}})",
     "budgetOther": "Ander bedrag",
-    "budgetDefaultHelp": "Leeg: de standaard van de werkruimte.",
-    "budgetDefaultHelpAmount": "Leeg: de standaard van de werkruimte ({{amount}}).",
     "budgetInvalid": "Gebruik een waarde groter dan nul.",
     "notFound": "Deze agent bestaat niet of is gearchiveerd.",
     "notFoundTeam": "Bekijk het team"
@@ -6769,25 +6768,21 @@
     },
     "work": {
       "cell": {
-        "label": "Hoe hij werkt",
-        "label_female": "Hoe zij werkt",
-        "computer": "Werkt op",
         "brain": "Denkt met",
         "brainWith": "Denkt met {{plan}}",
         "browser": "Browser",
         "effort": "Inspanning: {{level}}"
       },
       "browser": {
-        "off": "surft niet op websites",
-        "waiting": "gaat op websites surfen",
-        "any": "surft op websites",
-        "only": "surft op sommige websites"
+        "off": "Uit",
+        "waiting": "Wacht op de computer",
+        "any": "Alle websites",
+        "only": "Sommige websites"
       },
       "offline": "{{computer}} is offline. {{name}} antwoordt weer zodra hij terug is.",
       "offline_female": "{{computer}} is offline. {{name}} antwoordt weer zodra hij terug is.",
       "open": {
-        "computer": "Wijzigen waar hij werkt",
-        "computer_female": "Wijzigen waar zij werkt"
+        "computer": "Andere computer kiezen"
       },
       "saved": {
         "brain": "{{name}} denkt nu met {{brain}}.",
@@ -7128,16 +7123,13 @@
       "activity": "Activiteit",
       "settings": "Instellingen",
       "more": "Meer",
-      "accessPersonal": "Mag gebruiken",
-      "settingsPersonal": "Instellingen",
       "advanced": "Geavanceerd"
     },
     "advanced": {
-      "elsewhere": "Activiteit, bestanden en gebruik",
       "tools": "Tools en regels"
     },
     "ficha": {
-      "with": "Met wie",
+      "with": "Met wie {{name}} werkt",
       "computer": "Computer"
     },
     "undo": "Ongedaan maken",
@@ -7259,8 +7251,6 @@
       "addFromWorkspace": "In deze werkruimte",
       "opensStore": "Opent de appwinkel",
       "noAppsTitle": "{{name}} gebruikt nog geen apps",
-      "noAppsText": "Geef hem een app en hij werkt erin voor je.",
-      "noAppsText_female": "Geef haar een app en zij werkt erin voor je.",
       "builtinCount_zero": "Alle {{total}} uit",
       "builtinCount_one": "{{count}} van {{total}} aan",
       "builtinCount_other": "{{count}} van {{total}} aan",
@@ -7751,6 +7741,8 @@
     "accessOn": "Aanzetten: {{app}}",
     "accessOff": "Uitzetten: {{app}}",
     "reviewing": "Wordt beoordeeld…",
+    "reviewingBy": "{{name}} beoordeelt dit",
+    "reviewingHint": "Zo meteen wordt het vanzelf toegepast of weggelaten. Je hoeft niets te beslissen.",
     "appliedByAgent": "Toegepast door {{name}}",
     "appliedByAgent_female": "Toegepast door {{name}}",
     "appliedAuto": "Automatisch toegepast",
@@ -7899,8 +7891,6 @@
       "title": "Wie met {{name}} praat",
       "title_female": "Wie met {{name}} praat",
       "people": "Mensen en rollen",
-      "add": "Mensen kiezen",
-      "addMore": "Iemand anders toevoegen",
       "you": "jij",
       "youCap": "Jij",
       "ownerHelp": "Krijgt zijn goedkeuringsverzoeken en meldingen.",
@@ -13548,7 +13538,6 @@
   "look": {
     "previous": "Vorige",
     "next": "Volgende",
-    "onHead": "Op het hoofd",
     "change": "Uiterlijk wijzigen",
     "parts": "Onderdelen van het uiterlijk",
     "use": "Dit uiterlijk gebruiken",
@@ -21152,7 +21141,6 @@
     "agent": {
       "title": "Gebruik van {{name}}",
       "empty": "{{name}} heeft in {{month}} nog niets gebruikt.",
-      "sentence": "In {{month}} gebruikte {{name}} {{tokens}} tokens: {{parts}}.",
       "accountPart": "{{percent}} op het account {{account}}",
       "computerPart": "{{percent}} op het eigen account van {{computer}}",
       "sharedPart": "{{percent}} op het account dat je agents delen",

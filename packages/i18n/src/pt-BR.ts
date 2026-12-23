@@ -3047,6 +3047,9 @@ export const ptBR = {
       backupOf: "Substituto em {{name}}",
       supervisor: "Supervisor",
       supervisorOf: "Supervisor de {{name}}",
+      setLead: "Definir responsável",
+      setBackup: "Definir substituto",
+      setSupervisor: "Definir supervisor",
       unsupervised_one: "{{count}} agente sem supervisor",
       unsupervised_other: "{{count}} agentes sem supervisor",
       apply: "Aplicar",
@@ -3056,7 +3059,6 @@ export const ptBR = {
       supervisorCleared_other: "{{count}} agentes de {{sector}} não respondem mais a um supervisor",
       nobody: "Ninguém",
       sameName: "Outro setor tem este nome.",
-      none: "Nenhum",
       channels: "Canais",
       routines: "Rotinas",
       leads: "Responsável por {{name}}",
@@ -3064,7 +3066,6 @@ export const ptBR = {
       placeHint: "Arraste um agente para um setor para colocá-lo lá.",
       gap: {
         noLead: "Sem responsável. Escolha quem cuida deste setor.",
-        noBackup: "Sem substituto. Se o responsável sair, ninguém cobre.",
       },
       emptyTitle: "Organize o time por área",
       empty: "Cada setor tem um responsável, e todo mundo vê quem cuida do quê.",
@@ -7170,8 +7171,6 @@ export const ptBR = {
     budgetHelp_female: "Ao atingir o limite, a {{name}} para e avisa no canal. {{ownerNote}}",
     budgetDefaultChoice: "Padrão do workspace ({{amount}})",
     budgetOther: "Outro valor",
-    budgetDefaultHelp: "Vazio: o padrão do workspace.",
-    budgetDefaultHelpAmount: "Vazio: o padrão do workspace ({{amount}}).",
     budgetInvalid: "Use um valor maior que zero.",
     notFound: "Este agente não existe ou foi arquivado.",
     notFoundTeam: "Ver a equipe",
@@ -7315,8 +7314,6 @@ export const ptBR = {
     },
     work: {
       cell: {
-        label: "Como trabalha",
-        computer: "Trabalha no",
         brain: "Pensa com",
         /** On a plan: the plan in the label, the model and its effort on the line under it. */
         brainWith: "Pensa com {{plan}}",
@@ -7324,14 +7321,14 @@ export const ptBR = {
         effort: "esforço {{level}}",
       },
       browser: {
-        off: "não navega em sites",
-        waiting: "vai navegar em sites",
-        any: "navega em sites",
-        only: "navega em alguns sites",
+        off: "Desligado",
+        waiting: "Esperando o computador",
+        any: "Qualquer site",
+        only: "Alguns sites",
       },
       offline: "O {{computer}} está offline. O {{name}} volta a responder quando ele voltar.",
       offline_female: "O {{computer}} está offline. A {{name}} volta a responder quando ele voltar.",
-      open: { computer: "Mudar onde trabalha" },
+      open: { computer: "Mudar o computador" },
       saved: {
         brain: "O {{name}} agora pensa com {{brain}}.",
         brain_female: "A {{name}} agora pensa com {{brain}}.",
@@ -7740,20 +7737,17 @@ export const ptBR = {
       activity: "Atividade",
       settings: "Configurações",
       more: "Mais",
-      /** A personal workspace's bar (ADR 0159): the access tab is what it can use; Settings keeps name, look, budget. */
-      accessPersonal: "Pode usar",
-      settingsPersonal: "Ajustes",
       /** A personal workspace's tab with what one person rarely needs. */
       advanced: "Avançado",
     },
     /** A personal workspace's Advanced tab: the tabs its bar leaves out, then the hard settings and tools. */
     advanced: {
-      elsewhere: "Atividade, arquivos e uso",
       tools: "Ferramentas e regras",
     },
     /** The overview's two lists of rows: how it works, then who it works with. */
     ficha: {
-      with: "Com quem",
+      with: "Com quem o {{name}} trabalha",
+      with_female: "Com quem a {{name}} trabalha",
       computer: "Computador",
     },
     undo: "Desfazer",
@@ -7895,8 +7889,6 @@ export const ptBR = {
       opensStore: "Abre a Loja de apps",
       noAppsTitle: "O {{name}} ainda não usa nenhum app",
       noAppsTitle_female: "A {{name}} ainda não usa nenhum app",
-      noAppsText: "Dê um app e ele já trabalha nele por você.",
-      noAppsText_female: "Dê um app e ela já trabalha nele por você.",
       builtinCount_zero: "Todos os {{total}} desligados",
       builtinCount_one: "{{count}} de {{total}} ligado",
       builtinCount_other: "{{count}} de {{total}} ligados",
@@ -8409,6 +8401,9 @@ export const ptBR = {
     accessOff: "Desligar: {{app}}",
     /** The agent's review hasn't weighed it yet (ADR 0219): applied or left out in a few seconds. */
     reviewing: "Avaliando…",
+    reviewingBy: "O {{name}} está avaliando",
+    reviewingHint: "Em instantes a mudança é aplicada ou deixada de fora sozinha. Você não precisa decidir nada.",
+    reviewingBy_female: "A {{name}} está avaliando",
     /** Applied by the agent whose review weighed it. */
     appliedByAgent: "Aplicado pelo {{name}}",
     appliedByAgent_female: "Aplicado pela {{name}}",
@@ -8570,8 +8565,6 @@ export const ptBR = {
       title: "Quem fala com o {{name}}",
       title_female: "Quem fala com a {{name}}",
       people: "Pessoas e cargos",
-      add: "Escolher pessoas",
-      addMore: "Adicionar outra pessoa",
       /** Who it answers in "Só {{owner}} fala com…", when that's the person reading. */
       you: "você",
       youCap: "Você",
@@ -14445,7 +14438,6 @@ export const ptBR = {
   look: {
     previous: "Anteriores",
     next: "Próximos",
-    onHead: "Na cabeça",
     change: "Mudar aparência",
     parts: "Partes da aparência",
     use: "Usar esta aparência",
@@ -22019,8 +22011,6 @@ export const ptBR = {
       title_female: "Uso da {{name}}",
       empty: "O {{name}} ainda não usou nada em {{month}}.",
       empty_female: "A {{name}} ainda não usou nada em {{month}}.",
-      sentence: "Em {{month}}, o {{name}} usou {{tokens}} tokens: {{parts}}.",
-      sentence_female: "Em {{month}}, a {{name}} usou {{tokens}} tokens: {{parts}}.",
       accountPart: "{{percent}} na conta {{account}}",
       computerPart: "{{percent}} na conta deste {{computer}}",
       sharedPart: "{{percent}} na conta que os seus agentes dividem",
