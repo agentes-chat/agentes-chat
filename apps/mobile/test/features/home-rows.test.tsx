@@ -3,6 +3,7 @@ import { focusManager } from "@tanstack/react-query";
 import { actionsOf, asked, controls, press, pressAction, seedState, settle, show } from "../render";
 
 const { ChatsScreen } = await import("../../src/features/chats/ChatsScreen");
+const { ConversationListScreen } = await import("../../src/features/chats/ConversationListScreen");
 const { noteLaunched } = await import("../../src/lib/after-launch");
 const { ActionList } = await import("../../src/features/shared/parts");
 const { Sheet } = await import("../../src/ui/Sheet");
@@ -57,4 +58,15 @@ test("a conversation left open on its swipe doesn't take the first tap in a shee
   );
   await press("Archive");
   expect(ran).toBe(1);
+});
+
+test("the rest of what a word over the list chose is that word's too, not every conversation", async () => {
+  const state = seedState();
+  const eng = state.channels.find((c) => c.name === "eng");
+  if (!eng) throw new Error("no #eng in the seed");
+  eng.unreadCount = 3;
+  await show(<ConversationListScreen show="unread" />, { state });
+  const rows = controls().filter((c) => /^(eng|general), /.test(c));
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows.every((row) => row.startsWith("eng, "))).toBe(true);
 });

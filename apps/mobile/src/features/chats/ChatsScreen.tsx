@@ -58,7 +58,7 @@ import { useHasWorkAlong } from "../work-along/WorkAlong";
 import { ChatsSplit, OpenFirstChat, SplitHandoff } from "./ChatsSplit";
 import { ConfirmEmailNotice } from "./ConfirmEmailNotice";
 import { DeletingNotice } from "./DeletingNotice";
-import { filterCounts, filterRows } from "./filter";
+import { filterCounts, filterRows, type ListFilter } from "./filter";
 import { FirstAgentEmpty, Greeting, GreetingSky } from "./Greeting";
 import { useHomeEntrance, useWake } from "./HomeEntrance";
 import { HomeRow } from "./HomeRow";
@@ -86,7 +86,6 @@ import {
   hasUnreadMark,
   keptWhenClosed,
   LIST_MAX,
-  type ListKind,
   pinnedRows,
   recentRows,
   rightHandPin,
@@ -127,8 +126,9 @@ const NO_FAVORITES: readonly string[] = [];
 /** The bar's title: the workspace you are in, which the list's scroll folds (one function, so the bar stays as it is). */
 const workspaceTitle = (y: SharedValue<number>) => <WorkspaceTitle y={y} />;
 
-/** The list's "See all", pushed: every conversation. */
-export const openKindList = (kind: ListKind) => router.push(`/conversations/${kind}`);
+/** The list's "See all", pushed: every conversation of the ones it shows. */
+const openWhole = (show: ListFilter) =>
+  router.push(show === "all" ? "/conversations/recent" : `/conversations/recent?show=${show}`);
 
 /**
  * Whether the lists leave a quiet #general out (ADR 0159): in a personal workspace while its person is the only member
@@ -564,7 +564,7 @@ function Home() {
               inList.map((r, i) => rowOf(r, i, glide))
             )}
             {!grouped && whole && rows.length > LIST_MAX ? (
-              <SeeAllRow label={t("mobile.chats.seeAll")} onPress={() => openKindList("recent")} />
+              <SeeAllRow label={t("mobile.chats.seeAll")} onPress={() => openWhole(listed)} />
             ) : null}
           </Animated.View>
         </LayoutAnimationConfig>

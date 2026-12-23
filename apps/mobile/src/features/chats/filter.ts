@@ -8,6 +8,9 @@ import { type ConversationRow, hasUnreadMark, LIST_FIRST, moreRows } from "./log
 export const LIST_FILTERS = ["all", "unread", "waiting"] as const;
 export type ListFilter = (typeof LIST_FILTERS)[number];
 
+/** What a screen's address says of it: all of them, for any other word. */
+export const asListFilter = (word: unknown): ListFilter => LIST_FILTERS.find((filter) => filter === word) ?? "all";
+
 /** Whether something in a conversation waits on me (`waitsOnMe`, read with what the screen knows). */
 type Waits = (row: ConversationRow) => boolean;
 
