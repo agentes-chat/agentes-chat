@@ -2,10 +2,12 @@ import { describe, expect, test } from "bun:test";
 import type { Approval } from "@agenteschat/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { message, openChat } from "../chat";
 import {
   ADA_ID,
   asked,
   controls,
+  ENG_ID,
   type FakeState,
   meAsAdmin,
   meWithRole,
@@ -216,6 +218,33 @@ describe("deciding a request", () => {
     nobodys.approvals = [{ ...theirs, ownerUserId: null }];
     await show(inChat, { state: nobodys });
     expect(controls()).toEqual(["See details"]);
+  });
+
+  // João's own access: only he decides them.
+  const joaos: Partial<Approval> = {
+    canDecide: false,
+    approvers: { label: "João", requestedByUserId: "u-joao", requesterDecides: true, askerOnly: true },
+  };
+  const inEng = (...approvals: Approval[]) => {
+    const state = withApprovals(...approvals.map((a) => ({ ...a, channelId: ENG_ID, threadId: null })));
+    state.messages = [message({ id: "m1", author: { type: "agent", id: ADA_ID }, meta: { approvalId: "merge" } })];
+    return openChat({ state });
+  };
+  test.each([
+    ["a request", [merge(joaos)], "“Merge PR #42”"],
+    ["a card of several", [merge(joaos), send(joaos)], "“Merge PR #42, "],
+  ])("%s only its asker decides says so, and the agent can be asked to ask me instead", async (_, requests, title) => {
+    const { state } = await inEng(...requests);
+    expect(words()).toContain("Waiting for João");
+    await press("Ask me instead");
+    const posted = asked(state, "chat.post").map((args) => [args[1], (args[2] as { body: string }).body]);
+    expect(posted).toEqual([[ENG_ID, expect.stringContaining(`@ada ask me instead to decide ${title}`)]]);
+  });
+
+  test("a card of several with one of them mine to decide has its buttons, and doesn't offer to ask me", async () => {
+    await inEng(merge(joaos), send());
+    expect(pressable("Hold to approve")).not.toBeNull();
+    expect(pressable("Ask me instead")).toBeNull();
   });
 });
 
