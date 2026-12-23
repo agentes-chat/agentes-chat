@@ -12,7 +12,7 @@ index 4e52743..212547b 100644
      keyboardOffset?: number;
  } & React.RefAttributes<LegendListRef>) => React.ReactElement | null;
 diff --git a/keyboard.js b/keyboard.js
-index d810cff..f506abb 100644
+index d810cff..95d2aa0 100644
 --- a/keyboard.js
 +++ b/keyboard.js
 @@ -172,6 +172,7 @@ var KeyboardAwareLegendList = typedForwardRef(function KeyboardAwareLegendList2(
@@ -48,8 +48,23 @@ index d810cff..f506abb 100644
    const anchoredEndSpaceWithBlankSpace = React.useMemo(() => {
      if (!anchoredEndSpace) {
        return void 0;
+@@ -262,9 +266,14 @@ var KeyboardAwareLegendList = typedForwardRef(function KeyboardAwareLegendList2(
+   const onContentInsetChange = React.useCallback(
+     (insets) => {
+       var _a2, _b2, _c, _d, _e, _f, _g, _h, _i;
++      // agentes: a word of the room older than the app's own waited for this thread while the list was opening. Taken,
++      // the list went to that end and back, with the conversation still hidden behind it.
++      const { current: told } = refLegendList;
++      if (told && told.isOldRoomInternal && told.isOldRoomInternal(insets.at)) return;
+       const staticInset = staticContentInsetRef.current;
+       if (reactNative$1.Platform.OS !== "ios" && staticInset) {
+         insets = {
++          at: insets.at,
+           bottom: Math.max(0, ((_a2 = insets.bottom) != null ? _a2 : 0) - ((_b2 = staticInset.bottom) != null ? _b2 : 0)),
+           left: Math.max(0, ((_c = insets.left) != null ? _c : 0) - ((_d = staticInset.left) != null ? _d : 0)),
+           right: Math.max(0, ((_e = insets.right) != null ? _e : 0) - ((_f = staticInset.right) != null ? _f : 0)),
 diff --git a/keyboard.mjs b/keyboard.mjs
-index c7d63f8..4c60f74 100644
+index c7d63f8..4aaa7b8 100644
 --- a/keyboard.mjs
 +++ b/keyboard.mjs
 @@ -148,6 +148,7 @@ var KeyboardAwareLegendList = typedForwardRef(function KeyboardAwareLegendList2(
@@ -85,6 +100,21 @@ index c7d63f8..4c60f74 100644
    const anchoredEndSpaceWithBlankSpace = useMemo(() => {
      if (!anchoredEndSpace) {
        return void 0;
+@@ -238,9 +242,14 @@ var KeyboardAwareLegendList = typedForwardRef(function KeyboardAwareLegendList2(
+   const onContentInsetChange = useCallback(
+     (insets) => {
+       var _a2, _b2, _c, _d, _e, _f, _g, _h, _i;
++      // agentes: a word of the room older than the app's own waited for this thread while the list was opening. Taken,
++      // the list went to that end and back, with the conversation still hidden behind it.
++      const { current: told } = refLegendList;
++      if (told && told.isOldRoomInternal && told.isOldRoomInternal(insets.at)) return;
+       const staticInset = staticContentInsetRef.current;
+       if (Platform.OS !== "ios" && staticInset) {
+         insets = {
++          at: insets.at,
+           bottom: Math.max(0, ((_a2 = insets.bottom) != null ? _a2 : 0) - ((_b2 = staticInset.bottom) != null ? _b2 : 0)),
+           left: Math.max(0, ((_c = insets.left) != null ? _c : 0) - ((_d = staticInset.left) != null ? _d : 0)),
+           right: Math.max(0, ((_e = insets.right) != null ? _e : 0) - ((_f = staticInset.right) != null ? _f : 0)),
 diff --git a/react-native.d.ts b/react-native.d.ts
 index 4c3bc01..45fe0be 100644
 --- a/react-native.d.ts
@@ -108,7 +138,7 @@ index 4c3bc01..45fe0be 100644
      listenToPosition: (key: string, callback: (value: number) => void) => () => void;
      positionAtIndex: (index: number) => number;
 diff --git a/react-native.js b/react-native.js
-index 87720de..19df75f 100644
+index 87720de..72d4203 100644
 --- a/react-native.js
 +++ b/react-native.js
 @@ -1949,6 +1949,19 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
@@ -273,7 +303,12 @@ index 87720de..19df75f 100644
    const paddingBottom = getStylePaddingEnd(state.props);
    const footerSize = peek$(ctx, "footerSize") || 0;
    scrollToIndex(ctx, {
-@@ -8360,6 +8448,12 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -8357,9 +8445,17 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+     (_b = state.triggerCalculateItemsInView) == null ? void 0 : _b.call(state, { doMVCP: mode === "sizes", forceFullItemPositions: true });
+   };
+   const reportContentInset = (inset, follow = true) => {
++    // agentes: the app's own word of its room. What the keyboard's list says from the UI thread carries when it was so.
++    if (inset && inset.at === void 0) state.roomToldAt = Date.now();
      const didChange = setContentInsetOverride(ctx, inset);
      updateScroll(ctx, state.scroll, true, { markHasScrolled: false });
      if (didChange && follow) {
@@ -286,7 +321,7 @@ index 87720de..19df75f 100644
        const didRetargetInitial = retargetActiveInitialScrollAtEnd(ctx);
        if (!didRetargetInitial) doMaintainScrollAtEnd(ctx);
      }
-@@ -8412,6 +8506,8 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -8412,6 +8508,8 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
        isAtStart: peek$(ctx, "isAtStart"),
        isEndReached: state.isEndReached,
        isFollowingEnd: !!peek$(ctx, "isFollowingEnd"),
@@ -295,7 +330,20 @@ index 87720de..19df75f 100644
        isNearEnd: peek$(ctx, "isNearEnd"),
        isNearStart: peek$(ctx, "isNearStart"),
        isStartReached: state.isStartReached,
-@@ -9151,10 +9247,14 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+@@ -8433,6 +8531,12 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+     }),
+     reportContentInset,
+     reportContentInsetForScrollInternal: (inset) => reportContentInset(inset, false),
++    // agentes: the room the UI thread said before the app's own last word of it, heard only now. (A clock put back
++    // meanwhile makes no word old for longer than ten seconds.)
++    isOldRoomInternal: (at) => {
++      const late = (state.roomToldAt || 0) - at;
++      return late > 0 && late < 1e4;
++    },
+     reportViewabilityInsetEndInternal: (inset) => {
+       var _a3;
+       const next = Number.isFinite(inset) ? Math.max(0, inset) : 0;
+@@ -9151,10 +9255,14 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
      set$(ctx, "lastItemKeys", memoizedLastItemKeys);
      set$(ctx, "numColumns", numColumnsProp);
      const prevPaddingTop = peek$(ctx, "stylePaddingTop");
@@ -310,7 +358,7 @@ index 87720de..19df75f 100644
      if (shouldAdjustPadding && maintainVisibleContentPositionConfig.size && paddingDiff && prevPaddingTop !== void 0 && Platform.OS === "ios") {
        const distanceFromStart = state.scroll + getContentInsetTop(ctx);
        if (distanceFromStart < 0) {
-@@ -9410,6 +9510,11 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+@@ -9410,6 +9518,11 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
        if ((_b2 = state.props.maintainScrollAtEnd) == null ? void 0 : _b2.onItemLayout) doMaintainScrollAtEnd(ctx);
      }
    }, [!!getFixedItemSize, extraData]);
@@ -323,7 +371,7 @@ index 87720de..19df75f 100644
      var _a4;
      set$(ctx, "extraData", extraData);
 diff --git a/react-native.mjs b/react-native.mjs
-index 90faccd..14f6df0 100644
+index 90faccd..c6e321c 100644
 --- a/react-native.mjs
 +++ b/react-native.mjs
 @@ -1928,6 +1928,19 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
@@ -488,7 +536,12 @@ index 90faccd..14f6df0 100644
    const paddingBottom = getStylePaddingEnd(state.props);
    const footerSize = peek$(ctx, "footerSize") || 0;
    scrollToIndex(ctx, {
-@@ -8339,6 +8427,12 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -8336,9 +8424,17 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+     (_b = state.triggerCalculateItemsInView) == null ? void 0 : _b.call(state, { doMVCP: mode === "sizes", forceFullItemPositions: true });
+   };
+   const reportContentInset = (inset, follow = true) => {
++    // agentes: the app's own word of its room. What the keyboard's list says from the UI thread carries when it was so.
++    if (inset && inset.at === void 0) state.roomToldAt = Date.now();
      const didChange = setContentInsetOverride(ctx, inset);
      updateScroll(ctx, state.scroll, true, { markHasScrolled: false });
      if (didChange && follow) {
@@ -501,7 +554,7 @@ index 90faccd..14f6df0 100644
        const didRetargetInitial = retargetActiveInitialScrollAtEnd(ctx);
        if (!didRetargetInitial) doMaintainScrollAtEnd(ctx);
      }
-@@ -8391,6 +8485,8 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -8391,6 +8487,8 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
        isAtStart: peek$(ctx, "isAtStart"),
        isEndReached: state.isEndReached,
        isFollowingEnd: !!peek$(ctx, "isFollowingEnd"),
@@ -510,7 +563,20 @@ index 90faccd..14f6df0 100644
        isNearEnd: peek$(ctx, "isNearEnd"),
        isNearStart: peek$(ctx, "isNearStart"),
        isStartReached: state.isStartReached,
-@@ -9130,10 +9226,14 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+@@ -8412,6 +8510,12 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+     }),
+     reportContentInset,
+     reportContentInsetForScrollInternal: (inset) => reportContentInset(inset, false),
++    // agentes: the room the UI thread said before the app's own last word of it, heard only now. (A clock put back
++    // meanwhile makes no word old for longer than ten seconds.)
++    isOldRoomInternal: (at) => {
++      const late = (state.roomToldAt || 0) - at;
++      return late > 0 && late < 1e4;
++    },
+     reportViewabilityInsetEndInternal: (inset) => {
+       var _a3;
+       const next = Number.isFinite(inset) ? Math.max(0, inset) : 0;
+@@ -9130,10 +9234,14 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
      set$(ctx, "lastItemKeys", memoizedLastItemKeys);
      set$(ctx, "numColumns", numColumnsProp);
      const prevPaddingTop = peek$(ctx, "stylePaddingTop");
@@ -525,7 +591,7 @@ index 90faccd..14f6df0 100644
      if (shouldAdjustPadding && maintainVisibleContentPositionConfig.size && paddingDiff && prevPaddingTop !== void 0 && Platform.OS === "ios") {
        const distanceFromStart = state.scroll + getContentInsetTop(ctx);
        if (distanceFromStart < 0) {
-@@ -9389,6 +9489,11 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+@@ -9389,6 +9497,11 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
        if ((_b2 = state.props.maintainScrollAtEnd) == null ? void 0 : _b2.onItemLayout) doMaintainScrollAtEnd(ctx);
      }
    }, [!!getFixedItemSize, extraData]);

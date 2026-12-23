@@ -1,5 +1,5 @@
 diff --git a/src/components/KeyboardChatScrollView/index.tsx b/src/components/KeyboardChatScrollView/index.tsx
-index 935bc71..e0c876f 100644
+index 935bc71..b87b7cc 100644
 --- a/src/components/KeyboardChatScrollView/index.tsx
 +++ b/src/components/KeyboardChatScrollView/index.tsx
 @@ -52,6 +52,7 @@ const KeyboardChatScrollView: React.ForwardRefExoticComponent<
@@ -18,6 +18,31 @@ index 935bc71..e0c876f 100644
        inverted,
        keyboardLiftBehavior,
        freeze: freezeSV,
+@@ -102,12 +104,18 @@ const KeyboardChatScrollView: React.ForwardRefExoticComponent<
+     // larger values only allow scrolling to a fully blank screen which is not
+     // the use case for this library. If you found this comment and it causes
+     // a bug for you, please open an issue.
+-    const totalPadding = useDerivedValue(() =>
+-      Math.min(
+-        layout.value.height,
+-        Math.max(blankSpace.value, padding.value + extraContentPadding.value),
+-      ),
+-    );
++    const totalPadding = useDerivedValue(() => {
++      const room = Math.max(
++        blankSpace.value,
++        padding.value + extraContentPadding.value,
++      );
++
++      // agentes: before its first layout the list has no viewport to clamp to. Clamped to nothing, the native list had
++      // no room at its end yet as the conversation was sent there, and stopped short of it.
++      return layout.value.height > 0
++        ? Math.min(layout.value.height, room)
++        : room;
++    });
+ 
+     // Scroll indicator inset = keyboard + extraContentPadding (excludes blankSpace).
+     // Apps that render into the unsafe area can supply a negative
 diff --git a/src/components/KeyboardChatScrollView/useChatKeyboard/index.ts b/src/components/KeyboardChatScrollView/useChatKeyboard/index.ts
 index 314eb35..1ff5433 100644
 --- a/src/components/KeyboardChatScrollView/useChatKeyboard/index.ts
@@ -467,3 +492,26 @@ index 78fe7cf..1041088 100644
            ? lastCommanded.value
            : scroll.value;
  
+diff --git a/src/components/ScrollViewWithBottomPadding/index.tsx b/src/components/ScrollViewWithBottomPadding/index.tsx
+index 6902a73..c2ef70e 100644
+--- a/src/components/ScrollViewWithBottomPadding/index.tsx
++++ b/src/components/ScrollViewWithBottomPadding/index.tsx
+@@ -33,6 +33,8 @@ export type ScrollViewContentInsets = {
+   bottom: number;
+   left: number;
+   right: number;
++  /** agentes: when the UI thread said it (`Date.now`). */
++  at?: number;
+ };
+ 
+ type ScrollViewWithBottomPaddingProps = {
+@@ -122,7 +124,8 @@ const ScrollViewWithBottomPadding = forwardRef<
+         ) {
+           return;
+         }
+-        runOnJS(onContentInsetChange)(current);
++        // agentes: with when it was so. The JS thread may hear it after the app has told the list a newer one.
++        runOnJS(onContentInsetChange)({ ...current, at: Date.now() });
+       },
+       [onContentInsetChange],
+     );
