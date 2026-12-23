@@ -4,7 +4,7 @@ import type { ChatPrefs } from "@agenteschat/client/lib/chat-look";
 import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { seedDm, withChatPrefs } from "../../../web/test/fake-api";
 import { above, drag, layOut, message, openChat, pansOf, pass, say } from "../chat";
-import { canvases, given, styleOf } from "../native";
+import { canvases, given, heights, styleOf } from "../native";
 import {
   ADA_ID,
   controls,
@@ -17,6 +17,7 @@ import {
   seedState,
   show,
   toPress,
+  until,
   words,
 } from "../render";
 
@@ -321,7 +322,11 @@ describe("a finger on a message", () => {
     state.messages = [message({ body: "words of João" })];
     await openChat({ state, over: <HoldMenu /> });
     const row = said("words of João");
-    const now = () => [seen(row), on().queryByLabelText("Close") !== null];
+    /** What is in sight of the row, of its copy, and whether the menu is there. */
+    const now = () => {
+      const menu = on().queryByLabelText("Close")?.closest("[data-gesture]")?.parentElement;
+      return [seen(row), [...(menu?.querySelectorAll("[data-canvas]") ?? [])].some(seen), menu !== undefined];
+    };
     const { requestAnimationFrame } = globalThis;
     const frames: (() => void)[] = [];
     const frame = () => act(async () => frames.splice(0).forEach((draw) => void draw()));
@@ -333,25 +338,45 @@ describe("a finger on a message", () => {
       // Its copy has nothing drawn yet.
       await frame();
       await frame();
-      expect(now()).toEqual([true, true]);
+      expect(now()).toEqual([true, false, true]);
       await act(async () => canvases.read());
       await pass();
-      expect(now()).toEqual([true, true]);
+      expect(now()).toEqual([true, true, true]);
       await frame();
       await frame();
-      expect(now()).toEqual([false, true]);
+      expect(now()).toEqual([false, true, true]);
       await press("Copy text");
       await pass();
-      expect(now()).toEqual([true, true]);
+      // Never the words twice: the row may have moved from under its copy.
+      expect(now()).toEqual([true, false, true]);
       // On its way out, a touch is already the conversation's.
       expect(pressable("Close")).toBeNull();
       await frame();
       await frame();
-      expect(now()).toEqual([true, false]);
+      expect(now()).toEqual([true, false, false]);
     } finally {
       canvases.read();
       globalThis.requestAnimationFrame = requestAnimationFrame;
     }
+  });
+
+  test("a row that just grew (a reaction's pill) shows once its place is read again, after the list made room", async () => {
+    const state = seedState();
+    state.messages = [message({ body: "words of João" })];
+    await openChat({ state, over: <HoldMenu /> });
+    const row = said("words of João");
+    await act(async () => holdOf(row)?.onActivate({ absoluteX: 0, absoluteY: 0 }));
+    await until(() => expect(seen(row)).toBe(false));
+    /** Whether the row was in sight each time it was measured on the way back, one line taller from the second on. */
+    const looks: boolean[] = [];
+    for (const at of above(row))
+      heights.set(at, () => {
+        looks.push(seen(row));
+        return looks.length > 1 ? 86 : 44;
+      });
+    await press("Copy text");
+    await until(() => expect(seen(row)).toBe(true));
+    expect(looks).toEqual([false, false, false]);
   });
 
   test("on an approval's hold, the row's own waits: until it lifts, or the card leaves under it", async () => {

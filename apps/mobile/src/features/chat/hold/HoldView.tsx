@@ -209,14 +209,22 @@ function rise(id: number, row: SharedValue<number>, pressed: SharedValue<number>
 }
 
 /**
- * The lifted copy reaches its row's place (`to`, which may have moved since it was last read), and goes two frames
- * after the row shows again under it: taken away at once, it left the place empty for a blink.
+ * The lifted copy reaches its row's place (`to`, which may have moved since it was last read), and gives way to it in
+ * one frame: a later one left the words twice where the row had moved meanwhile. Its views go two frames after, for
+ * taken away at once they left the place empty for a blink.
  */
-function giveBack(to: number | null, landing: SharedValue<number | null>, row: SharedValue<number>, done: () => void) {
+function giveBack(
+  to: number | null,
+  landing: SharedValue<number | null>,
+  row: SharedValue<number>,
+  taken: SharedValue<number>,
+  done: () => void,
+) {
   "worklet";
   const show = () => {
     "worklet";
     row.value = 1;
+    taken.value = 0;
     globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(() => scheduleOnRN(done)));
   };
   const at = landing.value;
@@ -253,6 +261,8 @@ export function HoldView({ held }: { held: Held }) {
   const taken = useSharedValue(0);
   /** Where the lifted message lands as it closes: the row's place then. */
   const landing = useSharedValue<number | null>(null);
+  /** The row's height when its place was last read. */
+  const rowHeight = useRef(held.frame.height);
   const risen = useRef(false);
   /** How many of the lifted copy's canvases have their drawing. */
   const drawn = useRef(0);
@@ -268,9 +278,14 @@ export function HoldView({ held }: { held: Held }) {
   }, [held.id]);
   /** Where the lifted message stands over its row, with the row there. */
   const over = (row: HoldBox) => liftedBox(row, held.lift).y - (origin?.y ?? 0);
-  const land = useLatestCallback(() => {
+  const land = useLatestCallback((again = false) => {
     settling.current.forEach(clearTimeout);
-    const back = (now: HoldBox | null) => scheduleOnUI(giveBack, now && over(now), landing, held.row, finish);
+    const back = (now: HoldBox | null) => {
+      // A reaction's pill just came in or left: the list is making room for it, and its place still reads as before.
+      if (now && !again && Math.abs(now.height - rowHeight.current) >= 1)
+        settling.current = [setTimeout(() => land(true), SETTLE.duration)];
+      else scheduleOnUI(giveBack, now && over(now), landing, held.row, taken, finish);
+    };
     held.measure().then(back, () => back(null));
   });
   // Closes it, then runs `then` once the menu is gone from the screen (the words to select, a sheet to open). The
@@ -294,12 +309,15 @@ export function HoldView({ held }: { held: Held }) {
     };
     held.measure().then((now) => {
       if (now && origin) {
+        rowHeight.current = now.height;
         landing.value = over(now);
         // A reaction's pill makes the row taller, and the list may move it: it lands where the row ends up.
         settling.current = SETTLES.map((ms) =>
           setTimeout(() => {
             held.measure().then((then) => {
-              if (then) landing.value = withTiming(over(then), SETTLE);
+              if (!then) return;
+              rowHeight.current = then.height;
+              landing.value = withTiming(over(then), SETTLE);
             });
           }, ms),
         );

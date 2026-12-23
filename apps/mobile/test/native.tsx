@@ -267,11 +267,14 @@ const press = () => ({
   preventDefault: noop,
 });
 
+/** How tall a view is each time the app measures it, where a test says so (44 otherwise). */
+export const heights = new WeakMap<Element, () => number>();
 const native = (el: HTMLElement | null) =>
   el &&
   Object.assign(el, {
     measure: noop,
-    measureInWindow: (where: (x: number, y: number, w: number, h: number) => void) => where(0, 0, 44, 44),
+    measureInWindow: (where: (x: number, y: number, w: number, h: number) => void) =>
+      where(0, 0, 44, heights.get(el)?.() ?? 44),
     measureLayout: noop,
     // A scroll view's own: where its content stands (nothing is laid out here).
     getInnerViewRef: () => null,
@@ -1167,8 +1170,9 @@ const readsIt = (reader: () => void) => {
   readers.add(reader);
   return () => void readers.delete(reader);
 };
-/** Its drawings show nothing, but a component among them runs. */
-const Canvas = ({ children }: Props) => (useSyncExternalStore(readsIt, () => behind) ? null : children);
+/** Its drawings show nothing, but a component among them runs. `data-canvas`: it is there, with something drawn in it. */
+const Canvas = ({ children }: Props) =>
+  useSyncExternalStore(readsIt, () => behind) ? null : <div data-canvas="">{children}</div>;
 standIn("@shopify/react-native-skia", () => ({
   Canvas,
   ...Object.fromEntries([...SKIA, ...SKIA_MORE].map((name) => [name, nothing])),
