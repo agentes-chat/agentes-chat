@@ -1,5 +1,5 @@
 {
-  "id": "60a5315d-b88f-47ac-9782-ef657c3f888c",
+  "id": "d8641aec-7ea4-4e9a-b513-525ba7f1592d",
   "prevId": "27f30458-be3d-4ed1-9a59-bd0466c4ddc9",
   "version": "7",
   "dialect": "postgresql",
@@ -11689,41 +11689,34 @@
           "method": "btree",
           "with": {}
         },
-        "search_documents_org_id_source_created_at_index": {
-          "name": "search_documents_org_id_source_created_at_index",
+        "search_documents_tsv_idx": {
+          "name": "search_documents_tsv_idx",
           "columns": [
             {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "source_created_at",
+              "expression": "tsv",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
-          "concurrently": true,
-          "method": "btree",
+          "concurrently": false,
+          "method": "gin",
           "with": {}
         },
-        "search_documents_org_embedded_idx": {
-          "name": "search_documents_org_embedded_idx",
+        "search_documents_fold_idx": {
+          "name": "search_documents_fold_idx",
           "columns": [
             {
-              "expression": "org_id",
-              "isExpression": false,
+              "expression": "to_tsvector('simple', search_fold(coalesce(title, '') || ' ' || coalesce(body, '')))",
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
-          "where": "\"search_documents\".\"embedding\" is not null",
           "concurrently": true,
-          "method": "btree",
+          "method": "gin",
           "with": {}
         },
         "search_documents_fold_tsv_idx": {
@@ -38254,6 +38247,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "model": {
+          "name": "model",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "next_run_at": {
           "name": "next_run_at",
