@@ -214,7 +214,8 @@ export async function callScreenIdle(
   const [own] = await deps.db.select({ s: agentRuns.status }).from(agentRuns).where(eq(agentRuns.id, input.runId));
   // It went on after its wait.
   if (own?.s === "queued" || own?.s === "running") return;
-
+  // Whoever takes the screen off, now or at the end of other work, this run shows it again when it goes on.
+  shownRuns.delete(input.runId);
   const live = await liveCallOf(deps.db, input.orgId, input.agentId, { id: input.callId });
   if (live?.screenBy !== "work") return;
   const [busy] = await deps.db
@@ -233,7 +234,6 @@ export async function callScreenIdle(
   if (busy) return;
   await deps.voice.shareAgent(input.orgId, input.callId, input.agentId, false);
   await setScreenBy(deps.db, input.callId, input.agentId, null);
-  shownRuns.delete(input.runId);
 }
 
 /** Queued once a run's work for the call is over, or waits (`wait`: which one): its screen goes off a moment later. */

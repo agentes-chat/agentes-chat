@@ -118,7 +118,8 @@ other wait or a failure is a short line in the language of who asked, and a stop
 
 Work that parks for long on its plan's limit, its budget, its computer or its provider (`longWaitOf`; not a line for
 room, a computer just gone or waking, or anything over within 90 seconds) is told to the call too: `call.wait` says once
-per ask, in the person's language, what it waits on and when it goes on (their own time zone, else how long). An ask
+per ask and thing it waits on, in the person's language, what that is and when it goes on (their own time zone, else how
+long). A wait nothing but a person ends (signed out, its AI switched off there) points to the chat instead. An ask
 that joins a run parked so is told the same. The agent stops showing it works, a screen its work opened leaves the tile,
 and both come back when the run goes on. Until then the talker's notes on each `/reply`, and `agent.workWaits` in the
 context, say why and until when, so it promises nothing. An ask never joins a run parked for the chat or for another

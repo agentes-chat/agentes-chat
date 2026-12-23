@@ -587,7 +587,8 @@ export async function voiceReply(
   const screenOff = off?.why === "permission" || off?.why === "switch" ? CALL_SCREEN_OFF_NOTE[off.why] : null;
   // Every turn, after the cached conversation: the date, weekday and time stay right however long the call runs.
   const now = nowLine(zone, null, null);
-  const notes = [input.notes, stage, screenOff, wait && waitNote(wait, zone), now].filter(Boolean).join("\n\n");
+  const waits = wait && waitNote(wait, await ownZone(deps.db, call.orgId, speaker));
+  const notes = [input.notes, stage, screenOff, waits, now].filter(Boolean).join("\n\n");
   // Next turn sends this same conversation with the reply and new words after it: a cache point on its end.
   const spoken: ModelMessage[] = input.messages.map((m, i, all) =>
     i < all.length - 1

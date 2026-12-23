@@ -25,7 +25,7 @@ const isAskOf = (agentId: string) =>
 
 /**
  * A run just parked, or work asked out loud just joined one that is: when it waits for long (`longWaitOf`), the call its
- * newest ask came from hears why once (`call.wait`), and a screen its work opened there leaves the tile. True when
+ * newest ask came from hears why (`call.wait`), once for each thing it waits on, and a screen its work opened there leaves the tile. True when
  * something was queued.
  */
 export async function callWorkWaits(db: Database, runId: string, now = new Date()) {
@@ -40,7 +40,8 @@ export async function callWorkWaits(db: Database, runId: string, now = new Date(
     })
     .from(agentRuns)
     .where(and(eq(agentRuns.id, runId), eq(agentRuns.background, false)));
-  if (!run || !longWaitOf(run, now)) return false;
+  const wait = run && longWaitOf(run, now);
+  if (!wait) return false;
   const read = await db
     .select({ ids: sql<string[]>`${agentRunSteps.data}->'steeredMessageIds'` })
     .from(agentRunSteps)
@@ -66,7 +67,7 @@ export async function callWorkWaits(db: Database, runId: string, now = new Date(
     orgId: run.orgId,
     kind: CALL_WAIT_JOB,
     payload: { callId: ask.callId, agentId: run.agentId, runId, ...(ask.personId ? { personId: ask.personId } : {}) },
-    dedupeKey: `${CALL_WAIT_JOB}:${newest.id}`,
+    dedupeKey: `${CALL_WAIT_JOB}:${newest.id}:${wait.on}`,
     maxAttempts: 3,
   });
   await enqueue(db, callScreenOffJob({ ...at, wait: run.waitId ?? "wait" }, now));
@@ -167,6 +168,7 @@ export function waitWhen(locale: AppLocale, wait: LongWait, zone: string | null,
 
 /** The one line the agent says in the call: what its work waits on, and when it goes on. */
 export function waitLine(locale: AppLocale, wait: LongWait, zone: string | null, now = new Date()) {
+  if (wait.on === "ai") return serverText(locale, "call.spoken.noAi");
   const when = waitWhen(locale, wait, zone, now);
   return serverText(locale, `call.spoken.wait.${wait.on}${when ? "At" : ""}`, when ? { when } : {});
 }
@@ -176,10 +178,14 @@ const WHY = {
   budget: "your budget for the month is used up",
   computer: "your computer isn't available",
   provider: "the AI you work with isn't answering",
+  ai: "you have no AI to work with",
 };
 
 /** What the talker reads while work asked in the call waits: the truth to tell, so it never promises it is on it. */
-export function waitNote(wait: LongWait, zone: string, now = new Date()) {
-  const when = waitWhen("en", wait, zone, now);
-  return `What they asked you to do in this call can't go on now: ${WHY[wait.on]}. It goes on by itself ${when || "once that changes"}, and you tell them when it is done. Asked about it, or for it again, say that in a few words: never say you are on it, never promise it sooner, and don't hand it over again.`;
+export function waitNote(wait: LongWait, zone: string | null, now = new Date()) {
+  const ends =
+    wait.on === "ai"
+      ? "The chat shows what's missing: it goes on once someone puts that right"
+      : `It goes on by itself ${waitWhen("en", wait, zone, now) || "once that changes"}`;
+  return `What they asked you to do in this call can't go on now: ${WHY[wait.on]}. ${ends}, and you tell them when it is done. Asked about it, or for it again, say that in a few words: never say you are on it, never promise it sooner, and don't hand it over again.`;
 }

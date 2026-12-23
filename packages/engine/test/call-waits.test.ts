@@ -109,8 +109,14 @@ test("what a run waits on for long; a wait that ends in moments, or on a person,
   expect(of(brain({ code: "budget", resetsAt: iso(7200) }))).toEqual({ on: "budget", until: iso(7200) });
   expect(of(brain({ code: "usage_pause", source: "plan", resetsAt: iso(7200) }))?.on).toBe("plan");
   expect(of(brain({ code: "usage_pause", source: "budget", resetsAt: iso(7200) }))?.on).toBe("budget");
-  for (const code of ["machine_offline", "machine_paused", "not_logged_in"])
+  for (const code of ["machine_offline", "machine_paused", "no_internet"])
     expect(of(brain({ code }), "m1")).toEqual({ on: "computer" });
+  // These end when a person puts them right, never by themselves.
+  for (const code of ["not_logged_in", "tool_off", "plan_not_owner"])
+    expect(of(brain({ code }), "m1")).toEqual({ on: "ai" });
+  for (const scope of ["region", "off", "inactive"])
+    expect(of(brain({ code: "plan_limit", scope }))).toEqual({ on: "ai" });
+  expect(of(brain({ code: "plan_limit", scope: "model", resetsAt: iso(7200) }))?.on).toBe("plan");
   expect(of({ outage: { since: now.getTime(), at: now.getTime() + 120_000 } })).toEqual({ on: "provider" });
   // Down for an hour, tried again in a minute.
   expect(of({ outage: { since: now.getTime() - 3600_000, at: now.getTime() + 60_000 } })).toEqual({ on: "provider" });
@@ -143,7 +149,11 @@ test("the line says when in the person's own zone, else how long, in every langu
   expect(waitLine("pt-BR", plan("2026-01-08T18:00:00Z"), "America/Sao_Paulo", now)).toBe(
     "Meu plano chegou ao limite. Faço isso às 15:00, quando ele renovar.",
   );
+  // A weekday reads right in the languages that decline it.
+  expect(waitLine("ru", plan("2026-01-10T18:00:00Z"), "Europe/Paris", now)).toContain("Обновление: суббота в 19:00");
+  expect(waitLine("pl", plan("2026-01-10T18:00:00Z"), "Europe/Paris", now)).toContain("Odnowienie: sobota o 19:00");
   const waits: LongWait[] = [
+    { on: "ai" },
     { on: "plan" },
     plan("2026-01-08T18:00:00Z"),
     { on: "budget", until: "2026-02-01T00:00:00Z" },
@@ -262,6 +272,25 @@ test("each wait is said as what it is, in the language of who asked; a short one
     "Meu plano chegou ao limite. Faço isso assim que ele renovar.",
   );
 
+  // Its computer is back and its plan is at its limit: that is news, once.
+  const moved = await runOf(await ask(call.id, "Check the totals"));
+  if (!moved) throw new Error("no run");
+  const heard = voice.said.length;
+  for (const [state, machine] of [
+    [{ waitingForBrain: { code: "machine_offline" } }, machineId],
+    [planWait(), null],
+    [planWait(), null],
+  ] as const) {
+    await park(moved.id, state, machine);
+    await callWorkWaits(f.db, moved.id);
+    await sayAll();
+  }
+  expect(lines().slice(heard)).toEqual([
+    "Meu computador não está disponível agora. Faço isso assim que ele voltar.",
+    "Meu plano chegou ao limite. Faço isso em 2 horas, quando ele renovar.",
+  ]);
+  await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, moved.id));
+
   // Two asks in one run by the time it parks: one line speaks for both.
   const both = await runOf(await ask(call.id, "Check the totals"));
   if (!both) throw new Error("no run");
@@ -353,6 +382,21 @@ test("the screen its work opened leaves while it waits, and comes back when it g
   await screen("off", false);
   await click();
   expect(voice.shared.map((s) => s.on)).toEqual([true, false, true]);
+
+  // Other work of its kept the screen on past this wait and took it off when it ended: this one still shows it again.
+  await screen("on-2", true);
+  await park(run.id, planWait());
+  const [other] = await f.db
+    .insert(schema.agentRuns)
+    .values({ ...run, id: crypto.randomUUID(), triggerMessageId: crypto.randomUUID(), status: "running" })
+    .returning();
+  if (!other) throw new Error("no run");
+  await callScreenIdle(calls, idle);
+  await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, other.id));
+  await callScreenIdle(calls, { ...idle, runId: other.id });
+  await screen("off-2", false);
+  await click();
+  expect(voice.shared.map((s) => s.on)).toEqual([true, false, true, false, true]);
   await endCall(calls, call.id, "empty");
 });
 
@@ -382,8 +426,15 @@ test("while its work waits the talker knows why and until when, and is told not 
     on: "plan",
     until: state.waitingForBrain.resetsAt,
   });
-  expect(await notes()).toContain("can't go on now: your plan is at its limit. It goes on by itself ");
-  expect(waitNote({ on: "computer" }, "UTC")).toContain("It goes on by itself once that changes");
+  expect(await notes()).toContain("can't go on now: your plan is at its limit. It goes on by itself in 2 hours");
+  // A clock time only in the person's own zone, as the line says it: never the workspace's.
+  await f.db
+    .update(schema.organizationMembers)
+    .set({ timezone: "Asia/Tokyo" })
+    .where(eq(schema.organizationMembers.userId, f.owner.id));
+  expect(await notes()).toMatch(/It goes on by itself (\w+day )?at \d+:\d\d\s[AP]M/);
+  expect(waitNote({ on: "computer" }, null)).toContain("It goes on by itself once that changes");
+  expect(waitNote({ on: "ai" }, null)).not.toContain("by itself");
   await endCall(calls, call.id, "empty");
 });
 
