@@ -889,10 +889,9 @@
 /* An outside meeting's card: where Lodi is and its clock on one line, then what the host does, what is shown. */
 .call-meeting__state {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
+  gap: var(--space-3);
 }
 .call-meeting :is(.call-meeting__state > p, .call-meeting__how, .call-meeting__shown) {
   margin: 0;

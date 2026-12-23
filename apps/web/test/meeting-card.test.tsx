@@ -281,14 +281,10 @@ describe("an outside meeting's card", () => {
     expect(only().querySelector(".call-clock")).toBeNull();
   });
 
-  test("an answer slower than the meeting's end doesn't put Lodi back in it, and an old refusal goes with its state", async () => {
+  test("an answer slower than the meeting's end doesn't put Lodi back in it", async () => {
     const { state, api, change } = await open([inside({ shown: { kind: "file", id: "gone" } })]);
     const calls = state.voiceCalls;
     if (!calls) throw new Error("no calls");
-    calls.meetingRefuses = "meeting.busy";
-    await press("Sair");
-    expect(only().querySelector(".ac-notice")).not.toBeNull();
-    calls.meetingRefuses = undefined;
     const answer = api.calls.showInMeeting;
     let go = () => {};
     api.calls.showInMeeting = async (...args) => {
@@ -303,6 +299,14 @@ describe("an outside meeting's card", () => {
     await act(async () => go());
     await settle(4);
     expect(status()).toBe("O Lodi foi removido");
+  });
+
+  test("a refusal said in one state is gone in the next", async () => {
+    const { state, change } = await open([card({ state: "waiting" })]);
+    if (state.voiceCalls) state.voiceCalls.meetingRefuses = "meeting.busy";
+    await press("Cancelar");
+    expect(only().querySelector(".ac-notice")).not.toBeNull();
+    await change(inside());
     expect(only().querySelector(".ac-notice")).toBeNull();
   });
 
