@@ -716,7 +716,7 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
 }
 /* One line, clipped: its links reach out by their plates (4) and their rings past those, so the clip keeps that much
    room above, below and before them, its margin giving it back. Its end stays where it was: the page it ends on is
-   words, not a link, and what runs past is cut there as before. */
+   words, not a link. */
 .wiki-top .wiki-crumbs {
   flex: 1;
   min-width: 0;
@@ -725,6 +725,15 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   padding: var(--ring-room) 0 var(--ring-room) calc(2 * var(--ring-room));
   overflow: hidden;
   white-space: nowrap;
+}
+/* Folders too long for the line end in "…"; the way back to the wiki stays whole. */
+.wiki-top .wiki-crumbs > a {
+  flex: none;
+}
+.wiki-top .wiki-crumbs > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .wiki-top__acts {
   flex: none;
