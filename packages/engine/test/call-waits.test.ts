@@ -203,6 +203,7 @@ test("a plan's limit is said once, its next asks each hear it, and the answer is
   expect(lines()).toHaveLength(1);
   expect(lines()[0]).toMatch(/^My plan is at its limit\. I'll do this (\w+day )?at \d+:\d\d\s[AP]M, when it resets\.$/);
   expect(voice.said[0]?.unposted).toBeUndefined();
+  expect(voice.said[0]?.askedBy).toBe(`u:${f.owner.id}`);
 
   // Asked again, it joins that run: told again, and once.
   const second = await ask(call.id, "Is it open yet?");
@@ -310,8 +311,10 @@ test("each wait is said as what it is, in the language of who asked; a short one
   expect(await callWorkWaits(f.db, run.id)).toBe(true);
   await f.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, run.id));
   const before = voice.said.length;
+  const steps = voice.nows.length;
   await sayAll();
   expect(voice.said).toHaveLength(before);
+  expect(voice.nows).toHaveLength(steps);
   await endCall(calls, call.id, "empty");
 });
 
