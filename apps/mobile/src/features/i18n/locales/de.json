@@ -3070,6 +3070,8 @@
         "colsLeft_other": "{{count}} Spalten links einfügen",
         "colsRight_one": "Eine Spalte rechts einfügen",
         "colsRight_other": "{{count}} Spalten rechts einfügen",
+        "rowsCols": "Zeilen und Spalten",
+        "sort": "Sortieren",
         "sortUp": "Von A bis Z sortieren",
         "sortDown": "Von Z bis A sortieren",
         "deleteRows_one": "Die Zeile löschen",

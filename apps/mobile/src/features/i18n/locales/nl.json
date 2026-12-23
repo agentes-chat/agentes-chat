@@ -3070,6 +3070,8 @@
         "colsLeft_other": "{{count}} kolommen links invoegen",
         "colsRight_one": "Een kolom rechts invoegen",
         "colsRight_other": "{{count}} kolommen rechts invoegen",
+        "rowsCols": "Rijen en kolommen",
+        "sort": "Sorteren",
         "sortUp": "Sorteren van A naar Z",
         "sortDown": "Sorteren van Z naar A",
         "deleteRows_one": "De rij verwijderen",

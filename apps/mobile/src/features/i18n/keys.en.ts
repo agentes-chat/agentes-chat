@@ -3412,6 +3412,8 @@ export const featureKeysEn = {
         colsLeft_other: "Insert {{count}} columns to the left",
         colsRight_one: "Insert a column to the right",
         colsRight_other: "Insert {{count}} columns to the right",
+        rowsCols: "Rows and columns",
+        sort: "Sort",
         sortUp: "Sort A to Z",
         sortDown: "Sort Z to A",
         deleteRows_one: "Delete the row",

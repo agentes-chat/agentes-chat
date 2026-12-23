@@ -69,6 +69,12 @@ const inMenu = async (name: string) => {
   await holdCell();
   await press(name);
 };
+/** The same menu from the ⋯ beside the cell, and the list its line opens. */
+const under = (line: string) => async (name: string) => {
+  await press("More actions for A1");
+  await press(line);
+  await press(name);
+};
 const inBar = async (name: string) => {
   await press("More options");
   await press(name);
@@ -82,14 +88,18 @@ const COSTS = "Costs 100x26";
 test.each([
   ["Paste", inMenu, [PLAIN, "Bread 2", "Tea 4", "Fig 3", COSTS]],
   ["Clear", inMenu, [PLAIN, "- 2", "Tea 4", "Fig 3", COSTS]],
-  ["Insert a row above", inMenu, ["Prices 101x26", "", ...PRICES, COSTS]],
-  ["Insert a row below", inMenu, ["Prices 101x26", "Jam 2", "", "Tea 4", "Fig 3", COSTS]],
-  ["Insert a column to the left", inMenu, ["Prices 100x27", "- Jam 2", "- Tea 4", "- Fig 3", COSTS]],
-  ["Insert a column to the right", inMenu, ["Prices 100x27", "Jam - 2", "Tea - 4", "Fig - 3", COSTS]],
-  ["Sort A to Z", inMenu, [PLAIN, "Fig 3", "Jam 2", "Tea 4", COSTS]],
-  ["Sort Z to A", inMenu, [PLAIN, "Tea 4", "Jam 2", "Fig 3", COSTS]],
-  ["Delete the row", inMenu, ["Prices 99x26", "Tea 4", "Fig 3", COSTS]],
-  ["Delete the column", inMenu, ["Prices 100x25", "2", "4", "3", COSTS]],
+  ["Insert a row above", under("Rows and columns"), ["Prices 101x26", "", ...PRICES, COSTS]],
+  ["Insert a row below", under("Rows and columns"), ["Prices 101x26", "Jam 2", "", "Tea 4", "Fig 3", COSTS]],
+  ["Insert a column to the left", under("Rows and columns"), ["Prices 100x27", "- Jam 2", "- Tea 4", "- Fig 3", COSTS]],
+  [
+    "Insert a column to the right",
+    under("Rows and columns"),
+    ["Prices 100x27", "Jam - 2", "Tea - 4", "Fig - 3", COSTS],
+  ],
+  ["Sort A to Z", under("Sort"), [PLAIN, "Fig 3", "Jam 2", "Tea 4", COSTS]],
+  ["Sort Z to A", under("Sort"), [PLAIN, "Tea 4", "Jam 2", "Fig 3", COSTS]],
+  ["Delete the row", under("Rows and columns"), ["Prices 99x26", "Tea 4", "Fig 3", COSTS]],
+  ["Delete the column", under("Rows and columns"), ["Prices 100x25", "2", "4", "3", COSTS]],
   ["New sheet", inBar, [PLAIN, ...PRICES, COSTS, "Sheet 3 100x26"]],
   ["Duplicate sheet", inBar, [PLAIN, ...PRICES, "Prices (copy) 100x26", ...PRICES, COSTS]],
   ["Delete sheet", inBar, [COSTS]],

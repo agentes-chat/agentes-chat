@@ -3203,6 +3203,8 @@ export const featureKeysPtBR = {
         colsLeft_other: "Inserir {{count}} colunas à esquerda",
         colsRight_one: "Inserir uma coluna à direita",
         colsRight_other: "Inserir {{count}} colunas à direita",
+        rowsCols: "Linhas e colunas",
+        sort: "Ordenar",
         sortUp: "Classificar de A a Z",
         sortDown: "Classificar de Z a A",
         deleteRows_one: "Excluir a linha",

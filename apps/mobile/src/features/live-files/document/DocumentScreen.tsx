@@ -217,10 +217,8 @@ function LiveDocument({
   const edit = (block: DocBlock, at: "end" | number = "end") => {
     if (readOnly || !block.id) return;
     const element = elementOf(block.id);
-    if (!element) {
-      toast({ title: t("mobile.live.doc.notHere"), icon: "info" });
-      return;
-    }
+    // A picture or a table isn't written here: a tap opens what can be done with it.
+    if (!element) return hold(block);
     const length = plainOf(element).length;
     const pos = at === "end" ? length : Math.min(at, length);
     caret.current = { start: pos, end: pos };
@@ -433,11 +431,21 @@ function LiveDocument({
 
   // ── A block's menu ─────────────────────────────────────────────────────────────────────────────────────────────
   const hold = (block: DocBlock) => {
+    const writing = latest.current?.id === block.id;
+    const place = caret.current;
     const actions: { label: string; icon: IconName; destructive?: boolean; onPress: () => void }[] = [];
     const label = asking.label;
     if (label) actions.push({ label, icon: "sparkle", onPress: () => asking.ask(askSelection(block)) });
     if (!readOnly && editable(block))
-      actions.push({ label: t("live.canvas.actions.editText"), icon: "pen", onPress: () => edit(block) });
+      actions.push(
+        writing
+          ? {
+              label: t("mobile.live.doc.quote"),
+              icon: "quote",
+              onPress: () => write(block.id as string, toggledQuote(block), place),
+            }
+          : { label: t("live.canvas.actions.editText"), icon: "pen", onPress: () => edit(block) },
+      );
     if (!readOnly && block.id && blocks.length > 1)
       actions.push({
         label: t("live.canvas.actions.delete"),
@@ -446,6 +454,7 @@ function LiveDocument({
         onPress: () => attempt(() => deleteBlocks(doc, block.id as string, undefined, LOCAL)),
       });
     if (actions.length > 0) showActionSheet(t("live.kinds.document"), actions);
+    else toast({ title: t("mobile.live.doc.notHere"), icon: "info" });
   };
   const addParagraph = () => {
     const last = blocks.at(-1);
@@ -611,9 +620,12 @@ function LiveDocument({
             onItalic={() => toggleMark("italic")}
             onBullets={() => change((b) => toggledList(b, "bullet"))}
             onNumbers={() => change((b) => toggledList(b, "ordered"))}
-            onQuote={() => change(toggledQuote)}
             onLink={startLink}
             onAsk={askHere}
+            onMore={() => {
+              const block = readBlock(doc, editing.id);
+              if (block) hold(block);
+            }}
           />
         ) : null}
       </KeyboardAvoidingView>
@@ -944,9 +956,9 @@ function FormatBar({
   onItalic,
   onBullets,
   onNumbers,
-  onQuote,
   onLink,
   onAsk,
+  onMore,
 }: {
   agent: string | null;
   askLabel: string | null;
@@ -958,9 +970,10 @@ function FormatBar({
   onItalic: () => void;
   onBullets: () => void;
   onNumbers: () => void;
-  onQuote: () => void;
   onLink: () => void;
   onAsk: () => void;
+  /** The block's own menu, as a long press on it opens. */
+  onMore: () => void;
 }) {
   const { t } = useTranslation();
   const { colors: c } = useTheme();
@@ -974,7 +987,6 @@ function FormatBar({
       <FormatButton icon="italic" label={t("mobile.live.doc.italic")} on={italic} onPress={onItalic} />
       <FormatButton icon="bulletList" label={t("mobile.live.doc.bullets")} onPress={onBullets} />
       <FormatButton icon="numberedList" label={t("mobile.live.doc.numbers")} onPress={onNumbers} />
-      <FormatButton icon="quote" label={t("mobile.live.doc.quote")} onPress={onQuote} />
       <FormatButton icon="link" label={t("mobile.live.doc.link")} onPress={onLink} />
       {agent && askLabel ? (
         <PressScale
@@ -988,6 +1000,7 @@ function FormatBar({
           <Face who={{ type: "agent", id: agent }} size={22} live={false} />
         </PressScale>
       ) : null}
+      <FormatButton icon="more" label={t("mobile.files.more")} onPress={onMore} />
     </View>
   );
 }

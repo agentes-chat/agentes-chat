@@ -3346,6 +3346,8 @@
         "colsRight_few": "Вставить {{count}} столбца справа",
         "colsRight_many": "Вставить {{count}} столбцов справа",
         "colsRight_other": "Вставить {{count}} столбца справа",
+        "rowsCols": "Строки и столбцы",
+        "sort": "Сортировать",
         "sortUp": "Сортировать от А до Я",
         "sortDown": "Сортировать от Я до А",
         "deleteRows_one": "Удалить {{count}} строку",

@@ -2,7 +2,7 @@ import type { ComputerDevice, DeviceStatus, PhoneDevice } from "@agenteschat/cli
 import { useRoles } from "@agenteschat/client";
 import { joinLends, permissionWaitLines } from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput, View } from "react-native";
 import { ComputerPortrait } from "@/computer/ComputerPortrait";
@@ -23,7 +23,9 @@ import {
 import { AskButtons } from "../chat/asks";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useMeId, useWhen } from "../shared/hooks";
+import { PromptForm } from "../shared/PromptForm";
 import { successHaptic, useSurface } from "../shared/parts";
+import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { audienceText, computerPortrait, type DeviceJoin, joinFacts, phonePortrait, statusView } from "./logic";
 import { useDeviceMutation, useDevices } from "./queries";
 
@@ -210,51 +212,52 @@ export function ConnectedHero({ portrait, title, line }: { portrait: ReactNode; 
   );
 }
 
-/**
- * A phone's name, typed in place as the account's name is (`GroupedField`): saved when the keyboard closes, if it
- * changed (who may change it only).
- */
+/** A phone's name on its page: a row that opens its own form (who may change it only), as a file's name in the Drive. */
 export function PhoneNameField({ phone }: { phone: Pick<PhoneDevice, "id" | "name" | "mayManage"> }) {
+  return (
+    <SheetHostProvider>
+      <PhoneName phone={phone} />
+    </SheetHostProvider>
+  );
+}
+
+function PhoneName({ phone }: { phone: Pick<PhoneDevice, "id" | "name" | "mayManage"> }) {
   const { t } = useTranslation();
   const toast = useToast();
-  const [name, setName] = useState(phone.name);
+  const sheet = useSheet();
   const rename = useDeviceMutation((api, orgId, v: string) => api.devices.updatePhone(orgId, phone.id, { name: v }));
-  const save = () => {
-    const clean = name.trim();
-    if (!clean || clean === phone.name) {
-      setName(phone.name);
-      return;
-    }
-    rename.mutate(clean, {
-      onSuccess: successHaptic,
-      onError: (err) => {
-        setName(phone.name);
-        toast({ title: errorText(t, err), icon: "x" });
-      },
-    });
-  };
   const label = t("mobile.devices.page.name");
-  if (!phone.mayManage)
-    return (
-      <GroupedField label={label}>
-        <Text variant="callout" numberOfLines={1}>
-          {phone.name}
-        </Text>
-      </GroupedField>
+  const change = () =>
+    sheet.open(
+      <PromptForm
+        title={label}
+        placeholder={label}
+        submitLabel={t("common.save")}
+        initial={phone.name}
+        onSubmit={async (name) => {
+          try {
+            if (name !== phone.name) await rename.mutateAsync(name);
+            successHaptic();
+            sheet.close();
+          } catch (err) {
+            toast({ title: errorText(t, err), icon: "x" });
+          }
+        }}
+      />,
     );
-  return <DeviceNameField name={name} onChange={setName} onEnd={save} disabled={rename.isPending} />;
+  return (
+    <GroupedRow label={label} value={phone.name} {...(phone.mayManage ? { chevron: true, onPress: change } : {})} />
+  );
 }
 
 export function DeviceNameField({
   name,
   onChange,
-  onEnd,
   disabled,
   maxLength,
 }: {
   name: string;
   onChange: (value: string) => void;
-  onEnd?: () => void;
   disabled: boolean;
   maxLength?: number;
 }) {
@@ -266,7 +269,6 @@ export function DeviceNameField({
       <TextInput
         value={name}
         onChangeText={onChange}
-        onEndEditing={onEnd}
         maxLength={maxLength}
         editable={!disabled}
         returnKeyType="done"

@@ -2932,6 +2932,8 @@
         "rowsBelow_other": "Sisipkan {{count}} baris di bawah",
         "colsLeft_other": "Sisipkan {{count}} kolom di kiri",
         "colsRight_other": "Sisipkan {{count}} kolom di kanan",
+        "rowsCols": "Baris dan kolom",
+        "sort": "Urutkan",
         "sortUp": "Urutkan A ke Z",
         "sortDown": "Urutkan Z ke A",
         "deleteRows_other": "Hapus {{count}} baris",

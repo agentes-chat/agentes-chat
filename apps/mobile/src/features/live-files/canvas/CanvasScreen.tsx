@@ -527,7 +527,8 @@ function LiveCanvas({
     },
   ];
 
-  // One picture chosen: its glass bar (Variations, Ask Atlas, its menu); a drawing tool: what it does.
+  // What is chosen has its glass bar (Ask Atlas and its menu; one picture, Variations and its crop too); a drawing tool:
+  // what it does.
   const only = selected.length === 1 ? byId.get(selected[0] ?? "") : undefined;
   const onePicture = only?.type === "image" ? only.id : null;
   const hint =
@@ -583,10 +584,10 @@ function LiveCanvas({
             action={t("mobile.live.here.stop")}
             onAction={stopFollowing}
           />
-        ) : onePicture ? (
+        ) : selected.length > 0 ? (
           <Animated.View {...fade} style={styles.barAt} pointerEvents="box-none">
             <GlassBar>
-              {asking.label ? (
+              {onePicture && asking.label ? (
                 <BarButton
                   icon="sparkle"
                   label={t("live.canvas.inspector.variations")}
@@ -594,9 +595,9 @@ function LiveCanvas({
                 />
               ) : null}
               {asking.label && asking.agent ? (
-                <BarButton face={asking.agent.id} label={asking.label} onPress={() => askAbout([onePicture])} />
+                <BarButton face={asking.agent.id} label={asking.label} onPress={() => askAbout(selected)} />
               ) : null}
-              {readOnly ? null : (
+              {readOnly || !onePicture ? null : (
                 <BarButton
                   icon="crop"
                   label={t("live.canvas.image.crop")}
@@ -608,7 +609,7 @@ function LiveCanvas({
                 icon="more"
                 label={t("mobile.files.more")}
                 iconOnly
-                onPress={() => hold(onePicture, middle())}
+                onPress={() => hold(selected[0] ?? null, middle())}
               />
             </GlassBar>
           </Animated.View>

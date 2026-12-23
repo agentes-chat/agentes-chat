@@ -3070,6 +3070,8 @@
         "colsLeft_other": "Sola {{count}} sütun ekle",
         "colsRight_one": "Sağa bir sütun ekle",
         "colsRight_other": "Sağa {{count}} sütun ekle",
+        "rowsCols": "Satırlar ve sütunlar",
+        "sort": "Sırala",
         "sortUp": "A'dan Z'ye sırala",
         "sortDown": "Z'den A'ya sırala",
         "deleteRows_one": "Satırı sil",

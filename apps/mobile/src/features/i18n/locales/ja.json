@@ -2932,6 +2932,8 @@
         "rowsBelow_other": "下に{{count}}行を挿入",
         "colsLeft_other": "左に{{count}}列を挿入",
         "colsRight_other": "右に{{count}}列を挿入",
+        "rowsCols": "行と列",
+        "sort": "並べ替え",
         "sortUp": "昇順で並べ替え（A→Z）",
         "sortDown": "降順で並べ替え（Z→A）",
         "deleteRows_other": "{{count}}行を削除",

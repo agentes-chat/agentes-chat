@@ -2932,6 +2932,8 @@
         "rowsBelow_other": "在下方插入 {{count}} 行",
         "colsLeft_other": "在左侧插入 {{count}} 列",
         "colsRight_other": "在右侧插入 {{count}} 列",
+        "rowsCols": "行和列",
+        "sort": "排序",
         "sortUp": "按 A 到 Z 排序",
         "sortDown": "按 Z 到 A 排序",
         "deleteRows_other": "删除 {{count}} 行",

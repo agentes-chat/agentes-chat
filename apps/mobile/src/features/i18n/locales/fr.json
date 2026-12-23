@@ -3198,6 +3198,8 @@
         "colsRight_one": "Insérer une colonne à droite",
         "colsRight_many": "Insérer {{count}} colonnes à droite",
         "colsRight_other": "Insérer {{count}} colonnes à droite",
+        "rowsCols": "Lignes et colonnes",
+        "sort": "Trier",
         "sortUp": "Trier de A à Z",
         "sortDown": "Trier de Z à A",
         "deleteRows_one": "Supprimer la ligne",

@@ -3198,6 +3198,8 @@
         "colsRight_one": "Inserisci una colonna a destra",
         "colsRight_many": "Inserisci {{count}} colonne a destra",
         "colsRight_other": "Inserisci {{count}} colonne a destra",
+        "rowsCols": "Righe e colonne",
+        "sort": "Ordina",
         "sortUp": "Ordina dalla A alla Z",
         "sortDown": "Ordina dalla Z alla A",
         "deleteRows_one": "Elimina la riga",

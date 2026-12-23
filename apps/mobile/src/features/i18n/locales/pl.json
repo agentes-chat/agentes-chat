@@ -3346,6 +3346,8 @@
         "colsRight_few": "Wstaw {{count}} kolumny po prawej",
         "colsRight_many": "Wstaw {{count}} kolumn po prawej",
         "colsRight_other": "Wstaw {{count}} kolumny po prawej",
+        "rowsCols": "Wiersze i kolumny",
+        "sort": "Sortuj",
         "sortUp": "Sortuj od A do Z",
         "sortDown": "Sortuj od Z do A",
         "deleteRows_one": "Usuń wiersz",

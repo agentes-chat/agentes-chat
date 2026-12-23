@@ -3198,6 +3198,8 @@
         "colsRight_one": "Insertar una columna a la derecha",
         "colsRight_many": "Insertar {{count}} columnas a la derecha",
         "colsRight_other": "Insertar {{count}} columnas a la derecha",
+        "rowsCols": "Filas y columnas",
+        "sort": "Ordenar",
         "sortUp": "Ordenar de A a Z",
         "sortDown": "Ordenar de Z a A",
         "deleteRows_one": "Eliminar la fila",

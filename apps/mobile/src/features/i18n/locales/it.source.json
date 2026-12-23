@@ -7420,6 +7420,12 @@
       "other": "Insert {{count}} columns to the right"
     }
   },
+  "live.sheet.menu.rowsCols": {
+    "value": "Rows and columns"
+  },
+  "live.sheet.menu.sort": {
+    "value": "Sort"
+  },
   "live.sheet.menu.sortUp": {
     "value": "Sort A to Z"
   },

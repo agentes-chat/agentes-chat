@@ -2932,6 +2932,8 @@
         "rowsBelow_other": "아래에 {{count}}행 삽입",
         "colsLeft_other": "왼쪽에 {{count}}열 삽입",
         "colsRight_other": "오른쪽에 {{count}}열 삽입",
+        "rowsCols": "행과 열",
+        "sort": "정렬",
         "sortUp": "오름차순 정렬(A→Z)",
         "sortDown": "내림차순 정렬(Z→A)",
         "deleteRows_other": "{{count}}행 삭제",

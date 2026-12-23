@@ -196,19 +196,16 @@ function Profile({ browser, list }: { browser: PersonalBrowser; list: DevicesLis
       title={saved}
       frozen={settingsFrozen(org, "devices")}
       locked={busy}
-      busy={remove.isPending}
-      bottom={
-        edit ? (
-          <Button
-            variant="primary"
-            wide
-            label={t("common.save")}
-            disabled={!name.trim() || busy}
-            loading={save.isPending}
-            onPress={() => save.mutate(undefined, done)}
-          />
-        ) : undefined
-      }
+      busy={busy}
+      {...(edit
+        ? {
+            action: {
+              label: t("common.save"),
+              disabled: !name.trim() || busy,
+              onPress: () => save.mutate(undefined, done),
+            },
+          }
+        : {})}
     >
       <Gap />
       <Locked when={!edit} readable>

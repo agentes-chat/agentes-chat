@@ -39,6 +39,7 @@ export function CellBar({
   input,
   caret,
   onEdit,
+  onMore,
   onChange,
   onEnter,
   onDone,
@@ -59,6 +60,8 @@ export function CellBar({
   /** Where the caret is in the field (the screen puts a tapped cell's address there). */
   caret: RefObject<Caret>;
   onEdit: () => void;
+  /** The chosen cells' menu, the one a long press on them opens; none on a table that is only read. */
+  onMore?: () => void;
   onChange: (next: CellEditing) => void;
   onEnter: () => void;
   onDone: () => void;
@@ -154,6 +157,7 @@ export function CellBar({
         {stats ?? (value || t("mobile.live.sheet.empty"))}
       </Text>
       {readOnly ? null : <Button variant="secondary" size="sm" label={t("mobile.live.sheet.edit")} onPress={onEdit} />}
+      {onMore ? <IconButton icon="more" small label={t("drive.folderMore", { name: label })} onPress={onMore} /> : null}
     </Pressable>
   );
 }

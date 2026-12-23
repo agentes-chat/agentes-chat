@@ -457,46 +457,60 @@ function LiveSheet({
               onPress: () => attempt(() => clearRange(doc, { sheet: sheetId, ...box }, "contents", LOCAL)),
             },
             {
-              label: t("mobile.live.sheet.menu.rowsAbove", { count: rows }),
-              icon: "up" as const,
-              onPress: () => attempt(() => insertRows(doc, sheetId, box.r1, rows, LOCAL)),
+              label: t("mobile.live.sheet.menu.rowsCols"),
+              icon: "spreadsheet" as const,
+              onPress: () =>
+                void showActionSheet(label, [
+                  {
+                    label: t("mobile.live.sheet.menu.rowsAbove", { count: rows }),
+                    icon: "up" as const,
+                    onPress: () => attempt(() => insertRows(doc, sheetId, box.r1, rows, LOCAL)),
+                  },
+                  {
+                    label: t("mobile.live.sheet.menu.rowsBelow", { count: rows }),
+                    icon: "down" as const,
+                    onPress: () => attempt(() => insertRows(doc, sheetId, box.r2 + 1, rows, LOCAL)),
+                  },
+                  {
+                    label: t("mobile.live.sheet.menu.colsLeft", { count: cols }),
+                    icon: "left" as const,
+                    onPress: () => attempt(() => insertCols(doc, sheetId, box.c1, cols, LOCAL)),
+                  },
+                  {
+                    label: t("mobile.live.sheet.menu.colsRight", { count: cols }),
+                    icon: "right" as const,
+                    onPress: () => attempt(() => insertCols(doc, sheetId, box.c2 + 1, cols, LOCAL)),
+                  },
+                  {
+                    label: t("mobile.live.sheet.menu.deleteRows", { count: rows }),
+                    icon: "trash" as const,
+                    destructive: true,
+                    onPress: () => attempt(() => deleteRows(doc, sheetId, box.r1, rows, LOCAL)),
+                  },
+                  {
+                    label: t("mobile.live.sheet.menu.deleteCols", { count: cols }),
+                    icon: "trash" as const,
+                    destructive: true,
+                    onPress: () => attempt(() => deleteCols(doc, sheetId, box.c1, cols, LOCAL)),
+                  },
+                ]),
             },
             {
-              label: t("mobile.live.sheet.menu.rowsBelow", { count: rows }),
-              icon: "down" as const,
-              onPress: () => attempt(() => insertRows(doc, sheetId, box.r2 + 1, rows, LOCAL)),
-            },
-            {
-              label: t("mobile.live.sheet.menu.colsLeft", { count: cols }),
-              icon: "left" as const,
-              onPress: () => attempt(() => insertCols(doc, sheetId, box.c1, cols, LOCAL)),
-            },
-            {
-              label: t("mobile.live.sheet.menu.colsRight", { count: cols }),
-              icon: "right" as const,
-              onPress: () => attempt(() => insertCols(doc, sheetId, box.c2 + 1, cols, LOCAL)),
-            },
-            {
-              label: t("mobile.live.sheet.menu.sortUp"),
-              icon: "up" as const,
-              onPress: () => sort(false),
-            },
-            {
-              label: t("mobile.live.sheet.menu.sortDown"),
-              icon: "down" as const,
-              onPress: () => sort(true),
-            },
-            {
-              label: t("mobile.live.sheet.menu.deleteRows", { count: rows }),
-              icon: "trash" as const,
-              destructive: true,
-              onPress: () => attempt(() => deleteRows(doc, sheetId, box.r1, rows, LOCAL)),
-            },
-            {
-              label: t("mobile.live.sheet.menu.deleteCols", { count: cols }),
-              icon: "trash" as const,
-              destructive: true,
-              onPress: () => attempt(() => deleteCols(doc, sheetId, box.c1, cols, LOCAL)),
+              label: t("mobile.live.sheet.menu.sort"),
+              icon: "updown" as const,
+              onPress: () =>
+                void showActionSheet(label, [
+                  {
+                    label: t("mobile.live.sheet.menu.sortUp"),
+                    icon: "up" as const,
+                    onPress: () => sort(false),
+                  },
+                  {
+                    label: t("mobile.live.sheet.menu.sortDown"),
+                    icon: "down" as const,
+                    onPress: () => sort(true),
+                  },
+                ]),
             },
           ]),
     ]);
@@ -619,6 +633,7 @@ function LiveSheet({
           input={input}
           caret={caret}
           onEdit={() => startEditing()}
+          onMore={() => hold(selection.row, selection.col)}
           onChange={(next) => {
             if (!next.place) inserted.current = null;
             setEditing(next);

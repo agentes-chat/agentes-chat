@@ -28,7 +28,7 @@ const ACTION_ICON = { newConversation: "compose", newTask: "target", newAgent: "
 const runAction = (a: SearchAction) => {
   if (a === "newConversation") router.push("/new-chat");
   else if (a === "newAgent") router.push("/new-agent");
-  else router.navigate("/agents");
+  else router.push("/issues/new");
 };
 
 /** A hit's conversation's name, when it is a channel the list knows. */
