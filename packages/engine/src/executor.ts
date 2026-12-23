@@ -145,7 +145,9 @@ import { BROWSER_SCOPE, PERSONAL_BROWSER } from "./browser/types";
 import { tellBudgetPause } from "./budget-pause";
 import { resolveEarlierBudgetPaused } from "./budget-paused-rows";
 import { typingLogFor, waitWhileTyping } from "./burst";
-import { type CallsEngine, callAnswer, spokenRunEnded } from "./calls/bridge";
+import { type CallsEngine, callAnswer, relayRoomEvents, spokenRunEnded } from "./calls/bridge";
+import { callOfRun } from "./calls/tools";
+import { callWorkWaits } from "./calls/waits";
 import {
   isShutdown,
   REROUTED,
@@ -1234,6 +1236,9 @@ const PREWARM_PROBE_MS = 50;
 /** A pre-warm started less than this before the hold ended isn't waited for (token-trim B10). */
 const PREWARM_MIN_LEAD_MS = 1000;
 
+/** Waits a call isn't told of (`longWaitOf`): its tile went on showing the agent at work. */
+const QUIET_WAITS: ReadonlySet<string> = new Set(["busy", "work_queue", "machine_dropped"]);
+
 /** How long a run whose computer dropped mid-turn waits quietly for it before saying it is unavailable. */
 export const COMPUTER_DROP_GRACE_MS = 2 * 60_000;
 /**
@@ -1898,6 +1903,22 @@ async function executeRunInner(
     threadId: string | null;
     text: string;
   } | null = null;
+  /**
+   * Its tile in the call: at work again after a wait the call was told of, which the voice service, told then that the
+   * work stopped, doesn't know.
+   */
+  let shownBackAtWork = false;
+  let showing = Promise.resolve();
+  const showInCall = (activity: "working" | "listening") => {
+    const ask = callAskOf(claimedTrigger?.meta);
+    if (!deps.calls || !ask || run.background) return;
+    shownBackAtWork = activity === "working";
+    const { calls } = deps;
+    // One after the other: parked again at once, "listening" must arrive last.
+    showing = showing
+      .then(() => relayRoomEvents(calls, ask.callId, [{ from: `a:${run.agentId}`, kind: "activity", activity }]))
+      .catch(() => {});
+  };
   /** `outage`: parked on a provider outage (`parkOutage`), the apps say the provider is down, not that it asks. */
   const finished = async (
     status: "done" | "failed" | "waiting_approval" | "waiting_input" | "canceled",
@@ -1943,6 +1964,10 @@ async function executeRunInner(
       const pause = onPerson ? transcript?.pending?.calls[0]?.toolUseId : undefined;
       if (await spokenRunEnded(db, run, status, pause, unsaid).catch(() => false)) deps.calls.wake?.();
     }
+    // Parked on its plan, its computer or an outage: the call hears why, once, unless that ends in moments.
+    if (status === "waiting_input" && !onPerson && computer !== "queued" && computer !== "line" && deps.calls)
+      if (await callWorkWaits(db, run.id).catch(() => false)) deps.calls.wake?.();
+    if (shownBackAtWork) showInCall("listening");
     // Done in a thread of its own with nothing waiting there: the thread closes itself, after its last line.
     if (status === "done" && run.replyInThread) await closeDoneTurnThread(db, deps.pubsub, run.id).catch(() => null);
     await publishChannelEvent(deps.pubsub, { type: "agent.idle", ...where, ...bg });
@@ -4629,6 +4654,8 @@ async function executeRunInner(
   let touchedAccount: string | undefined;
   /** This run ranks first in its computer's line, a person waiting on it: every computer turn of the claim says so. */
   let personWaiting = false;
+  /** Work asked for in a live call the agent is still in (`callOfRun`), looked at before each computer turn. */
+  let inCall = false;
   /** The plan said "limit" during the current computer turn (`onLimit`): a turn that went on anyway proves no room. */
   let turnLimited = false;
   /** A turn of this claim went through: the agent's runs parked on another sign-in's limit were woken once. */
@@ -5436,7 +5463,7 @@ async function executeRunInner(
     const stillBusy = busy && t.roomWaitSince !== undefined;
     if (busy) {
       t.roomWaitSince ??= Date.now();
-      if (!run.background && run.hop <= 1 && viaRoutine === null && !run.workId) {
+      if (inCall || (!run.background && run.hop <= 1 && viaRoutine === null && !run.workId)) {
         t.roomPeople = true;
         // Only the head asks again, and a person's slot can leave too little for the right hand's first ask: behind
         // people's turns it would wait for each, though its floor is the lowest and they can't pass it.
@@ -6366,6 +6393,7 @@ async function executeRunInner(
       });
     }
   }
+  if (backFromWait && (waitedOn ? !QUIET_WAITS.has(waitedOn) : transcript.outage)) showInCall("working");
 
   /**
    * Where the limit that binds long work stands now (ADR 0118): the agent's monthly budget on the model brain, else
@@ -6713,17 +6741,21 @@ async function executeRunInner(
        * saved), when a computer takes the turn for the head of the line (`leaveLine`), which it may still refuse.
        */
       let admitted: { machineId: string; fromLine: boolean } | null = null;
+      inCall = roomMachine !== null && callAsk !== null && (await callOfRun(db, run)) !== null;
       if (roomMachine && computerTurns === 0) {
         // A computer in standby wakes while the run lines up (ADR 0161).
         void deps.machines?.wake?.(roomMachine, "run").catch(() => {});
         // Background work is asked work, never a person's turn: it neither holds their reserved slot nor goes ahead of
-        // their reply turn in the line, whatever its first turn was before it moved (ADR 0032).
-        if (run.workId) {
+        // their reply turn in the line, whatever its first turn was before it moved (ADR 0032). Work a live call waits
+        // on is, and goes to the front: behind a person's turn refused for room, it would wait for that one to settle.
+        if (inCall) transcript.roomOrderSince = 0;
+        else if (run.workId) {
           delete transcript.roomPeople;
           transcript.roomAsked = true;
         }
         personWaiting =
-          !run.workId && (Boolean(transcript.roomPeople) || (!run.background && run.hop <= 1 && viaRoutine === null));
+          inCall ||
+          (!run.workId && (Boolean(transcript.roomPeople) || (!run.background && run.hop <= 1 && viaRoutine === null)));
         // A routine's run: a person scheduled it.
         transcript.roomAsked ??=
           !personWaiting && (run.background || (await personAskedLately(db, run.orgId, runStretchOf(run))));
@@ -7009,6 +7041,7 @@ async function executeRunInner(
             found: computerTurns === 0 || !turnPlan.session?.resume,
             personId,
             personWaiting,
+            inCall,
             // Synced during the typing hold for this very turn; where it starts is picked again from its words now
             // (what came in meanwhile may name another repository).
             ...(earlyCode?.plan === turnPlan && computerTurns === 0
@@ -8721,7 +8754,9 @@ async function executeRunInner(
         // twice didn't finish.
         const home = workEnd(t.stuck?.endAt !== undefined ? "run.stuck" : undefined);
         // Asked out loud in a call that still hears it: what is said stays out of the chat (`callAnswer`). One that
-        // made changes (their receipts), saved files or memory, or stopped short, is posted for what it shows.
+        // made changes (their receipts), saved files or memory, needs a switch turned on (its card), or stopped short,
+        // is posted for what it shows.
+        const stopped = t.stuck?.endAt !== undefined || !!t.toolOff;
         const answer =
           text && callAsk
             ? await callAnswer(tx, {
@@ -8730,10 +8765,12 @@ async function executeRunInner(
                 text,
                 confidential: ctx.confidential === true,
                 keep:
-                  t.stuck?.endAt !== undefined ||
+                  stopped ||
                   (t.artifacts ?? []).length > 0 ||
                   (t.memoryUpdates ?? []).length > 0 ||
                   (await hasUnpostedReceipts(tx, run)),
+                // `code`: a line the server wrote for a run that said nothing.
+                unanswered: stopped || code !== undefined,
               })
             : { say: null, post: text };
         unsaid = answer.say;
@@ -8959,6 +8996,7 @@ function brainTurnOf(
     code?: Promise<CodeSetup | null>;
     personId?: string | null;
     personWaiting?: boolean;
+    inCall?: boolean;
     unattended?: boolean;
   } = {},
 ): ComputerTurn {
@@ -9031,6 +9069,7 @@ function brainTurnOf(
     ...(options.code ? { code: options.code } : {}),
     ...(options.personId ? { personId: options.personId } : {}),
     ...(options.personWaiting ? { personWaiting: true } : {}),
+    ...(options.inCall ? { inCall: true } : {}),
     ...(plan.kind !== "model" && t.scriptAsked ? { scriptAnswer: true as const } : {}),
   };
 }

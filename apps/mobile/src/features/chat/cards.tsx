@@ -100,6 +100,7 @@ import {
   WHERE_MARK,
   WhereLine,
 } from "./asks";
+import { useRowGrows } from "./ClippedMessage";
 import { approvalAsksMe, markName, parseInline, threadFaces } from "./logic";
 import { useCardWell, useMessageCardCorners, useRhythm } from "./look";
 import { Spans } from "./MessageSpans";
@@ -322,6 +323,7 @@ function ApprovalRunCard({ first, items }: { first: Approval; items: Approval[] 
   const { t, i18n } = useTranslation();
   const c = useColors();
   const [open, setOpen] = useState(false);
+  const grows = useRowGrows();
   const answer = useApprovalAnswer(first);
   const whys = new Set(items.map((a) => approvalWords(a)));
   return (
@@ -336,7 +338,10 @@ function ApprovalRunCard({ first, items }: { first: Approval; items: Approval[] 
       body={
         <>
           <Pressable
-            onPress={() => setOpen((o) => !o)}
+            onPress={() => {
+              grows?.(!open);
+              setOpen(!open);
+            }}
             accessibilityRole="button"
             accessibilityState={{ expanded: open }}
             hitSlop={12}
@@ -731,8 +736,12 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
       .then((res) => {
         asks?.settle(q.id);
         setAnswered({ ...res, answer: res.answer ?? ("choice" in input ? input.choice : input.text) });
+        return true;
       })
-      .catch((err: unknown) => refused(err, t("mobile.app.failed")))
+      .catch((err: unknown) => {
+        refused(err, t("mobile.app.failed"));
+        return false;
+      })
       .finally(() => setPicking(null));
   };
   const [skipping, setSkipping] = useState(false);
@@ -759,6 +768,17 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
   if (q.status === "answered") {
     const who = q.answeredByUserId && q.answeredByUserId !== meId ? dir.memberById.get(q.answeredByUserId)?.name : null;
     const said = markName(breaksAfterSlashes(q.answer ?? ""));
+    const words = q.withdrawn
+      ? t("question.withdrawn", agentGrammar(dir.anyAgent(q.agentId)?.name ?? t("channel.unknownAgent")))
+      : q.dismissed
+        ? who
+          ? t("question.dismissed", { name: who })
+          : t("question.dismissedByYou")
+        : q.answer === null
+          ? t(ended ? "mobile.chat.question.taken" : "mobile.chat.question.closed")
+          : who
+            ? t("mobile.chat.question.answered", { name: who, answer: said })
+            : t("mobile.chat.question.answeredByYou", { answer: said });
     return (
       <AskCard
         id={q.id}
@@ -768,19 +788,11 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
         lead={q.text}
         answer={{
           done: q.answer !== null && !q.withdrawn && !q.dismissed,
-          words: q.withdrawn
-            ? t("question.withdrawn", agentGrammar(dir.anyAgent(q.agentId)?.name ?? t("channel.unknownAgent")))
-            : q.dismissed
-              ? who
-                ? t("question.dismissed", { name: who })
-                : t("question.dismissedByYou")
-              : q.answer === null
-                ? t(ended ? "mobile.chat.question.taken" : "mobile.chat.question.closed")
-                : who
-                  ? t("mobile.chat.question.answered", { name: who, answer: said })
-                  : t("mobile.chat.question.answeredByYou", { answer: said }),
+          words,
           time: q.answeredAt ? whenAt(t, i18n.language, q.answeredAt) : undefined,
         }}
+        // In a conversation it folds to how it ended, as the web's.
+        receipt={words}
       />
     );
   }
@@ -792,7 +804,13 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
         placeholder={t("mobile.chat.question.placeholder")}
         submitLabel={t("mobile.app.send")}
         limit={{ max: MAX_MESSAGE_LENGTH, fix: t("mobile.choices.tooLongFix") }}
-        onSubmit={(text) => answer({ text }).then(() => sheet.close())}
+        keep={`question:${q.id}`}
+        onSubmit={(text) =>
+          answer({ text }).then((sent) => {
+            sheet.close();
+            return sent;
+          })
+        }
       />,
     );
   if (!questionWaitsOn(q, meId)) {

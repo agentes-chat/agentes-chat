@@ -2579,7 +2579,9 @@
     },
     /**
      * A call tile's camera or sky (a canvas, a video) is the tile's size: a canvas drawn for another shape (a square on
-     * a narrow stage) that sizes its box by its own pixels keeps that shape in a wider tile, its picture cropped.
+     * a narrow stage) that sizes its box by its own pixels keeps that shape in a wider tile, its picture cropped. An
+     * agent's screen keeps its own shape and covers the tile: smaller than it, it leaves dark bars. The stage's main
+     * tile gives a shared screen its whole shape, whatever the name under it, and room to be seen over tall captions.
      */
     tilefill(out) {
       for (const box of document.querySelectorAll(".ac-call-tile__video, .ac-call-tile__backdrop")) {
@@ -2589,6 +2591,65 @@
           const r = el.getBoundingClientRect();
           if (Math.abs(r.width - b.width) > 1 || Math.abs(r.height - b.height) > 1)
             out.push({ rule: "tilefill", node: el, el: sig(el), box: sig(box), px: +(r.height - b.height).toFixed(1) });
+        }
+      }
+      for (const box of document.querySelectorAll(".call-agent-screen")) {
+        const el = box.querySelector(".dsk-screen");
+        if (!el || !seen(el)) continue;
+        const b = box.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        const px = Math.min(r.width - b.width, r.height - b.height);
+        if (px < -1) out.push({ rule: "tilefill", node: el, el: sig(el), box: sig(box), px: +px.toFixed(1) });
+      }
+      for (const slot of document.querySelectorAll(".call-tile-slot[data-main][data-sharing]")) {
+        const box = slot.querySelector(".ac-call-tile__video");
+        const shape = Number.parseFloat(slot.style.getPropertyValue("--screen-shape"));
+        if (!box || !shape || !seen(slot)) continue;
+        const r = box.getBoundingClientRect();
+        const px = Math.min(r.height - r.width / shape, r.height - 48);
+        if (px < -2) out.push({ rule: "tilefill", node: slot, el: sig(slot), box: sig(box), px: +px.toFixed(1) });
+      }
+    },
+    /**
+     * Rule 30: what scrolls inside a column whose thumb is clear (`scroll-column` in layout.css) has a clear one too. The
+     * color doesn't inherit there, so a box in neither list of names (layout.css, the kit's components.css) shows its
+     * thumb while the column hides its own.
+     */
+    scrollthumb(out) {
+      const thumb = (el) => style(el).getPropertyValue("--scroll-thumb");
+      const columns = [...document.querySelectorAll("body *")].filter(
+        (el) => style(el).containerName.split(" ").includes("scroll-column") && thumb(el) === "transparent",
+      );
+      const scrolls = (s) =>
+        s.scrollbarWidth !== "none" && [s.overflowX, s.overflowY].some((o) => o === "auto" || o === "scroll");
+      const found = new Map();
+      for (const column of columns)
+        for (const el of column.querySelectorAll("*"))
+          if (scrolls(style(el)) && thumb(el) !== "transparent") found.set(el, column);
+      for (const [el, column] of found) out.push({ rule: "scrollthumb", node: el, el: sig(el), box: sig(column) });
+    },
+    /**
+     * A call's tiles stand in rows centred in their box within 1 px, the last one too: fewer tiles than the row above
+     * them stand under its middle, never under its start.
+     */
+    tilerow(out) {
+      for (const box of document.querySelectorAll(".call-grid[data-fit], .call-mini__tiles")) {
+        if (!seen(box)) continue;
+        const b = box.getBoundingClientRect();
+        const rows = new Map();
+        for (const tile of box.children) {
+          const r = tile.getBoundingClientRect();
+          const row = rows.get(Math.round(r.top)) ?? { left: r.left, right: r.right, tile };
+          rows.set(Math.round(r.top), {
+            ...row,
+            left: Math.min(row.left, r.left),
+            right: Math.max(row.right, r.right),
+          });
+        }
+        for (const { left, right, tile } of rows.values()) {
+          const px = (left + right) / 2 - (b.left + box.clientLeft + box.clientWidth / 2);
+          if (Math.abs(px) > 1)
+            out.push({ rule: "tilerow", node: tile, el: sig(tile), box: sig(box), px: +px.toFixed(1) });
         }
       }
     },

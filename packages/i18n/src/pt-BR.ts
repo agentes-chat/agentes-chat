@@ -381,6 +381,11 @@ export const ptBR = {
       desc: "Iniciar e parar a gravação de uma chamada. Todos na chamada são avisados, e o vídeo fica salvo na conversa.",
       short: "gravar chamadas",
     },
+    bring_agents_out: {
+      title: "Mandar o Lodi a reuniões de fora",
+      desc: "Mandar o Lodi a uma reunião do Google Meet ou Teams, onde pessoas de fora o ouvem.",
+      short: "mandar o Lodi a reuniões de fora",
+    },
     /** `@everyone` is this language's word for the mention of everyone (packages/i18n/src/everyone.ts). */
     mention_everyone: {
       title: "Mencionar todos",
@@ -1969,6 +1974,7 @@ export const ptBR = {
       fine_other: "Agentes sem limite e até {{count}} pessoas. Cancele em um clique.",
       finePersonal: "Agentes sem limite, só para você. Cancele em um clique.",
       fineAny: "Agentes sem limite. Cancele em um clique.",
+      ai: "O plano é o computador dos agentes. A IA é sua: Claude, ChatGPT ou uma chave de API, logo depois.",
       later: "Agora não",
       subscribe: "Assinar o plano {{name}}",
       subscribeAny: "Assinar o plano",
@@ -3468,6 +3474,7 @@ export const ptBR = {
     },
     label: "seu braço direito",
     labelCapitalized: "Seu braço direito",
+    dmLine: "{{label}} · age com os seus acessos, só lembra da sua conversa",
     unusable: {
       title: "Não pensa pelo {{name}} agora",
       title_female: "Não pensa pela {{name}} agora",
@@ -3481,6 +3488,7 @@ export const ptBR = {
     intro: {
       greeting: "Oi, eu sou o {{name}}. Monto o time com você.",
       greeting_female: "Oi, eu sou a {{name}}. Monto o time com você.",
+      who: "Sou seu braço direito: ajo com os seus acessos e só lembro da nossa conversa.",
       greetingPersonal: "Oi, eu sou o {{name}}. Monto os seus agentes com você.",
       greetingPersonal_female: "Oi, eu sou a {{name}}. Monto os seus agentes com você.",
       heldLead:
@@ -3523,16 +3531,11 @@ export const ptBR = {
       configure: "Configurar",
       nameStory: "O nome vem de lodestar, a estrela que guia os navegantes.",
     },
-    saved: {
-      workspace: "O {{name}} agora pensa com {{label}} para todo mundo sem plano próprio.",
-      workspace_female: "A {{name}} agora pensa com {{label}} para todo mundo sem plano próprio.",
-      mine: "Sua conversa com o {{name}} agora pensa com {{label}}, e só a sua.",
-      mine_female: "Sua conversa com a {{name}} agora pensa com {{label}}, e só a sua.",
-    },
     settings: {
       name: "Nome e visual",
-      nameHelp: "Na barra lateral ele aparece sempre como “{{label}}”.",
-      nameHelp_female: "Na barra lateral ela aparece sempre como “{{label}}”.",
+      nameHelp: "O nome e o @ dele não mudam, para todo mundo chamar ele do mesmo jeito no app e nos chats conectados.",
+      nameHelp_female:
+        "O nome e o @ dela não mudam, para todo mundo chamar ela do mesmo jeito no app e nos chats conectados.",
       changeLook: "Mudar visual",
       budget: "Orçamento mensal",
       perMonth: "/mês",
@@ -4323,7 +4326,6 @@ export const ptBR = {
     have: {
       title: "Já conectadas",
       other: "Ou conecte outra",
-      manageKeys: "Gerenciar ou apagar chaves",
       /** Under a person's group: their accounts the viewer can't pick (not lent, or signed out), counted per account. */
       onlyOwner_one: "Mais {{count}} conta de {{name}} que só {{name}} pode dar.",
       onlyOwner_other: "Mais {{count}} contas de {{name}} que só {{name}} pode dar.",
@@ -4471,7 +4473,7 @@ export const ptBR = {
       savedUnchecked:
         "Salva, mas {{provider}} não respondeu e não deu para testar a chave. Se ela falhar, a conversa diz o motivo.",
       closed: "As chaves de API abrem com o plano do agentes.chat do workspace.",
-      notPlan: "A chave de um plano de código vai na opção dele, acima.",
+      notPlan: "Para a chave de um plano de código, escolha o plano em vez da chave de API.",
       billing: "Ative o faturamento no projeto da chave. Sem faturamento, o Google pode usar o que os agentes enviam.",
       privacy:
         "O que seus agentes enviam é repassado por {{provider}} à empresa que faz ou hospeda o modelo, sob os termos e as configurações de privacidade de {{provider}}.",
@@ -4525,12 +4527,8 @@ export const ptBR = {
       key: "Chave de API · {{provider}}",
       state: { done: "Pronto", now: "Entrando", next: "Esperando" },
     },
-    /** The plan panel's head: whom the plan thinks for. */
-    for: "Para",
     all: "Todos os agentes",
     agentAria: "Agentes que usam este plano",
-    each: "Um login por agente, com a mesma conta.",
-    eachHint: "Cada agente tem o próprio login. Todos dividem os limites do seu plano.",
     once: "Um login só para todos.",
     onceHint: "Todos dividem os limites do seu plano.",
     use: "Usar {{label}}",
@@ -4549,8 +4547,6 @@ export const ptBR = {
       active: "Você já tem {{label}} aqui. Entre de novo nela, ou use outra conta.",
       signedOut: "{{label}} está desconectada aqui. Entre de novo nela e os agentes dela continuam com ela.",
     },
-    signInFor: "Fazer login para o {{name}}",
-    signInFor_female: "Fazer login para a {{name}}",
     doneAll: "{{names}} agora pensam com {{label}}.",
     otherAccount: {
       claude_code: "O Claude entrou como {{email}}, não como {{account}}. Saia na página do Claude e tente de novo.",
@@ -4563,11 +4559,8 @@ export const ptBR = {
     },
     useAnyway: "Usar {{email}}",
     assignFailed: "A conta {{label}} está conectada, mas {{agent}} não conseguiu passar a usá-la.",
-    /** A plan connected by someone who owns no agent yet: it thinks for the agents they create. */
-    forNewAgents: "{{label}} está conectado. Os agentes que você criar pensam com ele.",
     forNewAgentsHint: "Os agentes que você criar pensam com ele.",
     done: "Pronto",
-    agent: "Para qual agente",
     keyLocked: "Só um admin adiciona uma chave de API.",
     accountsLocked: "Só {{name}} conecta um plano no {{computer}}.",
     /** Under `accountsLocked` (self-hosted servers): a computer of the person's own, where they sign their plan in. */
@@ -4994,6 +4987,15 @@ export const ptBR = {
       merged: "Fiz o merge do PR <b>#{{number}}</b> em <b>{{repo}}</b>",
       merged_branch: "Fiz o merge de <b>{{ref}}</b> em <b>{{repo}}</b>",
     },
+    approval: {
+      unasked: "Segui sem te perguntar: <b>{{summary}}</b>",
+      undo: "Desfazer",
+      undoMessage: "Desfaça isto, por favor: {{summary}}",
+      undoSent: "Pedido para desfazer enviado",
+      askNext: "Perguntar da próxima vez",
+      askNextOn: "Aprovações assim agora chegam para você como cartão.",
+      dontAsk: "Não perguntar",
+    },
     workspace: {
       changed: "Fiz uma mudança no workspace",
       changed_create_role: "Criei o cargo <b>{{name}}</b>",
@@ -5290,6 +5292,7 @@ export const ptBR = {
     addSearch: "Buscar pessoa ou agente",
     addEmpty: "Ninguém fora do canal com “{{q}}”.",
     addEveryone: "Todo mundo da {{org}} já está em #{{channel}}.",
+    rightHand: "Não precisa adicionar: @{{handle}} chama aqui, agindo por quem pediu.",
     addConfirm_one: "Adicionar {{count}}",
     addConfirm_other: "Adicionar {{count}}",
     actions: "Opções de {{name}}",
@@ -7381,9 +7384,7 @@ export const ptBR = {
         },
         pinned: "Só esta conta",
         pinnedHint: "No limite, espera esta conta renovar em vez de seguir na próxima.",
-        addAccount: "Adicionar conta",
         signInAgain: "Entrar de novo",
-        connectPlan: "Conectar outro plano",
         effort: "Esforço",
         efforts: {
           auto: "Automático",
@@ -7460,14 +7461,13 @@ export const ptBR = {
           row: "Usar em outros agentes",
           rowLine: "A mesma IA, o modelo, o esforço e a autonomia",
           title: "Usar em outros agentes",
-          all: "Todos",
-          allLine_one: "{{count}} agente pode usar",
-          allLine_other: "{{count}} agentes podem usar",
           none: "Nenhum outro agente pode usar agora.",
           now: "Hoje: {{brain}}",
           same: "Já pensa assim",
           keeps: "Fica com {{account}}",
           keepsOwn: "Fica com a conta do computador",
+          /** After what it thinks with now, for an agent with no computer: a plan thinks on the account's. */
+          computer: "vai trabalhar no {{computer}}",
           autonomy: "Autonomia: {{from}} → {{to}}",
           /** A switch over the agents: off, the setup leaves each agent's Autonomia as it is. */
           withAutonomy: "Levar a autonomia",
@@ -7497,15 +7497,6 @@ export const ptBR = {
           missed_other: "{{count}} agentes não mudaram.",
         },
         add: {
-          /** "Add account" in "Quem pensa": one line per AI, then that AI's sign-in. */
-          pickTitle: "Adicionar conta",
-          pickFoot: "Você entra na página da própria IA.",
-          /** At the end of an AI's line: how many accounts of it the person already has there. */
-          have_one: "Você tem 1",
-          have_other: "Você tem {{count}}",
-          others: "Outro plano",
-          key: "Chave de API",
-          keyLine: "Pago pelo uso",
           /** A coding plan's sign-in: its key. */
           titlePlan: "Adicionar o {{plan}}",
           againTitle: "Entrar de novo no {{brand}}",
@@ -7655,9 +7646,6 @@ export const ptBR = {
           /** The agents the server didn't move when switching everyone on the account: `names` lists them. */
           missed_one: "{{names}} ficou com a conta de antes.",
           missed_other: "{{names}} ficaram com a conta de antes.",
-          /** Under the account, after one a sign-in here just brought became the one in use. */
-          added: "Conta adicionada. O {{name}} já pensa com {{account}}.",
-          added_female: "Conta adicionada. A {{name}} já pensa com {{account}}.",
           /** After a switch: the others of the person's agents still on the account it left (`names` lists them). */
           alsoUses_one: "{{names}} também pensa com {{account}}.",
           alsoUses_other: "{{names}} também pensam com {{account}}.",
@@ -12808,10 +12796,45 @@ export const ptBR = {
       text: "Os agentes continuam trabalhando sem ele.",
     },
   },
-  /** "Contas de IA" (IA e uso's first tab), an account's permissions, the order of use, and the one "Quem pensa" picker. */
+  /** One flow to add an AI, choose who uses it and change it. */
+  aiFlow: {
+    title: "Adicionar IA",
+    who: "Quem usa {{name}}?",
+    selectAll: "Selecionar todos",
+    of: "{{count}} de {{total}}",
+    uses: "Já usa",
+    none: "Sem IA",
+    onlyYou: "Só na sua conversa",
+    onlyAi: "Não há outra IA para usar",
+    yours: "Sua IA",
+    /** The right hand on an API key: the workspace's AI for it. */
+    onKey: "Para quem não tem a própria IA",
+    spare: "Deixar de reserva",
+    spareSaved: "{{name}} ficou de reserva.",
+    connected: "{{name}} está conectada.",
+    choose: "Escolher IA",
+    use: "Usar",
+    useIt: "Usar {{name}}",
+    more: "Usar em mais agentes",
+    agents_one: "{{count}} agente",
+    agents_other: "{{count}} agentes",
+    tabs: {
+      accounts: "Contas",
+      agents: "Agentes",
+      usage: "Consumo",
+    },
+    limit: {
+      title: "Quando uma conta chega no limite",
+      next: "Passar para a próxima conta",
+    },
+    pass_one: "Passar {{count}} agente para {{name}}",
+    pass_other: "Passar {{count}} agentes para {{name}}",
+    noAgents: "Nenhum agente ainda.",
+    eachOwner: "Com esta IA, cada um responde só ao próprio dono.",
+    changeOf: "Mudar a IA de {{name}}, hoje {{ai}}",
+  },
+  /** "Contas" (IA e uso's first tab), an account's permissions, the order of use, and the one "Quem pensa" picker. */
   aiHub: {
-    tab: "Contas de IA",
-    usageTab: "Uso",
     accounts: "Contas",
     apiKey: "Chave de API",
     of: "de {{name}}",
@@ -12827,8 +12850,7 @@ export const ptBR = {
       noMatch: "Nenhuma conta encontrada.",
       noModel: "Nenhum modelo encontrado.",
       empty: "Nenhuma conta ainda.",
-      /** The account list's foot, under every row. */
-      add: "Adicionar conta",
+      /** The account list's foot, under every row: "Add AI" and what that is. */
       addLine: "Claude, ChatGPT, Gemini e outras, ou uma chave de API",
       manage: "Gerenciar contas",
       groups: {
@@ -12903,7 +12925,6 @@ export const ptBR = {
   },
   aiAccounts: {
     addFlow: {
-      title: "Adicionar uma conta de IA",
       done: "{{label}} está conectada",
       another: "Adicionar outra conta {{brand}}",
     },
@@ -12939,8 +12960,6 @@ export const ptBR = {
     share: {
       /** Off by default: the agent answers only its owner while it thinks with their plan. */
       switch: "Atende outras pessoas",
-      /** The same switch for every agent a plan's panel connects. */
-      switchAll: "Atendem outras pessoas",
       /** Under the switch, by its state: whom the agent answers and on which plan. `*All`: every agent of a panel. */
       line: {
         off: "O {{name}} só atende você, pelo seu {{plan}}.",
@@ -15595,6 +15614,11 @@ export const ptBR = {
     closed: "{{title}} · fechado",
     reopen: "Mostrar de novo",
     answeredBy: "{{name}} escolheu",
+    receipt_one: "Você respondeu {{count}} pergunta",
+    receipt_other: "Você respondeu {{count}} perguntas",
+    receiptBy_one: "{{name}} respondeu {{count}} pergunta",
+    receiptBy_other: "{{name}} respondeu {{count}} perguntas",
+    fold: "Recolher",
     failed: "Não deu para mandar sua escolha. Tente de novo.",
     /** After the message's size and limit, when a written answer makes the reply too long. */
     tooLongFix: "Encurte a resposta.",
@@ -18686,6 +18710,23 @@ export const ptBR = {
       targetHasPlan: "Esse workspace já tem um plano. Recarregue para ver seus workspaces como estão agora.",
       targetDeleting: "Esse workspace está sendo apagado. Restaure antes, ou escolha outro.",
     },
+    meeting: {
+      forbidden: "Seu cargo não pode mandar o Lodi para reuniões de fora. Um admin pode permitir em Cargos.",
+      off: "O Lodi ainda não entra em reuniões de fora por aqui.",
+      platformOff: "O Lodi não consegue entrar neste tipo de reunião agora. Tente de novo mais tarde.",
+      alreadyThere: "O Lodi já está nesta reunião.",
+      otherWorkspace: "O Lodi já está nesta reunião, enviado de outro workspace. O resumo vai para quem o enviou.",
+      notFromHere:
+        "O Lodi não pode entrar nesta reunião por este workspace. Crie um novo link de reunião e mande esse.",
+      busy: "Todos os lugares do Lodi estão ocupados agora. Tente de novo em alguns minutos.",
+      workspaceFull:
+        "O Lodi já está em tantas reuniões quantas este workspace pode ter ao mesmo tempo. Encerre uma para mandar o Lodi para cá.",
+      callLive: "O Lodi já está ocupado nesta conversa. Encerre aquela reunião ou mande o link em outro canal.",
+      dailyLimit: "O Lodi pediu para entrar em reuniões demais neste workspace hoje. Tente de novo amanhã.",
+      voiceCapped: "Este workspace já usou o tempo de voz do mês.",
+      linkGone: "Mande o link da reunião de novo.",
+      notSender: "Só quem mandou o Lodi para esta reunião pode pedir de novo.",
+    },
     call: {
       ended: "Esta chamada terminou. Comece outra para conversar de novo.",
       unavailable: "As chamadas não estão ligadas neste workspace agora. Recarregue para ver como ele está agora.",
@@ -19267,6 +19308,7 @@ export const ptBR = {
       permanent:
         "O braço direito faz parte do workspace e fica fora dos canais. Uma @menção o chama em qualquer um deles.",
       computer: "Cada pessoa escolhe onde o seu braço direito trabalha, em Computador na página dele.",
+      name: "O braço direito mantém o nome e o @, para todo mundo o encontrar do mesmo jeito no app e nos chats conectados.",
       updateApp: "Este app é antigo demais para aplicar este card. Atualize o app ou faça a mudança nas Configurações.",
       nobodyNew:
         "Todo mundo deste card já está aqui ou já foi convidado. Descarte o card ou reenvie um convite em Membros e convites.",
@@ -21220,7 +21262,6 @@ export const ptBR = {
       approvals: "Aprovações",
       about: "Sobre o agentes.chat",
       generalPersonal: "Sobre você",
-      keysPersonal: "IA e apps",
       membersPersonal: "Pessoas",
     },
     captcha: {
@@ -21484,10 +21525,7 @@ export const ptBR = {
     provider: "Provedor",
     keysTitle: "Chaves de provedor",
     keyEndsIn: "Termina em {{hint}}",
-    keyAdded: "Adicionada {{when}}",
     makeDefault: "Tornar padrão",
-    addKey: "Adicionar chave",
-    addKeyTitle: "Adicionar chave de API",
     keyLabel: "Nome da chave",
     keyLabelPlaceholder: "Ex.: {{provider}} da Acme",
     workspaceIdPlaceholder: "Opcional",
@@ -21539,7 +21577,6 @@ export const ptBR = {
       "{{agents}} pensa com esta chave e não tem outra. Sem ela, para de responder até você conectar outra IA.",
     removeUsedNone_other:
       "{{agents}} pensam com esta chave e não têm outra. Sem ela, param de responder até você conectar outra IA.",
-    noKeys: "Com uma chave de API, você paga direto ao provedor e escolhe os modelos.",
     platformAvailable: "A chave do Claude deste servidor também está disponível.",
     usageTitle: "Gastos da API por tipo",
     usageAgentLine: "{{spent}} de {{budget}}",
@@ -21691,7 +21728,7 @@ export const ptBR = {
     },
     day: { today: "hoje", tomorrow: "amanhã", weekday: "{{day}}", date: "em {{date}}" },
     daysHours: "{{days}} e {{hours}}",
-    connect: "Conectar outra conta",
+    connect: "Adicionar outra conta",
     chart: {
       label: "{{name}} até agora e no ritmo de hoje",
       apiLabel: "O gasto do mês na API até agora e no ritmo de hoje",
@@ -21928,11 +21965,6 @@ export const ptBR = {
       onlyYou: "Só você usa",
       only: "Só {{name}} usa",
       someone: "o dono",
-      label: "Quem usa",
-      all: "Todos do workspace",
-      me: "Só eu",
-      savedEveryone: "Agora todos do workspace usam este plano.",
-      savedOwner: "Agora só você usa este plano.",
     },
     /** One row for several logins of one account. */
     logins_one: "{{count}} login",
@@ -22731,6 +22763,12 @@ export const ptBR = {
         settingReplyStyle: "Ajustou como responde",
         settingVoice: "Mudou a própria voz",
         sharingScreen: "Mudou o compartilhamento de tela na chamada",
+        joiningMeeting: "Foi a uma reunião de fora",
+        leavingMeeting: "Saiu da reunião de fora",
+        speakingInMeeting: "Falou na reunião de fora",
+        showingInMeeting: "Mudou o que a reunião de fora vê",
+        answeringMeetingAsk: "Passou uma resposta à reunião de fora",
+        invitingToCall: "Chamou alguém para a chamada",
         settingCommitLine: "Ajustou a linha dos agentes nos commits",
         sendingFeedback: "Pediu para enviar um feedback",
         offeringFeedback: "Ofereceu relatar um problema",
@@ -22865,6 +22903,12 @@ export const ptBR = {
       settingReplyStyle: "ajustando como responde",
       settingVoice: "mudando a própria voz",
       sharingScreen: "mudando o compartilhamento de tela na chamada",
+      joiningMeeting: "indo a uma reunião de fora",
+      leavingMeeting: "saindo da reunião de fora",
+      speakingInMeeting: "falando na reunião de fora",
+      showingInMeeting: "mudando o que a reunião de fora vê",
+      answeringMeetingAsk: "passando uma resposta à reunião de fora",
+      invitingToCall: "chamando alguém para a chamada",
       settingCommitLine: "ajustando a linha dos agentes nos commits",
       sendingFeedback: "preparando um feedback",
       offeringFeedback: "preparando um relato",
@@ -22945,6 +22989,7 @@ export const ptBR = {
         "Suas mensagens em #{{channel}} ficaram sem resposta hoje. Pareceram não precisar de um agente, então {{agent}} não respondeu. Mencione {{agent}} para ter uma resposta.",
       call_recap: "Resumo da chamada: {{name}}",
       call_recording: "Gravação da chamada: {{name}}",
+      call_meeting: "{{name}}: reunião de fora",
       call_voice_capped:
         "O tempo de voz deste mês acabou. Os agentes nesta chamada continuam ouvindo, anotando e respondendo aqui no chat. A voz volta em {{date}}.",
       routine_declined: "Ok, desta vez não vou rodar. Ela roda de novo {{when}}.",
@@ -23150,6 +23195,7 @@ export const ptBR = {
       surfaceAnswerAgain: "Não consegui responder sua mensagem anterior. Mande de novo e eu respondo aqui.",
       surfaceSecretSaved: "Salvei {{title}} no Cofre. O valor não passou por esta conversa.",
       surfaceConnected: "{{name}} está conectado. Nada do que você digitou lá passou por esta conversa.",
+      surfaceMeeting: "{{line}}",
       done: "Pronto.",
       no_reply:
         "A IA terminou a vez dela sem escrever uma resposta. O que ela mudou está abaixo. Peça de novo a resposta.",
@@ -26365,12 +26411,6 @@ export const ptBR = {
         },
       },
     },
-    stage: {
-      ready: "O seu time está pronto",
-      wake: "Só falta uma IA para ele acordar.",
-      morning: "Bom dia, time",
-      awake: "Todo mundo acordou e já pensa.",
-    },
     connect: {
       title: "Conecte uma IA para o seu time pensar",
       others: "Outro plano",
@@ -28420,6 +28460,10 @@ export const ptBR = {
       more_other: "Mais {{count}} na chamada",
     },
     raiseHand: "Levantar a mão",
+    control: {
+      shared: "Você está no controle. Todos na chamada veem esta tela.",
+      alone: "Você está no controle. Só você vê esta tela.",
+    },
     popOut: "Abrir em janela",
     backToApp: "Voltar para o app",
     captionPending: "Anotando o que você diz",
@@ -28441,6 +28485,7 @@ export const ptBR = {
       muteForAll: "Silenciar para todos",
       mutedForYou: "Silenciado para você",
       poorLink: "Conexão instável",
+      weakLink: "A conexão de {{name}} está instável",
       cameraStuck: "Os outros não veem sua câmera",
       remove: "Tirar da chamada",
     },
@@ -28448,7 +28493,6 @@ export const ptBR = {
     capped:
       "O tempo de voz deste mês acabou. {{name}} continua ouvindo, anotando e respondendo no chat. A voz volta em {{date}}.",
     micOff: "Microfone desligado",
-    sharing: "{{name}} está compartilhando a tela",
     cameraOffFor: "Desligar a câmera de {{name}}",
     cameraOnFor: "Ligar a câmera de {{name}}",
     cameraOf: "Câmera de {{name}}: {{scene}}",
@@ -28461,6 +28505,7 @@ export const ptBR = {
       quiet: "Impedido de falar",
     },
     captions: "Legendas",
+    captionsHeight: "Altura das legendas",
     ring: {
       title: "{{name}} está ligando",
       place: "Chamada de voz em {{place}}",
@@ -28512,6 +28557,20 @@ export const ptBR = {
       approval: "Preciso do seu OK no chat para continuar.",
       input: "Preciso de algo seu no chat para continuar.",
       failed: "Não consegui terminar isso. Me peça de novo daqui a pouco.",
+      noAi: "Estou sem uma IA para trabalhar agora, então ainda não consigo fazer isso. O chat mostra o que falta.",
+      wait: {
+        plan: "Meu plano chegou ao limite. Faço isso assim que ele renovar.",
+        planAt: "Meu plano chegou ao limite. Faço isso {{when}}, quando ele renovar.",
+        budgetAt: "Meu orçamento do mês acabou. Faço isso {{when}}, quando ele renovar.",
+        computer: "Meu computador não está disponível agora. Faço isso assim que ele voltar.",
+        provider: "A IA que eu uso não está respondendo agora. Faço isso assim que ela voltar.",
+      },
+    },
+    outside: {
+      hello:
+        'Oi, eu sou {{name}}, uma IA, aqui a pedido de {{sender}}. Eu ouço esta reunião e escrevo um resumo dela para {{sender}}. Fico em silêncio, a menos que me chamem: diga "{{name}}" e pergunte. Para eu sair, diga "{{name}}, saia da reunião".',
+      helloNoSender:
+        'Oi, eu sou {{name}}, uma IA. Eu ouço esta reunião e escrevo um resumo dela para quem me enviou. Fico em silêncio, a menos que me chamem: diga "{{name}}" e pergunte. Para eu sair, diga "{{name}}, saia da reunião".',
     },
     record: "Gravar",
     stopRecording: "Parar de gravar",
@@ -28546,6 +28605,55 @@ export const ptBR = {
       disk: "O servidor de gravação ficou sem espaço antes de o vídeo ser salvo.",
       storage: "O armazenamento de arquivos deste workspace recusou o vídeo.",
       other: "Não foi possível salvar o vídeo.",
+    },
+  },
+  callMeeting: {
+    starting: "O Lodi está a caminho",
+    waiting: "O Lodi está pedindo para entrar. Quem organiza precisa deixar o Lodi entrar.",
+    admitMeet:
+      "No Meet, abra a lista de pessoas. Lodi AI está no grupo de possíveis riscos: toque em ⋮ ao lado dele e permita a entrada.",
+    admitTeams: "No Teams, deixe Lodi AI entrar pela sala de espera. Olhe também na lista de suspeitos.",
+    in: "O Lodi está na reunião",
+    sees: "A reunião está vendo <b>{{what}}</b>",
+    screenOf: "Tela de {{name}}",
+    aFile: "um arquivo",
+    stopShowing: "Parar de mostrar",
+    asked: "Alguém na reunião pediu: “{{words}}”",
+    doIt: "Fazer",
+    notNow: "Agora não",
+    answerAsk: "Responda “Fazer” ou “Agora não”.",
+    askLong: "Este pedido é longo demais para fazer com um toque. Escreva ao Lodi o que você quer que ele faça.",
+    openIt: "Abrir",
+    askAgain: "Pedir de novo",
+    anotherLink: "Mandar outro link",
+    seeRecap: "Ver o resumo",
+    copySetting: "Copiar o nome da opção",
+    otherWorks: "Um link do {{platform}} funciona.",
+    ended: {
+      not_admitted: "Ninguém deixou o Lodi entrar",
+      refused_by_host: "Quem organiza disse não",
+      refused_by_platform: "O {{platform}} recusou o Lodi antes de quem organiza ver qualquer coisa",
+      sign_in_needed: "Esta reunião só aceita quem entrou com uma conta, então o Lodi não conseguiu entrar",
+      check_needed: "Esta reunião pediu uma verificação que só uma pessoa pode fazer, então o Lodi saiu",
+      bots_blocked: "Esta empresa não deixa convidados de IA entrarem. O admin do Teams de lá pode mudar isso.",
+      removed: "O Lodi foi removido",
+      meeting_ended: "A reunião terminou",
+      asked_to_leave: "Pediram para o Lodi sair",
+      alone: "Todo mundo saiu, então o Lodi saiu também",
+      quiet: "Ninguém falou por um tempo, então o Lodi saiu",
+      time_limit: "O Lodi saiu depois de 3 horas",
+      lost: "O Lodi perdeu a conexão",
+      page_changed: "O Lodi não consegue entrar no {{platform}} agora. Já estamos cuidando disso.",
+      left: "O Lodi saiu da reunião",
+      canceled: "Cancelado antes de o Lodi entrar",
+      other: "O Lodi não está mais na reunião",
+    },
+    outside: "Reunião de fora",
+    busy: "O Lodi está em uma reunião de fora, enviado daqui",
+    view: {
+      camera: "{{name}} · IA · ouvindo",
+      editing: "{{name}} está editando",
+      busy: "{{name}} está fazendo outra coisa",
     },
   },
   callRecap: {
