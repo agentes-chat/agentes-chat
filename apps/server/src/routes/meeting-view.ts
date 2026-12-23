@@ -11,6 +11,7 @@ import {
   meetingMediaList,
   meetingSession,
   NotFoundError,
+  UnauthorizedError,
 } from "@agenteschat/engine";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { streamSSE } from "hono/streaming";
@@ -104,9 +105,12 @@ export function registerMeetingRoutes(api: OpenAPIHono, deps: AppDeps) {
       }, PING_MS);
       stream.onAbort(ended.resolve);
       // Read again now that it listens: a change just before that is in it, and an end just before it isn't missed.
-      const now = await meetingAuth(engine(), token).catch(() => null);
+      // Only a refusal is the end: after a read that failed, the page asks again.
+      const now = await meetingAuth(engine(), token).catch((error) => {
+        if (error instanceof UnauthorizedError) end();
+        else ended.resolve();
+      });
       if (now) send("ready", { type: MEETING_CHANGED, meeting: meetingCard(now.meeting) });
-      else end();
       await ended.promise;
       clearInterval(ping);
       offMeeting();

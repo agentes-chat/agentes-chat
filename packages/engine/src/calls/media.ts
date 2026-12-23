@@ -61,15 +61,17 @@ const agentsOnly = <T extends { identity: string }>(list: T[]) => list.filter((x
 
 /**
  * A media list as a meeting's page gets it: the agents and itself, never who of the workspace watches. Without itself
- * it would take its own microphone as unheard after a reconnect, and send it a second time.
+ * it would take its own microphone as unheard after a reconnect, and send it a second time. An agent's camera is off
+ * there until its mark says on: it enters the list before its marks do, and a camera with no mark counts as on.
  */
 export function meetingMediaList<L extends CallMediaList>(list: L, meetingId: string): L {
   const shown = (who: string) => isAgent(who) || who === meetingIdentity(meetingId);
+  const members = list.members.filter(shown);
   return {
     ...list,
-    members: list.members.filter(shown),
+    members,
     tracks: list.tracks.filter((t) => shown(t.identity)),
-    marks: Object.fromEntries(Object.entries(list.marks ?? {}).filter(([who]) => shown(who))),
+    marks: Object.fromEntries(members.map((who) => [who, { camera: false, ...list.marks?.[who] }])),
   };
 }
 

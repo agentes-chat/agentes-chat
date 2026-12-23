@@ -19,7 +19,7 @@ import { I18nextProvider } from "react-i18next";
 import { type CallMedia, CallMediaContext, type CallMediaOptions, type ConnectCallMedia } from "@/calls/media";
 import { createI18n } from "@/i18n";
 import { onMeetingView } from "@/meeting/handle";
-import { MeetingCamera } from "@/meeting/MeetingCamera";
+import { MeetingCamera, TALK_ENDS_MS } from "@/meeting/MeetingCamera";
 import { MeetingStageRoot } from "@/meeting/MeetingStage";
 import { settle } from "./render";
 
@@ -194,6 +194,45 @@ describe("the camera", () => {
     await act(async () => made[1]?.options.on.status("gone"));
     await waitFor(() => expect(made).toHaveLength(3), { timeout: 3000 });
     expect(window.__agentesMeeting?.ended).toBeUndefined();
+  });
+
+  test("the guest's microphone and camera follow the agent: open while it answers, and only once asked", async () => {
+    const s = server();
+    const { made, connect } = joins();
+    camera(connect, s);
+    await frames();
+    const guest = () => [window.__agentesMeeting?.talking ?? false, window.__agentesMeeting?.camera];
+    const now = (over: Partial<CallMember> | null) =>
+      act(async () => made[0]?.options.on.members([member(ME), ...(over ? [member(`a:${LODI}`, over)] : [])]));
+    const later = () => act(() => new Promise((r) => setTimeout(r, TALK_ENDS_MS + 50)));
+
+    await now({ cameraOn: false, activity: "listening" });
+    await later();
+    expect(guest()).toEqual([false, false]);
+    // Before its first sound, and until its last one has played.
+    await now({ cameraOn: false, activity: "thinking" });
+    expect(guest()).toEqual([true, false]);
+    await now({ cameraOn: false, activity: "listening", speaking: true });
+    await later();
+    expect(guest()).toEqual([true, false]);
+    await now({ cameraOn: true, activity: "listening" });
+    expect(guest()).toEqual([true, true]);
+    await later();
+    expect(guest()).toEqual([false, true]);
+    // A pause between two sentences never closes it.
+    await now({ activity: "speaking" });
+    await now({ activity: "listening" });
+    await now({ activity: "speaking" });
+    await later();
+    expect(guest()).toEqual([true, true]);
+    // Gone from the call, or the call lost, in the middle of a word.
+    await now(null);
+    await later();
+    expect(guest()).toEqual([false, true]);
+    await now({ activity: "speaking" });
+    await act(async () => made[0]?.options.on.status("gone"));
+    await later();
+    expect(guest()).toEqual([false, true]);
   });
 
   test("the meeting over, or its token refused: the guest is told to leave and the voice stops", async () => {

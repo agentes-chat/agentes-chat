@@ -259,3 +259,24 @@ test("the page hears its agent's voice and face as they happen, and never who wa
   expect(heard).toContain('"speaking"');
   expect(heard).not.toContain("watcher");
 });
+
+test("a read that fails as the page listens isn't the meeting's end: the stream closes, for the page to ask again", async () => {
+  const s = await start();
+  s.on();
+  await s.bring();
+  const token = s.voice.seats.at(-1)?.token ?? "";
+  const calls = s.server.engine.calls;
+  if (!calls) throw new Error("no calls");
+  const { db } = calls;
+  let reads = 0;
+  calls.db = new Proxy(db, {
+    get(target, key) {
+      if (key === "select" && ++reads === 2) throw new Error("connection lost");
+      const value = Reflect.get(target, key);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  expect(await (await s.page("/api/meeting/v1/events", token)).text()).toBe("");
+  calls.db = db;
+  expect((await s.page("/api/meeting/v1/session", token)).status).toBe(200);
+});

@@ -35,18 +35,13 @@ import { useAfterDrawn } from "@/hooks/useAfterDrawn";
 import { useDirectory } from "@/hooks/useDirectory";
 import { SocketFactoryContext } from "@/realtime/context";
 import { recorderApi, recorderQueryClient } from "@/recorder/RecordingView";
-import { meetingHandle } from "./handle";
+import { tellGuest } from "./handle";
 import "./meeting-view.css";
 
 type Shown = NonNullable<CallMeetingCard["shown"]>;
 
 /** How long the window stays shared with nothing drawn on it, while one thing gives way to the next. */
 export const SWITCH_MS = 5000;
-
-const say = (patch: { showing?: boolean; ended?: boolean }) => {
-  const handle = meetingHandle();
-  if (handle) Object.assign(handle, patch);
-};
 
 /**
  * What people in an outside meeting are shown, the window its guest shares: one file or one agent's screen, full size,
@@ -68,17 +63,17 @@ function MeetingStage({ session, client }: { session: MeetingSession; client: Me
         setShown((was) => (was?.kind === next?.kind && was?.id === next?.id ? was : next));
       } else if (event.type === MEETING_ENDED || event.type === VIEW_REFUSED) {
         setShown(null);
-        say({ ended: true });
+        tellGuest({ ended: true });
       }
     }, stop.signal);
     return () => stop.abort();
   }, [client, qc, orgId]);
 
-  useAfterDrawn(drawn, () => say({ showing: true }));
+  useAfterDrawn(drawn, () => tellGuest({ showing: true }));
   useEffect(() => {
     if (drawn) return;
-    if (!shown) return say({ showing: false });
-    const timer = setTimeout(() => say({ showing: false }), SWITCH_MS);
+    if (!shown) return tellGuest({ showing: false });
+    const timer = setTimeout(() => tellGuest({ showing: false }), SWITCH_MS);
     return () => clearTimeout(timer);
   }, [drawn, shown]);
 

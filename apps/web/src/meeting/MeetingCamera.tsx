@@ -6,17 +6,23 @@ import { useTranslation } from "react-i18next";
 import { MemberCamera } from "@/calls/MemberCamera";
 import { type CallMedia, CallMediaContext, type CallMediaHandlers } from "@/calls/media";
 import { useAfterDrawn } from "@/hooks/useAfterDrawn";
-import { meetingHandle } from "./handle";
+import { tellGuest } from "./handle";
 import "./meeting-view.css";
 
 /** The wait before the page asks the server again, or takes its place in the call again. */
 export const RETRY_MS = 2000;
+/** The guest's microphone stays open this long after the agent's last sound, so the end of a word is never cut. */
+export const TALK_ENDS_MS = 500;
+/** An answer on its way or being said. */
+const ANSWERING: ReadonlySet<CallMember["activity"]> = new Set(["thinking", "speaking"]);
 const noop = () => {};
 
 /**
  * The agent's face as people in an outside meeting see it: the picture its guest gives the meeting as a camera, with
  * what it is written on it for whoever comes late. This page also carries the sound both ways: its microphone is the
- * meeting, sent into the call, and the agent's voice plays here for the guest to pass on.
+ * meeting, sent into the call, and the agent's voice plays here for the guest to pass on. In the meeting the guest is
+ * silent with its camera off, but while this page says the agent talks (`talking`) or was asked to show itself
+ * (`camera`).
  */
 export function MeetingCamera({ session, client }: { session: MeetingSession; client: MeetingClient }) {
   const { t } = useTranslation();
@@ -33,9 +39,20 @@ export function MeetingCamera({ session, client }: { session: MeetingSession; cl
     const { signal } = stop;
     const listeners = new Set<(event: { type: string }) => void>();
     const end = () => {
-      const handle = meetingHandle();
-      if (handle) handle.ended = true;
+      tellGuest({ ended: true });
       stop.abort();
+    };
+    let quiet: ReturnType<typeof setTimeout> | undefined;
+    const talks = (now: boolean) => {
+      if (now) {
+        clearTimeout(quiet);
+        quiet = undefined;
+        tellGuest({ talking: true });
+      } else
+        quiet ??= setTimeout(() => {
+          quiet = undefined;
+          tellGuest({ talking: false });
+        }, TALK_ENDS_MS);
     };
     void client.events((event) => {
       if (event.type === MEETING_ENDED || event.type === VIEW_REFUSED) return end();
@@ -54,7 +71,11 @@ export function MeetingCamera({ session, client }: { session: MeetingSession; cl
         members: (members) => {
           here = members;
           const agentHere = members.find((m) => m.identity === who);
-          if (agentHere) setMember(agentHere);
+          // Gone from the call it says nothing more: a state it left behind would hold the microphone open.
+          talks(!!agentHere && (agentHere.speaking || ANSWERING.has(agentHere.activity)));
+          if (!agentHere) return;
+          setMember(agentHere);
+          tellGuest({ camera: agentHere.cameraOn });
         },
         face: (from, event) => {
           if (from === who) setFace((f) => applyFaceEvent(f, event, Date.now()));
@@ -92,6 +113,7 @@ export function MeetingCamera({ session, client }: { session: MeetingSession; cl
         setMedia(m);
         await dropped;
       } finally {
+        talks(false);
         setMedia(null);
         m.disconnect();
       }
@@ -113,10 +135,7 @@ export function MeetingCamera({ session, client }: { session: MeetingSession; cl
     return () => stop.abort();
   }, [client, connect, who]);
 
-  useAfterDrawn(media !== null && member !== null, () => {
-    const handle = meetingHandle();
-    if (handle) handle.ready = true;
-  });
+  useAfterDrawn(media !== null && member !== null, () => tellGuest({ ready: true }));
 
   return (
     <main className="meeting-camera" data-meeting-view="camera">

@@ -29,6 +29,10 @@ export interface MeetingHandle {
   ready?: boolean;
   /** The meeting is over: the guest leaves. */
   ended?: boolean;
+  /** The camera's page: the agent talks or is about to, so the guest's microphone is open there; closed otherwise. */
+  talking?: boolean;
+  /** The camera's page: someone asked for the agent's camera, so the guest turns its own on; off otherwise. */
+  camera?: boolean;
   /** The stage's page: something is drawn for the meeting to see. */
   showing?: boolean;
 }
