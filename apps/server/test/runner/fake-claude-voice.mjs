@@ -2,7 +2,7 @@
 // stream-json input). As Claude Code 2.1.357 does: `init` on every message and never before one; `usage` of an
 // interrupted answer all zeros while `modelUsage` adds up over the process; an interrupt before the message's `init`
 // acknowledged and lost; a message that comes meanwhile waits. Each message it reads goes to $FAKE_CLAUDE_LOG
-// (`content`). The last line of the message's <now> drives it: "SLOW" streams a word every 80 ms, a moment after it
+// (`content`). The message's <now> drives it: "SLOW" streams a word every 80 ms, a moment after it
 // read the message; "CRASH" dies before a word (once, by a marker file beside the log), "HALF" after one; "DEAF" never
 // stops for an interrupt; "BIG" says its conversation grew by 30,000 tokens.
 // $FAKE_CLAUDE_EXTRA_TOOL adds a tool to `init`.
@@ -27,7 +27,7 @@ async function answer(content) {
           .map((b) => b.text)
           .join("\n");
   if (log) appendFileSync(log, `${JSON.stringify({ pid: process.pid, content })}\n`);
-  const order = text.trim().split("\n").at(-2) ?? "";
+  const order = text.slice(text.lastIndexOf("<now>"));
   await sleep(order.includes("SLOW") ? 60 : 5);
   const extra = process.env.FAKE_CLAUDE_EXTRA_TOOL;
   say({
