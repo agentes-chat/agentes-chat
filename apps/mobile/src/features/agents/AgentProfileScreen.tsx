@@ -1495,7 +1495,7 @@ function NotebookEdit({
     <>
       <SheetTitle title={title} />
       <Locked when={save.isPending}>
-        <TextArea value={text} onChangeText={setText} autoFocus limit={NOTEBOOK_LIMIT} />
+        <TextArea value={text} onChangeText={setText} accessibilityLabel={title} autoFocus limit={NOTEBOOK_LIMIT} />
       </Locked>
       <Button
         variant="primary"
@@ -1547,6 +1547,7 @@ export function MemoryFix({
   const toast = useToast();
   const action = useMemoryAction(orgId, agentId);
   const [text, setText] = useState(m.text);
+  const heading = title ?? t(`mobile.intentAgents.fix.title${g}`, { name: agentName });
   const changed = text.trim() !== "" && text.trim() !== m.text.trim() && !overLimit(text, MEMORY_LIMIT);
   const failed = useErrorToast();
   const save = () =>
@@ -1586,9 +1587,9 @@ export function MemoryFix({
     );
   return (
     <>
-      <SheetTitle title={title ?? t(`mobile.intentAgents.fix.title${g}`, { name: agentName })} />
+      <SheetTitle title={heading} />
       <Locked when={action.isPending}>
-        <TextArea value={text} onChangeText={setText} autoFocus limit={MEMORY_LIMIT} />
+        <TextArea value={text} onChangeText={setText} accessibilityLabel={heading} autoFocus limit={MEMORY_LIMIT} />
       </Locked>
       <View style={styles.src}>
         <Icon name="chat" size={15} color={c.muted} />

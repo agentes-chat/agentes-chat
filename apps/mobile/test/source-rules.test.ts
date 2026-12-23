@@ -40,6 +40,7 @@ test("a field that takes a secret hides what is typed in it", () => {
     "features/ai/AddAccount.tsx",
     "features/ai/AiAccountsScreen.tsx",
     "features/ai/parts.tsx",
+    "features/browser/parts.tsx",
     "features/computer/AgentScreen.tsx",
     "features/connectors/ConnectForm.tsx",
     "features/connectors/PluginFlow.tsx",
@@ -48,6 +49,19 @@ test("a field that takes a secret hides what is typed in it", () => {
     "features/vault/VaultConnectScreen.tsx",
     "ui/auth/PasswordField.tsx",
   ]);
+});
+
+test("every field a person types in has a name a screen reader says", () => {
+  const unnamed = [...sources].flatMap(([path, code]) =>
+    // What types into the agent's browser names its own field.
+    FIELDS.filter((tag) => tag !== "TypeBar")
+      .flatMap((tag) => jsxTags(code, tag))
+      // `{...props}`: a field's own file, whose callers name it. `...text(`: the helper that names what it spreads.
+      .filter(({ props }) => !/\{\.\.\.(?:props\}|text\()/.test(props))
+      .filter(({ props }) => !/\b(?:accessibilityLabel|label)\b/.test(propNames(props)))
+      .map(({ index }) => `${path}:${code.slice(0, index).split("\n").length}`),
+  );
+  expect(unnamed).toEqual([]);
 });
 
 test("the iPhone's widgets are loaded by the iPhone's files alone: Android has nothing behind them", () => {
