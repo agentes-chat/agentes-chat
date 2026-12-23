@@ -1143,8 +1143,17 @@ html:not([data-pointer]) .code-tabs :is(.code-tabs__tab, .code-tabs__open):focus
   .code-pane--talk {
     flex: 1 1 auto;
   }
+  /* Its header and tabs, over the overview they open: one card, square where the two meet. */
   .code-panes[data-overview] > .code-pane--talk {
     flex: none;
+    border-bottom: 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .code-panes[data-overview] > .code-ov {
+    border-top: 0;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
   }
   .code-panes:not([data-overview]) > .code-ov {
     display: none;

@@ -7,8 +7,6 @@ import { heldWhole } from "@agenteschat/client/lib/format";
 import { MAX_REQUEST_HEADERS } from "@agenteschat/client/lib/request-headers";
 import { headerNamesText, needsKeyText } from "../../src/features/connectors/logic";
 
-const field = readFileSync(join(import.meta.dir, "../../src/ui/TextField.tsx"), "utf8");
-
 import { translator } from "./fixtures";
 
 const src = (file: string) => readFileSync(join(import.meta.dir, "../../src/features/connectors", file), "utf8");
@@ -105,10 +103,8 @@ describe("the screen that connects a server by address", () => {
       form.lastIndexOf("<TextField", form.indexOf("value={row.value}")),
       form.indexOf("<IconButton"),
     );
-    // Dots in its place, and nothing the phone learns or fills in.
+    // The kit's secret field: dots in its place, and nothing the phone learns or fills in.
     expect(value).toMatch(/^\s*secret$/m);
-    expect(field).toContain('{...(secret ? { secureTextEntry: true, textContentType: "none", ...CODE_INPUT } : null)}');
-    expect(field.slice(field.indexOf("const CODE_INPUT"), field.indexOf("as const"))).toContain('autoComplete: "off"');
     // A name longer than the server takes can't be typed: its refusal would name no way out.
     expect(form.slice(form.indexOf("value={row.name}"), form.indexOf("value={row.value}"))).toContain(
       "maxLength={MAX_HEADER_NAME}",

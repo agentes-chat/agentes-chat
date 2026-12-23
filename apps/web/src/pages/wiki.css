@@ -1848,6 +1848,10 @@ html:not([data-pointer]) .wiki-scene__canvas:focus-visible {
   padding: var(--space-4);
   overflow-y: auto;
 }
+/* A panel longer than its room scrolls: nothing in it is squeezed to fit. */
+.wiki-scene__panel > * {
+  flex: none;
+}
 .wiki-scene__panelhead {
   display: flex;
   align-items: center;
@@ -1872,9 +1876,13 @@ html:not([data-pointer]) .wiki-scene__canvas:focus-visible {
   color: var(--muted);
   font-size: var(--text-xs);
 }
-/* The panel has its own padding: its lists start on it, under their heads. */
+/* The panel has its own padding: its lists start on it, 8 under their heads. */
 .wiki-scene__panel :is(.wiki-scene__head, .wiki-scene__row) {
   padding-left: 0;
+}
+.wiki-scene__panel .wiki-scene__head {
+  margin-bottom: var(--space-2);
+  padding-block: 0;
 }
 .wiki-scene__note {
   position: absolute;

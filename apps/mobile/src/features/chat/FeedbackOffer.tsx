@@ -8,6 +8,7 @@ import { SUPPORT_CHAT_ROUTE } from "@/features/me/support-chat";
 import { useOrg } from "@/providers/org";
 import { Button, Icon, LineIcon, PressScale, ROW_CARD_INSET, RowAction, Text, useTheme, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
+import { SPACE } from "@/ui/rhythm";
 import { boldRuns } from "./actions";
 import { AskButtons } from "./asks";
 import { useRowGrows } from "./ClippedMessage";
@@ -194,5 +195,5 @@ const styles = StyleSheet.create({
   report: { marginTop: 10, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
   // The words of the actions start on the sentence's edge: the first one's own padding taken back.
   acts: { flexDirection: "row", flexWrap: "wrap", columnGap: 12, marginTop: 2, marginLeft: -4 },
-  ask: { marginTop: 10, marginBottom: 6 },
+  ask: { marginTop: SPACE[3], marginBottom: SPACE[2] },
 });
