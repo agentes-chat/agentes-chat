@@ -35,7 +35,7 @@ import { moveLearnedSections, splitLearned } from "./context/learned-sections";
 import { sha256 } from "./crypto";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishAgentsChanged, publishListChanged } from "./events";
-import { setAgentComputerTarget } from "./machines";
+import { getMachine, setAgentComputerTarget } from "./machines";
 import { can, getMembership, requirePermission } from "./organizations";
 import { reportsToRefusal, setReportsTo } from "./reporting";
 import { isRightHand, personalBrain } from "./right-hand";
@@ -233,7 +233,10 @@ async function departmentOf(db: Executor, agent: Agent) {
   return row?.name ?? null;
 }
 
-/** Department names aren't unique: a name two of them share is refused, never resolved to one of them. */
+/**
+ * A workspace made before names were unique may hold two departments of one name: that name is refused, never resolved
+ * to one of them.
+ */
 function departmentsNamed(db: Executor, orgId: string, name: string) {
   return db
     .select({ id: agentGroups.id })
@@ -261,7 +264,7 @@ async function seatOf(db: Executor, agentId: string, channelId: string) {
 }
 
 /** Sets one setting to `value` as `actorId`, through the editor the agent's page uses (it checks their right to). */
-async function setValue(
+export async function setValue(
   deps: { db: Database; pubsub?: PubSub },
   actorId: string,
   orgId: string,
@@ -325,7 +328,11 @@ async function setValue(
     case "group": {
       const name = typeof value === "string" && value.trim() ? value.trim() : null;
       const named = name ? await departmentsNamed(db, orgId, name) : [];
-      if (name && named.length === 0) throw new NotFoundError("That department is gone", "agent_group.not_found");
+      if (name && named.length === 0)
+        throw new NotFoundError(
+          `There is no department called ${name}: create it first, then move the agent`,
+          "agent_group.not_found",
+        );
       if (named.length > 1)
         throw new ValidationError(`Two departments are called ${name}`, "agent_group.ambiguous", { name: name ?? "" });
       const [group] = named;
@@ -500,7 +507,6 @@ const RIGHT_HAND_SETTINGS: ReadonlySet<SettingField> = new Set([
   "effort",
   "budget",
   "audience",
-  "name",
   "look",
   "skill",
 ]);
@@ -549,7 +555,8 @@ export async function settingLines(
       w.field === "model" && !w.person && onAccount?.accountId && isComputerBrain(onAccount.brain)
         ? { ...own, brain: onAccount.brain as Agent["brain"], brainModel: null }
         : own;
-    const why = await refusal(db, orgId, requesterId, thinking, w);
+    const machine = await modelMachine(db, agent, w, thinking === own ? undefined : onAccount);
+    const why = await refusal(db, orgId, requesterId, thinking, w, machine);
     if (why) {
       skipped.push(`${who}: ${why}`);
       continue;
@@ -560,7 +567,7 @@ export async function settingLines(
       w.field === "look"
         ? validateAppearance(w.to as Parameters<typeof validateAppearance>[0])
         : w.field === "model" && isComputerBrain(thinking.brain)
-          ? normalizeBrainModel(thinking.brain, w.to, thinking.brainModel)
+          ? normalizeBrainModel(thinking.brain, w.to, thinking.brainModel, machine)
           : w.to;
     if (same(from, to)) {
       skipped.push(
@@ -623,7 +630,33 @@ async function withAccountForModel(db: Database, agent: Agent, wanted: WantedLin
 }
 
 /** Why a line can't be proposed (null: it can). */
-async function refusal(db: Database, orgId: string, requesterId: string, agent: Agent, w: WantedLine) {
+/**
+ * The computer a model line's CLI runs on, whose list says which names it takes (`normalizeBrainModel`): the AI
+ * account's the same row moves the agent to, the person's own AI's for their conversation, else the agent's.
+ */
+async function modelMachine(db: Database, agent: Agent, w: WantedLine, onAccount?: AccountValue) {
+  if (w.field !== "model") return null;
+  const own = w.person ? await personalBrain(db, agent.orgId, w.person) : null;
+  const accountId = onAccount?.accountId ?? own?.brainAccountId;
+  let machineId = own ? own.machineId : agent.machineId;
+  if (accountId) {
+    const [account] = await db
+      .select({ machineId: machineAccounts.machineId })
+      .from(machineAccounts)
+      .where(and(eq(machineAccounts.orgId, agent.orgId), eq(machineAccounts.id, accountId)));
+    machineId = account?.machineId ?? machineId;
+  }
+  return machineId ? getMachine(db, agent.orgId, machineId) : null;
+}
+
+async function refusal(
+  db: Database,
+  orgId: string,
+  requesterId: string,
+  agent: Agent,
+  w: WantedLine,
+  machine?: Awaited<ReturnType<typeof getMachine>>,
+) {
   switch (w.field) {
     case "name":
       return String(w.to).trim() ? null : "a name can't be empty.";
@@ -638,7 +671,7 @@ async function refusal(db: Database, orgId: string, requesterId: string, agent: 
       try {
         // On a computer any name its CLI may take goes, as under Quem pensa, but another maker's model, which its plan
         // can't run: the refusal says to give it an AI account that runs it first.
-        if (isComputerBrain(agent.brain)) normalizeBrainModel(agent.brain, w.to, agent.brainModel);
+        if (isComputerBrain(agent.brain)) normalizeBrainModel(agent.brain, w.to, agent.brainModel, machine);
         else await validateAgentFields(db, orgId, { model: String(w.to) });
       } catch (error) {
         if (!(error instanceof Error)) return "unknown model";
@@ -728,7 +761,9 @@ async function refusal(db: Database, orgId: string, requesterId: string, agent: 
       const name = w.to.trim();
       const named = await departmentsNamed(db, orgId, name);
       if (named.length > 1) return `two departments are called "${name}": ask the person to rename one of them first.`;
-      return named.length ? null : `there is no department called "${name}" here.`;
+      return named.length
+        ? null
+        : `there is no department called "${name}" here: create it first (workspace_action department, or ask the person to), then propose the move again.`;
     }
     default: {
       const [channel] = await db

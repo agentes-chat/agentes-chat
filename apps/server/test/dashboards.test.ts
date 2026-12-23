@@ -136,6 +136,11 @@ test("the routes need a session and our origin; people outside the workspace see
   expect([403, 404]).toContain((await s.api(zed, `/dashboards/${sales.id}`)).status);
   expect([403, 404]).toContain((await s.api(zed, `/widgets/${widget.id}`)).status);
   const zedOrg = await seedOrg(zed);
+  const crossOrg = await zed(`/api/app/organizations/${zedOrg.orgId}/dashboards/default`, {
+    method: "PUT",
+    json: { defaultDashboardId: sales.id },
+  });
+  expect(crossOrg.status).toBe(404);
   const elsewhere = (path: string) => zed(`/api/app/organizations/${zedOrg.orgId}${path}`);
   const board = await elsewhere(`/dashboards/${sales.id}`);
   expect(board.status).toBe(404);
@@ -298,6 +303,31 @@ test("Use on Home: a board Ana sees goes on her Início alone; one she can't see
   expect(await codeOf(refused)).toBe("dashboard.not_found");
   await read(await choose(s.ana, null));
   expect((await s.list(s.ana)).homeDashboardId).toBeNull();
+});
+
+test("only administrators can set or clear a workspace default. Members may leave it and follow it again", async () => {
+  const s = await start();
+  const team = await s.newBoard(s.ana, { title: "Team" });
+  const set = (b: Browser, defaultDashboardId: string | null) =>
+    s.api(b, "/dashboards/default", { method: "PUT", json: { defaultDashboardId } });
+  const choose = (homeDashboardId: string | null) =>
+    s.api(s.bia, "/dashboards/home-choice", { method: "PUT", json: { homeDashboardId } });
+  expect((await set(s.ana, team.id)).status).toBe(403);
+  expect((await set(s.lia, "wrong")).status).toBe(400);
+  expect(await read(await set(s.lia, team.id))).toEqual({ defaultDashboardId: team.id });
+  expect((await set(s.ana, null)).status).toBe(403);
+  expect(await s.list(s.bia)).toMatchObject({
+    defaultDashboardId: team.id,
+    homeDashboardId: team.id,
+    followsDefault: true,
+  });
+  expect((await s.list(s.bia)).dashboards[0]?.canEdit).toBe(false);
+  await read(await choose(null));
+  expect(await s.list(s.bia)).toMatchObject({ homeDashboardId: null, followsDefault: false });
+  expect(await read(await choose("default"))).toEqual({ homeDashboardId: team.id });
+  expect(await s.list(s.bia)).toMatchObject({ homeDashboardId: team.id, followsDefault: true });
+  expect(await read(await set(s.owner, null))).toEqual({ defaultDashboardId: null });
+  expect(await s.list(s.bia)).toMatchObject({ defaultDashboardId: null, homeDashboardId: null });
 });
 
 test("My Home: made on first read, then the same board, its person's alone, never shared or deleted", async () => {
@@ -711,6 +741,65 @@ test("a widget's page: its board, whether the person edits it, and its latest up
   expect(await codeOf(hidden)).toBe("widget.not_found");
 });
 
+test("a look is its board's editors' to set; a custom widget's buttons are everyone's who sees it (ADR 0324)", async () => {
+  const s = await start();
+  const team = await s.newBoard(s.owner, { title: "Team" });
+  const widget = await s.newWidget(s.owner, team.id, { format: "custom" });
+  // Its first build is queued: until it has data there's nothing to press.
+  const early = await s.api(s.bia, `/widgets/${widget.id}/press`, { json: { button: 0 } });
+  expect(early.status).toBe(409);
+  expect(await codeOf(early)).toBe("widget.press_not_ready");
+  const spec = {
+    kind: "custom",
+    parts: [
+      { type: "number", key: "days", unit: "days" },
+      { type: "checklist", key: "todo" },
+    ],
+    buttons: [
+      { label: "Reset", action: { set: { days: 0 } } },
+      { label: "Open", action: { go: "tasks" } },
+    ],
+    data: { days: 12, todo: [{ text: "Tests", done: false }] },
+  };
+  await t.db
+    .update(schema.dashboardWidgets)
+    .set({ spec, kind: "custom", status: "ok" })
+    .where(eq(schema.dashboardWidgets.id, widget.id));
+
+  // The look: its editors only, the palette's words only, and it reads back with its defaults.
+  const look = { ground: "plum", texture: "dots" };
+  expect((await s.api(s.bia, `/widgets/${widget.id}`, { method: "PATCH", json: { look } })).status).toBe(403);
+  const off = await s.api(s.owner, `/widgets/${widget.id}`, { method: "PATCH", json: { look: { ground: "pink" } } });
+  expect(off.status).toBe(400);
+  const styled = await read<Widget & { look: unknown }>(
+    await s.api(s.owner, `/widgets/${widget.id}`, { method: "PATCH", json: { look } }),
+  );
+  expect(styled.look).toEqual({ ground: "plum", voice: "sans", texture: "dots" });
+
+  // Bia only sees the board: her press counts, kept with her name.
+  const pressed = await read<Widget>(await s.api(s.bia, `/widgets/${widget.id}/press`, { json: { button: 0 } }));
+  expect(pressed.spec).toMatchObject({ data: { days: 0 } });
+  const ticked = await read<Widget>(
+    await s.api(s.bia, `/widgets/${widget.id}/press`, { json: { check: { key: "todo", index: 0 } } }),
+  );
+  expect(ticked.spec).toMatchObject({ data: { todo: [{ text: "Tests", done: true }] } });
+  const detail = await read<Detail & { history: { press: unknown }[] }>(await s.api(s.owner, `/widgets/${widget.id}`));
+  expect(detail.history[0]?.press).toMatchObject({ check: "Tests", done: true, by: { name: expect.any(String) } });
+  expect(detail.history[1]?.press).toMatchObject({ button: "Reset" });
+
+  // Going somewhere is the app's: never a press. Nor a button it doesn't have, or a press of another shape.
+  for (const press of [{ button: 1 }, { check: { key: "todo", index: 3 } }]) {
+    const refused = await s.api(s.bia, `/widgets/${widget.id}/press`, { json: press });
+    expect(refused.status).toBe(400);
+    expect(await codeOf(refused)).toBe("widget.press_invalid");
+  }
+  expect((await s.api(s.bia, `/widgets/${widget.id}/press`, { json: { button: 7 } })).status).toBe(400);
+  // A private board's widget is no one else's to press.
+  const plan = await s.newBoard(s.ana, { title: "Plan", audience: "private" });
+  const hers = await s.newWidget(s.ana, plan.id);
+  expect((await s.api(s.owner, `/widgets/${hers.id}/press`, { json: { button: 0 } })).status).toBe(404);
+});
+
 test("an agent with no AI builds nothing: the widget waits for one, and Update now says why", async () => {
   const s = await start();
   const sales = await s.newBoard(s.owner, { title: "Sales" });
@@ -921,7 +1010,6 @@ test("a widget's routine shows in Routines with its widget; notifications carry 
       userIds: [s.ownerId],
       kind: "widget_alert",
       groupKey: `widget-alert:${widget.id}`,
-      waiting: true,
       actor: { type: "agent", id: s.agentId },
       source: { dashboardId: sales.id, widgetId: widget.id, agentId: s.agentId, label: "Sales today" },
       latest: { text: "Sales dropped 20% below yesterday" },
@@ -956,6 +1044,7 @@ test("the OpenAPI document lists the dashboards routes", async () => {
     [`${org}/widgets/{widgetId}`, ["get", "patch", "delete"]],
     [`${org}/widgets/{widgetId}/refresh`, ["post"]],
     [`${org}/widgets/{widgetId}/change`, ["post"]],
+    [`${org}/widgets/{widgetId}/press`, ["post"]],
     [`${org}/widget-cost`, ["get"]],
     [`${org}/widget-suggestions/{agentId}`, ["get"]],
     [`${org}/widget-pinnable`, ["get"]],

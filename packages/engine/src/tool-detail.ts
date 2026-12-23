@@ -190,6 +190,16 @@ export function toolCommand(name: string, input: Record<string, unknown> | undef
 }
 
 /**
+ * A call's input as cards, events, run steps and the audit give it: an outside meeting's address, which may carry its
+ * passcode, lets in whoever reads it.
+ */
+export function shownInput(tool: string, input: Record<string, unknown>): Record<string, unknown> {
+  if (tool !== "join_meeting") return input;
+  const { link: _, ...rest } = input;
+  return rest;
+}
+
+/**
  * A short, safe label for the `agent.tool` event ("lendo a skill relatorio",
  * "issue #131"). Only these fields of built-in tools are ever shown: never
  * other inputs, and nothing from connector (MCP) tools.
@@ -218,9 +228,14 @@ export function toolDetail(name: string, input: Record<string, unknown> | undefi
     case "update_artifact":
       return short(i.title);
     case "move_files":
+    case "organize_folder":
       return short(i.folder);
+    case "delete_files":
+      return Array.isArray(i.folders) ? short(i.folders.filter((f) => typeof f === "string").join(", ")) : undefined;
     case "run_code":
       return short(i.language);
+    case "search_files":
+      return short(i.pattern);
     case "write_file":
     case "read_file":
     case "review_media":

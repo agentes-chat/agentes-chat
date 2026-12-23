@@ -2,6 +2,7 @@ import {
   AGENT_MEDIA_LEVELS,
   AGENT_SORTS,
   AGENT_STYLES,
+  agentCamera,
   agentDetail,
   agentRights,
   agentView,
@@ -91,8 +92,8 @@ import {
   setMyStatus,
   setShowActivity,
   setStartPage,
-  setStopReason,
   setWorkspaceApprovalsLevel,
+  setWorkThread,
   sidebarPlaceAllowed,
   speakerOf,
   speechOwnerIn,
@@ -138,6 +139,7 @@ import {
   StartChoice,
   Wallpaper,
   WorkState,
+  WorkView,
 } from "./schemas";
 
 const usd = (nano: number | null) => (nano === null ? null : nanoUsdToUsd(nano));
@@ -146,11 +148,11 @@ const ModelId = z.string().max(100);
 const SidebarItems = z
   .partialRecord(z.enum(SIDEBAR_ITEMS), z.enum(SIDEBAR_PLACES))
   .refine((items) => Object.entries(items).every(([item, place]) => sidebarPlaceAllowed(item as SidebarItem, place)), {
-    message: "Only approvals and threads have a count, so only they can be `auto`",
+    message: "Only the inbox and threads have a count, so only they can be `auto`",
   })
   .openapi("SidebarItems", {
     description:
-      "Where each tool at the top of the sidebar goes: `always` in the list, `more` only in the More menu, `auto` in the list while its count is above zero (approvals, proposals and threads). A tool left out keeps the app's default.",
+      "Where each tool at the top of the sidebar goes: `always` in the list, `more` only in the More menu, `auto` in the list while its count is above zero (inbox and threads). A tool left out keeps the app's default.",
   });
 
 /** What a card shows besides its number and title (`ISSUE_CARD_FIELDS`). */
@@ -426,6 +428,15 @@ const AgentDetail = z
       description:
         "It may send a sticker or a GIF (ADR 0091): when someone asks for one, and after a light reply as often as the workspace's `agentMedia` allows.",
     }),
+    voiceId: z.string().nullable().openapi({
+      description: "Its voice in calls (ADR 0298), an id of `GET /voices`; null: picked when it first joins a call.",
+    }),
+    callLook: z.enum(["calm", "natural", "expressive"]).openapi({
+      description: "How lively its face is in calls: how often it nods and glances.",
+    }),
+    cameraScene: z.string().nullable().openapi({
+      description: "The room its camera shows in calls: the one in use (its default when nobody chose one).",
+    }),
   })
   .openapi("AgentDetail");
 
@@ -459,14 +470,19 @@ const Run = z
       .openapi({ description: "GitHub repository it was refused (not in the agent's repositories)." }),
     accountSwitch: z
       .object({
-        from: z.object({ id: z.uuid(), name: z.string() }),
+        from: z.object({
+          id: z
+            .string()
+            .openapi({ description: "The account's id, or `own`: the computer's own sign-in, named by its computer." }),
+          name: z.string(),
+        }),
         to: z.object({ id: z.uuid(), name: z.string() }),
-        cause: z.enum(["limit", "line", "extra", "busy", "signed_out"]),
+        cause: z.enum(["limit", "line", "extra", "busy", "signed_out", "not_shared"]),
       })
       .nullable()
       .openapi({
         description:
-          "It went on with another account than its agent's own: the first it left, the last it moved to, and why (its plan's limit, the pause line of long work, the paid extra usage it would go into, every run the account takes at once already thinking on it, or its sign-in ended). Said in its details, never in the chat.",
+          "It went on with another account than its agent's own: the first it left, the last it moved to, and why (its plan's limit, the pause line of long work, the paid extra usage it would go into, every run the account takes at once already thinking on it, its sign-in ended, or the account not answering the person who asked). Said in its details, never in the chat.",
       }),
   })
   .openapi("Run");
@@ -826,8 +842,7 @@ export function managementRoutes(deps: AppDeps) {
               description: "Open proposals the viewer can see and decide (`GET …/proposals`, `canDecide`).",
             }),
             code: z.boolean().openapi({
-              description:
-                "Whether Code has anything for the viewer (ADR 0215): an agent that programs on a computer, or an open session they take part in. The apps offer Code only then.",
+              description: "Whether the viewer takes part in an open legacy code session (ADR 0320).",
             }),
           }),
         ),
@@ -1077,7 +1092,7 @@ export function managementRoutes(deps: AppDeps) {
           z
             .object({ item: z.enum(SIDEBAR_ITEMS), place: z.enum(SIDEBAR_PLACES).nullable() })
             .refine(({ item, place }) => place === null || sidebarPlaceAllowed(item, place), {
-              message: "Only approvals and threads have a count, so only they can be `auto`",
+              message: "Only the inbox and threads have a count, so only they can be `auto`",
             }),
         ),
       },
@@ -1637,6 +1652,7 @@ export function managementRoutes(deps: AppDeps) {
                 }),
                 endpoint: Model.shape.endpoint,
                 unpriced: Model.shape.unpriced,
+                estimated: Model.shape.estimated,
               }),
             ),
             providers: z.array(
@@ -1668,6 +1684,7 @@ export function managementRoutes(deps: AppDeps) {
             ...(m.pick !== undefined ? { pick: m.pick } : {}),
             ...(m.tier ? { tier: m.tier } : {}),
             ...pickerEndpoint(id, m),
+            ...(m.estimated ? { estimated: true } : {}),
           })),
           providers: providerIds.map((id) => ({
             id,
@@ -1697,7 +1714,11 @@ export function managementRoutes(deps: AppDeps) {
       const userId = c.get("user").id;
       const d = await agentDetail(db, userId, orgId, agentId);
       const v = agentView(d.agent);
-      const [seesCost, viewer] = await Promise.all([canViewCost(db, userId, orgId), getMembership(db, userId, orgId)]);
+      const [seesCost, viewer, camera] = await Promise.all([
+        canViewCost(db, userId, orgId),
+        getMembership(db, userId, orgId),
+        agentCamera(db, orgId, agentId),
+      ]);
       const seesDetails = seesAgentDetails(d.agent, userId, viewer);
       // A private agent's link opens nothing for who sees neither its details nor its facts.
       if (hidesAgentPage(d.agent, userId, viewer)) throw new NotFoundError("Agent not found");
@@ -1738,6 +1759,9 @@ export function managementRoutes(deps: AppDeps) {
           factsOnly,
           appearance: v.appearance,
           mediaReplies: v.mediaReplies,
+          voiceId: v.voiceId,
+          callLook: v.callLook,
+          cameraScene: camera?.scene ?? null,
           channels: d.channels,
           createdAt: v.createdAt.toISOString(),
           createdByUserId: seesUsage ? d.createdByUserId : null,
@@ -1927,29 +1951,6 @@ export function managementRoutes(deps: AppDeps) {
 
   app.openapi(
     createRoute({
-      method: "post",
-      path: "/organizations/{orgId}/runs/{runId}/stop-reason",
-      tags: ["Usage"],
-      security,
-      summary: "Say why you stopped an agent's task (ADR 0128): the agent reads it",
-      description:
-        "Only who stopped it, once. The notice in that conversation (`meta.notice.kind = run_stopped`) gets the reason; 404 when the task wasn't stopped by a person.",
-      request: {
-        params: OrgParams.extend({ runId: z.uuid() }),
-        body: body(z.object({ reason: z.string().min(1).max(STOP_REASON_MAX) })),
-      },
-      responses: { 200: json(z.object({ messageId: z.uuid() })), ...errors },
-    }),
-    async (c) => {
-      const { orgId, runId } = c.req.valid("param");
-      const { reason } = c.req.valid("json");
-      const out = await setStopReason({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, runId, reason);
-      return c.json(out, 200);
-    },
-  );
-
-  app.openapi(
-    createRoute({
       method: "get",
       path: "/organizations/{orgId}/task-manager/{runId}/steps",
       tags: ["Usage"],
@@ -2042,13 +2043,44 @@ export function managementRoutes(deps: AppDeps) {
   app.openapi(
     createRoute({
       method: "post",
+      path: "/organizations/{orgId}/runs/{runId}/work-thread",
+      tags: ["Usage"],
+      security,
+      summary: "Continue a live job in its progress card's thread or return it to the main conversation",
+      description:
+        "Only the requester. Open questions and approvals follow the work. Setting the same destination twice is safe.",
+      request: { params: OrgParams.extend({ runId: z.uuid() }), body: body(z.object({ inThread: z.boolean() })) },
+      responses: {
+        200: json(
+          z.object({
+            work: WorkView,
+            messageIds: z.array(z.uuid()),
+            threadAfterReturn: z.object({ replyCount: z.number().int(), idle: z.boolean() }).nullable().optional(),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, runId } = c.req.valid("param");
+      const { inThread } = c.req.valid("json");
+      return c.json(
+        await setWorkThread({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, runId, inThread),
+        200,
+      );
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
       path: "/organizations/{orgId}/runs/{runId}/continue",
       tags: ["Usage"],
       security,
       summary:
-        "Continue a run a person stopped, or one that reached its step limit or stopped because it got stuck (same people as stopping it): a new run of the agent picks up where it stopped",
+        "Continue a run a person stopped, or long work its AI provider cut off (same people as stopping it): a new run of the agent picks up where it stopped",
       description:
-        "Only for a run stopped by a person while it worked, one that ended at its step limit (its reply has `meta.stepLimit`, with `stuck: true` when it stopped because it went in circles), or a catch-up skipped as already handled (\"Responder mesmo assim\" on its note, `meta.usageWait.closed`, ADR 0136: also anyone who asked in it, for 7 days; the new run reads the catch-up and can't pass, and that conversation isn't skipped again for 7 days); once per reply (`meta.canceled.continuedRunId`, `meta.stepLimit.continuedRunId`, `meta.usageWait.continuedRunId`). 409 `run.not_continuable` otherwise, 409 `run.agent_busy` while the agent already works in that conversation. The channel hears `run.continued`.",
+        "Only for a run stopped by a person while it worked, long work its AI provider cut off (its end home has `meta.workEnd`), or a catch-up skipped as already handled (\"Responder mesmo assim\" on its note, `meta.usageWait.closed`, ADR 0136: also anyone who asked in it, for 7 days; the new run reads the catch-up and can't pass, and that conversation isn't skipped again for 7 days); once per reply (`meta.canceled.continuedRunId`, `meta.workEnd.continuedRunId`, `meta.usageWait.continuedRunId`). 409 `run.not_continuable` otherwise, 409 `run.agent_busy` while the agent already works in that conversation. The channel hears `run.continued`.",
       request: { params: OrgParams.extend({ runId: z.uuid() }) },
       responses: { 200: json(z.object({ runId: z.uuid() })), ...errors },
     }),
@@ -2080,7 +2112,7 @@ export function managementRoutes(deps: AppDeps) {
               .openapi({ description: "Calls the server pays for (Jev), not in the total." }),
             byKind: z.array(
               z.object({
-                kind: z.enum(["agent", "router", "embedding", "summary", "image", "video"]),
+                kind: z.enum(["agent", "router", "embedding", "summary", "image", "video", "voice"]),
                 calls: z.number(),
                 partialCalls: z.number(),
                 inputTokens: z.number(),

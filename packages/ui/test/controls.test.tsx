@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { applyStyles, kitCss, styleOf } from "../testing";
 import { setupDom } from "../testing/dom";
 
 setupDom();
@@ -12,10 +13,12 @@ import {
   Field,
   Input,
   Locked,
-  PickerHeading,
   Radio,
   RadioCard,
   RadioGroup,
+  type RecurrenceLabels,
+  RecurrencePicker,
+  type RecurrenceRule,
   Segmented,
   Switch,
   TabPanel,
@@ -209,7 +212,7 @@ describe("Radio", () => {
 });
 
 describe("RadioCard", () => {
-  test("its chip rides on the title's line, and the description takes the card's whole width under both", async () => {
+  test("its chip rides on the title's line, and the description comes after both, never beside the title", () => {
     render(
       <RadioGroup value="s3" onValueChange={() => {}} aria-label="Onde ficam os arquivos">
         <RadioCard
@@ -225,24 +228,24 @@ describe("RadioCard", () => {
     const head = document.querySelector(".ac-option__head");
     expect([...(head?.children ?? [])].map((c) => c.className)).toEqual(["ac-option__title", "ac-option__aside"]);
     expect(head?.nextElementSibling?.className).toBe("ac-option__desc");
-    const css = await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text();
-    const rule = (selector: string) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
-    expect(rule(".ac-option__text:has(> .ac-option__head)")).toContain("flex: 1;");
-    expect(rule(".ac-option__head")).toContain("display: flex;");
-    expect(rule(".ac-option__aside")).toContain("display: flex;");
-    // On a narrow card (a decision's three options) the chip drops under the title instead of leaving the card: the
-    // row wraps, the title can shrink to its longest word, and the dropped chip starts under it with no gap between.
-    expect(rule(".ac-option__head")).toContain("flex-wrap: wrap;");
-    expect(rule(".ac-option__head")).not.toMatch(/\n\s*(row-)?gap:/);
-    expect(rule(".ac-option__head > .ac-option__title")).toContain("flex: 1 1 0;");
-    expect(rule(".ac-option__aside")).not.toContain("margin-left");
-    expect(rule(".ac-option__desc")).toContain("text-wrap: pretty;");
-    // An option that can't be picked dims; its "Em breve" stays clear.
-    expect(
-      rule(
-        ".ac-option:is([data-disabled], :disabled, :has(> .ac-radio:disabled)) :is(.ac-option__title, .ac-option__desc)",
-      ),
-    ).toContain("opacity: 0.55;");
+  });
+
+  test("an option that can't be picked looks faded, and the chip that says why stays clear", async () => {
+    render(
+      <RadioGroup value="disk" onValueChange={() => {}} aria-label="Onde ficam os arquivos">
+        <RadioCard value="disk" id="disk" checked title="Este servidor" aside={<Chip>Em uso</Chip>} />
+        <RadioCard value="s3" id="s3" checked={false} disabled title="Outro lugar" aside={<Chip>Em breve</Chip>} />
+      </RadioGroup>,
+    );
+    const undo = applyStyles(await kitCss());
+    try {
+      const faded = (part: string) =>
+        [...document.querySelectorAll(part)].map((el) => Number(styleOf(el, "opacity") || 1) < 1);
+      expect(faded(".ac-option__title")).toEqual([false, true]);
+      expect(faded(".ac-option, .ac-option__head, .ac-option__aside, .ac-option__aside > *")).not.toContain(true);
+    } finally {
+      undo();
+    }
   });
 
   test("a detail is a line of its own under the description, in the same words' style", () => {
@@ -540,21 +543,39 @@ describe("Tabs", () => {
   });
 });
 
-describe("PickerHeading", () => {
-  test("a section's label over its description, with a real gap between them", async () => {
-    render(<PickerHeading label="Cargos" description="Quem tem o cargo pode falar." />);
-    const head = document.querySelector(".ac-picker-head");
-    expect([...(head?.children ?? [])].map((c) => c.textContent)).toEqual(["Cargos", "Quem tem o cargo pode falar."]);
-    const css = await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text();
-    const rule = (selector: string) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
-    expect(rule(".ac-picker-head")).toContain("flex-direction: column;");
-    expect(rule(".ac-picker-head")).toContain("gap: var(--space-1);");
-    // A list heading: 8 over its list's first line, as much as over the heading.
-    expect(rule(".ac-picker-head")).toContain("padding-block: var(--space-2);");
-  });
-});
-
 describe("Segmented", () => {
+  test("a track too narrow for its choices brings the chosen one to its middle", () => {
+    const box = HTMLElement.prototype.getBoundingClientRect;
+    const scroll = HTMLElement.prototype.scrollTo;
+    const moves: number[] = [];
+    // The track is 200 wide from 0; the chosen choice sits at 400, 80 wide, past its end.
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      const at = this.matches(".ac-seg")
+        ? { left: 0, width: 200 }
+        : this.getAttribute("aria-checked") === "true"
+          ? { left: 400, width: 80 }
+          : { left: 0, width: 0 };
+      return { ...at, top: 0, height: 32, right: at.left + at.width, bottom: 32, x: at.left, y: 0 } as DOMRect;
+    };
+    HTMLElement.prototype.scrollTo = function (this: HTMLElement, to?: ScrollToOptions | number) {
+      if (this.matches(".ac-seg") && typeof to === "object") moves.push(to.left ?? 0);
+    } as typeof HTMLElement.prototype.scrollTo;
+    try {
+      render(
+        <Segmented
+          label="Repete"
+          value="custom"
+          onValueChange={() => {}}
+          options={["once", "daily", "weekly", "monthly", "yearly", "custom"].map((v) => ({ value: v, label: v }))}
+        />,
+      );
+      // Its middle (440) on the track's middle (100).
+      expect(moves.at(-1)).toBe(340);
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = box;
+      HTMLElement.prototype.scrollTo = scroll;
+    }
+  });
   test("one option that can't be chosen fades alone, and the arrow keys pass over it", async () => {
     const Pick = () => {
       const [value, setValue] = useState("a");
@@ -584,5 +605,97 @@ describe("Segmented", () => {
     expect(radio("Outro").getAttribute("aria-checked")).toBe("true");
     await act(async () => fireEvent.keyDown(group, { key: "ArrowLeft" }));
     expect(radio("Pessoal").getAttribute("aria-checked")).toBe("true");
+  });
+});
+
+describe("RecurrencePicker", () => {
+  const day = (short: string, long: string) => ({ short, long });
+  const labels: RecurrenceLabels = {
+    frequency: "Repeats",
+    modes: { once: "Once", daily: "Daily", weekly: "Weekly", monthly: "Monthly", yearly: "Yearly", custom: "Custom" },
+    every: "Every",
+    units: { hourly: "hours", daily: "days", weekly: "weeks", monthly: "months", yearly: "years" },
+    interval: "Interval",
+    unit: "Unit",
+    businessDays: "Business days",
+    weekdaysLabel: "Days of the week",
+    weekdays: {
+      MO: day("Mon", "Monday"),
+      TU: day("Tue", "Tuesday"),
+      WE: day("Wed", "Wednesday"),
+      TH: day("Thu", "Thursday"),
+      FR: day("Fri", "Friday"),
+      SA: day("Sat", "Saturday"),
+      SU: day("Sun", "Sunday"),
+    },
+    onDay: "On day",
+    onThe: "On the",
+    nth: (n) => String(n),
+    lastBusinessDay: "Last business day",
+    yearlyOn: "Every year",
+    times: "Times",
+    addTime: "Add a time",
+    removeTime: "Remove time",
+    from: "Starting at",
+    period: "Period",
+    starts: "Starts",
+    ends: "Ends",
+    endsNever: "Never",
+    endsOn: "On a date",
+    endsAfter: "After",
+    occurrences: "times",
+    timezone: "Time zone",
+    upcoming: "Next",
+    date: { previousMonth: "Previous month", nextMonth: "Next month", choose: "Choose a date", clear: "Clear" },
+  };
+  const rule: RecurrenceRule = {
+    freq: "weekly",
+    interval: 1,
+    byWeekday: ["WE"],
+    times: ["09:00"],
+    timezone: "UTC",
+    start: "2026-10-14",
+  };
+  /** The frequencies' strip needs 360; the picker has `room` for it. */
+  const laidOut = (room: number) => {
+    Object.defineProperty(HTMLElement.prototype, "scrollWidth", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.matches(".ac-recur__modes") ? 360 : 0;
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.matches(".ac-recur") ? room : 0;
+      },
+    });
+  };
+  const unlaid = () => {
+    delete (HTMLElement.prototype as { scrollWidth?: number }).scrollWidth;
+    delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+  };
+  const picker = () =>
+    render(<RecurrencePicker value={rule} onChange={() => {}} labels={labels} locale="en" hideTimes hideTimezone />);
+
+  test("frequencies wider than the picker are a select: no frequency is cut at a strip's edge", () => {
+    laidOut(300);
+    try {
+      picker();
+      expect(body().queryByRole("radiogroup", { name: "Repeats" })).toBeNull();
+      expect(body().getByRole("combobox", { name: "Repeats" }).textContent).toContain("Weekly");
+    } finally {
+      unlaid();
+    }
+  });
+  test("frequencies that fit stay one strip", () => {
+    laidOut(400);
+    try {
+      picker();
+      expect(body().getByRole("radiogroup", { name: "Repeats" })).toBeTruthy();
+      expect(body().queryByRole("combobox", { name: "Repeats" })).toBeNull();
+    } finally {
+      unlaid();
+    }
   });
 });

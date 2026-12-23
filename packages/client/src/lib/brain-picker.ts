@@ -90,11 +90,14 @@ const claudeFamily = (model: Model) =>
 const freeModel = (model: Model) => model.inputUsdPerMTok === 0 && model.outputUsdPerMTok === 0;
 
 export function modelDescription(t: TFunction, locale: string, model: Model) {
-  const family = claudeFamily(model);
+  const family = model.estimated ? undefined : claudeFamily(model);
   if (family) return t(`newAgent.modelDesc.${family}`);
   if (freeModel(model)) return t("newAgent.modelDesc.free");
   const fmt = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n);
-  return t("newAgent.modelDesc.other", { input: fmt(model.inputUsdPerMTok), output: fmt(model.outputUsdPerMTok) });
+  return t(model.estimated ? "newAgent.modelDesc.estimated" : "newAgent.modelDesc.other", {
+    input: fmt(model.inputUsdPerMTok),
+    output: fmt(model.outputUsdPerMTok),
+  });
 }
 
 /** A plan's model line, as the agent's page and the new agent's step say it: what it's for, sold as, or costs. */
@@ -139,6 +142,22 @@ export function apiPickOptions(t: TFunction, locale: string, choices: [string, M
 /** The first of the person's plan accounts "Quem pensa" offers, on Automático: what a new agent of theirs defaults to. */
 export const planAccountOption = (options: readonly BrainPickOption[]) =>
   options.find((o) => !o.disabled && "accountId" in o.pick && Boolean(o.pick.accountId) && o.pick.model === AUTO);
+
+/**
+ * A computer the person connected whose own Claude Code or Codex sign-in is there (`AiComputer.own`), on Automático:
+ * what a new agent of theirs starts on with no plan account, rather than the workspace's computer where no CLI may be
+ * signed in for them. An online one first.
+ */
+export function ownSignInOption(options: readonly BrainPickOption[], computers: AiAccounts["computers"] | undefined) {
+  const rowOf = (o: BrainPickOption) => {
+    const p = o.pick;
+    if (o.disabled || p.kind === "model" || p.kind === "connect" || p.accountId || p.model !== AUTO) return undefined;
+    const row = computers?.find((c) => c.machineId === p.machineId);
+    return row?.mine && row.own?.[p.kind] !== undefined ? row : undefined;
+  };
+  const ready = options.filter((o) => rowOf(o) !== undefined);
+  return ready.find((o) => rowOf(o)?.online) ?? ready[0];
+}
 
 /** That plan account on Automático, where "Quem pensa" offers it: what "Criar um agente com este plano" starts on. */
 export const planAccountOptionOf = (options: readonly BrainPickOption[], accountId: string) =>
@@ -470,15 +489,6 @@ export function modelInput(
   const defaultModel = view.options.find((o) => o.kind === view.brain)?.defaultModel;
   return { model: value === defaultModel ? null : value };
 }
-
-/** Those rows as a select's options: what each is under its name, grouped by maker where a plan has several. */
-export const modelRowOptions = (rows: readonly ModelRow[]) =>
-  rows.map((r) => ({
-    value: r.value,
-    label: r.label,
-    ...(r.sub ? { description: r.sub } : {}),
-    ...(r.maker ? { group: providerLabel(r.maker) } : {}),
-  }));
 
 /** A model of a coding plan's key, as "Usar em todos os agentes" lists it. */
 export interface KeyModel {

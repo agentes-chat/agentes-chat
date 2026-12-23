@@ -145,6 +145,12 @@ export const caches = {
    */
   membership: new TtlCache<unknown>(5_000),
   /**
+   * Channel read authorization (`requireChannelAccess`, `orgId:userId:channelId`) for normal channels and DMs.
+   * Opening a conversation fires 6–7 channel-scoped reads in parallel; caching for 5s (invalidated immediately on
+   * any channel, channel-member, membership or standing change) collapses 7 heavy joins into 1.
+   */
+  channelAccess: new TtlCache<unknown>(5_000, 20_000),
+  /**
    * A signed-in request's session and person, by its signed session cookie (the server's `sessionOf`): a tab's polls
    * and lists read them once every few seconds instead of a session and a user row each. A session that ends or
    * changes is forgotten here and in every process at once: by its token (`${token}.`) from Better Auth's hooks, all
@@ -160,6 +166,15 @@ export const caches = {
    * (a follow-up, CI, an approval) walks only its newest links, never the whole chain again (2 queries a link).
    */
   messageRoots: new TtlCache<unknown>(24 * 3600_000, 20_000),
+  /** The call a message asked work in (`callOfRun`), null for any other: written once, read by each tool list of its run. */
+  callAsks: new TtlCache<{ callId: string; agentId: string } | null>(3600_000, 20_000),
+  /** Runs whose screen went on in their call already (`callScreenInUse`), until it leaves the tile (`callScreenIdle`). */
+  callScreens: new TtlCache<true>(6 * 3600_000, 2000),
+  /**
+   * Whether an agent is the workspace's right hand (`isRightHandId`): its built-in role never changes while it lives,
+   * and a reset, which ends it, forgets the workspace (`invalidateOrg`).
+   */
+  rightHands: new TtlCache<boolean>(TTL_MS, 20_000),
   /** Runs that read outside content (`runReadOutside`): only `true` is kept, since it never turns false. */
   readOutsideRuns: new TtlCache<true>(3600_000, 20_000),
   /** The workspace's devices by name (`deviceRoster`): a run's prompt and its tool lists read it once. */
@@ -202,6 +217,12 @@ caches.channels.followers.push(followOrgReads);
 caches.channelMembers.followers.push((op, key) =>
   caches.rangeVisible.apply(op === "clear" ? "clear" : "deletePrefix", key.slice(0, key.indexOf(":") + 1)),
 );
+const followChannelAccess = (op: CacheOp, key: string) =>
+  caches.channelAccess.apply(op === "clear" ? "clear" : "deletePrefix", key.slice(0, key.indexOf(":") + 1));
+caches.channels.followers.push(followChannelAccess);
+caches.channelMembers.followers.push(followChannelAccess);
+caches.membership.followers.push(followChannelAccess);
+caches.standing.followers.push(followChannelAccess);
 
 /**
  * Forgets an org's reads (`caches.orgReads`) here at once, and in every process through `pubsub` ahead of what is

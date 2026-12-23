@@ -9,6 +9,7 @@ import {
   orgTopic,
   type Presence,
   type PubSub,
+  personTopic,
   type RateLimiter,
   STREAM_LIMITS,
   type Unsubscribe,
@@ -47,7 +48,7 @@ import {
 import type { Auth, SessionUser } from "../auth";
 import { busyResponse, MAX_SOCKETS_PER_PERSON, retryAfterSeconds } from "../load-shed";
 import type { Logger } from "../logger";
-import { allowedOrigins, requestOriginAllowed } from "../routes/app/context";
+import { allowedOrigins, requestOriginAllowed, sessionJoinsCalls } from "../routes/app/context";
 import {
   BROWSER_FRAMES_PATH,
   BROWSER_INPUT_PER_SECOND,
@@ -408,9 +409,12 @@ export function createRealtime(deps: RealtimeDeps) {
     void activityAudience(deps.db, channelId, thread, mentioned)
       .then(({ orgId, dm, userIds }) => {
         const event = { type: "channel.activity", channelId, threadId: thread, dm };
+        // A DM's row names its agent whoever wrote the line: agents talking to each other count, never show.
+        const talk = dm && (message as { agentsTalk?: unknown } | null)?.agentsTalk === true;
+        const shown = talk ? { ...message, last: undefined } : message;
         // Two frames at most, each stringified once: with the line, a socket's person is mentioned in it or not.
-        const plain = message ? { ...event, message, mentioned: false } : event;
-        const ofMentioned = message ? { ...event, message, mentioned: true } : event;
+        const plain = shown ? { ...event, message: shown, mentioned: false } : event;
+        const ofMentioned = shown ? { ...event, message: shown, mentioned: true } : event;
         for (const ws of browsers)
           if (
             ws.readyState === 1 &&
@@ -997,6 +1001,12 @@ export function createRealtime(deps: RealtimeDeps) {
             }
           }),
           deps.pubsub.subscribe(userTopic(orgId, user.id), (event) => {
+            // A phone app too old to join calls would open a ring it can't answer: the person's other devices ring.
+            if (event.type === "call.ringing" && !sessionJoinsCalls(ws.data.sessionToken)) return;
+            if (ws.readyState === 1) sendEvent(ws, event, { scope: "user" });
+          }),
+          // The person's own, whichever workspace this socket is for (a connector sign-in's relay, ADR 0299).
+          deps.pubsub.subscribe(personTopic(user.id), (event) => {
             if (ws.readyState === 1) sendEvent(ws, event, { scope: "user" });
           }),
         );
@@ -1176,6 +1186,17 @@ export function createRealtime(deps: RealtimeDeps) {
     ...realtime,
     /** The apps' open sockets in this process (`LOAD_SHED_MAX_SOCKETS`). */
     sockets: () => browsers.size,
+    /**
+     * Shutdown: every app's socket closes as going away and waits 1 to 3 seconds of its own first (`retry-after=`,
+     * which the app spreads further), not all into the next process at once. 1001, not 1012: the app marks 1012 as
+     * events missed and reads everything again, where a brief gap (`BRIEF_GAP_MS`) only needs what is on screen.
+     * Returns how many it closed.
+     */
+    closeForRestart(random = Math.random) {
+      const closing = [...browsers];
+      for (const ws of closing) ws.close(1001, retryAfterReason(1 + Math.floor(random() * 3), "server restarting"));
+      return closing.length;
+    },
     websocket: {
       ...realtime.websocket,
       open: guarded("open", open),

@@ -1,6 +1,7 @@
 import { connectorOAuthApps } from "@agenteschat/config";
 import { and, eq, schema } from "@agenteschat/db";
 import {
+  AGENT_SKILLS_PER_SAVE,
   agentMadeSkills,
   agentSkillList,
   agentSkillSuggestions,
@@ -286,7 +287,7 @@ export function skillDepsOf(deps: AppDeps): SkillDeps {
     github: {
       connectors: {
         db,
-        keyWrappers: [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers],
+        keyWrappers: [deps.adapters.keyWrapper],
         oauthApps: connectorOAuthApps(deps.config),
         publicUrl: deps.config.PUBLIC_URL,
         http: deps.extras?.http,
@@ -1119,7 +1120,11 @@ export function skillRoutes(deps: AppDeps) {
       summary: "Turn skills on or off for an agent (who edits it: its owner, who manages it, its editors)",
       request: {
         params: AgentParams,
-        body: body(z.object({ skills: z.array(z.object({ skillId: z.uuid(), enabled: z.boolean() })).max(500) })),
+        body: body(
+          z.object({
+            skills: z.array(z.object({ skillId: z.uuid(), enabled: z.boolean() })).max(AGENT_SKILLS_PER_SAVE),
+          }),
+        ),
       },
       responses: { 200: json(z.object({ skills: z.array(AgentSkill) })), ...errors },
     }),

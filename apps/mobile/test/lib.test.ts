@@ -1,7 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ApiError } from "@agenteschat/client";
 import { readDeleteResponse } from "../src/features/account/result";
-import { preflightMissing } from "../src/features/me/logic";
 import {
   accountFailed,
   chooseOrg,
@@ -109,7 +107,8 @@ describe("push payload", () => {
   test("the system's push token is the token string, nothing else", () => {
     const fromAndroid = { type: "android", data: "fcm:APA91b-token" };
     expect(systemToken(fromAndroid)).toBe("fcm:APA91b-token");
-    expect(systemToken({ type: "ios", data: "0a1b".repeat(16) })).toBe("0a1b".repeat(16));
+    const fromIos = { type: "ios", data: "0a1b".repeat(16) };
+    expect(systemToken(fromIos)).toBe("0a1b".repeat(16));
     expect(systemToken({ data: "" })).toBeNull();
     expect(systemToken({ data: { endpoint: "https://push.example" } })).toBeNull();
     expect(systemToken({ data: "x".repeat(2049) })).toBeNull();
@@ -176,11 +175,6 @@ describe("account deletion", () => {
   });
   test("anything else failed", async () => {
     expect(await readDeleteResponse(res(500, "oops"))).toEqual({ ok: false, reason: "failed", status: 500 });
-  });
-  test("a server from before the preflight: deleting falls back to what it always did, only its 404 says so", () => {
-    expect(preflightMissing(new ApiError(404, "not_found", "Not found"))).toBe(true);
-    expect(preflightMissing(new ApiError(500, "http_500", "oops"))).toBe(false);
-    expect(preflightMissing(new Error("offline"))).toBe(false);
   });
 });
 

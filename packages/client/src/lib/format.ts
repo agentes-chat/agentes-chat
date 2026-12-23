@@ -1,6 +1,8 @@
-import { dayMonthOrder, formatMoneyUsd } from "@agenteschat/i18n/format";
+import { clockHour, dayMonthOrder, formatMoneyUsd, uses12h } from "@agenteschat/i18n/format";
 import { type AppLocale, appLocale } from "@agenteschat/i18n/locale";
 import type { TFunction } from "i18next";
+
+export { clockHour, uses12h };
 
 /**
  * Machine numbers, precise and spelled out (design README: "sonnet 5.5 ·
@@ -51,6 +53,14 @@ export const formatBudgetUsd = (locale: string, n: number) =>
     maximumFractionDigits: 2,
   }).format(n);
 
+/** "$" or "US$": the dollar's sign as the language writes it, for an amount field's prefix beside amounts in it. */
+export function usdSign(locale: string) {
+  const dollars = numberFormat(locale, { style: "currency", currency: "USD" });
+  const sign = dollars.formatToParts?.(0).find((p) => p.type === "currency")?.value;
+  // Some phones have NumberFormat without formatToParts. Whole budgets have no decimal separator.
+  return sign || formatBudgetUsd(locale, 0).replace(/[\p{Nd}\p{Cf}\s]/gu, "") || "US$";
+}
+
 /** Budget use: "37,5%", "12%", "<1%" (members never see money, only this). */
 export function formatPercent(locale: string, value: number) {
   const fmt = (v: number, digits: number) =>
@@ -69,32 +79,11 @@ export const formatDecimal = (locale: string, value: number) =>
 /** "3,1 mi" / "12 mil" / "940" */
 export function formatTokensShort(t: TFunction, locale: string, value: number) {
   const fmt = (v: number) => numberFormat(locale, { maximumFractionDigits: 1 }).format(v);
+  if (value >= 1_000_000_000) return t("format.tokensBillions", { value: fmt(value / 1_000_000_000) });
   if (value >= 1_000_000) return t("format.tokensMillions", { value: fmt(value / 1_000_000) });
   if (value >= 10_000) return t("format.tokensThousands", { value: fmt(value / 1_000) });
   return formatInt(locale, value);
 }
-
-const twelveHour = new Map<string, boolean>();
-
-/** Whether the locale writes 12-hour times ("1 PM") rather than 24-hour ("13:00"). Asked twice per time drawn: kept. */
-export function uses12h(locale: string) {
-  let found = twelveHour.get(locale);
-  if (found === undefined) {
-    try {
-      found = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hour12 === true;
-    } catch {
-      found = false;
-    }
-    twelveHour.set(locale, found);
-  }
-  return found;
-}
-
-/**
- * The `hour` option for a clock time: "8:39 PM" in 12-hour locales (no leading zero), "08:39" / "20:39" in 24-hour
- * ones. Not plain "numeric" everywhere: some ICU builds then drop the 24-hour zero too ("8:39").
- */
-export const clockHour = (locale: string): "numeric" | "2-digit" => (uses12h(locale) ? "numeric" : "2-digit");
 
 /** The options that put a time in `timeZone`, or none for this device's clock. */
 const inZone = (timeZone?: string) => (timeZone ? { timeZone } : {});
@@ -109,20 +98,6 @@ export function formatWallTime(locale: string, hhmm: string) {
   return dateFormat(locale, { hour: clockHour(locale), minute: "2-digit", timeZone: "UTC" }).format(
     Date.UTC(2000, 0, 1, h, m),
   );
-}
-
-/**
- * The clock alone, without its day period: "8:39" for "8:39 PM", "1:32" for "오후 1:32", "10:42" in 24-hour
- * locales. For a column too narrow for "PM" on the same line (a grouped message's gutter, under a turn whose header
- * says the whole time).
- */
-export function formatClock(locale: string, iso: string) {
-  const parts = dateFormat(locale, { hour: clockHour(locale), minute: "2-digit" }).formatToParts(new Date(iso));
-  const digits = parts.flatMap((p, i) => (p.type === "hour" || p.type === "minute" ? [i] : []));
-  return parts
-    .slice(digits[0], (digits.at(-1) ?? parts.length - 1) + 1)
-    .map((p) => p.value)
-    .join("");
 }
 
 /** "14:05" today, "24 out 14:05" another day (a pause's end, when a computer went offline). */
@@ -197,13 +172,28 @@ export const newName = (typed: string, current: string | null | undefined) => {
 /** Words written with `<code>` tags, as plain text where the tags can't be drawn. */
 export const stripCodeTags = (words: string) => words.replace(/<\/?code>/g, "");
 
+/** A sentence's rest standing on its own line: "não conseguiu atualizar…" → "Não conseguiu atualizar…". */
+export const upperFirst = (s: string, locale?: string) => (s ? s.charAt(0).toLocaleUpperCase(locale) + s.slice(1) : s);
+
+/** Whether a word has a capital after its first letter, as a name like "iPhone" or "macOS" does. */
+const mixedCase = (word: string) => [...word.slice(1)].some((ch) => ch !== ch.toLocaleLowerCase());
+
+/** Whether a word is a path or a file's name ("src/auth", "acme/shop", "refresh.ts"): written as it is, never retold. */
+const pathLike = (word: string) => word.includes("/") || /\.\w+$/.test(word);
+
+/**
+ * A header's words as a title: a first letter in lower case becomes a capital (a long date over its day's rows, which
+ * some languages write in lower case), unless the first word already mixes cases or is a path.
+ */
+export const headerCase = (words: string) => {
+  const first = words.split(/\s/, 1)[0] ?? "";
+  return mixedCase(first) || pathLike(first) ? words : upperFirst(words);
+};
+
 /**
  * A sentence's first letter in lower case, to follow a "·" ("Trabalhando · preencheu um campo"). German keeps it: its
  * nouns are capitalized, so only a translator knows a lowercase form there. A name ("GitHub", "PDF") stays as it is.
  */
-/** A sentence's rest standing on its own line: "não conseguiu atualizar…" → "Não conseguiu atualizar…". */
-export const upperFirst = (s: string, locale?: string) => (s ? s.charAt(0).toLocaleUpperCase(locale) + s.slice(1) : s);
-
 export const lowerFirst = (s: string, locale?: string) =>
   !s || locale?.startsWith("de") || /^\p{Lu}\p{L}*\p{Lu}/u.test(s)
     ? s
@@ -262,6 +252,12 @@ export function ordinalForm(locale: string, n: number): Intl.LDMLPluralRule {
   if (code === "fr") return n === 1 ? "one" : "other";
   if (code !== "en" || (n % 100 >= 11 && n % 100 <= 13)) return "other";
   return (["other", "one", "two", "few"] as const)[n % 10] ?? "other";
+}
+
+/** "1st", "4º", "4." from a key holding the language's ordinal forms (`one`, `two`, `few`, `other`). */
+export function ordinalText(t: TFunction, locale: string, key: "queue.nth" | "recurrence.nth", n: number) {
+  const form = ordinalForm(locale, n);
+  return t(`${key}.${form === "one" || form === "two" || form === "few" ? form : "other"}`, { n });
 }
 
 /** "terça-feira, 14 de outubro de 2026 às 21:10" (tooltip on a message's time). */
@@ -497,3 +493,10 @@ export function durationText(t: TFunction, ms: number) {
   const hours = Math.round(minutes / 60);
   return hours < 48 ? t("format.inHours", { count: hours }) : t("format.inDays", { count: Math.round(hours / 24) });
 }
+
+/** Sentences as one line, in the language's own way of joining them (`common.joinSentences`); empty ones are left out. */
+export const joinSentences = (t: TFunction, ...lines: (string | null | undefined | false)[]) =>
+  lines.filter((l): l is string => Boolean(l)).reduce((a, b) => (a ? t("common.joinSentences", { a, b }) : b), "");
+
+/** Text matched as itself inside a `RegExp` (mirrors engine `format.ts`). */
+export const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

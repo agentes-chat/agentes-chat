@@ -18,6 +18,7 @@ import {
   ORG_ID,
   seedDm,
   seedState,
+  withChatPrefs,
   withRightHand,
 } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
@@ -75,11 +76,11 @@ describe("the right hand's row in the sidebar", () => {
     expect(body?.firstElementChild).toBe(pinRow());
   });
 
-  test("its title says how it is, as the other agents' rows do, since a count may cover its face's badge", async () => {
+  test("its tip says how it is when a count covers its face's badge, and nothing the row shows", async () => {
     const state = withRightHand(seedState());
     seedDm(state, { type: "agent", id: LODI_ID }, { ago: 2, unread: 3 });
     await go(state);
-    expect(pinRow()?.getAttribute("title")).toBe("Lodi · seu braço direito · Disponível");
+    expect(pinRow()?.getAttribute("title")).toBe("Disponível");
   });
 
   test("with no other agent, it offers no first agent to a member who can't create one", async () => {
@@ -136,16 +137,19 @@ describe("the right hand elsewhere", () => {
     const header = document.querySelector(".channel__header") as HTMLElement;
     // As the language writes it; the line's first letter goes up in CSS (no case change on translated text).
     const topic = header.querySelector(".channel__topic[data-right-hand]");
-    expect(topic?.textContent).toBe("seu braço direito · age com as suas permissões");
-    // Nothing about models: each person's DM with it thinks with their own AI, in the side panel's Como pensa.
-    expect(header.querySelector(".channel__brain")).toBeNull();
-    expect(header.textContent).not.toContain("Automático");
+    // What it is, then how it works: one line, whole in its tip.
+    expect(topic?.textContent).toBe("seu braço direito · age com os seus acessos, só lembra da sua conversa");
+    // Even with no AI yet, the header opens the viewer's own choice.
+    const picker = within(header).getByRole("button", { name: "Mudar o modelo de Lodi" });
+    expect(picker.textContent).toBe("Sua IA");
     expect(header.textContent).not.toContain("Computador");
     expect(screen().getByRole("combobox", { name: "Mensagem para Lodi" })).toBeTruthy();
+    await click(picker);
+    expect(screen().getByRole("dialog", { name: "Quem pensa pelo Lodi para você" })).toBeTruthy();
   });
 
   test("its greeting's paragraphs sit in a typed message's Markdown wrapper, so its first line is where any message's is", async () => {
-    await go(withRightHand(seedState()), `dm/agent/${LODI_ID}`);
+    await go(withChatPrefs(withRightHand(seedState()), { dmStyle: "comfortable" }), `dm/agent/${LODI_ID}`);
     const greeting = [...document.querySelectorAll(".ac-msg__text b")].find((b) =>
       b.textContent?.startsWith("Oi, eu sou o Lodi"),
     );
@@ -155,7 +159,7 @@ describe("the right hand elsewhere", () => {
   });
 
   test("its greeting's name opens the profile card, as any message's; in its DM no face, the sides say who spoke", async () => {
-    await go(withRightHand(seedState()), `dm/agent/${LODI_ID}`);
+    await go(withChatPrefs(withRightHand(seedState()), { dmStyle: "comfortable" }), `dm/agent/${LODI_ID}`);
     const greeting = [...document.querySelectorAll(".ac-msg")].find((m) =>
       m.textContent?.includes("Oi, eu sou o Lodi"),
     );
@@ -165,7 +169,29 @@ describe("the right hand elsewhere", () => {
     const name = greeting?.querySelector(".profile-trigger--name") as HTMLElement;
     expect(name.getAttribute("aria-label")).toBe("Perfil de Lodi");
     await click(name);
-    expect(document.querySelector(".profile-card")?.textContent).toContain("Lodi");
+    const card = document.querySelector(".profile-card")?.textContent ?? "";
+    expect(card).toContain("Lodi");
+    // One Lodi, each person's own conversation with it: one short line each.
+    for (const line of [
+      "Age como você, sem ir além",
+      "Sua conversa e memória ficam com você",
+      "Pensa com a sua IA ou a do workspace",
+      "Nos canais, age por quem pediu",
+    ])
+      expect(card).toContain(line);
+    expect(card).not.toContain("quando chamado");
+  });
+
+  test("its page says it is each person's own and how it works, before its settings", async () => {
+    await go(withRightHand(seedState()), `agents/${LODI_ID}`);
+    expect(document.querySelector(".page")?.textContent).toContain("O assistente de cada pessoa.");
+    const how = screen().getByRole("region", { name: "Como funciona" });
+    expect(how.textContent).toContain("Age como você, sem ir além");
+    // Said once on the page: the AI picker and the whole workspace's group below say the rest.
+    expect(how.textContent).not.toContain("Pensa com a sua IA");
+    expect(how.textContent).not.toContain("valem para todos");
+    // The exception behind its ⓘ, never in the way.
+    expect(how.querySelector(".ac-hintline")).not.toBeNull();
   });
 
   test("with a team and no card left, its greeting still ends with the way to build the team", async () => {
@@ -258,7 +284,7 @@ describe("the right hand elsewhere", () => {
     expect(screen().queryByRole("button", { name: "Montar o time" })).toBeNull();
     await act(async () => arrive());
     await settle(8);
-    expect(text()).toContain("Oi, eu sou o Lodi");
+    expect(document.querySelector(".channel__messages > .dm-intro")?.textContent).toContain("Oi, eu sou o Lodi");
     expect(text()).toContain("Você acabou de entrar na Acme.");
     expect(text()).not.toContain("Como prefere que eu fale com você?");
   });
@@ -282,6 +308,10 @@ describe("the right hand elsewhere", () => {
     cleanup();
     await go(state, `dm/agent/${LODI_ID}`);
     expect(document.querySelector(".ac-msg__text b")?.textContent).toStartWith("Oi, eu sou o Lodi");
+    // Under the greeting, what it is and how it works, in its own voice.
+    expect(document.querySelector(".dm-intro .ac-msg__text")?.textContent).toContain(
+      "Sou seu braço direito: ajo com os seus acessos e só lembro da nossa conversa.",
+    );
     expect(document.querySelector('canvas[data-mood="wave"]')).toBeNull();
   });
 
@@ -289,7 +319,9 @@ describe("the right hand elsewhere", () => {
     await go(withRightHand(seedState()), `agents/${LODI_ID}`);
     expect(screen().getByRole("heading", { name: "Lodi" })).toBeTruthy();
     const body = document.querySelector(".page") as HTMLElement;
-    expect(body.textContent).toContain("Na barra lateral ele aparece sempre como “seu braço direito”.");
+    expect(body.textContent).toContain(
+      "O nome e o @ dele não mudam, para todo mundo chamar ele do mesmo jeito no app e nos chats conectados.",
+    );
     expect(body.textContent).toContain("O Lodi não pode ser arquivado nem apagado.");
     expect(within(body).getByRole("link", { name: "Ver o que o Lodi fez" }).getAttribute("href")).toBe(
       `/org/${ORG_ID}/settings/audit?agent=${LODI_ID}`,
@@ -356,24 +388,9 @@ describe("the right hand elsewhere", () => {
     expect([...foot.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Cancelar", "Salvar"]);
   });
 
-  test("renaming it there saves the name and its @", async () => {
-    const { state } = await go(withRightHand(seedState()), `agents/${LODI_ID}`);
-    const name = screen().getByRole("textbox", { name: "Nome e visual" });
-    await act(async () => fireEvent.change(name, { target: { value: "Bento" } }));
-    await act(async () => fireEvent.blur(name));
-    await settle(4);
-    expect(state.calls.find((c) => c.method === "agents.update")?.args.slice(1)).toEqual([
-      LODI_ID,
-      { name: "Bento", handle: "bento" },
-    ]);
-  });
-
-  test("nobody has a Lodi section in the settings", async () => {
-    const state = withRightHand(seedState());
-    const org = state.me?.organizations[0];
-    if (org) org.role = "member";
-    await go(state, "settings/account");
-    const settingsNav = screen().getByRole("navigation", { name: "Seções das configurações" });
-    expect(within(settingsNav).queryByRole("link", { name: "Lodi" })).toBeNull();
+  test("its name and @ read there with no field to change them", async () => {
+    await go(withRightHand(seedState()), `agents/${LODI_ID}`);
+    expect(screen().queryByRole("textbox", { name: "Nome e visual" })).toBeNull();
+    expect(document.querySelector(".rh-set__fixed")?.textContent).toBe("Lodi@lodi");
   });
 });

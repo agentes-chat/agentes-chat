@@ -34,6 +34,7 @@ import {
 } from "../artifacts";
 import { TtlCache } from "../cache";
 import { ValidationError } from "../errors";
+import { plural } from "../format";
 import { lineLocale } from "../requester";
 import { providerFailureOf, replyThreadOf } from "../runs";
 import type { JsonSchema } from "../tools/json-schema";
@@ -181,7 +182,6 @@ type Json = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 const isJson = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** Text from the file on one line, safe inside a result (a title, a sheet's name). */
 const named = (text: string, max = 120) => neutralizeUntrusted(text.replace(/\s+/g, " ").trim()).slice(0, max);
 
@@ -2737,6 +2737,8 @@ const PROVIDER_CAUSES: Record<ImageProviderSaid["cause"], string> = {
   down: "It failed this time. Say so; try once more only if it matters.",
   timeout: "It took too long this time. Say so; try once more only if it matters.",
   unreachable: "It couldn't be reached this time. Say so; try once more only if it matters.",
+  // A call that lists no tools: never this cause, worded for the type alone.
+  too_many_tools: "It refused the request. Say so, with its words.",
   ours: "The server's own key was refused: nothing anyone here can fix. Say so.",
   said: "Say so, with its words. The same request again would fail the same way: change what they point at, or say why it can't be made.",
 };

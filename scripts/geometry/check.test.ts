@@ -7,16 +7,14 @@ import {
   compare,
   coverage,
   cssSheets,
-  DESKTOP_ONLY,
   edgesOf,
   keyOf,
   lasting,
-  PHONE_ONLY,
   parseShard,
   SELF_TESTED,
   sliceOf,
 } from "./check";
-import { LIMIT, SCROLL_TWINS, scoreOf, scrollFaults, TWINS } from "./shifts";
+import { LIMIT, SCROLL_TWINS, SETTLE_TWINS, SIZES, scoreOf, scrollFaults, sizesAsked, TWINS } from "./shifts";
 
 describe("geometry check", () => {
   test("CI's slices of the screens: each as large as the others, together every screen once", () => {
@@ -99,13 +97,33 @@ describe("geometry check", () => {
     }
   });
 
-  test("a screen that adds no new pair isn't laid out again, whatever order they came in", () => {
+  test("a screen that adds no new pair isn't laid out again, whatever order they came in", async () => {
     const html: Record<string, string> = {
       a: '<div class="a"><span class="c"></span></div>',
       b: '<div class="a"><span class="c"></span></div><div class="a"></div>',
       c: '<div class="a"><em></em></div>',
     };
-    expect(coverage(["c", "b", "a"], (name) => html[name] as string)).toEqual(["a", "c"]);
+    expect(await coverage(["c", "b", "a"], (name) => html[name] as string)).toEqual(["a", "c"]);
+  });
+
+  test("the screens picked are few, still show every pair, and don't change with the order they came in", async () => {
+    const html: Record<string, string> = {
+      a: "<p></p>",
+      b: "<i></i>",
+      c: "<p></p><i></i><b></b>",
+      d: "<b></b><u></u>",
+      e: "<u></u><b></b>",
+    };
+    const pick = (names: string[]) => coverage(names, (name) => html[name] as string);
+    expect(await pick(["a", "b", "c", "d", "e"])).toEqual(["c", "d"]);
+    expect(await pick(["e", "d", "c", "b", "a"])).toEqual(["c", "d"]);
+  });
+
+  test("--size: one size alone, every size without it, and no other word", () => {
+    expect(sizesAsked(["--size", "phone"]).map((s) => s.name)).toEqual(["phone"]);
+    expect(sizesAsked(["--transfer"])).toEqual([...SIZES]);
+    for (const bad of [["--size"], ["--size", "tablet"], ["--size", "--shots"]])
+      expect(() => sizesAsked(bad)).toThrow();
   });
 
   test("every rule the run checks has an offender and a sound twin in the fixture, the floating panes, cards' sides, icon gaps and square icon buttons too", () => {
@@ -140,13 +158,22 @@ describe("geometry check", () => {
       "toolheight",
       "factwrap",
       "undoinline",
+      "hintalone",
       "countfill",
     ])
       expect(SELF_TESTED).toContain(rule);
     // A calendar item never covers another: what meets sits beside it.
     expect(SELF_TESTED).toContain("calstack");
+    // An ⓘ follows its label's last word, never a line of its own under a label made a block.
+    for (const twin of ["bad-hintalone", "good-hintalone--wrap"]) expect(fixture).toContain(twin);
+    // A count or a dot on an icon stands on its corner, a longer count too; on a plated button it stands on the plate.
+    expect(SELF_TESTED).toContain("iconmark");
+    for (const twin of ["bad-iconmark", "good-iconmark--long", "bad-iconmark--dot", "good-iconmark--plated"])
+      expect(fixture).toContain(twin);
     // The working line's stop is at its end before its time comes, not beside its words.
     expect(SELF_TESTED).toContain("barend");
+    // A size container never shrinks below what it holds (a call bar's buttons one per line).
+    expect(SELF_TESTED).toContain("collapse");
     // A task card's line of facts wraps between facts, never inside one.
     for (const twin of ["bad-factwrap--line", "good-factwrap--line"]) expect(fixture).toContain(twin);
     // A title in a row that wraps a word a line is squeezed; one long address wrapping its full lines is not.
@@ -158,10 +185,29 @@ describe("geometry check", () => {
     expect(rules).toContain('".ac-facts__value, .ac-factline__fact"');
     // A word broken at its syllables in a box that hyphenates (a narrow calendar item's title) is no midword.
     expect(fixture).toContain("good-midword--hyphens");
+    // A name alone broken on two lines is one (an agent's card); an address of one piece wrapping its lines is not, nor
+    // a word longer than any line, nor Japanese, which breaks between any two letters.
+    for (const twin of [
+      "bad-midword--name",
+      "good-midword--name",
+      "good-midword--address",
+      "good-midword--long",
+      "good-midword--script",
+    ])
+      expect(fixture).toContain(twin);
     // The face on a menu's top that changes the photo (`MenuFace`) is no row: neither its height nor its room.
     for (const twin of ["good-menuitem--face", "good-rim--face"]) expect(fixture).toContain(twin);
     // A glyph-led action among faces wraps its line under its name: a described row's height, not an option's.
     expect(fixture).toContain("good-menuitem--glyph");
+    // A select's option with no description, among ones with it, takes their height.
+    for (const twin of ["bad-menuitem--even", "good-menuitem--even"]) expect(fixture).toContain(twin);
+    // So does a search list's option, in a search select's `.ac-tz__list` with its search field over it or without,
+    // or in a plain list, its options straight in the list or in a run of their own.
+    for (const twin of ["good-menuitem--search", "good-menuitem--searchfield"]) expect(fixture).toContain(twin);
+    expect(fixture).toContain("good-menuitem--tz");
+    for (const twin of ["bad-menuitem--ungrouped", "good-menuitem--ungrouped"]) expect(fixture).toContain(twin);
+    // A search select's footer stands outside its list: a bare row there keeps a line's height beside a described one.
+    expect(fixture).toContain("good-menuitem--foot");
     // A chip field grown to a second line of tokens is still the stack's height on its first.
     expect(fixture).toContain("good-fieldwidth--grown");
     for (const rule of SELF_TESTED) {
@@ -183,10 +229,13 @@ describe("geometry check", () => {
     ]);
     expect(scoreOf({ entries: [], jumps: [] }).total).toBe(0);
     const fixture = readFileSync(join(import.meta.dir, "shifts-fixture.html"), "utf8");
-    for (const twin of TWINS) {
-      expect(fixture).toContain(twin);
-      expect(TWINS).toContain(twin.startsWith("bad-") ? twin.replace("bad-", "good-") : twin.replace("good-", "bad-"));
-    }
+    for (const twins of [TWINS, SETTLE_TWINS])
+      for (const twin of twins) {
+        expect(fixture).toContain(twin);
+        expect(twins).toContain(
+          twin.startsWith("bad-") ? twin.replace("bad-", "good-") : twin.replace("good-", "bad-"),
+        );
+      }
   });
 
   test("scrolling: rows moving by themselves and older pages asked too late fail anywhere, rows drawn late only with no anchoring", () => {
@@ -222,29 +271,6 @@ describe("geometry check", () => {
     }
   });
 
-  test("the self-test runs every rule at every checked width, but a desktop-only rule at the phone's and a phone-only one at a desktop's", () => {
-    const check = readFileSync(join(import.meta.dir, "check.ts"), "utf8");
-    expect(check).toMatch(/async function selfTest[\s\S]*for \(const width of WIDTHS\)/);
-    expect(check).toContain(
-      "const here = (r: string) => (width >= 640 ? !PHONE_ONLY.includes(r) : !DESKTOP_ONLY.includes(r));",
-    );
-    expect(DESKTOP_ONLY).toEqual(["floating", "toolorder"]);
-    expect(PHONE_ONLY).toEqual(["loneprimary", "noticeact"]);
-    for (const rule of [...DESKTOP_ONLY, ...PHONE_ONLY]) expect(SELF_TESTED).toContain(rule);
-    // The rules themselves say nothing at a desktop's width, so a screen never fails them there.
-    const rules = readFileSync(join(import.meta.dir, "rules.js"), "utf8");
-    for (const rule of PHONE_ONLY)
-      expect(rules).toMatch(new RegExp(`${rule}\\(out\\) \\{\\s*if \\(innerWidth >= 640\\) return;`));
-  });
-
-  test("the self-test opens a card, a popover, a dialog and a list over each other: each must be the topmost", () => {
-    const check = readFileSync(join(import.meta.dir, "check.ts"), "utf8");
-    const rules = readFileSync(join(import.meta.dir, "rules.js"), "utf8");
-    expect(check).toMatch(/async function selfTest[\s\S]*for \(const width of WIDTHS\)[\s\S]*geometry\.layers\(\)/);
-    expect(rules).toContain('["a dialog from the popover", dialog]');
-    expect(rules).toContain("document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)");
-  });
-
   test("a captured toolbar stacks where the app's does: rules.js measures one row as Toolbar.tsx's fitsOneRow", () => {
     const rules = readFileSync(join(import.meta.dir, "rules.js"), "utf8");
     const toolbar = readFileSync(join(import.meta.dir, "../../packages/ui/src/components/Toolbar.tsx"), "utf8");
@@ -268,7 +294,7 @@ describe("geometry check", () => {
       expect(rules).toContain(part);
       expect(toolbar).toContain(part);
     }
-    expect(rules).toMatch(/detect\(\) \{\s*stackToolbars\(\);/);
+    expect(rules).toMatch(/detect\(.*\) \{\s*stackToolbars\(\);/);
     expect(rules).toMatch(/styles\(\) \{\s*stackToolbars\(\);/);
   });
 

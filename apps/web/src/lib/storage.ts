@@ -90,6 +90,10 @@ export const STORAGE_KEYS = {
   sidebarCollapsed: "agentes.sidebar.collapsed",
   /** Prefix (`.<user id>.<org id>`): the sidebar categories that person closed in that workspace (JSON array of ids). */
   sidebarSections: "agentes.sidebar.sections",
+  /** Prefix (`.<user id>.<org id>`): which Home sections this person folded in this browser. */
+  homeFolded: "agentes.home.folded",
+  /** The widgets each person views in color in this browser (ADR 0324 §3). */
+  colorfulWidgets: "agentes.widgets.colorful",
   /** Prefix (`.<user id>.<org id>`): "1" or "0", the person opened or closed a channel's members column there. */
   membersColumn: "agentes.members.column",
   /** Prefix (`.<user id>.<org id>`): "1" or "0", the person opened or closed the sidebar of a DM with an agent there. */
@@ -112,6 +116,10 @@ export const STORAGE_KEYS = {
   codeTabs: "agentes.code.tabs",
   /** Prefix (`.<user id>.<org id>`): the width (px) of a conversation's right column, a DM's or a channel's (`PanelGrip`). */
   sideColumnWidth: "agentes.sideColumn.width",
+  /** Prefix (`.<user id>.<org id>`): the width (px) of the column beside a call's tiles, its chat or its people. */
+  callSideWidth: "agentes.call.sideWidth",
+  /** Prefix (`.<user id>.<org id>`): the height (px) of a call's captions (`PanelGrip`). */
+  callCaptionsHeight: "agentes.call.captionsHeight",
   /** Prefix (`.<user id>.<org id>`): the right column's sections that person folded there (JSON array of ids). */
   sideColumnFolded: "agentes.sideColumn.folded",
   /** The server release whose notice this browser already showed (`ServerUpdateNotice`). */
@@ -120,6 +128,8 @@ export const STORAGE_KEYS = {
   outagesDismissed: "agentes.outages.dismissed",
   /** The workspace computer's notice the person closed (`setupNoticeKey`), until its state changes. */
   setupNoticeHidden: "agentes.setup.hidden",
+  /** The call's small window: where it was left and its size (JSON `MiniBox`, calls/CallOverlays.tsx). */
+  callMini: "agentes.call.mini",
   /** The desktop app's right click: "ours" (default) or "system" (lib/context-menu.ts). */
   menuLook: "agentes.desktop.menu",
   /** Prefix (`.<message id>`, in `sessionStore`): the Connect dialog already opened by itself for that message. */
@@ -132,8 +142,6 @@ export const STORAGE_KEYS = {
   paidMomentShown: "agentes.billing.momentShown",
   /** Prefix (`.<orgId>`, in `sessionStore`): what this tab last came back from buying there (`PaidReturn`, JSON). */
   paidPlan: "agentes.billing.bought",
-  /** Prefix (`.<orgId>`, in `sessionStore`): the agents the onboarding imported there, with their models (JSON). */
-  onboardingImports: "agentes.onboarding.imports",
   /**
    * In `sessionStore`: the install an agent's card opened in this tab (`CardInstall`, JSON), so the agent survives
    * connecting GitHub on its site, and a link that only names an agent turns nothing on (`cardInstallAgent`).
@@ -145,6 +153,8 @@ export const STORAGE_KEYS = {
   newAgentDraft: "agentes.newAgent.draft",
   /** In `sessionStore`: the last page this tab showed outside a flow, where the flow's exits go (lib/return-to.ts). */
   flowReturn: "agentes.flow.return",
+  /** In `sessionStore`: the browser this tab was opened to connect (lib/browser-extension.ts), kept through a reload. */
+  browserInvite: "agentes.browserInvite",
   /** In `sessionStore`: my messages waiting for the connection (the shared `outbox`), kept through a reload. */
   outbox: "agentes.outbox",
   /** In `sessionStore`: this tab is loading again as another of the browser's accounts (lib/accounts.ts, ADR 0183). */
@@ -155,6 +165,10 @@ export const STORAGE_KEYS = {
   appIcon: "agentes.appIcon",
   /** The app's sounds on this device: "tactile" (default), "sky", "pixel" or "off" (lib/sounds.ts). */
   sounds: "agentes.sounds",
+  /** How loud they play on this device: "quiet", "normal" (default) or "loud". */
+  soundVolume: "agentes.sounds.volume",
+  /** The kinds of sound turned off on this device, comma-separated ("ringing,mic"). */
+  soundsOff: "agentes.sounds.off",
   /** In `sessionStore`, this tab's id; in `storage`, the tab the person used last (it plays sounds while hidden). */
   soundTab: "agentes.sounds.tab",
   /** The speed voice messages play at in this browser: "1" (default), "1.5" or "2" (lib/voice-speed.ts). */
@@ -184,6 +198,11 @@ export const STORAGE_KEYS = {
    * `@agenteschat/client/lib/composer-drafts`), forgotten on sign-out.
    */
   composerDrafts: "agentes.drafts",
+  /**
+   * Prefix (`.<user id>.<org id>`): the wait the bigger computer's offer last showed on and until when "Not now" hides
+   * it (JSON, `lib/bigger-computer.ts`).
+   */
+  biggerSeen: "agentes.bigger.seen",
 } as const;
 
 /** Who has seen the microphone's first-press dialog where voice doesn't become text yet (`useVoiceSetup`), by user id. */

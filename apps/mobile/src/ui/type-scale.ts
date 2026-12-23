@@ -77,6 +77,31 @@ export interface TypeMetrics {
 /** The most a dense piece of chrome (tab labels, chips, badges, timestamps) grows with the text size setting. */
 export const CHROME_MAX_SCALE = 1.3;
 
+/** Three labels plus their counts compete for a compact phone's width as the type grows.
+ * Move all counts to the second line together, even if only one of the labels is long. */
+export const stackSegmentCounts = (fontScale: number, items: readonly { count?: number | undefined }[]) =>
+  fontScale >= 1.15 && items.length >= 3 && items.some((item) => item.count !== undefined);
+
+/** At the largest text sizes, put icons and switches on their own line when the whole phone
+ * is less than eleven body characters wide. A landscape or tablet layout can still fit both. */
+export const fullWidthRowText = (width: number, fontScale: number) => fontScale > 1.8 && width < 11 * 17 * fontScale;
+
+/** A count or "100%" fits by the chevron. A longer value like "14% used" needs the label's width at large sizes. */
+export const inlineFigure = (fullWidth: boolean, value: string | undefined) => !fullWidth || (value?.length ?? 0) <= 4;
+
+/** At accessibility sizes share the width vertically. Zero lines means no limit in React Native. */
+export function listTextLayout(os: OS, fontScale: number, labelLines = 1, subLines = 1, hasSwitch = false) {
+  const expanded = fontScale > CHROME_MAX_SCALE;
+  const lines = (n: number) => (expanded && n > 0 ? Math.max(3, n) : n);
+  return {
+    stacked: os === "android" || expanded,
+    // A switch's label must tell the whole effect of changing the setting, even beside a hint.
+    labelLines: expanded && hasSwitch ? 0 : lines(labelLines),
+    subLines: lines(subLines),
+    summaryLines: lines(2),
+  };
+}
+
 const m = (fontSize: number, lineHeight: number, fontWeight: Weight = weights.regular): TypeMetrics => ({
   fontSize,
   lineHeight,
@@ -351,6 +376,19 @@ export const readingMiddle = (fontSize: number, lineHeight: number) => lineHeigh
  * `readingMiddle` the words read higher than it.
  */
 export const capsMiddle = (lineHeight: number) => lineHeight / 2;
+
+/** How far over the baseline the capitals' middle stands, of the font's size (SF Pro and Roboto: 0.70–0.71 caps). */
+export const CAPS_MIDDLE = 0.355;
+
+/**
+ * A chip in a line of words (`InlineChip`), at the system's text size `k` in a column `columnWidth` wide: the room it
+ * takes in the line (the capitals' height, so its middle is theirs and it never reaches over the font's ascent), the
+ * height of the plate it draws over that room (the line's), and its widest (half the column's, so it fits a line of
+ * any message: a chip wider than what's left of a line moved to the next on Android, but was drawn where it was).
+ */
+export function inlineChipBox(line: { fontSize: number; lineHeight: number }, k: number, columnWidth: number) {
+  return { room: 2 * CAPS_MIDDLE * line.fontSize * k, height: line.lineHeight * k, maxWidth: columnWidth / 2 };
+}
 
 /** The box that sets a lead `size` tall (an icon, a maker's mark) on a line's reading middle, never above its top. */
 export function leadBox(line: { height: number; middle: number }, size: number) {

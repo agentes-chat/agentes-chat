@@ -9,14 +9,14 @@ import {
   updateCalendarEvent,
 } from "../calendar";
 import { deleteDashboard, removeWidget } from "../dashboards/service";
-import { ConflictError, NotFoundError, ValidationError } from "../errors";
+import { ConflictError, NotFoundError } from "../errors";
 import { deleteIssue } from "../issue-deletion";
 import { findVisible } from "../issues";
 import { setSkillAutoUpdate } from "../skill-updates";
 import { deleteSkill, restoreSkill, setSkillLocked } from "../skills";
 import { deleteWikiPages, moveWikiPage, renameWikiPage, restoreWikiPages } from "../wiki";
-import type { ActionDeps, WorkspaceAction } from "../workspace-actions";
-import { fromTo, idRef, obj, oneNamed, pickOf, same, serviceOf, str, words } from "./shared";
+import type { ActionDeps, ActionDone, WorkspaceAction } from "../workspace-actions";
+import { AlreadySoError, fromTo, idRef, obj, oneNamed, pickOf, same, serviceOf, str, words } from "./shared";
 
 const { artifacts, calendarEvents, dashboardWidgets, dashboards, issues, skills, wikiPages } = schema;
 
@@ -136,8 +136,26 @@ const fileRow = async (deps: Pick<ActionDeps, "db">, orgId: string, id: string) 
   )[0] ?? null;
 const driveDeps = (deps: ActionDeps) => ({ ...serviceOf(deps, "artifacts"), db: deps.db, pubsub: deps.pubsub });
 
+export const DRIVE_FILE_ACTION = "drive_file";
+
+/**
+ * A Drive file's change as its receipt keeps it, `before` being what Undo puts back. The agents' own Drive tools record
+ * theirs alike (`catalogReceipt`), so every receipt of a file reads the same and is undone here. A share is the copy
+ * `share_artifact` brought into a conversation: Undo puts it in the trash, as for a restore.
+ */
+export function driveFileDone(
+  file: { id: string; title: string },
+  op: "rename" | "delete" | "restore" | "share",
+  title = "",
+): ActionDone {
+  const target = { type: "workspace" as const, id: file.id, title: file.title };
+  const said = words({ title: file.title, variant: op });
+  if (op === "rename") return { target, words: said, before: { title: file.title }, after: { title } };
+  return { target, words: said, before: { deleted: op !== "delete" }, after: { deleted: op === "delete" } };
+}
+
 const driveFileAction: WorkspaceAction = {
-  id: "drive_file",
+  id: DRIVE_FILE_ACTION,
   does: "A Drive file: rename it, delete it (it can be restored for 30 days) or restore it.",
   input: {
     type: "object",
@@ -178,15 +196,13 @@ const driveFileAction: WorkspaceAction = {
     const file = await fileRow(deps, orgId, id);
     if (!file) throw new NotFoundError("The file is gone", "action.target_gone");
     const op = str(input.op);
-    const target = { type: "workspace" as const, id, title: file.title };
-    const said = words({ title: file.title, variant: op });
     if (op === "rename") {
       await renameArtifact(driveDeps(deps), { type: "person", userId: actorId }, orgId, id, str(input.title));
-      return { target, words: said, before: { title: file.title }, after: { title: str(input.title) } };
+      return driveFileDone(file, op, str(input.title));
     }
     if (op === "delete") await deleteArtifact(driveDeps(deps), actorId, orgId, id);
     else await restoreArtifact(driveDeps(deps), actorId, orgId, id);
-    return { target, words: said, before: { deleted: op === "restore" }, after: { deleted: op === "delete" } };
+    return driveFileDone(file, op === "delete" ? "delete" : "restore");
   },
   async revert(deps, actorId, a, direction, changedSince) {
     const [from, to] = fromTo(a, direction);
@@ -259,7 +275,7 @@ const skillAdminAction: WorkspaceAction = {
     const op = SKILL_OPS.find((o) => o === input.op) ?? "lock";
     const [s] = await deps.db.select().from(skills).where(eq(skills.id, id));
     if (!s) throw new NotFoundError("The skill is gone", "action.target_gone");
-    if (skillState(s, op)) throw new ValidationError(`${s.name} already is like that`);
+    if (skillState(s, op)) throw new AlreadySoError(`${s.name} already is like that`);
     await skillOp(deps, actorId, orgId, id, op);
     return { target: { type: "skill", id, title: s.name }, words: { name: s.name, variant: op }, after: { op } };
   },
@@ -456,7 +472,7 @@ const calendarEventAction: WorkspaceAction = {
     await updateCalendarEvent(calendarDeps(deps), actorId, orgId, event.id, patch as CalendarEventPatch);
     const now = await eventRow(deps, orgId, event.id);
     const after = now ? pickOf(eventSnapshot(now), patch) : patch;
-    if (same(before, after)) throw new ValidationError(`${event.title} already is like that`);
+    if (same(before, after)) throw new AlreadySoError(`${event.title} already is like that`);
     return { target, words: words({ title: event.title, variant: op }), before, after };
   },
   async revert(deps, actorId, a, direction, changedSince) {

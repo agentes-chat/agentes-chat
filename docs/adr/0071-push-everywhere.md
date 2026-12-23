@@ -44,6 +44,14 @@ Phone push changes (sending straight to Firebase and Apple, a push relay for sel
 ADR 0162: the web's dialog of examples is gone. Our ask is a card under the first answer from an agent the person
 wrote to, then once more under the first request waiting on them, never on arrival and never on a billing hold.
 
+## Amendment (2026-12-20): an answer in a thread waits for that thread (§7)
+
+Reading a channel or DM (`markChannelRead`) resolves only the agent's answers outside its threads (`source.threadId`
+null), as `readConversationNotifications` already reads only what was said there outside threads. An answer in a
+thread stays in the inbox until that thread is opened (`markThreadRead`): the conversation's view doesn't show a
+thread's replies, and the web marks the conversation read again on each reply in one of its threads, which closed the
+answer before anyone saw it.
+
 ## Amendment (2026-12-07): what rings on an iPhone, and how pushes group
 
 Every push to an iPhone played the default sound and lit the screen, a routine's failure the same as a question
@@ -96,3 +104,39 @@ know who it was from.
 6. **Through the relay.** `from` travels with both platforms' messages; the relay checks it (`pushFromOf`) and drops
    it, never the push, when it doesn't check out or the message would no longer fit in 4 KB. A relay from before
    this drops it, and its pushes keep the app's icon.
+
+## Amendment (2026-12-15) for in-app notifications
+
+In §9 the notification now starts as one line over a soft gradient at the top of the screen. The sender,
+message and actions sit directly on that surface. The overlay follows the workspace theme and picks up a
+little of the sender's colour for an agent.
+
+Opening a notification used to move its edges. A pointer near the edge could leave the notification as
+it opened and close it again. The preview and the expanded view now have the same width. Hovering over
+the preview, activating it with the keyboard or tapping it reveals the message and actions below it.
+The separate “View” action goes straight to the conversation. A long message with a destination can show
+a short preview. Questions and their choices remain readable in full, scrolling when necessary.
+
+On the web a lasting reminder and notifications over a tabbed header leave the header controls available.
+On the phone the preview clears the camera, stays on one side of a fold and makes room for the keyboard
+when expanded. Only a waiting reminder can shrink beside the camera.
+
+## Amendment (2026-12-21): quiet while in a call
+
+Someone in a live call (`call_participants.state` `in`) isn't interrupted by what isn't about that call: its
+`notification.upserted` carries `alert: false` (no island, no desktop banner) and it queues no push. It still lands in
+Activity and the counts. What is about the call's own channel, and what waits on them (an approval or a question),
+reaches them as before (`notify`, `liveCallChannels`).
+
+## Amendment (2026-12-22): quiet about an AI account while its page is open
+
+§9's "nothing for the conversation on screen" takes in AI and usage. While that page is in front (on the phone an
+account's own page and the steps that sign one in again too), an account that was signed out, that its provider holds or
+that is at its limit shows no notice on the island, and one that was there leaves as the page opens: the account says it
+in its own row, with its way out, and the notice covered the page's tabs. A sign-in that ends in days still shows, since
+the row doesn't say it. The inbox keeps every one of them (`isOnScreen`, `island.opened`; web `holdOnScreen` in
+`UsageTabs`, phone `useAiAccountsOnScreen`).
+
+An account signed in again takes its notice away at once. `settleAccount` looks at the workspace on every change of an
+account's state (`queueTeamWatch`), where it only did when a sign-in ended and the notice waited for the sweep's next
+look, up to ten minutes.

@@ -26,6 +26,7 @@ import {
   composioUserId,
   connectCustomServer,
   connectorListing,
+  createAgent,
   createConnectorToolSource,
   createFileArtifact,
   createToolGateway,
@@ -37,12 +38,14 @@ import {
   meterComposio,
   missingConnectors,
   openEnded,
+  pendingConnectors,
   postPersonMessage,
   reconcileComposioConnectors,
   revokeConnection,
   saveCustomTools,
   syncCustomTools,
   type ToolContext,
+  type UnlistedWhy,
   ValidationError,
   withComposio,
 } from "../src";
@@ -115,7 +118,7 @@ async function world(options: { cap?: number } = {}) {
   /** Connects Drive as `actor` signed in to `email` at Composio, as the callback finishes it. */
   const connect = async (
     email: string,
-    options: { actor?: string; connectionId?: string; personal?: boolean } = {},
+    options: { actor?: string; connectionId?: string; personal?: boolean; initialAgentIds?: string[] } = {},
   ) => {
     const actor = options.actor ?? f.owner.id;
     const started = await connectCustomServer(deps, actor, f.org.id, {
@@ -123,6 +126,7 @@ async function world(options: { cap?: number } = {}) {
       returnTo: "/org/x/settings/connectors",
       connectionId: options.connectionId,
       personal: options.personal,
+      initialAgentIds: options.initialAgentIds,
     });
     if (started.status !== "oauth") throw new Error(`expected oauth, got ${started.status}`);
     const state = new URL(started.authorizeUrl).searchParams.get("state") ?? "";
@@ -328,11 +332,14 @@ describe("the entries", () => {
       serverUrl: composioToolkitUrl("metaads"),
     });
     expect(entry(withKey, "linear")).toMatchObject({ serverUrl: "https://mcp.linear.app/mcp" });
-    // Still Em breve: Composio has no toolkit for Mercado Pago, and would connect Vercel only with a pasted key.
+    // Still Em breve: Composio has no toolkit for Mercado Pago, and would connect Vercel only with a pasted key; their
+    // sign-in through the desktop app (ADR 0299) waits for a real one to prove it. Canva's goes through Composio.
     for (const id of ["mercadopago", "vercel"]) {
       expect(entry(withKey, id)).toMatchObject({ available: false, soon: true });
       expect(entry(withKey, id)?.via).toBeUndefined();
     }
+    expect(entry(withKey, "canva")).toMatchObject({ available: true, via: "composio" });
+    expect(entry(without, "canva")).toMatchObject({ available: false, soon: true });
     // Each service once, and every entry has its mark.
     expect(new Set(withKey.map((e) => e.id)).size).toBe(withKey.length);
     expect(withKey.filter((e) => !e.iconUrl).map((e) => e.id)).toEqual([]);
@@ -535,6 +542,24 @@ describe("tools through Composio", () => {
     expect(asked.approval.approveAlways).toEqual({ tool: "create_folder", actions: [] });
   });
 
+  test("a package sign-in through Composio keeps the selected agents across the callback", async () => {
+    const w = await world();
+    const editor = await createAgent(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      { name: "Editor", handle: "editor", instructions: "Review the brief.", role: "Editor", ownerUserId: f.owner.id },
+      { model: f.agent.model },
+    );
+    const { connection } = await w.connect("studio@example.com", { personal: true, initialAgentIds: [editor.id] });
+    const scopes = await f.db
+      .select()
+      .from(schema.agentScopes)
+      .where(eq(schema.agentScopes.connectionId, connection.id));
+    expect(scopes.map((s) => s.agentId)).toEqual([editor.id]);
+    expect(JSON.stringify(w.fake.state.links)).not.toContain(editor.id);
+  });
+
   test("a personal sign-in is made and used under its person's own account id there, never the workspace's", async () => {
     const w = await world();
     const walter = await addMember(f.db, f.org.id, "member", "walter");
@@ -701,7 +726,7 @@ describe("tools through Composio", () => {
     );
     expect(asked).toEqual([["https://files.example/big", ARTIFACT_LIMITS.fileBytes]]);
     expect(JSON.parse(kept)).toEqual({
-      file: { file: "backup.zip", error: "The file is over 50 MB, too large to keep." },
+      file: { file: "backup.zip", error: "The file is over 256 MB, too large to keep." },
     });
   });
 
@@ -764,6 +789,29 @@ describe("tools through Composio", () => {
       JSON.stringify({ type: "account.expired", connectedAccountId: code }),
     );
     expect(await row()).toMatchObject({ status: "needs_reconnect", lastError: "composio_expired" });
+  });
+
+  test("a granted account whose sign-in stopped working is named so in the prompt, never as not enabled", async () => {
+    const w = await world();
+    const { connection } = await w.connect("ana@acme.com");
+    const source = createConnectorToolSource({ ...w.deps, artifacts: f.artifactDeps });
+    const ctx = await runOf(f);
+    const ready = await source.tools(ctx);
+    expect(ready.length).toBeGreaterThan(0);
+    await f.db
+      .update(schema.connectorConnections)
+      .set({ status: "needs_reconnect" })
+      .where(eq(schema.connectorConnections.id, connection.id));
+    const unlisted = new Map<string, UnlistedWhy>();
+    const listed = await source.tools({ ...ctx, unlistedConnection: (id, why) => unlisted.set(id, why) });
+    expect(listed).toEqual([]);
+    expect(unlisted.get(connection.id)).toBe("sign_in");
+    const [drive] = await pendingConnectors(f.db, f.org.id, new Set(), { agentId: ctx.agentId, unlisted });
+    expect(drive?.reason).toContain("enabled for you, but its sign-in stopped working");
+    // Taken off the agent, it says so instead.
+    await f.db.delete(schema.agentScopes).where(eq(schema.agentScopes.connectionId, connection.id));
+    const [off] = await pendingConnectors(f.db, f.org.id, new Set(), { agentId: ctx.agentId, unlisted });
+    expect(off?.reason).toContain("the tools were not enabled for you");
   });
 
   test("calls count per workspace and month before they are made: at the cap nothing reaches Composio, admins hear it once", async () => {

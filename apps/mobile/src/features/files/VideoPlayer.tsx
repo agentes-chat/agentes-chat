@@ -1,7 +1,6 @@
 import { BoundedMap } from "@agenteschat/ui/bounded-map";
 import { useEventListener } from "expo";
 import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { useIsFocused } from "expo-router";
 import {
   createVideoPlayer,
@@ -10,13 +9,21 @@ import {
   type VideoThumbnail,
   VideoView,
 } from "expo-video";
-import { type MutableRefObject, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type MutableRefObject,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   AccessibilityInfo,
   ActivityIndicator,
   PixelRatio,
-  Pressable,
+  Platform,
   Text as RNText,
   StyleSheet,
   View,
@@ -25,17 +32,19 @@ import Animated, { Easing, useSharedValue, withTiming } from "react-native-reani
 import { reportError } from "@/lib/error-reports";
 import { useScreenReaderOn } from "@/lib/screen-reader";
 import { INACTIVE_GRACE_MS, useAppActive } from "@/lib/useAppActive";
-import { CHROME_MAX_SCALE, Glass, Icon, PressScale, RADIUS, TOUCH } from "@/ui";
+import { CHROME_MAX_SCALE, Glass, Icon, PressScale, TOUCH } from "@/ui";
 import { useMessageCardCorners } from "../chat/look";
 import { playableNow, type TileLink } from "../lightbox/link";
-import { lightboxKey, openMedia } from "../lightbox/open";
+import { lightboxKey, openMedia, useMediaFrom } from "../lightbox/open";
 import { useLightboxTile } from "../lightbox/store";
+import { BUBBLE_RADIUS } from "../shared/bubble-part";
 import { useColors } from "../shared/hooks";
 import { onVoiceStarts, stopPlayback } from "../voice/playback";
 import { type FileRef, stillAt, videoClock, videoHeight } from "./logic";
-import { ControlsFade, VideoBar } from "./VideoBar";
+import { VideoBar } from "./VideoBar";
 import {
   BAR_REST_MS,
+  canSeek,
   controlsRest,
   ENDED_REST_MS,
   firstPhase,
@@ -44,6 +53,8 @@ import {
   resumeAt,
   secondClock,
   TIME_EVERY_S,
+  type TileFull,
+  tileAway,
   type VideoMoment,
   type VideoPhase,
   type VideoVariant,
@@ -80,7 +91,7 @@ const reading = new Map<string, Promise<Still>>();
 const STILL_PIXELS = Math.round(300 * Math.min(PixelRatio.get(), 3));
 /** Playing this long with no first frame announced, the cover goes anyway (and it is reported). */
 const COVER_MAX_MS = 1500;
-/** A video that hasn't said its length by then shows its play key alone; the next time its row comes it's read again. */
+/** Opening a video and decoding its cover each get a bounded turn. A slow open can't use up the cover's time. */
 const STILL_WAIT_MS = 20_000;
 /** Two read at a time: a conversation of videos never opens a decoder per video at once. */
 const STILLS_AT_ONCE = 2;
@@ -129,10 +140,15 @@ function readOnce(source: StillSource): Promise<Still & { kept: boolean }> {
       }
       resolve(still);
     };
-    const timer = setTimeout(() => finish({ frame: null, duration: 0, failed: false, kept: false }), STILL_WAIT_MS);
+    const timeout = (duration: number) =>
+      setTimeout(() => finish({ frame: null, duration, failed: false, kept: false }), STILL_WAIT_MS);
+    let timer = timeout(0);
     const subscriptions = [
       player.addListener("sourceLoad", ({ duration }) => {
+        if (done || loaded) return;
         loaded = true;
+        clearTimeout(timer);
+        timer = timeout(duration);
         // A moment into it (`stillAt`): its first frame is often black.
         player.generateThumbnailsAsync([stillAt(duration)], { maxWidth: STILL_PIXELS }).then(
           ([frame]) => finish({ frame: frame ?? null, duration, failed: false, kept: true }),
@@ -178,12 +194,16 @@ function readStill(key: string, source: StillSource): Promise<Still> {
 /** The cover a message showed for a video (`stills`), for the viewer to open on: null when none was read yet. */
 export const keptStill = (key: string): VideoThumbnail | null => stills.get(key)?.frame ?? null;
 
-/** A video's still by its key (`stills`), read once; undefined while it is read. */
-function useStill(key: string, source: StillSource): Still | undefined {
+/**
+ * A video's still by its key (`stills`), read once; undefined while it is read, and while there is no `source` yet (a
+ * Drive card's link, read once the card is in sight): a still kept in this run shows without one.
+ */
+export function useStill(key: string, source: StillSource | null): Still | undefined {
   const [still, setStill] = useState(() => stills.get(key));
   // The link the still is read from: one per key (a message's video reads its link once), never a reason to read again.
   const from = useRef(source);
   from.current = source;
+  const ready = source !== null;
   useEffect(() => {
     const kept = stills.get(key);
     if (kept) {
@@ -191,14 +211,16 @@ function useStill(key: string, source: StillSource): Still | undefined {
       return;
     }
     setStill(undefined);
+    const at = from.current;
+    if (!ready || !at) return;
     let live = true;
-    void readStill(key, from.current).then((s) => {
+    void readStill(key, at).then((s) => {
       if (live) setStill(s);
     });
     return () => {
       live = false;
     };
-  }, [key]);
+  }, [key, ready]);
   return still;
 }
 
@@ -230,10 +252,7 @@ const GLIDE = { duration: TIME_EVERY_S * 1000, easing: Easing.linear };
 /** After a seek, reports from before it (still on their way) are let pass for this long, unless they are near it. */
 const SEEK_WAIT_MS = 1000;
 const SEEK_NEAR_S = 1;
-/** The shade behind a tile's controls, top to bottom: under the corner button, clear, then under the bar. */
-const TILE_SHADE = ["rgba(0,0,0,0.3)", "rgba(0,0,0,0)", "rgba(0,0,0,0)", "rgba(0,0,0,0.55)"] as const;
-const TILE_SHADE_STOPS = [0, 0.3, 0.5, 1] as const;
-/** A tile's controls and its corner button, in from its edges. */
+/** A tile's corner button, in from its edges. */
 const TILE_INSET = 8;
 /** The corner button's glass plate, across (44 to the finger). */
 const CORNER = 32;
@@ -257,6 +276,7 @@ export interface VideoPlayerProps {
   height?: number;
   /** What its corner opens in the lightbox, among the message's pictures and videos. */
   opens?: { file: FileRef; siblings: readonly FileRef[] } | undefined;
+  onLongPress?: (() => void) | undefined;
   /** It can't play on this device (a format it lacks): the caller shows the file's card instead. */
   onFailed?: () => void;
 }
@@ -268,8 +288,8 @@ const moments = new BoundedMap<string, VideoMoment>(24);
  * A video in a message, played in place as the web's tile is. At rest, its first frame in a picture's shape with a
  * play key and its length in a small badge (no name over it, as a picture has none), and in its corner the way to the
  * viewer (`Lightbox`), its cover growing out of the tile there. A tap plays it here: only then is a player mounted
- * (`LiveVideo`), from the link the tile holds while it has life ahead (else from a new one, read first), with our
- * controls over it, resting out of sight while it plays (a tap brings them back, the next one pauses). Its player goes
+ * (`LiveVideo`), from the link the tile holds while it has life ahead (else from a new one, read first), with the
+ * system's own controls (a tap shows them: play, timeline, time, sound, full screen). Its player goes
  * when another video or a voice message starts (`takeSeat`), its row leaves the list, its screen loses focus, the app
  * goes to the back, or its end is left a while: its still comes back, the moment kept. The corner hands that moment to
  * the viewer, which gives its own back as it closes, paused.
@@ -283,9 +303,11 @@ export function VideoPlayer({
   width = 300,
   height,
   opens,
+  onLongPress,
   onFailed,
 }: VideoPlayerProps) {
   const { t } = useTranslation();
+  const mediaFrom = useMediaFrom();
   const h = height ?? videoHeight(width);
   const c = useColors();
   // In a message, the corners every card there has, as the picture's beside it (its loading frame had them).
@@ -363,14 +385,14 @@ export function VideoPlayer({
     if (!opens) return;
     handing.current = live ? (moments.get(stillKey) ?? null) : null;
     setLive(false);
-    openMedia(opens.file, opens.siblings);
+    openMedia(opens.file, opens.siblings, mediaFrom);
   };
   // The tile the lightbox opens from (`Lightbox`): its cover grows out of it, the player plays from its link and goes
   // on from its moment, and the viewer's moment comes back to it.
   const tileRef = useLightboxTile(opens ? lightboxKey(opens.file) : null, {
     image: frame,
     aspect: frame && frame.width > 0 && frame.height > 0 ? frame.width / frame.height : h > 0 ? width / h : null,
-    radius: RADIUS.xl,
+    radius: BUBBLE_RADIUS,
     contain: true,
     video: { ...source, readAt: linkReadAt },
     handOff: () => {
@@ -389,6 +411,7 @@ export function VideoPlayer({
       to={0.9}
       haptic={false}
       onPress={open}
+      onLongPress={onLongPress}
       accessibilityRole="button"
       accessibilityLabel={`${openWord}: ${name}`}
       hitSlop={(TOUCH - CORNER) / 2}
@@ -403,6 +426,7 @@ export function VideoPlayer({
     // At rest the whole tile plays it (its corner, inside, opens it); playing, its own controls take the touches.
     <PressScale
       onPress={live ? undefined : start}
+      onLongPress={onLongPress}
       disabled={live}
       accessible={!live}
       accessibilityRole="button"
@@ -430,27 +454,11 @@ export function VideoPlayer({
             onMoment={keep}
             onRelease={release}
             barWidth={width - TILE_INSET * 2}
-            layout={(surface, controls, shown) => (
+            // Playing, the system's own controls take the tile (its full screen too): only Android's sound key is ours.
+            layout={(surface, controls) => (
               <>
                 {surface}
-                {/* Its bar and its corner come and go together, on a shade that keeps them readable over any video:
-                    dark under the bar, lighter under the corner, clear through the middle. */}
-                <ControlsFade visible={shown} style={StyleSheet.absoluteFill}>
-                  <LinearGradient
-                    pointerEvents="none"
-                    colors={TILE_SHADE}
-                    locations={TILE_SHADE_STOPS}
-                    style={StyleSheet.absoluteFill}
-                  />
-                </ControlsFade>
-                <ControlsFade visible={shown} style={styles.tileBar}>
-                  {controls}
-                </ControlsFade>
-                {corner ? (
-                  <ControlsFade visible={shown} style={styles.corner}>
-                    {corner}
-                  </ControlsFade>
-                ) : null}
+                {controls ? <View style={styles.corner}>{controls}</View> : null}
               </>
             )}
           />
@@ -517,6 +525,8 @@ interface LiveVideoProps {
   tapRef?: MutableRefObject<(() => void) | null> | undefined;
   /** A tile's: its player goes (another video or a voice message started, its end was left, its screen or the app). */
   onRelease?: (() => void) | undefined;
+  /** A tile's: the system's full screen opened or closed. */
+  onFullscreen?: ((full: boolean) => void) | undefined;
   /** The controls' width before they are laid out. */
   barWidth: number;
   /**
@@ -527,11 +537,12 @@ interface LiveVideoProps {
 }
 
 /**
- * A live player with our controls, the web player's (`VideoPlayer` in `@agenteschat/ui`): idle, playing, paused or
- * ended, a tap on the picture as a touch does there (`videoTap`), the controls resting out of sight while it plays and
- * staying while it doesn't (`controlsRest`), the clock and the timeline from the player's reports (`timeUpdate`, every
- * `TIME_EVERY_S`), never the system's controls, full screen or Now Playing entry. Every call to the player is guarded:
- * it may have been released with its place. With a screen reader on, the controls stay and the phase is said.
+ * A live player. The viewer's has our controls, the web player's (`VideoPlayer` in `@agenteschat/ui`): idle, playing,
+ * paused or ended, a tap on the picture as a touch does there (`videoTap`), the controls resting out of sight while it
+ * plays and staying while it doesn't (`controlsRest`), the clock and the timeline from the player's reports
+ * (`timeUpdate`, every `TIME_EVERY_S`). A tile's has the system's own controls and full screen: in a message's small
+ * box ours left no room for sound or full screen. Neither has a Now Playing entry. Every call to the player is
+ * guarded: it may have been released with its place. With a screen reader on, the controls stay and the phase is said.
  */
 function LiveVideo({
   source,
@@ -550,6 +561,7 @@ function LiveVideo({
   onHold,
   tapRef,
   onRelease,
+  onFullscreen,
   barWidth,
   layout,
 }: LiveVideoProps) {
@@ -582,8 +594,8 @@ function LiveVideo({
   // Playing once (its sound running): the cover goes a moment later at the latest.
   const [played, setPlayed] = useState(false);
   const [holding, setHolding] = useState(false);
-  // Out of sight until a tap asks for them: a video starts with the picture alone.
-  const [ownShown, setOwnShown] = useState(false);
+  // Show the controls on entry. Only a playing video can put them to rest automatically.
+  const [ownShown, setOwnShown] = useState(true);
   const showing = shown ?? ownShown;
   const showingNow = useRef(showing);
   showingNow.current = showing;
@@ -617,10 +629,17 @@ function LiveVideo({
   const track = (seconds: number, glide: boolean) => {
     const s = Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
     at.current = s;
+    // Hand off the latest moment even with no controls in sight. Leave the UI thread and clock subscribers idle.
+    if (!showingNow.current) return;
     clock.set(s);
     const to = fractionOf(s, length.current);
     progress.value = glide ? withTiming(to, GLIDE) : to;
   };
+  useLayoutEffect(() => {
+    if (!showing) return;
+    clock.set(at.current);
+    progress.value = fractionOf(at.current, length.current);
+  }, [showing, clock, progress]);
   const tell = (now: VideoPhase) =>
     momentTo.current?.({ time: resumeAt(at.current, length.current, now === "ended"), playing: now === "playing" });
 
@@ -643,7 +662,7 @@ function LiveVideo({
   }, [player, onPlayer]);
 
   useEventListener(player, "sourceLoad", ({ duration: d }) => {
-    length.current = Number.isFinite(d) && d > 0 ? d : 0;
+    length.current = canSeek(d) ? d : 0;
     setDuration(length.current);
     loaded.current = true;
     const to = pending.current;
@@ -694,12 +713,10 @@ function LiveVideo({
     if (status === "error") onFailed();
   });
   // It starts once the listeners above are on: a play from the player's setup reported before they were, and the
-  // video played while its phase stayed new (its controls never resting, a tap never pausing it). Starting on its own,
-  // the picture shows alone (the viewer's bars too); a tap brings the controls.
+  // video played while its phase stayed new and the controls never rested.
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, for the player it made
   useEffect(() => {
     if (!first.play) return;
-    if (!reader) setShowing(false);
     try {
       player.play();
     } catch {
@@ -717,10 +734,11 @@ function LiveVideo({
     const timer = setTimeout(() => setShowing(false), BAR_REST_MS);
     return () => clearTimeout(timer);
   }, [rests, showing, setShowing, touches, restTick]);
-  // Read aloud, they stay wherever they are. Otherwise only a tap brings them (paused or ended, they stay once there).
+  // An interruption or the end may arrive with the bars hidden. Show how to resume or replay, then let a tap
+  // clear the picture again. Screen readers keep the controls throughout.
   useEffect(() => {
-    if (reader) setShowing(true);
-  }, [reader, setShowing]);
+    if (reader || phase === "paused" || phase === "ended") setShowing(true);
+  }, [phase, reader, setShowing]);
   // Gone (another page, the viewer closing), the viewer's bars come back, and its pages move again.
   useEffect(
     () => () => {
@@ -798,11 +816,8 @@ function LiveVideo({
     if (!now) wake();
   };
   const onPicture = () => {
-    const what = videoTap(phaseNow.current, showingNow.current);
-    if (what === "show") wake();
-    else if (what === "pause") pause();
-    else if (what === "replay") replay();
-    else play();
+    if (videoTap(showingNow.current, reader) === "show") wake();
+    else setShowing(false);
   };
   // The viewer's page taps through one function that stays: a player that follows on the page takes it over.
   const pictureNow = useRef(onPicture);
@@ -825,12 +840,14 @@ function LiveVideo({
     seekTo.current(jumpTo);
   }, [jumpTo]);
 
-  // A tile left at its end lets its player go: its still and its play key come back.
+  // A tile left at its end lets its player go: its still and its play key come back. Never under the system's full
+  // screen: its player would go from under it, leaving a black screen with dead controls until it is closed.
+  const [full, setFull] = useState(false);
   useEffect(() => {
-    if (!tile || phase !== "ended") return;
+    if (!tile || phase !== "ended" || full) return;
     const timer = setTimeout(() => releaseTo.current?.(), ENDED_REST_MS);
     return () => clearTimeout(timer);
-  }, [tile, phase]);
+  }, [tile, phase, full]);
   // The cover never stays over a video that plays: it goes on the first frame, or a moment after playing starts (a
   // first frame the player never announced). A video that plays with no frame by then is reported.
   useEffect(() => {
@@ -868,17 +885,23 @@ function LiveVideo({
     <>
       <VideoView
         player={player}
-        nativeControls={false}
+        nativeControls={tile}
         contentFit="contain"
-        fullscreenOptions={{ enable: false }}
+        fullscreenOptions={{ enable: tile }}
         allowsPictureInPicture={false}
         surfaceType={SURFACE}
         accessibilityLabel={name}
         style={StyleSheet.absoluteFill}
         onFirstFrameRender={() => setDrawn(true)}
+        onFullscreenEnter={() => {
+          setFull(true);
+          onFullscreen?.(true);
+        }}
+        onFullscreenExit={() => {
+          setFull(false);
+          onFullscreen?.(false);
+        }}
       />
-      {/* A tile's picture takes its own taps; the viewer's page takes them for it (`tapRef`), with its pull. */}
-      {tile ? <Pressable accessible={false} onPress={onPicture} style={StyleSheet.absoluteFill} /> : null}
       {drawn ? (
         buffering && phase === "playing" ? (
           <View style={styles.center} pointerEvents="none">
@@ -902,7 +925,24 @@ function LiveVideo({
       )}
     </>
   );
-  const controls = (
+  // iOS's own controls have a sound key; Android's have none, so a tile there gets ours in its corner.
+  const controls = tile ? (
+    Platform.OS === "android" ? (
+      <PressScale
+        to={0.9}
+        haptic={false}
+        onPress={flipSound}
+        accessibilityRole="button"
+        accessibilityLabel={muted ? t("mobile.files.video.unmute") : t("mobile.files.video.mute")}
+        hitSlop={(TOUCH - CORNER) / 2}
+        style={styles.cornerKey}
+      >
+        <Glass liquid interactive={false} intensity={70} style={[styles.cornerPlate, { borderColor: c.line2 }]}>
+          <Icon name={muted ? "mute" : "sound"} size={16} color={c.ink} filled />
+        </Glass>
+      </PressScale>
+    ) : null
+  ) : (
     <VideoBar
       variant={variant}
       width={barWidth}
@@ -926,11 +966,16 @@ function LiveVideo({
 function TileLive({ onRelease, ...props }: LiveVideoProps & { onRelease: () => void }) {
   const focused = useIsFocused();
   const active = useAppActive(INACTIVE_GRACE_MS);
-  const away = !focused || !active;
+  const [full, setFull] = useState<TileFull>("no");
+  useEffect(() => {
+    if (full === "leaving" && active) setFull("no");
+  }, [full, active]);
+  const away = tileAway(full, focused, active);
   useEffect(() => {
     if (away) onRelease();
   }, [away, onRelease]);
-  return <LiveVideo {...props} onRelease={onRelease} />;
+  const [onFullscreen] = useState(() => (now: boolean) => setFull(now ? "in" : "leaving"));
+  return <LiveVideo {...props} onRelease={onRelease} onFullscreen={onFullscreen} />;
 }
 
 /**
@@ -952,6 +997,37 @@ export function VideoFirstFrame({ uri }: { uri: string }) {
   return still?.frame ? (
     <Image source={still.frame} contentFit="cover" transition={0} accessible={false} style={StyleSheet.absoluteFill} />
   ) : null;
+}
+
+/**
+ * A video where its picture goes (the Drive's card): its still (`useStill`, read once per version, `stillKey`, and
+ * shared with the message's tile and the viewer, which opens on it), covering, with its length on the pill a message's
+ * video has. Nothing until there is a frame (no `source` yet, still read, or a video this phone can't open): what is
+ * under it shows.
+ */
+export function VideoStill({ source, stillKey }: { source: StillSource | null; stillKey: string }) {
+  const still = useStill(stillKey, source);
+  if (!still?.frame) return null;
+  const length = still.duration > 0 ? videoClock(still.duration) : "";
+  return (
+    <>
+      <Image
+        source={still.frame}
+        contentFit="cover"
+        transition={160}
+        accessible={false}
+        style={StyleSheet.absoluteFill}
+      />
+      {length ? (
+        <View style={styles.length} pointerEvents="none">
+          <Icon name="play" size={9} color="#fff" />
+          <RNText maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.lengthText}>
+            {length}
+          </RNText>
+        </View>
+      ) : null}
+    </>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -994,8 +1070,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.6)",
   },
   lengthText: { color: "#fff", fontSize: 12, fontWeight: "600", fontVariant: ["tabular-nums"] },
-  // A playing tile's bar along its bottom, and its way to the viewer in its top corner (at rest too).
-  tileBar: { position: "absolute", left: TILE_INSET, right: TILE_INSET, bottom: TILE_INSET },
+  // At rest, its way to the viewer; playing on Android, its sound key.
   corner: { position: "absolute", top: TILE_INSET, right: TILE_INSET },
   cornerKey: { width: CORNER, height: CORNER, borderRadius: CORNER / 2 },
   cornerPlate: {

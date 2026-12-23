@@ -19,6 +19,7 @@ import { agentAccountHome, agentAccountsDir, grantOf, lentAccounts } from "./acc
 import { dropAgySignIns } from "./agy-home";
 import { BrainManager, readyRoom, turnContext } from "./brain";
 import { CodexAppServers } from "./brain-codex-app";
+import { idleCliCandidate, reclaimIdleCli } from "./brain-route";
 import { BrowserManager, type BrowserManagerOptions, launchChrome } from "./browser";
 import type { BrowserPorts } from "./browser-ports";
 import { type Dial, RunnerConnection, type SocketHandlers } from "./connection";
@@ -33,10 +34,11 @@ import { type HandlerContext, handleRequest } from "./handlers";
 import { currentProcess, isCompiled, selfCommand } from "./launch";
 import { readLines } from "./lines";
 import { McpBridge, type McpTaskInfo, mcpSocketPath } from "./mcp";
+import { type ParkedCli, parkedClis } from "./parked-clis";
 import { agentWorkspace } from "./paths";
-import type { FetchLike } from "./push";
+import { type FetchLike, PUSH_STEP_HEADER } from "./push";
 import { ENTER_MS, type ScopeKind, type Spawn, spawnGated } from "./scope-gate";
-import { type ActivatedSecret, agentSecrets, dropStoredSiteSecrets, handleSecret, secretValue } from "./secrets";
+import { type ActivatedSecret, agentSecrets, handleSecret, secretValue } from "./secrets";
 import { AGENTS_CGROUP, agentCgroup, systemdBooted } from "./service";
 import { systemStartPage } from "./start-page";
 import {
@@ -82,7 +84,7 @@ export interface WorkerOptions {
   /** Tests: how `agent-browser` and Chrome start, and Chrome's debugging endpoint. */
   browser?: Pick<
     BrowserManagerOptions,
-    "command" | "chrome" | "startChrome" | "isOurChrome" | "fetch" | "windowDrawMs"
+    "command" | "chrome" | "startChrome" | "isOurChrome" | "fetch" | "connectDevtools" | "windowDrawMs"
   >;
 }
 
@@ -125,6 +127,7 @@ function parseWorkerState(f: Record<string, unknown>): WorkerState | null {
         paused,
         limits,
         desktopViewers: viewers,
+        ...(f.desktopInCall === true ? { desktopInCall: true } : {}),
         ...(f.browserKept === true ? { browserKept: true } : {}),
         privateNetwork: f.privateNetwork === true,
         egressProxy,
@@ -466,6 +469,11 @@ export class WorkerLink {
     this.write(JSON.stringify({ type: "grok.auth", account, auth } satisfies WorkerLinkFrame));
   }
 
+  /** Its CLIs that only wait for their next turn (`ParkedClis`), all of them. */
+  parked(clis: ParkedCli[]) {
+    this.write(JSON.stringify({ type: "brain.parked", clis } satisfies WorkerLinkFrame));
+  }
+
   /** What its agent's Chrome sent and received since the last time (protocol 23); nothing when it moved nothing. */
   traffic({ up, down }: { up: number; down: number }) {
     if (up > 0 || down > 0) this.write(JSON.stringify({ type: "browser.traffic", up, down } satisfies WorkerLinkFrame));
@@ -508,6 +516,7 @@ export class WorkerLink {
           contentType: headers.get("content-type") ?? "",
           name: headers.get("x-agentes-file-name") ?? "",
           sha256: headers.get("x-agentes-sha256") ?? "",
+          ...(headers.has(PUSH_STEP_HEADER) ? { step: headers.get(PUSH_STEP_HEADER) ?? "" } : {}),
         } satisfies WorkerLinkFrame),
       );
     });
@@ -553,8 +562,6 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
   const workspaceReal = prepareWorkspace(o.dir);
   const self = o.self ?? { command: selfCommand(currentProcess()), compiled: isCompiled(currentProcess()) };
   const secretsDir = path.join(home, "secrets");
-  // Site passwords live in memory now (ADR 0144): one an older runner kept on disk goes.
-  void dropStoredSiteSecrets(secretsDir);
   const socketPath = mcpSocketPath(home);
   const mcpCommand = { socketPath, command: self.command };
   let state = NOTHING_ALLOWED;
@@ -624,7 +631,7 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
     accounts,
     ...(o.claudeCommand ? { claudeCommand: o.claudeCommand } : {}),
     ...brainLimits(),
-    ...(cli ? { spawn: cli } : {}),
+    ...(cli ? { spawn: cli, onParked: (pids) => link.parked(parkedClis(pids)) } : {}),
     readyRoom,
     log,
   });
@@ -661,6 +668,7 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
     ]);
     const where = { folder, grants, runnerHome: home, ...(secrets ? { redact: secrets.redact } : {}) };
     delegatedRuns.set(bridge.process, delegatedTask({ ...bridge, token }, delegated, where));
+    mcp.prefetch(bridge.process);
     link.bridgeReady(bridge.process);
   };
   // In order: a turn's frame must not land after the next turn's, which would leave its tools with no run.
@@ -734,6 +742,7 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
       ensure: ensureDesktop("browser"),
       session: () => desktop,
       status: () => ({ running: desktop !== null, streams: state.desktopViewers ?? 0 }),
+      inCall: () => state.desktopInCall === true,
     },
     onChange: () => queueMicrotask(lease),
     kept: () => state.browserKept === true,
@@ -758,8 +767,8 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
       const since = browser.reclaimCandidate();
       return { closed: false, ...(since !== null ? { browserIdle: since } : {}) };
     }
-    if (!peek) return { closed: await brains.reclaimIdle(spare) };
-    const idle = brains.idleCandidate(spare);
+    if (!peek) return { closed: await reclaimIdleCli(brains, codexApp, spare) };
+    const idle = idleCliCandidate(brains, codexApp, spare);
     return { closed: false, ...(idle ? { idle } : {}), ...(spare && brains.warm(spare) ? { warm: true } : {}) };
   };
   link.onBrowserRoom = (agentId, view) => {
@@ -864,7 +873,9 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
     // Desktop use needs both switches: its helpers stop with either.
     const use = (s: WorkerState) => s.access.tools.desktop === true && s.access.tools.commands;
     if (use(state) && !use(next)) desktopUse.stopAll();
+    const tabs = state.desktopInCall !== next.desktopInCall;
     state = next;
+    if (tabs) browser.hideTabs(o.agentId);
     setEgressProxy(next.egressProxy ?? null);
     tasks.setLimits({
       maxConcurrent: next.limits.maxConcurrentTasks,

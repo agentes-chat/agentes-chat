@@ -9,7 +9,7 @@ const meta = {
   parameters: {
     covers: {
       route: "/org/$orgId/agents/$agentId/",
-      files: ["pages/agent/AgentTools.tsx", "pages/agent/Repos.tsx", "pages/agent/SaveBar.tsx", "chat/AccountRef.tsx"],
+      files: ["pages/agent/Repos.tsx", "pages/agent/SaveBar.tsx", "chat/AccountRef.tsx"],
     },
   },
 } satisfies Meta;
@@ -38,17 +38,6 @@ const click = async (name: string | RegExp) => {
 };
 const dialog = (name: string | RegExp) => body().findByRole("dialog", { name }, { timeout: 5000 });
 
-/** "Can use" on the overview, then "See": what of it asks for approval, by connector. */
-export const WhatAsksForApproval: StoryObj = screen(page(), {
-  prepare: withGitHub,
-  play: async () => {
-    await click(/^Can use/);
-    await dialog("Can use");
-    await click("See what asks for approval");
-    await dialog("What Ada can use");
-  },
-});
-
 const repo = (fullName: string, priv = true) => {
   const [owner = "", name = ""] = fullName.split("/");
   return { fullName, owner, name, private: priv, updatedAt: "2026-10-10T12:00:00.000Z" };
@@ -74,7 +63,7 @@ const withRepos = (state: FakeState) => {
   return state;
 };
 
-/** Under GitHub in Tools and access: one block for each list, its own "Change". The merge list loads on its own. */
+/** Under GitHub in Apps: one block for each list, its own "Change". The merge list loads on its own. */
 const repoBlock = async (n: 0 | 1) => {
   const [label] = await body().findAllByText(
     n ? "Can merge without asking" : "Which repositories",
@@ -192,6 +181,17 @@ const switched: Run = {
     cause: "limit",
   },
 };
+
+/** A run that left its computer's own sign-in at its limit: that sign-in reads as the computer's account. */
+export const AccountSwitchFromOwnSignIn: StoryObj = screen(page("?tab=activity"), {
+  state: (s) => {
+    s.runs.push({
+      ...switched,
+      accountSwitch: { ...switched.accountSwitch, from: { id: "own", name: "MacBook" } },
+    } as Run);
+    return s;
+  },
+});
 
 /** A run that went on with another account at a limit: the account's pill, pressed, says whose it is and its use. */
 export const AccountCard: StoryObj = screen(page("?tab=activity"), {

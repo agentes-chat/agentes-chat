@@ -25,27 +25,28 @@ import {
   installSkillSource,
   inviteDone,
   mayApplyCard,
-  mayContinueStretch,
   memberRowDone,
   memberRowNeeds,
   memberRowsBlocked,
   memberRowText,
   type OpenPageCard,
   openPageWords,
+  packageFan,
   proposalLines,
   proposalStatus,
   type RuleChoiceCard,
   rolesAfter,
   ruleChoiceDecision,
   ruleChoicePicked,
+  settingKey,
   skillUpdateState,
-  stretchCardOf,
-  stretchCardText,
   suggestedAiText,
 } from "../src/lib/action-cards";
 import { actionTextValues } from "../src/lib/actions";
 import { appPagePath } from "../src/lib/app-pages";
 import { hasWordsFor } from "../src/lib/errors";
+import { serverBody } from "../src/lib/message-body";
+import { routineWhen, skillText } from "../src/lib/package-choices";
 
 const HOUR = 3_600_000;
 const NOW = Date.parse("2026-10-30T12:00:00Z");
@@ -201,44 +202,64 @@ test("what a proposed agent gets, a line each: who gives what the viewer can't, 
   );
 });
 
-test("a stretch's pause card (ADR 0089): read safely, said with the agents' names, Continuar for the right people", () => {
-  const raw = {
-    kind: "stretch_paused",
-    stretchId: "s1",
-    state: "paused",
-    reason: "runs",
-    limit: 50,
-    forUserId: "u-ana",
-    agentIds: ["ada", "theo"],
-    held: [{ agentId: "ada", messageId: "m9", trigger: "mention" }],
-    continuedByUserId: null,
-    continuedAt: null,
+test("a proposed agent's settings show on its card: who talks to it as the creator sets it, approvals for an admin", () => {
+  const audience = {
+    field: "audience" as const,
+    to: { mode: "people", userIds: ["u-ana", "u-rui"], roleIds: [] },
+    label: { to: "Ana, Rui" },
   };
-  const card = stretchCardOf({ actionCard: raw });
-  expect(card).toMatchObject({ kind: "stretch_paused", state: "paused", reason: "runs", limit: 50 });
-  expect(actionCardOf({ actionCard: raw })?.kind).toBe("stretch_paused");
-  expect(stretchCardOf({ actionCard: { kind: "stretch_paused" } })).toBeNull();
-  if (!card) throw new Error("no card");
-  const t = ((key: string, values?: Record<string, unknown>) =>
-    key === "format.list"
-      ? new Intl.ListFormat("pt-BR").format(values?.names as string[])
-      : `${key}:${JSON.stringify(values)}`) as unknown as TFunction;
-  expect(stretchCardText(t, card, ["Ada", "Theo"])).toBe(
-    'chat.body.stretch_paused_runs:{"agents":"Ada e Theo","count":2}',
+  const draft = { ...card().params.draft, settings: [audience], approvals: "always" as const };
+  const at = (lines: ReturnType<typeof proposalLines>) => lines.map((l) => [l.key, l.given, l.needs]);
+  const open = card({ params: { draft, why: "x" }, expiresAt: new Date(Date.now() + HOUR).toISOString() });
+  expect(at(proposalLines(open, { userId: "u-bia", admin: false })).slice(-2)).toEqual([
+    ["setting:audience:", null, null],
+    ["approvals:approvals", null, { who: "admin" }],
+  ]);
+  // Created by a member: who talks to it came with it, how much it asks waits for an admin.
+  const made = card({
+    params: { draft, why: "x" },
+    state: "created",
+    agentId: "a-ada",
+    applied: { channelIds: [], connectionIds: [], mailAccountIds: [], settings: [settingKey(audience)] },
+  });
+  expect(at(proposalLines(made, { userId: "u-bia", admin: false })).slice(-2)).toEqual([
+    ["setting:audience:", true, null],
+    ["approvals:approvals", false, { who: "admin" }],
+  ]);
+  // An AI account is given by the person it was proposed for (their own plan), not by any admin.
+  const plan = { field: "ai_account" as const, to: { brain: "claude_code", accountId: "m-1" } };
+  const mine = card({
+    forUserId: "u-ana",
+    params: { draft: { ...draft, settings: [plan] }, why: "x" },
+    state: "created",
+    agentId: "a-ada",
+    applied: { channelIds: [], connectionIds: [], mailAccountIds: [], settings: [] },
+  });
+  expect(at(proposalLines(mine, { userId: "u-bia", admin: true })).slice(-2)[0]).toEqual([
+    "setting:ai_account:",
+    false,
+    { who: "person", userId: "u-ana" },
+  ]);
+});
+
+test("an older pause card (ADR 0089) is no card: its message reads as a plain past line, with no button", () => {
+  const meta = {
+    bodyCode: "stretch_paused_runs",
+    bodyParams: { agents: "Ada, Theo", count: 2 },
+    actionCard: {
+      kind: "stretch_paused",
+      stretchId: "s1",
+      state: "paused",
+      reason: "runs",
+      limit: 50,
+      agentIds: ["ada"],
+    },
+  };
+  expect(actionCardOf(meta)).toBeNull();
+  const t = ((key: string) => key) as unknown as TFunction;
+  expect(serverBody(t, "Ada and Theo paused to check with you before going on.", meta)).toBe(
+    "chat.body.stretch_paused_runs",
   );
-  const spend = { ...card, reason: "spend" as const, limit: 20, agentIds: ["ada"] };
-  expect(stretchCardText(t, spend, ["Ada"])).toBe(
-    'chat.body.stretch_paused_spend:{"agents":"Ada","count":1,"percent":20}',
-  );
-  expect(stretchCardText(t, spend, ["Ada"], "US$ 10")).toBe(
-    'chat.body.stretch_paused_spend:{"agents":"Ada","count":1,"percent":20,"context":"cost","amount":"US$ 10"}',
-  );
-  const owner = (id: string) => (id === "theo" ? "u-bia" : null);
-  expect(mayContinueStretch(card, "u-ana", owner, false)).toBe(true);
-  expect(mayContinueStretch(card, "u-bia", owner, false)).toBe(true);
-  expect(mayContinueStretch(card, "u-caio", owner, false)).toBe(false);
-  expect(mayContinueStretch(card, "u-caio", owner, true)).toBe(true);
-  expect(mayContinueStretch(card, null, owner, false)).toBe(false);
 });
 
 test("connect-an-app and invite cards: read from the message, a plain http address dropped, done from live data", () => {
@@ -807,44 +828,81 @@ describe("an Open card's words (`offer_open_page`)", () => {
   const why = "Compartilhe o token do GitHub com a Ada para ela abrir pull requests.";
 
   test("it leads with the step the person takes there, and its button names where it goes", () => {
-    expect(openPageWords(pt, open("vault", why), offer, { by: "Lodi", screen: "Cofre" })).toEqual({
+    expect(openPageWords(pt, open("vault", why), offer, { screen: "Cofre" })).toEqual({
       lead: why,
       button: "Abrir “Cofre”",
     });
-    expect(openPageWords(en, open("vault", "Share the token."), offer, { by: "Lodi", screen: "Vault" }).button).toBe(
+    expect(openPageWords(en, open("vault", "Share the token."), offer, { screen: "Vault" }).button).toBe(
       "Open “Vault”",
     );
     // A name that is itself a verb reads as the screen it is, never as a click that deletes.
-    expect(
-      openPageWords(en, open("delete_workspace", why), offer, { by: "Lodi", screen: "Delete workspace" }).button,
-    ).toBe("Open “Delete workspace”");
+    expect(openPageWords(en, open("delete_workspace", why), offer, { screen: "Delete workspace" }).button).toBe(
+      "Open “Delete workspace”",
+    );
     // On the phone, a screen only the website has.
-    expect(
-      openPageWords(pt, open("billing", why), offer, { by: "Lodi", screen: "Plano e cobrança", web: true }).button,
-    ).toBe("Abrir “Plano e cobrança” no site");
+    expect(openPageWords(pt, open("billing", why), offer, { screen: "Plano e cobrança", web: true }).button).toBe(
+      "Abrir “Plano e cobrança” no site",
+    );
     // An agent's page by its name, in its gender; a channel by its own.
     const agent = open("agent", why, { agentId: "a" });
-    expect(openPageWords(pt, agent, offer, { by: "Lodi", screen: "Ada" }).button).toBe("Abrir a página da Ada");
-    expect(openPageWords(pt, agent, offer, { by: "Lodi", screen: "Atlas" }).button).toBe("Abrir a página do Atlas");
-    expect(openPageWords(en, agent, offer, { by: "Lodi", screen: "Ada" }).button).toBe("Open Ada's page");
+    expect(openPageWords(pt, agent, offer, { screen: "Ada" }).button).toBe("Abrir a página da Ada");
+    expect(openPageWords(pt, agent, offer, { screen: "Atlas" }).button).toBe("Abrir a página do Atlas");
+    expect(openPageWords(en, agent, offer, { screen: "Ada" }).button).toBe("Open Ada's page");
     const channel = open("channel", why, { channelId: "c" });
-    expect(openPageWords(en, channel, offer, { by: "Lodi", screen: "support" }).button).toBe("Open #support");
+    expect(openPageWords(en, channel, offer, { screen: "support" }).button).toBe("Open #support");
   });
 
-  test("with no reason it still reads as the agent's offer, never a bare name", () => {
-    expect(openPageWords(pt, open("vault", " "), offer, { by: "Lodi", screen: "Cofre" }).lead).toBe(
-      "Lodi sugere que você abra esta tela.",
-    );
-    expect(openPageWords(en, open("vault", ""), { body: "" }, { by: "Lodi", screen: "Vault" }).lead).toBe(
-      "Lodi suggests you open this screen.",
-    );
+  test("with no reason the button says it alone", () => {
+    expect(openPageWords(pt, open("vault", " "), offer, { screen: "Cofre" }).lead).toBe("");
+    expect(openPageWords(en, open("vault", ""), { body: "" }, { screen: "Vault" }).lead).toBe("");
     // The right hand's note on messages nobody answered: its words lead the card.
     const note = {
       body: "Your messages got no answer today.",
       meta: { bodyCode: "no_reply_mention_only", bodyParams: { agent: "Ada", channel: "support" } },
     };
-    expect(openPageWords(en, open("agent", "", { agentId: "a" }), note, { by: "Lodi", screen: "Ada" }).lead).toContain(
+    expect(openPageWords(en, open("agent", "", { agentId: "a" }), note, { screen: "Ada" }).lead).toContain(
       "Your messages in #support got no answer today.",
     );
+  });
+});
+
+test("a package keeps a pair in place and cycles a larger team's portraits through the foreground", () => {
+  expect(packageFan(0, 0).cards).toEqual([]);
+  expect(packageFan(1, 0).cards).toEqual([{ index: 0, selected: true, angle: 0 }]);
+  expect(packageFan(2, 1).cards.map((c) => c.index)).toEqual([0, 1]);
+  for (const count of [2, 3, 4, 20]) {
+    let current = 0;
+    for (let i = 0; i < count; i++) {
+      const { previous, next, cards } = packageFan(count, current);
+      expect(cards.filter((c) => c.selected).map((c) => c.index)).toEqual([i]);
+      expect(cards.map((c) => c.index)).toEqual(count === 2 ? [0, 1] : [previous, i, next]);
+      expect(packageFan(count, next).previous).toBe(i);
+      current = next;
+    }
+    expect(current).toBe(0);
+  }
+});
+
+describe("an agent package's review", () => {
+  const i18n = i18next.createInstance();
+  void i18n.init({ lng: "en", resources, initAsync: false });
+  const en = i18n.getFixedT("en") as unknown as TFunction;
+  test("each routine says when it runs on its own: its days, its time on the zone's clock, and the zone", () => {
+    expect(routineWhen(en, "en", { time: "09:00", timezone: "UTC", weekdays: ["MO", "FR"] })).toBe(
+      "Mon, Fri\u00a009:00 (UTC)",
+    );
+    expect(routineWhen(en, "en", { time: "18:30", timezone: "America/Sao_Paulo", weekdays: [] })).toBe(
+      "Every day\u00a018:30 (America/Sao_Paulo)",
+    );
+  });
+  test("a skill's whole text is its body, then its files with their sizes", () => {
+    const skill = {
+      name: "pacing",
+      description: "",
+      body: "",
+      files: [{ path: "refs/a.csv", size: 2048, script: false }],
+    };
+    expect(skillText("en", skill, "Keep cuts short.")).toBe("Keep cuts short.\n\nrefs/a.csv · 2 kB");
+    expect(skillText("en", { ...skill, files: [] }, "Keep cuts short.")).toBe("Keep cuts short.");
   });
 });

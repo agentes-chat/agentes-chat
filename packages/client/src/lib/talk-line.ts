@@ -1,16 +1,24 @@
 import { listParts } from "@agenteschat/i18n/format";
 import type { TFunction } from "i18next";
 import type { WorkView } from "../api/types";
-import { type ConsultPair, type ConsultPairItem, handOffOf, pairItemOf } from "./consult-group";
+import {
+  type ConsultPair,
+  type ConsultPairItem,
+  foldsAway,
+  handOffOf,
+  pairItemOf,
+  type TalkMention,
+} from "./consult-group";
+import { approvalWaitsOn } from "./long-work";
 import { plainLines } from "./markdown";
 import { consultationOfNotice } from "./notices";
 
 /**
  * One agent asking another, drawn the same way wherever it shows (a reply's questions, a hand-off under the reply that
- * handed it, another agent's request in a DM, an answer far from its reply, a mention passed on by direct message):
- * "[face] Theo ⇄ [face] Atlas", centred, with no subject, place, time or preview. The arrows carry the state while it
- * isn't done (colour, and a pulse at work); its words are the arrows' tip and label. The web's `AgentTalkLine` and the
- * phone's draw it; a click opens the two agents' conversation.
+ * handed it, another agent's request or channel @mention in a DM, an answer far from its reply, a mention passed on by
+ * direct message): "[face] Theo ⇄ [face] Atlas", centred, with no subject, place, time or preview. The arrows carry the
+ * state while it isn't done (colour, and a pulse at work); its words are the arrows' tip and label. The web's
+ * `AgentTalkLine` and the phone's draw it; a click opens the two agents' conversation (a mention: where it was written).
  */
 
 export type AgentTalkTone = "working" | "waiting" | "failed";
@@ -31,7 +39,7 @@ export function talkStateOfPair(pair: Pick<ConsultPair, "word" | "tone">): Agent
 
 /** A handed work's word, said only until it is done. `meId`: the reader, whose own approval or answer turns it amber. */
 export function talkStateOfWork(
-  w: Pick<WorkView, "status" | "state" | "requestedByUserId" | "question">,
+  w: Pick<WorkView, "status" | "state" | "requestedByUserId" | "question" | "approval">,
   meId: string | null,
 ): AgentTalkState | null {
   if (w.status === "done") return null;
@@ -40,7 +48,7 @@ export function talkStateOfWork(
   if (w.status === "queued" || w.state === "queued") return { key: "chat.consultPair.queued", tone: "working" };
   const mine = Boolean(meId && w.requestedByUserId === meId);
   if (w.state === "waiting_approval")
-    return mine
+    return approvalWaitsOn(w, meId)
       ? { key: "chat.consultPair.waitingYourApproval", tone: "waiting" }
       : { key: "chat.consultPair.waitingApproval", tone: "working" };
   if (w.state === "waiting_input") {
@@ -60,6 +68,8 @@ export interface TalkNotice {
   item: ConsultPairItem & { agentId: string };
   /** Another agent's request in the DM of the agent it went to: nothing about its state until it ends. */
   handed: boolean;
+  /** An @mention in a channel that woke the agent: the line opens it there, and folds with no other. */
+  mention?: TalkMention;
 }
 
 export function talkNoticeOf(meta: Record<string, unknown> | undefined): TalkNotice | null {
@@ -70,6 +80,7 @@ export function talkNoticeOf(meta: Record<string, unknown> | undefined): TalkNot
       askedId: handed.item.consultedAgentId,
       item: { ...handed.item, agentId: handed.askerId },
       handed: true,
+      ...(handed.mention ? { mention: handed.mention } : {}),
     };
   const answered = consultationOfNotice(meta);
   if (answered)
@@ -109,8 +120,15 @@ const unique = (ids: readonly string[]) => [...new Set(ids)];
 
 /**
  * Talk rows next to each other with one agent in common on the same side fold into one line: "Theo and Iris ⇄
- * Atlas", "Theo ⇄ Atlas and Iris". Another talk between the same two is another line. `rows`: the rows as drawn, in order (any other row between two breaks the run).
- * `groups`: by the first row's id, every talk row it stands for (two or more); `folded`: the ids that draw nothing.
+ * Atlas", "Theo ⇄ Atlas and Iris". Another talk between the same two joins it once the earlier one was answered
+ * (`foldsAway`: the line says the newest), and is another line otherwise. `rows`: the rows as drawn, in order (any
+ * other row between two breaks the run). The line is in the newest row's place, so the row already there stays put as
+ * an earlier one folds into it.
+ * An @mention's row joins no fold, but a closed one right before another line between the same two agents (a hand-off,
+ * a later mention) folds away into it: a run that mentioned an agent and then handed it something, or two agents
+ * mentioning each other back and forth in a channel, draw one line.
+ * `groups`: by the last row's id, every talk row it stands for (two or more), oldest first; `folded`: the ids that
+ * draw nothing.
  */
 export function talkFolds(rows: readonly { id: string; meta?: Record<string, unknown> }[]): {
   groups: Map<string, TalkNotice[]>;
@@ -118,24 +136,37 @@ export function talkFolds(rows: readonly { id: string; meta?: Record<string, unk
 } {
   const groups = new Map<string, TalkNotice[]>();
   const folded = new Set<string>();
-  let run: TalkNotice[] | null = null;
+  let run: { ids: string[]; talks: TalkNotice[] } | null = null;
+  const close = () => {
+    if (!run || run.talks.length < 2) return;
+    for (const id of run.ids.slice(0, -1)) folded.add(id);
+    groups.set(run.ids.at(-1) as string, run.talks);
+  };
+  let mentionBefore: { id: string; talk: TalkNotice } | null = null;
   for (const row of rows) {
-    const talk = talkNoticeOf(row.meta);
+    const found = talkNoticeOf(row.meta);
+    const talk = found?.mention ? null : found;
+    // A closed @mention right before another line between the same two (a hand-off, a later mention): that line
+    // stands for both, as an answered talk folds into the newer one.
+    if (found && mentionBefore?.talk.askerId === found.askerId && mentionBefore.talk.askedId === found.askedId)
+      folded.add(mentionBefore.id);
+    mentionBefore = found?.mention && foldsAway(found.item) ? { id: row.id, talk: found } : null;
+    const talks = run?.talks;
     const joins =
       talk !== null &&
-      run !== null &&
-      run[0]?.handed === talk.handed &&
-      !run.some((x) => x.askerId === talk.askerId && x.askedId === talk.askedId) &&
-      (run.every((x) => x.askedId === talk.askedId) || run.every((x) => x.askerId === talk.askerId));
+      talks !== undefined &&
+      talks[0]?.handed === talk.handed &&
+      !talks.some((x) => x.askerId === talk.askerId && x.askedId === talk.askedId && !foldsAway(x.item)) &&
+      (talks.every((x) => x.askedId === talk.askedId) || talks.every((x) => x.askerId === talk.askerId));
     if (talk && run && joins) {
-      run.push(talk);
-      folded.add(row.id);
+      run.talks.push(talk);
+      run.ids.push(row.id);
       continue;
     }
-    run = talk ? [talk] : null;
-    if (run) groups.set(row.id, run);
+    close();
+    run = talk ? { ids: [row.id], talks: [talk] } : null;
   }
-  for (const [id, list] of groups) if (list.length < 2) groups.delete(id);
+  close();
   return { groups, folded };
 }
 
@@ -183,6 +214,8 @@ const CARD_STATE: Record<string, string> = {
   "chat.consultPair.waitingInput": "chat.talkCard.state.waitingInput",
   "chat.consultPair.waitingComputer": "chat.talkCard.state.waitingComputer",
   "chat.consultPair.waitingProvider": "chat.talkCard.state.waitingProvider",
+  "chat.consultPair.waitingPlan": "chat.talkCard.state.waitingPlan",
+  "chat.consultPair.waitingBudget": "chat.talkCard.state.waitingBudget",
   "chat.consultPair.waitingYourApproval": "chat.talkCard.state.waitingYourApproval",
   "chat.consultPair.waitingYourAnswer": "chat.talkCard.state.waitingYourAnswer",
   "chat.consultPair.queued": "chat.talkCard.state.queued",
@@ -193,7 +226,6 @@ const CARD_STATE: Record<string, string> = {
   "chat.consultPair.neverStarted": "chat.talkCard.state.neverStarted",
   "chat.consultPair.noReply": "chat.talkCard.state.noReply",
   "chat.consultPair.someAnswered": "chat.talkCard.state.someAnswered",
-  "chat.consultGroup.progress": "chat.talkCard.state.someAnswered",
 };
 
 /** A pair's word as the card's state, or null for a word the card has none for. */

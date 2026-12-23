@@ -9,7 +9,7 @@ import {
 } from "@agenteschat/client";
 import { coveringLine } from "@agenteschat/client/lib/approval-words";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
-import { endOfDay, toYmd } from "@agenteschat/client/lib/format";
+import { endOfDay, toYmd, usdSign } from "@agenteschat/client/lib/format";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import {
   AffixInput,
@@ -42,7 +42,7 @@ import { useToast } from "@/lib/toast";
 const NOBODY = "none";
 
 /**
- * Configurações › Você › Aprovações (ADR 0139): "Quem aprova por mim" (one person, always or only while my status
+ * Configurações › Avançado › Aprovações (ADR 0139): "Quem aprova por mim" (one person, always or only while my status
  * says out, until a day, risky actions off unless turned on), each change saved at once; then the people I approve
  * for, each with "Não quero cobrir". Alone in a personal workspace there is nobody to approve for you: the card waits
  * until someone joins or while a cover is set (ADR 0159). What the right hand does for the person is on its own page,
@@ -213,7 +213,6 @@ function CheckRow({
   return (
     <SettingRow
       id={id}
-      className="rh-check"
       lead={
         <Checkbox
           id={id}
@@ -244,7 +243,7 @@ export function RightHandApprovalsCard() {
  * day and month caps are code, not fields. What never leaves the person closes the card.
  */
 function RightHandCard({ view, name }: { view: RightHandApprovals; name: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
   const set = useSetRightHandApprovals(org.id);
@@ -312,7 +311,7 @@ function RightHandCard({ view, name }: { view: RightHandApprovals; name: string 
           >
             <AffixInput
               id="rh-budget"
-              prefix="US$"
+              prefix={usdSign(i18n.language)}
               inputMode="decimal"
               value={budget ?? String(Math.round(view.budgetCapNanoUsd / USD))}
               onChange={(e) => setBudget(e.target.value)}

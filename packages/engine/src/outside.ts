@@ -18,19 +18,27 @@ export type OutsideRun = AuthorityRun;
 const CONVERSATION_WINDOW = 30;
 
 /**
+ * A message that carries outside content: all of it (`meta.readOutside`), or someone else's words beside the person's
+ * own (`meta.outsideContext`, the posts a message from a surface replied to or quoted, ADR 0322).
+ */
+export const carriesOutside = (meta: Record<string, unknown>) =>
+  meta.readOutside === true || meta.outsideContext !== undefined;
+const carriesOutsideSql = (meta: unknown) => sql`(${meta}->>'readOutside' = 'true' or ${meta} ? 'outsideContext')`;
+
+/**
  * What a run read before it started, fixed for the run: a routine's reading feeds it, or its conversation relays
- * outside content (a message with `meta.readOutside` that woke it, in its thread, or among the channel's newest
+ * outside content (a message carrying it, `carriesOutside`, that woke it, in its thread, or among the channel's newest
  * top-level messages, which a thread's run reads too).
  */
 async function conversationReadOutside(db: Executor, run: OutsideRun, authority?: RunAuthority): Promise<boolean> {
   if (fedByRoutine(authority ?? (await runAuthority(db, run)))) return true;
   const scope = await conversationScope(db, run);
   if (!scope) return false;
-  if (scope.trigger.meta.readOutside === true) return true;
+  if (carriesOutside(scope.trigger.meta)) return true;
   const [marked] = await db
     .select({ id: messages.id })
     .from(messages)
-    .where(and(scope.where, sql`${messages.meta}->>'readOutside' = 'true'`))
+    .where(and(scope.where, carriesOutsideSql(messages.meta)))
     .limit(1);
   return Boolean(marked);
 }
@@ -114,9 +122,9 @@ export interface OutsideMemo {
 
 /**
  * Whether a run read content from outside the org (ADR 0117): its computer brain fetched the web itself, one of its
- * tool results came from outside (the gateway's `outside` mark), its prompt holds connected servers' own instructions
- * (`Transcript.readServerNotes`), or its conversation already relays outside content
- * (`conversationReadOutside`). What such a run posts carries `meta.readOutside`, so the next agent reads it as
+ * tool results came from outside (the gateway's `outside` mark), or its conversation already relays outside content
+ * (`conversationReadOutside`). A connected server's own instructions in its prompt don't count: like its tools'
+ * descriptions, they come with a connection the team chose, and every run of an agent with one would count. What such a run posts carries `meta.readOutside`, so the next agent reads it as
  * relayed and memory built from it stays low trust. It never stops, asks or refuses anything by itself. Once true it
  * stays true, so it is remembered per run (`caches.readOutsideRuns`); `memo` keeps the conversation's answer for the
  * rest of a run.
@@ -138,19 +146,18 @@ export async function runReadOutside(
   return read;
 }
 
-/** What the run read itself, its conversation aside: its own calls, and servers' instructions in its prompt. */
+/** What the run read itself, its conversation aside: its own calls. */
 async function readOutsideItself(db: Executor, run: OutsideRun): Promise<boolean> {
   const tried = run.transcript?.harnessTried;
   return (
-    run.transcript?.readServerNotes === true ||
     (Array.isArray(tried) && tried.some((l) => typeof l === "string" && HARNESS_OUTSIDE.test(l))) ||
     stepReadOutside(db, run)
   );
 }
 
 /**
- * One of the run's tool results came from outside, or a message with `meta.readOutside` (a forwarded one, say) was
- * steered into it while it worked. One statement for both: every run asks this.
+ * One of the run's tool results came from outside, or a message carrying outside content (`carriesOutside`: a
+ * forwarded one, say) was steered into it while it worked. One statement for both: every run asks this.
  */
 async function stepReadOutside(db: Executor, run: OutsideRun): Promise<boolean> {
   const [step] = await db
@@ -164,7 +171,7 @@ async function stepReadOutside(db: Executor, run: OutsideRun): Promise<boolean> 
           and(
             eq(agentRunSteps.kind, "context"),
             sql`exists (select 1 from messages m
-              where m.org_id = ${run.orgId} and m.meta->>'readOutside' = 'true'
+              where m.org_id = ${run.orgId} and ${carriesOutsideSql(sql.raw("m.meta"))}
                 and m.id in (select jsonb_array_elements_text(${agentRunSteps.data}->'steeredMessageIds')::uuid))`,
           ),
         ),
@@ -194,7 +201,7 @@ async function outsideRun(db: Executor, orgId: string, runId: string) {
       orgId: agentRuns.orgId,
       triggerMessageId: agentRuns.triggerMessageId,
       background: agentRuns.background,
-      transcript: transcriptKeys("steeredBy", "harnessTried", "readServerNotes"),
+      transcript: transcriptKeys("steeredBy", "harnessTried"),
     })
     .from(agentRuns)
     .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
@@ -249,7 +256,8 @@ const SCHEME_HOST = /\b(?:https?|ftp|wss?):\/\/(?:[^\s/@]*@)?(\[[0-9a-f:.]+\]|[^
 const BARE_HOST =
   /(?<![\p{L}\p{N}@._-])((?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+(\p{L}{2,63}))(?![\p{L}\p{N}-]|\.[\p{L}\p{N}])/gu;
 const IPV4 = /(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])/g;
-const EMAIL = /[\p{L}\p{N}._%+-]+@((?:[\p{L}\p{N}-]+\.)+[\p{L}]{2,63})/giu;
+/** Parts bounded as an address's are (64 before the `@`, 63 a label): a long run without one reads in linear time. */
+const EMAIL = /[\p{L}\p{N}._%+-]{1,64}@((?:[\p{L}\p{N}-]{1,63}\.)+[\p{L}]{2,63})/giu;
 const HANDLE = /(?<![\w.@])@([a-z0-9_][\w-]*)/gi;
 /** A phone: a leading + or digit groups ending in four digits; never a date or a bare id. */
 const PHONE = /(?<![\w+])(?:\+\d[\d\s().-]{6,}\d|\(?\d{2,4}\)?[\s.-]?\d{3,5}[\s.-]\d{4})(?![\w])/g;

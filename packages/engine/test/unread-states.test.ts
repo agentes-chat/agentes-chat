@@ -9,6 +9,7 @@ import {
   countUnreadThreads,
   countWaitingThreads,
   createThreadFromRange,
+  dmReads,
   getThread,
   insertMessage,
   listChannels,
@@ -16,6 +17,7 @@ import {
   listMembers,
   markAllThreadsRead,
   markChannelRead,
+  markChannelUnread,
   markThreadRead,
   messageView,
   moveContextIntoThread,
@@ -25,6 +27,7 @@ import {
   postPersonMessage,
   publishMessageCreated,
   setChannelMuted,
+  setThreadFollow,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -128,6 +131,73 @@ describe("channels: mentions and muting", () => {
   });
 });
 
+describe("mark as unread", () => {
+  test("a read channel is unread again from its newest message by someone else, heard on my own topic", async () => {
+    f = await setup();
+    const bia = await withBia();
+    await post(f.owner.id, f.general.id, "first");
+    await post(f.owner.id, f.general.id, "second");
+    await nextMillisecond();
+    await post(bia.id, f.general.id, "mine, never unread for me");
+    await markChannelRead(f.db, bia.id, f.org.id, f.general.id, new Date(), f.pubsub);
+    expect(await general(bia.id)).toMatchObject({ unreadCount: 0 });
+    const events = heard(bia.id);
+    expect(await markChannelUnread(f.db, bia.id, f.org.id, f.general.id, f.pubsub)).toBe(true);
+    expect(await general(bia.id)).toMatchObject({ unreadCount: 1, mentionCount: 0 });
+    const read = events.find((e) => e.type === "channel.read") as { lastReadAt?: string } | undefined;
+    expect(read?.lastReadAt).toBe((await general(bia.id)).lastReadAt?.toISOString());
+    // Reading it again clears it.
+    await markChannelRead(f.db, bia.id, f.org.id, f.general.id);
+    expect(await general(bia.id)).toMatchObject({ unreadCount: 0 });
+  });
+
+  test("a DM with an agent: its last answer is unread again", async () => {
+    f = await setup();
+    const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+    await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: dm.id,
+      author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
+      body: "done",
+    });
+    await nextMillisecond();
+    await markChannelRead(f.db, f.owner.id, f.org.id, dm.id);
+    const unread = async () => (await listDms(f.db, f.owner.id, f.org.id)).find((d) => d.channelId === dm.id)?.unread;
+    expect(await unread()).toBe(0);
+    expect(await markChannelUnread(f.db, f.owner.id, f.org.id, dm.id)).toBe(true);
+    expect(await unread()).toBe(1);
+  });
+
+  test("a DM between people: the other one's Visto stays where I had read, as a read receipt is never taken back", async () => {
+    f = await setup();
+    const bia = await withBia();
+    const dm = await openDm(f.db, f.owner.id, f.org.id, { userId: bia.id });
+    await post(bia.id, dm.id, "did you see the report?");
+    await nextMillisecond();
+    await markChannelRead(f.db, f.owner.id, f.org.id, dm.id);
+    const seen = async () => (await dmReads(f.db, bia.id, f.org.id, dm.id))[0]?.lastReadAt;
+    const before = await seen();
+    expect(await markChannelUnread(f.db, f.owner.id, f.org.id, dm.id)).toBe(true);
+    expect((await listDms(f.db, f.owner.id, f.org.id)).find((d) => d.channelId === dm.id)?.unread).toBe(1);
+    expect(await seen()).toBe(before);
+    // Read again later: it moves on from there.
+    await nextMillisecond();
+    await markChannelRead(f.db, f.owner.id, f.org.id, dm.id);
+    expect(Date.parse((await seen()) ?? "")).toBeGreaterThan(Date.parse(before ?? ""));
+  });
+
+  test("nothing someone else wrote: nothing to mark; only members mark", async () => {
+    f = await setup();
+    const bia = await withBia();
+    await post(bia.id, f.general.id, "only mine here");
+    await markChannelRead(f.db, bia.id, f.org.id, f.general.id);
+    expect(await markChannelUnread(f.db, bia.id, f.org.id, f.general.id)).toBe(false);
+    expect(await general(bia.id)).toMatchObject({ unreadCount: 0 });
+    const out = await addMember(f.db, f.org.id, "member", "caio");
+    await expect(markChannelUnread(f.db, out.id, f.org.id, f.general.id)).rejects.toThrow("Channel not found");
+  });
+});
+
 describe("reads reach my other devices", () => {
   test("reading a channel or a DM is heard on my own topic", async () => {
     f = await setup();
@@ -178,7 +248,8 @@ describe("threads I follow", () => {
     await post(f.owner.id, f.general.id, "second reply", root.id);
     expect((await getThread(f.db, bia.id, f.org.id, root.id)).unread).toBe(2);
     expect(await countUnreadThreads(f.db, bia.id, f.org.id)).toBe(1);
-    expect((await general(bia.id)).unreadCount).toBe(2);
+    // Replies in a thread I follow are for me: the red count, as a mention is.
+    expect(await general(bia.id)).toMatchObject({ unreadCount: 2, mentionCount: 2 });
     // Ana wrote the replies: nothing unread for her.
     expect((await getThread(f.db, f.owner.id, f.org.id, root.id)).unread).toBe(0);
 
@@ -192,6 +263,19 @@ describe("threads I follow", () => {
     await nextMillisecond();
     await post(f.owner.id, f.general.id, "third reply", root.id);
     expect(await countUnreadThreads(f.db, bia.id, f.org.id)).toBe(1);
+  });
+
+  test("a thread I stopped following counts nothing; a reply that names me there still does", async () => {
+    f = await setup();
+    const bia = await withBia();
+    const root = await post(bia.id, f.general.id, "Weekly report");
+    await markChannelRead(f.db, bia.id, f.org.id, f.general.id);
+    await setThreadFollow(deps(), bia.id, f.org.id, root.id, false);
+    await nextMillisecond();
+    await post(f.owner.id, f.general.id, "a reply", root.id);
+    expect(await general(bia.id)).toMatchObject({ unreadCount: 0, mentionCount: 0 });
+    await post(f.owner.id, f.general.id, "@bia one for you", root.id);
+    expect(await general(bia.id)).toMatchObject({ unreadCount: 1, mentionCount: 1 });
   });
 
   test("only a reply that mentions me makes a thread wait on me; reading it there clears it", async () => {

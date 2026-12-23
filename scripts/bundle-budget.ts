@@ -19,15 +19,20 @@ export const BUDGET = {
    * question for the person's location or a choice shows in the chat).
    */
   startJs: 796,
-  /** The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135). */
-  startCss: 119,
+  /**
+   * The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135; 120: the dark
+   * fields' soft rim, its top highlight and short shadow, shared by every field, search, filter and the composer).
+   */
+  startCss: 120,
   /**
    * Any one script of the app, a page's or a library's (not the diagram frame's own files; 230: the legal pages' text in
    * every language, loaded by `/terms` and `/privacy` alone, with the Privacy Policy's product analytics, ADR 0274; 233:
    * and its websites' icons, ADR 0278 §9; 237: and a consumer's right to withdraw, with what the refund page uses;
-   * 247: and the Privacy Policy's WhatsApp lines, what the WhatsApp number receives and keeps, ADR 0187).
+   * 247: and the Privacy Policy's WhatsApp lines, what the WhatsApp number receives and keeps, ADR 0187; 248: and
+   * their contents folded on a phone, each number in a column of its own, and a server's missing page with its way back;
+   * 250: and the Privacy Policy's processors working outside the US, in the regions they operate in).
    */
-  chunk: 247,
+  chunk: 250,
   /**
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
    * an AI account its provider put on hold, a state of its own, and product analytics' note and switch, ADR 0274; 367:
@@ -37,9 +42,20 @@ export const BUDGET = {
    * store entries, each one's steps and Settings' group, ADR 0280; 376: paying for a workspace from an outside chat, its
    * plan page and plan-hold lines, ADR 0187 §11; 378: what a code session's agent runs, live, and its conversations'
    * names and closing, ADR 0215 §4 and §16; 380: the card and the receipt of each change the right hand makes in the
-   * workspace as the person, about 80 of them, ADR 0137).
+   * workspace as the person, about 80 of them, ADR 0137; 381: what "Nunca perguntar" still holds back in a run a
+   * webhook or an app's message started, and that refusal's reason; 383: an agent with no internet, its line, receipt,
+   * inbox item and the computer's way back to its usual connection, ADR 0237; 385: voice calls, their ring, small
+   * window, recap and settings card, ADR 0298; 389: 32 more one-click MCP servers with their asks, and the sign-in
+   * through the computer, ADR 0299). The 52 strings for widget looks and actions (ADR 0324) add 678 bytes to the
+   * largest compressed dictionary, Russian, bringing it to 390 KiB; 391: a model that reads images on an endpoint,
+   * and the tools left for search when an AI caps them, ADR 0146 and 0087, and five strings for allowing a switched-off
+   * capability or browser from the chat in one click and an OS permission allowed on the computer, ADR 0303, and a
+   * browser named for the computer it runs on, the list's "Other browsers" and each browser's count of agents; 392:
+   * the line under a reply that went ahead without asking, its Undo and the way back to cards, ADR 0173 (391.5); 395:
+   * an outside meeting's card with every way it can end, the page its guest films and the refusals to join one, ADR
+   * 0298.
    */
-  locale: 380,
+  locale: 395,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

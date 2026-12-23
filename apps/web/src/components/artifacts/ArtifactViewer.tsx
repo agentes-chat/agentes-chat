@@ -12,6 +12,7 @@ import { artifactPlace } from "@agenteschat/client/lib/drive";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { fileIcon, formatBytes, isPreviewImage, mediaKindOfArtifact, previewKind } from "@agenteschat/client/lib/files";
 import { keepWhole, relativeTime } from "@agenteschat/client/lib/format";
+import type { OpenTarget } from "@agenteschat/client/lib/notifications";
 import {
   Alert,
   Button,
@@ -33,11 +34,12 @@ import { flushSync } from "react-dom";
 import { Trans, useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
 import { MenuEntries } from "@/components/DesktopMenus";
+import { UploadProgress } from "@/components/drive/DriveUploads";
 import { ViewerCommentsButton } from "@/components/live/media/ViewerBits";
 import { ViewerComments } from "@/components/live/media/ViewerComments";
 import { FilePanelContext, openLivePage } from "@/components/live/open";
-import { goToTarget } from "@/components/NotificationOpen";
 import { useOrg } from "@/components/org-context";
+import { PlaceLink } from "@/components/PlaceLink";
 import { useMatchMedia } from "@/hooks/useMatchMedia";
 import { copyText, type MenuEntry } from "@/lib/context-menu";
 import { lazyDialog } from "@/lib/lazy-dialog";
@@ -47,7 +49,7 @@ import { type DownloadFormat, useArtifactDownload, useArtifactEntries, useDelete
 import { fileSaver } from "./fileSaver";
 import { markColor } from "./kind-mark";
 import { useDriveUpload, useFilePicker } from "./Upload";
-import { useAuthorName, type ViewerCommentsAt, type ViewerItem } from "./viewer-context";
+import { FileLock, useAuthorName, type ViewerCommentsAt, type ViewerItem } from "./viewer-context";
 import { ArtifactContentView, TableEditor } from "./views";
 
 export {
@@ -116,10 +118,12 @@ export function ArtifactViewer({
     toast.show(t("artifacts.saved", { version: saved.version }));
     onVersion(undefined);
   });
+  const [uploadHidden, setUploadHidden] = useState(false);
   const downloads = useArtifactDownload();
   const picker = useFilePicker({
     label: t("files.uploadVersion"),
     onFiles: (files) => {
+      setUploadHidden(false);
       if (a) void uploader.upload(files.slice(0, 1), { artifactId: a.id });
     },
   });
@@ -323,16 +327,6 @@ export function ArtifactViewer({
       data-moved={moved ?? undefined}
     >
       <div className="artifact-viewer__main">
-        {old && (
-          <div className="row artifact-viewer__old" role="status">
-            <span className="small">
-              {t("artifacts.viewing", { version: shown.shownVersion, latest: shown.version })}
-            </span>
-            <Button size="sm" onClick={() => onVersion(undefined)}>
-              {t("artifacts.backToLatest")}
-            </Button>
-          </div>
-        )}
         {prev && (
           <Button
             ref={prevRef}
@@ -425,21 +419,29 @@ export function ArtifactViewer({
               <FileSender
                 name={authorName(a.createdBy)}
                 where={channel ? `#${channel.name}` : null}
-                onWhere={() => {
-                  const to = artifactPlace(a);
-                  if (!to) return;
-                  onClose();
-                  goToTarget(navigate, org.id, to);
-                }}
+                to={artifactPlace(a)}
+                onLeave={onClose}
               />
+              {/* Each "·" ends its line, never starts one. */}
               {[
                 relativeTime(t, i18n.language, a.updatedAt),
-                versioned && a.version > 1 ? t("artifacts.versionShort", { version: a.shownVersion }) : null,
+                // Its number only on an old version, with the way back to the newest beside it.
+                versioned && old ? t("artifacts.versionShort", { version: a.shownVersion }) : null,
                 a.content.kind === "file" ? formatBytes(i18n.language, a.content.size) : null,
               ]
                 .filter(Boolean)
-                .map((fact) => ` · ${keepWhole(fact as string)}`)
+                .map((fact) => `\u00a0· ${keepWhole(fact as string)}`)
                 .join("")}
+              {versioned && old && (
+                <>
+                  {"\u00a0· "}
+                  <Button variant="link" wrap className="ac-link--muted" onClick={() => onVersion(undefined)}>
+                    {t("artifacts.backToLatest")}
+                  </Button>
+                </>
+              )}
+              {/* A private file: a lock, its hint who sees it. */}
+              <FileLock artifact={a} className="artifact-sheet__lock" />
             </span>
           </span>
         ) : undefined
@@ -490,6 +492,14 @@ export function ArtifactViewer({
         {remover.dialog}
         {fileEntries.dialog}
         {picker.input}
+        {uploader.queue.length > 0 && !(uploadHidden && uploader.busy) && (
+          <UploadProgress
+            queue={uploader.queue}
+            onHide={() => (uploader.busy ? setUploadHidden(true) : uploader.dismiss())}
+            onCancel={uploader.cancel}
+            onRetry={uploader.retry}
+          />
+        )}
         {over && (
           <Suspense fallback={null}>
             <FilePanel key={over.place.fileId} place={over.place} over={over.box} onClose={() => setOver(null)} />
@@ -501,15 +511,26 @@ export function ArtifactViewer({
 }
 
 /** "Ana Souza em #design": who sent the file and, when it was posted somewhere, that place, a way back to it. */
-function FileSender({ name, where, onWhere }: { name: string; where: string | null; onWhere: () => void }) {
+function FileSender({
+  name,
+  where,
+  to,
+  onLeave,
+}: {
+  name: string;
+  where: string | null;
+  /** The place, when this person may go there. */
+  to: OpenTarget | null;
+  onLeave: () => void;
+}) {
   if (!where) return <>{keepWhole(name)}</>;
   return (
     <Trans
       i18nKey="artifacts.sentIn"
       values={{ name: keepWhole(name), where }}
       components={{
-        // The kit's link in a sentence, in the line's own ink.
-        where: <Button variant="link" className="ac-link--muted" onClick={onWhere} />,
+        // In the line's own ink; the viewer closes as it goes there.
+        where: to ? <PlaceLink target={to} className="ac-link ac-link--muted" onClick={onLeave} /> : <span />,
       }}
     />
   );

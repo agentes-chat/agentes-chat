@@ -25,7 +25,8 @@ import { announceCodeSessionById } from "./code-session-events";
 import { tellBorrowersOnly } from "./egress-share";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishOrgEvent } from "./events";
-import type { MachineCaller, MachineHub } from "./machine-hub";
+import { type MachineCaller, type MachineHub, requireAwakeForPerson } from "./machine-hub";
+import { knownModel } from "./machine-names";
 import {
   borrowsInternet,
   cleanMachineName,
@@ -47,6 +48,7 @@ import {
 } from "./machines";
 import { resolveNotifications } from "./notifications";
 import { can, getMembership, type Membership, requirePermission } from "./organizations";
+import { resumeRunsWaitingForMachine } from "./run-resume";
 import { closedRefusal, OrgDeletingError, orgStanding } from "./standing";
 import type { Stream, StreamInput, StreamTarget } from "./streams";
 
@@ -133,6 +135,9 @@ export interface ComputerDevice {
   cores: number | null;
   /** The system and its version (`macOS 26.1`); null: an older runner, or the workspace's own computer. */
   system: string | null;
+  /** Its model (`Mac mini`) and kind of box, which the apps draw it by; null: unknown, or the workspace's own. */
+  model: string | null;
+  formFactor: "laptop" | "desktop" | "server" | null;
   memoryGb: number | null;
   ownerUserId: string | null;
   belongsToWorkspace: boolean;
@@ -153,7 +158,7 @@ export interface ComputerDevice {
    * (`on`), and whether the workspace's computer goes out through it now (`inUse`). `only` (amendment 2026-11-27 c):
    * the workspace's agents use only its internet, AI calls included. Null: nothing to lend to.
    */
-  shareInternet: { on: boolean; inUse: boolean; only: boolean } | null;
+  shareInternet: { on: boolean; inUse: boolean; only: boolean; stalled: boolean } | null;
   /** What we do to the workspace's own computer now (`shownMaintenance`), away or working slower; null: nothing. */
   maintenance: ShownMaintenance | null;
   /** Each agent works as its own OS user there (a server install). */
@@ -174,6 +179,8 @@ export interface ComputerDevice {
   opensXcode: boolean;
   lastSeenAt: string | null;
   mayUse: boolean;
+  /** Commands are enabled and the viewer has ongoing access. A one-time grant only affects mayUse. */
+  commandsAllowed?: boolean;
   mayManage: boolean;
   phones: PhoneDevice[];
 }
@@ -576,8 +583,7 @@ export async function listDevices(
     const managed = m.kind === "managed";
     const online = machineOnline(m, now);
     const rule = machineRule(m);
-    const mayUse =
-      audienceAllows(rule.audience, rule.ownerUserId, person, rule.belongsToWorkspace) || grantedMachines.has(m.id);
+    const ongoing = audienceAllows(rule.audience, rule.ownerUserId, person, rule.belongsToWorkspace);
     return {
       id: m.id,
       machineKind: m.kind,
@@ -590,13 +596,21 @@ export async function listDevices(
       cpuModel: m.size?.cpuModel ?? null,
       cores: m.size?.cores ?? null,
       system: managed ? null : (m.size?.system ?? null),
+      model: managed ? null : knownModel({ hostname: m.hostname, model: m.size?.model }) || null,
+      formFactor: managed ? null : (m.size?.formFactor ?? null),
       memoryGb: m.size?.memoryGb ?? null,
       ownerUserId: m.pairedByUserId,
       belongsToWorkspace: m.belongsToWorkspace,
       spill: { own: m.spillOwn, first: m.spillFirst },
       shareInternet:
         lendsInternet && m.kind === "connected"
-          ? { on: m.egressShare, inUse: m.egressShare && lentLately(m), only: m.egressShare && m.egressOnly }
+          ? {
+              on: m.egressShare,
+              inUse: m.egressShare && lentLately(m),
+              only: m.egressShare && m.egressOnly,
+              /** Online, its lent connections failing: it carries nothing now (`egress_stalled_at`). */
+              stalled: m.egressShare && m.egressStalledAt !== null,
+            }
           : null,
       systemMode: m.executors?.mode === "system",
       audience: rule.audience,
@@ -609,7 +623,8 @@ export async function listDevices(
       permissions: online ? parsePermissionNeeds(m.executors?.permissions) : [],
       opensXcode: !managed && m.os === "darwin" && m.protocol >= IPHONE_DEV_MODE_PROTOCOL,
       lastSeenAt: iso(m.lastSeenAt),
-      mayUse,
+      mayUse: ongoing || grantedMachines.has(m.id),
+      commandsAllowed: ongoing && (m.access?.tools.commands ?? m.execAllowed),
       mayManage: !managed && mayManageDevice(membership, viewerUserId, m.pairedByUserId),
       phones: phones
         .filter((p) => p.machineId === m.id)
@@ -857,9 +872,8 @@ export async function updateComputerDevice(
         "machine.outdated",
       );
     }
-    if (!deps.hub || !(await deps.hub.status(machine.id))?.online) {
-      throw new MachineOfflineError(machine.name, machine.kind);
-    }
+    if (!deps.hub) throw new MachineOfflineError(machine.name, machine.kind);
+    await requireAwakeForPerson(deps.hub, machine);
     const { maxTasks, room } = await deps.hub.call(machine.id, {
       op: "limits.set",
       ...(input.maxTasks !== undefined ? { maxTasks: input.maxTasks } : {}),
@@ -906,11 +920,22 @@ export async function updateComputerDevice(
     await deps.hub?.call(machine.id, { op: "egress.proxy", on: borrows }, { timeoutMs: 5_000 }).catch(() => undefined);
   }
   // The workspace's borrowing computers hear at once whether nothing of theirs goes the usual way now, without the
-  // answer waiting for them (one that misses it hears it in its next `welcome`).
-  if ((set.egressOnly ?? machine.egressOnly) !== machine.egressOnly && deps.hub)
-    void tellBorrowersOnly({ db: deps.db, hub: deps.hub }, orgId).catch(() => undefined);
+  // answer waiting for them (one that misses it hears it in its next `welcome`). Lending turned on or off, or
+  // this computer picked to carry (`egressShareAt`), is told too: they look up their address again then.
+  const rerouted =
+    set.egressShareAt !== undefined ||
+    (set.egressOnly ?? machine.egressOnly) !== machine.egressOnly ||
+    (set.egressShare ?? machine.egressShare) !== machine.egressShare;
+  const told =
+    rerouted && deps.hub ? tellBorrowersOnly({ db: deps.db, hub: deps.hub }, orgId).catch(() => undefined) : undefined;
   if (input.shareInternet === false)
     await resolveNotifications(deps, orgId, { groupKey: internetSharedGroup(machine.id) });
+  // Runs waiting on this computer's internet (`lent_*`) go the usual way now: they go on at once, not when it is back.
+  // Only once the borrowers heard it, or the resumed turn would still find nothing of theirs going the usual way.
+  if (machine.egressOnly && set.egressOnly === false) {
+    await told;
+    await resumeRunsWaitingForMachine(deps.db, machine.id, { pubsub: deps.pubsub }).catch(() => []);
+  }
   return deviceOf(deps.db, actorId, orgId, machine.id);
 }
 

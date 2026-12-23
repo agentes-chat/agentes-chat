@@ -7,6 +7,7 @@ import type { Agent, CalendarEvent, CalendarReminder, Member } from "@agentescha
 import { addDays, mondayOf } from "@agenteschat/client/lib/calendar";
 import { toYmd } from "@agenteschat/client/lib/format";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { dayLabel } from "@/components/calendar/EventChip";
 import { pinFileClock } from "./clock";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
@@ -169,12 +170,9 @@ const go = async (view?: "Dia" | "Mês" | "Agenda") => {
       ],
     };
   };
-  await renderApp(`/org/${ORG_ID}/calendar`, { api });
+  const mode = view === "Dia" ? "day" : view === "Mês" ? "month" : view === "Agenda" ? "agenda" : "week";
+  await renderApp(`/org/${ORG_ID}/calendar?view=${mode}`, { api });
   await settle(8);
-  if (view) {
-    await act(async () => fireEvent.click(screen().getByRole("radio", { name: view })));
-    await settle(4);
-  }
 };
 const col = (day: number) =>
   document.querySelector(`.cal-week__col[data-day="${toYmd(addDays(monday, day))}"]`) as HTMLElement;
@@ -268,8 +266,14 @@ describe("Calendário at its worst", () => {
     }
   });
 
-  test("agenda: every day's rows, a reminder at 23:50 among them", async () => {
+  test("agenda: a reminder at 23:50 stands under its own day, last, with its hour", async () => {
     await go("Agenda");
-    expect(document.querySelector(".cal-agenda")).not.toBeNull();
+    const rows = screen().getAllByText("Mandar o fechamento do mês para a contabilidade");
+    expect(rows).toHaveLength(1);
+    const day = rows[0]?.closest(".cal-agenda__day") as HTMLElement;
+    expect(day.getAttribute("aria-label")).toBe(dayLabel("pt-BR", addDays(monday, 5)));
+    const last = day.lastElementChild as HTMLElement;
+    expect(last.contains(rows[0] as HTMLElement)).toBe(true);
+    expect(last.textContent).toContain("23:50");
   });
 });

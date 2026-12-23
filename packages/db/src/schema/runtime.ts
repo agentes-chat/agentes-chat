@@ -71,6 +71,12 @@ export const outbox = pgTable(
     // has to land among them. Built concurrently, as any index of this table has to be: every job the server queues
     // is a row, and a plain build keeps them all waiting until it ends.
     index("outbox_created_idx").on(t.createdAt, t.id).concurrently(),
+    // The same order over open jobs alone: the operator's stuck jobs, which are old, so a walk of the index above from
+    // the newest job reads every finished one first. The stuck filter's states must be literals to match.
+    index("outbox_open_created_idx")
+      .on(t.createdAt, t.id)
+      .where(sql`${t.status} in ('pending', 'processing')`)
+      .concurrently(),
     // A run's jobs, by how their name starts (only those rows are indexed). `text_pattern_ops` compares bytes, so a
     // prefix is a range of this index whatever the database's collation; of the unique index on the name it is one
     // only in the C collation.
@@ -178,7 +184,7 @@ export const agentRuns = pgTable(
      * analytics read it without decompressing the transcript; null on runs that ended before it existed.
      */
     profiles: jsonb().$type<unknown[]>(),
-    /** Model calls made so far (capped by AGENT_MAX_TOOL_TURNS). */
+    /** Model calls made so far (no cap: a run found stuck ends at its `stuck.endAt`). */
     turns: integer().notNull().default(0),
     /**
      * People's messages for this run that arrived while it was active (one
@@ -205,6 +211,11 @@ export const agentRuns = pgTable(
     browserProfileId: uuid(),
     browserProfileOwn: boolean(),
     browserProfileTurnAt: timestamp({ withTimezone: true }),
+    /**
+     * Another computer whose browser this run uses (`computer` on `browser_open` and `browser_do`), once the device
+     * check let it; null for the agent's own. A computer removed since makes the browser say so.
+     */
+    browserMachineId: uuid(),
     /** Bumped by the worker while it executes the run; a stale one means the worker died (recovered on boot). */
     heartbeatAt: timestamp({ withTimezone: true }),
     /**
@@ -266,7 +277,7 @@ export const agentRuns = pgTable(
     // The operator's work analytics read every workspace's runs in a range of dates.
     index().on(t.createdAt),
     index().on(t.issueId, t.createdAt),
-    // A stretch's runs, counted before an agent starts another (`stretchStop`).
+    // A stretch's runs, read by their stretch (`consultations.ts`).
     index().on(t.orgId, t.stretchId).where(sql`${t.stretchId} is not null`),
     // A computer brain's session's runs (`resolveBrain`, a cut tool call read back from an earlier run).
     index().on(t.orgId, t.brainSessionId).where(sql`${t.brainSessionId} is not null`),
@@ -287,6 +298,10 @@ export const agentRuns = pgTable(
     index("agent_runs_inbox_idx")
       .on(t.status)
       .where(sql`cardinality(${t.pendingMessageIds}) + cardinality(${t.afterMessageIds}) > 0`),
+    // Active runs per conversation (`activeRunsIn`), read on every conversation open.
+    index("agent_runs_org_channel_active_idx")
+      .on(t.orgId, t.channelId)
+      .where(sql`${t.status} in ('queued', 'running', 'waiting_approval', 'waiting_input')`),
   ],
 );
 
@@ -314,6 +329,8 @@ export const agentWorks = pgTable(
     ownThread: boolean().notNull(),
     title: text().notNull(),
     plan: jsonb().$type<WorkPlanItem[]>().notNull().default([]),
+    /** The agent's own note for itself (`post_update`'s `progress_note`): done, next, key facts. Never shown to people. */
+    progressNote: text(),
     issueId: uuid().references(() => issues.id, { onDelete: "set null" }),
     /** `queued` | `live` | `done` | `failed` | `canceled`. */
     status: text().notNull(),
@@ -345,6 +362,8 @@ export const agentWorks = pgTable(
     index().on(t.agentId, t.status).where(sql`${t.status} in ('queued', 'live')`),
     index().on(t.issueId).where(sql`${t.issueId} is not null`),
     index().on(t.consultationId).where(sql`${t.consultationId} is not null`),
+    // A thread's listing reads every work handed into it (`handedWorksOf`).
+    index().on(t.handedThreadId, t.channelId).where(sql`${t.handedThreadId} is not null`),
   ],
 );
 
@@ -426,6 +445,11 @@ export const agentRunSteps = pgTable(
     index("agent_run_steps_tool_calls_idx").on(t.orgId, t.createdAt).where(sql`${t.kind} = 'tool_call'`).concurrently(),
     // The task list's count of a run's tool calls and its latest one, without reading the run's other steps.
     index("agent_run_steps_tool_call_run_idx").on(t.runId, t.seq).where(sql`${t.kind} = 'tool_call'`),
+    // A computer brain's own calls by run (`cliWorkSql`), for the search of an agent's past work. Built concurrently.
+    index("agent_run_steps_cli_tool_run_idx")
+      .on(t.runId)
+      .where(sql`${t.kind} = 'context' and ${t.data} ? 'cliTool'`)
+      .concurrently(),
   ],
 );
 
@@ -451,9 +475,18 @@ export const askKinds = pgTable(
 
 /**
  * `image`: pictures made through the gateway (ADR 0197), billed like an agent's own calls when an agent asked; `video`:
- * clips made the same way (ADR 0293).
+ * clips made the same way (ADR 0293); `voice`: an agent's spoken answers in a call (ADR 0298), recorded with the agent
+ * but never held against its budget.
  */
-export const usageKindEnum = pgEnum("usage_kind", ["agent", "router", "embedding", "summary", "image", "video"]);
+export const usageKindEnum = pgEnum("usage_kind", [
+  "agent",
+  "router",
+  "embedding",
+  "summary",
+  "image",
+  "video",
+  "voice",
+]);
 
 /**
  * One row per model call, written by the Model Gateway only. Same numbers in
@@ -488,6 +521,8 @@ export const usageRecords = pgTable(
      * failing, or counted/estimated (docs/adr/0012-budget-reservation-and-usage.md).
      */
     partial: boolean().notNull().default(false),
+    /** Priced at an estimate: a model a workspace's key listed before the catalog had its prices (`ModelInfo.estimated`). */
+    costEstimated: boolean().notNull().default(false),
     /**
      * Who it is billed to: `org` for model calls and embeddings, also when the
      * platform model key paid (`credentialId` null), `platform` for internal
@@ -630,6 +665,8 @@ export const routingDecisions = pgTable(
     reason: text(),
     /** The router's steps that failed before one decided (`jev: TypeSafe answered 529`), or `no_ai`. */
     error: text(),
+    /** Agents code left out of `candidates` before any step read the message, and why (`out_of_office`). */
+    dropped: jsonb().$type<{ agentId: string; why: "out_of_office" }[]>(),
     usageRecordId: uuid(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -731,6 +768,13 @@ export const approvals = pgTable(
      */
     approveAlways: jsonb().$type<{ tool: string; actions: string[]; routineId?: string }>(),
     /**
+     * Why the Tool Gateway offered no "Aprovar sempre" when it asked, for the card to say beside the faint choice (ADR
+     * 0273, addendum of 2026-12-16): `level` (the agent always asks), `mail` (a mailbox's tool), `outside` (a run a
+     * webhook or an integration app fed), `asked` (a tool whose job is asking), `once` (anything else). Null: offered,
+     * or a request from before the column.
+     */
+    approveAlwaysOff: text(),
+    /**
      * Approved ahead (ADR 0015 addendum, 2026-10-31): the routine whose run at `run_at` (that run's slot) this exact
      * action is for. Once approved, that run does it without asking until `run_at` plus a short grace. Both null for
      * an action that runs as soon as it is approved.
@@ -771,6 +815,11 @@ export const approvals = pgTable(
     index().on(t.orgId, t.status, t.createdAt),
     index().on(t.expiresAt).where(sql`${t.status} = 'pending'`),
     index().on(t.routineId, t.runAt).where(sql`${t.runAt} is not null`),
+    // Pending approvals per agent (`agentDetail`) and per thread (`listThreads`).
+    index("approvals_org_agent_status_idx").on(t.orgId, t.agentId, t.status),
+    index("approvals_org_thread_pending_idx")
+      .on(t.orgId, t.threadRootId)
+      .where(sql`${t.status} = 'pending' and ${t.threadRootId} is not null`),
   ],
 );
 
@@ -1152,6 +1201,24 @@ export const secretRequestStatusEnum = pgEnum("secret_request_status", [
  * computer, which keeps the private key) and we only relay the box. No column
  * holds the value or the box, on purpose.
  */
+/** One of a request's `items`: what is asked, and how the person answered it. */
+export interface SecretRequestItem {
+  /** The agent's name for it: a key's variable name (`STRIPE_API_KEY`), a login's handle. */
+  name: string;
+  kind: "login" | "key";
+  label: string | null;
+  /** A login's site (`https://host`). */
+  site: string | null;
+  username: string | null;
+  purpose: string;
+  /** Where the person gets it (a provider's API keys page). */
+  help: string | null;
+  /** `saved` by the person on the card, `skipped` by them, `shared`: the Vault already shared it with the agent. */
+  state: "saved" | "skipped" | "shared" | null;
+  /** The Vault item that answered it. */
+  itemId: string | null;
+}
+
 export const secretRequests = pgTable(
   "secret_requests",
   {
@@ -1197,6 +1264,11 @@ export const secretRequests = pgTable(
     vaultItemId: uuid(),
     /** A one-time code typed into this many boxes (ADR 0144); null unless the request is for a code. Never saved. */
     codeDigits: smallint(),
+    /**
+     * Several logins and keys asked in one card, each kept in the Vault for the agent as the person answers it; null for a
+     * single secret for the computer. Never a value.
+     */
+    items: jsonb().$type<SecretRequestItem[]>(),
     /** The computer's public key for this request (raw P-256, base64). */
     publicKey: text().notNull(),
     status: secretRequestStatusEnum().notNull().default("pending"),

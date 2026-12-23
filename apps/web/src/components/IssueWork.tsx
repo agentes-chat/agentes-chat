@@ -1,8 +1,8 @@
 import { type Agent, type Message, useIssue } from "@agenteschat/client";
 import { formatTime } from "@agenteschat/client/lib/format";
 import {
+  chippedTasksOf,
   type HandedTask,
-  handedTasksOf,
   type IssueWorkRef,
   issueTakenOf,
   STATUS_ICON,
@@ -12,6 +12,7 @@ import { Chip, EventPill, Icon } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { useLinedTasks } from "@/components/ConsultGroup";
 import { useChannelActions } from "@/components/channel-actions";
 import { useOpensComputer } from "@/components/computer/facts";
 import { useOpenComputer } from "@/components/computer/open";
@@ -19,6 +20,7 @@ import { useInPlace } from "@/components/InPlace";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { inPlaceClick } from "@/lib/navigate";
+import { softBreaks } from "@/lib/soft-breaks";
 import "./issue-work.css";
 
 /**
@@ -36,7 +38,7 @@ export function IssueWorkCard({ work, authorId }: { work: IssueWorkRef; authorId
   const asker = authorId && authorId !== me.user.id ? dir.memberById.get(authorId)?.name : null;
   const inPlace = useInPlace();
   return (
-    <section className="iw-card" aria-label={t("chat.issueWork.label")}>
+    <section className="iw-card ac-msgcard" aria-label={t("chat.issueWork.label")}>
       <div className="iw-card__h">
         <span className="iw-card__ic">
           <Icon name="issues" size={16} />
@@ -101,10 +103,11 @@ export function IssueTakenLine({ message }: { message: Message }) {
 /**
  * The tasks the right hand handed on in this reply (ADR 0137 §13), one chip each: "#42 Campanha de Natal · Ada · em
  * andamento", live. It opens the task's conversation in the column beside the chat, where the work happens; with no
- * column there, the task itself.
+ * column there, the task itself. A task a hand-off line of this conversation follows has that line, not a chip
+ * (`chippedTasksOf`).
  */
 export function HandedTaskChips({ message }: { message: Message }) {
-  const tasks = handedTasksOf(message.meta);
+  const tasks = chippedTasksOf(message.meta, useLinedTasks());
   if (tasks.length === 0) return null;
   return (
     <div className="iw-chips">
@@ -203,7 +206,7 @@ function TaskViewChip({ id, number }: { id: string; number: number }) {
     >
       <Icon name="issues" size={14} />
       <span className="iw-chip__t iw-chip__t--wrap">
-        <span className="tabular">#{number}</span> {issue.data?.title}
+        <span className="tabular">#{number}</span> {softBreaks(issue.data.title)}
       </span>
     </Link>
   );

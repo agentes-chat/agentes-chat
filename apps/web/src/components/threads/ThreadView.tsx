@@ -20,16 +20,16 @@ import {
   MoreMenu,
 } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
-import { useActors } from "@/components/actors";
+import { actorKey, useActors } from "@/components/actors";
 import { NavToggle } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { publicOrigin } from "@/lib/public-origin";
 import { useToast } from "@/lib/toast";
-import { useThreadControls, useThreadFlows } from "./ThreadBits";
+import { useFollowToggle, useThreadControls, useThreadFlows, useThreadWork } from "./ThreadBits";
 import "./threads.css";
 
 /**
@@ -97,7 +97,12 @@ function ThreadTitle({ thread }: { thread: ThreadInfo }) {
       />
     );
   }
-  if (!canEdit) return <span className="thread-title__text">{shown}</span>;
+  if (!canEdit)
+    return (
+      <span className="thread-title__text" title={shown}>
+        {shown}
+      </span>
+    );
   return (
     <button
       type="button"
@@ -110,21 +115,28 @@ function ThreadTitle({ thread }: { thread: ThreadInfo }) {
   );
 }
 
+export interface ThreadSession {
+  identity: ReactNode;
+  details: ReactNode;
+}
+
 /**
  * The thread's header, in two rows. On top, one line: back to the channel, who is in it (their faces, not a generic
- * icon), where it lives, its state when it isn't open, and ⋯. Under it the title at the header's width, two lines at
- * most: nothing stands beside it, so nothing floats beside a title that wraps. The replies and the last activity are
+ * icon), where it lives, its state when it isn't open, and ⋯. Under it the title at the header's width, one line: its
+ * whole words are the thread's first message, right below. The replies and the last activity are
  * the conversation's own, right below. In the panel over a channel (`onClose`): no way back (the channel is right
  * there), close, and "Open full screen" for a mission's thread only (any other opens in this panel wherever its link is
  * followed); "See in #channel" there (`onSeeInChannel`) closes the panel and jumps to the thread's message in the
  * channel below, or returns false for a thread of another channel, which navigates as on the full page.
  */
 export function ThreadHeader({
+  session,
   thread,
   onClose,
   onBack,
   onSeeInChannel,
 }: {
+  session?: ThreadSession | undefined;
   thread: ThreadInfo;
   onClose?: () => void;
   onBack?: (() => void) | undefined;
@@ -136,12 +148,19 @@ export function ThreadHeader({
   const toast = useToast();
   const controls = useThreadControls();
   const flows = useThreadFlows();
+  const setFollowing = useFollowToggle();
   const navigate = useNavigate();
   const channelParams = { orgId: org.id, channelId: thread.channelId };
   const where = useThreadWhere(thread);
+  const work = useThreadWork(thread);
   const archived = thread.state === "archived";
   const people = thread.participants.flatMap((p) => (p.id && p.type !== "app" ? [{ type: p.type, id: p.id }] : []));
   const more = t("threads.view.more");
+  const title = (
+    <h1 className="channel__title thread-title">
+      <ThreadTitle thread={thread} />
+    </h1>
+  );
   return (
     <header className={cx("channel__header thread-head thread-head--rows", onClose && "thread-head--panel")}>
       <div className="thread-head__bar">
@@ -170,33 +189,68 @@ export function ThreadHeader({
             onClick={onBack}
           />
         )}
-        <span className="thread-head__who" aria-hidden="true">
-          {people.length > 0 ? (
-            <AvatarStack>{people.slice(0, 3).map((p) => actors.avatar(p, "sm"))}</AvatarStack>
-          ) : (
-            <Icon name="thread" size={18} />
-          )}
-        </span>
-        <span className="channel__topic thread-head__place">
-          <span className="thread-head__where">{where}</span>
-          {thread.state !== "open" && (
-            <>
-              <span aria-hidden="true">·</span>
+        {session ? (
+          session.identity
+        ) : (
+          <span className="thread-head__who" aria-hidden="true">
+            {people.length > 0 ? (
+              <AvatarStack>
+                {people.slice(0, 3).map((p) => (
+                  <ActorAvatar
+                    key={actorKey(p)}
+                    actor={p}
+                    name={actors.name(p)}
+                    size="sm"
+                    running={p.id === work?.agentId}
+                  />
+                ))}
+              </AvatarStack>
+            ) : (
+              <Icon name="thread" size={18} />
+            )}
+          </span>
+        )}
+        {(!session || thread.state !== "open") && (
+          <span className="channel__topic thread-head__place">
+            {!session && <span className="thread-head__where">{where}</span>}
+            {!session && thread.state !== "open" && <span aria-hidden="true">·</span>}
+            {thread.state !== "open" && (
               <span className={`thread-head__state thread-head__state--${thread.state}`}>
                 {t(`threads.status.${thread.state}`)}
               </span>
-            </>
-          )}
-        </span>
+            )}
+          </span>
+        )}
+        {/* Following: its replies notify me and count red for me. On, the bell stays pushed in. A coding session's
+            bar has no room for it on a phone: there it is in the menu. */}
+        {!session && (
+          <Button
+            size="sm"
+            variant="ghost"
+            iconOnly
+            icon="bell"
+            aria-label={t("threads.actions.follow")}
+            aria-pressed={Boolean(thread.following)}
+            title={t(thread.following ? "threads.actions.unfollow" : "threads.actions.follow")}
+            onClick={() => setFollowing(thread.id, !thread.following)}
+          />
+        )}
         <MoreMenu label={more}>
+          {session && (
+            <MenuItem icon="bell" onSelect={() => setFollowing(thread.id, !thread.following)}>
+              {t(thread.following ? "threads.actions.unfollow" : "threads.actions.follow")}
+            </MenuItem>
+          )}
           <MenuItem
-            icon="channel"
+            icon={thread.channelKind === "dm" ? "message" : "channel"}
             onSelect={() => {
               if (onSeeInChannel?.(thread.id, thread.channelId)) return;
               void navigate({ to: "/org/$orgId/c/$channelId", params: channelParams, search: { m: thread.id } });
             }}
           >
-            {t("threads.view.seeInChannel", { channel: thread.channelName })}
+            {thread.channelKind === "dm"
+              ? t("threads.view.backTo", { where })
+              : t("threads.view.seeInChannel", { channel: thread.channelName })}
           </MenuItem>
           <MenuItem
             icon="link"
@@ -226,11 +280,7 @@ export function ThreadHeader({
                       {t("threads.actions.reopen")}
                     </MenuItem>
                   ) : (
-                    <MenuItem
-                      icon="check"
-                      description={t("threads.actions.closeHint")}
-                      onSelect={() => controls.request([thread], "close")}
-                    >
+                    <MenuItem icon="check" onSelect={() => controls.request([thread], "close")}>
                       {t("threads.actions.close")}
                     </MenuItem>
                   )}
@@ -242,6 +292,7 @@ export function ThreadHeader({
             </>
           )}
         </MoreMenu>
+        {session?.details}
         {onClose && (
           <>
             {/* A mission's thread has a page of its own (its plan on top); any other opens right here. */}
@@ -262,9 +313,7 @@ export function ThreadHeader({
           </>
         )}
       </div>
-      <h1 className="channel__title thread-title">
-        <ThreadTitle thread={thread} />
-      </h1>
+      {title}
       {controls.dialog}
     </header>
   );

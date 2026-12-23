@@ -12,11 +12,11 @@ import { updateChannel } from "./management";
 import { announceMessageMemories } from "./message-memories";
 import { assertActiveMembership, can, getMembership } from "./organizations";
 import { hookMethodsOf, routineHookKeys } from "./routine-hooks";
-import { nextRoutineTime } from "./routines";
+import { nextRoutineTime, requireTrustSetter } from "./routines";
 import { enqueueIndex } from "./search";
 import { revertSettings } from "./settings-proposals";
 import { restoreSkillSnapshot, type SkillSnapshot } from "./skill-updates";
-import { writeSkillBody } from "./skills";
+import { sameSkillScope, writeSkillBody } from "./skills";
 import { closeThread, getThread, reopenThread, updateThread } from "./threads";
 import { canonicalJson } from "./tools/json-schema";
 import { deleteWikiPage, getWikiPage, getWikiVersion, restoreWikiPage, updateWikiPage } from "./wiki";
@@ -58,6 +58,7 @@ export function issueSnapshot(i: IssueView): Record<string, unknown> {
     title: i.title,
     description: i.description,
     status: i.status,
+    column: i.columnId,
     priority: i.priority,
     assignees: i.assignees.map((a) => ({ type: a.type, id: a.id })),
     labels: i.labels,
@@ -100,6 +101,7 @@ async function applyIssueFields(
   if ("title" in values) patch.title = String(values.title ?? "");
   if ("description" in values) patch.description = String(values.description ?? "");
   if ("status" in values) patch.status = values.status as IssueView["status"];
+  if (typeof values.column === "string") patch.columnId = values.column;
   if ("priority" in values) patch.priority = values.priority as IssueView["priority"];
   if ("assignees" in values) patch.assignees = (values.assignees as WorkActor[] | null) ?? [];
   if ("labels" in values) patch.labels = (values.labels as string[]) ?? [];
@@ -306,11 +308,12 @@ const handlers: Record<string, Handler> = {
         throw changedSince();
       }
       await updateIssue(deps, actor, a.orgId, issue.id, { status: "canceled" });
-      return { statusBefore: issue.status };
+      return { statusBefore: issue.status, columnBefore: issue.columnId };
     }
     if (issue.status !== "canceled") throw changedSince();
     await updateIssue(deps, actor, a.orgId, issue.id, {
       status: (state.statusBefore as IssueView["status"]) ?? "todo",
+      ...(typeof state.columnBefore === "string" ? { columnId: state.columnBefore } : {}),
     });
     return undefined;
   },
@@ -394,24 +397,28 @@ const handlers: Record<string, Handler> = {
     return undefined;
   },
 
-  async "routine.updated"(deps, a, _userId, direction) {
+  async "routine.updated"(deps, a, userId, direction) {
     const row = await routineRow(deps.db, a.orgId, a.targetId);
     if (!row || row.deletedAt) throw new NotFoundError("The routine is gone", "action.target_gone");
     const [from, to] = direction === "undo" ? [obj(a.after), obj(a.before)] : [obj(a.before), obj(a.after)];
-    // The methods its webhook address answers and its grouping are kept with the address, not on the routine.
-    const { methods: fromMethods, groupBy: fromGroupBy, ...fromRow } = from;
-    const { methods: toMethods, groupBy: toGroupBy, ...toRow } = to;
+    // The methods its webhook address answers, its grouping and its trust are kept with the address, not on the routine.
+    const { methods: fromMethods, groupBy: fromGroupBy, trusted: fromTrusted, ...fromRow } = from;
+    const { methods: toMethods, groupBy: toGroupBy, trusted: toTrusted, ...toRow } = to;
     const now = routineSnapshot(row);
     if (Object.keys(fromRow).some((k) => !same(now[k], fromRow[k]))) throw changedSince();
-    if (Array.isArray(toMethods) || "groupBy" in to) {
+    if (Array.isArray(toMethods) || "groupBy" in to || "trusted" in to) {
       const hook = (await routineHookKeys(deps.db, [row.id])).get(row.id);
       if (Array.isArray(toMethods) && !same(hook?.methods, fromMethods)) throw changedSince();
       if ("groupBy" in to && !same(hook?.groupBy ?? null, fromGroupBy ?? null)) throw changedSince();
+      if ("trusted" in to && !same(hook?.trusted ?? false, fromTrusted ?? false)) throw changedSince();
+      // Turning trust back on is its creator's word, as `updateRoutine` takes it.
+      if (toTrusted === true && !hook?.trusted) requireTrustSetter(userId, row);
       await deps.db
         .update(routineHooks)
         .set({
           ...(Array.isArray(toMethods) ? { methods: hookMethodsOf(toMethods.map(String)) } : {}),
           ...("groupBy" in to ? { groupBy: typeof toGroupBy === "string" ? toGroupBy : null } : {}),
+          ...("trusted" in to ? { trusted: toTrusted === true } : {}),
           updatedAt: new Date(),
         })
         .where(eq(routineHooks.routineId, row.id));
@@ -559,12 +566,13 @@ handlers["skill.created"] = async (deps, a, _userId, direction) => {
     .from(schema.skills)
     .where(and(eq(schema.skills.orgId, a.orgId), eq(schema.skills.id, a.targetId)));
   if (!skill) throw new NotFoundError("The skill is gone", "action.target_gone");
+  if (skill.scopeChangedAt && a.createdAt <= skill.scopeChangedAt) throw changedSince();
   const noteIds = (obj(a.after).noteIds as string[] | undefined) ?? [];
   if (direction === "undo" ? skill.deletedAt !== null : skill.deletedAt === null) throw changedSince();
   await deps.db
     .update(schema.skills)
     .set({ deletedAt: direction === "undo" ? new Date() : null, updatedAt: new Date() })
-    .where(eq(schema.skills.id, skill.id));
+    .where(sameSkillScope(skill));
   // Its how-tos come back while it is gone, and leave again with it.
   if (noteIds.length > 0)
     await setMemory(
@@ -581,6 +589,7 @@ handlers["skill.updated"] = async (deps, a, _userId, direction) => {
     .from(schema.skills)
     .where(and(eq(schema.skills.orgId, a.orgId), eq(schema.skills.id, a.targetId), isNull(schema.skills.deletedAt)));
   if (!skill) throw new NotFoundError("The skill is gone", "action.target_gone");
+  if (skill.scopeChangedAt && a.createdAt <= skill.scopeChangedAt) throw changedSince();
   // An update from its link (`update_skill_from_source`): each side a whole version, its text and files.
   if (typeof obj(a.before).version === "number") {
     const [from, to] = (direction === "undo" ? [a.after, a.before] : [a.before, a.after]) as SkillSnapshot[];

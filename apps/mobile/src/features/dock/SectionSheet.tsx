@@ -6,7 +6,16 @@ import {
   useNavigation,
   useRoute,
 } from "expo-router";
-import { type ComponentProps, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type { ColorValue } from "react-native";
 import { Lightbox } from "@/features/lightbox/Lightbox";
@@ -14,6 +23,7 @@ import { type HeaderAction, SheetClose } from "@/ui/headerActions";
 import { InSectionSheet } from "@/ui/inSectionSheet";
 import { goBack, router, useLargeTitleOptions, usePushedOptions, useSideInsets } from "@/ui/navigation";
 import { useTheme } from "@/ui/theme";
+import { createHolds, HoldSheet } from "../shared/hold-screen";
 import {
   type DockPlace,
   isGroupedSection,
@@ -66,11 +76,12 @@ export function useDockedRoot(section: DockPlace, base: string) {
 
 /**
  * The first frame of a section's first screen (`SECTION_ROUTE`): its tab root's bar (`TabStack`: the large title, the
- * title the screen sets too, the same background), Connectors' on the grouped gray its screen draws on. Under them, the
- * pushed screens' back and slide (`usePushedOptions`): a section pushed inside another section's sheet (View in Drive
- * from a file in the Agents sheet, a link to Inbox while a sheet is up) goes back as every pushed screen does, the
- * chevron alone (VoiceOver still reads "Back"), where it showed the title of the screen under it, and comes in with a
- * fade under Reduce Motion. On the sheet's first screen they do nothing: it has the sheet's close, and the sheet slides.
+ * title the screen sets too, the same background), Apps' and the app store's on the grouped gray their screens draw
+ * on. Under them, the pushed screens' back and slide (`usePushedOptions`): a section pushed inside another section's
+ * sheet (View in Drive from a file in the Agents sheet, a link to Inbox while a sheet is up) goes back as every pushed
+ * screen does, the chevron alone (VoiceOver still reads "Back"), where it showed the title of the screen under it, and
+ * comes in with a fade under Reduce Motion. On the sheet's first screen they do nothing: it has the sheet's close, and
+ * the sheet slides.
  */
 export function useSectionOptions(): (params: object | undefined) => NativeStackNavigationOptions {
   const { t } = useTranslation();
@@ -148,15 +159,31 @@ export function SectionSheetStack({
   const sheet = useNavigation();
   const latest = useRef(sheet);
   latest.current = sheet;
+  // The screens in it with something not saved (`useHoldScreen`): while there is one, a flick bounces back
+  // (`dismissible`) and tells the sheet, which asks each before it goes.
+  const [{ hold, leave }] = useState(() =>
+    createHolds((some) => latest.current.setOptions({ dismissible: !some } as never)),
+  );
+  useEffect(
+    () =>
+      sheet.addListener("sheetDismissAttempt" as never, () =>
+        leave(() => latest.current.dispatch({ type: "DISMISS" })),
+      ),
+    [sheet, leave],
+  );
   // Held once, for as long as the sheet is mounted (let go, what waits for the sheets runs). A link that leaves it
   // closes it: back down to the navigator's base route, every sheet over it closing (TrueSheet).
   useLayoutEffect(
     () =>
-      holdSectionSheet(() => {
-        const base = latest.current.getState()?.routes[0]?.name;
-        if (base) latest.current.dispatch({ type: "POP_TO", payload: { name: base } });
-      }),
-    [],
+      holdSectionSheet((go) =>
+        leave(() =>
+          go(() => {
+            const base = latest.current.getState()?.routes[0]?.name;
+            if (base) latest.current.dispatch({ type: "POP_TO", payload: { name: base } });
+          }),
+        ),
+      ),
+    [leave],
   );
   // Set again only when the color changes.
   const shown = useRef<ColorValue | undefined>(undefined);
@@ -182,13 +209,15 @@ export function SectionSheetStack({
     [screenListeners, screenOptions, follow],
   );
   return (
-    <InSectionSheet.Provider value>
-      <Stack screenOptions={screenOptions} screenListeners={listeners as never}>
-        {children}
-      </Stack>
-      {/* Pictures and videos a screen here shows (an issue's attachments) open over it: the sheet presents over the
-          app's own lightbox. A conversation's open under the sheet, where the conversation opens. */}
-      <Lightbox />
-    </InSectionSheet.Provider>
+    <HoldSheet.Provider value={hold}>
+      <InSectionSheet.Provider value>
+        <Stack screenOptions={screenOptions} screenListeners={listeners as never}>
+          {children}
+        </Stack>
+        {/* Pictures and videos a screen here shows (an issue's attachments) open over it: the sheet presents over the
+            app's own lightbox. A conversation's open under the sheet, where the conversation opens. */}
+        <Lightbox />
+      </InSectionSheet.Provider>
+    </HoldSheet.Provider>
   );
 }

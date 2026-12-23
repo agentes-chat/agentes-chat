@@ -44,7 +44,7 @@ import {
   xcodeFixStage,
 } from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { computerKind } from "@agenteschat/client/lib/machines";
+import { computerKind, computerShape } from "@agenteschat/client/lib/machines";
 import { DOWNLOAD_URL } from "@agenteschat/i18n/docs";
 import {
   Button,
@@ -347,10 +347,11 @@ function WifiSteps({ pair, host, mac }: { pair: WifiPair; host: ComputerDevice; 
   const code = pair.way === "code";
   return (
     <ol className="dv-steps">
+      {/* Done, a step's how-to goes, as a USB setup's folded steps do: its title says what was done. */}
       <Step
         state={found ? "done" : "waiting"}
         title={t("devices.android.devOptions")}
-        text={t("devices.android.devOptionsText")}
+        text={found ? undefined : t("devices.android.devOptionsText")}
       >
         <SettingRowDrawing
           title={t("devices.android.buildNumber")}
@@ -361,7 +362,7 @@ function WifiSteps({ pair, host, mac }: { pair: WifiPair; host: ComputerDevice; 
       <Step
         state={found ? "done" : "waiting"}
         title={t("devices.wifiPair.wireless")}
-        text={t("devices.wifiPair.wirelessText")}
+        text={found ? undefined : t("devices.wifiPair.wirelessText")}
       >
         <UsbPrompt wifi />
       </Step>
@@ -494,7 +495,7 @@ function HostSelect({
       options={hosts.map((h) => ({
         value: h.id,
         label: t(h.status.kind === "offline" ? "devices.host.offline" : "devices.host.online", { name: h.name }),
-        leading: <ComputerIcon kind={computerKind(h.os)} size={16} />,
+        leading: <ComputerIcon kind={computerShape(h)} size={16} />,
         description: computerLine(t, h),
       }))}
     />
@@ -809,7 +810,7 @@ function XcodeFixActs({
   return (
     <span className="dv-step__acts">
       {fixButton(t(stage === "offer" ? "devices.iphone.xcodeFix.fix" : "common.retry"))}
-      <Button size="sm" onClick={onTerminal}>
+      <Button size="sm" variant="link" onClick={onTerminal}>
         {t("devices.iphone.xcodeFix.terminal")}
       </Button>
     </span>

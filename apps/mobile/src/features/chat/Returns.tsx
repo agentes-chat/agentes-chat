@@ -108,7 +108,7 @@ export function ReturnLine({
           accessibilityLabel={[`${plain}${about}`, more, t("followUps.title")].filter(Boolean).join(". ")}
           style={({ pressed }) => [styles.line, pressed && styles.pressed]}
         >
-          <View style={styles.stack} importantForAccessibility="no-hide-descendants">
+          <View style={styles.stack} aria-hidden>
             {returnFaces(returns).map((id, i) => (
               <View key={id} style={[styles.tok, { backgroundColor: c.bg }, i > 0 && styles.overlap]}>
                 <AgentFace agentId={id} size={18} mode="idle" />
@@ -285,9 +285,9 @@ const LINE_OUT = FadeOut.duration(120).easing(LINE_EASE);
 
 const styles = StyleSheet.create({
   // The working line's box (`LiveRows` `pill`), bare: no glass, no shadow, no sky, one line. In the working line's
-  // dock too (`LiveRows` `dock`): on Android a finger's 48-point row with the 28-point line in its middle, so the dock
-  // keeps its height as the two replace each other.
-  dock: Platform.OS === "android" ? { paddingVertical: (TOUCH - 28) / 2 } : { paddingBottom: 6 },
+  // dock too (`LiveRows` `dock`): on Android a finger's 48-point row with the 28-point line in its middle, on iOS 8
+  // over the field, so the dock keeps its height as the two replace each other.
+  dock: Platform.OS === "android" ? { paddingVertical: (TOUCH - 28) / 2 } : { paddingBottom: 8 },
   line: {
     flexDirection: "row",
     alignItems: "center",

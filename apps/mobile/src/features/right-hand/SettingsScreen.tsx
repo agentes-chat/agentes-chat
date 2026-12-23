@@ -52,7 +52,7 @@ import {
 import { router } from "@/ui/navigation";
 import { openAgentEdit } from "../agents/AgentEditScreen";
 import { BudgetField } from "../agents/BudgetSection";
-import { AiChoiceFields } from "../ai/AiChoice";
+import { AiChoiceFields, addAiExtra } from "../ai/AiChoice";
 import { openConnectAi } from "../ai/NoAiCard";
 import { openPage, PlanHoldNote, usePlanHold } from "../ai/parts";
 import { openComputer } from "../computer/AgentComputerRow";
@@ -259,9 +259,6 @@ function Computer({ agentId, name }: { agentId: string; name: string }) {
   );
 }
 
-/** "Sua IA"'s own option: connecting another plan. */
-const OTHER = "other";
-
 /**
  * "Sua IA" (ADR 0137 §11): what answers the person in their own DM with the right hand, as the one choice every picker
  * shares (Conta, Modelo, Esforço), "A do workspace" first and "Conectar uma IA" at the end. When nothing answers them
@@ -275,7 +272,6 @@ export function RightHandMine({ agent }: { agent: Agent }) {
   const platform = usePlatformKey(orgId).data === true;
   const status = mineStatus(view, meId ?? "", platform, agent.brain?.maker);
   if (!status) return null;
-  const connect = () => openConnectAi({ agentId: agent.id });
   const hint = {
     name: t("common.about", { label: t("rightHand.settings.mine") }),
     text: t("rightHand.settings.mineHelp", agentGrammar(agent.name)),
@@ -289,7 +285,7 @@ export function RightHandMine({ agent }: { agent: Agent }) {
           status={t("rightHand.settings.mineNobody")}
           hint={hint}
           chevron
-          onPress={connect}
+          onPress={() => openConnectAi({ agentId: agent.id })}
         />
       </GroupedList>
     );
@@ -297,17 +293,7 @@ export function RightHandMine({ agent }: { agent: Agent }) {
   return (
     <AiChoiceFields
       target={{ kind: "lodi", agentId: agent.id, scope: "mine" }}
-      extras={[
-        {
-          option: {
-            key: OTHER,
-            label: t("agentPage.work.brain.connectPlan"),
-            leading: { kind: "icon", name: "plus" },
-            section: " ",
-          },
-          onPick: connect,
-        },
-      ]}
+      extras={[addAiExtra(t("aiFlow.title"), () => openConnectAi({ add: "1", agentId: agent.id }))]}
     />
   );
 }
@@ -347,7 +333,7 @@ function WorkspaceAi({ agent, dir }: { agent: Agent; dir: Directory }) {
                 return (
                   <GroupedRow
                     key={u.id}
-                    leading={<ProviderLogo id={u.own.kind} size="sm" />}
+                    leading={<ProviderLogo id={u.own.kind} size="row" />}
                     label={ownSignInTitle(t, u.own)}
                     sub={t("rightHand.unusable.computerOnly", { ...g, computer: u.own.computer })}
                     subLines={0}
@@ -357,7 +343,7 @@ function WorkspaceAi({ agent, dir }: { agent: Agent; dir: Directory }) {
               return (
                 <GroupedRow
                   key={u.id}
-                  leading={<ProviderLogo id={u.account.provider ?? u.account.kind} size="sm" />}
+                  leading={<ProviderLogo id={u.account.provider ?? u.account.kind} size="row" />}
                   label={accountTitle(t, u.account)}
                   sub={
                     owner
@@ -488,7 +474,13 @@ function Form({ agent }: { agent: Agent }) {
               onPress={() => !everyone && save({ audience: audiencePatch({ ...audience, mode: "everyone" }) })}
             />
             {roles.map((r) => (
-              <GroupedRow key={r.id} label={r.name} checked={picked.includes(r.id)} onPress={() => toggleRole(r.id)} />
+              <GroupedRow
+                key={r.id}
+                label={r.name}
+                checked={picked.includes(r.id)}
+                many
+                onPress={() => toggleRole(r.id)}
+              />
             ))}
           </GroupedList>
           <GroupedFooter>
@@ -611,7 +603,8 @@ function OwnRows({ name }: { name: string }) {
         ) : null}
         {admin ? (
           <GroupedRow
-            icon="clock"
+            // The week's report has its own mark: the day's summary has the clock.
+            icon="chart"
             label={weekLabel}
             hint={about(weekLabel, t("teamWeek.settings.help", g))}
             toggle={weekOn}

@@ -1,5 +1,5 @@
 import type { ThreadAction, ThreadInfo } from "@agenteschat/client";
-import { keys, useThreadMutation } from "@agenteschat/client";
+import { keys, liveThreadWorker, useFollowThread, useThreadMutation } from "@agenteschat/client";
 import { type ThreadWorkState, threadWorkState, threadWorkWord } from "@agenteschat/client/lib/agent-work";
 import { errorText } from "@agenteschat/client/lib/errors";
 import {
@@ -19,12 +19,30 @@ import { WorkingFace } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
+import { useStreams } from "@/realtime/context";
 
 /**
  * Pieces every thread screen shares: the
  * state chip, and closing / archiving with a toast and "Desfazer" (plus the
  * question when an agent is still working there).
  */
+
+/** A thread's own work, including a run heard before its list refreshes. The same worker lights every view of it. */
+export function useThreadWork(thread?: ThreadInfo) {
+  const live = useStreams((s) => (thread?.state === "open" ? liveThreadWorker(s, thread.channelId, thread.id) : null));
+  if (thread?.state !== "open") return null;
+  const state = threadWorkState(thread, Boolean(live));
+  if (!state) return null;
+  // While the list still shows a wait, its worker and time belong to that wait.
+  const listed = thread.working && !thread.wait;
+  const worker = (listed ? thread.worker : null) ?? live ?? thread.mission?.agentId ?? null;
+  return {
+    state,
+    agentId: state === "working" ? worker : null,
+    since: state === "later" || (state === "working" && !listed) ? null : (thread.since ?? null),
+    laterAt: thread.laterAt ?? null,
+  };
+}
 
 /** At work, no icon: its agent's face says it (ADR 0084 §26), beside the chip or leading it (`face`). */
 const STATUS_ICON: Record<Exclude<ThreadStatus, "working">, IconName> = {
@@ -91,6 +109,19 @@ const UNDO: Partial<Record<ThreadAction, ThreadAction>> = {
   return: "move",
 };
 
+/** Follow or unfollow a thread (the header's bell, its root's menu), said in a toast; a refused one is put back. */
+export function useFollowToggle() {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
+  const follow = useFollowThread(org.id);
+  return (threadId: string, following: boolean) =>
+    follow.mutate(
+      { threadId, following },
+      { onSuccess: () => toast.show(t(following ? "threads.actions.followed" : "threads.actions.unfollowed")) },
+    );
+}
+
 /**
  * Fechar / Reabrir / Arquivar / Desarquivar (and Tirar do canal / Devolver)
  * on one or more threads: the request, a glass toast with "Desfazer", and,
@@ -110,12 +141,6 @@ export function useThreadControls() {
   const mutation = useThreadMutation(org.id);
   const dir = useDirectory(org.id);
   const [asking, setAsking] = useState<{ threads: ThreadInfo[]; action: "close" | "archive" } | null>(null);
-
-  /** Stops the agent runs still going in these threads (the same "Parar" as the chat's). */
-  const stopWork = async (threads: ThreadInfo[]) => {
-    await stopThreadWork(api, org.id, threads);
-    void qc.invalidateQueries({ queryKey: keys.threads(org.id) });
-  };
 
   const run = async (threads: ThreadInfo[], action: ThreadAction, options: { undo?: boolean } = {}) => {
     // All at once: each thread shows its change as it is asked, not after the one before it answered.
@@ -144,6 +169,13 @@ export function useThreadControls() {
     return done;
   };
 
+  const stopAndRun = async (threads: ThreadInfo[], action: "close" | "archive") => {
+    const stopped = await stopThreadWork(api, org.id, threads);
+    void qc.invalidateQueries({ queryKey: keys.threads(org.id) });
+    if (!stopped) return toast.show(t("agentComputer.kept.stopFailed"), "error");
+    await run(threads, action);
+  };
+
   /** Asks first when someone is still working in a thread that would close or be archived. */
   const request = (threads: ThreadInfo[], action: ThreadAction) => {
     if ((action === "close" || action === "archive") && threads.some(hasThreadWork)) {
@@ -158,12 +190,7 @@ export function useThreadControls() {
     <Dialog
       open={Boolean(asking)}
       onOpenChange={(o) => !o && setAsking(null)}
-      title={
-        working.length === 1 && working[0]
-          ? t("threads.work.titleOne", { title: threadTitle(working[0], dir.mentionName) })
-          : t("threads.work.titleMany", { count: working.length })
-      }
-      description={t(`threads.work.text.${asking?.action ?? "close"}`)}
+      title={t("threads.work.titleMany", { count: working.length })}
       closeLabel={t("common.close")}
     >
       <DialogFooter>
@@ -173,7 +200,7 @@ export function useThreadControls() {
           onClick={() => {
             const a = asking;
             setAsking(null);
-            if (a) void stopWork(a.threads).then(() => run(a.threads, a.action));
+            if (a) void stopAndRun(a.threads, a.action);
           }}
         >
           {t(`threads.work.stop.${asking?.action ?? "close"}`)}

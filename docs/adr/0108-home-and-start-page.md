@@ -27,6 +27,7 @@ Everything such a page needs is already loaded somewhere: the inbox (approvals, 
    - `home`: the app's home. Início on the web, Conversas on the phone.
    - `last`: where the person was. Amended 2026-12-02: the first place of `GET …/recents` (the places they last read or wrote in, on any device, only those they may still read), so a person who moves from the phone to the computer lands where they stopped. Only when the server has none (nothing in its 30 days, or an older server without the endpoint) does the device's own place count: the web keeps the last page shown in each workspace, the phone the last conversation opened.
    - **"Você estava em…"** (added 2026-12-02). When the app opens on a page other than the home and not on the person's newest place, a toast names that place, where it is and what they did there, with Abrir. Once per app open, never twice for the same visit on that device (the device keeps the visits it told, by place and time: going back there later, on any device, is told again), and not at all once the person moved on before the list came. On the web it is the shell's (`WereAt`), on the phone `useOpenStart`'s.
+   - **Returning a job to the main conversation (ADR 0121).** A read of its now empty, implicit thread counts as a visit to the DM or channel, even when that read arrives from another device after the move. Keep the original visit time and read receipts. A reply or an explicit thread record keeps the thread as its own place.
    - **Live.** Reading a conversation or a thread, or writing in one, sends `place.visited` (ids only) on the person's own topic: an app already open on another device reads its recents again.
    - `channel`: that channel while the person is in it and it isn't archived, else the home.
    - **When it applies.** On the web, when a workspace opens: the app's address, the workspace's bare address (`/org/{orgId}`, from the switcher, an email, a reload) or another workspace chosen. Never on a move inside the workspace: leaving a channel goes to Início, and so does a bare address that carries a request (`?connect=ai`). On the phone, when the app starts on Conversas: the chosen conversation is pushed over it (back is Conversas), never over a screen a notification or a link opened.
@@ -48,3 +49,14 @@ Everything such a page needs is already loaded somewhere: the inbox (approvals, 
 - **Keep the choice on each device.** Simpler, but the person would choose twice, and "per person" would not hold on a new phone.
 - **One new endpoint for the whole page.** Fewer requests on the first visit, but a second copy of what the inbox, missions and routines already answer, with its own events to keep live.
 - **A dashboard of counts and charts.** It says how much, not what to do next. Rows that each open the exact thing are what a person acts on.
+
+## Addendum (2026-12-10): "Você estava em…" only on the start's own landing
+
+The toast spoke on any full load into the workspace that wasn't Início: a connected app's or a sign-in's return, a
+link from an email or a notification, a reload, the desktop app reopening a page. The person had been sent there on
+purpose, often by the very place it named.
+
+- **It speaks only when the workspace's start opened the page** (§4 `last` or `channel`, through the bare address):
+  the index route marks the landing (`landStart` in `apps/web/src/lib/start.ts`) and `WereAt` reads it once
+  (`landedByStart`). A page reached any other way says nothing, and a later mount on the same page (a workspace switched
+  back to) is no opening. The phone already worked this way (`useOpenStart`, never over a notification or a link).

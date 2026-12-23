@@ -416,7 +416,7 @@ describe("schedule tools: routines", () => {
     expect(mail).toMatchObject({ isError: true });
     expect(mail.content).toContain("can't read any mailbox");
     // Where a person connects one, in both languages.
-    expect(mail.content).toContain("[Settings › Connectors › Browse connectors](/settings/connectors), under Email");
+    expect(mail.content).toContain("[App store](/settings/connectors?apps=store), under Email");
     expect(mail.content).not.toContain("MillionSend");
     const unknown = await call("create_routine", { prompt: "x", trigger: { type: "event", event: "email.received" } });
     expect(unknown.content).toContain("Say which event");
@@ -456,6 +456,30 @@ describe("schedule tools: routines", () => {
     expect(back.active).toBe(true);
     // Gone again: nothing to change.
     expect((await call("delete_routine", { id: crypto.randomUUID() })).isError).toBe(true);
+  });
+
+  test("a routine paused with a reason the app never writes (set in the database by hand) resumes and deletes", async () => {
+    f = await setup();
+    const ctx = await runContext(f);
+    const call = await tools(f, ctx);
+    const created = await call("create_routine", { prompt: "Veja os PRs abertos.", schedule: "todo dia às 9h" });
+    const id = (created.data?.routine as { id: string } | undefined)?.id ?? "";
+    const quarantine = () =>
+      f.db
+        .update(schema.routines)
+        .set({ active: false, nextRunAt: null, pausedReason: "migration_quarantine" })
+        .where(eq(schema.routines.id, id));
+
+    await quarantine();
+    expect((await call("update_routine", { id, active: true })).isError).toBeFalsy();
+    const resumed = await routineOf(id);
+    expect(resumed).toMatchObject({ active: true, pausedReason: null });
+    expect(resumed.nextRunAt).not.toBeNull();
+
+    await quarantine();
+    expect((await call("delete_routine", { id })).isError).toBeFalsy();
+    expect(await routineOf(id)).toMatchObject({ active: false, nextRunAt: null });
+    expect((await routineOf(id)).deletedAt).not.toBeNull();
   });
 
   test("list_routines shows state, next run and the last runs with their coded reasons", async () => {

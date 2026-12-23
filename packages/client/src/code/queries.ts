@@ -144,32 +144,11 @@ export const useSaveCodeFile = (orgId: string, sessionId: string) => {
   });
 };
 
-export const useCodeGit = (orgId: string, sessionId: string, enabled: boolean) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: codeKeys.git(orgId, sessionId),
-    queryFn: () => api.code.git(orgId, sessionId),
-    enabled,
-    refetchInterval: 15_000,
-    retry: false,
-    meta: { quiet: true },
-  });
-};
-
 export const useCreateCodeSession = (orgId: string) => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateCodeSessionInput) => api.code.create(orgId, input),
-    onSuccess: (session) => cacheCodeSession(qc, orgId, session),
-  });
-};
-
-export const useRenameCodeSession = (orgId: string, sessionId: string) => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (title: string) => api.code.rename(orgId, sessionId, title),
     onSuccess: (session) => cacheCodeSession(qc, orgId, session),
   });
 };
@@ -333,28 +312,6 @@ export interface CodeSuggestionDecision {
   /** Who decides (the viewer): the card says it at once. */
   userId: string;
 }
-
-/** "Abrir sessão": the card says it is opening at once; the session comes back (the apps open it). */
-export const useOpenCodeSuggestion = (orgId: string) => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (d: CodeSuggestionDecision) => api.code.openSuggestion(orgId, d.messageId),
-    onMutate: (d) =>
-      cacheCodeSuggestion(qc, orgId, d.channelId, d.messageId, { ...d.suggestion, status: "opening", by: d.userId }),
-    onSuccess: (session, d) => {
-      cacheCodeSession(qc, orgId, session);
-      cacheCodeSuggestion(qc, orgId, d.channelId, d.messageId, {
-        ...d.suggestion,
-        status: "opened",
-        sessionId: session.id,
-        by: d.userId,
-        at: new Date().toISOString(),
-      });
-    },
-    onError: (_error, d) => cacheCodeSuggestion(qc, orgId, d.channelId, d.messageId, d.suggestion),
-  });
-};
 
 /** "Fazer aqui": the card says it at once; the agent goes on in the conversation. */
 export const useKeepCodeSuggestionHere = (orgId: string) => {

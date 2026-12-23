@@ -7,6 +7,7 @@ export {
   checkVaultLogin,
   deleteVaultItemByAgent,
   listUnreachedConnections,
+  listUnsharedTeamVault,
   listUsableVault,
   listVaultPlaces,
   releaseVaultKeys,
@@ -33,6 +34,7 @@ export {
 } from "./items";
 export { importVaultKeys } from "./keys";
 export {
+  VAULT_APPROVED_CODE_MAX,
   VaultRefusal,
   type VaultRefusalCode,
   vaultItemName,
@@ -40,6 +42,8 @@ export {
   vaultRefusalOutput,
 } from "./refusals";
 export {
+  answerSecretItem,
+  type SecretItemAnswer,
   type SecretRequestSaved,
   savedForSecretRequest,
   saveSecretRequestToVault,

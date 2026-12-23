@@ -18,6 +18,7 @@ import { invalidateOrg } from "./cache";
 import { ForbiddenError } from "./errors";
 import { publishAgentsChanged, publishChannelsChanged, publishListChanged, publishOrgEvent } from "./events";
 import { transcriptKey } from "./file-reader";
+import { abortParts, openUploads } from "./file-uploads";
 import { publishMachineAgentsChanged } from "./machines";
 import { lockOrgMembers } from "./organizations";
 import { enqueue } from "./outbox";
@@ -43,7 +44,7 @@ const KEPT_COLUMNS = { ...STANDING_COLUMNS, deletionHoldAt: organizations.deleti
 /**
  * Tenant tables a reset leaves as they are: the workspace's settings, its people and how they join (and the apps they
  * have open), their own settings there, AI accounts and what their keys' models may write, computers, connectors, the
- * Vault (people's own logins among them) and storage, usage and the audit. `blobs` is a storage: the
+ * Vault (people's own logins among them) and storage, usage and the audit. `blobs` (with `blob_parts`) is a storage: the
  * erased files' bytes leave it through their store. `outbox` keeps only the jobs of `RESET_KEEPS_JOBS`, and
  * `outbox_dedupe` every key, as the outbox's finished rows do.
  */
@@ -76,6 +77,8 @@ export const RESET_KEEPS = [
   "machine_connect_links",
   "machine_device_codes",
   "machine_rpc",
+  // A personal browser stays paired to its owner. Access and pending actions go with the agents.
+  "browser_devices",
   "connector_connections",
   "connector_tool_pins",
   // Kept connectors' tool names in a language: words, never anything made in the workspace.
@@ -98,6 +101,7 @@ export const RESET_KEEPS = [
   "integration_apps",
   "oauth_app_requests",
   "blobs",
+  "blob_parts",
   "usage_records",
   "connector_usage_days",
   "composio_usage",
@@ -107,6 +111,9 @@ export const RESET_KEEPS = [
   "surface_calls",
   "outbox",
   "outbox_dedupe",
+  // Workspace policy and monthly allowance survive a reset. Attempt history goes with it.
+  "captcha_policies",
+  "captcha_budget_months",
 ] as const;
 
 /**
@@ -167,18 +174,28 @@ export const RESET_ERASES = [
   "ask_kinds",
   "autonomy_signals",
   "block_states",
+  "browser_device_calls",
+  "browser_device_grants",
   "browser_handoffs",
   "browser_profile_grants",
   "browser_profiles",
   "budget_reservations",
+  "captcha_attempts",
+  "captcha_outcome_days",
   "calendar_attendees",
   "calendar_events",
   "calendar_proposals",
-  "channel_categories",
+  "call_meetings",
+  "call_participants",
+  "call_recordings",
+  "call_utterances",
+  "calls",
   "channel_members",
   "channel_permission_overrides",
   "channel_reads",
   "code_sessions",
+  "coding_destinations",
+  "coding_tasks",
   "messages",
   "channels",
   "choice_answers",
@@ -186,13 +203,18 @@ export const RESET_ERASES = [
   "context_items",
   "context_proposals",
   "context_usage",
+  "dashboard_widget_samples",
+  "dashboard_widget_recipes",
   "dashboard_widget_updates",
   "dashboard_widgets",
   "dashboards",
   "db_agent_policies",
   "db_queries",
   "device_access_requests",
+  "drive_public_items",
+  "drive_public_links",
   "drive_folders",
+  "file_uploads",
   "first_agent_proposals",
   "first_deliveries",
   "github_items",
@@ -217,6 +239,7 @@ export const RESET_ERASES = [
   "mail_seen",
   "mail_sends",
   "mail_watches",
+  "meeting_invites",
   "message_client_ids",
   "message_pins",
   "message_reactions",
@@ -237,6 +260,7 @@ export const RESET_ERASES = [
   "routine_hook_calls",
   "routine_hooks",
   "routine_runs",
+  "routine_scripts",
   "routines",
   "routing_decisions",
   "run_tool_tokens",
@@ -246,7 +270,6 @@ export const RESET_ERASES = [
   "skill_uses",
   "skills",
   "surface_deliveries",
-  "surface_page_links",
   "team_action_checks",
   "team_actions",
   "telegram_updates",
@@ -257,6 +280,9 @@ export const RESET_ERASES = [
   "video_requests",
   "voice_clips",
   "wiki_folder_audiences",
+  // Keep the team connector, but remove the schedule and comparisons so Git cannot repopulate the reset wiki.
+  "wiki_git_sync_files",
+  "wiki_git_syncs",
   "wiki_links",
   "wiki_page_reads",
   "wiki_page_versions",
@@ -266,14 +292,16 @@ export const RESET_ERASES = [
 
 /**
  * The erased tables that name stored bytes (`blob_key`, in `storage_config_id`'s store): the bytes go after the rows.
- * A file pull's bytes are a Drive version's or a skill's, named again.
+ * A file pull's bytes are a Drive version's or a skill's, named again, as a saved recording's are its Drive file's.
  */
 export const RESET_STORED_FILES = [
   "artifact_versions",
+  "call_recordings",
   "live_assets",
   "voice_clips",
   "skill_files",
   "machine_file_pulls",
+  "file_uploads",
 ] as const;
 
 /** Messages deleted per statement before the reset's transaction. */
@@ -354,6 +382,7 @@ export async function resetWorkspace(deps: ResetDeps, orgId: string, { messageBa
   for (const agent of live) await eraseAgent(deps, actorId, orgId, agent.id);
 
   const files = deps.blobs ? await storedFiles(db, orgId) : [];
+  const uploads = deps.blobs ? await openUploads(db, orgId) : [];
   const profiles = await db
     .select({ id: schema.browserProfiles.id, machineId: schema.browserProfiles.machineId })
     .from(schema.browserProfiles)
@@ -432,6 +461,8 @@ export async function resetWorkspace(deps: ResetDeps, orgId: string, { messageBa
     const store = await deps.blobs?.forConfig(orgId, file.storageConfigId).catch(() => null);
     await store?.delete(file.blobKey).catch(() => undefined);
   }
+  // An upload under way has no file yet, only the parts that arrived.
+  for (const upload of uploads) if (deps.blobs) await abortParts(deps.blobs, upload).catch(() => undefined);
   for (const profile of profiles) {
     await deps.hub
       ?.call(profile.machineId, { op: "browser.profile.delete", profile: { id: profile.id } }, { timeoutMs: 30_000 })

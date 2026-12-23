@@ -43,8 +43,6 @@ async function sessionPage(over: Partial<CodeSession> = {}) {
   api.code.close = async (...args) => {
     closed.push(args);
   };
-  // The page's beta note was read before: nothing over the page.
-  localStorage.setItem("code:betaSeen", "1");
   const page = await renderApp(`/org/${ORG_ID}/code/${session.id}`, { api });
   await settle(10);
   return { ...page, session, closed, t: page.services.i18n.t };
@@ -134,5 +132,18 @@ describe("closing the session", () => {
     const items = menu.getAllByRole("menuitem").map((i) => i.textContent ?? "");
     expect(items).toHaveLength(2);
     expect(items[0]).toContain(t("codeSessions.view.openPr", { number: 42 }));
+  });
+});
+
+describe("a worktree that couldn't be made", () => {
+  test("its panes say so in the banner's words, never that it is still being prepared", async () => {
+    const { t } = await sessionPage({
+      work: "failed",
+      worktree: { state: "failed", error: "The repository could not be cloned.", errorCode: "github_access" },
+    });
+    const overview = document.querySelector<HTMLElement>(".code-ov");
+    if (!overview) throw new Error("no overview");
+    expect(within(overview).queryByText(t("codeSessions.panel.notReady"))).toBeNull();
+    expect(within(overview).getAllByText(t("codeSessions.view.failed")).length).toBeGreaterThan(0);
   });
 });

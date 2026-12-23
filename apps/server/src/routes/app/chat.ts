@@ -2,6 +2,8 @@ import {
   activeRunsIn,
   addChannelMember,
   answerNow,
+  ConflictError,
+  callsAvailable,
   cancelFollowUp,
   channelCard,
   consultationConversation,
@@ -65,10 +67,13 @@ const Consultation = z.object({
     .nullable()
     .openapi({ description: "The consulted agent's run: the cards it posts here carry it (`agentRunId`)." }),
   status: z.enum(["open", "answered", "expired", "failed"]),
-  waiting: z.enum(["approval", "input", "computer", "agents", "outage", "queued"]).nullable().openapi({
-    description:
-      "Open, and the consulted agent waits: on a person (`approval`; `input`: an answer or a secret), for its computer to come back online (`computer`), for its AI provider to come back (`outage`: it retries by itself), for a worker to take its run (`queued`), or, its part done, on agents it handed some to (`agents`).",
-  }),
+  waiting: z
+    .enum(["approval", "input", "computer", "agents", "outage", "plan", "budget", "queued"])
+    .nullable()
+    .openapi({
+      description:
+        "Open, and the consulted agent waits: on a person (`approval`; `input`: an answer or a secret), for its computer to come back online (`computer`), for its AI provider to come back (`outage`: it retries by itself), for its plan's limit or its budget to renew (`plan`, `budget`), for a worker to take its run or for its own long work to end (`queued`), or, its part done, on agents it handed some to (`agents`).",
+    }),
   waitingSince: z
     .string()
     .nullable()
@@ -101,6 +106,13 @@ const Consultation = z.object({
     description:
       "Open: what the consulted agent posted in the agents' DM so far (how many messages, the start of the latest, when). Null when nothing yet.",
   }),
+  thoughtWith: z
+    .object({ personId: z.string().nullable(), plan: z.string().nullable(), planOwnerId: z.string().nullable() })
+    .nullable()
+    .openapi({
+      description:
+        "The team's right hand asked, opened alone: whom its run was for (`personId`, null: nobody behind it) and whose AI it took (`plan`, the plan's name, and `planOwnerId`, whose account; `plan` null: an API key). Null otherwise.",
+    }),
   createdAt: z.string(),
   answeredAt: z.string().nullable(),
   expiresAt: z.string(),
@@ -140,6 +152,7 @@ export function chatRoutes(deps: AppDeps) {
             groupId: r.groupId,
             position: r.position,
             replyInThreads: r.replyInThreads,
+            voice: r.voice,
             leadAgentId: r.leadAgentId,
             unreadCount: r.unreadCount,
             mentionCount: r.mentionCount,
@@ -243,6 +256,10 @@ export function chatRoutes(deps: AppDeps) {
                 "Private only: people holding one of these roles (departments) also see it and may join (ADR 0125); empty: invite only.",
             }),
             groupId: z.uuid().nullable().optional().openapi({ description: "Put it in this sector (`agent-groups`)." }),
+            voice: z.boolean().optional().openapi({
+              description:
+                "A voice channel (ADR 0298): its page is a call. Refused (409 `call.unavailable`) without calls.",
+            }),
             members: z
               .array(z.union([z.object({ userId: z.string() }), z.object({ agentId: z.uuid() })]))
               .max(200)
@@ -257,6 +274,12 @@ export function chatRoutes(deps: AppDeps) {
       responses: { 201: json(Channel, "Created"), ...errors },
     }),
     async (c) => {
+      if (c.req.valid("json").voice) {
+        const calls = deps.extras?.calls;
+        if (!calls || !(await callsAvailable(calls, c.req.valid("param").orgId))) {
+          throw new ConflictError("Calls can't be started in this workspace now", "call.unavailable");
+        }
+      }
       const r = await createChannel(db, c.get("user").id, c.req.valid("param").orgId, c.req.valid("json"), {
         pubsub: adapters.pubsub,
       });
@@ -273,6 +296,7 @@ export function chatRoutes(deps: AppDeps) {
           groupId: r.groupId,
           position: r.position,
           replyInThreads: r.replyInThreads,
+          voice: r.voice,
           leadAgentId: r.leadAgentId,
         },
         201,
@@ -763,7 +787,7 @@ export function chatRoutes(deps: AppDeps) {
               .max(MAX_MESSAGE_QUOTES)
               .optional()
               .openapi({
-                description: `"Citar": the passages quoted in \`body\` as Markdown quote lines, in order, each with its source: \`messageId\` (a message of this channel and, from a thread, of that thread, as \`replyTo\`) or \`artifactId\` (this conversation's own file, ADR 0199). Stored as \`meta.quotes\` ({ text, source: { kind: "message", messageId, threadId, author, authorName } | { kind: "file", artifactId, title } }), up to ${MAX_MESSAGE_QUOTES}, ${QUOTE_TEXT_CHARS} characters each; a passage its message doesn't hold, or a source that can't be quoted here, is left out (its words stay in \`body\`). A message quoting only one agent's words is for that agent, as a quote reply is.`,
+                description: `"Citar": the passages quoted in \`body\` as Markdown quote lines, in order, each with its source: \`messageId\` (a message of this channel and, from a thread, of that thread, as \`replyTo\`) or \`artifactId\` (this conversation's own file, ADR 0199, or a file of this channel: a panel, a document or a page a message here carries). Stored as \`meta.quotes\` ({ text, source: { kind: "message", messageId, threadId, author, authorName } | { kind: "file", artifactId, title } }), up to ${MAX_MESSAGE_QUOTES}, ${QUOTE_TEXT_CHARS} characters each; a passage its message doesn't hold, or a source that can't be quoted here, is left out (its words stay in \`body\`). A message quoting only one agent's words is for that agent, as a quote reply is.`,
               }),
             clientId: z
               .string()
@@ -795,6 +819,7 @@ export function chatRoutes(deps: AppDeps) {
             judge: deps.extras?.context?.judge,
             talker: deps.extras?.talker,
             gifs: adapters.gifs,
+            packageFiles: deps.extras?.artifacts,
           },
           user.id,
           orgId,
@@ -824,7 +849,7 @@ export function chatRoutes(deps: AppDeps) {
       security,
       summary: "Once an AI is connected, the agent answers what it couldn't (Responder agora)",
       description:
-        "The id is a no-AI card (`meta.noAi`: its agent's failed run in that conversation starts again on the person's message) or the person's message (its failed runs start again on that same message, \"Tentar de novo\" with no second copy, else a `no_ai` decision is routed again; long work goes on with its own Continuar). Who asked, the agent's owner or an admin. 409 `ai.still_missing` while there's still no AI; 409 `run.not_restartable` when that run had already done something (a tool, a reply, an approval), so starting over would repeat it; 403 `audience.only` or `audience.nobody` when the agent no longer answers who asked (an agent moved onto a plan answers only its owner until they turn on \"Atende outras pessoas\"). Pressed again, it returns the runs that answer it. On a stretch's pause card (`meta.actionCard.kind` `stretch_paused`, ADR 0089) it is Continuar: the wake-ups it holds start at hop 1 in a fresh stretch, once (pressed again, no runs); who asked, the agents' owners or an admin. On a long-work pause card (`usage_paused`, ADR 0118) it is Continuar agora: where the agent's long work never uses paid extra usage (someone else's plan lent to it, or the team's right hand) the run goes on up to the plan's own allowance, and 409 `run.continue_extra_off` once that window is used up (`run.continue_extra_used_up` when the plan has no extra usage left).",
+        "The id is a no-AI card (`meta.noAi`: its agent's failed run in that conversation starts again on the person's message) or the person's message (its failed runs start again on that same message, \"Tentar de novo\" with no second copy, else a `no_ai` decision is routed again; long work goes on with its own Continuar). Who asked, the agent's owner or an admin. 409 `ai.still_missing` while there's still no AI; 409 `run.not_restartable` when that run had already done something (a tool, a reply, an approval), so starting over would repeat it; 403 `audience.only` or `audience.nobody` when the agent no longer answers who asked (an agent moved onto a plan answers only its owner until they turn on \"Atende outras pessoas\"). Pressed again, it returns the runs that answer it. On a long-work pause card (`usage_paused`, ADR 0118) it is Continuar agora: where the agent's long work never uses paid extra usage (someone else's plan lent to it, or the team's right hand) the run goes on up to the plan's own allowance, and 409 `run.continue_extra_off` once that window is used up (`run.continue_extra_used_up` when the plan has no extra usage left).",
       request: { params: OrgParams.extend({ messageId: z.uuid() }) },
       responses: {
         200: json(z.object({ runs: z.array(z.object({ agentId: z.uuid(), runId: z.uuid() })) })),

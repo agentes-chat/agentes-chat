@@ -5,13 +5,15 @@ setupDom();
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { codeAndBold } from "@agenteschat/ui";
+import { codeAndBold, MessageText } from "@agenteschat/ui";
+import { applyStyles, px, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { Glob } from "bun";
 import { MessageBody } from "@/chat/MessageBody";
 import { setMermaidRenderer } from "@/components/artifacts/Mermaid";
 import { createI18n } from "@/i18n";
 import { inlineWords, Markdown, renderInline } from "@/lib/markdown";
+import { appCss } from "./app-css";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -21,6 +23,34 @@ const body = (text: string, resolve?: (h: string) => string | null) =>
   render(<MessageBody body={text} resolveMention={resolve} />).container;
 
 describe("message Markdown", () => {
+  test("long code in a message scrolls inside its card, where the kit keeps a bare block from scrolling up and down", async () => {
+    const line = "const total = items.length;";
+    const text = `\`\`\`ts\n${`${line}\n`.repeat(60)}\`\`\``;
+    const { container } = render(
+      <MessageText>
+        <MessageBody body={text} />
+      </MessageText>,
+    );
+    const code = container.querySelector("pre") as HTMLElement;
+    const undo = applyStyles(await appCss());
+    try {
+      expect(px(styleOf(code, "max-height"))).toBeGreaterThan(0);
+      expect(styleOf(code, "overflow-y")).toBe("auto");
+    } finally {
+      undo();
+    }
+  });
+
+  test("inline quotes keep the surrounding style and references inside the marks", () => {
+    const plain = body('Falha "Sem resposta" e “Tente de novo”.').querySelector("p");
+    expect(plain?.textContent).toBe("Falha “Sem resposta” e “Tente de novo”.");
+    expect(plain?.children).toHaveLength(0);
+    const marked = body('**"Aviso"** e _“atenção”_: "@lia chegou".', (h) => (h === "lia" ? "Lia" : null));
+    expect(marked.querySelector("strong")?.textContent).toBe("“Aviso”");
+    expect(marked.querySelector("em")?.textContent).toBe("“atenção”");
+    expect(marked.querySelector(".ac-mention")?.textContent).toBe("@Lia");
+  });
+
   test("a numbered list with blank lines between its items counts on, and one starting past 1 keeps its number", () => {
     const loose = body("1. um\n\n2. dois\n\n3. três");
     expect(loose.querySelectorAll("ol")).toHaveLength(1);
@@ -173,18 +203,6 @@ describe("message Markdown", () => {
     const css = readFileSync(join(import.meta.dir, "../src/layout.css"), "utf8");
     expect(css).toMatch(/\.md-run \{\s*word-break: break-all;/);
   });
-
-  test("a message's blocks keep their rhythm; its numbers stay faint and a quote is a plate with no bar", () => {
-    const css = readFileSync(join(import.meta.dir, "../src/layout.css"), "utf8");
-    const rule = (selector: string) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
-    expect(rule(".md--message > * + *")).toContain("margin-top: 12px;");
-    expect(rule(".md--message li + li")).toContain("margin-top: 6px;");
-    expect(rule(".md--message > .md__h")).toContain("margin: 20px 0 4px;");
-    expect(rule(".md--message ol > li:not(.md__task)::before")).toContain("color: var(--faint);");
-    const quote = rule(".md--message blockquote");
-    expect(quote).toContain("background: var(--plate);");
-    expect(quote).toContain("border: 0;");
-  });
 });
 
 describe("in the channel", () => {
@@ -284,6 +302,122 @@ describe("Markdown tables", () => {
     const rows = Array.from({ length: n }, (_, i) => `| Item ${i + 1} | **${i * 10}** |`);
     return ["| Nome | Total |", "| --- | ---: |", ...rows].join("\n");
   };
+  /** The inline length a table writes for what it measured: its offsets follow the columns, never a stylesheet. */
+  const px = (n: number) => `${n}px`;
+
+  test("resizing several tables reads each pinned column once before moving any column or fade", () => {
+    const native = globalThis.ResizeObserver;
+    const observers: TableObserver[] = [];
+    class TableObserver {
+      targets = new Set<Element>();
+      constructor(readonly callback: ResizeObserverCallback) {
+        observers.push(this);
+      }
+      observe(el: Element) {
+        this.targets.add(el);
+      }
+      unobserve(el: Element) {
+        this.targets.delete(el);
+      }
+      disconnect() {
+        this.targets.clear();
+      }
+      resize(...nodes: Element[]) {
+        this.callback(nodes.map((target) => ({ target })) as ResizeObserverEntry[], this);
+      }
+    }
+    globalThis.ResizeObserver = TableObserver;
+    try {
+      const first = body(rowsOf(3)).querySelector(".table-card__scroll") as HTMLElement;
+      const second = body("| # | Nome | Total |\n| --- | --- | --- |\n| 1 | A | 3 |\n| 2 | B | 5 |").querySelector(
+        ".table-card__scroll",
+      ) as HTMLElement;
+      const name = first.querySelector("th") as HTMLElement;
+      const [count, item] = second.querySelectorAll("th");
+      if (!count || !item) throw new Error("Missing numbered columns");
+      expect(observers.some((ro) => ro.targets.has(name))).toBe(false);
+      for (const el of [first, second]) {
+        Object.defineProperty(el, "scrollWidth", { value: 500 });
+        Object.defineProperty(el, "clientWidth", { value: 300, configurable: true });
+        fireEvent.scroll(el);
+      }
+      const batch = observers.find((ro) => ro.targets.has(name));
+      if (!batch) throw new Error("Missing table batch");
+      for (const node of [name, first, count, item, second]) expect(batch.targets.has(node)).toBe(true);
+      // ResizeObserver runs after layout and before paint. Mounting must not force a layout before it runs.
+      expect(first.style.scrollPaddingLeft).toBeFalsy();
+      const nameWidth = 76;
+      const countWidth = 28;
+      let itemWidth = 90;
+      let bar = 12;
+      const reads: string[] = [];
+      for (const [node, key, size] of [
+        [name, "offsetWidth", () => nameWidth],
+        [count, "offsetWidth", () => countWidth],
+        [item, "offsetWidth", () => itemWidth],
+        [second, "offsetHeight", () => 150 + bar],
+        [second, "clientHeight", () => 150],
+      ] as const) {
+        Object.defineProperty(node, key, {
+          get() {
+            reads.push(first.style.scrollPaddingLeft || "");
+            return size();
+          },
+        });
+      }
+      batch.resize(first, name, count, item, second);
+      expect(reads).toEqual(["", "", "", "", ""]);
+      expect(first.style.scrollPaddingLeft).toBe(px(nameWidth));
+      expect(second.style.getPropertyValue("--table-card-stick")).toBe(px(countWidth));
+      expect(second.style.scrollPaddingLeft).toBe(px(countWidth + itemWidth));
+      expect(second.parentElement?.style.getPropertyValue("--table-card-bar")).toBe(px(bar));
+      itemWidth = 125;
+      bar = 0;
+      batch.resize(item);
+      expect(reads).toHaveLength(9);
+      expect(second.style.scrollPaddingLeft).toBe(px(countWidth + itemWidth));
+      expect(second.parentElement?.style.getPropertyValue("--table-card-bar")).toBe(px(bar));
+      const changes = new MutationObserver(() => {});
+      changes.observe(second.parentElement as HTMLElement, { subtree: true, attributeFilter: ["style"] });
+      batch.resize(second);
+      expect(changes.takeRecords()).toHaveLength(0);
+      changes.disconnect();
+      // The resize is delivered before React commits the disappearance of the scrollbar.
+      Object.defineProperty(second, "clientWidth", { value: 500 });
+      batch.resize(second, item);
+      expect(reads).toHaveLength(13);
+      fireEvent.scroll(second);
+      expect(batch.targets.has(item)).toBe(false);
+      expect(batch.targets.has(name)).toBe(true);
+      expect(second.style.scrollPaddingLeft).toBeFalsy();
+      expect(second.style.getPropertyValue("--table-card-stick")).toBe("");
+      expect(second.parentElement?.style.getPropertyValue("--table-card-bar")).toBe("");
+      cleanup();
+      expect(batch.targets.size).toBe(0);
+      batch.resize(first, item);
+      expect(reads).toHaveLength(13);
+    } finally {
+      cleanup();
+      globalThis.ResizeObserver = native;
+    }
+  });
+
+  test("without ResizeObserver the table measures synchronously when a scrollbar appears", () => {
+    const native = globalThis.ResizeObserver;
+    Reflect.deleteProperty(globalThis, "ResizeObserver");
+    try {
+      const el = body(rowsOf(2)).querySelector(".table-card__scroll") as HTMLElement;
+      expect(el.style.scrollPaddingLeft).toBeFalsy();
+      const nameWidth = 81;
+      Object.defineProperty(el.querySelector("th"), "offsetWidth", { value: nameWidth });
+      Object.defineProperty(el, "scrollWidth", { value: 400 });
+      fireEvent.scroll(el);
+      expect(el.style.scrollPaddingLeft).toBe(px(nameWidth));
+    } finally {
+      cleanup();
+      globalThis.ResizeObserver = native;
+    }
+  });
 
   test("a card in the code's frame; each column by what it holds; the count and the next column stand still", () => {
     const el = body(
@@ -344,15 +478,6 @@ describe("Markdown tables", () => {
     const short = body(rowsOf(10));
     expect(short.querySelectorAll(".table-card tbody tr")).toHaveLength(10);
     expect(short.querySelector(".table-card__more")).toBeNull();
-  });
-
-  test("the fade is drawn over the table, so the standing column never fades with it", () => {
-    const css = readFileSync(join(import.meta.dir, "../src/layout.css"), "utf8");
-    const rule = (selector: string) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
-    expect(rule(".table-card__fade")).toContain("linear-gradient(to right, transparent, var(--table-card-bg))");
-    expect(rule(".table-card__fade")).not.toContain("mask");
-    expect(rule(".table-card__body .table-card__stick")).toContain("position: sticky;");
-    expect(rule(".table-card__body .table-card__stick")).toContain("background: var(--table-card-bg);");
   });
 });
 

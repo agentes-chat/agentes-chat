@@ -13,6 +13,7 @@ import {
   MIN_RUNNER_PROTOCOL,
   type PubSub,
   REMOTE_PAUSE_PROTOCOL,
+  type ReportedDevice,
   RUNNER_STOPPED_CLOSE,
   type TaskRoomReport,
 } from "@agenteschat/adapters";
@@ -27,18 +28,21 @@ import {
   isNotNull,
   isNull,
   or,
+  type SQL,
   schema,
   sql,
 } from "@agenteschat/db";
 import { appLocale } from "@agenteschat/i18n/locale";
-import { getAgent, workspaceHomeId } from "./agents";
+import { type Agent, getAgent, workspaceHomeId } from "./agents";
 import { agentOwnerIds, listsAgentSql, managesAgent, managesAgentSql, ownsAgent, REACH_COLUMNS } from "./audience";
 import { type AuditEntry, recordAudit } from "./audit";
 import { isComputerBrain, isSandboxedBrain } from "./brains/types";
 import { caches } from "./cache";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishOrgEvent } from "./events";
-import { can, requireActiveMembership, requirePermission } from "./organizations";
+import { untilClock } from "./format";
+import { knownModel } from "./machine-names";
+import { can, type Membership, requireActiveMembership, requirePermission } from "./organizations";
 import { maySql } from "./permissions";
 import { isRightHand, RIGHT_HAND } from "./right-hand";
 import {
@@ -54,7 +58,7 @@ import {
 } from "./right-hand-seats";
 import { folderPickable, runByApp, runnerUpdateOf } from "./runner-update";
 
-const { machines, agents, users, organizationMembers } = schema;
+const { machines, agents, organizations, users, organizationMembers } = schema;
 
 /**
  * Connected computers (ADR 0025): the machine token, the list, pause and
@@ -157,14 +161,7 @@ export function pausedMessage(name: string, until: string | null, timezone?: str
   const zone = timezone || "UTC";
   let when: string;
   try {
-    const sameDay = at.getTime() - now.getTime() < 20 * 3600_000;
-    when = new Intl.DateTimeFormat("en-GB", {
-      timeZone: zone,
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-      ...(sameDay ? {} : { day: "numeric", month: "short" }),
-    }).format(at);
+    when = untilClock(at, now, zone);
   } catch {
     when = until.slice(11, 16);
   }
@@ -273,7 +270,9 @@ type ReconnectRow = Pick<MachineRow, "online" | "lastSeenAt" | "deletedAt" | "ki
  * A computer just gone that comes back by itself (a network blip, its runner dialing again, our own restart): the
  * apps say it is reconnecting, never offline, for the outage grace (`TASK_OFFLINE_GRACE_MS`, when an outage starts
  * and its runs stop waiting quietly). One cut off by our own stop counts it from this server's start: no runner could
- * dial back while it was down. Not one that quit (`stopped`), went to another workspace, or sleeps in standby.
+ * dial back while it was down. Not one that quit (`stopped`), went to another workspace, or sleeps in standby. A
+ * workspace's own computer never quits: its runner stops only for the platform's own restarts (an update), so its
+ * `stopped` is a reconnect too.
  */
 export function shownReconnecting(row: ReconnectRow, now = new Date()): ShownMaintenance | null {
   if (row.deletedAt || row.movedToMachineId || !row.lastSeenAt || machineOnline(row, now)) return null;
@@ -282,7 +281,7 @@ export function shownReconnecting(row: ReconnectRow, now = new Date()): ShownMai
   const seen = row.lastSeenAt.getTime();
   const last = row.disconnects?.[0];
   const closed = last && Date.parse(last.at) >= seen ? last : undefined;
-  if (closed?.code === RUNNER_STOPPED_CLOSE) return null;
+  if (closed?.code === RUNNER_STOPPED_CLOSE && row.kind !== "managed") return null;
   const ourStop =
     closed?.code === SERVER_STOP_CLOSE.code &&
     serverStartedAt !== null &&
@@ -787,7 +786,15 @@ export async function usesOnlyLent(db: Executor, orgId: string): Promise<boolean
 /** The computers `orgId` is lent "only" (`usesOnlyLent`), the newest pick first. */
 const onlyLenders = (db: Executor, orgId: string) =>
   db
-    .select({ id: machines.id, name: machines.name })
+    .select({
+      id: machines.id,
+      name: machines.name,
+      stalledAt: machines.egressStalledAt,
+      paused: machines.paused,
+      pausedUntil: machines.pausedUntil,
+      lastSeenAt: machines.lastSeenAt,
+      pairedByUserId: machines.pairedByUserId,
+    })
     .from(machines)
     .where(
       and(
@@ -801,24 +808,48 @@ const onlyLenders = (db: Executor, orgId: string) =>
     )
     .orderBy(desc(sql`coalesce(${machines.egressShareAt}, ${machines.createdAt})`));
 
+const noInternetOf = (cause: string | undefined): "own" | "ours" | null =>
+  cause === "own" || cause === "ours" ? cause : null;
+
 /**
- * The computer `orgId`'s agents use only the internet of (`usesOnlyLent`), while none such is online: they have no
- * internet now. Null otherwise.
+ * The computer `orgId`'s agents use only the internet of (`usesOnlyLent`), while none such carries: offline or paused
+ * (a paused one lends nothing, the server passes it over, as the apps say in `machineViews`), or online with its lent
+ * connections failing (`stalled`, `egress_stalled_at`). They have no internet now. Null otherwise. `since`: when it
+ * stopped carrying (its stall, else when it was last seen), `pairedByUserId`: whose it is.
  */
 export async function lentOnlyOffline(
   deps: { db: Executor; machines?: { status(machineId: string): Promise<{ online: boolean } | null> } },
   orgId: string,
-): Promise<{ machineId: string; name: string } | null> {
+): Promise<{
+  machineId: string;
+  name: string;
+  stalled: boolean;
+  since: Date | null;
+  pairedByUserId: string | null;
+} | null> {
   const rows = await onlyLenders(deps.db, orgId);
   const [first] = rows;
   if (!first || !deps.machines) return null;
   const online = await Promise.all(rows.map((r) => deps.machines?.status(r.id).catch(() => null)));
-  return online.some((m) => m?.online) ? null : { machineId: first.id, name: first.name };
+  const up = rows.map((r, i) => online[i]?.online === true && !machinePause(r));
+  if (rows.some((r, i) => up[i] && !r.stalledAt)) return null;
+  const stalled = rows.find((_r, i) => up[i]);
+  const shown = stalled ?? first;
+  return {
+    machineId: shown.id,
+    name: shown.name,
+    stalled: stalled !== undefined,
+    since: (stalled ? shown.stalledAt : shown.lastSeenAt) ?? null,
+    pairedByUserId: shown.pairedByUserId,
+  };
 }
 
-/** What an agent reads when nothing reaches the internet because the computer it is lent "only" is offline. */
-export const lentOfflineText = (name: string) =>
-  `No internet: ${name} is offline, and this workspace's agents use only its internet ("Use only this computer's internet" on its page). Nothing reaches the internet until it is back online.`;
+/**
+ * What an agent reads when nothing reaches the internet because the computer it is lent "only" doesn't carry it:
+ * offline, or online but passing nothing on (`stalled`).
+ */
+export const lentOfflineText = (name: string, stalled = false) =>
+  `No internet: ${name} ${stalled ? "is online but doesn't pass its connection on" : "is offline"}, and this workspace's agents use only its internet ("Use only this computer's internet" on its page). Nothing reaches the internet until it ${stalled ? "carries connections again" : "is back online"}.`;
 
 /**
  * The workspace's computer's observed way out, its country kept only when it was seen on the route its agents take
@@ -831,6 +862,24 @@ export function egressOnRoute(m: Pick<MachineRow, "egress" | "egressVia">, lende
   const via = egressViaNow(m.egressVia, now) ? m.egressVia : null;
   const onRoute = via ? !via.since || e.at >= via.since : !lenderOnline;
   return onRoute ? e : { ip: e.ip, at: e.at };
+}
+
+/**
+ * What each agent keeps on a computer's disk as one person may see it: only the agents shown to them there, and the
+ * right hand's seats added up under its own id, so no seat's (one person's) figure goes out.
+ */
+function diskByAgent(
+  gb: Record<string, number>,
+  shown: ReadonlySet<string>,
+  seats: ReadonlySet<string>,
+  rightHandId: string | undefined,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [id, n] of Object.entries(gb)) {
+    const as = seats.has(id) || id === rightHandId ? rightHandId : shown.has(id) ? id : undefined;
+    if (as) out[as] = Math.round(((out[as] ?? 0) + n) * 10) / 10;
+  }
+  return out;
 }
 
 /**
@@ -873,8 +922,19 @@ async function machineViews(db: Database, actorId: string, orgId: string, only?:
   const homeRow = rows.find((r) => r.machine.id === home)?.machine;
   const placeId = (await seatPlaceOf(db, orgId, actorId)).machineId;
   const placeRow = rows.find((r) => r.machine.id === placeId)?.machine;
+  // A seat's home is measured under the seat's id (`diskAgents`): the disk counts it as the right hand's.
+  const seatIds = new Set(
+    rows.some(({ machine: m }) => m.load?.diskAgents)
+      ? (
+          await db
+            .select({ id: schema.rightHandSeats.id })
+            .from(schema.rightHandSeats)
+            .where(eq(schema.rightHandSeats.orgId, orgId))
+        ).map((s) => s.id)
+      : [],
+  );
   const [rightHand] =
-    homeRow || placeRow
+    homeRow || placeRow || seatIds.size > 0
       ? await db
           .select({ id: agents.id, name: agents.name, handle: agents.handle, owner: agents.ownerUserId })
           .from(agents)
@@ -891,11 +951,17 @@ async function machineViews(db: Database, actorId: string, orgId: string, only?:
   const lenders = rows.filter(
     ({ machine: r }) => r.kind === "connected" && r.egressShare && r.protocol >= EGRESS_SHARE_PROTOCOL,
   );
-  const lends = ({ machine: r }: (typeof rows)[number]) => machineOnline(r, now) && !machinePause(r, now);
+  const lends = ({ machine: r }: (typeof rows)[number]) =>
+    machineOnline(r, now) && !machinePause(r, now) && r.egressStalledAt === null;
   const lenderOnline = lenders.some(lends);
   // Lent "only" (amendment 2026-11-27 c) and none such lends now: the agents have no internet, and the apps say whose.
   const onlyLenders = lenders.filter((r) => r.machine.egressOnly);
-  const onlyLender = onlyLenders.some(lends) ? undefined : onlyLenders.at(-1);
+  // One online that passes nothing on is the one to name: it is there, and the reason is its own.
+  const onlyLender = onlyLenders.some(lends)
+    ? undefined
+    : (onlyLenders.filter((r) => machineOnline(r.machine, now)).at(-1) ?? onlyLenders.at(-1));
+  // Runs waiting on a computer's own internet (`agentsReach`): its page says so.
+  const cutOff = await (await import("./agents-reach")).noInternetWaits(db, orgId);
   return rows.map(({ machine: m, pairedByName }) => {
     const mine = m.pairedByUserId === actorId;
     const pause = machinePause(m, now);
@@ -904,6 +970,8 @@ async function machineViews(db: Database, actorId: string, orgId: string, only?:
     const online = shownOnline(m, now);
     const viaId = egressViaNow(m.egressVia, now);
     const via = viaId ? rows.find((r) => r.machine.id === viaId) : undefined;
+    // A private agent stays out for whom it is unlisted (`listsAgentTo`), but not on the computer of who paired it.
+    const shown = using.filter((a) => a.machineId === m.id && (a.listed || mine));
     return {
       id: m.id,
       name: m.name,
@@ -931,12 +999,24 @@ async function machineViews(db: Database, actorId: string, orgId: string, only?:
        */
       egressOffline:
         managed && onlyLender
-          ? { machineId: onlyLender.machine.id, name: onlyLender.machine.name, userName: onlyLender.pairedByName }
+          ? {
+              machineId: onlyLender.machine.id,
+              name: onlyLender.machine.name,
+              userName: onlyLender.pairedByName,
+              /** Online, but its lent connections fail (`egress_stalled_at`). */
+              stalled: machineOnline(onlyLender.machine, now) && onlyLender.machine.egressStalledAt !== null,
+              userId: onlyLender.machine.pairedByUserId,
+            }
           : null,
+      /** Its agents wait for its own internet (`agentsReach` `own`, or `ours` on the workspace's computer). */
+      noInternet: noInternetOf(cutOff.get(m.id)?.cause),
       lastSeenAt: m.lastSeenAt?.toISOString() ?? null,
       hostname: managed ? "" : m.hostname,
       os: managed ? "other" : m.os,
       arch: managed ? "" : m.arch,
+      /** Its model and kind of box, which the apps draw it by; null: unknown, or the workspace's own. */
+      model: managed ? null : knownModel({ hostname: m.hostname, model: m.size?.model }) || null,
+      formFactor: managed ? null : (m.size?.formFactor ?? null),
       /** `system`: each agent works as its own OS user (ADR 0057); `single`: all as the runner's user. */
       mode: m.executors?.mode === "system" ? ("system" as const) : ("single" as const),
       runnerVersion: m.runnerVersion,
@@ -985,10 +1065,7 @@ async function machineViews(db: Database, actorId: string, orgId: string, only?:
       /** What holds Codex's commands on a Windows computer (`CODEX_UNELEVATED_PROTOCOL`); null elsewhere or unknown. */
       codexSandbox: m.os === "windows" ? (m.executors?.codex?.sandbox ?? null) : null,
       pairedBy: m.pairedByUserId ? { id: m.pairedByUserId, name: pairedByName ?? "" } : null,
-      // A private agent stays out for whom it is unlisted (`listsAgentTo`), but not on the computer of who paired it.
-      agents: using
-        .filter((a) => a.machineId === m.id && (a.listed || mine))
-        .map((a) => ({ id: a.id, name: a.name, handle: a.handle })),
+      agents: shown.map((a) => ({ id: a.id, name: a.name, handle: a.handle })),
       /**
        * The right hand's id where this computer holds its shared seat (ADR 0175) and this person may open it, as they
        * may any agent's computer here; null otherwise.
@@ -1010,6 +1087,9 @@ async function machineViews(db: Database, actorId: string, orgId: string, only?:
               sharedGb: m.load.sharedGb ?? null,
               sizeGb: m.load.diskGb ?? null,
               parts: m.load.diskParts ?? null,
+              agents: m.load.diskAgents
+                ? diskByAgent(m.load.diskAgents, new Set(shown.map((a) => a.id)), seatIds, rightHand?.id)
+                : null,
             }
           : null,
       /** Whether the agent browser can run there (protocol 12, ADR 0040); null when its runner doesn't say. */
@@ -1024,6 +1104,14 @@ async function machineViews(db: Database, actorId: string, orgId: string, only?:
             chromeMissing: m.executors.browser.chromeMissing === true,
             /** `chrome` is the runner's own Chrome for Testing, since the computer has no browser of its own. */
             chromeForTesting: m.executors.browser.chromeForTesting === true,
+          }
+        : null,
+      /** Whether the agents' desktops can run there (protocol 18, ADR 0058); null when its runner doesn't say. */
+      desktop: m.executors?.desktop
+        ? {
+            available: m.executors.desktop.available,
+            reason: m.executors.desktop.reason ?? null,
+            code: m.executors.desktop.code ?? null,
           }
         : null,
       /** Whether agents can use their desktops there (protocol 21, ADR 0062); null when its runner doesn't say. */
@@ -1063,6 +1151,10 @@ export const withTaskLimit = (maxTasks: number, room?: TaskRoomReport) => {
   const limit = sql`jsonb_set(${machines.size}, '{maxTasks}', to_jsonb(${maxTasks}::int))`;
   return room ? sql`jsonb_set(${limit}, '{room}', ${JSON.stringify(room)}::jsonb)` : limit;
 };
+
+/** `size` (the column, or it with a new task limit) with the model and kind of box its runner read after `hello`. */
+export const withDevice = (device: ReportedDevice, size: SQL | typeof machines.size = machines.size) =>
+  sql`${size} || ${JSON.stringify(device)}::jsonb`;
 
 /** `machine.updated` to every member: what changed (no access details: those are for admins and the pairer). */
 
@@ -1104,6 +1196,11 @@ export async function setMachineEgressWaiting(
     .returning({ id: machines.id });
   if (!row) return null;
   await publishMachineUpdated(deps.pubsub, orgId, machineId, { egressWaiting: waiting });
+  // Its way out is back: runs waiting on it as ours (`agentsReach`) go on now, not at their next retry.
+  if (!waiting) {
+    const { resumeRunsWaitingForMachine } = await import("./run-resume");
+    await resumeRunsWaitingForMachine(deps.db, machineId, { pubsub: deps.pubsub }).catch(() => []);
+  }
   return { waiting };
 }
 
@@ -1210,8 +1307,10 @@ export async function machineAgents(db: Database, orgId: string, machineId: stri
       account: agents.brainAccountId,
       builtin: agents.builtin,
       locale: users.locale,
+      accent: organizations.accent,
     })
     .from(agents)
+    .innerJoin(organizations, eq(organizations.id, agents.orgId))
     .leftJoin(users, eq(users.id, agents.ownerUserId))
     .where(
       and(
@@ -1264,6 +1363,7 @@ export async function machineAgents(db: Database, orgId: string, machineId: stri
       ...(a.appearance
         ? { look: { color: a.appearance.color, eyes: a.appearance.eyes, accessory: a.appearance.accessory } }
         : {}),
+      ...(a.accent ? { accent: a.accent } : {}),
       // System mode keeps an account's folder with this agent's user only while it thinks with it.
       ...(account ? { account } : {}),
       ...(extra.length > 0 ? { accounts: extra } : {}),
@@ -1285,8 +1385,14 @@ const agentLocale = (locale: string | null) => appLocale([locale], true) ?? "en"
 
 async function rightHandRow(db: Database, orgId: string) {
   const [row] = await db
-    .select({ handle: agents.handle, name: agents.name, appearance: agents.appearance })
+    .select({
+      handle: agents.handle,
+      name: agents.name,
+      appearance: agents.appearance,
+      accent: organizations.accent,
+    })
     .from(agents)
+    .innerJoin(organizations, eq(organizations.id, agents.orgId))
     .where(and(eq(agents.orgId, orgId), eq(agents.builtin, RIGHT_HAND), isNull(agents.archivedAt)));
   return row ?? null;
 }
@@ -1303,13 +1409,14 @@ const seatListed = (a: RightHandRow, seat: Awaited<ReturnType<typeof seatPlaces>
   ...(a.appearance
     ? { look: { color: a.appearance.color, eyes: a.appearance.eyes, accessory: a.appearance.accessory } }
     : {}),
+  ...(a.accent ? { accent: a.accent } : {}),
   // Its turns never run there (the locked chat turn is the agent's own), so its containers service is no way out.
   containers: true,
 });
 
 /**
  * The agents on the org's machines changed (pointed at or away, renamed, a
- * new look, archived): the replica holding each machine's socket sends its
+ * new look or workspace accent, archived): the replica holding each machine's socket sends its
  * `agents` frame again.
  */
 export async function publishMachineAgentsChanged(pubsub: PubSub | undefined, orgId: string) {
@@ -1555,6 +1662,38 @@ export function setWorkspaceComputers(on: boolean) {
 export const mayBeHome = (m: Pick<MachineRow, "kind">) => !workspaceComputers || m.kind !== "connected";
 
 /**
+ * Why the person can't point the agent at a computer (null: at none), as the error that says so; null: they can. Who
+ * manages the agent may give it any; its owner one they connected, or the workspace's own.
+ */
+export function computerTargetRefusal(
+  agent: Agent,
+  machine: MachineRow | null,
+  actorId: string,
+  membership: Membership,
+): ForbiddenError | null {
+  if (machine && isRightHand(agent))
+    return new ForbiddenError(
+      "Each person picks where their own right hand works, on its page (PUT …/me/right-hand-place), not here.",
+      "agent.right_hand_computer",
+    );
+  if (machine && !mayBeHome(machine))
+    return new ForbiddenError(
+      `${machine.name} can't be an agent's computer here: agents live on the workspace computer and use ${machine.name} when they name it.`,
+      "device.not_home",
+    );
+  if (managesAgent(agent, actorId, membership)) return null;
+  if (!ownsAgent(agent, actorId, membership.roleIds))
+    return new ForbiddenError("Only an admin or the agent's owner can choose its computer", "machine.forbidden");
+  // The workspace's own computers (managed, host) are nobody's: any agent of the workspace may use them.
+  if (machine && machine.kind === "connected" && machine.pairedByUserId !== actorId)
+    return new ForbiddenError(
+      "You can only give your agent a computer you connected yourself. Ask an admin for this one.",
+      "machine.forbidden",
+    );
+  return null;
+}
+
+/**
  * Points an agent at a connected machine, or at none with null. Who manages it (`managesAgent`, ADR 0085 addendum of
  * 2026-11-17) may; so may the agent's owner when they paired that machine or it is the workspace's own (leaving it with
  * none only needs the owner). Never at a brought computer where workspaces have their own (`mayBeHome`).
@@ -1571,33 +1710,10 @@ export async function setAgentComputerTarget(
   const membership = await requirePermission(deps.db, actorId, orgId, "read");
   const agent = await getAgent(deps.db, orgId, agentId);
   if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found");
-  if (machineId && isRightHand(agent)) {
-    throw new ForbiddenError(
-      "Each person picks where their own right hand works, on its page (PUT …/me/right-hand-place), not here.",
-      "agent.right_hand_computer",
-    );
-  }
-  const admin = managesAgent(agent, actorId, membership);
   const machine = machineId ? await getMachine(deps.db, orgId, machineId) : null;
   if (machineId && !machine) throw new NotFoundError("Computer not found", "machine.not_found");
-  if (machine && !mayBeHome(machine)) {
-    throw new ForbiddenError(
-      `${machine.name} can't be an agent's computer here: agents live on the workspace computer and use ${machine.name} when they name it.`,
-      "device.not_home",
-    );
-  }
-  if (!admin) {
-    if (!ownsAgent(agent, actorId, membership.roleIds)) {
-      throw new ForbiddenError("Only an admin or the agent's owner can choose its computer", "machine.forbidden");
-    }
-    // The workspace's own computers (managed, host) are nobody's: any agent of the workspace may use them.
-    if (machine && machine.kind === "connected" && machine.pairedByUserId !== actorId) {
-      throw new ForbiddenError(
-        "You can only give your agent a computer you connected yourself. Ask an admin for this one.",
-        "machine.forbidden",
-      );
-    }
-  }
+  const refused = computerTargetRefusal(agent, machine, actorId, membership);
+  if (refused) throw refused;
   const moved = (machine?.id ?? null) !== agent.machineId;
   // An account is a folder on one computer (ADR 0041): on another computer the agent takes the same person's sign-in
   // of the same plan there, else none, and the move says the plan stayed behind.

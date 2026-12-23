@@ -10,7 +10,13 @@ const meta = {
   parameters: {
     covers: {
       route: "/org/$orgId/home",
-      files: ["components/Agora.tsx", "components/ArchivedChannelsDialog.tsx", "components/AvatarBuilder.tsx"],
+      files: [
+        "components/AccountSettings.tsx",
+        "components/Agora.tsx",
+        "components/ArchivedChannelsDialog.tsx",
+        "components/AvatarBuilder.tsx",
+        "components/Sidebar.tsx",
+      ],
     },
   },
 } satisfies Meta;
@@ -83,12 +89,15 @@ const openNow = async () => {
 };
 
 /** "Now" beside the sidebar's tools: what waits on me and who works, one line a row. */
-export const NowOpen: StoryObj = screen(HOME, {
-  state: busy,
-  play: async () => {
-    await openNow();
-  },
-});
+export const NowOpen: StoryObj = {
+  ...screen(HOME, {
+    state: busy,
+    play: async () => {
+      await openNow();
+    },
+  }),
+  tags: ["narrow"],
+};
 
 /** Nothing running: the list says so. */
 export const NowQuiet: StoryObj = screen(HOME, {
@@ -111,36 +120,58 @@ export const NowRowMenu: StoryObj = screen(HOME, {
   },
 });
 
-/** Channels' + menu, then Archived channels: what can be brought back. */
-export const ArchivedChannels: StoryObj = screen(HOME, {
-  state: edited((s) => {
-    s.archivedChannels = [
-      {
-        id: "ch-arch-1",
-        name: "launch-2025",
-        topic: "The spring launch",
-        visibility: "public",
-        archivedAt: ago(60 * 24 * 9),
-      },
-      { id: "ch-arch-2", name: "hiring", topic: "", visibility: "private", archivedAt: ago(60 * 24 * 40) },
-    ];
+/** Channels' + menu, then Archived channels: what can be brought back, one of them with the longest name a channel takes. */
+export const ArchivedChannels: StoryObj = {
+  ...screen(HOME, {
+    state: edited((s) => {
+      s.archivedChannels = [
+        {
+          id: "ch-arch-1",
+          name: "launch-2025",
+          topic: "The spring launch",
+          visibility: "public",
+          archivedAt: ago(60 * 24 * 9),
+        },
+        { id: "ch-arch-2", name: "hiring", topic: "", visibility: "private", archivedAt: ago(60 * 24 * 40) },
+        // The worst case a row lays out: a name as long as a channel's may be (80), with no hyphen to break at.
+        {
+          id: "ch-arch-3",
+          name: "customersupportoperationsforenterpriseaccountsacrosslatinamericaeuropeasia2026q4",
+          topic: "",
+          visibility: "public",
+          archivedAt: ago(60 * 24 * 70),
+        },
+      ];
+    }),
+    play: async () => {
+      await openNav();
+      const adds = await page().findAllByRole("button", { name: "New channel" }, { timeout: 5000 });
+      const add = adds.find((b) => b.classList.contains("sidebar__section-add")) ?? (adds[0] as HTMLElement);
+      await userEvent.click(add);
+      await userEvent.click(await page().findByRole("menuitem", { name: "Archived channels" }, { timeout: 5000 }));
+      await dialogOpen("Archived channels");
+    },
   }),
-  play: async () => {
-    await openNav();
-    const adds = await page().findAllByRole("button", { name: "New channel" }, { timeout: 5000 });
-    const add = adds.find((b) => b.classList.contains("sidebar__section-add")) ?? (adds[0] as HTMLElement);
-    await userEvent.click(add);
-    await userEvent.click(await page().findByRole("menuitem", { name: "Archived channels" }, { timeout: 5000 }));
-    await dialogOpen("Archived channels");
-  },
-});
+  tags: ["narrow"],
+};
 
-/** The account menu's photo, then Change photo: the face to build or a picture to upload. */
+/** Edit profile from the account menu, then Change photo there: the face to build or a picture to upload. */
 export const ChangePhoto: StoryObj = screen(HOME, {
   play: async () => {
     await openNav();
     await userEvent.click(await visible(/^Account: /));
-    await userEvent.click(await page().findByRole("menuitem", { name: "Change photo" }, { timeout: 5000 }));
-    await dialogOpen();
+    await userEvent.click(await page().findByRole("menuitem", { name: "Edit profile" }, { timeout: 5000 }));
+    const profile = await dialogOpen("Your profile in this workspace");
+    await userEvent.click(within(profile).getByRole("button", { name: "Change photo" }));
+    await dialogOpen("How do you want to appear?");
+  },
+});
+
+/** Direct messages' ⋯: who the part shows, and where the agents are listed, with the people or apart by department. */
+export const DirectMessagesOptions: StoryObj = screen(HOME, {
+  play: async () => {
+    await openNav();
+    await userEvent.click(await visible("Direct messages options"));
+    await page().findByRole("menuitemradio", { name: "Apart" }, { timeout: 5000 });
   },
 });

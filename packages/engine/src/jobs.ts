@@ -22,18 +22,41 @@ import { PLAN_OPENED_JOB } from "./audience";
 import { routinePostRun, runAuthorityById } from "./authority";
 import { AUTONOMY_REPORT_JOB, queueAutonomyEmail } from "./autonomy-report";
 import { closePoll, POLL_CLOSE_JOB } from "./blocks";
-import { PLAN_LENT_JOB } from "./brain-settings";
 import { type BrakeReport, brakeWakes, callableAgents, LATER_JOB, notCallableWhy } from "./brakes";
 import { HANDOFF_REMIND_JOB, remindBrowserHandoff } from "./browser/handoff";
 import { typingLogFor } from "./burst";
+import { sayRunAnswer } from "./calls/bridge";
+import {
+  CALL_RECAP_JOB,
+  CALL_RING_TIMEOUT_JOB,
+  CALL_SAY_JOB,
+  CALL_SCREEN_OFF_JOB,
+  CALL_SWEEP_JOB,
+  CALL_WAIT_JOB,
+  endChannelCalls,
+  ringTimedOut,
+  sweepCalls,
+} from "./calls/calls";
+import { MEETING_INVITES_JOB, runMeetingInvites } from "./calls/meeting-invites";
+import { sweepMeetings } from "./calls/meetings";
+import { failCallRecap, postCallRecap } from "./calls/recap";
+import {
+  CALL_RECORDING_LIMIT_JOB,
+  CALL_RECORDING_WATCH_JOB,
+  recordingLimitReached,
+  recordingStartTimedOut,
+} from "./calls/recordings";
+import { callScreenIdle } from "./calls/tools";
 import { CHANNEL_DELETE_JOB, purgeChannel } from "./channel-deletion";
 import { announceJoins, CHANNEL_JOINED_JOB } from "./channel-joins";
 import { tellChannelLead } from "./channel-lead";
+import { CLI_RELEASES_JOB, type CliReleaseDeps, checkCliReleases } from "./cli-releases";
+import { CODING_POLL, pollCodingTask } from "./coding/tasks";
 import { COMPUTER_DOWN_JOB, noticeComputerDown } from "./computer-down";
 import { crowdedAgents, publishQueueChanged } from "./computer-queue";
 import { forgetComposioAccount } from "./connectors/composio";
 import { CONNECTOR_FORGET_JOB, type ConnectorDeps } from "./connectors/connections";
-import { startNoteRun } from "./consultations";
+import { startNoteRun, traceMention } from "./consultations";
 import { getChannelCached } from "./context";
 import { ASKED_JOB, settleAskedLater } from "./context/asked";
 import { consolidateOrg } from "./context/consolidate";
@@ -64,7 +87,6 @@ import {
   type EmailArt,
   PLAN_WAITING_JOB,
   queueAccountOpenedEmail,
-  queuePlanLent,
   queuePlanOpenedEmail,
   queuePlanWaiting,
   sendPlanWaitingEmail,
@@ -81,6 +103,7 @@ import {
   relayQueuedFeedback,
   sendQueuedFeedback,
 } from "./feedback";
+import { FILE_HASH_JOB, hashStoredFile } from "./file-uploads";
 import { fireFirstDeliveries } from "./first-delivery";
 import { FOLLOW_UP_JOB, wakeFollowUp } from "./follow-through";
 import { cutText } from "./format";
@@ -99,6 +122,7 @@ import { liveJobHandlers } from "./live/jobs";
 import { runLiveActivityJob } from "./live-activity";
 import { LIVE_ACTIVITY_JOB } from "./live-activity-queue";
 import { wakeForAccessDecision } from "./machine-access";
+import { AUDIENCE_NARROWED_JOB } from "./machine-accounts";
 import type { MachineCaller } from "./machine-hub";
 import {
   checkCutTaskStart,
@@ -115,7 +139,8 @@ import { onMissionTaskEnded, syncMissionFiles } from "./mission-sync";
 import { afterMachineTaskEnded, afterMissionRunEnded, startQueuedMissionTasks } from "./mission-worktree";
 import { type MissionDeps, missionOfThread, missionRole, reactivateMission } from "./missions";
 import { KEEP_GOING_JOB, keepMissionGoing, type MissionEngine } from "./missions-engine";
-import { notifyMessage } from "./notification-producers";
+import { NO_INTERNET_NOTICE_JOB, noticeAgentsNoInternet } from "./no-internet-notice";
+import { notifyAudienceNarrowed, notifyMessage } from "./notification-producers";
 import { ORG_FILES_PURGE_ATTEMPTS, ORG_FILES_PURGE_JOB, USER_FILES_PURGE_JOB } from "./organizations";
 import { outOfOfficeIds } from "./out-of-office";
 import { enqueue, type JobHandlers, type OutboxJob, PermanentJobError } from "./outbox";
@@ -157,7 +182,6 @@ import type { SkillDeps } from "./skills";
 import { FIRST_DELIVERY_JOB, SURFACE_PLAN_JOB, TEAM_HELLO_JOB } from "./standing";
 import { ROUTE_RELEASED_JOB } from "./steering";
 import { purgeOrgFiles, purgeUserFiles, runMigration, type StorageDeps } from "./storage";
-import { postStretchCard, STRETCH_JOB, type StretchHold } from "./stretch";
 import { forgetReplyWords } from "./support-requests";
 import {
   fallBack,
@@ -255,6 +279,8 @@ export interface JobDeps extends RunExecutorDeps {
   mail?: MailAdapters | null;
   /** Websites' icons (ADR 0278 §9): the sites a new message names; absent: none are fetched. */
   siteIcons?: SiteIcons;
+  /** The coding CLIs follow their vendors' releases (job `clis.releases`, ADR 0327); absent: never read. */
+  cliReleases?: Omit<CliReleaseDeps, "db" | "pubsub">;
   /** What a deleted workspace leaves in the server's log (job `org.delete`). */
   log?: {
     info(message: string, data?: Record<string, unknown>): void;
@@ -283,7 +309,7 @@ export interface JobDeps extends RunExecutorDeps {
     /** Replaces the core small-model step (e.g. an optional external classifier). */
     strategy?: RouterStrategy;
     /** TypeSafe Jev as the chain's first step (the installation's key, never per org). */
-    jev?: { key: JevKeySource; timeoutMs?: number; fetch?: typeof fetch; baseURL?: string };
+    jev?: { key: JevKeySource; model?: string; timeoutMs?: number; fetch?: typeof fetch; baseURL?: string };
     /**
      * The author's own plan as a step (ADR 0074 §3): the computers it picks on, and this server's address. Off
      * on the Cloud (`isAgentesCloud`), where Jev is ours. Absent: no plan step.
@@ -319,6 +345,7 @@ export function messageRouter(deps: JobDeps): RouterDeps | null {
             deps.db,
             createJevRouterStrategy({
               key: jev.key,
+              model: jev.model,
               timeoutMs: jev.timeoutMs,
               fetch: jev.fetch,
               baseURL: jev.baseURL,
@@ -755,6 +782,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         // A run's line that it moved on (`moveRun`) is no news for anyone either.
         if (
           message.meta.notice ||
+          message.meta.codingTask ||
+          message.meta.codingUpdate ||
           message.meta.noAi ||
           message.meta.actionCard ||
           message.meta.autonomyNote ||
@@ -777,7 +806,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         // started their runs in the same statement as the message (postPersonMessage).
         const [outside, refused] = await Promise.all([outsideAgents(message), refusedReach(message)]);
         if (message.mentionedAgentIds.length > 0) {
-          // No cap on hand-offs between agents: the stretch's limits hold a run agents start (`startOrJoinRun`).
+          // No cap on hand-offs between agents but the silent depth backstop (`maxHops`) and the budgets.
           const handed = await delegatedAgents(message, outside, { wakeAll: Boolean(actingRoutine) });
           // An agent the run already asked or handed this to (ask_agent, tell_agent) has it: the mention doesn't wake it
           // again, or it would answer the person here too, besides the agent that asked.
@@ -800,15 +829,28 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
           }
           const reportLater = await deferMentionReport(deps.db, message, allowed);
           if (reportLater) allowed = allowed.filter((id) => id !== reportLater);
-          // Only the agents its settings let it call (ADR 0131 §8), then the brakes on work nobody asked for.
+          // Only the agents its settings let it call (ADR 0131 §8), then the brakes on work nobody asked for. A routine
+          // names only the agents that must act (`wakeAll`): never noise for them, though repeats and caps still hold.
           allowed = await onlyCallable(message, allowed);
           if (allowed.length > 0)
-            allowed = (await brakeWakes({ db: deps.db, pubsub: deps.pubsub, judge: brakeJudge() }, message, allowed))
-              .wake;
+            allowed = (
+              await brakeWakes({ db: deps.db, pubsub: deps.pubsub, judge: brakeJudge() }, message, allowed, {
+                triage: !actingRoutine,
+              })
+            ).wake;
           const res = allowed.length
             ? await dispatchMentions(deps.db, input, { maxHops: deps.maxHops, onlyAgentIds: allowed })
             : { runs: [] };
           const dropped = "dropped" in res ? (res.dropped ?? []) : [];
+          // Woken in a channel for a person: the person's DM with each agent it woke shows the two agents' line. Best
+          // effort: the runs already started, and the reach notes and receipts below must not wait on a side line.
+          if (askerRun && where?.kind === "channel" && res.runs.length > 0)
+            await traceMention(
+              deps,
+              message,
+              askerRun,
+              res.runs.map((r) => r.agentId),
+            ).catch(() => {});
           // A member its mention didn't reach hears it as a note, or the people here read why not.
           const reach = await settleReach(deps, message, {
             blocked: [...dropped.filter((d) => d.reason === "audience").map((d) => d.agentId), ...refused],
@@ -930,10 +972,6 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     [MENTION_REPORT_JOB]: async (job) => {
       const p = job.payload as { replyId: string; triggerId: string; agentId: string; look: number };
       await reportMentionReplies(deps.db, orgOf(job), p, { maxHops: deps.maxHops });
-    },
-    // A stretch's limit held a wake-up: its pause card, with Continuar (ADR 0089).
-    [STRETCH_JOB]: async (job) => {
-      await postStretchCard({ db: deps.db, pubsub: deps.pubsub }, orgOf(job), job.payload as unknown as StretchHold);
     },
     // A vote's time came: it closes and the agent hears the result (ADR 0113).
     [POLL_CLOSE_JOB]: async (job) => {
@@ -1080,9 +1118,88 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         String(job.payload.routineRunId),
       );
     },
+    [CALL_RECAP_JOB]: async (job) => {
+      if (!deps.calls) return;
+      const recap = { ...deps.calls, resolveModel: deps.calls.recapModel };
+      const callId = String(job.payload.callId);
+      try {
+        await postCallRecap(recap, callId);
+      } catch (error) {
+        // The card says "writing" until the last try, then that the recap couldn't be written.
+        if (error instanceof PermanentJobError || job.attempts >= job.maxAttempts) await failCallRecap(recap, callId);
+        throw error;
+      }
+    },
+    [CALL_SWEEP_JOB]: async () => {
+      if (!deps.calls) return;
+      // First: it keeps a quiet meeting's call, which the calls' own rules would end.
+      try {
+        await sweepMeetings(deps.calls);
+      } finally {
+        await sweepCalls(deps.calls);
+      }
+    },
+    [MEETING_INVITES_JOB]: async (job) => {
+      const { inviteId } = job.payload;
+      if (deps.calls) await runMeetingInvites(deps.calls, typeof inviteId === "string" ? inviteId : undefined);
+    },
+    [CLI_RELEASES_JOB]: async () => {
+      if (deps.cliReleases) await checkCliReleases({ db: deps.db, pubsub: deps.pubsub, ...deps.cliReleases });
+    },
+    [CALL_SAY_JOB]: async (job) => {
+      if (!deps.calls) return;
+      const { callId, agentId, runId, status, personId, text } = job.payload;
+      await sayRunAnswer(deps.calls, {
+        callId: String(callId),
+        agentId: String(agentId),
+        runId: String(runId),
+        ...(status === "failed" || status === "canceled" || status === "waiting_approval" || status === "waiting_input"
+          ? { status }
+          : {}),
+        ...(typeof personId === "string" ? { personId } : {}),
+        ...(typeof text === "string" ? { text } : {}),
+      });
+    },
+    [CALL_WAIT_JOB]: async (job) => {
+      if (!deps.calls) return;
+      const { callId, agentId, runId, personId } = job.payload;
+      await sayRunAnswer(deps.calls, {
+        callId: String(callId),
+        agentId: String(agentId),
+        runId: String(runId),
+        status: "parked",
+        ...(typeof personId === "string" ? { personId } : {}),
+      });
+    },
+    [CALL_SCREEN_OFF_JOB]: async (job) => {
+      if (!deps.calls || !job.orgId) return;
+      const { callId, agentId, runId } = job.payload;
+      await callScreenIdle(deps.calls, {
+        orgId: job.orgId,
+        callId: String(callId),
+        agentId: String(agentId),
+        runId: String(runId),
+      });
+    },
+    [CALL_RING_TIMEOUT_JOB]: async (job) => {
+      if (deps.calls) {
+        const ringAt = typeof job.payload.ringAt === "string" ? new Date(job.payload.ringAt) : undefined;
+        await ringTimedOut(deps.calls, String(job.payload.callId), String(job.payload.userId), ringAt);
+      }
+    },
+    [CALL_RECORDING_WATCH_JOB]: async (job) => {
+      if (deps.calls) await recordingStartTimedOut(deps.calls, String(job.payload.recordingId));
+    },
+    [CALL_RECORDING_LIMIT_JOB]: async (job) => {
+      if (deps.calls) await recordingLimitReached(deps.calls, String(job.payload.recordingId));
+    },
     [VOICE_JOB]: async (job, ctx) => {
       if (!deps.voice) throw new PermanentJobError("no voice engine configured");
       await transcribeVoiceClip(deps.voice, String(job.payload.clipId), { finalAttempt: ctx.finalAttempt });
+    },
+    [FILE_HASH_JOB]: async (job) => {
+      if (!deps.artifacts) throw new PermanentJobError("no file storage configured");
+      await hashStoredFile(deps.artifacts, String(job.payload.artifactId), Number(job.payload.version));
     },
     "storage.migrate": async (job) => {
       if (!deps.storage) throw new PermanentJobError("no storage configured");
@@ -1107,6 +1224,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     // A deleted channel's contents (`purgeChannel`): a no-op for one that isn't deleted.
     [CHANNEL_DELETE_JOB]: async (job) => {
+      if (deps.calls) await endChannelCalls(deps.calls, orgOf(job), String(job.payload.channelId));
       await purgeChannel(
         { db: deps.db, pubsub: deps.pubsub, ...(deps.voice ? { blobs: deps.voice.blobs } : {}) },
         orgOf(job),
@@ -1219,15 +1337,22 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       if (!deps.emailArt) return;
       await queuePlanOpenedEmail(deps.db, deps.emailArt.home, orgOf(job), job.id, job.payload);
     },
-    // Someone gave an agent another person's plan: that person's inbox note and email (`setAgentBrain`).
-    [PLAN_LENT_JOB]: async (job) => {
-      await queuePlanLent(
-        { db: deps.db, pubsub: deps.pubsub },
-        deps.emailArt?.home ?? null,
-        orgOf(job),
-        job.id,
-        job.payload,
-      );
+    // Someone else's plan left an agent and only its owner talks to it now (ADR 0059 §3): its owner hears it, unless
+    // it was opened again meanwhile.
+    [AUDIENCE_NARROWED_JOB]: async (job) => {
+      const orgId = orgOf(job);
+      const [a] = await deps.db
+        .select({ id: schema.agents.id, name: schema.agents.name })
+        .from(schema.agents)
+        .where(
+          and(
+            eq(schema.agents.orgId, orgId),
+            eq(schema.agents.id, String(job.payload.agentId)),
+            eq(schema.agents.audienceMode, "owner"),
+          ),
+        );
+      if (a)
+        await notifyAudienceNarrowed({ db: deps.db, pubsub: deps.pubsub }, { orgId, agentId: a.id, agentName: a.name });
     },
     "waitlist.contact": async (job) => {
       if (!deps.email) throw new PermanentJobError("no email sender configured");
@@ -1306,9 +1431,28 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       // A job queued with `stage: "email"` before computer notices stopped mailing is one more "down" check.
       await noticeComputerDown({ db: deps.db, pubsub: deps.pubsub }, String(job.payload.machineId));
     },
+    // A run still waits on a computer's internet a while later: who can fix it hears it (ADR 0237).
+    [NO_INTERNET_NOTICE_JOB]: async (job) => {
+      if (!job.orgId) return;
+      await noticeAgentsNoInternet(
+        { db: deps.db, pubsub: deps.pubsub },
+        job.orgId,
+        String(job.payload.machineId),
+        String(job.payload.key),
+      );
+    },
     // A computer in standby wanted awake a grace ago: still asleep, people see it down (ADR 0161).
     [WAKE_OVERDUE_JOB]: async (job) => {
       await wakeOverdue({ db: deps.db, pubsub: deps.pubsub }, String(job.payload.machineId));
+    },
+    [CODING_POLL]: async (job) => {
+      if (!deps.connectors) throw new Error("Missing coding connector services");
+      await pollCodingTask(
+        { db: deps.db, pubsub: deps.pubsub, connectors: deps.connectors, hub: missions.hub, github: deps.githubApp },
+        orgOf(job),
+        String(job.payload.id),
+        Number(job.payload.revision),
+      );
     },
     // A task start cut by a drop (or taken from the queue before a restart), once it can't still be underway: the
     // agent's journal on its computer settles it.

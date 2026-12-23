@@ -1,4 +1,12 @@
-import { createContext, type HTMLAttributes, type ReactNode, useContext, useLayoutEffect, useRef } from "react";
+import {
+  createContext,
+  type HTMLAttributes,
+  type ReactNode,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { Expression } from "../agent/engine.js";
 import { addLiveAgent, drawLive, type LiveAgent, wakeLiveAgents } from "../agent/live";
 import { cx } from "../cx";
@@ -7,6 +15,7 @@ import { recipeOfUrl } from "../person/engine.js";
 import { canDrawPortraits, PersonPortrait } from "../person/PersonPortrait";
 import { type AgentAppearance, appearanceStyle } from "./AgentLook";
 import { AgentAura } from "./Aura";
+import { CountBadge } from "./Chip";
 import { type BadgePresence, PresenceBadge } from "./PresenceBadge";
 
 export type AvatarKind = "person" | "agent";
@@ -40,8 +49,8 @@ export interface AvatarProps extends HTMLAttributes<HTMLSpanElement> {
   /** The presence in words, on hover over the badge ("Ocupado"). */
   presenceLabel?: string;
   /**
-   * A count on the corner in the presence badge's place, which it hides while shown (the sidebar's unread). Inside the
-   * face, which screen readers skip: the words beside the face say it.
+   * A count on the corner in the presence badge's place, which it hides while shown (the sidebar's unread). Words or a
+   * number are drawn as a `CountBadge`. Inside the face, which screen readers skip: the words beside the face say it.
    */
   badge?: ReactNode;
   /** Set when no visible name is next to the avatar: exposes `name` to screen readers. */
@@ -64,6 +73,16 @@ export interface AvatarProps extends HTMLAttributes<HTMLSpanElement> {
    * ground, whatever this says.
    */
   ground?: "light" | "dark";
+  /**
+   * Agents in a call: its voice's level (0..1) in a ref the audio code writes, read each frame (never a render per
+   * frame). The body squashes and the eyes swell with it. While set the agent keeps moving: give it to a call's tiles
+   * only.
+   */
+  level?: { current: number };
+  /** Agents in a call: where it looks, [x, y] in -1..1 toward a tile ([0, 0] at the viewer); null looks around. */
+  gaze?: readonly [number, number] | null;
+  /** In a call, while its voice is heard: a ring in the face's own shape (the call bar, a voice channel's roster). */
+  speaking?: boolean;
 }
 
 /** Set by `AvatarStack` around its faces. */
@@ -91,7 +110,11 @@ function AgentBody({
   reactionKey,
   framed,
   ground,
+  level,
+  gaze,
 }: {
+  level?: AvatarProps["level"];
+  gaze?: AvatarProps["gaze"];
   appearance: AgentAppearance | undefined;
   state: AgentState;
   expression: Expression | undefined;
@@ -112,6 +135,8 @@ function AgentBody({
     reactionKey,
     framed,
     ground,
+    gaze,
+    level,
   };
   const live = useRef<LiveAgent | null>(null);
   useLayoutEffect(() => {
@@ -134,7 +159,7 @@ function AgentBody({
     if (!live.current) return;
     drawLive(live.current, typeof performance === "object" ? performance.now() / 1000 : 0);
     wakeLiveAgents();
-  }, [color, eyes, accessory, state, expression, framed, ground]);
+  }, [color, eyes, accessory, state, expression, framed, ground, gaze?.[0], gaze?.[1], level]);
   return <canvas className="ac-avatar__canvas" ref={canvas} />;
 }
 
@@ -165,6 +190,9 @@ export function Avatar({
   reactionKey,
   framed,
   ground,
+  level,
+  gaze,
+  speaking,
   className,
   style,
   ...rest
@@ -180,6 +208,8 @@ export function Avatar({
   // A photo that is a drawn portrait (ADR 0166) is drawn here from its recipe, crisp at this size.
   const portrait = !agent && imageUrl && canDrawPortraits() ? recipeOfUrl(imageUrl) : null;
   const letters = initials ?? initialsOf(name);
+  // A photo that doesn't load (a picture hosted elsewhere that moved) shows the initials, never a broken image.
+  const [broken, setBroken] = useState<string | null>(null);
   return (
     <span
       className={cx(
@@ -194,6 +224,7 @@ export function Avatar({
       {...a11y}
       data-kind={kind}
       data-state={agent ? mood : undefined}
+      data-speaking={speaking ? "" : undefined}
       data-accessory={
         agent && appearance?.accessory && appearance.accessory !== "none" ? appearance.accessory : undefined
       }
@@ -211,17 +242,29 @@ export function Avatar({
           reactionKey={reactionKey}
           framed={tile}
           ground={ground}
+          level={level}
+          gaze={gaze}
         />
       ) : portrait ? (
         <PersonPortrait recipe={portrait} />
-      ) : imageUrl ? (
-        <img src={imageUrl} alt="" />
+      ) : imageUrl && broken !== imageUrl ? (
+        // No referrer: a photo hosted elsewhere (an outside surface's picture) learns nothing of the page showing it.
+        <img
+          src={imageUrl}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setBroken(imageUrl)}
+        />
       ) : (
         // One letter in a stack: a second one was cut by the face over the tile's end.
         <span className="ac-avatar__initials">{stacked ? firstLetter(letters) : letters}</span>
       )}
       {badge ? (
-        <span className="ac-avatar__badge ac-avatar__badge--count">{badge}</span>
+        <span className="ac-avatar__badge ac-avatar__badge--count">
+          {typeof badge === "string" || typeof badge === "number" ? <CountBadge>{badge}</CountBadge> : badge}
+        </span>
       ) : (
         presence && (
           // Pixels of 1 px on the small faces, 1.5 px from the profile cards' 56 px up.

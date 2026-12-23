@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import type { Memory, MemoryUpdate, OrgSummary, Proposal, ProposalAccessLine, ProposalSettingLine } from "../api/types";
 import { levelWord } from "./access-levels";
 import { effortLevel } from "./brain-advanced";
-import { formatTime, formatUsd, joinNames } from "./format";
+import { formatTime, formatUsd, joinNames, upperFirst } from "./format";
 import { agentGrammar } from "./grammar";
 import { isAuto } from "./providers";
 import { scopeText } from "./scopes";
@@ -287,15 +287,6 @@ const CHANGED_KEY = {
   skill: "agentActions.skill.updated",
 } as const;
 
-/** "Changed the instructions of <b>Ada</b>": a made change in the words of the agent's other receipts. */
-export function changedSentence(t: TFunction, p: Pick<Proposal, "target">, agentName: (id: string) => string): string {
-  const name = p.target.type === "skill" ? p.target.name : "";
-  return (t as unknown as (key: string, values: Record<string, string>) => string)(CHANGED_KEY[p.target.type], {
-    agentName: p.target.type === "org_context" ? "" : agentName(p.target.agentId),
-    name,
-  });
-}
-
 /**
  * Where one change in a conversation stands (ADR 0219): made or put back; still weighed by the agent's review, or
  * waiting for an admin; left out; waiting for the viewer's click (`applicable`); or overtaken by a newer text.
@@ -356,6 +347,22 @@ export function changeSentence(
   if (mode === "ask" && removalOf([...rows]) === "delete") return tt("proposals.line.askDelete", values);
   if (mode === "made") return tt(CHANGED_KEY[first.target.type], values);
   return tt(`proposals.line.${mode}${KIND_WORD[first.target.type]}`, values);
+}
+
+/**
+ * What a change waiting for the viewer is about, as the line over the composer and a docked request's stub say it: what
+ * it changes ("Role of Ada", "Skill reports"), or, deleting agents, its whole question.
+ */
+export function changeAskWhat(
+  t: TFunction,
+  locale: string,
+  rows: Proposal[],
+  agentName: (id: string) => string,
+  orgName: ProposalWorkspace,
+): string {
+  if (removalOf(rows) === "delete") return changeSentence(t, locale, rows, agentName, "ask").replace(/<\/?b>/g, "");
+  const targets = [...new Set(rows.map((p) => proposalTarget(t, p, agentName, orgName)))];
+  return upperFirst(joinNames(targets, t), locale);
 }
 
 /**

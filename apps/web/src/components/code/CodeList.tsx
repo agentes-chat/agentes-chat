@@ -6,6 +6,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useStreams } from "@/realtime/context";
@@ -47,10 +48,12 @@ export function SessionState({ session }: { session: CodeSession }) {
         <span>{t("codeSessions.state.waiting")}</span>
       </span>
     );
-  // At work, the row's face beside it wears its aura (ADR 0084 §26): the words alone.
+  // At work, the row's face beside it wears its aura (ADR 0084 §26): no mark, its room kept so every state's words
+  // start on one edge.
   if (work === "working" || work === "preparing")
     return (
       <span className="code-st code-st--work">
+        <span className="code-st__slot" aria-hidden="true" />
         <span>
           {t(work === "working" ? "codeSessions.state.working" : "codeSessions.state.preparing")}
           {work === "working" && subagents ? ` · ${subagents}` : ""}
@@ -143,6 +146,8 @@ export function CodeList({ activeId }: { activeId: string | null }) {
             <span className="code-row__title">{t("codeSessions.list.newRow")}</span>
           </span>
         </Link>
+        {list.isLoading && <LoadingList />}
+        {list.isError && <ErrorState error={list.error} onRetry={() => void list.refetch()} />}
         {groups.map(([repo, sessions]) => (
           <div key={repo} className="code-group">
             <div className="code-group__h">
@@ -169,15 +174,17 @@ export function CodeList({ activeId }: { activeId: string | null }) {
                   </span>
                   <span className="code-row__main">
                     <span className="code-row__title">{s.title}</span>
-                    <SessionState session={s} />
+                    <span className="code-row__sub">
+                      <SessionState session={s} />
+                      <StatCount session={s} />
+                    </span>
                   </span>
-                  <StatCount session={s} />
                 </Link>
               );
             })}
           </div>
         ))}
-        {list.data && list.data.length === 0 && <p className="code-list__empty">{t("codeSessions.list.empty")}</p>}
+        {list.isSuccess && list.data.length === 0 && <p className="code-list__empty">{t("codeSessions.list.empty")}</p>}
       </div>
     </aside>
   );

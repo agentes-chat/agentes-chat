@@ -4,7 +4,6 @@ import type {
   Agent,
   AgentBrain,
   AgentStatus,
-  BrainScope,
   Credential,
   DirectMessage,
   Me,
@@ -15,7 +14,7 @@ import type {
 } from "../api/types";
 import { upperFirst } from "./format";
 import { agentGrammar } from "./grammar";
-import { keyName, keyThinks, modelOnKey, providerLabel, savedKeyReach } from "./providers";
+import { modelOnKey, providerLabel, savedKeyReach } from "./providers";
 import { answerAfter } from "./team-plan";
 
 /** The workspace's right hand (ADR 0137): every surface that treats it apart asks here. */
@@ -117,15 +116,6 @@ export function mineStatus(
 }
 
 /**
- * What a connect flow says once an AI is chosen. The team's right hand has two AIs, and the words say which moved:
- * the workspace's (everyone without a plan of their own) or the person's alone. Any other agent has one.
- */
-export const thinksWithLine = (t: TFunction, scope: BrainScope | undefined, agent: string, label: string) =>
-  scope
-    ? t(`rightHand.saved.${scope}`, { ...agentGrammar(agent), label })
-    : t("aiAccounts.done.savedAgent", { agent, label });
-
-/**
  * The right hand on a workspace key, web and phone: the workspace's AI goes to its API key, the key is pinned, with one
  * of the key's own models where the model chosen before can't run on it (`modelOnKey`: an endpoint's own, since
  * Automático there fails every run as no AI), and the person's own DM goes back to that AI. In that order: someone the
@@ -187,12 +177,37 @@ export async function settleSavedKey(
   return { kind: "made", other: reach.other };
 }
 
-/** The line a saved key's panel shows: whom it thinks for, or that none of an endpoint's models passed a test yet. */
-export function savedKeyLine(t: TFunction, saved: SavedKey, key: Credential) {
-  if (!keyThinks(key)) return t("connectAi.key.untested", { name: keyName(key) });
-  if (saved.kind === "agent") return t("connectAi.key.savedFor", { agent: saved.agent, label: key.label });
-  if (saved.kind === "all") return t("connectAi.key.savedAll");
-  return t(saved.kind === "made" ? "connectAi.key.savedMade" : "connectAi.key.savedOther", { other: saved.other });
+/**
+ * What a connect flow says once a key that thinks is saved, web and phone (ADR 0160, addendum of 2026-12-13): a title
+ * that names who thinks with it now, then the lines under it (it was already there, whom else it reaches, what it took
+ * the place of, that its provider didn't answer the check). `saved` null: nothing was moved onto it (putting it on
+ * the agent failed and said why), so the title says it is saved and no more. A key its provider didn't answer reads as
+ * saved, never as thinking: it may still fail.
+ */
+export function keyResult(
+  t: TFunction,
+  saved: SavedKey | null,
+  key: Pick<Credential, "label" | "check" | "reused">,
+): { title: string; lines: string[] } {
+  const label = key.label;
+  const unchecked = key.check === "unchecked";
+  const title =
+    saved === null || saved.kind === "other" || unchecked
+      ? t("connectAi.result.saved", { label })
+      : saved.kind === "agent"
+        ? t("connectAi.result.thinks", { ...agentGrammar(saved.agent), label })
+        : t("connectAi.result.thinksAll", { label });
+  const reach =
+    saved === null || saved.kind === "agent"
+      ? undefined
+      : saved.kind === "all"
+        ? t("connectAi.result.allLine")
+        : t(saved.kind === "made" ? "connectAi.result.madeLine" : "connectAi.result.otherLine", { other: saved.other });
+  const lines = [
+    key.reused ? t("settings.keyResaved") : undefined,
+    unchecked ? t("connectAi.result.unchecked", { provider: label }) : reach,
+  ];
+  return { title, lines: lines.filter((line): line is string => line !== undefined) };
 }
 
 /**
@@ -220,7 +235,13 @@ export type RightHandSentence =
   | "surface.row.none"
   | "surface.row.unlinkText"
   | "surface.row.unlinkTextShared"
-  | "surface.nudge.hint";
+  | "surface.nudge.hint"
+  | "surface.app.consent"
+  | "surface.app.title"
+  | "surface.app.doneText"
+  | "surface.app.hint"
+  | "surface.app.none"
+  | "surface.app.unlinkText";
 
 /**
  * A sentence that names the right hand: by `name`, else the generic words in lower case, capitalized only where the
@@ -289,12 +310,12 @@ export const leadsWithPlan = (
 ) => agent.builtin === "right_hand" && Boolean(agent.setup) && may.owner && Boolean(may.waitsForPlan) && may.pay;
 
 /**
- * The line under its greeting: on a billing hold with no team yet, how the team comes and that it works with the
- * plan; otherwise what it does (once a team is here, the checklist's plan row, which leads it while the workspace
- * waits for its first plan, and the hold's banner already say the plan; ADR 0162).
+ * The line under its greeting, only on a billing hold with no team yet: how the team comes and that it works with the
+ * plan. Otherwise the greeting says it alone (once a team is here, the checklist's plan row and the hold's banner
+ * already say the plan; ADR 0162).
  */
 export const introLeadKey = (held: boolean, hasTeam: boolean) =>
-  held && !hasTeam ? ("rightHand.intro.heldLead" as const) : ("rightHand.intro.lead" as const);
+  held && !hasTeam ? ("rightHand.intro.heldLead" as const) : null;
 
 /**
  * The right hand's stored greeting of someone who joined the workspace (`meta.bodyCode`, worded by

@@ -23,10 +23,8 @@ import {
   roomGate,
   roomHead,
   roomIsClear,
-  STRETCH,
   sendNote,
   stopOrgWork,
-  stretchStop,
 } from "../src";
 import { type Fixture, setup } from "./fixtures";
 import { lockHeldElsewhere } from "./lock-fixtures";
@@ -310,8 +308,30 @@ describe("the agent inbox", () => {
     const machineId = await computerFor(f.agent.id);
     const waiting = await inLine(f.agent.id, machineId);
     const root = await post("sobre o build");
-    const first = await agentWrites(rio.id, "@dev olha o build", { threadId: root.id });
-    const second = await agentWrites(rio.id, "@dev e os testes", { threadId: root.id });
+    // Rio's own work, nobody behind it: both wakes come from that one run.
+    const own = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      threadId: root.id,
+      author: { type: "agent", agentId: rio.id, runId: null, hop: 0, stretchId: null },
+      body: "vou olhar o build",
+    });
+    const [rioRun] = await f.db
+      .insert(agentRuns)
+      .values({
+        orgId: f.org.id,
+        agentId: rio.id,
+        channelId: f.general.id,
+        threadRootId: root.id,
+        triggerMessageId: own.id,
+        trigger: "router",
+        hop: 1,
+        status: "running",
+      })
+      .returning();
+    const runId = rioRun?.id ?? "";
+    const first = await agentWrites(rio.id, "@dev olha o build", { threadId: root.id, runId });
+    const second = await agentWrites(rio.id, "@dev e os testes", { threadId: root.id, runId });
     for (const m of [first, second])
       await dispatchMentions(f.db, { orgId: f.org.id, messageId: m.id }, { maxHops: 10 });
     expect(await runsOf(f.agent.id)).toEqual([]);
@@ -545,32 +565,6 @@ describe("report once for @mentions", () => {
 });
 
 describe("deeper chains on a crowded computer", () => {
-  test("a crowded computer never lowers a stretch's limit: it only orders and parks turns", async () => {
-    f = await setup();
-    const rio = await agentOf("Rio", "rio");
-    const machineId = await computerFor(f.agent.id, rio.id);
-    const root = await agentWrites(rio.id, "vou chamar o time");
-    // Past the old crowded cap (5), below the limit for work nobody asked for.
-    await f.db.insert(agentRuns).values(
-      Array.from({ length: STRETCH.unattendedRuns - 1 }, () => {
-        const id = Bun.randomUUIDv7();
-        return {
-          orgId: f.org.id,
-          agentId: rio.id,
-          channelId: f.general.id,
-          threadRootId: id,
-          triggerMessageId: id,
-          trigger: "mention" as const,
-          hop: 2,
-          stretchId: root.id,
-          status: "done" as const,
-        };
-      }),
-    );
-    await inLine(rio.id, machineId);
-    expect(await stretchStop(f.db, f.org.id, root.id, f.agent.id)).toBeNull();
-  });
-
   test("a wake four links down needs the judge's higher bar there", async () => {
     // The judge: 70% sure the message asks the agent it names (30% that it leaves it nothing to do).
     f = await setup({ judge: (kind) => (kind === "mention_needs_nothing" ? 0.3 : undefined) });

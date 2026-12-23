@@ -2,31 +2,50 @@ import { dirname, join } from "node:path";
 import {
   type Adapters,
   type BrainTurnRequest,
+  createGoogleCalendar,
   type ErrorReporter,
   type S3Fetch,
   type SpeechFetch,
   STREAM_CLOSE,
 } from "@agenteschat/adapters";
-import { type Config, connectorOAuthApps, githubAppConfig, mcpCallerIdentity } from "@agenteschat/config";
+import {
+  type Config,
+  connectorOAuthApps,
+  emailHelpOf,
+  githubAppConfig,
+  maxFileBytes,
+  mcpCallerIdentity,
+  supportChatOf,
+} from "@agenteschat/config";
 import type { Database } from "@agenteschat/db";
 import {
   type ActionServices,
   AntigravityBrain,
   APP_FAULT_HINT,
   type ArtifactDeps,
+  agentInCall,
   agentScopeFromDb,
   approvalsLevelOf,
   asksOf,
   authorizeStream,
   type BrainTurn,
   blockSpecAt,
+  type CallsEngine,
+  type CliReleaseSettings,
   CodexBrain,
   type ContextDeps,
   CursorBrain,
+  callPage,
+  callScreenInUse,
+  callStageChanged,
+  callStep,
+  captchaJobHandlers,
+  captchaReporter,
   codeSessionTurnPermissions,
   composioConnectorsOf,
   connectOverHttp,
   connectorMediaLinks,
+  connectorsInReview,
   createAgentGifPoster,
   createAgentStyleToolSource,
   createApprovalRequestToolSource,
@@ -40,10 +59,12 @@ import {
   createBrowserLive,
   createBrowserToolSource,
   createCalendarToolSource,
+  createCallVoiceToolSource,
+  createCaptchaReports,
   createChatToolSource,
   createClaudeCodeBrain,
   createCoAuthorToolSource,
-  createCodeSuggestionToolSource,
+  createCodingToolSource,
   createCommentToolSource,
   createConnectorToolSource,
   createContextToolSource,
@@ -53,6 +74,7 @@ import {
   createDesktopPointers,
   createDesktopToolSource,
   createDeviceToolSource,
+  createDriveLinkToolSource,
   createEgressFetch,
   createEgressRelay,
   createFeedbackToolSource,
@@ -74,6 +96,7 @@ import {
   createMachineHub,
   createMailToolSource,
   createMediaToolSource,
+  createMeetingToolSource,
   createMissionHooks,
   createMissionRunToolSource,
   createMissionToolSource,
@@ -83,9 +106,11 @@ import {
   createPassToolSource,
   createPermissionToolSource,
   createPersonAppsToolSource,
+  createPersonalBrowserToolSource,
   createProductHelpToolSource,
   createReactToolSource,
   createReleaseAsksToolSource,
+  createRoutineScriptToolSource,
   createSandboxToolSource,
   createSayNowToolSource,
   createScheduleToolSource,
@@ -115,6 +140,7 @@ import {
   deviceWaitHooks,
   type EmailArt,
   emailArtAt,
+  endpointPricesFromUsd,
   ensureCodeSessionsOn,
   envSpeechEngines,
   feedbackDestination,
@@ -138,13 +164,16 @@ import {
   missionTurnPermissions,
   noteWakeIntent,
   notifyOwnerOnBudget,
+  notifyPlatformAiRefused,
   OpencodeBrain,
   officeLiveExporter,
   outboundFetch,
   ownMcpFields,
+  platformCapFallback,
   platformCapJudge,
   prepareAgentCode,
   probeMcpServer,
+  publishRecorderEvent,
   publishUserEvent,
   queueBudgetEmail,
   type ResolveHost,
@@ -181,7 +210,7 @@ import {
 import { createOpenAIEmbeddings, createVoyageEmbeddings, type ModelProvider } from "@agenteschat/providers";
 import { type AppleTokenRevoker, appleTokenRevoker } from "./auth";
 import { hookConfig } from "./routes/app/context";
-import { version } from "./version";
+import { releaseOf, version } from "./version";
 import { WAKE_TOPIC } from "./workers";
 
 /** Why `/api/terminal` closes (with 4404) where sessions are screened (ADR 0076 §7). */
@@ -242,6 +271,12 @@ export interface EngineOptions {
   integrationFetch?: typeof fetch;
 }
 
+/** How this server follows the coding CLIs' vendor releases (ADR 0327), from its settings. */
+export const cliReleaseSettingsOf = (config: Config): CliReleaseSettings => ({
+  on: config.CLI_RELEASES,
+  channel: config.CLI_CHANNEL,
+});
+
 /**
  * Wires the engine the same way for the server and the tests: Model Gateway
  * (budgets, embeddings), Tool Gateway (connectors + context tools + extra
@@ -249,7 +284,7 @@ export interface EngineOptions {
  */
 export function buildEngine(o: EngineOptions) {
   const { db, config, adapters } = o;
-  const keyWrappers = [adapters.keyWrapper, ...adapters.legacyKeyWrappers];
+  const keyWrappers = [adapters.keyWrapper];
   const tuning = { kinds: config.EMBEDDINGS_KINDS, queryTimeoutMs: config.EMBEDDINGS_QUERY_TIMEOUT_MS };
   const embeddings: GatewayEmbeddings | undefined =
     o.embeddings ??
@@ -317,12 +352,17 @@ export function buildEngine(o: EngineOptions) {
       gateway,
       resolveModel: (orgId) => smallModelFor({ db, gateway }, orgId, smallModels),
     });
-    context.judge = withJudgeFallback(
+    // Past the platform AI, the workspace's own key refusing its small model is the cap too, and its admins hear it
+    // once a month (ADR 0079 amendment of 2026-12-16).
+    const toldRefused = new Set<string>();
+    const fallback = withJudgeFallback(
       platformCapJudge(
         db,
         createJevJudge({
           key: jevKey,
           gateway,
+          model: config.JEV_MODEL,
+          memoryModel: config.JEV_MEMORY_MODEL,
           timeoutMs: config.JEV_TIMEOUT_MS,
           visionModel: config.JEV_VISION_MODEL,
           fetch: o.jevFetch,
@@ -331,6 +371,12 @@ export function buildEngine(o: EngineOptions) {
       llmJudge,
       () => jevKey.usable(),
     );
+    context.judge = platformCapFallback(db, fallback, async (orgId, model, reason) => {
+      const month = new Date().toISOString().slice(0, 7);
+      if (toldRefused.has(`${orgId}:${month}`)) return;
+      toldRefused.add(`${orgId}:${month}`);
+      await notifyPlatformAiRefused({ db, pubsub: adapters.pubsub }, orgId, month, { model, reason });
+    });
   }
   context.intents =
     o.intents === undefined
@@ -353,6 +399,11 @@ export function buildEngine(o: EngineOptions) {
     db,
     keyWrappers,
     oauthApps: connectorOAuthApps(config),
+    inReview: connectorsInReview(
+      connectorOAuthApps(config),
+      isAgentesCloud(config.PUBLIC_URL),
+      config.CONNECTOR_META_ADS_APPROVED,
+    ),
     publicUrl: config.PUBLIC_URL,
     http: o.http,
     connect: withComposio(o.mcpConnect ?? connectOverHttp, composio),
@@ -367,15 +418,24 @@ export function buildEngine(o: EngineOptions) {
     fetch: o.s3Fetch,
     resolveHost: o.resolveHost,
   };
-  const artifacts: ArtifactDeps = { db, blobs: createBlobStoreResolver(storage), pubsub: adapters.pubsub };
+  const artifacts: ArtifactDeps = {
+    db,
+    blobs: createBlobStoreResolver(storage),
+    pubsub: adapters.pubsub,
+    maxFileBytes: maxFileBytes(config),
+  };
+  // The coding CLIs follow their vendors' releases behind a canary (ADR 0327).
+  const cliReleases = cliReleaseSettingsOf(config);
   // Agents' computers (ADR 0025): connected machines, through the hub that holds their sockets.
   const machineHub = createMachineHub({
     db,
     pubsub: adapters.pubsub,
     replicaId: o.replicaId,
+    maxHellos: config.MACHINE_HELLOS_AT_ONCE,
     readyEmail: adapters.email.delivers ? { publicUrl: config.PUBLIC_URL, gateway } : null,
     errors: o.errors,
     keyWrappers,
+    cliReleases,
   });
   // The plans signed in on people's computers check a change where no key or judge can.
   context.plans = machineHub;
@@ -391,6 +451,8 @@ export function buildEngine(o: EngineOptions) {
       warn: (message: string, data?: Record<string, unknown>) => o.log?.warn(message, data),
       error: (message: string, data?: Record<string, unknown>) => (o.log?.error ?? o.log?.warn)?.(message, data),
     },
+    // An agent in a call that opens or edits a live file puts it on the call's stage (ADR 0298).
+    ...(adapters.voice ? { onAgentHere: (input) => callStageChanged({ db, pubsub: adapters.pubsub }, input) } : {}),
   };
   const live = createLiveDocs(liveDeps);
   // Live files' downloads as Excel, PowerPoint, CSV and PDF, versions included (ADR 0198).
@@ -470,6 +532,8 @@ export function buildEngine(o: EngineOptions) {
     sources: adapters.vaultSources ?? {},
     pubsub: adapters.pubsub,
   };
+  // Automatic verification's technical failures, one memory for the browser tools and the jobs (ADR 0040 §26).
+  const captchaReports = createCaptchaReports(o.errors, releaseOf(config));
   // The agent's own browser on its connected computer (ADR 0040): `browser:use`, when the machine serves it.
   // Targets in words, checks and finds go to the judge (ADR 0054); screenshots only to Jev's vision model.
   // A saved login from the Vault is sealed for the agent's computer at the step that types it (ADR 0144).
@@ -480,7 +544,13 @@ export function buildEngine(o: EngineOptions) {
     vision,
     publicUrl: config.PUBLIC_URL,
     errors: o.errors,
+    captchaReports,
     vault,
+    captcha:
+      adapters.captchaRegistry ??
+      (adapters.captcha
+        ? { solvers: { [adapters.captcha.id]: adapters.captcha }, providerOrder: () => [adapters.captcha?.id ?? ""] }
+        : undefined),
   });
   // The workspace's cap of live background works (ADR 0121 §7).
   setWorkOrgCap(config.AGENT_WORK_MAX_PER_ORG);
@@ -494,14 +564,27 @@ export function buildEngine(o: EngineOptions) {
     artifacts,
     hub: machineHub,
   };
+  const callVoice = adapters.voice;
   const tools = createToolGateway({
+    // An agent's tile in a call shows its computer while its work there uses its browser or desktop, and its voice there
+    // knows the step and the page that work is on.
+    ...(callVoice
+      ? {
+          beforeTool: (tool, ctx) => void callStep(callVoice, ctx, tool).catch(() => {}),
+          afterTool: (tool, ctx, output) => {
+            void callPage(callVoice, ctx, output).catch(() => {});
+            if (/^(browser|desktop)_/.test(tool.name))
+              void callScreenInUse(callVoice, ctx, tool.name, { hub: machineHub, output }).catch(() => {});
+          },
+        }
+      : {}),
     sources: [
       // A question for what the agent could find, or a secret asked in the chat, is held first (ADR 0109).
       createAskUserToolSource({ judge: context.judge, tools: () => tools }),
       // The person shares where they are, once, from a card (ADR 0277).
       createAskLocationToolSource(),
       // Missing something a request needs: ask for it (an approval card) instead of failing.
-      createPermissionToolSource(),
+      createPermissionToolSource({ pubsub: adapters.pubsub }),
       // The agent browser asks a person for help (ADR 0040 §6).
       createBrowserHandoffToolSource({ pubsub: adapters.pubsub, machines: { hub: machineHub } }),
       // The agent takes back a request for a person it no longer needs (listed while it has one open).
@@ -522,6 +605,12 @@ export function buildEngine(o: EngineOptions) {
       createSetStatusToolSource({ pubsub: adapters.pubsub }),
       // How the person asked agents to talk to them (ADR 0147).
       createAgentStyleToolSource(),
+      // Its own voice, screen and invites in a call, when someone there asks (ADR 0298): only with a voice service.
+      ...(adapters.voice
+        ? [createCallVoiceToolSource({ db, pubsub: adapters.pubsub, voice: adapters.voice, hub: machineHub })]
+        : []),
+      // The right hand in meetings held elsewhere: `calls` is made below, from the same parts as these tools.
+      ...(adapters.voice ? [createMeetingToolSource(() => calls)] : []),
       // The agents' own line on their commits, off or on again when a person asks any agent (ADR 0156).
       createCoAuthorToolSource(),
       // A person's feedback, sent by the agent they asked or offered by it when the app fails, where the server takes
@@ -530,11 +619,10 @@ export function buildEngine(o: EngineOptions) {
         to: feedbackDestination(config),
         version,
         rateLimiter: adapters.rateLimiter,
+        contact: supportChatOf(config) !== null,
       }),
       createReactToolSource({ pubsub: adapters.pubsub }),
       createSayNowToolSource({ pubsub: adapters.pubsub }),
-      // An agent that programs on a computer suggests a code session for a change asked in the chat (ADR 0215 §11).
-      createCodeSuggestionToolSource(),
       // A GIF or the agent's sticker when asked (ADR 0091): listed by the workspace's switches and the agent's.
       createMediaToolSource({ pubsub: adapters.pubsub, gifs: adapters.gifs ?? null }),
       // Long work goes to the background and reports back by itself, on every brain (ADR 0121).
@@ -550,11 +638,18 @@ export function buildEngine(o: EngineOptions) {
         tools: () => tools,
         gif: createAgentGifPoster(adapters.gifs),
       }),
+      // A routine's agent writes its work as a script, proved against its own firings (ADR 0317).
+      createRoutineScriptToolSource({ tools: () => tools, judge: context.judge }),
       // A webhook routine's run reads one of its calls whole: its text shortens long calls to fit.
       createWebhookCallToolSource(),
       // Runs nobody called by name may stay quiet (reply-policy.ts): listed only for them.
       createPassToolSource(),
-      createArtifactToolSource(artifacts),
+      createArtifactToolSource(artifacts, live),
+      createDriveLinkToolSource({
+        ...artifacts,
+        secret: config.AGENTES_SECRET,
+        publicUrl: config.DRIVE_PUBLIC_URL ?? config.PUBLIC_URL,
+      }),
       // A Drive file to an upload address an app handed out, from the server, for every brain.
       createSendFileToolSource({ ...artifacts, fetch: outboundFetch({ resolveHost: o.resolveHost }) }),
       // Spreadsheets, presentations and canvases agents edit with people, and images onto a canvas (ADR 0196, 0197);
@@ -579,7 +674,12 @@ export function buildEngine(o: EngineOptions) {
         pubsub: adapters.pubsub,
         ai: { gateway, machines: machineHub },
         context,
-        catalog: { oauthApps: connectorDeps.oauthApps, mail: adapters.mail, composio },
+        catalog: {
+          oauthApps: connectorDeps.oauthApps,
+          mail: adapters.mail,
+          composio,
+          inReview: connectorDeps.inReview,
+        },
         server: { publicUrl: config.PUBLIC_URL, secret: config.AGENTES_SECRET },
         probe: (url) => probeMcpServer({ ...connectorDeps, resolveHost: o.resolveHost }, url),
         services: actionServices,
@@ -609,6 +709,13 @@ export function buildEngine(o: EngineOptions) {
       createContextToolSource(context),
       createNotebookToolSource(),
       createProductHelpToolSource(isAgentesCloud(config.PUBLIC_URL) ? "cloud" : "selfhost"),
+      createCodingToolSource({
+        db,
+        pubsub: adapters.pubsub,
+        connectors: connectorDeps,
+        hub: machineHub,
+        github: githubAppAccess,
+      }),
       createConnectorToolSource({
         ...connectorDeps,
         artifacts,
@@ -652,6 +759,7 @@ export function buildEngine(o: EngineOptions) {
         pubsub: adapters.pubsub,
         // Saved keys for one command (`run_code` with `keys`, ADR 0144).
         vault,
+        live,
       }),
       // Phones through connected computers and waiting for a device (bring your own devices).
       createDeviceToolSource({
@@ -663,6 +771,7 @@ export function buildEngine(o: EngineOptions) {
         rateLimiter: adapters.rateLimiter,
       }),
       browserTools,
+      createPersonalBrowserToolSource({ pubsub: adapters.pubsub, secret: config.AGENTES_SECRET }),
       // Reading the web, for every agent and run (ADR 0109): a search service when configured, else the agent's
       // own browser, else DuckDuckGo's HTML page.
       createWebToolSource({
@@ -685,7 +794,7 @@ export function buildEngine(o: EngineOptions) {
         publicUrl: config.PUBLIC_URL,
       }),
       // The person's own apps on their connected computer (ADR 0258): with Run code, when its runner serves them.
-      createPersonAppsToolSource({ machines: { hub: machineHub } }),
+      createPersonAppsToolSource({ machines: { hub: machineHub }, pubsub: adapters.pubsub }),
       // Git through our proxy (ADR 0024): connected machines clone and push through the runner's `git.sync`
       // (only our credential reaches the machine; nothing global changes there).
       createGitToolSource({
@@ -699,7 +808,7 @@ export function buildEngine(o: EngineOptions) {
       }),
       ...(o.toolSources ?? []),
     ],
-    catalog: { oauthApps: connectorDeps.oauthApps, mail: adapters.mail, composio },
+    catalog: { oauthApps: connectorDeps.oauthApps, mail: adapters.mail, composio, inReview: connectorDeps.inReview },
     pubsub: adapters.pubsub,
     // One of our own tools broke: where the server takes feedback, the agent may offer a report (ADR 0160 §12).
     ...(feedbackDestination(config) ? { faultHint: APP_FAULT_HINT } : {}),
@@ -719,6 +828,7 @@ export function buildEngine(o: EngineOptions) {
       );
     },
     phonesChanged: deviceWaits.phonesChanged,
+    callsStayHere: (orgId: string) => egressRelay.carriesReads(orgId),
   };
   machineHub.setMissionHooks(hooks);
   // The agent's Chrome started ahead of its first command (ADR 0040 §11): a head start, so a refusal costs nothing.
@@ -740,7 +850,10 @@ export function buildEngine(o: EngineOptions) {
   // The agent's pointer on its desktop (ADR 0062): to each person who has that screen open, the newest kept here.
   const desktopPointers = createDesktopPointers({
     viewers: (screenId, machineId) => streams.desktopViewers(screenId, machineId),
-    send: (viewer, event) => void publishUserEvent(adapters.pubsub, viewer.orgId, viewer.userId, event),
+    send: (viewer, event) =>
+      void (viewer.recording
+        ? publishRecorderEvent(adapters.pubsub, viewer.recording, event)
+        : publishUserEvent(adapters.pubsub, viewer.orgId, viewer.userId, event)),
   });
   machineHub.setBrowserHooks({
     ...browserLive.hubHooks,
@@ -757,7 +870,7 @@ export function buildEngine(o: EngineOptions) {
   // Agents' desktops and terminals (ADR 0058): each person's stream paired with the runner's data socket for it,
   // its access checked again while open; control changing hands closes the views it hides. Where sessions are
   // screened no terminal opens: a shell nobody screens would be the way around it.
-  const egressRelay = createEgressRelay({ db, hub: machineHub, log: o.log });
+  const egressRelay = createEgressRelay({ db, hub: machineHub, pubsub: adapters.pubsub, log: o.log });
   const egressFetch = createEgressFetch(egressRelay);
   const streams = createStreamBroker({
     db,
@@ -773,6 +886,14 @@ export function buildEngine(o: EngineOptions) {
       if (input.request.kind === "desktop" && "machineId" in target && !target.held && !input.preview) {
         warmBrowser({ orgId: input.orgId, agentId: input.agentId, machineId: target.machineId });
       }
+      // A call's tile and its hidden views watch as a card does; the agent an outside meeting is shown is in no call.
+      // Not asked of the share itself: the apps hear of it from the voice service, maybe before it is written here.
+      if (
+        input.preview &&
+        "machineId" in target &&
+        (input.recording || (await agentInCall(db, input.orgId, input.agentId)))
+      )
+        return { ...target, inCall: true };
       return target;
     },
     recheck: (stream) => recheckStream(db, stream),
@@ -786,6 +907,7 @@ export function buildEngine(o: EngineOptions) {
       return sessions?.ready(stream);
     },
     onClosed: (stream) => Promise.all([streamClosed(db, stream), sessions?.closed(stream)]),
+    onPointer: desktopPointers.person,
     log: o.log,
   });
   const desktops = createDesktopControl({ db, pubsub: adapters.pubsub, hub: machineHub, streams });
@@ -799,9 +921,11 @@ export function buildEngine(o: EngineOptions) {
    * session's worktree only reads (plan) while another turn or task of the session changes its files (ADR 0215 §15,
    * one writer at a time); every other run works, whoever woke it (ADR 0109: one permission model, the agent's own).
    * Its own branches are agentes/<handle>/… (what the git proxy accepts). It carries how much the agent asks when that
-   * isn't the default (ADR 0173); a mission's turn follows the mission's own setting.
+   * isn't the default (ADR 0173); a mission's turn follows the mission's own setting. A routine's answer about its
+   * script, its firing's work done, has our tools alone (ADR 0317 §1), which the gateway keeps to reads and the script.
    */
   const turnPermissions = async (turn: BrainTurn): Promise<BrainTurnRequest["permissions"]> => {
+    if (turn.scriptAnswer) return RIGHT_HAND_TURN;
     const agent = await getAgentCached(db, turn.orgId, turn.agentId);
     const lock = await turnLock(db, agent, { ...turn, machineId: turn.session?.machineId, computer: true });
     const asks = () => approvalsLevelOf(db, turn.orgId, turn.agentId).then(asksOf);
@@ -959,7 +1083,68 @@ export function buildEngine(o: EngineOptions) {
         }
       : null,
   };
+  // Calls with agents (ADR 0298): only with a voice service; spoken answers and the recap on the server's own model
+  // when set, else the workspace's small and summary ones.
+  const calls: CallsEngine | undefined = adapters.voice
+    ? {
+        db,
+        pubsub: adapters.pubsub,
+        voice: adapters.voice,
+        hub: machineHub,
+        gateway,
+        replyModel: (orgId) => smallModelFor({ db, gateway }, orgId, smallModels),
+        judge: context.judge,
+        whoModel: config.VOICE_WHO_MODEL ?? "reply",
+        recapModel: (orgId) => resolveSummaryModel(context, orgId),
+        files: artifacts,
+        recordings: { blobs: artifacts.blobs, appUrl: config.PUBLIC_URL },
+        // Agentes Cloud alone: its voice service seats the guest.
+        ...(isAgentesCloud(config.PUBLIC_URL)
+          ? {
+              meetings: {
+                keyWrappers,
+                appUrl: config.PUBLIC_URL,
+                ...(config.MEETING_CALENDAR_ADDRESS && config.MEETING_CALENDAR_KEY
+                  ? {
+                      calendar: createGoogleCalendar({
+                        address: config.MEETING_CALENDAR_ADDRESS,
+                        account: config.MEETING_CALENDAR_KEY,
+                      }),
+                    }
+                  : {}),
+              },
+            }
+          : {}),
+        ...(config.VOICE_REPLY_URL &&
+        config.VOICE_REPLY_API_KEY &&
+        config.VOICE_REPLY_MODEL &&
+        config.VOICE_REPLY_PRICES
+          ? {
+              serverModel: {
+                endpoint: {
+                  style: config.VOICE_REPLY_STYLE ?? "openai",
+                  baseURL: config.VOICE_REPLY_URL.replace(/\/+$/, ""),
+                },
+                apiKey: config.VOICE_REPLY_API_KEY,
+                model: config.VOICE_REPLY_MODEL,
+                prices: endpointPricesFromUsd({
+                  // That API's 5-minute cache: a read at a tenth of the input price, a write at 1.25 times it.
+                  ...(config.VOICE_REPLY_STYLE === "anthropic"
+                    ? {
+                        cacheRead: config.VOICE_REPLY_PRICES.input / 10,
+                        cacheWrite: config.VOICE_REPLY_PRICES.input * 1.25,
+                      }
+                    : {}),
+                  ...config.VOICE_REPLY_PRICES,
+                }),
+              },
+            }
+          : {}),
+        wake: () => void adapters.pubsub.publish(WAKE_TOPIC, { type: "wake" }).catch(() => {}),
+      }
+    : undefined;
   const jobDeps: JobDeps = {
+    calls,
     feedbackBlobs: adapters.platformBlobs,
     feedbackFetch: o.http,
     accountEmails: adapters.email.delivers ? { publicUrl: config.PUBLIC_URL, support: config.SUPPORT_EMAIL } : null,
@@ -972,7 +1157,7 @@ export function buildEngine(o: EngineOptions) {
     context,
     search: adapters.search,
     email: adapters.email,
-    emailArt: o.emailArt ?? emailArtAt(config.PUBLIC_URL),
+    emailArt: { ...(o.emailArt ?? emailArtAt(config.PUBLIC_URL)), help: emailHelpOf(config) },
     push: adapters.push,
     // Product analytics' collector (ADR 0274), only with `ANALYTICS_API_URL`.
     productAnalytics: adapters.productAnalytics,
@@ -997,10 +1182,10 @@ export function buildEngine(o: EngineOptions) {
     vault,
     mail: adapters.mail,
     siteIcons: o.siteIcons,
+    cliReleases: { settings: cliReleases, errors: o.errors, ...(o.log ? { log: o.log } : {}) },
     // An agent's GIF after a light reply (ADR 0091): none without the server's GIF provider.
     gifs: adapters.gifs ?? null,
     log: o.log,
-    maxToolTurns: config.AGENT_MAX_TOOL_TURNS,
     signInConcurrency: config.CLAUDE_PLAN_CONCURRENCY,
     // A run started on a person's message holds its first model call while they are still typing (ADR 0112), and
     // Claude's API reads the prompt into its cache meanwhile.
@@ -1050,11 +1235,52 @@ export function buildEngine(o: EngineOptions) {
       quietMs: o.routerQuietMs ?? ROUTER_QUIET_MS,
       // Jev first whenever the installation has its key, unless ROUTER_STRATEGY=llm.
       ...((config.ROUTER_STRATEGY ?? "jev") === "jev"
-        ? { jev: { key: jevKey, timeoutMs: config.JEV_TIMEOUT_MS, fetch: o.jevFetch } }
+        ? { jev: { key: jevKey, model: config.JEV_ROUTER_MODEL, timeoutMs: config.JEV_TIMEOUT_MS, fetch: o.jevFetch } }
         : {}),
     },
   };
   const handlers = createJobHandlers(jobDeps);
+  Object.assign(
+    handlers,
+    captchaJobHandlers({
+      db,
+      reports: captchaReports,
+      pubsub: adapters.pubsub,
+      hub: machineHub,
+      judge: context.judge,
+      solvers:
+        adapters.captchaRegistry?.solvers ?? (adapters.captcha ? { [adapters.captcha.id]: adapters.captcha } : {}),
+      providerOrder: adapters.captchaRegistry?.providerOrder ?? (() => (adapters.captcha ? [adapters.captcha.id] : [])),
+      freshRead: async (row, scope) => {
+        if (!row.machineId) return { url: null };
+        const reply = await machineHub.call(row.machineId, {
+          op: "browser.act",
+          agent: scope,
+          command: "snapshot",
+          args: [],
+          timeoutSeconds: 30,
+        });
+        if (!reply.success || !reply.data || typeof reply.data !== "object") return { url: null };
+        const data = reply.data as Record<string, unknown>;
+        const url = typeof data.url === "string" ? data.url : typeof data.origin === "string" ? data.origin : null;
+        if (row.kind === "recaptcha_v3") {
+          const assessment = data.assessment;
+          // No assessment on the page: the score is unknown, never read as too low.
+          if (!assessment || typeof assessment !== "object") return { url };
+          const verdict = assessment as Record<string, unknown>;
+          return {
+            url,
+            ...(typeof verdict.action === "string" ? { actionMatches: verdict.action === row.action } : {}),
+            ...(typeof verdict.score === "number" ? { score: verdict.score } : {}),
+          };
+        }
+        return { url };
+      },
+      report: captchaReporter(
+        adapters.captchaRegistry?.solvers ?? (adapters.captcha ? { [adapters.captcha.id]: adapters.captcha } : {}),
+      ),
+    }),
+  );
   // An agent's reply where an integration app reads, to the app's webhook (ADR 0251), through the address-checking fetch.
   const integrationDelivery = { db, keyWrappers, fetch: o.integrationFetch ?? outboundFetch() };
   handlers[INTEGRATION_DELIVERY_JOB] = async (job) => {
@@ -1115,6 +1341,7 @@ export function buildEngine(o: EngineOptions) {
     /** The helper on this computer (null on agentes.chat's servers). */
     speechLocal,
     voice,
+    calls,
     /** A person typing where an agent on Claude Code answers: its CLI starts now (`warmWhileTyping`). */
     warmWhileTyping: (where: Parameters<typeof warmWhileTyping>[1]) => warmWhileTyping(jobDeps, where),
     /** A sign from a person's app that a message to an agent comes soon: its computer wakes on a guess. */

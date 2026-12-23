@@ -196,7 +196,20 @@ describe("opening a screen", () => {
     expect(router.state.location.search).toMatchObject({ delete: 1 });
   });
 
-  test("with no reason it still reads as Lodi's offer, never a bare name", async () => {
+  test("an existing Agent improvements card opens the history in the inbox", async () => {
+    const state = withLodiCard(seedState(), {
+      kind: "open_page",
+      forUserId: "u-walter",
+      params: { page: "proposals", why: "Veja o que mudou." },
+    });
+    const { router } = await go(state);
+    await click(within(offerIn("m-card")).getByRole("button", { name: "Abrir “Melhorias dos agentes”" }));
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/notifications`);
+    expect(router.state.location.search).toEqual({ filter: "proposals" });
+    expect(screen().getByRole("navigation", { name: "Melhorias" })).toBeTruthy();
+  });
+
+  test("with no reason the button says it alone", async () => {
     const state = withLodiCard(seedState(), {
       kind: "open_page",
       forUserId: "u-walter",
@@ -208,7 +221,7 @@ describe("opening a screen", () => {
     card.meta = { ...card.meta, bodyCode: "action_open_page" };
     await go(state);
     const offer = offerIn("m-card");
-    expect(offer.textContent).toContain("Lodi sugere que você abra esta tela.");
+    expect(offer.querySelector(".rq__lead")).toBeNull();
     expect(within(offer).getByRole("button", { name: "Abrir “Cofre”" })).toBeTruthy();
   });
 
@@ -334,7 +347,7 @@ describe("a change in the workspace that names all it does", () => {
     );
     // Its role is said in words, and the card says it proposes a change while it still does.
     expect(c.querySelector(".rq__wt small")?.textContent).toBe("Com o cargo Vendas.");
-    expect(c.querySelector(".rq__kind")?.textContent).toBe("Propõe uma mudança");
+    expect(c.querySelector(".rq__top-words")?.textContent).toBe("Proposta de mudança");
     // Nothing is sent before the tap, and the tap says which action this app showed.
     expect(state.calls.some((x) => x.method === "actionCards.decide")).toBe(false);
     await click(within(c).getByRole("button", { name: "Aplicar" }));
@@ -353,7 +366,7 @@ describe("a change in the workspace that names all it does", () => {
     );
     expect(within(over).queryByRole("button", { name: "Aplicar" })).toBeNull();
     // Its sentence says what was done: nothing over it still says it proposes a change.
-    expect(over.querySelector(".rq__kind")).toBeNull();
+    expect(over.querySelector(".rq__top")).toBeNull();
   });
 
   test("who was already invited is read from the answer to their own tap, and stays when the card everyone reads arrives", async () => {
@@ -395,6 +408,52 @@ describe("a change in the workspace that names all it does", () => {
     );
   });
 
+  test("a tap the server refuses says why on the card, in the reader's words; one already done ends as nothing to change", async () => {
+    const channelCard: WorkspaceActionCard = {
+      ...invite(),
+      params: {
+        action: "update_channel",
+        input: { channelId: "c-vendas", audienceRoleIds: ["r-vendas"] },
+        words: { channel: "vendas" },
+        needs: "manage_channels",
+        why: "Só o time de vendas lê o canal.",
+      },
+    };
+    const state = withLodiCard(seedState(), channelCard);
+    let tries = 0;
+    const api: ApiClient = {
+      ...createFakeApi(state),
+      actionCards: {
+        get: async (_orgId, messageId) => ({ messageId, channelId: DM, threadId: null, card: channelCard }),
+        decide: async () => {
+          tries++;
+          if (tries === 1)
+            throw new ApiError(400, "channel.roles_private", "Only a private channel is limited to roles");
+          return {
+            card: {
+              ...channelCard,
+              params: { ...channelCard.params, stale: true },
+              state: "dismissed",
+              decidedByUserId: "u-walter",
+              decidedAt: new Date().toISOString(),
+            },
+          };
+        },
+      },
+    };
+    await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api });
+    await settle(8);
+    await click(within(cardGroup()).getByRole("button", { name: "Aplicar" }));
+    expect(within(cardGroup()).getByRole("alert").textContent).toBe(
+      "Só um canal privado pode ser limitado a funções. Torne o canal privado primeiro.",
+    );
+    // Said once, on the card: no toast repeats it.
+    expect(document.querySelector(".ac-toast")).toBeNull();
+    await click(within(cardGroup()).getByRole("button", { name: "Aplicar" }));
+    expect(cardGroup().textContent).toContain("Já estava assim, nada a mudar");
+    expect(within(cardGroup()).queryByRole("alert")).toBeNull();
+  });
+
   test("removing an API key names the key and its provider, on a danger button", async () => {
     const state = withLodiCard(seedState(), removeKey);
     await goWith(state, removeKey);
@@ -427,7 +486,7 @@ describe("a change in the workspace that names all it does", () => {
     const c = cardGroup();
     expect(c.querySelector(".rq__wt b")?.textContent).toBe("Mudar as aprovações do workspace para Nunca perguntar");
     expect(c.querySelector(".rq__wt small")?.textContent).toBe(
-      "Não pergunta nada, nem em merge, deploy, pagamentos e rotinas.",
+      "Não pergunta nada, nem em merge, deploy e pagamentos. Exceção: numa execução iniciada pelo webhook de uma rotina ou por um app integrado, não roda comandos no computador nem muda apps conectados além das ações da rotina, a menos que o webhook venha de um sistema nosso.",
     );
     await click(within(c).getByRole("button", { name: "Aplicar" }));
     expect(state.calls.find((x) => x.method === "actionCards.decide")?.args.slice(2)).toEqual([

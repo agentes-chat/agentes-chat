@@ -87,7 +87,8 @@ describe("route guards", () => {
     const { router } = await renderApp(`/org/${ORG_ID}?connect=ai`, { api: createFakeApi() });
     await settle();
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/home`);
-    expect(screen().getByRole("dialog", { name: "Conectar uma IA" })).toBeTruthy();
+    // Nobody waits for one: it adds an AI.
+    expect(screen().getByRole("dialog", { name: "Adicionar IA" })).toBeTruthy();
     expect(router.state.location.search).toEqual({});
   });
 
@@ -109,10 +110,10 @@ describe("route guards", () => {
     expect(screen().getByRole("heading", { level: 1, name: "Threads" })).toBeTruthy();
     expect(document.querySelector(".ac-pagehead__meta")?.textContent).toBe("Assuntos que saíram dos canais e das DMs.");
     expect(screen().getByText("Cada assunto na sua própria conversa")).toBeTruthy();
-    // All teaches how a thread starts; the other tabs only say they're empty and lead back to All.
-    expect(document.querySelector(".ac-empty__text")?.textContent).toBe(
-      "Responda a uma mensagem para abrir uma thread, e o canal continua limpo.",
-    );
+    // Nothing to search or filter yet: the empty state alone under the tabs.
+    expect(screen().queryByPlaceholderText("Buscar threads")).toBeNull();
+    // All says it in its title alone; the other tabs only say they're empty and lead back to All.
+    expect(document.querySelector(".ac-empty__text")).toBeNull();
     cleanup();
     for (const [tab, title] of [
       ["working", "Nenhum agente trabalhando agora"],
@@ -171,12 +172,5 @@ describe("route guards", () => {
     // Money never shows in the sidebar (US$ 15,40 of US$ 60); the budget's use is the account menu's.
     expect(nav.textContent).not.toContain("US$");
     expect(screen().getByRole("button", { name: /^Conta: / })).toBeTruthy();
-  });
-
-  test("under the person's name only their status line: no budget bar (ADR 0084)", async () => {
-    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi() });
-    await settle();
-    expect(document.querySelector(".sidebar__user .sidebar__usage")).toBeNull();
-    expect(document.querySelector(".sidebar__user")?.textContent).not.toContain("26%");
   });
 });

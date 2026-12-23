@@ -47,7 +47,6 @@ export {
   type AgentReaction,
   addLiveAgent,
   agentReactionOf,
-  getGaze,
   playAgentReaction,
   REACTION_SECONDS,
   reactionPose,
@@ -71,6 +70,20 @@ export {
   type BrainAgentLook,
   drawBrain,
 } from "./brain/portrait.js";
+export {
+  CAMERA_KINDS,
+  CAMERA_REACTIONS,
+  CAMERA_SCENES,
+  type CameraKind,
+  type CameraReaction,
+  type CameraSceneMeta,
+  cameraRoomIndex,
+  cameraRooms,
+  cameraSceneMeta,
+  defaultCameraScenes,
+  isCameraReaction,
+  isCameraScene,
+} from "./camera/catalog";
 export { channelQuery, insertChannelRef } from "./channel-refs";
 export {
   type AccessBase,
@@ -80,6 +93,7 @@ export {
   type AccessLevel,
   type AccessSubject,
 } from "./components/AccessDialog";
+export { AgentCamera, type AgentCameraProps } from "./components/AgentCamera";
 export {
   AGENT_ACCESSORIES,
   AGENT_COLORS,
@@ -116,9 +130,16 @@ export {
 } from "./components/Brain";
 export { BulkBar, type BulkBarProps, useSelection } from "./components/BulkBar";
 export { Button, type ButtonProps, ButtonTint, type ButtonVariant, SwapLabel } from "./components/Button";
+export {
+  CallControls,
+  type CallControlsProps,
+  type CallControlsWords,
+} from "./components/CallControls";
+export { CallTile, type CallTileProps, type CallTileState } from "./components/CallTile";
+export { CallTileSky } from "./components/CallTileSky";
 export { CardHorizon, horizonCrest, horizonHeight, horizonTones } from "./components/CardHorizon";
 export { type CardCut, CardMore, useCardCut } from "./components/CardMore";
-export { Carousel, type CarouselProps } from "./components/Carousel";
+export { Carousel, type CarouselProps, PictureCarousel, type PictureCarouselProps } from "./components/Carousel";
 export { CHAT_GIF_MAX, ChatGif, type ChatGifProps } from "./components/ChatGif";
 export {
   Checkbox,
@@ -127,17 +148,10 @@ export {
   Radio,
   RadioCard,
   RadioGroup,
+  RadioPicture,
   Switch,
 } from "./components/Checkbox";
-export {
-  AttentionNote,
-  Chip,
-  ChipButton,
-  type ChipProps,
-  type ChipTone,
-  CountBadge,
-  CountChip,
-} from "./components/Chip";
+export { Chip, ChipButton, type ChipProps, type ChipTone, CountBadge, CountChip } from "./components/Chip";
 export { ChipField, type ChipFieldOption, type ChipFieldProps, type ChipFieldToken } from "./components/ChipField";
 export { CloseButton, type CloseButtonProps } from "./components/CloseButton";
 export { CodeInput, type CodeInputProps } from "./components/CodeInput";
@@ -149,7 +163,6 @@ export {
   Composer,
   type ComposerCommand,
   type ComposerCommands,
-  ComposerFile,
   type ComposerFormatLabels,
   type ComposerMentions,
   type ComposerProps,
@@ -160,11 +173,13 @@ export {
   linkQuery,
   mentionQuery,
 } from "./components/Composer";
+export { ComposerFile, type ComposerFileProps, ComposerFiles } from "./components/ComposerFile";
 export {
   ComputerIcon,
   type ComputerKind,
   ComputerPortrait,
   type ComputerPortraitProps,
+  type ComputerShape,
   type ComputerState,
   type PhoneKind,
   type PortraitKind,
@@ -189,7 +204,6 @@ export {
 } from "./components/Dialog";
 export { Diff, type DiffBlock, type DiffKind, type DiffLine, diffBlocks, diffLines } from "./components/Diff";
 export { Disclosure } from "./components/Disclosure";
-export { drawEffort, EffortPixels, type EffortStep } from "./components/EffortPixels";
 export {
   EMOJI_COLUMNS,
   EmojiPicker,
@@ -227,6 +241,7 @@ export {
   useFieldControl,
   useLocked,
 } from "./components/Field";
+export { FillBar, type FillTone, LimitBar, type LimitSegment } from "./components/FillBar";
 export {
   FILTER_SEARCH_AFTER,
   FilterBar,
@@ -259,6 +274,7 @@ export {
   MenuAt,
   MenuCheckboxItem,
   MenuFace,
+  MenuGroup,
   MenuHeading,
   MenuItem,
   MenuNote,
@@ -269,20 +285,19 @@ export {
   MoreMenu,
 } from "./components/Menu";
 export {
-  MenuOverlay,
-  MenuOverlayGroup,
-  MenuOverlayItem,
-  MenuOverlaySeparator,
-} from "./components/MenuOverlay";
-export {
   DayDivider,
   Message,
+  MessageBarTime,
+  MessageBubbleEnd,
   type MessageLook,
   MessageLookContext,
   type MessageProps,
   MessageText,
+  MessageTimeUnder,
+  MessageVia,
 } from "./components/Message";
 export { stopPlayback } from "./components/media-playback";
+export { NightGround } from "./components/NightGround";
 export {
   type OptionLinkItem,
   OptionLinks,
@@ -291,6 +306,8 @@ export {
   type OptionListProps,
 } from "./components/OptionList";
 export { PageHeader, type PageHeaderProps } from "./components/PageHeader";
+export { PictureTile } from "./components/PictureTile";
+export { HandChip, HandFace, PixelHand } from "./components/PixelHand";
 export {
   PixelDone,
   type PixelDoneProps,
@@ -299,7 +316,7 @@ export {
   type PixelStopProps,
   pixelCell,
 } from "./components/PixelMarks";
-export { glowOptions, PixelSky, SkyGlow } from "./components/PixelSky";
+export { CalmHorizon, calmHorizonOptions, glowOptions, PixelSky, SkyGlow } from "./components/PixelSky";
 export {
   ORBIT_RING,
   ORBIT_STEP_MS,
@@ -337,6 +354,7 @@ export {
   type ProviderStackProps,
 } from "./components/ProviderLogo";
 export { QrCode } from "./components/QrCode";
+export { RecordingMark, type RecordingMarkProps } from "./components/RecordingMark";
 export {
   modeOf,
   monthlyKindOf,
@@ -354,7 +372,6 @@ export {
   CriteriaPixels,
   type MonthDay,
   MonthRuns,
-  PageSilhouette,
   PlanStrip,
   type PlanStripCell,
   planCellPixel,
@@ -372,7 +389,13 @@ export { SavedNote } from "./components/SavedNote";
 export { ScrollArea, type ScrollAreaProps } from "./components/ScrollArea";
 export { AgentSearching } from "./components/SearchPixels";
 export { SearchSelect, type SearchSelectLabels, type SearchSelectProps } from "./components/SearchSelect";
-export { Segmented, type SegmentedOption, SplitButton } from "./components/Segmented";
+export {
+  SearchSuggest,
+  type SearchSuggestLabels,
+  type SearchSuggestOption,
+  type SearchSuggestProps,
+} from "./components/SearchSuggest";
+export { Segmented, type SegmentedOption } from "./components/Segmented";
 export { ChosenValue, Select, type SelectOption, type SelectProps } from "./components/Select";
 export {
   Section,
@@ -410,11 +433,12 @@ export {
   List,
   ListRow,
   type ListRowProps,
+  MediaRowButton,
+  type MediaRowButtonProps,
   Meter,
   Notice,
   OptionCard,
   Steps,
-  settleOnNextFrame,
 } from "./components/Surfaces";
 export { type TabItem, TabPanel, Tabs, type TabsMore } from "./components/Tabs";
 export { normalizeTime, TimeSelect, type TimeSelectProps, timeOptions } from "./components/TimeSelect";
@@ -448,6 +472,15 @@ export {
 export { type UsageDay, type UsageDayPart, UsageDays, UsageSwatch } from "./components/UsageDays";
 export { VideoPlayer, type VideoPlayerLabels, type VideoPlayerProps } from "./components/VideoPlayer";
 export {
+  VoiceConnection,
+  type VoiceConnectionProps,
+  type VoiceConnectionState,
+  type VoiceDevice,
+  VoiceLevel,
+  VoiceToggle,
+  type VoiceToggleProps,
+} from "./components/VoicePanel";
+export {
   stopVoicePlayback,
   VoicePlayer,
   type VoicePlayerLabels,
@@ -459,9 +492,17 @@ export {
   type VoiceTake,
   voiceRecordingSupported,
 } from "./components/voice-recorder";
-export { Reaction, Reactions, type WorkStep, WorkSummary } from "./components/Work";
+export { WindowButtons, type WindowButtonsProps, type WindowButtonsWords } from "./components/WindowButtons";
+export { Reaction, Reactions } from "./components/Work";
 export { WorkLine, WorkLineAction, type WorkLineTone, WorkPlan } from "./components/WorkLine";
-export { COMPUTER_GRID, COMPUTER_KINDS, COMPUTER_STATES, drawComputer, PHONE_KINDS } from "./computer/portrait.js";
+export {
+  COMPUTER_GRID,
+  COMPUTER_KINDS,
+  COMPUTER_SHAPES,
+  COMPUTER_STATES,
+  drawComputer,
+  PHONE_KINDS,
+} from "./computer/portrait.js";
 export { cx } from "./cx";
 export {
   composes,
@@ -473,6 +514,7 @@ export {
   OPEN_LAYER,
   onScreenKeyboard,
   onScreenNow,
+  scrollerOf,
   trackInput,
   typingInField,
 } from "./device";
@@ -500,7 +542,7 @@ export {
   wrapSelection,
 } from "./format";
 export { useCentreCurrent } from "./hooks/useCentreCurrent";
-export { useDarkTheme } from "./hooks/useDarkTheme";
+export { DarkSurface, useDarkTheme } from "./hooks/useDarkTheme";
 export { DAWN_MS, useDawn } from "./hooks/useDawn";
 export { useDragScroll } from "./hooks/useDragScroll";
 export {
@@ -511,7 +553,7 @@ export {
   useHoverCard,
 } from "./hooks/useHoverCard";
 export { HOVERLESS, matchesNow, PHONE_QUERY, TOUCH, useMatchMedia, useSideWithRoom } from "./hooks/useMatchMedia";
-export { useNearScreen } from "./hooks/useNearScreen";
+export { useNearScreen, watchNear } from "./hooks/useNearScreen";
 export { useNow } from "./hooks/useNow";
 export { useScrollEdges } from "./hooks/useScrollEdges";
 export { type ScrollSides, useScrollSides } from "./hooks/useScrollSides";
@@ -538,6 +580,7 @@ export {
   swatchOf as personSwatchOf,
 } from "./person/engine.js";
 export { PersonPortrait } from "./person/PersonPortrait";
+export { pointIn } from "./rect";
 export {
   BUSINESS_DAYS,
   nextOccurrences,
@@ -563,9 +606,10 @@ export {
   watchSight,
 } from "./sight";
 export { workspaceSky } from "./sky/accent";
-export { pixelBurst, pixelConfetti, pixelVeil } from "./sky/burst";
+export { pixelBurst, pixelVeil } from "./sky/burst";
 export { ditherCells, ditherSvg, ditherTones, ditherUrl } from "./sky/dither";
 export {
+  bootSky,
   drawSprite,
   holdSkies,
   prefersReducedMotion,
@@ -579,10 +623,12 @@ export {
   startSky,
 } from "./sky/engine";
 export { FORMING_LOOP_S, formingField } from "./sky/forming";
-export { selectionSkyUrl } from "./sky/selection";
+export { bayerAt } from "./sky/math";
+export { agentNight, type NightMode, type NightState, nightTones } from "./sky/night";
 export { teamGround, teamSky } from "./sky/team";
 export {
   agentTones,
+  callTones,
   EYE,
   glowTones,
   mix,
@@ -598,6 +644,7 @@ export {
   HEADER_AREA,
   headerField,
   isDarkSurface,
+  type SkyArea,
   type SkyHour,
   skyHourOf,
   starAt,
@@ -617,7 +664,6 @@ export {
   cityOf,
   FALLBACK_ZONES,
   filterZones,
-  isEuropeanTimeZone,
   offsetLabel,
   offsetMinutes,
   parseOffsetQuery,
@@ -641,8 +687,11 @@ export {
   useElementSize,
   useElementWidth,
 } from "./widgets/ChartPieces";
+export { CustomBody, CustomButtons, type CustomHandlers } from "./widgets/CustomBody";
 export { formatWidgetNumber, formatWithUnit, seriesTip, useCountUp, widgetDigits } from "./widgets/format";
-export { ditherTile, WIDGET_CELL, widgetTileVars, widgetTones } from "./widgets/tiles";
+export { GROUND_STEP_MS, GROUND_STEPS, groundMask, useGroundDither } from "./widgets/ground";
+export { WidgetLookPicker } from "./widgets/LookPicker";
+export { ditherTile, WIDGET_CELL, type WidgetColor, widgetTileVars, widgetTones } from "./widgets/tiles";
 export { BuildingDither, WidgetBody, type WidgetBodyProps, type WidgetWords } from "./widgets/WidgetBody";
 export {
   type CardBoardLabels,
@@ -652,3 +701,4 @@ export {
   type WidgetOrganize,
 } from "./widgets/WidgetCard";
 export { WidgetGlyph, WidgetSizeGlyph } from "./widgets/WidgetGlyph";
+export { useWindowLook, type WindowLook } from "./window-look";

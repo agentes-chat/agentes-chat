@@ -11,6 +11,7 @@ import { recordAudit } from "./audit";
 import { accountablePerson, fedByRoutine, fedByWebhook, personOfMessage, runAuthorityById } from "./authority";
 import type { BrainUnavailability, ModelScope } from "./brains/select";
 import { isComputerBrain } from "./brains/types";
+import { caches } from "./cache";
 import { ForbiddenError } from "./errors";
 import type { ModelGateway } from "./gateway";
 import type { MachineStatus } from "./machine-hub";
@@ -71,7 +72,8 @@ export const RIGHT_HAND_ROUTING_ABOUT =
  * What it holds whatever its grant rows say (`loadScopeKeys` adds the rows on top: apps, mailboxes, databases, a
  * tool turned off): every built-in scope an agent can be given but a computer's, and the setup cards. A computer's
  * (`sandbox:run`, `browser:use`, `desktop:use`) are rows like any agent's, given when it is made
- * (`RIGHT_HAND_COMPUTER_GRANTS`, ADR 0175), so an admin turns them off on its page. One row answers everyone, so what
+ * (`RIGHT_HAND_COMPUTER_GRANTS`, ADR 0175), so an admin turns them off on its page.
+ * One row answers everyone, so what
  * is one person's stays in that person's own DM with it (`rightHandReader`): their Vault items, their mailbox, their
  * tasks, what it remembers for them, and their seat on the workspace's computer (`right-hand-seats.ts`).
  */
@@ -217,28 +219,37 @@ export async function ensureRightHands(db: Database, batch = 200): Promise<numbe
 export const rightHandPermanent = (what: string) =>
   new ForbiddenError(`The team's right hand can't be ${what}`, "agent.right_hand_permanent");
 
+/** 403 `agent.right_hand_name`: its name and handle stay as they are (ADR 0137, addendum of 2026-12-21). */
+export const rightHandNameFixed = () =>
+  new ForbiddenError("The team's right hand keeps its name and handle", "agent.right_hand_name");
+
 /**
- * What may change on it, as on any agent and by whoever may (ADR 0137, addendum of 2026-12-02): its name and handle,
- * its instructions, AI and model, budget, how much it asks. Look and audience have their own calls. Its role, owner
- * and built-in powers are the product's.
+ * What may change on it, as on any agent and by whoever may (ADR 0137, addendum of 2026-12-02): its instructions, AI
+ * and model, budget, how much it asks. Look and audience have their own calls. Its name and handle are fixed
+ * (addendum of 2026-12-21): linked chats and help pages reach it by them, and one renamed before keeps its own. Its
+ * role, owner and built-in powers are the product's.
  */
 export const RIGHT_HAND_EDITABLE: ReadonlySet<string> = new Set([
-  "name",
-  "handle",
   "instructions",
   "model",
   "credentialId",
   "monthlyBudgetNanoUsd",
   "approvalsLevel",
+  "voiceId",
+  "callLook",
+  "cameraScene",
+  "shareOffice",
 ]);
 
 /** Whether `agentId` is the workspace's right hand, for a caller that holds only its id. */
 export async function isRightHandId(db: Executor, orgId: string, agentId: string) {
-  const [row] = await db
-    .select({ builtin: agents.builtin })
-    .from(agents)
-    .where(and(eq(agents.orgId, orgId), eq(agents.id, agentId)));
-  return isRightHand(row);
+  return caches.rightHands.getOrLoad(`${orgId}:${agentId}`, async () => {
+    const [row] = await db
+      .select({ builtin: agents.builtin })
+      .from(agents)
+      .where(and(eq(agents.orgId, orgId), eq(agents.id, agentId)));
+    return isRightHand(row);
+  });
 }
 
 /** Refuses `what` for the right hand: archived, deleted. */
@@ -307,6 +318,20 @@ export async function rightHandReader(
 }
 
 /**
+ * The creator of the routine behind a run of any agent, where only they read what it says and nobody but them set what
+ * it does (`readByCreatorAlone`, its report to their own DM with this agent alone): a webhook's calls never feed it, and
+ * neither a widget's board nor the Drive takes its report. Null for any other run. Whether they are still a member is
+ * the caller's to check.
+ */
+export async function routineCreatorReader(db: Executor, orgId: string, agentId: string, runId: string | undefined) {
+  const authority = runId ? await runAuthorityById(db, orgId, runId) : null;
+  const brief = authority?.kind === "routine" && !fedByWebhook(authority) ? authority.brief : null;
+  if (!brief?.creatorUserId || brief.widget) return null;
+  const creator = brief.creatorUserId;
+  return (await readByCreatorAlone(db, orgId, agentId, brief, creator)) ? creator : null;
+}
+
+/**
  * Whether only `creator` reads what a routine's run says: its run works in an agent-only room (ADR 0053 §4), so the
  * room says nothing of that. A widget's refresh (a draft's test too) is read on its board: the creator's Home or a
  * private board of theirs (ADR 0135 §8). Any other routine's, where it reports: their own DM with the right hand.
@@ -341,6 +366,10 @@ export async function soleReader(db: Executor, channelId: string, agentId?: stri
 /** Whether `person` is the one person who reads `channelId` (`soleReader`). */
 export const readsAlone = async (db: Executor, channelId: string, person: string, agentId?: string) =>
   (await soleReader(db, channelId, agentId)) === person;
+
+/** Whether a person looks at the right hand's shared place from this conversation (ADR 0175): others read it too. */
+export const seesSharedSeat = async (db: Executor, orgId: string, channelId: string, person: string, agentId: string) =>
+  (await isRightHandId(db, orgId, agentId)) && !(await readsAlone(db, channelId, person, agentId));
 
 /** The right hand anywhere but a person's own DM with it: what only reads or writes for that person stays out. */
 export async function rightHandAway(
@@ -536,6 +565,8 @@ export async function servingPlans(
  * What thinks for the right hand while its own plan can't (ADR 0137 §7, amended 2026-11-15), in this order: another
  * plan that serves the person on a computer online now (`servingPlans`), else the workspace's API key. `via` names
  * what answered and `plan` the plan that couldn't, for the line under the reply (`postStandInLine`); `code` is why.
+ * `viaKind`: another plan or the key (billed by use); `sameMaker`: another plan of the failing plan's own maker, a
+ * failover that costs nothing extra and gets no line.
  * `keyOnly`: mid-turn, where only the key can take over the same transcript. Null: nothing can, and the run fails
  * `no_ai` with its card, whose way out is the workspace's (payment on a hold, else Connect).
  */
@@ -547,6 +578,8 @@ export interface RightHandStandIn {
   via: string;
   plan: string;
   code: string;
+  viaKind: "plan" | "key";
+  sameMaker: boolean;
 }
 
 export async function rightHandStandIn(
@@ -594,12 +627,14 @@ export async function rightHandStandIn(
         via: other.label,
         plan,
         code,
+        viaKind: "plan",
+        sameMaker: other.kind === (failing?.kind ?? agent.brain ?? "claude_code"),
       };
   }
   if (!deps.gateway || (agent.brain ?? "model") === "model") return null;
   const { modelReady } = await import("./ai-status");
   if (!(await modelReady({ db, gateway: deps.gateway }, { ...agent, brain: "model" } as never))) return null;
-  return { brain: "model", via: await keyLabel(db, agent), plan, code };
+  return { brain: "model", via: await keyLabel(db, agent), plan, code, viaKind: "key", sameMaker: false };
 }
 
 /** The key the API answers with, by its name ("Acme OpenAI"), else its maker's ("Claude"). */

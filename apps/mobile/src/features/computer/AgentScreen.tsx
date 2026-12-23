@@ -11,6 +11,7 @@ import {
   handoffScreen,
   isWaitingHandoff,
   type LiveRun,
+  newClientId,
   type ScreenStep,
   screenSteps,
   useApi,
@@ -19,6 +20,7 @@ import {
 import { liveSubLine } from "@agenteschat/client/lib/agent-computer";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { computerName } from "@agenteschat/client/lib/computer";
+import { errorText, withServerTries } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
   BUTTON,
@@ -114,7 +116,7 @@ import { useNotNow } from "../browser/HandoffCard";
 import { keyPastDraft } from "../browser/logic";
 import { TypeBar } from "../browser/parts";
 import { useFinishHandoff } from "../browser/useFinishHandoff";
-import { AskButtons, AskCard, AskFoot, useAskTint } from "../chat/asks";
+import { AskButtons, AskCard, AskFoot } from "../chat/asks";
 import { mayStopRun } from "../chat/logic";
 import { useColors, useDirectory, useMeId, useNow } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
@@ -191,6 +193,7 @@ export function AgentScreen({
   view,
   run,
   canTakeOver,
+  callId,
   banner,
   top,
 }: {
@@ -199,7 +202,9 @@ export function AgentScreen({
   run: LiveRun | null;
   /** No hold or pause on it (the server still decides who may). */
   canTakeOver: boolean;
-  /** The agent held or its computer paused. */
+  /** The call it was opened from: control taken here is shared with everyone in it. */
+  callId?: string;
+  /** The agent held, its computer paused, or the call that sees this control. */
   banner: ReactNode;
   /** The screen's bar, saying `sub` under its title. */
   top: (sub: string) => ReactNode;
@@ -371,15 +376,19 @@ export function AgentScreen({
   const take = async () => {
     setTaking(true);
     try {
-      if (waiting) await actions.takeControl(waiting.id);
+      if (callId && status?.canControl) await actions.takeover(agentId, run?.runId, "desktop", callId);
+      else if (waiting) await actions.takeControl(waiting.id);
       else if (status?.canControl) await actions.takeover(agentId, run?.runId, "desktop");
       // Whoever may take over the agent's browser but not its screen takes the browser, as on the web.
       else await actions.takeover(agentId, run?.runId);
       await view.desktopQ.refetch();
       successHaptic();
     } catch (err) {
-      const busy = (err as { status?: number }).status === 409;
-      toast({ title: busy ? t("browser.card.busy") : t("mobile.app.failed"), icon: "x" });
+      const { status: http, code } = err as { status?: number; code?: string };
+      const title = code?.startsWith("call.")
+        ? errorText(t, err)
+        : t(http === 409 ? "browser.card.busy" : "mobile.app.failed");
+      toast({ title, icon: "x" });
     } finally {
       setTaking(false);
     }
@@ -418,7 +427,6 @@ export function AgentScreen({
 
   // A request on this screen is the chat's request card, under the screen: Help and Not now for whom it asks.
   const notNow = useNotNow(waiting);
-  const tint = useAskTint(agentId);
   const askCard = waiting ? (
     <AskCard
       id={waiting.id}
@@ -441,7 +449,6 @@ export function AgentScreen({
                 <Button
                   variant="primary"
                   size="ask"
-                  tint={tint}
                   label={t("agentComputer.help")}
                   loading={taking}
                   onPress={() => void take()}
@@ -1499,7 +1506,9 @@ function Watching({
   const send = (body: string, how: SendHow) => {
     if (!body.trim() || !channelId) return;
     const steer = how === "now" ? { steer: "now" as const } : {};
-    api.chat.post(orgId, channelId, { body: body.trim(), ...steer }).catch(failed);
+    // A failure of the server's own goes again by itself, with the same `clientId`: written once.
+    const clientId = newClientId();
+    withServerTries(() => api.chat.post(orgId, channelId, { body: body.trim(), clientId, ...steer })).catch(failed);
   };
   const atWork = run !== null && (run.status === "thinking" || run.status === "queued" || run.status === "running");
   // Who may stop it here: its owner and who manages it (the server's `canManage`; the conversation's own rule also

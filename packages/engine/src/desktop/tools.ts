@@ -27,17 +27,15 @@ import {
   MAX_WAIT_MS,
   type PlanReport,
   runPlan,
-  type ScreenJudgmentShadow,
   type ScreenStep,
   type ScreenVerb,
-  screenJudgmentsData,
   screenStepOf,
   type TargetCache,
 } from "../screen";
 import { sessionFolder, sessionPathOn, shownPath } from "../session-paths";
 import type { JsonSchema } from "../tools/json-schema";
 import { accessWithNeeds, grantedScopeKeys, isAllowed } from "../tools/scopes";
-import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
+import type { ListedFor, ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
 import { SHARE_HINT, SHARE_INPUT, shareSavedFile } from "../uploads";
 import { agentDesktopUseStatus, desktopUseUnavailableText } from "./status";
@@ -271,8 +269,9 @@ export function createDesktopToolSource(deps: DesktopToolDeps): ToolSource {
   async function gateOf(
     ctx: ToolContext,
     granted?: Set<string>,
+    run?: ListedFor,
   ): Promise<{ refused: string } | { approvals: boolean }> {
-    const running = await codeRunning(ctx.db, ctx.orgId, ctx.agentId, granted);
+    const running = await codeRunning(ctx.db, ctx.orgId, ctx.agentId, granted, run?.sandbox);
     if (running.refused === null) return { approvals: running.approvals };
     return {
       refused:
@@ -365,7 +364,6 @@ export function createDesktopToolSource(deps: DesktopToolDeps): ToolSource {
     const started = new Date();
     let handedBack = false;
     const acted: DesktopAction[] = [];
-    const shadow: ScreenJudgmentShadow[] = [];
     const report = await runPlan(
       {
         judge,
@@ -400,7 +398,6 @@ export function createDesktopToolSource(deps: DesktopToolDeps): ToolSource {
         // What covers a target on a desktop is usually a real dialog ("Save changes?"): never closed on a guess.
         dismiss: false,
         now,
-        shadow,
       },
       steps,
     );
@@ -414,7 +411,6 @@ export function createDesktopToolSource(deps: DesktopToolDeps): ToolSource {
     const data: Record<string, unknown> = {
       desktopTrail: trailOf(report),
       timing: { ms: report.ms, steps: report.steps.map((s) => s.ms) },
-      ...screenJudgmentsData(shadow),
     };
     const waiting = paused as ToolOutput | null;
     if (waiting) {
@@ -502,7 +498,6 @@ export function createDesktopToolSource(deps: DesktopToolDeps): ToolSource {
         await markPageRead(ctx.db, ctx, "desktop");
         const question = typeof input.find === "string" ? input.find.trim() : "";
         if (question && deps.judge) {
-          const shadow: ScreenJudgmentShadow[] = [];
           const found = await findInPage({
             judge,
             orgId: ctx.orgId,
@@ -510,7 +505,6 @@ export function createDesktopToolSource(deps: DesktopToolDeps): ToolSource {
             runId: ctx.runId,
             question,
             observation: screen,
-            shadow,
           }).catch(() => null);
           const part = found?.searched
             ? ` (searched ${found.searched.lines} of the screen's ${found.searched.of} lines)`
@@ -519,13 +513,11 @@ export function createDesktopToolSource(deps: DesktopToolDeps): ToolSource {
             const partly = found.answered === "partly" ? " (it may only partly answer it)" : "";
             return {
               content: `Where the screen answers "${question}"${partly}${part}:\n${screenBlock(found.text)}`,
-              data: screenJudgmentsData(shadow),
             };
           }
           if (found) {
             return {
               content: `Nothing on the screen answers "${question}"${part}. Read the whole screen (no \`find\`) to look yourself, or open where it would be.`,
-              data: screenJudgmentsData(shadow),
             };
           }
         }
@@ -588,15 +580,16 @@ export function createDesktopToolSource(deps: DesktopToolDeps): ToolSource {
 
   return {
     name: "desktop",
-    async tools(ctx) {
+    async tools(ctx, run) {
       if (!hub) return [];
       // Most agents have no desktop: the cached grants decide before any lookup. Without them (its own, or
       // Run code's) the gateway keeps these from the agent, and `find_tools` names them as not allowed yet.
       const granted = await grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId);
       if (!definitions.some((t) => isAllowed(accessWithNeeds(granted, t).state))) return definitions;
-      const gate = await gateOf(ctx, granted);
+      const gate = await gateOf(ctx, granted, run);
       if ("refused" in gate) return [];
-      if (!(await agentDesktopUseStatus(ctx.db, hub, ctx.orgId, ctx.agentId, ctx)).available) return [];
+      const at = { ...ctx, computer: run?.computer };
+      if (!(await agentDesktopUseStatus(ctx.db, hub, ctx.orgId, ctx.agentId, at)).available) return [];
       // Where every command asks a person first, so does driving the desktop.
       return gate.approvals
         ? definitions.map((t) => (t.name === "desktop_do" ? { ...t, sensitive: true } : t))

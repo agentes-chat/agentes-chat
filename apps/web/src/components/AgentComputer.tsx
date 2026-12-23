@@ -14,7 +14,7 @@ import { maintenanceOf } from "@agenteschat/client/lib/computer-maintenance";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
-  computerKind,
+  computerShape,
   computerState,
   computerStateText,
   folderName,
@@ -36,6 +36,7 @@ import {
   SettingRow,
   SettingRows,
 } from "@agenteschat/ui";
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
@@ -123,7 +124,7 @@ function TargetPortrait({ target }: { target: Extract<ComputerTarget, { kind: "m
   return (
     <ComputerPortrait
       className="agp-pc__logo"
-      kind={computerKind(m?.os)}
+      kind={computerShape(m)}
       state={m ? computerState(m) : target.online ? "online" : "offline"}
     />
   );
@@ -258,6 +259,9 @@ export function AgentComputersCard() {
   const machines = useMachines(org.id);
   const noComputer = useNoComputer();
   const list = agents.data ?? [];
+  // With no computer at all there is nothing to choose: every agent would read "No computer" under the page's own
+  // "No devices yet".
+  if (machines.isSuccess && machines.data.length === 0) return null;
   return (
     <Card aria-labelledby="sec-agent-computers">
       <CardHeader id="sec-agent-computers" title={t("computers.agents.title")} />
@@ -303,13 +307,14 @@ function AgentComputerRow({
   const value = current?.id ?? NO_COMPUTER;
   const none = noComputer.choice(value === NO_COMPUTER);
   const choices = machines.filter((m) => admin || m.pairedBy?.id === me.user.id || m.id === value);
-  // Each person picks where their own right hand works on its page (ADR 0175): its row here only says which.
-  const canPick = !isRightHand(agent) && (admin || ownsAgentAs(agent, me.user.id, myRoleIds)) && choices.length > 0;
+  // Each person picks where their own right hand works on its page (ADR 0175): its row here says which, and links there.
+  const rightHand = isRightHand(agent);
+  const canPick = !rightHand && (admin || ownsAgentAs(agent, me.user.id, myRoleIds)) && choices.length > 0;
   const iconOf = (id: string) =>
     id === NO_COMPUTER && none ? (
       <NoComputerIcon choice={none} />
     ) : (
-      <ComputerIcon kind={computerKind(machines.find((m) => m.id === id)?.os)} size={16} />
+      <ComputerIcon kind={computerShape(machines.find((m) => m.id === id))} size={16} />
     );
   const host = t("machines.host.label");
   const nameOf = (id: string) => {
@@ -334,7 +339,25 @@ function AgentComputerRow({
     })),
   ].map((o) => ({ ...o, leading: iconOf(o.value) }));
   return (
-    <SettingRow lead={<AgentAvatar agentId={agent.id} size="sm" name={agent.name} />} title={agent.name}>
+    <SettingRow
+      lead={<AgentAvatar agentId={agent.id} size="sm" name={agent.name} />}
+      title={agent.name}
+      status={
+        rightHand ? (
+          <>
+            {t("computers.agents.rightHandHint")}{" "}
+            <Link
+              className="ac-link"
+              to="/org/$orgId/agents/$agentId"
+              params={{ orgId: org.id, agentId: agent.id }}
+              search={{ tab: "settings", sec: "computer" }}
+            >
+              {t("computers.agents.rightHandPick")}
+            </Link>
+          </>
+        ) : undefined
+      }
+    >
       {canPick ? (
         <Select
           size="sm"

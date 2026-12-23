@@ -21,6 +21,7 @@ import {
   addChannelMember,
   CHANNEL_JOINED_JOB,
   type ContextDeps,
+  captchaJobHandlers,
   createAgent,
   createAgentGifPoster,
   createArtifactToolSource,
@@ -41,6 +42,7 @@ import {
   createHandOffToolSource,
   createIssueToolSource,
   createJobHandlers,
+  createLiveDocs,
   createLocalKeyWrapper,
   createMachineHub,
   createMediaToolSource,
@@ -50,6 +52,7 @@ import {
   createOrganization,
   createPermissionToolSource,
   createReactToolSource,
+  createRoutineScriptToolSource,
   createSandboxToolSource,
   createSayNowToolSource,
   createScheduleToolSource,
@@ -74,6 +77,7 @@ import {
 } from "../src";
 import { settleProposals } from "../src/context/proposal-review";
 import { type LiveSteeringHooks, listenLiveSteering } from "../src/live-steer";
+import { FAST, quietLog } from "./live-fixtures";
 
 export const SECRET = "test-secret-".padEnd(48, "x");
 
@@ -214,8 +218,12 @@ export async function setup(
     followUps?: boolean;
     /** Add the built-in `hand_off` tool (background runs: routines). */
     handOff?: boolean;
+    /** Add `propose_routine_script` (ADR 0317): a routine's agent writes its work as a script. */
+    routineScripts?: boolean;
     /** Add the Drive tools (create_artifact…). Storage is always wired (memory platform store, fake S3). */
     artifactTools?: boolean;
+    /** Live files' documents for the Drive and sandbox tools (`f.live`, the test's to stop): a table sent to a spreadsheet. */
+    live?: boolean;
     /** Add `show_block` and `start_poll` (ADR 0113). */
     blockTools?: boolean;
     chatTools?: boolean;
@@ -352,6 +360,9 @@ export async function setup(
     resolveHost: async (host) => (host.endsWith("example.com") ? ["93.184.216.34"] : ["10.0.0.5"]),
   };
   const artifactDeps: ArtifactDeps = { db, blobs: createBlobStoreResolver(storage), pubsub };
+  const live = options.live
+    ? createLiveDocs({ ...artifactDeps, pubsub, replicaId: "replica-a", log: quietLog, timing: FAST })
+    : undefined;
   const machineHub = options.machines ? createMachineHub({ db, pubsub, replicaId: "replica-a" }) : null;
   const sandboxDeps: SandboxDeps | null = machineHub
     ? { db, machines: { hub: machineHub }, publicUrl: "http://localhost:3000" }
@@ -392,7 +403,10 @@ export async function setup(
           }),
         ]
       : []),
-    ...(options.artifactTools ? [createArtifactToolSource(artifactDeps)] : []),
+    ...(options.routineScripts
+      ? [createRoutineScriptToolSource({ tools: (): ToolGateway | undefined => tools, judge: context.judge })]
+      : []),
+    ...(options.artifactTools ? [createArtifactToolSource(artifactDeps, live)] : []),
     ...(options.blockTools ? [createBlockToolSource(artifactDeps)] : []),
     ...(options.chatTools
       ? [
@@ -428,6 +442,7 @@ export async function setup(
             artifacts: artifactDeps,
             skills: { blobs: artifactDeps.blobs },
             pubsub,
+            live,
           }),
         ]
       : []),
@@ -460,7 +475,20 @@ export async function setup(
     workTickMs: options.workAuto?.tickMs ?? 60_000,
     ...(options.brains ? { brains: options.brains } : {}),
   };
-  const handlers = createJobHandlers(jobDeps);
+  const handlers = {
+    ...createJobHandlers(jobDeps),
+    ...captchaJobHandlers({
+      db,
+      hub: {
+        call: async () => {
+          throw new Error("No CAPTCHA runner in the fixture");
+        },
+      },
+      solvers: {},
+      providerOrder: () => [],
+      freshRead: async () => ({ url: null }),
+    }),
+  };
   // The workspace as it starts: its agents' joins aren't news, so no test meets their lines' jobs.
   await db.delete(schema.outbox).where(eq(schema.outbox.kind, CHANNEL_JOINED_JOB));
 
@@ -495,6 +523,7 @@ export async function setup(
     s3,
     storage,
     artifactDeps,
+    live,
     sandboxDeps,
     machineHub,
     missionDeps: { db, ...missionDeps },

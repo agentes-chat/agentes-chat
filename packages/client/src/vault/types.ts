@@ -122,6 +122,8 @@ export interface VaultConnection {
   /** A `VaultSourceErrorCode` when `status` is `error`. */
   errorCode: string | null;
   itemCount: number;
+  /** Items where it reads that its last sync left out, and why (`organization` or `unreadable`). */
+  leftOut?: { count: number; reason: "organization" | "unreadable" } | null;
   syncedAt: string | null;
   can: { edit: boolean };
 }
@@ -233,6 +235,8 @@ export interface SecretRequestSaved {
   id: string;
   title: string;
   username: string | null;
+  /** On a card for several items: the one it answers. */
+  index?: number;
 }
 
 /** "Save to the Vault" on a secret request's card, sent after the box was delivered. */

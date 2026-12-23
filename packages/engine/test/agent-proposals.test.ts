@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { channelTopic, createPostgresPubSub, type RealtimeEvent } from "@agenteschat/adapters";
-import { and, eq, schema, sql } from "@agenteschat/db";
+import { and, eq, rowsOf, schema, sql } from "@agenteschat/db";
 import {
   type AgentProposalCard,
+  type AudienceInput,
   addChannelMember,
   agentProposalOf,
   askAgentProposal,
@@ -122,8 +123,16 @@ async function proposed(fx: Fixture) {
   return (out.data as { agentProposal: { messageId: string } }).agentProposal.messageId;
 }
 const deps = (fx: Fixture) => ({ db: fx.db, pubsub: fx.pubsub });
-const createAs = (fx: Fixture, userId: string, input: { name: string; handle: string }) => () =>
-  createAgent(fx.db, userId, fx.org.id, { ...input, role: "Designer", instructions: "Desenha." }, NEW_AGENT_DEFAULTS);
+const createAs =
+  (fx: Fixture, userId: string, input: { name: string; handle: string }, sent?: { model: string }) =>
+  (audience?: AudienceInput) =>
+    createAgent(
+      fx.db,
+      userId,
+      fx.org.id,
+      { ...input, role: "Designer", instructions: "Desenha.", ...sent, ...(audience ? { audience } : {}) },
+      NEW_AGENT_DEFAULTS,
+    );
 
 describe("propose_agent", () => {
   test("a card where the run replies, with the draft as the create-agent screen takes it; it creates nothing", async () => {
@@ -313,7 +322,11 @@ describe("propose_agent", () => {
     expect(await accessFor("Stripe")).toContain(
       '"stripe" is connected more than once: name one of "Stripe (Acme)", "Stripe (Loja B)".',
     );
-    expect(await accessFor("stripe (loja b)")).toEqual([{ connectionId: loja.id, level: "read" }]);
+    // The account it doesn't name comes too, at write, as every agent has it: listed so the card shows it.
+    expect(await accessFor("stripe (loja b)")).toEqual([
+      { connectionId: loja.id, level: "read" },
+      { connectionId: acme.id, level: "write", auto: true },
+    ]);
     expect(await accessFor("jira")).toContain(
       'No connected app or mailbox "jira". Channels you can name here: #general. Connected apps: "Stripe (Acme)", "Stripe (Loja B)".',
     );
@@ -793,13 +806,25 @@ describe("one request, one card: channels, mailboxes and a routine", () => {
     );
   });
 
-  test("Criar: an app the proposal doesn't name starts at Ler e escrever, as every agent has it; the agent hears it", async () => {
+  test("Criar: an app the proposal doesn't name, a custom server too, is on its card and starts at Ler e escrever, as every agent has it; the agent hears it", async () => {
     f = await setup();
     const github = await connect(f, "github", "GitHub");
     const linear = await connect(f, "linear", "Linear");
+    const server = await connect(f, `custom:${crypto.randomUUID()}`, "Acme Tools", "acme_tools");
     const ctx = await runFor(f, f.owner.id, "cria um agente que lê o GitHub");
     const out = await propose(f, ctx, { ...CAIO, access: [{ connector: "github", level: "read" }] });
     const id = (out.data as { agentProposal: { messageId: string } }).agentProposal.messageId;
+    // The card lists every app it gets before anyone creates it.
+    // (Apps connected in the same instant come in any order.)
+    const listed = (await cardOf(f, id)).params.draft.access;
+    expect(listed).toHaveLength(3);
+    expect(listed).toEqual(
+      expect.arrayContaining([
+        { connectionId: github.id, level: "read" },
+        { connectionId: linear.id, level: "write", auto: true },
+        { connectionId: server.id, level: "write", auto: true },
+      ]),
+    );
     const made = await createProposedAgent(
       { db: f.db, pubsub: f.pubsub, gateway: f.gateway },
       f.owner.id,
@@ -811,13 +836,28 @@ describe("one request, one card: channels, mailboxes and a routine", () => {
     expect(scopes.some((s) => s.connectionId === github.id && s.scope === "connector:*")).toBe(false);
     expect(scopes.some((s) => s.connectionId === github.id && s.scope === "github:repo.read")).toBe(true);
     expect(scopes.filter((s) => s.connectionId === linear.id).map((s) => s.scope)).toEqual(["connector:*"]);
+    // A custom server's account too, as every agent got it when it was connected.
+    expect(scopes.filter((s) => s.connectionId === server.id).map((s) => s.scope)).toEqual(["connector:*"]);
     const [notice] = (
       await f.db
         .select()
         .from(schema.messages)
         .where(sql`${schema.messages.meta}->'notice'->>'kind' = 'proposal_result'`)
     ).map((m) => m.meta.notice as { text: string });
-    expect(notice?.text).toContain("reads GitHub, reads and writes Linear");
+    for (const got of ["reads GitHub", "reads and writes Linear", "reads and writes Acme Tools"])
+      expect(notice?.text).toContain(got);
+
+    // A member's agent starts with none of the team's apps: their card lists only what was named.
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const hers = await propose(f, await runFor(f, bia.id, "cria um agente que lê o GitHub"), {
+      ...CAIO,
+      handle: "caio-dela",
+      access: [{ connector: "github", level: "read" }],
+      also_new: true,
+    });
+    expect(hers.isError ? hers.content : null).toBeNull();
+    const herId = (hers.data as { agentProposal: { messageId: string } }).agentProposal.messageId;
+    expect((await cardOf(f, herId)).params.draft.access).toEqual([{ connectionId: github.id, level: "read" }]);
   });
 
   test("an admin who doesn't own the mailbox, a member who can't give apps: what waits, and for whom", async () => {
@@ -1075,5 +1115,133 @@ describe("the right hand's agent cards (ADR 0137)", () => {
       .where(eq(schema.messages.id, messageId));
     expect(await expireAgentProposalAsks({ db: f.db, pubsub: f.pubsub })).toBe(1);
     expect(await open()).toEqual([]);
+  });
+});
+
+describe("every setting at once: an agent is made as asked, never changed right after", () => {
+  /** The audience each new agent row had when its transaction committed: what anyone else could ever see. */
+  const watchCommits = async (fx: Fixture) => {
+    await fx.db.execute(sql`create table audience_at_commit (agent_id uuid, mode text, user_ids text[])`);
+    await fx.db.execute(sql`create function log_audience() returns trigger language plpgsql as $$
+      begin
+        insert into audience_at_commit select id, audience_mode, audience_user_ids from agents where id = new.id;
+        return null;
+      end $$`);
+    await fx.db.execute(sql`create constraint trigger audience_at_commit after insert on agents
+      deferrable initially deferred for each row execute function log_audience()`);
+    return async () =>
+      rowsOf<{ mode: string; user_ids: string[] }>(
+        await fx.db.execute(sql`select mode, user_ids from audience_at_commit`),
+      );
+  };
+
+  test("only me and Rui: the card shows who may talk to it, and the agent is born answering only them", async () => {
+    f = await setup();
+    const rui = await addMember(f.db, f.org.id, "member", "Rui Matos");
+    const outsider = await addMember(f.db, f.org.id, "member", "Bia Rocha");
+    const ctx = await runFor(f, f.owner.id, "cria um agente que só eu e o Rui podemos falar");
+    const out = await propose(f, ctx, {
+      ...ADA,
+      settings: { who_talks: { people: ["ana", "Rui Matos"] }, approvals: "always" },
+    });
+    expect(out.isError).toBeUndefined();
+    const id = (out.data as { agentProposal: { messageId: string } }).agentProposal.messageId;
+    const { draft } = (await cardOf(f, id)).params;
+    expect(draft.settings).toEqual([
+      {
+        field: "audience",
+        to: { mode: "people", userIds: [f.owner.id, rui.id], roleIds: [] },
+        label: { to: "ana, Rui Matos" },
+      },
+    ]);
+    expect(draft.approvals).toBe("always");
+
+    const committed = await watchCommits(f);
+    const made = await createProposedAgent({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, id);
+    expect(await committed()).toEqual([{ mode: "people", user_ids: [f.owner.id, rui.id] }]);
+    expect(made.agent).toMatchObject({
+      audienceMode: "people",
+      audienceUserIds: [f.owner.id, rui.id],
+      approvalsLevel: "always",
+      approvalsLevelOwn: true,
+    });
+    expect(made.agent.audienceUserIds).not.toContain(outsider.id);
+    expect((await cardOf(f, id)).applied?.settings).toEqual(["audience:", "approvals"]);
+  });
+
+  test("someone else's AI account is refused before any card: only its owner gives it", async () => {
+    f = await setup();
+    const rui = await addMember(f.db, f.org.id, "member", "Rui Matos");
+    const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id);
+    const plan = (by: string, label: string) =>
+      f.db.insert(schema.machineAccounts).values({
+        id: crypto.randomUUID(),
+        orgId: f.org.id,
+        machineId,
+        kind: "claude_code",
+        label,
+        status: "active",
+        createdBy: by,
+      });
+    await plan(rui.id, "Plano do Rui");
+    await plan(f.owner.id, "Meu plano");
+    const ctx = await runFor(f, f.owner.id, "cria um agente que pensa no plano do Rui");
+    const out = await propose(f, ctx, { ...ADA, settings: { ai_account: "Plano do Rui" } });
+    expect(out).toMatchObject({ isError: true, content: expect.stringContaining("Only its owner") });
+    expect(await proposals(f)).toHaveLength(0);
+    expect((await propose(f, ctx, { ...ADA, settings: { ai_account: "Meu plano" } })).isError).toBeUndefined();
+  });
+
+  test("a name nobody has is refused before any card, with the reason", async () => {
+    f = await setup();
+    const ctx = await runFor(f, f.owner.id, "cria um agente só pra mim e pro Zé");
+    const out = await propose(f, ctx, { ...ADA, settings: { who_talks: { people: ["Zé Ninguém"] } } });
+    expect(out).toMatchObject({ isError: true, content: 'No one called "Zé Ninguém" here.' });
+    expect(await proposals(f)).toHaveLength(0);
+  });
+
+  test("its other settings come right after, as the clicker may give them; what they can't waits for an admin", async () => {
+    f = await setup();
+    const bia = await addMember(f.db, f.org.id, "member", "Bia Rocha");
+    await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
+    const ctx = await runFor(f, bia.id, "cria um agente de design que aprende sozinho e nunca pede aprovação");
+    const out = await propose(f, ctx, { ...ADA, settings: { learns_skills: true, approvals: "never" } });
+    const id = (out.data as { agentProposal: { messageId: string } }).agentProposal.messageId;
+    const made = await createProposedAgent({ db: f.db, pubsub: f.pubsub }, bia.id, f.org.id, id);
+    expect(made.agent.learnsSkills).toBe(true);
+    // How much an agent asks is for who manages agents: Bia's click leaves it as the workspace's.
+    expect(made.agent.approvalsLevelOwn).toBe(false);
+    expect((await cardOf(f, id)).applied?.settings).toEqual(["learns_skills:"]);
+    const [notice] = (
+      await f.db
+        .select()
+        .from(schema.messages)
+        .where(sql`${schema.messages.meta}->'notice'->>'kind' = 'proposal_result'`)
+    ).map((m) => m.meta.notice as { text: string });
+    expect(notice?.text).toContain("learns skills: true");
+    expect(notice?.text).toContain("Not given yet: approvals: never (an admin)");
+  });
+
+  test("created from the review: born with the card's audience whatever the app sent, its AI as the review picked", async () => {
+    f = await setup();
+    const rui = await addMember(f.db, f.org.id, "member", "Rui Matos");
+    const ctx = await runFor(f, f.owner.id, "cria um agente que só eu e o Rui podemos falar");
+    const out = await propose(f, ctx, {
+      ...ADA,
+      settings: { who_talks: { people: ["ana", "Rui Matos"] }, model: "claude-opus-5-5", learns_skills: true },
+    });
+    expect(out.isError).toBeUndefined();
+    const id = (out.data as { agentProposal: { messageId: string } }).agentProposal.messageId;
+    const committed = await watchCommits(f);
+    const picked = "claude-haiku-5-5";
+    const agent = await createAgentFromProposal(
+      deps(f),
+      f.owner.id,
+      f.org.id,
+      id,
+      createAs(f, f.owner.id, ADA, { model: picked }),
+    );
+    expect(await committed()).toEqual([{ mode: "people", user_ids: [f.owner.id, rui.id] }]);
+    expect(agent).toMatchObject({ audienceMode: "people", model: picked, learnsSkills: true });
   });
 });

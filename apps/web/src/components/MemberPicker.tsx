@@ -1,8 +1,8 @@
 import type { Agent } from "@agenteschat/client";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import { listsAgent, managesAgent } from "@agenteschat/client/lib/audience";
-import { joinsChannels } from "@agenteschat/client/lib/right-hand";
-import { Checkbox, InfoHint, SearchField, Token, TokenList } from "@agenteschat/ui";
+import { isRightHand, joinsChannels } from "@agenteschat/client/lib/right-hand";
+import { Checkbox, Icon, InfoHint, ScrollArea, SearchField, Token, TokenList } from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
@@ -72,7 +72,6 @@ export function MemberPickerRows({
   selected: Set<PickKey>;
   onToggle: (key: PickKey, on: boolean) => void;
 }) {
-  const { t } = useTranslation();
   return (
     <>
       {rows.map((r) => {
@@ -81,16 +80,40 @@ export function MemberPickerRows({
           <label key={r.key} htmlFor={id} className="scope-row">
             <Checkbox id={id} checked={selected.has(r.key)} onCheckedChange={(on) => onToggle(r.key, on)} />
             <ActorAvatar actor={{ type: r.kind, id: r.id }} size="sm" name={r.name} />
+            {/* An agent's face already says it is one: its line is its handle, a person's their email. */}
             <span className="scope-row__text">
               <span>{r.name}</span>
-              <span className="small muted">
-                {r.kind === "agent" ? `${t("channelMembers.agents")} · ${r.sub}` : r.sub}
-              </span>
+              <span className="small muted">{r.sub}</span>
             </span>
           </label>
         );
       })}
     </>
+  );
+}
+
+/**
+ * The right hand atop a channel's add list (ADR 0137 §4): it is never a member, so its row has no box to tick, and
+ * its line says a mention reaches it here and that it acts for whoever asked. Shown while the search is empty or
+ * names it.
+ */
+export function RightHandPickRow({ query }: { query: string }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const dir = useDirectory(org.id);
+  const right = dir.agents.find(isRightHand);
+  const q = query.trim().toLowerCase();
+  if (!right || !listsAgent(org, right)) return null;
+  if (q && !`${right.name} @${right.handle}`.toLowerCase().includes(q)) return null;
+  return (
+    <div className="scope-row--fixed ac-iconline">
+      <Icon name="at" size={18} className="scope-row__lead" />
+      <ActorAvatar actor={{ type: "agent", id: right.id }} size="sm" name={right.name} />
+      <span className="scope-row__text">
+        <span>{right.name}</span>
+        <span className="small muted">{t("channelMembers.rightHand", { handle: right.handle })}</span>
+      </span>
+    </div>
   );
 }
 
@@ -176,14 +199,13 @@ export function PeoplePicker({
         onClear={() => setQuery("")}
         clearLabel={t("filters.clearSearch")}
       />
-      {/* biome-ignore lint/a11y/useSemanticElements: a scroll region, not a fieldset */}
-      <div className="people-picker__results" role="region" aria-label={searchLabel}>
+      <ScrollArea className="people-picker__results" role="region" aria-label={searchLabel}>
         {rows.length === 0 ? (
           <p className="small muted">{emptyText(query)}</p>
         ) : (
           <MemberPickerRows rows={rows} selected={selected} onToggle={toggle} />
         )}
-      </div>
+      </ScrollArea>
     </div>
   );
 }

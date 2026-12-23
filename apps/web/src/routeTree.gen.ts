@@ -11,7 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AutorizarRouteImport } from './routes/autorizar'
-import { Route as BaixarRouteImport } from './routes/baixar'
+import { Route as ConectadoRouteImport } from './routes/conectado'
 import { Route as ConectandoRouteImport } from './routes/conectando'
 import { Route as ConectarRouteImport } from './routes/conectar'
 import { Route as DownloadRouteImport } from './routes/download'
@@ -19,14 +19,14 @@ import { Route as EmailUndoRouteImport } from './routes/email-undo'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as OwnerRouteImport } from './routes/owner'
-import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReferRouteImport } from './routes/refer'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
-import { Route as TermosRouteImport } from './routes/termos'
+import { Route as SurfaceLinkRouteImport } from './routes/surface-link'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VRouteImport } from './routes/v'
+import { Route as ConnectBrowserRouteImport } from './routes/connect.browser'
 import { Route as DesktopBackRouteImport } from './routes/desktop.back'
 import { Route as DesktopConnectorRouteImport } from './routes/desktop.connector'
 import { Route as DesktopHandoverRouteImport } from './routes/desktop.handover'
@@ -57,6 +57,7 @@ import { Route as OrgOrgIdWaitingRouteImport } from './routes/org.$orgId.waiting
 import { Route as OrgOrgIdWikiRouteImport } from './routes/org.$orgId.wiki'
 import { Route as OrgOrgIdAgentsNewRouteImport } from './routes/org.$orgId.agents.new'
 import { Route as OrgOrgIdCChannelIdRouteImport } from './routes/org.$orgId.c.$channelId'
+import { Route as OrgOrgIdCallChannelIdRouteImport } from './routes/org.$orgId.call.$channelId'
 import { Route as OrgOrgIdCodeIndexRouteImport } from './routes/org.$orgId.code.index'
 import { Route as OrgOrgIdCodeSessionIdRouteImport } from './routes/org.$orgId.code.$sessionId'
 import { Route as OrgOrgIdDashboardsIndexRouteImport } from './routes/org.$orgId.dashboards.index'
@@ -77,6 +78,7 @@ import { Route as OrgOrgIdDmPersonUserIdRouteImport } from './routes/org.$orgId.
 import { Route as OrgOrgIdSettingsComputersMachineIdRouteImport } from './routes/org.$orgId.settings_.computers.$machineId'
 import { Route as OrgOrgIdSettingsDevicesDeviceIdRouteImport } from './routes/org.$orgId.settings_.devices.$deviceId'
 import { Route as OrgOrgIdSettingsDevicesAndroidSetupRouteImport } from './routes/org.$orgId.settings_.devices.android-setup'
+import { Route as OrgOrgIdSettingsDevicesBrowserSetupRouteImport } from './routes/org.$orgId.settings_.devices.browser-setup'
 import { Route as OrgOrgIdSettingsDevicesIphoneSetupRouteImport } from './routes/org.$orgId.settings_.devices.iphone-setup'
 import { Route as OrgOrgIdSettingsRolesRoleIdRouteImport } from './routes/org.$orgId.settings_.roles.$roleId'
 import { Route as OrgOrgIdSettingsDevicesPhonesPhoneIdRouteImport } from './routes/org.$orgId.settings_.devices.phones.$phoneId'
@@ -91,9 +93,9 @@ const AutorizarRoute = AutorizarRouteImport.update({
   path: '/autorizar',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BaixarRoute = BaixarRouteImport.update({
-  id: '/baixar',
-  path: '/baixar',
+const ConectadoRoute = ConectadoRouteImport.update({
+  id: '/conectado',
+  path: '/conectado',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConectandoRoute = ConectandoRouteImport.update({
@@ -131,11 +133,6 @@ const OwnerRoute = OwnerRouteImport.update({
   path: '/owner',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PrivacidadeRoute = PrivacidadeRouteImport.update({
-  id: '/privacidade',
-  path: '/privacidade',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -156,9 +153,9 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TermosRoute = TermosRouteImport.update({
-  id: '/termos',
-  path: '/termos',
+const SurfaceLinkRoute = SurfaceLinkRouteImport.update({
+  id: '/surface-link',
+  path: '/surface-link',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -169,6 +166,11 @@ const TermsRoute = TermsRouteImport.update({
 const VRoute = VRouteImport.update({
   id: '/v',
   path: '/v',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectBrowserRoute = ConnectBrowserRouteImport.update({
+  id: '/connect/browser',
+  path: '/connect/browser',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DesktopBackRoute = DesktopBackRouteImport.update({
@@ -321,6 +323,11 @@ const OrgOrgIdCChannelIdRoute = OrgOrgIdCChannelIdRouteImport.update({
   path: '/c/$channelId',
   getParentRoute: () => OrgOrgIdRoute,
 } as any)
+const OrgOrgIdCallChannelIdRoute = OrgOrgIdCallChannelIdRouteImport.update({
+  id: '/call/$channelId',
+  path: '/call/$channelId',
+  getParentRoute: () => OrgOrgIdRoute,
+} as any)
 const OrgOrgIdCodeIndexRoute = OrgOrgIdCodeIndexRouteImport.update({
   id: '/code/',
   path: '/code/',
@@ -427,6 +434,12 @@ const OrgOrgIdSettingsDevicesAndroidSetupRoute =
     path: '/settings/devices/android-setup',
     getParentRoute: () => OrgOrgIdRoute,
   } as any)
+const OrgOrgIdSettingsDevicesBrowserSetupRoute =
+  OrgOrgIdSettingsDevicesBrowserSetupRouteImport.update({
+    id: '/settings_/devices/browser-setup',
+    path: '/settings/devices/browser-setup',
+    getParentRoute: () => OrgOrgIdRoute,
+  } as any)
 const OrgOrgIdSettingsDevicesIphoneSetupRoute =
   OrgOrgIdSettingsDevicesIphoneSetupRouteImport.update({
     id: '/settings_/devices/iphone-setup',
@@ -449,7 +462,7 @@ const OrgOrgIdSettingsDevicesPhonesPhoneIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/autorizar': typeof AutorizarRoute
-  '/baixar': typeof BaixarRoute
+  '/conectado': typeof ConectadoRoute
   '/conectando': typeof ConectandoRoute
   '/conectar': typeof ConectarRoute
   '/download': typeof DownloadRoute
@@ -457,14 +470,14 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/owner': typeof OwnerRoute
-  '/privacidade': typeof PrivacidadeRoute
   '/privacy': typeof PrivacyRoute
   '/refer': typeof ReferRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
-  '/termos': typeof TermosRoute
+  '/surface-link': typeof SurfaceLinkRoute
   '/terms': typeof TermsRoute
   '/v': typeof VRoute
+  '/connect/browser': typeof ConnectBrowserRoute
   '/desktop/back': typeof DesktopBackRoute
   '/desktop/connector': typeof DesktopConnectorRoute
   '/desktop/handover': typeof DesktopHandoverRoute
@@ -495,6 +508,7 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/': typeof OrgOrgIdIndexRoute
   '/org/$orgId/agents/new': typeof OrgOrgIdAgentsNewRoute
   '/org/$orgId/c/$channelId': typeof OrgOrgIdCChannelIdRoute
+  '/org/$orgId/call/$channelId': typeof OrgOrgIdCallChannelIdRoute
   '/org/$orgId/code/$sessionId': typeof OrgOrgIdCodeSessionIdRoute
   '/org/$orgId/dashboards/$dashboardId': typeof OrgOrgIdDashboardsDashboardIdRoute
   '/org/$orgId/drive/$fileId': typeof OrgOrgIdDriveFileIdRoute
@@ -514,6 +528,7 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/settings/computers/$machineId': typeof OrgOrgIdSettingsComputersMachineIdRoute
   '/org/$orgId/settings/devices/$deviceId': typeof OrgOrgIdSettingsDevicesDeviceIdRoute
   '/org/$orgId/settings/devices/android-setup': typeof OrgOrgIdSettingsDevicesAndroidSetupRoute
+  '/org/$orgId/settings/devices/browser-setup': typeof OrgOrgIdSettingsDevicesBrowserSetupRoute
   '/org/$orgId/settings/devices/iphone-setup': typeof OrgOrgIdSettingsDevicesIphoneSetupRoute
   '/org/$orgId/settings/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId/': typeof OrgOrgIdAgentsAgentIdIndexRoute
@@ -522,7 +537,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/autorizar': typeof AutorizarRoute
-  '/baixar': typeof BaixarRoute
+  '/conectado': typeof ConectadoRoute
   '/conectando': typeof ConectandoRoute
   '/conectar': typeof ConectarRoute
   '/download': typeof DownloadRoute
@@ -530,14 +545,14 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/owner': typeof OwnerRoute
-  '/privacidade': typeof PrivacidadeRoute
   '/privacy': typeof PrivacyRoute
   '/refer': typeof ReferRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
-  '/termos': typeof TermosRoute
+  '/surface-link': typeof SurfaceLinkRoute
   '/terms': typeof TermsRoute
   '/v': typeof VRoute
+  '/connect/browser': typeof ConnectBrowserRoute
   '/desktop/back': typeof DesktopBackRoute
   '/desktop/connector': typeof DesktopConnectorRoute
   '/desktop/handover': typeof DesktopHandoverRoute
@@ -567,6 +582,7 @@ export interface FileRoutesByTo {
   '/org/$orgId': typeof OrgOrgIdIndexRoute
   '/org/$orgId/agents/new': typeof OrgOrgIdAgentsNewRoute
   '/org/$orgId/c/$channelId': typeof OrgOrgIdCChannelIdRoute
+  '/org/$orgId/call/$channelId': typeof OrgOrgIdCallChannelIdRoute
   '/org/$orgId/code/$sessionId': typeof OrgOrgIdCodeSessionIdRoute
   '/org/$orgId/dashboards/$dashboardId': typeof OrgOrgIdDashboardsDashboardIdRoute
   '/org/$orgId/drive/$fileId': typeof OrgOrgIdDriveFileIdRoute
@@ -586,6 +602,7 @@ export interface FileRoutesByTo {
   '/org/$orgId/settings/computers/$machineId': typeof OrgOrgIdSettingsComputersMachineIdRoute
   '/org/$orgId/settings/devices/$deviceId': typeof OrgOrgIdSettingsDevicesDeviceIdRoute
   '/org/$orgId/settings/devices/android-setup': typeof OrgOrgIdSettingsDevicesAndroidSetupRoute
+  '/org/$orgId/settings/devices/browser-setup': typeof OrgOrgIdSettingsDevicesBrowserSetupRoute
   '/org/$orgId/settings/devices/iphone-setup': typeof OrgOrgIdSettingsDevicesIphoneSetupRoute
   '/org/$orgId/settings/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId': typeof OrgOrgIdAgentsAgentIdIndexRoute
@@ -595,7 +612,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/autorizar': typeof AutorizarRoute
-  '/baixar': typeof BaixarRoute
+  '/conectado': typeof ConectadoRoute
   '/conectando': typeof ConectandoRoute
   '/conectar': typeof ConectarRoute
   '/download': typeof DownloadRoute
@@ -603,14 +620,14 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/owner': typeof OwnerRoute
-  '/privacidade': typeof PrivacidadeRoute
   '/privacy': typeof PrivacyRoute
   '/refer': typeof ReferRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
-  '/termos': typeof TermosRoute
+  '/surface-link': typeof SurfaceLinkRoute
   '/terms': typeof TermsRoute
   '/v': typeof VRoute
+  '/connect/browser': typeof ConnectBrowserRoute
   '/desktop/back': typeof DesktopBackRoute
   '/desktop/connector': typeof DesktopConnectorRoute
   '/desktop/handover': typeof DesktopHandoverRoute
@@ -641,6 +658,7 @@ export interface FileRoutesById {
   '/org/$orgId/': typeof OrgOrgIdIndexRoute
   '/org/$orgId/agents/new': typeof OrgOrgIdAgentsNewRoute
   '/org/$orgId/c/$channelId': typeof OrgOrgIdCChannelIdRoute
+  '/org/$orgId/call/$channelId': typeof OrgOrgIdCallChannelIdRoute
   '/org/$orgId/code/$sessionId': typeof OrgOrgIdCodeSessionIdRoute
   '/org/$orgId/dashboards/$dashboardId': typeof OrgOrgIdDashboardsDashboardIdRoute
   '/org/$orgId/drive_/$fileId': typeof OrgOrgIdDriveFileIdRoute
@@ -660,6 +678,7 @@ export interface FileRoutesById {
   '/org/$orgId/settings_/computers/$machineId': typeof OrgOrgIdSettingsComputersMachineIdRoute
   '/org/$orgId/settings_/devices/$deviceId': typeof OrgOrgIdSettingsDevicesDeviceIdRoute
   '/org/$orgId/settings_/devices/android-setup': typeof OrgOrgIdSettingsDevicesAndroidSetupRoute
+  '/org/$orgId/settings_/devices/browser-setup': typeof OrgOrgIdSettingsDevicesBrowserSetupRoute
   '/org/$orgId/settings_/devices/iphone-setup': typeof OrgOrgIdSettingsDevicesIphoneSetupRoute
   '/org/$orgId/settings_/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId/': typeof OrgOrgIdAgentsAgentIdIndexRoute
@@ -670,7 +689,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/autorizar'
-    | '/baixar'
+    | '/conectado'
     | '/conectando'
     | '/conectar'
     | '/download'
@@ -678,14 +697,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/onboarding'
     | '/owner'
-    | '/privacidade'
     | '/privacy'
     | '/refer'
     | '/reset-password'
     | '/signup'
-    | '/termos'
+    | '/surface-link'
     | '/terms'
     | '/v'
+    | '/connect/browser'
     | '/desktop/back'
     | '/desktop/connector'
     | '/desktop/handover'
@@ -716,6 +735,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/'
     | '/org/$orgId/agents/new'
     | '/org/$orgId/c/$channelId'
+    | '/org/$orgId/call/$channelId'
     | '/org/$orgId/code/$sessionId'
     | '/org/$orgId/dashboards/$dashboardId'
     | '/org/$orgId/drive/$fileId'
@@ -735,6 +755,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings/computers/$machineId'
     | '/org/$orgId/settings/devices/$deviceId'
     | '/org/$orgId/settings/devices/android-setup'
+    | '/org/$orgId/settings/devices/browser-setup'
     | '/org/$orgId/settings/devices/iphone-setup'
     | '/org/$orgId/settings/roles/$roleId'
     | '/org/$orgId/agents/$agentId/'
@@ -743,7 +764,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/autorizar'
-    | '/baixar'
+    | '/conectado'
     | '/conectando'
     | '/conectar'
     | '/download'
@@ -751,14 +772,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/onboarding'
     | '/owner'
-    | '/privacidade'
     | '/privacy'
     | '/refer'
     | '/reset-password'
     | '/signup'
-    | '/termos'
+    | '/surface-link'
     | '/terms'
     | '/v'
+    | '/connect/browser'
     | '/desktop/back'
     | '/desktop/connector'
     | '/desktop/handover'
@@ -788,6 +809,7 @@ export interface FileRouteTypes {
     | '/org/$orgId'
     | '/org/$orgId/agents/new'
     | '/org/$orgId/c/$channelId'
+    | '/org/$orgId/call/$channelId'
     | '/org/$orgId/code/$sessionId'
     | '/org/$orgId/dashboards/$dashboardId'
     | '/org/$orgId/drive/$fileId'
@@ -807,6 +829,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings/computers/$machineId'
     | '/org/$orgId/settings/devices/$deviceId'
     | '/org/$orgId/settings/devices/android-setup'
+    | '/org/$orgId/settings/devices/browser-setup'
     | '/org/$orgId/settings/devices/iphone-setup'
     | '/org/$orgId/settings/roles/$roleId'
     | '/org/$orgId/agents/$agentId'
@@ -815,7 +838,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/autorizar'
-    | '/baixar'
+    | '/conectado'
     | '/conectando'
     | '/conectar'
     | '/download'
@@ -823,14 +846,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/onboarding'
     | '/owner'
-    | '/privacidade'
     | '/privacy'
     | '/refer'
     | '/reset-password'
     | '/signup'
-    | '/termos'
+    | '/surface-link'
     | '/terms'
     | '/v'
+    | '/connect/browser'
     | '/desktop/back'
     | '/desktop/connector'
     | '/desktop/handover'
@@ -861,6 +884,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/'
     | '/org/$orgId/agents/new'
     | '/org/$orgId/c/$channelId'
+    | '/org/$orgId/call/$channelId'
     | '/org/$orgId/code/$sessionId'
     | '/org/$orgId/dashboards/$dashboardId'
     | '/org/$orgId/drive_/$fileId'
@@ -880,6 +904,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings_/computers/$machineId'
     | '/org/$orgId/settings_/devices/$deviceId'
     | '/org/$orgId/settings_/devices/android-setup'
+    | '/org/$orgId/settings_/devices/browser-setup'
     | '/org/$orgId/settings_/devices/iphone-setup'
     | '/org/$orgId/settings_/roles/$roleId'
     | '/org/$orgId/agents/$agentId/'
@@ -889,7 +914,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AutorizarRoute: typeof AutorizarRoute
-  BaixarRoute: typeof BaixarRoute
+  ConectadoRoute: typeof ConectadoRoute
   ConectandoRoute: typeof ConectandoRoute
   ConectarRoute: typeof ConectarRoute
   DownloadRoute: typeof DownloadRoute
@@ -897,14 +922,14 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   OnboardingRoute: typeof OnboardingRoute
   OwnerRoute: typeof OwnerRoute
-  PrivacidadeRoute: typeof PrivacidadeRoute
   PrivacyRoute: typeof PrivacyRoute
   ReferRoute: typeof ReferRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
-  TermosRoute: typeof TermosRoute
+  SurfaceLinkRoute: typeof SurfaceLinkRoute
   TermsRoute: typeof TermsRoute
   VRoute: typeof VRoute
+  ConnectBrowserRoute: typeof ConnectBrowserRoute
   DesktopBackRoute: typeof DesktopBackRoute
   DesktopConnectorRoute: typeof DesktopConnectorRoute
   DesktopHandoverRoute: typeof DesktopHandoverRoute
@@ -933,11 +958,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AutorizarRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/baixar': {
-      id: '/baixar'
-      path: '/baixar'
-      fullPath: '/baixar'
-      preLoaderRoute: typeof BaixarRouteImport
+    '/conectado': {
+      id: '/conectado'
+      path: '/conectado'
+      fullPath: '/conectado'
+      preLoaderRoute: typeof ConectadoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/conectando': {
@@ -989,13 +1014,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OwnerRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/privacidade': {
-      id: '/privacidade'
-      path: '/privacidade'
-      fullPath: '/privacidade'
-      preLoaderRoute: typeof PrivacidadeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -1024,11 +1042,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/termos': {
-      id: '/termos'
-      path: '/termos'
-      fullPath: '/termos'
-      preLoaderRoute: typeof TermosRouteImport
+    '/surface-link': {
+      id: '/surface-link'
+      path: '/surface-link'
+      fullPath: '/surface-link'
+      preLoaderRoute: typeof SurfaceLinkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -1043,6 +1061,13 @@ declare module '@tanstack/react-router' {
       path: '/v'
       fullPath: '/v'
       preLoaderRoute: typeof VRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connect/browser': {
+      id: '/connect/browser'
+      path: '/connect/browser'
+      fullPath: '/connect/browser'
+      preLoaderRoute: typeof ConnectBrowserRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/desktop/back': {
@@ -1255,6 +1280,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrgIdCChannelIdRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
+    '/org/$orgId/call/$channelId': {
+      id: '/org/$orgId/call/$channelId'
+      path: '/call/$channelId'
+      fullPath: '/org/$orgId/call/$channelId'
+      preLoaderRoute: typeof OrgOrgIdCallChannelIdRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
     '/org/$orgId/code/': {
       id: '/org/$orgId/code/'
       path: '/code'
@@ -1395,6 +1427,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrgIdSettingsDevicesAndroidSetupRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
+    '/org/$orgId/settings_/devices/browser-setup': {
+      id: '/org/$orgId/settings_/devices/browser-setup'
+      path: '/settings/devices/browser-setup'
+      fullPath: '/org/$orgId/settings/devices/browser-setup'
+      preLoaderRoute: typeof OrgOrgIdSettingsDevicesBrowserSetupRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
     '/org/$orgId/settings_/devices/iphone-setup': {
       id: '/org/$orgId/settings_/devices/iphone-setup'
       path: '/settings/devices/iphone-setup'
@@ -1440,6 +1479,7 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdIndexRoute: typeof OrgOrgIdIndexRoute
   OrgOrgIdAgentsNewRoute: typeof OrgOrgIdAgentsNewRoute
   OrgOrgIdCChannelIdRoute: typeof OrgOrgIdCChannelIdRoute
+  OrgOrgIdCallChannelIdRoute: typeof OrgOrgIdCallChannelIdRoute
   OrgOrgIdCodeSessionIdRoute: typeof OrgOrgIdCodeSessionIdRoute
   OrgOrgIdDashboardsDashboardIdRoute: typeof OrgOrgIdDashboardsDashboardIdRoute
   OrgOrgIdDriveFileIdRoute: typeof OrgOrgIdDriveFileIdRoute
@@ -1459,6 +1499,7 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdSettingsComputersMachineIdRoute: typeof OrgOrgIdSettingsComputersMachineIdRoute
   OrgOrgIdSettingsDevicesDeviceIdRoute: typeof OrgOrgIdSettingsDevicesDeviceIdRoute
   OrgOrgIdSettingsDevicesAndroidSetupRoute: typeof OrgOrgIdSettingsDevicesAndroidSetupRoute
+  OrgOrgIdSettingsDevicesBrowserSetupRoute: typeof OrgOrgIdSettingsDevicesBrowserSetupRoute
   OrgOrgIdSettingsDevicesIphoneSetupRoute: typeof OrgOrgIdSettingsDevicesIphoneSetupRoute
   OrgOrgIdSettingsRolesRoleIdRoute: typeof OrgOrgIdSettingsRolesRoleIdRoute
   OrgOrgIdAgentsAgentIdIndexRoute: typeof OrgOrgIdAgentsAgentIdIndexRoute
@@ -1486,6 +1527,7 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdIndexRoute: OrgOrgIdIndexRoute,
   OrgOrgIdAgentsNewRoute: OrgOrgIdAgentsNewRoute,
   OrgOrgIdCChannelIdRoute: OrgOrgIdCChannelIdRoute,
+  OrgOrgIdCallChannelIdRoute: OrgOrgIdCallChannelIdRoute,
   OrgOrgIdCodeSessionIdRoute: OrgOrgIdCodeSessionIdRoute,
   OrgOrgIdDashboardsDashboardIdRoute: OrgOrgIdDashboardsDashboardIdRoute,
   OrgOrgIdDriveFileIdRoute: OrgOrgIdDriveFileIdRoute,
@@ -1507,6 +1549,8 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdSettingsDevicesDeviceIdRoute: OrgOrgIdSettingsDevicesDeviceIdRoute,
   OrgOrgIdSettingsDevicesAndroidSetupRoute:
     OrgOrgIdSettingsDevicesAndroidSetupRoute,
+  OrgOrgIdSettingsDevicesBrowserSetupRoute:
+    OrgOrgIdSettingsDevicesBrowserSetupRoute,
   OrgOrgIdSettingsDevicesIphoneSetupRoute:
     OrgOrgIdSettingsDevicesIphoneSetupRoute,
   OrgOrgIdSettingsRolesRoleIdRoute: OrgOrgIdSettingsRolesRoleIdRoute,
@@ -1522,7 +1566,7 @@ const OrgOrgIdRouteWithChildren = OrgOrgIdRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AutorizarRoute: AutorizarRoute,
-  BaixarRoute: BaixarRoute,
+  ConectadoRoute: ConectadoRoute,
   ConectandoRoute: ConectandoRoute,
   ConectarRoute: ConectarRoute,
   DownloadRoute: DownloadRoute,
@@ -1530,14 +1574,14 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   OnboardingRoute: OnboardingRoute,
   OwnerRoute: OwnerRoute,
-  PrivacidadeRoute: PrivacidadeRoute,
   PrivacyRoute: PrivacyRoute,
   ReferRoute: ReferRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
-  TermosRoute: TermosRoute,
+  SurfaceLinkRoute: SurfaceLinkRoute,
   TermsRoute: TermsRoute,
   VRoute: VRoute,
+  ConnectBrowserRoute: ConnectBrowserRoute,
   DesktopBackRoute: DesktopBackRoute,
   DesktopConnectorRoute: DesktopConnectorRoute,
   DesktopHandoverRoute: DesktopHandoverRoute,

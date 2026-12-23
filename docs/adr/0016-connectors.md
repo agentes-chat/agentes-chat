@@ -102,3 +102,59 @@ A server's tools no longer wait, hidden from agents, for a person to save them. 
 - **Where a level changes.** The phone's tools screen saves each change at once (`PUT …/tools` with that one tool, which leaves the others as they are). The web's dialog steps keep saving on Continuar.
 
 Consequences: a server connected earlier and never reviewed now gives its tools to the agents granted it (the first connection grants every agent, 2026-10-30), at the classifier's levels with every guess asking. A new tool whose name reads as a read or a write works at that level without a person, as a changed tool already did (ADR 0117); the lock on sensitive verbs, the stricter level on a re-listing and the outside-text defenses stay as they are.
+
+## Addendum (2026-12-10): connecting asks nothing; the connection's dialog changes it
+
+Connecting a service took three steps (how to sign in and for whom, what it does, who uses it) and a confirmation ("Pronto") before anything worked, and each step asked about what nearly everyone leaves as it is. Connecting now takes the common case and goes straight to the service's page; what it took is changed later, in the connection's own dialog.
+
+- **What connecting takes.** The team's when the person manages connectors, else their own (who may not add the team's has no choice to make). Signed in on the service's page: OAuth, the hosted page of a service behind Composio, the agentes.chat app on GitHub where the server has it (ADR 0156). Every agent uses it (the first connection's grants, 2026-10-30), sensitive actions ask, and a server's tools come in at their levels (2026-12-09). Its name is the one the service reports. The app's routine (ADR 0242) starts on, with its suggested agent and time.
+- **When it still asks.** A server by address asks its address. A key is asked when the service has no sign-in page, when the account signed in with one, or when a server answers that it needs one. X shows its consent first. The store's "Configurações avançadas" (where there is something to choose) and GitHub's organizations after a new sign-in open the form too. The form keeps every way in: under "Configurações avançadas", the name, for whom, how to sign in (the service's page, a key, the workspace's own OAuth app) and the request headers (ADR 0186).
+- **How it ends.** Back from the service's page, on Conectores or the store (whichever it started from), one notice says it connected, who uses it or who started the routine, with "Ajustar". No confirmation step, no "Pronto".
+- **The connection's dialog** (Conectores' row, "Ajustar"). The service's art and mark, the account, then a row each; each row's page keeps the art and mark under its own title. "Quem usa" is one of two choices, read from who has the connection now: "Todos os agentes" (what connecting gives) gives every agent the person may change the connection's whole level, and is the one checked only while each has it; "Agentes específicos" opens "Escolher agentes", a check per agent (a search once the list is long, as the agent picker's), the ones picked listed under the choice. Closed with nobody taken off and everyone at the whole level, it is every agent again. A check gives the connection's whole level, and an agent with only part of it keeps that part while checked. Where the connection has more than one level, each agent that has it says its level at its row's end ("Ler", "Ler e escrever") and the level picks another; a level set tool by tool shows as "Personalizado" until one is picked. The phone picks it in the agent's row on "Quem usa", through the app's picker; its pick screen has checks only. "Todos os agentes" is today's agents: one made later gets the team's connectors as before. "O que podem fazer" groups the tools by the level they work at (what asks first, then what changes things, what only looks things up, what is off), and a tool's name opens its three uses ("Usa sozinho", "Pede aprovação", "Desligada"; a sensitive one only the last two). The routine is a row with its switch: off pauses it, on makes it again when it was removed. Each change saves at once. Signing in again, renaming, another account, moving to the team and disconnecting are in its ⋯; signing in again is a button only while the connection needs it.
+- **Disconnecting** names the agents that lose it, their faces first. Their grants still go with the connection (`dropConnection`): connecting again gives every agent the first connection's grants, not the ones they had.
+
+The phone follows the same rules on its own screens (ADR 0035).
+
+## Addendum (2026-12-13): one name, Apps; the app store is a dialog
+
+The same thing had three names on screen: "Conectores" in the sidebar and the agent's page, "Conectores e MCPs" in Settings, "loja" and "serviço" in the catalog. People read them as three places. The product now says one word per thing, in every language and on every app:
+
+- **An app** is what a workspace connects: a service (Gmail, GitHub, Notion), a server by its address (MCP), a mailbox, a database, a plugin. The verb stays "conectar". "Conector" leaves the product's words, except where they describe Claude's or ChatGPT's own screens, which call it that. The code keeps `connector` (tables, routes, keys): a rename there would move every migration and client for no reader's gain.
+- **Aplicativos** (Apps) is the Settings section with what is connected, `settings/connectors`, formerly "Conectores e MCPs". Help pages and every `Settings › Apps` path say its name. Wherever it is a place to go (Settings' list, the command menu, the workspace menu, the phone's Settings) it wears the store's icon, three apps and a plus: one icon for apps.
+- **Loja de apps** (the app store) is where an app is found and connected: a dialog over whatever page is open, never a page of its own. A team's sidebar has it as an icon in its tool column (three apps and a plus), always right above More (⋯), where no choice of tools moves it; a personal workspace's sidebar (ADR 0159), which has no such column, has a row for it right below the inbox. "Adicionar app", the agent's page, the welcome, routines' templates and the command menu open it too. Inside, "Gerenciar aplicativos" leads to Settings › Apps. The dialog is a provider over the workspace (`AppStoreProvider`, `apps/web/src/components/app-store-context.tsx`), opened by `useAppStore()` or by a link with `?apps=store` (`&app=` a service, `&address=` a server), which also brings someone back to it from a service's sign-in page (`?apps=back`, `appStoreReturn`): the provider reads the marker and removes it. `/connectors` stays as an address that forwards there.
+- **The phone** has the same two: Aplicativos (`/connectors`, what is connected, with a row to the store) and the Loja de apps (`/connectors/store`, the catalog with its search, featured apps and shelves, and "Gerenciar aplicativos" unless it was opened from Aplicativos). The iPhone's places menu lists the store right after the inbox (`SHEET_SECTIONS`' `store`), with its icon (`square.grid.2x2`, the kit's `apps` on iOS), Android lands on it pushed over the tabs (`sectionLanding`), and You › Work has its row.
+
+In Portuguese "Aplicativos" is also the Mac's Applications folder: the words check for one system's phrases (`packages/i18n/test/setups.ts`) reads the folder only where it is dragged to or named a folder.
+
+## Addendum (2026-12-17): the store's search suggests and ranks
+
+The store's search was its own row across the whole dialog, over the categories and the page, and it matched only the
+exact letters typed, anywhere in a service's English text: "automacao" found nothing for "Automação", "gihtub" nothing,
+"banco de dados" nothing for a database, "twitter" nothing for X, and every match came in the catalog's order.
+
+- **Where it is.** On top of the list of categories, as wide as that list (the kit's `DialogSections` takes a `search`;
+  on a phone the search is over the sections, which slide under it). The dialog's head has only its title, Manage apps
+  and its ×.
+- **It suggests as it is typed** (the kit's `SearchSuggest`, a combobox with `aria-activedescendant`, the focus kept in
+  the field): under the field, the six services that match best (the mark, the name with the typed part heavier, its
+  category or its state at the end), then up to two categories, each group under its heading when both show, and a last
+  row "See all N results". Down and Up move through the rows; Enter takes the row in focus, a service opening its page
+  and a category its shelf (the search left); Enter with no row in focus, or the last row, shows every result as the
+  page, best first, under how many there are and for what. Typing alone leaves the page as it was. A typed server
+  address is offered first as connecting by it; nothing found says so, with connecting by address under it. A service
+  coming soon is shown but can't be taken. Esc closes the suggestions, then leaves the search, then the store.
+- **One ranking for the web and the phone** (`rankStore` in `packages/client/src/lib/store-search.ts`). A service is
+  read as its name, the names it goes by (its key, the brands' short and old names in `storeAliases`: gh, gcal, twitter,
+  zap, crm, postgres, seo…, which no language translates), its category, what it does, and lighter words (what agents
+  can do there, its tools, its English description), all in the person's language. Accents and case are folded, the
+  words count in any order, a plural or a longer form counts, a slip of the keys counts in a name of four letters or
+  more (two in one of eight or more) and in a long word of what it does, words that only join others ("de", "for") are
+  left out unless it is the one still being typed, and a long query may miss a word or two. A word is found at the
+  start of another, inside one only from four letters ("git" is not in "DigitalOcean"), and a brand's name run
+  together by either part ("pay" finds AbacatePay). The name weighs most, then the other names, the category, what it
+  does and the lighter words; what opens comes before what is coming soon, unless its whole name is what was typed, as
+  on the store's shelves, and the catalog's order breaks ties. Chinese, Japanese and Korean words are found inside a
+  run. Mailboxes, the database and plugins (`pluginSearchDoc`) are read the same way.
+
+The phone's store ranks its search with the same function, services and plugins in one list; its search stays the
+system's field, so it has no suggestions under it: its results are the page as soon as something is typed.

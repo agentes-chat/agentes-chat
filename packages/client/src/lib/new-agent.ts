@@ -204,22 +204,16 @@ export function cardLevelFor(personal: boolean, role: RoleId | null, appId: stri
   return level === "none" ? null : level === "write" ? "write" : "read";
 }
 
-/** How a starter or a ready-made role introduces itself, in its own voice (`newAgent.hello.{id}`, ADR 0164). */
-export const helloKey = (id: PersonalStarter["id"] | Exclude<RoleId, "custom">) => `newAgent.hello.${id}` as const;
-
 /** The look a draft starts with (before a role is picked). */
 export const BLANK_LOOK = { color: "sky", eyes: "round", accessory: "none" } as const satisfies RoleLook;
 
 /**
  * Each connection's level for a role: the preset's level for its catalog connector, else write, as every agent already
- * has it (`grantToEveryAgent`). A custom server's account starts with none: only its first one is everyone's. In a
- * personal workspace (`broad`) it starts at write too: one person's agents start with everything (ADR 0159 §3a).
+ * has it (`grantInitialAccess`) and the server gives a new one (`createAgent`), a custom server's account too.
  */
-export function presetLevels(role: RoleId, items: { id: string; def: { id: string } | null }[], broad = false) {
+export function presetLevels(role: RoleId, items: { id: string; def: { id: string } | null }[]) {
   const levels: Record<string, Level> = ROLE_DEFAULTS[role].levels;
-  const level = (i: (typeof items)[number]): Level =>
-    i.def ? (levels[i.def.id] ?? "write") : broad ? "write" : "none";
-  return Object.fromEntries(items.map((i) => [i.id, level(i)])) as Record<string, Level>;
+  return Object.fromEntries(items.map((i) => [i.id, (i.def && levels[i.def.id]) || "write"])) as Record<string, Level>;
 }
 
 /** The role's channels among the ones given (by name, accents and case ignored). */
@@ -251,6 +245,10 @@ export const cleanHandle = (value: string) =>
 
 /** The @ that follows the name while nobody edited it ("" for no name yet). */
 export const handleForName = (name: string) => (name.trim() ? handleFrom(name) : "");
+
+/** The Create button names the agent ("Create Ada") up to this many letters, then reads "Create agent": it keeps its
+ * size, and the card shows the name. */
+export const NAMED_CREATE = 16;
 
 export type HandleProblem = "empty" | "format" | "taken";
 

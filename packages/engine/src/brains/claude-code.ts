@@ -13,6 +13,7 @@ import {
   CONVERSATION_PROTOCOL,
   FILES_TURN_PROTOCOL,
   HELD_TURN_PROTOCOL,
+  isContextTokens,
   LOCKED_BRAIN_PROTOCOL,
   type MachineReplies,
   type PubSub,
@@ -22,8 +23,10 @@ import {
   type WireBrainEvent,
 } from "@agenteschat/adapters";
 import { type Database, schema } from "@agenteschat/db";
+import { listedEffort } from "@agenteschat/providers/catalog";
 import { CLI_FLOORS, CLI_UPDATE_COMMAND, cliVersionProblem, type FloorCli } from "@agenteschat/providers/cli-floors";
 import { autoContextFor } from "@agenteschat/providers/context-limits";
+import { planModel, planOf } from "@agenteschat/providers/plans";
 import { getAgentCached } from "../agents";
 import { isShutdown } from "../cancel";
 import { fetchesCli } from "../cli-fetch";
@@ -49,7 +52,7 @@ import { apiNano } from "../plan-usage";
 import { runnerUpdateWay } from "../runner-update";
 import { noteModelRefusal, skipRefusedModel, withFailureCause } from "./failure-causes";
 import { inPhase } from "./phase";
-import { computerPrompt, systemWithConversation } from "./prompt";
+import { promptFields, systemWithConversation } from "./prompt";
 import {
   askingPermissions,
   BRAIN_NAMES,
@@ -231,15 +234,22 @@ export function accountUnavailable(
   return null;
 }
 
+function modelOnPlan(turn: Pick<BrainTurn, "account" | "model">) {
+  const plan = planOf(turn.account?.provider);
+  return plan && planModel(plan, turn.model);
+}
+
 /** Sent only to a runner that knows accounts (protocol 13): older ones never see these fields. */
 export function accountFields(
   protocol: number | undefined,
-  turn: Pick<BrainTurn, "account" | "effort">,
+  turn: Pick<BrainTurn, "account" | "model" | "effort">,
 ): Pick<BrainTurnRequest, "account" | "effort"> {
   if (protocol !== undefined && protocol < ACCOUNTS_PROTOCOL) return {};
+  const levels = modelOnPlan(turn)?.efforts;
+  const effort = levels && turn.effort ? listedEffort(turn.effort, levels) : turn.effort;
   return {
     ...(turn.account ? { account: turn.account.id } : {}),
-    ...(turn.effort ? { effort: turn.effort } : {}),
+    ...(effort ? { effort } : {}),
   };
 }
 
@@ -249,12 +259,13 @@ export function accountFields(
  */
 export function contextFields(
   protocol: number | undefined,
-  turn: Pick<BrainTurn, "contextTokens">,
+  turn: Pick<BrainTurn, "contextTokens" | "account" | "model">,
   kind: string,
 ): Pick<BrainTurnRequest, "contextTokens"> {
   const tokens = turn.contextTokens || autoContextFor(kind);
   if (!tokens || (protocol !== undefined && protocol < CONTEXT_LIMIT_PROTOCOL)) return {};
-  return { contextTokens: tokens };
+  const window = kind === "claude_code" && modelOnPlan(turn)?.contextWindow;
+  return { contextTokens: isContextTokens(window) ? Math.min(tokens, window) : tokens };
 }
 
 /** The turn's speed, sent only to a runner that knows it (`SPEED_PROTOCOL`). */
@@ -540,7 +551,7 @@ class Queue {
 export const ownMcpMissingNote = (withheld: readonly OwnMcpWithheld[]) =>
   [
     "# Own MCP servers not loaded",
-    ...withheld.map((w) => `- ${w.name}: ${w.why}.`),
+    ...withheld.map((w) => `- ${w.name}: ${w.why.replace(/\.$/, "")}.`),
     "Their tools aren't in this turn: don't call them. If the work needs them, say in your reply (or report) which ones didn't load and why, then go on with what you can do.",
   ].join("\n");
 
@@ -562,17 +573,18 @@ export function createClaudeCodeBrain(deps: ClaudeCodeBrainDeps): Brain {
   return {
     kind: "claude_code",
     // The launch the turn below sends (its folder before `prepare` moves it to a checkout), without its words.
-    async warm(turn: BrainTurn) {
+    async warm(asked: BrainTurn) {
+      const turn = skipRefusedModel("claude_code", asked);
       const session = turn.session;
       if (!session || deps.keepAlive === false) return false;
       const status = await deps.hub.status(session.machineId).catch(() => null);
       if (!status || status.protocol < BRAIN_WARM_PROTOCOL || claudeCodeAvailability(status, turn.account))
         return false;
       try {
-        const [agent, asked] = await Promise.all([deps.agentScope(turn), deps.permissions?.(turn)]);
+        const [agent, allowed] = await Promise.all([deps.agentScope(turn), deps.permissions?.(turn)]);
         // Locked down as its turn is (ADR 0137 §4), the same launch, so the turn takes this process. Every runner that
         // warms (`BRAIN_WARM_PROTOCOL`) locks the CLI down.
-        const held = heldPermissions(askingPermissions(asked, true), status.protocol);
+        const held = heldPermissions(askingPermissions(allowed, true), status.protocol);
         const { permissions } = held;
         const own: Pick<BrainTurnRequest, "personalMcp" | "localMcp"> | null = !held.ownMcp
           ? {}
@@ -678,7 +690,7 @@ export function createClaudeCodeBrain(deps: ClaudeCodeBrainDeps): Brain {
           ...(turn.model ? { model: turn.model } : {}),
           system: apart ? turn.system : systemWithConversation(turn, code?.prompt),
           ...(apart ? { conversation: [turn.conversation, code?.prompt].filter(Boolean).join("\n\n") } : {}),
-          prompt: computerPrompt(turn, start.join("\n\n")),
+          ...promptFields(status?.protocol, turn, start.join("\n\n")),
           mcp: { token: deps.mcpToken?.(turn) ?? randomBytes(24).toString("base64url") },
           keepAlive: deps.keepAlive !== false,
           personalMcp: own.personalMcp === true,
@@ -688,6 +700,7 @@ export function createClaudeCodeBrain(deps: ClaudeCodeBrainDeps): Brain {
           ...accountFields(status?.protocol, turn),
           ...contextFields(status?.protocol, turn, "claude_code"),
           ...(turn.personWaiting ? { personWaiting: true } : {}),
+          ...(turn.inCall ? { inCall: true } : {}),
           ...(turn.timeZone ? { timeZone: turn.timeZone } : {}),
           // Each answer the turn finishes before it goes on is its own message (ADR 0112).
           answers: "each",

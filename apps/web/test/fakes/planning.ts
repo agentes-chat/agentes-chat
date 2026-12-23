@@ -84,7 +84,14 @@ const webhookOf = (s: { webhooks: Map<WebhookProvider, WebhookSetup> }, provider
 };
 
 const hookOf = (s: { hooks: Map<string, RoutineHook> }, routineId: string) => {
-  const hook = s.hooks.get(routineId) ?? { url: hookUrl(), signed: false, methods: ["POST"], groupBy: null, calls: [] };
+  const hook = s.hooks.get(routineId) ?? {
+    url: hookUrl(),
+    signed: false,
+    methods: ["POST"],
+    groupBy: null,
+    trusted: false,
+    calls: [],
+  };
   s.hooks.set(routineId, hook);
   return hook;
 };
@@ -105,6 +112,8 @@ const routineDefaults = (): Pick<
   | "lastRun"
   | "recentRuns"
   | "usage"
+  | "scriptsAllowed"
+  | "scriptable"
 > => ({
   access: "read",
   report: "when_new",
@@ -119,6 +128,9 @@ const routineDefaults = (): Pick<
   lastRun: null,
   recentRuns: [],
   usage: { runs: 0, tokens: 0, costNanoUsd: 0, billedTo: "api" },
+  // Habits off, as by default while they are tried out (ADR 0317); only a routine that fires most days has room for one.
+  scriptsAllowed: false,
+  scriptable: false,
 });
 
 /** A finished run of the new shape. */
@@ -205,6 +217,26 @@ const defaultColumns = (): IssueColumn[] =>
 const boardOrder = (cols: IssueColumn[]) =>
   [...cols].sort((a, b) => STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage) || a.position - b.position);
 
+/**
+ * A routine's script as the fake keeps it (ADR 0317): the code its agent wrote, for every routine that has one, and
+ * the reads it names. Code, so its words are English in the pictures too.
+ */
+export const FAKE_ROUTINE_SCRIPT = `export default async function ({ tools, state, report, silent }) {
+  const { issues } = (await tools.sentry_list_issues({ query: "is:unresolved age:-24h" })).json();
+  const seen = new Set(state.seen ?? []);
+  const fresh = issues.filter((issue) => !seen.has(issue.id));
+  state.seen = issues.map((issue) => issue.id);
+  if (fresh.length === 0) return silent(issues.length + " open, none new");
+  return report("New errors today:\\n" + fresh.map((issue) => "- " + issue.title).join("\\n"));
+}`;
+export const FAKE_ROUTINE_SCRIPT_TOOLS = ["sentry_list_issues"];
+
+/** Seed the Sentry routine once so edits in a story survive the next list, including a rename or a switch off. */
+export const fakeRoutineHabit = new WeakMap<
+  ApiClient["routines"],
+  Pick<Routine, "prompt" | "scriptsAllowed" | "script"> & { runs?: RoutineRun[] }
+>();
+
 interface Store {
   issues: Issue[];
   columns: IssueColumn[];
@@ -223,10 +255,12 @@ interface Store {
   proposals: CalendarProposal[];
 }
 
+type Planning = Pick<ApiClient, "issues" | "routines" | "calendar">;
+
 export function createMockPlanning(
   ctx: MockContext,
   record: (method: string, ...args: unknown[]) => void = () => {},
-): Pick<ApiClient, "issues" | "routines" | "calendar"> {
+): Planning {
   const me = async (): Promise<Actor> => ({ type: "person", id: (await ctx.lookup.me())?.user.id ?? "me" });
   const store = perOrg<Store>(async (orgId) => {
     const s: Store = {
@@ -335,10 +369,10 @@ export function createMockPlanning(
         labels: ["produto", "agendamento"],
         dueDate: day(4),
         description:
-          "31 reviews da semana pedem confirmação por WhatsApp; 12 citam faltas de pacientes. Enviar uma mensagem 24 h antes da consulta com botões para confirmar ou remarcar.",
+          "31 reviews da semana pedem confirmação por WhatsApp e 12 citam faltas de pacientes. Enviar uma mensagem 24 h antes da consulta com botões para confirmar ou remarcar.",
         criteria: [
           "Mensagem enviada 24 h antes da consulta, no fuso da clínica",
-          "Botões “Confirmar” e “Remarcar”; a resposta atualiza a agenda",
+          "Botões “Confirmar” e “Remarcar”, e a resposta atualiza a agenda",
           "Paciente sem WhatsApp recebe SMS",
           "Relatório semanal de faltas no Drive",
         ].map((text) => ({ id: mockId("crit"), text, done: false })),
@@ -401,10 +435,14 @@ export function createMockPlanning(
       trigger: sched("toda segunda às 9h"),
       ownActions: ["SLACK_SEND_MESSAGE"],
     });
+    const { runs: habitRuns, ...habit } = fakeRoutineHabit.get(api.routines) ?? {};
     const errors = routine({
       name: "Erros do Sentry do dia",
       agentId: agent(1).id,
       trigger: sched("dias úteis às 18h"),
+      // Every weekday: a habit fits it.
+      scriptable: true,
+      ...habit,
     });
     const pr = routine({
       name: "Revisar PR aberto",
@@ -426,7 +464,7 @@ export function createMockPlanning(
       run(21 * 1440, "", "failed", "budget_exceeded"),
       run(28 * 1440, "Resumo postado no canal"),
     ]);
-    s.runs.set(errors.id, [run(1440, "Abriu 1 issue")]);
+    s.runs.set(errors.id, habitRuns ? clone(habitRuns) : [run(1440, "Abriu 1 issue")]);
     s.runs.set(pr.id, [run(180, "Revisou o PR #42")]);
     s.runs.set(monthly.id, [run(13 * 1440, "Relatório no Drive")]);
     for (const r of s.routines) {
@@ -527,7 +565,7 @@ export function createMockPlanning(
     return r;
   };
 
-  return {
+  const api: Planning = {
     issues: {
       list: async (orgId, filters = {}) => {
         const q = filters.q?.trim().toLowerCase();
@@ -858,7 +896,6 @@ export function createMockPlanning(
     },
     routines: {
       list: async (orgId) => clone((await store(orgId)).routines),
-      parseSchedule: async (_orgId, phrase, timezone) => parseSchedulePhrase(phrase, timezone),
       parseRule: async (_orgId, phrase, timezone = "America/Sao_Paulo") => {
         const rule = PHRASES[phrase.trim().toLowerCase()];
         if (!rule) return { ok: false, error: UNREADABLE };
@@ -884,6 +921,7 @@ export function createMockPlanning(
             signed: false,
             methods: input.trigger.methods ?? ["POST"],
             groupBy: input.trigger.groupBy ?? null,
+            trusted: input.trigger.trusted ?? false,
           };
         else if (input.trigger.type === "connector") trigger = { ...input.trigger, status: "active", lastError: null };
         else trigger = input.trigger;
@@ -919,6 +957,11 @@ export function createMockPlanning(
         if (patch.target !== undefined) r.target = patch.target;
         if (patch.report !== undefined) r.report = patch.report;
         if (patch.ownActions !== undefined) r.ownActions = patch.ownActions;
+        if (patch.scriptsAllowed !== undefined) {
+          r.scriptsAllowed = patch.scriptsAllowed;
+          // Off, its habit stops at once and is shown no more: the switch says it (ADR 0317).
+          if (!patch.scriptsAllowed) r.script = null;
+        }
         if (patch.active !== undefined) setActive(r, patch.active);
         if (patch.trigger?.type === "schedule") r.trigger = scheduleOf(patch.trigger);
         else if (patch.trigger?.type === "once")
@@ -932,7 +975,15 @@ export function createMockPlanning(
           const hook = hookOf(await store(orgId), id);
           if (patch.trigger.methods) hook.methods = patch.trigger.methods;
           if (patch.trigger.groupBy !== undefined) hook.groupBy = patch.trigger.groupBy?.trim() || null;
-          r.trigger = { type: "webhook", url: hook.url, signed: false, methods: hook.methods, groupBy: hook.groupBy };
+          if (patch.trigger.trusted !== undefined) hook.trusted = patch.trigger.trusted;
+          r.trigger = {
+            type: "webhook",
+            url: hook.url,
+            signed: false,
+            methods: hook.methods,
+            groupBy: hook.groupBy,
+            trusted: hook.trusted,
+          };
         } else if (patch.trigger?.type === "connector")
           r.trigger = { ...patch.trigger, status: "active", lastError: null };
         else if (patch.trigger) r.trigger = patch.trigger;
@@ -1005,6 +1056,21 @@ export function createMockPlanning(
       runs: async (orgId, id) => {
         await findRoutine(orgId, id);
         return clone((await store(orgId)).runs.get(id) ?? []);
+      },
+      script: async (orgId, id) => {
+        const r = await findRoutine(orgId, id);
+        return r.script ? clone({ ...r.script, code: FAKE_ROUTINE_SCRIPT, tools: FAKE_ROUTINE_SCRIPT_TOOLS }) : null;
+      },
+      undoScript: async (orgId, id) => {
+        record("routines.undoScript", id);
+        const r = await findRoutine(orgId, id);
+        if (r.script && r.script.status !== "retired")
+          r.script = {
+            ...r.script,
+            status: "retired",
+            retired: { reason: "undone", at: ctx.now().toISOString(), byUserId: (await me()).id },
+          };
+        return clone(r);
       },
       runCalls: async (orgId, id, runId) => {
         await findRoutine(orgId, id);
@@ -1248,6 +1314,7 @@ export function createMockPlanning(
       },
     },
   };
+  return api;
 }
 
 /** A schedule trigger from a phrase (looked up in the table) or a rule. */

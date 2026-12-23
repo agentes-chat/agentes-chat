@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  bigint,
   boolean,
   check,
   foreignKey,
@@ -83,6 +84,11 @@ export interface MachineExecutors {
     outSince?: string;
     /** The owner's user-scope MCP servers, names only (runner protocol 100, ADR 0032 addendum 2026-12-02). */
     mcpServers?: { name: string; type: "stdio" | "http" | "sse"; needs?: string[]; optional?: string[] }[];
+    /**
+     * The models it lists (runner protocol 110): its stream-json `initialize` answer. `resolved`: what an alias runs now;
+     * `overflow`: an older model it lists apart.
+     */
+    models?: { id: string; label?: string; resolved?: string; overflow?: boolean }[];
   };
   /**
    * `path`: the copy its runner starts, the newest it found. `loggedIn`/`authMethod`/`plan`: its own sign-in as its
@@ -99,6 +105,8 @@ export interface MachineExecutors {
     sandbox?: "mxc" | "unelevated" | "none";
     /** As Claude Code's. */
     outSince?: string;
+    /** The models it lists (runner protocol 110): its app-server's `model/list`. */
+    models?: { id: string; label?: string }[];
   };
   /** Cursor's CLI (protocol 36, ADR 0114) and the models its sign-in lists; `inPlan`: the CLI said the plan includes it. */
   cursor?: { version: string; models?: { id: string; label?: string; inPlan?: boolean }[] };
@@ -229,6 +237,9 @@ export interface MachineSizeRecord {
   system?: string;
   /** Physical cores (`MachineSize.cores`); `cpus` counts logical CPUs. Absent from an older runner and Windows. */
   cores?: number;
+  /** Its maker's model and what kind of box it is (`MachineSize.model`, `formFactor`); absent from an older runner. */
+  model?: string;
+  formFactor?: "laptop" | "desktop" | "server";
 }
 
 /** How busy a computer got over the last day (protocol 22: `MachineLoad` in the protocol), and when it said so. */
@@ -247,10 +258,15 @@ export interface MachineLoadRecord {
   /** The workspace disk's size in GB, and what takes it by kind (`MachineLoad.diskGb`, `diskParts`). */
   diskGb?: number;
   diskParts?: { projects: number; apps: number; agents: number; caches: number; system: number };
+  /** What each agent's home holds, GB by agent id (`MachineLoad.diskAgents`). */
+  diskAgents?: Record<string, number>;
   /** What the agents' temporary folders held in memory, GB (`MachineLoad.agentTmpRamGb`). */
   agentTmpRamGb?: number;
-  /** The server's own mark: its admins heard of this disk passing the line, and won't again until it drops under 80%. */
-  diskWarned?: boolean;
+  /**
+   * The server's own mark: the highest line (0.85, 0.95) its admins heard of this disk passing, so they hear each once
+   * until it drops under 80%. `true`, from before the second line: the first.
+   */
+  diskWarned?: boolean | number;
   at: string;
 }
 
@@ -401,8 +417,6 @@ export const machines = pgTable(
      * their own computer. Only whoever connected it turns it on.
      */
     spillFirst: boolean().notNull().default(false),
-    /** Retired by ADR 0233 (one switch, `spill_own`): nothing reads it. */
-    spillOthers: boolean().notNull().default(false),
     /**
      * ADR 0237, a person's computer (`connected`): its owner lets the workspace's own computer's web traffic go out
      * through this computer's internet. On for every computer: the owners of those paired before the choice was shown
@@ -428,6 +442,12 @@ export const machines = pgTable(
      * a minute per server process). Its page says "In use now" while that is recent.
      */
     egressLentAt: timestamp({ withTimezone: true }),
+    /**
+     * A lending computer (`connected`) online whose lent connections fail (`createEgressRelay`): since when. Borrowers
+     * pass it over and go their usual way, or have no internet where it is lent "only". Cleared by its next carried
+     * connection.
+     */
+    egressStalledAt: timestamp({ withTimezone: true }),
     /** Last known; trust it only with a recent `last_seen_at` (a replica may have died). */
     online: boolean().notNull().default(false),
     /** The server process holding its socket. */
@@ -640,6 +660,12 @@ export const machineAccounts = pgTable(
     lastSuccessAt: timestamp({ withTimezone: true }),
     /** When it last became signed in (a sign-in finished, or a signed-out one came back); null: since `createdAt`. */
     signedInAt: timestamp({ withTimezone: true }),
+    /**
+     * Since when the computer's list of its accounts leaves this one out (`syncMachineAccounts`): it goes, and its
+     * agents are released, only once it is still missing `ACCOUNT_MISSING_GRACE_MS` later, never on one list a runner
+     * sent while starting or moving. Null: the last list had it.
+     */
+    missingSince: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     lastUsedAt: timestamp({ withTimezone: true }),
@@ -681,6 +707,42 @@ export const claudeAuthSettings = pgTable(
     check("claude_auth_settings_rollout", sql`${t.rollout} in ('selected', 'percent', 'all')`),
     check("claude_auth_settings_percent", sql`${t.percent} between 0 and 100`),
     check("claude_auth_settings_org_ids", sql`coalesce(cardinality(${t.orgIds}), 0) <= 500`),
+  ],
+);
+
+/**
+ * A coding CLI's vendor release newer than the code's pins (ADR 0327), as the `clis.releases` job found it: `canary`
+ * goes to the canary computers, `fleet` to every computer, `held` to no computer new (one that has it keeps it: a
+ * runner never takes an older pin), `replaced` is a canary a newer release took over. The installation's own, so no
+ * `org_id`.
+ */
+export const cliReleases = pgTable(
+  "cli_releases",
+  {
+    cli: text().notNull(),
+    version: text().notNull(),
+    channel: text().notNull(),
+    /** The pin as a runner takes it (`CliPin["builds"]`), each build at its vendor's address with its hash. */
+    builds: jsonb().$type<Record<string, unknown>>().notNull(),
+    foundAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    state: text({ enum: ["canary", "fleet", "held", "replaced"] })
+      .notNull()
+      .default("canary"),
+    /** When it took its state: a canary's soak counts from here. */
+    stateAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /**
+     * When its hashes held: at once for a vendor's own hash, after a second download for one taken here (Cursor's,
+     * Grok Build's). Null: sent to no computer yet.
+     */
+    confirmedAt: timestamp({ withTimezone: true }),
+    /** Why it was held or is waiting, in the server's words. */
+    reason: text(),
+    /** Its one alert went out: held, unproven after two days, or failing more after it reached every computer. */
+    alertedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.cli, t.version] }),
+    check("cli_releases_state", sql`${t.state} in ('canary', 'fleet', 'held', 'replaced')`),
   ],
 );
 
@@ -802,7 +864,7 @@ export const machineFilePulls = pgTable(
       .references(() => machines.id, { onDelete: "cascade" }),
     storageConfigId: uuid(),
     blobKey: text().notNull(),
-    size: integer().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

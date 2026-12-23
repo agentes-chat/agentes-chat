@@ -7,6 +7,7 @@ import {
   createAgent,
   createAgentRuns,
   deliverNoticeToRun,
+  dispatchMentions,
   drainOutbox,
   endedInboxesQuery,
   holdsMessages,
@@ -263,18 +264,19 @@ describe("ending a run hands its unread messages on", () => {
     f = await setup();
     const ask = await post("@dev prepara o relatório");
     const more = await post("inclui setembro", { threadId: ask.id });
-    const fastReply = (body: string) =>
+    const [first] = await runs();
+    if (!first) throw new Error("no run");
+    // As the talker writes it: for the run it speaks for (`refs.runId`).
+    const fastReply = (body: string, runId: string) =>
       insertMessage(f.db, {
         orgId: f.org.id,
         channelId: f.general.id,
         threadId: ask.id,
         author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
         body,
-        meta: { talker: true, notice: { kind: "talker_reply", text: body } },
+        meta: { talker: true, notice: { kind: "talker_reply", text: body, refs: { runId } } },
       });
-    const said = await fastReply("Anotado, incluo setembro.");
-    const [first] = await runs();
-    if (!first) throw new Error("no run");
+    const said = await fastReply("Anotado, incluo setembro.", first.id);
     // The talker's reply goes first in the inbox (prepended), the person's after it.
     await f.db
       .update(schema.agentRuns)
@@ -285,7 +287,7 @@ describe("ending a run hands its unread messages on", () => {
     expect(all).toHaveLength(2);
     expect(all[1]?.triggerMessageId).toBe(more.id);
     // Only a fast reply left unread: nothing to answer.
-    const alone = await fastReply("Já volto.");
+    const alone = await fastReply("Já volto.", all[1]?.id ?? "");
     await f.db
       .update(schema.agentRuns)
       .set({ status: "failed", pendingMessageIds: [alone.id] })
@@ -532,7 +534,7 @@ describe("a reply in a thread joins only the run of the agent it is for", () => 
       orgId: f.org.id,
       channelId: f.general.id,
       threadId: root.id,
-      author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
+      author: { type: "agent", agentId: f.agent.id, runId: devRun?.id ?? "", hop: 1 },
       body: "Era essa tela. O @theo pode seguir daqui.",
     });
     const [theoRun] = await f.db.transaction((tx) => createAgentRuns(tx, devReply, [theo.id], "mention"));
@@ -580,5 +582,101 @@ describe("a reply in a thread joins only the run of the agent it is for", () => 
     const follow = await reply("usa a branch dev");
     const quote = await reply("e assina com a chave nova", said.id);
     expect((await runById(theoRun.id))?.pendingMessageIds).toEqual([follow.id, quote.id]);
+  });
+});
+
+describe("a message an agent wrote reaches the agent's run at work in the channel, as a person's does", () => {
+  /** Dev at work in #general for the owner, and QA there working for `asker` on a run of its own. */
+  const devAtWork = async (asker?: (fx: Fixture) => Promise<string>) => {
+    f = await setup();
+    const qa = await createAgent(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      { name: "QA", handle: "qa" },
+      { model: "claude-sonnet-5-5" },
+    );
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, agentId: qa.id });
+    await post("@dev prepara o relatório de vendas");
+    const [devRun] = await runs();
+    if (!devRun) throw new Error("no run");
+    const userId = asker ? await asker(f) : f.owner.id;
+    const asked = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      author: { type: "person", userId },
+      body: "confere os números de ontem",
+    });
+    const [qaRun] = await f.db
+      .insert(schema.agentRuns)
+      .values({
+        orgId: f.org.id,
+        agentId: qa.id,
+        channelId: f.general.id,
+        threadRootId: asked.id,
+        triggerMessageId: asked.id,
+        trigger: "router",
+        hop: 1,
+        status: "running",
+      })
+      .returning();
+    const mention = () =>
+      f.db.transaction((tx) =>
+        insertMessage(tx, {
+          orgId: f.org.id,
+          channelId: f.general.id,
+          author: { type: "agent", agentId: qa.id, runId: qaRun?.id ?? "", hop: 1 },
+          body: "@dev os números de ontem batem, pode usar",
+        }),
+      );
+    return { devRun, mention };
+  };
+  const devRuns = async () => (await runs()).filter((r) => r.agentId === f.agent.id);
+
+  test("another agent's mention for the same person joins Dev's turn: one turn, not a second beside it", async () => {
+    const { devRun, mention } = await devAtWork();
+    const said = await mention();
+    await dispatchMentions(f.db, { orgId: f.org.id, messageId: said.id }, { maxHops: 5 });
+    expect(await devRuns()).toHaveLength(1);
+    expect((await runById(devRun.id))?.pendingMessageIds).toEqual([said.id]);
+  });
+
+  test("for someone else, it still gets a turn of its own: nothing reaches a run that serves another person", async () => {
+    const { devRun, mention } = await devAtWork(async (fx) => {
+      const bia = await addMember(fx.db, fx.org.id, "member", "bia");
+      await addChannelMember(fx.db, fx.owner.id, fx.org.id, fx.general.id, { userId: bia.id });
+      return bia.id;
+    });
+    const said = await mention();
+    await dispatchMentions(f.db, { orgId: f.org.id, messageId: said.id }, { maxHops: 5 });
+    const all = await devRuns();
+    expect(all).toHaveLength(2);
+    expect((await runById(devRun.id))?.pendingMessageIds).toEqual([]);
+    expect(all[1]?.triggerMessageId).toBe(said.id);
+  });
+
+  test("its own follow-up, come for a run that ended, joins its turn at work there for the same person", async () => {
+    f = await setup();
+    await post("@dev acompanha o deploy");
+    const [ended] = await runs();
+    if (!ended) throw new Error("no run");
+    const [done] = await f.db
+      .update(schema.agentRuns)
+      .set({ status: "done", finishedAt: new Date() })
+      .where(eq(schema.agentRuns.id, ended.id))
+      .returning();
+    await post("@dev e o changelog?");
+    const atWork = (await runs())[1];
+    if (!done || !atWork) throw new Error("no runs");
+    const delivered = await f.db.transaction((tx) =>
+      deliverNoticeToRun(tx, done, {
+        kind: "follow_up",
+        text: "Check whether the deploy finished.",
+        refs: { runId: done.id, wake: "1" },
+      }),
+    );
+    expect(delivered.runs).toEqual([]);
+    expect((await runById(atWork.id))?.pendingMessageIds).toEqual([delivered.message.id]);
+    expect(await runs()).toHaveLength(2);
   });
 });

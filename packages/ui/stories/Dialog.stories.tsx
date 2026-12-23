@@ -1,8 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
+import { Avatar } from "../src/components/Avatar";
 import { Button } from "../src/components/Button";
 import { Dialog, DialogBody, DialogFooter, DialogSearchList, DialogSections } from "../src/components/Dialog";
 import { Field, Input } from "../src/components/Field";
+import { OptionList } from "../src/components/OptionList";
+import { CalmHorizon } from "../src/components/PixelSky";
+import { SearchSuggest } from "../src/components/SearchSuggest";
+import { Row, Stack } from "../src/components/Stack";
 
 const footer = (
   <DialogFooter>
@@ -20,7 +25,6 @@ const meta = {
     open: true,
     onOpenChange: fn(),
     title: "Monthly budget",
-    description: "Ada stops and tells you when the month's budget runs out.",
     children: (
       <>
         <DialogBody>
@@ -41,13 +45,45 @@ export const Open: Story = {};
 export const Small: Story = { args: { size: "sm" } };
 export const Medium: Story = { args: { size: "md" } };
 export const Large: Story = { args: { size: "lg" } };
+export const ExtraLarge: Story = { name: "Extra large", args: { size: "xl" } };
 export const Full: Story = { args: { size: "full" } };
+/** A place of its own (a computer's settings): the page's ground in place of the dark scrim, a calm horizon under it. */
+export const OnItsOwnGround: Story = {
+  name: "On its own ground",
+  args: { size: "lg", backdrop: <CalmHorizon /> },
+};
 export const FooterNote: Story = {
   name: "Footer with a note",
   args: {
     children: (
       <DialogFooter note="Saved as a draft">
         <Button variant="primary">Publish</Button>
+      </DialogFooter>
+    ),
+  },
+};
+/** On a phone the buttons go under the note, each as wide as the sheet, the main one on top. */
+export const FooterNoteTwo: Story = {
+  name: "Footer with a note and two buttons",
+  args: {
+    children: (
+      <DialogFooter note="Saved as a draft">
+        <Button>Cancel</Button>
+        <Button variant="primary">Publish</Button>
+      </DialogFooter>
+    ),
+  },
+};
+export const ThreeButtons: Story = {
+  name: "Three buttons",
+  args: {
+    title: "Ada is still working",
+    description: "Stop it now, or let it finish before the thread closes.",
+    children: (
+      <DialogFooter>
+        <Button>Cancel</Button>
+        <Button variant="danger">Stop and close</Button>
+        <Button variant="primary">Let it finish and close</Button>
       </DialogFooter>
     ),
   },
@@ -83,7 +119,7 @@ export const BusyFooter: Story = {
             <Input defaultValue="db.example.com" />
           </Field>
         </DialogBody>
-        <DialogFooter note="Not tested yet" busyNote="Testing the connection...">
+        <DialogFooter note="Not tested yet" busyNote="Testing the connection…">
           <Button>Cancel</Button>
           <Button variant="primary" loading>
             Connect
@@ -110,7 +146,11 @@ export const Unsaved: Story = {
   },
 };
 
-const people = ["Walter", "João", "Ada", "Atlas", "Lodi"];
+const people = ["Walter", "João", "Ada", "Atlas", "Lodi"].map((name) => ({
+  value: name,
+  title: name,
+  leading: <Avatar name={name} size="sm" />,
+}));
 
 export const SearchList: Story = {
   name: "Search list",
@@ -126,13 +166,43 @@ export const SearchList: Story = {
         isEmpty={false}
         listLabel="People"
       >
-        {people.map((name) => (
-          <p key={name} style={{ margin: 0, padding: "8px 16px" }}>
-            {name}
-          </p>
-        ))}
+        <OptionList layout="list" aria-label="People" value="Ada" onValueChange={fn()} options={people} />
       </DialogSearchList>
     ),
+  },
+};
+export const ReadOnlyList: Story = {
+  name: "List with no row actions",
+  args: {
+    title: "People",
+    description: null,
+    children: (
+      <DialogSearchList
+        query=""
+        onQueryChange={fn()}
+        searchLabel="Search people"
+        search={false}
+        emptyText="Nobody matches."
+        isEmpty={false}
+        listLabel="People"
+        focusableList
+      >
+        <Stack as="ul">
+          {"Ada Atlas Bea Cris Dara Eli Fabi Gus Hana Ivo Jade Kai Lodi Mila Nina Otto Pia Rui Sol Téo"
+            .split(" ")
+            .map((name) => (
+              <Row as="li" key={name}>
+                <Avatar name={name} size="sm" />
+                {name}
+              </Row>
+            ))}
+        </Stack>
+      </DialogSearchList>
+    ),
+  },
+  play: async () => {
+    await userEvent.tab({ shift: true });
+    await expect(within(document.body).getByRole("region", { name: "People" })).toHaveFocus();
   },
 };
 export const SearchListEmpty: Story = {
@@ -165,11 +235,13 @@ export const SearchListNoSearch: Story = {
         isEmpty={false}
         search={false}
       >
-        {["Owner", "Admin", "Member"].map((role) => (
-          <p key={role} style={{ margin: 0, padding: "8px 16px" }}>
-            {role}
-          </p>
-        ))}
+        <OptionList
+          layout="list"
+          aria-label="Roles"
+          value="Member"
+          onValueChange={fn()}
+          options={["Owner", "Admin", "Member"].map((role) => ({ value: role, title: role }))}
+        />
       </DialogSearchList>
     ),
   },
@@ -178,6 +250,7 @@ export const Sections: Story = {
   args: {
     size: "lg",
     title: "Settings",
+    description: null,
     children: (
       <DialogSections
         label="Settings"
@@ -187,6 +260,47 @@ export const Sections: Story = {
           { value: "general", label: "General" },
           { value: "members", label: "Members" },
           { value: "billing", label: "Billing and a very long section name that keeps going" },
+        ]}
+      >
+        <Field label="Workspace name">
+          <Input defaultValue="Acme" />
+        </Field>
+      </DialogSections>
+    ),
+  },
+};
+/** The dialog's name stays over its sections and the open page keeps its heading while scrolling. */
+export const SectionsWithHeading: Story = {
+  args: { ...Sections.args, sectionTitle: "General" },
+};
+/** A search on top of the sections (the app store's): beside the page on a wide screen, over the sections on a phone. */
+export const SectionsWithSearch: Story = {
+  name: "Sections with a search",
+  args: {
+    size: "xl",
+    title: "App store",
+    description: null,
+    children: (
+      <DialogSections
+        label="Categories"
+        value="featured"
+        onValueChange={fn()}
+        search={
+          <SearchSuggest
+            value=""
+            onValueChange={fn()}
+            options={[]}
+            onPick={fn()}
+            onSubmit={fn()}
+            placeholder="Search apps"
+            labels={{ search: "Search apps", list: "Suggestions", clear: "Clear search" }}
+          />
+        }
+        sections={[
+          { value: "featured", label: "Featured" },
+          { value: "dev", label: "Development" },
+          { value: "docs", label: "Docs" },
+          { value: "payments", label: "Payments" },
         ]}
       >
         <Field label="Workspace name">

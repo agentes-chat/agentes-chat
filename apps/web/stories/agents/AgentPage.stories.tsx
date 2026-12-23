@@ -1,7 +1,7 @@
 import type { AgentSignedOut } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import { type FakeState, LODI_ID, withRightHand } from "../../test/fake-api";
+import { type FakeState, LODI_ID, seedDm, withRightHand } from "../../test/fake-api";
 import { ADA_ID, ORG_ID, screen } from "../app";
 import { onPage } from "../plays";
 
@@ -14,7 +14,6 @@ const meta = {
         "pages/AgentPage.tsx",
         "pages/agent/Hero.tsx",
         "pages/agent/OverviewTab.tsx",
-        "pages/agent/Ficha.tsx",
         "pages/agent/InstructionsTab.tsx",
         "pages/agent/AccessTab.tsx",
         "pages/agent/SkillsTab.tsx",
@@ -23,6 +22,7 @@ const meta = {
         "pages/agent/UsageTab.tsx",
         "pages/agent/ActivityTab.tsx",
         "pages/agent/SettingsTab.tsx",
+        "pages/agent/CodingSettings.tsx",
         "pages/agent/AdvancedTab.tsx",
         "pages/agent/PublicCard.tsx",
         "pages/agent/brain/BrainDialog.tsx",
@@ -67,6 +67,25 @@ export const Overview: StoryObj = screen(page(), {
 
 export const Instructions: StoryObj = screen(page("?tab=instructions"));
 export const ToolsAndAccess: StoryObj = screen(page("?tab=access"));
+/** Drive at Read and write: its ⓘ says what that gives her, deleting files included. */
+export const ToolsAndAccessDrive: StoryObj = screen(page("?tab=access"), {
+  prepare: (api) =>
+    api.access.set(ORG_ID, ADA_ID, {
+      all: false,
+      connectors: {},
+      scopes: ["context:read", "memory:write", "skills:read", "drive:write"].map((scope) => ({
+        connectionId: null,
+        scope,
+      })),
+      tools: { allow: [], deny: [] },
+    }),
+  play: async () => {
+    await click("About Drive");
+    await expect(await body().findByRole("tooltip", undefined, { timeout: 5000 })).toHaveTextContent(
+      "Reads, creates, edits, organizes and deletes Drive files.",
+    );
+  },
+});
 export const Skills: StoryObj = screen(page("?tab=skills"));
 export const Memory: StoryObj = screen(page("?tab=memory"));
 export const Activity: StoryObj = screen(page("?tab=activity"));
@@ -83,6 +102,50 @@ export const SettingsHeadset: StoryObj = screen(page("?tab=settings"), {
     const ada = state.agents.find((a) => a.id === ADA_ID);
     if (ada) ada.appearance = { color: "violet", eyes: "round", accessory: "headset" };
     return state;
+  },
+});
+
+export const CodingConnect: StoryObj = screen(page("?tab=settings&sec=computer"), {
+  state: (state) => {
+    seedDm(state, { type: "agent", id: ADA_ID }, { ago: 15, body: "Which change should I work on?" });
+    state.approvals = state.approvals.filter((a) => a.agentId !== ADA_ID);
+    return state;
+  },
+  prepare: async (api) => {
+    const settings = await api.code.agentCoding(ORG_ID, ADA_ID);
+    api.code.agentCoding = async (orgId) => ({
+      ...settings,
+      connections: (await api.customConnectors.list(orgId)).map(({ id, label }) => ({ id, label, providers: ["t3"] })),
+    });
+    api.code.projects = async () => [{ id: "shop", name: "Storefront" }];
+    api.code.setAgentCoding = async (orgId, agentId, input) => ({
+      ...(await api.code.agentCoding(orgId, agentId)),
+      ...input,
+    });
+  },
+});
+
+export const CodingApp: StoryObj = screen(page("?tab=settings&sec=computer"), {
+  prepare: (api) => {
+    api.code.agentCoding = async () => ({
+      provider: "t3",
+      connectionId: "team",
+      projectId: null,
+      connections: [{ id: "team", label: "Engineering" }],
+      computers: [{ id: "dev", label: "Dev workstation" }],
+      defaultComputerId: "dev",
+      hasComputer: true,
+    });
+    api.code.projects = async () => [{ id: "shop", name: "Storefront" }];
+    api.code.setAgentCoding = async (orgId, agentId, input) => ({
+      ...(await api.code.agentCoding(orgId, agentId)),
+      ...input,
+    });
+  },
+  play: async () => {
+    const settings = await onPage("#agp-sec-computer");
+    await userEvent.click(await within(settings).findByRole("button", { name: /T3 Code/ }, { timeout: 5000 }));
+    await body().findByRole("dialog", {}, { timeout: 5000 });
   },
 });
 
@@ -211,10 +274,12 @@ export const NothingSetUp: StoryObj = screen(page(), {
   },
 });
 
-/** The bar's More menu, with the tabs that do not fit the bar. */
+/** The bar's More menu, with the tabs that do not fit the bar; on a phone the bar slides until More shows. */
 export const MoreTabsMenu: StoryObj = screen(page(), {
   play: async () => {
-    await click("More");
+    const more = (await body().findAllByRole("button", { name: "More" }, { timeout: 5000 })).at(-1) as HTMLElement;
+    more.scrollIntoView({ block: "nearest", inline: "nearest" });
+    await userEvent.click(more);
     await body().findByRole("menu", {}, { timeout: 5000 });
   },
 });
@@ -237,7 +302,7 @@ export const ArchiveDialog: StoryObj = screen(page(), {
   },
 });
 
-/** The Overview's rows and the "How she works" card's changes, each opening its own dialog. */
+/** The Overview's rows that open their own dialog: who she works with, and where she works. */
 const dialog = (name: RegExp) =>
   screen(page(), {
     play: async () => {
@@ -251,4 +316,4 @@ export const WhoCanTalkDialog: StoryObj = dialog(/^Who can talk/);
 export const WhoCanEditDialog: StoryObj = dialog(/^Who can edit/);
 export const ChannelsDialog: StoryObj = dialog(/^Channels/);
 export const RoutinesDialog: StoryObj = dialog(/^Routines/);
-export const ChangeWhereItWorks: StoryObj = dialog(/^Change where (he|she) works/);
+export const ChangeWhereItWorks: StoryObj = dialog(/^Works on/);

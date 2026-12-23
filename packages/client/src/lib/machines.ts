@@ -90,6 +90,16 @@ export function commandInReason(reason: string | null | undefined): string | nul
 }
 
 /**
+ * What a Linux computer still lacks for each agent's own screen, with the code its words go by: the desktops first,
+ * since until they run nothing desktop use lacks (each agent its own user, say) is the next step; null when nothing.
+ */
+export function screensLack(m: Pick<Machine, "desktop" | "desktopUse">) {
+  if (m.desktop?.available === false) return { info: m.desktop, install: "desktop_install" };
+  if (m.desktopUse?.available === false) return { info: m.desktopUse, install: "desktop_use_install" };
+  return null;
+}
+
+/**
  * Turns a tool on at the computer (`desktop`: the agents' screens): its runner's settings, which are root's in system
  * mode (ADR 0057).
  */
@@ -368,6 +378,8 @@ export type ComputerPart = (typeof COMPUTER_PARTS)[number];
 
 /** A disk this full is filling up: the server's own line for telling admins (`DISK_WARN_USE` in notification-producers.ts). */
 export const COMPUTER_DISK_FULL = 0.85;
+/** The server's second line (`DISK_LAST_USE`): almost nothing left, so a bigger disk is worth saying. */
+export const COMPUTER_DISK_LAST = 0.95;
 
 export interface ComputerStorage {
   sizeGb: number;
@@ -395,6 +407,27 @@ export function computerStorage(disk: Machine["disk"]): ComputerStorage | null {
       })).filter((p) => p.gb >= 0.05)
     : [];
   return { sizeGb, usedGb, freeGb: disk.freeGb, full: usedGb / sizeGb >= COMPUTER_DISK_FULL, parts };
+}
+
+/** How many agents a computer's storage lists before "See all". */
+export const DISK_AGENTS_INLINE = 5;
+
+/**
+ * What each agent keeps on a computer's disk (`Machine.disk.agents`), the largest first: only the agents in `agents`
+ * (the reader's directory), so an agent removed since the measure, or one they don't see, isn't listed.
+ */
+export function agentsOnDisk<A extends { id: string }>(
+  disk: Machine["disk"],
+  agents: readonly A[],
+): { agent: A; gb: number }[] {
+  const by = disk?.agents;
+  if (!by) return [];
+  return agents
+    .flatMap((agent) => {
+      const gb = by[agent.id];
+      return gb ? [{ agent, gb }] : [];
+    })
+    .sort((a, b) => b.gb - a.gb);
 }
 
 /** Paused now: `until` absent or still ahead. */
@@ -524,6 +557,28 @@ export function computerKind(os: string | null | undefined): ComputerKind {
   return "linux";
 }
 
+/** What a computer looks like; same names as `ComputerShape` in @agenteschat/ui. */
+export type ComputerShape = ComputerKind | "macMini" | "macStudio" | "imac" | "windowsLaptop" | "linuxLaptop";
+
+/**
+ * A computer's portrait and icon, from its system, model and kind of box: a Mac mini, Studio (or Pro) and iMac by
+ * their model, a PC laptop by its kind of box. A MacBook, a Windows monitor or a Linux tower when nothing says more.
+ */
+export function computerShape(
+  m: { os?: string | null; model?: string | null; formFactor?: string | null } | null | undefined,
+): ComputerShape {
+  const kind = computerKind(m?.os);
+  const model = (m?.model ?? "").toLowerCase();
+  if (kind === "mac") {
+    if (model.includes("mac mini")) return "macMini";
+    if (model.includes("mac studio") || model.includes("mac pro")) return "macStudio";
+    if (model.includes("imac")) return "imac";
+    return m?.formFactor === "desktop" ? "macMini" : "mac";
+  }
+  if (m?.formFactor !== "laptop") return kind;
+  return kind === "windows" ? "windowsLaptop" : "linuxLaptop";
+}
+
 /**
  * Who may turn a tool off or take a folder away here: an admin or whoever connected it, never on the
  * workspace's own computer, where nobody in the workspace could turn them back on (ADR 0056 §10).
@@ -542,6 +597,13 @@ export function computerState(
   if (!m.online && m.maintenance?.away) return "paused";
   return m.online ? "online" : "offline";
 }
+
+/**
+ * Away for what we do to it, or just gone (`maintenance.away`): a person's request to it waits on the server for it to
+ * come back, so the app says it is updating instead of failing.
+ */
+export const comingBack = (m: Pick<Machine, "online" | "maintenance"> | undefined) =>
+  m !== undefined && !m.online && m.maintenance?.away === true;
 
 /** A computer's state in words ("online", "Reconnecting", "Restarting"): away for maintenance, never "paused". */
 export function computerStateText(
@@ -756,9 +818,37 @@ export function egressViaText(t: TFunction, m: Pick<Machine, "kind" | "online" |
   return via ? t("machines.egress.via", { name: via.name }) : null;
 }
 
-/** The workspace's own computer's agents have no internet: the computer they use only the internet of is offline. */
+/**
+ * The workspace's own computer's agents have no internet: the computer they use only the internet of is offline, or
+ * online but passing nothing on.
+ */
 export function egressOfflineText(t: TFunction, m: Pick<Machine, "kind" | "egressOffline">): string | null {
-  return m.kind === "managed" && m.egressOffline ? t("machines.egress.offline", { name: m.egressOffline.name }) : null;
+  const lent = m.kind === "managed" ? m.egressOffline : null;
+  if (!lent) return null;
+  return t(lent.stalled ? "machines.egress.stalled" : "machines.egress.offline", { name: lent.name });
+}
+
+/**
+ * A computer whose agents wait for its own internet (`Machine.noInternet`): ours reconnecting the workspace's computer,
+ * or the computer's own connection down. Null: nothing waits on it.
+ */
+export function noInternetText(t: TFunction, m: Pick<Machine, "kind" | "noInternet">): string | null {
+  if (m.noInternet === "ours" && m.kind === "managed") return t("machines.egress.waiting");
+  return m.noInternet === "own" && m.kind !== "managed" ? t("machines.egress.own") : null;
+}
+
+/**
+ * Who may go back to the usual connection from the workspace's computer's page or an agent's line: the lent
+ * computer's owner and who configures the workspace (`updateComputerDevice`), never anyone else. `undo`: only its
+ * owner may turn "use only" on again.
+ */
+export function usualConnectionRight(
+  lender: { userId?: string | null } | null | undefined,
+  me: string | null | undefined,
+  configures: boolean,
+): { may: boolean; undo: boolean } {
+  const owner = Boolean(me && lender?.userId === me);
+  return { may: owner || configures, undo: owner };
 }
 
 /**

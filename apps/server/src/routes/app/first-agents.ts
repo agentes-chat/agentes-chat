@@ -3,6 +3,7 @@ import {
   adoptFirstAgent,
   armFirstDelivery,
   composioConnectorsOf,
+  connectorsInReview,
   dropFirstAgentRest,
   FIRST_AGENT_LIMITS,
   FIRST_AGENT_REST_LIMITS,
@@ -72,23 +73,23 @@ const FirstAgents = z
 
 /**
  * What the person pastes from their AI, as `firstAgentsInput` reads it (a null reads as left out). Only its shape here:
- * the engine checks its lengths and counts, so a long name answers `first_agents.invalid` with what is wrong.
+ * the engine cuts what passes a limit and answers `first_agents.invalid`, with what is wrong, for an empty part.
  */
 const FirstAgentsBody = z
   .object({
     about: z
       .string()
       .nullish()
-      .openapi({ description: `Up to ${FIRST_AGENT_LIMITS.about} characters.` }),
+      .openapi({ description: `Cut to ${FIRST_AGENT_LIMITS.about} characters.` }),
     options: z
       .array(
         z.object({
-          name: z.string().openapi({ description: `1 to ${FIRST_AGENT_LIMITS.name} characters.` }),
+          name: z.string().openapi({ description: `Not empty; cut to ${FIRST_AGENT_LIMITS.name} characters.` }),
           handle: z.string().nullish(),
-          role: z.string().openapi({ description: `1 to ${FIRST_AGENT_LIMITS.role} characters.` }),
-          why: z.string().openapi({ description: `1 to ${FIRST_AGENT_LIMITS.why} characters.` }),
+          role: z.string().openapi({ description: `Not empty; cut to ${FIRST_AGENT_LIMITS.role} characters.` }),
+          why: z.string().openapi({ description: `Not empty; cut to ${FIRST_AGENT_LIMITS.why} characters.` }),
           tasks: z.array(z.string()).openapi({
-            description: `1 to ${FIRST_AGENT_LIMITS.tasks}, each up to ${FIRST_AGENT_LIMITS.task} characters.`,
+            description: `At least 1; trimmed to ${FIRST_AGENT_LIMITS.tasks}, each cut to ${FIRST_AGENT_LIMITS.task} characters.`,
           }),
           apps: z.array(z.string()).nullish().openapi({ description: "By name: Gmail, Stripe." }),
           routine: z
@@ -97,11 +98,13 @@ const FirstAgentsBody = z
           today: z
             .array(z.string())
             .nullish()
-            .openapi({ description: `Up to ${FIRST_AGENT_LIMITS.today}.` }),
+            .openapi({ description: `Trimmed to ${FIRST_AGENT_LIMITS.today}.` }),
           instructions: z.string().nullish(),
         }),
       )
-      .openapi({ description: `1 to ${FIRST_AGENT_LIMITS.options}, the task that takes the most time first.` }),
+      .openapi({
+        description: `At least 1, trimmed to ${FIRST_AGENT_LIMITS.options}; the task that takes the most time first.`,
+      }),
   })
   .openapi("FirstAgentsInput");
 
@@ -201,6 +204,11 @@ export function firstAgentRoutes(deps: AppDeps) {
     mail: adapters.mail,
     composio: composioConnectorsOf(adapters.mail),
     cloud: isAgentesCloud(config.PUBLIC_URL),
+    inReview: connectorsInReview(
+      connectorOAuthApps(config),
+      isAgentesCloud(config.PUBLIC_URL),
+      config.CONNECTOR_META_ADS_APPROVED,
+    ),
   };
   const pickDeps = () => ({
     db,

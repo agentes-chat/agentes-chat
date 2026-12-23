@@ -1,9 +1,8 @@
 import type { Credential, OrgSettings } from "@agenteschat/client";
 import {
-  useAddCredential,
+  useAiHub,
   useAuthConfig,
   useComposioUsage,
-  useComputerSetup,
   useCredentials,
   useJoinRequests,
   usePlatformKey,
@@ -13,34 +12,32 @@ import {
   useServerTelemetry,
   useSetServerTelemetry,
   useSettings,
+  useSurfaceLinks,
   useUpdateSettings,
   useUsageReport,
   useWorkspaceUsesApi,
 } from "@agenteschat/client";
 import { selfHosted, showsAbout } from "@agenteschat/client/lib/about";
 import { keyRemovalText } from "@agenteschat/client/lib/ai-accounts";
+import { keyAgents } from "@agenteschat/client/lib/ai-hub";
 import { composioUsageText, showsComposioUsage } from "@agenteschat/client/lib/composio";
-import { computerEdition } from "@agenteschat/client/lib/computer";
 import { settingsFrozen } from "@agenteschat/client/lib/deletion";
-import { CUSTOM_PROVIDER } from "@agenteschat/client/lib/endpoints";
 import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
-import { formatShortDate, formatUsd, relativeTime } from "@agenteschat/client/lib/format";
+import { formatShortDate, formatUsd } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { settingsSectionNameKey, settingsSectionTextKey } from "@agenteschat/client/lib/personal-view";
 import {
-  keyCopiesLine,
+  isProviderId,
+  keyFacts,
   keyLooksValid,
   keyName,
-  keyNamedAfterProvider,
-  type ProviderId,
-  providerGuess,
-  providerLabel,
   providerOf,
   shownKeys,
 } from "@agenteschat/client/lib/providers";
 import type { RoleTab } from "@agenteschat/client/lib/roles";
 import { settingsTabs } from "@agenteschat/client/lib/settings-nav";
+import { linksShown } from "@agenteschat/client/lib/surface-links";
 import { parseAmount } from "@agenteschat/client/lib/text";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
@@ -48,21 +45,17 @@ import {
   Button,
   Card,
   CardHeader,
-  Chip,
   Dialog,
   DialogBody,
   DialogFooter,
   Field,
   Icon,
-  InfoHint,
   Input,
-  List,
   Locked,
   MenuItem,
   MoreMenu,
   overLimit,
   PageHeader,
-  ProviderLogo,
   SettingNote,
   SettingRow,
   SettingRows,
@@ -77,19 +70,21 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AboutSection } from "@/components/AboutSettings";
-import { AccessMatrixSection } from "@/components/AccessLevels";
 import { AccountSection } from "@/components/AccountSettings";
+import { AgentsAccessSection } from "@/components/AgentsAccess";
 import { AiAppsSection } from "@/components/AiApps";
+import { AppearanceSection } from "@/components/AppearanceSettings";
 import { ApprovalsSection } from "@/components/ApprovalCover";
 import { WorkspaceApprovalsRow } from "@/components/ApprovalsLevelDialog";
 import { AppsDownloadSection } from "@/components/AppsDownload";
 import { AuditSection } from "@/components/Audit";
 import { AutoModelsRow } from "@/components/AutoModels";
-import { AiAccountsTab } from "@/components/ai/AiHub";
+import { AiAccountsActions, AiAccountsTab, AiRow, UsesButton } from "@/components/ai/AiHub";
 import { EndpointForm } from "@/components/ai/EndpointForm";
-import { WhoPicksSection } from "@/components/ai/Jev";
+import { JevSection } from "@/components/ai/Jev";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
+import { CaptchaRecoverySwitch } from "@/components/CaptchaSettings";
 import { ConnectorsSection } from "@/components/Connectors";
 import type { ConnectStart } from "@/components/devices/ConnectDialog";
 import { DevicePage } from "@/components/devices/DevicePage";
@@ -97,18 +92,20 @@ import { DevicesSection } from "@/components/devices/DevicesSection";
 import { ImportExportSection } from "@/components/ImportFlow";
 import { IntegrationAppsSection } from "@/components/IntegrationApps";
 import { BillingMeters } from "@/components/Limits";
-import { ErrorState, LoadingLine, LoadingList } from "@/components/Loading";
+import { ErrorState, LoadingList } from "@/components/Loading";
 import { MediaSettingsSection } from "@/components/MediaSettings";
+import { useNavDrawer } from "@/components/NavDrawer";
 import { NoticePrefsSection } from "@/components/NoticePrefs";
 import { useOrg } from "@/components/org-context";
 import { UsageTabs } from "@/components/PeopleUsage";
 import { ApiCard } from "@/components/PlanUsage";
 import { MyFace, OrgLogoDialog, OrgMark } from "@/components/ProfilePhoto";
-import { KeyMismatch, KeyRefused, KeySite, ProviderKeySelect } from "@/components/ProviderKey";
+import { KeyRefused, KeySite } from "@/components/ProviderKey";
 import { ReportProblem, useProblemReports } from "@/components/ReportProblem";
 import { RolesSection } from "@/components/roles/RolesSection";
 import { SettingsHeadActions, SettingsHeadSlot } from "@/components/SettingsHead";
 import { StorageSection } from "@/components/StorageSettings";
+import { LinkedAccountsSection } from "@/components/SurfaceLink";
 import { TeamMemoryCard } from "@/components/TeamMemory";
 import { OpenThisMacButton, ThisDeviceSettingsGroup, useLocalServerHere } from "@/components/ThisMac";
 import { VoiceSettingsSection } from "@/components/VoiceSettings";
@@ -117,9 +114,12 @@ import { AccentRow } from "@/components/WorkspaceAccent";
 import { WorkspaceDangerCard } from "@/components/WorkspaceDanger";
 import { WorkspaceModeDialog } from "@/components/WorkspaceModeDialog";
 import { ZoneSelect } from "@/components/ZoneSelect";
+import { useDirectory } from "@/hooks/useDirectory";
 import { usePersonalView } from "@/hooks/usePersonalView";
 import { useTextLimit } from "@/hooks/useTextLimit";
+import { usePageTitle } from "@/lib/page-title";
 import { useToast } from "@/lib/toast";
+import { fitSplit } from "@/lib/work-area";
 import { InvitesPage } from "./InvitesPage";
 import { MembersPage } from "./MembersPage";
 import {
@@ -130,6 +130,7 @@ import {
   settingsNavEntry,
   settingsNavModel,
   settingsShort,
+  type UsageTab,
 } from "./settings-sections";
 
 /**
@@ -152,6 +153,7 @@ function Settings({
   connect,
   agent,
   person,
+  usageTab,
   role,
   tab,
   create,
@@ -174,6 +176,8 @@ function Settings({
   agent?: string;
   /** Orçamento e uso › Pessoas: the person whose month opens (a limit's notice). */
   person?: string;
+  /** IA e uso: the tab a link opens (Contas by default). */
+  usageTab?: UsageTab;
   /** Cargos › one cargo (its id, `everyone` or `owner`) and its tab (`/settings/roles/{role}?tab=`). */
   role?: string;
   tab?: RoleTab;
@@ -185,7 +189,10 @@ function Settings({
   const { t } = useTranslation();
   const { org } = useOrg();
   const server = useAuthConfig().data;
-  const visible = SETTINGS_SECTIONS.filter((s) => s.allowed(org, server));
+  // Linked accounts, for an account some bridged surface lets link: while its list loads, only when it is the one open.
+  const links = useSurfaceLinks().data;
+  const linksOpen = links ? linksShown(links) : section === "links";
+  const visible = SETTINGS_SECTIONS.filter((s) => s.allowed(org, server) && (s.id !== "links" || linksOpen));
   // A section a link names that this person can't open: their first one, their account, saying why. Opening the
   // settings with no section named has nothing to explain. Billing where no billing service runs, or Sobre and Voz on
   // agentes.chat Cloud, isn't about their role.
@@ -194,10 +201,9 @@ function Settings({
   const serverLacks =
     (section === "billing" && !server?.billingUrl) ||
     (section === "about" && !showsAbout(server)) ||
-    (section === "voice" && !selfHosted(server));
+    (section === "voice" && !selfHosted(server)) ||
+    section === "links";
   const refused = section && current !== section && !serverLacks ? section : null;
-  const setup = useComputerSetup(org.id);
-  const edition = computerEdition(setup.data);
   // One short list of entries, each a page whose tabs are the sections it holds, every other section under Advanced
   // (a personal workspace's own short list, ADR 0159 §3). A section's own address marks its entry.
   const personal = isPersonal(org);
@@ -220,6 +226,7 @@ function Settings({
     if (inAdvanced) setOpened(true);
   }, [inAdvanced]);
   const strip = useRef<HTMLDivElement>(null);
+  const compact = useNavDrawer()?.compact ?? false;
   const [headActs, setHeadActs] = useState<HTMLElement | null>(null);
   useCentreCurrent(strip, marked);
   const stripMore = useScrollSides(strip);
@@ -228,6 +235,8 @@ function Settings({
   // section they open on.
   const entryName = (id: SettingsSection) =>
     [...nav.main, ...nav.advanced].find((e) => e.id === id)?.label ?? sectionName(id);
+  // "Convites · Configurações · Acme": the entry shown, by its tab's name when another of its tabs is open.
+  usePageTitle([current === marked ? entryName(marked) : sectionName(current), t("settings.title")]);
   const navigate = useNavigate();
   const link = (s: SettingsNavItem) => (
     <li key={s.id}>
@@ -246,20 +255,12 @@ function Settings({
   // Plan and billing stands on AI and usage's page: its own address opens that page at it, so the entry the list marks
   // is the page shown.
   const page = current === "billing" ? "usage" : current;
-  // An entry without tabs keeps its one line under its title; one with tabs has none, so a tab never moves them.
-  const lead =
-    page !== "devices" ? (
-      t(settingsSectionTextKey(org, page))
-    ) : edition ? (
-      t(edition === "cloud" ? "devices.leadCloud" : "devices.lead")
-    ) : setup.isError ? null : (
-      // Never one edition's words before the server says which this is (the section says if it couldn't).
-      <LoadingLine width={320} />
-    );
   const sections = (
     <>
       {current === "account" && <AccountSection />}
+      {current === "appearance" && <AppearanceSection />}
       {current === "notifications" && <NoticePrefsSection />}
+      {current === "links" && <LinkedAccountsSection />}
       {current === "download" && <AppsDownloadSection />}
       {current === "approvals" && <ApprovalsSection />}
       {current === "apps" && <AiAppsSection />}
@@ -271,7 +272,7 @@ function Settings({
       {current === "audit" && <AuditSection agent={agent} />}
       {current === "media" && <MediaSettingsSection />}
       {current === "voice" && <VoiceSettingsSection />}
-      {current === "access" && <AccessMatrixSection />}
+      {current === "access" && <AgentsAccessSection agent={agent} />}
       {current === "integrations" && <IntegrationAppsSection />}
       {current === "connectors" && (
         <ConnectorsSection
@@ -287,7 +288,7 @@ function Settings({
       {current === "devices" && (device ? <DevicePage path={device} /> : <DevicesSection start={connect} />)}
       {page === "usage" && (
         <>
-          <UsageTabsSection person={person} />
+          <UsageTabsSection person={person} opens={usageTab} />
           {opens("billing") && (
             <SettingsPart id="billing" here={current === "billing"}>
               <BillingSection />
@@ -309,15 +310,16 @@ function Settings({
   );
 
   return (
-    <div className="settings page-split">
+    <div ref={fitSplit} className="settings page-split">
       <nav className="settings__nav" data-scroll-restoration-id="settings-nav" aria-label={t("settings.nav")}>
         {/* The pages' own header, as the inbox's list has. Whose settings: the workspace's, by its mark and name; a
-            personal workspace's are the person's own and name no workspace (ADR 0159). */}
+            personal workspace's are the person's own and name no workspace (ADR 0159). On a phone the top bar over
+            it already names the workspace. */}
         <PageHeader
           className="settings__head"
           title={t("settings.title")}
           meta={
-            personal ? undefined : (
+            personal || compact ? undefined : (
               <span className="settings__org ac-iconline">
                 <OrgMark logo={org.logo} size={18} />
                 <span>{org.name}</span>
@@ -358,7 +360,6 @@ function Settings({
         <PageHeader
           level={2}
           title={entryName(marked)}
-          meta={tabs.length > 0 ? undefined : lead}
           actions={<span ref={setHeadActs} className="settings__head-acts ac-acts" />}
         />
         <SettingsHeadSlot.Provider value={headActs}>
@@ -388,12 +389,10 @@ function Settings({
 }
 
 /**
- * A section that stands on another one's page under its own heading: Plan and billing on AI and usage. Opened by its
- * own address (`here`), the page opens at it.
+ * A section that stands on another one's page: Plan and billing on AI and usage, a card with its own title (a second
+ * page title there read as two pages in one). Opened by its own address (`here`), the page opens at it.
  */
 function SettingsPart({ id, here, children }: { id: "billing"; here: boolean; children: ReactNode }) {
-  const { t } = useTranslation();
-  const { org } = useOrg();
   const part = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!here) return;
@@ -401,14 +400,9 @@ function SettingsPart({ id, here, children }: { id: "billing"; here: boolean; ch
     const frame = requestAnimationFrame(() => part.current?.scrollIntoView?.({ block: "start" }));
     return () => cancelAnimationFrame(frame);
   }, [here]);
+  // Named by its card's title (`settings-part-<id>`).
   return (
-    <section ref={part} className="settings__section" aria-labelledby={`settings-part-${id}`}>
-      <PageHeader
-        level={2}
-        titleId={`settings-part-${id}`}
-        title={t(settingsSectionNameKey(org, id))}
-        meta={t(settingsSectionTextKey(org, id))}
-      />
+    <section ref={part} className="settings__section settings__part" aria-labelledby={`settings-part-${id}`}>
       {children}
     </section>
   );
@@ -421,8 +415,14 @@ function SettingsPart({ id, here, children }: { id: "billing"; here: boolean; ch
 function BillingSection() {
   const { t } = useTranslation();
   const { org } = useOrg();
+  const title = t(settingsSectionNameKey(org, "billing"));
   return (
-    <Card aria-label={t("settings.section.billing")}>
+    <Card>
+      <CardHeader
+        id="settings-part-billing"
+        title={title}
+        hint={{ name: t("common.about", { label: title }), text: t(settingsSectionTextKey(org, "billing")) }}
+      />
       <BillingMeters />
       <div className="ac-acts">
         <BillingLinkButton orgId={org.id} from="settings" variant="primary" icon="external">
@@ -590,6 +590,7 @@ function GeneralSection() {
         {checkRow}
         <WorkspaceApprovalsRow />
         {modeRow}
+        <CaptchaRecoverySwitch />
       </SettingRows>
     </Card>
   );
@@ -699,16 +700,19 @@ function UsageStatisticsCard() {
           title={t("settings.telemetry.label")}
           hint={t("settings.telemetry.help")}
           status={
-            inApp ? (
-              <span className="ac-actline">
-                <span>{t("settings.telemetry.envOffHere")}</span>
+            inApp
+              ? t("settings.telemetry.envOffHere")
+              : data.envOff &&
+                t(data.report.install === "desktop" ? "settings.telemetry.envOffDesktop" : "settings.telemetry.envOff")
+          }
+          // Its way there on a line of its own: beside the words it would stand next to the switch, a second control.
+          under={
+            inApp && (
+              <span>
                 <OpenThisMacButton section="server" focus="telemetry">
                   {t("machines.thisMac.openServers")}
                 </OpenThisMacButton>
               </span>
-            ) : (
-              data.envOff &&
-              t(data.report.install === "desktop" ? "settings.telemetry.envOffDesktop" : "settings.telemetry.envOff")
             )
           }
         >
@@ -754,14 +758,16 @@ function ProblemReportCard() {
 }
 
 /**
- * The workspace's API keys, as the last group of "Contas de IA" (the account picker's "Chaves de API"): each key with
- * its default, its models (an endpoint's) and ⋯ (rotate, remove its copies, remove); "Adicionar chave" on the group's
- * line. With no key yet the group isn't there: the first one comes with "Adicionar conta", like a plan.
+ * The workspace's API keys in the list of "Contas" (`AiAccountsTab`), one row each: who uses it, its models (an
+ * endpoint's) and ⋯ (make it the default, rotate, remove its copies, remove). A new one comes with "Adicionar IA".
+ * Who doesn't manage them sees which there are.
  */
-function KeysGroup() {
-  const { t, i18n } = useTranslation();
+function KeyRows() {
+  const { t } = useTranslation();
   const { org } = useOrg();
   const allowed = can(org, "manage_credentials");
+  const { hub } = useAiHub(org.id);
+  const dir = useDirectory(org.id);
   const credentials = useCredentials(org.id, allowed);
   const settings = useSettings(org.id);
   const platform = usePlatformKey(org.id);
@@ -771,107 +777,64 @@ function KeysGroup() {
   const toast = useToast();
   const [dialog, setDialog] = useState<
     | null
-    | { type: "add" }
     | { type: "rotate"; cred: Credential }
     | { type: "remove"; cred: Credential }
     | { type: "copies"; cred: Credential }
     | { type: "models"; cred: Credential }
   >(null);
   const hold = usePlanHold();
-  if (!allowed) return null;
+  if (!allowed)
+    return (
+      <>
+        {hub?.keys.map((k) => (
+          <AiRow key={k.id} mark={k.provider} title={k.label} sub={keyFacts(t, k, k.isDefault)} />
+        ))}
+      </>
+    );
   const all = (credentials.data ?? []).filter((c) => !c.revokedAt);
   const live = shownKeys(credentials.data ?? []);
   if (live.length === 0) return null;
-  const label = t("aiHub.choice.groups.keys");
+  const usersOf = (c: Credential) => keyAgents(c, dir.agents);
   return (
-    <section className="aa-keys" aria-label={label}>
-      <div className="aa-group__head">
-        <p className="aa-group__label">
-          <span className="ac-hintline">
-            {label}
-            <InfoHint name={t("common.about", { label })}>{t("settings.keysSubtitle")}</InfoHint>
-          </span>
-        </p>
-        {!hold && (
-          <Button size="sm" variant="ghost" icon="plus" onClick={() => setDialog({ type: "add" })}>
-            {t("settings.addKey")}
-          </Button>
-        )}
-      </div>
-      {platform.data && <p className="small muted">{t("settings.platformAvailable")}</p>}
-      {hold && <SettingNote icon="alert">{t("connectAi.key.closed")}</SettingNote>}
-      {live.length > 0 && (
-        <List className="key-list">
-          {live.map((c) => {
-            const isDefault = settings.data?.defaultCredentialId === c.id;
-            return (
-              <div key={c.id} className="ac-list__row key-row ac-mediarow ac-mediarow--row">
-                <span className="ac-mediarow__face">
-                  <ProviderLogo id={c.provider} size="sm" />
-                </span>
-                <span className="ac-mediarow__head">
-                  <b>{c.label}</b>
-                </span>
-                <span className="ac-mediarow__body small muted">
-                  <span>
-                    {c.endpoint
-                      ? `${c.endpoint.baseURL} · `
-                      : `${keyNamedAfterProvider(c) ? "" : `${providerLabel(c.provider)} · `}${t("settings.keyEndsIn", { hint: c.keyHint })} · `}
-                    <span style={{ whiteSpace: "nowrap" }}>
-                      {t("settings.keyAdded", { when: relativeTime(t, i18n.language, c.createdAt) })}
-                    </span>
-                    {c.copies ? (
-                      <>
-                        {" · "}
-                        <span style={{ whiteSpace: "nowrap" }}>{keyCopiesLine(t, c)}</span>
-                      </>
-                    ) : null}
-                  </span>
-                </span>
-                <span className="key-row__tail ac-mediarow__end ac-mediarow__end--wrap">
-                  {c.endpoint ? (
-                    <Button variant="link" onClick={() => setDialog({ type: "models", cred: c })}>
-                      {t("endpoint.models")}
-                    </Button>
-                  ) : isDefault ? (
-                    <Chip icon="check">{t("settings.default")}</Chip>
-                  ) : (
-                    <Button
-                      variant="link"
-                      disabled={updateSettings.isPending}
-                      loading={updateSettings.isPending}
-                      onClick={() => updateSettings.mutate({ defaultCredentialId: c.id })}
-                    >
-                      {t("settings.makeDefault")}
-                    </Button>
-                  )}
-                  <MoreMenu label={t("settings.keyMore", { label: c.label })}>
-                    {!hold && (
-                      <MenuItem icon="key" onSelect={() => setDialog({ type: "rotate", cred: c })}>
-                        {t("settings.rotate")}
-                      </MenuItem>
-                    )}
-                    {c.copies ? (
-                      <MenuItem icon="repeat" onSelect={() => setDialog({ type: "copies", cred: c })}>
-                        {t("settings.removeCopies")}
-                      </MenuItem>
-                    ) : null}
-                    <MenuItem icon="trash" danger onSelect={() => setDialog({ type: "remove", cred: c })}>
-                      {t("settings.remove")}
-                    </MenuItem>
-                  </MoreMenu>
-                </span>
-              </div>
-            );
-          })}
-        </List>
-      )}
-      {live.some((c) => c.provider === "openrouter") && <AutoModelsRow />}
-      <KeyDialog
-        mode={dialog?.type === "add" ? "add" : dialog?.type === "rotate" ? "rotate" : null}
-        cred={dialog && dialog.type !== "add" ? dialog.cred : undefined}
-        onClose={() => setDialog(null)}
-      />
+    <>
+      {live.map((c) => {
+        const isDefault = settings.data?.defaultCredentialId === c.id;
+        return (
+          <AiRow key={c.id} mark={c.provider} title={c.label} sub={keyFacts(t, c, isDefault)}>
+            <UsesButton source={{ key: c.id }} name={c.label} agentIds={usersOf(c).map((a) => a.id)} />
+            <MoreMenu label={t("settings.keyMore", { label: c.label })}>
+              {c.endpoint && (
+                <MenuItem icon="layers" onSelect={() => setDialog({ type: "models", cred: c })}>
+                  {t("endpoint.models")}
+                </MenuItem>
+              )}
+              {!c.endpoint && !isDefault && (
+                <MenuItem
+                  icon="check"
+                  disabled={updateSettings.isPending}
+                  onSelect={() => updateSettings.mutate({ defaultCredentialId: c.id })}
+                >
+                  {t("settings.makeDefault")}
+                </MenuItem>
+              )}
+              {!hold && (
+                <MenuItem icon="key" onSelect={() => setDialog({ type: "rotate", cred: c })}>
+                  {t("settings.rotate")}
+                </MenuItem>
+              )}
+              {c.copies ? (
+                <MenuItem icon="repeat" onSelect={() => setDialog({ type: "copies", cred: c })}>
+                  {t("settings.removeCopies")}
+                </MenuItem>
+              ) : null}
+              <MenuItem icon="trash" danger onSelect={() => setDialog({ type: "remove", cred: c })}>
+                {t("settings.remove")}
+              </MenuItem>
+            </MoreMenu>
+          </AiRow>
+        );
+      })}
+      <RotateKeyDialog cred={dialog?.type === "rotate" ? dialog.cred : undefined} onClose={() => setDialog(null)} />
       <Dialog
         open={dialog?.type === "models"}
         onOpenChange={(o) => !o && setDialog(null)}
@@ -891,7 +854,11 @@ function KeysGroup() {
         open={dialog?.type === "remove"}
         onOpenChange={(o) => !o && setDialog(null)}
         title={t("settings.removeTitle", { label: dialog?.type === "remove" ? dialog.cred.label : "" })}
-        description={dialog?.type === "remove" ? keyRemovalText(t, dialog.cred, all, platform.data === true) : ""}
+        description={
+          dialog?.type === "remove"
+            ? keyRemovalText(t, { ...dialog.cred, usedBy: usersOf(dialog.cred) }, all, platform.data === true)
+            : ""
+        }
         closeLabel={t("common.close")}
         size="sm"
       >
@@ -940,229 +907,139 @@ function KeysGroup() {
           </Button>
         </DialogFooter>
       </Dialog>
-    </section>
+    </>
   );
 }
 
-/**
- * Adds or rotates a key. The Connect dialog (`ConnectAi`) opens it to add one with the provider it
- * guessed, or the key a person pasted in the chat, and hears when it was saved (`onAdded`).
- */
-export function KeyDialog({
-  mode,
-  cred,
-  onClose,
-  provider: suggested,
-  apiKey: pasted,
-  title,
-  onAdded,
-}: {
-  mode: "add" | "rotate" | null;
-  cred: Credential | undefined;
-  onClose: () => void;
-  provider?: string;
-  apiKey?: string;
-  title?: string;
-  onAdded?: (cred: Credential) => void;
-}) {
+/** Under the list of AIs: that this server has a key of its own, the billing hold on keys and OpenRouter's models. */
+function KeyNotes() {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const allowed = can(org, "manage_credentials");
+  const credentials = useCredentials(org.id, allowed);
+  const platform = usePlatformKey(org.id);
+  const hold = usePlanHold();
+  const live = shownKeys(credentials.data ?? []);
+  if (!allowed || live.length === 0) return null;
+  const router = live.some((c) => c.provider === "openrouter");
+  if (!platform.data && !hold && !router) return null;
+  return (
+    <div>
+      {platform.data && <p className="small muted">{t("settings.platformAvailable")}</p>}
+      {hold && <SettingNote icon="alert">{t("connectAi.key.closed")}</SettingNote>}
+      {router && <AutoModelsRow />}
+    </div>
+  );
+}
+
+/** "Trocar a chave": the agents that use it go on with the new one at once. A new key comes with "Adicionar IA". */
+function RotateKeyDialog({ cred, onClose }: { cred: Credential | undefined; onClose: () => void }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
-  const add = useAddCredential(org.id, true);
   const rotate = useRotateCredential(org.id, true);
   const [refused, setRefused] = useState<ReturnType<typeof keyRefusal>>(null);
-  const failed = (e: unknown) => {
-    setRefused(keyRefusal(t, e));
-    if (!keyRefusal(t, e)) toast.show(errorText(t, e), "error");
-  };
-  const unchecked = (saved: Credential) => {
-    if (saved.check === "unchecked")
-      toast.show(t("connectAi.key.savedUnchecked", { provider: keyName(saved) }), "info");
-  };
-  const [label, setLabel] = useState("");
   const [apiKey, setApiKey] = useState("");
-  const [provider, setProvider] = useState<ProviderId>("anthropic");
-  // "Outro provedor" (ADR 0146): its own form instead of a key's.
-  const [custom, setCustom] = useState(false);
-  const [workspaceId, setWorkspaceId] = useState("");
   const [touched, setTouched] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset the form each time it opens
   useEffect(() => {
-    setLabel("");
-    setApiKey(pasted ?? "");
-    setWorkspaceId("");
-    setProvider(providerGuess(pasted, suggested ?? cred?.provider));
-    setCustom(mode === "add" && suggested === CUSTOM_PROVIDER);
+    setApiKey("");
     setTouched(false);
     setRefused(null);
-  }, [mode, cred]);
+  }, [cred]);
   // An endpoint's key (ADR 0146) has no published format: the server's 8-character floor is the whole check.
-  const endpointKey = cred?.provider === CUSTOM_PROVIDER;
-  const valid = endpointKey ? apiKey.trim().length >= 8 : keyLooksValid(provider, apiKey);
-  const error =
-    !touched || valid ? undefined : mode === "add" ? (
-      <KeyMismatch provider={provider} apiKey={apiKey} onPick={setProvider} />
-    ) : endpointKey ? (
-      t("settings.keyInvalid")
-    ) : (
-      t(`onboarding.keyInvalid.${provider}`)
-    );
-  const pending = add.isPending || rotate.isPending;
-  const providerSelect = (
-    <Field label={t("settings.provider")} id="key-provider">
-      <ProviderKeySelect
-        value={custom ? CUSTOM_PROVIDER : provider}
-        disabled={pending}
-        onChange={(v) => {
-          setCustom(v === CUSTOM_PROVIDER);
-          if (v !== CUSTOM_PROVIDER) setProvider(v);
-        }}
-      />
-    </Field>
-  );
+  const provider = cred && isProviderId(cred.provider) ? cred.provider : null;
+  const valid = provider ? keyLooksValid(provider, apiKey) : apiKey.trim().length >= 8;
+  const wrong = provider ? t(`onboarding.keyInvalid.${provider}`) : t("settings.keyInvalid");
   return (
     <Dialog
-      open={mode !== null}
+      open={cred !== undefined}
       onOpenChange={(o) => !o && onClose()}
-      title={
-        mode === "rotate"
-          ? t("settings.rotateTitle", { label: cred?.label ?? "" })
-          : (title ?? t("settings.addKeyTitle"))
-      }
-      description={mode === "rotate" ? t("settings.rotateHelp") : undefined}
+      title={t("settings.rotateTitle", { label: cred?.label ?? "" })}
+      description={t("settings.rotateHelp")}
       closeLabel={t("common.close")}
       size="sm"
     >
-      {custom && mode === "add" ? (
-        <EndpointForm
-          orgId={org.id}
-          lead={providerSelect}
-          onCancel={onClose}
-          onDone={(saved) => {
-            onAdded?.(saved);
-            onClose();
-          }}
-        />
-      ) : (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setTouched(true);
-            if (!valid) return;
-            setRefused(null);
-            if (mode === "rotate" && cred) {
-              rotate.mutate(
-                { id: cred.id, apiKey: apiKey.trim() },
-                {
-                  onError: failed,
-                  onSuccess: (saved) => {
-                    toast.show(t("settings.rotated"));
-                    unchecked(saved);
-                    onClose();
-                  },
-                },
-              );
-            } else {
-              add.mutate(
-                {
-                  provider,
-                  label: label.trim() || providerLabel(provider),
-                  apiKey: apiKey.trim(),
-                  ...(provider === "anthropic" && workspaceId.trim() ? { workspaceId: workspaceId.trim() } : {}),
-                },
-                {
-                  onError: failed,
-                  onSuccess: (saved) => {
-                    if (saved.reused) toast.show(t("settings.keyResaved"));
-                    unchecked(saved);
-                    onAdded?.(saved);
-                    onClose();
-                  },
-                },
-              );
-            }
-          }}
-        >
-          <Locked when={pending}>
-            <DialogBody>
-              {mode === "add" && providerSelect}
-              {mode === "add" && (
-                <Field label={t("settings.keyLabel")} id="key-label">
-                  <Input
-                    value={label}
-                    onChange={(e) => setLabel(e.target.value)}
-                    placeholder={t("settings.keyLabelPlaceholder", { provider: providerLabel(provider) })}
-                  />
-                </Field>
-              )}
-              <Field
-                label={t("settings.keyValue")}
-                id="key-value-set"
-                error={error}
-                example={endpointKey ? undefined : <KeySite provider={provider} />}
-              >
-                <Input
-                  type="password"
-                  autoComplete="off"
-                  placeholder={endpointKey ? undefined : providerOf(provider)?.placeholder}
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                />
-              </Field>
-              {refused && <KeyRefused refusal={refused} />}
-              {mode === "add" && provider === "anthropic" && (
-                <Field
-                  label={t("onboarding.anthropicWorkspace")}
-                  id="key-ws-set"
-                  hint={{
-                    name: t("common.about", { label: t("onboarding.anthropicWorkspace") }),
-                    text: t("onboarding.anthropicWorkspaceHelp"),
-                  }}
-                >
-                  <Input
-                    value={workspaceId}
-                    onChange={(e) => setWorkspaceId(e.target.value)}
-                    placeholder={t("settings.workspaceIdPlaceholder")}
-                    autoComplete="off"
-                  />
-                </Field>
-              )}
-            </DialogBody>
-          </Locked>
-          <DialogFooter>
-            <Button onClick={onClose} disabled={pending}>
-              {t("common.cancel")}
-            </Button>
-            <Button type="submit" variant="primary" loading={pending}>
-              {mode === "rotate" ? t("settings.rotate") : t("settings.saveKey")}
-            </Button>
-          </DialogFooter>
-        </form>
-      )}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          setTouched(true);
+          if (!valid || !cred) return;
+          setRefused(null);
+          rotate.mutate(
+            { id: cred.id, apiKey: apiKey.trim() },
+            {
+              onError: (error) => {
+                const refusal = keyRefusal(t, error);
+                setRefused(refusal);
+                if (!refusal) toast.show(errorText(t, error), "error");
+              },
+              onSuccess: (saved) => {
+                toast.show(t("settings.rotated"));
+                if (saved.check === "unchecked")
+                  toast.show(t("connectAi.key.savedUnchecked", { provider: keyName(saved) }), "info");
+                onClose();
+              },
+            },
+          );
+        }}
+      >
+        <Locked when={rotate.isPending}>
+          <DialogBody>
+            <Field
+              label={t("settings.keyValue")}
+              id="key-value-set"
+              error={touched && !valid ? wrong : undefined}
+              example={provider ? <KeySite provider={provider} /> : undefined}
+            >
+              <Input
+                type="password"
+                autoComplete="off"
+                placeholder={provider ? providerOf(provider)?.placeholder : undefined}
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+              />
+            </Field>
+            {refused && <KeyRefused refusal={refused} />}
+          </DialogBody>
+        </Locked>
+        <DialogFooter>
+          <Button onClick={onClose} disabled={rotate.isPending}>
+            {t("common.cancel")}
+          </Button>
+          <Button type="submit" variant="primary" loading={rotate.isPending}>
+            {t("settings.rotate")}
+          </Button>
+        </DialogFooter>
+      </form>
     </Dialog>
   );
 }
 
 /**
- * IA e uso: the AI accounts (each one's limits and who used it are in its detail), then Uso only where it has
- * something of its own to show: what bills per use, or Composio's calls.
+ * IA e uso: Contas first (every AI and who uses it), Agentes (each agent's AI), then Consumo (ADR 0296: whether the AI
+ * lasts until it renews, how much was used), with what bills per use and Composio's calls under it where there are any.
  */
-function UsageTabsSection({ person }: { person?: string }) {
+function UsageTabsSection({ person, opens }: { person?: string; opens?: UsageTab }) {
   const { org } = useOrg();
   const usesApi = useWorkspaceUsesApi(org.id);
   const composio = useComposioUsage(org.id);
   const summary = usesApi || (composio.data !== undefined && showsComposioUsage(composio.data));
   return (
-    <UsageTabs
-      {...(person ? { person } : {})}
-      accounts={
-        <>
-          <AiAccountsTab keys={<KeysGroup />} />
-          <WhoPicksSection />
-        </>
-      }
-      {...(summary ? { summary: <UsageSection /> } : {})}
-    />
+    <>
+      <AiAccountsActions />
+      <UsageTabs
+        {...(person ? { person } : {})}
+        {...(opens ? { opens } : {})}
+        accounts={
+          <>
+            <AiAccountsTab keys={<KeyRows />} notes={<KeyNotes />} />
+            <JevSection />
+          </>
+        }
+        {...(summary ? { summary: <UsageSection /> } : {})}
+      />
+    </>
   );
 }
 

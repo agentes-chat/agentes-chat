@@ -1,100 +1,127 @@
-import type { OrgPlanUsage } from "@agenteschat/client";
-import {
-  useAiAccounts,
-  useApi,
-  useComposioUsage,
-  usePlanUsage,
-  useSettings,
-  useUpdateSettings,
-  useUsageReport,
-  useWorkspaceUsesApi,
-} from "@agenteschat/client";
-import { composioUsageText, showsComposioUsage } from "@agenteschat/client/lib/composio";
-import { formatPercent, formatShortDate, formatTokensShort, formatUsd } from "@agenteschat/client/lib/format";
+import type { UsageOverviewPeriod } from "@agenteschat/client";
+import { useApi } from "@agenteschat/client";
 import { can } from "@agenteschat/client/lib/permissions";
-import { groupUsageAccounts } from "@agenteschat/client/lib/plan-usage";
-import { parseAmount } from "@agenteschat/client/lib/text";
-import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { HeaderHeightContext } from "expo-router/react-navigation";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Keyboard, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { LayoutAnimationConfig } from "react-native-reanimated";
+import { Platform, StyleSheet, View } from "react-native";
+import {
+  KeyboardAwareScrollView,
+  type KeyboardAwareScrollViewRef,
+  KeyboardStickyView,
+} from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
-import {
-  Button,
-  fieldText,
-  MEDIA_ROW,
-  MediaRow,
-  RefreshControl,
-  Segmented,
-  SkeletonList,
-  Text,
-  useTheme,
-  useToast,
-} from "@/ui";
+import { Button, type HeaderAction, RefreshControl, Segmented, useTheme } from "@/ui";
 import { DRAG_DISMISS, KeyboardBar, TOOLBAR_HEIGHT } from "@/ui/auth/AuthScaffold";
-import { NavBarScrim, router, useScrolledBar } from "@/ui/navigation";
+import { NavBarScrim, useScrolledBar } from "@/ui/navigation";
 import { usePane } from "@/ui/pane";
-import { AgentFace } from "../shared/Face";
-import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, useErrorToast, usePullRefresh } from "../shared/hooks";
-import { Loaded, PushedHeader } from "../shared/parts";
-import { UsageCard } from "./parts";
+import { SCREEN_X, SPACE } from "@/ui/rhythm";
+import { ToastKeyboardLift } from "@/ui/Toast";
+import { AccountsTab, useAddsAi } from "../ai/AccountsTab";
+import { AgentsAiTab, useAgentPicks } from "../ai/AgentsAiTab";
+import { openConnectAi } from "../ai/NoAiCard";
+import { useAiAccountsOnScreen } from "../island/island";
+import { usePersonalView } from "../settings/hooks";
+import { useColors, useMeId, usePullRefresh } from "../shared/hooks";
+import { BottomBar, PushedHeader } from "../shared/parts";
+import { SheetHostProvider } from "../shared/SheetHost";
+import { type AiUsageTab, restOffset, tabKeys } from "./logic";
 import { MyUsageCard, PeopleList } from "./people";
+import { UsageTab } from "./UsageTab";
 
-/*
- * Uso, as the web's Configurações › IA e uso › Uso (ADR 0063): what bills per use (the API per agent, its spend by
- * kind, the default budget), only once the workspace uses the API (`workspaceUsesApi`), and Composio's calls; then
- * each person's month. Money only where the server sent it. The plan accounts, each with its agents' parts of its
- * windows (`UsageAccountScreen`), are on the AI accounts screen.
+/**
+ * IA e uso, as the web's: the AIs there are (Contas), what each agent thinks with (Agentes), how much was used (Consumo)
+ * and by whom (Pessoas, or one's own month), a tab each, with "Adicionar IA" in the bar over all of them. `opens`: the
+ * tab its address asks for. A key's new value is asked in a sheet of this screen's.
  */
+export function UsageScreen({ opens }: { opens: AiUsageTab }) {
+  return (
+    <SheetHostProvider>
+      <AiAndUsage opens={opens} />
+    </SheetHostProvider>
+  );
+}
 
-export const openAgentUsage = (agentId: string) => router.push(`/agent-usage/${agentId}` as never);
-
-export function UsageScreen({ initialView = "summary" }: { initialView?: "summary" | "people" }) {
-  const { t, i18n } = useTranslation();
+function AiAndUsage({ opens }: { opens: AiUsageTab }) {
+  const { t } = useTranslation();
   const { orgId, org } = useOrg();
+  const { solo } = usePersonalView();
+  const meId = useMeId();
+  const qc = useQueryClient();
   const api = useApi();
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const usage = usePlanUsage(orgId);
-  const allowed = can(org, "view_usage");
-  const usesApi = useWorkspaceUsesApi(orgId);
-  const report = useUsageReport(orgId, allowed && usesApi);
-  // Calls, not money: every member sees them (ADR 0107 §7).
-  const composio = useComposioUsage(orgId);
+  const seesMoney = can(org, "view_usage");
+  useAiAccountsOnScreen();
   // Looking at the plans: their usage is looked up again (it comes back as `machine.updated`).
   useEffect(() => {
     void api.machines.refreshAccountUsage(orgId).catch(() => undefined);
   }, [api, orgId]);
-  // Uso › Pessoas (ADR 0141): each person's month for who sees money, else one's own.
-  const [picked, setView] = useState<"summary" | "people">(initialView);
-  // Each plan account's own use is on its screen (AI accounts): Resumo is only what bills per use and Composio's calls,
-  // so with neither there is no Resumo, only the people.
-  const summary = usesApi || (composio.data !== undefined && showsComposioUsage(composio.data));
-  const view = summary ? picked : "people";
-  // The viewer's own logins of one account are one row, as their plans group them.
-  const mine = useAiAccounts(orgId);
-  // A pull asks the plans for their usage again and reads every card again (the API's report only where it shows).
+  const [tab, setTab] = useState(opens);
+  const adds = useAddsAi();
+  const picks = useAgentPicks();
+  // Consumo opens on every account, this month (ADR 0296), and stays as it was left while another tab shows.
+  const [period, setPeriod] = useState<UsageOverviewPeriod>("month");
+  const [account, setAccount] = useState<string | null>(null);
+  const scroll = useRef<KeyboardAwareScrollViewRef>(null);
+  const pane = usePane() !== null;
+  // Where the page rests at its top: picked from its row down the page, an account's view shows from its start.
+  const rest = restOffset(Platform.OS === "ios", pane, useContext(HeaderHeightContext) ?? 0);
+  const { reducedMotion } = useTheme();
+  const pickAccount = useCallback(
+    (key: string | null, top?: boolean) => {
+      setAccount(key);
+      if (top) scroll.current?.scrollTo({ y: rest, animated: !reducedMotion });
+    },
+    [rest, reducedMotion],
+  );
+  // A pull reads what the tab in view shows.
   const pull = usePullRefresh(() => {
-    void api.machines.refreshAccountUsage(orgId).catch(() => undefined);
-    return Promise.allSettled([
-      usage.refetch(),
-      mine.refetch(),
-      composio.refetch(),
-      ...(allowed && usesApi ? [report.refetch()] : []),
-    ]);
+    if (tab !== "people") void api.machines.refreshAccountUsage(orgId).catch(() => undefined);
+    return Promise.allSettled(
+      tabKeys(tab, orgId, meId ?? "").map((queryKey) => qc.refetchQueries({ queryKey, type: "active" })),
+    );
   });
-  const data = usage.data ? { ...usage.data, accounts: groupUsageAccounts(usage.data.accounts, mine.data) } : undefined;
   // Android's bar takes the bars' tone once the page scrolls under it; in a pane (ADR 0212) the bar is the pane's.
   const onScroll = useScrolledBar(usePane() === null);
+  const actions: HeaderAction[] = [
+    ...(tab === "agents" && picks.free.length > 1
+      ? [
+          {
+            icon: "checkc" as const,
+            sf: "checkmark.circle" as const,
+            label: t("team.list.bulk.select"),
+            onPress: () => picks.set([], true),
+          },
+        ]
+      : []),
+    ...(adds
+      ? [
+          {
+            icon: "plus" as const,
+            sf: "plus" as const,
+            label: t("aiFlow.title"),
+            onPress: () => openConnectAi({ add: "1" }),
+          },
+        ]
+      : []),
+  ];
+  const count = picks.chosen.length;
   return (
     <View style={[styles.screen, { backgroundColor: c.grouped }]}>
-      <PushedHeader title={t("settings.section.usage")} solid={false} grouped />
+      <PushedHeader
+        title={t("settings.section.usage")}
+        {...(picks.picking ? { action: { label: t("common.cancel"), onPress: picks.stop } } : { actions })}
+        solid={false}
+        grouped
+      />
       {/* The default budget's field: Salvar takes the first tap, and the field scrolls clear of the keyboard and its
           bar on both systems (with the keyboard library's provider on, Android no longer resizes the window). */}
       <KeyboardAwareScrollView
+        ref={scroll}
+        style={styles.screen}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         // A drag down the page takes the number pad with it, as every page with a field (as the drag starts on
@@ -104,205 +131,63 @@ export function UsageScreen({ initialView = "summary" }: { initialView?: "summar
         extraKeyboardSpace={TOOLBAR_HEIGHT}
         {...(onScroll ? { onScroll } : {})}
         refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
-        contentContainerStyle={[styles.in, { paddingBottom: insets.bottom + 24 }]}
+        // The docked button holds the home indicator's room itself.
+        contentContainerStyle={[styles.in, { paddingBottom: (picks.picking ? 0 : insets.bottom) + SPACE[6] }]}
       >
-        {summary ? (
-          <Segmented
-            value={view}
-            onChange={(v) => setView(v === "people" ? "people" : "summary")}
-            items={[
-              { key: "summary", label: t("peopleUsage.tabs.summary") },
-              { key: "people", label: allowed ? t("peopleUsage.tabs.people") : t("peopleUsage.tabs.mine") },
-            ]}
-          />
-        ) : null}
-        {/* A view switched to, or numbers that came in, fade in; what is here when the screen opens just shows. */}
-        <LayoutAnimationConfig skipEntering>
-          {view === "people" ? <Loaded>{allowed ? <PeopleList /> : <MyUsageCard />}</Loaded> : null}
-          {view === "people" ? null : usage.isLoading ? <SkeletonList rows={3} /> : null}
-          {view === "people" ? null : !usage.isLoading && !data ? (
-            <LoadFailed onRetry={() => void usage.refetch()} />
-          ) : null}
-          {data && view === "summary" ? (
-            <Loaded>
-              <View style={styles.stack}>{usesApi ? <ApiCard data={data} /> : null}</View>
-            </Loaded>
-          ) : null}
-          {view === "summary" && composio.data && showsComposioUsage(composio.data) ? (
-            <UsageCard icon="chart" title={composioUsageText(t, i18n.language, composio.data)}>
-              {null}
-            </UsageCard>
-          ) : null}
-          {view === "summary" && allowed && usesApi && report.data ? (
-            <UsageCard icon="chart" title={t("settings.usageTitle")}>
-              <Text variant="small" tone="muted">
-                {t("settings.usageTotal", {
-                  amount: formatUsd(i18n.language, report.data.totalUsd),
-                  since: formatShortDate(i18n.language, report.data.since),
-                })}
-              </Text>
-              <View>
-                {report.data.byKind.map((k, i) => (
-                  <View
-                    key={k.kind}
-                    style={[styles.kind, i > 0 && { borderTopColor: c.line, borderTopWidth: StyleSheet.hairlineWidth }]}
-                  >
-                    <Text variant="subhead" tone="ink" numberOfLines={1} style={styles.grow}>
-                      {t(`settings.kinds.${k.kind}`)}
-                    </Text>
-                    <Text variant="small" tone="muted" style={styles.tabular}>
-                      {t("settings.usageCalls", { count: k.calls })}
-                    </Text>
-                    <Text variant="subhead" tone="ink2" style={[styles.tabular, styles.amount]}>
-                      {formatUsd(i18n.language, k.costUsd)}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            </UsageCard>
-          ) : null}
-          {view === "summary" && allowed && usesApi ? <DefaultBudgetCard /> : null}
-        </LayoutAnimationConfig>
+        <Segmented
+          wide="fit"
+          size="page"
+          value={tab}
+          onChange={(key) => {
+            setTab(key as AiUsageTab);
+            picks.stop();
+          }}
+          items={[
+            { key: "accounts", label: t("aiFlow.tabs.accounts") },
+            { key: "agents", label: t("aiFlow.tabs.agents") },
+            { key: "usage", label: t("aiFlow.tabs.usage") },
+            // Alone in a personal workspace there are no people to tell apart.
+            ...(!solo || opens === "people"
+              ? [{ key: "people", label: t(seesMoney ? "peopleUsage.tabs.people" : "peopleUsage.tabs.mine") }]
+              : []),
+          ]}
+        />
+        {tab === "accounts" ? (
+          <AccountsTab />
+        ) : tab === "agents" ? (
+          <AgentsAiTab picks={picks} />
+        ) : tab === "usage" ? (
+          <UsageTab period={period} onPeriod={setPeriod} account={account} onAccount={pickAccount} />
+        ) : seesMoney ? (
+          <PeopleList />
+        ) : (
+          <MyUsageCard />
+        )}
       </KeyboardAwareScrollView>
-      <NavBarScrim color={c.grouped} />
+      {picks.picking ? (
+        <KeyboardStickyView offset={{ opened: insets.bottom }}>
+          <ToastKeyboardLift lift={insets.bottom}>
+            <BottomBar bottom={insets.bottom} ridesKeyboard>
+              <Button
+                variant="primary"
+                wide
+                label={count > 0 ? t("agentsBulk.aiFor", { count }) : t("team.list.bulk.ai")}
+                disabled={count === 0}
+                onPress={picks.change}
+              />
+            </BottomBar>
+          </ToastKeyboardLift>
+        </KeyboardStickyView>
+      ) : (
+        <NavBarScrim color={c.grouped} />
+      )}
       {/* iOS's number pad has no return key: Done over it closes it. Android's has its own done key. */}
-      <KeyboardBar arrows={false} />
+      {tab === "usage" ? <KeyboardBar arrows={false} /> : null}
     </View>
   );
 }
 
-/** The API per agent: its tokens, its share of its budget and (with money) what it spent of it. */
-function ApiCard({ data }: { data: OrgPlanUsage }) {
-  const { t, i18n } = useTranslation();
-  const dir = useDirectory();
-  const c = useColors();
-  if (data.api.length === 0) return null;
-  return (
-    <UsageCard icon="lock" title={t("usageViews.api.title")}>
-      <View>
-        {data.api.map((a, i) => {
-          const name = dir.agentById.get(a.agentId)?.name ?? a.name;
-          return (
-            <Pressable
-              key={a.agentId}
-              onPress={() => openAgentUsage(a.agentId)}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.api,
-                i > 0 && { borderTopColor: c.line, borderTopWidth: StyleSheet.hairlineWidth },
-                pressed && styles.pressed,
-              ]}
-            >
-              {/* The face on the name's line, the numbers under them at the row's width: never a column beside them. */}
-              <MediaRow
-                size="row"
-                face={<AgentFace agentId={a.agentId} size={MEDIA_ROW.row.face} live={false} />}
-                name={name}
-              >
-                <View>
-                  <Text variant="small" tone="muted" style={styles.tabular}>
-                    {`${t("usageViews.tokens", { tokens: formatTokensShort(t, i18n.language, a.tokens) })} · ${t("usageViews.budgetShare", { percent: formatPercent(i18n.language, a.budgetPercent) })}`}
-                  </Text>
-                  {a.costUsd !== undefined && a.budgetUsd !== undefined ? (
-                    <Text variant="small" tone="muted" style={styles.tabular}>
-                      {t(a.budgetIsDefault ? "settings.usageAgentLineDefault" : "settings.usageAgentLine", {
-                        spent: formatUsd(i18n.language, a.costUsd),
-                        budget: formatUsd(i18n.language, a.budgetUsd),
-                      })}
-                    </Text>
-                  ) : null}
-                </View>
-              </MediaRow>
-            </Pressable>
-          );
-        })}
-      </View>
-    </UsageCard>
-  );
-}
-
-/** The budget of every agent without its own (the web's card); members only ever see percentages of it. */
-function DefaultBudgetCard() {
-  const { t, i18n } = useTranslation();
-  const { orgId, org } = useOrg();
-  const settings = useSettings(orgId);
-  const update = useUpdateSettings(orgId);
-  const toast = useToast();
-  const failed = useErrorToast();
-  const { colors: c, shadows } = useTheme();
-  const editable = can(org, "configure");
-  const saved = settings.data?.defaultAgentBudgetUsd;
-  const number = useMemo(() => new Intl.NumberFormat(i18n.language), [i18n.language]);
-  // What the person typed, until it saves; the saved amount otherwise. A refusal keeps what they typed.
-  const [typed, setTyped] = useState<string | null>(null);
-  const value = typed ?? (saved === undefined ? "" : number.format(saved));
-  const amount = parseAmount(value);
-  const invalid = value.trim() !== "" && !(amount > 0);
-  const dirty = saved !== undefined && amount > 0 && amount !== saved;
-  const save = () => {
-    if (!dirty || update.isPending) return;
-    // The number pad has no return key of its own: saving puts it away.
-    Keyboard.dismiss();
-    update.mutate(
-      { defaultAgentBudgetUsd: amount },
-      {
-        onSuccess: () => {
-          setTyped(null);
-          toast({ title: t("settings.defaultBudgetSaved"), icon: "check" });
-        },
-        onError: failed,
-      },
-    );
-  };
-  return (
-    <UsageCard icon="lock" title={t("settings.defaultBudgetTitle")}>
-      <View style={styles.budget}>
-        <Text variant="small" tone="ink2" style={styles.bold}>
-          {t("settings.defaultBudget")}
-        </Text>
-        <TextInput
-          value={value}
-          onChangeText={setTyped}
-          keyboardType="decimal-pad"
-          returnKeyType="done"
-          editable={editable && saved !== undefined}
-          accessibilityLabel={t("settings.defaultBudget")}
-          style={[styles.input, { color: c.ink, backgroundColor: c.bg, boxShadow: `${shadows.e1}, ${shadows.top}` }]}
-        />
-        <Text variant="small" tone={invalid ? "danger" : "muted"}>
-          {invalid ? t("agent.budgetInvalid") : t("settings.defaultBudgetHelp")}
-        </Text>
-        {editable ? (
-          <View style={styles.start}>
-            <Button
-              size="sm"
-              variant="primary"
-              label={t("common.save")}
-              disabled={!dirty}
-              loading={update.isPending}
-              onPress={save}
-            />
-          </View>
-        ) : null}
-      </View>
-    </UsageCard>
-  );
-}
-
 const styles = StyleSheet.create({
-  pressed: { opacity: 0.6 },
   screen: { flex: 1 },
-  in: { paddingHorizontal: 16, paddingTop: 8, gap: 14 },
-  // The page's own gap, for the cards that fade in together.
-  stack: { gap: 14 },
-  grow: { flex: 1, minWidth: 0 },
-  bold: { fontWeight: "600" },
-  tabular: { fontVariant: ["tabular-nums"] },
-  // Narrower than the web's row: the tokens and the budget's share on one line under the name, the spend under it.
-  api: { paddingVertical: 10 },
-  kind: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10 },
-  amount: { minWidth: 64, textAlign: "right" },
-  budget: { gap: 6 },
-  input: { minHeight: 46, borderRadius: 13, paddingHorizontal: 14, paddingVertical: 10, ...fieldText("body") },
-  start: { alignSelf: "flex-start", marginTop: 4 },
+  in: { paddingHorizontal: SCREEN_X, paddingTop: SPACE[2], gap: SPACE[4] },
 });

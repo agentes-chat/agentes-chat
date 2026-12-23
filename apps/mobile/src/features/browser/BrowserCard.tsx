@@ -4,6 +4,9 @@ import {
   type BrowserHandoff,
   browserSiteUrl,
   browserSteps,
+  captchaEndUnheard,
+  captchaPhaseKey,
+  captchaSolvingSince,
   type DesktopViewState,
   isOpenHandoff,
   keyEvents,
@@ -16,11 +19,13 @@ import {
   useBrowserProfileMutations,
   useBrowserScreen,
   useBrowserStuck,
+  useCancelCaptcha,
+  useCaptchaFor,
   useMachines,
 } from "@agenteschat/client";
 import { browserCardLine, hostAndPath, titleKind } from "@agenteschat/client/lib/browser-card";
 import { computerName } from "@agenteschat/client/lib/computer";
-import { LEGACY_MOVE, maintenanceNamed, maintenanceOf } from "@agenteschat/client/lib/computer-maintenance";
+import { maintenanceNamed } from "@agenteschat/client/lib/computer-maintenance";
 import { lowerFirst } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { browserNoAnswerMessage, browserOffMessage, profileRefusalLine } from "@agenteschat/client/lib/machines";
@@ -109,6 +114,7 @@ const HIST_OUT = FadeOut.duration(120);
 export const BrowserCard = memo(function BrowserCard({
   agentId,
   run,
+  runId,
   handoff: given = null,
   claim = false,
   surface = false,
@@ -124,6 +130,8 @@ export const BrowserCard = memo(function BrowserCard({
   profile?: { id: string; name: string; machineId?: string };
   /** The agent's run in its browser (what it does now, its steps). */
   run?: LiveRun | null;
+  /** A run with no live row here whose automatic verification holds its card (`run` says it when it has one). */
+  runId?: string;
   /** A request for help this card answers (the request's own message). */
   handoff?: BrowserHandoff | null;
   /** Opened from a push or the inbox: take the control once. */
@@ -149,10 +157,12 @@ export const BrowserCard = memo(function BrowserCard({
   const meId = useRowMeId();
   const dir = useRowDirectory();
   const c = useColors();
-  const { shadows } = useTheme();
+  const { shadows, scheme } = useTheme();
   const reduced = useReducedMotion();
   const toast = useToast();
   const raised = useSurface("e2");
+  // A note over the card's own sky: in dark a shadow doesn't show, so it stands out by the lighter raised fill.
+  const lifted = scheme === "dark" ? { ...raised, backgroundColor: c.raised2 } : raised;
   const when = useWhen();
   const seat = useSeat(agentId);
   // The Cloud's computer is always on: when it doesn't answer, it says so.
@@ -241,6 +251,11 @@ export const BrowserCard = memo(function BrowserCard({
   const waiting = handoff?.status === "pending";
   const steps = browserSteps(run?.work);
   const lastStep = steps.at(-1);
+  // The run waits while its verification runs: the server's events say where it stands. No run: the agent's latest.
+  const heard = useCaptchaFor({ runId: run?.runId ?? runId, agentId });
+  // A run back at browser work is past its attempt (it resumes only once the attempt ended): an end gone unheard.
+  const captcha = run && captchaEndUnheard(run.work, heard) ? null : heard;
+  const cancelCaptcha = useCancelCaptcha(orgId);
   const helper = other && controller ? dir.nameOf({ type: "person", id: controller }) : "";
   // Take control needs a live page to drive; full screen, it also opens a browser that is stopped or won't come.
   const ready = onScreen ? pageState === "live" : watching && Boolean(page) && !missing;
@@ -281,6 +296,66 @@ export const BrowserCard = memo(function BrowserCard({
   }, [claim, handoff, actions]);
 
   const failedToast = () => toast({ title: t("mobile.app.failed"), icon: "x" });
+  const cancelAttempt = async () => {
+    if (!captcha) return;
+    try {
+      const result = await cancelCaptcha.mutateAsync(captcha.attemptId);
+      if (!result.cancellationRequested) toast({ title: t("browser.watch.captchaCancelRefused"), icon: "x" });
+    } catch {
+      toast({ title: t("browser.watch.captchaCancelFailed"), icon: "x" });
+    }
+  };
+  const solving = captcha?.phase === "solving";
+  const captchaStatus = captcha ? (
+    <View style={styles.captcha}>
+      <View style={styles.captchaLine} accessibilityRole="text" accessibilityLiveRegion="polite">
+        <View style={styles.histMark}>
+          {solving ? (
+            <PixelOrbit color={color} size={12} />
+          ) : (
+            <Icon
+              name={
+                captcha.phase === "passed"
+                  ? "check"
+                  : captcha.phase === "needs_person"
+                    ? "person"
+                    : captcha.phase === "cancelled"
+                      ? "x"
+                      : "info"
+              }
+              size={14}
+              color={captcha.phase === "passed" ? c.ok : captcha.phase === "failed" ? c.warn : c.muted}
+            />
+          )}
+        </View>
+        <Text variant="footnote" tone={solving ? "ink" : "ink2"} style={[styles.grow, solving && styles.medium]}>
+          {t(captchaPhaseKey(captcha))}
+        </Text>
+      </View>
+      {/* Once its form went there is nothing left to cancel or take: the site's answer comes by itself. */}
+      {solving && !captcha.sent && !mine && !other ? (
+        <View style={styles.captchaActs}>
+          <Button
+            variant="text"
+            size="sm"
+            label={t("common.cancel")}
+            loading={cancelCaptcha.isPending}
+            disabled={cancelCaptcha.isPending || taking}
+            onPress={() => void cancelAttempt()}
+          />
+          {mayDrive ? (
+            <Button
+              variant="text"
+              size="sm"
+              label={t("browser.inCard.takeover")}
+              disabled={taking || cancelCaptcha.isPending}
+              onPress={() => void manualTakeover()}
+            />
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  ) : null;
   // Its buttons give the press's own haptic (`Button`, `IconButton`): none more here, or a press taps twice.
   const answer = async () => {
     if (handoff?.status !== "pending") return;
@@ -290,7 +365,7 @@ export const BrowserCard = memo(function BrowserCard({
       failedToast();
     }
   };
-  const takeover = async () => {
+  const manualTakeover = async () => {
     setTaking(true);
     try {
       if (profile) {
@@ -370,8 +445,8 @@ export const BrowserCard = memo(function BrowserCard({
       : note.say === "hidden"
         ? // The card's top (or the full view's head) says who is in control; the page only why it hides.
           t("browser.inCard.hiddenHelp", grammar)
-        : note.say === "offline" && moving?.moving
-          ? maintenanceNamed(t, maintenanceOf(moving) ?? LEGACY_MOVE, moving.name)
+        : note.say === "offline" && moving?.maintenance
+          ? maintenanceNamed(t, moving.maintenance, moving.name)
           : note.say === "closed" || note.say === "ended"
             ? ""
             : t(pageGapKey(note.say, g, cloud), { name });
@@ -383,7 +458,7 @@ export const BrowserCard = memo(function BrowserCard({
         : null;
   const cover = (over: boolean, onSky: boolean) => (
     <View style={[styles.center, over ? styles.overlay : null]}>
-      <View style={onSky ? [styles.onSky, raised] : styles.lines}>
+      <View style={onSky ? [styles.onSky, lifted] : styles.lines}>
         {note.spin ? (
           <PixelOrbit color={color} size={16} />
         ) : note.say === "hidden" ? (
@@ -418,7 +493,7 @@ export const BrowserCard = memo(function BrowserCard({
   // A page the agent shows at a phone's (or another) size says so, and the person in control can end it.
   const emulated = (frame: BrowserFrame | null) =>
     frame?.metadata.emulated ? (
-      <View style={[styles.emu, raised]}>
+      <View style={[styles.emu, lifted]}>
         <Text variant="caption" tone="ink" style={styles.semibold}>
           {t(`browser.live.emulated.${frame.metadata.emulated}`, {
             size: `${frame.metadata.deviceWidth}×${frame.metadata.deviceHeight}`,
@@ -548,11 +623,18 @@ export const BrowserCard = memo(function BrowserCard({
       closed: shut,
       stuck,
       reconnecting,
-      starting: starting || (!lastStep && !pic && !onScreen),
+      // Solving runs on a page the agent has open, even before its frame shows here.
+      starting: captcha?.phase !== "solving" && (starting || (!lastStep && !pic && !onScreen)),
       ask,
       host,
       profile: profile ? { machineName: null } : null,
-      now: lastStep ? lowerFirst(stepText(t, lastStep), i18n.language) : null,
+      // While its verification runs the run makes no steps: the card's line says it is solving.
+      now:
+        captcha?.phase === "solving"
+          ? t(captchaPhaseKey(captcha))
+          : lastStep
+            ? lowerFirst(stepText(t, lastStep), i18n.language)
+            : null,
     });
     const history = !mine && steps.length > 0;
     const full = (plate: boolean) => (
@@ -655,7 +737,13 @@ export const BrowserCard = memo(function BrowserCard({
                     frame={pic}
                     enabled={mine}
                     onInput={live.sendInput}
-                    cursor={{ agentId, name, color, pointer: controller ? null : live.pointer }}
+                    cursor={{
+                      agentId,
+                      name,
+                      color,
+                      pointer: controller ? null : live.pointer,
+                      solving: captchaSolvingSince(captcha),
+                    }}
                   />
                 ) : null}
                 {emulated(pic)}
@@ -671,7 +759,7 @@ export const BrowserCard = memo(function BrowserCard({
                       size="sm"
                       label={shut ? t("browser.inCard.openBrowser") : t("browser.inCard.takeover")}
                       loading={taking}
-                      onPress={takeover}
+                      onPress={() => void manualTakeover()}
                     />
                   ) : null}
                   {stopShown ? (
@@ -727,6 +815,7 @@ export const BrowserCard = memo(function BrowserCard({
               </>
             ) : null}
           </View>
+          {captchaStatus}
           {mine ? (
             <View style={styles.control}>
               {typing}
@@ -806,7 +895,13 @@ export const BrowserCard = memo(function BrowserCard({
           ) : waiting ? (
             <Button variant="primary" size="sm" label={t("mobile.browser.card.open")} onPress={answer} />
           ) : takes && !onPicture ? (
-            <Button variant="secondary" size="sm" label={t("desktop.takeover")} loading={taking} onPress={takeover} />
+            <Button
+              variant="secondary"
+              size="sm"
+              label={t("desktop.takeover")}
+              loading={taking}
+              onPress={() => void manualTakeover()}
+            />
           ) : null}
         </View>
       )}
@@ -814,7 +909,7 @@ export const BrowserCard = memo(function BrowserCard({
         style={[
           styles.page,
           // Nothing under the page (no controls, note or steps): it keeps the card's margin at the bottom too.
-          !mine && !(helper && !live.hidden) && steps.length === 0 && styles.pageLast,
+          !mine && !(helper && !live.hidden) && steps.length === 0 && !captcha && styles.pageLast,
           behind ? null : { backgroundColor: c.sunken },
         ]}
       >
@@ -828,18 +923,31 @@ export const BrowserCard = memo(function BrowserCard({
             frame={page}
             enabled={mine}
             onInput={live.sendInput}
-            cursor={{ agentId, name, color, pointer: controller ? null : live.pointer }}
+            cursor={{
+              agentId,
+              name,
+              color,
+              pointer: controller ? null : live.pointer,
+              solving: captchaSolvingSince(captcha),
+            }}
             edge={styles.page.borderRadius}
           />
         ) : null}
         {emulated(page)}
         {(!page || missing) && !shut ? cover(Boolean(page), behind) : null}
         {onPicture ? (
-          <Pressable accessible={false} style={styles.take} onPress={takeover} disabled={taking}>
-            <Button variant="primary" icon="person" label={t("desktop.takeover")} loading={taking} onPress={takeover} />
+          <Pressable accessible={false} style={styles.take} onPress={() => void manualTakeover()} disabled={taking}>
+            <Button
+              variant="primary"
+              icon="person"
+              label={t("desktop.takeover")}
+              loading={taking}
+              onPress={() => void manualTakeover()}
+            />
           </Pressable>
         ) : null}
       </View>
+      {captchaStatus}
       {mine ? (
         <View style={styles.control}>
           {goShown ? address : null}
@@ -1005,5 +1113,9 @@ const styles = StyleSheet.create({
   },
   control: { padding: 10, gap: 8 },
   note: { paddingHorizontal: 12, paddingVertical: 10 },
+  // Under the page: the verification's line, and while it solves Cancel and Take over on a row of their own.
+  captcha: { paddingHorizontal: 12, paddingVertical: 8, gap: 4 },
+  captchaLine: { flexDirection: "row", alignItems: "center", gap: 8 },
+  captchaActs: { flexDirection: "row", justifyContent: "flex-end", gap: 8 },
   flip: { transform: [{ rotate: "180deg" }] },
 });

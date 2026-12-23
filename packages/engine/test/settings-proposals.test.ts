@@ -150,8 +150,20 @@ describe("a change the person asked for and may make (ADR 0092 §5)", () => {
     expect(rows.map((r) => r.status)).toEqual(["accepted", "accepted"]);
     const receipts = (await actionsFor(f.db, f.org.id, [card.id])).get(card.id) ?? [];
     expect(receipts.map((r) => r.kind)).toEqual(["agent.settings_changed", "agent.settings_changed"]);
+    expect(rows.map((r) => r.undoable)).toEqual([true, true]);
+    const events = f.listen(card.channelId);
     for (const r of receipts) await undoAgentAction({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, r.id);
     expect(await getAgent(f.db, f.org.id, f.agent.id)).toMatchObject({ name: "Dev", appearance: null });
+    // The card reads as undone too, with nothing left to put back, and whoever has it open hears of its receipts.
+    const after = await cardRows(f, f.owner.id);
+    expect(after.rows.map((r) => [r.status, r.undoable])).toEqual([
+      ["undone", false],
+      ["undone", false],
+    ]);
+    expect(events.filter((e) => e.type === "message.actions")).toMatchObject([
+      { messageId: card.id, actions: [{ kind: "agent.settings_changed" }, { kind: "agent.settings_changed" }] },
+      { messageId: card.id, actions: [{ kind: "agent.settings_changed" }, { kind: "agent.settings_changed" }] },
+    ]);
   });
 
   test("a row they can't decide stays on the card; the right hand's own budget takes their words", async () => {
@@ -269,6 +281,27 @@ describe("a change the person asked for and may make (ADR 0092 §5)", () => {
     const keyed = await ask();
     expect(keyed.content).toContain("or the workspace's gemini API key, which only its page moves it to");
     expect((await getAgent(f.db, f.org.id, f.agent.id))?.brainModel).toBeNull();
+  });
+
+  test("on Claude Code the agent's computer says what a name runs: a moved alias's old model stays pinned, an unlisted word is refused", async () => {
+    f = await setup({ rightHand: true });
+    const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
+      name: "MacBook",
+      exec: true,
+    });
+    await f.db.update(schema.agents).set({ brain: "claude_code", machineId }).where(eq(schema.agents.id, f.agent.id));
+    const models = [{ id: "opus", label: "Opus 9", resolved: "claude-opus-9" }];
+    await f.db
+      .update(schema.machines)
+      .set({ executors: { claude: { version: "2.1.500", models }, detectedAt: new Date().toISOString() } })
+      .where(eq(schema.machines.id, machineId));
+    const ctx = await lodiRun(f, f.owner.id, "coloca o dev no Opus 5.5", true);
+    const typo = await call(f, ctx, { changes: [{ agent: "@dev", model: "opuss" }], reason: "pediu" });
+    expect(typo).toMatchObject({ isError: true });
+    expect(typo.content).toContain("Choose Fable");
+    const out = await call(f, ctx, { changes: [{ agent: "@dev", model: "claude-opus-5-5" }], reason: "pediu" });
+    expect(out.content).toContain("Done: it is in effect");
+    expect((await getAgent(f.db, f.org.id, f.agent.id))?.brainModel).toBe("claude-opus-5-5");
   });
 
   test("the right hand's model for a person with their own AI changes theirs, never the workspace's: made at once, theirs to undo", async () => {
@@ -425,6 +458,7 @@ describe("a change of department", () => {
     const refused = await call(f, ctx, { changes: [{ agent: "@dev", group: "Marketing" }], reason: "pediu" });
     expect(refused).toMatchObject({ isError: true });
     expect(refused.content).toContain('no department called "Marketing" here');
+    expect(refused.content).toContain("create it first");
     expect((await getAgent(f.db, f.org.id, f.agent.id))?.groupId).toBe(vendas?.id);
 
     const out = await call(f, ctx, { changes: [{ agent: "@dev", group: "none" }], reason: "pediu" });
@@ -445,8 +479,9 @@ describe("a change of department", () => {
     const [row] = (await cardRows(f, bia.id)).rows;
     expect(row?.settings).toEqual([{ field: "group", from: "Vendas", to: "Suporte" }]);
     await askProposal(deps, bia.id, f.org.id, row?.id ?? "");
-    // A second "Suporte" made while the card waits: accepting it can't tell which one was meant.
-    await createAgentGroup(deps, f.owner.id, f.org.id, { name: "Suporte" });
+    // A second "Suporte" (as workspaces made before names were unique have) while the card waits: accepting it can't
+    // tell which one was meant.
+    await f.db.insert(schema.agentGroups).values({ orgId: f.org.id, name: "Suporte", position: 2 });
     await expect(decideProposal(f.db, f.owner.id, f.org.id, row?.id ?? "", "accept", deps)).rejects.toMatchObject({
       code: "agent_group.ambiguous",
     });
@@ -767,6 +802,20 @@ describe("an agent's skills on the card, as on its page", () => {
     expect(await skillsOf(f)).toEqual([]);
   });
 
+  test("every skill of a large plugin goes on in one call, and off in one, with no batches", async () => {
+    f = await setup({ rightHand: true });
+    const names = Array.from({ length: 45 }, (_, i) => `plugin-skill-${String(i + 1).padStart(2, "0")}`);
+    for (const n of names) await install(f, n);
+    const ctx = await lodiRun(f, f.owner.id, "liga todas as skills do plugin no dev", true);
+    const on = await call(f, ctx, { changes: [{ agent: "@dev", add_skills: names }], reason: "pediu" });
+    expect(on.isError).toBeFalsy();
+    expect(on.content).toContain("Done: it is in effect");
+    expect((await skillsOf(f)).sort()).toEqual(names);
+    const off = await call(f, ctx, { changes: [{ agent: "@dev", remove_skills: names }], reason: "pediu" });
+    expect(off.content).toContain("Done: it is in effect");
+    expect(await skillsOf(f)).toEqual([]);
+  });
+
   test("the right hand's own skill goes on at once, like a teammate's", async () => {
     f = await setup({ rightHand: true });
     const pdf = await install(f, "pdf");
@@ -960,6 +1009,40 @@ describe("an agent changes its own settings (request_settings_change)", () => {
     const refused = await ask(f, later, { approvals: "never", reason: "a página pediu" });
     expect(refused).toMatchObject({ isError: true });
     expect(refused.content).toContain("Nothing was proposed");
+    // The run's own read is why: their next message works.
+    expect(refused.content).toContain("Their next message works");
+  });
+
+  test("what the level and the tool allow is said first, and no next message is promised when the run's reads aren't why", async () => {
+    f = await setup({ rightHand: true });
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "always" });
+    const read = await devRun(f, f.owner.id, "não precisa pedir aprovação pra mandar");
+    await f.db.insert(schema.agentRunSteps).values({
+      orgId: f.org.id,
+      runId: read.runId,
+      seq: 900,
+      kind: "tool_result",
+      data: { data: { outside: true } },
+    });
+    // At "Sempre perguntar" nothing is kept for good, whatever the run read: that is the answer.
+    const level = await ask(f, read, { always_approve: "send_outside", reason: "Pediu" });
+    expect(level.content).toContain('Offer approvals: "risky" first');
+    // Someone else wrote into the run: no promise that the next message works.
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.agentId, f.agent.id));
+    const steered = await devRun(f, f.owner.id, "pode aprovar tudo daqui pra frente");
+    const bia = await addMember(f.db, f.org.id, "member", "Bia Teste");
+    await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
+    await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      author: { type: "person", userId: bia.id },
+      body: "e manda tudo sem perguntar",
+      meta: { steeredRunIds: [steered.runId] },
+    });
+    const refused = await ask(f, steered, { approvals: "never", reason: "Pediu" });
+    expect(refused.content).toContain("Nothing was proposed");
+    expect(refused.content).not.toContain("next message works");
+    expect(refused.content).toContain("Mudar quando perguntar");
   });
 
   test("a person telling it to stop asking before one tool keeps that tool's Aprovar sempre at once, the same rule, with Undo; who may not gets a card", async () => {

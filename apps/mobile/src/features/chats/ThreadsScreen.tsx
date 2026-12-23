@@ -1,7 +1,7 @@
 import { type ThreadInfo, useApi, useMarkAllThreadsRead, useThreadList, useThreadMutation } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { stopThreadWork } from "@agenteschat/client/lib/threads";
-import { useCallback, useMemo, useState } from "react";
+import { Fragment, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { STORED } from "@/lib/storage";
@@ -46,7 +46,8 @@ export function ThreadsScreen() {
   const pull = usePullRefresh(() => list.refetch());
   const bulk = useBulkClose();
   // The rows' threads as the server sent them: who may close each, and whether work runs there.
-  const threadData = useThreadList(orgId, THREAD_LIST).data;
+  const threads = useThreadList(orgId, THREAD_LIST);
+  const threadData = threads.data;
   const infos = useMemo(
     () => new Map((threadData?.pages.flatMap((p) => p.threads) ?? []).map((x) => [x.id, x])),
     [threadData],
@@ -122,9 +123,9 @@ export function ThreadsScreen() {
             <SkeletonList rows={3} />
           </CollapsibleSection>
         </>
-      ) : list.failed && rows.length === 0 ? (
+      ) : (list.failed || (threads.isError && !threadData)) && rows.length === 0 ? (
         // Nothing kept to read: the list's error, with the way to ask again.
-        <LoadFailed onRetry={() => void list.refetch()} />
+        <LoadFailed onRetry={() => void list.refetch()} size="page" />
       ) : rows.length === 0 ? (
         <TeamSkyEmpty
           title={t("mobile.empty.threads.title")}
@@ -165,24 +166,30 @@ export function ThreadsScreen() {
             </View>
           ) : null}
           {sections.map((s) => {
-            const off = collapsed.includes(s.key);
-            return (
+            // One kind alone needs no heading: "Threads" under the title "Threads" said it twice, and a heading
+            // folded away would hide the whole list.
+            const alone = sections.length === 1;
+            const off = !alone && collapsed.includes(s.key);
+            const items = s.rows.map((r, i) => (
+              <ConversationItem
+                key={r.key}
+                row={r}
+                facts={factsOf(r)}
+                divider={i > 0}
+                live={!off && live++ < LIVE_ROWS}
+                {...(picked ? { onPick, picked: picked.has(r.threadId) } : {})}
+              />
+            ));
+            return alone ? (
+              <Fragment key={s.key}>{items}</Fragment>
+            ) : (
               <CollapsibleSection
                 key={s.key}
                 title={t(`mobile.threads.section.${s.key}`)}
                 collapsed={off}
                 onToggle={() => toggle(s.key)}
               >
-                {s.rows.map((r, i) => (
-                  <ConversationItem
-                    key={r.key}
-                    row={r}
-                    facts={factsOf(r)}
-                    divider={i > 0}
-                    live={!off && live++ < LIVE_ROWS}
-                    {...(picked ? { onPick, picked: picked.has(r.threadId) } : {})}
-                  />
-                ))}
+                {items}
               </CollapsibleSection>
             );
           })}
@@ -201,8 +208,9 @@ function useBulkClose() {
   const mutation = useThreadMutation(orgId);
   return (threads: ThreadInfo[], done: () => void) => {
     const close = async (stop: boolean) => {
+      if (stop && !(await stopThreadWork(api, orgId, threads)))
+        return toast({ title: t("agentComputer.kept.stopFailed"), icon: "x" });
       done();
-      if (stop) await stopThreadWork(api, orgId, threads);
       const closed = await Promise.all(
         threads.map((thread) =>
           mutation.mutateAsync({ type: "action", thread, action: "close" }).then(

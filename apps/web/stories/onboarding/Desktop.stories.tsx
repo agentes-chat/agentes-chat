@@ -44,16 +44,34 @@ export const SignedIn: StoryObj = screen(`/desktop/sign-in?provider=github&reque
   },
 });
 
+/** Cancelled at the provider: the cancel is the title, and the way back to the app under it. */
 export const RefusedByProvider: StoryObj = screen(
   `/desktop/sign-in?provider=github&request=${REQUEST}&error=access_denied`,
   { state: signedOut },
 );
 
+/** Refused for a reason of the provider's: why, and the way back to the app. */
+export const RefusedNoEmail: StoryObj = screen(
+  `/desktop/sign-in?provider=github&request=${REQUEST}&error=email_not_found`,
+  { state: signedOut },
+);
+
 export const RequestExpired: StoryObj = screen("/desktop/sign-in", { state: signedOut });
 
-/** After a connector's round trip with no app link in the address (a link would open the app itself). */
+/** After a connector's round trip with no app link in the address: the request is gone, the app brought forward. */
 export const BackLinkMissing: StoryObj = {
   ...screen("/desktop/back", { state: signedOut }),
+  parameters: { covers: { route: "/desktop/back" } },
+};
+
+/** The browser extension opens a conversation in the app: the way there by hand, and the same page in this browser. */
+export const BackFromExtension: StoryObj = {
+  ...screen(
+    `/desktop/back#${encodeURIComponent(
+      `agenteschat://desktop/signed-in?${new URLSearchParams({ server: window.location.origin, org: "0197f0a2-5b1c-7c3e-9a10-2f4b6c8d0e12" })}`,
+    )}`,
+    { state: signedOut },
+  ),
   parameters: { covers: { route: "/desktop/back" } },
 };
 
@@ -63,7 +81,7 @@ export const HandoverNoToken: StoryObj = {
   parameters: { covers: { route: "/desktop/handover" } },
 };
 
-/** Back in the workspace's connectors, with the refusal said in a toast. */
+/** Back in the workspace's connectors after a cancel at the provider, said as news in a toast. */
 export const ConnectorRefused: StoryObj = {
   ...screen(`/desktop/connector?org=${ORG_ID}&error=access_denied`, {
     play: async () => {

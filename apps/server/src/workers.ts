@@ -3,6 +3,9 @@ import { type Database, ensureMessagePartitions } from "@agenteschat/db";
 import {
   type ArtifactDeps,
   type BrowserLive,
+  CALL_SWEEP_JOB,
+  type CallsEngine,
+  CLI_RELEASES_JOB,
   type ConnectorDeps,
   type ContextDeps,
   claimStuckPhoneSetups,
@@ -10,6 +13,8 @@ import {
   clearOldOutboxPayloads,
   createOutboxPump,
   type DesktopControl,
+  dropMissingAccounts,
+  enqueue,
   enqueueAccountContacts,
   enqueueAutonomyReport,
   enqueueConsolidations,
@@ -42,6 +47,7 @@ import {
   listenForRunCancels,
   type MachineCaller,
   type MailDeps,
+  MEETING_INVITES_JOB,
   type OutboxJob,
   onceOnDatabase,
   type PluginDeps,
@@ -71,18 +77,24 @@ import {
   reconcileComposioConnectors,
   reconcileWorks,
   recoverStaleRuns,
+  refreshLearnedModels,
   refreshNativeTokens,
   refreshPlanModels,
   releaseJobs,
+  runDueWikiGitSyncs,
   type SiteIcons,
+  sweepBrowserDevices,
   sweepEndedInboxes,
   sweepExpiredVoice,
   sweepFeedbackFiles,
+  sweepFileUploads,
   sweepLiveActivityChannels,
   sweepPlugins,
   sweepSupportRequests,
   sweepWidgetDrafts,
   type VoiceDeps,
+  type WikiGitSyncDeps,
+  wakeParkedWithRoom,
   wakeSnoozedNotifications,
   workerLive,
 } from "@agenteschat/engine";
@@ -119,7 +131,9 @@ const idOf = (value: unknown) => (typeof value === "string" ? value : undefined)
  */
 export function logJobFailure(log: Logger, job: OutboxJob, error: unknown, outcome: "retry" | "failed") {
   const transient = (error as { retryable?: unknown } | null)?.retryable === true && outcome === "retry";
-  const quiet = isHandback(error) || isExpectedError(error) || transient;
+  // `reported`: its handler already sent it to the error reports, grouped by what failed (`runCaptchaJobOrGiveUp`).
+  const reported = (error as { reported?: unknown } | null)?.reported === true;
+  const quiet = isHandback(error) || isExpectedError(error) || transient || reported;
   (quiet ? log.warn : log.error)("outbox job failed", {
     kind: job.kind,
     jobId: job.id,
@@ -145,6 +159,8 @@ export interface WorkerDeps {
   feedbackFiles?: FeedbackFileDeps;
   /** Voice recordings (deleting them past their retention, ADR 0100). */
   voice?: VoiceDeps;
+  /** Calls with agents (ADR 0298): their idle end's sweep is queued every minute. */
+  calls?: CallsEngine;
   /** Websites' icons (ADR 0278 §9), looked at again once a day, spread over it. */
   siteIcons?: SiteIcons;
   /** Approval reminder emails. */
@@ -153,6 +169,8 @@ export interface WorkerDeps {
   mail?: { deps: MailDeps; pollSeconds: number };
   /** Connectors of our own (ADR 0170): Telegram bots without a webhook are polled. */
   connectors?: ConnectorDeps;
+  /** Connected Git repositories for wiki Markdown sync. */
+  wikiGitSync?: WikiGitSyncDeps;
   /** The server's GitHub App: polled when GitHub's webhook doesn't reach the server (ADR 0156 addendum of 2026-12-02). */
   github?: GitHubPollDeps;
   /** The agent browser's live view (ADR 0040): expired handoffs are told to its viewers. */
@@ -180,6 +198,8 @@ export interface WorkerDeps {
   };
   /** Error reports (ADR 0104): phones whose setup stays stuck on one step go there, one each. */
   errors?: ErrorReporter;
+  /** `CLI_RELEASES`: the coding CLIs' vendor releases are read hourly (job `clis.releases`, ADR 0327). */
+  cliReleases?: boolean;
   /**
    * Live Activities' broadcast channels (ADR 0210 addendum of 2026-12-01), closed when their time comes: this server's
    * own through `push`, the ones its push relay opened for installations through `relay`.
@@ -278,8 +298,11 @@ export const WORKER_INTERVALS_MS = {
   feedbackFiles: 6 * 3600_000,
   /** Wiki pages in the trash past 30 days are removed with their history. */
   wikiPurge: 6 * 3600_000,
+  /** Connected Git repositories checked against their configured wiki sync cadence. */
+  wikiGitSync: 60_000,
   /** Pictures of agents' browsers that no longer show (ADR 0040 §22). */
   agentPictures: 3600_000,
+  browserDevices: 60_000,
   /** How often watched IMAP folders are looked at (each is checked every `MAIL_POLL_SECONDS`). */
   mailPoll: 30_000,
   /** Telegram bots on a server the internet doesn't reach: `getUpdates` (ADR 0170 §5). */
@@ -304,6 +327,8 @@ export const WORKER_INTERVALS_MS = {
   surfaceNudges: 15 * 60_000,
   /** Live Activities' broadcast channels whose time came are closed at Apple (ADR 0210 addendum of 2026-12-01). */
   liveActivityChannels: 5 * 60_000,
+  /** Live calls looked at for their idle end (ADR 0298): a minute is the precision of its five. */
+  calls: 60_000,
   /** Alerts the autonomy brakes held as noise, posted as one digest per agent and conversation (ADR 0131 §5). */
   autonomyDigest: 10 * 60_000,
   /** Widget tests nobody confirmed within a day go, with their routines (ADR 0135 §16). */
@@ -319,8 +344,17 @@ export const WORKER_INTERVALS_MS = {
   rightHand: 10 * 60_000,
   /** The coding plans' public lists of models, each replica for itself: also at boot. */
   planModels: 3600_000,
-  /** Plans stuck at their limit, read again on their computers (each at most every 5 or 10 minutes). */
+  /** The public model price lists (`MODEL_FEEDS`), each replica (what they agree on is kept for all): also at boot. */
+  modelFeeds: 3600_000,
+  /** The coding CLIs' vendor releases (ADR 0327): one job an hour, whichever process queues it first. */
+  cliReleases: 3600_000,
+  /**
+   * Plans stuck at their limit, read again on their computers (each at most every 5 or 10 minutes); runs parked on one
+   * sign-in's limit while their agent has room on another go on there (`wakeParkedWithRoom`).
+   */
   planRechecks: 60_000,
+  /** AI accounts a computer's list left out past their grace, with no list since (`dropMissingAccounts`). */
+  missingAccounts: 60_000,
   /** Phones whose setup sat on one step for 10 minutes, each reported once (`claimStuckPhoneSetups`). */
   phoneSetups: 60_000,
   /**
@@ -445,11 +479,32 @@ export function startWorkers(deps: WorkerDeps) {
     });
   }
   every("planModels", WORKER_INTERVALS_MS.planModels, () => refreshPlanModels());
+  every("modelFeeds", WORKER_INTERVALS_MS.modelFeeds, () => refreshLearnedModels(deps.db));
+  if (deps.cliReleases) {
+    every(
+      "cliReleases",
+      WORKER_INTERVALS_MS.cliReleases,
+      async () => {
+        const hour = Math.floor(Date.now() / WORKER_INTERVALS_MS.cliReleases);
+        await enqueue(db, {
+          orgId: null,
+          kind: CLI_RELEASES_JOB,
+          payload: {},
+          dedupeKey: `${CLI_RELEASES_JOB}:${hour}`,
+        });
+      },
+      bootDelay,
+    );
+  }
   const machines = deps.machines;
   if (machines)
     every("planRechecks", WORKER_INTERVALS_MS.planRechecks, async () => {
       await recheckStuckPlans({ db, hub: machines });
+      await wakeParkedWithRoom(db);
     });
+  every("missingAccounts", WORKER_INTERVALS_MS.missingAccounts, async () => {
+    await dropMissingAccounts({ db, pubsub: deps.pubsub });
+  });
   every("skillUpdates", WORKER_INTERVALS_MS.skillUpdates, async () => {
     if ((await enqueueSkillUpdates(db)) > 0) void ticks.get("outbox")?.();
   });
@@ -499,6 +554,18 @@ export function startWorkers(deps: WorkerDeps) {
       },
       bootDelay,
     );
+  }
+  const calls = deps.calls;
+  if (calls) {
+    // Every process may queue it: the minute in its key lets one through.
+    every("calls", WORKER_INTERVALS_MS.calls, async () => {
+      const minute = Math.floor(Date.now() / WORKER_INTERVALS_MS.calls);
+      await enqueue(db, { orgId: null, kind: CALL_SWEEP_JOB, payload: {}, dedupeKey: `${CALL_SWEEP_JOB}:${minute}` });
+      if (calls.meetings?.calendar) {
+        const dedupeKey = `${MEETING_INVITES_JOB}:${minute}`;
+        await enqueue(db, { orgId: null, kind: MEETING_INVITES_JOB, payload: {}, dedupeKey });
+      }
+    });
   }
   // Next months' message partitions (the boot made this one), and what the server keeps only a while.
   daily("partitions", async () => {
@@ -594,6 +661,17 @@ export function startWorkers(deps: WorkerDeps) {
       const purged = await purgeDeletedArtifacts(files);
       if (purged > 0) log.info("deleted files purged", { versions: purged });
     });
+    // Uploads in parts nobody finished in a day give their room and their parts back (ADR 0328).
+    every(
+      "fileUploads",
+      SWEEP_LOOK_MS,
+      async () => {
+        if (!(await sweepsHere(db, deps.role))) return;
+        const { dropped, failed } = await sweepFileUploads(files);
+        if (dropped > 0) log.info("uploads past their time dropped", { dropped, failed });
+      },
+      bootDelay,
+    );
   }
 
   const feedbackFiles = deps.feedbackFiles;
@@ -639,11 +717,20 @@ export function startWorkers(deps: WorkerDeps) {
   }
 
   every("agentPictures", WORKER_INTERVALS_MS.agentPictures, async () => void (await pruneAgentPictures(db)));
+  every("browserDevices", WORKER_INTERVALS_MS.browserDevices, () => sweepBrowserDevices(db));
 
   every("wikiPurge", WORKER_INTERVALS_MS.wikiPurge, async () => {
     const purged = await purgeDeletedWikiPages(db);
     if (purged > 0) log.info("wiki pages past the trash purged", { pages: purged });
   });
+
+  const wikiGitSync = deps.wikiGitSync;
+  if (wikiGitSync) {
+    every("wikiGitSync", WORKER_INTERVALS_MS.wikiGitSync, async () => {
+      const synced = await runDueWikiGitSyncs(wikiGitSync);
+      if (synced > 0) log.info("wiki Git repositories synchronized", { workspaces: synced });
+    });
+  }
 
   every("widgetDrafts", WORKER_INTERVALS_MS.widgetDrafts, async () => {
     const swept = await sweepWidgetDrafts({ db, pubsub: deps.pubsub });

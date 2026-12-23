@@ -1,15 +1,23 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { createFakeS3, createS3BlobStore, singleStoreResolver } from "@agenteschat/adapters";
 import { and, eq, isNull, like, rowsOf, schema, sql } from "@agenteschat/db";
+import { UPLOAD_PART_BYTES } from "@agenteschat/tokens/files";
 import {
+  createDriveLink,
   createFileArtifact,
   drainOutbox,
   enqueue,
   enqueueWaitingResets,
+  filePartSlot,
+  finishFileUpload,
   insertMessage,
+  inspectDriveLink,
   listMachineRequests,
   ORG_RESET_JOB,
   type OutboxJob,
+  openPublicDrive,
   postPersonMessage,
+  putFilePart,
   RESET_ERASES,
   RESET_KEEPS,
   RESET_KEEPS_JOBS,
@@ -19,8 +27,9 @@ import {
   resetWorkspace,
   scheduleDeletion,
   setDeletionHold,
+  startFileUpload,
 } from "../src";
-import { addMember, type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, SECRET, setup } from "./fixtures";
 
 let f: Fixture;
 afterEach(() => f?.close());
@@ -51,9 +60,7 @@ describe("workspace reset", () => {
         where c.table_schema = 'public' and c.column_name = 'org_id' and t.table_type = 'BASE TABLE'
           and c.table_name not like 'messages\\_%'`),
     ).map((r) => r.name);
-    // Empty since 0216 removed the forum; nothing reads them, so the next migration can drop them.
-    const dropped = ["forum_participants", "forum_topics", "forum_turns"];
-    const listed: string[] = [...RESET_KEEPS, ...RESET_TOMBSTONES, ...RESET_ERASES, ...dropped];
+    const listed: string[] = [...RESET_KEEPS, ...RESET_TOMBSTONES, ...RESET_ERASES];
     expect(new Set(listed).size).toBe(listed.length);
     expect([...listed].sort()).toEqual([...tables].sort());
   });
@@ -74,6 +81,36 @@ describe("workspace reset", () => {
   test("the jobs it keeps are jobs the server runs", async () => {
     f = await setup();
     for (const kind of RESET_KEEPS_JOBS) expect(f.handlers[kind]).toBeFunction();
+  });
+
+  test("files uploaded in parts go with their bytes, and so do the parts of one still on its way", async () => {
+    f = await setup();
+    const actor = { type: "person" as const, userId: f.owner.id };
+    const owner = { userId: f.owner.id };
+    // A bucket: deleting a file there leaves the parts of an unfinished upload, which have to be given up.
+    const account = { region: "auto", accessKeyId: "AK", secretAccessKey: "SK" };
+    const s3 = createFakeS3({ host: "s3.example.com", buckets: ["files"], ...account });
+    const settings = { endpoint: "https://s3.example.com", bucket: "files", pathStyle: false, ...account };
+    const store = createS3BlobStore(settings, { fetch: s3.fetch, retryMs: [] });
+    const deps = { ...f.artifactDeps, blobs: singleStoreResolver(store) };
+    const size = UPLOAD_PART_BYTES + 10;
+    const begin = (name: string) =>
+      startFileUpload(deps, actor, owner, f.org.id, { name, size, channelId: f.general.id });
+    const send = async (id: string, n: number, bytes: number) =>
+      putFilePart(deps, await filePartSlot(deps, owner, f.org.id, id, n), new Uint8Array(bytes));
+    const done = await begin("feito.bin");
+    await send(done.id, 1, UPLOAD_PART_BYTES);
+    await send(done.id, 2, 10);
+    await finishFileUpload(deps, actor, owner, f.org.id, done.id);
+    const open = await begin("no-meio.bin");
+    await send(open.id, 1, UPLOAD_PART_BYTES);
+    expect([s3.buckets.get("files")?.size, s3.uploads.size]).toEqual([1, 1]);
+
+    await requestReset(f.db, f.owner.id, f.org.id);
+    expect(await resetWorkspace({ ...resetDeps(), blobs: deps.blobs }, f.org.id)).toBe(true);
+
+    expect(await f.db.select().from(schema.fileUploads)).toEqual([]);
+    expect([s3.buckets.get("files")?.size, s3.uploads.size]).toEqual([0, 0]);
   });
 
   test("jobs still waiting for what it erased go with it and do nothing if they ran; the kept ones stay", async () => {
@@ -222,6 +259,11 @@ describe("workspace reset", () => {
       contentType: "text/plain",
       channelId: null,
     });
+    const links = { ...f.artifactDeps, secret: SECRET, publicUrl: "https://example.com" };
+    const { snapshot } = await inspectDriveLink(links, f.owner.id, f.org.id, { artifactId: file.id });
+    const { url } = await createDriveLink(links, f.owner.id, f.org.id, { artifactId: file.id, snapshot, minutes: 60 });
+    const token = new URL(url).pathname.slice("/s/".length);
+    expect((await openPublicDrive(links, token)).files.map((entry) => entry.title)).toEqual([file.title]);
     await f.db.insert(schema.usageRecords).values({
       orgId: f.org.id,
       agentId: f.agent.id,
@@ -250,6 +292,9 @@ describe("workspace reset", () => {
     expect(await count("usage_records")).toBe(1);
     expect(await count("artifacts")).toBe(0);
     expect(await count("artifact_versions")).toBe(0);
+    expect(await count("drive_public_items")).toBe(0);
+    expect(await count("drive_public_links")).toBe(0);
+    await expect(openPublicDrive(links, token)).rejects.toMatchObject({ code: "drive.link_unavailable" });
     for (const key of stored) expect(f.platformBlobs.objects.has(key)).toBe(false);
     expect(file.id).toBeTruthy();
 

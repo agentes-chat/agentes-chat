@@ -43,9 +43,15 @@ export const AGENT_ACTION_KINDS = [
   "thread.closed",
   "skill.created",
   "skill.updated",
+  "skill.scope_changed",
   /** A teammate's settings changed from the right hand's card (ADR 0137): by the person who clicked, not by an agent. */
   "agent.settings_changed",
   "pr.merged",
+  /**
+   * A `request_approval` of an agent that never asks, done at once because only those who decide its approvals were
+   * asked (`selfApprovers`): `summary`, and `people`, who may Undo (a message to the agent) or ask for cards again.
+   */
+  "approval.unasked",
   /** A change from the right hand's catalog (`workspace-actions.ts`, `params.action` says which), at once or from its card. */
   "workspace.changed",
 ] as const;
@@ -71,6 +77,8 @@ export const UNDOABLE_TOOLS = new Set([
   "save_how_to",
   "update_skill",
   "create_skill",
+  "delete_files",
+  "restore_files",
 ]);
 
 export type AgentActionTargetType =
@@ -135,6 +143,26 @@ export interface ActionRecord {
   /** Nothing undoes it: its receipt is plain history from the start. */
   final?: boolean;
 }
+
+/** The receipt of every catalog action (`workspace-actions.ts`, `params.action` says which): Undo runs the entry's own inverse. */
+export const WORKSPACE_ACTION_KIND = "workspace.changed";
+
+/**
+ * A catalog action's receipt, with its words for the sentence (`agentActions.workspace.changed_{action}`). An agent's
+ * own tool that makes the same change records it alike, so the conversation says it the same way and Undo is the
+ * entry's.
+ */
+export const catalogReceipt = (
+  action: string,
+  done: Pick<ActionRecord, "target" | "before" | "after" | "final"> & { words: Record<string, string> },
+): ActionRecord => ({
+  kind: WORKSPACE_ACTION_KIND,
+  target: done.target,
+  params: { action, ...done.words },
+  before: done.before ?? null,
+  after: done.after ?? null,
+  ...(done.final ? { final: true } : {}),
+});
 
 type Row = typeof agentActions.$inferSelect;
 
@@ -323,12 +351,16 @@ export function describeAction(a: Pick<AgentActionView, "kind" | "target" | "par
       return `closed the thread${title}`;
     case "skill.created":
       return p.asked === true ? `made the skill${title} as asked` : `made the skill${title} from its how-tos`;
+    case "skill.scope_changed":
+      return `made the skill${title} ${p.scope === "team" ? "visible to everyone" : "personal"}`;
     case "skill.updated":
       return `changed the skill${title}`;
     case "agent.settings_changed":
       return `changed ${Array.isArray(p.fields) ? p.fields.join(", ") : "settings"} of ${t.title ?? "an agent"}`;
     case "pr.merged":
       return `merged ${p.number ? `PR #${p.number}` : `${String(p.ref ?? "a branch")}`} in ${String(p.repo ?? t.title ?? "a repository")}`;
+    case "approval.unasked":
+      return `went ahead without asking: "${String(p.summary ?? t.title ?? "")}"`;
     case "workspace.changed":
       return `did ${String(p.action ?? "a change")}${t.title ? ` on ${t.title}` : ""}`;
   }

@@ -100,6 +100,9 @@ const Notification = z
         .object({ done: z.number().int(), total: z.number().int(), failedAt: z.number().int().optional() })
         .optional(),
       suggestions: z.array(z.string()).optional(),
+      context: z.string().optional().openapi({
+        description: "`agent_question`: the message its run posted just before asking (markdown), what it refers to.",
+      }),
       expiresAt: z.string().optional(),
       round: z.number().int().optional(),
       rounds: z.number().int().optional(),
@@ -120,6 +123,9 @@ const Notification = z
         .openapi({ description: "`join_request`: the first two people who asked, in the order they asked." }),
       diskUse: z.number().optional().openapi({ description: "`computer_disk_full`: the share of the disk in use." }),
       diskFreeGb: z.number().optional().openapi({ description: "`computer_disk_full`: the GB left on it." }),
+      storage: z.boolean().optional().openapi({
+        description: "`computer_disk_full`: the workspace's own Cloud computer, whose disk Settings › Storage shows.",
+      }),
       since: z
         .string()
         .optional()

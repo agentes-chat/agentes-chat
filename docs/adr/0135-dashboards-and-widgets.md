@@ -66,6 +66,16 @@ people than asked.
    A run that ends without the call fails the widget (`no_update`); a failed run carries its routine code
    (`budget_exceeded`, `waiting_computer`, `creator_left`…). "Ask for a change" queues a run with the person's words; it
    may change the title, the kind and the standing instructions.
+
+   Addendum (2026-12-19): a refresh also runs commands on its agent's computer (`run_code`, a skill's script) and reads
+   its screen (`desktop_read`, `desktop_screenshot`, `apps_read`), with the limits and approvals of a routine's run (an
+   agent that always asks asks for each command; no background task, no driving the screen). An agent can build a
+   widget whose only source is a command (a query over SSH, a script on its computer); refusing it there left such a
+   widget failing on every update. The refresh is told to run only commands that read, and to fail with why in the
+   person's words and the way out when its computer is away or a command is refused. `create_widget` tells the agent
+   at once when its run read with a tool the updates can't use (a connected app's tool that isn't a read, a tool the
+   run policy doesn't know, asking another agent; `widgetRefreshCantUse`, marked on the call's step), so it switches
+   the source or tells the person before the first scheduled update fails.
 6. **States, history, alerts.** A widget is `building` (its first run), `ok`, `updating` (a run is redoing it; the last
    data stays on screen) or `failed` (a human reason and "Resolve", which runs it again, takes the routine over when its
    creator can no longer run it, and resumes it when it paused itself: failures, its creator gone or out of the board).
@@ -84,10 +94,11 @@ people than asked.
    budget (admins), another model for a model's own limit (its owner and admins), or its computer opened. A refresh
    is never long work, whatever its size, so it never pauses near the limit (ADR 0118, addendum of 2026-11-23). Each
    update or failure is kept with what it showed (`dashboard_widget_updates`, the latest 20), shown in the widget's
-   panel. When the alert is on and the agent says its condition was met, the person who set the alert hears it in
-   "Waiting on you" (`widget_alert`, waiting, one row per widget merging while open); never in the chat. A widget that
-   stops updating tells its creator once per failure streak (`widget_failed`, inbox only), resolved by its next good
-   update.
+   panel. When the alert is on and the agent says its condition was met, the person who set the alert hears it as an
+   unread notice in the inbox, pushed to their devices with routines (`widget_alert`, one row per widget merging while
+   unread); never in "Waiting on you", which holds only what the person must decide or answer, and never in the
+   chat (amended 2026-12-11: alerts were waiting before). A widget that stops updating tells its creator once per
+   failure streak (`widget_failed`, inbox only), resolved by its next good update.
 7. **Schedules, the floor, the cap and the cost.** Every 30 minutes (`half`), every hour, every day at 08:00, every
    Monday at 08:00 (in the time zone of whoever set it up), or only when asked (`manual`): never more often than every
    30 minutes, so the 15-minute floor of routines never binds. A workspace keeps at most 60 widgets updating on a
@@ -288,6 +299,22 @@ people than asked.
     text or days 4 × 3; charts and the rest 4 × 2; Home's fixed tiles 4 × 3. The old sizes became cells (migration): S is
     2 × 2, M 4 × 2 (4 × 3 for the tall kinds above), L 4 × 4. The phone keeps its two columns with heights from the
     content: a widget 4 or more cells wide takes the row. The short note limit (§1, §17) goes with the 2-wide card.
+
+24. **Choosing and folding on Home (2026-12-14).** Home offers the dashboards the member can see, a way back to
+    My Home and a link to the full list. An administrator can set one dashboard already shared with the whole
+    workspace as the default, or clear it. A partial unique index permits one default per organization. Deleting
+    that board or narrowing its audience clears the flag in the same write. Setting a default never grants access
+    or changes anyone's widgets.
+
+    This extends §18. A membership with no choice follows the workspace default, including existing members and
+    people who join later. A personal choice takes precedence while the board is visible. Choosing My Home stores
+    the member's own home board id. The API still accepts and returns null for My Home. Choosing the workspace
+    default again clears the preference. The list returns the effective board, the default and whether the member
+    follows it. With no visible choice and no default, Home shows the person's own board.
+
+    On the web the five Home sections fold independently, remembered in the browser per member and organization.
+    Folding fixed tiles frees their cells for widgets. Organize temporarily restores the tiles to their saved
+    places. On a phone the board switcher stays beside the title even when the widget strip is folded.
 
 ## Consequences
 

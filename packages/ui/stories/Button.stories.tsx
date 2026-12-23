@@ -19,6 +19,8 @@ export const Agent: Story = { args: { variant: "agent", children: "Ask Ada" } };
 export const Danger: Story = { args: { variant: "danger", children: "Delete channel" } };
 export const Ghost: Story = { args: { variant: "ghost", icon: "search", children: "Search" } };
 export const Link: Story = { args: { variant: "link", children: "Edit" } };
+/** A block of the page's own words that opens what it says: no box, no type or color of its own. */
+export const Bare: Story = { args: { variant: "bare", children: "Waiting for its plan · back at 18:00" } };
 export const Small: Story = { args: { size: "sm" } };
 export const Large: Story = { args: { size: "lg", variant: "primary", children: "Create workspace" } };
 export const WithIcon: Story = { name: "With icon", args: { icon: "plus", children: "New channel" } };
@@ -27,6 +29,11 @@ export const IconOnly: Story = {
   args: { icon: "more", iconOnly: true, "aria-label": "More options", children: undefined },
 };
 export const Keys: Story = { args: { variant: "primary", children: "Send", kbd: ["⌘", "↵"] } };
+/** Off, the main action keeps its face, faded with its keys, and its width: it doesn't move when it turns on. */
+export const KeysOff: Story = {
+  name: "Keys, off",
+  args: { variant: "primary", children: "Create task", kbd: ["Ctrl", "↵"], disabled: true },
+};
 export const Loading: Story = { args: { variant: "primary", loading: true } };
 export const Disabled: Story = { args: { disabled: true } };
 export const Block: Story = { parameters: { layout: "padded" }, args: { block: true, variant: "primary" } };
@@ -218,6 +225,21 @@ export const WrapsAnUnbreakableName: Story = {
     children: "Open #customer-escalations-latin-america-and-the-caribbean",
   },
 };
+/** A quiet link in a line of words, a name someone set as its words: it wraps by words within the line's width. */
+export const LinkWrapsAName: Story = {
+  name: "Link wraps a name",
+  render: (args) => (
+    <p style={{ width: 240, margin: 0 }}>
+      Ada · 2 h · <Button {...args} />
+    </p>
+  ),
+  args: {
+    variant: "link",
+    wrap: true,
+    className: "ac-link--muted",
+    children: "Members of #customer-escalations-latin-america-and-the-caribbean",
+  },
+};
 export const SwapLabels: Story = {
   name: "Swap label",
   render: () => (
@@ -257,6 +279,57 @@ export const States: Story = {
       </Button>
       <Button {...args} id="active-primary" variant="primary">
         Pressed
+      </Button>
+    </div>
+  ),
+};
+/** Toggles that are on (`aria-pressed`): a plain one pushed in, a ghost one on its plate, a main action on its face. */
+export const TogglesOn: Story = {
+  name: "Toggles on",
+  parameters: { layout: "padded" },
+  render: (args) => (
+    <div style={ROW}>
+      <Button {...args} icon="grid" aria-pressed>
+        Organize
+      </Button>
+      <Button {...args} variant="ghost" icon="grid" aria-pressed>
+        Organize
+      </Button>
+      <Button {...args} variant="primary" icon="check" aria-pressed>
+        Done
+      </Button>
+    </div>
+  ),
+};
+/** The same toggles under the pointer, then held down: each keeps its words readable on its face. */
+export const TogglesOnHoveredAndHeld: Story = {
+  name: "Toggles on, hovered and held",
+  parameters: {
+    layout: "padded",
+    pseudo: {
+      hover: ["#on-hover-default", "#on-hover-ghost", "#on-hover-primary"],
+      active: ["#on-held-default", "#on-held-ghost", "#on-held-primary"],
+    },
+  },
+  render: (args) => (
+    <div style={ROW}>
+      <Button {...args} id="on-hover-default" icon="grid" aria-pressed>
+        Hover
+      </Button>
+      <Button {...args} id="on-hover-ghost" variant="ghost" icon="grid" aria-pressed>
+        Hover
+      </Button>
+      <Button {...args} id="on-hover-primary" variant="primary" icon="check" aria-pressed>
+        Hover
+      </Button>
+      <Button {...args} id="on-held-default" icon="grid" aria-pressed>
+        Held
+      </Button>
+      <Button {...args} id="on-held-ghost" variant="ghost" icon="grid" aria-pressed>
+        Held
+      </Button>
+      <Button {...args} id="on-held-primary" variant="primary" icon="check" aria-pressed>
+        Held
       </Button>
     </div>
   ),

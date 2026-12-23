@@ -1,15 +1,25 @@
-import { useApi, useArchivedChannels, useAuthConfig, useIssues, useMe, useOverview } from "@agenteschat/client";
+import {
+  useApi,
+  useArchivedChannels,
+  useAuthConfig,
+  useIssues,
+  useMe,
+  useOverview,
+  useSurfaceLinks,
+} from "@agenteschat/client";
 import { showsAbout } from "@agenteschat/client/lib/about";
 import { can } from "@agenteschat/client/lib/permissions";
+import { linksShown } from "@agenteschat/client/lib/surface-links";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
-import { isAppLocale, localeInfo } from "@agenteschat/i18n/locale";
+import { changelogUrl, docsUrl } from "@agenteschat/i18n/docs";
+import { appLocale, isAppLocale, localeInfo } from "@agenteschat/i18n/locale";
 import { useMutation } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
-import Animated, { Easing, FadeIn, FadeInUp, useAnimatedRef } from "react-native-reanimated";
+import Animated, { Easing, FadeInUp, useAnimatedRef } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { signOut } from "@/features/account";
 import { useStageScroll } from "@/features/preview/stage";
@@ -30,6 +40,7 @@ import {
   WithPresence,
 } from "@/ui";
 import { CoverBarBackdrop, CoverParallax, useCoverScroll } from "@/ui/cover";
+import { ROW_TILE } from "@/ui/IconTile";
 import { router } from "@/ui/navigation";
 import { useReadableSide } from "@/ui/pane";
 import { openPage } from "../ai/parts";
@@ -48,8 +59,15 @@ import { YouSkyCover } from "../you-sky/YouSkyCover";
 import { AboutPage } from "./AboutPage";
 import { AccountPage } from "./AccountPage";
 import { AppearancePage } from "./AppearanceScreen";
-import { ApprovalsPage } from "./ApprovalsPage";
-import { offersReferrals, openIssuesWithMe, workspacesBeyond } from "./logic";
+import {
+  type HelpRow,
+  helpRows,
+  offersReferrals,
+  openIssuesWithMe,
+  type WorkRow,
+  workRows,
+  workspacesBeyond,
+} from "./logic";
 import {
   ActivityPage,
   LanguagePage,
@@ -60,66 +78,10 @@ import {
 } from "./PreferencePages";
 import { useChangePhoto } from "./parts";
 import { useMePickers } from "./pickers";
+import { LinkedAccountsPage } from "./SurfaceLink";
 import { ME_FALLBACK, type MePageHref, meSplit } from "./split";
+import { SUPPORT_CHAT_ROUTE } from "./support-chat";
 import { useWorkspacesAcross, WorkspaceMark } from "./WorkspacesPages";
-
-/** The rows of Você's Work group. */
-type WorkRow =
-  | "issues"
-  | "proposals"
-  | "routines"
-  | "calendar"
-  | "members"
-  | "connectors"
-  | "skills"
-  | "code"
-  | "wiki"
-  | "dashboards"
-  | "memory"
-  | "threads"
-  | "team"
-  | "archived";
-/**
- * A team's workspace: Threads first, with the count the tab bar's badge had (the Drive took its tab: ADR 0035,
- * addendum of 2026-11-29); the Drive is a tab and Team a row of Agents. Members, Connectors and Skills sit with the
- * work too, as the web's workspace menu and sidebar keep them a click away (Settings still lists them; on the iPhone's
- * bottom toolbar the places menu has Members and Connectors as well, Android has no such menu). Archived channels
- * last, only while there are some (no longer a link at the end of Conversas).
- */
-const TEAM_WORK: WorkRow[] = [
-  "threads",
-  "issues",
-  "proposals",
-  "routines",
-  "calendar",
-  "members",
-  "connectors",
-  "skills",
-  "code",
-  "wiki",
-  "dashboards",
-  "memory",
-  "archived",
-];
-/**
- * A personal workspace (ADR 0159): what its sidebar keeps in sight first (the Drive is a tab), then the rest of its
- * More; Threads and Team (no row in Agents) live here, Team last.
- */
-const PERSONAL_WORK: WorkRow[] = [
-  "routines",
-  "calendar",
-  "issues",
-  "code",
-  "threads",
-  "proposals",
-  "connectors",
-  "skills",
-  "wiki",
-  "dashboards",
-  "memory",
-  "team",
-  "archived",
-];
 
 /** Opens a screen over this page with the platform's push (back comes here), in either size. */
 const pushScreen = (href: string) => router.push(href as never);
@@ -134,7 +96,7 @@ const EDIT_ICON = Platform.OS === "android";
 const ME_PAGE_VIEWS = {
   "/me/status": () => <StatusScreen />,
   "/me/notifications": () => <NotificationsPage />,
-  "/me/approvals": () => <ApprovalsPage />,
+  "/me/linked-accounts": () => <LinkedAccountsPage />,
   "/me/start": () => <StartPage />,
   "/me/appearance": () => <AppearancePage />,
   "/me/activity": () => <ActivityPage />,
@@ -159,7 +121,7 @@ const HORIZON_FACE = 24;
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 /**
  * Each agent's rise onto the horizon, the nearest first, 40 ms apart: under 300 ms each, built once (never while
- * rendering). The moment is rare (once a session), so it may delight; reduced motion keeps only a fade.
+ * rendering). The moment is rare (once a session), so it may delight.
  */
 const HORIZON_RISE = Array.from({ length: HORIZON }, (_, i) =>
   FadeInUp.duration(280)
@@ -167,7 +129,6 @@ const HORIZON_RISE = Array.from({ length: HORIZON }, (_, i) =>
     .easing(EASE_OUT)
     .withInitialValues({ opacity: 0, transform: [{ translateY: 8 }] }),
 );
-const HORIZON_FADE = FadeIn.duration(200);
 /** They rise onto the horizon once a session (the first Você opened), then simply stand there. */
 let horizonArrived = false;
 
@@ -175,17 +136,16 @@ let horizonArrived = false;
  * Você, pushed from your avatar, as the phone's own settings: the bar reads "Você" with Editar on the right, and the
  * magnifier beside it finds any setting by name, yours or the workspace's (`SettingsSearchScreen`); the
  * workspace's sky as a band with your photo hanging from it (a tap changes it), your name, your @ and workspace; then
- * grouped lists on the grouped gray, one value per row. Status first (ADR 0084). The workspace as one row: where you
+ * grouped lists on the grouped gray, one value per row. Status first (ADR 0084), then Help. The workspace as one row: where you
  * are, how many more and the unread elsewhere, opening the list by server (ADR 0154), with the workspace's settings
- * under it. Your agents, alive (a working one says what it does), "Ver todos" to the Agentes tab. Your work (Threads,
- * with the count of those with something new, Issues, Proposals, Routines, Connectors, Skills, Wiki, Dashboards,
- * Memory; the Drive is a tab): the rest of the workspace lives in Settings. The
+ * under it. Your agents, alive (a working one says what it does), "Ver todos" to the Agentes tab. Your work includes
+ * Calendar and its routines. Drive has its own tab. The rest of the workspace lives in Settings. The
  * preferences; Sons and Aparência (a few fixed choices) change in their row through the app's short menu, Idioma (one of
  * many) on its own pushed list. Sair alone in red; the version and build at the foot. Opened many times a day,
  * so nothing here animates beyond the presses and the platform's push, but for your agents rising onto the horizon the
  * first time it opens in a session. A personal workspace
  * (ADR 0159) is yours: no workspace name after your @, your face as its mark, and its work led by what its sidebar
- * keeps in sight (Routines; the Drive is a tab), with Team (no row in Agents) in it. Its sky and your
+ * keeps in sight, starting with Calendar, with Team (no row in Agents) in it. Its sky and your
  * agents hold still while a screen it opened is over it. On a large screen (ADR 0212: the iPhone Duo's inner display)
  * the list stands on the left with the way back in its bar, and the page a row opens stands on the right, the row lit
  * (`PageSplitScreen`); Notificações there while none is chosen. Rows that open anything else push it, as before.
@@ -236,6 +196,7 @@ function MePage() {
   const overview = useOverview(org.orgId).data;
   const archived = useArchivedChannels(org.orgId).data?.length ?? 0;
   const push = usePushSwitch().on;
+  const surfaceLinks = useSurfaceLinks().data;
   const server = useAuthConfig().data;
   const about = showsAbout(server);
   const toast = useToast();
@@ -278,7 +239,7 @@ function MePage() {
         : beyond.servers === 1
           ? t("mobile.me.workspaceMoreElsewhere", { count: beyond.others })
           : t("mobile.me.workspaceMoreServers", { count: beyond.others });
-  // Your work's rows, in the order of the workspace's mode (`TEAM_WORK`, `PERSONAL_WORK`).
+  // The workspace mode determines the order of the rows.
   const work: Record<WorkRow, ReactNode> = {
     issues: (
       <GroupedRow
@@ -290,19 +251,6 @@ function MePage() {
         chevron
         onPress={() => open("/issues")}
       />
-    ),
-    // What agents changed on their own (ADR 0219): a history, nothing waiting, so no count.
-    proposals: (
-      <GroupedRow
-        key="proposals"
-        icon="flag"
-        label={t("mobile.proposals.title")}
-        chevron
-        onPress={() => open("/proposals")}
-      />
-    ),
-    routines: (
-      <GroupedRow key="routines" icon="clock" label={t("routines.title")} chevron onPress={() => open("/routines")} />
     ),
     // The agents' routines, reminders, the tasks due and the events, day by day (the web's Calendário).
     calendar: (
@@ -318,13 +266,15 @@ function MePage() {
     members: (
       <GroupedRow key="members" icon="members" label={t("members.title")} chevron onPress={() => open("/me/members")} />
     ),
-    connectors: (
+    // The app store (ADR 0016 addendum of 2026-12-13), as the web's sidebar row under the inbox: Apps, what is
+    // connected, is in Settings and one tap inside the store.
+    store: (
       <GroupedRow
-        key="connectors"
-        icon="join"
-        label={t("mobile.connectors.title")}
+        key="store"
+        icon="apps"
+        label={t("appStore.title")}
         chevron
-        onPress={() => open("/connectors")}
+        onPress={() => open("/connectors/store")}
       />
     ),
     skills: can(org.org, "read") ? (
@@ -336,8 +286,7 @@ function MePage() {
         onPress={() => open("/settings/skills")}
       />
     ) : null,
-    // Code (ADR 0215): the sessions where agents program, as the web's sidebar tool; only where it has anything for me
-    // (§12: an agent that programs on a computer, or an open session of mine).
+    // As in the web sidebar, keep access to existing sessions for their participants.
     code: overview?.code ? (
       <GroupedRow key="code" icon="code" label={t("shell.code")} chevron onPress={() => open("/coding")} />
     ) : null,
@@ -388,6 +337,46 @@ function MePage() {
           onPress={() => open("/archived-channels")}
         />
       ) : null,
+  };
+  // The site's pages in the app's language; the support chat and the feedback form are sheets over this page.
+  const siteLocale = appLocale([i18n.language], true) ?? "en";
+  const help: Record<HelpRow, ReactNode> = {
+    contact: (
+      <GroupedRow
+        key="contact"
+        icon="comment"
+        label={t("supportChat.open")}
+        chevron
+        onPress={() => pushScreen(SUPPORT_CHAT_ROUTE)}
+      />
+    ),
+    docs: (
+      <GroupedRow
+        key="docs"
+        icon="book"
+        label={t("mobile.me.helpCenter")}
+        chevron
+        onPress={() => openPage(docsUrl(siteLocale))}
+      />
+    ),
+    feedback: (
+      <GroupedRow
+        key="feedback"
+        icon="message"
+        label={t("feedback.open")}
+        chevron
+        onPress={() => pushScreen("/feedback")}
+      />
+    ),
+    news: (
+      <GroupedRow
+        key="news"
+        icon="sparkle"
+        label={t("mobile.me.whatsNew")}
+        chevron
+        onPress={() => openPage(changelogUrl(siteLocale))}
+      />
+    ),
   };
   // Sons and Aparência, a few fixed choices, change in their row through the app's picker (the one in use checked);
   // Idioma, one of many, is a pushed list of its own.
@@ -495,12 +484,17 @@ function MePage() {
             <StatusRow />
           </GroupedList>
 
+          {/* Help near the top, in words: where to reach the team and read up, never at the list's foot. */}
+          <GroupedHeader>{t("mobile.me.help")}</GroupedHeader>
+          <GroupedList>{helpRows(server).map((key) => help[key])}</GroupedList>
+
           <GroupedHeader>{t("mobile.me.workspace")}</GroupedHeader>
           <GroupedList>
             {org.org ? (
               <GroupedRow
                 key="workspace"
-                leading={<WorkspaceMark org={org.org} size={36} />}
+                // The size of the other rows' tiles, so the workspace's mark lines up with them.
+                leading={<WorkspaceMark org={org.org} size={ROW_TILE} />}
                 label={org.org.name}
                 sub={workspaceSub}
                 // What's unread in the other workspaces (ADR 0154).
@@ -539,7 +533,7 @@ function MePage() {
           ) : null}
 
           <GroupedHeader>{t("mobile.me.work")}</GroupedHeader>
-          <GroupedList>{(personal ? PERSONAL_WORK : TEAM_WORK).map((key) => work[key])}</GroupedList>
+          <GroupedList>{workRows(personal).map((key) => work[key])}</GroupedList>
 
           <GroupedHeader>{t("mobile.me.preferences")}</GroupedHeader>
           <GroupedList>
@@ -552,20 +546,18 @@ function MePage() {
               chevron
               onPress={() => open("/me/notifications")}
             />
-            {/* Who approves for me, and whom I approve for (ADR 0139); a personal workspace lists it in Settings ›
-                Advanced instead (ADR 0159 §3). */}
-            {personal ? null : (
+            {/* The outside apps linked to the account (ADR 0187, ADR 0322), for one some bridged surface lets link. */}
+            {linksShown(surfaceLinks) ? (
               <GroupedRow
-                key="approvals"
-                icon="shield"
-                label={t("settings.section.approvals")}
-                {...lit("/me/approvals")}
+                key="links"
+                icon="link"
+                label={t("settings.section.links")}
+                {...lit("/me/linked-accounts")}
                 chevron
-                onPress={() => open("/me/approvals")}
+                onPress={() => open("/me/linked-accounts")}
               />
-            )}
-            {/* A server from before the choice sends none and can't keep one (`PUT …/me/start` answers 404). */}
-            {org.org?.start !== undefined ? (
+            ) : null}
+            {org.org ? (
               <GroupedRow
                 key="start"
                 icon="home"
@@ -576,8 +568,7 @@ function MePage() {
                 onPress={() => open("/me/start")}
               />
             ) : null}
-            {/* Likewise: a server from before the choice sends no `showActivity`. */}
-            {org.org?.showActivity !== undefined ? (
+            {org.org ? (
               <GroupedRow
                 key="activity"
                 icon="eye"
@@ -630,21 +621,6 @@ function MePage() {
             ) : null}
           </GroupedList>
 
-          {server?.supportChat ? (
-            <>
-              <View style={styles.gapBig} />
-              <GroupedList>
-                <GroupedRow
-                  key="supportChat"
-                  icon="comment"
-                  label={t("supportChat.open")}
-                  chevron
-                  onPress={() => pushScreen("/me/support-chat")}
-                />
-              </GroupedList>
-            </>
-          ) : null}
-
           <View style={styles.gapBig} />
           <GroupedList>
             <GroupedRow key="signOut" label={t("mobile.me.signOut")} danger onPress={confirmSignOut} />
@@ -683,7 +659,7 @@ function StatusRow() {
 /**
  * Your agents standing on the sky's horizon, either side of your photo, alive (blinking, looking around, the one at
  * work running): the page is yours and so are they. The first time Você opens in a session they rise onto it in one
- * wave (the nearest first), a rare moment; after that they are just there. Reduced motion: a fade, no rise.
+ * wave (the nearest first), a rare moment; after that, and with reduced motion, they are just there.
  */
 function HorizonTeam({ ids }: { ids: string[] }) {
   const { reducedMotion } = useTheme();
@@ -696,7 +672,7 @@ function HorizonTeam({ ids }: { ids: string[] }) {
   // Alternate sides from the photo outward: 0 and 1 nearest, 2 and 3 beyond them.
   const left = ids.filter((_, i) => i % 2 === 0).reverse();
   const right = ids.filter((_, i) => i % 2 === 1);
-  const enter = (i: number) => (!rise ? undefined : reducedMotion ? HORIZON_FADE : HORIZON_RISE[i]);
+  const enter = (i: number) => (!rise || reducedMotion ? undefined : HORIZON_RISE[i]);
   const face = (id: string) => (
     <Animated.View key={id} entering={enter(ids.indexOf(id))}>
       <AgentFace
