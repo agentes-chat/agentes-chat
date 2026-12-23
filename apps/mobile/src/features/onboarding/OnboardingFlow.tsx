@@ -229,7 +229,7 @@ function FirstRunStep({ pushed, root }: { pushed: PushedStep | undefined; root: 
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pickingZone, setPickingZone] = useState(false);
-  const [logoFailed, setLogoFailed] = useState(false);
+  const [logoNote, setLogoNote] = useState<string | null>(null);
   // The area whose agent is being made (its face works on the sky meanwhile).
   const [making, setMaking] = useState<FirstArea | null>(null);
   // What the steps share (`draft.ts`): a step pushed again finds the answers where the person left them.
@@ -430,7 +430,7 @@ function FirstRunStep({ pushed, root }: { pushed: PushedStep | undefined; root: 
       return true;
     } catch {
       updateOnboarding({ logo: null });
-      setLogoFailed(true);
+      setLogoNote(t("mobile.onb.logoFailed"));
       return false;
     }
   };
@@ -661,8 +661,9 @@ function FirstRunStep({ pushed, root }: { pushed: PushedStep | undefined; root: 
       base64: true,
     });
     const a = res.canceled ? null : res.assets[0];
-    if (!a?.base64 || a.base64.length > PHOTO_MAX_BASE64) return;
-    setLogoFailed(false);
+    if (!a?.base64) return;
+    if (a.base64.length > PHOTO_MAX_BASE64) return setLogoNote(t("mobile.settings.logo.tooBig"));
+    setLogoNote(null);
     updateOnboarding({
       logo: {
         uri: a.uri,
@@ -735,7 +736,7 @@ function FirstRunStep({ pushed, root }: { pushed: PushedStep | undefined; root: 
           onLogo={() => void pickLogo()}
           zone={zone ? zoneLabel(zone, i18n.language) : null}
           onZone={() => setPickingZone(true)}
-          hint={logoFailed ? t("mobile.onb.logoFailed") : null}
+          hint={logoNote}
           pending={pending}
           footer={footer}
         >

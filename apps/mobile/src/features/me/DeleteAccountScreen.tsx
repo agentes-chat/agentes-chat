@@ -206,6 +206,7 @@ export function DeleteAccountScreen() {
                     key={o.id}
                     variant="secondary"
                     size="sm"
+                    wrap
                     label={t("deleteAccount.deleteOrg", { name: named(o) })}
                     onPress={() => web(soleOwnerWaysOut(o.id, settingUp(o)).delete)}
                   />
@@ -247,6 +248,7 @@ export function DeleteAccountScreen() {
                       <Button
                         variant="secondary"
                         size="sm"
+                        wrap
                         label={t("deleteAccount.deleteOrg", { name: named(o) })}
                         onPress={() => web(out.delete)}
                       />

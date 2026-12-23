@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, StyleSheet, TextInput } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
+  EmptyState,
   GROUPED_ROW,
   GroupedField,
   GroupedFooter,
@@ -13,13 +14,13 @@ import {
   GroupedList,
   GroupedRow,
   haptics,
+  RowBones,
   useFieldText,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { plainRole } from "../agents/logic";
 import { closeOptionPick, openOptionPick } from "../dashboards/option-pick";
-import { RowBones } from "../roles/parts";
 import { chooseAction, Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
@@ -176,6 +177,8 @@ export function SectorScreen({ id }: { id: string }) {
               <RowBones name={56} />
             </GroupedList>
           </>
+        ) : groups.data ? (
+          <EmptyState size="page" title={t("common.gone")} />
         ) : (
           <LoadFailed onRetry={() => void groups.refetch()} size="page" />
         )}

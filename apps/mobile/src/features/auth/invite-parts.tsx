@@ -2,9 +2,11 @@ import { type InvitationPreview, useAuthConfig } from "@agenteschat/client";
 import { joinNames } from "@agenteschat/client/lib/format";
 import { breaksAfterAt } from "@agenteschat/client/lib/text";
 import { useNavigation } from "expo-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { Easing, FadeInUp } from "react-native-reanimated";
+import { signOut } from "@/features/account";
 import { agentLook } from "@/features/shared/logic";
 import { useSession } from "@/providers/session";
 import { AgentAvatar, type AgentMode, Button, FacePile, LineIcon, Text, useTheme } from "@/ui";
@@ -28,16 +30,26 @@ export function CloseIfFirst() {
   return <Quiet label={t("mobile.common.close")} onPress={() => router.replace(session.signedIn ? "/" : "/sign-in")} />;
 }
 
-/** Leaves an invitation that leads nowhere: home when signed in, else the sign-in. A button, often the only way on. */
+/**
+ * Leaves an invitation that leads nowhere for the sign-in: signed in, out of this account first. A button, often the
+ * only way on.
+ */
 export function LeaveButton() {
   const { t } = useTranslation();
   const session = useSession();
+  const [leaving, setLeaving] = useState(false);
+  const leave = async () => {
+    setLeaving(true);
+    if (session.signedIn) await signOut();
+    router.replace("/sign-in");
+  };
   return (
     <Button
       variant="secondary"
       wide
-      label={t("mobile.invite.otherAccount")}
-      onPress={() => router.replace(session.signedIn ? "/" : "/sign-in")}
+      label={t(session.signedIn || leaving ? "mobile.invite.otherAccount" : "mobile.reset.toSignIn")}
+      loading={leaving}
+      onPress={() => void leave()}
     />
   );
 }

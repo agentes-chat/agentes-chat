@@ -202,7 +202,8 @@ export function VaultScreen() {
                 />
                 <View style={styles.grow}>
                   <Button
-                    variant="primary"
+                    variant="secondary"
+                    danger
                     wide
                     label={chosen.length ? t("vault.bulk.deleteGo", { count: chosen.length }) : t("vault.bulk.delete")}
                     loading={bulk.isPending}

@@ -44,6 +44,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
+  EmptyState,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -293,9 +294,9 @@ export function useAccountActions(
   const refetch = () => {
     for (const key of aiLists(orgId)) void qc.invalidateQueries({ queryKey: key });
   };
-  const failed = () => {
+  const failed = (e: unknown) => {
     errorHaptic();
-    toast({ title: t("agentPage.work.failed"), icon: "x" });
+    toast({ title: errorText(t, e), icon: "x" });
   };
   // Renaming on a screen of its own, on every system (screens, not sheets): its field waits for the person's tap.
   const rename = (a: Account) => openRenameAiAccount(a.machineId, a.id);
@@ -313,7 +314,8 @@ export function useAccountActions(
       });
       refetch();
     }, failed);
-  const remove = (a: Account) => {
+  /** `gone`: runs once it is disconnected (its own page leaves). */
+  const remove = (a: Account, gone?: () => void) => {
     // Where its agents go: another account of its owner's of its kind there, else none.
     const next = nextAccountOf(loginsOf(a), ai.data?.hub?.accounts ?? ai.data?.accounts ?? []);
     Alert.alert(
@@ -339,11 +341,12 @@ export function useAccountActions(
               () => {
                 successHaptic();
                 toast({ title: t("aiAccounts.page.disconnected", { label: accountInLine(t, a) }), icon: "check" });
+                gone?.();
                 refetch();
               },
-              () => {
+              (e: unknown) => {
                 // Some logins may be gone already: the list is read again either way.
-                failed();
+                failed(e);
                 refetch();
               },
             ),
@@ -509,8 +512,10 @@ export function RenameAiAccountScreen({ machineId, accountId }: { machineId: str
     >
       {ai.isPending ? (
         <SkeletonList rows={1} />
-      ) : !account ? (
+      ) : !ai.data ? (
         <LoadFailed onRetry={() => void ai.refetch()} />
+      ) : !account ? (
+        <EmptyState size="inline" title={t("common.gone")} />
       ) : (
         <>
           <GroupedHeader>{t("aiAccounts.page.nameLabel")}</GroupedHeader>
