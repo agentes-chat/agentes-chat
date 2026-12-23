@@ -1010,13 +1010,11 @@ html:not([data-pointer]) .nt-fails .nt-rep:focus-visible {
     max-width: 100%;
   }
 }
-/* Mark all as read is one small icon: beside the title, on a phone too, where page buttons take a row of their own. The
-   filter ends the count's line under it, so the two controls share one end edge. */
-.ib-head .ac-pagehead__actions {
-  flex-basis: auto;
-}
+/* The count's line ends in Mark all as read, one small icon, and the filter, whose words set the line's baseline: an
+   icon has none of its own. */
 .ib-filter {
   flex: none;
+  align-self: baseline;
   color: var(--muted);
 }
 .ib-readall {
