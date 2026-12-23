@@ -1090,6 +1090,8 @@ test.skipIf(!posix)(
         turn: () => {
           throw new Error("a chat turn went to the app-server");
         },
+        prewarm: async () => ({ open: false, started: false }),
+        lastFolder: () => undefined,
       },
     };
     const req = {

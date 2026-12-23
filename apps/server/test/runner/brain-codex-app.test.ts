@@ -13,6 +13,7 @@ import {
   codexThreadsFile,
   codexUsageFile,
   handleCodexBrainTurn,
+  handleCodexBrainWarm,
   runCodexTurn,
 } from "../../runner/brain-codex";
 import {
@@ -28,7 +29,7 @@ import {
   decideApproval,
 } from "../../runner/brain-codex-app";
 import { handleRequest } from "../../runner/handlers";
-import { CODEX_MCP_SERVER, type IpcReply, type McpTaskInfo } from "../../runner/mcp";
+import { CODEX_MCP_SERVER, type IpcReply, McpBridge, type McpTaskInfo } from "../../runner/mcp";
 import { agentWorkspace } from "../../runner/paths";
 import { removeDirs, tempDir, waitFor } from "./helpers";
 
@@ -40,7 +41,7 @@ import { removeDirs, tempDir, waitFor } from "./helpers";
 
 const dirs: string[] = [];
 const servers: CodexAppServers[] = [];
-const ENV = ["FAKE_CODEX_LOG", "FAKE_CODEX_NO_APP", "FAKE_CODEX_EXEC_MS"];
+const ENV = ["FAKE_CODEX_LOG", "FAKE_CODEX_NO_APP", "FAKE_CODEX_EXEC_MS", "FAKE_CODEX_LISTS"];
 const CODEX_HOME = process.env.CODEX_HOME;
 afterEach(() => {
   setSystemTime();
@@ -114,7 +115,7 @@ async function setup(
     lines()
       .filter((l) => l.rpc === method)
       .map((l) => l.params as Record<string, unknown>);
-  return { root, home, folder, runs, app, ctx, starts, rpcs };
+  return { root, home, folder, runs, app, ctx, lines, starts, rpcs };
 }
 
 const request = (n: number, prompt: string, extra: Record<string, unknown> = {}) => ({
@@ -622,6 +623,148 @@ test.skipIf(!posix)(
   },
   20_000,
 );
+
+/** The daemon's MCP endpoint over the app-servers' processes, with a server that lists each run token's tools. */
+async function bridged(t: Awaited<ReturnType<typeof setup>>, tools: Record<string, string[]>) {
+  process.env.FAKE_CODEX_LISTS = "1";
+  const task = (id: string) => t.runs.get(id) ?? null;
+  // The server is slower than the wait after which a Claude Code would get the agent's last list instead.
+  const bridge = new McpBridge({ socketPath: t.ctx.mcp.socketPath, task, lastListAfterMs: 5 });
+  const asked: string[] = [];
+  bridge.attach((f) => {
+    if (f.type !== "mcp.list") return;
+    asked.push(String(f.token));
+    const names = tools[String(f.token)] ?? [];
+    const list = names.map((name) => ({ name, description: name, inputSchema: { type: "object" } }));
+    setTimeout(() => bridge.tools({ type: "mcp.tools", callId: f.callId, ok: true, tools: list }), 60);
+  });
+  await bridge.listen();
+  return { bridge, asked };
+}
+
+const warmUp = (t: Awaited<ReturnType<typeof setup>>, extra: Record<string, unknown> = {}) =>
+  handleCodexBrainWarm(t.ctx, {
+    kind: "codex",
+    session: { id: SESSION, resume: true },
+    cwd: "",
+    agent: AGENT,
+    ...extra,
+  });
+
+test.skipIf(!posix)(
+  "started ahead: the session's thread is resumed where its last turn ran, with the agent's tools and no run of its own; the turn takes it",
+  async () => {
+    const t = await setup();
+    const { bridge, asked } = await bridged(t, {
+      tok_run_1: ["find_tools", "web_search"],
+      tok_run_4: ["find_tools", "vega_crm_find"],
+    });
+    try {
+      const turn = (n: number, tools: string) => {
+        const said: boolean[] = [];
+        const events: CodexBrainEvent[] = [];
+        const done = handleCodexBrainTurn(t.ctx, request(n, "hi", { mcp: { token: `tok_run_${n}`, tools } }), {
+          signal: new AbortController().signal,
+          emit: (e) => events.push(e),
+          warm: (w) => said.push(w),
+        });
+        return done.then(() => ({ said, events }));
+      };
+      await turn(1, "find_tools web_search");
+      expect(await t.app.reclaimIdle()).toBe(true);
+
+      // Two at once start one process.
+      const both = await Promise.all([warmUp(t), warmUp(t)]);
+      expect(both.filter((r) => r.started)).toEqual([{ open: true, started: true }]);
+      expect(await warmUp(t)).toEqual({ open: true, started: false });
+      expect(t.starts().map((s) => s.start)).toEqual(["app-server", "app-server"]);
+      expect(t.rpcs("thread/resume")).toEqual([
+        expect.objectContaining({ threadId: THREAD, cwd: path.join(t.folder, "app") }),
+      ]);
+      // It lists what the agent's last run had, answered here: no run is behind it, so nothing reaches the server.
+      expect(t.lines().filter((l) => l.listed)).toEqual([
+        { listed: ["find_tools", "web_search"] },
+        { listed: ["find_tools", "web_search"] },
+      ]);
+      expect(asked).toEqual(["tok_run_1"]);
+      const [idle] = [...t.runs.values()];
+      expect(idle).toMatchObject({ running: false, idle: true });
+      expect(idle).not.toHaveProperty("runId");
+      expect(idle).not.toHaveProperty("serverToken");
+      expect(t.rpcs("turn/start")).toHaveLength(1);
+
+      const next = await turn(3, "find_tools");
+      expect(next.said).toEqual([true]);
+      expect(next.events.at(-1)).toMatchObject({ type: "done", text: "pong" });
+      expect(t.starts()).toHaveLength(2);
+      expect(t.rpcs("thread/resume")).toHaveLength(1);
+
+      // A tool the process never listed: the turn starts its own, which lists the run's tools, not the last ones.
+      await t.app.reclaimIdle();
+      await warmUp(t);
+      expect((await turn(4, "find_tools vega_crm_find")).said).toEqual([false]);
+      expect(
+        t
+          .lines()
+          .filter((l) => l.listed)
+          .at(-1),
+      ).toEqual({ listed: ["find_tools", "vega_crm_find"] });
+      expect(t.app.size).toBe(1);
+    } finally {
+      await bridge.close();
+    }
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "started ahead with no thread yet: only the process, and the turn opens the thread with its own instructions",
+  async () => {
+    const t = await setup();
+    expect(await warmUp(t, { cwd: "app" })).toEqual({ open: true, started: true });
+    expect(t.rpcs("thread/start")).toEqual([]);
+    const turn = start(t.ctx, request(1, "hi"));
+    await turn.done;
+    expect(turn.events.at(-1)).toMatchObject({ type: "done", text: "pong" });
+    expect(t.starts()).toHaveLength(1);
+    expect(t.rpcs("thread/start")).toEqual([expect.objectContaining({ developerInstructions: "You are Dev." })]);
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "an early start never goes past the agent's cap, nor starts what its turn wouldn't use",
+  async () => {
+    const t = await setup({ maxProcesses: 1 });
+    // A locked-down turn is a `codex exec`, and so is one near someone's own rules.
+    expect(await warmUp(t, { permissions: { mode: "chat" } })).toEqual({ open: false, started: false });
+    const rules = path.join(process.env.CODEX_HOME as string, "rules");
+    mkdirSync(rules, { recursive: true });
+    writeFileSync(path.join(rules, "default.rules"), 'prefix_rule(pattern=["git", "push"], decision="allow")\n');
+    expect(await warmUp(t)).toEqual({ open: false, started: false });
+    removeDirs([rules]);
+    expect(t.starts()).toEqual([]);
+
+    const S2 = "0193cccc-0000-7000-8000-000000000002";
+    const busy = start(t.ctx, request(1, "WAIT", { session: { id: S2, resume: false } }));
+    await waitFor(() => deltas(busy.events).includes("Working"), 10_000);
+    expect(await warmUp(t, { cwd: "app" })).toEqual({ open: false, started: false });
+    expect(t.starts()).toHaveLength(1);
+    busy.abort.abort();
+    await busy.done;
+  },
+  20_000,
+);
+
+test("handler: brain.warm for Codex follows the computer's Codex switch, not Claude Code's", async () => {
+  const root = tempDir("brain-codex-app-");
+  dirs.push(root);
+  const access = () => ({ tools: { claude: true, codex: false, commands: true }, folders: [] }) as never;
+  const ctx = { workspaceReal: root, exec: true, token: "agm_x", access, codex: { runnerHome: root, runs: new Map() } };
+  const req = { op: "brain.warm", kind: "codex", session: { id: SESSION, resume: true }, cwd: "", agent: AGENT };
+  const scope = { signal: new AbortController().signal, output: () => {} };
+  await expect(handleRequest(ctx, req as MachineRequest, scope)).rejects.toThrow("Codex is turned off");
+});
 
 test.skipIf(!posix)("an HTTP bridge (its token is per run) runs with exec", async () => {
   const t = await setup();

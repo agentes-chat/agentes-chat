@@ -391,9 +391,9 @@ export interface SupervisorOptions {
   lend?: (kind: AccountKind, accountId: string, uid: number) => Promise<unknown>;
   /**
    * Protocol 29: what a brain turn or route on an account root keeps gets with it (`AccountManager.grant`); null for
-   * one whose folder is lent instead.
+   * one whose folder is lent instead. `ahead`: for a CLI started before its turn (`brain.warm`).
    */
-  grant?: (kind: AccountKind, accountId: string) => Promise<AccountGrant | null>;
+  grant?: (kind: AccountKind, accountId: string, ahead?: boolean) => Promise<AccountGrant | null>;
   /** What root launched for this agent on a sign-in with its own user: no stop by uid reaches it. */
   stopAccountScopes?: (uid: number) => void;
   /** Its containers service (ADR 0169), which outlives its worker but not a network it is leaving. */
@@ -628,7 +628,7 @@ export class Supervisor {
         this.opts.log(
           `[${w.user.user}] couldn't hand it its account: ${err instanceof Error ? err.message : String(err)}`,
         );
-      grant = (await this.opts.grant?.(kind, account).catch(failed)) ?? null;
+      grant = (await this.opts.grant?.(kind, account, req.op === "brain.warm").catch(failed)) ?? null;
       if (grant?.kind === "codex_auth") w.codexAuths.add(account);
       if (grant?.kind === "grok_auth") w.grokAuths.add(account);
       if (!grant) await this.opts.lend?.(kind, account, w.user.uid).catch(failed);

@@ -679,6 +679,29 @@ test("protocol 31: a Claude Code or Codex task's account goes to its agent's use
   expect(lends).toHaveLength(2);
 });
 
+test("root is told which sign-in is for a CLI started before its turn", async () => {
+  const account = "0193ffff-0000-7000-8000-000000000001";
+  const asked: unknown[] = [];
+  const t = setup({
+    grant: async (kind, id, ahead) => {
+      asked.push([kind, id, ahead]);
+      return { kind: "none" };
+    },
+  });
+  t.sup.boot();
+  t.sup.attach();
+  const session = { id: "0193bbbb-0000-7000-8000-00000000c0de", resume: true };
+  const req = { op: "brain.warm", kind: "codex", session, cwd: "", account, agent: BIA };
+  const run = handleRequest(t.ctx, req as unknown as MachineRequest, scope().scope);
+  await waitFor(() => t.workers.length === 1);
+  const bia = t.last(BIA.id);
+  bia.hello();
+  const q = await requestOn(bia, 1);
+  bia.send({ type: "result", id: q.id, ok: true, data: { open: false, started: false } });
+  await run;
+  expect(asked).toEqual([["codex", account, true]]);
+});
+
 test("each worker hears which account its own agent thinks with and its person's language, again when they change", async () => {
   const ACCOUNT = "0193ffff-0000-7000-8000-000000000001";
   const accounts: Record<string, string> = {};

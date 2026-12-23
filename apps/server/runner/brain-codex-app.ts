@@ -13,6 +13,7 @@ import {
   type BrainRefusedBy,
   type BrainSteerReply,
   type BrainSteerRequest,
+  type BrainWarmReply,
   isBrainEffort,
 } from "@agenteschat/adapters/machine-protocol";
 import { accountEnv, withoutContainers, yieldRoute } from "./accounts";
@@ -104,6 +105,9 @@ import type { Spawn } from "./scope-gate";
  *   far stays in the thread) and a new `turn/start` with the messages, in the
  *   same `brain.turn`: the protocol has no "read it now" for steered input,
  *   and interrupting stops a long command at once, as stop-and-send means.
+ * - Started ahead (`brain.warm`, `prewarm`): the process a turn would start,
+ *   its stored thread resumed, left idle for that turn. A new thread waits for
+ *   the turn, whose instructions it opens with.
  * - `codex exec` instead (its turns answer steering with `unsupported`): an
  *   HTTP bridge (its token is per run), a Codex older than
  *   `CODEX_APP_MIN_VERSION`, all processes busy, an app-server that fails to
@@ -135,6 +139,8 @@ const RPC_TIMEOUT_MS = 60_000;
  * handshake, and must not lose its open processes for as long as the runner lives.
  */
 export const BROKEN_MS = 10 * 60_000;
+/** Conversations whose last folder is kept for their next early start. */
+const FOLDERS_KEPT = 200;
 /** `turn/steer` and `turn/interrupt` answer at once. */
 const STEER_RPC_MS = 5_000;
 const CLOSE_GRACE_MS = 3_000;
@@ -885,6 +891,8 @@ interface AppLive {
   threadId: string | null;
   /** Its thread was started new (`thread/start`): its first turn reads `promptFresh` when the request has one. */
   fresh?: boolean;
+  /** Started ahead (`prewarm`), no turn on it yet: a later early start with another launch replaces it. */
+  warmed?: boolean;
   /** The tool names its thread opened with (`mcp.tools`): what its Codex listed, once. */
   tools: Set<string> | null;
   busy: boolean;
@@ -938,6 +946,8 @@ export class CodexAppServers implements CodexAppRunner {
   private readonly turns = new Map<string, string | null>();
   /** `<bin>@<version>` whose app-server didn't start, and until when its turns run on exec. */
   private readonly broken = new Map<string, number>();
+  /** The folder each conversation's and each agent's last turn ran in (by key and by agent), oldest first. */
+  private readonly folders = new Map<string, string>();
   private closed = false;
   private readonly log: (line: string) => void;
 
@@ -1027,8 +1037,7 @@ export class CodexAppServers implements CodexAppRunner {
         this.execRuns.delete(input.runId);
       }
     };
-    if (this.closed || input.mcp.url || !input.agentId || !codexAtLeast(input.version)) return viaExec();
-    if ((this.broken.get(`${opts.bin ?? "codex"}@${input.version}`) ?? 0) > Date.now()) return viaExec();
+    if (!this.serves(input, opts)) return viaExec();
     const threadKey = codexThreadKey(input.sessionId, input.account?.id);
     const key = `${input.agentId}:${threadKey}`;
     const prev = this.chains.get(key) ?? Promise.resolve();
@@ -1043,6 +1052,94 @@ export class CodexAppServers implements CodexAppRunner {
       if (this.chains.get(key) === run) this.chains.delete(key);
     }
     if (!handled) await viaExec();
+  }
+
+  /** Whether this input runs on an app-server here, rather than on `codex exec`. */
+  private serves(input: CodexTurnInput & { version: string }, opts: CodexTurnOptions) {
+    if (this.closed || input.mcp.url || !input.agentId || !codexAtLeast(input.version)) return false;
+    return (this.broken.get(`${opts.bin ?? "codex"}@${input.version}`) ?? 0) <= Date.now();
+  }
+
+  lastFolder(agentId: string, sessionId: string, account?: string) {
+    return this.folders.get(`${agentId}:${codexThreadKey(sessionId, account)}`) ?? this.folders.get(agentId);
+  }
+
+  private keepFolder(key: string, agentId: string, cwd: string) {
+    for (const k of [key, agentId]) {
+      this.folders.delete(k);
+      this.folders.set(k, cwd);
+    }
+    for (const k of this.folders.keys()) {
+      if (this.folders.size <= FOLDERS_KEPT) return;
+      this.folders.delete(k);
+    }
+  }
+
+  async prewarm(input: CodexTurnInput & { version: string }, opts: CodexTurnOptions): Promise<BrainWarmReply> {
+    const key = `${input.agentId}:${codexThreadKey(input.sessionId, input.account?.id)}`;
+    // A turn of the session, or another early start: the process is its to start.
+    if (!this.serves(input, opts) || this.chains.has(key)) return { open: this.isOpen(key), started: false };
+    const run = this.startAhead(key, input, opts);
+    this.chains.set(key, run);
+    // Held like a turn, so no route of that sign-in starts beside it.
+    this.turns.set(input.runId, input.account?.id ?? null);
+    try {
+      const started = await run;
+      return { open: this.isOpen(key), started };
+    } finally {
+      this.turns.delete(input.runId);
+      if (this.chains.get(key) === run) this.chains.delete(key);
+    }
+  }
+
+  private isOpen(key: string) {
+    return this.live.get(key)?.client.exited === false;
+  }
+
+  private async startAhead(
+    key: string,
+    input: CodexTurnInput & { version: string },
+    opts: CodexTurnOptions,
+  ): Promise<boolean> {
+    const agent = input.agentId ?? "";
+    const sig = this.signature(input, opts);
+    const open = this.live.get(key);
+    if (open && !open.client.exited && (open.sig === sig || !open.warmed)) {
+      open.lastUsed = Date.now();
+      this.armIdle(open);
+      return false;
+    }
+    if (open) this.drop(open);
+    if (this.alive(agent) >= this.max) {
+      const lru = this.lruIdle(agent);
+      if (!lru) return false;
+      this.drop(lru);
+    }
+    await yieldRoute("codex", input.account?.home);
+    if (this.closed) return false;
+    const threadKey = codexThreadKey(input.sessionId, input.account?.id);
+    const live = await this.start(key, threadKey, sig, input, opts);
+    if (!live) return false;
+    live.warmed = true;
+    // Only after a turn of the agent's here is there a list of its tools to open a thread with.
+    if (opts.threads.get(threadKey) && live.bridge && this.folders.has(agent)) {
+      // Not idle meanwhile: neither the cap nor a computer short of memory closes it half open.
+      live.busy = true;
+      live.bridge.agentId = agent;
+      const resumed = await this.resumeThread(live, input, opts);
+      delete live.bridge.agentId;
+      live.busy = false;
+      // Resumed without the agent's list, its Codex would never learn of our tools.
+      if (live.client.exited || (resumed && !live.bridge.listed)) {
+        this.drop(live);
+        return false;
+      }
+      live.tools = resumed ? new Set(live.bridge.listed) : null;
+    }
+    this.armIdle(live);
+    // Another conversation's may have started meanwhile.
+    this.trim(agent);
+    return true;
   }
 
   private signature(input: CodexTurnInput, opts: CodexTurnOptions) {
@@ -1074,6 +1171,7 @@ export class CodexAppServers implements CodexAppRunner {
       return true;
     }
     const sig = this.signature(input, opts);
+    if (input.keepAlive !== false) this.keepFolder(key, input.agentId ?? "", input.cwd);
     let live = this.live.get(key);
     // Codex lists our tools when its thread opens and never again (codex-cli 0.165.0 doesn't follow
     // `tools/list_changed`: its `mcp_tool_list_changed` feature is under development and off): other tool names
@@ -1240,6 +1338,7 @@ export class CodexAppServers implements CodexAppRunner {
     warm: boolean,
   ): Promise<AppOutcome> {
     live.busy = true;
+    live.warmed = false;
     if (live.idleTimer) clearTimeout(live.idleTimer);
     live.idleTimer = null;
     // The bridge relays for this run now, with its server token.
@@ -1252,6 +1351,8 @@ export class CodexAppServers implements CodexAppRunner {
         folder: live.bridge.folder ?? input.cwd,
         runId: input.runId,
         serverToken: input.mcp.token,
+        agentId: live.agentId,
+        listsOnce: true,
         ...(opts.redact ? { redact: opts.redact } : {}),
       });
     }
@@ -1276,36 +1377,43 @@ export class CodexAppServers implements CodexAppRunner {
     }
   }
 
-  /** The session's thread on this process: resumed by its stored id, else a new one with the instructions. */
-  private async openThread(live: AppLive, input: CodexTurnInput, opts: CodexTurnOptions): Promise<true | AppOutcome> {
-    const client = live.client;
-    const common = {
+  /** What a thread opens with, resumed or new. */
+  private threadOpening(input: CodexTurnInput, opts: CodexTurnOptions) {
+    return {
       cwd: input.cwd,
       ...codexThreadPolicy(input.profile ?? "work", (opts.platform ?? process.platform) === "win32"),
       ...(input.model ? { model: input.model } : {}),
     };
+  }
+
+  /** The session's stored thread, on this process; false when there is none or Codex lost it. */
+  private async resumeThread(live: AppLive, input: CodexTurnInput, opts: CodexTurnOptions): Promise<boolean> {
     const stored = opts.threads.get(live.threadKey);
-    if (stored) {
-      try {
-        const r = await client.request<ThreadResponse>("thread/resume", {
-          threadId: stored,
-          ...common,
-          excludeTurns: true,
-        });
-        live.threadId = str(r?.thread?.id) || stored;
-        return true;
-      } catch (err) {
-        if (client.exited) return { died: true };
-        // Lost (another Codex home, a cleaned folder): a new thread, with the instructions again, as exec does.
-        this.log(
-          `codex thread ${stored.slice(0, 8)} not resumed (${err instanceof Error ? err.message : String(err)})`,
-        );
-      }
+    if (!stored) return false;
+    try {
+      const r = await live.client.request<ThreadResponse>("thread/resume", {
+        threadId: stored,
+        ...this.threadOpening(input, opts),
+        excludeTurns: true,
+      });
+      live.threadId = str(r?.thread?.id) || stored;
+      return true;
+    } catch (err) {
+      this.log(`codex thread ${stored.slice(0, 8)} not resumed (${err instanceof Error ? err.message : String(err)})`);
+      return false;
     }
+  }
+
+  /** The session's thread on this process: resumed by its stored id, else a new one with the instructions. */
+  private async openThread(live: AppLive, input: CodexTurnInput, opts: CodexTurnOptions): Promise<true | AppOutcome> {
+    const client = live.client;
+    if (await this.resumeThread(live, input, opts)) return true;
+    if (client.exited) return { died: true };
+    // Lost (another Codex home, a cleaned folder): a new thread, with the instructions again, as exec does.
     const instructions = input.system.trim();
     try {
       const r = await client.request<ThreadResponse>("thread/start", {
-        ...common,
+        ...this.threadOpening(input, opts),
         ...(instructions ? { developerInstructions: instructions } : {}),
       });
       const id = str(r?.thread?.id);

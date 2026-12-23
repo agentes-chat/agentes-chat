@@ -3553,8 +3553,9 @@ export const ROUTE_TIMEOUT_MS = 30_000;
 export const ROUTE_LIMITS = { system: 8000, prompt: 32_000, schema: 8000 } as const;
 
 /**
- * `brain.warm` (protocol 74): the engine claimed a run that will think with Claude Code here, and asks before it builds
- * the turn's context: the session's CLI starts now (or stays open), with the launch the turn will most likely ask for,
+ * `brain.warm` (protocol 74): the engine claimed a run that will think with Claude Code or Codex here (a runner that
+ * starts only Claude Code ahead answers a Codex one with nothing open), and asks before it builds the turn's context:
+ * the session's CLI starts now (or stays open), with the launch the turn will most likely ask for,
  * so the turn finds it warm. Best effort: the runner may decline (no room, nothing to start it with) and the turn
  * starts its CLI as before; a turn whose launch differs starts its own. The server sends it to no older runner.
  */
@@ -4223,7 +4224,7 @@ export type MachineRequest = (
   | ({ op: "brain.steer" } & BrainSteerRequest)
   /** Protocol 24: a plan picks who answers a message (ADR 0074); the request's agent is the one it is lent to. */
   | ({ op: "brain.route" } & BrainRouteRequest)
-  /** Protocol 74: start (or keep) a session's Claude Code before its turn comes (`BRAIN_WARM_PROTOCOL`). */
+  /** Protocol 74: start (or keep) a session's Claude Code or Codex before its turn comes (`BRAIN_WARM_PROTOCOL`). */
   | ({ op: "brain.warm" } & BrainWarmRequest)
   /** Protocol 11: clone or update the agent's checkouts through our git proxy. */
   | ({ op: "git.sync" } & GitSyncRequest)

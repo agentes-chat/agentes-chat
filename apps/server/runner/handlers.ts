@@ -42,6 +42,7 @@ import {
   type CodexTurnStart,
   codexAttempt,
   handleCodexBrainTurn,
+  handleCodexBrainWarm,
 } from "./brain-codex";
 import type { CodexAppServers } from "./brain-codex-app";
 import { type CursorBrainTurnRequest, handleCursorBrainTurn } from "./brain-cursor";
@@ -1149,6 +1150,10 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
     case "brain.turn":
       return doBrainTurn(ctx, req, scope, secrets);
     case "brain.warm": {
+      if (req.kind === "codex" && ctx.codex && req.agent) {
+        requireTool(ctx, "codex");
+        return handleCodexBrainWarm(codexContext(ctx, ctx.codex, false), { ...req, agent: req.agent });
+      }
       if (req.kind !== "claude_code" || !ctx.brains || !req.agent) return { open: false, started: false };
       requireTool(ctx, "claude");
       const chat = req.permissions?.mode === "chat";
@@ -1857,6 +1862,20 @@ function signedOut(
     .catch(() => undefined);
 }
 
+/** What a Codex turn, or its early start, runs with here; a locked-down turn (`chat`) has no secrets nor folders. */
+const codexContext = (ctx: HandlerContext, codex: NonNullable<HandlerContext["codex"]>, chat: boolean) => ({
+  folder: ctx.workspaceReal,
+  exec: toolOn(ctx, "codex"),
+  runnerHome: codex.runnerHome,
+  ...(ctx.secretsDir && !chat ? { secretsDir: ctx.secretsDir } : {}),
+  ...(codex.mcp ? { mcp: codex.mcp } : {}),
+  ...(ctx.grants && !chat ? { grants: ctx.grants } : {}),
+  ...(ctx.accounts || codex.accounts ? { accounts: ctx.accounts ?? codex.accounts } : {}),
+  ...(codex.app ? { app: codex.app } : {}),
+  ...(codex.spawn ? { spawn: codex.spawn } : {}),
+  ...(ctx.grant ? { grant: ctx.grant } : {}),
+});
+
 /**
  * The Codex branch of `brain.turn`: on the session's `codex app-server`
  * (`brain-codex-app.ts`; its bridge is the process's, relayed for this run),
@@ -2012,31 +2031,16 @@ async function doCodexTurn(
         { signal: scope.signal, emit },
       );
     } else
-      await handleCodexBrainTurn(
-        {
-          folder,
-          exec: toolOn(ctx, "codex"),
-          runnerHome: codex.runnerHome,
-          ...(ctx.secretsDir && !chat ? { secretsDir: ctx.secretsDir } : {}),
-          ...(codex.mcp ? { mcp: codex.mcp } : {}),
-          ...(ctx.grants && !chat ? { grants: ctx.grants } : {}),
-          ...(ctx.accounts || codex.accounts ? { accounts: ctx.accounts ?? codex.accounts } : {}),
-          ...(codex.app ? { app: codex.app } : {}),
-          ...(codex.spawn ? { spawn: codex.spawn } : {}),
-          ...(ctx.grant ? { grant: ctx.grant } : {}),
+      await handleCodexBrainTurn(codexContext(ctx, codex, chat), req as unknown as CodexBrainTurnRequest, {
+        signal: scope.signal,
+        emit,
+        warm: (warm, cold) => {
+          started = codexAttempt(started, warm, cold);
         },
-        req as unknown as CodexBrainTurnRequest,
-        {
-          signal: scope.signal,
-          emit,
-          warm: (warm, cold) => {
-            started = codexAttempt(started, warm, cold);
-          },
-          mark: (mark) => {
-            started[mark] ??= Date.now() - startedAt;
-          },
+        mark: (mark) => {
+          started[mark] ??= Date.now() - startedAt;
         },
-      );
+      });
   } finally {
     codex.runs.delete(runId);
     turnOnlyRuns.delete(runId);

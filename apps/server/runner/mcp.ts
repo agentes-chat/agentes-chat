@@ -110,6 +110,10 @@ export interface McpTaskInfo {
    * started before its first turn (`brain.warm`) lists the agent's tools, as its turn will, not the fixed mission ones.
    */
   agentId?: string;
+  /** Its CLI lists our tools once (Codex, as its thread opens): it waits for the run's own list, not the agent's last. */
+  listsOnce?: boolean;
+  /** Between turns: the names in the list its CLI was first given. */
+  listed?: string[];
   /**
    * A CLI with the delegated profile: Claude Code's own tools, served here (`delegated-tools.ts`). Its relay opens a
    * `session`, the only way to them; every other executor's list and calls stay as they are.
@@ -765,6 +769,7 @@ export class McpBridge {
       // A brain process between turns: its background refresh waits for the next turn, quietly.
       if (info.idle) {
         const last = req.kind === "list" && info.agentId ? this.agentLists.get(info.agentId) : undefined;
+        if (last?.ok) info.listed ??= (last.tools ?? []).map((t) => t.name);
         if (last) return listAnswer(last, req.have);
         return { ok: false, error: "No turn is running right now. Try again in your next turn.", idle: true };
       }
@@ -777,7 +782,7 @@ export class McpBridge {
       const fresh = this.runList(taskId, info, info.serverToken);
       // A starting Claude Code says it is ready only once it has our list: past a short wait it starts with the agent's
       // last one, and the run's own is announced when it lands (the server checks every call anyway).
-      const last = info.agentId ? this.agentLists.get(info.agentId) : undefined;
+      const last = info.agentId && !info.listsOnce ? this.agentLists.get(info.agentId) : undefined;
       const waitMs = this.opts.lastListAfterMs ?? LAST_LIST_AFTER_MS;
       const reply = await (last
         ? Promise.race([fresh, new Promise<IpcReply>((resolve) => setTimeout(() => resolve(last), waitMs).unref?.())])

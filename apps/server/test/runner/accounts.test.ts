@@ -1226,6 +1226,8 @@ test.if(posix)(
     const id = LOGIN(80);
     await m.begin("codex", id, false, undefined, undefined, true);
     await waitFor(() => m.status(id).state !== "waiting", 5000);
+    // An early start doesn't take the turn's place.
+    expect(await m.grant("codex", id, true)).toEqual({ kind: "none" });
     const stale = await m.grant("codex", id);
     expect(stale?.kind).toBe("codex_auth");
     // Due: a second turn waits for the first one's refreshed copy, and gets it.
@@ -1250,6 +1252,7 @@ test.if(posix)(
     expect(statSync(path.join(root, "codex", id, "auth.json")).mode & 0o777).toBe(0o600);
     // Fresh: turns at once all get it, nobody waits.
     clock += DAY;
+    expect((await m.grant("codex", id, true))?.kind).toBe("codex_auth");
     const both = await Promise.all([m.grant("codex", id), m.grant("codex", id)]);
     expect(both.map((g) => g?.kind)).toEqual(["codex_auth", "codex_auth"]);
     // A refreshed copy for an account made for one agent is never taken.

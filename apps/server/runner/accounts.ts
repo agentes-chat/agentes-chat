@@ -3365,13 +3365,13 @@ export class AccountManager {
    * worker link: its token, its key or a copy of its CLI's sign-in, or `none` while it has none or a turn's endpoint
    * refused it. Null for an account made for one agent, whose folder is lent instead (`lendTo`).
    */
-  async grant(kind: AccountKind, id: string): Promise<AccountGrant | null> {
+  async grant(kind: AccountKind, id: string, ahead = false): Promise<AccountGrant | null> {
     if (!isAccountKind(kind) || !isAccountId(id) || !this.isShared(kind, id)) return null;
     // Signing in again keeps what it has until the new one is kept: only a refusal, or nothing kept, is signed out.
     if (existsSync(this.marker(kind, id, "invalid"))) return { kind: "none" };
     if (this.isCliShared(kind, id)) return { kind: "hosted" };
     const dir = this.dirOf(kind, id);
-    if (kind === "codex") return this.codexGrant(id, dir);
+    if (kind === "codex") return this.codexGrant(id, dir, ahead);
     if (kind === "opencode") {
       const key = await opencodeKeyOf(dir);
       return key ? { kind: "opencode_key", key } : { kind: "none" };
@@ -3402,12 +3402,14 @@ export class AccountManager {
   /**
    * Root's newest copy of a ChatGPT sign-in for all agents. Copies used at once are fine until one is due for its
    * refresh, which rotates the refresh token and leaves the other copies' refresh refused: the first turn then takes
-   * it alone, and the others wait (at most `CODEX_REFRESH_WAIT_MS`) for its refreshed copy (`keepCodexAuth`).
+   * it alone, and the others wait (at most `CODEX_REFRESH_WAIT_MS`) for its refreshed copy (`keepCodexAuth`). An
+   * early start (`ahead`) never takes it then: it may ask ChatGPT nothing, and its own turn would wait for it.
    */
-  private async codexGrant(id: string, dir: string): Promise<AccountGrant> {
+  private async codexGrant(id: string, dir: string, ahead: boolean): Promise<AccountGrant> {
     const now = this.opts.now ?? Date.now;
     let auth = readCodexAuth(dir);
     if (auth && now() - auth.refreshedAt >= CODEX_REFRESH_AFTER_MS) {
+      if (ahead) return { kind: "none" };
       const held = this.refreshing.get(id);
       if (held && now() - held.at < CODEX_REFRESH_WAIT_MS) {
         await Promise.race([held.done, sleep(Math.max(0, CODEX_REFRESH_WAIT_MS - (now() - held.at)))]);
