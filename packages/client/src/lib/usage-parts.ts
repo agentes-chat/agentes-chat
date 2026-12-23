@@ -195,7 +195,10 @@ export const tokensIn = (t: TFunction, locale: string, responses: number | undef
 
 /** How the period compares with the one before it, or how much of it one part is. */
 export function compareLine(t: TFunction, locale: string, view: UsageOverview, cut: UsageCut | null) {
-  if (cut) return t("usageOverview.shareOf", { percent: formatPercent(locale, cut.share * 100) });
+  if (cut)
+    return t(view.account ? "usageOverview.shareOfAccount" : "usageOverview.shareOf", {
+      percent: formatPercent(locale, cut.share * 100),
+    });
   if (!view.before || view.before <= 0) return null;
   const change = ((view.tokens - view.before) / view.before) * 100;
   if (Math.abs(change) < 1) return capital(t("usageOverview.change.same"), locale);

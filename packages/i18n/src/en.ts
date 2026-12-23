@@ -22483,6 +22483,7 @@ export const en = {
     tokensOnly: "tokens",
     /** One agent, model or account alone: its part of everything. */
     shareOf: "{{percent}} of the team's use",
+    shareOfAccount: "{{percent}} of this account's use",
     /** After "… reaches its limit today, around 9:00 PM.": the day the plan renews. */
     renewsOnly: "It only renews {{day}}.",
     /** What the chart and its list are by. */

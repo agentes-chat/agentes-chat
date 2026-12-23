@@ -21817,6 +21817,7 @@ export const ptBR = {
     tokensOnly: "tokens",
     /** One agent, model or account alone: its part of everything. */
     shareOf: "{{percent}} do uso do time",
+    shareOfAccount: "{{percent}} do uso desta conta",
     /** After "… chega ao limite hoje, por volta das 21:00.": the day the plan renews. */
     renewsOnly: "Só renova {{day}}.",
     /** What the chart and its list are by. */

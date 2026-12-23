@@ -366,6 +366,7 @@ function Say({
               to="/org/$orgId/agents/$agentId"
               params={{ orgId: org.id, agentId: cut.key }}
               search={{ tab: "usage" }}
+              className="ac-link"
             >
               {t("usageOverview.details")}
             </Link>
