@@ -38,15 +38,13 @@ export function GuestCalls() {
               title={[t("call.guestName"), who.join(", ")].filter(Boolean).join(": ")}
               onClick={() => void calls.start(call.channelId)}
             >
-              <Icon name="call" size={16} className="call-guestrow__icon" />
-              <span className="call-guestrow__words">
+              <span className="call-guestrow__name">
+                <Icon name="call" size={16} className="call-guestrow__icon" />
                 <RowLabel>{t("call.guestName")}</RowLabel>
-                <span className="call-guestrow__end">
-                  <StripFaces
-                    faces={present(call).map((p) => ({ key: `${p.kind}:${p.id}`, kind: p.kind, id: p.id }))}
-                  />
-                  <span className="call-guestrow__join">{t("call.join")}</span>
-                </span>
+              </span>
+              <span className="call-guestrow__end">
+                <StripFaces faces={present(call).map((p) => ({ key: `${p.kind}:${p.id}`, kind: p.kind, id: p.id }))} />
+                <span className="call-guestrow__join">{t("call.join")}</span>
               </span>
             </Link>
           );

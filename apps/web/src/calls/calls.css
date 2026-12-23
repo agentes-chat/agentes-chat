@@ -108,31 +108,38 @@
 .call-guestrow__icon {
   color: var(--ok);
 }
-.call-guestrow__words {
-  flex: 1;
-  min-width: 0;
-  display: flex;
+/* Where the words of Join leave the name no room (Russian), the faces and Join take a line under it. */
+.call-guestrow {
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
+  row-gap: var(--space-1);
   padding-block: var(--space-1);
 }
-/* Its own length first: where the words of Join leave it no room (Russian), they take a line under it. */
-.call-guestrow__words > .sidebar__item-label {
+.call-guestrow__name {
   flex: 1 1 auto;
+  min-width: 0;
   max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: inherit;
+}
+.call-guestrow__name > .sidebar__item-label {
+  flex: 1 1 auto;
 }
 .call-guestrow__end {
   flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  margin-inline-start: auto;
 }
 .call-guestrow__join {
   font-size: var(--text-sm);
   font-weight: 600;
 }
-.sidebar[data-rail="true"] .call-guestrow > .call-guestrow__words {
+.sidebar[data-rail="true"] .call-guestrow__name {
+  flex: none;
+}
+.sidebar[data-rail="true"] .call-guestrow__end {
   display: none;
 }
 
