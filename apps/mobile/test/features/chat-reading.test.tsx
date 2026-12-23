@@ -220,6 +220,25 @@ describe("opening", () => {
     expect([to?.shown, shown()]).toEqual([HIDDEN, 1]);
   });
 
+  test("ready before the message it goes to came, it waits for it out of sight", async () => {
+    const state = unread();
+    const newer = state.messages.splice(6);
+    await openTwice(
+      {},
+      {
+        state,
+        between: () => {
+          state.messages.push(...newer);
+          chatList.moves.splice(0);
+          watchMoves();
+        },
+      },
+    );
+    await pass();
+    expect(chatList.moves.map((move) => move.shown)).toEqual([HIDDEN]);
+    expect(shown()).toBe(1);
+  });
+
   test("not when it was opened at a message, or for its latest", async () => {
     const lines = () => chatList.props.data.filter((row: { key: string }) => row.key === "unseen-divider");
     const state = unread();
@@ -500,6 +519,11 @@ describe("the conversation's end stays where the composer starts", () => {
     for (const at of above(field)) if (given.get(at)?.collapsable === false) act(() => layOut(at, { height: box }));
     await act(async () => animate());
   }
+
+  test("from its first drawing, before anything is laid out", async () => {
+    await openChat();
+    expect(chatList.firstEnd).toBeGreaterThan(0);
+  });
 
   test("as the keyboard comes, loses its row of suggestions with no word from the system, and goes", async () => {
     await rest();

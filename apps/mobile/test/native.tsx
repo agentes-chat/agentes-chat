@@ -194,7 +194,7 @@ export function resetPhone() {
   });
   Object.assign(session, { asked: [], answer: null });
   Object.assign(audio, { log: [], asks: 0, allowed: false, broken: false, ms: 3000 });
-  Object.assign(chatList, { gap: 0, ready: true, moves: [], props: {} });
+  Object.assign(chatList, { gap: 0, ready: true, moves: [], props: {}, firstEnd: 0 });
   Object.assign(now, { app: "active", focused: true, peeking: false, keyboard: false });
   keyboard.height.set(0);
   keyboard.progress.set(0);
@@ -1180,10 +1180,14 @@ standIn("@legendapp/list/react-native", () => ({ useSyncLayout: () => noop }));
 /**
  * A conversation's list: every row drawn, at its end (`gap` points short of it when a test says so). `moves`: where it
  * was sent, in order. `props`: what the screen handed it, for a test to scroll it (`onStartReached`).
+ * `firstEnd`: the room it kept under its last message as it was first drawn.
  */
-export const chatList = { gap: 0, ready: true, moves: [] as Props[], props: {} as Props };
+export const chatList = { gap: 0, ready: true, moves: [] as Props[], props: {} as Props, firstEnd: 0 };
 function LegendList({ ref, refScrollView: _s, ...props }: Props) {
   chatList.props = props;
+  useState(() => {
+    chatList.firstEnd = props.contentInsetEndAdjustment.get();
+  });
   const indexByKey = (key: string) => {
     const at = chatList.props.data.findIndex((row: unknown, i: number) => props.keyExtractor(row, i) === key);
     return at < 0 ? undefined : at;

@@ -86,6 +86,17 @@ describe("a message taller than a phone's two screens", () => {
     expect(roomOf(measuredPart(said("a very long text")))).toBe(LONG_MESSAGE.shows);
   });
 
+  test("one that got short while open is not folded the next time", async () => {
+    const state = talk("João");
+    await openChat({ state });
+    settleAt(measuredPart(said("a very long text")), TALL);
+    await press(MORE);
+    settleAt(measuredPart(said("a very long text")), 300);
+    shownWhole.clear();
+    await openChat({ state });
+    expect([settleAt(measuredPart(said("a very long text")), 300), folded()]).toEqual([300, 0]);
+  });
+
   test("near the limit, it settles one way and stays", async () => {
     for (const whole of [LONG_MESSAGE.shows, 1000, LONG_MESSAGE.over, LONG_MESSAGE.over + 1, LONG_MESSAGE.over + 40]) {
       forgetKeptSizes();
