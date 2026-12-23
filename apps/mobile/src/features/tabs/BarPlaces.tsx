@@ -1,4 +1,4 @@
-import { memo, startTransition, useCallback, useEffect, useMemo, useRef } from "react";
+import { memo, type RefObject, useCallback, useEffect, useMemo, useRef, useTransition } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, StyleSheet, useWindowDimensions } from "react-native";
 import { GestureDetector, type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
@@ -74,6 +74,7 @@ export const BarPlaces = memo(function BarPlaces({
   const { colors, reducedMotion } = useTheme();
   const { width } = useWindowDimensions();
   const goTo = useGoToPlace();
+  const draw = useRef<((place: BarTab) => void) | null>(null);
   const tab = useBarState(control, (s) => s.tab);
   const away = useBarState(control, (s) => s.searching || s.folded);
   const at = useMemo(() => placesAcross(width), [width]);
@@ -120,7 +121,7 @@ export const BarPlaces = memo(function BarPlaces({
       const late = control.ask(place);
       control.tabs.get()?.(BAR_ROUTE[place]);
       if (late) goTo(place);
-      else startTransition(() => goTo(place));
+      else draw.current?.(place);
     },
     [control, goTo],
   );
@@ -207,6 +208,7 @@ export const BarPlaces = memo(function BarPlaces({
         importantForAccessibility={away ? "no-hide-descendants" : "auto"}
         style={[styles.strip, { height: parts.field }, row]}
       >
+        <PlaceDrawn control={control} goTo={goTo} draw={draw} />
         {on < 0 ? null : (
           <Animated.View
             pointerEvents="none"
@@ -235,6 +237,36 @@ export const BarPlaces = memo(function BarPlaces({
     </GestureDetector>
   );
 });
+
+/**
+ * Goes to a place in a transition, and tells the bar once the tabs are done with it. In a leaf that draws nothing: the
+ * places aren't drawn again as it begins and ends.
+ */
+function PlaceDrawn({
+  control,
+  goTo,
+  draw,
+}: {
+  control: BarControl;
+  goTo: (place: BarTab) => void;
+  draw: RefObject<((place: BarTab) => void) | null>;
+}) {
+  const [drawing, start] = useTransition();
+  const last = useRef<BarTab | null>(null);
+  useEffect(() => {
+    draw.current = (place) => {
+      last.current = place;
+      start(() => goTo(place));
+    };
+    return () => {
+      draw.current = null;
+    };
+  }, [draw, goTo]);
+  useEffect(() => {
+    if (!drawing && last.current) control.drawn(last.current);
+  }, [drawing, control]);
+  return null;
+}
 
 /** A place's glyph, its line in the quiet ink and its filled form in the ink, the second as the plate comes under it. */
 const PlaceGlyph = memo(function PlaceGlyph({

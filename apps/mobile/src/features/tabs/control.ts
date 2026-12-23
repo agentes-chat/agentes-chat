@@ -67,8 +67,13 @@ export function createBarControl() {
   const search = door<BarSearchDoor>();
   const top = door<() => void>();
   let own: (() => void) | null = null;
-  // The place the bar asked the tabs for, until its root comes to the front.
+  // The place the bar asked the tabs for, until its root comes to the front, and the last root that came meanwhile.
   let asked: BarTab | null = null;
+  let passed: BarTab | null = null;
+  const front = (tab: BarTab) => {
+    asked = null;
+    if (tab !== state.tab) set({ tab, searching: false, folded: false, words: "" });
+  };
   return {
     get: () => state,
     subscribe(listener: () => void): () => void {
@@ -82,15 +87,22 @@ export function createBarControl() {
      * keeps it. One that isn't the place asked for last was drawn on the way to it, and is on its way out already.
      */
     arrive(tab: BarTab) {
-      if (asked !== null && tab !== asked) return;
-      asked = null;
-      if (tab !== state.tab) set({ tab, searching: false, folded: false, words: "" });
+      if (asked !== null && tab !== asked) passed = tab;
+      else front(tab);
     },
     /** The bar asks the tabs for a place. True while the one it asked for before is still being drawn. */
     ask(tab: BarTab): boolean {
       const late = asked !== null;
       asked = tab === state.tab ? null : tab;
+      passed = null;
       return late;
+    },
+    /**
+     * The tabs are done with a place they were asked for. Where another root came and that one didn't, something took
+     * them elsewhere as it was being drawn (Android's Back): the one that came is in front, on its way nowhere.
+     */
+    drawn(tab: BarTab) {
+      if (asked === tab && passed) front(passed);
     },
     /** The search, opened from outside its field (a link, a shortcut): over the conversations. */
     land() {

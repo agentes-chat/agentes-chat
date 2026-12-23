@@ -37,6 +37,23 @@ describe("the bar at the tabs' foot", () => {
     expect(bar.get()).toMatchObject({ tab: "activity", searching: false, words: "", folded: false });
   });
 
+  test("Android's Back, pressed while a place is being drawn, leaves the bar at the place it went back to", () => {
+    const { bar } = watched();
+    bar.arrive("drive");
+    bar.ask("agents");
+    bar.arrive("chats");
+    bar.drawn("agents");
+    expect(bar.get().tab).toBe("chats");
+    // Another place asked for meanwhile is still to come: the one drawn on the way to it isn't in front.
+    bar.ask("drive");
+    bar.ask("activity");
+    bar.arrive("drive");
+    bar.drawn("drive");
+    expect(bar.get().tab).toBe("chats");
+    bar.arrive("activity");
+    expect(bar.get().tab).toBe("activity");
+  });
+
   test("a link to the search opens it over the conversations, whose root coming to the front keeps it", () => {
     const { bar } = watched();
     bar.arrive("agents");
