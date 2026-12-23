@@ -1116,6 +1116,35 @@
       }
     },
     /**
+     * Two buttons' boxes one over the other: the press goes to whichever is on top. A quiet button's plate shows only
+     * under the pointer, so nothing looks wrong until then. What floats over a page (a menu, a pinned bar, a mark on a
+     * corner) is placed out of the flow and is meant to cover.
+     */
+    pressover(out) {
+      const placed = (el, top) => {
+        for (let up = el; up && up !== top; up = up.parentElement)
+          if (["absolute", "fixed", "sticky"].includes(style(up).position)) return true;
+        return false;
+      };
+      const presses = [...document.querySelectorAll(".ac-btn, .ac-more")].filter(seen);
+      const boxes = presses.map((el) => el.getBoundingClientRect());
+      for (let i = 0; i < presses.length; i++) {
+        for (let j = i + 1; j < presses.length; j++) {
+          const over = Math.min(
+            Math.min(boxes[i].right, boxes[j].right) - Math.max(boxes[i].left, boxes[j].left),
+            Math.min(boxes[i].bottom, boxes[j].bottom) - Math.max(boxes[i].top, boxes[j].top),
+          );
+          if (over <= PLATE_DIFF) continue;
+          const [a, b] = [presses[i], presses[j]];
+          if (a.contains(b) || b.contains(a)) continue;
+          let top = a.parentElement;
+          while (top && !top.contains(b)) top = top.parentElement;
+          if (placed(a, top) || placed(b, top)) continue;
+          out.push({ rule: "pressover", node: b, el: sig(b), box: sig(a), px: Math.round(over), text: words(b) });
+        }
+      }
+    },
+    /**
      * Words squeezed to a sliver beside something that keeps its width (an action, a time): a block of text on 3 lines
      * or more with fewer than about 12 characters a line, or, straight inside a row, fewer than 1.6 words a line of
      * fewer than 20 characters (an address that wraps its full lines is one word, not a squeeze). A block is what its
