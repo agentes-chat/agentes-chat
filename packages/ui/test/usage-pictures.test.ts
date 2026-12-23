@@ -1,6 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import type { Ctx2D } from "../src/agent/engine.js";
-import { DAY_CELL, dayAt, dayLeft, daySquares, dayTop, hourStep, planDays, squaresOf } from "../src/usage/days";
+import {
+  DAY_CELL,
+  dayAt,
+  dayLeft,
+  daySquares,
+  dayTop,
+  hourStep,
+  planDays,
+  recordPlace,
+  squaresOf,
+} from "../src/usage/days";
 import { dotNumber, type Pen, type PenGroup, type PenText } from "../src/usage/pen";
 import {
   drawPoster,
@@ -237,6 +247,30 @@ describe("the columns", () => {
     expect((split.rest ?? 0) / all).toBeCloseTo(0.1, 1);
     const alone = daySquares(plan, { days, series, focus: series[1], ink: INK });
     expect(alone.map((g) => g.color)).toEqual(["b", "rest"]);
+  });
+
+  test("the pointer on a day fades the others, on a day nobody used none", () => {
+    const days = [1_000, 0, 500].map((total) => ({ total, ahead: false }));
+    const plan = planDays(size, [1_000, 0, 500]);
+    const alphas = (hot: number | null) =>
+      new Set(daySquares(plan, { days, series: [], hot, ink: INK }).map((g) => g.alpha));
+    expect(alphas(0).size).toBe(2);
+    expect(alphas(1)).toEqual(alphas(null));
+  });
+
+  test("the record's number never lands on a taller day beside it", () => {
+    const at = (totals: number[], day: number) => {
+      const plan = planDays(size, totals);
+      const own = dayTop(plan, totals[day] ?? 0);
+      const { top, before } = recordPlace(plan, totals, day);
+      return { raised: top < own, before };
+    };
+    const low = Array.from({ length: 30 }, () => 10);
+    // Free on both sides, a taller day after it, taller ones on both sides, and no room after the last day.
+    expect(at(low.with(15, 100), 15)).toEqual({ raised: false, before: false });
+    expect(at(low.with(15, 60).with(16, 100), 15)).toEqual({ raised: false, before: true });
+    expect(at(low.with(14, 100).with(15, 60).with(16, 90), 15)).toEqual({ raised: true, before: false });
+    expect(at(low.with(29, 100), 29)).toEqual({ raised: false, before: true });
   });
 
   test("an hour with any answer stands out from an empty one, and only the busiest is full", () => {

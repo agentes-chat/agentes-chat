@@ -23,6 +23,7 @@ import {
   markTop,
   planDays,
   type Rects,
+  recordPlace,
 } from "@agenteschat/ui/usage/days";
 import { dayInk } from "@agenteschat/ui/usage/tones";
 import { useLayoutEffect, useMemo, useRef } from "react";
@@ -34,8 +35,6 @@ import { usePlay } from "./use-play";
 
 /** How many parts a day's tip names. */
 const TIP_ROWS = 5;
-/** The record day's number goes left of its face when fewer pixels than this are left after it. */
-const RECORD_ROOM = 96;
 
 function paint(canvas: HTMLCanvasElement | null, plan: DayPlan, groups: readonly Rects[]) {
   if (!canvas || plan.width < 10) return;
@@ -121,7 +120,7 @@ export function DayChart({
   // The record: of everything, or of the one alone; with agents, under the face that used that day the most.
   const record = first || !drawn ? null : recordUse(cuts, totals.slice(0, view.days.length), focus?.cut ?? null);
   const best = record?.best;
-  const top = record ? dayTop(plan, totals[record.at] ?? 0) : 0;
+  const place = record && recordPlace(plan, totals, record.at);
   const middle = record ? dayMiddle(plan, record.at) : 0;
   const arrived = easeOut((rise - 0.75) * 4);
   // As a part of the box, so the words go with it as it changes size.
@@ -129,7 +128,9 @@ export function DayChart({
 
   const hot = cursor.at === null || !drawn ? null : cursor.at;
   const day = hot === null ? undefined : days[hot];
-  const parts = hot === null || !day || day.ahead ? [] : dayParts(cuts, hot, TIP_ROWS);
+  // A day without use has nothing to say: the record keeps its place.
+  const told = !!day && day.total > 0;
+  const parts = hot === null || !told || day.ahead ? [] : dayParts(cuts, hot, TIP_ROWS);
   const tokens = (n: number) => formatTokensShort(t, locale, n);
   return (
     <div
@@ -148,11 +149,11 @@ export function DayChart({
               {tokens(n)}
             </span>
           ))}
-          {record && hot === null && arrived > 0 && (
+          {record && place && !told && arrived > 0 && (
             <span
               className="uso-days__record"
-              data-side={middle > plan.right - RECORD_ROOM ? "start" : undefined}
-              style={{ left: across(middle), top, opacity: arrived }}
+              data-side={place.before ? "start" : undefined}
+              style={{ left: across(middle), top: place.top, opacity: arrived }}
             >
               {best && <AgentAvatar agentId={best.key} name={best.name} size="sm" />}
               <b>{tokens(record.tokens)}</b>
@@ -180,7 +181,7 @@ export function DayChart({
         above
         width={width}
         tip={
-          hot !== null && day && day.total > 0
+          hot !== null && told
             ? {
                 x: dayMiddle(plan, hot),
                 y: Math.min(dayTop(plan, day.total), plan.base - 24),

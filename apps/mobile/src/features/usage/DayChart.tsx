@@ -9,7 +9,7 @@ import {
   type UsageCut,
   type UsageCuts,
 } from "@agenteschat/client/lib/usage-parts";
-import { dayMiddle, daySquares, dayTop, markDots, markTop, planDays } from "@agenteschat/ui/usage/days";
+import { dayMiddle, daySquares, markDots, markTop, planDays, recordPlace } from "@agenteschat/ui/usage/days";
 import { dayInk } from "@agenteschat/ui/usage/tones";
 import { Canvas, Group, Picture, rect } from "@shopify/react-native-skia";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -33,8 +33,6 @@ import { squaresPicture } from "./squares";
 const HEIGHT = 224;
 const RISE = { duration: 900, easing: Easing.out(Easing.cubic) };
 const FACE = 24;
-/** The record's number goes left of its face when fewer points than this are left after it. */
-const RECORD_ROOM = 96;
 
 /** The chart's box, its days' columns, and the finger on one of them. */
 export function useDayPlan(view: UsageOverview) {
@@ -130,7 +128,7 @@ export function DayChart({
 
   const record = first ? null : recordUse(cuts, totals.slice(0, view.days.length), focus?.cut ?? null);
   const middle = record ? dayMiddle(plan, record.at) : 0;
-  const before = middle > plan.right - RECORD_ROOM;
+  const place = record && drawn ? recordPlace(plan, totals, record.at) : null;
   const ticks = dayAxis(t, locale, days).flatMap((text, i) =>
     text ? [{ label: text, x: dayMiddle(plan, i), today: hot === null ? !!days[i]?.today : hot === i }] : [],
   );
@@ -164,12 +162,12 @@ export function DayChart({
                 </Text>
               ))
             : null}
-          {drawn && record && hot === null ? (
+          {record && place && hot === null ? (
             <Animated.View
               style={[
                 styles.record,
-                { top: dayTop(plan, totals[record.at] ?? 0) - FACE - 4 },
-                before
+                { top: place.top - FACE - 4 },
+                place.before
                   ? { right: width - middle - FACE / 2, flexDirection: "row-reverse" }
                   : { left: middle - (record.best ? FACE / 2 : 0) },
                 arrived,

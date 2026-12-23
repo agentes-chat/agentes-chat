@@ -67,6 +67,28 @@ export const squaresOf = (p: DayPlan, tokens: number) =>
 /** The top of a column of `tokens`. */
 export const dayTop = (p: DayPlan, tokens: number) => p.base - Math.ceil(squaresOf(p, tokens) / p.cols) * DAY_CELL;
 
+/** What the record's number takes on one side of its face, air included. */
+const RECORD_ROOM = 96;
+
+/**
+ * Where the record day's face and number stand: on its column, the number on the side where no column is taller (after
+ * the face when both are free, `before` it else), over the taller ones when neither is.
+ */
+export function recordPlace(p: DayPlan, totals: readonly number[], at: number): { top: number; before: boolean } {
+  const middle = dayMiddle(p, at);
+  const over = (from: number, to: number) => {
+    if (from < 0 || to > p.right) return Number.NEGATIVE_INFINITY;
+    return totals.reduce(
+      (top, total, i) =>
+        dayLeft(p, i) < to && dayLeft(p, i) + p.barWidth > from ? Math.min(top, dayTop(p, total)) : top,
+      dayTop(p, totals[at] ?? 0),
+    );
+  };
+  const [after, before] = [over(middle, middle + RECORD_ROOM), over(middle - RECORD_ROOM, middle)];
+  const top = Math.max(after, before);
+  return { top: Number.isFinite(top) ? top : dayTop(p, totals[at] ?? 0), before: before > after };
+}
+
 export interface DayColumn {
   total: number;
   /** Still to come: faint, at the usual of its weekday. */
@@ -85,7 +107,7 @@ export interface DayLook {
   series: readonly DaySeries[];
   /** One of them alone: its squares lit from the floor over the rest. */
   focus?: DaySeries | null;
-  /** The day under the pointer: the others fade. */
+  /** The day under the pointer: the others fade, unless it has nothing to show. */
   hot?: number | null;
   ink: DayInk;
   /** 0 to 1: the columns rising, the focus lighting up. */
@@ -125,12 +147,13 @@ export function daySquares(plan: DayPlan, look: DayLook): Rects[] {
   const { cols, base } = plan;
   const rise = look.rise ?? 1;
   const lit = easeOut(look.lit ?? 1);
+  const hot = look.hot != null && (look.days[look.hot]?.total ?? 0) > 0 ? look.hot : null;
   look.days.forEach((day, i) => {
     const n = squaresOf(plan, day.total);
     const shown = Math.round(n * easeOut(rise * 1.8 - (i / Math.max(1, look.days.length)) * 0.8));
     const mine = look.focus && !day.ahead ? Math.round(squaresOf(plan, look.focus.days[i] ?? 0) * lit) : 0;
     const x = dayLeft(plan, i);
-    const faded = look.hot != null && look.hot !== i && !day.ahead;
+    const faded = hot !== null && hot !== i && !day.ahead;
     let k = 0;
     const fill = (to: number, color: string) => {
       for (; k < Math.min(to, shown); k++)
