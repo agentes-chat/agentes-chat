@@ -54,7 +54,8 @@ is a choice per routine, and no model fits all of them.
    `list_routines` with an `id` shows the same list later.
 10. The question never costs the rest of the work. Its card ends the turn, so the tool's answer tells the agent to do
     everything else first (one card for all the routines it made) and to say what it did in the reply after the card:
-    what an agent writes before a call is narration and isn't in the message.
+    what an agent writes before a call is narration and isn't in the message. The card's own answer (`ask_choices`)
+    says the same to any agent that did something before it asked.
 
 Nothing picks a lighter model by itself: a cheaper run that reports a wrong fact costs more than it saves, and the
 person who reads the reports is the one who can tell. The routine is made first and asked about after, so nobody has
