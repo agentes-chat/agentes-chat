@@ -681,7 +681,7 @@ html:not([data-pointer]) .ac-btn:focus-visible {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--icon-gap);
   white-space: nowrap;
 }
 .ac-link--action > .ac-icon {
@@ -2603,7 +2603,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
    fits there whole. If the action needs its own line, keep it at the trailing edge. */
 .ac-msg[data-look="bubbles"] .ac-eventpill--waiting:has(.ac-eventpill__actions > :only-child) .ac-eventpill__main {
   flex: 1 1 min-content;
-  min-width: min(16ch, 100%);
+  min-width: min(22ch, 100%);
 }
 /* "anywhere" would count a word cut at any letter as fitting. */
 .ac-msg[data-look="bubbles"] .ac-eventpill--waiting:has(.ac-eventpill__actions > :only-child) .ac-eventpill__text {
@@ -2700,16 +2700,18 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   padding-left: 3px;
 }
 .ac-chip > .ac-avatar:first-child {
+  align-self: flex-start;
   width: 16px;
   height: 16px;
 }
-/* Its whole line is still what the chip asks its row for: it wraps only where the chip itself has no more room. */
+/* Its whole line is still what the chip asks its row for: it wraps only where the chip itself has no more room, and
+   between words (`break-word`, whose narrowest is the longest word; `anywhere` would count one letter as fitting). */
 .ac-chip__text {
   width: max-content;
   min-width: 0;
   max-width: 100%;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 /* The words centre their capitals where the icon centres, not their line, whose baseline each platform rounds to a
    whole pixel its own way: their box is trimmed to the capitals, then padded back to the line, so the chip keeps its
@@ -13227,10 +13229,10 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   .ac-pagehead__actions > .ac-btn:not(.ac-btn--icon) {
     flex: 1 1 auto;
   }
-  /* A lone button keeps its width at the end of the title's line, as a toolbar's does; with no room there it starts the
-     line under the title. The words keep 200px, so it never squeezes the line under the title. */
-  .ac-pagehead__row:has(> .ac-pagehead__actions > .ac-btn:only-child) > .ac-pagehead__text {
-    min-width: min(200px, 100%);
+  /* A lone button keeps its width at the end of the title's line, as a toolbar's does, while the title and the line
+     under it fit beside it whole; with no room there it starts the line under them. */
+  .ac-pagehead__row:has(> .ac-pagehead__actions > .ac-btn:only-child) > .ac-pagehead__text > .ac-pagehead__meta {
+    contain: none;
   }
   .ac-pagehead__actions:has(> .ac-btn:only-child) {
     flex-basis: auto;
@@ -13921,6 +13923,9 @@ html:not([data-pointer]) .ac-filtertoggle:focus-visible {
   cursor: pointer;
   min-width: 0;
   max-width: 280px;
+}
+.ac-filter__trigger > .ac-filter__text {
+  min-width: min(4em, 100%);
 }
 .ac-filter--active .ac-filter__trigger {
   padding-right: 4px;

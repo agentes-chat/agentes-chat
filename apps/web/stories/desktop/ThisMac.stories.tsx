@@ -94,7 +94,10 @@ export const ConnectThisMac: StoryObj = screen(`/org/${ORG_ID}/settings/devices`
 });
 ConnectThisMac.name = "Connect a device with this Mac first";
 
-/** The desktop app gives the person a code to paste into the browser where they installed the extension. */
+/**
+ * The code to paste into the browser where the person installed the extension, for when the page the app opens in their
+ * browser (kept closed here) is not enough.
+ */
 export const ConnectBrowser: StoryObj = screen(`/org/${ORG_ID}/settings/devices`, {
   state: () => acmeState(),
   prepare: (api) => {
@@ -104,9 +107,12 @@ export const ConnectBrowser: StoryObj = screen(`/org/${ORG_ID}/settings/devices`
   play: async () => {
     await press("Connect a device");
     await press(/^Browser/);
-    await expect(await within(document.body).findByRole("link", { name: "Add to Chrome" })).toBeVisible();
-    await press("I’ve installed it");
-    await expect(await within(document.body).findByText(/acbp_/)).toBeVisible();
+    const { navigation } = window as unknown as { navigation?: EventTarget };
+    navigation?.addEventListener("navigate", (event) => event.preventDefault(), { once: true });
+    await press("Continue in the browser");
+    await press("Use a code");
+    await expect(await within(document.body).findByText(/acbp_/, {}, { timeout: 5000 })).toBeVisible();
+    await expect(within(document.body).getByRole("link", { name: "Add to Chrome" })).toBeVisible();
   },
 });
 ConnectBrowser.name = "Pair a separate browser with a code";
@@ -139,17 +145,11 @@ export const AgentOnThisMacOffline: StoryObj = screen(agent, {
 AgentOnThisMacOffline.name = "Agent on this Mac, offline";
 
 /** The agent's computer settings, this Mac offline there: reconnect it from here too. */
-export const ComputerSettingsOffline: StoryObj = screen(`${agent}?tab=advanced`, {
+export const ComputerSettingsOffline: StoryObj = screen(`${agent}?tab=settings&sec=computer`, {
   prepare: adaOnThisMac({ online: false }),
   desktop: here(THIS_MAC, "offline"),
-  // The section brought to the top of the page's own scroller, at once: the page's way to it scrolls smoothly, which a
-  // picture could catch moving, and `scrollIntoView` would scroll the catalog's page too.
   play: async () => {
     await within(document.body).findByRole("button", { name: "Reconnect" }, { timeout: 5000 });
-    const section = document.getElementById("agp-sec-computer");
-    let box = section?.parentElement;
-    while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
-    if (section && box) box.scrollTop += section.getBoundingClientRect().top - box.getBoundingClientRect().top - 16;
   },
 });
 ComputerSettingsOffline.name = "The agent's computer settings, this Mac offline";
@@ -158,7 +158,7 @@ ComputerSettingsOffline.name = "The agent's computer settings, this Mac offline"
 export const ChangeComputer: StoryObj = screen(agent, {
   desktop: {},
   play: async () => {
-    await pressRow("Works on");
+    await pressRow("Computer");
     await dialogOpen();
   },
 });

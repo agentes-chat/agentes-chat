@@ -46,7 +46,9 @@ import { ErrorState, LoadingList } from "@/components/Loading";
 import { HostComputerCard } from "@/components/Machines";
 import { MaintenanceHint } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
+import { SettingsHeadActions } from "@/components/SettingsHead";
 import { useComputerEdition, WorkspaceComputerCard } from "@/components/WorkspaceComputer";
+import { useRightHandLook } from "@/hooks/useRightHandLook";
 import { useToast } from "@/lib/toast";
 import { BrowserRow } from "./BrowserDevice";
 import { ConnectDialog, type ConnectStart } from "./ConnectDialog";
@@ -88,6 +90,7 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
   const admin = can(org, "configure");
   const help = useSetDevicesHelp(org.id);
   const toast = useToast();
+  const look = useRightHandLook();
   const list = devices.data?.devices ?? [];
   const counts = deviceCounts(list, devices.data?.browsers?.length);
   const filter = chosen === "browsers" && !counts.browsers ? "all" : chosen;
@@ -102,12 +105,19 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
 
   return (
     <>
+      {canConnect && (
+        <SettingsHeadActions>
+          <Button variant="primary" icon="plus" onClick={() => setConnect({ step: "choose" })}>
+            {t("devices.connect")}
+          </Button>
+        </SettingsHeadActions>
+      )}
       {/* While the workspace computer is on its way, its setup card says where it is. */}
       {view && view.phase !== "ready" && <WorkspaceComputerCard view={view} />}
-      <Toolbar
-        label={t("devices.filter.label")}
-        search={
-          !none && (
+      {!none && (
+        <Toolbar
+          label={t("devices.filter.label")}
+          search={
             <SearchField
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -116,17 +126,8 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
               placeholder={t("devices.search")}
               aria-label={t("devices.searchLabel")}
             />
-          )
-        }
-        actions={
-          canConnect && (
-            <Button variant="primary" icon="plus" onClick={() => setConnect({ step: "choose" })}>
-              {t("devices.connect")}
-            </Button>
-          )
-        }
-      >
-        {!none && (
+          }
+        >
           <Segmented
             label={t("devices.filter.label")}
             value={filter}
@@ -139,8 +140,8 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
                 count: counts[v],
               }))}
           />
-        )}
-      </Toolbar>
+        </Toolbar>
+      )}
       {(devices.data?.requests.length ?? 0) > 0 && (
         <List className="dv-list" role="list" aria-label={t("devices.request.list")}>
           {devices.data?.requests.map((r) => (
@@ -198,13 +199,13 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
         ) : (
           <EmptyState
             size="panel"
-            icon={query ? "search" : "computer"}
+            {...(none ? { agent: look } : { icon: query ? ("search" as const) : ("computer" as const) })}
             title={
               query
                 ? t("common.noMatch", { q: query.trim() })
                 : t(filter === "phones" ? "devices.empty.phonesTitle" : "devices.empty.title")
             }
-            // Connect a device is the toolbar's: the empty state adds only a phone's own way in.
+            // Connect a device is the page header's: the empty state adds only a phone's own way in.
             actions={
               !query && canConnect && filter === "phones" ? (
                 <Button onClick={() => setConnect({ step: "android" })}>{t("devices.connectPhone")}</Button>

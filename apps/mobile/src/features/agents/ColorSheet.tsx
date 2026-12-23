@@ -39,18 +39,13 @@ export function ColorSheet({
   onChange,
   onClose,
   title,
-  done: doneLabel,
-  onDone,
 }: {
   open: boolean;
   value: string;
   onChange: (hex: `#${string}`) => void;
   onClose: () => void;
-  /** Its title and button; the agent's custom color's by default. */
+  /** The agent's custom color's by default. */
   title?: string;
-  done?: string;
-  /** Called with the color on the button instead of `onChange`: for a color only kept when it is pressed. */
-  onDone?: (hex: `#${string}`) => void;
 }) {
   const { t } = useTranslation();
   const c = useColors();
@@ -150,7 +145,7 @@ export function ColorSheet({
 
   // Applied even untouched: the color shown is the color chosen.
   const done = () => {
-    (onDone ?? onChange)(hex as `#${string}`);
+    onChange(hex as `#${string}`);
     onClose();
   };
 
@@ -238,7 +233,7 @@ export function ColorSheet({
             style={[styles.hex, fieldText("body"), { backgroundColor: c.raised, color: c.ink, borderColor: c.line }]}
           />
         </View>
-        <Button variant="primary" wide label={doneLabel ?? t("look.useColor")} onPress={done} />
+        <Button variant="primary" wide label={t("look.useColor")} onPress={done} />
       </View>
     </Sheet>
   );

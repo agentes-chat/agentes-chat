@@ -201,15 +201,6 @@
     "move": "Sposta {{name}}",
     "moveHint": "Trascinalo, oppure usa la barra spaziatrice e le frecce.",
     "reach": {
-      "permissions_one": "+{{count}} permesso",
-      "permissions_many": "+{{count}} permessi",
-      "permissions_other": "+{{count}} permessi",
-      "channels_one": "+{{count}} canale",
-      "channels_many": "+{{count}} canali",
-      "channels_other": "+{{count}} canali",
-      "agents_one": "+{{count}} agente",
-      "agents_many": "+{{count}} agenti",
-      "agents_other": "+{{count}} agenti",
       "basePermissions_one": "{{count}} permesso",
       "basePermissions_many": "{{count}} permessi",
       "basePermissions_other": "{{count}} permessi",
@@ -222,6 +213,7 @@
       "owner": "Può tutto, sempre",
       "admin": "Può tutto",
       "none": "Solo ciò che Tutti possono",
+      "beyond": "{{what}} in più di Tutti",
       "hidden_one": "{{count}} che non vedi",
       "hidden_many": "{{count}} che non vedi",
       "hidden_other": "{{count}} che non vedi"
@@ -311,7 +303,9 @@
       "removed": "{{person}} non ha più {{name}}",
       "undo": "Annulla",
       "selfTitle": "Toglierti da {{name}}?",
-      "selfText": "Non potrai più fare ciò che solo {{name}} dà. Solo qualcuno sopra di te te lo ridà."
+      "selfText": "Non potrai più fare ciò che solo {{name}} dà. Solo qualcuno sopra di te te lo ridà.",
+      "title": "Togliere {{person}} da {{name}}?",
+      "text": "Questa persona perde ciò che solo {{name}} dà."
     },
     "mail": {
       "title": "{{agent}} perde la casella di {{owner}}",
@@ -1079,8 +1073,8 @@
         "title": "Porta il team da {{app}}",
         "otherTitle": "Portali da un'altra app",
         "workspaceTitle": "Portali da un altro spazio di lavoro",
-        "fileTitle": "Portali da un file o un link",
-        "fileLead": "Il file di qualsiasi app che conosciamo. Viene riconosciuto da solo.",
+        "fileTitle": "Importa agenti da un file o un link",
+        "fileLead": "Riconosciamo il formato.",
         "paths": {
           "lead": "Scegli come portarli. Controlli tutto prima che venga creato qualcosa.",
           "best": "Il più completo",
@@ -2186,8 +2180,8 @@
   },
   "approvalCover": {
     "title": "Chi approva per me",
-    "subtitle": "Decide a tuo nome ciò che chiedono a te, e mai ciò che quella persona ha chiesto.",
-    "person": "Persona",
+    "subtitle": "Può approvare ciò che chiedono a te, tranne le proprie richieste.",
+    "person": "Approva per me",
     "nobody": "Nessuno",
     "when": "Quando",
     "whenHelp": "Fuori: quando il tuo stato dice che sei fuori ufficio.",
@@ -2243,14 +2237,9 @@
     "whereTitle": "Dove arrivano",
     "whatTitle": "Cosa ti notifica",
     "browser": "Questo browser",
-    "phone": "Telefono",
     "phoneOn": "Nell'app per telefono, anche con il telefono bloccato",
-    "phoneOff": "Attivale nell'app per telefono",
-    "phoneOpen": "Apri",
     "mac": "App per Mac",
     "macHelp": "Mentre l'app è aperta, anche in background",
-    "macGet": "Scarica",
-    "on": "Attive",
     "failed": "Impossibile salvare. Riprova.",
     "loadFailed": "Impossibile caricare le tue scelte adesso.",
     "category": {
@@ -2332,6 +2321,7 @@
     "sidebarSetup": {
       "always": "Sempre",
       "more": "In Altro",
+      "inCalendar": "In Calendario",
       "auto": "Con novità",
       "autoHint": "Compare quando qualcosa ti aspetta",
       "reset": "Ripristina predefiniti",
@@ -2359,7 +2349,6 @@
       "signInInstead": "Accedi di nuovo e cambiala senza il codice. Poi torni qui.",
       "useCode": "Usa il codice"
     },
-    "openOnPhone": "Apri sul telefono",
     "addPassword": "Aggiungi una password",
     "addPasswordHint": "Per accedere da altri browser e dispositivi",
     "addPasswordLabel": "Nuova password",
@@ -2435,6 +2424,8 @@
     "agents": "Agenti",
     "directMessages": "Messaggi diretti",
     "createAgent": "Crea agente",
+    "moreNotices": "+{{count}}",
+    "fewerNotices": "Mostra meno",
     "importAgents": "Porta agenti da un'altra app",
     "account": "Account",
     "theme": "Tema",
@@ -2555,8 +2546,7 @@
     },
     "invite": "Invita persone",
     "invited": "Invito inviato",
-    "agentTag": "IA",
-    "noMessages": "Ancora nessun messaggio"
+    "agentTag": "IA"
   },
   "sidebarColumn": {
     "label": "Strumenti",
@@ -2861,13 +2851,13 @@
       "groupBy": "Raggruppa per",
       "by": {
         "sector": "Raggruppa per: reparto",
-        "owner": "Raggruppa per: responsabile",
+        "owner": "Raggruppa per: proprietario",
         "none": "Non raggruppare"
       },
       "col": {
         "agent": "Agente",
         "role": "Ruolo",
-        "owner": "Responsabile",
+        "owner": "Proprietario",
         "channels": "Dove si trova",
         "now": "Ora",
         "menu": "Opzioni",
@@ -2970,6 +2960,9 @@
       "backupOf": "Sostituto in {{name}}",
       "supervisor": "Supervisore",
       "supervisorOf": "Supervisore di {{name}}",
+      "setLead": "Scegli un responsabile",
+      "setBackup": "Scegli un sostituto",
+      "setSupervisor": "Scegli un supervisore",
       "unsupervised_one": "{{count}} agente senza supervisore",
       "unsupervised_many": "{{count}} agenti senza supervisore",
       "unsupervised_other": "{{count}} agenti senza supervisore",
@@ -2982,15 +2975,13 @@
       "supervisorCleared_other": "{{count}} agenti di {{sector}} non rispondono più a un supervisore",
       "nobody": "Nessuno",
       "sameName": "Un altro reparto ha questo nome.",
-      "none": "Nessuna",
       "channels": "Canali",
       "routines": "Routine",
       "leads": "Responsabile di {{name}}",
       "covers": "Sostituto in {{name}}",
       "placeHint": "Trascina un agente su un reparto per metterlo lì.",
       "gap": {
-        "noLead": "Ancora nessun responsabile. Scegli chi si occupa di questo reparto.",
-        "noBackup": "Nessun sostituto. Se il responsabile è assente, nessuno lo copre."
+        "noLead": "Ancora nessun responsabile. Scegli chi si occupa di questo reparto."
       },
       "emptyTitle": "Organizza il team per area",
       "empty": "Ogni reparto ha un responsabile, così tutti vedono chi si occupa di cosa.",
@@ -4383,10 +4374,11 @@
     },
     "never": {
       "title": "Non chiedere mai",
-      "text": "Non chiede mai, nemmeno per merge, deploy e pagamenti. Eccezione: in un'esecuzione avviata dal webhook di una routine o da un'app integrata, non esegue comandi sul computer e non modifica le app collegate oltre alle azioni della routine, a meno che il webhook arrivi da un vostro sistema.",
+      "text": "Non chiede mai, nemmeno per merge, deploy e pagamenti. Eccezione: in un'esecuzione avviata dal webhook di una routine o da un'integrazione, non esegue comandi sul computer e non modifica le app collegate oltre alle azioni della routine, a meno che il webhook arrivi da un vostro sistema.",
       "when": "Mai",
       "short": "Non chiede mai, nemmeno per merge, deploy e pagamenti.",
-      "exception": "Eccezione: in un'esecuzione avviata dal webhook di una routine o da un'app integrata, non esegue comandi sul computer e non modifica le app collegate oltre alle azioni della routine, a meno che il webhook arrivi da un vostro sistema."
+      "exceptionLine": "Non chiedere mai ha un'eccezione",
+      "exception": "Eccezione: in un'esecuzione avviata dal webhook di una routine o da un'integrazione, non esegue comandi sul computer e non modifica le app collegate oltre alle azioni della routine, a meno che il webhook arrivi da un vostro sistema."
     },
     "change": "Cambia quando chiede",
     "whenAsks": "Chiedere prima di agire",
@@ -4979,7 +4971,7 @@
     "nameTakenPersonal": "Esiste già una conversazione di gruppo chiamata “{{name}}”.",
     "topic": "Descrizione",
     "topicPlaceholder": "Di cosa si parla qui",
-    "visibility": "Chi può entrare",
+    "visibility": "Chi lo vede",
     "public": "Pubblico",
     "publicPersonal": "Tutti qui possono entrare",
     "publicDesc": "Chiunque nello spazio di lavoro lo vede e può entrare.",
@@ -6841,8 +6833,6 @@
     "budgetHelp_female": "Al limite, {{name}} si ferma e lo dice nel canale. {{ownerNote}}",
     "budgetDefaultChoice": "Predefinito dello spazio di lavoro ({{amount}})",
     "budgetOther": "Altro importo",
-    "budgetDefaultHelp": "Vuoto: il predefinito dello spazio di lavoro.",
-    "budgetDefaultHelpAmount": "Vuoto: il predefinito dello spazio di lavoro ({{amount}}).",
     "budgetInvalid": "Usa un valore maggiore di zero.",
     "notFound": "Questo agente non esiste o è stato archiviato.",
     "notFoundTeam": "Vedi il team"
@@ -6985,25 +6975,21 @@
     },
     "work": {
       "cell": {
-        "label": "Come lavora",
-        "label_female": "Come lavora",
-        "computer": "Lavora su",
         "brain": "Pensa con",
         "brainWith": "Pensa con {{plan}}",
         "browser": "Browser",
         "effort": "Impegno {{level}}"
       },
       "browser": {
-        "off": "non naviga sui siti web",
-        "waiting": "navigherà sui siti web",
-        "any": "naviga sui siti web",
-        "only": "naviga su alcuni siti web"
+        "off": "Spento",
+        "waiting": "In attesa del computer",
+        "any": "Qualsiasi sito",
+        "only": "Alcuni siti"
       },
       "offline": "{{computer}} è offline. {{name}} risponderà di nuovo quando tornerà disponibile.",
       "offline_female": "{{computer}} è offline. {{name}} risponderà di nuovo quando tornerà disponibile.",
       "open": {
-        "computer": "Cambia dove lavora",
-        "computer_female": "Cambia dove lavora"
+        "computer": "Cambia computer"
       },
       "saved": {
         "brain": "Ora {{name}} pensa con {{brain}}.",
@@ -7352,16 +7338,13 @@
       "activity": "Attività recenti",
       "settings": "Impostazioni",
       "more": "Altro",
-      "accessPersonal": "Può usare",
-      "settingsPersonal": "Impostazioni",
       "advanced": "Avanzate"
     },
     "advanced": {
-      "elsewhere": "Attività, file e utilizzo",
       "tools": "Strumenti e regole"
     },
     "ficha": {
-      "with": "Con chi",
+      "with": "Con chi lavora {{name}}",
       "computer": "Computer"
     },
     "undo": "Annulla",
@@ -7492,8 +7475,6 @@
       "addFromWorkspace": "In questo spazio di lavoro",
       "opensStore": "Apre lo store di app",
       "noAppsTitle": "{{name}} non usa ancora nessuna app",
-      "noAppsText": "Dagli un'app e ci lavora lui per te.",
-      "noAppsText_female": "Dalle un'app e ci lavora lei per te.",
       "builtinCount_zero": "Tutti i {{total}} disattivati",
       "builtinCount_one": "{{count}} di {{total}} attivo",
       "builtinCount_many": "{{count}} di {{total}} attivi",
@@ -7997,6 +7978,8 @@
     "accessOn": "Attiva: {{app}}",
     "accessOff": "Disattiva: {{app}}",
     "reviewing": "In valutazione…",
+    "reviewingBy": "{{name}} lo sta valutando",
+    "reviewingHint": "Tra poco viene applicato o scartato da solo. Non devi decidere nulla.",
     "appliedByAgent": "Applicato da {{name}}",
     "appliedByAgent_female": "Applicato da {{name}}",
     "appliedAuto": "Applicato automaticamente",
@@ -8145,8 +8128,6 @@
       "doneOwner": "Parlo solo con {{name}}",
       "donePeople": "Parlo con le persone che hai scelto",
       "people": "Persone e ruoli",
-      "add": "Scegli le persone",
-      "addMore": "Aggiungi qualcun altro",
       "you": "tu",
       "youCap": "Tu",
       "ownerHelp": "Riceve le sue richieste di approvazione e gli avvisi.",
@@ -8899,8 +8880,7 @@
       "title": "Link per una nuova password per {{name}}",
       "lead": "Funziona una volta, per 1 ora. Mandalo dove vi scrivete.",
       "label": "Link",
-      "making": "Creazione del link…",
-      "copy": "Copia link"
+      "making": "Creazione del link…"
     },
     "everyoneNotePersonal": "Senza ruolo, usa gli agenti. Con {{role}}, ti aiuta a gestirlo.",
     "noRolesToGive": "Nessun ruolo sotto il tuo da assegnare.",
@@ -9251,7 +9231,7 @@
     "roleLeftOut_one": "{{roles}} resta fuori: è sopra il tuo ruolo.",
     "roleLeftOut_many": "{{roles}} restano fuori: sono sopra il tuo ruolo.",
     "roleLeftOut_other": "{{roles}} restano fuori: sono sopra il tuo ruolo.",
-    "linkLabel": "Link {{name}}",
+    "linkTitle": "Link {{name}}",
     "linkMore": "Altre azioni per il link {{name}}",
     "usesOf_one": "{{uses}} su {{count}} persona",
     "usesOf_many": "{{uses}} su {{count}} persone",
@@ -9471,7 +9451,7 @@
     },
     "gitlab_git_write": {
       "label": "Fare push di branch (git push)",
-      "description": "Fare push di commit sui branch agentes/{agent}/…: mai sul branch predefinito, niente force push, niente tag. Eliminare branch e fare push sul branch di qualcun altro chiedono prima l'approvazione."
+      "description": "Fare push di commit sui branch agentes/{agent}/…: mai sul branch predefinito, niente force push, niente tag. Eliminare branch e fare push sul branch di qualcun altro chiedono prima l'approvazione, a meno che l'agente non chieda mai."
     },
     "gitlab_pr_write": {
       "label": "Aprire merge request",
@@ -9483,7 +9463,7 @@
     },
     "bitbucket_git_write": {
       "label": "Fare push di branch (git push)",
-      "description": "Fare push di commit sui branch agentes/{agent}/…: mai sul branch predefinito, niente force push, niente tag. Eliminare branch e fare push sul branch di qualcun altro chiedono prima l'approvazione."
+      "description": "Fare push di commit sui branch agentes/{agent}/…: mai sul branch predefinito, niente force push, niente tag. Eliminare branch e fare push sul branch di qualcun altro chiedono prima l'approvazione, a meno che l'agente non chieda mai."
     },
     "bitbucket_pr_write": {
       "label": "Aprire pull request",
@@ -9495,7 +9475,7 @@
     },
     "git_git_write": {
       "label": "Fare push di branch (git push)",
-      "description": "Fare push di commit sui branch agentes/{agent}/…: mai sul branch predefinito, niente force push, niente tag. Eliminare branch e fare push sul branch di qualcun altro chiedono prima l'approvazione."
+      "description": "Fare push di commit sui branch agentes/{agent}/…: mai sul branch predefinito, niente force push, niente tag. Fare push sul branch di qualcun altro chiede prima l'approvazione, a meno che l'agente non chieda mai."
     },
     "github_git_read": {
       "label": "Clonare repository (git)",
@@ -9503,7 +9483,7 @@
     },
     "github_git_write": {
       "label": "Fare push di branch (git push)",
-      "description": "Fare push di commit sui branch agentes/{agent}/…: mai sul branch predefinito, niente force push, niente tag. Eliminare branch e fare push sul branch di qualcun altro chiedono prima l'approvazione."
+      "description": "Fare push di commit sui branch agentes/{agent}/…: mai sul branch predefinito, niente force push, niente tag. Eliminare branch e fare push sul branch di qualcun altro chiedono prima l'approvazione, a meno che l'agente non chieda mai."
     },
     "telegram_messages_read": {
       "label": "Leggere i messaggi",
@@ -13272,7 +13252,7 @@
     "person": "messaggio diretto",
     "page": "pagina",
     "newConversation": "nuova conversazione",
-    "askLabel": "{{name}}, {{text}}",
+    "askLabel": "Chiedi a {{name}}: {{text}}",
     "agents": "Agenti",
     "settingsGroup": "Impostazioni",
     "agentOption": "{{name}} · {{what}}",
@@ -13942,16 +13922,11 @@
     "change": "Cambia colore",
     "useDefault": "Usa quello predefinito",
     "suggested": "Colori suggeriti",
-    "sampleMention": "@Agente",
-    "sampleLink": "Un link",
-    "save": "Salva colore",
-    "saved": "Colore di accento aggiornato.",
     "reset": "Di nuovo il colore predefinito."
   },
   "look": {
     "previous": "Precedente",
     "next": "Successivo",
-    "onHead": "In testa",
     "change": "Cambia aspetto",
     "parts": "Parti dell'aspetto",
     "use": "Usa questo aspetto",
@@ -14903,9 +14878,7 @@
     "levelOf": "Livello in {{name}}",
     "levelNow": "{{agent}} in {{resource}}: {{level}}",
     "asksList": "Chiede l'approvazione: {{tools}}",
-    "asksMore_one": "e {{count}} altro",
-    "asksMore_many": "e altri {{count}}",
-    "asksMore_other": "e altri {{count}}",
+    "asksOf": "Cosa chiede l'approvazione in {{name}}",
     "asksLegend": "chiede l'approvazione",
     "customText": "Concesso strumento per strumento. Scegli un livello per semplificare.",
     "lockedShell": "Disattivato: ragiona sul suo computer, ma agisce solo con gli strumenti di agentes.chat, senza terminale né file.",
@@ -15789,7 +15762,6 @@
       "howLabel": "Come si collega",
       "whoAll": "Tutti gli agenti",
       "whoChoose": "Lo scegli dopo",
-      "asksLabel": "Approvazione",
       "afterTitle": "Dopo il collegamento",
       "agents_one": "{{count}} agente",
       "agents_many": "{{count}} agenti",
@@ -15834,7 +15806,7 @@
       "note": "Solo tu apri queste connessioni. I tuoi agenti le usano solo quando glielo chiedi.",
       "noteOne": "Solo tu apri questa connessione. I tuoi agenti la usano solo quando glielo chiedi.",
       "emptyTitle": "Collega i tuoi account",
-      "emptyText": "Solo tu apri le tue connessioni, e i tuoi agenti le usano solo quando glielo chiedi. Le caselle email seguono la loro regola.",
+      "emptyText": "Solo tu apri le tue connessioni, e i tuoi agenti le usano solo quando glielo chiedi.",
       "mailTitle": "Le tue caselle email",
       "mailNote": "Gli agenti a cui l'hai permesso usano le tue caselle come hai impostato, anche per chi parla direttamente con loro. Quando un'altra persona chiede qualcosa che richiede approvazione, sei tu ad approvare.",
       "others": "Connessioni personali di altre persone",
@@ -20319,16 +20291,16 @@
     "home": "Vai ad agentes"
   },
   "integrations": {
-    "badge": "App",
-    "unknownApp": "Un'app",
-    "appTip": "{{name}} è un'app collegata a questo spazio di lavoro. Pubblica come se stessa, mai come una persona.",
+    "badge": "Integrazione",
+    "unknownApp": "Un'integrazione",
+    "appTip": "{{name}} è un'integrazione collegata a questo spazio di lavoro. Pubblica come se stessa, mai come una persona.",
     "sender": "da {{sender}}",
     "senderTip": "Scritto da {{sender}} fuori da agentes.chat. {{name}} lo ha inoltrato.",
-    "connect": "Collega un'app",
-    "emptyTitle": "Ancora nessuna app",
+    "connect": "Collega un'integrazione",
+    "emptyTitle": "Ancora nessuna integrazione",
     "empty": "Un bot di assistenza, un modulo o un monitor pubblica qui come se stesso, con il proprio token.",
-    "api": "Dove chiamano le app",
-    "apiHelp": "L'API e l'indirizzo MCP, con il token dell'app come Bearer.",
+    "api": "Dove chiamano le integrazioni",
+    "apiHelp": "L'indirizzo dell'API, con il token dell'integrazione come Bearer.",
     "apiCopied": "Indirizzo copiato",
     "help": "Come collegare un bot di assistenza",
     "name": "Nome",
@@ -20343,7 +20315,7 @@
       "post": "Legge e pubblica"
     },
     "webhook": "Indirizzo del webhook",
-    "webhookHelp": "Le risposte degli agenti qui vanno a questo indirizzo, firmate. Vuoto: l'app le legge tramite l'API.",
+    "webhookHelp": "Le risposte degli agenti qui vanno a questo indirizzo, firmate. Vuoto: l'integrazione le legge tramite l'API.",
     "save": "Salva",
     "create": "Collega",
     "edit": "Modifica",
@@ -20356,13 +20328,13 @@
     "secretTitle": "Segreto del webhook di {{name}}",
     "secretUse": "Usalo per verificare l'intestazione webhook-signature di ogni consegna (Standard Webhooks).",
     "secretCopied": "Segreto copiato",
-    "tokenUse": "L'app lo invia come Authorization: Bearer a ogni chiamata.",
+    "tokenUse": "L'integrazione lo invia come Authorization: Bearer a ogni chiamata.",
     "revokeTitle": "Revocare il token di {{name}}?",
     "revokeText": "Smette subito di pubblicare e leggere, finché non crei un nuovo token.",
     "newTokenTitle": "Creare un nuovo token per {{name}}?",
     "newTokenText": "Il token attuale smette subito di funzionare.",
     "newSecretTitle": "Creare un nuovo segreto del webhook per {{name}}?",
-    "newSecretText": "Le consegne vengono firmate subito con il nuovo segreto. Inseriscilo nell'app, altrimenti la verifica della firma non riesce.",
+    "newSecretText": "Le consegne vengono firmate subito con il nuovo segreto. Inseriscilo nell'integrazione, altrimenti la verifica della firma non riesce.",
     "removeTitle": "Rimuovere {{name}}?",
     "removeText": "I suoi messaggi restano. Non può più pubblicare né leggere.",
     "removed": "{{name}} rimossa",
@@ -20377,7 +20349,7 @@
     }
   },
   "apps": {
-    "connect": "Collega un'app",
+    "connect": "Collega un'app di IA",
     "server": "Indirizzo del server",
     "serverHelp": "Incollalo nell'app che stai collegando.",
     "serverCopied": "Indirizzo copiato",
@@ -20662,7 +20634,10 @@
     "call": {
       "used": "Ha usato {{app}}",
       "consulted": "Ha consultato {{app}}",
-      "computer": "Ha usato il computer"
+      "computer": "Ha usato il computer",
+      "tried": "Ha provato a usare {{app}}",
+      "triedComputer": "Ha provato a usare il computer",
+      "triedTool": "Ha provato a usare lo strumento {{tool}}"
     },
     "behind": {
       "person": "chiesto da {{name}}",
@@ -20881,6 +20856,7 @@
     "nav": "Sezioni delle impostazioni",
     "sounds": {
       "title": "Suoni",
+      "which": "Quali suoni",
       "style": "Stile",
       "volume": "Volume",
       "volumeQuiet": "Basso",
@@ -20937,7 +20913,7 @@
       "voice": "Voce",
       "integrations": "Integrazioni",
       "apps": "App IA",
-      "approvals": "Approvazioni",
+      "approvals": "Chi approva per me",
       "about": "Informazioni su agentes.chat",
       "generalPersonal": "Su di te",
       "membersPersonal": "Persone"
@@ -21275,7 +21251,7 @@
       "stickers": "Sticker degli agenti",
       "stickersHelp": "Creati a partire dall'aspetto di ogni agente, niente da caricare.",
       "agentsTitle": "Agenti",
-      "level": "Gli agenti ne inviano di loro iniziativa",
+      "level": "Gli agenti inviano GIF e sticker di loro iniziativa",
       "levelHelp": "Solo in una conversazione leggera. Se qualcuno lo chiede, ne inviano uno anche con Mai.",
       "levelUnavailable": "Non ancora disponibile qui.",
       "levels": {
@@ -21773,7 +21749,6 @@
     "agent": {
       "title": "Consumi di {{name}}",
       "empty": "{{name}} non ha ancora usato nulla a {{month}}.",
-      "sentence": "A {{month}}, {{name}} ha usato {{tokens}} token: {{parts}}.",
       "accountPart": "{{percent}} sull'account {{account}}",
       "computerPart": "{{percent}} sull'account di {{computer}}",
       "sharedPart": "{{percent}} sull'account condiviso dai tuoi agenti",
@@ -22273,7 +22248,7 @@
         "lineFix": "Lasciato fuori: {{name}} ({{why}}). {{fix}}",
         "every": "i server MCP del proprietario del computer",
         "why": {
-          "app": "un messaggio di un'app di integrazione ha avviato questa esecuzione",
+          "app": "un messaggio di un'integrazione ha avviato questa esecuzione",
           "webhook": "una chiamata webhook ha avviato questa esecuzione",
           "notLent": "la routine non presta {{keys}}",
           "computer": "il computer non ha potuto ricevere le sue chiavi del Vault",
@@ -22397,7 +22372,7 @@
         "testingOnPhone": "Ha testato su un telefono",
         "waitingForDevice": "Ha atteso un dispositivo",
         "readingDashboards": "Ha guardato le dashboard",
-        "pushingBranch": "Ha chiesto di inviare codice",
+        "pushingBranch": "Ha preparato l'invio di codice",
         "deletingBranches": "Ha eliminato dei branch",
         "postingMessage": "Ha pubblicato un messaggio",
         "sendingDm": "Ha inviato un messaggio diretto",
@@ -22537,7 +22512,7 @@
       "testingOnPhone": "testando su un telefono",
       "waitingForDevice": "aspettando un dispositivo",
       "readingDashboards": "guardando le dashboard",
-      "pushingBranch": "chiedendo di inviare codice",
+      "pushingBranch": "preparando l'invio di codice",
       "deletingBranches": "eliminando dei branch",
       "postingMessage": "pubblicando un messaggio",
       "sendingDm": "inviando un messaggio diretto",
@@ -24761,6 +24736,13 @@
     },
     "failure": {
       "resolve": "Risolvi",
+      "allow": {
+        "action": "Consenti",
+        "title": "Lasciare che {{name}} lo usi senza chiedere?",
+        "body": "Questo widget si aggiorna da solo, senza nessuno che possa approvare. Se lo consenti, {{name}} smette di chiederlo, anche nelle conversazioni.",
+        "tool": "«{{tool}}» in {{app}}",
+        "changes": "{{app}} non lo segna come di sola lettura, quindi può anche modificare qualcosa lì."
+      },
       "said": "Non sono riuscito ad aggiornarlo",
       "saidNoAi": "Mi serve un'IA per aggiornarlo",
       "agent_reported": "{{detail}}",
@@ -25172,7 +25154,8 @@
       "needsAi": "{{agentName}} non può ancora aggiornare questo widget. Il widget dice perché.",
       "invalidLook": "Questo aspetto non è tra quelli di un widget.",
       "pressInvalid": "Questo widget è cambiato nel frattempo. Riprova.",
-      "pressNotReady": "Aspetta che il widget sia pronto, poi premi di nuovo."
+      "pressNotReady": "Aspetta che il widget sia pronto, poi premi di nuovo.",
+      "allowChanged": "Quello che serve a questo widget è cambiato. Controlla di nuovo."
     }
   },
   "teamPlan": {
@@ -27546,7 +27529,6 @@
       "plugin": "Plugin",
       "mcp": "MCP"
     },
-    "whoOne": "Solo l'agente che scegli",
     "canTitle": "Cosa potrà fare {{name}}",
     "needsTitle": "Cosa ti serve",
     "on": "Su",
@@ -27556,8 +27538,6 @@
     "whatsapp": {
       "name": "WhatsApp",
       "text": "Un agente legge, cerca e risponde alle tue chat di WhatsApp, e invia solo con il tuo ok.",
-      "how": "Scansionando un codice, in un minuto",
-      "asks": "L'invio passa da te",
       "can": {
         "1": "Leggere e cercare le tue chat e i tuoi gruppi",
         "2": "Scaricare foto, audio e file ricevuti",
@@ -27575,8 +27555,6 @@
     "xApi": {
       "name": "X API",
       "text": "Tutto X per un agente: post, messaggi diretti, liste, segnalibri e metriche.",
-      "how": "Con l'app del tuo team su X",
-      "asks": "La pubblicazione passa da te",
       "can": {
         "1": "Leggere post, menzioni, liste e segnalibri",
         "2": "Cercare post e profili",
@@ -27594,8 +27572,6 @@
     "telegram": {
       "name": "Telegram",
       "text": "Un tuo bot su Telegram: chi gli scrive parla con l'agente.",
-      "how": "Con un tuo bot",
-      "asks": "Le risposte passano da te",
       "can": {
         "1": "Leggere ciò che arriva al bot, dalle persone e dai gruppi in cui si trova",
         "2": "Vedere foto, audio e file inviati",
@@ -27607,8 +27583,6 @@
     "appStoreConnect": {
       "name": "App Store Connect",
       "text": "Un agente si occupa delle tue app Apple: build, TestFlight, recensioni e invii in revisione.",
-      "how": "Con una chiave API di Apple",
-      "asks": "Invio e pubblicazione passano da te",
       "can": {
         "1": "Vedere app, build, TestFlight e lo stato della revisione",
         "2": "Leggere valutazioni, recensioni e ciò che inviano i tester",
@@ -27620,8 +27594,6 @@
     "googlePlay": {
       "name": "Google Play Console",
       "text": "Un agente si occupa delle tue app Android: versioni, test, recensioni e rilasci.",
-      "how": "Con un account di servizio",
-      "asks": "Ogni versione passa da te",
       "can": {
         "1": "Vedere versioni, canali di test, recensioni, arresti anomali e ANR",
         "2": "Leggere e cercare le recensioni",
@@ -27633,8 +27605,6 @@
     "heygen": {
       "name": "HeyGen",
       "text": "Un agente crea video con avatar IA nel tuo account HeyGen, a partire da un copione o da una breve idea.",
-      "how": "Accesso con un codice, in un minuto",
-      "asks": "Ogni video passa da te",
       "can": {
         "1": "Creare video con avatar a partire da un copione o da una breve idea",
         "2": "Usare i tuoi avatar, voci, stili e modelli",
@@ -28038,6 +28008,14 @@
         "computer": "Il mio computer non è disponibile al momento. Lo farò appena torna.",
         "provider": "L'IA che uso non risponde al momento. Lo farò appena torna."
       }
+    },
+    "aiSay": {
+      "gettingReady": "Mi sto preparando. Chiedimelo di nuovo tra un momento.",
+      "failing": "Non sono riuscito a rispondere in tempo. Chiedimelo di nuovo.",
+      "outside": "Ora non posso rispondere.",
+      "budget": "Ora non posso rispondere: il mio budget del mese è esaurito.",
+      "personLimit": "Ora non posso risponderti: hai raggiunto il tuo limite di utilizzo di questo mese.",
+      "notYours": "Non posso risponderti: qui rispondo solo ad alcune persone."
     },
     "outside": {
       "hello": "Ciao, sono {{name}}, un'IA, e sono qui per {{sender}}. Ascolto questa riunione e ne scrivo un riassunto per {{sender}}. Resto in silenzio a meno che non mi chiamiate: dite «{{name}}» e chiedete. Per mandarmi via, dite «{{name}}, esci dalla riunione».",

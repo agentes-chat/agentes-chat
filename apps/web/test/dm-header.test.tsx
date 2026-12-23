@@ -177,7 +177,8 @@ describe("where Lodi's name comes from", () => {
     cleanup();
     const header = await go(withRightHand(seedState()), `dm/agent/${LODI_ID}`);
     await click(within(header).getByRole("button", { name: "Perfil de Lodi" }));
-    expect(document.body.textContent).toContain(story);
+    await click(screen().getByRole("button", { name: "Como funciona" }));
+    expect(screen().getByRole("dialog", { name: "Como funciona" }).textContent).toContain(story);
   });
 
   test("renamed, it has another story: none is told", async () => {

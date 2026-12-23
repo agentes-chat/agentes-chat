@@ -180,6 +180,13 @@
   > .ac-eventpill__main {
   padding-block: 0;
 }
+/* The tab has a ground of its own: a ghost's plate keeps the tab's room instead of reaching out over it. */
+.ac-msg[data-look="bubbles"]
+  :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + .rq-open)
+  .ac-eventpill__actions
+  > .ac-btn--ghost:not(.ac-more) {
+  margin-inline: 0;
+}
 /* A DM whose sides say who spoke shows no faces: its quiet rows start where its rows' words do, at their own padding. */
 .channel__messages[data-faces="false"] {
   --thread-indent: 16px;

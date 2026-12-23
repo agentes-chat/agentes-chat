@@ -284,6 +284,7 @@ export function SwitchComputerDialog({
                 aria-label={t("outage.dialog.whereLabel")}
                 value={value}
                 onValueChange={setTarget}
+                layout="list"
                 options={options}
               />
             )}

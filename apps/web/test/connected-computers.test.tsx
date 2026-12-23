@@ -1238,7 +1238,7 @@ describe("the computer page: pause, folders and tools (ADR 0036)", () => {
     );
     expect(shownText(pc)).not.toContain("Quem conectou este computador");
     expect(pc.querySelector(".agp-ro")).toBeNull();
-    expect(within(pc).getByRole("button", { name: "Mudar onde trabalha" })).toBeTruthy();
+    expect(within(pc).getByRole("button", { name: "Mudar o computador" })).toBeTruthy();
   });
 
   test("browser: an agent at work in its browser stays in use between its calls; Ver shows its card (ADR 0040)", async () => {
@@ -1295,7 +1295,7 @@ describe("the computer page: pause, folders and tools (ADR 0036)", () => {
 });
 
 describe("agent page: which computer", () => {
-  // Picking the computer moved to the page's sentence ("Mudar onde trabalha", saved at once):
+  // Picking the computer moved to the page's sentence ("Mudar o computador", saved at once):
   // apps/web/test/agent-brain.test.tsx covers it.
 
   test("members who don't own the agent don't get the selector", async () => {
@@ -1303,7 +1303,7 @@ describe("agent page: which computer", () => {
     if (state.me?.organizations[0]) state.me.organizations[0].role = "member";
     const api = createFakeApi(state);
     fakeMachinesOf.get(api)?.pair({ name: "Escritório" });
-    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=settings`, { api });
+    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=settings&sec=computer`, { api });
     await settle(8);
     expect(screen().queryByRole("combobox", { name: "Computador" })).toBeNull();
   });

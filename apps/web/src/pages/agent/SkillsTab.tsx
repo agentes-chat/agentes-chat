@@ -8,7 +8,7 @@ import {
   useSkills,
 } from "@agenteschat/client";
 import { relativeTime } from "@agenteschat/client/lib/format";
-import { Button, Card, EmptyState, GroupHeading, MenuItem, MoreMenu, Switch } from "@agenteschat/ui";
+import { Button, Card, EmptyState, GroupHeading, MenuItem, MoreMenu, SettingRow, Switch } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -182,18 +182,14 @@ export function SkillsCard() {
           </ul>
         </>
       )}
-      <div className="sk-agent__self">
+      <SettingRow title={t("skills.agentTab.learns", g)} hint={t("skills.agentTab.learnsHelp", g)}>
         <Switch
           id="sk-learns"
           checked={learns.data ?? true}
           disabled={!editable}
           onCheckedChange={(on) => setLearns.mutate(on)}
         />
-        <span>
-          <label htmlFor="sk-learns">{t("skills.agentTab.learns", g)}</label>
-          <small>{t("skills.agentTab.learnsHelp", g)}</small>
-        </span>
-      </div>
+      </SettingRow>
     </Card>
   );
 }
