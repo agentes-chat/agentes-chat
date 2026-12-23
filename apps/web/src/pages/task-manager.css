@@ -120,7 +120,6 @@
   min-height: calc(var(--control-h-sm) + 2 * var(--row-py) + 1px);
   border-top: 1px solid var(--line);
   font-size: var(--text-sm);
-  line-height: 20px;
   color: var(--ink2);
 }
 .tm-row[data-look="grouped"] {
