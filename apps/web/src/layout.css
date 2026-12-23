@@ -6427,10 +6427,6 @@ html:not([data-pointer]) button.md__task-box:focus-visible {
   box-shadow: var(--e1), var(--top);
   overflow: auto;
 }
-/* The keys under the editor: on a phone's two lines, never one word alone on the second. */
-.wiki-editor__hint {
-  text-wrap: pretty;
-}
 .wiki-suggest {
   position: absolute;
   left: 16px;
@@ -7928,10 +7924,6 @@ html:not([data-pointer]) .izoom__stage:focus-visible {
     display: none;
   }
 }
-/* The computer's portrait sits on the surface, no tile. */
-.machine-row__icon {
-  flex: none;
-}
 /* The portrait's column is as wide as the grid, so a list's names line up whatever each computer is. The drawing
    starts at the row's edge like any other lead: centred, the narrow tower would leave a gap before it. */
 .machine-row__pic {
@@ -8290,7 +8282,7 @@ html:not([data-pointer]) .izoom__stage:focus-visible {
   align-self: flex-start;
 }
 .machine-page__head {
-  align-items: center;
+  align-items: flex-start;
   gap: 18px;
   flex-wrap: nowrap;
 }
@@ -8462,28 +8454,13 @@ html:not([data-pointer]) .machine-page__agent:focus-visible {
 .machine-page__agent-name .muted {
   font-weight: 400;
 }
-/*
- * A folder: its icon on the name's line (an `.ac-iconline` lead), who uses it and its menu on that line too
- * (`.ac-captail`), however many lines its path and notes take under the name.
- */
+/* A folder's words start under its name, not under its icon. */
+.machine-folder > .ac-mediarow__body {
+  grid-column: 2 / -1;
+  gap: 0;
+}
 .machine-folder {
-  align-items: flex-start;
-}
-.machine-folder > .machine-row__icon {
-  display: flex;
-  translate: 0 calc(11px - var(--cap-mid) - 50%);
-}
-@supports (top: 1lh) {
-  .machine-folder > .machine-row__icon {
-    translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
-  }
-}
-.machine-folder__tail {
-  gap: var(--space-3);
-}
-/* A tool, a MediaRow: its tile, its name and its state on one line, Commands' warning under them. */
-.machine-tool__tail {
-  gap: var(--space-3);
+  row-gap: 0;
 }
 .machine-folder__name {
   font-weight: 600;
@@ -8539,9 +8516,18 @@ html:not([data-pointer]) .machine-page__agent:focus-visible {
   text-align: center;
 }
 .connect-page__computer {
+  /* The portrait's own size (`.machine-row__pic`). */
+  --mediarow-face: 48px;
   padding: var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
+}
+/* A phone: under the portrait at the card's width, where a long hostname has room. */
+@media (max-width: 640px) {
+  .connect-page__computer > .ac-mediarow__body {
+    grid-area: 3 / 1 / auto / -1;
+    margin-block-start: var(--space-2);
+  }
 }
 /* The one caution before the buttons, its last word never alone on a line. */
 .connect-page__note {

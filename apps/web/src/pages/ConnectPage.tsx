@@ -260,12 +260,12 @@ export function ConnectPage({ code }: { code: string }) {
           <p className="connect-page__code" role="img" aria-label={`${t("connect.code")}: ${code}`}>
             {formatUserCode(code)}
           </p>
-          {/* As a computer's row in the list: its face and name on one line, the facts under them at full width. */}
-          <div className="connect-page__computer ac-mediarow">
+          {/* A card of one computer: its name on its portrait's top, the facts under the name. */}
+          <div className="connect-page__computer ac-mediarow ac-mediarow--beside">
             <span className="machine-row__pic ac-mediarow__face">
               <ComputerPortrait kind={computerShape(request)} state="online" />
             </span>
-            <span className="ac-mediarow__head">
+            <span className="ac-mediarow__head ac-captop">
               <b className="machine-row__name">{request.name}</b>
             </span>
             <span className="ac-mediarow__body">
@@ -302,7 +302,7 @@ export function ConnectPage({ code }: { code: string }) {
               <Field label={t("machines.name")} id="connect-name">
                 <Input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
               </Field>
-              <SettingRow id="connect-spill" title={t("devices.spillOwn")} hint={t("devices.spillOwnHint")}>
+              <SettingRow id="connect-spill" title={t("devices.helpUse")} hint={t("devices.spillOwnHint")}>
                 <Switch checked={help} onCheckedChange={setHelp} />
               </SettingRow>
               {lends && (
