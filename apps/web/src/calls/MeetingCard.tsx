@@ -24,7 +24,7 @@ import { Button, Card, CardHeader, Notice, PixelSpinner, useNow } from "@agentes
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type CSSProperties, lazy, Suspense, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { useChannelActions } from "@/components/channel-actions";
@@ -32,6 +32,7 @@ import { useBillingAccess } from "@/components/Limits";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { TYPED_VALUES } from "@/i18n";
+import { Trans } from "@/i18n/Trans";
 import { copyText } from "@/lib/context-menu";
 import { CallClock } from "./CallStage";
 import { useCallName } from "./CallTile";
