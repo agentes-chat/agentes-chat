@@ -215,6 +215,8 @@ const HERE = new Set([
   "leave_meeting",
   // Says there what who sent it typed here, their own words (`meeting-tools.ts`).
   "say_in_meeting",
+  // Shows there what who writes here named, with that person's rights (`meeting-tools.ts`).
+  "show_in_meeting",
   // Lets another agent's wait here go, with a note here (`parked-asks.ts`).
   "release_waiting_agent",
 ]);

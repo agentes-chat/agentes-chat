@@ -2,22 +2,27 @@ import type { MeetingPlatform } from "@agenteschat/adapters";
 import { and, desc, eq, isNull, schema } from "@agenteschat/db";
 import { plainLine } from "@agenteschat/ui/markdown";
 import { meetingLink, meetingLinksIn } from "@agenteschat/ui/meeting-link";
+import { agentsByHandle } from "../agents";
 import { readableTitles } from "../artifacts";
 import { accountablePerson, fedByInbound, fedByWebhook, runAuthorityById } from "../authority";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { ownTypedSql } from "../message-origin";
 import { typedPersonBehindCall } from "../requester";
 import { replyInApp, surfaceById } from "../surfaces/config";
+import { noAgentText } from "../team";
 import type { ToolContext, ToolDefinition, ToolSource } from "../tools/types";
 import type { CallsEngine } from "./bridge";
+import { callOfRun } from "./tools";
 import {
   endMeeting,
   MEETING_BRIEF_CHARS,
   MEETING_FILES,
   MEETING_PLATFORM,
   type MeetingRow,
+  type MeetingThing,
   meetingIn,
   meetingPlatforms,
+  showInMeeting,
   startMeeting,
 } from "./meetings";
 
@@ -26,15 +31,17 @@ const { messages } = schema;
 export const JOIN_MEETING_TOOL = "join_meeting";
 export const LEAVE_MEETING_TOOL = "leave_meeting";
 export const SAY_IN_MEETING_TOOL = "say_in_meeting";
+export const SHOW_IN_MEETING_TOOL = "show_in_meeting";
 
 /** How far back the link a person typed counts as this ask's. */
 const OWN_LINES = 30;
 
 /**
- * `join_meeting`, `leave_meeting` and `say_in_meeting`, for every agent: the workspace's right hand goes to a meeting held elsewhere when
+ * `join_meeting`, `leave_meeting`, `show_in_meeting` and `say_in_meeting`, for every agent: the workspace's right hand goes to a meeting held elsewhere when
  * someone gives its link, with that person's permissions. A link they typed themselves, or wrote in the routine that now
  * runs, takes it there at once; one that came any other way (forwarded, quoted, read somewhere) waits for a person's
- * yes. `say_in_meeting` says there what who sent it types here. Listed only while the voice service seats someone somewhere. `calls`: read at each listing, made after the tools.
+ * yes. `say_in_meeting` says there what who sent it types here, and
+ * `show_in_meeting` shows people there what someone who writes here names, with that person's rights. Listed only while the voice service seats someone somewhere. `calls`: read at each listing, made after the tools.
  */
 export function createMeetingToolSource(calls: () => CallsEngine | undefined): ToolSource {
   const join = (deps: CallsEngine, ctx: ToolContext, platforms: readonly MeetingPlatform[]): ToolDefinition => ({
@@ -54,6 +61,13 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
           maxItems: MEETING_FILES,
           description: "Ids of the files they named for this meeting.",
         },
+        screens: {
+          type: "array",
+          items: { type: "string", maxLength: 100 },
+          maxItems: MEETING_FILES,
+          description:
+            "@handles of the agents whose screen they said the meeting may see. Shown there when someone asks for it.",
+        },
       },
       required: ["link"],
       additionalProperties: false,
@@ -68,7 +82,12 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
       const unnamed = ids.length - titles.length;
       if (unnamed > 0) titles.push(`${unnamed} more it can't name`);
       const brief = typeof input.brief === "string" ? input.brief.trim() : "";
-      return [brief, titles.length ? `Files: ${titles.join(", ")}` : ""].filter(Boolean).join("\n\n");
+      const screens = Array.isArray(input.screens) ? input.screens.map(String) : [];
+      return [
+        brief,
+        titles.length ? `Files: ${titles.join(", ")}` : "",
+        screens.length ? `Screens people there may see: ${screens.join(", ")}` : "",
+      ].filter(Boolean).join("\n\n");
     },
     async execute(input, ctx) {
       const authority = await runAuthorityById(ctx.db, ctx.orgId, ctx.runId);
@@ -77,11 +96,14 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
       // A routine works in a room nobody reads: its meeting is in the conversation it reports to.
       const channelId = (authority.kind === "routine" && authority.brief?.deliverTo.channelId) || ctx.channelId;
       const link = String(input.link ?? "");
+      const screens = await agentsByHandle(ctx.db, ctx.orgId, input.screens);
+      if (screens.missing.length) return { content: await noAgentText(ctx, screens.missing), isError: true };
       try {
         const card = await startMeeting(deps, personId, ctx.orgId, channelId, {
           link,
           brief: typeof input.brief === "string" ? input.brief : "",
           fileIds: Array.isArray(input.files) ? input.files.map(String) : [],
+          screenIds: screens.rows.map((a) => a.id),
         });
         const surface = surfaceById((await typedLink(ctx, link))?.surface);
         const said = [
@@ -136,6 +158,57 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
       return { content: "Lodi says it in the meeting at the next pause. Tell them in a few words." };
     },
   });
+  /**
+   * Whose rights decide what this run shows: who typed what woke it, or who sent Lodi there when the run is their yes to
+   * something asked in the meeting.
+   */
+  const showsFor = async (ctx: ToolContext, meeting: MeetingRow | null): Promise<string | null> => {
+    if (meeting?.state !== "in") return null;
+    return (
+      (await typedPersonBehindCall(ctx)) ?? ((await callOfRun(ctx.db, ctx)) === meeting.callId ? meeting.byUserId : null)
+    );
+  };
+  const show = (deps: CallsEngine): ToolDefinition => ({
+    name: SHOW_IN_MEETING_TOOL,
+    description:
+      'Show one thing to everyone in the outside meeting sent from this conversation, on Lodi\'s shared window, when they ask for it here ("show Nora\'s screen", "show the Q3 plan"): an agent\'s computer screen, live, or a file. It takes the place of what is shown. With nothing, it stops showing. Only what they named.',
+    scope: "",
+    inputSchema: {
+      type: "object",
+      properties: {
+        screen: { type: "string", maxLength: 100, description: "@handle of the agent whose screen to show." },
+        file: { type: "string", minLength: 36, maxLength: 36, description: "Id of the file to show." },
+      },
+      additionalProperties: false,
+    },
+    describe: () => ({ title: "Show this in the meeting" }),
+    async execute(input, ctx) {
+      const meeting = await meetingIn(ctx.db, ctx.orgId, ctx.channelId);
+      const personId = await showsFor(ctx, meeting);
+      if (!meeting || !personId) {
+        return { content: "Nothing changed: Lodi isn't in a meeting sent from here now.", isError: true };
+      }
+      if (input.screen && input.file) return { content: "Show one thing at a time.", isError: true };
+      const named = await agentsByHandle(ctx.db, ctx.orgId, input.screen ? [input.screen] : []);
+      if (named.missing.length) return { content: await noAgentText(ctx, named.missing), isError: true };
+      const [agent] = named.rows;
+      const thing: MeetingThing | null = agent
+        ? { kind: "screen", id: agent.id }
+        : input.file
+          ? { kind: "file", id: String(input.file) }
+          : null;
+      try {
+        await showInMeeting(deps, personId, ctx.orgId, meeting.id, thing);
+      } catch (error) {
+        return refused(error);
+      }
+      return {
+        content: thing
+          ? "Everyone in the meeting sees it now, until someone stops it here or there. Say so in a few words."
+          : "The meeting sees nothing from here now.",
+      };
+    },
+  });
   return {
     name: "meetings",
     async tools(ctx) {
@@ -148,6 +221,7 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
       return [
         ...(platforms.length ? [join(deps, ctx, platforms)] : []),
         ...(on ? [leave(deps)] : []),
+        ...((await showsFor(ctx, on)) ? [show(deps)] : []),
         ...((await mayBeSaid(ctx, on)) ? [say(deps)] : []),
       ];
     },

@@ -8,7 +8,7 @@ import {
   MEETING_BRIEF_CHARS,
   MEETING_FILES,
   meetingPlatforms,
-  showMeetingFile,
+  showInMeeting,
   startMeeting,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -209,9 +209,9 @@ export function meetingRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/meetings/{meetingId}/file",
       tags,
       security,
-      summary: "Show one file to everyone in the meeting, or stop showing it",
+      summary: "Show one file to everyone in the meeting, or stop showing what they see",
       description:
-        "The person's yes for that file in that meeting. Only who could give it a public link may (403 " +
+        "The person's yes for that file in that meeting; null stops an agent's screen too. Only who could give it a public link may (403 " +
         "`artifact.sharing_forbidden`); only a document, spreadsheet, slides or canvas (400 `meeting.file_kind`).",
       request: { params: MeetingParams, body: body(z.object({ fileId: z.uuid().nullable() })) },
       responses: { 200: json(CallMeeting), ...errors, ...tooMany },
@@ -221,7 +221,7 @@ export function meetingRoutes(deps: AppDeps) {
       const user = c.get("user");
       if (!(await allowed("act", user.id, ACTIONS))) return slow(c);
       const { fileId } = c.req.valid("json");
-      return c.json(await showMeetingFile(engine(), user.id, orgId, meetingId, fileId), 200);
+      return c.json(await showInMeeting(engine(), user.id, orgId, meetingId, fileId ? { kind: "file", id: fileId } : null), 200);
     },
   );
 

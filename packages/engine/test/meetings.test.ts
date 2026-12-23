@@ -17,6 +17,7 @@ import {
   createArtifact,
   createCallVoiceToolSource,
   createChannel,
+  createFakeJudge,
   createJobHandlers,
   createLocalKeyWrapper,
   createMeetingToolSource,
@@ -37,6 +38,8 @@ import {
   MEETING_MAX_MS,
   MEETINGS_A_DAY,
   type MeetingInput,
+  meetingAgent,
+  meetingAgentViewer,
   meetingAuth,
   meetingMediaList,
   meetingPlatforms,
@@ -50,7 +53,7 @@ import {
   rightHandId,
   type SeatEvent,
   sayRunAnswer,
-  showMeetingFile,
+  showInMeeting,
   stageNote,
   startMeeting,
   startOrJoinCall,
@@ -58,6 +61,7 @@ import {
   sweepCalls,
   sweepMeetings,
   ToolOffError,
+  toldToHide,
   toldToLeave,
   voiceChat,
   voiceControl,
@@ -339,7 +343,7 @@ test("a file is shown only by who could make it public, only a live one, and sto
   const doc = await make({ kind: "document", markdown: "x" });
   const page = await make({ kind: "html", html: "<p>x</p>" });
   const m = await start();
-  const show = (userId: string, id: string | null) => showMeetingFile(deps, userId, f.org.id, m.meetingId, id);
+  const show = (userId: string, id: string | null) => showInMeeting(deps, userId, f.org.id, m.meetingId, id ? { kind: "file", id } : null);
   expect((await show(f.owner.id, doc.id)).shown).toEqual({ kind: "file", id: doc.id });
   expect(await code(show(f.owner.id, page.id))).toBe("meeting.file_kind");
   const caio = await addMember(f.db, f.org.id, "member", `caio-${rooms}`);
@@ -1056,4 +1060,176 @@ test("words its sender types are said there; nobody else's, and nothing before i
   await f.db.update(schema.callMeetings).set({ byUserId: bia.id }).where(eq(schema.callMeetings.id, m.meetingId));
   expect(await tool?.execute({ text: "Hello" }, typed)).toMatchObject({ isError: true });
   expect(voice.said).toHaveLength(1);
+});
+
+/** A meeting Lodi is in, the page's secret, and Dev with a screen to show. */
+async function withScreen(input: Partial<MeetingInput> = {}, channelId?: string) {
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "desktop:use" }]);
+  const here = channelId ?? (await room()).id;
+  const m = await start(input, here);
+  await seat(m, "in");
+  const screen = { kind: "screen" as const, id: f.agent.id };
+  return {
+    m,
+    here,
+    screen,
+    token: voice.seats.find((s) => s.seatId === m.meetingId)?.token ?? "",
+    show: (thing: Parameters<typeof showInMeeting>[4], userId = f.owner.id) =>
+      showInMeeting(deps, userId, f.org.id, m.meetingId, thing),
+    shown: async () => {
+      const { shownFileId, shownAgentId } = await row(m.meetingId);
+      return shownAgentId ?? shownFileId;
+    },
+  };
+}
+const hideAloud = (m: CallMeetingCard) => toldToHide(deps, { callId: m.callId, identity: `a:${lodi}` });
+/** A judge that hears one of the things allowed named (by its place in the list), and how sure it is. */
+const hears = (n: number, p = 1) =>
+  createFakeJudge(() => ({ choice: `show_${n}`, probabilities: { [`show_${n}`]: p } }));
+
+test("one agent's screen is shown at a time, only by who may watch it, and only that one opens with the page's secret", async () => {
+  const { m, here, screen, token, show, shown } = await withScreen();
+  const looks = () => code(meetingAgentViewer(deps, token, f.agent.id));
+  expect(await looks()).toBe("meeting.not_shown");
+  expect((await show(screen)).shown).toEqual(screen);
+  expect(voice.shared).toEqual([{ callId: m.callId, agentId: lodi, on: true }]);
+  expect(await meetingAgentViewer(deps, token, f.agent.id)).toEqual({
+    userId: f.owner.id,
+    orgId: f.org.id,
+    busy: false,
+  });
+  expect((await meetingAgent(deps, token, f.agent.id)).name).toBe("Dev");
+  // The screen says nothing of anyone else, Lodi's own included.
+  expect(await code(meetingAgent(deps, token, lodi))).toBe("agent.not_found");
+  expect(await code(meetingAgentViewer(deps, token, lodi))).toBe("meeting.not_shown");
+
+  // He writes there, and the agent's computer isn't his to watch.
+  const eli = await addMember(f.db, f.org.id, "member", `eli-${rooms}`);
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: here, userId: eli.id });
+  expect(await code(show(screen, eli.id))).not.toBe("ok");
+  expect((await show(null, eli.id)).shown).toBeNull();
+  expect(voice.shared.at(-1)?.on).toBe(false);
+  expect(await looks()).toBe("meeting.not_shown");
+
+  await show(screen);
+  await seat(m, "ended", "removed");
+  expect(await shown()).toBeNull();
+  expect(await looks()).toBe("meeting.token");
+});
+
+test("a shown screen is covered while its agent works where who showed it can't read, or someone has it in hand", async () => {
+  const { here, screen, token, show } = await withScreen();
+  await show(screen);
+  const busy = async () => (await meetingAgentViewer(deps, token, f.agent.id)).busy;
+  const work = async (channelId: string) => {
+    const [run] = await f.db
+      .insert(schema.agentRuns)
+      .values({
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        channelId,
+        threadRootId: crypto.randomUUID(),
+        triggerMessageId: crypto.randomUUID(),
+        trigger: "mention",
+        hop: 1,
+        status: "running",
+      })
+      .returning();
+    return run?.id ?? "";
+  };
+  await work(here);
+  expect(await busy()).toBe(false);
+  const bia = await addMember(f.db, f.org.id, "member", `private-${rooms}`);
+  const theirs = await openDm(f.db, bia.id, f.org.id, { agentId: f.agent.id }, { pubsub: f.pubsub });
+  const run = await work(theirs.id);
+  expect(await busy()).toBe(true);
+  await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, run));
+  expect(await busy()).toBe(false);
+  const [machine] = await f.db
+    .insert(schema.machines)
+    .values({ orgId: f.org.id, name: "box", pairedByUserId: f.owner.id, tokenHash: crypto.randomUUID() })
+    .returning();
+  await f.db.insert(schema.browserHandoffs).values({
+    orgId: f.org.id,
+    agentId: f.agent.id,
+    machineId: machine?.id ?? "",
+    kind: "takeover",
+    screen: "desktop",
+    status: "active",
+    controllerUserId: f.owner.id,
+    expiresAt: new Date(Date.now() + 600_000),
+  });
+  expect(await busy()).toBe(true);
+  await f.db.delete(schema.browserHandoffs);
+});
+
+test("asked for aloud, only what was allowed is shown, and nothing the workspace stopped comes back", async () => {
+  const { m, screen, show, shown } = await withScreen({ screenIds: [f.agent.id] });
+  const asks = async () => (await row(m.meetingId)).asks.map((a) => a.id);
+  // Nobody can tell what was asked, or not surely: its sender decides.
+  await askIn(m, "nojudge", "Show Dev's screen");
+  deps.judge = hears(1, 0.5);
+  await askIn(m, "unsure", "Show me that thing");
+  deps.judge = createFakeJudge(() => "other");
+  await askIn(m, "other", "Show the client list");
+  expect(await shown()).toBeNull();
+  expect(await asks()).toEqual(["nojudge", "unsure", "other"]);
+
+  deps.judge = hears(1);
+  await askIn(m, "yes", "Show Dev's screen");
+  expect(await shown()).toBe(f.agent.id);
+  expect(await asks()).toEqual(["nojudge", "unsure", "other"]);
+  // Stopped aloud it only hides.
+  await hideAloud(m);
+  expect(await shown()).toBeNull();
+  await askIn(m, "again", "Show it again");
+  expect(await shown()).toBe(f.agent.id);
+  // Stopped by the workspace it needs a new yes, however sure the judge is.
+  await show(null);
+  await askIn(m, "stopped", "Show it again");
+  expect(await shown()).toBeNull();
+  expect(await asks()).toEqual(["nojudge", "unsure", "other", "stopped"]);
+  // Shown by the workspace again, it may be asked for again.
+  await show(screen);
+  await hideAloud(m);
+  await askIn(m, "back", "Show it again");
+  expect(await shown()).toBe(f.agent.id);
+});
+
+test("a thing allowed is no longer shown aloud once who allowed it lost the right to it", async () => {
+  const { m, shown } = await withScreen({ screenIds: [f.agent.id] });
+  await f.db.delete(schema.agentScopes).where(eq(schema.agentScopes.agentId, f.agent.id));
+  deps.judge = hears(1);
+  await askIn(m, "gone", "Show Dev's screen");
+  expect(await shown()).toBeNull();
+  expect((await row(m.meetingId)).asks.map((a) => a.id)).toEqual(["gone"]);
+});
+
+test("whoever writes there shows a screen by its agent's handle; its sender's yes to an ask does too, no other run", async () => {
+  const { m, here, shown } = await withScreen();
+  const tool = async (ctx: ToolContext) =>
+    (await createMeetingToolSource(() => deps).tools(ctx)).find((t) => t.name === "show_in_meeting");
+  const typed = await runOn(here, "show @dev's screen");
+  expect(await (await tool(typed))?.execute({ screen: "@nobody" }, typed)).toMatchObject({ isError: true });
+  await (await tool(typed))?.execute({ screen: "@dev" }, typed);
+  expect(await shown()).toBe(f.agent.id);
+  await (await tool(typed))?.execute({}, typed);
+  expect(await shown()).toBeNull();
+  expect(await tool(await runOn(here, "show it", { meta: { readOutside: true } }))).toBeUndefined();
+  expect(await tool(await runOn(here, "show it", { by: "agent" }))).toBeUndefined();
+
+  await f.db
+    .update(schema.callParticipants)
+    .set({ state: "in" })
+    .where(eq(schema.callParticipants.callId, m.callId));
+  await askIn(m, "one", "Can we see Dev's screen?");
+  await decideMeetingAsk(deps, f.owner.id, f.org.id, m.meetingId, "one", true);
+  const [asked] = await noticesIn(here);
+  const [run] = await f.db
+    .select()
+    .from(schema.agentRuns)
+    .where(eq(schema.agentRuns.triggerMessageId, asked?.id ?? ""));
+  const relayed: ToolContext = { ...typed, agentId: lodi, runId: run?.id ?? "", triggerMessageId: asked?.id ?? "" };
+  await (await tool(relayed))?.execute({ screen: "@dev" }, relayed);
+  expect(await shown()).toBe(f.agent.id);
 });

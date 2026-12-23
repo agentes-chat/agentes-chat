@@ -27,9 +27,12 @@ import { meetingLink } from "@agenteschat/ui/meeting-link";
 import { artifactText } from "../artifact-tools";
 import { type ArtifactDeps, fileForModel, getArtifact, isLiveArtifactKind, publicLinkFile } from "../artifacts";
 import { UUID } from "../authority";
+import { openHandoffOn, showsDesktop } from "../browser/handoff";
 import { readableChannelIds, requireChannelAccess } from "../channels";
+import { confidentialThreadSql } from "../confidential";
 import { openSecret, safeEqual, sealSecret } from "../crypto";
 import { deliverNotice, publishDelivery } from "../delivery";
+import { requireDesktopAccess } from "../desktop";
 import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from "../errors";
 import { publishChannelEvent, publishMessageCreated } from "../events";
 import { cutText, firstName } from "../format";
@@ -51,10 +54,11 @@ import {
   outsideLodi,
   personName,
   publishCall,
+  setScreenBy,
   voiceConfig,
 } from "./calls";
 
-const { agents, calls, callMeetings, callParticipants, channels, messages } = schema;
+const { agentRuns, agents, artifacts, calls, callMeetings, callParticipants, channels, messages } = schema;
 
 export type MeetingRow = typeof callMeetings.$inferSelect;
 type CallRow = typeof calls.$inferSelect;
@@ -94,11 +98,17 @@ const FILES_CHARS = 20_000;
 const ASKS = 5;
 const ASK_CHARS = 500;
 const HELLO_CHARS = 400;
+/** How sure the judge is that words said there name one thing the meeting may see. Less, and its sender is asked. */
+const NAMED_P = 0.7;
+const NAMED_TIMEOUT_MS = 2800;
 
 const nowOf = (deps: Pick<CallsEngine, "now">) => deps.now?.() ?? new Date();
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const linkAad = (m: Pick<MeetingRow, "orgId" | "id">) => `call-meeting|${m.orgId}|${m.id}`;
 const live = ne(callMeetings.state, "ended");
+
+/** One thing the meeting's shared window shows: a live file, or the screen of the agent `id`. */
+export type MeetingThing = { kind: "file" | "screen"; id: string };
 
 /** `meta.callMeeting` of its card's message, and what every route and event gives: never its address or its brief. */
 export type CallMeetingCard = {
@@ -113,7 +123,7 @@ export type CallMeetingCard = {
   /** Why it ended; null until then. */
   reason: MeetingRow["reason"];
   /** What people in the meeting see on its shared window now. */
-  shown: { kind: "file" | "screen"; id: string } | null;
+  shown: MeetingThing | null;
   /** What people there asked that waits for `byUserId`'s yes or no (`decideMeetingAsk`), oldest first. */
   asks: MeetingRow["asks"];
   startedAt: string;
@@ -125,6 +135,13 @@ export type CallMeetingCard = {
   againUntil: string | null;
 };
 
+const shownThing = (m: Pick<MeetingRow, "shownFileId" | "shownAgentId">): MeetingThing | null =>
+  m.shownAgentId
+    ? { kind: "screen", id: m.shownAgentId }
+    : m.shownFileId
+      ? { kind: "file", id: m.shownFileId }
+      : null;
+
 export const meetingCard = (m: MeetingRow): CallMeetingCard => ({
   v: 1,
   meetingId: m.id,
@@ -134,7 +151,7 @@ export const meetingCard = (m: MeetingRow): CallMeetingCard => ({
   platform: m.platform,
   state: m.state,
   reason: m.reason,
-  shown: m.shownFileId ? { kind: "file", id: m.shownFileId } : null,
+  shown: shownThing(m),
   asks: m.asks,
   startedAt: m.startedAt.toISOString(),
   stateAt: m.updatedAt.toISOString(),
@@ -190,6 +207,8 @@ export interface MeetingInput {
   link: string;
   brief?: string | undefined;
   fileIds?: string[] | undefined;
+  /** Agents whose screen anyone there may ask to see; with the files, all the meeting sees without a new yes. */
+  screenIds?: string[] | undefined;
 }
 
 /**
@@ -235,6 +254,8 @@ export async function startMeeting(
   const fileIds = [...new Set(input.fileIds ?? [])].slice(0, MEETING_FILES);
   if (fileIds.length && !deps.files) throw new NotFoundError("File not found", "artifact.not_found");
   for (const id of fileIds) await getArtifact(deps.files as ArtifactDeps, { type: "person", userId }, orgId, id);
+  const screenIds = [...new Set(input.screenIds ?? [])].slice(0, MEETING_FILES);
+  for (const id of screenIds) await requireShowable(deps, userId, orgId, { kind: "screen", id });
 
   const now = nowOf(deps);
   const callId = crypto.randomUUID();
@@ -266,6 +287,10 @@ export async function startMeeting(
         linkEnc: await sealSecret(settings.keyWrappers[0] as KeyWrapper, link.url, linkAad({ orgId, id })),
         brief: (input.brief ?? "").trim().slice(0, MEETING_BRIEF_CHARS),
         fileIds,
+        mayShow: [
+          ...fileIds.map((id) => ({ kind: "file" as const, id, by: userId })),
+          ...screenIds.map((id) => ({ kind: "screen" as const, id, by: userId })),
+        ],
         tokenHash: sha256(token),
         startedAt: now,
         updatedAt: now,
@@ -326,7 +351,8 @@ export async function askAgain(deps: CallsEngine, userId: string, orgId: string,
   }
   const link = await openSecret(deps.meetings.keyWrappers, meeting.linkEnc, linkAad(meeting));
   const { brief, fileIds } = meeting;
-  const next = await startMeeting(deps, userId, orgId, call.channelId, { link, brief, fileIds });
+  const screenIds = meeting.mayShow.flatMap((t) => (t.kind === "screen" && t.by === userId ? [t.id] : []));
+  const next = await startMeeting(deps, userId, orgId, call.channelId, { link, brief, fileIds, screenIds });
   // The new card asks from now on: from the old one, a host's no to it could be gone round.
   await change(deps, meeting.id, { linkEnc: null }, ["ended"]);
   return next;
@@ -413,7 +439,7 @@ async function postCard(deps: CallsEngine, call: CallRow, meetingId: string, use
 async function change(
   deps: Pick<CallsEngine, "db" | "pubsub" | "now">,
   meetingId: string,
-  set: Partial<Omit<MeetingRow, "asks">> & { asks?: SQL },
+  set: Partial<Omit<MeetingRow, "asks" | "mayShow">> & { asks?: SQL; mayShow?: SQL },
   only?: MeetingRow["state"][],
   /** Changed only while this holds too, and what is done in the same transaction. */
   held: { where?: SQL; also?: (tx: Executor) => Promise<unknown> } = {},
@@ -466,6 +492,7 @@ export async function endMeeting(deps: CallsEngine, meetingId: string, reason: N
     ...(AGAIN.has(reason) ? {} : { linkEnc: null }),
     tokenHash: null,
     shownFileId: null,
+    shownAgentId: null,
     asks: sql`'[]'::jsonb`,
   });
   if (!row) return null;
@@ -496,31 +523,135 @@ export async function leaveMeeting(deps: CallsEngine, userId: string, orgId: str
 }
 
 /**
- * One person's yes to show one file to everyone in the meeting (null: stop showing). Only someone who could give that
- * file a public link, since people from outside see it. A file in the meeting is a live one: the page draws no other.
+ * Whether this person may show `thing` to people from outside: a file only as who could give it a public link, a
+ * screen only as who may watch it. A file in the meeting is a live one: the page draws no other.
  */
-export async function showMeetingFile(
+async function requireShowable(deps: Pick<CallsEngine, "db" | "files">, userId: string, orgId: string, t: MeetingThing) {
+  if (t.kind === "screen") {
+    await requireDesktopAccess(deps.db, userId, orgId, t.id);
+    if (!(await showsDesktop(deps.db, orgId, t.id)))
+      throw new ConflictError("That agent has no screen to show.", "meeting.no_screen");
+    return;
+  }
+  if (!deps.files) throw new NotFoundError("File not found", "artifact.not_found");
+  const file = await publicLinkFile(deps.files, orgId, userId, t.id);
+  if (!isLiveArtifactKind(file.kind)) {
+    throw new ValidationError(
+      "Only documents, spreadsheets, slides and canvases can be shown in a meeting.",
+      "meeting.file_kind",
+    );
+  }
+}
+
+/** `may_show` without the thing `id` names. */
+const mayShowBut = (id: SQL) =>
+  sql`jsonb_path_query_array(${callMeetings.mayShow}, '$[*] ? (@.id != $id)', jsonb_build_object('id', ${id}))`;
+
+/**
+ * One person's yes to show one thing to everyone in the meeting, in place of what is shown; from then on anyone there
+ * may ask for it again (`showAsked`). Null: nothing is shown, and what was needs a new yes.
+ */
+export async function showInMeeting(
   deps: CallsEngine,
   userId: string,
   orgId: string,
   meetingId: string,
-  fileId: string | null,
+  thing: MeetingThing | null,
 ) {
   const { meeting, membership } = await meetingFor(deps, userId, orgId, meetingId);
   if (!can(membership, "post")) throw new ForbiddenError();
-  if (fileId) {
-    if (!deps.files) throw new NotFoundError("File not found", "artifact.not_found");
-    const file = await publicLinkFile(deps.files, orgId, userId, fileId);
-    if (!isLiveArtifactKind(file.kind)) {
-      throw new ValidationError(
-        "Only documents, spreadsheets, slides and canvases can be shown in a meeting.",
-        "meeting.file_kind",
-      );
-    }
-  }
-  const row = await change(deps, meeting.id, { shownFileId: fileId });
+  if (thing) await requireShowable(deps, userId, orgId, thing);
+  const row = thing
+    ? await setShown(deps, meeting.id, thing, {
+        mayShow: sql`${mayShowBut(sql`${thing.id}::text`)} || ${JSON.stringify([{ ...thing, by: userId }])}::jsonb`,
+      })
+    : await setShown(deps, meeting.id, null, {
+        mayShow: mayShowBut(sql`coalesce(${callMeetings.shownAgentId}, ${callMeetings.shownFileId})`),
+      });
   if (!row) throw new ConflictError("This meeting has ended", "meeting.ended");
   return meetingCard(row);
+}
+
+/** What the shared window shows from now on, which Lodi in the meeting is told too. */
+async function setShown(deps: CallsEngine, meetingId: string, thing: MeetingThing | null, set: { mayShow?: SQL } = {}) {
+  const row = await change(deps, meetingId, {
+    ...set,
+    shownFileId: thing?.kind === "file" ? thing.id : null,
+    shownAgentId: thing?.kind === "screen" ? thing.id : null,
+  });
+  if (!row) return null;
+  // An earlier spoken stop is over, or the voice service's word that it shows would be read as against it.
+  if (thing) await setScreenBy(deps.db, row.callId, row.agentId, "ask", true);
+  await deps.voice.shareAgent(row.orgId, row.callId, row.agentId, thing !== null).catch(() => {});
+  return row;
+}
+
+/** Someone there told Lodi to stop showing: the window empties, and what it showed may be asked for again. */
+export async function toldToHide(deps: CallsEngine, event: { callId: string; identity: string }) {
+  const [meeting] = await deps.db
+    .select({ id: callMeetings.id })
+    .from(callMeetings)
+    .where(
+      and(eq(callMeetings.callId, event.callId), sql`'a:' || ${callMeetings.agentId}::text = ${event.identity}`, live),
+    );
+  if (meeting) await change(deps, meeting.id, { shownFileId: null, shownAgentId: null });
+}
+
+/**
+ * Words said in the meeting that ask to see something it may already see (`may_show`): shown at once, with the rights
+ * of whoever allowed it as they are now. False for anything else, or when nobody can tell: its sender decides. What
+ * the judge reads is a stranger's, and all it can bring about is one of the things allowed.
+ */
+async function showAsked(deps: CallsEngine, meeting: MeetingRow, words: string): Promise<boolean> {
+  if (!deps.judge || meeting.mayShow.length === 0) return false;
+  const ids = meeting.mayShow.map((t) => t.id);
+  const [files, screens] = await Promise.all([
+    deps.db
+      .select({ id: artifacts.id, name: artifacts.title })
+      .from(artifacts)
+      .where(and(eq(artifacts.orgId, meeting.orgId), inArray(artifacts.id, ids))),
+    deps.db
+      .select({ id: agents.id, name: agents.name })
+      .from(agents)
+      .where(and(eq(agents.orgId, meeting.orgId), inArray(agents.id, ids))),
+  ]);
+  const names = new Map([
+    ...files.map((x) => [x.id, `The file "${x.name}", shown.`] as const),
+    ...screens.map((x) => [x.id, `The computer screen of ${x.name}, shown.`] as const),
+  ]);
+  const options = meeting.mayShow.flatMap((t, i) => {
+    const name = names.get(t.id);
+    return name ? [{ key: `show_${i + 1}`, name, thing: t }] : [];
+  });
+  if (options.length === 0) return false;
+  try {
+    const { wanted } = await deps.judge.ask({
+      orgId: meeting.orgId,
+      agentId: meeting.agentId,
+      kind: "meeting_show",
+      state: { said: words },
+      questions: {
+        wanted: {
+          type: "choice",
+          instructions: "What `said`, spoken in a meeting, asks to see now.",
+          criteria: {
+            ...Object.fromEntries(options.map((o) => [o.key, o.name])),
+            other: "Anything else: something not listed, a question, or one of these with anything more to do or change.",
+          },
+        },
+      },
+      calibrated: true,
+      timeoutMs: NAMED_TIMEOUT_MS,
+    });
+    const pick = options.find((o) => o.key === wanted?.choice);
+    if (!pick || (wanted?.probabilities?.[pick.key] ?? 0) < NAMED_P) return false;
+    await requireShowable(deps, pick.thing.by, meeting.orgId, pick.thing);
+    const { kind, id } = pick.thing;
+    return Boolean(await setShown(deps, meeting.id, { kind, id }));
+  } catch {
+    // No answer from the judge, or a right that is gone: the ask waits for its sender as any other does.
+    return false;
+  }
 }
 
 /**
@@ -576,7 +707,7 @@ export async function meetingSession(deps: CallsEngine, token: string) {
 export async function meetingAgent(deps: Pick<CallsEngine, "db" | "now">, token: string, agentId: string) {
   const { meeting } = await meetingAuth(deps, token);
   const [agent] =
-    meeting.shownFileId && UUID.test(agentId)
+    (meeting.shownFileId || meeting.shownAgentId === agentId) && UUID.test(agentId)
       ? await deps.db
           .select({ id: agents.id, name: agents.name, appearance: agents.appearance })
           .from(agents)
@@ -584,6 +715,39 @@ export async function meetingAgent(deps: Pick<CallsEngine, "db" | "now">, token:
       : [];
   if (!agent) throw new NotFoundError("Agent not found", "agent.not_found");
   return agent;
+}
+
+/**
+ * The meeting's look at the screen it is shown, watch only and only while it is shown, as the person who allowed it:
+ * their right to watch it still decides. `busy`: nobody outside sees it now, since the agent works in a conversation
+ * that person doesn't read or in a confidential thread, or someone has the screen in hand (a password may be typed there).
+ */
+export async function meetingAgentViewer(deps: Pick<CallsEngine, "db" | "now">, token: string, agentId: string) {
+  const { db } = deps;
+  const { meeting } = await meetingAuth(deps, token);
+  const by = meeting.mayShow.find((t) => t.kind === "screen" && t.id === agentId)?.by;
+  if (!by || meeting.shownAgentId !== agentId) {
+    throw new ForbiddenError("This meeting doesn't show that agent's screen", "meeting.not_shown");
+  }
+  const { orgId } = meeting;
+  await requireDesktopAccess(db, by, orgId, agentId);
+  const working = await db
+    .selectDistinct({
+      channelId: agentRuns.channelId,
+      confidential: confidentialThreadSql(sql`${agentRuns.orgId}`, sql`${agentRuns.threadRootId}`).mapWith(Boolean),
+    })
+    .from(agentRuns)
+    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.agentId, agentId), eq(agentRuns.status, "running")));
+  const readable = await readableChannelIds(
+    db,
+    orgId,
+    by,
+    working.map((r) => r.channelId),
+  );
+  const busy =
+    working.some((r) => r.confidential || !readable.has(r.channelId)) ||
+    (await openHandoffOn(db, orgId, agentId, "desktop"))?.status === "active";
+  return { userId: by, orgId, busy };
 }
 
 /** The meeting sends its sound into the call and nothing else. */
@@ -631,14 +795,17 @@ export type SeatAskEvent = { type: "seat_ask"; id: string; callId: string; seatI
 
 const askWaits = (id: string) => sql`${callMeetings.asks} @> ${JSON.stringify([{ id }])}::jsonb`;
 
-/** Something asked in the meeting that Lodi doesn't answer by itself: kept on its card for who sent it (safe twice). */
+/**
+ * Something asked in the meeting that Lodi doesn't answer by itself: done when it only asks to see what the meeting may
+ * see (`showAsked`), else kept on its card for who sent it (safe twice).
+ */
 export async function keepMeetingAsk(deps: CallsEngine, event: SeatAskEvent) {
   const text = cutText(neutralizeUntrusted(event.text).trim(), ASK_CHARS);
   const [meeting] = await deps.db
-    .select({ id: callMeetings.id })
+    .select()
     .from(callMeetings)
     .where(and(eq(callMeetings.id, event.seatId), eq(callMeetings.callId, event.callId)));
-  if (!meeting || !text) return;
+  if (meeting?.state !== "in" || !text || (await showAsked(deps, meeting, text))) return;
   const ask = JSON.stringify([{ id: event.id, text, at: event.at }]);
   const { asks } = callMeetings;
   await change(

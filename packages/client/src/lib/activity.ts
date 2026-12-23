@@ -396,6 +396,7 @@ const BUILTIN: Record<string, ActivityKind> = {
   join_meeting: "joiningMeeting",
   leave_meeting: "leavingMeeting",
   say_in_meeting: "speakingInMeeting",
+  show_in_meeting: "showingInMeeting",
   invite_to_call: "invitingToCall",
   commit_co_author: "settingCommitLine",
   send_feedback: "sendingFeedback",

@@ -39,7 +39,7 @@ async function liveFile(db: CallsDeps["db"], orgId: string, fileId: string): Pro
 
 /**
  * The live file people in an outside meeting see now, read-only: that one alone, while it is shown. Who chose to show
- * it could give it a public link (`showMeetingFile`), so who reads the conversation doesn't matter here.
+ * it could give it a public link (`showInMeeting`), so who reads the conversation doesn't matter here.
  */
 const shownInMeeting = async (db: CallsDeps["db"], meeting: MeetingRow, fileId: string) =>
   meeting.shownFileId === fileId ? await liveFile(db, meeting.orgId, fileId) : null;

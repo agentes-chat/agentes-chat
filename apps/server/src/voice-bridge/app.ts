@@ -8,6 +8,7 @@ import {
   recordingUpload,
   relayRoomEvents,
   safeEqual,
+  toldToHide,
   toldToLeave,
   type VoiceEvent,
   voiceChat,
@@ -94,6 +95,8 @@ export function createVoiceBridgeApp(calls: CallsEngine, token: string, version:
         else if (event.type === "seat_ask") await keepMeetingAsk(calls, event);
         else if (event.type === "agent_state" && event.state === "left" && event.reason === "asked_to_leave")
           await toldToLeave(calls, event);
+        else if (event.type === "media" && "identity" in event && event.screenAsked && event.screenOn === false)
+          await toldToHide(calls, event);
       }
       // A line's numbers (an agent's voice, model, first audio and playout gaps; the media path's packets, loss,
       // jitter and round trip), for reading a glitch back by call and speaker: never its words.
