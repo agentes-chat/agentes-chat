@@ -21,6 +21,7 @@ import {
   removePersonalBrowser,
   requestLocale,
   stopPanelRun,
+  teamKnows,
   updatePersonalBrowser,
 } from "@agenteschat/engine";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
@@ -489,6 +490,43 @@ export function browserDeviceRoutes(deps: AppDeps) {
       deps.wakeWorkers?.();
       return c.json(view, 200);
     },
+  );
+  const search = { db, search: adapters.search, gateway: { embed: async () => null } };
+  app.openapi(
+    createRoute({
+      // The address goes in the body: a query string ends in access logs.
+      method: "post",
+      path: "/page",
+      tags,
+      security,
+      summary: "What the workspace already has about the page in front",
+      description:
+        "Up to three messages, tasks, files and wiki pages I can read that hold the page's address, then those that hold its name. No model is called, and nothing of it is stored.",
+      request: {
+        body: body(z.object({ url: z.string().max(DEVICE_LIMITS.url), title: z.string().max(1000) }).strict()),
+      },
+      responses: {
+        200: json(
+          z.object({
+            items: z.array(
+              z.object({
+                kind: z.enum(["message", "issue", "file", "wiki"]),
+                id: z.uuid(),
+                title: z.string(),
+                by: z.string().nullable().openapi({ description: "Who wrote it, or whose task it is." }),
+                mine: z.boolean(),
+                channel: z.string().nullable(),
+                at: z.string(),
+                due: z.string().nullable(),
+                path: z.string().openapi({ description: "Its page in the app, from the server's root." }),
+              }),
+            ),
+          }),
+        ),
+        ...refused,
+      },
+    }),
+    async (c) => c.json({ items: await teamKnows(search, c.get("device"), c.req.valid("json")) }, 200),
   );
   app.openapi(
     createRoute({
