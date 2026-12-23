@@ -71,6 +71,8 @@ interface Scene {
   wide: boolean;
   /** A story, or a phone's whole screen: taller, its words clear of the app's own bars. */
   story: boolean;
+  /** The recap's: the app's keys stand over its top and its foot. */
+  screen: boolean;
   /** The sides' margin, and where the words start. */
   side: number;
   top: number;
@@ -147,11 +149,12 @@ function face(
   );
 }
 
-/** The wordmark: a brand name, never translated. */
+/** The wordmark: a brand name, never translated. The app's own screen says whose it is, and its key stands there. */
 const WORD = "agentes";
 const TLD = ".chat";
 function brand(s: Scene, x: number, y: number, size: number, align: "left" | "right" | "center" = "left", ink = s.ink) {
   const { pen } = s;
+  if (s.screen) return;
   const word = { font: "brand", weight: 300, size, color: ink } as const;
   const tld = { font: "dot", weight: 700, size, color: ink } as const;
   const mark = size * 1.02;
@@ -233,7 +236,7 @@ function city(s: Scene) {
       glow: 1,
       stars: 0.0026,
       quiet: [
-        { x: 0, y: 0, w: wide ? 900 : w, h: wide ? 420 : story ? 660 : 530 },
+        { x: 0, y: 0, w: wide ? 900 : w, h: wide ? 420 : story ? top + 410 : 530 },
         { x: markX - 400, y: markY, w: 800 + mark, h: mark },
       ],
     });
@@ -257,9 +260,17 @@ function city(s: Scene) {
       const small = sans(s, wide ? 25 : 30, 400, { alpha: 0.82 });
       const value = `${words.recordDay}, ${words.recordTokens}`;
       const width = Math.max(pen.measure(words.record, big), pen.measure(value, small));
-      const left = x + size + 18 + width <= w - side + 14;
-      const tx = left ? x + size + 18 : x - 18;
-      const align = left ? "left" : "right";
+      // On the side with room, over the sky before another building.
+      const after = x + size + 18;
+      const over = (from: number) =>
+        towers.some((t, i) => {
+          const near = towerLeft(plan, i) < from + width && towerLeft(plan, i) + plan.width > from;
+          return i !== data.record && near && towerTop(plan, t.total) < markY + size;
+        });
+      const fits = after + width <= w - side + 14;
+      const right = fits && (!over(after) || x - 18 - width < side - 14 || over(x - 18 - width));
+      const tx = right ? after : x - 18;
+      const align = right ? "left" : "right";
       pen.text(words.record, tx, at + size * 0.42, { ...big, align });
       pen.text(value, tx, at + size * 0.84, { ...small, align });
     });
@@ -332,7 +343,7 @@ function team(s: Scene) {
       horizon: base / h,
       glow: 0.86,
       stars: 0.0022,
-      quiet: [{ x: 0, y: 0, w: wide ? 700 : w, h: wide ? 560 : story ? 600 : 460 }],
+      quiet: [{ x: 0, y: 0, w: wide ? 700 : w, h: wide ? 560 : story ? top + 350 : 460 }],
     });
   else dayGround(pen, w, h, base, color);
   const room = wide ? 560 : w - 2 * side;
@@ -426,17 +437,17 @@ function night(s: Scene) {
     horizon: (base / h) * 1.12,
     glow: 0.7,
     stars: 0.005,
-    quiet: [{ x: 0, y: 0, w: wide ? 860 : w, h: wide ? 520 : story ? 860 : 660 }],
+    quiet: [{ x: 0, y: 0, w: wide ? 860 : w, h: wide ? 520 : story ? top + 610 : 660 }],
   });
-  paintMoon(pen, w - side - (wide ? 90 : 84), wide ? 170 : story ? 330 : 190, wide ? 88 : 96, 6);
+  paintMoon(pen, w - side - (wide ? 90 : 84), wide ? 170 : story ? top + 80 : 190, wide ? 88 : 96, 6);
   const room = wide ? 640 : w - 2 * side;
-  const [head, headStyle] = fitted(pen, heading(s), wide ? 860 : room, sans(s, wide ? 32 : 38, 600, { alpha: 0.82 }));
+  // The moon's own side stays free.
+  const most = wide ? 640 : room - 220;
+  const [head, headStyle] = fitted(pen, heading(s), wide ? 860 : most, sans(s, wide ? 32 : 38, 600, { alpha: 0.82 }));
   pen.text(head, side, top, headStyle);
   const answers = data.night.reduce((sum, n) => sum + n, 0);
   const number: PenText = { font: "dot", weight: 900, size: wide ? 210 : 300, color: s.ink };
   const wanted = pen.measure(words.number(answers), number);
-  // The moon's own side stays free.
-  const most = wide ? 640 : room - 220;
   if (wanted > most) number.size = Math.floor((number.size * most) / wanted);
   number.track = -number.size * 0.03;
   const y = top + number.size * 0.86;
@@ -486,7 +497,7 @@ const BARCODE = 124;
 
 /** The period's bill: a line an agent, its days as the bars at the foot. */
 function receipt(s: Scene) {
-  const { pen, w, h, wide, story, data, look, r } = s;
+  const { pen, w, h, wide, story, top, data, look, r } = s;
   const { words } = data;
   const [light, deep] = gradientOf(POSTER_COLORS.receipt);
   if (look.night) receiptGround(pen, w, h, mix(deep, "#000000", 0.12), mix(deep, light, 0.42));
@@ -496,11 +507,11 @@ function receipt(s: Scene) {
   const cost = look.cost ? words.cost : null;
   const facts = 2 + (sumOf(data.night) > 0 ? 1 : 0) + (cost ? 1 : 0);
   const height = 240 + (data.agents.length + (rest ? 1 : 0)) * 44 + 80 + facts * 40 - 12 + 74 + 34 + 34 + BARCODE + 70;
-  const scale = Math.min(wide ? 0.84 : story ? 1.3 : 1.2, (h - (wide ? 64 : story ? 560 : 150)) / height);
+  const scale = Math.min(wide ? 0.84 : story ? 1.3 : 1.2, (h - (wide ? 64 : story ? top + 310 : 150)) / height);
   const pw = PAPER_W * scale;
   const ph = height * scale;
   const x = wide ? w - pw - 150 : (w - pw) / 2;
-  const y = wide ? (h - ph) / 2 : story ? Math.max(210, (h - 200 - ph) / 2) : (h - ph) / 2 - 36;
+  const y = wide ? (h - ph) / 2 : story ? Math.max(top - 40, (h - 200 - ph) / 2) : (h - ph) / 2 - 36;
   if (wide) {
     const [head, headStyle] = fitted(pen, heading(s), 700, sans(s, 32, 600, { alpha: 0.85 }));
     pen.text(head, s.side, s.top, headStyle);
@@ -647,8 +658,9 @@ export function drawPoster(pen: Pen, id: PosterId, format: PosterFormat, data: P
     h,
     wide,
     story,
+    screen: format === "tall",
     side: wide ? 72 : 76,
-    top: wide ? 96 : story ? 250 : 116,
+    top: wide ? 96 : format === "tall" ? 336 : story ? 250 : 116,
     ink: dark ? WHITE : INK,
     data,
     look: { ...look, night: dark },
