@@ -10560,6 +10560,9 @@
   "usageQueue.backBudget": {
     "value": "{{agent}} is back when the budget renews"
   },
+  "usageQueue.waits": {
+    "value": "{{agent}} is waiting"
+  },
   "usageQueue.resuming": {
     "value": "{{agent}} is picking up"
   },
@@ -65984,6 +65987,9 @@
   },
   "call.spoken.noAi": {
     "value": "I have no AI to work with right now, so I can't do this yet. The chat shows what's missing."
+  },
+  "call.spoken.inTurn": {
+    "value": "I'm finishing something else first. I'll do this right after."
   },
   "call.spoken.wait.plan": {
     "value": "My plan is at its limit. I'll do this as soon as it resets."

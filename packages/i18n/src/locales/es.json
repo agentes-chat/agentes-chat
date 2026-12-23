@@ -4477,6 +4477,7 @@
     "back": "{{agent}} vuelve {{when}}",
     "backPlan": "{{agent}} vuelve cuando se renueve el plan",
     "backBudget": "{{agent}} vuelve cuando se renueve el presupuesto",
+    "waits": "{{agent}} está esperando",
     "resuming": "{{agent}} está retomando",
     "shared_one": "{{agents}} usa el mismo plan de {{plan}}. Las conversaciones de los dos van a la misma fila.",
     "shared_many": "{{agents}} usan el mismo plan de {{plan}}. Las conversaciones de todos van a la misma fila.",
@@ -27832,6 +27833,7 @@
       "input": "Necesito algo de ti en el chat antes de seguir.",
       "failed": "No pude terminar eso. Pídemelo de nuevo en un momento.",
       "noAi": "Ahora mismo no tengo una IA con la que trabajar, así que todavía no puedo hacerlo. El chat muestra qué falta.",
+      "inTurn": "Primero termino otra cosa. Hago esto justo después.",
       "wait": {
         "plan": "Mi plan llegó a su límite. Lo haré en cuanto se renueve.",
         "planAt": "Mi plan llegó a su límite. Lo haré {{when}}, cuando se renueve.",
