@@ -21,6 +21,7 @@ import {
 } from "@agenteschat/db";
 import { type AppLocale, appLocale, isAppLocale, LOCALE_CODES } from "@agenteschat/i18n/locale";
 import { enqueueAccountContact } from "./account-contacts";
+import { renameInboxes } from "./agent-mail/addresses";
 import { type AgentStyle, isAgentStyle, saveAgentStyle } from "./agent-style";
 import { dropAgentRules } from "./approval-rules";
 import { revokeMemberApps } from "./apps/revoke";
@@ -463,7 +464,10 @@ export async function updateOrganization(
 ) {
   const before = await requirePermission(db, actorId, orgId, "configure");
   const [row] = await db.update(organizations).set(input).where(eq(organizations.id, orgId)).returning();
-  if (row && row.name !== before.orgName) await followWorkspaceName(db, orgId, before.orgName, row.name);
+  if (row && row.name !== before.orgName) {
+    await followWorkspaceName(db, orgId, before.orgName, row.name);
+    await renameInboxes(db, orgId);
+  }
   if (row) {
     // The context goes into every agent's prompt: the audit says it changed, not what it says.
     await recordAudit(db, {

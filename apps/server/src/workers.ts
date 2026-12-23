@@ -10,7 +10,9 @@ import {
   type ContextDeps,
   claimStuckPhoneSetups,
   claimSweep,
+  cleanAgentMail,
   clearOldOutboxPayloads,
+  createAgentMailSweep,
   createOutboxPump,
   type DesktopControl,
   dropMissingAccounts,
@@ -50,6 +52,7 @@ import {
   MEETING_INVITES_JOB,
   type OutboxJob,
   onceOnDatabase,
+  oneAtATime,
   type PluginDeps,
   pollGitHub,
   pollMailWatches,
@@ -167,6 +170,8 @@ export interface WorkerDeps {
   approvalDigest?: { publicUrl: string; afterHours: number };
   /** People's mailboxes (ADR 0038): IMAP polling for routines, and Composio account checks. */
   mail?: { deps: MailDeps; pollSeconds: number };
+  /** Agents have email addresses of their own (`AGENT_MAIL_*`, ADR 0333): their sweeps run only then. */
+  agentMail?: boolean;
   /** Connectors of our own (ADR 0170): Telegram bots without a webhook are polled. */
   connectors?: ConnectorDeps;
   /** Connected Git repositories for wiki Markdown sync. */
@@ -268,6 +273,9 @@ export const WAKE_TOPIC = "system:outbox-wake";
 /** Sites looked at at once by the daily look, which leaves room for the ones someone just named. */
 const SITE_ICON_SWEEP_RUNNING = 4;
 
+/** Past this, another process takes a turn of agents' addresses for dead. */
+const AGENT_MAIL_LEASE_MS = 5 * 60_000;
+
 /** How often each background job runs. */
 export const WORKER_INTERVALS_MS = {
   outbox: 1_000,
@@ -325,6 +333,8 @@ export const WORKER_INTERVALS_MS = {
   apps: 3600_000,
   /** People due a nudge on the outside chat surface (ADR 0234): their delay is in whole hours. */
   surfaceNudges: 15 * 60_000,
+  /** Agents with no address get one, and inboxes nobody made are asked for again, a few a turn (`createAgentMailSweep`). */
+  agentMail: 60_000,
   /** Live Activities' broadcast channels whose time came are closed at Apple (ADR 0210 addendum of 2026-12-01). */
   liveActivityChannels: 5 * 60_000,
   /** Live calls looked at for their idle end (ADR 0298): a minute is the precision of its five. */
@@ -521,6 +531,25 @@ export function startWorkers(deps: WorkerDeps) {
     },
     bootDelay,
   );
+  if (deps.agentMail) {
+    const turn = createAgentMailSweep(db);
+    every(
+      "agentMail",
+      WORKER_INTERVALS_MS.agentMail,
+      async () => {
+        if (!(await sweepsHere(db, deps.role))) return;
+        await oneAtATime(db, "agentMail", AGENT_MAIL_LEASE_MS, async () => {
+          const asked = await turn();
+          if (asked > 0) log.info("agents' inboxes asked for", { asked });
+        });
+      },
+      bootDelay,
+    );
+    daily("agentMailRetention", async () => {
+      const deleted = await cleanAgentMail(db);
+      if (deleted > 0) log.info("deleted old agent email", { conversations: deleted });
+    });
+  }
   const icons = deps.siteIcons;
   if (icons) {
     every(
