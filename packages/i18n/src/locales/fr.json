@@ -4482,6 +4482,7 @@
     "back": "{{agent}} revient {{when}}",
     "backPlan": "{{agent}} revient quand le forfait se renouvelle",
     "backBudget": "{{agent}} revient quand le budget se renouvelle",
+    "waits": "{{agent}} attend",
     "resuming": "{{agent}} reprend",
     "shared_one": "{{agents}} utilise le même forfait {{plan}}. Les conversations des deux vont dans la même file.",
     "shared_many": "{{agents}} utilisent le même forfait {{plan}}. Toutes leurs conversations vont dans la même file.",
@@ -27980,6 +27981,7 @@
       "input": "J'ai besoin de quelque chose de ta part dans le chat avant de continuer.",
       "failed": "Je n'ai pas pu terminer. Redemande-moi dans un instant.",
       "noAi": "Je n'ai pas d'IA pour travailler en ce moment, je ne peux donc pas encore le faire. Le chat indique ce qui manque.",
+      "inTurn": "Je termine d'abord autre chose. Je fais ça juste après.",
       "wait": {
         "plan": "Mon abonnement a atteint sa limite. Je le ferai dès qu'elle se réinitialisera.",
         "planAt": "Mon abonnement a atteint sa limite. Je le ferai {{when}}, quand elle se réinitialisera.",

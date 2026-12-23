@@ -91,6 +91,7 @@ import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { agentLook, previewOf } from "../shared/logic";
 import { ownsIn } from "../shared/owner";
+import { showActionSheet } from "../shared/PickerSheet";
 import { tapHaptic } from "../shared/parts";
 import {
   AskDockStep,
@@ -1565,15 +1566,19 @@ export function AskWaiting({
   mark,
   words,
   actions,
+  more,
   below,
 }: {
   forMe: boolean;
-  /** The quiet icon while it waits for someone else ("pause", "shield"). */
-  mark: IconName;
+  /** The quiet icon while it waits for someone else ("pause", "shield"); `"square"`: the waiting square, still. */
+  mark: IconName | "square";
   words: string;
   actions?: ReactNode;
+  /** What can be done that isn't a decision the viewer must make: behind a ⋯ at the line's end, in the app's sheet. */
+  more?: Parameters<typeof showActionSheet>[1];
   below?: ReactNode;
 }) {
+  const { t } = useTranslation();
   const ownTop = useOwnTop(8);
   const c = useColors();
   const entering = useEntrance(PILL_IN);
@@ -1582,15 +1587,35 @@ export function AskWaiting({
       <EventPill
         waiting
         mark={
-          forMe ? (
+          forMe || mark === "square" ? (
             <View style={styles.waitMark}>
-              <WaitMark />
+              <WaitMark still={!forMe} />
             </View>
           ) : (
             mark
           )
         }
-        actions={actions}
+        actions={
+          more?.length ? (
+            <>
+              {actions}
+              <EventPillAction
+                icon="more"
+                label={t("common.more")}
+                onPress={() =>
+                  showActionSheet(
+                    markedParts(words)
+                      .map((p) => p.text)
+                      .join(""),
+                    more,
+                  )
+                }
+              />
+            </>
+          ) : (
+            actions
+          )
+        }
         below={below}
       >
         {pillWords(words, c.ink)}
