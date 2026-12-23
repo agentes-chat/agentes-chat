@@ -292,13 +292,6 @@
   }
 }
 
-/* Centered card pages on a phone (invite, onboarding) */
-@media (max-width: 640px) {
-  .center {
-    padding: calc(env(safe-area-inset-top, 0px) + 24px) 16px calc(env(safe-area-inset-bottom, 0px) + 32px);
-  }
-}
-
 /* ── Touch: 40px targets, 16px fields ── */
 @media (pointer: coarse) {
   .sidebar__item,

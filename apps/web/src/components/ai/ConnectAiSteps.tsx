@@ -40,15 +40,12 @@ import {
   hostConnecting,
   kindOf,
   ownSignInFor,
-  PLAN_CHOICES,
   type PlanChoice,
   type PlanGate,
   planGate,
   planGateWithoutAgent,
   planLabel,
-  planMark,
   planOfAccount,
-  planPickText,
   planTitle,
   signsInOnce,
   withHomeComputer,
@@ -86,13 +83,10 @@ import {
   Input,
   Locked,
   OptionCard,
-  ProviderLogo,
   RadioGroup,
-  Segmented,
   SettingNote,
   Spinner,
 } from "@agenteschat/ui";
-import { matchesWords } from "@agenteschat/ui/search";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -101,7 +95,7 @@ import { AgentAvatar } from "@/components/AgentAvatar";
 import { ConnectHave, type HaveItem, HaveRow, haveMark, renameOf, sortHave } from "@/components/arrival/ConnectHave";
 import { ToolOffWayOut } from "@/components/devices/ToolOneClick";
 import { useOrg } from "@/components/org-context";
-import { KeyMismatch, KeyRefused, ProviderSelect } from "@/components/ProviderKey";
+import { KeyMismatch, KeyRefused } from "@/components/ProviderKey";
 import { managedOf, SetupProgress, useSetupWait, useWaitReader } from "@/components/WorkspaceComputer";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useRenameAccount } from "@/hooks/useRenameAccount";
@@ -118,7 +112,7 @@ export { PlanHold, usePlanHold };
  * The steps of connecting an AI, under the one narrow dialog that names it (`BandDialog`): what the person already has
  * for the agent, a plan's sign-in on the agent's computer (ADR 0059), or an API key. While the workspace's computer is
  * on its way, a plan's steps wait in place and turn on by themselves, with what needs no computer (a maker's page, a
- * key to paste) on meanwhile. `AiPicker` and `ExistingList` are the page other AI apps open (ADR 0187).
+ * key to paste) on meanwhile. `ExistingList` is for the page a chat app opens (ADR 0187).
  */
 
 /**
@@ -192,81 +186,6 @@ export function usePlanGates(orgId: string, agentId: string | undefined, poll: n
 }
 
 export type PlanGates = ReturnType<typeof usePlanGates>;
-
-/**
- * Which one the person pays with, a plan or an API key, then one select of whose (a plan that can't sign in dims, and
- * still opens its panel), with the chosen option's `panel` right under it: nothing comes between an option and its
- * steps. `have`: what the person already has (`ExistingList`), before them; with `choice` null one of its rows is
- * chosen, and it gets the panel. `keySelect`: the key's makers (its draft is the caller's), when one may be chosen.
- */
-export function AiPicker({
-  choice,
-  onPick,
-  dims,
-  offSystem,
-  panel,
-  have,
-  keySelect,
-  busy = false,
-}: {
-  choice: AiChoice | null;
-  onPick: (choice: AiChoice) => void;
-  dims?: (choice: PlanChoice) => boolean;
-  /** The computer's system where a plan doesn't run there (`planOffSystem`): its row says so before it is picked. */
-  offSystem?: (choice: PlanChoice) => string | null;
-  panel: ReactNode;
-  have?: (panel: ReactNode) => ReactNode;
-  keySelect?: ReactNode;
-  /** A key is saving: the choice waits for it. */
-  busy?: boolean;
-}) {
-  const { t } = useTranslation();
-  // Back from the key, the plan it left.
-  const lastPlan = useRef<PlanChoice>("claude");
-  if (choice && choice !== "key") lastPlan.current = choice;
-  return (
-    // biome-ignore lint/a11y/useSemanticElements: rows and selects, not a native fieldset
-    <div className="ai-picker" role="group" aria-label={t("onboarding.keyStep.title")}>
-      {have?.(choice === null && panel)}
-      <Segmented
-        block
-        label={t("connectAi.pay.label")}
-        disabled={busy}
-        value={choice === "key" ? "key" : "plan"}
-        onValueChange={(next) => onPick(next === "key" ? "key" : lastPlan.current)}
-        options={[
-          { value: "plan", label: t("connectAi.pay.plan") },
-          { value: "key", label: t("connectAi.pay.key") },
-        ]}
-      />
-      {choice === "key" ? (
-        keySelect
-      ) : (
-        <ProviderSelect<PlanChoice>
-          aria-label={t("connectAi.pick.plan")}
-          placeholder={t("connectAi.pick.placeholder")}
-          value={choice ?? undefined}
-          onValueChange={onPick}
-          matches={(o, q) => matchesWords(planPickText(t, o.value), q)}
-          // Plans that don't run on the computer's system go last, under a heading that says so: every row stays
-          // one line tall.
-          options={[...PLAN_CHOICES.filter((c) => !offSystem?.(c)), ...PLAN_CHOICES.filter((c) => offSystem?.(c))].map(
-            (c) => {
-              const off = offSystem?.(c);
-              return {
-                value: c,
-                label: planLabel(t, c),
-                leading: <ProviderLogo id={planMark(c)} size="xs" off={dims?.(c)} />,
-                ...(off ? { group: t("connectAi.offSystemGroup", { system: off }) } : {}),
-              };
-            },
-          )}
-        />
-      )}
-      {choice !== null && panel}
-    </div>
-  );
-}
 
 /** What an agent thinks with after a row of what the person already had: an account (`account`), or a key. */
 export interface ExistingUsed {

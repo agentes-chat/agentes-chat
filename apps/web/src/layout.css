@@ -39,25 +39,6 @@ p {
   background: var(--line);
 }
 
-/* Centered single card */
-.center {
-  min-height: 100vh;
-  /* biome-ignore lint/suspicious/noDuplicateProperties: dvh with a vh fallback for older browsers */
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 28px;
-  padding: 40px 16px;
-  background: var(--surface);
-}
-.center__card {
-  width: 100%;
-  max-width: 600px;
-}
-.center__card--narrow {
-  max-width: 480px;
-}
 .page-title {
   margin: 0;
   font-size: 28px;
@@ -107,7 +88,7 @@ p {
 .grid-options--sm {
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
 }
-/* The AI picker: what the person already has, a plan or an API key, one select of whose, and the chosen one's panel. */
+/* What the person already has, over the other ways to connect an AI (`ExistingList`). */
 .ai-picker {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -8527,31 +8508,15 @@ html:not([data-pointer]) .machine-page__agent:focus-visible {
 }
 
 /* /conectar: confirm a computer's code (ADR 0036 §5). Calm; the sky only as a faint horizon. */
-.connect-page__code {
-  margin: 0;
-  font-family: var(--font-dot);
-  font-variation-settings: "ROND" 100;
-  font-weight: 600;
-  font-size: 40px;
-  line-height: 1;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-  text-align: center;
-}
 .connect-page__computer {
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  /* The portrait's own size. */
+  --mediarow-face: 48px;
+  margin-top: var(--space-4);
 }
 /* The one caution before the buttons, its last word never alone on a line. */
 .connect-page__note {
+  margin: 0;
   text-wrap: pretty;
-}
-.connect-page__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
 }
 
 /* Agent page: which computer. */
