@@ -70,7 +70,8 @@ function useSaved() {
 /**
  * A cargo's Permissões (W3), and Todos' (W10): one flat list in the five groups, each explanation behind its ⓘ,
  * Administrador last. A row's chip says who holds it when that isn't everyone; turning off one everyone has asks
- * "Quem pode…" instead of a locked switch (ADR 0085 addendum of 2026-11-13). Saves go one at a time, each with the cargo's whole key list.
+ * "Quem pode…" instead of a locked switch (ADR 0085 addendum of 2026-11-13). Saves go one at a time, each with the
+ * cargo's whole key list.
  */
 export function RolePermissions({ role, data, people }: { role: OrgRole; data: OrgRoles; people: Person[] }) {
   const { t } = useTranslation();
