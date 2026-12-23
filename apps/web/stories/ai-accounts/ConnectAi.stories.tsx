@@ -175,7 +175,7 @@ export const RightHand: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, 
   },
   prepare: plans,
   play: async () => {
-    await press("Connect an AI");
+    await press("Connect");
     await shown();
   },
 });
