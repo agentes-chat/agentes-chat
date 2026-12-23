@@ -898,7 +898,11 @@ export function WikiReader({
     actions = (
       <>
         {(dirty || recovered) && (
-          <span className="wiki-top__status" aria-live="polite">
+          <span
+            className="wiki-top__status"
+            aria-live="polite"
+            title={recovered ? t("wiki.draftRecovered") : t("wiki.draftKept")}
+          >
             <Icon name="check" size={14} />
             <span className="wiki-top__status-text">{recovered ? t("wiki.draftRecovered") : t("wiki.draftKept")}</span>
           </span>
