@@ -11451,8 +11451,8 @@
         "long": "Sonntag"
       }
     },
-    "onDay": "Am Tag",
-    "onThe": "Am",
+    "onDay": "Datum",
+    "onThe": "Wochentag",
     "nth": {
       "one": "{{n}}.",
       "two": "{{n}}.",
@@ -11460,12 +11460,12 @@
       "other": "{{n}}."
     },
     "last": "letzten",
-    "lastBusinessDay": "Am letzten Werktag",
+    "lastBusinessDay": "Letzter Werktag",
     "yearlyOn": "Jedes Jahr am {{date}}",
     "times": "Uhrzeit",
     "addTime": "Uhrzeit",
     "removeTime": "Uhrzeit entfernen",
-    "from": "Ab",
+    "from": "Erster Lauf um",
     "period": "Zeitraum",
     "starts": "Beginnt am",
     "ends": "Endet",

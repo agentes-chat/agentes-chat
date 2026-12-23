@@ -27761,10 +27761,10 @@
     "value": "Sunday"
   },
   "recurrence.onDay": {
-    "value": "On day"
+    "value": "Date"
   },
   "recurrence.onThe": {
-    "value": "On the"
+    "value": "Weekday"
   },
   "recurrence.nth.one": {
     "value": "{{n}}st"
@@ -27782,7 +27782,7 @@
     "value": "last"
   },
   "recurrence.lastBusinessDay": {
-    "value": "On the last weekday"
+    "value": "Last weekday"
   },
   "recurrence.yearlyOn": {
     "value": "Every year on {{date}}"
@@ -27797,7 +27797,7 @@
     "value": "Remove time"
   },
   "recurrence.from": {
-    "value": "Starting at"
+    "value": "First run at"
   },
   "recurrence.period": {
     "value": "Period"
