@@ -173,6 +173,36 @@ test("the rest of what a word over the list chose is that word's too, not every 
   expect(rows.every((row) => row.startsWith("eng, "))).toBe(true);
 });
 
+test("a word chosen over the list shows its conversations alone, and back on all of them each is the row it was", async () => {
+  const state = seedState();
+  const eng = state.channels.find((c) => c.name === "eng");
+  if (!eng) throw new Error("no #eng in the seed");
+  eng.unreadCount = 3;
+  await show(<ChatsScreen />, { state });
+  const rows = () => [...new Set(controls().filter((name) => /^(eng|general), /.test(name)))];
+  const whole = rows();
+  const general = toPress("general");
+  expect(whole).toHaveLength(2);
+  await press(/^Unread/);
+  expect(rows()).toEqual([expect.stringMatching(/^eng, /)]);
+  await press("All");
+  expect(rows()).toEqual(whole);
+  expect(toPress("general") === general).toBe(true);
+});
+
+test("a conversation left open on its swipe is closed as a word takes the list away, never open again with it", async () => {
+  const state = seedState();
+  await show(<ChatsScreen />, { state });
+  let open = true;
+  const close = () => {
+    open = false;
+    noteWaitingRow(close, false);
+  };
+  noteWaitingRow(close, true);
+  await press(/^Unread/);
+  expect(open).toBe(false);
+});
+
 test("a word chosen over the list leaves out the channels an administrator is not in", async () => {
   const state = seedState();
   const general = state.channels.find((c) => c.name === "general");

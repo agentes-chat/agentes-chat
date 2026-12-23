@@ -181,7 +181,7 @@ export { Refreshing, SkeletonList, SkeletonOver, SkeletonRow, useFirstLoad, useP
 export { type SwipeAction, SwipeRow } from "./SwipeRow";
 export { searchCancelVisible, searchShowsResults } from "./searchMode";
 export { Tag } from "./Tag";
-export { TakesOver } from "./TakesOver";
+export { StepsAside, TakesOver } from "./TakesOver";
 export {
   fieldText,
   systemText,

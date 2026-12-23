@@ -77,20 +77,20 @@ describe("the list opens with a screen of rows and grows as its end comes near",
     expect(steps.at(-1)).toBe(LIST_MAX);
   });
 
-  test("each word's list grows on its own, from the first rows each time it is chosen", () => {
+  test("each word's list grows on its own, from the first rows each time it is chosen; the whole one keeps its rows", () => {
     const grown = showingMore(showingMore(wholeList("studio"), "all"), "all");
-    expect(grown.held.all).toBe(36);
-    // Chosen, the next one starts short, and the one on screen until it comes keeps its rows.
     const unread = showing(grown, "unread", "all");
     expect(unread).toEqual({ of: "studio", filter: "unread", held: { all: 36, unread: 12, waiting: 12 } });
-    expect(showing(unread, "all", "unread").held.all).toBe(LIST_FIRST);
+    const back = showing(showingMore(unread, "unread"), "all", "unread");
+    expect(back.held).toEqual({ all: 36, unread: 24, waiting: 12 });
+    expect(showing(back, "unread", "all").held).toEqual({ all: 36, unread: 12, waiting: 12 });
     // The same word again changes nothing under the finger.
     expect(showing(grown, "all", "all")).toBe(grown);
   });
 
   test("back on a word before the list left it, its rows are the ones still on screen", () => {
-    const grown = showingMore(wholeList("studio"), "all");
-    expect(showing(showing(grown, "unread", "all"), "all", "all")).toEqual(grown);
+    const grown = showingMore(showing(wholeList("studio"), "unread", "all"), "unread");
+    expect(showing(showing(grown, "waiting", "unread"), "unread", "unread")).toEqual(grown);
   });
 
   test("a list at its most stays as it is, however often its end is near", () => {

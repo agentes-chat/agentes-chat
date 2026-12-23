@@ -8,8 +8,8 @@ import { type ListFilter, type ListView, showing, showingMore, wholeList } from 
 export function useListView(orgId: string): {
   filter: ListFilter;
   listed: ListFilter;
-  /** How many rows the list holds; it grows as its end comes near (`more`). */
-  held: number;
+  /** How many rows each choice's list holds; the one on show grows as its end comes near (`more`). */
+  held: ListView["held"];
   choose: (filter: ListFilter) => void;
   more: () => void;
 } {
@@ -24,5 +24,5 @@ export function useListView(orgId: string): {
   );
   const choose = useCallback((next: ListFilter) => change((was) => showing(was, next, listed)), [change, listed]);
   const more = useCallback(() => startTransition(() => change((was) => showingMore(was, listed))), [change, listed]);
-  return { filter: view.filter, listed, held: held[listed], choose, more };
+  return { filter: view.filter, listed, held, choose, more };
 }

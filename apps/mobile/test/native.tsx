@@ -233,13 +233,16 @@ export function resetPhone() {
 const ROLES: Record<string, string> = { header: "heading", image: "img", adjustable: "slider", none: "presentation" };
 
 /** A native view's accessibility as the page's: what a screen reader is told is what a test finds. */
+/** Moved past any screen's side. */
+const farOff = ({ transform }: Props) =>
+  Array.isArray(transform) && transform.some((step) => Math.abs(step?.translateX ?? 0) >= 5000);
 function aria(p: Props): Props {
   const state = { ...p.accessibilityState };
   const role = p.role ?? p.accessibilityRole;
   const style = flatten(p.style);
   return {
-    // Not drawn, its state kept: `words`, `field` and Testing Library's queries pass over it.
-    ...(style.display === "none" ? { hidden: true, style: { display: "none" } } : {}),
+    // Not drawn or off the screen, its state kept: `words`, `field` and Testing Library's queries pass over it.
+    ...(style.display === "none" || farOff(style) ? { hidden: true, style: { display: "none" } } : {}),
     // No finger reaches it, nor anything in it (`isOff`, render.tsx).
     "data-untouchable": (p.pointerEvents ?? style.pointerEvents) === "none" ? "" : undefined,
     // A mark that loops by itself: "running", or "paused" where it is.

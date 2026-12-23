@@ -23,8 +23,8 @@ import {
   ROOMY_ROW,
   SkeletonList,
   SkeletonOver,
+  StepsAside,
   TakesOver,
-  useChanges,
   useFirstLoad,
   useOwnFoot,
   useToast,
@@ -281,7 +281,6 @@ function Home() {
   const views = useHomeViews();
   // Which conversations show, by the words over them, and how many rows of them so far.
   const { filter, listed, held, choose, more } = useListView(orgId);
-  const choices = useChanges(listed);
   const showAll = useCallback(() => choose("all"), [choose]);
   // Each row kept while nothing in it changes, and what it says worked out here once for all of them: a row redraws
   // only when its own changed.
@@ -344,7 +343,8 @@ function Home() {
   const every = recentRows(list.rows);
   const waits = (r: ConversationRow) => waitsOf(r, stateOf(r));
   const counts = filterCounts(every, waits);
-  const rows = listed === "all" ? recent : filterRows(every, listed, waits);
+  // Some of the conversations, standing in the whole list's place while a word chose them.
+  const some = listed === "all" || recent.length === 0 ? null : { of: listed, rows: filterRows(every, listed, waits) };
   // Reading all of it at once, and the ways to see it.
   const readAll = useReadAll(every);
   const listMenu = useMemo(() => [...readAll, ...views.menu], [readAll, views.menu]);
@@ -441,30 +441,36 @@ function Home() {
     if (moves) live++;
     return { row: r, facts, live: moves };
   });
-  // Swiped left: its keys; held: the menu (`HomeRow`). The row's key is on the box that travels: a conversation that
-  // goes to the top with a new message moves there, and the ones it passes move down.
-  const rowOf = (r: ConversationRow, index: number, { closed = false, moves = true } = {}) => (
-    <LandRow
-      key={r.key}
-      land={load.landing}
-      fresh={fresh.has(r.key)}
-      index={2 + index}
-      moves={moves}
-      unread={hasUnreadMark(r) ? r.key : null}
-    >
-      <HomeRow
-        row={r}
-        facts={factsOf(r, stateOf(r))}
-        live={!closed && live++ < LIVE_ROWS}
-        favorite={menus.favoriteOf(r)}
-        mark={menus.markOf(r)}
-        onHold={menus.openRowMenu}
-        holdLabel={holdLabel}
-        holdActions={menus.rowActionsOf}
-        pinned={pinMark(r)}
-      />
-    </LandRow>
-  );
+  // The rows of one list, its first faces moving; `aside`, the whole one while some of its conversations stand in its
+  // place: the hint for the unread ones passes over it. Swiped left: a row's keys; held: the menu (`HomeRow`). The
+  // row's key is on the box that travels: a conversation that goes to the top with a new message moves there, and the
+  // ones it passes move down.
+  const rowsOf = (aside: boolean) => {
+    let faces = live;
+    return (r: ConversationRow, index: number, { closed = false, moves = true } = {}) => (
+      <LandRow
+        key={r.key}
+        land={load.landing}
+        fresh={fresh.has(r.key)}
+        index={2 + index}
+        moves={moves}
+        unread={!aside && hasUnreadMark(r) ? r.key : null}
+      >
+        <HomeRow
+          row={r}
+          facts={factsOf(r, stateOf(r))}
+          live={!closed && faces++ < LIVE_ROWS}
+          favorite={menus.favoriteOf(r)}
+          mark={menus.markOf(r)}
+          onHold={menus.openRowMenu}
+          holdLabel={holdLabel}
+          holdActions={menus.rowActionsOf}
+          pinned={pinMark(r)}
+        />
+      </LandRow>
+    );
+  };
+  const rowOf = rowsOf(some !== null);
   // One part of Seções, under its name.
   const sectorOf = (section: HomeSectorSection) => {
     const closed = sectorsFold.collapsed.includes(section.key);
@@ -493,13 +499,19 @@ function Home() {
       </CollapsibleSection>
     );
   };
-  // The list by the person's sections, or by sector: only whole, a few of the conversations need no grouping.
-  const grouped = listed === "all" && views.view === "sectors";
-  // The rows it holds so far. A long list jumps where a short one glides its rows to their new places.
-  const inList = rows.slice(0, held);
-  const glide = { moves: inList.length <= MOVING_ROWS };
+  // The rows a list holds so far. A long one jumps where a short one glides its rows to their new places.
+  const inList = (of: ListFilter, rows: readonly ConversationRow[], one: typeof rowOf) => {
+    const here = rows.slice(0, held[of]);
+    return here.map((r, i) => one(r, i, { moves: here.length <= MOVING_ROWS }));
+  };
   // It holds all it will: only then does anything come after it, or its end would never be near.
-  const whole = grouped || inList.length >= Math.min(rows.length, LIST_MAX);
+  const holdsAll = (of: ListFilter, rows: readonly ConversationRow[]) => held[of] >= Math.min(rows.length, LIST_MAX);
+  const seeAll = (of: ListFilter, rows: readonly ConversationRow[]) =>
+    rows.length > LIST_MAX && holdsAll(of, rows) ? (
+      <SeeAllRow label={t("mobile.chats.seeAll")} onPress={() => openWhole(of)} />
+    ) : null;
+  // The list by the person's sections, or by sector: only whole, a few of the conversations need no grouping.
+  const grouped = views.view === "sectors";
   // Conversas' parts, each keyed, in the order the person chose (Você › Personalizar Conversas); a part turned off
   // isn't drawn at all (collapsing only folds it under its title).
   const parts: Record<HomePart, ReactNode> = {
@@ -549,7 +561,7 @@ function Home() {
         ) : null}
         {/* Another choice of conversations is another list: it comes in whole, fading, rather than rows crossing each
             other on their way to new places. */}
-        <TakesOver key={choices} still={choices === 0}>
+        <StepsAside aside={some !== null}>
           {recent.length === 0 ? (
             // The team's agents are in Agentes and on the strip, never talked to yet: the first conversation.
             <FirstUse
@@ -560,17 +572,19 @@ function Home() {
               icon="chat"
               onPress={() => router.push("/new-chat")}
             />
-          ) : listed !== "all" && rows.length === 0 ? (
-            <NoneLeft filter={listed} />
           ) : grouped ? (
             sectors.map(sectorOf)
           ) : (
-            inList.map((r, i) => rowOf(r, i, glide))
+            inList("all", recent, rowOf)
           )}
-          {!grouped && whole && rows.length > LIST_MAX ? (
-            <SeeAllRow label={t("mobile.chats.seeAll")} onPress={() => openWhole(listed)} />
-          ) : null}
-        </TakesOver>
+          {grouped ? null : seeAll("all", recent)}
+        </StepsAside>
+        {some ? (
+          <TakesOver key={some.of}>
+            {some.rows.length > 0 ? inList(some.of, some.rows, rowsOf(false)) : <NoneLeft filter={some.of} />}
+            {seeAll(some.of, some.rows)}
+          </TakesOver>
+        ) : null}
       </Fragment>
     ),
   };
@@ -640,29 +654,33 @@ function Home() {
           {list.loading ? null : layout.order.filter((part) => shows(layout, part)).map((part) => parts[part])}
         </View>
       )}
-      {listed === "all" && whole && others.length > 0 && shows(layout, LAST_PART) ? (
-        <CollapsibleSection
-          title={t(modeKey(org, "shell.otherChannels"))}
-          roomy
-          collapsed={collapsed.includes("otherChannels")}
-          onToggle={() => toggle("otherChannels")}
-          hold={holdFor(LAST_PART, t(modeKey(org, "shell.otherChannels")))}
-        >
-          {/* In the list's own rows, as every channel of the home: the tile, the name, the chevron to open it. */}
-          {others.map((o) => (
-            <ListRow
-              key={o.id}
-              roomy
-              leading={<ChannelTile channelId={o.id} icon="lock" size={ROOMY_ROW.avatar} />}
-              title={`#${o.name}`}
-              {...(o.topic ? { sub: o.topic, subLines: 1 } : {})}
-              chevron
-              accessibilityRole="button"
-              opens={!opener}
-              onPress={() => (opener ? opener.open({ channelId: o.id, threadId: null }) : router.push(chatHref(o.id)))}
-            />
-          ))}
-        </CollapsibleSection>
+      {(grouped || holdsAll("all", recent)) && others.length > 0 && shows(layout, LAST_PART) ? (
+        <StepsAside aside={some !== null}>
+          <CollapsibleSection
+            title={t(modeKey(org, "shell.otherChannels"))}
+            roomy
+            collapsed={collapsed.includes("otherChannels")}
+            onToggle={() => toggle("otherChannels")}
+            hold={holdFor(LAST_PART, t(modeKey(org, "shell.otherChannels")))}
+          >
+            {/* In the list's own rows, as every channel of the home: the tile, the name, the chevron to open it. */}
+            {others.map((o) => (
+              <ListRow
+                key={o.id}
+                roomy
+                leading={<ChannelTile channelId={o.id} icon="lock" size={ROOMY_ROW.avatar} />}
+                title={`#${o.name}`}
+                {...(o.topic ? { sub: o.topic, subLines: 1 } : {})}
+                chevron
+                accessibilityRole="button"
+                opens={!opener}
+                onPress={() =>
+                  opener ? opener.open({ channelId: o.id, threadId: null }) : router.push(chatHref(o.id))
+                }
+              />
+            ))}
+          </CollapsibleSection>
+        </StepsAside>
       ) : null}
     </LargeTitleScreen>
   );

@@ -45,12 +45,17 @@ export const wholeList = (of: string): ListView => ({
 
 /**
  * Another word chosen: its conversations, from the first rows. The ones on screen until they come (`listed`) keep
- * theirs, and so do they when a quick finger is back on their word before that.
+ * theirs, and so do they when a quick finger is back on their word before that. The whole list always keeps its own:
+ * it stays drawn while some of its conversations stand in its place.
  */
 export const showing = (view: ListView, filter: ListFilter, listed: ListFilter): ListView =>
   view.filter === filter
     ? view
-    : { ...view, filter, held: filter === listed ? view.held : { ...view.held, [filter]: LIST_FIRST } };
+    : {
+        ...view,
+        filter,
+        held: filter === listed || filter === "all" ? view.held : { ...view.held, [filter]: LIST_FIRST },
+      };
 
 /** The end of a choice's rows came near: some more of them. */
 export function showingMore(view: ListView, filter: ListFilter): ListView {
