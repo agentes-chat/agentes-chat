@@ -14,6 +14,7 @@ import {
   createChannel,
   createJobHandlers,
   drainOutbox,
+  enableCaches,
   endCall,
   forgetVoiceConfig,
   inviteAgent,
@@ -52,7 +53,10 @@ beforeEach(async () => {
     recapModel: async () => f.agent.model,
   };
 });
-afterEach(() => f.close());
+afterEach(() => {
+  enableCaches(false);
+  return f.close();
+});
 
 async function callWithAgent(name: string) {
   const room = await createChannel(f.db, f.owner.id, f.org.id, { name, visibility: "public" }, { pubsub: f.pubsub });
@@ -331,6 +335,8 @@ test("the screen its work opened leaves while it waits, and comes back when it g
     applyVoiceEvents(calls, [
       { id, type: "media", callId: call.id, identity: `a:${f.agent.id}`, micOn: true, cameraOn: true, screenOn },
     ]);
+  // As the server runs: a run whose screen is on is known without a read.
+  enableCaches();
   await click();
   await screen("on", true);
   await park(run.id, planWait());

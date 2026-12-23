@@ -211,6 +211,10 @@ export async function callScreenIdle(
   deps: { db: Executor; voice: Pick<VoiceService, "shareAgent"> },
   input: { orgId: string; callId: string; agentId: string; runId: string },
 ) {
+  const [own] = await deps.db.select({ s: agentRuns.status }).from(agentRuns).where(eq(agentRuns.id, input.runId));
+  // It went on after its wait.
+  if (own?.s === "queued" || own?.s === "running") return;
+
   const live = await liveCallOf(deps.db, input.orgId, input.agentId, { id: input.callId });
   if (live?.screenBy !== "work") return;
   const [busy] = await deps.db
@@ -221,6 +225,7 @@ export async function callScreenIdle(
         eq(agentRuns.orgId, input.orgId),
         eq(agentRuns.agentId, input.agentId),
         eq(agentRuns.channelId, live.channelId),
+        ne(agentRuns.id, input.runId),
         inArray(agentRuns.status, ["queued", "running"]),
       ),
     )
