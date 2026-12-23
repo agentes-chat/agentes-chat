@@ -31,9 +31,11 @@ export async function isGuest(db: Executor, callId: string, userId: string): Pro
 
 /**
  * The guests who hear the call, or heard it a moment ago and may be back without anyone letting them in. One on their way
- * counts until the sweep says they never came: until then their device may still open its session.
+ * counts until the sweep says they never came: until then their device may still open its session. One rung again counts
+ * too: the media server may still be letting their last session go.
  */
 export async function guestsHere(db: Executor, callId: string, now: Date): Promise<{ id: string; name: string }[]> {
+  const lately = sql`${new Date(now.getTime() - REJOIN_GRACE_MS).toISOString()}::timestamptz`;
   return db
     .select({ id: users.id, name: users.name })
     .from(callParticipants)
@@ -42,7 +44,7 @@ export async function guestsHere(db: Executor, callId: string, now: Date): Promi
       and(
         eq(callParticipants.callId, callId),
         eq(callParticipants.guest, true),
-        sql`(${callParticipants.state} in ('in', 'joining') or (${callParticipants.state} = 'left' and ${callParticipants.updatedAt} > ${new Date(now.getTime() - REJOIN_GRACE_MS).toISOString()}::timestamptz))`,
+        sql`(${callParticipants.state} in ('in', 'joining') or (${callParticipants.state} = 'left' and ${callParticipants.updatedAt} > ${lately}) or ${callParticipants.leftAt} > ${lately})`,
       ),
     );
 }

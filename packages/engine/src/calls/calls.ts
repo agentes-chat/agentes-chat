@@ -588,22 +588,40 @@ async function takeSeat(deps: CallsDeps, call: CallRow, userId: string, now: Dat
     await agentsForget(deps, call, now);
   } catch {
     const { state, leftAt, updatedAt } = row;
+    // Not one being taken out meanwhile.
+    const guests = and(theirs, eq(callParticipants.guest, true));
+    // A device of theirs may have opened its session on this seat already. One that can't be let go may still hear: as
+    // one who just left, so the agents stay guarded, and with no seat its session ends by itself.
+    const gone = await deps.voice.removePerson(call.orgId, call.id, `u:${userId}`).then(
+      () => true,
+      () => false,
+    );
+    if (!gone) {
+      await deps.db
+        .update(callParticipants)
+        .set({ state: "left", leftAt: null, updatedAt: now })
+        .where(and(guests, eq(callParticipants.state, "in")));
+    }
     await deps.db
       .update(callParticipants)
       .set({ state, leftAt, updatedAt })
-      // Not one being taken out meanwhile.
-      .where(and(theirs, eq(callParticipants.guest, true), inArray(callParticipants.state, ["in", "joining"])));
-    // A device of theirs may have opened its session on this seat already.
-    await deps.voice.removePerson(call.orgId, call.id, `u:${userId}`).catch(() => {});
+      .where(and(guests, inArray(callParticipants.state, ["in", "joining"])));
     throw unavailable();
   }
   // Taken out while the agents were told.
   if (!(await isGuest(deps.db, call.id, userId))) throw noCall();
 }
 
-/** Out by a drop a moment ago, so back without anyone letting them in. A guest who pressed Leave has no `leftAt`. */
+/**
+ * Out by a drop a moment ago, so back without anyone letting them in. A guest who pressed Leave, or never arrived, has
+ * no `leftAt` (`unlessGuest`).
+ */
 const justDropped = (seat: { state: string; leftAt: Date | null }, now: Date) =>
   seat.state === "left" && seat.leftAt !== null && now.getTime() - seat.leftAt.getTime() < REJOIN_GRACE_MS;
+
+/** A seat's `leftAt`: `at`, or null for a guest whose going is no drop, so the agents forget when they come back. */
+const unlessGuest = (noDrop: SQL, at: Date) =>
+  sql<Date | null>`case when ${callParticipants.guest} and ${noDrop} then null else ${at.toISOString()}::timestamptz end`;
 
 /**
  * Lets go the media session of someone who may not have it: taken out with no right to the conversation, or a guest who
@@ -914,9 +932,7 @@ export async function personLeft(
     .set({
       state: "left",
       leftAt:
-        how === "left"
-          ? sql`case when ${callParticipants.guest} then null else ${now.toISOString()}::timestamptz end`
-          : now,
+        how === "left" ? unlessGuest(sql`true`, now) : unlessGuest(sql`${callParticipants.state} = 'joining'`, now),
       updatedAt: now,
       ...NO_MEDIA,
     })
@@ -924,7 +940,11 @@ export async function personLeft(
       and(
         eq(callParticipants.callId, call.id),
         eq(callParticipants.userId, userId),
-        inArray(callParticipants.state, ["in", "joining"]),
+        // Left already, by a removal under way or a drop: the stamp keeps `letGo` from putting them back, and a guest's
+        // Leave makes theirs no drop. The media server's word that comes after a Leave changes nothing.
+        how === "left"
+          ? inArray(callParticipants.state, ["in", "joining", "left"])
+          : sql`(${callParticipants.state} in ('in', 'joining') or (${callParticipants.state} = 'left' and ${callParticipants.leftAt} is not null))`,
         seatedBy ? sql`${callParticipants.updatedAt} <= ${seatedBy.toISOString()}::timestamptz` : undefined,
       ),
     )
@@ -1486,7 +1506,9 @@ export async function removePerson(deps: CallsDeps, userId: string, orgId: strin
     await letGo(deps, call, personId).catch((error) => {
       if (!rang) throw error;
     });
-    if (!rang) await uninvite({}, notInArray(callParticipants.state, ["in", "joining", "ringing"]));
+    // Stamped after the media server's answer: what it says late of a session from before it seats nobody.
+    if (!rang)
+      await uninvite({ updatedAt: nowOf(deps) }, notInArray(callParticipants.state, ["in", "joining", "ringing"]));
   } while (await isGuest(deps.db, call.id, personId));
   await personLeft(deps, call, personId);
   return callViewFor(deps.db, call, { userId, guest }, channel.kind);
@@ -1520,7 +1542,7 @@ async function letGo(deps: CallsDeps, call: CallRow, userId: string) {
   } catch (error) {
     if (was) {
       const { guest, ...seat } = was;
-      await db
+      const back = await db
         .update(callParticipants)
         .set(seat)
         .where(
@@ -1531,8 +1553,9 @@ async function letGo(deps: CallsDeps, call: CallRow, userId: string) {
             eq(callParticipants.leftAt, now),
             sql`${callParticipants.callId} in (select id from calls where state = 'live')`,
           ),
-        );
-      await publishCall(deps, call, "call.updated");
+        )
+        .returning({ id: callParticipants.id });
+      if (back.length) await publishCall(deps, call, "call.updated");
     }
     throw error;
   }
@@ -1690,7 +1713,7 @@ export async function sweepCalls(deps: CallsDeps): Promise<number> {
   const now = at.getTime();
   const gone = await deps.db
     .update(callParticipants)
-    .set({ state: "left", leftAt: at, updatedAt: at, ...NO_MEDIA })
+    .set({ state: "left", leftAt: unlessGuest(sql`true`, at), updatedAt: at, ...NO_MEDIA })
     .where(
       and(
         eq(callParticipants.kind, "person"),
