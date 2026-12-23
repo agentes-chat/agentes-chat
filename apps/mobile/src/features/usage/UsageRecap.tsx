@@ -77,31 +77,34 @@ function Story({
   // A new one on every turn, the first picture's own again too: its time starts over.
   const [turn, setTurn] = useState({ at: 0 });
   const { at } = turn;
-  // The picture on screen is drawn, or couldn't be: only then its time runs.
-  const [drawn, setDrawn] = useState<PosterId | null>(null);
+  // The pictures drawn, or that couldn't be. Until the one turned to is, the one before stays, and no time runs.
+  const [drawn, setDrawn] = useState<readonly PosterId[]>([]);
+  const [shown, setShown] = useState<PosterId | null>(null);
   // Without motion nothing turns by itself.
   const [paused, setPaused] = useState(reduced);
   const played = useSharedValue(0);
+  const place = useSharedValue(0);
   const ended = useRef(false);
   const id = scenes[at] ?? "city";
+  if (shown !== id && drawn.includes(id)) setShown(id);
 
   const go = useCallback(
     (to: number) => {
       cancelAnimation(played);
-      played.value = 0;
-      ended.current = false;
       const next = Math.max(0, Math.min(last, to));
-      if (next !== at) setDrawn(null);
+      played.value = 0;
+      place.value = next;
+      ended.current = false;
       setTurn({ at: next });
     },
-    [at, last, played],
+    [last, played, place],
   );
   const over = useCallback(() => {
     if (turn.at < last) return go(turn.at + 1);
     ended.current = true;
     setPaused(true);
   }, [turn, last, go]);
-  const waits = paused || still || drawn !== id;
+  const waits = paused || still || shown !== id;
   useEffect(() => {
     if (waits) return;
     played.value = withTiming(1, { duration: HOLD_MS * (1 - played.value), easing: Easing.linear }, (done) => {
@@ -109,6 +112,11 @@ function Story({
     });
     return () => cancelAnimation(played);
   }, [waits, played, over]);
+  const onDrawn = useCallback(
+    (scene: PosterId, there: boolean) =>
+      setDrawn((all) => (there ? [...all, scene] : all.filter((other) => other !== scene))),
+    [],
+  );
   const toggle = () => {
     if (paused && ended.current) go(0);
     setPaused((p) => !p);
@@ -130,25 +138,27 @@ function Story({
         onAccessibilityAction={(e) => go(at + (e.nativeEvent.actionName === "increment" ? 1 : -1))}
       >
         {/* The next one is drawn while this one plays. */}
-        {scenes.slice(at, at + 2).map((scene) => (
-          <Scene
-            key={scene}
-            id={scene}
-            now={scene === id}
-            draws={scene === id || drawn === id}
-            onDrawn={setDrawn}
-            data={data}
-            format={format}
-            box={box}
-          />
-        ))}
+        {scenes.map((scene, i) =>
+          scene === shown || i === at || i === at + 1 ? (
+            <Scene
+              key={scene}
+              id={scene}
+              now={scene === shown}
+              draws={i !== at + 1 || shown === id}
+              onDrawn={onDrawn}
+              data={data}
+              format={format}
+              box={box}
+            />
+          ) : null,
+        )}
       </View>
       <Pressable style={[styles.side, styles.before]} onPress={() => go(at - 1)} aria-hidden />
       <Pressable style={[styles.side, styles.after]} onPress={() => go(at + 1)} aria-hidden />
       <View style={[styles.top, { top: insets.top + SPACE[2] }]} pointerEvents="box-none">
         <View style={styles.bars} aria-hidden>
           {scenes.map((scene, i) => (
-            <Bar key={scene} state={i < at ? "done" : i === at ? "now" : "next"} played={played} />
+            <Bar key={scene} i={i} place={place} played={played} />
           ))}
         </View>
         <View style={styles.keys} pointerEvents="box-none">
@@ -162,7 +172,9 @@ function Story({
         </View>
       </View>
       <View style={[styles.foot, { bottom: insets.bottom + SPACE[4] }]} pointerEvents="box-none">
-        <Button variant="primary" size="sm" label={t("usageShare.shareThis")} onPress={() => onShare(id)} />
+        <View>
+          <Button variant="primary" size="sm" label={t("usageShare.shareThis")} onPress={() => onShare(id)} />
+        </View>
       </View>
     </View>
   );
@@ -181,8 +193,9 @@ function Scene({
   id: PosterId;
   /** On screen. */
   now: boolean;
+  /** Its turn to be drawn. */
   draws: boolean;
-  onDrawn: (id: PosterId) => void;
+  onDrawn: (id: PosterId, there: boolean) => void;
   data: PosterData;
   format: "tall" | "story";
   box: { width: number; height: number };
@@ -195,17 +208,20 @@ function Scene({
   const k = useSharedValue(reduced ? 1 : 0);
   const ready = whole !== undefined && (reduced || ground !== undefined);
   useEffect(() => {
-    if (!now || !ready) return;
-    k.value = withTiming(1, { duration: DRAW_MS, easing: EASE_OUT });
-    onDrawn(id);
-  }, [now, ready, k, id, onDrawn]);
-  // Until both are there the empty ground alone stands: the whole picture never flashes before it rises.
-  return now ? <Dusk before={ground} after={ready ? whole : null} k={k} up {...box} /> : null;
+    if (!ready) return;
+    onDrawn(id, true);
+    return () => onDrawn(id, false);
+  }, [ready, id, onDrawn]);
+  useEffect(() => {
+    if (now) k.value = withTiming(1, { duration: DRAW_MS, easing: EASE_OUT });
+  }, [now, k]);
+  return now ? <Dusk before={ground} after={whole} k={k} up {...box} /> : null;
 }
 
-function Bar({ state, played }: { state: "done" | "now" | "next"; played: SharedValue<number> }) {
+/** Whole when its picture is over, empty while its turn is to come; read where the clock runs, so a turn never flickers. */
+function Bar({ i, place, played }: { i: number; place: SharedValue<number>; played: SharedValue<number> }) {
   const style = useAnimatedStyle(() => ({
-    width: `${(state === "done" ? 1 : state === "now" ? played.value : 0) * 100}%`,
+    width: `${(i < place.value ? 1 : i === place.value ? played.value : 0) * 100}%`,
   }));
   return (
     <View style={styles.bar}>
