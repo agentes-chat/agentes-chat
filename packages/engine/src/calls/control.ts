@@ -1,5 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, inArray, or, schema } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, inArray, or, schema, sql } from "@agenteschat/db";
 import { plainLine } from "@agenteschat/ui/markdown";
 import { ConflictError, ForbiddenError } from "../errors";
 import { enqueue } from "../outbox";
@@ -10,7 +10,7 @@ import { enqueue } from "../outbox";
  * (`browser/handoff.ts`); this is what the call adds to it.
  */
 
-const { agents, browserHandoffs, callParticipants, calls, users } = schema;
+const { agentRuns, agents, browserHandoffs, callParticipants, calls, users } = schema;
 
 /** A person's app is in the call before the voice service says it arrived. */
 const HERE: ("in" | "joining")[] = ["in", "joining"];
@@ -92,13 +92,23 @@ export async function callControls(db: Executor, callId: string): Promise<Map<st
   return new Map(rows.flatMap((r) => (r.userId ? [[r.agentId, r.userId] as const] : [])));
 }
 
-/** Whether a run waits for a person to hand back the desktop they took from this call: everyone there sees who has it. */
+/**
+ * Whether a run waits for a person to hand back the desktop they took from this call: everyone there sees who has it.
+ * One it stopped for counts though handed back by now (`pending`): it goes on by itself.
+ */
 export async function waitsForHandBack(db: Executor, callId: string, runId: string): Promise<boolean> {
   const [held] = await db
     .select({ id: browserHandoffs.id })
     .from(browserHandoffs)
     .where(
-      and(eq(browserHandoffs.callId, callId), eq(browserHandoffs.runId, runId), eq(browserHandoffs.status, "active")),
+      and(
+        eq(browserHandoffs.callId, callId),
+        or(
+          and(eq(browserHandoffs.runId, runId), eq(browserHandoffs.status, "active")),
+          sql`exists (select 1 from ${agentRuns}, jsonb_array_elements(${agentRuns.transcript}->'pending'->'calls') c
+            where ${agentRuns.id} = ${runId}::uuid and c->>'waitId' = ${browserHandoffs.id}::text)`,
+        ),
+      ),
     )
     .limit(1);
   return held !== undefined;
