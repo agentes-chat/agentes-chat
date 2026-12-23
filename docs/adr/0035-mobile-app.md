@@ -21,7 +21,7 @@ We want a phone app with the same identity and behavior as the web. Today all cl
   - Subpath exports: `@agenteschat/client` (root: api, types, keys, queries, realtime) and `@agenteschat/client/lib/<name>` for each moved helper.
 - `@agenteschat/i18n` (`packages/i18n`): `ptBR`, `en`, `type Translations`, and `resources` (i18next shape, one namespace). It keeps the parity guard.
 - `@agenteschat/tokens` (`packages/tokens`): `light` and `dark` color maps with the CSS variable names in camelCase (`bg`, `raised`, `sunken`, `glass`, `line`, `line2`, `ink`, `ink2`, `muted`, `faint`, `agent`, `agent2`, `ok`, `warn`, `danger`, …), `shadows` (`e1`, `e2`, `e3` as layer lists `{ x, y, blur, spread, color }`), `radius`, `fonts` (`sans` Onest, `display` Funnel Display, `dot` Doto) and `motion` (bezier curves, spring). `packages/ui/src/styles/tokens.css` is the source of truth; the TS values are generated from it (`bun run tokens`).
-- The agent engine stays single. `@agenteschat/ui` exports `./agent/engine` (the existing `engine.js`) and the DOM-free sky math. The app draws through a small adapter from the engine's `Ctx2D` subset to React Native Skia. The sky and the fuse in the app are a Skia shader whose output a test compares against the shared math.
+- The agent engine stays single. `@agenteschat/ui` exports `./agent/engine` (the existing `engine.js`) and the DOM-free sky math. The app draws through a small adapter from the engine's `Ctx2D` subset to React Native Skia (on Android an agent is drawn by a view of ours since the addendum of 2026-12-23). The sky and the fuse in the app are a Skia shader whose output a test compares against the shared math.
 
 **3. App sessions without browser CSRF.**
 - The server adds Better Auth's Expo plugin (`@better-auth/expo`) and trusts the app scheme `agenteschat://`. The app signs in with `expoClient` (session in SecureStore, social sign-in through the system browser and a deep link back). A refusal there lands on the server's sign-in page in that browser, which says why (`onAPIError.errorURL`): the plugin keeps the browser's last address to itself, so the app learns nothing of it.
@@ -718,3 +718,34 @@ Web: its conversations change in place.
 Code: `patches/react-native-screens`, `src/lib/nav.ts`, `src/agent/AgentAvatar.tsx`, `src/sky/{Sky.tsx,math.ts}`,
 `src/ui/LargeTitleScreen.tsx`, `src/features/shared/PushedLargeTitle.tsx`; tests
 `apps/mobile/test/{nav,sky-math}.test.ts`.
+
+## Addendum (2026-12-23): Android draws its agents in the window's own pass, and a conversation is placed once
+
+A slow Android phone spent nearly all of its main thread on faces. Every living agent, aura and sky was a Skia canvas,
+and there each canvas is a surface of its own: every frame of every one costs the main thread a change of GL context
+and a buffer swap. The home with a few agents at work held sixteen. And a conversation was placed in steps: its list
+went to one end, then aimed again for each thing learned meanwhile, behind the skeleton or, on a slow phone, in sight.
+
+- **An agent's frame is one list of numbers** (`src/agent/drawing-numbers.ts`). The engine stays the only source, drawn
+  into the recorder it already had. A native view of ours paints the list on a thread of its own, into a picture that
+  shows with the rest of the window (`LiveAvatarView` in `modules/app-perf`). An outline is a layer wiped around it,
+  because before Android 11 a clipped path has a jagged edge. An agent's aura is a view of the same module (`AuraView`)
+  on the display's clock, which the app holds still with the faces at work. iOS keeps Skia, whose canvases are layers
+  there and cost no swap, and so do the skies and the widgets' charts on both systems.
+- **A sky rests while something moves.** It only decorates, so it holds with the idle faces: while a list moves, while a
+  screen slides in and once it is scrolled out of sight.
+- **What it gave**, both versions in one run on GitHub's emulator (Android 15, 4 cores, no GPU): a frame of the list
+  under the finger went from 200 ms to about 115, 65% more of them in the same gesture, and what the app asks of the
+  main thread in each from about 80 ms to under 1. A conversation, with few living faces, costs what it did.
+- **What takes room is known before the list is placed**: the line over the new messages when their page is on the phone
+  (on Android too), the pill of a request sure to be out of view, and the request that waited over the field the last
+  time this conversation was open, with the room it took then. One decided meanwhile is gone before anything shows. A
+  scroll with nowhere to go ends at once, where it waited for an event that never comes (our patch of Legend List).
+- **A conversation comes in with its slide** on both systems, never faded in on top of it.
+
+Web: its canvases are the browser's, and its conversations change in place.
+
+Code: `src/agent/{AgentAvatar.tsx,AuraFace.tsx,aura-layout.ts,native-still.ts}`, `src/lib/app-perf.ts`,
+`src/agent/clock.ts`, `src/sky/clock.ts`, `src/features/chat/{ask-store.ts,dock-height.ts}`,
+`src/features/chat/screen/{ChatList.tsx,rows.ts,useDockFollow.ts,useFollowEnd.ts}`, `patches/@legendapp%2Flist`; tests
+`apps/mobile/test/{drawing-numbers,aura-layout,clock}.test.ts`, `features/{asks,chat-prepare,chat-open-send}.test.ts`.
