@@ -617,6 +617,17 @@ describe("the conversation's end stays where the composer starts", () => {
     await act(async () => animate());
     expect(ends()).toBe(0);
   });
+
+  test("a keyboard starting to move for a sheet leaves the list where the last one had it", async () => {
+    await rest();
+    await slide(360);
+    await guide(320);
+    await press(/See who is here/, { hold: 500 });
+    await pass();
+    const before = places().list;
+    await act(async () => keys("onStart", 300, 1));
+    expect(places().list).toBe(before);
+  });
 });
 
 test("pulled past its last message, the agent peeks out from behind the dock and goes back with the pull", async () => {
