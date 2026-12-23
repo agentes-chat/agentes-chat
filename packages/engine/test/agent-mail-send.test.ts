@@ -4,6 +4,7 @@ import {
   AGENT_MAIL_STATUS_JOB,
   type ApprovalsLevel,
   createAgent,
+  createAgentMailCatchUp,
   createOrganization,
   decideApproval,
   deleteAgent,
@@ -577,6 +578,26 @@ describe("bounces and complaints", () => {
         .from(agentMailItems)
         .where(and(eq(agentMailItems.direction, "in"), eq(agentMailItems.state, "received"))),
     ).toHaveLength(1);
+  });
+
+  test("what no webhook told is asked for: a bounce nobody says is for good isn't held against them", async () => {
+    await world();
+    for (const [from, lastEvent] of [
+      ["one@example.org", "delivered"],
+      ["two@example.org", "bounced"],
+    ] as const) {
+      const { ctx, id } = await stranger({ from });
+      await w.call(ctx, "mail_own_reply", { email_id: id, body: "Hi." });
+      Object.assign(w.ms.sent.at(-1) ?? {}, { lastEvent });
+    }
+    const turn = createAgentMailCatchUp(w.f.db, "https://app.example.com/hook");
+    await turn(later(30 * MINUTE));
+    expect((await outgoing()).map((i) => i.state)).toEqual(["sent", "sent"]);
+    await turn(later(2 * 60 * MINUTE));
+    expect((await outgoing()).map((i) => [i.state, i.reason])).toEqual([
+      ["delivered", null],
+      ["bounced", "soft_bounce"],
+    ]);
   });
 });
 
