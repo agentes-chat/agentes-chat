@@ -280,4 +280,4 @@ export const ImportMenu: StoryObj = screen(PATH, {
 export const ImportPasswords: StoryObj = screen(PATH, { ...normal, play: fromImport("Import passwords") });
 
 /** Import keys from a .env file. */
-export const ImportKeys: StoryObj = screen(PATH, { ...normal, play: fromImport("Import .env") });
+export const ImportKeys: StoryObj = screen(PATH, { ...normal, play: fromImport("Import keys") });

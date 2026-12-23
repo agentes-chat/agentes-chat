@@ -67,7 +67,7 @@ export const ApiKey: StoryObj = connect(async () => {
 /** Claude with no computer of Walter's: each agent signs in on the workspace's computer, one after the other. */
 export const ClaudePerAgent: StoryObj = connect(async () => {
   await step(/^Claude/);
-  await lands(/^Sign in to Claude/);
+  await lands(/^Sign in with Claude/);
 }, false);
 
 /** Walter's plans on the computer Ada and Atlas work on, nobody on them yet: one at its limit, two with room. */

@@ -155,11 +155,27 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
 .vlt-row__chev {
   color: var(--faint);
 }
+/* A long name or address takes their columns, and they go under it, as on a narrow list. */
+.vlt-row__text[data-long] {
+  grid-column: 2 / 5;
+}
+.vlt-row__text[data-long] + .vlt-row__meta {
+  grid-area: 2 / 1 / auto / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.vlt-row__text[data-long] + .vlt-row__meta > .vlt-row__used::before {
+  content: "\00a0·\00a0";
+}
 /* Narrow, who may use it and when it was last used share one line under the tile and the name, at the row's width: the
    tile never owns a column beside more lines, and the chevron's column stays as narrow as the chevron. */
 @container (max-width: 640px) {
   .vlt-list .vlt-row {
     grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .vlt-row__text[data-long] {
+    grid-column: 2;
   }
   .vlt-row__meta {
     grid-column: 1 / -1;

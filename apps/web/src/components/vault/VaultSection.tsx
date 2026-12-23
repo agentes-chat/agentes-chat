@@ -27,7 +27,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
 import { useToast } from "@/lib/toast";
 import { workArea } from "@/lib/work-area";
-import { hostOf, matchesQuery, sortItems } from "./lib";
+import { hostOf, longWords, matchesQuery, sortItems } from "./lib";
 import { AgentFaces } from "./VaultAccess";
 import { VaultBulkAccessDialog, VaultBulkDeleteDialog } from "./VaultBulk";
 import { VaultConnections } from "./VaultConnections";
@@ -100,16 +100,15 @@ function VaultRow({ item, onOpen, picked }: { item: VaultItem; onOpen: () => voi
   const body = (
     <>
       <VaultTile kind={item.kind} website={item.website} />
-      <span className="vlt-row__text">
+      <span className="vlt-row__text" data-long={longWords(item) || undefined}>
         <span className="vlt-row__name">
-          <span className="vlt-row__title" title={item.title}>
-            {item.title}
-          </span>
+          <span className="vlt-row__title">{item.title}</span>
           <ItemChips item={item} />
         </span>
         <Subtitle item={item} />
       </span>
-      {/* Who may use it and when it was last used: two columns of the list, or one line under the name when narrow. */}
+      {/* Who may use it and when it was last used: two columns of the list, or one line under the name when
+          narrow or beside a long one. */}
       <span className="vlt-row__meta">
         <span className="vlt-row__who">
           {agents ? (

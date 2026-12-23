@@ -12915,11 +12915,6 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .jev:focus {
   outline: none;
 }
-/* TypeSafe's tile beside Jev's name and line: the name's capitals at the tile's top, the state and the key's actions
-   on the name's line (`.ac-captail`). */
-.jev__key {
-  align-items: flex-start;
-}
 /* A fact breaks between facts, never inside one ("US$ 0,13"). */
 .jev__fact {
   white-space: nowrap;

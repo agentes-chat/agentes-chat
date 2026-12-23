@@ -507,7 +507,7 @@ function JevCard() {
                 </span>
                 {note && <SettingNote icon={view.state === "ok" ? "info" : "alert"}>{codeAndBold(note)}</SettingNote>}
               </span>
-              {actions && <span className="ac-acts ac-captail">{actions}</span>}
+              {actions && <span className="ac-acts">{actions}</span>}
             </div>
             {steps === "replace" && <div className="ac-list__row jev__body">{chooser(true)}</div>}
           </>
