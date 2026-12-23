@@ -349,7 +349,7 @@ export async function joinCall(input: {
 }
 
 /** The room for a join, its events moving the call until another room takes over. */
-function connectMedia(join: CallJoin, mic: boolean): Promise<RoomControl> {
+function connectMedia(join: CallJoin, mic: boolean, muted = false): Promise<RoomControl> {
   const gen = ++generation;
   const live = () => gen === generation && current !== null && current.status !== "ended";
   const handlers: RoomHandlers = {
@@ -402,6 +402,7 @@ function connectMedia(join: CallJoin, mic: boolean): Promise<RoomControl> {
       channelId: call.channelId,
       me: call.me,
       mic,
+      muted,
       media: async (req) => {
         const answer = await calls.media(call.orgId, call.callId, req);
         if (answer.op === "open") attempt.seated = true;
@@ -501,13 +502,16 @@ function rejoin(since: number) {
     attempt: async () => {
       const join = await calls.token(was.orgId, was.callId);
       if (!same() || !current) return;
-      const joined = await connectMedia(join, !current.micBlocked && current.mic);
+      const muted = !current.mic;
+      const joined = await connectMedia(join, !current.micBlocked, muted);
       if (!same() || !current) {
         await joined.disconnect().catch(() => undefined);
         return;
       }
       room = joined;
       watched.set(joined);
+      // Turned on or off while it connected.
+      if (current.mic === muted) await joined.setMic(current.mic).catch(() => undefined);
       await joined.setFacing(current.facing).catch(() => undefined);
       if (current.camera) await joined.setCamera(true).catch(() => set({ camera: false }));
       if (!current.speaker) await joined.setSpeaker(false).catch(() => undefined);

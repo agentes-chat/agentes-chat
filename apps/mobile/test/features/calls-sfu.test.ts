@@ -204,6 +204,7 @@ const join = { kind: "sfu" as const, iceServers: [{ urls: "stun:example.com" }],
 async function connect(
   o: {
     mic?: boolean;
+    muted?: boolean;
     media?: (r: MediaRequest) => Promise<never>;
     refresh?: () => Promise<CallJoin>;
     signal?: AbortSignal;
@@ -221,6 +222,7 @@ async function connect(
       channelId: "ch-1",
       me: "u:me",
       mic: o.mic ?? true,
+      ...(o.muted ? { muted: true } : {}),
       media: o.media ?? (async () => ({ op: "close" })),
       realtime: rt.realtime,
       ...(o.refresh ? { refresh: o.refresh } : {}),
@@ -323,6 +325,17 @@ describe("the phone's call over our own media signaling", () => {
     expect((engine.first() as { mic: unknown }).mic).toBeNull();
     await room.setMic(true);
     expect(engine.calls.filter((c) => c[0] === "state")).toHaveLength(1);
+  });
+
+  test("joined muted: the microphone is published silent, and turning it on is heard", async () => {
+    const { engine, out, room } = await connect({ muted: true });
+    const track = (engine.first() as { mic: FakeTrack }).mic;
+    expect(track.enabled).toBe(false);
+    expect(out.members[0]?.mic).toBe(false);
+    expect(engine.calls).toContainEqual(["state", { mic: false, camera: false, screen: false, hand: null }]);
+    await room.setMic(true);
+    expect(track.enabled).toBe(true);
+    expect(engine.calls.at(-1)).toEqual(["state", { mic: true, camera: false, screen: false, hand: null }]);
   });
 
   test("the call's media list and room events arrive on the person's events, for this call only", async () => {

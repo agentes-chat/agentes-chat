@@ -1,7 +1,7 @@
-import { previewGivesUp } from "@agenteschat/client";
+import { desktopStatusState, PICTURE_WORKING_MS, previewGivesUp, useDesktopStatus } from "@agenteschat/client";
 import { DEFAULT_DESKTOP } from "@agenteschat/client/lib/screen-view";
 import { useIsFocused } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { INACTIVE_GRACE_MS, useAppActive } from "@/lib/useAppActive";
@@ -9,7 +9,7 @@ import { LineIcon, PictureEdge, PressScale, Text, useTheme } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { Cover } from "../computer/Cover";
 import { ScreenWatch } from "../computer/ScreenWatch";
-import { useDirectory } from "../shared/hooks";
+import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import type { Tile } from "./logic";
 import { CallVideo, chipText } from "./parts";
 import { videoOf } from "./session";
@@ -83,6 +83,26 @@ export function SharedScreen({
       </View>
     </View>
   );
+}
+
+/**
+ * An agent's shared screen this phone couldn't show, out of the stage: its computer is asked for, which wakes it as the
+ * web's call does, and `onBack` says it can show now though it couldn't a moment ago.
+ */
+export function ScreenAgain({ agentId, onBack }: { agentId: string; onBack: () => void }) {
+  const meId = useMeId() ?? "";
+  const status = useDesktopStatus(useOrgId(), agentId, { wake: true, poll: PICTURE_WORKING_MS });
+  const shows = status.isFetchedAfterMount
+    ? status.isSuccess && status.data.running && desktopStatusState(status.data, meId) === null
+    : null;
+  const before = useRef(shows);
+  const back = useRef(onBack);
+  back.current = onBack;
+  useEffect(() => {
+    if (before.current === false && shows) back.current();
+    before.current = shows;
+  }, [shows]);
+  return null;
 }
 
 const styles = StyleSheet.create({

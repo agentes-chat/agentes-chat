@@ -109,6 +109,8 @@ export interface SfuRoomInput {
   me: string;
   /** Whether this person allowed the microphone. Refused, the call is listen-only. */
   mic: boolean;
+  /** It joins with the microphone open but off, to turn on later: one never opened can't be. */
+  muted?: boolean;
   media(req: MediaRequest): Promise<MediaResponse>;
   /** A new join for this call (`POST …/calls/{callId}/token`): fresh ICE servers. */
   refresh?(): Promise<CallJoin>;
@@ -166,6 +168,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
     // with nothing to ask for: the library's constraints have no such keys.
     if (o.mic)
       micTrack = ((await mediaDevices.getUserMedia({ audio: true })).getAudioTracks()[0] as unknown as Track) ?? null;
+    if (micTrack && o.muted) micTrack.enabled = false;
     // Given up while the microphone opened: asking for the seat now would take it from the person's other device.
     if (over) throw new Error("Given up while joining");
     return (o.open ?? openSfu)(
@@ -211,7 +214,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
   }
 
   let list: CallMediaList = { version: 0, members: [], tracks: [] };
-  let mic = micTrack !== null;
+  let mic = micTrack !== null && !o.muted;
   let camera: Track | null = null;
   let facing: CameraFacing = "user";
   let hand: number | null = null;

@@ -1,6 +1,7 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import type { DesktopViewState } from "@agenteschat/client";
+import type { ApiClient, DesktopStatus, DesktopViewState } from "@agenteschat/client";
 import { NO_MARKS } from "@agenteschat/client/lib/call-room";
+import { environmentManager } from "@tanstack/react-query";
 import type { RoomMember } from "../../src/features/calls/logic";
 import type { RoomHandlers } from "../../src/features/calls/room-sfu";
 import type { CallsApi } from "../../src/features/calls/routes";
@@ -13,11 +14,14 @@ let connects: () => Promise<unknown> = async () => ({ disconnect: async () => un
 let signal: AbortSignal | undefined;
 let media: (req: MediaRequest) => Promise<unknown> = async () => undefined;
 let room: RoomHandlers | undefined;
+/** How the last room was asked for my microphone. */
+let mine: { mic: boolean; muted?: boolean } | undefined;
 const order: string[] = [];
 mock.module("../../src/features/calls/room-sfu", () => ({
-  connectSfuRoom: (o: { signal: AbortSignal; media: typeof media }, h: RoomHandlers) => {
+  connectSfuRoom: (o: { signal: AbortSignal; media: typeof media; mic: boolean; muted?: boolean }, h: RoomHandlers) => {
     order.push("connect");
     room = h;
+    mine = { mic: o.mic, muted: o.muted };
     signal = o.signal;
     media = o.media;
     return connects();
@@ -45,7 +49,7 @@ mock.module("expo-audio", () => ({
 }));
 mock.module("expo-network", () => ({ addNetworkStateListener: () => ({ remove: () => undefined }) }));
 mock.module("../../src/features/calls/api", () => ({ callsApiOf: () => screenCalls }));
-const { callLeft, callNow, forgetCall, joinCall, leaveCall } = await import("../../src/features/calls/session");
+const { callLeft, callNow, forgetCall, joinCall, leaveCall, setMic } = await import("../../src/features/calls/session");
 const { CallScreen } = await import("../../src/features/calls/CallScreen");
 
 /** The server, where I am in the call from another device (`in`) or only on my way (`joining`). */
@@ -173,10 +177,11 @@ test("Try again on a call I started starts it again: leaving it alone ended it",
 const sends = new Set<string>();
 
 /** In the call, connected, its screen drawn, the room heard from by `room`. */
-async function inCall() {
+async function inCall(answers?: (api: ApiClient) => void) {
   connects = async () => ({
     disconnect: async () => undefined,
     setFacing: async () => undefined,
+    setMic: async () => undefined,
     videoOf: (who: string, name?: string) => (sends.has(`${who}/${name}`) ? { streamURL: `${who}/${name}` } : null),
     watch: () => () => undefined,
   });
@@ -185,7 +190,7 @@ async function inCall() {
   screenCalls = { get: async () => new Promise<never>(() => undefined) };
   await join(s.calls);
   room?.onStatus("connected");
-  await show(<CallScreen callId="call" />);
+  await show(<CallScreen callId="call" />, { ...(answers ? { server: answers } : {}) });
 }
 const there = (identity: string, more: Partial<RoomMember> = {}): RoomMember => ({
   identity,
@@ -254,4 +259,39 @@ test("an agent's screen this person can't watch gives the stage back to the tile
   room?.onMembers([there("u:me"), sharing]);
   await settle();
   expect(on().getByText(`the screen of ${ADA_ID}`)).toBeTruthy();
+});
+
+test("a computer that couldn't show its agent's screen is woken, and the screen is back on the stage once it can", async () => {
+  // The browser's globals come after React Query loads, which then takes this for a server and never polls.
+  const server = environmentManager.isServer();
+  environmentManager.setIsServer(() => false);
+  let up = false;
+  const asked: (boolean | undefined)[] = [];
+  await inCall((api) => {
+    api.desktop.status = async (_org, _agent, _seat, peek) => {
+      asked.push(peek);
+      return { available: up, reason: up ? null : "offline", running: up, controllerUserId: null } as DesktopStatus;
+    };
+  });
+  room?.onMembers([there("u:me"), there(`a:${ADA_ID}`, { marks: { ...NO_MARKS, screen: true } })]);
+  await settle();
+  watching.get(ADA_ID)?.("offline");
+  await settle();
+  expect(on().queryByText(`the screen of ${ADA_ID}`)).toBeNull();
+  // Not a peek: this one wakes it.
+  expect(asked.at(-1)).toBe(false);
+  up = true;
+  await until(() => expect(on().getByText(`the screen of ${ADA_ID}`)).toBeTruthy());
+  environmentManager.setIsServer(() => server);
+}, 15_000);
+
+test("a call that drops while I'm muted comes back muted, with a microphone to turn on", async () => {
+  await inCall();
+  await setMic(false);
+  mine = undefined;
+  room?.onStatus("lost");
+  await until(() => expect(mine).toEqual({ mic: true, muted: true }));
+  room?.onStatus("connected");
+  await settle();
+  expect(callNow()?.mic).toBe(false);
 });

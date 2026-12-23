@@ -66,7 +66,7 @@ import { CallTile, RoundControl } from "./parts";
 import { useCall, useCalls } from "./queries";
 import { RecordingMark, useRecordingControl, useRecordingJoinNotice } from "./RecordingMark";
 import { isCapturing, liveRecordingOf } from "./recording";
-import { SharedScreen } from "./SharedScreen";
+import { ScreenAgain, SharedScreen } from "./SharedScreen";
 import {
   type CallSession,
   flipCamera,
@@ -351,7 +351,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
     sharers.current,
     tiles.map((x) => ({ identity: x.identity, screenOn: x.screen })),
   );
-  /** The screens this phone couldn't show, until their sharing ends: the tiles have the stage instead. */
+  /** The agents' screens this phone couldn't show, until they can or their sharing ends: the tiles have the stage. */
   const [unseen, setUnseen] = useState<readonly string[]>([]);
   useEffect(() => {
     const still = (who: string) => tiles.some((x) => x.identity === who && x.screen);
@@ -665,6 +665,15 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
             </Text>
           </Notice>
         ) : null}
+        {tiles.map((x) =>
+          unseen.includes(x.identity) ? (
+            <ScreenAgain
+              key={x.identity}
+              agentId={x.id}
+              onBack={() => setUnseen((was) => was.filter((who) => who !== x.identity))}
+            />
+          ) : null,
+        )}
         {work || screen ? (
           // Live work or a shared screen on top, the people in a strip under it.
           <>
