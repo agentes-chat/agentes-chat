@@ -74,6 +74,7 @@ import {
   placeHold,
   placeMore,
   pressShift,
+  underBarAt,
 } from "./logic";
 import {
   endHold,
@@ -548,15 +549,17 @@ export function HoldView({ held }: { held: Held }) {
       ],
     };
   });
-  /** How far its row has moved since it was lifted (the keyboard going down took the list along). */
-  const moved = useDerivedValue(() => (landing.value === null ? 0 : landing.value - fromY));
+  // Over their row, wherever it is by now (the keyboard going down took the list along).
+  const home = useDerivedValue(() => landing.value ?? fromY);
+  const headY = headAt?.y ?? 0;
+  const headHome = useDerivedValue(() => headY + home.value - fromY);
   const headOut = useAnimatedStyle(() => {
     const p = pressed.value;
     return {
       opacity: taken.value * (1 - holdIn.value),
       transform: [
         { translateX: headShift.x * p },
-        { translateY: moved.value + headShift.y * p },
+        { translateY: headHome.value - headY + headShift.y * p },
         { scale: 1 - (1 - scale) * p },
       ],
     };
@@ -569,6 +572,7 @@ export function HoldView({ held }: { held: Held }) {
     opacity: holdIn.value,
     transform: [{ scale: interpolate(holdIn.value, [0, 1], [0.7, 1]) }],
   }));
+  const edge = held.edge && { ...held.edge, at: held.edge.at - (origin?.y ?? 0) };
   const side = held.mine ? "right" : "left";
   const shadow = ANDROID ? shadows.e2 : shadows.e3;
 
@@ -624,11 +628,7 @@ export function HoldView({ held }: { held: Held }) {
           ]}
         >
           <Canvas style={StyleSheet.absoluteFill} androidWarmup={warm}>
-            <UnderBar
-              edge={held.edge && { ...held.edge, at: held.edge.at - (origin?.y ?? 0) }}
-              box={headAt}
-              moved={moved}
-            >
+            <UnderBar edge={edge} from={headHome} width={headAt.width} height={headAt.height}>
               <SkiaImage
                 image={held.image}
                 x={0}
@@ -669,6 +669,8 @@ export function HoldView({ held }: { held: Held }) {
             // The page's own black under a table or a fold's fade would read as a patch on the ground: only what is
             // lighter than the ground is drawn over it. A picture keeps its own dark.
             lighter={scheme === "dark" && !held.album}
+            edge={edge}
+            from={home}
             progress={holdIn}
             warm={warm}
           />
@@ -844,29 +846,34 @@ function litOf(a: MessageAction): Lit {
 }
 
 /**
- * What stays of the row in its place, as it shows there: gone under the conversation's bar (`edge`), which the canvas
- * stands over, so a name half under it lit up whole as its message lifted. `moved`: how far the canvas has gone since.
+ * A canvas stands over the conversation's bar, which its row goes under (`edge`): it shows what the row shows there, or
+ * a name and words half under the bar lit up over its title as they were lifted. What leaves the conversation (`out`)
+ * comes out from under the bar on its way, and goes back as it lands. `from`: the canvas's top over its row.
  */
 function UnderBar({
   edge,
-  box,
-  moved,
+  from,
+  out,
+  width,
+  height,
   children,
 }: {
   edge: HoldEdge | null;
-  box: HoldBox;
-  moved: SharedValue<number>;
+  from: SharedValue<number>;
+  out?: SharedValue<number>;
+  width: number;
+  height: number;
   children: ReactNode;
 }) {
-  const top = (edge?.at ?? 0) - box.y;
   const reach = edge?.reach ?? 0;
-  const start = useDerivedValue(() => vec(0, top - moved.value));
-  const end = useDerivedValue(() => vec(0, top - moved.value + reach));
+  const at = useDerivedValue(() => (edge ? underBarAt(edge, from.value, out?.value ?? 0) : 0));
+  const start = useDerivedValue(() => vec(0, at.value));
+  const end = useDerivedValue(() => vec(0, at.value + reach));
   if (!edge) return children;
   return (
     <Mask
       mask={
-        <Rect x={0} y={0} width={box.width} height={box.height}>
+        <Rect x={0} y={0} width={width} height={height}>
           <LinearGradient start={start} end={end} {...UNDER_BAR} />
         </Rect>
       }
@@ -889,6 +896,8 @@ function Lifted({
   shown,
   ground,
   lighter,
+  edge,
+  from,
   progress,
   warm,
 }: {
@@ -902,6 +911,8 @@ function Lifted({
   ground: string;
   /** On its ground, only what is lighter than it shows. */
   lighter: boolean;
+  edge: HoldEdge | null;
+  from: SharedValue<number>;
   progress: SharedValue<number>;
   warm: boolean;
 }) {
@@ -913,32 +924,34 @@ function Lifted({
   );
   return (
     <Canvas style={{ width, height: shown }} androidWarmup={warm}>
-      {reach > 0 ? (
-        <RoundedRect
-          x={0}
-          y={0}
-          width={width}
-          height={shown}
-          r={HOLD_GROUND.radius}
-          color={ground}
-          opacity={progress}
-        />
-      ) : null}
-      <Group layer={reach > 0 && lighter ? LIGHTER : false}>
-        {shown < height ? (
-          <Mask
-            mask={
-              <Rect x={0} y={0} width={width} height={shown}>
-                <LinearGradient start={vec(0, shown - FADE)} end={vec(0, shown)} colors={["black", "transparent"]} />
-              </Rect>
-            }
-          >
-            {picture}
-          </Mask>
-        ) : (
-          picture
-        )}
-      </Group>
+      <UnderBar edge={edge} from={from} out={progress} width={width} height={shown}>
+        {reach > 0 ? (
+          <RoundedRect
+            x={0}
+            y={0}
+            width={width}
+            height={shown}
+            r={HOLD_GROUND.radius}
+            color={ground}
+            opacity={progress}
+          />
+        ) : null}
+        <Group layer={reach > 0 && lighter ? LIGHTER : false}>
+          {shown < height ? (
+            <Mask
+              mask={
+                <Rect x={0} y={0} width={width} height={shown}>
+                  <LinearGradient start={vec(0, shown - FADE)} end={vec(0, shown)} colors={["black", "transparent"]} />
+                </Rect>
+              }
+            >
+              {picture}
+            </Mask>
+          ) : (
+            picture
+          )}
+        </Group>
+      </UnderBar>
     </Canvas>
   );
 }

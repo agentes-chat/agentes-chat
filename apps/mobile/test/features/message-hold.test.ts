@@ -26,6 +26,7 @@ import {
   pressOf,
   pressShift,
   targetAt,
+  underBarAt,
   unionBox,
 } from "../../src/features/chat/hold/logic";
 import { PAGE_X } from "../../src/ui/page";
@@ -219,6 +220,15 @@ describe("what of the row is lifted", () => {
     expect(headBox(row, lift)).toEqual({ x: 0, y: 316, width: 390, height: 36 });
     // In bubbles the name goes with its bubble.
     expect(holdLiftOf({ ...theirs, emptyTop: 16, head }).head).toBe(0);
+  });
+
+  test("half under the conversation's bar, it comes out from under it; in full view, nothing of it is ever cut", () => {
+    const edge = { at: 100, reach: 24 };
+    /** From how far down it is drawn whole. */
+    const whole = (from: number, out: number) => underBarAt(edge, from, out) + edge.reach;
+    expect(underBarAt(edge, 60, 0)).toBe(40);
+    expect([0, 0.5, 1].map((out) => whole(60, out))).toEqual([64, 32, 0]);
+    expect([0, 0.5, 1].map((out) => whole(300, out))).toEqual([0, 0, 0]);
   });
 });
 

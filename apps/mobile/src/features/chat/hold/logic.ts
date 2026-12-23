@@ -263,6 +263,16 @@ export interface HoldEdge {
   reach: number;
 }
 
+/**
+ * How far down its own copy a held message is gone under the conversation's bar (`HoldEdge.at`): as its row is while it
+ * stands over it (`from`), no longer at all once it is out (`out`, 0 to 1). One in full view is never cut on its way.
+ */
+export function underBarAt(edge: HoldEdge, from: number, out: number): number {
+  "worklet";
+  const at = Math.max(edge.at - from, -edge.reach);
+  return at - (at + edge.reach) * out;
+}
+
 /** The line that names who said it, where it is in the row. */
 export const headBox = (row: HoldBox, lift: HoldLift): HoldBox => ({
   x: row.x,
